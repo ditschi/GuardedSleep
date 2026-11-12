@@ -4,7 +4,7 @@
 
 ### Requirement: Audio per parent link
 
-With several parent links the baby unit SHALL open one microphone and SHALL enable audio separately for each link, in addition to "Audio only on demand". Audio SHALL reach a link only when that link is trusted and has a reason to send: noise from the shared noise gate (every trusted link), its own parent listening, or its own test alert. While a test alert's probe tone runs, every other link SHALL send no audio.
+With several parent links the baby unit SHALL open one microphone and SHALL enable audio separately for each link, in addition to "Audio only on demand". Audio SHALL reach a link only when that link is trusted and has a reason to send: noise from the shared noise gate (every trusted link), its own parent listening, or its own test alert. While a test alert's probe tone runs and for a short margin after it, every other link SHALL send no audio.
 
 #### Scenario: Parent A listens
 
@@ -19,7 +19,7 @@ With several parent links the baby unit SHALL open one microphone and SHALL enab
 #### Scenario: Test during noise
 
 - **WHEN** parent A runs a test alert while the room is loud
-- **THEN** parent B's link sends no audio until the probe tone has ended
+- **THEN** parent B's link sends no audio until the probe tone and a 300 ms margin (the tone still sits in the capture and sender buffers) have ended
 
 ### Requirement: New attempts start with audio off
 

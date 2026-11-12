@@ -46,3 +46,8 @@ Group 3.1 with the connection parts of 4.1 (names, list, default, Settings → C
 ## 6. Docs
 
 - [ ] 6.1 `AGENTS.md` §9: multi-parent row "up to 2 parents via separate pairings (`multi-parent-pairings`)"; `docs/backlog.md`: replace the multi-parent `DEFERRED` items with the remaining parts (more than 2 parents, join request without QR, F-1a primary failover, web baby unit with two parents); `docs/ci-gates.md` row for the gate scenario if it is a new job step.
+
+## 7. Review round (2026-11-12)
+
+- [x] 7.1 Baby monitoring through the hub in every restart path; the talk-back switch per saved parent pairing (stored per slot, one `set_talk_back` per link, per-connection switch in Settings); typed `needs_pair_again` per link in the hub status. Verify: core and sim tests, `just api-check`, `LinkController` JVM tests.
+- [x] 7.2 Security review fixes: mic off before a deferred attempt close, synchronous hand-over, probe tail exclusion (`PROBE_EXCLUDE_TAIL_MS`), no slot flags carried into a new pairing, no `noise_ack` for test alerts (core, Android, web), send track disposed on a failed connection, lane-safe talk key. Verify: core tests, platform ordering test, Vitest.

@@ -47,7 +47,16 @@ Talk-back (`add-talk-back` design §6): the hub owns the single talk arbitration
 - Platforms read each baby link's state from the hub status: a released link's own status stays frozen, and a baby-side `link_lost` of a recovering or released link is not an alarm (task 3.2).
 - Hub scenarios are tested in `guardedsleep-sim` (real relay rooms; requirement-to-scenario table in its README); the core test world has a single room and covers the release, the parent side and the JSON shapes.
 
-Constants: `JOIN_WINDOW = 120 s`, `PARENT_GRACE = 300 s`, `RELEASED_PROBE = 60 s every 600 s`, `REJOIN_MIN_INTERVAL = 10 s`, `MAX_PARENT_LINKS = 2`, checked by the configuration-invariant tests.
+**As built (review round, 2026-11-12).** Decisions taken while reviewing the platform:
+
+- Baby monitoring always runs through the hub. The first session after a pairing with exactly one saved pairing may keep the pairing link as the monitoring run (no reconnect gap; a one-link hub equals a plain `Link`, so nothing differs for the parent). Every later start, a restart after `only_local` changed and a hand-over when a second pairing is saved run the hub over all saved pairings, so a baby with two pairings never drops to one plain link.
+- The talk-back switch is per saved parent pairing (add-talk-back design §6, Security I5): Android stores it as a non-secret per-slot setting (`talkBackByPairing`; a pairing without an entry follows the settings default), shows it per connection in Settings → Connections when two pairings are saved (one pairing: the single switch) and sends `set_talk_back` per link. A new pairing in a slot starts without the previous one's switch and resume flag.
+- "Pair again" is typed: `HubLinkStatus.needs_pair_again` per link replaces the platform's match on a status key. The baby shows it on the affected parent device's line while the other parent is connected.
+- A test alert is never shared: the parent drops the shareable event id when a probe arrives (a later "stop sound" names no event) and the platforms skip `acknowledge_noise` while the alert is a test.
+- The other links stay excluded for `PROBE_EXCLUDE_TAIL_MS` after the tone's end (exclusion only, never the tone itself).
+- Hand-over from the pairing link to the hub runs synchronously on the core thread: every send track goes off, the old mailboxes close and its timers stop before the hub run starts; a closing attempt's track is switched off at once. A failed peer-connection creation disposes its send track. The talk playback key (lane, attempt handle) is a `Long`, so no handle can be truncated.
+
+Constants: `JOIN_WINDOW = 120 s`, `PARENT_GRACE = 300 s`, `RELEASED_PROBE = 60 s every 600 s`, `REJOIN_MIN_INTERVAL = 10 s`, `MAX_PARENT_LINKS = 2`, `PROBE_EXCLUDE_TAIL = 300 ms`, checked by the configuration-invariant tests.
 
 ## 3. Protocol (additive, v3)
 
@@ -62,7 +71,7 @@ New DataChannel messages: parent→baby `noise_ack { event }`, `reopen_join`; ba
 
 **Option B — one engine per link.** Cons: N audio device modules opening the microphone at once; undefined on many devices. Discarded.
 
-The probe tone is mixed into the shared capture buffer (`CaptureTap`), upstream of every track, so it cannot be isolated per track without a second source; instead every other link is closed while the probe runs (a few seconds).
+The probe tone is mixed into the shared capture buffer (`CaptureTap`), upstream of every track, so it cannot be isolated per track without a second source; instead every other link is closed while the probe runs (a few seconds) and for `PROBE_EXCLUDE_TAIL_MS` (300 ms) after it ends, while the tone drains from the capture and sender buffers.
 
 ## 5. Android platform
 

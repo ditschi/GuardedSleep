@@ -18,6 +18,15 @@ When someone wakes the baby unit's screen, it SHALL show the link status in plai
 
 ## ADDED Requirements
 
+### Requirement: Pair again per parent device
+
+When a saved parent pairing's parent cannot be recognised and needs a new invite, the baby unit SHALL say so on that parent device's own line and offer "Pair again", also while the other parent device is connected. The core SHALL report this per link in the hub status (`needs_pair_again`); a platform SHALL NOT infer it from a status key.
+
+#### Scenario: One parent lost its secret
+
+- **WHEN** parent B's pairing needs a new invite while parent A is connected
+- **THEN** B's line says it must be paired again with a "Pair again" action and A's line is unaffected
+
 ### Requirement: Other parent status
 
 When the baby unit has two saved parent pairings, the parent monitoring screen SHALL show a quiet line saying whether the other parent device is connected, from the status the baby unit sends, and SHALL hide it while its own link is not connected. It SHALL NOT change the ambient bar, which reflects only this parent's own link.
