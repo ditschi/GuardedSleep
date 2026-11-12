@@ -73,6 +73,11 @@ data class PersistedState(
      * deliberate stop clears them.
      */
     val resumeTrusted: Set<String> = emptySet(),
+    /**
+     * Baby: the talk-back switch of each saved parent pairing that has set its own (a local id to
+     * on or off; not secret). A pairing without an entry follows `SettingsState.talkBackEnabled`.
+     */
+    val talkBackByPairing: Map<String, Boolean> = emptyMap(),
     /** The per-role values of the roles other than [role] (set by the repository only). */
     val parked: Map<Role, RoleLocal> = emptyMap(),
     val silence: SilenceMarker = SilenceMarker(),
@@ -207,6 +212,7 @@ class SettingsRepository(
             pairingId = active.pairingId,
             resumeTrusted =
                 p[RESUME_TRUSTED]?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet(),
+            talkBackByPairing = decodeTalkBack(p[TALK_PER_PAIRING]),
             parked = Role.entries.filter { it != role }.associateWith(::local),
             silence = SilenceMarker(p[SILENCE_ACTIVE] ?: false, p[SILENCE_RULE], p[SILENCE_PREV]),
         )
@@ -255,12 +261,30 @@ class SettingsRepository(
             set(pairingKey(r), l.pairingId)
         }
         set(RESUME_TRUSTED, s.resumeTrusted.sorted().joinToString(",").ifEmpty { null })
+        set(TALK_PER_PAIRING, encodeTalkBack(s.talkBackByPairing))
         set(SILENCE_ACTIVE, s.silence.active)
         set(SILENCE_RULE, s.silence.ruleId)
         set(SILENCE_PREV, s.silence.previousFilter)
     }
 
     private companion object {
+        /** `id:1,id:0` (pairing local ids are plain slot names), absent when empty. */
+        fun encodeTalkBack(m: Map<String, Boolean>): String? =
+            m.entries
+                .sortedBy { it.key }
+                .joinToString(",") { "${it.key}:${if (it.value) 1 else 0}" }
+                .ifEmpty { null }
+
+        fun decodeTalkBack(text: String?): Map<String, Boolean> =
+            text
+                ?.split(',')
+                ?.mapNotNull {
+                    val (id, v) =
+                        it.split(':').takeIf { p -> p.size == 2 } ?: return@mapNotNull null
+                    if (id.isBlank()) null else id to (v == "1")
+                }
+                ?.toMap() ?: emptyMap()
+
         val THEME = stringPreferencesKey("theme")
         val LANGUAGE = stringPreferencesKey("language")
         val THRESHOLD = floatPreferencesKey("threshold")
@@ -279,6 +303,7 @@ class SettingsRepository(
         val TALK_VOLUME = stringPreferencesKey("talk_volume")
         val TALK_CHIME = booleanPreferencesKey("talk_chime")
         val TALK_COACH = booleanPreferencesKey("talk_coach_seen")
+        val TALK_PER_PAIRING = stringPreferencesKey("talk_back_by_pairing")
         val ROLE = stringPreferencesKey("role")
         val DEFAULT_ROLE = stringPreferencesKey("default_role")
         // Stored for "Ask every time", so an absent key still means "update from a single role".

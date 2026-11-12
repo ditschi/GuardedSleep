@@ -65,12 +65,6 @@ class BabyModel(private val clock: Clock) {
         publish()
     }
 
-    /** A plain (single) link. */
-    fun onStatus(status: LinkStatus, now: Long) = onStatus(0, status, now)
-
-    /** A plain (single) link. */
-    fun onEvent(event: LinkEvent, now: Long) = onEvent(0, event, now)
-
     /** The hub's count and per-pairing states; [names] are the connection names in lane order. */
     @Synchronized
     fun onHubStatus(status: HubStatus, names: List<String?>) {
@@ -168,7 +162,11 @@ class BabyModel(private val clock: Clock) {
 
     private fun devices(): List<ParentDeviceUi> =
         hub?.links?.map {
-            ParentDeviceUi(names.getOrNull(it.link.toInt()), deviceState(it.state))
+            ParentDeviceUi(
+                names.getOrNull(it.link.toInt()),
+                deviceState(it.state),
+                it.needsPairAgain,
+            )
         } ?: emptyList()
 
     private fun deviceState(s: HubLinkState) =

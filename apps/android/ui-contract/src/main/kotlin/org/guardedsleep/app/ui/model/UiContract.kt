@@ -248,8 +248,16 @@ enum class ParentDeviceState {
  * One saved parent pairing on the baby unit. The connection name is local and private, so it is not
  * part of [toString].
  */
-data class ParentDeviceUi(val name: String?, val state: ParentDeviceState) {
-    override fun toString(): String = "ParentDeviceUi(state=$state)"
+data class ParentDeviceUi(
+    val name: String?,
+    val state: ParentDeviceState,
+    /**
+     * This pairing's parent cannot connect until it is paired again with a new invite (the core's
+     * typed per-link flag, independent of the other parent device).
+     */
+    val needsPairAgain: Boolean = false,
+) {
+    override fun toString(): String = "ParentDeviceUi(state=$state, needsPairAgain=$needsPairAgain)"
 }
 
 data class ParentMonitorState(
@@ -434,7 +442,11 @@ data class SettingsState(
     val heartbeatSeconds: Int = 10,
     /** UI-pass addition: last successful test alert (settings line "Last test"). */
     val lastTestWallMs: Long? = null,
-    /** Baby: parents may talk through this device (switch of the single pairing; default on). */
+    /**
+     * Baby: the talk-back default of a parent pairing that has no switch of its own yet (default
+     * on). Each saved pairing has its own switch ([ConnectionUi.talkBack],
+     * [AppController.setTalkBack]).
+     */
     val talkBackEnabled: Boolean = true,
     val talkVolume: TalkVolume = TalkVolume.LOW,
     /** Baby: a soft chime announces a talk. */
@@ -463,6 +475,8 @@ data class ConnectionUi(
     val isDefault: Boolean,
     /** This is the connection monitoring uses (or will use) in this session. */
     val selected: Boolean,
+    /** Baby: this parent device may talk through the unit (its own switch; default on). */
+    val talkBack: Boolean = true,
 ) {
     override fun toString(): String =
         "ConnectionUi(id=$id, isDefault=$isDefault, selected=$selected)"
@@ -561,6 +575,12 @@ interface AppController {
 
     /** Forgets exactly one connection; monitoring stops first when it is the one in use. */
     fun forgetConnection(id: String)
+
+    /**
+     * Baby: allows or forbids this saved parent device to talk through the unit. Per pairing, so
+     * with two parents each has its own switch.
+     */
+    fun setTalkBack(id: String, enabled: Boolean)
 
     fun updateSettings(transform: (SettingsState) -> SettingsState)
 

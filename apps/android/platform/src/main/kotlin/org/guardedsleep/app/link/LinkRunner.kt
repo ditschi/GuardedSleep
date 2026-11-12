@@ -119,6 +119,7 @@ class LinkRunner(
     private var started = false
     private var closing = false
     private var tornDown = false
+    @Volatile private var coreThread: Thread? = null
     private var lastSentStatus: DeviceStatus? = null
     private var lastSentStatusAt = 0L
     private var lastWallMs = -1L
@@ -128,7 +129,6 @@ class LinkRunner(
     private var lastTalkRtpLogAt = 0L
     private var lastWallElapsedMs = 0L
 
-    private val isHub = core is RunnerCore.Hub
     private val isBaby =
         when (core) {
             is RunnerCore.Single -> core.config.role == Role.BABY
@@ -137,7 +137,7 @@ class LinkRunner(
 
     /** Baby: the lease on the loudspeaker; null while the engine cannot play a talk. */
     private var playout: TalkPlayout? = null
-    private var leasedAttempt: UInt? = null
+    private var leasedAttempt: Long? = null
     private var outsidePollAt = 0L
 
     private fun lane0() = lanes[0]
@@ -199,30 +199,36 @@ class LinkRunner(
     }
 
     /**
-     * Retires a run whose job moves to another one (the pairing link hands over to the baby hub):
-     * its mailboxes close now, so the new run can take the room; the connection lives on briefly so
-     * the last messages leave. The peer is not told anything.
+     * Retires a run whose job moves to another one (the pairing link hands over to the baby hub).
+     * Called from a listener callback, so it runs at once on the core thread and the new run starts
+     * only after it returned: every send track is switched off first, the old mailboxes are closed
+     * (the new run can take the room) and the timers stop, so the old core reaches out no more. The
+     * connection lives on briefly so the last messages leave. The peer is not told anything.
      */
-    fun handOver() = post {
-        if (closing || tornDown) return@post
+    fun handOver() = onCoreThread {
+        if (closing || tornDown) return@onCoreThread
         closing = true
+        for (l in lanes) l.attempts.values.forEach { it.setSendEnabled(false) }
         for (l in lanes) {
             l.mailboxes.values.forEach { it.transport.close() }
             l.mailboxes.clear()
         }
+        tasks.forEach { it.cancel(false) }
+        tasks.clear()
         schedule(FLUSH_MS + 200) { teardown() }
     }
 
     /** Immediate teardown without telling the peer (process shutdown paths). */
     fun abort() = post { teardown() }
 
-    fun input(input: LinkInput) = post {
+    /**
+     * [link] is the pairing's position in a hub run (inputs of one pairing, like its talk switch).
+     */
+    fun input(input: LinkInput, link: Int = 0) = post {
         if (closing) return@post
         // Warm capture: the talk microphone is created at the press, attached only at the grant.
         if (input is LinkInput.SetTalk && input.pressed) media?.prepareTalkCapture()
-        // The talk-back switch is kept per saved pairing; this device has one switch for all.
-        if (input is LinkInput.SetTalkBack && isHub) lanes.indices.forEach { dispatch(input, it) }
-        else dispatch(input)
+        dispatch(input, link)
     }
 
     /** Baby hub: an adult on the unlocked baby unit asks released parent links to come back. */
@@ -243,7 +249,7 @@ class LinkRunner(
         }
         val speaker =
             object : TalkSpeaker {
-                override fun setReceiverEnabled(attempt: UInt, enabled: Boolean) {
+                override fun setReceiverEnabled(attempt: Long, enabled: Boolean) {
                     // Exactly one attempt's receiver of one link is ever enabled; every other
                     // receiver, of this and of the other parent links, stays disabled.
                     for ((i, lane) in lanes.withIndex()) for ((h, p) in lane.attempts) p
@@ -251,7 +257,7 @@ class LinkRunner(
                     leasedAttempt = if (enabled) attempt else null
                 }
 
-                override fun setReceiverGain(attempt: UInt, gain: Double) {
+                override fun setReceiverGain(attempt: Long, gain: Double) {
                     attemptOf(attempt)?.setTalkReceiverGain(gain)
                 }
 
@@ -636,6 +642,9 @@ class LinkRunner(
     private fun closeAttempt(lane: Int, handle: UInt) {
         val l = lanes[lane]
         val peer = l.attempts[handle] ?: return
+        // The track goes quiet now: a deferred close (a stop notice leaves first) or a late
+        // `set_mic` of this link (its live attempt is gone below) must not leave audio flowing.
+        peer.setSendEnabled(false)
         val key = AttemptKey.of(lane, handle)
         if (l.liveAttempt == handle) l.liveAttempt = null
         if (leasedAttempt == key) playout?.close(clock.elapsedMs())
@@ -653,7 +662,7 @@ class LinkRunner(
     }
 
     /** The attempt a talk-playback key names (lane and handle). */
-    private fun attemptOf(key: UInt): AttemptPort? =
+    private fun attemptOf(key: Long): AttemptPort? =
         lanes.getOrNull(AttemptKey.lane(key))?.attempts?.get(AttemptKey.attempt(key))
 
     private fun applyQuietNow() {
@@ -690,9 +699,15 @@ class LinkRunner(
         executor.shutdown()
     }
 
+    /** Runs [task] now when called on the core thread (a listener callback), else posts it. */
+    private fun onCoreThread(task: () -> Unit) {
+        if (coreThread === Thread.currentThread()) task() else post(task)
+    }
+
     private fun post(task: () -> Unit) {
         try {
             executor.execute {
+                coreThread = Thread.currentThread()
                 try {
                     task()
                 } catch (e: Exception) {
@@ -778,16 +793,18 @@ class LinkRunner(
                 }
             }
 
+        // The core decides which inputs are hub-wide and which belong to the link.
         override fun handle(nowMs: ULong, lane: Int, input: LinkInput) =
-            handleHub(nowMs, HubInputs.of(lane, input))
+            hub.handleLink(nowMs, lane.toUByte(), input).map(::out)
 
         override fun handleHub(nowMs: ULong, input: HubInput): List<Out> =
-            hub.handle(nowMs, input).map {
-                when (it) {
-                    is HubAction.Link -> Out.Act(it.link.toInt(), it.action)
-                    is HubAction.SetMic -> Out.Mic(it.link.toInt(), it.enabled)
-                    is HubAction.Emit -> Out.Hub(it.event)
-                }
+            hub.handle(nowMs, input).map(::out)
+
+        private fun out(a: HubAction): Out =
+            when (a) {
+                is HubAction.Link -> Out.Act(a.link.toInt(), a.action)
+                is HubAction.SetMic -> Out.Mic(a.link.toInt(), a.enabled)
+                is HubAction.Emit -> Out.Hub(a.event)
             }
 
         override fun close() = hub.close()

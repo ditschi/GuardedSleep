@@ -113,13 +113,17 @@ class LinkController(
     }
 
     /**
-     * The slot a new pairing is saved to: a free one, and on the baby the slot of a parent link
-     * that needs a new invite (its parent lost the secret) while all slots are taken.
+     * The slot a new pairing is saved to: on the baby the slot of a parent link that needs a new
+     * invite (its parent lost the secret), which "Pair again" replaces in place; otherwise a free
+     * one.
      */
     private fun newPairingId(role: Role): String? =
-        pairings.freeId(role) ?: pairAgainSlot.takeIf { role == Role.BABY }
+        pairAgainSlot.takeIf { role == Role.BABY } ?: pairings.freeId(role)
 
-    /** The baby slot whose link reported that its parent must be paired again, if any. */
+    /**
+     * The baby slot of the first link the hub status flags `needs_pair_again` (its parent must be
+     * paired again with a new invite), if any. Recomputed from every hub status.
+     */
     @Volatile private var pairAgainSlot: String? = null
 
     /** A pairing is saved in the session role (the baby: any of its up to 2). */
@@ -250,6 +254,8 @@ class LinkController(
         val slots: List<String>,
         var pending: PendingPairing?,
         var monitoring: Boolean,
+        /** A baby hub run (monitoring), not a single link. */
+        val hub: Boolean = false,
     ) {
         val slot: String
             get() = slots.first()
@@ -258,12 +264,6 @@ class LinkController(
             get() = pairings.store(role, slot)
 
         fun store(link: Int): PairingStore = pairings.store(role, slots[link])
-
-        /** A baby hub run (monitoring), not a single link. */
-        val isHub: Boolean
-            get() = role == Role.BABY && pending == null && slots.isNotEmpty() && hub
-
-        var hub = false
 
         lateinit var runner: LinkRunner
         var autoListenDone = false
@@ -366,7 +366,7 @@ class LinkController(
                         after.talkVolume != before.talkVolume ||
                         after.talkChime != before.talkChime)
             ) {
-                sendTalkBack(r.runner, after)
+                sendTalkBack(r.runner, r, after)
             }
             if (after.alertGainPct != before.alertGainPct)
                 r.runner.media { it.setPlaybackGainPct(after.alertGainPct) }
@@ -392,7 +392,9 @@ class LinkController(
             cancelPairing()
             return
         }
-        if (r.hub) startBabyHub(r.monitoring)
+        // The baby always monitors through the hub over every saved pairing, so a baby with two
+        // pairings never drops to one plain link; the parent resumes its one pairing.
+        if (r.role == Role.BABY) startBabyHub(r.monitoring)
         else r.store.load()?.let { resumeRun(r.role, r.slot, it, monitoring = r.monitoring) }
     }
 
@@ -443,6 +445,7 @@ class LinkController(
                 snoozeUntilWallMs = null,
                 pairingId = null,
                 resumeTrusted = it.resumeTrusted - id,
+                talkBackByPairing = it.talkBackByPairing - id,
             )
         }
         parentModel.cancelSnooze()
@@ -464,7 +467,7 @@ class LinkController(
         if (id !in pairings.savedIds(role)) return false
         val ok = pairings.rename(role, id, name)
         refreshApp()
-        run?.takeIf { it.isHub }?.let { babyModel.setConnectionNames(hubNames(it)) }
+        run?.takeIf { it.hub }?.let { babyModel.setConnectionNames(hubNames(it)) }
         return ok
     }
 
@@ -549,7 +552,13 @@ class LinkController(
                 val active = activeId(role)
                 pairings.list(role).map {
                     // The baby unit uses every saved pairing in the session.
-                    ConnectionUi(it.id, it.name, it.isDefault, role == Role.BABY || it.id == active)
+                    ConnectionUi(
+                        it.id,
+                        it.name,
+                        it.isDefault,
+                        role == Role.BABY || it.id == active,
+                        talkBack = talkBackFor(it.id),
+                    )
                 }
             } ?: emptyList()
         _app.value =
@@ -560,10 +569,9 @@ class LinkController(
                 paired = hasSavedPairing(),
                 peerName = connections.firstOrNull { it.selected }?.name ?: p.peerName,
                 connections = connections,
-                // The baby unit replaces its pairing; only the parent adds one, up to the cap.
                 // Both roles add up to the cap; the baby shows "Add parent device" only while not
                 // monitoring (the screen decides), a parent adds a baby unit.
-                canAddPairing = p.role == null || pairings.freeId(p.role!!) != null,
+                canAddPairing = p.role?.let { pairings.freeId(it) != null } ?: true,
                 monitoring = p.monitoringActive,
                 backgroundProtection = !(p.monitoringActive && fgs == Fgs.LOST),
             )
@@ -578,6 +586,8 @@ class LinkController(
         val slot = newPairingId(Role.BABY) ?: return
         cancelPairing()
         stopRun(userStop = true)
+        // A new parent device takes this slot: nothing of its predecessor's session carries over.
+        clearSlotFlags(slot)
         // The baby's own choice for a NEW invite: the settings list (Advanced or the build
         // default); with the off switch on the core's rule leaves the project server out.
         val urls = inviteUrls(_settings.value)
@@ -751,19 +761,76 @@ class LinkController(
         startRun(
             role,
             slot,
-            PendingPairing(
-                stored.pskB64url,
-                stored.turn,
-                clock.elapsedMs(),
-                null,
-                parentSecret = stored.parentSecretB64url?.let { PairingPayload.decodePsk(it) },
-                mailboxes = stored.mailboxes,
-                pinUntilS = stored.pinUntilS,
-            ),
+            pendingFrom(stored),
             stored.pairedBefore,
             monitoring = monitoring,
             isPending = false,
         )
+
+    /** The run's view of a stored pairing: key, parent secret and mailbox set, no pending state. */
+    private fun pendingFrom(stored: StoredPairing) =
+        PendingPairing(
+            stored.pskB64url,
+            stored.turn,
+            clock.elapsedMs(),
+            null,
+            parentSecret = stored.parentSecretB64url?.let { PairingPayload.decodePsk(it) },
+            mailboxes = stored.mailboxes,
+            pinUntilS = stored.pinUntilS,
+        )
+
+    /**
+     * The run's runner, started: it becomes the current run, the models start clean and the role's
+     * own set-up follows (the parent's alert and snooze state, the baby's talk switches and
+     * silence).
+     */
+    private fun launch(r: Run, core: RunnerCore, ice: IceConfig, s: SettingsState) {
+        val baby = r.role == Role.BABY
+        val runner =
+            LinkRunner(
+                core = core,
+                signaling = signaling,
+                mediaFactory = { mediaFactory(r.role, ice) },
+                clock = clock,
+                executor = newExecutor(),
+                listener = RunListener(r),
+                deviceStatus = if (baby) ::babyDeviceStatus else null,
+                applyQuiet = if (baby) ::applyQuietNow else null,
+                entropy = random.nextLong(),
+            )
+        r.runner = runner
+        synchronized(this) { run = r }
+        parentModel.reset()
+        babyModel.reset()
+        babyModel.setSilence(null, silence.hasAccess())
+        network.start { runner.input(LinkInput.NetworkAvailable) }
+        runner.start()
+        publishFgsAlert()
+        if (!baby) {
+            runner.media {
+                it.setPlaybackGainPct(s.alertGainPct)
+                it.setSpeakerOnly(s.alertOutput == AlertOutput.SPEAKER_ONLY)
+            }
+            parentModel.snoozeUntilElapsedMs()?.let {
+                runner.input(LinkInput.SetSnooze(it.toULong()))
+            }
+            sendEscalation(runner, s)
+            refreshReadiness()
+        } else {
+            sendTalkBack(runner, r, s)
+            if (r.monitoring) applySilence(s.silenceWhileMonitoring)
+        }
+    }
+
+    /** A new pairing replaces whatever the slot held: its session flags and talk switch go. */
+    private fun clearSlotFlags(slot: String) {
+        settingsRepo.update {
+            it.copy(
+                resumeTrusted = it.resumeTrusted - slot,
+                talkBackByPairing = it.talkBackByPairing - slot,
+            )
+        }
+    }
 
     /** The URLs of a new invite: the core's `only_local` rule applied to the settings list. */
     private fun inviteUrls(s: SettingsState): List<String> {
@@ -788,40 +855,7 @@ class LinkController(
         val config = buildConfig(coreRole, pending.psk, pairedBefore, s, pending)
         val r = Run(++runCounter, role, listOf(slot), if (isPending) pending else null, monitoring)
         val ice = buildIceConfig(pending.turn, turn, DebugOptions.relayOnly)
-        val runner =
-            LinkRunner(
-                core = RunnerCore.Single(config),
-                signaling = signaling,
-                mediaFactory = { mediaFactory(role, ice) },
-                clock = clock,
-                executor = newExecutor(),
-                listener = RunListener(r),
-                deviceStatus = if (role == Role.BABY) ::babyDeviceStatus else null,
-                applyQuiet = if (role == Role.BABY) ::applyQuietNow else null,
-                entropy = random.nextLong(),
-            )
-        r.runner = runner
-        synchronized(this) { run = r }
-        parentModel.reset()
-        babyModel.reset()
-        babyModel.setSilence(null, silence.hasAccess())
-        network.start { runner.input(LinkInput.NetworkAvailable) }
-        runner.start()
-        publishFgsAlert()
-        if (role == Role.PARENT) {
-            runner.media {
-                it.setPlaybackGainPct(s.alertGainPct)
-                it.setSpeakerOnly(s.alertOutput == AlertOutput.SPEAKER_ONLY)
-            }
-            parentModel.snoozeUntilElapsedMs()?.let {
-                runner.input(LinkInput.SetSnooze(it.toULong()))
-            }
-            sendEscalation(runner, s)
-            refreshReadiness()
-        } else {
-            sendTalkBack(runner, s)
-            if (monitoring) applySilence(s.silenceWhileMonitoring)
-        }
+        launch(r, RunnerCore.Single(config), ice, s)
     }
 
     /**
@@ -841,46 +875,22 @@ class LinkController(
             }
         if (loaded.isEmpty()) return
         val links = loaded.map { (_, stored) ->
-            val carrier =
-                PendingPairing(
-                    stored.pskB64url,
-                    stored.turn,
-                    clock.elapsedMs(),
-                    null,
-                    parentSecret = stored.parentSecretB64url?.let { PairingPayload.decodePsk(it) },
-                    mailboxes = stored.mailboxes,
-                    pinUntilS = stored.pinUntilS,
-                )
-            buildConfig(CoreRole.BABY, carrier.psk, stored.pairedBefore, s, carrier)
-        }
-        val r = Run(++runCounter, Role.BABY, loaded.map { it.first }, null, monitoring)
-        r.hub = true
-        val ice = buildIceConfig(loaded.first().second.turn, turn, DebugOptions.relayOnly)
-        val runner =
-            LinkRunner(
-                core =
-                    RunnerCore.Hub(
-                        HubConfig(links, loaded.map { (id, _) -> id in saved.resumeTrusted })
-                    ),
-                signaling = signaling,
-                mediaFactory = { mediaFactory(Role.BABY, ice) },
-                clock = clock,
-                executor = newExecutor(),
-                listener = RunListener(r),
-                deviceStatus = ::babyDeviceStatus,
-                applyQuiet = ::applyQuietNow,
-                entropy = random.nextLong(),
+            buildConfig(
+                CoreRole.BABY,
+                stored.pskB64url,
+                stored.pairedBefore,
+                s,
+                pendingFrom(stored),
             )
-        r.runner = runner
-        synchronized(this) { run = r }
-        parentModel.reset()
-        babyModel.reset()
-        babyModel.setSilence(null, silence.hasAccess())
-        network.start { runner.input(LinkInput.NetworkAvailable) }
-        runner.start()
-        publishFgsAlert()
-        sendTalkBack(runner, s)
-        if (monitoring) applySilence(s.silenceWhileMonitoring)
+        }
+        val r = Run(++runCounter, Role.BABY, loaded.map { it.first }, null, monitoring, hub = true)
+        val ice = buildIceConfig(loaded.first().second.turn, turn, DebugOptions.relayOnly)
+        launch(
+            r,
+            RunnerCore.Hub(HubConfig(links, loaded.map { (id, _) -> id in saved.resumeTrusted })),
+            ice,
+            s,
+        )
     }
 
     /** The connection names of a hub run's pairings in link order (null: none chosen yet). */
@@ -1005,9 +1015,11 @@ class LinkController(
     }
 
     override fun stopAlertSound() {
+        // A test alert is never shared with the other parent device (it has no noise event).
+        val test = parentModel.alertIsTest()
         parentModel.stopAlertSound()
         // The core's escalation timer counts this as the parent's reaction.
-        run?.runner?.input(LinkInput.AcknowledgeNoise)
+        if (!test) run?.runner?.input(LinkInput.AcknowledgeNoise)
     }
 
     override fun requestSilenceBaby() {
@@ -1063,14 +1075,33 @@ class LinkController(
         run?.takeIf { it.role == Role.BABY }?.runner?.input(LinkInput.TalkSettingsOpened)
     }
 
-    private fun sendTalkBack(runner: LinkRunner, s: SettingsState) {
+    /** The pairing's own talk-back switch, else the default of the settings. */
+    private fun talkBackFor(slot: String, s: SettingsState = _settings.value): Boolean =
+        settingsRepo.current.talkBackByPairing[slot] ?: s.talkBackEnabled
+
+    /** One `set_talk_back` per saved pairing of the run, each with that pairing's own switch. */
+    private fun sendTalkBack(runner: LinkRunner, r: Run, s: SettingsState) {
+        r.slots.forEachIndexed { link, slot -> sendTalkBack(runner, link, talkBackFor(slot, s), s) }
+    }
+
+    private fun sendTalkBack(runner: LinkRunner, link: Int, enabled: Boolean, s: SettingsState) {
         runner.input(
-            LinkInput.SetTalkBack(s.talkBackEnabled, TalkMapping.level(s.talkVolume), s.talkChime)
+            LinkInput.SetTalkBack(enabled, TalkMapping.level(s.talkVolume), s.talkChime),
+            link,
         )
     }
 
+    override fun setTalkBack(id: String, enabled: Boolean) {
+        if (settingsRepo.current.role != Role.BABY || id !in pairings.savedIds(Role.BABY)) return
+        settingsRepo.update { it.copy(talkBackByPairing = it.talkBackByPairing + (id to enabled)) }
+        refreshApp()
+        val r = run?.takeIf { it.role == Role.BABY } ?: return
+        val link = r.slots.indexOf(id)
+        if (link >= 0) sendTalkBack(r.runner, link, enabled, _settings.value)
+    }
+
     override fun reopenJoin() {
-        run?.takeIf { it.isHub }?.runner?.reopenJoin()
+        run?.takeIf { it.hub }?.runner?.reopenJoin()
     }
 
     override fun requestOtherParentRejoin() {
@@ -1090,7 +1121,6 @@ class LinkController(
             if (!current()) return
             if (r.role == Role.PARENT) parentModel.onStatus(status, nowMs)
             else babyModel.onStatus(link, status, nowMs)
-            if (r.hub) noteNeedsPairAgain(link, status)
             onPairingStatus(status)
             if (
                 status.state == LinkState.CONNECTED &&
@@ -1104,18 +1134,17 @@ class LinkController(
             }
         }
 
-        /** A hub link whose parent lost the secret must be paired again: remember its slot. */
-        private fun noteNeedsPairAgain(link: Int, status: LinkStatus) {
-            val slot = r.slots.getOrNull(link) ?: return
-            if (status.key == "pair_again") pairAgainSlot = slot
-            else if (pairAgainSlot == slot && status.state == LinkState.CONNECTED)
-                pairAgainSlot = null
-        }
-
         override fun onHubEvent(event: HubEvent, nowMs: Long) {
             if (!current()) return
             when (event) {
-                is HubEvent.Status -> babyModel.onHubStatus(event.status, hubNames(r))
+                is HubEvent.Status -> {
+                    // The core flags each link whose parent must be paired again.
+                    pairAgainSlot =
+                        event.status.links
+                            .firstOrNull { it.needsPairAgain }
+                            ?.let { r.slots.getOrNull(it.link.toInt()) }
+                    babyModel.onHubStatus(event.status, hubNames(r))
+                }
                 is HubEvent.TrustedChanged -> {
                     val slot = r.slots.getOrNull(event.link.toInt()) ?: return
                     settingsRepo.update {
@@ -1212,6 +1241,8 @@ class LinkController(
             pending.pinnedSecret = null
             r.pending = null
             PocLog.event("pairing_saved")
+            clearSlotFlags(r.slot)
+            if (pairAgainSlot == r.slot) pairAgainSlot = null
             settingsRepo.update { it.copy(monitoringActive = true, pairingId = r.slot) }
             refreshApp()
             // The pairing link is the monitoring run, so the other phone never sees a gap. Only

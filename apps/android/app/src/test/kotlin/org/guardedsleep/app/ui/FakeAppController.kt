@@ -136,6 +136,17 @@ class FakeAppController(
             )
     }
 
+    override fun setTalkBack(id: String, enabled: Boolean) {
+        calls += "setTalkBack:$id:$enabled"
+        appFlow.value =
+            appFlow.value.copy(
+                connections =
+                    appFlow.value.connections.map {
+                        if (it.id == id) it.copy(talkBack = enabled) else it
+                    }
+            )
+    }
+
     override fun forgetConnection(id: String) {
         calls += "forgetConnection:$id"
         appFlow.value =

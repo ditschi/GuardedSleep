@@ -7,9 +7,9 @@ import uniffi.guardedsleep_core.TalkLevel
 /** The baby unit's loudspeaker side of talk-back, one method per physical effect. */
 interface TalkSpeaker {
     /** Enables the talk receiver of [attempt]; every other attempt's receiver stays disabled. */
-    fun setReceiverEnabled(attempt: UInt, enabled: Boolean)
+    fun setReceiverEnabled(attempt: Long, enabled: Boolean)
 
-    fun setReceiverGain(attempt: UInt, gain: Double)
+    fun setReceiverGain(attempt: Long, gain: Double)
 
     /** The ADM speaker: muted outside a lease. */
     fun setSpeakerMuted(muted: Boolean)
@@ -29,12 +29,12 @@ interface TalkSpeaker {
 class TalkPlayout(
     private val speaker: TalkSpeaker,
     private val volume: AlarmVolume,
-    private val onChimeDone: (UInt) -> Unit,
+    private val onChimeDone: (Long) -> Unit,
     private val onMuted: (Boolean) -> Unit,
-    private val onOutsideGrant: (UInt) -> Unit,
+    private val onOutsideGrant: (Long) -> Unit,
 ) {
     private class Lease(
-        val attempt: UInt,
+        val attempt: Long,
         val startMs: Long,
         val fadeInMs: Long,
         val untilMs: Long,
@@ -44,8 +44,8 @@ class TalkPlayout(
     private var lease: Lease? = null
     private var limiter = 1.0
     private var leaseEndedMs: Long? = null
-    private val baseline = HashMap<UInt, Long>()
-    private val warned = HashSet<UInt>()
+    private val baseline = HashMap<Long, Long>()
+    private val warned = HashSet<Long>()
 
     val active: Boolean
         get() = lease != null
@@ -56,7 +56,7 @@ class TalkPlayout(
         volume.restoreLeftover()
     }
 
-    fun playChime(attempt: UInt, level: TalkLevel) {
+    fun playChime(attempt: Long, level: TalkLevel) {
         val att = prepare(level)
         if (att == null) {
             onChimeDone(attempt)
@@ -65,7 +65,7 @@ class TalkPlayout(
         speaker.playChime(att) { onChimeDone(attempt) }
     }
 
-    fun open(attempt: UInt, level: TalkLevel, fadeInMs: Long, untilMs: Long, nowMs: Long) {
+    fun open(attempt: Long, level: TalkLevel, fadeInMs: Long, untilMs: Long, nowMs: Long) {
         close(nowMs)
         val att = prepare(level) ?: return
         limiter = 1.0
@@ -111,7 +111,7 @@ class TalkPlayout(
     }
 
     /** Inbound talk packets of [attempt] (stats poll). Reports audio outside a lease once. */
-    fun onTalkPackets(attempt: UInt, packets: Long, nowMs: Long) {
+    fun onTalkPackets(attempt: Long, packets: Long, nowMs: Long) {
         val inLease = lease?.attempt == attempt
         val inGrace = leaseEndedMs?.let { nowMs - it < TalkPolicy.RTP_GRACE_MS } == true
         val base = baseline[attempt]
@@ -124,7 +124,7 @@ class TalkPlayout(
         }
     }
 
-    fun attemptClosed(attempt: UInt) {
+    fun attemptClosed(attempt: Long) {
         baseline.remove(attempt)
         warned.remove(attempt)
     }

@@ -469,6 +469,9 @@ class ParentModel(
 
     private fun snoozeActive(): Boolean = snoozeUntilElapsed?.let { clock.elapsedMs() < it } == true
 
+    /** The alert that "Stop sound" would stop is a test alert (it has no event to share). */
+    @Synchronized fun alertIsTest(): Boolean = noiseIsTest && tracker.active
+
     @Synchronized
     fun stopAlertSound() {
         soundStopped = true

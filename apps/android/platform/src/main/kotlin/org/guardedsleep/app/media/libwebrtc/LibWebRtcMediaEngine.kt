@@ -138,16 +138,27 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
         offerer: Boolean,
         listener: AttemptListener,
         iceServers: List<IceServerEntry>,
-    ): AttemptPort =
-        LibWebRtcAttemptPeer(
-            factory,
-            rtcConfig(iceServers),
-            newSendTrack(),
-            offerer,
-            listener,
-            ::onRemoteAudio,
-            if (role == Role.PARENT) talkCapture else null,
-        )
+    ): AttemptPort {
+        val track = newSendTrack()
+        return try {
+            LibWebRtcAttemptPeer(
+                factory,
+                rtcConfig(iceServers),
+                track,
+                offerer,
+                listener,
+                ::onRemoteAudio,
+                if (role == Role.PARENT) talkCapture else null,
+            )
+        } catch (e: Exception) {
+            // The peer owns the track only once it exists: a failed connection must not leak it.
+            runCatching {
+                track?.setEnabled(false)
+                track?.dispose()
+            }
+            throw e
+        }
+    }
 
     /**
      * Baby: one outgoing track per attempt on the shared source, disabled from creation; the peer

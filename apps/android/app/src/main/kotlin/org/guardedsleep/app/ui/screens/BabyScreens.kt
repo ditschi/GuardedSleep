@@ -80,6 +80,7 @@ import org.guardedsleep.app.ui.common.ScrollColumn
 import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.common.Tone
 import org.guardedsleep.app.ui.common.WindowBrightness
+import org.guardedsleep.app.ui.common.defaultedConnectionName
 import org.guardedsleep.app.ui.common.formatDuration
 import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.common.rememberElapsedNow
@@ -88,6 +89,7 @@ import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.ParentDeviceState
 import org.guardedsleep.app.ui.model.ParentDeviceUi
+import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.theme.LocalAppColors
 import org.guardedsleep.app.ui.theme.StateColors
 
@@ -148,6 +150,12 @@ private fun parentStateText(s: ParentDeviceState): String =
         }
     )
 
+/** The state words of a parent device line: "must be paired again" outranks its link state. */
+@Composable
+private fun parentLineState(d: ParentDeviceUi): String =
+    if (d.needsPairAgain) stringResource(R.string.native_ui_baby_parent_state_pair_again)
+    else parentStateText(d.state)
+
 /**
  * With two saved parent pairings: how many parent devices are connected and the state of each,
  * named by its connection name (a numbered default while it has none). Nothing for one pairing.
@@ -158,7 +166,16 @@ internal fun ParentDevicesLines(
     color: Color,
     style: androidx.compose.ui.text.TextStyle,
     textAlign: TextAlign? = null,
+    /** The unlocked screen offers "Pair again" for a device that needs it; the kiosk does not. */
+    onPairAgain: (() -> Unit)? = null,
 ) {
+    if (onPairAgain != null && devices.any { it.needsPairAgain }) {
+        PrimaryButton(
+            stringResource(R.string.native_ui_link_pair_again),
+            onPairAgain,
+            "baby_parent_pair_again",
+        )
+    }
     if (devices.size < 2) return
     Text(
         stringResource(
@@ -175,8 +192,8 @@ internal fun ParentDevicesLines(
         Text(
             stringResource(
                 R.string.native_ui_baby_parent_line,
-                d.name ?: stringResource(R.string.native_ui_connections_default_parent, i + 1),
-                parentStateText(d.state),
+                defaultedConnectionName(d.name, i, Role.BABY),
+                parentLineState(d),
             ),
             Modifier.testTag("baby_parent_$i"),
             style = style,
@@ -279,6 +296,7 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
                     b.parentDevices,
                     MaterialTheme.colorScheme.onBackground,
                     MaterialTheme.typography.titleMedium,
+                    onPairAgain = { controller.startPairing() },
                 )
                 if (b.canReopenJoin) {
                     SecondaryButton(

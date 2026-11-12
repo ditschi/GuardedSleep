@@ -47,6 +47,21 @@ class RoleStateTest {
     }
 
     @Test
+    fun theTalkBackSwitchesOfTheSavedPairingsSurviveARestart() {
+        val ds = dataStore()
+        val repo = SettingsRepository(ds, scope)
+        repo.update { it.copy(talkBackByPairing = mapOf("1" to true, "2" to false)) }
+        runBlocking { ds.edit {} }
+        assertEquals(
+            mapOf("1" to true, "2" to false),
+            SettingsRepository(ds, scope).current.talkBackByPairing,
+        )
+        repo.update { it.copy(talkBackByPairing = emptyMap()) }
+        runBlocking { ds.edit {} }
+        assertTrue(SettingsRepository(ds, scope).current.talkBackByPairing.isEmpty())
+    }
+
+    @Test
     fun theStoredRoleBecomesTheDefaultOnTheFirstRead() {
         val ds = dataStore()
         runBlocking {

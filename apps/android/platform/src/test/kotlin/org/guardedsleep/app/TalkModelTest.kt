@@ -232,12 +232,12 @@ class TalkModelTest {
     @Test
     fun theBabyShowsTheIndicatorAndKeepsTheLastTalkLocally() {
         val baby = BabyModel(clock)
-        baby.onEvent(LinkEvent.ParentConnected("Pixel 8"), clock.elapsed)
-        baby.onEvent(LinkEvent.TalkActive(true, 0u), clock.elapsed)
+        baby.onEvent(0, LinkEvent.ParentConnected("Pixel 8"), clock.elapsed)
+        baby.onEvent(0, LinkEvent.TalkActive(true, 0u), clock.elapsed)
         assertTrue(baby.state.value.parentTalking)
         clock.advance(12_000)
         val endWall = clock.wall
-        baby.onEvent(LinkEvent.TalkActive(false, 12_000u), clock.elapsed)
+        baby.onEvent(0, LinkEvent.TalkActive(false, 12_000u), clock.elapsed)
         assertFalse(baby.state.value.parentTalking)
         val last = baby.state.value.lastTalk!!
         assertEquals("Pixel 8", last.name)

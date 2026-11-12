@@ -34,15 +34,24 @@ import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.Role
 
-/** The name the user chose, else a numbered default so two unnamed connections differ. */
+/**
+ * The name the user chose, else a numbered default (from the zero-based [index] in the list) so two
+ * unnamed connections differ. The baby unit's connections are parent devices, the parent's are baby
+ * units.
+ */
 @Composable
-internal fun connectionLabel(c: ConnectionUi, all: List<ConnectionUi>, role: Role?): String =
-    c.name
+internal fun defaultedConnectionName(name: String?, index: Int, role: Role?): String =
+    name
         ?: stringResource(
             if (role == Role.BABY) R.string.native_ui_connections_default_parent
             else R.string.native_ui_connections_default_baby,
-            all.indexOfFirst { it.id == c.id } + 1,
+            index + 1,
         )
+
+/** The name the user chose, else a numbered default so two unnamed connections differ. */
+@Composable
+internal fun connectionLabel(c: ConnectionUi, all: List<ConnectionUi>, role: Role?): String =
+    defaultedConnectionName(c.name, all.indexOfFirst { it.id == c.id }, role)
 
 /** The label of a connection in a list: its name, marked when it is the default. */
 @Composable

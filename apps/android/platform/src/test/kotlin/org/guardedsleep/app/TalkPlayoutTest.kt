@@ -41,17 +41,17 @@ private class FakeMemory : VolumeMemory {
 }
 
 private class FakeSpeaker : TalkSpeaker {
-    val enabled = HashSet<UInt>()
+    val enabled = HashSet<Long>()
     var muted = true
     var gain = 0.0
     var chimes = 0
     var chimeDone: (() -> Unit)? = null
 
-    override fun setReceiverEnabled(attempt: UInt, enabled: Boolean) {
+    override fun setReceiverEnabled(attempt: Long, enabled: Boolean) {
         if (enabled) this.enabled += attempt else this.enabled -= attempt
     }
 
-    override fun setReceiverGain(attempt: UInt, gain: Double) {
+    override fun setReceiverGain(attempt: Long, gain: Double) {
         this.gain = gain
     }
 
@@ -73,9 +73,9 @@ class TalkPlayoutTest {
     private val stream = FakeStream()
     private val memory = FakeMemory()
     private val speaker = FakeSpeaker()
-    private val chimeDone = mutableListOf<UInt>()
+    private val chimeDone = mutableListOf<Long>()
     private val muted = mutableListOf<Boolean>()
-    private val outside = mutableListOf<UInt>()
+    private val outside = mutableListOf<Long>()
     private val volume = AlarmVolume(stream, memory)
     private val playout =
         TalkPlayout(speaker, volume, { chimeDone += it }, { muted += it }, { outside += it })
@@ -84,9 +84,9 @@ class TalkPlayoutTest {
     fun playbackExistsOnlyInsideTheLeaseAndTheDeadlineMutesWithoutAStop() {
         playout.start()
         assertTrue(speaker.muted)
-        playout.open(1u, TalkLevel.LOW, 800, untilMs = 10_000, nowMs = 1_000)
+        playout.open(1L, TalkLevel.LOW, 800, untilMs = 10_000, nowMs = 1_000)
         assertFalse(speaker.muted)
-        assertEquals(setOf(1u), speaker.enabled)
+        assertEquals(setOf(1L), speaker.enabled)
         playout.tick(9_999)
         assertFalse(speaker.muted)
         playout.tick(10_000)
@@ -97,16 +97,16 @@ class TalkPlayoutTest {
 
     @Test
     fun onlyTheLeasedAttemptsReceiverIsEnabledAndALaterLeaseReplacesIt() {
-        playout.open(1u, TalkLevel.LOW, 800, 10_000, 0)
-        playout.open(2u, TalkLevel.LOW, 800, 10_000, 100)
-        assertEquals(setOf(2u), speaker.enabled)
+        playout.open(1L, TalkLevel.LOW, 800, 10_000, 0)
+        playout.open(2L, TalkLevel.LOW, 800, 10_000, 100)
+        assertEquals(setOf(2L), speaker.enabled)
         playout.close(200)
         assertTrue(speaker.enabled.isEmpty())
     }
 
     @Test
     fun theVoiceFadesInOverTheFadeTime() {
-        playout.open(1u, TalkLevel.HIGH, 800, 60_000, 0)
+        playout.open(1L, TalkLevel.HIGH, 800, 60_000, 0)
         playout.tick(0)
         assertEquals(0.0, speaker.gain, 1e-9)
         playout.tick(400)
@@ -117,7 +117,7 @@ class TalkPlayoutTest {
 
     @Test
     fun aFullScaleStepIsCappedAtTheCeilingOnTheNextSample() {
-        playout.open(1u, TalkLevel.HIGH, 1, 60_000, 0)
+        playout.open(1L, TalkLevel.HIGH, 1, 60_000, 0)
         playout.tick(100)
         playout.onTalkLevel(1.0, 200)
         assertTrue(speaker.gain * 1.0 <= TalkPolicy.CEILING_RMS + 1e-9)
@@ -128,14 +128,14 @@ class TalkPlayoutTest {
 
     @Test
     fun theChimeReportsItsEndAndAChimeThatCannotPlayEndsAtOnce() {
-        playout.playChime(4u, TalkLevel.MEDIUM)
+        playout.playChime(4L, TalkLevel.MEDIUM)
         assertEquals(1, speaker.chimes)
         speaker.chimeDone!!.invoke()
-        assertEquals(listOf(4u), chimeDone)
+        assertEquals(listOf(4L), chimeDone)
         stream.fixed = true
         playout.close(0)
-        playout.playChime(5u, TalkLevel.MEDIUM)
-        assertEquals(listOf(4u, 5u), chimeDone)
+        playout.playChime(5L, TalkLevel.MEDIUM)
+        assertEquals(listOf(4L, 5L), chimeDone)
         assertEquals(true, muted.last())
     }
 
@@ -143,29 +143,29 @@ class TalkPlayoutTest {
     fun anUnreachableLevelReportsMutedAndNeverOpens() {
         stream.refuse = true
         stream.value = 1
-        playout.open(1u, TalkLevel.HIGH, 800, 10_000, 0)
+        playout.open(1L, TalkLevel.HIGH, 800, 10_000, 0)
         assertTrue(speaker.enabled.isEmpty())
         assertEquals(true, muted.last())
     }
 
     @Test
     fun talkPacketsOutsideALeaseAreReportedOncePerAttempt() {
-        playout.onTalkPackets(1u, 100, 0)
-        playout.onTalkPackets(1u, 103, 2_000)
+        playout.onTalkPackets(1L, 100, 0)
+        playout.onTalkPackets(1L, 103, 2_000)
         assertTrue(outside.isEmpty())
-        playout.onTalkPackets(1u, 200, 3_000)
-        playout.onTalkPackets(1u, 400, 4_000)
-        assertEquals(listOf(1u), outside)
+        playout.onTalkPackets(1L, 200, 3_000)
+        playout.onTalkPackets(1L, 400, 4_000)
+        assertEquals(listOf(1L), outside)
     }
 
     @Test
     fun packetsOfTheLeaseAndItsTailAreNotAViolation() {
-        playout.onTalkPackets(1u, 0, 0)
-        playout.open(1u, TalkLevel.LOW, 800, 10_000, 100)
-        playout.onTalkPackets(1u, 500, 5_000)
+        playout.onTalkPackets(1L, 0, 0)
+        playout.open(1L, TalkLevel.LOW, 800, 10_000, 100)
+        playout.onTalkPackets(1L, 500, 5_000)
         playout.close(6_000)
-        playout.onTalkPackets(1u, 520, 6_500)
-        playout.onTalkPackets(1u, 520, 9_000)
+        playout.onTalkPackets(1L, 520, 6_500)
+        playout.onTalkPackets(1L, 520, 9_000)
         assertTrue(outside.isEmpty())
     }
 

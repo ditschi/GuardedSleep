@@ -181,15 +181,24 @@ fun SettingsScreen(
                     // An adult opened the talk-back settings: the "may not be audible" warning
                     // ends.
                     LaunchedEffect(Unit) { controller.talkSettingsOpened() }
-                    SwitchRow(
-                        stringResource(R.string.native_ui_talk_baby_switch),
-                        s.talkBackEnabled,
-                        "baby_talk_toggle",
-                    ) { on ->
-                        controller.updateSettings { st -> st.copy(talkBackEnabled = on) }
+                    // One saved parent device: today's single switch; with two, each connection
+                    // has its own in the connections group below.
+                    val single = app.connections.singleOrNull()
+                    if (app.connections.size < 2) {
+                        SwitchRow(
+                            stringResource(R.string.native_ui_talk_baby_switch),
+                            single?.talkBack ?: s.talkBackEnabled,
+                            "baby_talk_toggle",
+                        ) { on ->
+                            if (single != null) controller.setTalkBack(single.id, on)
+                            else controller.updateSettings { st -> st.copy(talkBackEnabled = on) }
+                        }
                     }
                     Body(stringResource(R.string.native_ui_talk_baby_switch_hint))
-                    if (s.talkBackEnabled) {
+                    if (
+                        if (app.connections.isEmpty()) s.talkBackEnabled
+                        else app.connections.any { it.talkBack }
+                    ) {
                         Body(
                             stringResource(R.string.native_ui_talk_baby_volume),
                             color = MaterialTheme.colorScheme.onSurface,
@@ -329,6 +338,18 @@ fun SettingsScreen(
                                 tag = "settings_connection_name_${c.id}",
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
+                            if (isBaby) {
+                                SwitchRow(
+                                    stringResource(
+                                        R.string.native_ui_talk_baby_switch_for,
+                                        connectionLabel(c, app.connections, app.role),
+                                    ),
+                                    c.talkBack,
+                                    "baby_talk_toggle_${c.id}",
+                                ) { on ->
+                                    controller.setTalkBack(c.id, on)
+                                }
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 SecondaryButton(
                                     stringResource(R.string.native_ui_connections_rename),

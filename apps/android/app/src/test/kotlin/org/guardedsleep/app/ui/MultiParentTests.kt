@@ -28,8 +28,10 @@ import org.guardedsleep.app.ui.screens.HomeScreen
 import org.guardedsleep.app.ui.screens.NoiseAlertContent
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
 import org.guardedsleep.app.ui.screens.ParentSheet
+import org.guardedsleep.app.ui.screens.SettingsScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** `multi-parent-pairings`: the baby unit's two parent devices and the shared acknowledgment. */
@@ -120,6 +122,71 @@ class MultiParentTests : ShotBase() {
     fun withNothingReleasedThereIsNothingToReopen() = runComposeUiTest {
         show { BabyMonitorScreen(FakeAppController(app = babyApp, baby = bothUp), {}) }
         onNodeWithTag("baby_reopen_join").assertDoesNotExist()
+    }
+
+    @Test
+    fun aParentDeviceThatMustBePairedAgainOffersItOnItsOwnLine() = runComposeUiTest {
+        val state =
+            BabyMonitorState(
+                link = Connected,
+                parentDevices =
+                    listOf(
+                        ParentDeviceUi("Mum", ParentDeviceState.CONNECTED),
+                        ParentDeviceUi(null, ParentDeviceState.WAITING, needsPairAgain = true),
+                    ),
+            )
+        val c = FakeAppController(app = babyApp, baby = state)
+        show { BabyMonitorScreen(c, {}) }
+        // The other parent is connected and its line says so; the affected one says why not.
+        onNodeWithTag("baby_parent_0").assertTextContains("Mum: connected")
+        onNodeWithTag("baby_parent_1").assertTextContains("paired again", substring = true)
+        onNodeWithTag("baby_parent_pair_again").performScrollTo().performClick()
+        assertEquals(listOf("startPairing"), c.calls)
+    }
+
+    @Test
+    fun theLockedBabyScreenOffersNoPairAgain() = runComposeUiTest {
+        val state =
+            BabyMonitorState(
+                link = Connected,
+                kioskLocked = true,
+                parentDevices =
+                    listOf(
+                        ParentDeviceUi("Mum", ParentDeviceState.CONNECTED),
+                        ParentDeviceUi(null, ParentDeviceState.WAITING, needsPairAgain = true),
+                    ),
+            )
+        show { BabyKioskScreen(FakeAppController(app = babyApp, baby = state)) }
+        onNodeWithTag("baby_parent_pair_again").assertDoesNotExist()
+    }
+
+    // ---- talk-back per parent device ---------------------------------------------------------
+
+    @Test
+    fun withTwoSavedParentsEachConnectionHasItsOwnTalkSwitch() = runComposeUiTest {
+        val two =
+            babyApp.copy(
+                connections =
+                    listOf(
+                        ConnectionUi("1", "Mum", isDefault = true, selected = true),
+                        ConnectionUi("2", null, isDefault = false, selected = true),
+                    )
+            )
+        val c = FakeAppController(app = two)
+        show { SettingsScreen(c, {}, {}, {}) }
+        onNodeWithTag("baby_talk_toggle").assertDoesNotExist()
+        onNodeWithTag("baby_talk_toggle_1").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("baby_talk_toggle_2").performScrollTo().performClick()
+        assertEquals(listOf(true, false), c.appFlow.value.connections.map { it.talkBack })
+        assertTrue("setTalkBack:2:false" in c.calls)
+    }
+
+    @Test
+    fun withOneSavedParentTheSingleSwitchIsThatPairingsSwitch() = runComposeUiTest {
+        val c = FakeAppController(app = babyApp)
+        show { SettingsScreen(c, {}, {}, {}) }
+        onNodeWithTag("baby_talk_toggle").performScrollTo().performClick()
+        assertTrue("setTalkBack:1:false" in c.calls)
     }
 
     // ---- parent ------------------------------------------------------------------------------

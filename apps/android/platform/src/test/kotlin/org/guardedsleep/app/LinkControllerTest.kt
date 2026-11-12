@@ -81,6 +81,9 @@ private class FakeNet {
 
     fun later(block: () -> Unit) = delivery.execute { runCatching(block) }
 
+    /** The most baby sockets any room ever held at once (a hand-over must never overlap). */
+    @Volatile var maxBabiesInRoom = 0
+
     fun join(t: FakeTransport, role: String, room: String) =
         synchronized(lock) {
             val id = UUID.randomUUID().toString().take(8)
@@ -88,6 +91,8 @@ private class FakeNet {
             t.clientId = id
             t.room = room
             rooms.getOrPut(room) { mutableListOf() } += id
+            maxBabiesInRoom =
+                maxOf(maxBabiesInRoom, rooms.getValue(room).count { members[it]?.first == "baby" })
             t.deliver(
                 JSONObject()
                     .put("type", "welcome")
@@ -142,6 +147,12 @@ private class FakeNet {
     private val answerers = ConcurrentHashMap<String, FakeAttempt>()
     val fakeAttempts = CopyOnWriteArrayList<FakeAttempt>()
 
+    /**
+     * Every change of a baby send track and every probe tone start, in order, with the time they
+     * happened (the elapsed clock of the test).
+     */
+    val audioLog = CopyOnWriteArrayList<AudioLogEntry>()
+
     fun registerOffer(token: String, a: FakeAttempt) {
         offers[token] = a
     }
@@ -178,6 +189,9 @@ private class FakeNet {
     }
 }
 
+/** A send track put in [enabled] by [attempt], or (attempt null) a probe tone that starts. */
+private data class AudioLogEntry(val atMs: Long, val attempt: FakeAttempt?, val enabled: Boolean)
+
 private class FakeTransport(private val net: FakeNet, private val listener: SignalingListener) :
     SignalingTransport {
     var clientId: String? = null
@@ -207,6 +221,9 @@ private class FakeAttempt(val net: FakeNet, val listener: AttemptListener, val b
     private val fingerprint = "a=fingerprint:sha-256 $fpValue"
     var peer: FakeAttempt? = null
     @Volatile var closed = false
+
+    /** When this attempt was closed (elapsed test clock); 0 while open. */
+    @Volatile var closedAtMs = 0L
 
     override fun createOffer() {
         token = UUID.randomUUID().toString()
@@ -247,6 +264,7 @@ private class FakeAttempt(val net: FakeNet, val listener: AttemptListener, val b
 
     override fun setSendEnabled(enabled: Boolean) {
         sendEnabled += enabled
+        net.audioLog += AudioLogEntry(System.nanoTime() / 1_000_000, this, enabled)
     }
 
     override fun setTalkMic(attached: Boolean): Boolean {
@@ -256,6 +274,7 @@ private class FakeAttempt(val net: FakeNet, val listener: AttemptListener, val b
 
     override fun close() {
         closed = true
+        closedAtMs = System.nanoTime() / 1_000_000
         peer?.let { p -> net.later { if (!p.closed) p.listener.onDataClosed() } }
         net.liveAttempts.remove(this)
     }
@@ -289,7 +308,9 @@ private class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
         }
     }
 
-    override fun startProbeTone(durationMs: Long) = Unit
+    override fun startProbeTone(durationMs: Long) {
+        net.audioLog += AudioLogEntry(System.nanoTime() / 1_000_000, null, true)
+    }
 
     override fun setPlaybackMuted(muted: Boolean) = Unit
 
@@ -815,6 +836,82 @@ class LinkControllerTest {
     }
 
     @Test
+    fun anOnlyLocalRestartKeepsBothParentLinks() {
+        val u = unit("baby-restart", Role.BABY)
+        u.pairings.store(Role.BABY, "1").save(storedPairing(1))
+        u.pairings.store(Role.BABY, "2").save(storedPairing(2))
+        u.controller.chooseRole(Role.BABY)
+        u.controller.startMonitoring()
+        assertEquals(LinkController.EnsureRun.RUNNING, u.controller.ensureRun())
+        await("two rooms open") { net.openedUrls.size >= 2 }
+        val before = net.openedUrls.size
+        // The switch changes the mailbox set: the run starts again, still over both pairings.
+        u.controller.updateSettings { it.copy(onlyLocal = true) }
+        await("both rooms reopen") { net.openedUrls.size >= before + 2 }
+        await("two parent devices listed") { u.controller.baby.value.parentDevices.size == 2 }
+        assertEquals(2, u.pairings.savedIds(Role.BABY).size)
+    }
+
+    @Test
+    fun theTalkBackSwitchIsPerSavedParentDevice() {
+        val u = unit("baby-talk", Role.BABY)
+        u.pairings.store(Role.BABY, "1").save(storedPairing(1))
+        u.pairings.store(Role.BABY, "2").save(storedPairing(2))
+        u.controller.chooseRole(Role.BABY)
+        assertEquals(listOf(true, true), u.controller.app.value.connections.map { it.talkBack })
+        u.controller.setTalkBack("2", false)
+        assertEquals(listOf(true, false), u.controller.app.value.connections.map { it.talkBack })
+        assertEquals(mapOf("2" to false), u.settings.current.talkBackByPairing)
+        // A second pairing's switch is not the settings default, which stays what it was.
+        assertTrue(u.controller.settings.value.talkBackEnabled)
+        u.controller.setTalkBack("3", false)
+        assertEquals(mapOf("2" to false), u.settings.current.talkBackByPairing)
+        // Forgetting the pairing takes its switch with it.
+        u.controller.forgetConnection("2")
+        assertTrue(u.settings.current.talkBackByPairing.isEmpty())
+    }
+
+    @Test
+    fun aParentThatMustBePairedAgainIsFlaggedOnItsOwnLineAndPairAgainReplacesItsSlot() {
+        val baby = unit("baby-pa", Role.BABY)
+        baby.pairings.store(Role.BABY, "1").save(storedPairing(1))
+        baby.pairings.store(Role.BABY, "2").save(storedPairing(2))
+        baby.controller.chooseRole(Role.BABY)
+        // At the cap with nothing wrong, there is no slot for a new invite.
+        baby.controller.startPairing()
+        assertNull(baby.controller.pairing.value)
+        // Parent 2 holds the pairing but never got a secret pinned (the invite is long over).
+        val parent = unit("parent-pa", Role.PARENT)
+        parent.store.save(storedPairing(2))
+        baby.controller.startMonitoring()
+        parent.controller.startMonitoring()
+        await("the hub flags exactly parent device 2", 30_000) {
+            baby.controller.baby.value.parentDevices.map { it.needsPairAgain } ==
+                listOf(false, true)
+        }
+        // "Pair again" shows a new invite for that slot: the broken pairing is replaced in place.
+        baby.controller.startPairing()
+        assertEquals(PairingPhase.SHOWING_CODE, baby.controller.pairing.value?.phase)
+        baby.controller.cancelPairing()
+    }
+
+    @Test
+    fun aNewPairingInASlotStartsWithoutTheOldSessionFlagsOrTalkSwitch() {
+        val u = unit("baby-slot", Role.BABY)
+        u.pairings.store(Role.BABY, "1").save(storedPairing(1))
+        u.controller.chooseRole(Role.BABY)
+        u.settings.update {
+            it.copy(resumeTrusted = setOf("1", "2"), talkBackByPairing = mapOf("2" to false))
+        }
+        // "Add parent device" takes slot 2: whatever it held before is not carried over.
+        u.controller.startPairing()
+        assertEquals(PairingPhase.SHOWING_CODE, u.controller.pairing.value?.phase)
+        assertEquals(setOf("1"), u.settings.current.resumeTrusted)
+        assertTrue(u.settings.current.talkBackByPairing.isEmpty())
+        u.controller.cancelPairing()
+    }
+
+    @Test
     fun aResumedSessionStartsTheTrustedParentInGraceAndTheOtherWaiting() {
         val u = unit("baby-resume", Role.BABY)
         u.pairings.store(Role.BABY, "1").save(storedPairing(1))
@@ -1284,6 +1381,91 @@ class LinkControllerTest {
         assertFalse(a.controller.parent.value.ackedElsewhere)
         assertNotNull(baby)
         micEngine.micRms = null
+    }
+
+    @Test
+    fun theTalkSwitchOfOneParentDeviceTurnsOffOnlyThatParentsTalk() {
+        val (baby, a, b) = pair2()
+        baby.controller.setTalkBack("2", false)
+        await("B is told talk-back is off", 15_000) {
+            b.controller.parent.value.talk == TalkUi.Unavailable(TalkUnavailable.OFF)
+        }
+        assertNotEquals(
+            TalkUi.Unavailable(TalkUnavailable.OFF),
+            a.controller.parent.value.talk,
+        )
+        baby.controller.setTalkBack("2", true)
+        await("B may talk again", 15_000) {
+            b.controller.parent.value.talk != TalkUi.Unavailable(TalkUnavailable.OFF)
+        }
+    }
+
+    @Test
+    fun aTestAlertToneStartsOnlyAfterTheOtherParentsTrackIsClosedAndItStaysClosedForTheTail() {
+        val (_, a, _) = pair2()
+        val mic = net.medias.last { it.baby }
+        mic.micRms = 0.6
+        await("both tracks open for the noise", 20_000) {
+            babyAttemptOf("parent").sendEnabled.lastOrNull() == true &&
+                babyAttemptOf("parentB").sendEnabled.lastOrNull() == true
+        }
+        val trackB = babyAttemptOf("parentB")
+        a.controller.requestTestAlert()
+        await("the tone starts", 15_000) { net.audioLog.any { it.attempt == null } }
+        val tone = net.audioLog.indexOfFirst { it.attempt == null }
+        val toneAt = net.audioLog[tone].atMs
+        // The other parent's track is closed before the tone is injected ...
+        val stateAtTone = net.audioLog.take(tone).lastOrNull { it.attempt === trackB }?.enabled
+        assertEquals("B's track is closed when the tone starts", false, stateAtTone)
+        // ... and reopens (the noise goes on) only after the tone and its tail have drained.
+        await("B's track reopens", 20_000) {
+            net.audioLog.drop(tone + 1).any { it.attempt === trackB && it.enabled }
+        }
+        val reopenAt =
+            net.audioLog.drop(tone + 1).first { it.attempt === trackB && it.enabled }.atMs
+        assertTrue(
+            "reopened ${reopenAt - toneAt} ms after the tone start",
+            reopenAt - toneAt >= 2_300,
+        )
+        mic.micRms = null
+    }
+
+    @Test
+    fun theHandOverToTheHubNeverOverlapsTwoBabySocketsInOneRoom() {
+        pair2()
+        assertTrue(
+            "the old run's mailboxes close before the hub opens its own",
+            net.maxBabiesInRoom <= 1,
+        )
+    }
+
+    @Test
+    fun aClosingAttemptsTrackIsSwitchedOffBeforeItsDeferredClose() {
+        val (baby, parent) = pair()
+        parent.controller.setListen(ListenMode.HOLD)
+        val track = net.fakeAttempts.last { it.baby && !it.closed }
+        await("the track opens for the listening parent") { track.sendEnabled.lastOrNull() == true }
+        baby.controller.stopMonitoring()
+        await("the attempt is closed") { track.closed }
+        val off = net.audioLog.last { it.attempt === track }
+        assertEquals("the last state of the track", false, off.enabled)
+        assertTrue("it went quiet no later than the close", off.atMs <= track.closedAtMs)
+    }
+
+    @Test
+    fun stoppingATestAlertIsNeverSharedWithTheOtherParent() {
+        val (_, a, b) = pair2()
+        val sent = CopyOnWriteArrayList<String>()
+        net.onSend = { sent += it }
+        a.controller.requestTestAlert()
+        await("the test alert arrives", 15_000) { a.controller.parent.value.noiseAlertActive }
+        assertTrue(a.controller.parent.value.noiseIsTest)
+        a.controller.stopAlertSound()
+        // Give an acknowledgment time to travel (a real one reaches the other parent in ~1 s).
+        Thread.sleep(1_500)
+        assertTrue("no noise_ack left the parent", sent.none { it.contains("\"noise_ack\"") })
+        assertFalse(b.controller.parent.value.ackedElsewhere)
+        net.onSend = null
     }
 
     @Test
