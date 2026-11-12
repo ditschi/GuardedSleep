@@ -1,0 +1,96 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-pair-again-per-link",
+  "description": "Parent B's first pairing verifies but its secret never reaches the baby, and B returns after the invite window closed: the baby holds no secret for it and says so for that link alone, in the typed hub status (`needs_pair_again`), while parent A stays connected and its link reports nothing.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "pin_window_s": 60
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B",
+      "pin_window_s": 60
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "drop_data",
+      "from": "parent-b",
+      "message": "parent_pin"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 20000,
+      "do": "kill_process",
+      "peer": "parent-b"
+    },
+    {
+      "at": 70000,
+      "do": "restart_process",
+      "peer": "parent-b"
+    },
+    {
+      "at": 200000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-a",
+      "never": "hub_status",
+      "where": {
+        "status": {
+          "links": [
+            {
+              "needs_pair_again": true
+            },
+            {}
+          ]
+        }
+      }
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_status",
+      "where": {
+        "status": {
+          "connected": 1,
+          "links": [
+            {
+              "link": 0,
+              "state": "connected",
+              "needs_pair_again": false
+            },
+            {
+              "link": 1,
+              "needs_pair_again": true
+            }
+          ]
+        }
+      },
+      "within_ms": [70000, 200000],
+      "count_min": 1
+    }
+  ]
+}

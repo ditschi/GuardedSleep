@@ -92,6 +92,10 @@ const MIN_NOISE_ESCALATION_MS: u64 = 1_000;
 const QUIET_RATE_MS: u64 = 10_000;
 const MIC_SILENT_MS: u64 = 30_000;
 const PROBE_TONE_MS: u64 = 2_000;
+/// After a test alert's tone ends, the hub keeps the other links' audio closed this much longer:
+/// the tone is mixed upstream of every track and still sits in the capture and sender buffers
+/// when the tone's time is over (`multi-parent-pairings` design 4). Exclusion only, never the tone.
+pub const PROBE_EXCLUDE_TAIL_MS: u64 = 300;
 const MEDIA_BLOCKED_AFTER: u32 = 3;
 const FIRST_PAIRING_MISMATCHES: u32 = 2;
 const ALERT_LOG_CAP: usize = 128;
@@ -1453,8 +1457,17 @@ impl Link {
         std::mem::take(&mut self.signals)
     }
 
+    /// A test alert's tone runs, or its tail ([`PROBE_EXCLUDE_TAIL_MS`]) still drains: the hub keeps
+    /// every other link's audio closed meanwhile.
     pub(crate) fn probe_tone_active(&self, now: u64) -> bool {
-        self.probe_until.is_some_and(|u| now < u)
+        self.probe_until
+            .is_some_and(|u| now < u.saturating_add(PROBE_EXCLUDE_TAIL_MS))
+    }
+
+    /// Baby hub: this link's parent must be paired again with a new invite (the sticky
+    /// `pair_again` cause), which the hub status reports per link.
+    pub(crate) fn needs_pair_again(&self) -> bool {
+        self.pair_again && !self.update_required
     }
 
     /// Released and not inside an opening: the mailboxes stay closed and no attempt starts.
@@ -1506,6 +1519,15 @@ impl Link {
         self.release_into(now, &mut out);
         self.pump(now, &mut out);
         out
+    }
+
+    /// [`Link::open_window`] as a public entry for tests of a released link outside a hub.
+    #[cfg(any(test, feature = "testing"))]
+    #[doc(hidden)]
+    pub fn open_window_for_test(&mut self, now_ms: u64, until: u64) {
+        let now = now_ms.max(self.now);
+        self.now = now;
+        self.open_window(now, until);
     }
 
     /// Opens a released link's mailboxes until `until` (a probe opening or a rejoin window). A
@@ -3716,7 +3738,11 @@ impl Link {
                 },
             ) => {
                 let snoozed = !probe && self.snooze_active(now);
-                if !probe {
+                if probe {
+                    // "Stop sound" now stops a test tone: it has no event, so it is never shared
+                    // with the other parent device (a stale id of an earlier event must not be).
+                    self.last_noise_event = None;
+                } else {
                     self.on_noise_alert(now, snoozed);
                     self.last_noise_event = event;
                 }
@@ -4247,7 +4273,10 @@ impl Link {
         if self.cfg.role != Role::Baby {
             return;
         }
-        if self.probe_until.is_some_and(|u| now >= u) {
+        if self
+            .probe_until
+            .is_some_and(|u| now >= u.saturating_add(PROBE_EXCLUDE_TAIL_MS))
+        {
             self.probe_until = None;
         }
         self.apply_mic(now, out);

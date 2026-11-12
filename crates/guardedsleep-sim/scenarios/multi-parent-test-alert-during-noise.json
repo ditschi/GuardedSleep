@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "multi-parent-test-alert-during-noise",
-  "description": "Parent A runs a test alert while the room is loud: the probe tone runs on A's link only. B's link sends no audio until the probe tone has ended, then reopens because the noise goes on.",
+  "description": "Parent A runs a test alert while the room is loud: the probe tone runs on A's link only. B's link sends no audio until the probe tone has ended and its tail (PROBE_EXCLUDE_TAIL_MS) has drained, then reopens because the noise goes on.",
   "seed": 1,
   "peers": [
     {
@@ -84,7 +84,7 @@
       "where": {
         "enabled": true
       },
-      "within_ms": [81500, 84500],
+      "within_ms": [82250, 84500],
       "count": 1
     },
     {

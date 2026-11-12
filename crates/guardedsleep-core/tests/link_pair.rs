@@ -1699,6 +1699,30 @@ fn a_released_baby_link_sends_no_stop_notice_and_the_parent_escalates() {
     );
 }
 
+/// A released baby link opens its mailboxes for probe openings; with its parent away nothing in
+/// there is an outage of its own: no link loss event and no escalation level on the baby.
+#[test]
+fn a_released_baby_link_emits_no_link_lost_or_escalation_during_its_probe_openings() {
+    let mut w = World::pair(&PSK_A, &PSK_A);
+    w.connect_pair();
+    w.advance(3_000);
+    let acts = w.nodes[BABY].link.release(w.now);
+    w.run_actions(BABY, acts);
+    // The release itself reports the loss of the verified attempt once; what follows is silent.
+    w.set_net(PARENT, false);
+    w.advance(5_000);
+    let m = w.mark(BABY);
+    for _ in 0..3 {
+        let now = w.now;
+        w.nodes[BABY].link.open_window_for_test(now, now + 60_000);
+        w.advance(65_000);
+        assert_eq!(w.status(BABY).level, 0, "{:?}", w.status(BABY));
+        w.advance(120_000);
+    }
+    assert_eq!(w.count_events(BABY, m, is_link_lost), 0);
+    assert_eq!(w.status(BABY).level, 0);
+}
+
 #[test]
 fn a_crash_is_an_outage_not_a_stop() {
     let mut w = World::pair(&PSK_A, &PSK_A);

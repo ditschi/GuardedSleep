@@ -15,6 +15,11 @@ fn subset(want: &Value, have: &Value) -> bool {
         (Value::Object(w), Value::Object(h)) => w
             .iter()
             .all(|(k, v)| h.get(k).is_some_and(|hv| subset(v, hv))),
+        // Arrays match element by element (same length), so a scenario names only the fields of
+        // each element it cares about.
+        (Value::Array(w), Value::Array(h)) => {
+            w.len() == h.len() && w.iter().zip(h).all(|(wv, hv)| subset(wv, hv))
+        }
         _ => want == have,
     }
 }

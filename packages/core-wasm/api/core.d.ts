@@ -177,6 +177,12 @@ export type TalkAudible = "ok" | "uncertain";
 export interface HubLinkStatus {
     link: LinkId;
     state: HubLinkState;
+    /**
+     * This pairing's parent could not be pinned or recognised and needs a new invite from this
+     * device (the link's sticky `pair_again` cause). Independent of the other link: it stays set
+     * while the other parent is connected, and clears once this link is trusted.
+     */
+    needs_pair_again: boolean;
 }
 
 export interface HubStatus {

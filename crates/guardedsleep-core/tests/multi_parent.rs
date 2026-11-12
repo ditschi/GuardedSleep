@@ -75,6 +75,35 @@ fn only_stop_sound_sends_noise_ack_with_the_event_id() {
 }
 
 #[test]
+fn stopping_a_test_alert_never_sends_a_noise_ack() {
+    let (mut w, _) = connected_parent();
+    // A real event is current, then a test alert arrives: "stop sound" now stops the test tone,
+    // and must not name the earlier event (that would silence the other parent's ringing).
+    w.inject_data(PARENT, &alert(Some(7)));
+    w.inject_data(
+        PARENT,
+        &json!({"type":"noise_alert","v":3,"rms":0.6,"t":2,"probe":true}).to_string(),
+    );
+    w.input(PARENT, LinkInput::AcknowledgeNoise);
+    assert!(
+        sent_types(&w).iter().all(|(t, _)| t != "noise_ack"),
+        "{:?}",
+        sent_types(&w)
+    );
+    // The next real event is shareable again.
+    w.advance(200_000);
+    w.inject_data(PARENT, &alert(Some(8)));
+    w.input(PARENT, LinkInput::AcknowledgeNoise);
+    assert_eq!(
+        sent_types(&w)
+            .into_iter()
+            .filter(|(t, _)| t == "noise_ack")
+            .collect::<Vec<_>>(),
+        vec![("noise_ack".to_owned(), Some(8))]
+    );
+}
+
+#[test]
 fn listening_and_snoozing_are_never_shared() {
     let (mut w, _) = connected_parent();
     w.inject_data(PARENT, &alert(Some(3)));

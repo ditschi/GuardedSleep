@@ -238,6 +238,10 @@ pub enum HubLinkState {
 pub struct HubLinkStatus {
     pub link: LinkId,
     pub state: HubLinkState,
+    /// This pairing's parent could not be pinned or recognised and needs a new invite from this
+    /// device (the link's sticky `pair_again` cause). Independent of the other link: it stays set
+    /// while the other parent is connected, and clears once this link is trusted.
+    pub needs_pair_again: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1028,6 +1032,7 @@ impl BabyHub {
             .enumerate()
             .map(|(i, m)| HubLinkStatus {
                 link: link_id(i),
+                needs_pair_again: self.running && m.link.needs_pair_again(),
                 state: if !self.running {
                     HubLinkState::Stopped
                 } else {
@@ -1247,6 +1252,11 @@ mod tests {
         // The grace outlasts the join window and a missed deadline never outlasts an opening.
         const { assert!(PARENT_GRACE_MS > JOIN_WINDOW_MS) };
         const { assert!(RELEASE_DEFER_MS < RELEASED_PROBE_OPEN_MS) };
+        // The other links stay excluded a short moment after a test tone ends: long enough for
+        // the capture and sender buffers, much shorter than the tone itself.
+        assert_eq!(crate::link::PROBE_EXCLUDE_TAIL_MS, 300);
+        const { assert!(crate::link::PROBE_EXCLUDE_TAIL_MS >= 200) };
+        const { assert!(crate::link::PROBE_EXCLUDE_TAIL_MS < 1_000) };
     }
 
     #[test]
@@ -1339,10 +1349,12 @@ mod tests {
                             HubLinkStatus {
                                 link: 0,
                                 state: HubLinkState::Connected,
+                                needs_pair_again: false,
                             },
                             HubLinkStatus {
                                 link: 1,
                                 state: HubLinkState::Released,
+                                needs_pair_again: true,
                             },
                         ],
                     },

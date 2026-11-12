@@ -843,6 +843,7 @@ pub enum HubLinkState {
 pub struct HubLinkStatus {
     pub link: u8,
     pub state: HubLinkState,
+    pub needs_pair_again: bool,
 }
 
 #[uniffi::remote(Record)]
