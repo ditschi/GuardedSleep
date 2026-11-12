@@ -52,6 +52,15 @@ pub struct Canary {
     needles: Vec<Needle>,
 }
 
+/// The `n`-th canary of a kind: the first keeps the plain name, later ones are numbered.
+fn numbered_name(base: &str, n: usize) -> String {
+    if n == 0 {
+        base.to_owned()
+    } else {
+        format!("{base}_{n}")
+    }
+}
+
 /// One finding. `Display` carries names and places only.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hit {
@@ -252,14 +261,14 @@ impl CanarySet {
     /// The parent secret and its four HKDF subkeys. Drawn at run time by the parent's core, so the
     /// simulation calls this when the `parent_pinned` event comes out of the first pairing.
     pub fn add_parent_secret(&mut self, secret: &[u8]) {
-        self.add_parent_secret_for("", secret);
+        self.add_parent_secret_for(0, secret);
     }
 
     /// Like [`add_parent_secret`](Self::add_parent_secret) for another pairing of the same run (a
-    /// baby hub has one per saved parent): `suffix` tells them apart in the names, because a
-    /// canary name is unique.
-    pub fn add_parent_secret_for(&mut self, suffix: &str, secret: &[u8]) {
-        self.add_secret(&format!("parent_secret{suffix}"), secret);
+    /// baby hub has one per saved parent): the `index` of the pairing tells them apart in the
+    /// names (the first keeps the plain ones), because a canary name is unique.
+    pub fn add_parent_secret_for(&mut self, index: usize, secret: &[u8]) {
+        self.add_secret(&numbered_name("parent_secret", index), secret);
         // The hex text is what `ParentPinned` serializes to; covered by the hex encoding above.
         for (name, purpose) in [
             ("parent_subkey_parent_tag", PinPurpose::ParentTag),
@@ -268,7 +277,7 @@ impl CanarySet {
             ("parent_subkey_baby_proof", PinPurpose::BabyProof),
         ] {
             if let Some(key) = pin_subkey(secret, purpose) {
-                self.add_secret(&format!("{name}{suffix}"), &key);
+                self.add_secret(&numbered_name(name, index), &key);
             }
         }
     }
@@ -287,12 +296,7 @@ impl CanarySet {
             .iter()
             .filter(|c| c.name.starts_with("parent_pin_message"))
             .count();
-        let name = if n == 0 {
-            "parent_pin_message".to_owned()
-        } else {
-            format!("parent_pin_message_{n}")
-        };
-        self.add_text(&name, text);
+        self.add_text(&numbered_name("parent_pin_message", n), text);
     }
 
     /// An issued TURN credential. Every one is its own canary (the first keeps the plain name), so
@@ -303,12 +307,7 @@ impl CanarySet {
             .iter()
             .filter(|c| c.name.starts_with("turn_password"))
             .count();
-        let name = if n == 0 {
-            "turn_password".to_owned()
-        } else {
-            format!("turn_password_{n}")
-        };
-        self.add_text(&name, password);
+        self.add_text(&numbered_name("turn_password", n), password);
     }
 
     /// Plaintext SDP has no known value: its markers are searched instead. SDP legitimately

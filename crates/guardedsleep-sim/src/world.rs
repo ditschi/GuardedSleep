@@ -212,6 +212,52 @@ pub struct SimHub {
     pub hub: Option<BabyHub>,
     /// The resume flags a platform would persist (`TrustedChanged`), per link.
     pub flags: Vec<bool>,
+    /// Whether each link's audio is enabled, as the actions so far left it (for the order check).
+    pub mic: Vec<bool>,
+}
+
+/// The order rules of a hub's action batch: a new attempt's audio track starts disabled (its
+/// `Link { create_attempt }` is followed at once by `SetMic { false }` of that link), and a test
+/// tone is sent only while no other link's audio is enabled. `mic` is the state per link.
+pub fn hub_order_violations(mic: &mut [bool], actions: &[HubAction]) -> Vec<String> {
+    let mut found = Vec::new();
+    for (k, act) in actions.iter().enumerate() {
+        match act {
+            HubAction::Link {
+                link,
+                action: LinkAction::CreateAttempt { attempt, .. },
+            } => {
+                let disabled = matches!(
+                    actions.get(k + 1),
+                    Some(HubAction::SetMic { link: l, enabled: false }) if l == link
+                );
+                if !disabled {
+                    found.push(format!(
+                        "link {link}: attempt {attempt} is not followed by SetMic(false)"
+                    ));
+                }
+            }
+            HubAction::Link {
+                link,
+                action: LinkAction::SendProbeTone { .. },
+            } => {
+                for (j, on) in mic.iter().enumerate() {
+                    if *on && j != usize::from(*link) {
+                        found.push(format!(
+                            "link {link}: probe tone sent while the audio of link {j} is enabled"
+                        ));
+                    }
+                }
+            }
+            HubAction::SetMic { link, enabled } => {
+                if let Some(m) = mic.get_mut(usize::from(*link)) {
+                    *m = *enabled;
+                }
+            }
+            _ => {}
+        }
+    }
+    found
 }
 
 pub struct Actor {
@@ -419,9 +465,7 @@ struct CanaryRun {
     set: CanarySet,
     /// `(canary, encoding, kind)` already reported, so one leak is one violation.
     reported: BTreeSet<(String, String, String)>,
-    /// The parent secret of the first simulated pairing (the core draws it at run time).
-    parent_secret: Option<Vec<u8>>,
-    /// Every parent secret the run drew (a second pairing draws its own).
+    /// Every parent secret the run drew, one per pairing (the core draws it at run time).
     parent_secrets: Vec<Vec<u8>>,
     lines: u64,
 }
@@ -468,6 +512,7 @@ impl World {
                         members: Vec::new(),
                         hub: None,
                         flags: Vec::new(),
+                        mic: Vec::new(),
                     });
                     hub_names.len() - 1
                 });
@@ -1243,7 +1288,6 @@ impl World {
         self.canary = Some(CanaryRun {
             set,
             reported: BTreeSet::new(),
-            parent_secret: None,
             parent_secrets: Vec::new(),
             lines: 0,
         });
@@ -1267,7 +1311,7 @@ impl World {
     pub fn canary_parent_secret(&self) -> Option<&[u8]> {
         self.canary
             .as_ref()
-            .and_then(|c| c.parent_secret.as_deref())
+            .and_then(|c| c.parent_secrets.first().map(Vec::as_slice))
     }
 
     /// Every parent secret the run has drawn, one per pairing.
@@ -1317,15 +1361,11 @@ impl World {
                     LinkAction::Emit {
                         event: LinkEvent::ParentPinned { secret, .. },
                     } if !c.parent_secrets.contains(&secret.bytes) => {
-                        c.parent_secret.get_or_insert_with(|| secret.bytes.clone());
                         // The first pairing keeps the plain canary names, a second one (a baby
-                        // hub) is suffixed.
-                        let suffix = match c.parent_secrets.len() {
-                            0 => String::new(),
-                            n => format!("_{n}"),
-                        };
+                        // hub) is numbered.
+                        c.set
+                            .add_parent_secret_for(c.parent_secrets.len(), &secret.bytes);
                         c.parent_secrets.push(secret.bytes.clone());
-                        c.set.add_parent_secret_for(&suffix, &secret.bytes);
                     }
                     LinkAction::SendData { text, .. } if carries_parent_pin(text) => {
                         c.set.add_pin_message(text);
@@ -1404,34 +1444,7 @@ impl World {
         let Some((_, link)) = self.actors[a].hub else {
             return;
         };
-        let hin = match input {
-            LinkInput::Start { entropy } => HubInput::Start { entropy },
-            LinkInput::Stop => HubInput::Stop,
-            LinkInput::Tick => HubInput::Tick,
-            LinkInput::WallClock { unix_s } => HubInput::WallClock { unix_s },
-            LinkInput::NetworkAvailable => HubInput::NetworkAvailable,
-            LinkInput::AudioLevel { rms } => HubInput::AudioLevel { rms },
-            LinkInput::TalkLevel { rms } => HubInput::TalkLevel { rms },
-            LinkInput::DeviceStatus { status } => HubInput::DeviceStatus { status },
-            LinkInput::QuietApplied { state } => HubInput::QuietApplied { state },
-            LinkInput::SetNoiseGate { threshold, hold_ms } => {
-                HubInput::SetNoiseGate { threshold, hold_ms }
-            }
-            LinkInput::SetTalkBack {
-                enabled,
-                level,
-                chime,
-            } => HubInput::SetTalkBack {
-                link,
-                enabled,
-                level,
-                chime,
-            },
-            LinkInput::SetTalkMuted { muted } => HubInput::SetTalkMuted { muted },
-            LinkInput::SetRawCapture { raw } => HubInput::SetRawCapture { raw },
-            LinkInput::TalkSettingsOpened => HubInput::TalkSettingsOpened,
-            other => HubInput::Link { link, input: other },
-        };
+        let hin = HubInput::from_link(link, input);
         self.hub_call(a, hin);
     }
 
@@ -1458,8 +1471,14 @@ impl World {
         let Some(mut hub) = self.hubs[h].hub.take() else {
             return;
         };
+        let starting = matches!(hin, HubInput::Start { .. });
         let actions = hub.handle(now, hin);
         self.hubs[h].hub = Some(hub);
+        if starting {
+            self.hubs[h].mic = vec![false; self.hubs[h].members.len()];
+        }
+        let found = hub_order_violations(&mut self.hubs[h].mic, &actions);
+        self.violations.extend(found);
         for act in actions {
             match act {
                 HubAction::Link { link, action } => {
@@ -1637,16 +1656,7 @@ impl World {
             ac.cfg.pinned_parent = Some(secret.clone());
             ac.cfg.pin_window_until_s = *window_until_s;
         }
-        let since = if ac.last_rx_data == 0 {
-            now
-        } else {
-            now.saturating_sub(ac.last_rx_data)
-        };
-        ac.events.push(EvRec {
-            t: now,
-            ev: serde_json::to_value(&event).unwrap_or(Value::Null),
-            since_contact: since,
-        });
+        self.record_value(a, serde_json::to_value(&event).unwrap_or(Value::Null));
     }
 
     // ---- reachability ----------------------------------------------------------------------
@@ -2761,4 +2771,53 @@ fn valid_v3_room(room: &str) -> bool {
         && room
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::*;
+
+    fn create(link: u8) -> HubAction {
+        HubAction::Link {
+            link,
+            action: LinkAction::CreateAttempt {
+                attempt: 1,
+                offerer: true,
+                ice_servers: Vec::new(),
+            },
+        }
+    }
+
+    fn mic(link: u8, enabled: bool) -> HubAction {
+        HubAction::SetMic { link, enabled }
+    }
+
+    fn tone(link: u8) -> HubAction {
+        HubAction::Link {
+            link,
+            action: LinkAction::SendProbeTone { duration_ms: 1_000 },
+        }
+    }
+
+    #[test]
+    fn a_new_attempt_must_be_followed_by_a_disabled_track() {
+        let mut state = [false, false];
+        assert!(hub_order_violations(&mut state, &[create(0), mic(0, false)]).is_empty());
+        assert_eq!(hub_order_violations(&mut state, &[create(0)]).len(), 1);
+        assert_eq!(
+            hub_order_violations(&mut state, &[create(0), mic(1, false)]).len(),
+            1
+        );
+    }
+
+    #[test]
+    fn a_probe_tone_needs_the_other_links_audio_closed_first() {
+        let mut state = [false, true];
+        assert_eq!(hub_order_violations(&mut state, &[tone(0)]).len(), 1);
+        let mut state = [false, true];
+        assert!(
+            hub_order_violations(&mut state, &[mic(1, false), tone(0), mic(0, true)]).is_empty()
+        );
+        assert_eq!(state, [true, false]);
+    }
 }

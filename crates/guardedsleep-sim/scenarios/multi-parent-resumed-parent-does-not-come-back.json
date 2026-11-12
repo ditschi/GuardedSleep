@@ -1,0 +1,96 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-resumed-parent-does-not-come-back",
+  "description": "B's parent stopped on purpose and its link was released; then A's phone goes away for good and the baby process restarts. B's link does not start released: with nobody trusted the last-parent rule keeps every link listening, so B's parent, starting minutes later, connects at once instead of waiting for a probe opening.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 150000,
+      "do": "stop",
+      "peer": "parent-b"
+    },
+    {
+      "at": 190000,
+      "do": "network_down",
+      "peer": "parent-a"
+    },
+    {
+      "at": 192000,
+      "do": "restart_process",
+      "peer": "baby-a",
+      "after_ms": 5000
+    },
+    {
+      "at": 400000,
+      "do": "start",
+      "peer": "parent-b"
+    },
+    {
+      "at": 500000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-b",
+      "event": "hub_link_released",
+      "where": {
+        "reason": "peer_stopped"
+      },
+      "within_ms": [150000, 152000],
+      "count": 1
+    },
+    {
+      "peer": "baby-b",
+      "never": "hub_link_released",
+      "within_ms": [153000, 500000],
+      "note": "no release while nobody is trusted"
+    },
+    {
+      "peer": "baby-b",
+      "event": "hub_trusted_changed",
+      "where": {
+        "trusted": true
+      },
+      "within_ms": [400000, 425000],
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 430000
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_link_released"
+    }
+  ]
+}

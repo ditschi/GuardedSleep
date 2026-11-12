@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "multi-parent-resume-with-a-released-link",
-  "description": "B's parent stopped monitoring on purpose and its link was released; then the baby process restarts while A is trusted. A resumes in the grace period; B's link starts released but gets its opening at once, so B's parent, starting a little later, still connects within it.",
+  "description": "B's parent stopped monitoring on purpose and its link was released; then the baby process restarts while A is trusted. A resumes in the grace period; B's link does not start released (it waits like a new link), so B's parent, starting a little later, connects without any opening.",
   "seed": 1,
   "peers": [
     {
