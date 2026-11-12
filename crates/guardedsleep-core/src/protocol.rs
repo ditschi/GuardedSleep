@@ -454,6 +454,20 @@ pub enum Talker {
     Other,
 }
 
+/// The other parent device of a baby unit with two saved parent pairings, from the recipient's
+/// point of view (`device_status.other_parent`, `multi-parent-pairings`). `none`: the baby has no
+/// second parent pairing; the field is then usually omitted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum OtherParent {
+    None,
+    /// The other parent device is trusted and connected right now.
+    Connected,
+    /// The other parent device has a pairing on this baby unit but is not connected.
+    Absent,
+}
+
 /// `device_status.talk_audible`: the baby unit's own microphone could not hear three talks in a
 /// row, so the voice may not be audible there. A warning only, never a denial.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -560,6 +574,10 @@ pub struct DeviceStatus {
     /// `uncertain` after three talks in a row that the playback check could not confirm.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub talk_audible: Option<TalkAudible>,
+    /// Whether the other parent device is connected, for this recipient (set by the baby hub
+    /// only, never by the platform; omitted without a second parent pairing).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub other_parent: Option<OtherParent>,
 }
 
 fn sort_dedup_warnings(w: &mut Vec<UnitWarning>) {
@@ -644,6 +662,15 @@ fn talk_audible_word(w: &str) -> Option<TalkAudible> {
     match w {
         "ok" => Some(TalkAudible::Ok),
         "uncertain" => Some(TalkAudible::Uncertain),
+        _ => None,
+    }
+}
+
+fn other_parent_word(w: &str) -> Option<OtherParent> {
+    match w {
+        "none" => Some(OtherParent::None),
+        "connected" => Some(OtherParent::Connected),
+        "absent" => Some(OtherParent::Absent),
         _ => None,
     }
 }
@@ -746,6 +773,7 @@ fn parse_device_status(o: &Map<String, Value>) -> Option<DeviceStatus> {
         noise_paused: opt_bool(o, "noise_paused").ok()?,
         talk_retry_in_ms: opt_uint(o, "talk_retry_in_ms", MAX_TALK_RETRY_MS).ok()?,
         talk_audible: opt_word(o, "talk_audible", talk_audible_word).ok()?,
+        other_parent: opt_word(o, "other_parent", other_parent_word).ok()?,
     })
 }
 
@@ -766,6 +794,23 @@ pub enum DataMessage {
         rms: f64,
         t: f64,
         probe: bool,
+        /// The baby hub's per-session id of this noise event (`multi-parent-pairings`); absent
+        /// from a single `Link` and from older peers. Additive and optional.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        event: Option<u64>,
+    },
+    /// Parent to baby: the user stopped the sound or vibration of the noise event `event`. Only
+    /// the baby hub forwards it, for the current event, as `NoiseAckedElsewhere` (v3, additive).
+    NoiseAck {
+        event: u64,
+    },
+    /// Parent to baby: let the released parent links open their mailboxes again for a while
+    /// (`reopen_join`, v3, additive). Honoured by the baby hub only.
+    ReopenJoin,
+    /// Baby to parent: the other parent device stopped the sound of noise event `event` (v3,
+    /// additive). It is not this parent's own acknowledgment.
+    NoiseAckedElsewhere {
+        event: u64,
     },
     ProbeTest {
         t: f64,
@@ -927,6 +972,15 @@ fn parse_data_versioned(raw: &str, version: u32) -> Option<DataMessage> {
             rms: o.get("rms")?.as_f64()?.clamp(0.0, 1.0),
             t: o.get("t")?.as_f64()?,
             probe: o.get("probe") == Some(&Value::Bool(true)),
+            // Optional and lenient: an alert must never be lost over a malformed id.
+            event: o.get("event").and_then(as_uint),
+        }),
+        "noise_ack" if v3 => Some(DataMessage::NoiseAck {
+            event: as_uint(o.get("event")?)?,
+        }),
+        "reopen_join" if v3 => Some(DataMessage::ReopenJoin),
+        "noise_acked_elsewhere" if v3 => Some(DataMessage::NoiseAckedElsewhere {
+            event: as_uint(o.get("event")?)?,
         }),
         "probe_test" => Some(DataMessage::ProbeTest {
             t: o.get("t")?.as_f64()?,
@@ -1044,7 +1098,12 @@ pub fn encode_data_message(m: &DataMessage) -> String {
         DataMessage::Listen { enabled } => {
             json!({ "type": "listen", "v": v, "enabled": enabled }).to_string()
         }
-        DataMessage::NoiseAlert { rms, t, probe } => {
+        DataMessage::NoiseAlert {
+            rms,
+            t,
+            probe,
+            event,
+        } => {
             let mut o = Map::new();
             o.insert("type".into(), "noise_alert".into());
             o.insert("v".into(), v.into());
@@ -1053,7 +1112,17 @@ pub fn encode_data_message(m: &DataMessage) -> String {
             if *probe {
                 o.insert("probe".into(), true.into());
             }
+            if let Some(e) = event {
+                o.insert("event".into(), (*e).into());
+            }
             Value::Object(o).to_string()
+        }
+        DataMessage::NoiseAck { event } => {
+            json!({ "type": "noise_ack", "v": v, "event": event }).to_string()
+        }
+        DataMessage::ReopenJoin => json!({ "type": "reopen_join", "v": v }).to_string(),
+        DataMessage::NoiseAckedElsewhere { event } => {
+            json!({ "type": "noise_acked_elsewhere", "v": v, "event": event }).to_string()
         }
         DataMessage::ProbeTest { t } => {
             json!({ "type": "probe_test", "v": v, "t": json_number(*t) }).to_string()
@@ -1409,7 +1478,11 @@ mod tests {
                 rms: 0.5,
                 t: 9.0,
                 probe: true,
+                event: Some(4),
             },
+            DataMessage::NoiseAck { event: 4 },
+            DataMessage::ReopenJoin,
+            DataMessage::NoiseAckedElsewhere { event: 4 },
             DataMessage::ProbeTest { t: 3.0 },
             DataMessage::PairProof {
                 mac: "a".repeat(64),
@@ -1432,6 +1505,7 @@ mod tests {
                 noise_paused: Some(true),
                 talk_retry_in_ms: Some(10_000),
                 talk_audible: Some(TalkAudible::Ok),
+                other_parent: Some(OtherParent::Connected),
             }),
             DataMessage::DeviceStatus(DeviceStatus::default()),
             DataMessage::MissedEvents {
@@ -2000,6 +2074,107 @@ mod tests {
         assert_eq!(
             parse_client_message(&encode_admit(Role::Parent, "r1", "AB")),
             None
+        );
+    }
+
+    #[test]
+    fn multi_parent_messages_round_trip_and_are_v3_only() {
+        for (msg, wire) in [
+            (
+                DataMessage::NoiseAck { event: 7 },
+                r#"{"type":"noise_ack","v":3,"event":7}"#,
+            ),
+            (DataMessage::ReopenJoin, r#"{"type":"reopen_join","v":3}"#),
+            (
+                DataMessage::NoiseAckedElsewhere { event: 7 },
+                r#"{"type":"noise_acked_elsewhere","v":3,"event":7}"#,
+            ),
+        ] {
+            assert_eq!(parse_data_message(wire), Some(msg.clone()));
+            assert_eq!(
+                serde_json::from_str::<Value>(&encode_data_message(&msg)).ok(),
+                serde_json::from_str::<Value>(wire).ok()
+            );
+            assert_eq!(
+                parse_data_message_v2_legacy(&wire.replace("\"v\":3", "\"v\":2")),
+                None
+            );
+        }
+        // A missing, negative or non-numeric event id makes the message unusable.
+        for bad in [
+            r#"{"type":"noise_ack","v":3}"#,
+            r#"{"type":"noise_ack","v":3,"event":-1}"#,
+            r#"{"type":"noise_acked_elsewhere","v":3,"event":"x"}"#,
+        ] {
+            assert_eq!(parse_data_message(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn the_event_id_of_a_noise_alert_is_optional_and_lenient() {
+        let with = parse_data_message(r#"{"type":"noise_alert","v":3,"rms":0.5,"t":1,"event":3}"#);
+        assert!(matches!(
+            with,
+            Some(DataMessage::NoiseAlert { event: Some(3), .. })
+        ));
+        // A malformed id never costs the alert itself.
+        let bad = parse_data_message(r#"{"type":"noise_alert","v":3,"rms":0.5,"t":1,"event":"x"}"#);
+        assert!(matches!(
+            bad,
+            Some(DataMessage::NoiseAlert { event: None, .. })
+        ));
+        let plain = DataMessage::NoiseAlert {
+            rms: 0.5,
+            t: 1.0,
+            probe: false,
+            event: None,
+        };
+        assert!(!encode_data_message(&plain).contains("event"));
+    }
+
+    #[test]
+    fn other_parent_is_an_optional_status_word() {
+        let get = |raw: &str| {
+            parse_data_message(raw).and_then(|m| match m {
+                DataMessage::DeviceStatus(s) => Some(s),
+                _ => None,
+            })
+        };
+        for (word, want) in [
+            ("none", OtherParent::None),
+            ("connected", OtherParent::Connected),
+            ("absent", OtherParent::Absent),
+        ] {
+            let s = get(&format!(
+                r#"{{"type":"device_status","v":3,"other_parent":"{word}"}}"#
+            ));
+            assert_eq!(s.and_then(|s| s.other_parent), Some(want));
+        }
+        // Missing and unknown words are no value (a newer baby may add words); the wrong type is
+        // refused like every other status field.
+        assert_eq!(
+            get(r#"{"type":"device_status","v":3}"#).map(|s| s.other_parent),
+            Some(None)
+        );
+        assert_eq!(
+            get(r#"{"type":"device_status","v":3,"other_parent":"later"}"#).map(|s| s.other_parent),
+            Some(None)
+        );
+        assert_eq!(
+            get(r#"{"type":"device_status","v":3,"other_parent":3}"#),
+            None
+        );
+        let s = DeviceStatus {
+            other_parent: Some(OtherParent::Absent),
+            ..DeviceStatus::default()
+        };
+        assert!(
+            encode_data_message(&DataMessage::DeviceStatus(s))
+                .contains(r#""other_parent":"absent""#)
+        );
+        assert!(
+            !encode_data_message(&DataMessage::DeviceStatus(DeviceStatus::default()))
+                .contains("other_parent")
         );
     }
 }

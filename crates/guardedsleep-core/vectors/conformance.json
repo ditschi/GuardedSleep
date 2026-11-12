@@ -7723,5 +7723,117 @@
       "id": 7,
       "reason": null
     }
+  },
+  {
+    "name": "parse_data_v3: noise_alert: with an event id",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_alert\",\"v\":3,\"rms\":0.5,\"t\":4,\"event\":12}",
+    "expect": {
+      "type": "noise_alert",
+      "rms": 0.5,
+      "t": 4.0,
+      "probe": false,
+      "event": 12
+    }
+  },
+  {
+    "name": "parse_data_v3: noise_alert: a malformed event id is dropped, the alert stays",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_alert\",\"v\":3,\"rms\":0.5,\"t\":4,\"event\":\"x\"}",
+    "expect": {
+      "type": "noise_alert",
+      "rms": 0.5,
+      "t": 4.0,
+      "probe": false
+    }
+  },
+  {
+    "name": "parse_data_v3: noise_ack: valid",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_ack\",\"v\":3,\"event\":12}",
+    "expect": {
+      "type": "noise_ack",
+      "event": 12
+    }
+  },
+  {
+    "name": "parse_data_v3: noise_ack: missing event",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_ack\",\"v\":3}",
+    "expect": null
+  },
+  {
+    "name": "parse_data_v3: noise_ack: negative event",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_ack\",\"v\":3,\"event\":-1}",
+    "expect": null
+  },
+  {
+    "name": "parse_data_v3: noise_ack: protocol v2 has none",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_ack\",\"v\":2,\"event\":1}",
+    "expect": null
+  },
+  {
+    "name": "parse_data_v3: reopen_join: valid, extra field ignored",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"reopen_join\",\"v\":3,\"minutes\":99}",
+    "expect": {
+      "type": "reopen_join"
+    }
+  },
+  {
+    "name": "parse_data_v3: reopen_join: protocol v2 has none",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"reopen_join\",\"v\":2}",
+    "expect": null
+  },
+  {
+    "name": "parse_data_v3: noise_acked_elsewhere: valid",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_acked_elsewhere\",\"v\":3,\"event\":12}",
+    "expect": {
+      "type": "noise_acked_elsewhere",
+      "event": 12
+    }
+  },
+  {
+    "name": "parse_data_v3: noise_acked_elsewhere: event is not a number",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_acked_elsewhere\",\"v\":3,\"event\":\"12\"}",
+    "expect": null
+  },
+  {
+    "name": "parse_data_v3: device_status: other_parent connected",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"device_status\",\"v\":3,\"other_parent\":\"connected\"}",
+    "expect": {
+      "type": "device_status",
+      "other_parent": "connected"
+    }
+  },
+  {
+    "name": "parse_data_v3: device_status: other_parent absent next to talk",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"device_status\",\"v\":3,\"other_parent\":\"absent\",\"talk\":\"on\"}",
+    "expect": {
+      "type": "device_status",
+      "talk": "on",
+      "other_parent": "absent"
+    }
+  },
+  {
+    "name": "parse_data_v3: device_status: unknown other_parent word is no value",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"device_status\",\"v\":3,\"other_parent\":\"later\"}",
+    "expect": {
+      "type": "device_status"
+    }
+  },
+  {
+    "name": "parse_data_v3: device_status: other_parent of the wrong type is refused",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"device_status\",\"v\":3,\"other_parent\":true}",
+    "expect": null
   }
 ]

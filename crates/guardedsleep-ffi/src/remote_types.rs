@@ -11,8 +11,8 @@ use guardedsleep_core::link::{
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::{
-    DeviceStatus, Dnd, IceCandidate, PlaybackResult, Ringer, Role, TalkAudible, TalkDenyReason,
-    TalkStatus, Talker, UnitWarning,
+    DeviceStatus, Dnd, IceCandidate, OtherParent, PlaybackResult, Ringer, Role, TalkAudible,
+    TalkDenyReason, TalkStatus, Talker, UnitWarning,
 };
 use guardedsleep_core::session::{Action, Input, SessionConfig, SessionEvent, SessionState};
 use guardedsleep_core::talk::{TalkEndReason, TalkLevel, TalkState};
@@ -80,6 +80,15 @@ pub enum Talker {
     None,
     You,
     Other,
+}
+
+/// The other parent device of a baby unit with two saved parent pairings, from the recipient's
+/// point of view.
+#[uniffi::remote(Enum)]
+pub enum OtherParent {
+    None,
+    Connected,
+    Absent,
 }
 
 /// `uncertain` after three talks in a row that the playback check could not confirm.
@@ -172,6 +181,10 @@ pub struct DeviceStatus {
     pub talk_retry_in_ms: Option<u64>,
     /// `uncertain` after three talks in a row that the playback check could not confirm.
     pub talk_audible: Option<TalkAudible>,
+    /// Whether the other parent device is connected, for this recipient (set by the baby hub;
+    /// omitted without a second parent pairing). Defaults to unknown for Kotlin callers.
+    #[uniffi(default = None)]
+    pub other_parent: Option<OtherParent>,
 }
 
 #[uniffi::remote(Record)]

@@ -2843,6 +2843,7 @@ impl Link {
                             rms: self.gate.last_rms(),
                             t: now as f64,
                             probe: false,
+                            event: None,
                         },
                         out,
                     );
@@ -3413,6 +3414,7 @@ impl Link {
                         rms: self.gate.last_rms(),
                         t: now as f64,
                         probe: true,
+                        event: None,
                     },
                     out,
                 );
@@ -3603,6 +3605,7 @@ impl Link {
                         rms,
                         t: now as f64,
                         probe: false,
+                        event: None,
                     },
                     out,
                 );

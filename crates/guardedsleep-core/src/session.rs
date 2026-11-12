@@ -446,6 +446,7 @@ impl Session {
                         rms: self.gate.last_rms(),
                         t: now_ms as f64,
                         probe: true,
+                        event: None,
                     },
                     out,
                 );
@@ -483,6 +484,7 @@ impl Session {
                         rms,
                         t: now_ms as f64,
                         probe: false,
+                        event: None,
                     },
                     out,
                 );
