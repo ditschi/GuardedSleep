@@ -37,6 +37,16 @@ Rules (all timers on the core's monotonic clock input; "trusted" = pin-proven at
 
 Talk-back (`add-talk-back` design §6): the hub owns the single talk arbitration (`TalkCore`: one talker, cooldown, budget, noise pause) next to the single noise gate; the talk-back switch is per saved parent pairing; other trusted links see `talker: other`; talk playback actions carry `link`.
 
+**As built (group 1, 2026-11-12).** Code: `crates/guardedsleep-core/src/hub.rs`; facades `CoreBabyHub` (ffi) and `WasmBabyHub` (wasm). Decisions the rules table left open:
+
+- Baby-side shared state (noise gate, talk arbitration, phone status, event counter) is one value owned by the hub and lent to the link being driven, so a one-link hub behaves exactly like a plain baby `Link` (sim scenario `multi-parent-hub-with-one-link`). Each link keeps its own missed-events buffer; the hub feeds every link on each noise event.
+- Grace counts only while another link is trusted and restarts when one becomes trusted again: a parent away 6 min alone gets a fresh 5 min once the other parent connects (last-parent rule first).
+- A release due while a handshake is in progress waits at most 30 s, so a parent connecting at the window's end is not cut off.
+- After process death, a link that was not trusted in the interrupted session starts released with an immediate 60 s opening.
+- The parent's "Let the other parent device rejoin" is a new input `request_rejoin`, which sends `reopen_join`.
+- Platforms read each baby link's state from the hub status: a released link's own status stays frozen, and a baby-side `link_lost` of a recovering or released link is not an alarm (task 3.2).
+- Hub scenarios are tested in `guardedsleep-sim` (real relay rooms; requirement-to-scenario table in its README); the core test world has a single room and covers the release, the parent side and the JSON shapes.
+
 Constants: `JOIN_WINDOW = 120 s`, `PARENT_GRACE = 300 s`, `RELEASED_PROBE = 60 s every 600 s`, `REJOIN_MIN_INTERVAL = 10 s`, `MAX_PARENT_LINKS = 2`, checked by the configuration-invariant tests.
 
 ## 3. Protocol (additive, v3)
