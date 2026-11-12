@@ -122,6 +122,13 @@ impl CoreBabyHub {
         }
     }
 
+    /// An input of one link's platform stream: [`HubInput::from_link`] decides which inputs are
+    /// hub-wide (one noise gate, one talk arbitration, one phone status) and which stay with the
+    /// link, so no host re-implements that mapping.
+    pub fn handle_link(&self, now_ms: u64, link: u8, input: LinkInput) -> Vec<HubAction> {
+        self.handle(now_ms, HubInput::from_link(link, input))
+    }
+
     /// The PSK-derived signaling room id of one link (empty for an unknown link).
     pub fn room_id(&self, link: u8) -> String {
         match self.inner.lock() {
@@ -264,6 +271,49 @@ mod release_surface {
             let case = format!(r#"{{"kind":"{kind}"}}"#);
             let got = super::conformance_eval(case);
             assert!(got.contains("unknown kind"), "{kind}: {got}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod hub_handle_link {
+    use super::*;
+    use guardedsleep_core::pairing::encode_psk;
+    use guardedsleep_core::protocol::Role;
+
+    fn hub() -> Arc<CoreBabyHub> {
+        let link = |psk: u8, seed: u8| {
+            LinkConfig::with_defaults(Role::Baby, encode_psk(&[psk; 32]), &[seed; 32])
+        };
+        let config = HubConfig {
+            links: vec![link(7, 1), link(9, 2)],
+            resume: Vec::new(),
+        };
+        CoreBabyHub::new(config).expect("a valid two-link hub")
+    }
+
+    #[test]
+    fn handle_link_equals_handle_of_the_mapped_input() {
+        let (via_link, via_input) = (hub(), hub());
+        let steps = [
+            (0, 0, LinkInput::Start { entropy: 5 }),
+            (10, 0, LinkInput::MailboxOpened { id: 0 }),
+            (20, 1, LinkInput::AudioLevel { rms: 0.4 }),
+            (
+                30,
+                1,
+                LinkInput::SetTalkBack {
+                    enabled: false,
+                    level: guardedsleep_core::talk::TalkLevel::Low,
+                    chime: true,
+                },
+            ),
+            (600, 0, LinkInput::Tick),
+        ];
+        for (now, link, input) in steps {
+            let a = via_link.handle_link(now, link, input.clone());
+            let b = via_input.handle(now, HubInput::from_link(link, input));
+            assert_eq!(a, b);
         }
     }
 }
