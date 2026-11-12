@@ -29,7 +29,7 @@ Group 3.1 with the connection parts of 4.1 (names, list, default, Settings → C
 - [x] 3.1 `PairingStore`: up to 2 sealed records per role with own Keystore alias, local id and connection name; migration of the single slot; default pairing per role. Verify: JVM tests (cap, migration, forget one, name never in `toString`).
 - [ ] 3.2 Baby `LinkController`: one `BabyHub`, one `LinkRunner` per saved pairing, one foreground service, persisted resume flags; parent: chosen pairing for the session, resumed after process death. Verify: `LinkController` JVM tests per scenario.
 - [ ] 3.3 Update `add-offline-lan` (design and listener delta): the Android listener tries up to 2 admission keys, one per saved parent pairing. Verify: `openspec validate --strict`; JVM tests when built.
-- [ ] 3.4 Server: raise `DEFAULT_MAX_LIVE_PER_ADDR` to 6 with a test; note the setting for the homelab deployment. Verify: `cargo test -p guardedsleep-server`.
+- [x] 3.4 Server: raise `DEFAULT_MAX_LIVE_PER_ADDR` to 6 with a test; note the setting for the homelab deployment. Verify: `cargo test -p guardedsleep-server`.
 
 ## 4. UI and copy
 

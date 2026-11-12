@@ -19,7 +19,9 @@ use crate::config::{csv_list, parse_in};
 /// raise it is the 12-hour fallback of task 9.1, which did not apply.
 const MAX_TTL_S: u32 = 600;
 const DEFAULT_TTL_S: u32 = 600;
-const DEFAULT_MAX_LIVE_PER_ADDR: usize = 3;
+// Six: one baby with two parent pairings holds up to two live credentials per direction pair
+// (`multi-parent-pairings` design), and a household shares one address.
+const DEFAULT_MAX_LIVE_PER_ADDR: usize = 6;
 
 /// A signed TURN credential. Never printed: `Debug` hides both fields.
 pub struct Credential {
@@ -162,7 +164,7 @@ impl IceConfig {
             .and_then(|s| s.trim().parse::<u32>().ok())
             .map_or(DEFAULT_TTL_S, |n| n.clamp(1, MAX_TTL_S));
         // Live credentials per client address (IPv4, IPv6 /64); many families can share one CGNAT
-        // address, so it is configurable. Default 8, as in design section 7 "Gate and abuse bounds".
+        // address, so it is configurable. Default 6, see `DEFAULT_MAX_LIVE_PER_ADDR`; design section 7 "Gate and abuse bounds".
         let max_live_per_addr = parse_in(
             get("TURN_MAX_LIVE_PER_ADDR"),
             1,
@@ -280,12 +282,12 @@ mod tests {
 
     #[test]
     fn defaults_and_the_per_address_cap() {
-        assert_eq!(cfg(&FULL).unwrap().max_live_per_addr, 3);
+        assert_eq!(cfg(&FULL).unwrap().max_live_per_addr, 6);
         let mut p = FULL.to_vec();
         p.push(("TURN_MAX_LIVE_PER_ADDR", "3"));
         assert_eq!(cfg(&p).unwrap().max_live_per_addr, 3);
         p.push(("TURN_MAX_LIVE_PER_ADDR", "0"));
-        assert_eq!(cfg(&p).unwrap().max_live_per_addr, 3);
+        assert_eq!(cfg(&p).unwrap().max_live_per_addr, 6);
     }
 
     #[test]
