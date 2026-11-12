@@ -270,4 +270,12 @@ class FakeAppController(
     override fun dismissCoach() {
         calls += "dismissCoach"
     }
+
+    override fun reopenJoin() {
+        calls += "reopenJoin"
+    }
+
+    override fun requestOtherParentRejoin() {
+        calls += "requestOtherParentRejoin"
+    }
 }

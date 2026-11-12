@@ -96,6 +96,29 @@ class BabyShots : ShotBase() {
         kiosk("parent_stopped", calm.copy(link = link(LinkPhase.PEER_STOPPED, 0, 4_000)))
         kiosk("reconnecting_edge", calm.copy(link = link(LinkPhase.RECONNECTING, 1, 40_000)))
         kiosk("parent_talking", calm.copy(parentTalking = true))
+        kiosk("two_parents_one_connected", calm.copy(parentDevices = twoParents))
+    }
+
+    private val twoParents =
+        listOf(
+            org.guardedsleep.app.ui.model.ParentDeviceUi(
+                "Mum",
+                org.guardedsleep.app.ui.model.ParentDeviceState.CONNECTED,
+            ),
+            org.guardedsleep.app.ui.model.ParentDeviceUi(
+                null,
+                org.guardedsleep.app.ui.model.ParentDeviceState.RELEASED,
+            ),
+        )
+
+    @Test
+    fun twoParentDevices() {
+        monitor("two_parents_reopen", calm.copy(parentDevices = twoParents, canReopenJoin = true))
+        monitor(
+            "two_parents_reopen",
+            calm.copy(parentDevices = twoParents, canReopenJoin = true),
+            "de",
+        )
     }
 }
 
@@ -219,6 +242,19 @@ class SetupHomeSettingsShots : ShotBase() {
         shot("home/parent_saved") { HomeScreen(FakeAppController(app = saved), {}) }
         shot("home/baby_saved", "en", Role.BABY) {
             HomeScreen(FakeAppController(app = saved.copy(role = Role.BABY, peerName = null)), {})
+        }
+        shot("home/baby_add_parent", "en", Role.BABY) {
+            HomeScreen(
+                FakeAppController(
+                    app =
+                        saved.copy(
+                            role = Role.BABY,
+                            peerName = null,
+                            canAddPairing = true,
+                        )
+                ),
+                {},
+            )
         }
         shot("home/empty") { HomeScreen(FakeAppController(app = saved.copy(paired = false)), {}) }
         shot("home/parent_saved", "de") { HomeScreen(FakeAppController(app = saved), {}) }
@@ -385,6 +421,8 @@ class AlertShots : ShotBase() {
             )
         }
         noise("sounding", base, "de")
+        noise("acked_elsewhere", base.copy(ackedElsewhere = true))
+        noise("acked_elsewhere", base.copy(ackedElsewhere = true), "de")
     }
 
     @Test

@@ -64,6 +64,31 @@ class ParentMonitorShots : ShotBase() {
     @Test fun connectedQuiet() = shoot("connected_quiet", base)
 
     @Test
+    fun otherParentDevice() {
+        val other = org.guardedsleep.app.ui.model.OtherParentUi.CONNECTED
+        shoot("other_parent_connected", base.copy(otherParent = other))
+        shoot(
+            "other_parent_absent",
+            base.copy(otherParent = org.guardedsleep.app.ui.model.OtherParentUi.ABSENT),
+        )
+        shoot("other_parent_connected", base.copy(otherParent = other), "de")
+        shoot(
+            "more_rejoin_other",
+            base.copy(otherParent = org.guardedsleep.app.ui.model.OtherParentUi.ABSENT),
+            sheet = ParentSheet.MORE,
+        )
+        shoot(
+            "acked_elsewhere",
+            base.copy(
+                noiseAlertActive = true,
+                noiseSinceWallMs = WALL - 12_000,
+                ackedElsewhere = true,
+                level = 0.7f,
+            ),
+        )
+    }
+
+    @Test
     fun talkStates() {
         val s = SettingsState(talkCoachSeen = true)
         shoot("talk_requesting", base.copy(talk = TalkUi.Requesting), settings = s)

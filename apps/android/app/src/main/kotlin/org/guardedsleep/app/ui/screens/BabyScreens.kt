@@ -86,6 +86,8 @@ import org.guardedsleep.app.ui.common.rememberElapsedNow
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkUi
+import org.guardedsleep.app.ui.model.ParentDeviceState
+import org.guardedsleep.app.ui.model.ParentDeviceUi
 import org.guardedsleep.app.ui.theme.LocalAppColors
 import org.guardedsleep.app.ui.theme.StateColors
 
@@ -132,6 +134,57 @@ internal fun babyStatusText(link: LinkUi): String =
                 }
         }
     )
+
+/** The state of one saved parent device in plain words. */
+@Composable
+private fun parentStateText(s: ParentDeviceState): String =
+    stringResource(
+        when (s) {
+            ParentDeviceState.WAITING -> R.string.native_ui_baby_parent_state_waiting
+            ParentDeviceState.CONNECTED -> R.string.native_ui_baby_parent_state_connected
+            ParentDeviceState.RECONNECTING -> R.string.native_ui_baby_parent_state_reconnecting
+            ParentDeviceState.STOPPED -> R.string.native_ui_baby_parent_state_stopped
+            ParentDeviceState.RELEASED -> R.string.native_ui_baby_parent_state_released
+        }
+    )
+
+/**
+ * With two saved parent pairings: how many parent devices are connected and the state of each,
+ * named by its connection name (a numbered default while it has none). Nothing for one pairing.
+ */
+@Composable
+internal fun ParentDevicesLines(
+    devices: List<ParentDeviceUi>,
+    color: Color,
+    style: androidx.compose.ui.text.TextStyle,
+    textAlign: TextAlign? = null,
+) {
+    if (devices.size < 2) return
+    Text(
+        stringResource(
+            R.string.native_ui_baby_parents_count,
+            devices.count { it.state == ParentDeviceState.CONNECTED }.toString(),
+            devices.size.toString(),
+        ),
+        Modifier.testTag("baby_parents_count"),
+        style = style,
+        color = color,
+        textAlign = textAlign,
+    )
+    devices.forEachIndexed { i, d ->
+        Text(
+            stringResource(
+                R.string.native_ui_baby_parent_line,
+                d.name ?: stringResource(R.string.native_ui_connections_default_parent, i + 1),
+                parentStateText(d.state),
+            ),
+            Modifier.testTag("baby_parent_$i"),
+            style = style,
+            color = color,
+            textAlign = textAlign,
+        )
+    }
+}
 
 private fun edgeColor(link: LinkUi): Color =
     when (link.phase) {
@@ -222,6 +275,18 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
                         "baby_pair_again",
                     )
                 }
+                ParentDevicesLines(
+                    b.parentDevices,
+                    MaterialTheme.colorScheme.onBackground,
+                    MaterialTheme.typography.titleMedium,
+                )
+                if (b.canReopenJoin) {
+                    SecondaryButton(
+                        stringResource(R.string.native_ui_baby_reopen_join),
+                        { controller.reopenJoin() },
+                        "baby_reopen_join",
+                    )
+                }
                 Body(
                     stringResource(R.string.native_ui_baby_monitoring),
                     tag = "baby_monitoring_line",
@@ -231,7 +296,8 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
                         stringResource(R.string.native_ui_baby_parent_listening),
                         tag = "baby_listening",
                     )
-                Body(peer, tag = "baby_peer")
+                // With two parent devices the lines above name each one.
+                if (b.parentDevices.size < 2) Body(peer, tag = "baby_peer")
                 if (battery != null) {
                     Body(
                         stringResource(
@@ -505,6 +571,12 @@ fun BabyKioskScreen(controller: AppController) {
                     style = MaterialTheme.typography.titleMedium,
                     color = StateColors.KioskText,
                     textAlign = TextAlign.Center,
+                )
+                ParentDevicesLines(
+                    b.parentDevices,
+                    StateColors.KioskText,
+                    MaterialTheme.typography.bodyMedium,
+                    TextAlign.Center,
                 )
                 if (battery != null) {
                     Text(

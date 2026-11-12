@@ -147,6 +147,12 @@ fun NoiseAlertContent(controller: AppController, onClose: () -> Unit) {
                         container = AlertRed,
                         content = Color.White,
                     )
+                } else if (p.ackedElsewhere && !soundStopped) {
+                    Body(
+                        stringResource(R.string.native_ui_parent_acked_elsewhere),
+                        tag = "alert_acked_elsewhere",
+                        color = Color(0xFFFFD9D4),
+                    )
                 } else if (soundStopped) {
                     Body(
                         stringResource(

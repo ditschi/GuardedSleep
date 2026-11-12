@@ -73,6 +73,7 @@ import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.MissedEventsUi
+import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.SilenceRequest
@@ -240,6 +241,24 @@ fun ParentMonitorScreen(
             live = connected,
             alarm = p.noiseAlertActive && !snoozed,
         )
+        if (p.ackedElsewhere) {
+            // Not this parent's acknowledgment: its escalation keeps running in the core.
+            Body(
+                stringResource(R.string.native_ui_parent_acked_elsewhere),
+                tag = "parent_acked_elsewhere",
+            )
+        }
+        if (p.otherParent != OtherParentUi.NONE) {
+            // A quiet line: it never changes the ambient bar, which is this parent's own link.
+            Body(
+                stringResource(
+                    if (p.otherParent == OtherParentUi.CONNECTED)
+                        R.string.native_ui_parent_other_connected
+                    else R.string.native_ui_parent_other_absent
+                ),
+                tag = "parent_other_parent",
+            )
+        }
         if (p.link.phase == LinkPhase.FAILED_NEEDS_USER) {
             PrimaryButton(
                 stringResource(R.string.native_ui_link_pair_again),
@@ -423,6 +442,18 @@ fun ParentMonitorScreen(
                 ) {
                     AlertStyleChoice(settings.alertStyle) { style ->
                         controller.updateSettings { it.copy(alertStyle = style) }
+                    }
+                    if (p.otherParent == OtherParentUi.ABSENT) {
+                        Spacer(Modifier.height(8.dp))
+                        SecondaryButton(
+                            stringResource(R.string.native_ui_parent_rejoin_other),
+                            {
+                                sheet = null
+                                controller.requestOtherParentRejoin()
+                            },
+                            "parent_rejoin_other",
+                            Modifier.fillMaxWidth(),
+                        )
                     }
                     Spacer(Modifier.height(8.dp))
                     SecondaryButton(

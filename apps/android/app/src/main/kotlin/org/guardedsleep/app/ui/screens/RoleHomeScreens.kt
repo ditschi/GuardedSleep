@@ -206,10 +206,15 @@ fun HomeScreen(controller: AppController, onSettings: () -> Unit) {
                     }
                 }
                 if (app.canAddPairing) {
+                    // The baby unit adds a parent device (up to 2); only offered here, which is
+                    // while it is not monitoring.
                     SecondaryButton(
-                        stringResource(R.string.native_ui_home_new_pairing),
+                        stringResource(
+                            if (isParent) R.string.native_ui_home_new_pairing
+                            else R.string.native_ui_home_add_parent
+                        ),
                         { controller.startPairing() },
-                        "home_new_pairing",
+                        if (isParent) "home_new_pairing" else "home_add_parent",
                         Modifier.fillMaxWidth(),
                     )
                 }
