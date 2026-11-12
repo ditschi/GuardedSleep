@@ -213,7 +213,8 @@
         "lastUsed": "Dernière utilisation à {time}",
         "newPairing": "Configurer de nouveaux appareils",
         "empty": "Aucun appareil appairé pour l'instant.",
-        "switchMode": "Changer de mode"
+        "switchMode": "Changer de mode",
+        "addParent": "Ajouter un appareil parent"
       },
       "baby": {
         "status": {
@@ -239,7 +240,17 @@
         "autolockHint": "L'écran s'assombrit dans {seconds} s",
         "stop": "Arrêter la surveillance",
         "micLevel": "Niveau sonore ici",
-        "micSilent": "Le microphone ne capte aucun son. Redémarrez la surveillance ou vérifiez le microphone."
+        "micSilent": "Le microphone ne capte aucun son. Redémarrez la surveillance ou vérifiez le microphone.",
+        "parentsCount": "{connected} sur {total} appareils parents connectés",
+        "parentLine": "{name}: {state}",
+        "parentState": {
+          "waiting": "en attente",
+          "connected": "connecté",
+          "reconnecting": "reconnexion en cours",
+          "stopped": "surveillance arrêtée",
+          "released": "non connecté pour le moment"
+        },
+        "reopenJoin": "Laisser l’autre appareil parent se reconnecter"
       },
       "kiosk": {
         "a11yLabel": "Surveillance en cours. Écran verrouillé.",
@@ -322,7 +333,11 @@
           "indicator": "Alertes discrètes : pas de son",
           "escalated": "Passé au son : aucune réaction depuis {minutes} min",
           "offWarning": "Désactivé : un mode discret oublié peut rester silencieux toute la nuit."
-        }
+        },
+        "otherConnected": "Autre appareil parent : connecté",
+        "otherAbsent": "Autre appareil parent : non connecté",
+        "ackedElsewhere": "Pris en compte sur l’autre appareil parent",
+        "rejoinOther": "Laisser l’autre appareil parent se reconnecter"
       },
       "battery": {
         "baby": "Appareil bébé {percent} %",

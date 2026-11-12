@@ -213,7 +213,8 @@
         "lastUsed": "마지막 사용: {time}",
         "newPairing": "새 기기 설정",
         "empty": "아직 페어링된 기기가 없어요.",
-        "switchMode": "모드 전환"
+        "switchMode": "모드 전환",
+        "addParent": "부모 기기 추가"
       },
       "baby": {
         "status": {
@@ -239,7 +240,17 @@
         "autolockHint": "{seconds}초 후 화면이 어두워져요",
         "stop": "지켜보기 중지",
         "micLevel": "여기서 들리는 소리 크기",
-        "micSilent": "마이크가 아무 소리도 받지 못하고 있어요. 지켜보기를 다시 시작하거나 마이크를 확인하세요."
+        "micSilent": "마이크가 아무 소리도 받지 못하고 있어요. 지켜보기를 다시 시작하거나 마이크를 확인하세요.",
+        "parentsCount": "부모 기기 {total}대 중 {connected}대 연결됨",
+        "parentLine": "{name}: {state}",
+        "parentState": {
+          "waiting": "대기 중",
+          "connected": "연결됨",
+          "reconnecting": "다시 연결 중",
+          "stopped": "모니터링 중지됨",
+          "released": "지금은 연결 안 됨"
+        },
+        "reopenJoin": "다른 부모 기기가 다시 참여하게 하기"
       },
       "kiosk": {
         "a11yLabel": "지켜보는 중. 화면이 잠겨 있어요.",
@@ -322,7 +333,11 @@
           "indicator": "조용한 알림: 소리 없음",
           "escalated": "소리로 전환됨: {minutes}분 동안 반응 없음",
           "offWarning": "끔: 조용한 모드를 잊으면 밤새 소리가 나지 않을 수 있습니다."
-        }
+        },
+        "otherConnected": "다른 부모 기기: 연결됨",
+        "otherAbsent": "다른 부모 기기: 연결 안 됨",
+        "ackedElsewhere": "다른 부모 기기에서 확인함",
+        "rejoinOther": "다른 부모 기기가 다시 참여하게 하기"
       },
       "battery": {
         "baby": "아기 기기 {percent}%",

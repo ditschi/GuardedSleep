@@ -213,7 +213,8 @@
         "lastUsed": "Terakhir dipakai {time}",
         "newPairing": "Siapkan perangkat baru",
         "empty": "Belum ada perangkat yang dipasangkan.",
-        "switchMode": "Ganti mode"
+        "switchMode": "Ganti mode",
+        "addParent": "Tambah perangkat orang tua"
       },
       "baby": {
         "status": {
@@ -239,7 +240,17 @@
         "autolockHint": "Layar akan gelap dalam {seconds} dtk",
         "stop": "Hentikan pemantauan",
         "micLevel": "Tingkat suara di sini",
-        "micSilent": "Mikrofon tidak menangkap suara apa pun. Mulai ulang pemantauan atau periksa mikrofon."
+        "micSilent": "Mikrofon tidak menangkap suara apa pun. Mulai ulang pemantauan atau periksa mikrofon.",
+        "parentsCount": "{connected} dari {total} perangkat orang tua terhubung",
+        "parentLine": "{name}: {state}",
+        "parentState": {
+          "waiting": "menunggu",
+          "connected": "terhubung",
+          "reconnecting": "menghubungkan ulang",
+          "stopped": "berhenti memantau",
+          "released": "belum terhubung untuk saat ini"
+        },
+        "reopenJoin": "Izinkan perangkat orang tua lainnya bergabung kembali"
       },
       "kiosk": {
         "a11yLabel": "Memantau. Layar terkunci.",
@@ -322,7 +333,11 @@
           "indicator": "Peringatan senyap: tanpa suara",
           "escalated": "Beralih ke suara: tidak ada reaksi selama {minutes} mnt",
           "offWarning": "Mati: mode senyap yang terlupa bisa tetap hening sepanjang malam."
-        }
+        },
+        "otherConnected": "Perangkat orang tua lain: terhubung",
+        "otherAbsent": "Perangkat orang tua lain: tidak terhubung",
+        "ackedElsewhere": "Dikonfirmasi di perangkat orang tua lain",
+        "rejoinOther": "Izinkan perangkat orang tua lainnya bergabung kembali"
       },
       "battery": {
         "baby": "Perangkat bayi {percent}%",

@@ -213,7 +213,8 @@
         "lastUsed": "Son kullanım: {time}",
         "newPairing": "Yeni cihazlar kur",
         "empty": "Henüz eşleşmiş cihaz yok.",
-        "switchMode": "Modu değiştir"
+        "switchMode": "Modu değiştir",
+        "addParent": "Ebeveyn cihazı ekle"
       },
       "baby": {
         "status": {
@@ -239,7 +240,17 @@
         "autolockHint": "Ekran {seconds} sn içinde kararacak",
         "stop": "İzlemeyi durdur",
         "micLevel": "Buradaki ses düzeyi",
-        "micSilent": "Mikrofon hiç ses almıyor. İzlemeyi yeniden başlatın veya mikrofonu kontrol edin."
+        "micSilent": "Mikrofon hiç ses almıyor. İzlemeyi yeniden başlatın veya mikrofonu kontrol edin.",
+        "parentsCount": "{total} ebeveyn cihazından {connected} tanesi bağlı",
+        "parentLine": "{name}: {state}",
+        "parentState": {
+          "waiting": "bekliyor",
+          "connected": "bağlı",
+          "reconnecting": "yeniden bağlanıyor",
+          "stopped": "izlemeyi durdurdu",
+          "released": "şimdilik bağlı değil"
+        },
+        "reopenJoin": "Diğer ebeveyn cihazının yeniden katılmasına izin ver"
       },
       "kiosk": {
         "a11yLabel": "İzleniyor. Ekran kilitli.",
@@ -322,7 +333,11 @@
           "indicator": "Sessiz uyarılar: ses yok",
           "escalated": "Sese geçildi: {minutes} dk tepki yok",
           "offWarning": "Kapalı: unutulan sessiz mod bütün gece sessiz kalabilir."
-        }
+        },
+        "otherConnected": "Diğer ebeveyn cihazı: bağlı",
+        "otherAbsent": "Diğer ebeveyn cihazı: bağlı değil",
+        "ackedElsewhere": "Diğer ebeveyn cihazında onaylandı",
+        "rejoinOther": "Diğer ebeveyn cihazının yeniden katılmasına izin ver"
       },
       "battery": {
         "baby": "Bebek cihazı %{percent}",

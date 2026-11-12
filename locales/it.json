@@ -213,7 +213,8 @@
         "lastUsed": "Ultimo uso {time}",
         "newPairing": "Configura nuovi dispositivi",
         "empty": "Ancora nessun dispositivo associato.",
-        "switchMode": "Cambia modalità"
+        "switchMode": "Cambia modalità",
+        "addParent": "Aggiungi dispositivo del genitore"
       },
       "baby": {
         "status": {
@@ -239,7 +240,17 @@
         "autolockHint": "Lo schermo si spegne tra {seconds} s",
         "stop": "Interrompi il monitoraggio",
         "micLevel": "Livello sonoro qui",
-        "micSilent": "Il microfono non rileva alcun suono. Riavvia il monitoraggio o controlla il microfono."
+        "micSilent": "Il microfono non rileva alcun suono. Riavvia il monitoraggio o controlla il microfono.",
+        "parentsCount": "{connected} di {total} dispositivi dei genitori connessi",
+        "parentLine": "{name}: {state}",
+        "parentState": {
+          "waiting": "in attesa",
+          "connected": "connesso",
+          "reconnecting": "riconnessione in corso",
+          "stopped": "ha interrotto il monitoraggio",
+          "released": "non connesso per ora"
+        },
+        "reopenJoin": "Consenti all’altro dispositivo del genitore di riconnettersi"
       },
       "kiosk": {
         "a11yLabel": "Monitoraggio in corso. Schermo bloccato.",
@@ -322,7 +333,11 @@
           "indicator": "Avvisi discreti: nessun suono",
           "escalated": "Passato al suono: nessuna reazione da {minutes} min",
           "offWarning": "Disattivato: una modalità discreta dimenticata può restare muta tutta la notte."
-        }
+        },
+        "otherConnected": "Altro dispositivo del genitore: connesso",
+        "otherAbsent": "Altro dispositivo del genitore: non connesso",
+        "ackedElsewhere": "Confermato sull’altro dispositivo del genitore",
+        "rejoinOther": "Consenti all’altro dispositivo del genitore di riconnettersi"
       },
       "battery": {
         "baby": "Dispositivo del bambino {percent}%",

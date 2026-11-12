@@ -213,7 +213,8 @@
         "lastUsed": "Naposledy použito {time}",
         "newPairing": "Nastavit nová zařízení",
         "empty": "Zatím žádná spárovaná zařízení.",
-        "switchMode": "Přepnout režim"
+        "switchMode": "Přepnout režim",
+        "addParent": "Přidat zařízení rodiče"
       },
       "baby": {
         "status": {
@@ -239,7 +240,17 @@
         "autolockHint": "Displej potemní za {seconds} s",
         "stop": "Zastavit sledování",
         "micLevel": "Úroveň zvuku zde",
-        "micSilent": "Mikrofon nezachytává žádný zvuk. Spusťte sledování znovu nebo zkontrolujte mikrofon."
+        "micSilent": "Mikrofon nezachytává žádný zvuk. Spusťte sledování znovu nebo zkontrolujte mikrofon.",
+        "parentsCount": "Připojeno {connected} z {total} zařízení rodičů",
+        "parentLine": "{name}: {state}",
+        "parentState": {
+          "waiting": "čeká",
+          "connected": "připojeno",
+          "reconnecting": "připojuje se znovu",
+          "stopped": "ukončilo sledování",
+          "released": "zatím nepřipojeno"
+        },
+        "reopenJoin": "Nechat druhé zařízení rodiče znovu se připojit"
       },
       "kiosk": {
         "a11yLabel": "Sledování. Obrazovka zamčena.",
@@ -322,7 +333,11 @@
           "indicator": "Diskrétní upozornění: bez zvuku",
           "escalated": "Přepnuto na zvuk: žádná reakce {minutes} min",
           "offWarning": "Vypnuto: zapomenutý diskrétní režim může zůstat tichý celou noc."
-        }
+        },
+        "otherConnected": "Druhé zařízení rodiče: připojeno",
+        "otherAbsent": "Druhé zařízení rodiče: nepřipojeno",
+        "ackedElsewhere": "Potvrzeno na druhém zařízení rodiče",
+        "rejoinOther": "Nechat druhé zařízení rodiče znovu se připojit"
       },
       "battery": {
         "baby": "Zařízení dítěte {percent} %",

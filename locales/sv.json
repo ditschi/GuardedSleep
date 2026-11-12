@@ -213,7 +213,8 @@
         "lastUsed": "Senast använd {time}",
         "newPairing": "Ställ in nya enheter",
         "empty": "Inga enheter parkopplade än.",
-        "switchMode": "Byt läge"
+        "switchMode": "Byt läge",
+        "addParent": "Lägg till föräldraenhet"
       },
       "baby": {
         "status": {
@@ -239,7 +240,17 @@
         "autolockHint": "Skärmen mörknar om {seconds} s",
         "stop": "Sluta övervaka",
         "micLevel": "Ljudnivå här",
-        "micSilent": "Mikrofonen fångar inget ljud. Starta om övervakningen eller kontrollera mikrofonen."
+        "micSilent": "Mikrofonen fångar inget ljud. Starta om övervakningen eller kontrollera mikrofonen.",
+        "parentsCount": "{connected} av {total} föräldraenheter anslutna",
+        "parentLine": "{name}: {state}",
+        "parentState": {
+          "waiting": "väntar",
+          "connected": "ansluten",
+          "reconnecting": "ansluter igen",
+          "stopped": "har avslutat bevakningen",
+          "released": "inte ansluten just nu"
+        },
+        "reopenJoin": "Låt den andra föräldraenheten ansluta igen"
       },
       "kiosk": {
         "a11yLabel": "Övervakar. Skärmen är låst.",
@@ -322,7 +333,11 @@
           "indicator": "Diskreta larm: inget ljud",
           "escalated": "Bytt till ljud: ingen reaktion på {minutes} min",
           "offWarning": "Av: ett bortglömt diskret läge kan vara tyst hela natten."
-        }
+        },
+        "otherConnected": "Andra föräldraenheten: ansluten",
+        "otherAbsent": "Andra föräldraenheten: inte ansluten",
+        "ackedElsewhere": "Bekräftat på den andra föräldraenheten",
+        "rejoinOther": "Låt den andra föräldraenheten ansluta igen"
       },
       "battery": {
         "baby": "Babyenhet {percent}%",

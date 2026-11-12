@@ -213,7 +213,8 @@
         "lastUsed": "Laatst gebruikt {time}",
         "newPairing": "Nieuwe apparaten instellen",
         "empty": "Nog geen apparaten gekoppeld.",
-        "switchMode": "Modus wisselen"
+        "switchMode": "Modus wisselen",
+        "addParent": "Ouderapparaat toevoegen"
       },
       "baby": {
         "status": {
@@ -239,7 +240,17 @@
         "autolockHint": "Het scherm gaat uit over {seconds} s",
         "stop": "Stoppen met bewaken",
         "micLevel": "Geluidsniveau hier",
-        "micSilent": "De microfoon vangt geen geluid op. Start de bewaking opnieuw of controleer de microfoon."
+        "micSilent": "De microfoon vangt geen geluid op. Start de bewaking opnieuw of controleer de microfoon.",
+        "parentsCount": "{connected} van {total} ouderapparaten verbonden",
+        "parentLine": "{name}: {state}",
+        "parentState": {
+          "waiting": "wacht",
+          "connected": "verbonden",
+          "reconnecting": "verbindt opnieuw",
+          "stopped": "is gestopt met bewaken",
+          "released": "even niet verbonden"
+        },
+        "reopenJoin": "Laat het andere ouderapparaat opnieuw meedoen"
       },
       "kiosk": {
         "a11yLabel": "Bewaken. Scherm vergrendeld.",
@@ -322,7 +333,11 @@
           "indicator": "Discrete meldingen: geen geluid",
           "escalated": "Overgeschakeld op geluid: al {minutes} min geen reactie",
           "offWarning": "Uit: een vergeten discrete modus kan de hele nacht stil blijven."
-        }
+        },
+        "otherConnected": "Ander ouderapparaat: verbonden",
+        "otherAbsent": "Ander ouderapparaat: niet verbonden",
+        "ackedElsewhere": "Bevestigd op het andere ouderapparaat",
+        "rejoinOther": "Laat het andere ouderapparaat opnieuw meedoen"
       },
       "battery": {
         "baby": "Babyapparaat {percent}%",

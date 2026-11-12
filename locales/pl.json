@@ -213,7 +213,8 @@
         "lastUsed": "Ostatnio używane {time}",
         "newPairing": "Skonfiguruj nowe urządzenia",
         "empty": "Nie sparowano jeszcze żadnych urządzeń.",
-        "switchMode": "Zmień tryb"
+        "switchMode": "Zmień tryb",
+        "addParent": "Dodaj urządzenie rodzica"
       },
       "baby": {
         "status": {
@@ -239,7 +240,17 @@
         "autolockHint": "Ekran zgaśnie za {seconds} s",
         "stop": "Zatrzymaj monitorowanie",
         "micLevel": "Poziom dźwięku tutaj",
-        "micSilent": "Mikrofon nie wychwytuje żadnego dźwięku. Uruchom monitorowanie ponownie lub sprawdź mikrofon."
+        "micSilent": "Mikrofon nie wychwytuje żadnego dźwięku. Uruchom monitorowanie ponownie lub sprawdź mikrofon.",
+        "parentsCount": "Połączono {connected} z {total} urządzeń rodziców",
+        "parentLine": "{name}: {state}",
+        "parentState": {
+          "waiting": "czeka",
+          "connected": "połączone",
+          "reconnecting": "łączy się ponownie",
+          "stopped": "przestało nasłuchiwać",
+          "released": "chwilowo niepołączone"
+        },
+        "reopenJoin": "Pozwól drugiemu urządzeniu rodzica dołączyć ponownie"
       },
       "kiosk": {
         "a11yLabel": "Monitorowanie. Ekran zablokowany.",
@@ -322,7 +333,11 @@
           "indicator": "Dyskretne alerty: bez dźwięku",
           "escalated": "Przełączono na dźwięk: brak reakcji od {minutes} min",
           "offWarning": "Wyłączone: zapomniany tryb dyskretny może milczeć przez całą noc."
-        }
+        },
+        "otherConnected": "Drugie urządzenie rodzica: połączone",
+        "otherAbsent": "Drugie urządzenie rodzica: niepołączone",
+        "ackedElsewhere": "Potwierdzono na drugim urządzeniu rodzica",
+        "rejoinOther": "Pozwól drugiemu urządzeniu rodzica dołączyć ponownie"
       },
       "battery": {
         "baby": "Urządzenie dziecka {percent}%",

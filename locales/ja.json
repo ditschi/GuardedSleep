@@ -213,7 +213,8 @@
         "lastUsed": "最終使用：{time}",
         "newPairing": "新しい端末を設定",
         "empty": "ペアリングされた端末はまだありません。",
-        "switchMode": "モードを切り替える"
+        "switchMode": "モードを切り替える",
+        "addParent": "保護者用端末を追加"
       },
       "baby": {
         "status": {
@@ -239,7 +240,17 @@
         "autolockHint": "{seconds}秒後に画面が暗くなります",
         "stop": "見守りを停止",
         "micLevel": "ここでの音量",
-        "micSilent": "マイクが音を拾っていません。見守りを再開するか、マイクを確認してください。"
+        "micSilent": "マイクが音を拾っていません。見守りを再開するか、マイクを確認してください。",
+        "parentsCount": "保護者用端末 {total} 台中 {connected} 台が接続中",
+        "parentLine": "{name}: {state}",
+        "parentState": {
+          "waiting": "待機中",
+          "connected": "接続中",
+          "reconnecting": "再接続中",
+          "stopped": "モニタリングを停止",
+          "released": "現在は未接続"
+        },
+        "reopenJoin": "もう一方の保護者用端末を再参加させる"
       },
       "kiosk": {
         "a11yLabel": "見守り中。画面はロックされています。",
@@ -322,7 +333,11 @@
           "indicator": "控えめな通知：音なし",
           "escalated": "音に切り替えました：{minutes} 分間反応がありません",
           "offWarning": "オフ：控えめモードを戻し忘れると、一晩中音が出ないことがあります。"
-        }
+        },
+        "otherConnected": "もう一方の保護者用端末：接続中",
+        "otherAbsent": "もう一方の保護者用端末：未接続",
+        "ackedElsewhere": "もう一方の保護者用端末で確認済み",
+        "rejoinOther": "もう一方の保護者用端末を再参加させる"
       },
       "battery": {
         "baby": "赤ちゃん用端末 {percent}%",

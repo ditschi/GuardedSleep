@@ -213,7 +213,8 @@
         "lastUsed": "Sidst brugt {time}",
         "newPairing": "Sæt nye enheder op",
         "empty": "Ingen enheder parret endnu.",
-        "switchMode": "Skift tilstand"
+        "switchMode": "Skift tilstand",
+        "addParent": "Tilføj forældreenhed"
       },
       "baby": {
         "status": {
@@ -239,7 +240,17 @@
         "autolockHint": "Skærmen bliver mørk om {seconds} s",
         "stop": "Stop overvågning",
         "micLevel": "Lydniveau her",
-        "micSilent": "Mikrofonen opfanger ingen lyd. Genstart overvågningen, eller tjek mikrofonen."
+        "micSilent": "Mikrofonen opfanger ingen lyd. Genstart overvågningen, eller tjek mikrofonen.",
+        "parentsCount": "{connected} af {total} forældreenheder forbundet",
+        "parentLine": "{name}: {state}",
+        "parentState": {
+          "waiting": "venter",
+          "connected": "forbundet",
+          "reconnecting": "forbinder igen",
+          "stopped": "er holdt op med at overvåge",
+          "released": "ikke forbundet lige nu"
+        },
+        "reopenJoin": "Lad den anden forældreenhed tilslutte igen"
       },
       "kiosk": {
         "a11yLabel": "Overvåger. Skærmen er låst.",
@@ -322,7 +333,11 @@
           "indicator": "Diskrete alarmer: ingen lyd",
           "escalated": "Skiftet til lyd: ingen reaktion i {minutes} min",
           "offWarning": "Fra: en glemt diskret tilstand kan forblive lydløs hele natten."
-        }
+        },
+        "otherConnected": "Anden forældreenhed: forbundet",
+        "otherAbsent": "Anden forældreenhed: ikke forbundet",
+        "ackedElsewhere": "Bekræftet på den anden forældreenhed",
+        "rejoinOther": "Lad den anden forældreenhed tilslutte igen"
       },
       "battery": {
         "baby": "Babyenhed {percent}%",

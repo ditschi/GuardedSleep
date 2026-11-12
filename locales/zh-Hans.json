@@ -213,7 +213,8 @@
         "lastUsed": "上次使用：{time}",
         "newPairing": "设置新设备",
         "empty": "尚未配对任何设备。",
-        "switchMode": "切换模式"
+        "switchMode": "切换模式",
+        "addParent": "添加家长设备"
       },
       "baby": {
         "status": {
@@ -239,7 +240,17 @@
         "autolockHint": "屏幕将在 {seconds} 秒后变黑",
         "stop": "停止监护",
         "micLevel": "此处声音强度",
-        "micSilent": "麦克风没有收到任何声音。请重新开始监护，或检查麦克风。"
+        "micSilent": "麦克风没有收到任何声音。请重新开始监护，或检查麦克风。",
+        "parentsCount": "已连接 {connected}/{total} 台家长设备",
+        "parentLine": "{name}: {state}",
+        "parentState": {
+          "waiting": "等待中",
+          "connected": "已连接",
+          "reconnecting": "正在重新连接",
+          "stopped": "已停止监听",
+          "released": "暂时未连接"
+        },
+        "reopenJoin": "让另一台家长设备重新加入"
       },
       "kiosk": {
         "a11yLabel": "监护中。屏幕已锁定。",
@@ -322,7 +333,11 @@
           "indicator": "静音提醒：不播放声音",
           "escalated": "已切换为声音：{minutes} 分钟无人响应",
           "offWarning": "关闭：忘记关闭的静音模式可能整晚保持无声。"
-        }
+        },
+        "otherConnected": "另一台家长设备：已连接",
+        "otherAbsent": "另一台家长设备：未连接",
+        "ackedElsewhere": "已在另一台家长设备上确认",
+        "rejoinOther": "让另一台家长设备重新加入"
       },
       "battery": {
         "baby": "宝宝设备 {percent}%",

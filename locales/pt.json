@@ -213,7 +213,8 @@
         "lastUsed": "Último uso {time}",
         "newPairing": "Configurar novos dispositivos",
         "empty": "Nenhum dispositivo pareado ainda.",
-        "switchMode": "Mudar de modo"
+        "switchMode": "Mudar de modo",
+        "addParent": "Adicionar dispositivo dos pais"
       },
       "baby": {
         "status": {
@@ -239,7 +240,17 @@
         "autolockHint": "A tela escurece em {seconds} s",
         "stop": "Parar monitoramento",
         "micLevel": "Nível de som aqui",
-        "micSilent": "O microfone não está captando nenhum som. Reinicie o monitoramento ou verifique o microfone."
+        "micSilent": "O microfone não está captando nenhum som. Reinicie o monitoramento ou verifique o microfone.",
+        "parentsCount": "{connected} de {total} dispositivos dos pais conectados",
+        "parentLine": "{name}: {state}",
+        "parentState": {
+          "waiting": "em espera",
+          "connected": "conectado",
+          "reconnecting": "reconectando",
+          "stopped": "parou a monitorização",
+          "released": "sem conexão por agora"
+        },
+        "reopenJoin": "Deixar o outro dispositivo dos pais voltar a entrar"
       },
       "kiosk": {
         "a11yLabel": "Monitorando. Tela bloqueada.",
@@ -322,7 +333,11 @@
           "indicator": "Alertas discretos: sem som",
           "escalated": "Mudou para som: sem reação há {minutes} min",
           "offWarning": "Desligado: um modo discreto esquecido pode ficar em silêncio a noite toda."
-        }
+        },
+        "otherConnected": "Outro dispositivo dos pais: conectado",
+        "otherAbsent": "Outro dispositivo dos pais: sem conexão",
+        "ackedElsewhere": "Confirmado no outro dispositivo dos pais",
+        "rejoinOther": "Deixar o outro dispositivo dos pais voltar a entrar"
       },
       "battery": {
         "baby": "Dispositivo do bebê {percent}%",

@@ -213,7 +213,8 @@
         "lastUsed": "Zuletzt genutzt um {time}",
         "newPairing": "Neue Geräte einrichten",
         "empty": "Noch keine Geräte gekoppelt.",
-        "switchMode": "Modus wechseln"
+        "switchMode": "Modus wechseln",
+        "addParent": "Elterngerät hinzufügen"
       },
       "baby": {
         "status": {
@@ -239,7 +240,17 @@
         "autolockHint": "Der Bildschirm wird in {seconds} s dunkel",
         "stop": "Überwachung beenden",
         "micLevel": "Geräuschpegel hier",
-        "micSilent": "Das Mikrofon nimmt keinen Ton auf. Starten Sie die Überwachung neu oder prüfen Sie das Mikrofon."
+        "micSilent": "Das Mikrofon nimmt keinen Ton auf. Starten Sie die Überwachung neu oder prüfen Sie das Mikrofon.",
+        "parentsCount": "{connected} von {total} Elterngeräten verbunden",
+        "parentLine": "{name}: {state}",
+        "parentState": {
+          "waiting": "wartet",
+          "connected": "verbunden",
+          "reconnecting": "verbindet sich neu",
+          "stopped": "hat die Überwachung beendet",
+          "released": "vorerst nicht verbunden"
+        },
+        "reopenJoin": "Das andere Elterngerät wieder beitreten lassen"
       },
       "kiosk": {
         "a11yLabel": "Überwachung läuft. Bildschirm gesperrt.",
@@ -322,7 +333,11 @@
           "indicator": "Diskrete Alarme: kein Ton",
           "escalated": "Auf Ton umgeschaltet: keine Reaktion seit {minutes} Min.",
           "offWarning": "Aus: Ein vergessener diskreter Modus kann die ganze Nacht stumm bleiben."
-        }
+        },
+        "otherConnected": "Anderes Elterngerät: verbunden",
+        "otherAbsent": "Anderes Elterngerät: nicht verbunden",
+        "ackedElsewhere": "Auf dem anderen Elterngerät bestätigt",
+        "rejoinOther": "Das andere Elterngerät wieder beitreten lassen"
       },
       "battery": {
         "baby": "Babygerät {percent} %",
