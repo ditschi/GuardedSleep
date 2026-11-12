@@ -1,0 +1,90 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-drop-3min",
+  "description": "Both parents are connected; parent B's phone loses the network for 3 minutes. B's link keeps recovering inside the 5 minute grace period, B reconnects and is never released; A stays connected throughout.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 100000,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 280000,
+      "do": "network_up",
+      "peer": "parent-b"
+    },
+    {
+      "at": 500000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 60000
+    },
+    {
+      "peer": "baby-b",
+      "never": "hub_link_released"
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 499000
+    },
+    {
+      "peer": "parent-b",
+      "reaches_level": 2
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 499000
+    },
+    {
+      "peer": "parent-a",
+      "max_level": 0
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_status",
+      "where": {
+        "status": {
+          "connected": 2
+        }
+      },
+      "within_ms": [280000, 500000],
+      "count_min": 1
+    }
+  ]
+}

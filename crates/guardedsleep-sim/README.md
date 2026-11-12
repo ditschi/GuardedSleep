@@ -47,6 +47,7 @@ The same scanner serves the emulator gate (`scripts/poc/canary-scan.sh`, `gs-sim
 
 Verbs (`at` in simulated ms): `start`, `stop`, `end`, `acknowledge`, `input` (any `LinkInput`),
 `levels` and `talk_levels` (`peer`, `rms`, `for_ms`: the baby microphone's level and the incoming talk level, one `audio_level` / `talk_level` input every 100 ms; the fake platform answers `play_talk_chime` with `talk_chime_done` after 600 ms and `set_talk_mic` with `talk_mic_attached` after 30 ms),
+`reopen_join` (a hub peer: the unlocked baby unit asks the released links to come back),
 `network_down` / `network_up` (per `peer`; the platform emits `network_available` on up),
 `path_switch` (new address: old socket and media path stay dead), `signaling_down` /
 `signaling_up` (server restart), `kill_process`, `restart_process` (fresh `Link`,
@@ -114,6 +115,34 @@ the scenario.
 | Signaling transport liveness            | `signaling-restart-connected`, `signaling-restart-disconnected`; core `link_pair::stale_signaling_socket_is_detected_after_35_seconds_without_traffic`                      |
 | Clock and time jumps                    | `time-jump-no-peer-loss`, `time-jump-with-peer-loss`; core `parent_pin::clocks_more_than_ten_minutes_apart_raise_the_hint_on_both_devices`                                  |
 | Loss detection                          | `drop-data-baby`, `ac4-baby-killed`, `baby-restart`                                                                                                                         |
+
+### `multi-parent-pairings` (baby hub)
+
+A baby phone with two saved parent pairings is simulated by listing its links as baby peers with
+the same `hub` name (and the two synthetic PSKs `A` and `B`); every parent is an ordinary parent
+peer of the matching PSK. The peers of a hub share one `BabyHub`: `start`, `stop`, `levels`,
+`restart_process`/`kill_process` and `reopen_join` act on the whole hub whichever link they name,
+while `network_down`, `input` for link inputs and the assertions address one link. What the hub
+emits is recorded as events of the link it concerns: `set_mic` (`enabled`), `hub_link_released`
+(`reason`), `hub_trusted_changed` (`trusted`, the resume flag a platform would persist; a
+`restart_process` of the hub passes the flags back as `resume`) and, on every link, `hub_status`
+(`status.connected`, `status.total`, `status.links`). Hub runs record no traces (traces replay one
+`Link`); the parents' traces record the new protocol messages. The log canary knows both pairings
+and learns each pairing's parent secret.
+
+| Requirement (delta spec)                                | Scenario                                                                                                                                                                                               |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `link-supervision` Baby hub, Join window                | `multi-parent-both-join`, `multi-parent-one-never-joins`, `multi-parent-nobody-connects`, `multi-parent-hub-with-one-link` (a one-link hub is a plain baby link)                                       |
+| `link-supervision` Released link                        | `multi-parent-drop-6min` (no stop notice, B escalates, B returns at a probe opening), `multi-parent-late-joiner`; core `link_pair::a_released_baby_link_sends_no_stop_notice_and_the_parent_escalates` |
+| `link-supervision` Parent grace period                  | `multi-parent-drop-3min`, `multi-parent-drop-6min`, `multi-parent-last-parent-drops`, `multi-parent-last-parent-long-outage`                                                                           |
+| `link-supervision` Rejoin                               | `multi-parent-remote-rejoin`                                                                                                                                                                           |
+| `link-supervision` Process death (resume)               | `multi-parent-resume-with-two-parents`, `multi-parent-resume-with-a-released-link`                                                                                                                     |
+| `link-supervision` Deliberate stop (one of two parents) | `multi-parent-parent-stops`                                                                                                                                                                            |
+| `link-supervision` Shared noise gate and event ids      | `multi-parent-noise-ack-shared` (same event id on both), `multi-parent-missed-events-after-rejoin`                                                                                                     |
+| `parent-alerts` Shared noise acknowledgment, Limits     | `multi-parent-noise-ack-shared`, `multi-parent-noise-continues-after-ack`, `multi-parent-stale-noise-ack`, `multi-parent-snooze-is-not-shared`                                                         |
+| `audio-monitoring` Audio per parent link                | `multi-parent-listen-is-per-link`, `multi-parent-unverified-attempt-gets-no-audio`, `multi-parent-test-alert-during-noise`                                                                             |
+| `connection-status` Other parent status                 | `multi-parent-both-join`, `multi-parent-one-never-joins`, `multi-parent-parent-stops` (the `other_parent` events); hidden-while-down: core test                                                        |
+| `add-talk-back` multi-parent (design 6)                 | `multi-parent-talk-one-talker`, `multi-parent-talk-switch-per-pairing`, `multi-parent-talk-budget-is-hub-wide`                                                                                         |
 
 ### Removed with Nostr, spec delta pending
 

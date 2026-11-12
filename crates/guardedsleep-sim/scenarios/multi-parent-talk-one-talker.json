@@ -1,0 +1,237 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-talk-one-talker",
+  "description": "While parent A talks, B's request is denied as busy and B's status shows another parent as the talker with the noise gate paused; right after A's talk B is denied for the hub-wide cooldown; later B talks.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "input",
+      "peer": "baby-a",
+      "input": {
+        "type": "set_raw_capture",
+        "raw": true
+      }
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 14000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 70000
+    },
+    {
+      "at": 20000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 21500,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 22000,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 26700,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 28000,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 28500,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 45000,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 49000,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 90000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "event": "talk_changed",
+      "where": {
+        "state": {
+          "state": "talking"
+        }
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "event": "talk_changed",
+      "where": {
+        "state": {
+          "state": "denied",
+          "reason": {
+            "kind": "busy"
+          }
+        }
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "event": "talk_changed",
+      "where": {
+        "state": {
+          "state": "denied",
+          "reason": {
+            "kind": "cooldown"
+          }
+        }
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "event": "talk_changed",
+      "where": {
+        "state": {
+          "state": "talking"
+        }
+      },
+      "count": 1,
+      "within_ms": [44000, 60000]
+    },
+    {
+      "peer": "parent-b",
+      "event": "peer_status",
+      "where": {
+        "status": {
+          "talker": "other",
+          "noise_paused": true
+        }
+      },
+      "count_min": 1,
+      "within_ms": [20000, 27000]
+    },
+    {
+      "peer": "parent-a",
+      "event": "peer_status",
+      "where": {
+        "status": {
+          "talker": "you"
+        }
+      },
+      "count_min": 1
+    },
+    {
+      "peer": "baby-a",
+      "event": "talk_active",
+      "where": {
+        "active": true
+      },
+      "count": 1
+    },
+    {
+      "peer": "baby-b",
+      "event": "talk_active",
+      "where": {
+        "active": true
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-a",
+      "never": "noise_alert",
+      "where": {
+        "probe": false
+      }
+    },
+    {
+      "peer": "parent-b",
+      "never": "noise_alert",
+      "where": {
+        "probe": false
+      }
+    },
+    {
+      "peer": "parent-a",
+      "never": "link_lost"
+    },
+    {
+      "peer": "parent-b",
+      "never": "link_lost"
+    }
+  ]
+}

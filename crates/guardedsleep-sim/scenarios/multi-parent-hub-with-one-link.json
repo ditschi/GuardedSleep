@@ -1,0 +1,118 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-hub-with-one-link",
+  "description": "A hub with a single saved pairing behaves like a plain baby link: it connects, rides out a 90 s outage of the parent (level 2 on the parent, nothing released, no other-parent line), and a loud room reaches the parent with an event id.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 60000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.5,
+      "for_ms": 3000
+    },
+    {
+      "at": 63000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 5000
+    },
+    {
+      "at": 100000,
+      "do": "network_down",
+      "peer": "parent-a"
+    },
+    {
+      "at": 190000,
+      "do": "network_up",
+      "peer": "parent-a"
+    },
+    {
+      "at": 300000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-a",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "parent-a",
+      "event": "noise_alert",
+      "where": {
+        "probe": false,
+        "event": 1
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-a",
+      "reaches_level": 2
+    },
+    {
+      "peer": "parent-a",
+      "event": "link_lost",
+      "count": 1
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_link_released"
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_status",
+      "where": {
+        "status": {
+          "connected": 0,
+          "total": 1,
+          "links": [
+            {
+              "link": 0,
+              "state": "recovering"
+            }
+          ]
+        }
+      },
+      "count_min": 1
+    },
+    {
+      "peer": "parent-a",
+      "never": "other_parent"
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 299000
+    },
+    {
+      "peer": "baby-a",
+      "state": "connected",
+      "at_ms": 299000
+    }
+  ]
+}

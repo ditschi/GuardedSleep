@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use guardedsleep_core::hub::{BabyHub, HubAction, HubConfig, HubEvent, HubInput};
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
@@ -203,10 +204,22 @@ pub struct EvRec {
     pub since_contact: u64,
 }
 
+/// The links of one simulated baby phone under a `BabyHub` (`PeerSpec::hub`).
+pub struct SimHub {
+    /// The actor of each link, in link order.
+    pub members: Vec<usize>,
+    /// `None` after the process was killed.
+    pub hub: Option<BabyHub>,
+    /// The resume flags a platform would persist (`TrustedChanged`), per link.
+    pub flags: Vec<bool>,
+}
+
 pub struct Actor {
     pub name: String,
     pub role: Role,
     pub link: Option<Link>,
+    /// The hub this actor's link belongs to, and its link id; `link` stays `None` then.
+    pub hub: Option<(usize, u8)>,
     pub cfg: LinkConfig,
     pub raw: Option<RawState>,
     /// A mailbox set the next `restart_process` configures the new run with.
@@ -247,6 +260,7 @@ impl Actor {
             name: name.to_owned(),
             role,
             link: None,
+            hub: None,
             cfg,
             raw: None,
             pending_mailboxes: None,
@@ -367,6 +381,7 @@ pub struct World {
     pub rng: Rng,
     pub relay: RelaySpec,
     pub actors: Vec<Actor>,
+    pub hubs: Vec<SimHub>,
     /// The simulated relay that is selected: `servers` are swapped in and out of this slot by
     /// [`World::select_server`], so the relay code below handles one relay at a time.
     server: Server,
@@ -406,6 +421,8 @@ struct CanaryRun {
     reported: BTreeSet<(String, String, String)>,
     /// The parent secret of the first simulated pairing (the core draws it at run time).
     parent_secret: Option<Vec<u8>>,
+    /// Every parent secret the run drew (a second pairing draws its own).
+    parent_secrets: Vec<Vec<u8>>,
     lines: u64,
 }
 
@@ -419,6 +436,7 @@ impl World {
             rng: Rng::new(seed),
             relay: sc.relay.clone(),
             actors: Vec::new(),
+            hubs: Vec::new(),
             server: Server::new(),
             cur_server: 0,
             relay_count: sc.relay_count.max(1),
@@ -440,8 +458,28 @@ impl World {
             wall_base: sc.wall_start_s.unwrap_or(SIM_WALL_BASE_S),
             canary: None,
         };
+        let mut hub_names: Vec<String> = Vec::new();
         for spec in &sc.peers {
             w.add_link_actor(spec)?;
+            if let Some(name) = &spec.hub {
+                let ix = hub_names.iter().position(|n| n == name).unwrap_or_else(|| {
+                    hub_names.push(name.clone());
+                    w.hubs.push(SimHub {
+                        members: Vec::new(),
+                        hub: None,
+                        flags: Vec::new(),
+                    });
+                    hub_names.len() - 1
+                });
+                let a = w.actors.len() - 1;
+                let h = &mut w.hubs[ix];
+                w.actors[a].hub = Some((ix, h.members.len() as u8));
+                h.members.push(a);
+                h.flags.push(false);
+            }
+        }
+        for h in 0..w.hubs.len() {
+            w.build_hub(h, false)?;
         }
         for (i, st) in sc.timeline.iter().enumerate() {
             w.push(st.at, 1, Ev::Timeline(i));
@@ -478,10 +516,17 @@ impl World {
         if let Some(a) = spec.alarm_after_ms {
             cfg.alarm_after_ms = a;
         }
-        let link = Link::new(cfg.clone()).map_err(|e| format!("peer {}: {e:?}", spec.id))?;
-        let mut a = Actor::new(&spec.id, spec.role, cfg, link.room_id().to_owned());
+        let (link, room) = if spec.hub.is_some() {
+            // The hub builds the link; the room is a function of the PSK.
+            (None, derive_room_id(&psk))
+        } else {
+            let link = Link::new(cfg.clone()).map_err(|e| format!("peer {}: {e:?}", spec.id))?;
+            let room = link.room_id().to_owned();
+            (Some(link), room)
+        };
+        let mut a = Actor::new(&spec.id, spec.role, cfg, room);
         a.wall_offset_s = spec.wall_offset_s;
-        a.link = Some(link);
+        a.link = link;
         if let Some(d) = &spec.sdp_direction {
             a.sdp_dir = d.clone();
         }
@@ -489,6 +534,35 @@ impl World {
             a.talk_dir = d.clone();
         }
         self.actors.push(a);
+        Ok(())
+    }
+
+    /// The actor runs a `Link` or is a link of a `BabyHub`.
+    fn has_core(&self, a: usize) -> bool {
+        self.actors.get(a).is_some_and(|ac| {
+            ac.link.is_some() || ac.hub.is_some_and(|(h, _)| self.hubs[h].hub.is_some())
+        })
+    }
+
+    /// Builds the hub of group `h` from its members' configs; `resume` takes the flags a platform
+    /// persisted (a restart after process death).
+    fn build_hub(&mut self, h: usize, resume: bool) -> Result<(), String> {
+        let links: Vec<LinkConfig> = self.hubs[h]
+            .members
+            .iter()
+            .map(|a| self.actors[*a].cfg.clone())
+            .collect();
+        let flags = if resume {
+            self.hubs[h].flags.clone()
+        } else {
+            Vec::new()
+        };
+        let hub = BabyHub::new(HubConfig {
+            links,
+            resume: flags,
+        })
+        .map_err(|e| format!("hub {h}: {e:?}"))?;
+        self.hubs[h].hub = Some(hub);
         Ok(())
     }
 
@@ -537,8 +611,9 @@ impl World {
         let live: Vec<_> = self
             .actors
             .iter()
-            .filter(|a| a.link.is_some())
-            .map(|a| (a.name.clone(), a.pcs.values().filter(|p| !p.closed).count()))
+            .enumerate()
+            .filter(|(i, _)| self.has_core(*i))
+            .map(|(_, a)| (a.name.clone(), a.pcs.values().filter(|p| !p.closed).count()))
             .collect();
         for (name, n) in live {
             if n > 1 {
@@ -749,6 +824,12 @@ impl World {
                     self.server.drop_signals = on;
                 }
             }
+            // An adult on the unlocked baby unit asks the released parent links to come back.
+            "reopen_join" => {
+                if let Some(a) = self.peer_ix(&st) {
+                    self.hub_call(a, HubInput::ReopenJoin);
+                }
+            }
             "kill_process" => {
                 if let Some(a) = self.peer_ix(&st) {
                     self.kill_actor(a);
@@ -936,7 +1017,7 @@ impl World {
         if st.peer_traffic.as_deref() == Some("kept") {
             let mut deliveries = Vec::new();
             for (i, a) in self.actors.iter().enumerate() {
-                if a.link.is_none() {
+                if !self.has_core(i) {
                     continue;
                 }
                 for (h, pc) in &a.pcs {
@@ -963,6 +1044,16 @@ impl World {
     // ---- actors: start, kill, restart, tick ------------------------------------------------
 
     fn start_actor(&mut self, a: usize) {
+        // One phone, one start: every link of a hub starts with the hub, ticked from its first.
+        let a = match self.actors[a].hub {
+            Some((h, _)) => {
+                if self.hubs[h].hub.as_ref().is_none_or(BabyHub::is_running) {
+                    return;
+                }
+                self.hubs[h].members[0]
+            }
+            None => a,
+        };
         let entropy = self.rng.next_u64() & 0xFFFF_FFFF;
         self.actors[a].chain += 1;
         let chain = self.actors[a].chain;
@@ -988,16 +1079,22 @@ impl World {
 
     fn on_tick(&mut self, a: usize, chain: u32) {
         let ac = &self.actors[a];
-        if ac.chain != chain || !ac.alive || ac.link.is_none() {
+        if ac.chain != chain || !ac.alive || !self.has_core(a) {
             return;
         }
         self.deliver(a, LinkInput::Tick);
         // After the tick: the first input of a moment takes the timers that are due.
         self.report_wall_clock(a);
         let ac = &self.actors[a];
-        let state = ac.link.as_ref().and_then(|l| l.status()).map(|s| s.state);
-        if matches!(state, Some(LinkState::Stopped | LinkState::FailedNeedsUser)) {
-            return;
+        if let Some((h, _)) = ac.hub {
+            if self.hubs[h].hub.as_ref().is_none_or(|x| !x.is_running()) {
+                return;
+            }
+        } else {
+            let state = ac.link.as_ref().and_then(|l| l.status()).map(|s| s.state);
+            if matches!(state, Some(LinkState::Stopped | LinkState::FailedNeedsUser)) {
+                return;
+            }
         }
         // Tick often while something happened recently, otherwise at the 500 ms contract rate.
         let period = if self.now.saturating_sub(ac.last_input_at) < 2_000 {
@@ -1018,8 +1115,20 @@ impl World {
         }
     }
 
-    /// Process death: sockets and peer connections vanish, nobody is told.
+    /// Process death: sockets and peer connections vanish, nobody is told. A hub dies with all
+    /// its links.
     fn kill_actor(&mut self, a: usize) {
+        if let Some((h, _)) = self.actors[a].hub {
+            self.hubs[h].hub = None;
+            for m in self.hubs[h].members.clone() {
+                self.kill_one(m);
+            }
+            return;
+        }
+        self.kill_one(a);
+    }
+
+    fn kill_one(&mut self, a: usize) {
         self.finish_rec(a);
         let reachable = {
             let ac = &self.actors[a];
@@ -1043,6 +1152,10 @@ impl World {
 
     fn restart_actor(&mut self, a: usize) {
         if self.actors[a].raw.is_some() {
+            return;
+        }
+        if let Some((h, _)) = self.actors[a].hub {
+            self.restart_hub(h);
             return;
         }
         let mut cfg = self.actors[a].cfg.clone();
@@ -1074,6 +1187,34 @@ impl World {
         self.start_actor(a);
     }
 
+    /// The baby process restarts: every link gets a new run (new seed, `paired_before`), and the
+    /// resume flags the platform persisted go into the hub's config.
+    fn restart_hub(&mut self, h: usize) {
+        for m in self.hubs[h].members.clone() {
+            let mut cfg = self.actors[m].cfg.clone();
+            cfg.paired_before = true;
+            cfg.seed = link_seed(self.seed, &self.actors[m].name, self.actors[m].instance + 1);
+            if let Some(c) = self.canary.as_mut() {
+                c.set.add_seed(
+                    &format!(
+                        "seed_{}_run{}",
+                        self.actors[m].name,
+                        self.actors[m].instance + 1
+                    ),
+                    &cfg.seed,
+                );
+            }
+            let ac = &mut self.actors[m];
+            ac.cfg = cfg;
+            ac.alive = true;
+            ac.instance += 1;
+        }
+        if self.build_hub(h, true).is_ok() {
+            let lead = self.hubs[h].members[0];
+            self.start_actor(lead);
+        }
+    }
+
     // ---- log canary ------------------------------------------------------------------------
 
     /// Turns the log canary on (AGENTS.md section 7.6): from now on everything a platform could
@@ -1103,6 +1244,7 @@ impl World {
             set,
             reported: BTreeSet::new(),
             parent_secret: None,
+            parent_secrets: Vec::new(),
             lines: 0,
         });
         let configs: Vec<(usize, String)> = self
@@ -1126,6 +1268,13 @@ impl World {
         self.canary
             .as_ref()
             .and_then(|c| c.parent_secret.as_deref())
+    }
+
+    /// Every parent secret the run has drawn, one per pairing.
+    pub fn canary_parent_secrets(&self) -> &[Vec<u8>] {
+        self.canary
+            .as_ref()
+            .map_or(&[], |c| c.parent_secrets.as_slice())
     }
 
     /// How many log lines the canary has scanned.
@@ -1167,9 +1316,16 @@ impl World {
                 match act {
                     LinkAction::Emit {
                         event: LinkEvent::ParentPinned { secret, .. },
-                    } if c.parent_secret.is_none() => {
-                        c.parent_secret = Some(secret.bytes.clone());
-                        c.set.add_parent_secret(&secret.bytes);
+                    } if !c.parent_secrets.contains(&secret.bytes) => {
+                        c.parent_secret.get_or_insert_with(|| secret.bytes.clone());
+                        // The first pairing keeps the plain canary names, a second one (a baby
+                        // hub) is suffixed.
+                        let suffix = match c.parent_secrets.len() {
+                            0 => String::new(),
+                            n => format!("_{n}"),
+                        };
+                        c.parent_secrets.push(secret.bytes.clone());
+                        c.set.add_parent_secret_for(&suffix, &secret.bytes);
                     }
                     LinkAction::SendData { text, .. } if carries_parent_pin(text) => {
                         c.set.add_pin_message(text);
@@ -1214,6 +1370,10 @@ impl World {
             let ix = self.recs.len() - 1;
             self.actors[a].rec = Some(ix);
         }
+        if self.actors[a].hub.is_some() {
+            self.deliver_hub(a, input);
+            return;
+        }
         let recorded = self.actors[a].rec.map(|_| input.clone());
         if self.canary.is_some() && !is_tick {
             let wire = matches!(
@@ -1236,6 +1396,125 @@ impl World {
             self.recs[r].push(now, inp, &actions);
         }
         self.exec(a, actions);
+    }
+
+    /// A link input of a hub member: the hub-wide ones go to the hub as such, the link-local ones
+    /// carry the link id.
+    fn deliver_hub(&mut self, a: usize, input: LinkInput) {
+        let Some((_, link)) = self.actors[a].hub else {
+            return;
+        };
+        let hin = match input {
+            LinkInput::Start { entropy } => HubInput::Start { entropy },
+            LinkInput::Stop => HubInput::Stop,
+            LinkInput::Tick => HubInput::Tick,
+            LinkInput::WallClock { unix_s } => HubInput::WallClock { unix_s },
+            LinkInput::NetworkAvailable => HubInput::NetworkAvailable,
+            LinkInput::AudioLevel { rms } => HubInput::AudioLevel { rms },
+            LinkInput::TalkLevel { rms } => HubInput::TalkLevel { rms },
+            LinkInput::DeviceStatus { status } => HubInput::DeviceStatus { status },
+            LinkInput::QuietApplied { state } => HubInput::QuietApplied { state },
+            LinkInput::SetNoiseGate { threshold, hold_ms } => {
+                HubInput::SetNoiseGate { threshold, hold_ms }
+            }
+            LinkInput::SetTalkBack {
+                enabled,
+                level,
+                chime,
+            } => HubInput::SetTalkBack {
+                link,
+                enabled,
+                level,
+                chime,
+            },
+            LinkInput::SetTalkMuted { muted } => HubInput::SetTalkMuted { muted },
+            LinkInput::SetRawCapture { raw } => HubInput::SetRawCapture { raw },
+            LinkInput::TalkSettingsOpened => HubInput::TalkSettingsOpened,
+            other => HubInput::Link { link, input: other },
+        };
+        self.hub_call(a, hin);
+    }
+
+    /// Feeds one input to the hub of actor `a` and executes what comes back.
+    fn hub_call(&mut self, a: usize, hin: HubInput) {
+        let Some((h, _)) = self.actors[a].hub else {
+            return;
+        };
+        let now = self.now;
+        let tick = matches!(hin, HubInput::Tick | HubInput::WallClock { .. });
+        if self.canary.is_some() && !tick {
+            let wire = matches!(
+                &hin,
+                HubInput::Link {
+                    input: LinkInput::MailboxFrame { .. }
+                        | LinkInput::AttemptLocalDescription { .. }
+                        | LinkInput::AttemptLocalIce { .. }
+                        | LinkInput::AttemptDataMessage { .. },
+                    ..
+                }
+            );
+            self.log_line(a, "input", &format!("{hin:?}"), wire);
+        }
+        let Some(mut hub) = self.hubs[h].hub.take() else {
+            return;
+        };
+        let actions = hub.handle(now, hin);
+        self.hubs[h].hub = Some(hub);
+        for act in actions {
+            match act {
+                HubAction::Link { link, action } => {
+                    let m = self.hubs[h].members[usize::from(link)];
+                    if self.canary.is_some() {
+                        self.log_actions(m, std::slice::from_ref(&action));
+                    }
+                    self.exec(m, vec![action]);
+                }
+                HubAction::SetMic { link, enabled } => {
+                    let m = self.hubs[h].members[usize::from(link)];
+                    if self.canary.is_some() {
+                        self.log_line(
+                            m,
+                            "action",
+                            &format!("SetMic {{ enabled: {enabled} }}"),
+                            false,
+                        );
+                    }
+                    self.record_value(m, json!({"type": "set_mic", "enabled": enabled}));
+                }
+                HubAction::Emit { event } => self.hub_event(h, event),
+            }
+        }
+    }
+
+    /// Hub events become recorded events of the link they concern (`hub_<type>`), so assertions
+    /// read them like link events; the status goes to every link.
+    fn hub_event(&mut self, h: usize, event: HubEvent) {
+        if self.canary.is_some() {
+            let first = self.hubs[h].members[0];
+            self.log_line(first, "event", &format!("{event:?}"), false);
+        }
+        let mut v = serde_json::to_value(&event).unwrap_or(Value::Null);
+        if let Some(t) = v["type"].as_str().map(|t| format!("hub_{t}")) {
+            v["type"] = json!(t);
+        }
+        match event {
+            HubEvent::Status { .. } => {
+                for m in self.hubs[h].members.clone() {
+                    self.record_value(m, v.clone());
+                }
+            }
+            HubEvent::LinkReleased { link, .. } => {
+                let m = self.hubs[h].members[usize::from(link)];
+                self.record_value(m, v);
+            }
+            HubEvent::TrustedChanged { link, trusted } => {
+                if let Some(f) = self.hubs[h].flags.get_mut(usize::from(link)) {
+                    *f = trusted;
+                }
+                let m = self.hubs[h].members[usize::from(link)];
+                self.record_value(m, v);
+            }
+        }
     }
 
     fn exec(&mut self, a: usize, actions: Vec<LinkAction>) {
@@ -1327,6 +1606,21 @@ impl World {
         }
     }
 
+    fn record_value(&mut self, a: usize, ev: Value) {
+        let now = self.now;
+        let ac = &mut self.actors[a];
+        let since = if ac.last_rx_data == 0 {
+            now
+        } else {
+            now.saturating_sub(ac.last_rx_data)
+        };
+        ac.events.push(EvRec {
+            t: now,
+            ev,
+            since_contact: since,
+        });
+    }
+
     fn record_event(&mut self, a: usize, event: LinkEvent) {
         let now = self.now;
         let ac = &mut self.actors[a];
@@ -1409,7 +1703,7 @@ impl World {
                 );
             }
         }
-        if emit_available && self.actors[a].link.is_some() {
+        if emit_available && self.has_core(a) {
             let d = self.rng.range(50, 400);
             self.push(
                 self.now + d,

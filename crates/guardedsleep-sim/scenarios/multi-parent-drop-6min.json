@@ -1,0 +1,104 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-drop-6min",
+  "description": "Both parents are connected; parent B's phone loses the network for 6 minutes. B's link is released after the 5 minute grace period (no stop notice, so B escalates the outage on its own phone), A stays connected, and B returns by itself at the next 60 s opening of its released link.",
+  "seed": 1,
+  "max_seeds": 5,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 100000,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 460000,
+      "do": "network_up",
+      "peer": "parent-b"
+    },
+    {
+      "at": 1600000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 60000
+    },
+    {
+      "peer": "baby-b",
+      "event": "hub_link_released",
+      "where": {
+        "reason": "grace"
+      },
+      "within_ms": [400000, 430000],
+      "count": 1
+    },
+    {
+      "peer": "baby-b",
+      "sent_signal": "stop_notice",
+      "count": 0
+    },
+    {
+      "peer": "parent-b",
+      "reaches_level": 2
+    },
+    {
+      "peer": "parent-b",
+      "never": "peer_stopped"
+    },
+    {
+      "peer": "parent-b",
+      "event": "link_lost",
+      "count": 1
+    },
+    {
+      "peer": "parent-a",
+      "max_level": 0
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 1599000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 1500000
+    },
+    {
+      "peer": "baby-b",
+      "event": "hub_link_released",
+      "count": 1
+    }
+  ]
+}

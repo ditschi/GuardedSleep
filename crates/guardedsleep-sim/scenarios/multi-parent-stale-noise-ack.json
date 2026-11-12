@@ -1,0 +1,128 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-stale-noise-ack",
+  "description": "A's acknowledgment of an earlier noise event reaches the baby unit during a new event: it is not forwarded, and B's alert for the new event keeps ringing. An acknowledgment of the current event is forwarded.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 60000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.5,
+      "for_ms": 3000
+    },
+    {
+      "at": 63000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 16000
+    },
+    {
+      "at": 60500,
+      "do": "delay",
+      "peer": "parent-a",
+      "from": "parent-a",
+      "ms": 25000,
+      "message": "noise_ack",
+      "for_ms": 15000
+    },
+    {
+      "at": 61000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "acknowledge_noise"
+      }
+    },
+    {
+      "at": 80000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.5,
+      "for_ms": 15000
+    },
+    {
+      "at": 95000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 5000
+    },
+    {
+      "at": 90000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "acknowledge_noise"
+      }
+    },
+    {
+      "at": 200000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-b",
+      "event": "noise_alert",
+      "where": {
+        "probe": false,
+        "event": 1
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "event": "noise_alert",
+      "where": {
+        "probe": false,
+        "event": 2
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "never": "noise_acked_elsewhere",
+      "where": {
+        "event": 1
+      }
+    },
+    {
+      "peer": "parent-b",
+      "event": "noise_acked_elsewhere",
+      "where": {
+        "event": 2
+      },
+      "count": 1
+    }
+  ]
+}

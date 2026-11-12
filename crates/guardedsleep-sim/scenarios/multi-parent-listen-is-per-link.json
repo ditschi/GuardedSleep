@@ -1,0 +1,67 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-listen-is-per-link",
+  "description": "Parent A listens while the room is quiet: audio is sent on A's link only.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 40000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_listen",
+        "enabled": true
+      }
+    },
+    {
+      "at": 100000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-a",
+      "event": "set_mic",
+      "where": {
+        "enabled": true
+      },
+      "within_ms": [39000, 43000],
+      "count": 1
+    },
+    {
+      "peer": "baby-b",
+      "never": "set_mic",
+      "where": {
+        "enabled": true
+      }
+    }
+  ]
+}

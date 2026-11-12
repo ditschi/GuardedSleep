@@ -1,0 +1,166 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-talk-switch-per-pairing",
+  "description": "The talk-back switch is per saved pairing: with it off for B's pairing, B's request is denied as off and its status says so, while A talks and sees it on.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "input",
+      "peer": "baby-a",
+      "input": {
+        "type": "set_raw_capture",
+        "raw": true
+      }
+    },
+    {
+      "at": 0,
+      "do": "input",
+      "peer": "baby-b",
+      "input": {
+        "type": "set_talk_back",
+        "enabled": false,
+        "level": "low",
+        "chime": true
+      }
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 14000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 50000
+    },
+    {
+      "at": 20000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 24000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 40000,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 41000,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 70000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "event": "talk_changed",
+      "where": {
+        "state": {
+          "state": "talking"
+        }
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "event": "talk_changed",
+      "where": {
+        "state": {
+          "state": "denied",
+          "reason": {
+            "kind": "off"
+          }
+        }
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "never": "talk_changed",
+      "where": {
+        "state": {
+          "state": "talking"
+        }
+      }
+    },
+    {
+      "peer": "parent-b",
+      "event": "peer_status",
+      "where": {
+        "status": {
+          "talk": "off"
+        }
+      },
+      "count_min": 1
+    },
+    {
+      "peer": "parent-a",
+      "event": "peer_status",
+      "where": {
+        "status": {
+          "talk": "on"
+        }
+      },
+      "count_min": 1
+    },
+    {
+      "peer": "parent-a",
+      "never": "peer_status",
+      "where": {
+        "status": {
+          "talk": "off"
+        }
+      }
+    }
+  ]
+}

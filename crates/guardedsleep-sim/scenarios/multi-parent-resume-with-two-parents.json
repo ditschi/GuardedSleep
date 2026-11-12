@@ -1,0 +1,95 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-resume-with-two-parents",
+  "description": "The baby process dies while both parents are trusted and restarts 5 s later. Both links resume in the grace period instead of a new join window: parent A reconnects within seconds while B's phone is still offline, and B, back 4 minutes later, reconnects without any rejoin.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 100000,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 120000,
+      "do": "restart_process",
+      "peer": "baby-a",
+      "after_ms": 5000
+    },
+    {
+      "at": 380000,
+      "do": "network_up",
+      "peer": "parent-b"
+    },
+    {
+      "at": 600000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 599000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 599000
+    },
+    {
+      "peer": "baby-b",
+      "never": "hub_link_released"
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_link_released"
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_trusted_changed",
+      "where": {
+        "trusted": true
+      },
+      "count_min": 1
+    },
+    {
+      "peer": "baby-b",
+      "event": "hub_status",
+      "where": {
+        "status": {
+          "connected": 2
+        }
+      },
+      "within_ms": [380000, 600000],
+      "count_min": 1
+    }
+  ]
+}

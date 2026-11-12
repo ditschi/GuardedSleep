@@ -1,0 +1,115 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-last-parent-long-outage",
+  "description": "A is the only parent ever connected, and its phone is away for 20 minutes: the baby unit never releases A's link (the last parent is never dropped), B's link reopens and waits, and when A is back a new join window starts and releases B again 2 minutes later.",
+  "seed": 1,
+  "max_seeds": 3,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start",
+      "peer": "baby-a"
+    },
+    {
+      "at": 1000,
+      "do": "start",
+      "peer": "parent-a"
+    },
+    {
+      "at": 300000,
+      "do": "network_down",
+      "peer": "parent-a"
+    },
+    {
+      "at": 1500000,
+      "do": "network_up",
+      "peer": "parent-a"
+    },
+    {
+      "at": 1900000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-a",
+      "never": "hub_link_released"
+    },
+    {
+      "peer": "baby-b",
+      "event": "hub_link_released",
+      "where": {
+        "reason": "join_window"
+      },
+      "count": 2
+    },
+    {
+      "peer": "baby-b",
+      "event": "hub_link_released",
+      "where": {
+        "reason": "join_window"
+      },
+      "within_ms": [100000, 140000],
+      "count": 1
+    },
+    {
+      "peer": "baby-b",
+      "event": "hub_link_released",
+      "within_ms": [1500000, 1900000],
+      "count": 1
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_status",
+      "where": {
+        "status": {
+          "links": [
+            {
+              "link": 0,
+              "state": "recovering"
+            },
+            {
+              "link": 1,
+              "state": "waiting"
+            }
+          ]
+        }
+      },
+      "within_ms": [300000, 1500000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent-a",
+      "reaches_level": 3
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 1890000
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-noise-continues-after-ack",
+  "description": "Parent A stops its sound while the noise continues past parent B's noise escalation timer: B stops ringing (acknowledged elsewhere) but its own escalation still fires, so noise that goes on alerts it again.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_noise_escalation",
+        "after_ms": 20000
+      }
+    },
+    {
+      "at": 60000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.5,
+      "for_ms": 80000
+    },
+    {
+      "at": 140000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 5000
+    },
+    {
+      "at": 61000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "acknowledge_noise"
+      }
+    },
+    {
+      "at": 200000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-b",
+      "event": "noise_acked_elsewhere",
+      "where": {
+        "event": 1
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "event": "noise_escalated",
+      "within_ms": [78000, 90000],
+      "count": 1
+    },
+    {
+      "peer": "parent-a",
+      "never": "noise_acked_elsewhere"
+    }
+  ]
+}

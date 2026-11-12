@@ -1,0 +1,77 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-nobody-connects",
+  "description": "No parent is trusted for 5 minutes: both links keep waiting and nothing is released. When parent A finally connects, the join window starts then, and B (still absent) is released 2 minutes later.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start",
+      "peer": "baby-a"
+    },
+    {
+      "at": 300000,
+      "do": "start",
+      "peer": "parent-a"
+    },
+    {
+      "at": 600000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-a",
+      "never": "hub_link_released",
+      "within_ms": [0, 420000]
+    },
+    {
+      "peer": "baby-b",
+      "never": "hub_link_released",
+      "within_ms": [0, 420000]
+    },
+    {
+      "peer": "baby-b",
+      "event": "hub_link_released",
+      "where": {
+        "reason": "join_window"
+      },
+      "within_ms": [420000, 430000],
+      "count": 1
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 330000
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 599000
+    }
+  ]
+}

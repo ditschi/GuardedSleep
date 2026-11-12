@@ -1,0 +1,109 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-missed-events-after-rejoin",
+  "description": "B's link was released after the join window and B's parent comes back late. A noise event happens while B's link is released; when A asks the baby unit to let B rejoin, B connects and receives that event as missed.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start",
+      "peer": "baby-a"
+    },
+    {
+      "at": 1000,
+      "do": "start",
+      "peer": "parent-a"
+    },
+    {
+      "at": 200000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.5,
+      "for_ms": 3000
+    },
+    {
+      "at": 203000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 5000
+    },
+    {
+      "at": 300000,
+      "do": "start",
+      "peer": "parent-b"
+    },
+    {
+      "at": 340000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "request_rejoin"
+      }
+    },
+    {
+      "at": 500000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-b",
+      "event": "hub_link_released",
+      "count": 1
+    },
+    {
+      "peer": "parent-a",
+      "event": "noise_alert",
+      "where": {
+        "probe": false,
+        "event": 1
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "never": "noise_alert",
+      "where": {
+        "probe": false
+      }
+    },
+    {
+      "peer": "parent-b",
+      "event": "missed_events",
+      "where": {
+        "count": 1
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 450000
+    }
+  ]
+}

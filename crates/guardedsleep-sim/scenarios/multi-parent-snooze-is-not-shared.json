@@ -1,0 +1,90 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-snooze-is-not-shared",
+  "description": "Parent A snoozes noise alerts; the room gets loud: A logs the alert as snoozed, B receives it as a normal alert.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 50000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_snooze",
+        "until_ms": 600000
+      }
+    },
+    {
+      "at": 60000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.5,
+      "for_ms": 4000
+    },
+    {
+      "at": 64000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 4000
+    },
+    {
+      "at": 120000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "event": "noise_alert",
+      "where": {
+        "probe": false,
+        "snoozed": true
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "event": "noise_alert",
+      "where": {
+        "probe": false,
+        "snoozed": false
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "never": "noise_alert",
+      "where": {
+        "snoozed": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-both-join",
+  "description": "A baby unit with two saved parent pairings: both parents join inside the join window, both stay connected after it, and nobody is released.",
+  "seed": 1,
+  "peers": [
+    { "id": "baby-a", "role": "baby", "psk": "A", "hub": "H" },
+    { "id": "baby-b", "role": "baby", "psk": "B", "hub": "H" },
+    { "id": "parent-a", "role": "parent", "psk": "A" },
+    { "id": "parent-b", "role": "parent", "psk": "B" }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    { "at": 400000, "do": "end" }
+  ],
+  "assert": [
+    { "peer": "parent-a", "state": "connected", "at_ms": 30000 },
+    { "peer": "parent-b", "state": "connected", "at_ms": 30000 },
+    {
+      "peer": "baby-a",
+      "event": "hub_status",
+      "where": { "status": { "connected": 2, "total": 2 } },
+      "count_min": 1
+    },
+    { "peer": "baby-a", "never": "hub_link_released" },
+    { "peer": "baby-b", "never": "hub_link_released" },
+    { "peer": "parent-a", "state": "connected", "at_ms": 399000 },
+    { "peer": "parent-b", "state": "connected", "at_ms": 399000 },
+    { "peer": "parent-a", "max_level": 0 },
+    { "peer": "parent-b", "max_level": 0 },
+    {
+      "peer": "parent-a",
+      "event": "other_parent",
+      "where": { "state": "connected" },
+      "count_min": 1
+    },
+    {
+      "peer": "parent-b",
+      "event": "other_parent",
+      "where": { "state": "connected" },
+      "count_min": 1
+    }
+  ]
+}

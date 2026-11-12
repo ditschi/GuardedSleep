@@ -1,0 +1,101 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-remote-rejoin",
+  "description": "B's link was released after the join window and its next probe opening is minutes away. B's parent starts at 5 min and cannot connect; parent A asks the baby unit to let the other parent rejoin, B's link opens for 2 minutes and B connects without anyone touching the baby unit. A second request inside 10 s changes nothing.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start",
+      "peer": "baby-a"
+    },
+    {
+      "at": 1000,
+      "do": "start",
+      "peer": "parent-a"
+    },
+    {
+      "at": 300000,
+      "do": "start",
+      "peer": "parent-b"
+    },
+    {
+      "at": 340000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "request_rejoin"
+      }
+    },
+    {
+      "at": 342000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "request_rejoin"
+      }
+    },
+    {
+      "at": 500000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-b",
+      "event": "hub_link_released",
+      "count": 1,
+      "where": {
+        "reason": "join_window"
+      }
+    },
+    {
+      "peer": "parent-b",
+      "never": "link_restored"
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_status",
+      "within_ms": [0, 339000],
+      "where": {
+        "status": {
+          "connected": 2
+        }
+      },
+      "count": 0
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 420000
+    },
+    {
+      "peer": "parent-a",
+      "max_level": 0
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-parent-stops",
+  "description": "Parent B stops monitoring on purpose while A's link is trusted: the baby unit releases B's link at once instead of waiting in peer_stopped, A stays connected and sees the other parent as not connected. B, started again, returns at the next opening of its released link.",
+  "seed": 1,
+  "max_seeds": 5,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 100000,
+      "do": "stop",
+      "peer": "parent-b"
+    },
+    {
+      "at": 200000,
+      "do": "start",
+      "peer": "parent-b"
+    },
+    {
+      "at": 800000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-b",
+      "event": "hub_link_released",
+      "where": {
+        "reason": "peer_stopped"
+      },
+      "within_ms": [100000, 102000],
+      "count": 1
+    },
+    {
+      "peer": "parent-a",
+      "max_level": 0
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 799000
+    },
+    {
+      "peer": "parent-a",
+      "event": "other_parent",
+      "where": {
+        "state": "absent"
+      },
+      "within_ms": [100000, 104000],
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 790000
+    },
+    {
+      "peer": "parent-a",
+      "event": "other_parent",
+      "where": {
+        "state": "connected"
+      },
+      "within_ms": [690000, 800000],
+      "count": 1
+    }
+  ]
+}

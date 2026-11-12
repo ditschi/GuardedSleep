@@ -1,0 +1,116 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-last-parent-drops",
+  "description": "Parent A is the only connected parent (B was released after the join window). A loses the network for 6 minutes: the baby unit keeps A's link (never released), B's link reopens and B connects although its parent starts only now, and A, back inside its own 5 minute grace period (counted from B's arrival), reconnects by itself.",
+  "seed": 1,
+  "max_seeds": 5,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start",
+      "peer": "baby-a"
+    },
+    {
+      "at": 1000,
+      "do": "start",
+      "peer": "parent-a"
+    },
+    {
+      "at": 300000,
+      "do": "network_down",
+      "peer": "parent-a"
+    },
+    {
+      "at": 400000,
+      "do": "start",
+      "peer": "parent-b"
+    },
+    {
+      "at": 660000,
+      "do": "network_up",
+      "peer": "parent-a"
+    },
+    {
+      "at": 1100000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-b",
+      "event": "hub_link_released",
+      "where": {
+        "reason": "join_window"
+      },
+      "count": 1,
+      "within_ms": [100000, 140000]
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_link_released"
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_status",
+      "where": {
+        "status": {
+          "links": [
+            {
+              "link": 0,
+              "state": "recovering"
+            },
+            {
+              "link": 1,
+              "state": "waiting"
+            }
+          ]
+        }
+      },
+      "within_ms": [300000, 400000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 450000
+    },
+    {
+      "peer": "parent-a",
+      "reaches_level": 2
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 1090000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 1090000
+    }
+  ]
+}

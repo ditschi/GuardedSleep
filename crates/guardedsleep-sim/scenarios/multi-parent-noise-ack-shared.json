@@ -1,0 +1,112 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-noise-ack-shared",
+  "description": "The room gets loud while both parents are connected: both get the noise alert with the same event id. Parent A stops its sound; the baby unit tells B, which stops ringing and shows the acknowledgment from the other device.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 60000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.5,
+      "for_ms": 3000
+    },
+    {
+      "at": 63000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 6000
+    },
+    {
+      "at": 61000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "acknowledge_noise"
+      }
+    },
+    {
+      "at": 120000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "event": "noise_alert",
+      "where": {
+        "probe": false,
+        "event": 1
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "event": "noise_alert",
+      "where": {
+        "probe": false,
+        "event": 1
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "event": "noise_acked_elsewhere",
+      "where": {
+        "event": 1
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-a",
+      "never": "noise_acked_elsewhere"
+    },
+    {
+      "peer": "parent-a",
+      "max_level": 0
+    },
+    {
+      "peer": "parent-b",
+      "max_level": 0
+    }
+  ],
+  "export_traces": [
+    {
+      "peer": "parent-a",
+      "id": "sim-multi-parent-noise-ack-parent-a"
+    },
+    {
+      "peer": "parent-b",
+      "id": "sim-multi-parent-noise-ack-parent-b"
+    }
+  ]
+}

@@ -80,6 +80,13 @@ pub struct PeerSpec {
     /// `LinkConfig::only_local`: "Only same Wi-Fi or my own server".
     #[serde(default)]
     pub only_local: bool,
+    /// Baby peers with the same hub name are the links of one `BabyHub` (one phone, one pairing
+    /// per parent, in the order the peers are listed). The peer ids stay the handles of the
+    /// links: hub-wide verbs (`start`, `stop`, `levels`, `restart_process`, `reopen_join`) address
+    /// any of them and act on the whole hub, link verbs (`network_down`, assertions) act on the
+    /// one link.
+    #[serde(default)]
+    pub hub: Option<String>,
 }
 
 fn psk_a() -> String {

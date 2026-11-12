@@ -1,0 +1,114 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-test-alert-during-noise",
+  "description": "Parent A runs a test alert while the room is loud: the probe tone runs on A's link only. B's link sends no audio until the probe tone has ended, then reopens because the noise goes on.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 60000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.5,
+      "for_ms": 60000
+    },
+    {
+      "at": 120000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 5000
+    },
+    {
+      "at": 80000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "request_probe"
+      }
+    },
+    {
+      "at": 150000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby-b",
+      "event": "set_mic",
+      "where": {
+        "enabled": true
+      },
+      "within_ms": [59000, 62000],
+      "count": 1
+    },
+    {
+      "peer": "baby-b",
+      "event": "set_mic",
+      "where": {
+        "enabled": false
+      },
+      "within_ms": [80000, 81500],
+      "count": 1
+    },
+    {
+      "peer": "baby-b",
+      "event": "set_mic",
+      "where": {
+        "enabled": true
+      },
+      "within_ms": [81500, 84500],
+      "count": 1
+    },
+    {
+      "peer": "baby-a",
+      "never": "set_mic",
+      "where": {
+        "enabled": false
+      },
+      "within_ms": [59000, 100000]
+    },
+    {
+      "peer": "parent-a",
+      "event": "noise_alert",
+      "where": {
+        "probe": true
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "never": "noise_alert",
+      "where": {
+        "probe": true
+      }
+    }
+  ]
+}

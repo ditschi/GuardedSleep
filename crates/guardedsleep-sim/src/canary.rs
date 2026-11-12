@@ -252,7 +252,14 @@ impl CanarySet {
     /// The parent secret and its four HKDF subkeys. Drawn at run time by the parent's core, so the
     /// simulation calls this when the `parent_pinned` event comes out of the first pairing.
     pub fn add_parent_secret(&mut self, secret: &[u8]) {
-        self.add_secret("parent_secret", secret);
+        self.add_parent_secret_for("", secret);
+    }
+
+    /// Like [`add_parent_secret`](Self::add_parent_secret) for another pairing of the same run (a
+    /// baby hub has one per saved parent): `suffix` tells them apart in the names, because a
+    /// canary name is unique.
+    pub fn add_parent_secret_for(&mut self, suffix: &str, secret: &[u8]) {
+        self.add_secret(&format!("parent_secret{suffix}"), secret);
         // The hex text is what `ParentPinned` serializes to; covered by the hex encoding above.
         for (name, purpose) in [
             ("parent_subkey_parent_tag", PinPurpose::ParentTag),
@@ -261,14 +268,31 @@ impl CanarySet {
             ("parent_subkey_baby_proof", PinPurpose::BabyProof),
         ] {
             if let Some(key) = pin_subkey(secret, purpose) {
-                self.add_secret(name, &key);
+                self.add_secret(&format!("{name}{suffix}"), &key);
             }
         }
     }
 
-    /// The `parent_pin` DataChannel message text (it carries the secret and the device name).
+    /// The `parent_pin` DataChannel message text (it carries the secret and the device name). Every
+    /// pairing's message is its own canary (the first keeps the plain name).
     pub fn add_pin_message(&mut self, text: &str) {
-        self.add_text("parent_pin_message", text);
+        // The parent repeats the same message until the baby acknowledged it.
+        if self.canaries.iter().any(|c| {
+            c.name.starts_with("parent_pin_message") && c.secret.as_deref() == Some(text.as_bytes())
+        }) {
+            return;
+        }
+        let n = self
+            .canaries
+            .iter()
+            .filter(|c| c.name.starts_with("parent_pin_message"))
+            .count();
+        let name = if n == 0 {
+            "parent_pin_message".to_owned()
+        } else {
+            format!("parent_pin_message_{n}")
+        };
+        self.add_text(&name, text);
     }
 
     /// An issued TURN credential. Every one is its own canary (the first keeps the plain name), so

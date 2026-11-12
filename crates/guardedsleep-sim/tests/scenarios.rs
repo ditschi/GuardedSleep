@@ -112,6 +112,42 @@ fn the_canary_list_of_a_run_has_the_run_time_parent_secret() {
     set.self_check().expect("scanner self check");
 }
 
+/// A baby hub runs two pairings: the canary knows both PSKs and learns the parent secret of each
+/// (AGENTS.md section 7.6, `multi-parent-pairings`); a leak of the second one is caught like a leak
+/// of the first.
+#[test]
+fn the_canary_covers_both_pairings_of_a_baby_hub() {
+    let sc = scenario("multi-parent-both-join");
+    let mut world = guardedsleep_sim::world::World::new(&sc, 1, false).unwrap();
+    world.enable_log_canary();
+    world.run();
+    assert!(world.violations.is_empty(), "{:?}", world.violations);
+    assert!(world.canary_lines() > 50, "the canary scanned nothing");
+    let secrets = world.canary_parent_secrets().to_vec();
+    assert_eq!(secrets.len(), 2, "one parent secret per pairing");
+    assert_ne!(secrets[0], secrets[1]);
+    let set = world.canary_set().unwrap();
+    assert!(set.has("psk") && set.has("psk_other"), "{:?}", set.names());
+    assert!(set.has("parent_secret") && set.has("parent_secret_1"));
+    assert!(set.has("parent_pin_message") && set.has("parent_pin_message_1"));
+    for (n, secret) in secrets.iter().enumerate() {
+        let hex: String = secret.iter().map(|b| format!("{b:02x}")).collect();
+        let before = world.violations.len();
+        world.log_line(
+            0,
+            &format!("planted{n}"),
+            &format!("INFO value={hex}"),
+            false,
+        );
+        assert!(
+            world.violations[before..]
+                .iter()
+                .any(|v| v.contains("canary: parent_secret")),
+            "the secret of pairing {n} is not a canary"
+        );
+    }
+}
+
 /// A planted leak goes through the same path as the core's own output and fails the run, whatever
 /// the encoding; the message names the canary and never the value.
 #[test]
