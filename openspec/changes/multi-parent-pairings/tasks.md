@@ -45,7 +45,7 @@ Group 3.1 with the connection parts of 4.1 (names, list, default, Settings → C
 
 ## 6. Docs
 
-- [ ] 6.1 `AGENTS.md` §9: multi-parent row "up to 2 parents via separate pairings (`multi-parent-pairings`)"; `docs/backlog.md`: replace the multi-parent `DEFERRED` items with the remaining parts (more than 2 parents, join request without QR, F-1a primary failover, web baby unit with two parents); `docs/ci-gates.md` row for the gate scenario if it is a new job step.
+- [x] 6.1 `AGENTS.md` §9: multi-parent row "up to 2 parents via separate pairings (`multi-parent-pairings`)"; `docs/backlog.md`: replace the multi-parent `DEFERRED` items with the remaining parts (more than 2 parents, join request without QR, F-1a primary failover, web baby unit with two parents); `docs/ci-gates.md` row for the gate scenario if it is a new job step (follows with 5.1).
 
 ## 7. Review round (2026-11-12)
 

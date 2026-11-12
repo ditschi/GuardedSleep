@@ -67,7 +67,7 @@ Concept and goals of ADR-013 are decided. Re-evaluate the UI realisation and det
 - `IDEA` Redact the PSK in `Debug` for `LinkConfig`/`SessionConfig` and in the Kotlin `toString` of the generated config types (AGENTS.md §7.2; found in the `add-core-facades` security review). Candidate for the pre-alpha security audit.
 - `IDEA` Saved connections as a list (up to 5, editable names, swipe to delete, auto-delete after 90 days without use with a 7-day warning) and a "Delete all connections & keys" panic button; today one pairing is stored and "Forget" deletes it.
 
-- `DEFERRED` (Phase 2) Multi-parent: up to 4 parent units per baby (product cap); "Add device" on a paired baby or parent unit, the baby unit only after kiosk unlock and confirmation; a join request with device name after the invite is dismissed; failover of alerts to another parent when one stops responding (failure model F-1a).
+- `DEFERRED` (Phase 2) Multi-parent beyond `multi-parent-pairings` (2 parents via separate pairings): more than 2 parent units per baby (product cap 4); a join request with device name after the invite is dismissed (no QR scan); failover of alerts to another parent when one stops responding (failure model F-1a); a web baby unit with two parents.
 - `DEFERRED` (Phase 2) Remote revocation of a device with re-keying, so a lost or stolen device cannot reconnect (failure model F-7).
 - `DEFERRED` (Phase 2) In-app App-Lock (PIN or biometrics); the MVP relies on the OS screen lock (ADR-001).
 - `DEFERRED` (Phase 2) Application-level end-to-end layer with HKDF-derived keys on top of DTLS (ADR-004 §3).
@@ -109,7 +109,7 @@ Concept and goals of ADR-013 are decided. Re-evaluate the UI realisation and det
 
 ### parent-alerts
 
-- `DEFERRED` (Phase 2) With multi-parent: failover banner and escalation to another parent when the primary parent stops acknowledging heartbeats.
+- `DEFERRED` (Phase 2) With two or more parents: failover banner and escalation to another parent when the primary parent stops acknowledging heartbeats.
 - `IDEA` Alerts on a paired smartwatch (vibration and a short "noise" or "connection lost" notice on the wrist), so the parent notices a noise event with the phone in a bag or pocket.
 - `IDEA` Configurable alert behaviour beyond the built chain (which combination of sound, vibration and screen per alert type), vibration strength or pattern, and a cool-down between repeated alerts.
 - `IDEA` Connection-context alert policy: full alert chain on unmetered Wi-Fi, a lighter chain on metered or cellular data.
@@ -121,7 +121,7 @@ Concept and goals of ADR-013 are decided. Re-evaluate the UI realisation and det
 ### device-setup
 
 - `DEFERRED` Auto-resume baby monitoring after a reboot: Android 14+ does not let a microphone foreground service start from the background (ADR-017 §9, ADR-018); "baby phone reboots overnight" stays a must-pass hardware scenario where the parent reaches level 2. `IDEA` (Phase 2) the same for the parent, more conservative.
-- `IDEA` Tell the parent when the baby kiosk is unlocked ("Baby unit was unlocked"); with multi-parent, show "Add device" on the baby unit only after kiosk unlock and confirmation.
+- `IDEA` Tell the parent when the baby kiosk is unlocked ("Baby unit was unlocked"); with two parents, show "Add parent device" on the baby unit only after kiosk unlock and confirmation.
 - `IDEA` OEM check: count heartbeats for about 30 minutes after battery-optimisation setup and warn if the OS seems to kill the app (ADR-018 T2 "30-minute heartbeat self-check").
 - `IDEA` Estimated remaining runtime of the baby unit on the parent; tune screen-off and CPU throttling on the baby unit.
 - `IDEA` Several baby units (one per child or room) with one parent app switching between them (use case UC-5).
