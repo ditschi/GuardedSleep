@@ -55,25 +55,27 @@ use crate::pairing::{
     parent_proof_mac,
 };
 use crate::protocol::{
-    DataMessage, DeviceStatus, IceCandidate, MAX_BUNDLED_CANDIDATES, Member, PlaybackResult, Role,
-    ServerMessage, SignalPayload, clean_device_name, encode_data_message, encode_hello,
-    encode_ping, encode_signal, parse_server_message, parse_signal_payload, signal_payload_json,
+    DataMessage, DeviceStatus, IceCandidate, MAX_BUNDLED_CANDIDATES, Member, OtherParent,
+    PlaybackResult, Role, ServerMessage, SignalPayload, clean_device_name, encode_data_message,
+    encode_hello, encode_ping, encode_signal, parse_server_message, parse_signal_payload,
+    signal_payload_json,
 };
 use crate::session::ConfigError;
 use crate::talk::{TalkLevel, TalkState};
 
 mod talk_flow;
+pub(crate) use talk_flow::TalkShared;
 use talk_flow::{TalkCore, TalkSettings};
 
 /// Retry delays before the next attempt, indexed by consecutive failures (ADR-017 §6).
 const BACKOFF_MS: [u64; 5] = [0, 1_000, 2_000, 4_000, 8_000];
 const CAP_MS: u64 = 15_000;
 const LONG_OUTAGE_MS: u64 = 600_000;
-const LONG_CAP_MS: u64 = 30_000;
+pub(crate) const LONG_CAP_MS: u64 = 30_000;
 const MISMATCH_HOLD_MS: u64 = 15_000;
 const SIGNALING_PING_MS: u64 = 15_000;
 const SIGNALING_DEAD_MS: u64 = 35_000;
-const SIGNALING_OPEN_TIMEOUT_MS: u64 = 15_000;
+pub(crate) const SIGNALING_OPEN_TIMEOUT_MS: u64 = 15_000;
 const LEVEL1_MS: u64 = 20_000;
 const LEVEL3_MS: u64 = 180_000;
 const ACK_MS: u64 = 300_000;
@@ -125,7 +127,7 @@ const RESEND_AFTER_MS: u64 = 6_000;
 /// offers unasked (`Offer direction`). Without it the baby's presence-triggered offer and the
 /// parent's request cross and the setup builds two attempts. Longer than a mailbox round trip,
 /// shorter than [`RESEND_AFTER_MS`], so a lost request costs one grace, not a resend.
-const BABY_OFFER_GRACE_MS: u64 = 2_500;
+pub(crate) const BABY_OFFER_GRACE_MS: u64 = 2_500;
 /// Local ICE candidates are bundled into one `ice` message: the first batch leaves this long after
 /// the first candidate, a second batch no sooner than [`ICE_SECOND_BATCH_MS`] after the first.
 const ICE_FLUSH_MS: u64 = 400;
@@ -916,6 +918,18 @@ pub enum LinkEvent {
     NoisePaused {
         paused: bool,
     },
+    /// Parent: the other parent device stopped the sound of the noise event `event` (the baby
+    /// hub forwards it for the current event only). The alert stops ringing and shows that it was
+    /// acknowledged elsewhere; this is not this parent's own acknowledgment, so the noise
+    /// escalation keeps running.
+    NoiseAckedElsewhere {
+        event: u64,
+    },
+    /// Parent: whether the other parent device of this baby unit is connected, as the baby tells
+    /// it. `none` while the own link is not connected, so the UI hides the line then.
+    OtherParent {
+        state: OtherParent,
+    },
     /// Parent: the result of the baby unit's playback check of a talk. `unconfirmed` means the
     /// voice may not have been audible there.
     TalkPlayback {
@@ -1140,26 +1154,89 @@ pub struct Link {
     low_fired: bool,
     critical_fired: bool,
 
-    gate: NoiseGate,
     parent_listen: bool,
-    noise_streaming: bool,
     probe_until: Option<u64>,
     mic_enabled: bool,
     /// The relay rejected our protocol version while a verified attempt kept running.
     update_required: bool,
     alert_log: VecDeque<(u64, f64)>,
     alert_log_dropped_t: Option<u64>,
-    audio_seen: bool,
-    last_audio_at: Option<u64>,
     /// Longest gap between audio samples inside the current outage.
     outage_max_audio_gap: u64,
-    zero_since: Option<u64>,
-    mic_silent: bool,
-    platform_status: DeviceStatus,
     last_sent_status: Option<DeviceStatus>,
     last_quiet_at: Option<u64>,
-    /// Talk-back, both roles (`talk_flow.rs`).
+    /// Talk-back, both roles (`talk_flow.rs`): what belongs to this link.
     talk: TalkCore,
+    /// Baby: what belongs to the room and the microphone, not to one parent link. A `Link` owns
+    /// it; a `BabyHub` owns one for all its links and swaps it into the link it drives, so every
+    /// link sees the one noise gate, the one talk arbitration and the one status of the phone.
+    shared: BabyShared,
+    /// Hub-local index of this link (0 for a plain `Link`); talk ownership is tagged with it.
+    idx: u8,
+    /// This link runs under a `BabyHub`: noise events carry ids and hub requests are queued.
+    in_hub: bool,
+    /// Baby hub: another link runs a probe tone (a test alert), so this one sends no audio.
+    mic_excluded: bool,
+    /// Baby hub: what this link's status tells its parent about the other parent device.
+    other_parent: Option<OtherParent>,
+    /// Baby hub: requests of the trusted parent for the hub, drained by it.
+    signals: Vec<HubSignal>,
+    /// Baby hub: the link was released (attempt and mailboxes closed, no stop notice). It opens
+    /// its mailboxes only inside `open_until`.
+    released: bool,
+    open_until: Option<u64>,
+    /// Baby hub: the next `start` leaves the link released instead of opening its mailboxes.
+    start_held: bool,
+    /// Parent: the id of the latest non-probe noise alert that carried one.
+    last_noise_event: Option<u64>,
+    /// Parent: the other-parent state last shown, and whether the baby sent a status on this
+    /// attempt (a status of an earlier attempt is stale).
+    other_parent_shown: Option<OtherParent>,
+    other_parent_known: bool,
+}
+
+/// A request that a trusted parent link makes of the baby hub (`multi-parent-pairings`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum HubSignal {
+    /// `reopen_join`: let the released links open their mailboxes again.
+    ReopenJoin,
+    /// `noise_ack { event }`: the parent stopped the sound of that noise event.
+    NoiseAck { event: u64 },
+}
+
+/// The baby's state that belongs to the room and the microphone rather than to one parent link
+/// (see `Link::shared`).
+pub(crate) struct BabyShared {
+    pub(crate) gate: NoiseGate,
+    pub(crate) noise_streaming: bool,
+    pub(crate) audio_seen: bool,
+    pub(crate) last_audio_at: Option<u64>,
+    pub(crate) zero_since: Option<u64>,
+    pub(crate) mic_silent: bool,
+    pub(crate) platform_status: DeviceStatus,
+    /// The id of the latest noise event of this run (hub only; 0 before the first).
+    pub(crate) event_seq: u64,
+    /// The latest change of the gate to loud: `(event id, rms)`.
+    pub(crate) last_loud: Option<(u64, f64)>,
+    /// The talk arbitration: one talker, cooldown, budget and noise pause for all links.
+    pub(crate) talk: TalkShared,
+}
+
+impl BabyShared {
+    pub(crate) fn new(threshold: f64, hold_ms: u64) -> Self {
+        Self {
+            gate: NoiseGate::new(threshold, hold_ms),
+            noise_streaming: false,
+            audio_seen: false,
+            last_audio_at: None,
+            zero_since: None,
+            mic_silent: false,
+            platform_status: DeviceStatus::default(),
+            event_seq: 0,
+            last_loud: None,
+            talk: TalkShared::default(),
+        }
+    }
 }
 
 /// The envelope class of a signaling payload: it fixes the padded size on the wire.
@@ -1203,7 +1280,7 @@ impl Link {
         // A fresh session per run: the generator carries on across `start`, so a restarted `Link`
         // never repeats one.
         let mut sess = SessionState::new(cfg.role, SessionId::random(&mut csprng));
-        let gate = NoiseGate::new(cfg.noise_threshold, cfg.noise_hold_ms);
+        let shared = BabyShared::new(cfg.noise_threshold, cfg.noise_hold_ms);
         // Take the parent secret out of the config: the core keeps the only (wiped-on-drop) copy.
         let mut cfg = cfg;
         let pin = cfg.pinned_parent.take().and_then(|mut p| {
@@ -1290,23 +1367,28 @@ impl Link {
             peer_status: None,
             low_fired: false,
             critical_fired: false,
-            gate,
             parent_listen: false,
-            noise_streaming: false,
             probe_until: None,
             mic_enabled: false,
             update_required: false,
             alert_log: VecDeque::new(),
             alert_log_dropped_t: None,
-            audio_seen: false,
-            last_audio_at: None,
             outage_max_audio_gap: 0,
-            zero_since: None,
-            mic_silent: false,
-            platform_status: DeviceStatus::default(),
             last_sent_status: None,
             last_quiet_at: None,
             talk: TalkCore::default(),
+            shared,
+            idx: 0,
+            in_hub: false,
+            mic_excluded: false,
+            other_parent: None,
+            signals: Vec::new(),
+            released: false,
+            open_until: None,
+            start_held: false,
+            last_noise_event: None,
+            other_parent_shown: None,
+            other_parent_known: false,
         };
         Ok(link)
     }
@@ -1328,6 +1410,188 @@ impl Link {
     /// Handle of the live attempt, if any (for tests and diagnostics).
     pub fn live_attempt(&self) -> Option<u32> {
         self.live.as_ref().map(|l| l.attempt.handle())
+    }
+
+    // ---- baby hub interface (`hub.rs`) -----------------------------------------------------
+
+    /// Makes this link a member of a baby hub at position `idx`.
+    pub(crate) fn join_hub(&mut self, idx: u8) {
+        self.idx = idx;
+        self.in_hub = true;
+    }
+
+    pub(crate) fn swap_shared(&mut self, other: &mut BabyShared) {
+        std::mem::swap(&mut self.shared, other);
+    }
+
+    pub(crate) fn is_running(&self) -> bool {
+        self.mode == Mode::Running
+    }
+
+    /// Verified, the parent proved its pinned secret and the attempt is alive: the hub's notion of
+    /// a parent that is connected.
+    pub(crate) fn hub_trusted(&self) -> bool {
+        self.mode == Mode::Running && self.pin.is_some() && self.live_verified()
+    }
+
+    /// An attempt is being negotiated or runs (verified or not).
+    pub(crate) fn has_live_attempt(&self) -> bool {
+        self.live.as_ref().is_some_and(|l| !l.attempt.is_finished())
+    }
+
+    /// The parent announced a deliberate stop and the link waits for a new session.
+    pub(crate) fn peer_stopped_now(&self) -> bool {
+        self.peer_stopped
+    }
+
+    pub(crate) fn take_signals(&mut self) -> Vec<HubSignal> {
+        std::mem::take(&mut self.signals)
+    }
+
+    pub(crate) fn probe_tone_active(&self, now: u64) -> bool {
+        self.probe_until.is_some_and(|u| now < u)
+    }
+
+    pub(crate) fn set_start_held(&mut self, held: bool) {
+        self.start_held = held;
+    }
+
+    /// Released and not inside an opening: the mailboxes stay closed and no attempt starts.
+    fn held(&self) -> bool {
+        self.released && self.open_until.is_none()
+    }
+
+    /// Whether an opening of a released link is running.
+    pub(crate) fn opening_until(&self) -> Option<u64> {
+        self.open_until
+    }
+
+    /// Releases the link: the attempt and every mailbox close **without a stop notice**, so the
+    /// parent sees an outage and escalates on its own phone (never `peer_stopped`). The link keeps
+    /// running, so its missed events, its pin and its session stay; it only stops reaching out
+    /// until the hub opens it again (`open_window`, `unrelease`).
+    pub(crate) fn release_into(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+        if self.mode != Mode::Running {
+            return;
+        }
+        let was_trusted = self
+            .live
+            .as_ref()
+            .filter(|l| self.trusted(l))
+            .map(|l| l.attempt.last_alive());
+        self.close_live(out);
+        if let Some(last_alive) = was_trusted {
+            self.on_verified_attempt_lost(now, last_alive, out);
+        }
+        self.close_all_relays(out);
+        self.outstanding = None;
+        self.pending_request = None;
+        self.ready_since = None;
+        self.probe = None;
+        self.resend = None;
+        self.ice = None;
+        self.peer_stopped = false;
+        self.stop_pending_absence = false;
+        self.released = true;
+        self.open_until = None;
+    }
+
+    /// [`Link::release_into`] as a public entry for the baby hub's tests and nothing else: the
+    /// hub is the only thing that releases a link, so no platform calls it.
+    #[doc(hidden)]
+    pub fn release(&mut self, now_ms: u64) -> Vec<LinkAction> {
+        let now = now_ms.max(self.now);
+        self.now = now;
+        let mut out = Vec::new();
+        self.release_into(now, &mut out);
+        self.pump(now, &mut out);
+        out
+    }
+
+    /// Opens a released link's mailboxes until `until` (a probe opening or a rejoin window). A
+    /// parent that connects meanwhile is trusted like any other; the hub closes the window.
+    pub(crate) fn open_window(&mut self, now: u64, until: u64) {
+        if !self.released {
+            return;
+        }
+        if self.open_until.is_none() {
+            self.fail_count = 0;
+            self.next_try_at = now;
+            for m in &mut self.mb.relays {
+                m.failures = 0;
+                m.next_open_at = now;
+            }
+        }
+        self.open_until = Some(self.open_until.map_or(until, |u| u.max(until)));
+    }
+
+    /// Ends an opening: the mailboxes close again (the hub only calls it without a live attempt,
+    /// or after releasing).
+    pub(crate) fn end_window(&mut self, out: &mut Vec<LinkAction>) {
+        if !self.released || self.open_until.is_none() {
+            return;
+        }
+        self.open_until = None;
+        self.close_live(out);
+        self.close_all_relays(out);
+        self.outstanding = None;
+        self.pending_request = None;
+        self.ready_since = None;
+    }
+
+    /// Takes the link back from release: it waits for its parent like a link that never joined.
+    pub(crate) fn unrelease(&mut self, now: u64) {
+        if !self.released {
+            return;
+        }
+        self.released = false;
+        self.open_until = None;
+        self.fail_count = 0;
+        self.next_try_at = now;
+        for m in &mut self.mb.relays {
+            m.failures = 0;
+            m.next_open_at = now;
+        }
+    }
+
+    /// Hub bookkeeping that every settle applies: what the status says about the other parent
+    /// device, whether another link's test alert closes this link's audio, and the status itself.
+    pub(crate) fn hub_sync(
+        &mut self,
+        now: u64,
+        other_parent: Option<OtherParent>,
+        mic_excluded: bool,
+        force_status: bool,
+        out: &mut Vec<LinkAction>,
+    ) {
+        let changed = self.other_parent != other_parent;
+        self.other_parent = other_parent;
+        self.mic_excluded = mic_excluded;
+        self.apply_mic(now, out);
+        if changed || force_status {
+            self.flush_status(out);
+        }
+    }
+
+    /// Hub: a noise event started; log it for this link and tell the parent (every link, one id).
+    pub(crate) fn hub_gate_loud(
+        &mut self,
+        now: u64,
+        rms: f64,
+        event: u64,
+        out: &mut Vec<LinkAction>,
+    ) {
+        self.on_gate_loud(now, rms, Some(event), out);
+    }
+
+    pub(crate) fn hub_note_audio(&mut self, now: u64) {
+        self.note_audio_gap(now);
+    }
+
+    /// Hub: the other parent device stopped the sound of `event` (the hub checked that it is the
+    /// current one).
+    pub(crate) fn hub_noise_acked_elsewhere(&mut self, event: u64, out: &mut Vec<LinkAction>) {
+        self.send_app(&DataMessage::NoiseAckedElsewhere { event }, out);
     }
 
     /// The peer's confirmed session is current and reachable on the relay (for tests and
@@ -1468,7 +1732,7 @@ impl Link {
             LinkInput::AudioLevel { rms } => self.on_audio_level(now, rms, &mut out),
             LinkInput::DeviceStatus { status } | LinkInput::QuietApplied { state: status } => {
                 if self.cfg.role == Role::Baby {
-                    self.platform_status = status;
+                    self.shared.platform_status = status;
                     self.flush_status(&mut out);
                 }
             }
@@ -1517,6 +1781,11 @@ impl Link {
                     && let Some(e) = self.noise_event.as_mut()
                 {
                     e.acked = true;
+                    // Stop sound / stop vibration is shared with the other parent device of a
+                    // baby hub; listening and snoozing acknowledge through their own inputs.
+                    if let Some(event) = self.last_noise_event {
+                        self.send_app(&DataMessage::NoiseAck { event }, &mut out);
+                    }
                 }
             }
             LinkInput::RequestQuiet => {
@@ -1719,10 +1988,19 @@ impl Link {
         fresh.drawn_in_run = self.drawn_in_run;
         fresh.last_parent_warn = self.last_parent_warn;
         fresh.talk = self.talk.carry_over();
+        fresh.shared.talk = self.shared.talk.carry_over();
+        fresh.idx = self.idx;
+        fresh.in_hub = self.in_hub;
+        fresh.start_held = self.start_held;
+        fresh.released = self.start_held;
+        fresh.start_held = false;
         fresh.sync_session_pin(now);
         *self = fresh;
-        for i in 0..self.mb.relays.len() {
-            self.open_relay(i, now, out);
+        // A link that starts released (hub resume) opens its mailboxes only inside a window.
+        if !self.released {
+            for i in 0..self.mb.relays.len() {
+                self.open_relay(i, now, out);
+            }
         }
     }
 
@@ -2523,6 +2801,7 @@ impl Link {
         // Talk-back first: the speaker stops and the microphone closes on every path that drops
         // the live attempt (loss, mismatch, stop, release, re-pair, the close before a create).
         self.teardown_talk(out);
+        self.other_parent_known = false;
         self.proof_due = None;
         self.resend = None;
         self.ice = None;
@@ -2837,13 +3116,14 @@ impl Link {
                 // The gate reports only the quiet-to-loud change, and `send_app` drops it while
                 // no attempt is trusted. Noise that is still going on when the link comes up (or
                 // comes back) would otherwise never reach the parent, so announce it again.
-                if self.gate.is_loud() {
+                if self.shared.gate.is_loud() {
                     self.send_app(
                         &DataMessage::NoiseAlert {
-                            rms: self.gate.last_rms(),
+                            rms: self.shared.gate.last_rms(),
                             t: now as f64,
                             probe: false,
-                            event: None,
+                            event: (self.in_hub && self.shared.event_seq > 0)
+                                .then_some(self.shared.event_seq),
                         },
                         out,
                     );
@@ -3356,7 +3636,7 @@ impl Link {
         // A silent mic path (no samples while no attempt exists) must not read as "no sounds".
         let trailing_gap = self
             .now
-            .saturating_sub(self.last_audio_at.unwrap_or(0).max(start));
+            .saturating_sub(self.shared.last_audio_at.unwrap_or(0).max(start));
         let listened = self.outage_max_audio_gap.max(trailing_gap) <= MAX_AUDIO_GAP_MS;
         self.outage_max_audio_gap = 0;
         let complete = !first && !overflowed && listened;
@@ -3411,13 +3691,19 @@ impl Link {
                 self.apply_mic(now, out);
                 self.send_app(
                     &DataMessage::NoiseAlert {
-                        rms: self.gate.last_rms(),
+                        rms: self.shared.gate.last_rms(),
                         t: now as f64,
                         probe: true,
                         event: None,
                     },
                     out,
                 );
+            }
+            (Role::Baby, DataMessage::NoiseAck { event }) if self.in_hub => {
+                self.signals.push(HubSignal::NoiseAck { event });
+            }
+            (Role::Baby, DataMessage::ReopenJoin) if self.in_hub => {
+                self.signals.push(HubSignal::ReopenJoin);
             }
             (Role::Baby, DataMessage::QuietRequest) => {
                 if self
@@ -3428,10 +3714,18 @@ impl Link {
                     out.push(LinkAction::ApplyQuiet);
                 }
             }
-            (Role::Parent, DataMessage::NoiseAlert { rms, probe, .. }) => {
+            (
+                Role::Parent,
+                DataMessage::NoiseAlert {
+                    rms, probe, event, ..
+                },
+            ) => {
                 let snoozed = !probe && self.snooze_active(now);
                 if !probe {
                     self.on_noise_alert(now, snoozed);
+                    if event.is_some() {
+                        self.last_noise_event = event;
+                    }
                 }
                 emit(
                     out,
@@ -3461,6 +3755,13 @@ impl Link {
                     e.last_loud = now;
                 }
                 emit(out, LinkEvent::PeerHeartbeat { seq, rms });
+            }
+            (Role::Parent, DataMessage::NoiseAckedElsewhere { event }) => {
+                // Only the event the parent is alerted about; it stops the ringing and is not
+                // this parent's own acknowledgment (`noise_event.acked` stays as it is).
+                if self.last_noise_event == Some(event) {
+                    emit(out, LinkEvent::NoiseAckedElsewhere { event });
+                }
             }
             (Role::Parent, DataMessage::DeviceStatus(s)) => self.on_peer_status(s, out),
             (Role::Baby, DataMessage::TalkRequest { id }) => self.on_talk_request(now, id, out),
@@ -3521,6 +3822,7 @@ impl Link {
     }
 
     fn on_peer_status(&mut self, s: DeviceStatus, out: &mut Vec<LinkAction>) {
+        self.other_parent_known = true;
         let prev = self.peer_status.replace(s.clone());
         if prev.as_ref() != Some(&s) {
             emit(out, LinkEvent::PeerStatus { status: s.clone() });
@@ -3575,47 +3877,65 @@ impl Link {
             return;
         }
         let silent_sample = !rms.is_finite() || rms == 0.0;
-        if let Some(start) = self.outage_start {
-            let gap = now.saturating_sub(self.last_audio_at.unwrap_or(0).max(start));
-            self.outage_max_audio_gap = self.outage_max_audio_gap.max(gap);
-        }
-        self.last_audio_at = Some(now);
-        self.audio_seen = true;
+        self.note_audio_gap(now);
+        self.shared.last_audio_at = Some(now);
+        self.shared.audio_seen = true;
         // During a talk's noise pause the level is the baby's own speaker: it reaches the playback
         // check only, never the gate or the `mic_silent` count.
         if self.talk_audio_level(now, rms) {
             return;
         }
         if silent_sample {
-            self.zero_since.get_or_insert(now);
+            self.shared.zero_since.get_or_insert(now);
         } else {
-            self.zero_since = None;
-            if self.mic_silent {
-                self.mic_silent = false;
+            self.shared.zero_since = None;
+            if self.shared.mic_silent {
+                self.shared.mic_silent = false;
                 self.flush_status(out);
             }
         }
-        match self.gate.sample(now, rms) {
+        match self.shared.gate.sample(now, rms) {
             Some(GateChange::Loud { rms }) => {
-                self.noise_streaming = true;
+                self.shared.noise_streaming = true;
+                // Under a hub every noise event has a per-run id, carried in each alert.
+                let event = self.in_hub.then(|| {
+                    self.shared.event_seq += 1;
+                    self.shared.event_seq
+                });
+                self.shared.last_loud = event.map(|e| (e, rms));
                 self.apply_mic(now, out);
-                self.log_alert(now, rms);
-                self.send_app(
-                    &DataMessage::NoiseAlert {
-                        rms,
-                        t: now as f64,
-                        probe: false,
-                        event: None,
-                    },
-                    out,
-                );
+                self.on_gate_loud(now, rms, event, out);
             }
             Some(GateChange::Quiet) => {
-                self.noise_streaming = false;
+                self.shared.noise_streaming = false;
                 self.apply_mic(now, out);
             }
             None => {}
         }
+    }
+
+    /// The longest gap between audio samples inside the current outage, for the missed-events
+    /// verdict. The hub calls it on every link before the sample is stored.
+    fn note_audio_gap(&mut self, now: u64) {
+        if let Some(start) = self.outage_start {
+            let gap = now.saturating_sub(self.shared.last_audio_at.unwrap_or(0).max(start));
+            self.outage_max_audio_gap = self.outage_max_audio_gap.max(gap);
+        }
+    }
+
+    /// The gate went loud: log the event for this link's missed-events buffer and tell its parent.
+    /// A link that is not trusted keeps only the log (`send_app` drops the alert).
+    fn on_gate_loud(&mut self, now: u64, rms: f64, event: Option<u64>, out: &mut Vec<LinkAction>) {
+        self.log_alert(now, rms);
+        self.send_app(
+            &DataMessage::NoiseAlert {
+                rms,
+                t: now as f64,
+                probe: false,
+                event,
+            },
+            out,
+        );
     }
 
     fn on_set_noise_gate(&mut self, threshold: f64, hold_ms: u64, out: &mut Vec<LinkAction>) {
@@ -3624,10 +3944,10 @@ impl Link {
         if self.cfg.role != Role::Baby || !valid {
             return;
         }
-        if self.gate.threshold() == threshold && self.gate.hold_ms() == hold_ms {
+        if self.shared.gate.threshold() == threshold && self.shared.gate.hold_ms() == hold_ms {
             return;
         }
-        self.gate.set_params(threshold, hold_ms);
+        self.shared.gate.set_params(threshold, hold_ms);
         emit(out, LinkEvent::NoiseGateChanged { threshold, hold_ms });
         self.flush_status(out);
     }
@@ -3646,8 +3966,9 @@ impl Link {
         // The microphone path opens only for a trusted attempt: verified at the DTLS level and,
         // where a parent is pinned, after the parent proved the secret. A noisy room with no such
         // attempt (an outage, an attempt that has not proven itself) leaves it closed.
-        let enabled =
-            (self.parent_listen || self.noise_streaming || probing) && self.live_verified();
+        let enabled = (self.parent_listen || self.shared.noise_streaming || probing)
+            && self.live_verified()
+            && !self.mic_excluded;
         if enabled != self.mic_enabled {
             self.mic_enabled = enabled;
             out.push(LinkAction::SetMicEnabled { enabled });
@@ -3655,10 +3976,11 @@ impl Link {
     }
 
     fn merged_status(&self) -> DeviceStatus {
-        let mut s = self.platform_status.normalized();
-        s.mic_silent = self.audio_seen.then_some(self.mic_silent);
-        s.noise_threshold = Some(round4(self.gate.threshold()));
+        let mut s = self.shared.platform_status.normalized();
+        s.mic_silent = self.shared.audio_seen.then_some(self.shared.mic_silent);
+        s.noise_threshold = Some(round4(self.shared.gate.threshold()));
         self.talk_status_fields(&mut s);
+        s.other_parent = self.other_parent;
         s
     }
 
@@ -3793,8 +4115,8 @@ impl Link {
                 // heartbeat sent at verification included).
                 // During a talk's noise pause the level is the baby's own speaker: no level at all.
                 let rms = (self.pin.is_none() || self.live_verified())
-                    .then(|| round4(self.gate.last_rms()))
-                    .filter(|_| !self.talk.paused());
+                    .then(|| round4(self.shared.gate.last_rms()))
+                    .filter(|_| !self.shared.talk.paused());
                 if let Some(l) = self.live.as_mut() {
                     l.attempt.set_heartbeat_rms(rms);
                 }
@@ -3822,9 +4144,34 @@ impl Link {
             self.mic_housekeeping(now, out);
         }
         self.refresh_status(now, out);
+        self.refresh_other_parent(out);
+    }
+
+    /// Parent: shows the other parent device only while the own link is connected and the baby
+    /// sent a status on this attempt.
+    fn refresh_other_parent(&mut self, out: &mut Vec<LinkAction>) {
+        if self.cfg.role != Role::Parent {
+            return;
+        }
+        let want = if self.live_verified() && self.other_parent_known {
+            self.peer_status
+                .as_ref()
+                .and_then(|s| s.other_parent)
+                .unwrap_or(OtherParent::None)
+        } else {
+            OtherParent::None
+        };
+        if want != self.other_parent_shown.unwrap_or(OtherParent::None) {
+            self.other_parent_shown = Some(want);
+            emit(out, LinkEvent::OtherParent { state: want });
+        }
     }
 
     fn signaling_housekeeping(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+        if self.held() {
+            // Released by the baby hub: every mailbox stays closed outside an opening.
+            return;
+        }
         if self.live_verified() {
             // The mailboxes are closed on purpose; only the reachability check runs.
             self.probe_housekeeping(now, out);
@@ -3861,6 +4208,9 @@ impl Link {
     }
 
     fn schedule(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+        if self.held() {
+            return;
+        }
         if !self.peer_ready() {
             self.ready_since = None;
         }
@@ -3900,13 +4250,14 @@ impl Link {
             self.probe_until = None;
         }
         self.apply_mic(now, out);
-        if !self.mic_silent
-            && !self.talk.paused()
+        if !self.shared.mic_silent
+            && !self.shared.talk.paused()
             && self
+                .shared
                 .zero_since
                 .is_some_and(|z| now.saturating_sub(z) >= MIC_SILENT_MS)
         {
-            self.mic_silent = true;
+            self.shared.mic_silent = true;
             self.flush_status(out);
         }
     }
@@ -3928,7 +4279,7 @@ impl Link {
 
     /// Level while the link is down and running; 0 otherwise.
     fn current_level(&self, now: u64) -> u8 {
-        if self.mode != Mode::Running || self.peer_stopped || self.live_verified() {
+        if self.mode != Mode::Running || self.peer_stopped || self.live_verified() || self.held() {
             return 0;
         }
         self.natural_level(now)
@@ -3987,6 +4338,21 @@ impl Link {
                     }
                 } else if self.live_verified() {
                     plain(LinkState::Connected, None, hint)
+                } else if self.held() {
+                    // Released by the baby hub: no escalation runs here. The hub reports the
+                    // state of the link.
+                    LinkStatus {
+                        last_alive_ms: self.last_alive,
+                        ..plain(
+                            if self.verified_in_run {
+                                LinkState::Reconnecting
+                            } else {
+                                LinkState::Connecting
+                            },
+                            None,
+                            hint,
+                        )
+                    }
                 } else {
                     if self.ack_until.is_some_and(|u| now >= u) {
                         self.ack_until = None;

@@ -17,7 +17,7 @@ use crate::protocol::{
 use crate::talk::{
     PlaybackCheck, TALK_AFTER_LISTEN_MS, TALK_ANSWER_TIMEOUT_MS, TALK_BASELINE_MS,
     TALK_CHIME_TIMEOUT_MS, TALK_DRAIN_MS, TALK_FADE_IN_MS, TALK_MAX_MS, TALK_RATE_MS,
-    TALK_UNCONFIRMED_STREAK, TalkArbiter, TalkEndReason, TalkLevel, TalkState,
+    TALK_UNCONFIRMED_STREAK, TalkArbiter, TalkEndReason, TalkLevel, TalkState, rate_limit,
 };
 
 /// The warning key of talk audio that arrives outside a grant (`talk-back` "Playback only for the
@@ -79,7 +79,7 @@ struct ParentTalk {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum BabyPhase {
+pub(crate) enum BabyPhase {
     /// The chime plays; the voice starts at `talk_chime_done` or at the deadline.
     Chime { deadline: u64 },
     /// The playback lease runs until `until`; `drain_until` is set once the parent ended the talk.
@@ -89,7 +89,9 @@ enum BabyPhase {
     },
 }
 
-struct BabyTalk {
+pub(crate) struct BabyTalk {
+    /// The hub-local index of the link this talk runs on.
+    owner: u8,
     attempt: u32,
     id: u64,
     /// The talk's length limit: 30 s, or less when the budget of the noise pauses is nearly used.
@@ -108,26 +110,73 @@ enum Outcome {
     Denied(Option<TalkDenyReason>),
 }
 
-/// Everything the link keeps for talk-back, both roles.
+/// What the baby side of talk-back shares between all parent links: the arbitration (one talker,
+/// cooldown, budget, noise pause), the running talk, the playback check and the phone-wide flags.
+/// It lives next to the noise gate in `BabyShared`, so the `BabyHub` owns one for all its links.
+#[derive(Default)]
+pub(crate) struct TalkShared {
+    /// The baby platform cannot make a talk audible right now (`set_talk_muted`).
+    pub(super) muted: bool,
+    /// The baby platform captures without echo cancellation (`set_raw_capture`).
+    pub(super) raw: bool,
+    pub(super) arb: TalkArbiter,
+    /// The running talk and the link it belongs to.
+    pub(super) baby: Option<BabyTalk>,
+    /// Gate samples of the last seconds while the gate is not paused: the baseline of the check.
+    pub(super) levels: VecDeque<(u64, f64)>,
+    pub(super) talk_level: Option<(u64, f64)>,
+    pub(super) unconfirmed_streak: u32,
+    /// Whether a cooldown or budget wait was shown in the last status.
+    pub(super) blocked_shown: bool,
+}
+
+impl TalkShared {
+    /// What survives a `stop` and `start`: the phone-wide flags and the arbitration. Anything that
+    /// belongs to an attempt is gone with it.
+    pub(super) fn carry_over(&self) -> TalkShared {
+        TalkShared {
+            muted: self.muted,
+            raw: self.raw,
+            arb: self.arb.clone(),
+            unconfirmed_streak: self.unconfirmed_streak,
+            ..TalkShared::default()
+        }
+    }
+
+    pub(crate) fn paused(&self) -> bool {
+        self.arb.is_paused()
+    }
+
+    /// The link that talks right now, if any.
+    pub(crate) fn talking_link(&self) -> Option<u8> {
+        self.baby.as_ref().map(|t| t.owner)
+    }
+
+    pub(crate) fn blocked_shown(&self) -> bool {
+        self.blocked_shown
+    }
+
+    pub(crate) fn muted(&self) -> bool {
+        self.muted
+    }
+
+    /// Three talks in a row that the baby's playback check could not confirm.
+    pub(crate) fn warns_unconfirmed(&self) -> bool {
+        self.unconfirmed_streak >= TALK_UNCONFIRMED_STREAK
+    }
+}
+
+/// What one link keeps for talk-back, both roles.
 #[derive(Default)]
 pub(super) struct TalkCore {
     // ---- baby ----
+    /// The talk-back switch of this pairing (`set_talk_back`).
     settings: TalkSettings,
-    /// The baby platform cannot make a talk audible right now (`set_talk_muted`).
-    muted: bool,
-    /// The baby platform captures without echo cancellation (`set_raw_capture`).
-    raw: bool,
-    arb: TalkArbiter,
-    baby: Option<BabyTalk>,
-    /// Gate samples of the last seconds while the gate is not paused: the baseline of the check.
-    levels: VecDeque<(u64, f64)>,
-    talk_level: Option<(u64, f64)>,
-    unconfirmed_streak: u32,
     /// The attempt whose parent proved the pinned secret (or sent it). Talk needs it.
     pinned_attempt: Option<u32>,
     warned_attempt: Option<u32>,
-    /// Whether a cooldown or budget wait was shown in the last status.
-    blocked_shown: bool,
+    /// The last request of this link, for its rate limit.
+    last_request: Option<u64>,
     // ---- parent ----
     parent: Option<ParentTalk>,
     next_id: u64,
@@ -138,26 +187,39 @@ pub(super) struct TalkCore {
 }
 
 impl TalkCore {
-    /// What survives a `stop` and `start` of the link: settings and the arbitration. Anything that
-    /// belongs to an attempt is gone with it.
+    /// What survives a `stop` and `start` of the link: the switch and the request counter.
     pub(super) fn carry_over(&self) -> TalkCore {
         TalkCore {
             settings: self.settings,
-            muted: self.muted,
-            raw: self.raw,
-            arb: self.arb.clone(),
-            unconfirmed_streak: self.unconfirmed_streak,
             next_id: self.next_id,
             ..TalkCore::default()
         }
     }
-
-    pub(super) fn paused(&self) -> bool {
-        self.arb.is_paused()
-    }
 }
 
 impl Link {
+    /// The running talk if it belongs to this link.
+    fn my_talk(&self) -> Option<&BabyTalk> {
+        self.shared
+            .talk
+            .baby
+            .as_ref()
+            .filter(|t| t.owner == self.idx)
+    }
+
+    fn my_talk_mut(&mut self) -> Option<&mut BabyTalk> {
+        let idx = self.idx;
+        self.shared.talk.baby.as_mut().filter(|t| t.owner == idx)
+    }
+
+    fn take_my_talk(&mut self) -> Option<BabyTalk> {
+        if self.my_talk().is_some() {
+            self.shared.talk.baby.take()
+        } else {
+            None
+        }
+    }
+
     fn live_handle(&self) -> Option<u32> {
         self.live.as_ref().map(|l| l.attempt.handle())
     }
@@ -186,7 +248,7 @@ impl Link {
     }
 
     fn talk_muted(&self) -> bool {
-        self.talk.muted || self.platform_status.alarms_allowed == Some(false)
+        self.shared.talk.muted || self.shared.platform_status.alarms_allowed == Some(false)
     }
 
     fn talk_status(&self) -> TalkStatus {
@@ -204,18 +266,25 @@ impl Link {
     /// The talk-back fields of the baby's `device_status`.
     pub(super) fn talk_status_fields(&self, s: &mut DeviceStatus) {
         s.talk = Some(self.talk_status());
-        s.talker = Some(if self.talk.baby.is_some() {
+        s.talker = Some(if self.my_talk().is_some() {
             Talker::You
+        } else if self.shared.talk.baby.is_some() {
+            Talker::Other
         } else {
             Talker::None
         });
-        s.noise_paused = self.talk.paused().then_some(true);
-        s.talk_retry_in_ms = match self.talk.arb.blocked(self.now, self.gate.hold_ms()) {
+        s.noise_paused = self.shared.talk.paused().then_some(true);
+        s.talk_retry_in_ms = match self
+            .shared
+            .talk
+            .arb
+            .blocked(self.now, self.shared.gate.hold_ms())
+        {
             Some(TalkDenyReason::Cooldown { retry_in_ms })
             | Some(TalkDenyReason::Budget { retry_in_ms }) => Some(retry_in_ms),
             _ => None,
         };
-        s.talk_audible = (self.talk.unconfirmed_streak >= TALK_UNCONFIRMED_STREAK)
+        s.talk_audible = (self.shared.talk.unconfirmed_streak >= TALK_UNCONFIRMED_STREAK)
             .then_some(TalkAudible::Uncertain);
     }
 
@@ -320,9 +389,7 @@ impl Link {
     /// Baby: the chime ended.
     pub(super) fn on_talk_chime_done(&mut self, now: u64, attempt: u32, out: &mut Vec<LinkAction>) {
         if self
-            .talk
-            .baby
-            .as_ref()
+            .my_talk()
             .is_some_and(|t| t.attempt == attempt && matches!(t.phase, BabyPhase::Chime { .. }))
         {
             self.start_talk_playback(now, out);
@@ -341,36 +408,36 @@ impl Link {
         }
         self.talk.settings = settings;
         // An adult is at the settings: the warning about three unconfirmed talks has done its job.
-        self.talk.unconfirmed_streak = 0;
-        if !settings.enabled && self.talk.baby.is_some() {
+        self.shared.talk.unconfirmed_streak = 0;
+        if !settings.enabled && self.my_talk().is_some() {
             self.stop_baby_talk(now, true, Some(TalkEndWire::SwitchedOff), out);
         }
         self.flush_status(out);
     }
 
     pub(super) fn on_talk_settings_opened(&mut self, out: &mut Vec<LinkAction>) {
-        if self.cfg.role == Role::Baby && self.talk.unconfirmed_streak != 0 {
-            self.talk.unconfirmed_streak = 0;
+        if self.cfg.role == Role::Baby && self.shared.talk.unconfirmed_streak != 0 {
+            self.shared.talk.unconfirmed_streak = 0;
             self.flush_status(out);
         }
     }
 
     pub(super) fn on_set_talk_muted(&mut self, muted: bool, out: &mut Vec<LinkAction>) {
-        if self.cfg.role == Role::Baby && self.talk.muted != muted {
-            self.talk.muted = muted;
+        if self.cfg.role == Role::Baby && self.shared.talk.muted != muted {
+            self.shared.talk.muted = muted;
             self.flush_status(out);
         }
     }
 
     pub(super) fn on_set_raw_capture(&mut self, raw: bool) {
         if self.cfg.role == Role::Baby {
-            self.talk.raw = raw;
+            self.shared.talk.raw = raw;
         }
     }
 
     pub(super) fn on_talk_level(&mut self, now: u64, rms: f64) {
         if self.cfg.role == Role::Baby {
-            self.talk.talk_level = Some((now, rms));
+            self.shared.talk.talk_level = Some((now, rms));
         }
     }
 
@@ -379,11 +446,7 @@ impl Link {
         if self.cfg.role != Role::Baby
             || self.live_handle() != Some(attempt)
             || self.talk.warned_attempt == Some(attempt)
-            || self
-                .talk
-                .baby
-                .as_ref()
-                .is_some_and(|t| t.attempt == attempt)
+            || self.my_talk().is_some_and(|t| t.attempt == attempt)
         {
             return;
         }
@@ -577,7 +640,7 @@ impl Link {
             return;
         };
         // A repeat of the running talk's request is nothing new.
-        if self.talk.baby.as_ref().is_some_and(|t| t.id == id) {
+        if self.my_talk().is_some_and(|t| t.id == id) {
             return;
         }
         let verdict = self.talk_verdict(now);
@@ -598,19 +661,20 @@ impl Link {
         };
         // Accepted: the noise gate pauses from the chime on. The room before the talk is the
         // baseline of the playback check; the `mic_silent` count starts over.
-        self.talk.arb.begin_pause(now);
-        self.zero_since = None;
-        let recent: Vec<(u64, f64)> = self.talk.levels.iter().copied().collect();
+        self.shared.talk.arb.begin_pause(now);
+        self.shared.zero_since = None;
+        let recent: Vec<(u64, f64)> = self.shared.talk.levels.iter().copied().collect();
         let check = PlaybackCheck::start(
             now,
             &recent,
-            self.gate.threshold(),
-            self.gate.is_loud(),
-            self.talk.raw,
+            self.shared.gate.threshold(),
+            self.shared.gate.is_loud(),
+            self.shared.talk.raw,
             self.talk.settings.chime,
         );
         let chime = self.talk.settings.chime;
-        self.talk.baby = Some(BabyTalk {
+        self.shared.talk.baby = Some(BabyTalk {
+            owner: self.idx,
             attempt,
             id,
             max_ms,
@@ -636,7 +700,7 @@ impl Link {
     /// The baby's answer to a request, in this order: the per-link rate, a parent without a talk
     /// line, the switch, honest playability, then the arbitration (one talker, cooldown, budget).
     fn talk_verdict(&mut self, now: u64) -> Result<u64, TalkDenyReason> {
-        self.talk.arb.rate(now)?;
+        rate_limit(&mut self.talk.last_request, now)?;
         if !self.talk_line_ok() {
             return Err(TalkDenyReason::Unsupported);
         }
@@ -646,13 +710,13 @@ impl Link {
         if self.talk_muted() {
             return Err(TalkDenyReason::Muted);
         }
-        self.talk.arb.admit(now, self.gate.hold_ms())
+        self.shared.talk.arb.admit(now, self.shared.gate.hold_ms())
     }
 
     /// The voice starts: the lease, the grant and the indicator.
     fn start_talk_playback(&mut self, now: u64, out: &mut Vec<LinkAction>) {
         let level = self.talk.settings.level;
-        let Some(t) = self.talk.baby.as_mut() else {
+        let Some(t) = self.my_talk_mut() else {
             return;
         };
         let max_ms = t.max_ms;
@@ -684,7 +748,7 @@ impl Link {
 
     /// Baby: the parent ended the talk.
     pub(super) fn on_baby_talk_end(&mut self, now: u64, id: u64, out: &mut Vec<LinkAction>) {
-        let Some(t) = self.talk.baby.as_mut() else {
+        let Some(t) = self.my_talk_mut() else {
             return;
         };
         if t.id != id {
@@ -715,7 +779,7 @@ impl Link {
         end: Option<TalkEndWire>,
         out: &mut Vec<LinkAction>,
     ) {
-        let Some(mut t) = self.talk.baby.take() else {
+        let Some(mut t) = self.take_my_talk() else {
             return;
         };
         out.push(LinkAction::SetTalkPlayback {
@@ -749,7 +813,7 @@ impl Link {
                 },
             );
         }
-        self.talk.arb.playback_ended(now);
+        self.shared.talk.arb.playback_ended(now);
         if live {
             self.flush_status(out);
         }
@@ -760,9 +824,10 @@ impl Link {
     fn report_playback(&mut self, id: u64, result: PlaybackResult, out: &mut Vec<LinkAction>) {
         self.send_app(&DataMessage::TalkPlayback { id, result }, out);
         match result {
-            PlaybackResult::Heard => self.talk.unconfirmed_streak = 0,
+            PlaybackResult::Heard => self.shared.talk.unconfirmed_streak = 0,
             PlaybackResult::Unconfirmed => {
-                self.talk.unconfirmed_streak = self.talk.unconfirmed_streak.saturating_add(1);
+                self.shared.talk.unconfirmed_streak =
+                    self.shared.talk.unconfirmed_streak.saturating_add(1);
             }
             PlaybackResult::Unknown => {}
         }
@@ -774,25 +839,28 @@ impl Link {
     /// check and nothing else; otherwise it is kept as the baseline of the next check. Returns
     /// `true` when the pause consumed the sample.
     pub(super) fn talk_audio_level(&mut self, now: u64, rms: f64) -> bool {
-        if self.talk.arb.is_paused() {
+        if self.shared.talk.arb.is_paused() {
             let voice = self
+                .shared
                 .talk
                 .talk_level
                 .filter(|(t, _)| now.saturating_sub(*t) <= TALK_LEVEL_FRESH_MS)
                 .map(|(_, l)| l);
-            if let Some(t) = self.talk.baby.as_mut() {
+            if let Some(t) = self.shared.talk.baby.as_mut() {
+                // The playback check listens to the baby's microphone, whichever link plays.
                 t.check.sample(now, rms, voice);
             }
             return true;
         }
-        self.talk.levels.push_back((now, rms));
+        self.shared.talk.levels.push_back((now, rms));
         while self
+            .shared
             .talk
             .levels
             .front()
             .is_some_and(|(t, _)| now.saturating_sub(*t) > TALK_BASELINE_KEEP_MS)
         {
-            self.talk.levels.pop_front();
+            self.shared.talk.levels.pop_front();
         }
         false
     }
@@ -848,11 +916,7 @@ impl Link {
 
     fn baby_talk_housekeeping(&mut self, now: u64, out: &mut Vec<LinkAction>) {
         let live = self.live_verified();
-        let snapshot = self
-            .talk
-            .baby
-            .as_ref()
-            .map(|t| (t.phase, t.id, t.result_sent));
+        let snapshot = self.my_talk().map(|t| (t.phase, t.id, t.result_sent));
         if let Some((phase, id, result_sent)) = snapshot {
             match phase {
                 BabyPhase::Chime { deadline } if now >= deadline => {
@@ -869,9 +933,7 @@ impl Link {
                 _ if !result_sent => {
                     // The result of the check comes once its window is over, not at the end.
                     let result = self
-                        .talk
-                        .baby
-                        .as_mut()
+                        .my_talk_mut()
                         .and_then(|t| t.check.poll(now).inspect(|_| t.result_sent = true));
                     if let Some(result) = result {
                         self.report_playback(id, result, out);
@@ -880,18 +942,18 @@ impl Link {
                 _ => {}
             }
         }
-        let hold = self.gate.hold_ms();
-        if self.talk.arb.tick(now, hold) {
+        let hold = self.shared.gate.hold_ms();
+        if self.shared.talk.arb.tick(now, hold) {
             // The gate restarts its hold time, and `mic_silent` counts again from here.
-            self.gate.restart_hold();
-            self.zero_since = None;
-            self.talk.talk_level = None;
+            self.shared.gate.restart_hold();
+            self.shared.zero_since = None;
+            self.shared.talk.talk_level = None;
             emit(out, LinkEvent::NoisePaused { paused: false });
             self.flush_status(out);
         }
-        let blocked = self.talk.arb.blocked(now, hold).is_some();
-        if blocked != self.talk.blocked_shown {
-            self.talk.blocked_shown = blocked;
+        let blocked = self.shared.talk.arb.blocked(now, hold).is_some();
+        if blocked != self.shared.talk.blocked_shown {
+            self.shared.talk.blocked_shown = blocked;
             self.flush_status(out);
         }
     }
@@ -919,7 +981,7 @@ impl Link {
     /// sent (the attempt is going away); the noise pause keeps its tail.
     pub(super) fn teardown_talk(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
-        if self.talk.baby.is_some() {
+        if self.my_talk().is_some() {
             self.stop_baby_talk(now, false, None, out);
         }
         if self.talk.parent.is_some() {

@@ -322,6 +322,12 @@ impl World {
         }
     }
 
+    /// Executes actions that a test took straight from a node's link (`Link::release`).
+    pub fn run_actions(&mut self, n: usize, actions: Vec<LinkAction>) {
+        self.exec(n, actions);
+        self.drain();
+    }
+
     fn deliver(&mut self, n: usize, input: LinkInput) {
         if !self.nodes[n].alive {
             return;

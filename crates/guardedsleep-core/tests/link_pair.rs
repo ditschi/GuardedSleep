@@ -1652,6 +1652,53 @@ fn parent_stop_is_peer_stopped_for_the_baby_not_an_outage() {
     assert_eq!(w.state(PARENT), LinkState::Connected);
 }
 
+/// The baby hub's release (`multi-parent-pairings`, spec "Released link"): the attempt and the
+/// mailboxes close without any stop notice, so the parent sees an outage and escalates on its own
+/// phone and never reaches `peer_stopped`.
+#[test]
+fn a_released_baby_link_sends_no_stop_notice_and_the_parent_escalates() {
+    let mut w = World::pair(&PSK_A, &PSK_A);
+    w.connect_pair();
+    w.advance(3_000);
+    let m = w.mark(PARENT);
+    let opened = w.nodes[BABY].open_signaling_calls;
+    let signals_before = w.sent_of(BABY, "stop_notice").len();
+    let acts = w.nodes[BABY].link.release(w.now);
+    assert!(
+        acts.iter()
+            .any(|a| matches!(a, LinkAction::CloseAttempt { .. })),
+        "the attempt closes: {acts:?}"
+    );
+    // Nothing leaves the baby: no data message at all, no frame on a mailbox.
+    assert!(
+        !acts.iter().any(|a| matches!(
+            a,
+            LinkAction::SendData { .. } | LinkAction::MailboxSend { .. }
+        )),
+        "{acts:?}"
+    );
+    w.run_actions(BABY, acts);
+    w.advance(90_000);
+    assert_eq!(w.sent_of(BABY, "stop_notice").len(), signals_before);
+    assert!(
+        !w.nodes[BABY]
+            .data_sent
+            .iter()
+            .any(|(_, v)| v["type"] == "stop_notice")
+    );
+    // The released link stays closed: no mailbox is opened and no attempt is made.
+    assert_eq!(w.nodes[BABY].open_signaling_calls, opened);
+    assert_eq!(w.live_attempts(BABY), 0);
+    // The parent treats it as a lost link and escalates; it never shows `peer_stopped`.
+    assert_eq!(w.state(PARENT), LinkState::Reconnecting);
+    assert!(w.status(PARENT).level >= 2, "{:?}", w.status(PARENT));
+    assert_eq!(w.count_events(PARENT, m, is_link_lost), 1);
+    assert_eq!(
+        w.count_events(PARENT, m, |e| matches!(e, LinkEvent::PeerStopped)),
+        0
+    );
+}
+
 #[test]
 fn a_crash_is_an_outage_not_a_stop() {
     let mut w = World::pair(&PSK_A, &PSK_A);

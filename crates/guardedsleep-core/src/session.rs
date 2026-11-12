@@ -184,6 +184,8 @@ pub enum ConfigError {
     InvalidSeed,
     InvalidParentSecret,
     InvalidProjectHost,
+    /// A baby hub needs 1 or 2 baby links of distinct pairings.
+    InvalidHub,
 }
 
 impl std::fmt::Display for ConfigError {
@@ -195,6 +197,7 @@ impl std::fmt::Display for ConfigError {
             ConfigError::InvalidSeed => "seed must be exactly 32 bytes",
             ConfigError::InvalidParentSecret => "parent secret must be exactly 32 bytes",
             ConfigError::InvalidProjectHost => "project host must be a lower-case DNS name",
+            ConfigError::InvalidHub => "a baby hub needs 1 or 2 baby links of distinct pairings",
         })
     }
 }

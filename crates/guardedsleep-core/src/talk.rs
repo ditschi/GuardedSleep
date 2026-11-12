@@ -152,6 +152,18 @@ struct Pause {
     end_at: Option<u64>,
 }
 
+/// The per-link rate limit: at most one request per [`TALK_RATE_MS`], every request counted. The
+/// baby hub keeps one `last` per parent link (the arbitration itself is hub-wide).
+pub fn rate_limit(last: &mut Option<u64>, now: u64) -> Result<(), TalkDenyReason> {
+    let ok = last.is_none_or(|t| now.saturating_sub(t) >= TALK_RATE_MS);
+    *last = Some(now);
+    if ok {
+        Ok(())
+    } else {
+        Err(TalkDenyReason::Rate)
+    }
+}
+
 /// `max(10 s, hold + 1 s)`: how long the gate must have run unpaused before the next talk.
 pub fn cooldown_ms(hold_ms: u64) -> u64 {
     TALK_COOLDOWN_MIN_MS.max(hold_ms.saturating_add(1_000))
@@ -161,15 +173,7 @@ impl TalkArbiter {
     /// Rate limit per link: at most one request per [`TALK_RATE_MS`]. Every request counts, also a
     /// denied one, so a flood stays denied.
     pub fn rate(&mut self, now: u64) -> Result<(), TalkDenyReason> {
-        let ok = self
-            .last_request
-            .is_none_or(|t| now.saturating_sub(t) >= TALK_RATE_MS);
-        self.last_request = Some(now);
-        if ok {
-            Ok(())
-        } else {
-            Err(TalkDenyReason::Rate)
-        }
+        rate_limit(&mut self.last_request, now)
     }
 
     /// What a pause costs besides the talk itself: the chime (at most its timeout) and the tail.
