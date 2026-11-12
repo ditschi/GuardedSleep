@@ -148,6 +148,8 @@ export function createFakeController(): FakeController {
       parent.update((s) => ({ ...s, noiseAlertActive: false }));
     },
     requestSilenceBaby: record("requestSilenceBaby"),
+    requestOtherParentRejoin: record("requestOtherParentRejoin"),
+    reopenJoin: record("reopenJoin"),
     tryReconnectNow: record("tryReconnectNow"),
     dismissMissedEvents() {
       calls.push(["dismissMissedEvents"]);

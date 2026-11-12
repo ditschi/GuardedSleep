@@ -287,6 +287,22 @@
       {headlineText}
     </h1>
 
+    {#if $parent.ackedElsewhere}
+      <p class="gs-hint" role="status" data-testid="parent_acked_elsewhere">
+        {$t("native.ui.parent.ackedElsewhere")}
+      </p>
+    {/if}
+    {#if $parent.otherParent !== "none"}
+      <!-- A quiet line: it never changes the ambient bar, which is this parent's own link. -->
+      <p class="gs-hint" data-testid="parent_other_parent">
+        {$t(
+          $parent.otherParent === "connected"
+            ? "native.ui.parent.otherConnected"
+            : "native.ui.parent.otherAbsent",
+        )}
+      </p>
+    {/if}
+
     <div class="gs-meter-card">
       <Meter
         level={meterLevel}

@@ -537,6 +537,38 @@ describe("events", () => {
     expect(t.state.link.quality).toBe("unknown");
   });
 
+  describe("the other parent device (multi-parent-pairings)", () => {
+    it("shows the other parent only while the own link is connected", () => {
+      t.connect();
+      t.event({ type: "other_parent", state: "connected" });
+      expect(t.state.otherParent).toBe("connected");
+      t.event({ type: "other_parent", state: "absent" });
+      expect(t.state.otherParent).toBe("absent");
+      t.model.onStatus(status("reconnecting", { level: 1 }), t.time.now);
+      expect(t.state.otherParent).toBe("none");
+    });
+
+    it("an acknowledgment elsewhere stops the ringing without being this parent's own", () => {
+      t.connect();
+      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false, event: 3 });
+      t.event({ type: "noise_acked_elsewhere", event: 3 });
+      expect(t.effects.log).toContain("mute:true");
+      expect(t.sink.log).toContain("stopNoiseSound");
+      expect(t.state.ackedElsewhere).toBe(true);
+      expect(t.state.noiseAlertActive).toBe(true);
+      // Noise that goes on alerts again.
+      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false, event: 3 });
+      expect(t.state.ackedElsewhere).toBe(false);
+    });
+
+    it("an acknowledgment without a running event is ignored", () => {
+      t.connect();
+      t.event({ type: "noise_acked_elsewhere", event: 1 });
+      expect(t.state.ackedElsewhere).toBe(false);
+      expect(t.sink.log).not.toContain("stopNoiseSound");
+    });
+  });
+
   it("stop sound mutes the playout and tells the sink", () => {
     t.model.stopAlertSound();
     expect(t.effects.log).toContain("mute:true");

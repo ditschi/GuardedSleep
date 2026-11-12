@@ -788,6 +788,7 @@ describe("WebController: contract state from the core", () => {
     t.controller.acknowledgeAlarm();
     t.controller.requestSilenceBaby();
     t.controller.requestTestAlert();
+    t.controller.requestOtherParentRejoin();
     const inputs = t.core.inputs.filter((i) => i.type !== "tick" && i.type !== "start");
     expect(inputs).toEqual([
       { type: "set_listen", enabled: true },
@@ -796,6 +797,7 @@ describe("WebController: contract state from the core", () => {
       { type: "acknowledge_alarm" },
       { type: "request_quiet" },
       { type: "request_probe" },
+      { type: "request_rejoin" },
     ]);
     expect(get(t.controller.parent).listen).toBe("locked");
     expect(get(t.controller.parent).silenceRequest).toBe("pending");
@@ -849,6 +851,16 @@ describe("WebController: contract state from the core", () => {
     await pairedParent(t);
     t.controller.updateSettings((s) => ({ ...s, alertGainPct: 130 }));
     expect(t.medias[0]?.calls).toContain("gain:130");
+  });
+
+  it("only stop sound reaches the other parent device; snooze stays on this device", async () => {
+    const t = setup();
+    await pairedParent(t);
+    t.controller.snooze(10);
+    expect(t.core.inputs.some((i) => i.type === "acknowledge_noise")).toBe(false);
+    expect(t.medias[0]?.calls).toContain("muted:true");
+    t.controller.stopAlertSound();
+    expect(t.core.inputs.filter((i) => i.type === "acknowledge_noise")).toHaveLength(1);
   });
 
   it("stop sound mutes the playout; the missed summary can be dismissed", async () => {

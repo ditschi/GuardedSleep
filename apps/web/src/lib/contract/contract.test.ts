@@ -29,6 +29,9 @@ import {
   type SilenceStatus,
   type SoundEventUi,
   type NoisePause,
+  type OtherParentUi,
+  type ParentDeviceState,
+  type ParentDeviceUi,
   type TalkDeny,
   type TalkEnd,
   type TalkPermission,
@@ -171,6 +174,14 @@ describe("enums mirror UiContract.kt", () => {
     ] satisfies TalkUnavailable[],
     TalkPermission: ["none", "needed", "just_granted", "refused"] satisfies TalkPermission[],
     NoisePause: ["you", "other"] satisfies NoisePause[],
+    OtherParentUi: ["none", "connected", "absent"] satisfies OtherParentUi[],
+    ParentDeviceState: [
+      "waiting",
+      "connected",
+      "reconnecting",
+      "stopped",
+      "released",
+    ] satisfies ParentDeviceState[],
   };
 
   for (const [name, members] of Object.entries(enums)) {
@@ -228,6 +239,7 @@ describe("data classes mirror UiContract.kt", () => {
     SettingsState: defaultSettings(),
     AppState: defaultAppState(),
     ConnectionUi: { id: "1", name: null, isDefault: true, selected: true },
+    ParentDeviceUi: { name: null, state: "waiting" } satisfies ParentDeviceUi,
   };
 
   for (const [name, sample] of Object.entries(classes)) {

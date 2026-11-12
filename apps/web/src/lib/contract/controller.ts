@@ -108,7 +108,12 @@ export interface AppController {
   dismissTalkPermission(): void;
   dismissTalkCoach(): void;
 
+  /** Parent: asks the baby unit to let the other parent device rejoin (`request_rejoin`). */
+  requestOtherParentRejoin(): void;
+
   // Baby
+  /** Baby, unlocked: lets a released parent device rejoin now; the browser baby has no hub. */
+  reopenJoin(): void;
   setKioskLocked(locked: boolean): void;
   dismissSilenceRestoredNotice(): void;
   /** Baby: "Play chime" in the settings, at the chosen level. */

@@ -28,9 +28,9 @@
     onclose();
   }
 
+  // Snooze silences this device only: unlike "stop sound" it never reaches the other parent.
   function snooze(minutes: number): void {
     controller.snooze(minutes);
-    controller.stopAlertSound();
     onclose();
   }
 </script>
@@ -72,10 +72,16 @@
 
     <div class="gs-fill"></div>
 
-    <Button variant="alert" size="large" block testid="alert_stop_sound" onclick={stopSound}>
-      <Glyph name="stop" />
-      {$t("native.ui.alert.stopSound")}
-    </Button>
+    {#if $parent.ackedElsewhere}
+      <p class="gs-hint" role="status" data-testid="alert_acked_elsewhere">
+        {$t("native.ui.parent.ackedElsewhere")}
+      </p>
+    {:else}
+      <Button variant="alert" size="large" block testid="alert_stop_sound" onclick={stopSound}>
+        <Glyph name="stop" />
+        {$t("native.ui.alert.stopSound")}
+      </Button>
+    {/if}
     <div class="gs-action-row">
       <Button variant="alert-outline" testid="alert_snooze_10" onclick={() => snooze(10)}>
         {$t("native.ui.snooze.minutes", { minutes: 10 })}

@@ -153,6 +153,25 @@ describe("S09 parent monitor", () => {
     );
   });
 
+  it("shows a quiet line for the other parent device and never changes the bar", async () => {
+    open("/parent", c);
+    await screen.findByTestId("parent_headline");
+    expect(screen.queryByTestId("parent_other_parent")).toBeNull();
+    c.parent.update((p) => ({ ...p, otherParent: "connected" }));
+    expect(await screen.findByTestId("parent_other_parent")).toHaveTextContent(
+      "Other parent device: connected",
+    );
+    c.parent.update((p) => ({ ...p, otherParent: "absent" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("parent_other_parent")).toHaveTextContent(
+        "Other parent device: not connected",
+      ),
+    );
+    expect(screen.getByTestId("parent_ambient_bar")).toHaveAttribute("data-tone", "ok");
+    c.parent.update((p) => ({ ...p, otherParent: "none" }));
+    await waitFor(() => expect(screen.queryByTestId("parent_other_parent")).toBeNull());
+  });
+
   it("grey-chips the silence of a browser baby device and offers no silence request", async () => {
     c.parent.update((p) => ({
       ...p,
@@ -374,13 +393,26 @@ describe("S10 noise alert", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
+  it("says so when the other parent device acknowledged, and offers no stop action then", async () => {
+    open("/parent", c);
+    await screen.findByTestId("parent_headline");
+    startNoise();
+    await screen.findByTestId("alert_stop_sound");
+    c.parent.update((p) => ({ ...p, ackedElsewhere: true }));
+    expect(await screen.findByTestId("alert_acked_elsewhere")).toHaveTextContent(
+      "Acknowledged on the other parent device",
+    );
+    expect(screen.queryByTestId("alert_stop_sound")).toBeNull();
+  });
+
   it("snoozes for 10 or 30 minutes and stops the sound", async () => {
     open("/parent", c);
     await screen.findByTestId("parent_headline");
     startNoise();
     await fireEvent.click(await screen.findByTestId("alert_snooze_30"));
     expect(c.calls).toContainEqual(["snooze", 30]);
-    expect(c.calls).toContainEqual(["stopAlertSound"]);
+    // Snooze is not shared: it is not "stop sound", which tells the other parent device.
+    expect(c.calls).not.toContainEqual(["stopAlertSound"]);
     await screen.findByTestId("parent_headline");
   });
 

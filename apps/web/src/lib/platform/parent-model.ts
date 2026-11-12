@@ -74,6 +74,13 @@ export class ParentModel {
   private heartbeatAt = Number.NEGATIVE_INFINITY;
   private lastLoudLevelAt = Number.NEGATIVE_INFINITY;
 
+  /** The other parent device of the baby unit, as the last `other_parent` event said. */
+  private otherParent: Extract<LinkEvent, { type: "other_parent" }>["state"] = "none";
+  /** The other parent device stopped the sound of the running event. */
+  private ackedElsewhere = false;
+  /** "Stop sound" was used (here or on the other parent device) since the last alert. */
+  private soundStopped = false;
+
   private listen: ListenMode = "off";
   private listenSince = 0;
   private snoozeUntilWall: number | null = null;
@@ -123,6 +130,9 @@ export class ParentModel {
     this.heartbeatRms = 0;
     this.heartbeatAt = Number.NEGATIVE_INFINITY;
     this.listen = "off";
+    this.otherParent = "none";
+    this.ackedElsewhere = false;
+    this.soundStopped = false;
     this.peerStatus = null;
     this.silenceRequest = "idle";
     this.missed = null;
@@ -242,6 +252,20 @@ export class ParentModel {
       case "hint":
         this.hints = withHint(this.hints, event.key, event.active);
         break;
+      // The other parent device stopped the sound of this event: ring no more for it. This is not
+      // this parent's acknowledgment: nothing is sent to the core, and noise that goes on alerts
+      // again (`onNoise` clears the line).
+      case "noise_acked_elsewhere":
+        if (this.tracker.active && !this.soundStopped) {
+          this.soundStopped = true;
+          this.ackedElsewhere = true;
+          this.effects.muteRemote(true);
+          this.sink.stopNoiseSound();
+        }
+        break;
+      case "other_parent":
+        this.otherParent = event.state;
+        break;
       // Baby-side gate echo; the parent learns the real threshold from peer_status.
       // The pin and the mailbox set are kept by the controller, not shown.
       // The discreet style is not offered in the browser, so the delay is never set and the
@@ -290,6 +314,8 @@ export class ParentModel {
       const wall = this.clock.wallMs();
       this.quietSinceWall =
         this.phase === "connected" ? wall - (now - this.tracker.lastLoudAt) : null;
+      this.soundStopped = false;
+      this.ackedElsewhere = false;
       this.sink.noiseEnded();
     }
     if (this.restoredUntil !== null && now >= this.restoredUntil) {
@@ -339,6 +365,7 @@ export class ParentModel {
   }
 
   stopAlertSound(): void {
+    this.soundStopped = true;
     this.effects.muteRemote(true);
     this.sink.stopNoiseSound();
   }
@@ -361,6 +388,8 @@ export class ParentModel {
     const wall = this.clock.wallMs();
     const kind = this.tracker.onAlert(now);
     this.lastLoudLevelAt = now;
+    this.soundStopped = false;
+    this.ackedElsewhere = false;
     if (kind === "new" || this.noiseSinceWall === null) {
       this.noiseSinceWall = wall;
       this.noiseIsTest = probe;
@@ -476,6 +505,9 @@ export class ParentModel {
             },
       ownBatteryPct: this.ownBatteryPct,
       noiseIsTest: this.noiseIsTest && this.tracker.active,
+      // Hidden while this parent's own link is not connected (the status is stale).
+      otherParent: connected ? this.otherParent : "none",
+      ackedElsewhere: this.ackedElsewhere && this.tracker.active,
     };
   }
 }

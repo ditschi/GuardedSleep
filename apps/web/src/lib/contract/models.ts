@@ -105,6 +105,22 @@ export interface SoundEventUi {
   durationMs: number;
 }
 
+/**
+ * Parent: whether the other parent device of the baby unit is connected (`other_parent` of the
+ * baby unit's status); `none` while the baby unit has no second parent pairing, the status is not
+ * known, or this parent's own link is down (the line is hidden then).
+ */
+export type OtherParentUi = "none" | "connected" | "absent";
+
+/** Baby: the state of one saved parent device, from the hub's status. */
+export type ParentDeviceState = "waiting" | "connected" | "reconnecting" | "stopped" | "released";
+
+/** One saved parent pairing on a baby unit; the connection name is local and private. */
+export interface ParentDeviceUi {
+  name: string | null;
+  state: ParentDeviceState;
+}
+
 export interface ParentMonitorState {
   link: LinkUi;
   peer: PeerStatusUi;
@@ -139,6 +155,13 @@ export interface ParentMonitorState {
   talkAudibleUncertain: boolean;
   talkMicSilent: boolean;
   afterTalkListenUntilElapsedMs: number | null;
+  /** `multi-parent-pairings`: the other parent device of the baby unit. */
+  otherParent: OtherParentUi;
+  /**
+   * The other parent device stopped the sound of the running noise event ("Acknowledged on the
+   * other parent device"); never this parent's own acknowledgment.
+   */
+  ackedElsewhere: boolean;
 }
 
 export interface BabyMonitorState {
@@ -165,6 +188,10 @@ export interface BabyMonitorState {
   parentTalking: boolean;
   /** The last finished talk of this run, local only. */
   lastTalk: LastTalkUi | null;
+  /** The saved parent pairings with the state of each; the browser baby unit has one at most. */
+  parentDevices: ParentDeviceUi[];
+  /** Released links wait for their parent; an adult can open them now. */
+  canReopenJoin: boolean;
 }
 
 export type PairingPhase =
@@ -463,6 +490,8 @@ export function defaultParentMonitor(): ParentMonitorState {
     ownBatteryPct: null,
     noiseEscalatedAfterMin: null,
     ...defaultParentTalkFields(),
+    otherParent: "none",
+    ackedElsewhere: false,
   };
 }
 
@@ -482,6 +511,8 @@ export function defaultBabyMonitor(): BabyMonitorState {
     securityWarning: false,
     parentTalking: false,
     lastTalk: null,
+    parentDevices: [],
+    canReopenJoin: false,
   };
 }
 

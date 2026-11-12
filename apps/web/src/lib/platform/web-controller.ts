@@ -508,6 +508,8 @@ export class WebController implements AppController {
 
   snooze(minutes: number): void {
     this.parentModel.snooze(minutes);
+    // Silences this device only (the alert screen used to call stop sound for it); never shared.
+    this.parentModel.stopAlertSound();
     const until = this.parentModel.snoozeUntilElapsedMs();
     if (until !== null) this.run?.driver?.input({ type: "set_snooze", until_ms: until });
   }
@@ -523,7 +525,16 @@ export class WebController implements AppController {
 
   stopAlertSound(): void {
     this.parentModel.stopAlertSound();
+    // Only "stop sound" tells the baby unit, which forwards it to the other parent for this event.
+    this.run?.driver?.input({ type: "acknowledge_noise" });
   }
+
+  requestOtherParentRejoin(): void {
+    this.run?.driver?.input({ type: "request_rejoin" });
+  }
+
+  /** The browser baby unit runs one link and no hub: nothing is ever released. */
+  reopenJoin(): void {}
 
   requestSilenceBaby(): void {
     const driver = this.run?.driver;
