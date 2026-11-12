@@ -285,6 +285,9 @@ class ParentModel(
             }
             is LinkEvent.TalkChanged -> onTalkChanged(event.state, now)
             is LinkEvent.NoisePaused -> noisePaused = event.paused
+            // Shown by the UI of `multi-parent-pairings` task 4.1; the core already emits them.
+            is LinkEvent.NoiseAckedElsewhere -> Unit
+            is LinkEvent.OtherParent -> Unit
             is LinkEvent.TalkPlayback ->
                 talkUnconfirmed = event.result == PlaybackResult.UNCONFIRMED
             // Baby-side only.

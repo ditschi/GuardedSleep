@@ -152,6 +152,7 @@ class ConformanceTest {
                 LinkInput.AttemptDtlsFingerprint(attempt, i.getString("fingerprint"))
             "attempt_pc_state" -> LinkInput.AttemptPcState(attempt, i.getString("state"))
             "audio_level" -> LinkInput.AudioLevel(i.getDouble("rms"))
+            "acknowledge_noise" -> LinkInput.AcknowledgeNoise
             "set_talk" -> LinkInput.SetTalk(i.getBoolean("pressed"))
             "talk_mic_attached" -> LinkInput.TalkMicAttached
             "talk_mic_failed" -> LinkInput.TalkMicFailed
