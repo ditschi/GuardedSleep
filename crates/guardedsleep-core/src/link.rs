@@ -1193,8 +1193,6 @@ pub struct Link {
     /// its mailboxes only inside `open_until`.
     released: bool,
     open_until: Option<u64>,
-    /// Baby hub: the next `start` leaves the link released instead of opening its mailboxes.
-    start_held: bool,
     /// Parent: the id of the latest non-probe noise alert that carried one.
     last_noise_event: Option<u64>,
     /// Parent: the other-parent state last shown, and whether the baby sent a status on this
@@ -1393,7 +1391,6 @@ impl Link {
             signals: Vec::new(),
             released: false,
             open_until: None,
-            start_held: false,
             last_noise_event: None,
             other_parent_shown: None,
             other_parent_known: false,
@@ -1460,10 +1457,6 @@ impl Link {
         self.probe_until.is_some_and(|u| now < u)
     }
 
-    pub(crate) fn set_start_held(&mut self, held: bool) {
-        self.start_held = held;
-    }
-
     /// Released and not inside an opening: the mailboxes stay closed and no attempt starts.
     fn held(&self) -> bool {
         self.released && self.open_until.is_none()
@@ -1491,10 +1484,8 @@ impl Link {
         if let Some(last_alive) = was_trusted {
             self.on_verified_attempt_lost(now, last_alive, out);
         }
-        self.close_all_relays(out);
-        self.outstanding = None;
-        self.pending_request = None;
-        self.ready_since = None;
+        // Everything else that reaches out (the attempt is already closed; closing is idempotent).
+        self.close_reach_out(out);
         self.probe = None;
         self.resend = None;
         self.ice = None;
@@ -1506,6 +1497,7 @@ impl Link {
 
     /// [`Link::release_into`] as a public entry for the baby hub's tests and nothing else: the
     /// hub is the only thing that releases a link, so no platform calls it.
+    #[cfg(any(test, feature = "testing"))]
     #[doc(hidden)]
     pub fn release(&mut self, now_ms: u64) -> Vec<LinkAction> {
         let now = now_ms.max(self.now);
@@ -1523,12 +1515,7 @@ impl Link {
             return;
         }
         if self.open_until.is_none() {
-            self.fail_count = 0;
-            self.next_try_at = now;
-            for m in &mut self.mb.relays {
-                m.failures = 0;
-                m.next_open_at = now;
-            }
+            self.reset_backoff(now);
         }
         self.open_until = Some(self.open_until.map_or(until, |u| u.max(until)));
     }
@@ -1540,11 +1527,7 @@ impl Link {
             return;
         }
         self.open_until = None;
-        self.close_live(out);
-        self.close_all_relays(out);
-        self.outstanding = None;
-        self.pending_request = None;
-        self.ready_since = None;
+        self.close_reach_out(out);
     }
 
     /// Takes the link back from release: it waits for its parent like a link that never joined.
@@ -1554,12 +1537,26 @@ impl Link {
         }
         self.released = false;
         self.open_until = None;
+        self.reset_backoff(now);
+    }
+
+    /// Reconnect attempts and mailbox opens start afresh at `now`.
+    fn reset_backoff(&mut self, now: u64) {
         self.fail_count = 0;
         self.next_try_at = now;
         for m in &mut self.mb.relays {
             m.failures = 0;
             m.next_open_at = now;
         }
+    }
+
+    /// Closes everything that reaches out: the attempt, the mailboxes and their pending requests.
+    fn close_reach_out(&mut self, out: &mut Vec<LinkAction>) {
+        self.close_live(out);
+        self.close_all_relays(out);
+        self.outstanding = None;
+        self.pending_request = None;
+        self.ready_since = None;
     }
 
     /// Hub bookkeeping that every settle applies: what the status says about the other parent
@@ -1581,19 +1578,10 @@ impl Link {
         }
     }
 
-    /// Hub: a noise event started; log it for this link and tell the parent (every link, one id).
-    pub(crate) fn hub_gate_loud(
-        &mut self,
-        now: u64,
-        rms: f64,
-        event: u64,
-        out: &mut Vec<LinkAction>,
-    ) {
-        self.on_gate_loud(now, rms, Some(event), out);
-    }
-
-    pub(crate) fn hub_note_audio(&mut self, now: u64) {
-        self.note_audio_gap(now);
+    /// Hub: another link's test alert is playing; this link's audio closes now.
+    pub(crate) fn hub_exclude_mic(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+        self.mic_excluded = true;
+        self.apply_mic(now, out);
     }
 
     /// Hub: the other parent device stopped the sound of `event` (the hub checked that it is the
@@ -2004,16 +1992,10 @@ impl Link {
         fresh.shared.talk = self.shared.talk.carry_over();
         fresh.idx = self.idx;
         fresh.in_hub = self.in_hub;
-        fresh.start_held = self.start_held;
-        fresh.released = self.start_held;
-        fresh.start_held = false;
         fresh.sync_session_pin(now);
         *self = fresh;
-        // A link that starts released (hub resume) opens its mailboxes only inside a window.
-        if !self.released {
-            for i in 0..self.mb.relays.len() {
-                self.open_relay(i, now, out);
-            }
+        for i in 0..self.mb.relays.len() {
+            self.open_relay(i, now, out);
         }
     }
 
@@ -3736,9 +3718,7 @@ impl Link {
                 let snoozed = !probe && self.snooze_active(now);
                 if !probe {
                     self.on_noise_alert(now, snoozed);
-                    if event.is_some() {
-                        self.last_noise_event = event;
-                    }
+                    self.last_noise_event = event;
                 }
                 emit(
                     out,
@@ -3930,7 +3910,7 @@ impl Link {
 
     /// The longest gap between audio samples inside the current outage, for the missed-events
     /// verdict. The hub calls it on every link before the sample is stored.
-    fn note_audio_gap(&mut self, now: u64) {
+    pub(crate) fn note_audio_gap(&mut self, now: u64) {
         if let Some(start) = self.outage_start {
             let gap = now.saturating_sub(self.shared.last_audio_at.unwrap_or(0).max(start));
             self.outage_max_audio_gap = self.outage_max_audio_gap.max(gap);
@@ -3939,7 +3919,14 @@ impl Link {
 
     /// The gate went loud: log the event for this link's missed-events buffer and tell its parent.
     /// A link that is not trusted keeps only the log (`send_app` drops the alert).
-    fn on_gate_loud(&mut self, now: u64, rms: f64, event: Option<u64>, out: &mut Vec<LinkAction>) {
+    /// Also called by the baby hub for the links that did not run the gate (one event, one id).
+    pub(crate) fn on_gate_loud(
+        &mut self,
+        now: u64,
+        rms: f64,
+        event: Option<u64>,
+        out: &mut Vec<LinkAction>,
+    ) {
         self.log_alert(now, rms);
         self.send_app(
             &DataMessage::NoiseAlert {
@@ -4293,7 +4280,8 @@ impl Link {
 
     /// Level while the link is down and running; 0 otherwise.
     fn current_level(&self, now: u64) -> u8 {
-        if self.mode != Mode::Running || self.peer_stopped || self.live_verified() || self.held() {
+        if self.mode != Mode::Running || self.peer_stopped || self.live_verified() || self.released
+        {
             return 0;
         }
         self.natural_level(now)
@@ -4352,8 +4340,8 @@ impl Link {
                     }
                 } else if self.live_verified() {
                     plain(LinkState::Connected, None, hint)
-                } else if self.held() {
-                    // Released by the baby hub: no escalation runs here. The hub reports the
+                } else if self.released {
+                    // Released by the baby hub (also during an opening): no escalation runs here. The hub reports the
                     // state of the link.
                     LinkStatus {
                         last_alive_ms: self.last_alive,

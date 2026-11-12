@@ -135,8 +135,6 @@ pub enum TalkState {
 /// its grant is a short pause like any other and counts toward the budget.
 #[derive(Debug, Clone, Default)]
 pub struct TalkArbiter {
-    /// The last request, for the per-link rate limit.
-    last_request: Option<u64>,
     /// The running pause.
     pause: Option<Pause>,
     /// Finished pauses `(start, end)` of the last budget window, oldest first.
@@ -170,12 +168,6 @@ pub fn cooldown_ms(hold_ms: u64) -> u64 {
 }
 
 impl TalkArbiter {
-    /// Rate limit per link: at most one request per [`TALK_RATE_MS`]. Every request counts, also a
-    /// denied one, so a flood stays denied.
-    pub fn rate(&mut self, now: u64) -> Result<(), TalkDenyReason> {
-        rate_limit(&mut self.last_request, now)
-    }
-
     /// What a pause costs besides the talk itself: the chime (at most its timeout) and the tail.
     const PAUSE_OVERHEAD_MS: u64 = TALK_CHIME_TIMEOUT_MS + TALK_NOISE_TAIL_MS;
 
@@ -489,12 +481,12 @@ mod tests {
 
     #[test]
     fn the_rate_limit_counts_denied_requests_too() {
-        let mut a = TalkArbiter::default();
-        assert_eq!(a.rate(0), Ok(()));
-        assert_eq!(a.rate(999), Err(TalkDenyReason::Rate));
+        let mut last = None;
+        assert_eq!(rate_limit(&mut last, 0), Ok(()));
+        assert_eq!(rate_limit(&mut last, 999), Err(TalkDenyReason::Rate));
         // The denied request at 999 restarts the second.
-        assert_eq!(a.rate(1_500), Err(TalkDenyReason::Rate));
-        assert_eq!(a.rate(2_500), Ok(()));
+        assert_eq!(rate_limit(&mut last, 1_500), Err(TalkDenyReason::Rate));
+        assert_eq!(rate_limit(&mut last, 2_500), Ok(()));
     }
 
     #[test]
@@ -643,11 +635,12 @@ mod tests {
                 hold in 800u64..15_000,
             ) {
                 let mut a = TalkArbiter::default();
+                let mut last = None;
                 let mut now = 0u64;
                 let mut pauses: Vec<(u64, u64)> = Vec::new();
                 for (gap, wanted, chime) in presses {
                     now += gap;
-                    if a.rate(now).is_err() {
+                    if rate_limit(&mut last, now).is_err() {
                         continue;
                     }
                     if let Ok(max) = a.admit(now, hold) {

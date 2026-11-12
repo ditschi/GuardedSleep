@@ -40,9 +40,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::link::{
-    BabyShared, HubSignal, Link, LinkAction, LinkConfig, LinkEvent, LinkInput, LinkStatus,
-};
+use crate::link::{BabyShared, HubSignal, Link, LinkAction, LinkConfig, LinkInput, LinkStatus};
 use crate::noise::NoiseGate;
 use crate::protocol::{DeviceStatus, OtherParent, Role};
 use crate::session::ConfigError;
@@ -129,6 +127,42 @@ pub enum HubInput {
     },
 }
 
+impl HubInput {
+    /// The hub input for a link input of `link`'s platform: hub-wide inputs become their hub
+    /// form, the rest travels as [`HubInput::Link`] (which the hub ignores unless it is
+    /// link-local). For a host that drives a hub through per-link input streams.
+    pub fn from_link(link: LinkId, input: LinkInput) -> Self {
+        match input {
+            LinkInput::Start { entropy } => Self::Start { entropy },
+            LinkInput::Stop => Self::Stop,
+            LinkInput::Tick => Self::Tick,
+            LinkInput::WallClock { unix_s } => Self::WallClock { unix_s },
+            LinkInput::NetworkAvailable => Self::NetworkAvailable,
+            LinkInput::AudioLevel { rms } => Self::AudioLevel { rms },
+            LinkInput::TalkLevel { rms } => Self::TalkLevel { rms },
+            LinkInput::DeviceStatus { status } => Self::DeviceStatus { status },
+            LinkInput::QuietApplied { state } => Self::QuietApplied { state },
+            LinkInput::SetNoiseGate { threshold, hold_ms } => {
+                Self::SetNoiseGate { threshold, hold_ms }
+            }
+            LinkInput::SetTalkBack {
+                enabled,
+                level,
+                chime,
+            } => Self::SetTalkBack {
+                link,
+                enabled,
+                level,
+                chime,
+            },
+            LinkInput::SetTalkMuted { muted } => Self::SetTalkMuted { muted },
+            LinkInput::SetRawCapture { raw } => Self::SetRawCapture { raw },
+            LinkInput::TalkSettingsOpened => Self::TalkSettingsOpened,
+            other => Self::Link { link, input: other },
+        }
+    }
+}
+
 /// The hub's actions: the link actions with their link, the microphone per link, hub events.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -143,6 +177,10 @@ pub enum HubAction {
     },
     /// Open or close the audio of one link (replaces `set_mic_enabled`). One microphone serves
     /// every link; the platform keeps it open while any link is enabled.
+    /// Every new attempt's audio track starts disabled: the hub emits `SetMic { false }` of the
+    /// link right after each `CreateAttempt`, and the track is enabled only by a `SetMic { true }`
+    /// issued after that creation. A test alert's `SetMic { false }` of the other links precedes
+    /// its `SendProbeTone`.
     SetMic {
         link: LinkId,
         enabled: bool,
@@ -402,6 +440,16 @@ impl BabyHub {
         // The link whose handler already pumped this call: the others are pumped in `settle`.
         let mut driven: Option<usize> = None;
         let mut all_driven = false;
+        let input = match shared_link_input(input) {
+            Ok(shared) => {
+                let driven = self.shared_input(now, shared, &mut out);
+                if self.running {
+                    self.settle(now, driven, false, &mut out);
+                }
+                return out;
+            }
+            Err(input) => input,
+        };
         match input {
             HubInput::Start { entropy } => {
                 self.start(now, entropy, &mut out);
@@ -424,31 +472,6 @@ impl BabyHub {
                 all_driven = true;
             }
             HubInput::AudioLevel { rms } => driven = self.audio_level(now, rms, &mut out),
-            HubInput::DeviceStatus { status } => {
-                driven = self.shared_input(now, LinkInput::DeviceStatus { status }, &mut out)
-            }
-            HubInput::QuietApplied { state } => {
-                driven = self.shared_input(now, LinkInput::QuietApplied { state }, &mut out)
-            }
-            HubInput::SetNoiseGate { threshold, hold_ms } => {
-                driven = self.shared_input(
-                    now,
-                    LinkInput::SetNoiseGate { threshold, hold_ms },
-                    &mut out,
-                )
-            }
-            HubInput::SetTalkMuted { muted } => {
-                driven = self.shared_input(now, LinkInput::SetTalkMuted { muted }, &mut out)
-            }
-            HubInput::SetRawCapture { raw } => {
-                driven = self.shared_input(now, LinkInput::SetRawCapture { raw }, &mut out)
-            }
-            HubInput::TalkSettingsOpened => {
-                driven = self.shared_input(now, LinkInput::TalkSettingsOpened, &mut out)
-            }
-            HubInput::TalkLevel { rms } => {
-                driven = self.shared_input(now, LinkInput::TalkLevel { rms }, &mut out)
-            }
             HubInput::SetTalkBack {
                 link,
                 enabled,
@@ -482,6 +505,8 @@ impl BabyHub {
                     driven = Some(i);
                 }
             }
+            // The shared inputs returned above.
+            _ => {}
         }
         if self.running {
             self.settle(now, driven, all_driven, &mut out);
@@ -508,7 +533,32 @@ impl BabyHub {
         m.link.swap_shared(shared);
         f(&mut m.link, &mut acts);
         m.link.swap_shared(shared);
+        if acts
+            .iter()
+            .any(|a| matches!(a, LinkAction::SendProbeTone { .. }))
+        {
+            // A test alert closes every other link's audio before its tone is sent.
+            for j in (0..self.members.len()).filter(|j| *j != i) {
+                self.exclude_mic(j, out);
+            }
+        }
         push_actions(i, acts, out);
+    }
+
+    /// Closes link `j`'s audio for another link's test alert (not generic: `with_link` calls it).
+    fn exclude_mic(&mut self, j: usize, out: &mut Out) {
+        let now = self.now;
+        let Self {
+            members, shared, ..
+        } = self;
+        let Some(m) = members.get_mut(j) else {
+            return;
+        };
+        let mut acts = Vec::new();
+        m.link.swap_shared(shared);
+        m.link.hub_exclude_mic(now, &mut acts);
+        m.link.swap_shared(shared);
+        push_actions(j, acts, out);
     }
 
     fn drive(&mut self, i: usize, now: u64, input: LinkInput, out: &mut Out) {
@@ -541,7 +591,7 @@ impl BabyHub {
         }
         // Every link's outage learns of the sample before it is stored.
         for i in 0..self.members.len() {
-            self.with_link(i, out, |l, _| l.hub_note_audio(now));
+            self.with_link(i, out, |l, _| l.note_audio_gap(now));
         }
         let d = self.driver();
         let before = self.shared.event_seq;
@@ -551,7 +601,9 @@ impl BabyHub {
         {
             // One event, one id, every parent link.
             for j in (0..self.members.len()).filter(|j| *j != d) {
-                self.with_link(j, out, |l, acts| l.hub_gate_loud(now, rms, event, acts));
+                self.with_link(j, out, |l, acts| {
+                    l.on_gate_loud(now, rms, Some(event), acts)
+                });
             }
         }
         Some(d)
@@ -564,21 +616,17 @@ impl BabyHub {
             return;
         }
         self.running = true;
-        let any_resume = self.members.iter().any(|m| m.resume);
         for m in &mut self.members {
             m.trusted = false;
             m.flag = m.resume;
+            // A link that was not connected before the interruption waits like a new one (no
+            // release before a parent is trusted again: the last-parent rule needs it listening).
             m.phase = if m.resume {
                 Phase::Down { grace_from: now }
-            } else if any_resume {
-                // The other parent was connected before the interruption; this one was not (or
-                // was released): it gets its probe opening at once instead of a new window.
-                Phase::Released
             } else {
                 Phase::Joining
             };
             m.next_probe_at = now;
-            m.link.set_start_held(m.phase == Phase::Released);
         }
         self.window = Some(Window {
             epoch_start: now,
@@ -664,7 +712,9 @@ impl BabyHub {
                 .get_mut(i)
                 .map(|m| m.link.take_signals())
                 .unwrap_or_default();
-            for s in signals {
+            // Only a trusted parent may ask the hub for anything.
+            let trusted = self.members.get(i).is_some_and(|m| m.link.hub_trusted());
+            for s in signals.into_iter().filter(|_| trusted) {
                 match s {
                     HubSignal::ReopenJoin => self.rejoin(now),
                     HubSignal::NoiseAck { event } => {
@@ -684,6 +734,15 @@ impl BabyHub {
                 }
             }
         }
+    }
+
+    /// A release or window end that is due waits for a handshake in progress, at most
+    /// [`RELEASE_DEFER_MS`].
+    fn release_deferred(&self, i: usize, due: u64, now: u64) -> bool {
+        self.members
+            .get(i)
+            .is_some_and(|m| m.link.has_live_attempt())
+            && now < due.saturating_add(RELEASE_DEFER_MS)
     }
 
     /// Opens every released link for [`REJOIN_OPEN_MS`]; at most once per
@@ -727,6 +786,7 @@ impl BabyHub {
                 self.lost_trust(i, now, out);
             }
         }
+        changed |= self.reopen_released_when_alone(now);
         changed |= self.close_join_window(now, out);
         changed |= self.expire_grace(now, out);
         changed |= self.run_openings(now, out);
@@ -786,13 +846,25 @@ impl BabyHub {
                 epoch_start: now,
                 first_trusted: None,
             });
-            for m in &mut self.members {
-                if m.phase == Phase::Released {
-                    m.link.unrelease(now);
-                    m.phase = Phase::Joining;
-                }
+        }
+    }
+
+    /// The last-parent rule, whenever nobody is trusted (after losing the last parent as well as
+    /// after a resume): nothing stays released, every link waits for its parent again and the next
+    /// trusted parent starts a new join window. Returns whether a link was taken back.
+    fn reopen_released_when_alone(&mut self, now: u64) -> bool {
+        if self.any_trusted() {
+            return false;
+        }
+        let mut changed = false;
+        for m in &mut self.members {
+            if m.phase == Phase::Released {
+                m.link.unrelease(now);
+                m.phase = Phase::Joining;
+                changed = true;
             }
         }
+        changed
     }
 
     fn release(&mut self, i: usize, now: u64, reason: ReleaseReason, out: &mut Out) {
@@ -839,7 +911,7 @@ impl BabyHub {
             if m.phase != Phase::Joining {
                 continue;
             }
-            if m.link.has_live_attempt() && now < due.saturating_add(RELEASE_DEFER_MS) {
+            if self.release_deferred(i, due, now) {
                 done = false;
                 continue;
             }
@@ -867,7 +939,7 @@ impl BabyHub {
             if now < due || !self.any_other_trusted(i) {
                 continue;
             }
-            if m.link.has_live_attempt() && now < due.saturating_add(RELEASE_DEFER_MS) {
+            if self.release_deferred(i, due, now) {
                 continue;
             }
             self.release(i, now, ReleaseReason::Grace, out);
@@ -888,7 +960,7 @@ impl BabyHub {
             }
             match m.link.opening_until() {
                 Some(until) if now >= until => {
-                    if m.link.has_live_attempt() && now < until.saturating_add(RELEASE_DEFER_MS) {
+                    if self.release_deferred(i, until, now) {
                         continue;
                     }
                     self.with_link(i, out, |l, acts| l.end_window(acts));
@@ -1006,9 +1078,36 @@ fn push_actions(i: usize, acts: Vec<LinkAction>, out: &mut Out) {
     for action in acts {
         match action {
             LinkAction::SetMicEnabled { enabled } => out.push(HubAction::SetMic { link, enabled }),
-            action => out.push(HubAction::Link { link, action }),
+            action => {
+                let created = matches!(action, LinkAction::CreateAttempt { .. });
+                out.push(HubAction::Link { link, action });
+                if created {
+                    // A new attempt's audio track starts disabled; only a `SetMic` issued after
+                    // its creation enables it.
+                    out.push(HubAction::SetMic {
+                        link,
+                        enabled: false,
+                    });
+                }
+            }
         }
     }
+}
+
+/// The hub-wide inputs that are the same link input on the driving link.
+fn shared_link_input(input: HubInput) -> Result<LinkInput, HubInput> {
+    Ok(match input {
+        HubInput::DeviceStatus { status } => LinkInput::DeviceStatus { status },
+        HubInput::QuietApplied { state } => LinkInput::QuietApplied { state },
+        HubInput::SetNoiseGate { threshold, hold_ms } => {
+            LinkInput::SetNoiseGate { threshold, hold_ms }
+        }
+        HubInput::SetTalkMuted { muted } => LinkInput::SetTalkMuted { muted },
+        HubInput::SetRawCapture { raw } => LinkInput::SetRawCapture { raw },
+        HubInput::TalkSettingsOpened => LinkInput::TalkSettingsOpened,
+        HubInput::TalkLevel { rms } => LinkInput::TalkLevel { rms },
+        other => return Err(other),
+    })
 }
 
 /// The inputs that belong to one link and may arrive wrapped in [`HubInput::Link`].
@@ -1030,17 +1129,6 @@ fn link_local(input: &LinkInput) -> bool {
     )
 }
 
-/// The events a platform may want to read from a link's output without the hub wrapper.
-pub fn is_link_event(action: &HubAction) -> Option<(&LinkId, &LinkEvent)> {
-    match action {
-        HubAction::Link {
-            link,
-            action: LinkAction::Emit { event },
-        } => Some((link, event)),
-        _ => None,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1056,6 +1144,86 @@ mod tests {
         HubConfig {
             links: vec![link_cfg(7, 1), link_cfg(9, 2)],
             resume: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_new_attempts_audio_starts_disabled() {
+        let mut out = Out::new();
+        push_actions(
+            1,
+            vec![
+                LinkAction::CreateAttempt {
+                    attempt: 4,
+                    offerer: true,
+                    ice_servers: Vec::new(),
+                },
+                LinkAction::CreateOffer { attempt: 4 },
+            ],
+            &mut out,
+        );
+        assert!(matches!(
+            out.as_slice(),
+            [
+                HubAction::Link {
+                    link: 1,
+                    action: LinkAction::CreateAttempt { attempt: 4, .. }
+                },
+                HubAction::SetMic {
+                    link: 1,
+                    enabled: false
+                },
+                HubAction::Link {
+                    link: 1,
+                    action: LinkAction::CreateOffer { attempt: 4 }
+                },
+            ]
+        ));
+    }
+
+    #[test]
+    fn every_link_input_is_hub_wide_or_link_local_when_wrapped() {
+        let status = DeviceStatus::default();
+        let inputs = vec![
+            LinkInput::Start { entropy: 1 },
+            LinkInput::Stop,
+            LinkInput::Tick,
+            LinkInput::WallClock { unix_s: 1 },
+            LinkInput::NetworkAvailable,
+            LinkInput::AudioLevel { rms: 0.1 },
+            LinkInput::TalkLevel { rms: 0.1 },
+            LinkInput::DeviceStatus {
+                status: status.clone(),
+            },
+            LinkInput::QuietApplied { state: status },
+            LinkInput::SetNoiseGate {
+                threshold: 0.1,
+                hold_ms: 1,
+            },
+            LinkInput::SetTalkBack {
+                enabled: true,
+                level: TalkLevel::Medium,
+                chime: true,
+            },
+            LinkInput::SetTalkMuted { muted: true },
+            LinkInput::SetRawCapture { raw: true },
+            LinkInput::TalkSettingsOpened,
+            LinkInput::MailboxOpened { id: 0 },
+            LinkInput::MailboxClosed {
+                id: 0,
+                reason: String::new(),
+            },
+            LinkInput::AttemptDataOpen { attempt: 1 },
+            LinkInput::TalkChimeDone { attempt: 1 },
+        ];
+        for input in inputs {
+            match HubInput::from_link(0, input.clone()) {
+                HubInput::Link { input: wrapped, .. } => {
+                    assert_eq!(wrapped, input);
+                    assert!(link_local(&wrapped), "{wrapped:?} is neither");
+                }
+                other => assert!(!matches!(other, HubInput::Link { .. })),
+            }
         }
     }
 

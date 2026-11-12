@@ -284,7 +284,10 @@ impl Link {
             | Some(TalkDenyReason::Budget { retry_in_ms }) => Some(retry_in_ms),
             _ => None,
         };
-        s.talk_audible = (self.shared.talk.unconfirmed_streak >= TALK_UNCONFIRMED_STREAK)
+        s.talk_audible = self
+            .shared
+            .talk
+            .warns_unconfirmed()
             .then_some(TalkAudible::Uncertain);
     }
 
