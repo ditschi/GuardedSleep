@@ -364,6 +364,11 @@ export class ParentModel {
     return true;
   }
 
+  /** The alert that "Stop sound" would stop is a test alert (it has no event to share). */
+  alertIsTest(): boolean {
+    return this.noiseIsTest && this.tracker.active;
+  }
+
   stopAlertSound(): void {
     this.soundStopped = true;
     this.effects.muteRemote(true);

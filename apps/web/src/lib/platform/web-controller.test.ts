@@ -832,6 +832,20 @@ describe("WebController: contract state from the core", () => {
     expect(get(t.controller.parent)).toMatchObject({ noiseAlertActive: true, noiseIsTest: true });
   });
 
+  it("stopping a test alert is never shared with the other parent device", async () => {
+    const t = setup();
+    await pairedParent(t);
+    t.core.script = () => [
+      { type: "emit", event: { type: "noise_alert", rms: 0.5, probe: true, snoozed: false } },
+    ];
+    t.time.advance(250);
+    t.core.script = () => [];
+    t.controller.stopAlertSound();
+    expect(t.core.inputs.some((i) => i.type === "acknowledge_noise")).toBe(false);
+    // The sound itself is still stopped on this device.
+    expect(t.medias[0]?.calls).toContain("muted:true");
+  });
+
   it("baby settings changes reach the core's noise gate", async () => {
     const t = setup();
     t.controller.chooseRole("baby");

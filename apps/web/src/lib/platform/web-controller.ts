@@ -524,9 +524,11 @@ export class WebController implements AppController {
   }
 
   stopAlertSound(): void {
+    // A test alert is never shared with the other parent device (it has no noise event).
+    const test = this.parentModel.alertIsTest();
     this.parentModel.stopAlertSound();
     // Only "stop sound" tells the baby unit, which forwards it to the other parent for this event.
-    this.run?.driver?.input({ type: "acknowledge_noise" });
+    if (!test) this.run?.driver?.input({ type: "acknowledge_noise" });
   }
 
   requestOtherParentRejoin(): void {
