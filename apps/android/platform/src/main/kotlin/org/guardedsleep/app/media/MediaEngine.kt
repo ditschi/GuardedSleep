@@ -59,6 +59,12 @@ interface AttemptPort {
      */
     fun talkMicLevel(callback: (Double?) -> Unit) = callback(null)
 
+    /**
+     * Baby: open or close the audio of this attempt only (`set_mic { link, enabled }`). Every
+     * attempt's own track starts disabled; the core enables it after the creation.
+     */
+    fun setSendEnabled(enabled: Boolean) {}
+
     /** Baby: enable or disable the talk receiver's track (disabled before any frame by default). */
     fun setTalkReceiverEnabled(enabled: Boolean) {}
 
@@ -71,7 +77,10 @@ interface AttemptPort {
     fun close()
 }
 
-/** Microphone/playout side of a link: one factory and audio device module per monitoring run. */
+/**
+ * Microphone/playout side of a run: one factory, one audio device module and one audio source per
+ * monitoring run, one outgoing audio track per attempt (`AttemptPort.setSendEnabled`).
+ */
 interface MediaEngine {
     /**
      * [iceServers] is the core's list for this attempt (`CreateAttempt.ice_servers`), used as is;
@@ -82,9 +91,6 @@ interface MediaEngine {
         listener: AttemptListener,
         iceServers: List<IceServerEntry>,
     ): AttemptPort
-
-    /** Baby: gate the outgoing track (the core opens it for noise, listen and probe). */
-    fun setMicEnabled(enabled: Boolean)
 
     /** Baby: mix a synthetic test tone into the outgoing stream; never played locally. */
     fun startProbeTone(durationMs: Long)

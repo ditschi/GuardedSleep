@@ -333,7 +333,9 @@ class LinkRunner(
             is LinkAction.AddIceCandidate ->
                 attempts[action.attempt]?.addRemoteIce(action.candidate)
             is LinkAction.SendData -> attempts[action.attempt]?.sendData(action.text)
-            is LinkAction.SetMicEnabled -> media?.setMicEnabled(action.enabled)
+            is LinkAction.SetMicEnabled ->
+                // The plain link has one parent: its live attempt's own track.
+                liveAttempt?.let { attempts[it] }?.setSendEnabled(action.enabled)
             LinkAction.ApplyQuiet -> applyQuietNow()
             is LinkAction.SendProbeTone -> media?.startProbeTone(action.durationMs.toLong())
             is LinkAction.SetTalkMic -> setTalkMic(action.attempt, action.enabled)

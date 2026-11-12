@@ -235,6 +235,13 @@ private class FakeAttempt(val net: FakeNet, val listener: AttemptListener, val b
 
     val talkMic = CopyOnWriteArrayList<Boolean>()
 
+    /** The states this attempt's own audio track was put in; a new attempt starts disabled. */
+    val sendEnabled = CopyOnWriteArrayList<Boolean>()
+
+    override fun setSendEnabled(enabled: Boolean) {
+        sendEnabled += enabled
+    }
+
     override fun setTalkMic(attached: Boolean): Boolean {
         talkMic += attached
         return true
@@ -248,8 +255,6 @@ private class FakeAttempt(val net: FakeNet, val listener: AttemptListener, val b
 }
 
 private class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
-    val mic = CopyOnWriteArrayList<Boolean>()
-
     override fun createAttempt(
         offerer: Boolean,
         listener: AttemptListener,
@@ -258,10 +263,6 @@ private class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
         net.attemptIce += iceServers
         net.attemptsCreated.incrementAndGet()
         return FakeAttempt(net, listener, baby).also { net.fakeAttempts += it }
-    }
-
-    override fun setMicEnabled(enabled: Boolean) {
-        mic += enabled
     }
 
     override fun startProbeTone(durationMs: Long) = Unit

@@ -28,7 +28,8 @@ import org.webrtc.PeerConnectionFactory
 import org.webrtc.audio.JavaAudioDeviceModule
 
 /**
- * libwebrtc for one monitoring run: one factory and audio device module, one send track (baby).
+ * libwebrtc for one monitoring run: one factory, audio device module and audio source; the baby
+ * sends one track per attempt (`AttemptPort.setSendEnabled`), so a parent link's audio is gated alone.
  * Playout goes to the alarm stream so the parent's alarm volume and DND-alarm rules apply.
  *
  * The record callback sees the PCM that is about to be encoded: it (a) measures the microphone
@@ -55,7 +56,7 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
     private val adm: JavaAudioDeviceModule
     private val factory: PeerConnectionFactory
     private var source: AudioSource? = null
-    private var track: AudioTrack? = null
+    private val trackCounter = java.util.concurrent.atomic.AtomicInteger()
 
     private val remoteSink = AudioTrackSink { data, bitsPerSample, _, _, _, _ ->
         if (bitsPerSample == 16) {
@@ -129,9 +130,7 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
         factory =
             PeerConnectionFactory.builder().setAudioDeviceModule(adm).createPeerConnectionFactory()
         if (role == Role.BABY) {
-            val src = factory.createAudioSource(MediaConstraints())
-            source = src
-            track = factory.createAudioTrack("gs-audio", src).apply { setEnabled(false) }
+            source = factory.createAudioSource(MediaConstraints())
         }
     }
 
@@ -143,12 +142,23 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
         LibWebRtcAttemptPeer(
             factory,
             rtcConfig(iceServers),
-            track,
+            newSendTrack(),
             offerer,
             listener,
             ::onRemoteAudio,
             if (role == Role.PARENT) talkCapture else null,
         )
+
+    /**
+     * Baby: one outgoing track per attempt on the shared source, disabled from creation; the peer
+     * owns it and disposes it with the connection.
+     */
+    private fun newSendTrack(): AudioTrack? {
+        val src = source ?: return null
+        return factory.createAudioTrack("gs-audio-${trackCounter.incrementAndGet()}", src).apply {
+            setEnabled(false)
+        }
+    }
 
     /** Opened at the press (warm) or at the attach, disposed on every detach. */
     private val talkCapture =
@@ -221,10 +231,6 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
 
     override fun talkVolume(): AlarmVolume? = talkVolume
 
-    override fun setMicEnabled(enabled: Boolean) {
-        track?.setEnabled(enabled)
-    }
-
     override fun startProbeTone(durationMs: Long) = probe.request(durationMs)
 
     override fun setPlaybackMuted(muted: Boolean) {
@@ -253,7 +259,6 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
             remoteTracks.forEach { it.removeSink(remoteSink) }
             remoteTracks.clear()
             disposeTalkTrack()
-            track?.dispose()
             source?.dispose()
             factory.dispose()
             adm.release()

@@ -6,6 +6,7 @@ import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.AttemptListener
 import org.guardedsleep.app.media.AttemptPort
 import org.guardedsleep.app.media.InboundAudioStats
+import org.guardedsleep.app.media.SendTrackGate
 import org.guardedsleep.app.media.TalkReceiverStats
 import org.guardedsleep.app.media.TalkSendControl
 import org.guardedsleep.app.media.TalkSendPort
@@ -45,6 +46,9 @@ internal class LibWebRtcAttemptPeer(
     /** Parent: opens and closes the talk microphone track; null on the baby. */
     private val talkCapture: TalkCapture? = null,
 ) : AttemptPort {
+    /** Baby: this attempt's own audio gate; the track is disabled until the core opens it. */
+    private val sendGate: SendTrackGate? = sendTrack?.let { t -> SendTrackGate { t.setEnabled(it) } }
+
     private val lock = Any()
     private val closed = AtomicBoolean(false)
     private val pendingRemoteIce = mutableListOf<org.webrtc.IceCandidate>()
@@ -259,6 +263,10 @@ internal class LibWebRtcAttemptPeer(
         }
     }
 
+    override fun setSendEnabled(enabled: Boolean) {
+        if (!closed.get()) sendGate?.set(enabled)
+    }
+
     override fun setTalkReceiverEnabled(enabled: Boolean) {
         talkReceiver?.setEnabled(enabled)
     }
@@ -361,6 +369,11 @@ internal class LibWebRtcAttemptPeer(
             }
             pc.close()
             pc.dispose()
+        }
+        // The track is this attempt's own; the source stays with the engine.
+        runCatching {
+            sendGate?.set(false)
+            sendTrack?.dispose()
         }
     }
 
