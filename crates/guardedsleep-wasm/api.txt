@@ -1,4 +1,9 @@
 pub mod guardedsleep_wasm
+pub struct guardedsleep_wasm::WasmBabyHub
+impl guardedsleep_wasm::WasmBabyHub
+pub fn guardedsleep_wasm::WasmBabyHub::handle(&mut self, f64, &str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
+pub fn guardedsleep_wasm::WasmBabyHub::new(&str) -> core::result::Result<guardedsleep_wasm::WasmBabyHub, wasm_bindgen::JsError>
+pub fn guardedsleep_wasm::WasmBabyHub::room_id(&self, u8) -> alloc::string::String
 pub struct guardedsleep_wasm::WasmLink
 impl guardedsleep_wasm::WasmLink
 pub fn guardedsleep_wasm::WasmLink::handle(&mut self, f64, &str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>

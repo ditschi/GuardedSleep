@@ -3,6 +3,9 @@
 //! field and variant lists must match the core definitions exactly; a mismatch fails to compile.
 //! Docs: <https://mozilla.github.io/uniffi-rs/latest/proc_macro/index.html#the-uniffiremote-attribute>
 
+use guardedsleep_core::hub::{
+    HubAction, HubConfig, HubEvent, HubInput, HubLinkState, HubLinkStatus, HubStatus, ReleaseReason,
+};
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
@@ -384,6 +387,8 @@ pub enum LinkInput {
     /// Parent: the user reacted to the current noise event (Stop sound, Stop vibration). Listen
     /// and snooze acknowledge through their own inputs.
     AcknowledgeNoise,
+    /// Parent: ask the baby unit to let its other parent device come back (`reopen_join`).
+    RequestRejoin,
     /// Parent: ask the baby phone to go silent. There is no remote "off".
     RequestQuiet,
     /// Baby: result of `apply_quiet` (fresh phone state).
@@ -541,6 +546,9 @@ pub enum LinkEvent {
         rms: f64,
         probe: bool,
         snoozed: bool,
+        /// The baby hub's per-run id of this noise event (the same on every parent).
+        #[uniffi(default = None)]
+        event: Option<u64>,
     },
     /// Parent: the current noise event stayed unacknowledged for the configured delay
     /// (`SetNoiseEscalation`). Emitted once per event.
@@ -618,6 +626,14 @@ pub enum LinkEvent {
     /// Noise detection is paused or runs again.
     NoisePaused {
         paused: bool,
+    },
+    /// Parent: the other parent device stopped the sound of the noise event `event`.
+    NoiseAckedElsewhere {
+        event: u64,
+    },
+    /// Parent: whether the other parent device is connected (`none` while the own link is down).
+    OtherParent {
+        state: OtherParent,
     },
     /// Parent: the result of the baby unit's playback check.
     TalkPlayback {
@@ -724,4 +740,114 @@ pub enum SessionEvent {
     Failed {
         reason: String,
     },
+}
+
+// ---- the baby hub (`multi-parent-pairings`) -----------------------------------------------------
+
+/// The hub's configuration: one baby `LinkConfig` per saved parent pairing (1 to 2, distinct PSKs).
+#[uniffi::remote(Record)]
+pub struct HubConfig {
+    pub links: Vec<LinkConfig>,
+    /// Per link: its parent was trusted in a session that was cut off (the last `TrustedChanged`).
+    /// Empty means none. Never a secret.
+    pub resume: Vec<bool>,
+}
+
+/// The hub's inputs. Link-local ids (mailbox, attempt) only travel inside `Link`.
+#[uniffi::remote(Enum)]
+pub enum HubInput {
+    Start {
+        entropy: u64,
+    },
+    Stop,
+    Tick,
+    WallClock {
+        unix_s: u64,
+    },
+    NetworkAvailable,
+    AudioLevel {
+        rms: f64,
+    },
+    DeviceStatus {
+        status: DeviceStatus,
+    },
+    QuietApplied {
+        state: DeviceStatus,
+    },
+    SetNoiseGate {
+        threshold: f64,
+        hold_ms: u64,
+    },
+    /// The talk-back switch of one saved pairing (local to the baby).
+    SetTalkBack {
+        link: u8,
+        enabled: bool,
+        level: TalkLevel,
+        chime: bool,
+    },
+    SetTalkMuted {
+        muted: bool,
+    },
+    SetRawCapture {
+        raw: bool,
+    },
+    TalkSettingsOpened,
+    TalkLevel {
+        rms: f64,
+    },
+    /// An adult on the unlocked baby unit asks the released parent links to come back.
+    ReopenJoin,
+    /// An input of one parent link (mailbox, attempt, `talk_chime_done`, `talk_rtp_outside_grant`).
+    Link {
+        link: u8,
+        input: LinkInput,
+    },
+}
+
+/// The hub's actions: link actions with their link, the microphone per link, hub events.
+#[uniffi::remote(Enum)]
+pub enum HubAction {
+    Link { link: u8, action: LinkAction },
+    SetMic { link: u8, enabled: bool },
+    Emit { event: HubEvent },
+}
+
+#[uniffi::remote(Enum)]
+pub enum HubEvent {
+    /// How many parent devices are connected and the state of each link, on change.
+    Status { status: HubStatus },
+    /// The hub released a link (no stop notice was sent).
+    LinkReleased { link: u8, reason: ReleaseReason },
+    /// The non-secret resume flag of a link changed: persist it next to the pairing.
+    TrustedChanged { link: u8, trusted: bool },
+}
+
+#[uniffi::remote(Enum)]
+pub enum ReleaseReason {
+    JoinWindow,
+    Grace,
+    PeerStopped,
+}
+
+#[uniffi::remote(Enum)]
+pub enum HubLinkState {
+    Stopped,
+    Waiting,
+    Connected,
+    Recovering,
+    PeerStopped,
+    Released,
+}
+
+#[uniffi::remote(Record)]
+pub struct HubLinkStatus {
+    pub link: u8,
+    pub state: HubLinkState,
+}
+
+#[uniffi::remote(Record)]
+pub struct HubStatus {
+    pub connected: u8,
+    pub total: u8,
+    pub links: Vec<HubLinkStatus>,
 }

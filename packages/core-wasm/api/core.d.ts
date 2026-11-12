@@ -59,6 +59,11 @@ export interface DeviceStatus {
      * `uncertain` after three talks in a row that the playback check could not confirm.
      */
     talk_audible?: TalkAudible;
+    /**
+     * Whether the other parent device is connected, for this recipient (set by the baby hub
+     * only, never by the platform; omitted without a second parent pairing).
+     */
+    other_parent?: OtherParent;
 }
 
 /**
@@ -87,6 +92,42 @@ export type TalkLevel = "low" | "medium" | "high";
  * The baby unit's playback check of one talk (`talk_playback`, `talk-back` "Playback check").
  */
 export type PlaybackResult = "heard" | "unconfirmed" | "unknown";
+
+/**
+ * The hub's actions: the link actions with their link, the microphone per link, hub events.
+ */
+export type HubAction = { type: "link"; link: LinkId; action: LinkAction } | { type: "set_mic"; link: LinkId; enabled: boolean } | { type: "emit"; event: HubEvent };
+
+/**
+ * The hub's configuration: one baby [`LinkConfig`] per saved parent pairing (1 to 2, distinct
+ * PSKs, each with its own seed). The noise gate of the hub starts with the first link's settings.
+ */
+export interface HubConfig {
+    links: LinkConfig[];
+    /**
+     * Per link, in order: its parent was trusted in a session that was cut off (process death),
+     * from the last `TrustedChanged`. Such links start in the grace period instead of a new join
+     * window. Empty means none. Never a secret.
+     */
+    resume?: boolean[];
+}
+
+/**
+ * The hub's inputs. Link-local ids (mailbox, attempt) only travel inside [`HubInput::Link`].
+ */
+export type HubInput = { type: "start"; entropy: number } | { type: "stop" } | { type: "tick" } | { type: "wall_clock"; unix_s: number } | { type: "network_available" } | { type: "audio_level"; rms: number } | { type: "device_status"; status: DeviceStatus } | { type: "quiet_applied"; state: DeviceStatus } | { type: "set_noise_gate"; threshold: number; hold_ms: number } | { type: "set_talk_back"; link: LinkId; enabled: boolean; level: TalkLevel; chime: boolean } | { type: "set_talk_muted"; muted: boolean } | { type: "set_raw_capture"; raw: boolean } | { type: "talk_settings_opened" } | { type: "talk_level"; rms: number } | { type: "reopen_join" } | { type: "link"; link: LinkId; input: LinkInput };
+
+/**
+ * The other parent device of a baby unit with two saved parent pairings, from the recipient's
+ * point of view (`device_status.other_parent`, `multi-parent-pairings`). `none`: the baby has no
+ * second parent pairing; the field is then usually omitted.
+ */
+export type OtherParent = "none" | "connected" | "absent";
+
+/**
+ * The state of one parent link as the baby unit shows it.
+ */
+export type HubLinkState = "stopped" | "waiting" | "connected" | "recovering" | "peer_stopped" | "released";
 
 /**
  * The talk state a parent UI shows (`LinkEvent::TalkChanged`).
@@ -132,6 +173,23 @@ export type TalkDenyReason = { kind: "off" } | { kind: "unsupported" } | { kind:
  * row, so the voice may not be audible there. A warning only, never a denial.
  */
 export type TalkAudible = "ok" | "uncertain";
+
+export interface HubLinkStatus {
+    link: LinkId;
+    state: HubLinkState;
+}
+
+export interface HubStatus {
+    /**
+     * Parent devices connected right now (trusted links).
+     */
+    connected: number;
+    /**
+     * Saved parent pairings of this hub.
+     */
+    total: number;
+    links: HubLinkStatus[];
+}
 
 export interface IceCandidate {
     candidate: string;
@@ -268,17 +326,21 @@ export type Action = { type: "send_signaling"; text: string } | { type: "create_
 
 export type Dnd = "off" | "alarms_only" | "priority" | "total" | "unknown";
 
+export type HubEvent = { type: "status"; status: HubStatus } | { type: "link_released"; link: LinkId; reason: ReleaseReason } | { type: "trusted_changed"; link: LinkId; trusted: boolean };
+
 export type Input = { type: "signaling_open" } | { type: "signaling_message"; text: string } | { type: "signaling_closed" } | { type: "local_description"; sdp_type: string; sdp: string } | { type: "local_ice_candidate"; candidate: IceCandidate } | { type: "data_channel_open" } | { type: "data_channel_message"; text: string } | { type: "data_channel_closed" } | { type: "peer_connection_state"; state: string } | { type: "audio_level"; rms: number } | { type: "set_listen"; enabled: boolean } | { type: "request_probe" } | { type: "tick" } | { type: "close" };
 
 export type LinkAction = { type: "open_mailbox"; id: MailboxId; kind: MailboxKind; url: string } | { type: "mailbox_send"; id: MailboxId; frame: string } | { type: "close_mailbox"; id: MailboxId } | { type: "create_attempt"; attempt: number; offerer: boolean; ice_servers?: IceServer[] } | { type: "close_attempt"; attempt: number } | { type: "create_offer"; attempt: number } | { type: "set_remote_description"; attempt: number; sdp_type: string; sdp: string } | { type: "create_answer"; attempt: number } | { type: "add_ice_candidate"; attempt: number; candidate: IceCandidate } | { type: "send_data"; attempt: number; text: string } | { type: "set_mic_enabled"; enabled: boolean } | { type: "apply_quiet" } | { type: "send_probe_tone"; duration_ms: number } | { type: "set_talk_mic"; attempt: number; enabled: boolean } | { type: "set_playback_ducked"; attempt: number; ducked: boolean } | { type: "play_talk_chime"; attempt: number; level: TalkLevel } | { type: "set_talk_playback"; attempt: number; enabled: boolean; level: TalkLevel; fade_in_ms: number; until_ms: number } | { type: "emit"; event: LinkEvent };
 
-export type LinkEvent = { type: "status"; status: LinkStatus } | { type: "link_lost"; down_ms: number } | { type: "link_restored"; down_ms: number } | { type: "security_warning"; key: string } | { type: "peer_stopped" } | { type: "alarm_acknowledged"; until_ms: number } | { type: "noise_alert"; rms: number; probe: boolean; snoozed: boolean } | { type: "noise_escalated"; after_ms: number } | { type: "peer_heartbeat"; seq: number; rms: number | null } | { type: "peer_status"; status: DeviceStatus } | { type: "low_battery"; pct: number; critical: boolean } | { type: "charger_unplugged" } | { type: "missed_events"; count: number; max_rms: number; complete: boolean; down_ms: number } | { type: "noise_gate_changed"; threshold: number; hold_ms: number } | { type: "listen_changed"; enabled: boolean } | { type: "failed"; reason: string } | { type: "parent_pinned"; secret: string; window_until_s?: number } | { type: "parent_connected"; name: string } | { type: "mailboxes_updated"; mailboxes: InviteMailbox[] } | { type: "hint"; key: string; active: boolean } | { type: "talk_changed"; state: TalkState } | { type: "talk_active"; active: boolean; duration_ms: number } | { type: "noise_paused"; paused: boolean } | { type: "talk_playback"; result: PlaybackResult };
+export type LinkEvent = { type: "status"; status: LinkStatus } | { type: "link_lost"; down_ms: number } | { type: "link_restored"; down_ms: number } | { type: "security_warning"; key: string } | { type: "peer_stopped" } | { type: "alarm_acknowledged"; until_ms: number } | { type: "noise_alert"; rms: number; probe: boolean; snoozed: boolean; event?: number } | { type: "noise_escalated"; after_ms: number } | { type: "peer_heartbeat"; seq: number; rms: number | null } | { type: "peer_status"; status: DeviceStatus } | { type: "low_battery"; pct: number; critical: boolean } | { type: "charger_unplugged" } | { type: "missed_events"; count: number; max_rms: number; complete: boolean; down_ms: number } | { type: "noise_gate_changed"; threshold: number; hold_ms: number } | { type: "listen_changed"; enabled: boolean } | { type: "failed"; reason: string } | { type: "parent_pinned"; secret: string; window_until_s?: number } | { type: "parent_connected"; name: string } | { type: "mailboxes_updated"; mailboxes: InviteMailbox[] } | { type: "hint"; key: string; active: boolean } | { type: "talk_changed"; state: TalkState } | { type: "talk_active"; active: boolean; duration_ms: number } | { type: "noise_paused"; paused: boolean } | { type: "noise_acked_elsewhere"; event: number } | { type: "other_parent"; state: OtherParent } | { type: "talk_playback"; result: PlaybackResult };
 
-export type LinkInput = { type: "start"; entropy: number } | { type: "wall_clock"; unix_s: number } | { type: "stop" } | { type: "acknowledge_alarm" } | { type: "network_available" } | { type: "mailbox_opened"; id: MailboxId } | { type: "mailbox_closed"; id: MailboxId; reason: string } | { type: "mailbox_frame"; id: MailboxId; bytes: string } | { type: "attempt_local_description"; attempt: number; sdp_type: string; sdp: string } | { type: "attempt_local_ice"; attempt: number; candidate: IceCandidate } | { type: "attempt_data_open"; attempt: number } | { type: "attempt_data_message"; attempt: number; text: string } | { type: "attempt_data_closed"; attempt: number } | { type: "attempt_dtls_fingerprint"; attempt: number; fingerprint: string } | { type: "attempt_pc_state"; attempt: number; state: string } | { type: "audio_level"; rms: number } | { type: "device_status"; status: DeviceStatus } | { type: "set_noise_gate"; threshold: number; hold_ms: number } | { type: "set_listen"; enabled: boolean } | { type: "request_probe" } | { type: "set_snooze"; until_ms: number | null } | { type: "set_noise_escalation"; after_ms: number | null } | { type: "acknowledge_noise" } | { type: "request_quiet" } | { type: "quiet_applied"; state: DeviceStatus } | { type: "set_talk"; pressed: boolean } | { type: "talk_mic_attached" } | { type: "talk_mic_failed" } | { type: "alert_preempts_talk" } | { type: "talk_chime_done"; attempt: number } | { type: "set_talk_back"; enabled: boolean; level: TalkLevel; chime: boolean } | { type: "talk_settings_opened" } | { type: "set_talk_muted"; muted: boolean } | { type: "set_raw_capture"; raw: boolean } | { type: "talk_rtp_outside_grant"; attempt: number } | { type: "talk_level"; rms: number } | { type: "tick" };
+export type LinkInput = { type: "start"; entropy: number } | { type: "wall_clock"; unix_s: number } | { type: "stop" } | { type: "acknowledge_alarm" } | { type: "network_available" } | { type: "mailbox_opened"; id: MailboxId } | { type: "mailbox_closed"; id: MailboxId; reason: string } | { type: "mailbox_frame"; id: MailboxId; bytes: string } | { type: "attempt_local_description"; attempt: number; sdp_type: string; sdp: string } | { type: "attempt_local_ice"; attempt: number; candidate: IceCandidate } | { type: "attempt_data_open"; attempt: number } | { type: "attempt_data_message"; attempt: number; text: string } | { type: "attempt_data_closed"; attempt: number } | { type: "attempt_dtls_fingerprint"; attempt: number; fingerprint: string } | { type: "attempt_pc_state"; attempt: number; state: string } | { type: "audio_level"; rms: number } | { type: "device_status"; status: DeviceStatus } | { type: "set_noise_gate"; threshold: number; hold_ms: number } | { type: "set_listen"; enabled: boolean } | { type: "request_probe" } | { type: "set_snooze"; until_ms: number | null } | { type: "set_noise_escalation"; after_ms: number | null } | { type: "acknowledge_noise" } | { type: "request_rejoin" } | { type: "request_quiet" } | { type: "quiet_applied"; state: DeviceStatus } | { type: "set_talk"; pressed: boolean } | { type: "talk_mic_attached" } | { type: "talk_mic_failed" } | { type: "alert_preempts_talk" } | { type: "talk_chime_done"; attempt: number } | { type: "set_talk_back"; enabled: boolean; level: TalkLevel; chime: boolean } | { type: "talk_settings_opened" } | { type: "set_talk_muted"; muted: boolean } | { type: "set_raw_capture"; raw: boolean } | { type: "talk_rtp_outside_grant"; attempt: number } | { type: "talk_level"; rms: number } | { type: "tick" };
 
 export type LinkState = "connecting" | "connected" | "reconnecting" | "peer_stopped" | "failed_needs_user" | "stopped";
 
 export type MailboxKind = "relay" | "lan";
+
+export type ReleaseReason = "join_window" | "grace" | "peer_stopped";
 
 export type Ringer = "normal" | "vibrate" | "silent" | "unknown";
 
@@ -288,6 +350,24 @@ export type SessionEvent = { type: "state_changed"; state: SessionState } | { ty
 
 export type SessionState = "connecting" | "joined" | "connected" | "verified" | "failed" | "closed";
 
+
+/**
+ * The baby unit's hub (`multi-parent-pairings`): one baby link per saved parent pairing (at most
+ * 2). `now_ms` must be monotonic like for [`WasmLink`].
+ */
+export class WasmBabyHub {
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Returns a JSON array of `HubAction`s.
+     */
+    handle(now_ms: number, input_json: string): string;
+    constructor(config_json: string);
+    /**
+     * The signaling room id of one link (empty for an unknown link).
+     */
+    roomId(link: number): string;
+}
 
 /**
  * ADR-017 link. `now_ms` must be monotonic (clamp `Date.now()` so it never goes backwards).
@@ -347,6 +427,7 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly __wbg_wasmbabyhub_free: (a: number, b: number) => void;
     readonly __wbg_wasmlink_free: (a: number, b: number) => void;
     readonly __wbg_wasmsession_free: (a: number, b: number) => void;
     readonly buildInvite: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
@@ -355,6 +436,9 @@ export interface InitOutput {
     readonly filterOnlyLocal: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly messageKeys: (a: number) => void;
     readonly parseInvite: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly wasmbabyhub_handle: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly wasmbabyhub_new: (a: number, b: number, c: number) => void;
+    readonly wasmbabyhub_roomId: (a: number, b: number, c: number) => void;
     readonly wasmlink_handle: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly wasmlink_new: (a: number, b: number, c: number) => void;
     readonly wasmlink_roomId: (a: number, b: number) => void;

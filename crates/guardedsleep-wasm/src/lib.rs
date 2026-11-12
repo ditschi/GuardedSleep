@@ -9,6 +9,7 @@
 
 use wasm_bindgen::prelude::*;
 
+use guardedsleep_core::hub::{BabyHub, HubConfig, HubInput};
 use guardedsleep_core::link::{Link, LinkConfig, LinkInput};
 use guardedsleep_core::session::{Input, Session, SessionConfig};
 
@@ -59,6 +60,36 @@ impl WasmLink {
     #[wasm_bindgen(js_name = roomId)]
     pub fn room_id(&self) -> String {
         self.inner.room_id().to_owned()
+    }
+}
+
+/// The baby unit's hub (`multi-parent-pairings`): one baby link per saved parent pairing (at most
+/// 2). `now_ms` must be monotonic like for [`WasmLink`].
+#[wasm_bindgen]
+pub struct WasmBabyHub {
+    inner: BabyHub,
+}
+
+#[wasm_bindgen]
+impl WasmBabyHub {
+    #[wasm_bindgen(constructor)]
+    pub fn new(config_json: &str) -> Result<WasmBabyHub, JsError> {
+        let cfg: HubConfig = serde_json::from_str(config_json)?;
+        let inner = BabyHub::new(cfg).map_err(|e| JsError::new(&e.to_string()))?;
+        Ok(Self { inner })
+    }
+
+    /// Returns a JSON array of `HubAction`s.
+    pub fn handle(&mut self, now_ms: f64, input_json: &str) -> Result<String, JsError> {
+        let input: HubInput = serde_json::from_str(input_json)?;
+        let actions = self.inner.handle(now_ms.max(0.0) as u64, input);
+        Ok(serde_json::to_string(&actions)?)
+    }
+
+    /// The signaling room id of one link (empty for an unknown link).
+    #[wasm_bindgen(js_name = roomId)]
+    pub fn room_id(&self, link: u8) -> String {
+        self.inner.room_id(link).unwrap_or_default().to_owned()
     }
 }
 

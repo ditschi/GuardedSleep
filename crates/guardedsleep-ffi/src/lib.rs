@@ -7,6 +7,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use guardedsleep_core::hub::{BabyHub, HubAction, HubConfig, HubInput};
 use guardedsleep_core::invite::{
     InviteError as CoreInviteError, InviteMailbox, build_invite as core_build_invite,
     parse_invite as core_parse_invite,
@@ -91,6 +92,40 @@ impl CoreLink {
     pub fn room_id(&self) -> String {
         match self.inner.lock() {
             Ok(l) => l.room_id().to_owned(),
+            Err(_) => String::new(),
+        }
+    }
+}
+
+/// The baby unit's hub: one baby link per saved parent pairing (at most 2) and every rule between
+/// them (`multi-parent-pairings`). While monitoring the baby platform talks only to this object.
+#[derive(uniffi::Object)]
+pub struct CoreBabyHub {
+    inner: Mutex<BabyHub>,
+}
+
+#[uniffi::export]
+impl CoreBabyHub {
+    #[uniffi::constructor]
+    pub fn new(config: HubConfig) -> Result<Arc<Self>, CoreError> {
+        Ok(Arc::new(Self {
+            inner: Mutex::new(BabyHub::new(config)?),
+        }))
+    }
+
+    /// `now_ms` is a monotonic millisecond clock that keeps running in deep sleep; call with
+    /// `Tick` at least every 500 ms while monitoring.
+    pub fn handle(&self, now_ms: u64, input: HubInput) -> Vec<HubAction> {
+        match self.inner.lock() {
+            Ok(mut h) => h.handle(now_ms, input),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    /// The PSK-derived signaling room id of one link (empty for an unknown link).
+    pub fn room_id(&self, link: u8) -> String {
+        match self.inner.lock() {
+            Ok(h) => h.room_id(link).unwrap_or_default().to_owned(),
             Err(_) => String::new(),
         }
     }
