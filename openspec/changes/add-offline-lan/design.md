@@ -37,8 +37,8 @@ Retargeted to the alpha on 2026-10-23. The findings of the critical review of `a
 ### No stable room id on the LAN (layer: relay crate)
 
 - **The problem:** today `admit` carries the room id in clear over `ws://`, so a passive observer, or a foreign host reached at the same private address on another network, learns it.
-- **The fix:** on LAN relays the joiner sends no room id. It proves membership with `mac = HMAC(admission_key, "gs-relay-admit/2|" ‖ nonce ‖ "|" ‖ role)`. The listener serves one pairing, so its admission key identifies the room.
-- **Local PC relay:** it may host more than one pairing. It tries each registered key, a constant-time loop over at most 4 keys.
+- **The fix:** on LAN relays the joiner sends no room id. It proves membership with `mac = HMAC(admission_key, "gs-relay-admit/2|" ‖ nonce ‖ "|" ‖ role)`. The Android listener serves the baby unit's saved parent pairings (at most 2, `multi-parent-pairings`): it holds one admission key per pairing and tries them in a constant-time loop, so the admission key that matches identifies the room. One baby unit with two parent pairings therefore runs one listener, not two.
+- **Local PC relay:** it may host more than one pairing (a baby unit's two parent pairings count as two). It tries each registered key, a constant-time loop over at most 4 keys.
 - **Wire content:** after admission, only sealed envelopes cross the LAN. No room id appears in `welcome` or `members` on LAN relays.
 - **Slot squatting:** a rogue NSD advertiser can relay a real listener's nonce to the parent and get admitted (a chosen-nonce relay). It sees only sealed envelopes, but could hold the parent slot. LAN relays therefore let the newest admitted parent replace the old socket, while the parent proof (`alpha-connection-model` §4) still decides who gets audio.
 - **PC relay keys:** admission keys are memory-only (AGENTS.md §7.2). A fifth pairing is refused with a plain message.

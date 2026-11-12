@@ -20,6 +20,11 @@ The Android baby unit SHALL run a LAN signaling listener on the shared relay log
 - **WHEN** the baby unit shows its invite on a Wi-Fi network
 - **THEN** the listener runs and the invite carries its LAN address
 
+#### Scenario: Two parent pairings
+
+- **WHEN** the baby unit has two saved parent pairings
+- **THEN** one listener runs and admits a joiner that proves membership with the admission key of either pairing, trying at most those 2 keys in constant time, and a joiner holding neither key is not admitted
+
 ### Requirement: Opaque discovery
 
 The listener SHALL be advertised by NSD under a random per-session token and SHALL NOT advertise anything derived from the PSK or the room id.
