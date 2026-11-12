@@ -94,6 +94,8 @@ export const LINK_EVENT_TYPES = {
   talk_changed: true,
   talk_active: true,
   noise_paused: true,
+  noise_acked_elsewhere: true,
+  other_parent: true,
   talk_playback: true,
 } as const satisfies Record<LinkEvent["type"], true>;
 

@@ -501,6 +501,9 @@ pub enum LinkInput {
     /// Parent: the user reacted to the current noise event (Stop sound, Stop vibration). Listen
     /// and snooze acknowledge through their own inputs.
     AcknowledgeNoise,
+    /// Parent: ask the baby unit to let its other parent device come back (`reopen_join`): the
+    /// baby hub opens its released links for a while. Without a second pairing it does nothing.
+    RequestRejoin,
     /// Parent: ask the baby phone to go silent. There is no remote "off".
     RequestQuiet,
     /// Baby: result of `apply_quiet` (fresh phone state).
@@ -833,6 +836,11 @@ pub enum LinkEvent {
         rms: f64,
         probe: bool,
         snoozed: bool,
+        /// The baby hub's per-run id of this noise event; the same on every parent of the baby
+        /// unit. Absent for a probe and for a baby without a hub.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "tsify", tsify(optional))]
+        event: Option<u64>,
     },
     /// Parent: the current noise event stayed unacknowledged for the configured delay
     /// (`SetNoiseEscalation`). Emitted once per event.
@@ -1791,6 +1799,11 @@ impl Link {
             LinkInput::RequestQuiet => {
                 if self.cfg.role == Role::Parent {
                     self.send_app(&DataMessage::QuietRequest, &mut out);
+                }
+            }
+            LinkInput::RequestRejoin => {
+                if self.cfg.role == Role::Parent {
+                    self.send_app(&DataMessage::ReopenJoin, &mut out);
                 }
             }
             LinkInput::SetTalk { pressed } => self.on_set_talk(now, pressed, &mut out),
@@ -3733,6 +3746,7 @@ impl Link {
                         rms,
                         probe,
                         snoozed,
+                        event: if probe { None } else { event },
                     },
                 );
             }
@@ -4966,6 +4980,7 @@ mod tests {
                 rms: 0.5,
                 probe: false,
                 snoozed: true,
+                event: Some(3),
             },
         };
         assert_eq!(

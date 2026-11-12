@@ -346,6 +346,11 @@ impl BabyHub {
         })
     }
 
+    /// Whether monitoring is on (between `start` and `stop`).
+    pub fn is_running(&self) -> bool {
+        self.running
+    }
+
     pub fn link_count(&self) -> usize {
         self.members.len()
     }
@@ -560,7 +565,7 @@ impl BabyHub {
         }
         self.running = true;
         let any_resume = self.members.iter().any(|m| m.resume);
-        for (i, m) in self.members.iter_mut().enumerate() {
+        for m in &mut self.members {
             m.trusted = false;
             m.flag = m.resume;
             m.phase = if m.resume {
@@ -574,7 +579,6 @@ impl BabyHub {
             };
             m.next_probe_at = now;
             m.link.set_start_held(m.phase == Phase::Released);
-            let _ = i;
         }
         self.window = Some(Window {
             epoch_start: now,
