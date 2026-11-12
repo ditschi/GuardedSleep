@@ -248,7 +248,8 @@
           "connected": "verbunden",
           "reconnecting": "verbindet sich neu",
           "stopped": "hat die Überwachung beendet",
-          "released": "vorerst nicht verbunden"
+          "released": "vorerst nicht verbunden",
+          "pairAgain": "muss erneut gekoppelt werden"
         },
         "reopenJoin": "Das andere Elterngerät wieder beitreten lassen"
       },
@@ -598,7 +599,8 @@
           "high": "Laut",
           "playChime": "Signalton abspielen",
           "chime": "Signalton, bevor ein Elternteil spricht",
-          "checklist": "Eltern können über dieses Gerät sprechen. Sie können das in den Einstellungen ausschalten."
+          "checklist": "Eltern können über dieses Gerät sprechen. Sie können das in den Einstellungen ausschalten.",
+          "switchFor": "{name} kann über dieses Gerät sprechen"
         }
       }
     }

@@ -248,7 +248,8 @@
           "connected": "připojeno",
           "reconnecting": "připojuje se znovu",
           "stopped": "ukončilo sledování",
-          "released": "zatím nepřipojeno"
+          "released": "zatím nepřipojeno",
+          "pairAgain": "je třeba spárovat znovu"
         },
         "reopenJoin": "Nechat druhé zařízení rodiče znovu se připojit"
       },
@@ -594,7 +595,8 @@
           "high": "Vysoká",
           "playChime": "Přehrát tón",
           "chime": "Tón před promluvou rodiče",
-          "checklist": "Rodiče mohou mluvit přes toto zařízení. Můžete to vypnout v Nastavení."
+          "checklist": "Rodiče mohou mluvit přes toto zařízení. Můžete to vypnout v Nastavení.",
+          "switchFor": "{name} může mluvit přes toto zařízení"
         }
       }
     }

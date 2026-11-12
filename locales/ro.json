@@ -248,7 +248,8 @@
           "connected": "conectat",
           "reconnecting": "se reconectează",
           "stopped": "a oprit monitorizarea",
-          "released": "momentan neconectat"
+          "released": "momentan neconectat",
+          "pairAgain": "trebuie asociat din nou"
         },
         "reopenJoin": "Lasă celălalt dispozitiv al părintelui să se alăture din nou"
       },
@@ -594,7 +595,8 @@
           "high": "Mare",
           "playChime": "Redă sunetul",
           "chime": "Sunet înainte ca un părinte să vorbească",
-          "checklist": "Părinții pot vorbi prin acest dispozitiv. Poți opri asta din Setări."
+          "checklist": "Părinții pot vorbi prin acest dispozitiv. Poți opri asta din Setări.",
+          "switchFor": "{name} poate vorbi prin acest dispozitiv"
         }
       }
     }

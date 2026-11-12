@@ -248,7 +248,8 @@
           "connected": "connesso",
           "reconnecting": "riconnessione in corso",
           "stopped": "ha interrotto il monitoraggio",
-          "released": "non connesso per ora"
+          "released": "non connesso per ora",
+          "pairAgain": "deve essere associato di nuovo"
         },
         "reopenJoin": "Consenti all’altro dispositivo del genitore di riconnettersi"
       },
@@ -594,7 +595,8 @@
           "high": "Alto",
           "playChime": "Riproduci il suono",
           "chime": "Suono prima che parli un genitore",
-          "checklist": "I genitori possono parlare tramite questo dispositivo. Puoi disattivarlo nelle Impostazioni."
+          "checklist": "I genitori possono parlare tramite questo dispositivo. Puoi disattivarlo nelle Impostazioni.",
+          "switchFor": "{name} può parlare tramite questo dispositivo"
         }
       }
     }

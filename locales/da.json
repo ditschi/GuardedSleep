@@ -248,7 +248,8 @@
           "connected": "forbundet",
           "reconnecting": "forbinder igen",
           "stopped": "er holdt op med at overvåge",
-          "released": "ikke forbundet lige nu"
+          "released": "ikke forbundet lige nu",
+          "pairAgain": "skal parres igen"
         },
         "reopenJoin": "Lad den anden forældreenhed tilslutte igen"
       },
@@ -594,7 +595,8 @@
           "high": "Høj",
           "playChime": "Afspil signal",
           "chime": "Signal før en forælder taler",
-          "checklist": "Forældre kan tale via denne enhed. Du kan slå det fra under Indstillinger."
+          "checklist": "Forældre kan tale via denne enhed. Du kan slå det fra under Indstillinger.",
+          "switchFor": "{name} kan tale via denne enhed"
         }
       }
     }

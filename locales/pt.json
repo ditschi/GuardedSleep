@@ -248,7 +248,8 @@
           "connected": "conectado",
           "reconnecting": "reconectando",
           "stopped": "parou a monitorização",
-          "released": "sem conexão por agora"
+          "released": "sem conexão por agora",
+          "pairAgain": "precisa de ser emparelhado novamente"
         },
         "reopenJoin": "Deixar o outro dispositivo dos pais voltar a entrar"
       },
@@ -594,7 +595,8 @@
           "high": "Alto",
           "playChime": "Reproduzir o sinal",
           "chime": "Sinal antes de um dos pais falar",
-          "checklist": "Os pais podem falar através deste aparelho. Pode desligar isto nas Definições."
+          "checklist": "Os pais podem falar através deste aparelho. Pode desligar isto nas Definições.",
+          "switchFor": "{name} pode falar através deste dispositivo"
         }
       }
     }

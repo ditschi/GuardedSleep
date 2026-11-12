@@ -246,7 +246,8 @@
           "connected": "connected",
           "reconnecting": "reconnecting",
           "stopped": "stopped monitoring",
-          "released": "not connected for now"
+          "released": "not connected for now",
+          "pairAgain": "must be paired again"
         },
         "reopenJoin": "Let the other parent device rejoin"
       },
@@ -596,7 +597,8 @@
           "high": "High",
           "playChime": "Play chime",
           "chime": "Chime before a parent speaks",
-          "checklist": "Parents can speak through this device. You can turn this off in Settings."
+          "checklist": "Parents can speak through this device. You can turn this off in Settings.",
+          "switchFor": "{name} can speak through this device"
         }
       }
     }

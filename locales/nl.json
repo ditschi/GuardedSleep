@@ -248,7 +248,8 @@
           "connected": "verbonden",
           "reconnecting": "verbindt opnieuw",
           "stopped": "is gestopt met bewaken",
-          "released": "even niet verbonden"
+          "released": "even niet verbonden",
+          "pairAgain": "moet opnieuw worden gekoppeld"
         },
         "reopenJoin": "Laat het andere ouderapparaat opnieuw meedoen"
       },
@@ -594,7 +595,8 @@
           "high": "Luid",
           "playChime": "Beltoon afspelen",
           "chime": "Beltoon voordat een ouder praat",
-          "checklist": "Ouders kunnen via dit apparaat praten. Je kunt dit uitzetten bij Instellingen."
+          "checklist": "Ouders kunnen via dit apparaat praten. Je kunt dit uitzetten bij Instellingen.",
+          "switchFor": "{name} kan via dit apparaat praten"
         }
       }
     }

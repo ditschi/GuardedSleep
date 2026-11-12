@@ -248,7 +248,8 @@
           "connected": "conectado",
           "reconnecting": "reconectando",
           "stopped": "dejó de vigilar",
-          "released": "sin conexión por ahora"
+          "released": "sin conexión por ahora",
+          "pairAgain": "debe volver a vincularse"
         },
         "reopenJoin": "Dejar que el otro dispositivo de los padres vuelva a unirse"
       },
@@ -598,7 +599,8 @@
           "high": "Alto",
           "playChime": "Reproducir el tono",
           "chime": "Tono antes de que hable un padre",
-          "checklist": "Los padres pueden hablar a través de este dispositivo. Puedes desactivarlo en Ajustes."
+          "checklist": "Los padres pueden hablar a través de este dispositivo. Puedes desactivarlo en Ajustes.",
+          "switchFor": "{name} puede hablar a través de este dispositivo"
         }
       }
     }

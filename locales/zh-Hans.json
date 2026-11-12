@@ -248,7 +248,8 @@
           "connected": "已连接",
           "reconnecting": "正在重新连接",
           "stopped": "已停止监听",
-          "released": "暂时未连接"
+          "released": "暂时未连接",
+          "pairAgain": "需要重新配对"
         },
         "reopenJoin": "让另一台家长设备重新加入"
       },
@@ -594,7 +595,8 @@
           "high": "高",
           "playChime": "播放提示音",
           "chime": "家长说话前播放提示音",
-          "checklist": "家长可以通过此设备说话。你可以在设置中关闭。"
+          "checklist": "家长可以通过此设备说话。你可以在设置中关闭。",
+          "switchFor": "{name}可以通过此设备说话"
         }
       }
     }

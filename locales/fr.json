@@ -248,7 +248,8 @@
           "connected": "connecté",
           "reconnecting": "reconnexion en cours",
           "stopped": "surveillance arrêtée",
-          "released": "non connecté pour le moment"
+          "released": "non connecté pour le moment",
+          "pairAgain": "doit être de nouveau associé"
         },
         "reopenJoin": "Laisser l’autre appareil parent se reconnecter"
       },
@@ -598,7 +599,8 @@
           "high": "Fort",
           "playChime": "Jouer la sonnerie",
           "chime": "Sonnerie avant qu'un parent parle",
-          "checklist": "Les parents peuvent parler via cet appareil. Vous pouvez le désactiver dans les réglages."
+          "checklist": "Les parents peuvent parler via cet appareil. Vous pouvez le désactiver dans les réglages.",
+          "switchFor": "{name} peut parler via cet appareil"
         }
       }
     }

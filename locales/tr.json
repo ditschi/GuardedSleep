@@ -248,7 +248,8 @@
           "connected": "bağlı",
           "reconnecting": "yeniden bağlanıyor",
           "stopped": "izlemeyi durdurdu",
-          "released": "şimdilik bağlı değil"
+          "released": "şimdilik bağlı değil",
+          "pairAgain": "yeniden eşleştirilmeli"
         },
         "reopenJoin": "Diğer ebeveyn cihazının yeniden katılmasına izin ver"
       },
@@ -594,7 +595,8 @@
           "high": "Yüksek",
           "playChime": "Zili çal",
           "chime": "Ebeveyn konuşmadan önce zil",
-          "checklist": "Ebeveynler bu cihazdan konuşabilir. Bunu Ayarlar'dan kapatabilirsiniz."
+          "checklist": "Ebeveynler bu cihazdan konuşabilir. Bunu Ayarlar'dan kapatabilirsiniz.",
+          "switchFor": "{name} bu cihaz üzerinden konuşabilir"
         }
       }
     }

@@ -248,7 +248,8 @@
           "connected": "połączone",
           "reconnecting": "łączy się ponownie",
           "stopped": "przestało nasłuchiwać",
-          "released": "chwilowo niepołączone"
+          "released": "chwilowo niepołączone",
+          "pairAgain": "trzeba sparować ponownie"
         },
         "reopenJoin": "Pozwól drugiemu urządzeniu rodzica dołączyć ponownie"
       },
@@ -594,7 +595,8 @@
           "high": "Głośno",
           "playChime": "Odtwórz dźwięk",
           "chime": "Dźwięk przed wypowiedzią rodzica",
-          "checklist": "Rodzice mogą mówić przez to urządzenie. Możesz to wyłączyć w Ustawieniach."
+          "checklist": "Rodzice mogą mówić przez to urządzenie. Możesz to wyłączyć w Ustawieniach.",
+          "switchFor": "{name} może mówić przez to urządzenie"
         }
       }
     }

@@ -248,7 +248,8 @@
           "connected": "terhubung",
           "reconnecting": "menghubungkan ulang",
           "stopped": "berhenti memantau",
-          "released": "belum terhubung untuk saat ini"
+          "released": "belum terhubung untuk saat ini",
+          "pairAgain": "perlu dipasangkan lagi"
         },
         "reopenJoin": "Izinkan perangkat orang tua lainnya bergabung kembali"
       },
@@ -594,7 +595,8 @@
           "high": "Tinggi",
           "playChime": "Putar nada",
           "chime": "Nada sebelum orang tua berbicara",
-          "checklist": "Orang tua dapat berbicara lewat perangkat ini. Anda dapat mematikannya di Pengaturan."
+          "checklist": "Orang tua dapat berbicara lewat perangkat ini. Anda dapat mematikannya di Pengaturan.",
+          "switchFor": "{name} dapat berbicara lewat perangkat ini"
         }
       }
     }

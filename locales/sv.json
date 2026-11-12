@@ -248,7 +248,8 @@
           "connected": "ansluten",
           "reconnecting": "ansluter igen",
           "stopped": "har avslutat bevakningen",
-          "released": "inte ansluten just nu"
+          "released": "inte ansluten just nu",
+          "pairAgain": "måste paras ihop igen"
         },
         "reopenJoin": "Låt den andra föräldraenheten ansluta igen"
       },
@@ -594,7 +595,8 @@
           "high": "Hög",
           "playChime": "Spela signal",
           "chime": "Signal innan en förälder talar",
-          "checklist": "Föräldrar kan tala via den här enheten. Du kan stänga av det under Inställningar."
+          "checklist": "Föräldrar kan tala via den här enheten. Du kan stänga av det under Inställningar.",
+          "switchFor": "{name} kan prata via den här enheten"
         }
       }
     }
