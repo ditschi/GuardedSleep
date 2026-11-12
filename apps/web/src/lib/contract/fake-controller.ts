@@ -87,6 +87,7 @@ export function createFakeController(): FakeController {
     },
     setDefaultConnection: record("setDefaultConnection"),
     forgetConnection: record("forgetConnection"),
+    setTalkBack: record("setTalkBack"),
     completeOnboarding() {
       calls.push(["completeOnboarding"]);
       app.update((s) => ({ ...s, onboardingDone: true }));

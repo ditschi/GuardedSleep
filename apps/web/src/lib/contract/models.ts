@@ -119,6 +119,8 @@ export type ParentDeviceState = "waiting" | "connected" | "reconnecting" | "stop
 export interface ParentDeviceUi {
   name: string | null;
   state: ParentDeviceState;
+  /** This pairing's parent must be paired again (the core's typed per-link flag). */
+  needsPairAgain: boolean;
 }
 
 export interface ParentMonitorState {
@@ -416,6 +418,8 @@ export interface ConnectionUi {
   isDefault: boolean;
   /** The connection monitoring uses (or will use) in this session. */
   selected: boolean;
+  /** Baby: this parent device may talk through the unit (its own switch). */
+  talkBack: boolean;
 }
 
 export interface AppState {

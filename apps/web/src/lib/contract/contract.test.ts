@@ -238,8 +238,12 @@ describe("data classes mirror UiContract.kt", () => {
     PairingState: pairing,
     SettingsState: defaultSettings(),
     AppState: defaultAppState(),
-    ConnectionUi: { id: "1", name: null, isDefault: true, selected: true },
-    ParentDeviceUi: { name: null, state: "waiting" } satisfies ParentDeviceUi,
+    ConnectionUi: { id: "1", name: null, isDefault: true, selected: true, talkBack: true },
+    ParentDeviceUi: {
+      name: null,
+      state: "waiting",
+      needsPairAgain: false,
+    } satisfies ParentDeviceUi,
   };
 
   for (const [name, sample] of Object.entries(classes)) {

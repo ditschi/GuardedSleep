@@ -59,6 +59,8 @@ export interface AppController {
   setDefaultConnection(id: string): void;
   /** Forgets exactly one connection; monitoring stops first when it is the one in use. */
   forgetConnection(id: string): void;
+  /** Baby: allows or forbids one saved parent device to talk through the unit (per pairing). */
+  setTalkBack(id: string, enabled: boolean): void;
   completeOnboarding(): void;
   startPairing(): void;
   cancelPairing(): void;

@@ -302,6 +302,8 @@ export class WebController implements AppController {
 
   forgetConnection(_id: string): void {}
 
+  setTalkBack(_id: string, _enabled: boolean): void {}
+
   completeOnboarding(): void {
     this.setApp({ onboardingDone: true });
   }
