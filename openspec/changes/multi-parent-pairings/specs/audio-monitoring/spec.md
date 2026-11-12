@@ -6,6 +6,8 @@
 
 With several parent links the baby unit SHALL open one microphone and SHALL enable audio separately for each link, in addition to "Audio only on demand". Audio SHALL reach a link only when that link is trusted and has a reason to send: noise from the shared noise gate (every trusted link), its own parent listening, or its own test alert. While a test alert's probe tone runs, every other link SHALL send no audio.
 
+Every new attempt's audio track SHALL start disabled and SHALL be enabled only by an enable command issued after that attempt was created. Before a probe tone is sent, the audio of every other link SHALL already be closed.
+
 #### Scenario: Parent A listens
 
 - **WHEN** parent A listens and the room is quiet
