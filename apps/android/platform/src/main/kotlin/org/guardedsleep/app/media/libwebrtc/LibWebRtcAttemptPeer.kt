@@ -47,7 +47,9 @@ internal class LibWebRtcAttemptPeer(
     private val talkCapture: TalkCapture? = null,
 ) : AttemptPort {
     /** Baby: this attempt's own audio gate; the track is disabled until the core opens it. */
-    private val sendGate: SendTrackGate? = sendTrack?.let { t -> SendTrackGate { t.setEnabled(it) } }
+    private val sendGate: SendTrackGate? = sendTrack?.let { t ->
+        SendTrackGate { t.setEnabled(it) }
+    }
 
     private val lock = Any()
     private val closed = AtomicBoolean(false)

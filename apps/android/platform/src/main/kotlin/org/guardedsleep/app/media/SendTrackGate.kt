@@ -1,6 +1,8 @@
 package org.guardedsleep.app.media
 
-/** The baby's outgoing audio track of one attempt, as the gate needs it (adapter over libwebrtc). */
+/**
+ * The baby's outgoing audio track of one attempt, as the gate needs it (adapter over libwebrtc).
+ */
 fun interface SendTrackPort {
     fun setEnabled(enabled: Boolean)
 }

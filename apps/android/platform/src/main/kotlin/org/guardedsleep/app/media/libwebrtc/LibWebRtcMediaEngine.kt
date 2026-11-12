@@ -29,8 +29,8 @@ import org.webrtc.audio.JavaAudioDeviceModule
 
 /**
  * libwebrtc for one monitoring run: one factory, audio device module and audio source; the baby
- * sends one track per attempt (`AttemptPort.setSendEnabled`), so a parent link's audio is gated alone.
- * Playout goes to the alarm stream so the parent's alarm volume and DND-alarm rules apply.
+ * sends one track per attempt (`AttemptPort.setSendEnabled`), so a parent link's audio is gated
+ * alone. Playout goes to the alarm stream so the parent's alarm volume and DND-alarm rules apply.
  *
  * The record callback sees the PCM that is about to be encoded: it (a) measures the microphone
  * level for the core, (b) mixes the debug cry injection before measuring so injection exercises the

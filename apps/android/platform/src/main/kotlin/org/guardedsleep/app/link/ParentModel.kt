@@ -17,6 +17,7 @@ import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.MissedEventsUi
 import org.guardedsleep.app.ui.model.NoisePause
+import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.SilenceRequest
@@ -28,6 +29,7 @@ import org.guardedsleep.app.ui.model.TalkUnavailable
 import uniffi.guardedsleep_core.DeviceStatus
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkStatus
+import uniffi.guardedsleep_core.OtherParent
 import uniffi.guardedsleep_core.PlaybackResult
 import uniffi.guardedsleep_core.TalkAudible
 import uniffi.guardedsleep_core.TalkState
@@ -90,6 +92,12 @@ class ParentModel(
     /** "Stop sound" or "Stop vibration" was used since the last noise alert. */
     private var soundStopped = false
 
+    /** The other parent device of the baby unit, as the last `other_parent` event said. */
+    private var otherParent = OtherParent.NONE
+
+    /** The other parent device stopped the sound of the running event. */
+    private var ackedElsewhere = false
+
     private var listen = ListenMode.OFF
     private var listenSince = 0L
     private var snoozeUntilWall: Long? = null
@@ -144,6 +152,8 @@ class ParentModel(
         heartbeatRms = 0.0
         heartbeatAt = Long.MIN_VALUE
         listen = ListenMode.OFF
+        otherParent = OtherParent.NONE
+        ackedElsewhere = false
         peerStatus = null
         talkUi = TalkUi.Idle
         talkEnd = null
@@ -285,9 +295,18 @@ class ParentModel(
             }
             is LinkEvent.TalkChanged -> onTalkChanged(event.state, now)
             is LinkEvent.NoisePaused -> noisePaused = event.paused
-            // Shown by the UI of `multi-parent-pairings` task 4.1; the core already emits them.
-            is LinkEvent.NoiseAckedElsewhere -> Unit
-            is LinkEvent.OtherParent -> Unit
+            // The other parent device stopped the sound of this event: ring no more for it. This is
+            // not this parent's acknowledgment: nothing is sent to the core, whose escalation timer
+            // keeps running, and noise that goes on alerts again (`onNoise` clears the line).
+            is LinkEvent.NoiseAckedElsewhere -> {
+                if (tracker.active && !soundStopped) {
+                    soundStopped = true
+                    ackedElsewhere = true
+                    effects.muteRemote(true)
+                    sink.stopNoiseSound()
+                }
+            }
+            is LinkEvent.OtherParent -> otherParent = event.state
             is LinkEvent.TalkPlayback ->
                 talkUnconfirmed = event.result == PlaybackResult.UNCONFIRMED
             // Baby-side only.
@@ -502,6 +521,7 @@ class ParentModel(
         }
         if (kind == NoiseKind.NEW) escalatedAfterMin = null
         soundStopped = false
+        ackedElsewhere = false
         noiseLastWall = wall
         quietSinceWall = null
         if (e.probe) effects.testAlertArrived(wall)
@@ -525,6 +545,7 @@ class ParentModel(
     private fun clearNoiseEventFlags() {
         escalatedAfterMin = null
         soundStopped = false
+        ackedElsewhere = false
     }
 
     /** The core's escalation timer fired: the audio plays as in the sound style. */
@@ -668,6 +689,16 @@ class ParentModel(
                 talkAudibleUncertain = peerStatus?.talkAudible == TalkAudible.UNCERTAIN,
                 talkMicSilent = talkMicSilent,
                 afterTalkListenUntilElapsedMs = afterTalkListenUntil,
+                // Hidden while this parent's own link is not connected (the status is stale).
+                otherParent =
+                    if (!connected) OtherParentUi.NONE
+                    else
+                        when (otherParent) {
+                            OtherParent.NONE -> OtherParentUi.NONE
+                            OtherParent.CONNECTED -> OtherParentUi.CONNECTED
+                            OtherParent.ABSENT -> OtherParentUi.ABSENT
+                        },
+                ackedElsewhere = ackedElsewhere && tracker.active,
             )
     }
 

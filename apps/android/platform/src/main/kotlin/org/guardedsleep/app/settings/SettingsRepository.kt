@@ -67,6 +67,12 @@ data class PersistedState(
      * default pairing.
      */
     val pairingId: String? = null,
+    /**
+     * Baby: the local ids of the saved parent pairings whose parent was trusted in the running
+     * session (the hub's resume flags; not secret). A process death resumes those links in grace; a
+     * deliberate stop clears them.
+     */
+    val resumeTrusted: Set<String> = emptySet(),
     /** The per-role values of the roles other than [role] (set by the repository only). */
     val parked: Map<Role, RoleLocal> = emptyMap(),
     val silence: SilenceMarker = SilenceMarker(),
@@ -199,6 +205,8 @@ class SettingsRepository(
             snoozeUntilWallMs = active.snoozeUntilWallMs,
             lastTestWallMs = active.lastTestWallMs,
             pairingId = active.pairingId,
+            resumeTrusted =
+                p[RESUME_TRUSTED]?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet(),
             parked = Role.entries.filter { it != role }.associateWith(::local),
             silence = SilenceMarker(p[SILENCE_ACTIVE] ?: false, p[SILENCE_RULE], p[SILENCE_PREV]),
         )
@@ -246,6 +254,7 @@ class SettingsRepository(
             set(lastTestKey(r), l.lastTestWallMs)
             set(pairingKey(r), l.pairingId)
         }
+        set(RESUME_TRUSTED, s.resumeTrusted.sorted().joinToString(",").ifEmpty { null })
         set(SILENCE_ACTIVE, s.silence.active)
         set(SILENCE_RULE, s.silence.ruleId)
         set(SILENCE_PREV, s.silence.previousFilter)
@@ -288,6 +297,7 @@ class SettingsRepository(
 
         fun pairingKey(r: Role) = stringPreferencesKey("pairing_id_${r.name.lowercase()}")
 
+        val RESUME_TRUSTED = stringPreferencesKey("resume_trusted")
         val SILENCE_ACTIVE = booleanPreferencesKey("silence_active")
         val SILENCE_RULE = stringPreferencesKey("silence_rule_id")
         val SILENCE_PREV = intPreferencesKey("silence_prev_filter")

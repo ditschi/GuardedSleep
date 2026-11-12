@@ -18,8 +18,13 @@ import org.guardedsleep.app.media.TalkSpeaker
 import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.signaling.SignalingListener
 import org.guardedsleep.app.signaling.SignalingTransport
+import uniffi.guardedsleep_core.CoreBabyHub
 import uniffi.guardedsleep_core.CoreLink
 import uniffi.guardedsleep_core.DeviceStatus
+import uniffi.guardedsleep_core.HubAction
+import uniffi.guardedsleep_core.HubConfig
+import uniffi.guardedsleep_core.HubEvent
+import uniffi.guardedsleep_core.HubInput
 import uniffi.guardedsleep_core.IceCandidate
 import uniffi.guardedsleep_core.IceServer
 import uniffi.guardedsleep_core.LinkAction
@@ -33,9 +38,13 @@ import uniffi.guardedsleep_core.TalkState
 
 /** Called on the `gs-core` thread. */
 interface LinkListener {
-    fun onStatus(status: LinkStatus, nowMs: Long)
+    /** [link] is the position of the pairing in a hub run; always 0 on a single link. */
+    fun onStatus(link: Int, status: LinkStatus, nowMs: Long)
 
-    fun onEvent(event: LinkEvent, nowMs: Long)
+    fun onEvent(link: Int, event: LinkEvent, nowMs: Long)
+
+    /** Baby hub: the hub's own events (connected count, releases, resume flags). */
+    fun onHubEvent(event: HubEvent, nowMs: Long) {}
 
     fun onTick(nowMs: Long)
 
@@ -55,14 +64,24 @@ interface LinkListener {
     fun onTornDown()
 }
 
+/** What a [LinkRunner] drives: one plain link, or the baby hub over up to 2 parent pairings. */
+sealed interface RunnerCore {
+    class Single(val config: LinkConfig) : RunnerCore
+
+    /** Baby monitoring: one core [CoreBabyHub] for all saved parent pairings. */
+    class Hub(val config: HubConfig) : RunnerCore
+}
+
 /**
- * Executes one monitoring run of the Rust core ([CoreLink]) on a single thread: every core call and
- * every action runs on [executor], so the core needs no locking. All WebRTC and OkHttp callbacks
- * hop onto it. The runner contains no decisions; it only translates between the core's actions and
- * the platform ports.
+ * Executes one run of the Rust core ([CoreLink] or [CoreBabyHub]) on a single thread: every core
+ * call and every action runs on [executor], so the core needs no locking. All WebRTC and OkHttp
+ * callbacks hop onto it. The runner contains no decisions; it only translates between the core's
+ * actions and the platform ports. With a hub every pairing has its own lane (mailbox sockets and
+ * attempts); the core tags every action with the lane's number, and which link is released, trusted
+ * or opened is the hub's decision alone.
  */
 class LinkRunner(
-    private val config: LinkConfig,
+    private val core: RunnerCore,
     private val signaling: SignalingFactory,
     private val mediaFactory: () -> MediaEngine,
     private val clock: Clock,
@@ -74,22 +93,32 @@ class LinkRunner(
     private val applyQuiet: (() -> DeviceStatus)? = null,
     private val entropy: Long,
 ) {
-    private lateinit var link: CoreLink
+    private lateinit var engine: CoreEngine
     private var media: MediaEngine? = null
 
     /** One socket per mailbox id, opened and closed only on the core's actions. */
     private class MailboxSocket(val gen: Int, val transport: SignalingTransport)
 
-    private val mailboxes = HashMap<UInt, MailboxSocket>()
+    /** Mailbox ids and attempt handles are local to one link: one lane per pairing. */
+    private class Lane {
+        val mailboxes = HashMap<UInt, MailboxSocket>()
+        val attempts = HashMap<UInt, AttemptPort>()
+        var liveAttempt: UInt? = null
+        var lastState: LinkState? = null
+        var lastShape: Triple<LinkState, UByte, String?>? = null
+    }
+
+    private val laneCount =
+        when (core) {
+            is RunnerCore.Single -> 1
+            is RunnerCore.Hub -> core.config.links.size
+        }
+    private val lanes = List(laneCount) { Lane() }
     private var mailboxGen = 0
-    private val attempts = HashMap<UInt, AttemptPort>()
-    private var liveAttempt: UInt? = null
     private val tasks = mutableListOf<ScheduledFuture<*>>()
     private var started = false
     private var closing = false
     private var tornDown = false
-    private var lastState: LinkState? = null
-    private var lastShape: Triple<LinkState, UByte, String?>? = null
     private var lastSentStatus: DeviceStatus? = null
     private var lastSentStatusAt = 0L
     private var lastWallMs = -1L
@@ -99,33 +128,36 @@ class LinkRunner(
     private var lastTalkRtpLogAt = 0L
     private var lastWallElapsedMs = 0L
 
-    private val isBaby = config.role == Role.BABY
+    private val isHub = core is RunnerCore.Hub
+    private val isBaby =
+        when (core) {
+            is RunnerCore.Single -> core.config.role == Role.BABY
+            is RunnerCore.Hub -> true
+        }
 
     /** Baby: the lease on the loudspeaker; null while the engine cannot play a talk. */
     private var playout: TalkPlayout? = null
     private var leasedAttempt: UInt? = null
     private var outsidePollAt = 0L
 
+    private fun lane0() = lanes[0]
+
     /** Builds the core and the media engine, opens signaling and starts the timers. */
     fun start() = post {
         // One run per runner: a second start would hand the core the same (wiped) seed.
         if (started) return@post
         started = true
-        link =
+        engine =
             try {
-                CoreLink(config)
+                CoreEngine.create(core)
             } catch (e: Exception) {
                 PocLog.event("failed", "reason" to "core_config_${e.javaClass.simpleName}")
                 teardown()
                 return@post
-            } finally {
-                // The core copied the seed and the parent secret; wipe ours.
-                config.seed.fill(0)
-                config.pinnedParent?.bytes?.fill(0)
             }
         media = mediaFactory()
         media?.let { setUpTalk(it) }
-        PocLog.event("session_start", "role" to config.role.name.lowercase())
+        PocLog.event("session_start", "role" to if (isBaby) "baby" else "parent")
         dispatch(LinkInput.Start(entropy.toULong()))
         reportWallClock()
         every(AppDefaults.TICK_MS) {
@@ -166,6 +198,21 @@ class LinkRunner(
         schedule(FLUSH_MS + 200) { teardown() }
     }
 
+    /**
+     * Retires a run whose job moves to another one (the pairing link hands over to the baby hub):
+     * its mailboxes close now, so the new run can take the room; the connection lives on briefly so
+     * the last messages leave. The peer is not told anything.
+     */
+    fun handOver() = post {
+        if (closing || tornDown) return@post
+        closing = true
+        for (l in lanes) {
+            l.mailboxes.values.forEach { it.transport.close() }
+            l.mailboxes.clear()
+        }
+        schedule(FLUSH_MS + 200) { teardown() }
+    }
+
     /** Immediate teardown without telling the peer (process shutdown paths). */
     fun abort() = post { teardown() }
 
@@ -173,7 +220,14 @@ class LinkRunner(
         if (closing) return@post
         // Warm capture: the talk microphone is created at the press, attached only at the grant.
         if (input is LinkInput.SetTalk && input.pressed) media?.prepareTalkCapture()
-        dispatch(input)
+        // The talk-back switch is kept per saved pairing; this device has one switch for all.
+        if (input is LinkInput.SetTalkBack && isHub) lanes.indices.forEach { dispatch(input, it) }
+        else dispatch(input)
+    }
+
+    /** Baby hub: an adult on the unlocked baby unit asks released parent links to come back. */
+    fun reopenJoin() = post {
+        if (!closing) dispatchHub(HubInput.ReopenJoin)
     }
 
     /** Talk-back wiring of one engine: the parent's mic failures, the baby's lease. */
@@ -190,13 +244,15 @@ class LinkRunner(
         val speaker =
             object : TalkSpeaker {
                 override fun setReceiverEnabled(attempt: UInt, enabled: Boolean) {
-                    // Exactly one attempt's receiver is ever enabled; all others stay disabled.
-                    for ((h, p) in attempts) p.setTalkReceiverEnabled(enabled && h == attempt)
+                    // Exactly one attempt's receiver of one link is ever enabled; every other
+                    // receiver, of this and of the other parent links, stays disabled.
+                    for ((i, lane) in lanes.withIndex()) for ((h, p) in lane.attempts) p
+                        .setTalkReceiverEnabled(enabled && AttemptKey.of(i, h) == attempt)
                     leasedAttempt = if (enabled) attempt else null
                 }
 
                 override fun setReceiverGain(attempt: UInt, gain: Double) {
-                    attempts[attempt]?.setTalkReceiverGain(gain)
+                    attemptOf(attempt)?.setTalkReceiverGain(gain)
                 }
 
                 override fun setSpeakerMuted(muted: Boolean) = m.setTalkSpeakerMuted(muted)
@@ -210,9 +266,18 @@ class LinkRunner(
             TalkPlayout(
                 speaker,
                 volume,
-                onChimeDone = { a -> post { dispatch(LinkInput.TalkChimeDone(a)) } },
+                onChimeDone = { a ->
+                    post {
+                        dispatch(LinkInput.TalkChimeDone(AttemptKey.attempt(a)), AttemptKey.lane(a))
+                    }
+                },
                 onMuted = { muted -> dispatch(LinkInput.SetTalkMuted(muted)) },
-                onOutsideGrant = { a -> dispatch(LinkInput.TalkRtpOutsideGrant(a)) },
+                onOutsideGrant = { a ->
+                    dispatch(
+                        LinkInput.TalkRtpOutsideGrant(AttemptKey.attempt(a)),
+                        AttemptKey.lane(a),
+                    )
+                },
             )
         playout?.start()
         // Raw capture is `quiet-link-no-rtp`'s task and not built: the playback check says unknown.
@@ -247,7 +312,7 @@ class LinkRunner(
         val attempt = talkMicAttempt ?: return
         if (now - lastTalkMicPollAt < TALK_MIC_POLL_MS) return
         lastTalkMicPollAt = now
-        attempts[attempt]?.talkMicLevel { level ->
+        lane0().attempts[attempt]?.talkMicLevel { level ->
             if (level != null) post { listener.onTalkMicLevel(level, clock.elapsedMs()) }
         }
     }
@@ -258,7 +323,7 @@ class LinkRunner(
         p.tick(now)
         val leased = leasedAttempt
         if (leased != null) {
-            attempts[leased]?.talkReceiverStats { s ->
+            attemptOf(leased)?.talkReceiverStats { s ->
                 if (s != null)
                     post {
                         p.onTalkLevel(s.audioLevel, clock.elapsedMs())
@@ -268,13 +333,19 @@ class LinkRunner(
             }
         } else if (now - outsidePollAt >= TalkPolicy.OUTSIDE_POLL_MS) {
             outsidePollAt = now
-            val h = liveAttempt ?: return
-            attempts[h]?.talkReceiverStats { s ->
-                if (s != null)
-                    post {
-                        p.onTalkPackets(h, s.packetsReceived, clock.elapsedMs())
-                        pocTalkRtp(s.packetsReceived, false)
-                    }
+            for ((i, lane) in lanes.withIndex()) {
+                val h = lane.liveAttempt ?: continue
+                lane.attempts[h]?.talkReceiverStats { s ->
+                    if (s != null)
+                        post {
+                            p.onTalkPackets(
+                                AttemptKey.of(i, h),
+                                s.packetsReceived,
+                                clock.elapsedMs(),
+                            )
+                            pocTalkRtp(s.packetsReceived, false)
+                        }
+                }
             }
         }
     }
@@ -292,24 +363,29 @@ class LinkRunner(
     }
 
     private fun pollStats() {
-        val attempt = liveAttempt?.let { attempts[it] } ?: return
+        val attempt = lane0().liveAttempt?.let { lane0().attempts[it] } ?: return
         attempt.inboundAudioStats { stats ->
             if (stats != null) post { listener.onInboundStats(stats, clock.elapsedMs()) }
         }
     }
 
-    private fun dispatch(input: LinkInput) {
+    private fun dispatch(input: LinkInput, lane: Int = 0) =
+        run(now = clock.elapsedMs()) { engine.handle(it.toULong(), lane, input) }
+
+    private fun dispatchHub(input: HubInput) =
+        run(now = clock.elapsedMs()) { engine.handleHub(it.toULong(), input) }
+
+    private fun run(now: Long, call: (Long) -> List<Out>) {
         if (tornDown) return
-        val now = clock.elapsedMs()
-        val actions =
+        val out =
             try {
-                link.handle(now.toULong(), input)
+                call(now)
             } catch (e: Exception) {
                 PocLog.event("failed", "reason" to "core_${e.javaClass.simpleName}")
                 return
             }
         try {
-            for (a in actions) execute(a, now)
+            for (o in out) execute(o, now)
         } catch (e: PinNotPersisted) {
             // The secret is not durable, so nothing after the event may run (the message that
             // carries it follows in this very batch). The core repeats the event on its next
@@ -318,35 +394,58 @@ class LinkRunner(
         }
     }
 
-    private fun execute(action: LinkAction, now: Long) {
+    private fun execute(out: Out, now: Long) {
+        when (out) {
+            is Out.Act -> execute(out.action, out.lane, now)
+            // The track of this link's live attempt only; every new attempt starts disabled.
+            is Out.Mic ->
+                lanes[out.lane]
+                    .liveAttempt
+                    ?.let { lanes[out.lane].attempts[it] }
+                    ?.setSendEnabled(out.enabled)
+            is Out.Hub -> {
+                val e = out.event
+                if (e is HubEvent.LinkReleased)
+                    PocLog.event(
+                        "link_released",
+                        "link" to e.link.toInt(),
+                        "reason" to e.reason.name.lowercase(),
+                    )
+                listener.onHubEvent(e, now)
+            }
+        }
+    }
+
+    private fun execute(action: LinkAction, lane: Int, now: Long) {
+        val l = lanes[lane]
         when (action) {
-            is LinkAction.OpenMailbox -> openMailbox(action.id, action.url)
-            is LinkAction.CloseMailbox -> closeMailbox(action.id)
-            is LinkAction.MailboxSend -> mailboxes[action.id]?.transport?.send(action.frame)
+            is LinkAction.OpenMailbox -> openMailbox(lane, action.id, action.url)
+            is LinkAction.CloseMailbox -> closeMailbox(lane, action.id)
+            is LinkAction.MailboxSend -> l.mailboxes[action.id]?.transport?.send(action.frame)
             is LinkAction.CreateAttempt ->
-                createAttempt(action.attempt, action.offerer, action.iceServers)
-            is LinkAction.CloseAttempt -> closeAttempt(action.attempt)
-            is LinkAction.CreateOffer -> attempts[action.attempt]?.createOffer()
+                createAttempt(lane, action.attempt, action.offerer, action.iceServers)
+            is LinkAction.CloseAttempt -> closeAttempt(lane, action.attempt)
+            is LinkAction.CreateOffer -> l.attempts[action.attempt]?.createOffer()
             is LinkAction.SetRemoteDescription ->
-                attempts[action.attempt]?.setRemoteDescription(action.sdpType, action.sdp)
-            is LinkAction.CreateAnswer -> attempts[action.attempt]?.createAnswer()
+                l.attempts[action.attempt]?.setRemoteDescription(action.sdpType, action.sdp)
+            is LinkAction.CreateAnswer -> l.attempts[action.attempt]?.createAnswer()
             is LinkAction.AddIceCandidate ->
-                attempts[action.attempt]?.addRemoteIce(action.candidate)
-            is LinkAction.SendData -> attempts[action.attempt]?.sendData(action.text)
+                l.attempts[action.attempt]?.addRemoteIce(action.candidate)
+            is LinkAction.SendData -> l.attempts[action.attempt]?.sendData(action.text)
+            // The plain link has one parent: its live attempt's own track.
             is LinkAction.SetMicEnabled ->
-                // The plain link has one parent: its live attempt's own track.
-                liveAttempt?.let { attempts[it] }?.setSendEnabled(action.enabled)
+                l.liveAttempt?.let { l.attempts[it] }?.setSendEnabled(action.enabled)
             LinkAction.ApplyQuiet -> applyQuietNow()
             is LinkAction.SendProbeTone -> media?.startProbeTone(action.durationMs.toLong())
             is LinkAction.SetTalkMic -> setTalkMic(action.attempt, action.enabled)
             is LinkAction.SetPlaybackDucked -> media?.setPlaybackDucked(action.ducked)
             is LinkAction.PlayTalkChime ->
-                playout?.playChime(action.attempt, action.level)
-                    ?: post { dispatch(LinkInput.TalkChimeDone(action.attempt)) }
+                playout?.playChime(AttemptKey.of(lane, action.attempt), action.level)
+                    ?: post { dispatch(LinkInput.TalkChimeDone(action.attempt), lane) }
             is LinkAction.SetTalkPlayback ->
                 if (action.enabled) {
                     playout?.open(
-                        action.attempt,
+                        AttemptKey.of(lane, action.attempt),
                         action.level,
                         action.fadeInMs.toLong(),
                         action.untilMs.toLong(),
@@ -355,39 +454,40 @@ class LinkRunner(
                 } else {
                     playout?.close(now)
                 }
-            is LinkAction.Emit -> emit(action.event, now)
+            is LinkAction.Emit -> emit(lane, action.event, now)
         }
     }
 
     /** Parent: attach or detach the microphone; the answer is a separate input, never inline. */
     private fun setTalkMic(attempt: UInt, enabled: Boolean) {
-        val ok = attempts[attempt]?.setTalkMic(enabled) ?: false
+        val ok = lane0().attempts[attempt]?.setTalkMic(enabled) ?: false
         talkMicAttempt = if (enabled && ok) attempt else null
         if (!enabled) return
         post { dispatch(if (ok) LinkInput.TalkMicAttached else LinkInput.TalkMicFailed) }
     }
 
-    private fun emit(event: LinkEvent, now: Long) {
+    private fun emit(lane: Int, event: LinkEvent, now: Long) {
+        val l = lanes[lane]
         when (event) {
             is LinkEvent.Status -> {
                 val s = event.status
                 val shape = Triple(s.state, s.level, s.cause)
-                if (shape != lastShape) {
+                if (shape != l.lastShape) {
                     PocLog.event(
                         "state",
                         "state" to s.state.name.lowercase(),
                         "level" to s.level,
                         "cause" to s.cause,
                     )
-                    if (s.state == LinkState.CONNECTED && lastState != LinkState.CONNECTED)
+                    if (s.state == LinkState.CONNECTED && l.lastState != LinkState.CONNECTED)
                         PocLog.event("pairing_verified")
-                    if (s.state == LinkState.FAILED_NEEDS_USER && lastState != s.state) {
+                    if (s.state == LinkState.FAILED_NEEDS_USER && l.lastState != s.state) {
                         PocLog.event("failed", "reason" to (s.key ?: "failed_needs_user"))
                     }
-                    lastShape = shape
-                    lastState = s.state
+                    l.lastShape = shape
+                    l.lastState = s.state
                 }
-                listener.onStatus(s, now)
+                listener.onStatus(lane, s, now)
             }
             is LinkEvent.NoiseAlert ->
                 if (!event.snoozed)
@@ -399,15 +499,17 @@ class LinkRunner(
                     )
             is LinkEvent.TalkChanged -> pocTalk(event.state)
             is LinkEvent.SecurityWarning -> PocLog.event("security_warning", "key" to event.key)
+            // The baby never alarms: a baby-side loss of a recovering or released link is state,
+            // not an alert (`multi-parent-pairings` design, "As built").
             is LinkEvent.LinkLost ->
-                PocLog.event("alert", "kind" to "link_lost", "down_ms" to event.downMs)
+                if (!isBaby) PocLog.event("alert", "kind" to "link_lost", "down_ms" to event.downMs)
             is LinkEvent.LinkRestored -> PocLog.event("link_restored", "down_ms" to event.downMs)
             is LinkEvent.Failed -> PocLog.event("failed", "reason" to event.reason)
             else -> Unit
         }
         if (event !is LinkEvent.Status) {
             try {
-                listener.onEvent(event, now)
+                listener.onEvent(lane, event, now)
             } catch (e: Exception) {
                 if (event is LinkEvent.ParentPinned) throw PinNotPersisted() else throw e
             }
@@ -439,71 +541,83 @@ class LinkRunner(
      * Opens exactly the address the core named for mailbox [id]. A failed open comes back as
      * `MailboxClosed`, never as a retry.
      */
-    private fun openMailbox(id: UInt, url: String) {
-        closeMailbox(id)
+    private fun openMailbox(lane: Int, id: UInt, url: String) {
+        closeMailbox(lane, id)
         val gen = ++mailboxGen
         val transport =
             signaling.create(
                 url,
                 object : SignalingListener {
                     override fun onOpened() = post {
-                        if (isCurrent(id, gen)) dispatch(LinkInput.MailboxOpened(id))
+                        if (isCurrent(lane, id, gen)) dispatch(LinkInput.MailboxOpened(id), lane)
                     }
 
                     override fun onMessage(text: String) = post {
                         // A frame over the cap is dropped here (a public relay is untrusted); the
                         // core caps too.
-                        if (isCurrent(id, gen) && text.length <= MAX_FRAME_CHARS) {
-                            dispatch(LinkInput.MailboxFrame(id, text))
+                        if (isCurrent(lane, id, gen) && text.length <= MAX_FRAME_CHARS) {
+                            dispatch(LinkInput.MailboxFrame(id, text), lane)
                         }
                     }
 
                     override fun onClosed() = post {
-                        if (isCurrent(id, gen)) dispatch(LinkInput.MailboxClosed(id, "closed"))
+                        if (isCurrent(lane, id, gen))
+                            dispatch(LinkInput.MailboxClosed(id, "closed"), lane)
                     }
                 },
             )
-        mailboxes[id] = MailboxSocket(gen, transport)
+        lanes[lane].mailboxes[id] = MailboxSocket(gen, transport)
         transport.open()
     }
 
     /** Late callbacks of a closed or replaced socket carry an old generation and are dropped. */
-    private fun isCurrent(id: UInt, gen: Int) = mailboxes[id]?.gen == gen
+    private fun isCurrent(lane: Int, id: UInt, gen: Int) = lanes[lane].mailboxes[id]?.gen == gen
 
-    private fun closeMailbox(id: UInt) {
-        mailboxes.remove(id)?.transport?.close()
+    private fun closeMailbox(lane: Int, id: UInt) {
+        lanes[lane].mailboxes.remove(id)?.transport?.close()
     }
 
-    private fun createAttempt(handle: UInt, offerer: Boolean, iceServers: List<IceServer>) {
+    private fun createAttempt(
+        lane: Int,
+        handle: UInt,
+        offerer: Boolean,
+        iceServers: List<IceServer>,
+    ) {
         val m = media ?: return
         val l =
             object : AttemptListener {
                 override fun onLocalDescription(type: String, sdp: String) =
-                    forAttempt(handle) {
-                        dispatch(LinkInput.AttemptLocalDescription(handle, type, sdp))
+                    forAttempt(lane, handle) {
+                        dispatch(LinkInput.AttemptLocalDescription(handle, type, sdp), lane)
                     }
 
                 override fun onLocalIce(candidate: IceCandidate) =
-                    forAttempt(handle) { dispatch(LinkInput.AttemptLocalIce(handle, candidate)) }
+                    forAttempt(lane, handle) {
+                        dispatch(LinkInput.AttemptLocalIce(handle, candidate), lane)
+                    }
 
                 override fun onDataOpen() =
-                    forAttempt(handle) { dispatch(LinkInput.AttemptDataOpen(handle)) }
+                    forAttempt(lane, handle) { dispatch(LinkInput.AttemptDataOpen(handle), lane) }
 
                 override fun onDataMessage(text: String) =
-                    forAttempt(handle) { dispatch(LinkInput.AttemptDataMessage(handle, text)) }
+                    forAttempt(lane, handle) {
+                        dispatch(LinkInput.AttemptDataMessage(handle, text), lane)
+                    }
 
                 override fun onDataClosed() =
-                    forAttempt(handle) { dispatch(LinkInput.AttemptDataClosed(handle)) }
+                    forAttempt(lane, handle) { dispatch(LinkInput.AttemptDataClosed(handle), lane) }
 
                 override fun onDtlsFingerprint(fingerprint: String) =
-                    forAttempt(handle) {
-                        dispatch(LinkInput.AttemptDtlsFingerprint(handle, fingerprint))
+                    forAttempt(lane, handle) {
+                        dispatch(LinkInput.AttemptDtlsFingerprint(handle, fingerprint), lane)
                     }
 
                 override fun onConnectionState(state: String) =
-                    forAttempt(handle) { dispatch(LinkInput.AttemptPcState(handle, state)) }
+                    forAttempt(lane, handle) {
+                        dispatch(LinkInput.AttemptPcState(handle, state), lane)
+                    }
             }
-        attempts[handle] =
+        lanes[lane].attempts[handle] =
             try {
                 m.createAttempt(
                     offerer,
@@ -513,28 +627,34 @@ class LinkRunner(
             } catch (e: Exception) {
                 PocLog.event("failed", "reason" to "create_attempt_${e.javaClass.simpleName}")
                 // The core sees a failed attempt and schedules the next one.
-                post { dispatch(LinkInput.AttemptPcState(handle, "failed")) }
+                post { dispatch(LinkInput.AttemptPcState(handle, "failed"), lane) }
                 return
             }
-        liveAttempt = handle
+        lanes[lane].liveAttempt = handle
     }
 
-    private fun closeAttempt(handle: UInt) {
-        val peer = attempts[handle] ?: return
-        if (liveAttempt == handle) liveAttempt = null
-        if (leasedAttempt == handle) playout?.close(clock.elapsedMs())
-        playout?.attemptClosed(handle)
+    private fun closeAttempt(lane: Int, handle: UInt) {
+        val l = lanes[lane]
+        val peer = l.attempts[handle] ?: return
+        val key = AttemptKey.of(lane, handle)
+        if (l.liveAttempt == handle) l.liveAttempt = null
+        if (leasedAttempt == key) playout?.close(clock.elapsedMs())
+        playout?.attemptClosed(key)
         if (closing) {
             // A stop_notice was just written to the DataChannel; let it leave before the close.
             schedule(FLUSH_MS) {
-                attempts.remove(handle)
+                l.attempts.remove(handle)
                 peer.close()
             }
         } else {
-            attempts.remove(handle)
+            l.attempts.remove(handle)
             peer.close()
         }
     }
+
+    /** The attempt a talk-playback key names (lane and handle). */
+    private fun attemptOf(key: UInt): AttemptPort? =
+        lanes.getOrNull(AttemptKey.lane(key))?.attempts?.get(AttemptKey.attempt(key))
 
     private fun applyQuietNow() {
         val apply = applyQuiet ?: return
@@ -544,8 +664,8 @@ class LinkRunner(
         dispatch(LinkInput.QuietApplied(state))
     }
 
-    private fun forAttempt(handle: UInt, block: () -> Unit) = post {
-        if (attempts.containsKey(handle) && !tornDown) block()
+    private fun forAttempt(lane: Int, handle: UInt, block: () -> Unit) = post {
+        if (lanes[lane].attempts.containsKey(handle) && !tornDown) block()
     }
 
     private fun teardown() {
@@ -553,15 +673,19 @@ class LinkRunner(
         tornDown = true
         tasks.forEach { it.cancel(false) }
         tasks.clear()
-        mailboxes.values.forEach { it.transport.close() }
-        mailboxes.clear()
+        for (l in lanes) {
+            l.mailboxes.values.forEach { it.transport.close() }
+            l.mailboxes.clear()
+        }
         runCatching { playout?.close(clock.elapsedMs()) }
         playout = null
-        attempts.values.forEach { runCatching { it.close() } }
-        attempts.clear()
+        for (l in lanes) {
+            l.attempts.values.forEach { runCatching { it.close() } }
+            l.attempts.clear()
+        }
         runCatching { media?.release() }
         media = null
-        runCatching { link.close() }
+        runCatching { if (this::engine.isInitialized) engine.close() }
         listener.onTornDown()
         executor.shutdown()
     }
@@ -598,6 +722,76 @@ class LinkRunner(
 
     private fun DeviceStatus.rounded() =
         copy(batteryPct = batteryPct?.let { (it.toInt() / 5 * 5).toUByte() })
+
+    /** What the core asked for, with the lane it belongs to. */
+    private sealed interface Out {
+        data class Act(val lane: Int, val action: LinkAction) : Out
+
+        data class Mic(val lane: Int, val enabled: Boolean) : Out
+
+        data class Hub(val event: HubEvent) : Out
+    }
+
+    /** One plain [CoreLink], or the [CoreBabyHub], behind one call shape. */
+    private interface CoreEngine {
+        fun handle(nowMs: ULong, lane: Int, input: LinkInput): List<Out>
+
+        fun handleHub(nowMs: ULong, input: HubInput): List<Out>
+
+        fun close()
+
+        companion object {
+            fun create(core: RunnerCore): CoreEngine =
+                when (core) {
+                    is RunnerCore.Single -> SingleEngine(core.config)
+                    is RunnerCore.Hub -> HubEngine(core.config)
+                }
+        }
+    }
+
+    private class SingleEngine(config: LinkConfig) : CoreEngine {
+        private val link =
+            try {
+                CoreLink(config)
+            } finally {
+                // The core copied the seed and the parent secret; wipe ours.
+                config.seed.fill(0)
+                config.pinnedParent?.bytes?.fill(0)
+            }
+
+        override fun handle(nowMs: ULong, lane: Int, input: LinkInput) =
+            link.handle(nowMs, input).map { Out.Act(0, it) }
+
+        override fun handleHub(nowMs: ULong, input: HubInput): List<Out> = emptyList()
+
+        override fun close() = link.close()
+    }
+
+    private class HubEngine(config: HubConfig) : CoreEngine {
+        private val hub =
+            try {
+                CoreBabyHub(config)
+            } finally {
+                config.links.forEach {
+                    it.seed.fill(0)
+                    it.pinnedParent?.bytes?.fill(0)
+                }
+            }
+
+        override fun handle(nowMs: ULong, lane: Int, input: LinkInput) =
+            handleHub(nowMs, HubInputs.of(lane, input))
+
+        override fun handleHub(nowMs: ULong, input: HubInput): List<Out> =
+            hub.handle(nowMs, input).map {
+                when (it) {
+                    is HubAction.Link -> Out.Act(it.link.toInt(), it.action)
+                    is HubAction.SetMic -> Out.Mic(it.link.toInt(), it.enabled)
+                    is HubAction.Emit -> Out.Hub(it.event)
+                }
+            }
+
+        override fun close() = hub.close()
+    }
 
     private companion object {
         const val FLUSH_MS = 300L

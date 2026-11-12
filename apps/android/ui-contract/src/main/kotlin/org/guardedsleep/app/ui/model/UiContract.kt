@@ -220,6 +220,38 @@ enum class NoisePause {
  */
 data class LastTalkUi(val name: String, val atWallMs: Long, val durationMs: Long)
 
+/**
+ * Parent: whether the other parent device of the baby unit is connected, as the baby unit says it
+ * (`other_parent`); [NONE] while the baby unit has no second parent pairing, the status is not
+ * known, or this parent's own link is down (the line is hidden then).
+ */
+enum class OtherParentUi {
+    NONE,
+    CONNECTED,
+    ABSENT,
+}
+
+/** Baby: the state of one saved parent device, from the hub's status. */
+enum class ParentDeviceState {
+    /** Has not connected in this run yet. */
+    WAITING,
+    CONNECTED,
+    /** Was connected, is down now; the link keeps retrying. */
+    RECONNECTING,
+    /** The parent stopped monitoring on purpose. */
+    STOPPED,
+    /** Not listening any more; opens again briefly, or when an adult lets it rejoin. */
+    RELEASED,
+}
+
+/**
+ * One saved parent pairing on the baby unit. The connection name is local and private, so it is not
+ * part of [toString].
+ */
+data class ParentDeviceUi(val name: String?, val state: ParentDeviceState) {
+    override fun toString(): String = "ParentDeviceUi(state=$state)"
+}
+
 data class ParentMonitorState(
     val link: LinkUi = LinkUi(),
     val peer: PeerStatusUi = PeerStatusUi(),
@@ -272,6 +304,13 @@ data class ParentMonitorState(
     val talkMicSilent: Boolean = false,
     /** The 10 s listen after a talk runs until then ("tap to keep listening"). */
     val afterTalkListenUntilElapsedMs: Long? = null,
+    /** `multi-parent-pairings`: the other parent device of the baby unit. */
+    val otherParent: OtherParentUi = OtherParentUi.NONE,
+    /**
+     * The other parent device stopped the sound of the running noise event: "Acknowledged on the
+     * other parent device". Never counts as this parent's own acknowledgment.
+     */
+    val ackedElsewhere: Boolean = false,
 )
 
 data class BabyMonitorState(
@@ -298,6 +337,13 @@ data class BabyMonitorState(
     val parentTalking: Boolean = false,
     /** The last finished talk of this run, local only. */
     val lastTalk: LastTalkUi? = null,
+    /**
+     * The saved parent pairings in slot order with the state of each (`multi-parent-pairings`);
+     * empty before the first status.
+     */
+    val parentDevices: List<ParentDeviceUi> = emptyList(),
+    /** Released links wait for their parent to come back; an adult can open them now. */
+    val canReopenJoin: Boolean = false,
 )
 
 enum class PairingPhase {
@@ -569,6 +615,12 @@ interface AppController {
     fun dismissTalkPermission() {}
 
     fun dismissTalkCoach() {}
+
+    /** Baby, unlocked: lets a released parent device rejoin now (`reopen_join`). */
+    fun reopenJoin() {}
+
+    /** Parent: asks the baby unit to let the other parent device rejoin (`request_rejoin`). */
+    fun requestOtherParentRejoin() {}
 
     /** Baby: "Play chime" in the settings, at the chosen level. */
     fun playTalkChimeSample() {}

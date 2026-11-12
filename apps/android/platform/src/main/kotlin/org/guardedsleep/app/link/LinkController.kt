@@ -52,6 +52,8 @@ import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TalkPermission
 import org.guardedsleep.app.ui.model.TurnSaveResult
 import uniffi.guardedsleep_core.DeviceStatus
+import uniffi.guardedsleep_core.HubConfig
+import uniffi.guardedsleep_core.HubEvent
 import uniffi.guardedsleep_core.InviteMailbox
 import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkEvent
@@ -64,10 +66,11 @@ import uniffi.guardedsleep_core.defaultLinkConfig
 import uniffi.guardedsleep_core.filterOnlyLocal
 
 /**
- * The platform layer's single entry point for the UI. Owns at most one [LinkRunner] (one
- * [uniffi .guardedsleep_core.CoreLink]) per monitoring or pairing run, keeps the persisted choices,
- * and maps the core's status and events onto the UI models. Decisions about the link itself stay in
- * the core.
+ * The platform layer's single entry point for the UI. Owns at most one [LinkRunner] per monitoring
+ * or pairing run: one [uniffi.guardedsleep_core.CoreLink] for the parent and for a pairing in
+ * progress, one [uniffi.guardedsleep_core.CoreBabyHub] over all saved parent pairings (up to 2)
+ * while the baby unit monitors. Keeps the persisted choices and maps the core's status and events
+ * onto the UI models. Decisions about the links, also between the two parents, stay in the core.
  */
 class LinkController(
     private val settingsRepo: SettingsRepository,
@@ -99,8 +102,8 @@ class LinkController(
 
     /**
      * The pairing this session uses: the user's choice while it still exists, else the default
-     * pairing, else slot 1 (nothing saved yet). The baby unit runs only one link in this version,
-     * so with several saved parent pairings it uses the default one.
+     * pairing, else slot 1 (nothing saved yet). Only the parent chooses; the baby unit monitors
+     * with every saved parent pairing at once (it uses this one for the slot it replaces).
      */
     private fun activeId(role: Role): String {
         val chosen = settingsRepo.current.pairingId
@@ -109,13 +112,23 @@ class LinkController(
             ?: pairings.ids(role).first()
     }
 
-    /** The slot a new pairing is saved to: the parent takes a free one, the baby replaces. */
+    /**
+     * The slot a new pairing is saved to: a free one, and on the baby the slot of a parent link
+     * that needs a new invite (its parent lost the secret) while all slots are taken.
+     */
     private fun newPairingId(role: Role): String? =
-        if (role == Role.PARENT) pairings.freeId(role) else activeId(role)
+        pairings.freeId(role) ?: pairAgainSlot.takeIf { role == Role.BABY }
 
-    /** The store of the pairing this session uses; null on the role screen. */
-    private val pairingStoreOrNull: PairingStore?
-        get() = settingsRepo.current.role?.let { pairings.store(it, activeId(it)) }
+    /** The baby slot whose link reported that its parent must be paired again, if any. */
+    @Volatile private var pairAgainSlot: String? = null
+
+    /** A pairing is saved in the session role (the baby: any of its up to 2). */
+    private fun hasSavedPairing(): Boolean =
+        when (settingsRepo.current.role) {
+            null -> false
+            Role.BABY -> pairings.savedIds(Role.BABY).isNotEmpty()
+            Role.PARENT -> pairings.store(Role.PARENT, activeId(Role.PARENT)).exists()
+        }
 
     // The sealed TURN entry; the disk copy is written on [turnIo] so the caller never blocks.
     @Volatile private var turn: TurnCredentials? = turnStore.load()
@@ -230,13 +243,27 @@ class LinkController(
     private inner class Run(
         val id: Int,
         val role: Role,
-        /** The pairing slot this run reads and writes. */
-        val slot: String,
+        /**
+         * The pairing slots this run reads and writes, in link order: one for the parent and for a
+         * pairing in progress, up to 2 for the baby hub.
+         */
+        val slots: List<String>,
         var pending: PendingPairing?,
         var monitoring: Boolean,
     ) {
+        val slot: String
+            get() = slots.first()
+
         val store: PairingStore
             get() = pairings.store(role, slot)
+
+        fun store(link: Int): PairingStore = pairings.store(role, slots[link])
+
+        /** A baby hub run (monitoring), not a single link. */
+        val isHub: Boolean
+            get() = role == Role.BABY && pending == null && slots.isNotEmpty() && hub
+
+        var hub = false
 
         lateinit var runner: LinkRunner
         var autoListenDone = false
@@ -365,7 +392,8 @@ class LinkController(
             cancelPairing()
             return
         }
-        r.store.load()?.let { resumeRun(r.role, r.slot, it, monitoring = r.monitoring) }
+        if (r.hub) startBabyHub(r.monitoring)
+        else r.store.load()?.let { resumeRun(r.role, r.slot, it, monitoring = r.monitoring) }
     }
 
     @Synchronized
@@ -408,8 +436,14 @@ class LinkController(
         silence.deactivate()
         babyModel.setSilence(null, silence.hasAccess())
         pairings.forget(role, id)
+        if (pairAgainSlot == id) pairAgainSlot = null
         settingsRepo.update {
-            it.copy(peerName = null, snoozeUntilWallMs = null, pairingId = null)
+            it.copy(
+                peerName = null,
+                snoozeUntilWallMs = null,
+                pairingId = null,
+                resumeTrusted = it.resumeTrusted - id,
+            )
         }
         parentModel.cancelSnooze()
         refreshApp()
@@ -417,6 +451,8 @@ class LinkController(
 
     override fun selectConnection(id: String) {
         val role = settingsRepo.current.role ?: return
+        // The baby unit monitors with every saved pairing; only the parent chooses.
+        if (role == Role.BABY) return
         // The choice is per session: it does not change while monitoring runs.
         if (settingsRepo.current.monitoringActive || id !in pairings.savedIds(role)) return
         settingsRepo.update { it.copy(pairingId = id) }
@@ -428,6 +464,7 @@ class LinkController(
         if (id !in pairings.savedIds(role)) return false
         val ok = pairings.rename(role, id, name)
         refreshApp()
+        run?.takeIf { it.isHub }?.let { babyModel.setConnectionNames(hubNames(it)) }
         return ok
     }
 
@@ -439,8 +476,9 @@ class LinkController(
     override fun forgetConnection(id: String) {
         val role = settingsRepo.current.role ?: return
         if (id !in pairings.savedIds(role)) return
-        if (id == activeId(role)) {
-            // Stops monitoring first, then deletes it (the "Forget pairing" requirement).
+        if (id == activeId(role) || role == Role.BABY) {
+            // Stops monitoring first, then deletes it (the "Forget pairing" requirement); the
+            // baby's other parent pairing stays and the next start monitors with it alone.
             forgetPairing(role, id)
             return
         }
@@ -456,7 +494,7 @@ class LinkController(
         if (
             settingsRepo.current.monitoringActive &&
                 (run == null || fgs == Fgs.LOST) &&
-                pairingStoreOrNull?.exists() == true
+                hasSavedPairing()
         )
             startHost()
         refreshReadiness()
@@ -510,7 +548,8 @@ class LinkController(
             p.role?.let { role ->
                 val active = activeId(role)
                 pairings.list(role).map {
-                    ConnectionUi(it.id, it.name, it.isDefault, it.id == active)
+                    // The baby unit uses every saved pairing in the session.
+                    ConnectionUi(it.id, it.name, it.isDefault, role == Role.BABY || it.id == active)
                 }
             } ?: emptyList()
         _app.value =
@@ -518,11 +557,13 @@ class LinkController(
                 role = p.role,
                 defaultRole = p.defaultRole,
                 onboardingDone = p.onboardingDone,
-                paired = pairingStoreOrNull?.exists() == true,
+                paired = hasSavedPairing(),
                 peerName = connections.firstOrNull { it.selected }?.name ?: p.peerName,
                 connections = connections,
                 // The baby unit replaces its pairing; only the parent adds one, up to the cap.
-                canAddPairing = p.role != Role.PARENT || pairings.freeId(Role.PARENT) != null,
+                // Both roles add up to the cap; the baby shows "Add parent device" only while not
+                // monitoring (the screen decides), a parent adds a baby unit.
+                canAddPairing = p.role == null || pairings.freeId(p.role!!) != null,
                 monitoring = p.monitoringActive,
                 backgroundProtection = !(p.monitoringActive && fgs == Fgs.LOST),
             )
@@ -532,7 +573,8 @@ class LinkController(
 
     override fun startPairing() {
         if (settingsRepo.current.role != Role.BABY) return
-        // The baby unit replaces its active pairing; "Add parent device" waits for the baby hub.
+        // A new parent device takes a free slot; at the cap only a parent link that must be paired
+        // again can be replaced (its slot).
         val slot = newPairingId(Role.BABY) ?: return
         cancelPairing()
         stopRun(userStop = true)
@@ -623,7 +665,15 @@ class LinkController(
     override fun startMonitoring() {
         // The session's connection stays fixed while monitoring runs, also over a restart.
         val id = settingsRepo.current.role?.let(::activeId)
-        settingsRepo.update { it.copy(monitoringActive = true, pairingId = id ?: it.pairingId) }
+        val wasActive = settingsRepo.current.monitoringActive
+        settingsRepo.update {
+            it.copy(
+                monitoringActive = true,
+                pairingId = id ?: it.pairingId,
+                // A fresh start has no interrupted session to resume.
+                resumeTrusted = if (wasActive) it.resumeTrusted else emptySet(),
+            )
+        }
         refreshApp()
         startHost()
     }
@@ -652,6 +702,7 @@ class LinkController(
             return EnsureRun.RUNNING
         }
         val role = settingsRepo.current.role ?: return EnsureRun.NO_PAIRING
+        if (role == Role.BABY) return ensureBabyHub()
         val slot = activeId(role)
         return when (val r = pairings.store(role, slot).loadResult()) {
             PairingLoad.Absent -> EnsureRun.NO_PAIRING
@@ -663,6 +714,15 @@ class LinkController(
         }
     }
 
+    private fun ensureBabyHub(): EnsureRun {
+        val loads =
+            pairings.savedIds(Role.BABY).map { it to pairings.store(Role.BABY, it).loadResult() }
+        if (loads.any { it.second == PairingLoad.Unreadable }) return EnsureRun.UNREADABLE
+        if (loads.none { it.second is PairingLoad.Loaded }) return EnsureRun.NO_PAIRING
+        startBabyHub(monitoring = true)
+        return EnsureRun.RUNNING
+    }
+
     private fun promote(r: Run) {
         if (r.monitoring) return
         r.monitoring = true
@@ -671,7 +731,10 @@ class LinkController(
 
     override fun stopMonitoring() {
         // The next start preselects the default connection again.
-        settingsRepo.update { it.copy(monitoringActive = false, pairingId = null) }
+        // A deliberate stop ends the session: nothing is left to resume.
+        settingsRepo.update {
+            it.copy(monitoringActive = false, pairingId = null, resumeTrusted = emptySet())
+        }
         stopRun(userStop = true)
         fgs = Fgs.UNKNOWN
         refreshApp()
@@ -723,11 +786,11 @@ class LinkController(
         val s = _settings.value
         val coreRole = if (role == Role.BABY) CoreRole.BABY else CoreRole.PARENT
         val config = buildConfig(coreRole, pending.psk, pairedBefore, s, pending)
-        val r = Run(++runCounter, role, slot, if (isPending) pending else null, monitoring)
+        val r = Run(++runCounter, role, listOf(slot), if (isPending) pending else null, monitoring)
         val ice = buildIceConfig(pending.turn, turn, DebugOptions.relayOnly)
         val runner =
             LinkRunner(
-                config = config,
+                core = RunnerCore.Single(config),
                 signaling = signaling,
                 mediaFactory = { mediaFactory(role, ice) },
                 clock = clock,
@@ -759,6 +822,71 @@ class LinkController(
             sendTalkBack(runner, s)
             if (monitoring) applySilence(s.silenceWhileMonitoring)
         }
+    }
+
+    /**
+     * Baby monitoring: one core hub over every saved parent pairing (up to 2) with one lane per
+     * pairing, on one run (so one foreground service). The resume flags tell which parents were
+     * trusted in a session that was cut off. All rules between the parents live in the hub.
+     */
+    private fun startBabyHub(monitoring: Boolean) {
+        stopRun(userStop = false)
+        val s = _settings.value
+        val saved = settingsRepo.current
+        val loaded =
+            pairings.savedIds(Role.BABY).mapNotNull { id ->
+                (pairings.store(Role.BABY, id).loadResult() as? PairingLoad.Loaded)?.let {
+                    id to it.pairing
+                }
+            }
+        if (loaded.isEmpty()) return
+        val links = loaded.map { (_, stored) ->
+            val carrier =
+                PendingPairing(
+                    stored.pskB64url,
+                    stored.turn,
+                    clock.elapsedMs(),
+                    null,
+                    parentSecret = stored.parentSecretB64url?.let { PairingPayload.decodePsk(it) },
+                    mailboxes = stored.mailboxes,
+                    pinUntilS = stored.pinUntilS,
+                )
+            buildConfig(CoreRole.BABY, carrier.psk, stored.pairedBefore, s, carrier)
+        }
+        val r = Run(++runCounter, Role.BABY, loaded.map { it.first }, null, monitoring)
+        r.hub = true
+        val ice = buildIceConfig(loaded.first().second.turn, turn, DebugOptions.relayOnly)
+        val runner =
+            LinkRunner(
+                core =
+                    RunnerCore.Hub(
+                        HubConfig(links, loaded.map { (id, _) -> id in saved.resumeTrusted })
+                    ),
+                signaling = signaling,
+                mediaFactory = { mediaFactory(Role.BABY, ice) },
+                clock = clock,
+                executor = newExecutor(),
+                listener = RunListener(r),
+                deviceStatus = ::babyDeviceStatus,
+                applyQuiet = ::applyQuietNow,
+                entropy = random.nextLong(),
+            )
+        r.runner = runner
+        synchronized(this) { run = r }
+        parentModel.reset()
+        babyModel.reset()
+        babyModel.setSilence(null, silence.hasAccess())
+        network.start { runner.input(LinkInput.NetworkAvailable) }
+        runner.start()
+        publishFgsAlert()
+        sendTalkBack(runner, s)
+        if (monitoring) applySilence(s.silenceWhileMonitoring)
+    }
+
+    /** The connection names of a hub run's pairings in link order (null: none chosen yet). */
+    private fun hubNames(r: Run): List<String?> {
+        val named = pairings.list(Role.BABY).associate { it.id to it.name }
+        return r.slots.map { named[it] }
     }
 
     /** The core's escalation delay: set only while discreet and not off, else cleared. */
@@ -941,6 +1069,14 @@ class LinkController(
         )
     }
 
+    override fun reopenJoin() {
+        run?.takeIf { it.isHub }?.runner?.reopenJoin()
+    }
+
+    override fun requestOtherParentRejoin() {
+        run?.takeIf { it.role == Role.PARENT }?.runner?.input(LinkInput.RequestRejoin)
+    }
+
     override fun setKioskLocked(locked: Boolean) = babyModel.setKioskLocked(locked)
 
     override fun dismissSilenceRestoredNotice() = babyModel.setSilenceRestoredNotice(false)
@@ -950,10 +1086,11 @@ class LinkController(
     private inner class RunListener(private val r: Run) : LinkListener {
         private fun current() = run === r
 
-        override fun onStatus(status: LinkStatus, nowMs: Long) {
+        override fun onStatus(link: Int, status: LinkStatus, nowMs: Long) {
             if (!current()) return
             if (r.role == Role.PARENT) parentModel.onStatus(status, nowMs)
-            else babyModel.onStatus(status, nowMs)
+            else babyModel.onStatus(link, status, nowMs)
+            if (r.hub) noteNeedsPairAgain(link, status)
             onPairingStatus(status)
             if (
                 status.state == LinkState.CONNECTED &&
@@ -967,23 +1104,55 @@ class LinkController(
             }
         }
 
-        override fun onEvent(event: LinkEvent, nowMs: Long) {
+        /** A hub link whose parent lost the secret must be paired again: remember its slot. */
+        private fun noteNeedsPairAgain(link: Int, status: LinkStatus) {
+            val slot = r.slots.getOrNull(link) ?: return
+            if (status.key == "pair_again") pairAgainSlot = slot
+            else if (pairAgainSlot == slot && status.state == LinkState.CONNECTED)
+                pairAgainSlot = null
+        }
+
+        override fun onHubEvent(event: HubEvent, nowMs: Long) {
+            if (!current()) return
+            when (event) {
+                is HubEvent.Status -> babyModel.onHubStatus(event.status, hubNames(r))
+                is HubEvent.TrustedChanged -> {
+                    val slot = r.slots.getOrNull(event.link.toInt()) ?: return
+                    settingsRepo.update {
+                        it.copy(
+                            resumeTrusted =
+                                if (event.trusted) it.resumeTrusted + slot
+                                else it.resumeTrusted - slot
+                        )
+                    }
+                }
+                // The hub status carries the released link; the screen shows it from there.
+                is HubEvent.LinkReleased -> Unit
+            }
+        }
+
+        override fun onEvent(link: Int, event: LinkEvent, nowMs: Long) {
             if (!current()) return
             when (event) {
                 is LinkEvent.ParentPinned ->
                     try {
-                        persistParentSecret(r, event.secret.bytes, event.windowUntilS?.toLong())
+                        persistParentSecret(
+                            r,
+                            link,
+                            event.secret.bytes,
+                            event.windowUntilS?.toLong(),
+                        )
                     } finally {
                         // Our copies are the base64 text in the record and the run; wipe the
                         // event's bytes.
                         event.secret.bytes.fill(0)
                     }
-                is LinkEvent.MailboxesUpdated -> persistMailboxes(r, event.mailboxes)
-                is LinkEvent.ParentConnected -> nameFromPeer(r, event.name)
+                is LinkEvent.MailboxesUpdated -> persistMailboxes(r, link, event.mailboxes)
+                is LinkEvent.ParentConnected -> nameFromPeer(r, link, event.name)
                 else -> Unit
             }
             if (r.role == Role.PARENT) parentModel.onEvent(event, nowMs)
-            else babyModel.onEvent(event, nowMs)
+            else babyModel.onEvent(link, event, nowMs)
         }
 
         override fun onTick(nowMs: Long) {
@@ -1043,9 +1212,13 @@ class LinkController(
             pending.pinnedSecret = null
             r.pending = null
             PocLog.event("pairing_saved")
-            // The pairing link becomes the monitoring run; the other phone never sees a gap.
             settingsRepo.update { it.copy(monitoringActive = true, pairingId = r.slot) }
             refreshApp()
+            // The pairing link is the monitoring run, so the other phone never sees a gap. Only
+            // when the baby unit now holds a second pairing (an added parent device) the hub takes
+            // over for both: the pairing link retires (its connection is flushed, no stop notice).
+            // Every later start, also after a process death, runs the hub over all pairings.
+            if (r.role == Role.BABY && pairings.savedIds(Role.BABY).size > 1) handOverToHub()
             startHost()
             // Last, so a UI that reacts to PAIRED already sees a consistent monitoring state.
             _pairing.value = PairingState(PairingPhase.PAIRED)
@@ -1060,10 +1233,10 @@ class LinkController(
          * rest of the batch (the secret is not sent) and the core emits the event again with its
          * next resend. The baby pins at this event, which completes its pairing. Never logged.
          */
-        private fun persistParentSecret(r: Run, secret: ByteArray, untilS: Long?) {
+        private fun persistParentSecret(r: Run, link: Int, secret: ByteArray, untilS: Long?) {
             val pending = r.pending
             if (pending == null) {
-                check(r.store.setParentSecret(PairingPayload.b64(secret), untilS)) {
+                check(r.store(link).setParentSecret(PairingPayload.b64(secret), untilS)) {
                     "no pairing record to hold the parent secret"
                 }
                 return
@@ -1095,18 +1268,31 @@ class LinkController(
         }
 
         /** The peer's device name becomes the connection name while the user chose none. */
-        private fun nameFromPeer(r: Run, name: String) {
+        private fun nameFromPeer(r: Run, link: Int, name: String) {
             val pending = r.pending
             if (pending != null) pending.peerDeviceName = name
-            else pairings.nameIfUnset(r.role, r.slot, name).also { refreshApp() }
+            else {
+                pairings.nameIfUnset(r.role, r.slots[link], name)
+                refreshApp()
+                if (r.hub) babyModel.setConnectionNames(hubNames(r))
+            }
         }
 
         /** The baby's current mailbox set replaces the stored one. */
-        private fun persistMailboxes(r: Run, mailboxes: List<InviteMailbox>) {
+        private fun persistMailboxes(r: Run, link: Int, mailboxes: List<InviteMailbox>) {
             // The core already left the project server out while the off switch is on.
             val set = mailboxes.map { it.toStored() }
             val pending = r.pending
-            if (pending != null) pending.receivedMailboxes = set else r.store.setMailboxes(set)
+            if (pending != null) pending.receivedMailboxes = set
+            else r.store(link).setMailboxes(set)
+        }
+
+        /** The pairing link retires and the baby hub starts over all saved pairings. */
+        private fun handOverToHub() {
+            synchronized(this@LinkController) { if (run === r) run = null }
+            network.stop()
+            r.runner.handOver()
+            startBabyHub(monitoring = true)
         }
 
         private fun checkPairingTimers(now: Long) {

@@ -32,7 +32,10 @@ import org.guardedsleep.app.signaling.SignalingListener
 import org.guardedsleep.app.signaling.SignalingTransport
 import org.guardedsleep.app.silence.SilenceGateway
 import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.ListenMode
+import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.model.PairingPhase
+import org.guardedsleep.app.ui.model.ParentDeviceState
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.TalkPermission
 import org.guardedsleep.app.ui.model.TalkUi
@@ -43,6 +46,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -72,6 +76,8 @@ private class FakeNet {
     /** A relay `ice_servers` frame sent to each member right after the welcome. */
     @Volatile var iceFrame: String? = null
     val liveAttempts = CopyOnWriteArrayList<FakeAttempt>()
+    /** Every media engine a run asked for, in creation order. */
+    val medias = CopyOnWriteArrayList<FakeMedia>()
 
     fun later(block: () -> Unit) = delivery.execute { runCatching(block) }
 
@@ -196,6 +202,7 @@ private class FakeTransport(private val net: FakeNet, private val listener: Sign
 private class FakeAttempt(val net: FakeNet, val listener: AttemptListener, val baby: Boolean) :
     AttemptPort {
     var token: String? = null
+    var owner: String = ""
     val fpValue = (0 until 32).joinToString(":") { "%02X".format(java.util.Random().nextInt(256)) }
     private val fingerprint = "a=fingerprint:sha-256 $fpValue"
     var peer: FakeAttempt? = null
@@ -255,6 +262,19 @@ private class FakeAttempt(val net: FakeNet, val listener: AttemptListener, val b
 }
 
 private class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
+    /** The level the baby's microphone reports (null: no audio recorded). */
+    @Volatile var micRms: Double? = null
+
+    /** The name of the phone this engine belongs to (test unit name). */
+    var owner: String = ""
+
+    /** Every attempt this engine created. */
+    val attempts = CopyOnWriteArrayList<FakeAttempt>()
+
+    init {
+        net.medias += this
+    }
+
     override fun createAttempt(
         offerer: Boolean,
         listener: AttemptListener,
@@ -262,7 +282,11 @@ private class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
     ): AttemptPort {
         net.attemptIce += iceServers
         net.attemptsCreated.incrementAndGet()
-        return FakeAttempt(net, listener, baby).also { net.fakeAttempts += it }
+        return FakeAttempt(net, listener, baby).also {
+            it.owner = owner
+            attempts += it
+            net.fakeAttempts += it
+        }
     }
 
     override fun startProbeTone(durationMs: Long) = Unit
@@ -273,7 +297,7 @@ private class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
 
     override fun setSpeakerOnly(speakerOnly: Boolean) = Unit
 
-    override fun drainMicRms(): Double? = null
+    override fun drainMicRms(): Double? = micRms
 
     override fun drainRemoteRms(): Double? = null
 
@@ -404,7 +428,7 @@ class LinkControllerTest {
                         net.openedUrls += url
                         FakeTransport(net, l)
                     },
-                mediaFactory = { r, _ -> FakeMedia(net, r == Role.BABY) },
+                mediaFactory = { r, _ -> FakeMedia(net, r == Role.BABY).also { it.owner = name } },
                 silence = silence,
                 alerts = sink,
                 readiness = { emptyList() },
@@ -770,14 +794,67 @@ class LinkControllerTest {
     }
 
     @Test
-    fun aBabyWithTwoParentPairingsUsesTheDefaultOne() {
+    fun aBabyMonitorsWithEverySavedParentPairing() {
         val u = unit("baby-two", Role.BABY)
-        u.pairings.store(Role.BABY, "1").save(pairing("one"))
-        u.pairings.store(Role.BABY, "2").save(pairing("two"))
-        u.pairings.setDefault(Role.BABY, "2")
+        u.pairings.store(Role.BABY, "1").save(storedPairing(1))
+        u.pairings.store(Role.BABY, "2").save(storedPairing(2))
         u.controller.chooseRole(Role.BABY)
-        assertEquals("2", u.controller.app.value.connections.single { it.selected }.id)
+        assertTrue(
+            "every saved pairing is in use",
+            u.controller.app.value.connections.all { it.selected },
+        )
+        assertFalse("at the cap", u.controller.app.value.canAddPairing)
+        u.controller.startMonitoring()
         assertEquals(LinkController.EnsureRun.RUNNING, u.controller.ensureRun())
+        // One hub with a mailbox per pairing: the two rooms differ, both open.
+        await("two rooms open") { net.openedUrls.size >= 2 }
+        await("two parent devices listed") { u.controller.baby.value.parentDevices.size == 2 }
+        assertTrue(
+            u.controller.baby.value.parentDevices.all { it.state == ParentDeviceState.WAITING }
+        )
+    }
+
+    @Test
+    fun aResumedSessionStartsTheTrustedParentInGraceAndTheOtherWaiting() {
+        val u = unit("baby-resume", Role.BABY)
+        u.pairings.store(Role.BABY, "1").save(storedPairing(1))
+        u.pairings.store(Role.BABY, "2").save(storedPairing(2))
+        u.controller.chooseRole(Role.BABY)
+        // The process died during a session in which parent 1 was trusted.
+        u.settings.update { it.copy(monitoringActive = true, resumeTrusted = setOf("1")) }
+        assertEquals(LinkController.EnsureRun.RUNNING, u.controller.ensureRun())
+        await("the hub states arrive") { u.controller.baby.value.parentDevices.size == 2 }
+        val states = u.controller.baby.value.parentDevices.map { it.state }
+        assertEquals(listOf(ParentDeviceState.RECONNECTING, ParentDeviceState.WAITING), states)
+    }
+
+    @Test
+    fun forgettingOneParentDeviceStopsMonitoringAndKeepsTheOther() {
+        val u = unit("baby-forget", Role.BABY)
+        u.pairings.store(Role.BABY, "1").save(storedPairing(1))
+        u.pairings.store(Role.BABY, "2").save(storedPairing(2))
+        u.controller.chooseRole(Role.BABY)
+        u.settings.update { it.copy(resumeTrusted = setOf("1", "2")) }
+        u.controller.startMonitoring()
+        assertEquals(LinkController.EnsureRun.RUNNING, u.controller.ensureRun())
+        u.controller.forgetConnection("1")
+        assertFalse(u.controller.app.value.monitoring)
+        assertFalse(u.pairings.store(Role.BABY, "1").exists())
+        assertTrue(u.pairings.store(Role.BABY, "2").exists())
+        assertTrue(u.settings.current.resumeTrusted.isEmpty())
+        assertTrue("a slot is free again", u.controller.app.value.canAddPairing)
+    }
+
+    @Test
+    fun aBabyWithOneParentCanAddASecondUntilTheCap() {
+        val u = unit("baby-add", Role.BABY)
+        u.pairings.store(Role.BABY, "1").save(storedPairing(1))
+        u.controller.chooseRole(Role.BABY)
+        assertTrue(u.controller.app.value.canAddPairing)
+        u.controller.startPairing()
+        assertEquals(PairingPhase.SHOWING_CODE, u.controller.pairing.value?.phase)
+        u.controller.cancelPairing()
+        assertTrue("the first pairing stays", u.pairings.store(Role.BABY, "1").exists())
     }
 
     @Test
@@ -1087,11 +1164,15 @@ class LinkControllerTest {
         assertTrue(parent.controller.app.value.backgroundProtection)
     }
 
-    private fun storedPairing() =
+    private fun storedPairing(seed: Int = 3) =
         org.guardedsleep.app.pairing.StoredPairing(
-            org.guardedsleep.app.pairing.PairingPayload.b64(ByteArray(32) { 3 }),
+            org.guardedsleep.app.pairing.PairingPayload.b64(ByteArray(32) { seed.toByte() }),
             listOf("wss://fake.example"),
             true,
+            null,
+            null,
+            listOf(StoredMailbox("relay", "wss://fake.example")),
+            null,
         )
 
     @Test
@@ -1122,5 +1203,97 @@ class LinkControllerTest {
         parent.store.save(storedPairing())
         assertEquals(LinkController.EnsureRun.NO_PAIRING, parent.controller.ensureRun())
         assertFalse(parent.store.exists())
+    }
+
+    // ---- baby hub: two parent devices on one baby unit --------------------------------------
+
+    private fun pair2(): Triple<Unit2, Unit2, Unit2> {
+        val (baby, a) = pair()
+        // "Add parent device" is offered only while the baby unit is not monitoring.
+        baby.controller.stopMonitoring()
+        val b = unit("parentB", Role.PARENT)
+        baby.controller.startPairing()
+        b.controller.submitPairingCode(baby.controller.pairing.value!!.codePayload!!)
+        await("second parent paired", 15_000) {
+            baby.controller.pairing.value?.phase == PairingPhase.PAIRED &&
+                b.controller.pairing.value?.phase == PairingPhase.PAIRED
+        }
+        await("both parent devices connected", 30_000) {
+            baby.controller.baby.value.parentDevices.let { d ->
+                d.size == 2 && d.all { it.state == ParentDeviceState.CONNECTED }
+            } &&
+                a.controller.parent.value.link.phase == LinkPhase.CONNECTED &&
+                b.controller.parent.value.link.phase == LinkPhase.CONNECTED
+        }
+        return Triple(baby, a, b)
+    }
+
+    private fun babyAttemptOf(owner: String) =
+        net.fakeAttempts.last { it.baby && it.peer?.owner == owner && !it.closed }
+
+    @Test
+    fun bothParentsJoinOneBabyUnitAndEveryNewTrackStartsClosed() {
+        val (baby, a, b) = pair2()
+        assertEquals(2, baby.settings.current.resumeTrusted.size)
+        assertEquals(2, baby.pairings.savedIds(Role.BABY).size)
+        await("each parent sees the other") {
+            a.controller.parent.value.otherParent == OtherParentUi.CONNECTED &&
+                b.controller.parent.value.otherParent == OtherParentUi.CONNECTED
+        }
+        // Spec "New attempts start with audio off": the first state of every baby track is off.
+        // (The hub run only: the first parent's pairing link was a plain link.)
+        val tracks = net.medias.last { it.baby }.attempts.toList()
+        assertTrue(tracks.size >= 2)
+        assertTrue(tracks.all { it.sendEnabled.firstOrNull() == false })
+        baby.controller.stopMonitoring()
+        assertTrue(
+            "a deliberate stop leaves nothing to resume",
+            baby.settings.current.resumeTrusted.isEmpty(),
+        )
+    }
+
+    @Test
+    fun listeningOpensOnlyTheAskingParentsTrack() {
+        val (_, a, b) = pair2()
+        a.controller.setListen(ListenMode.HOLD)
+        await("A's track is open") { babyAttemptOf("parent").sendEnabled.lastOrNull() == true }
+        assertNotEquals(true, babyAttemptOf("parentB").sendEnabled.lastOrNull())
+        a.controller.setListen(ListenMode.OFF)
+        await("A's track is closed again") { babyAttemptOf("parent").sendEnabled.last() == false }
+        assertTrue(b.controller.parent.value.link.phase == LinkPhase.CONNECTED)
+    }
+
+    @Test
+    fun noiseOpensEveryTrustedTrackAndStoppingTheSoundOnOneStopsTheOtherWithoutAcknowledging() {
+        val (baby, a, b) = pair2()
+        val micEngine = net.medias.last { it.baby }
+        micEngine.micRms = 0.6
+        await("both parents are alerted", 20_000) {
+            a.controller.parent.value.noiseAlertActive && b.controller.parent.value.noiseAlertActive
+        }
+        assertEquals(true, babyAttemptOf("parent").sendEnabled.last())
+        assertEquals(true, babyAttemptOf("parentB").sendEnabled.last())
+
+        a.controller.stopAlertSound()
+        await("B's ringing stopped and says why", 15_000) {
+            b.sink.soundStopped >= 1 && b.controller.parent.value.ackedElsewhere
+        }
+        // Not B's own acknowledgment: its noise alert stays active, and the shared line never
+        // appears on the parent that acknowledged.
+        assertTrue(b.controller.parent.value.noiseAlertActive)
+        assertFalse(a.controller.parent.value.ackedElsewhere)
+        assertNotNull(baby)
+        micEngine.micRms = null
+    }
+
+    @Test
+    fun rejoinRequestsAreHarmlessWhileNothingIsReleased() {
+        val (baby, a, _) = pair2()
+        a.controller.requestOtherParentRejoin()
+        baby.controller.reopenJoin()
+        assertTrue(
+            baby.controller.baby.value.parentDevices.all { it.state == ParentDeviceState.CONNECTED }
+        )
+        assertFalse(baby.controller.baby.value.canReopenJoin)
     }
 }
