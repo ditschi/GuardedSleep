@@ -29,6 +29,19 @@ context: |
   deferred and rejected items live in docs/backlog.md. History, including the 21 former ADRs, is in
   openspec/changes/archive/ (references like "ADR-017 §6" resolve there).
 
+  Tests that prove spec scenarios carry the marker `spec: <capability>/<scenario-slug>` and live in
+  these paths (read by scripts/lib/spec-check.mjs, one glob or directory per line):
+  test paths:
+    - crates/**/tests
+    - crates/**/src
+    - crates/guardedsleep-sim/scenarios
+    - apps/android/**/src/test
+    - apps/web/src/**/*.test.ts
+    - apps/e2e/tests
+    - apps/android/maestro
+    - scripts/lib/*.test.mjs
+    - .claude/skills/*/evals
+
 rules:
   proposal:
     - Name the tier (T0/T1/T2) the change belongs to and what is explicitly out of scope.

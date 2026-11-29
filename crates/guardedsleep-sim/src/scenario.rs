@@ -15,6 +15,10 @@ pub struct Scenario {
     pub id: String,
     #[serde(default)]
     pub description: String,
+    /// Spec scenario this file proves, `<capability>/<scenario-slug>`. Read by
+    /// `scripts/lib/spec-check.mjs`; the simulation ignores it.
+    #[serde(default)]
+    pub spec: Option<String>,
     #[serde(default = "one")]
     pub seed: u64,
     /// Upper bound on the seeds the suite runs for this scenario (default: all). For scenarios of
@@ -247,5 +251,28 @@ impl Scenario {
             .map(|t| t.at)
             .min()
             .unwrap_or(60_000)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MINIMAL: &str = r#"{
+        "schema": "gs-scenario/1", "id": "x",
+        "peers": [{ "id": "baby", "role": "baby" }],
+        "timeline": [{ "at": 0, "do": "end" }]
+        SPEC
+    }"#;
+
+    #[test]
+    fn spec_marker_field_is_optional_and_kept() {
+        let without = Scenario::parse(&MINIMAL.replace("SPEC", "")).expect("parses");
+        assert_eq!(without.spec, None);
+        // Built at run time so that the spec check does not read this fixture as a marker.
+        let field = format!(r#", "{}": "{}""#, "spec", "some-capability/some-slug");
+        let with = MINIMAL.replace("SPEC", &field);
+        let with = Scenario::parse(&with).expect("parses");
+        assert_eq!(with.spec.as_deref(), Some("some-capability/some-slug"));
     }
 }

@@ -78,8 +78,14 @@ lint-text: _js-deps
     scripts/lib/workspace-lints.sh
     scripts/lib/no-google-stun.sh
     node scripts/lib/brand-icons.mjs
+    just spec-check
     reuse lint
     scripts/lib/secrets.sh
+
+# Scenario markers: enforced changes need a marked test per scenario, stale markers and open example-map
+# questions fail everywhere (scripts/lib/spec-check.mjs; runbook in docs/ci-gates.md, row text-lint).
+spec-check:
+    node scripts/lib/spec-check.mjs
 
 # GitHub workflow linters.
 lint-workflows:
