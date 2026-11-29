@@ -117,7 +117,7 @@ Discarded alternatives:
 - The vocabulary is the acceptance subset that the 2026-11-29 feasibility analysis found observable by sim, `TestPhones` and gate alike:
   - actions: start/stop, acknowledge, listen, talk, noise levels, network down/up per device, kill/restart;
   - observations: link phase and level, link-lost alarm, link restored, noise alert, pairing verified, failure or security warning, talk state, peer stopped.
-- These terms live in `openspec/glossary.md`.
+- These terms live in `openspec/glossary.md`. In this change only the Kotlin DSL is bound to them (Q49, from the 059 alignment review). Aligning `gs-scenario` action names with the glossary, and unsupported-action handling in the sim, come with the shared-runner decision.
 - A shared runner that executes `gs-scenario` files on `TestPhones` (size M) is decided after the first change that uses the DSL. A device runner (size M–L) stays an `IDEA`.
 - Attacks, forged messages, clock jumps and relay internals stay sim-only by nature.
 

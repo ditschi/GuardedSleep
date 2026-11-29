@@ -115,7 +115,7 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
   - §10 on the planner's red check and the skill evals.
 
   `docs/backlog.md` `IDEA`s:
-  - shared gs-scenario runner (decision after the first DSL change);
+  - shared gs-scenario runner, including aligning `gs-scenario` action names with the glossary (decision after the first DSL change, Q49);
   - device runner;
   - Stryker for web;
   - adversarial two-subagent spec review;

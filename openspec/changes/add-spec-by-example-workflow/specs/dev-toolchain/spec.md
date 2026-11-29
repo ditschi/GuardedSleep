@@ -123,7 +123,7 @@ Each scenario SHALL have at least one acceptance test at the seam agreed in the 
 
 ### Requirement: Shared acceptance vocabulary
 
-The acceptance actions and observations SHALL be defined once, in `openspec/glossary.md`. The Kotlin acceptance DSL and the acceptance subset of `gs-scenario` SHALL use these terms. A runner that meets an action it does not support SHALL report it as unsupported and never as passed.
+The acceptance actions and observations SHALL be defined once, in `openspec/glossary.md`, named after the acceptance subset of `gs-scenario`. The Kotlin acceptance DSL SHALL use only these terms. A Kotlin acceptance test that uses an action its driver does not support SHALL fail as unsupported and never pass.
 
 #### Scenario: New DSL action
 
