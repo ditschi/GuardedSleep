@@ -69,7 +69,8 @@ test("an existing change keeps its schema", () => {
 // Words that would tie the generic workflow to this project.
 const PROJECT_WORDS = [
   /guardedsleep/i,
-  /\bjust /,
+  /`just\s+[a-z]/, // a recipe call; the plain English word \"just\" is fine
+  /\bjust (setup|fmt|lint|test|gen|build|e2e|gate|ci|spec-check|mutants)\b/,
   /crates\//,
   /apps\//,
   /link-supervision/,
