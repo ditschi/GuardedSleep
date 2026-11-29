@@ -4,7 +4,7 @@
 
 ### Requirement: Audio only on demand
 
-The baby unit SHALL send audio only while the noise gate is loud, the parent is listening, or a test alert runs. Otherwise it SHALL detach the microphone track from the audio sender, so no RTP packets are sent, and SHALL keep the track disabled as well, so a failed detach can only send silence. Capture SHALL keep running while the track is detached, so the noise gate keeps hearing the room. Audio from the baby unit SHALL flow only to the parent unit. Audio from the parent unit SHALL flow to the baby unit only while a talk granted by the baby unit runs (`talk-back`); otherwise the parent unit SHALL send no audio and keep its microphone closed. Both directions SHALL be encrypted by DTLS-SRTP.
+The baby unit SHALL send audio only while the noise gate is loud, the parent is listening, or a test alert runs. Otherwise it SHALL detach the microphone track from the audio sender, so no RTP packets are sent, and SHALL keep the track disabled as well, so a failed detach can only send silence. Capture SHALL keep running while the track is detached, so the noise gate keeps hearing the room.
 
 #### Scenario: Quiet night
 
@@ -92,3 +92,12 @@ The noise-detection pause of a talk SHALL never last longer than the talk limit 
 
 - **WHEN** parent A talks and parent B is connected
 - **THEN** B sees that noise detection is paused while A talks, and the note disappears after the tail
+
+### Requirement: Audio directions and encryption
+
+Audio from the baby unit SHALL flow only to the parent unit. Audio from the parent unit SHALL flow to the baby unit only while a talk granted by the baby unit runs (`talk-back`); otherwise the parent unit SHALL send no audio and keep its microphone closed. Both directions SHALL be encrypted by DTLS-SRTP.
+
+#### Scenario: Audio direction during a talk
+
+- **WHEN** a talk granted by the baby unit runs
+- **THEN** the parent unit's audio flows to the baby unit, the baby unit's audio still flows only to the parent unit, and both directions are encrypted by DTLS-SRTP

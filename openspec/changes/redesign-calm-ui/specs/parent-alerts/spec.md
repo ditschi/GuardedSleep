@@ -50,7 +50,7 @@ The parent unit SHALL check at start, on resume and every 5 minutes, in this ord
 
 ### Requirement: Pause noise alerts
 
-The parent SHALL be able to pause noise alerts for 10 or 30 minutes and end a pause early; a pause started while no noise event runs SHALL offer Undo for 8 seconds. A pause SHALL silence noise sound, vibration and full-screen alerts only; it SHALL NOT silence connection levels, a stopped baby unit, battery or readiness warnings. A pause SHALL be stored as an end time that survives reconnects and app restarts. When a pause ends while noise is above the threshold, a full alert SHALL start immediately.
+The parent SHALL be able to pause noise alerts for 10 or 30 minutes and end a pause early; a pause started while no noise event runs SHALL offer Undo for 8 seconds.
 
 #### Scenario: Snooze ends during crying
 
@@ -69,7 +69,7 @@ The parent SHALL be able to pause noise alerts for 10 or 30 minutes and end a pa
 
 ### Requirement: Alert style
 
-The parent SHALL choose an alert style for noise alerts: "Sound" (default) or "Vibrate only". The style SHALL be stored on the parent device, SHALL NOT be part of any pairing material, and SHALL be changeable from the parent monitor screen in at most two taps. While "Vibrate only" is active, the monitor SHALL show a persistent "Vibrate only" banner, or, while it is folded, the labelled chip "Alert: Vibrate only"; its text SHALL say that noise alerts make no sound, or with escalation Off never do.
+The parent SHALL choose an alert style for noise alerts: "Sound" (default) or "Vibrate only". The style SHALL be stored on the parent device, SHALL NOT be part of any pairing material, and SHALL be changeable from the parent monitor screen in at most two taps.
 
 #### Scenario: Switching to discreet before an event
 
@@ -169,3 +169,30 @@ While the alert style is "Vibrate only", the parent connections on Home SHALL ca
 
 - **WHEN** the alert style is still "Vibrate only" from the evening before and the parent opens Home
 - **THEN** a line under the parent connections says noise alerts will only vibrate, and Start begins monitoring with one tap
+
+### Requirement: Pause scope
+
+A pause SHALL silence noise sound, vibration and full-screen alerts only; it SHALL NOT silence connection levels, a stopped baby unit, battery or readiness warnings.
+
+#### Scenario: Connection lost during a pause (failure)
+
+- **WHEN** noise alerts are paused and the connection to the baby unit reaches level 3
+- **THEN** the connection alarm sounds as without a pause
+
+### Requirement: Pause end time and expiry
+
+A pause SHALL be stored as an end time that survives reconnects and app restarts. When a pause ends while noise is above the threshold, a full alert SHALL start immediately.
+
+#### Scenario: Pause survives a restart
+
+- **WHEN** the parent restarts the app during a pause
+- **THEN** the pause still ends at its stored end time
+
+### Requirement: Vibrate-only indicator
+
+While "Vibrate only" is active, the monitor SHALL show a persistent "Vibrate only" banner, or, while it is folded, the labelled chip "Alert: Vibrate only"; its text SHALL say that noise alerts make no sound, or with escalation Off never do.
+
+#### Scenario: Indicator text
+
+- **WHEN** the style is "Vibrate only" and the banner is shown
+- **THEN** its text says that noise alerts make no sound, or with escalation Off never do

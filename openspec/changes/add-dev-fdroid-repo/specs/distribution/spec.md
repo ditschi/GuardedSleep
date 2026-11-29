@@ -2,7 +2,7 @@
 
 ### Requirement: Product identity
 
-The product SHALL be named "GuardedSleep – Privacy Baby Monitor" (shortened to "GuardedSleep Baby Monitor" where a store limits the title). Engineering names SHALL be `GuardedSleep`, the npm scope `@guardedsleep`, Docker images `guardedsleep-*`, and the Android application id `org.guardedsleep.app`, with `org.guardedsleep.app.alpha` for alpha builds and `org.guardedsleep.app.dev` for dev (debug) builds. Dev builds SHALL show a launcher label and icon that set them apart from alpha and release builds, also when the launcher shows themed icons.
+The product SHALL be named "GuardedSleep – Privacy Baby Monitor" (shortened to "GuardedSleep Baby Monitor" where a store limits the title). Engineering names SHALL be `GuardedSleep`, the npm scope `@guardedsleep`, Docker images `guardedsleep-*`, and the Android application id `org.guardedsleep.app`, with `org.guardedsleep.app.alpha` for alpha builds and `org.guardedsleep.app.dev` for dev (debug) builds.
 
 #### Scenario: Alpha build installed next to a later release
 
@@ -95,3 +95,17 @@ The rolling `android-dev` pre-release SHALL be titled with the full dev `version
 
 - **WHEN** a new dev build replaces the asset of `android-dev`
 - **THEN** the release title changes to the new `versionName`
+
+### Requirement: Dev build launcher identity
+
+Dev builds SHALL show a launcher label and icon that set them apart from alpha and release builds, also when the launcher shows themed icons.
+
+#### Scenario: Dev build next to alpha in the launcher
+
+- **WHEN** a dev build and an alpha build are installed
+- **THEN** the launcher label and icon of the dev build differ from the alpha build
+
+#### Scenario: Themed launcher icons
+
+- **WHEN** the launcher shows themed icons
+- **THEN** the dev build's icon still differs from the alpha and release icons
