@@ -1,6 +1,6 @@
 # Tasks
 
-Coarse tasks; refine them from the wave-3 plan before `/opsx:apply`.
+Coarse tasks; refine them from the wave-3 plan before `/openspec-apply-change`.
 
 - [ ] 1.1 Design tokens and contrast test
 - [ ] 1.2 Roborazzi accessibility goldens and overflow check

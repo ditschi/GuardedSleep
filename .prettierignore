@@ -13,7 +13,6 @@ package-lock.json
 # OpenSpec 2.x writes the real files to .agents/skills and links them from .claude/skills, https://openspec.dev/docs/upgrade-to-2
 .agents/skills
 .claude/skills/openspec-*
-.claude/commands/opsx
 # Skills from skills.sh are kept verbatim (skills-lock.json); formatting them would drift from upstream.
 .claude/skills/systematic-debugging
 .claude/skills/verification-before-completion

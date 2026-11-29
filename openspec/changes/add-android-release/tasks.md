@@ -1,6 +1,6 @@
 # Tasks
 
-Coarse tasks; refine before `/opsx:apply`. Depends on `split-android-modules` (derived versionCode).
+Coarse tasks; refine before `/openspec-apply-change`. Depends on `split-android-modules` (derived versionCode).
 
 - [ ] 1.1 Release workflow on `android-v*` tags in the protected `release` environment
 - [ ] 1.2 Alpha signing; generate the direct-distribution key offline (owner) and write the rotation-lineage plan

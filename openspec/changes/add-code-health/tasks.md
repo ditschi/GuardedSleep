@@ -34,4 +34,4 @@ Branch `feat/code-health`. Tasks follow design §0 (ai-health); the original pla
 - [ ] 6.3 Android platform (`LinkController.kt` and the rest of `platform`): JVM tests green.
 - [ ] 6.4 Android UI screens (`ParentMonitorScreen.kt`, `AlertScreens.kt`, `BabyScreens.kt`, `StatusBar.kt`, `TalkWidgets.kt`): Roborazzi baselines unchanged, `testTag`s unchanged.
 - [ ] 6.5 Web client and E2E helpers (`web-controller.ts`, `apps/e2e/tests/utils/layout.ts`): Vitest and Playwright green.
-- [ ] 6.6 When the repo reaches ≥ 9.5: empty the baseline, report before/after scores and remaining smells; archive with `/opsx:archive`.
+- [ ] 6.6 When the repo reaches ≥ 9.5: empty the baseline, report before/after scores and remaining smells; archive with `/openspec-archive-change`.

@@ -3,7 +3,7 @@
 Everything that is not current behaviour: decided work not started yet, ideas, deferred and rejected items. Current behaviour lives in [`openspec/specs/`](../openspec/specs/); work in progress lives in `openspec/changes/`.
 
 - **STATUS tags:** `PLANNED` (decided, not started; has a target), `IDEA` (captured, not evaluated; no target unless the owner sets one), `DEFERRED` (reason + target phase), `REJECTED` (reason; never deleted).
-- **Picking an item up:** start an OpenSpec change (`/opsx:propose <change-id>`), link the item from its proposal, and delete the item here in the same commit.
+- **Picking an item up:** start an OpenSpec change (`/openspec-propose <change-id>`), link the item from its proposal, and delete the item here in the same commit.
 - **New ideas** go here as `IDEA`, under the matching capability.
 - **Origin:** most items came from the former feature docs and ADRs when they were migrated to OpenSpec (2026-10-22, see the [decision archive](../openspec/changes/archive/README.md)). Agent guardrails for off-limits features stay in `AGENTS.md` §9.
 

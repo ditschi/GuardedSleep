@@ -24,4 +24,4 @@ Branch `ci/speed-up-ci`. Each implementation task is a brief for the `implemente
 ## Workflow follow-up
 
 - Add an `IDEA` to `docs/backlog.md`: cache the emulator AVD and boot snapshot, measured against the cache budget (design, Discarded alternatives).
-- Archive with `/opsx:archive` after the first green `main` run with the new jobs.
+- Archive with `/openspec-archive-change` after the first green `main` run with the new jobs.

@@ -81,5 +81,5 @@ outcome in the relevant files.
 - **User feature suggestions:** write them to `docs/backlog.md` under the matching capability (add a heading if
   none fits) as `IDEA`, with no phase unless the user decides one. When it is to be built, propose an OpenSpec
   change and delete the backlog item.
-- **Changes:** `/opsx:propose` creates the files from the `spec-driven` schema; `openspec/config.yaml` adds the
+- **Changes:** `/openspec-propose` creates the files from the `spec-driven` schema; `openspec/config.yaml` adds the
   project rules (tier, out of scope, Pros / Cons / Recommendation, discarded alternatives, implementer briefs).
