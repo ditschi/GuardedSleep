@@ -32,8 +32,6 @@ context: |
   deferred and rejected items live in docs/backlog.md. History, including the 21 former ADRs, is in
   openspec/changes/archive/ (references like "ADR-017 §6" resolve there).
 
-  Tests that prove spec scenarios carry the marker `spec: <capability>/<scenario-slug>` and live in
-  these paths (read by scripts/lib/spec-check.mjs, one glob or directory per line):
   P0 capabilities (their scenarios need an acceptance test at the core, simulation or DSL seam, not
   only a UI test): pairing, link-supervision, parent-alerts, audio-monitoring.
   Test seams and drivers: core logic -> Rust unit tests and the host simulation (gs-scenario files);
@@ -43,6 +41,8 @@ context: |
   Commands: `just spec-check` (scenario markers), `just mutants` (mutation testing of changed Rust),
   `just lint`, `just test`.
 
+  Tests that prove spec scenarios carry the marker `spec: <capability>/<scenario-slug>` and live in
+  these paths (read by scripts/lib/spec-check.mjs, one glob or directory per line):
   test paths:
     - crates/**/tests
     - crates/**/src
@@ -76,4 +76,4 @@ rules:
     - Safety requirements (alarms, link loss, pairing) carry at least one failure scenario.
   tasks:
     - Implementation tasks are written as briefs for the implementer sub-agent (goal, files, layer
-      rules, acceptance checks); end with `just lint` and `just test`.
+      rules, acceptance checks); end with `just spec-check`, `just mutants`, `just lint` and `just test`.

@@ -178,6 +178,12 @@ Concept and goals of ADR-013 are decided. The UX review of the ambient bar, the 
 ### dev-toolchain
 
 - `IDEA` Kani proof for "alarm within T after link loss".
+- `IDEA` Shared acceptance runner: execute the acceptance subset of `gs-scenario` files on `TestPhones` too, and align the `gs-scenario` action names with `openspec/glossary.md` (size M; decide after the first change that uses the Kotlin DSL, `add-spec-by-example-workflow` Q30/Q49).
+- `IDEA` Device runner for the same acceptance subset on emulators (size M–L, wall-clock tolerances; when the gate's AC checks are reworked).
+- `IDEA` Stryker mutation testing for the web logic (`apps/web`), report only.
+- `IDEA` Adversarial spec review: two fresh subagents (content, structure) check new delta specs; evaluate after 2–3 `spec-by-example` changes.
+- `IDEA` Move the `spec-by-example` schema and the `example-mapping` / `atdd` skills into their own repository for other OpenSpec projects, after 2–3 changes have used them.
+- `IDEA` Backfill `spec:` markers for the non-P0 capabilities after the P0 audit changes.
 - `IDEA` `examples/` folder with PoC reproductions.
 - `IDEA` Cache the emulator AVD and boot snapshot of the gate (about 3 min gain for several GB), measured against the 10 GB repository cache budget; left out of `speed-up-ci` until the shard and probe changes have CI timings.
 - `IDEA` Open minor items from the `add-core-facades` architecture review (A-F6, A-F7, A-F8, A-F10; see the archived change's design): small binding and snapshot refinements, none blocking.
