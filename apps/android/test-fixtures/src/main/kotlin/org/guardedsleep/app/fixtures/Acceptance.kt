@@ -1,0 +1,198 @@
+package org.guardedsleep.app.fixtures
+
+import java.io.File
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.ListenMode
+import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.TalkUi
+
+/**
+ * Layer 2 of the acceptance tests (`dev-toolchain` "Acceptance tests at agreed seams"): domain
+ * verbs and observations over a driver. Every public verb is a term of `openspec/glossary.md`; the
+ * vocabulary test checks that. Contract types only, never a UniFFI type.
+ */
+class Acceptance private constructor(private val driver: AcceptanceDriver) {
+    val baby = AcceptanceDevice(driver, Role.BABY)
+    val parent = AcceptanceDevice(driver, Role.PARENT)
+
+    /** Time passes on both devices. */
+    fun passes(duration: Duration) = driver.advance(duration.inWholeMilliseconds)
+
+    fun close() = driver.close()
+
+    companion object {
+        /** Two paired devices, both monitoring, the link verified. */
+        fun pairedAndConnected(dir: File): Acceptance {
+            val driver = TestPhonesDriver(TestPhones.create(dir))
+            driver.pairAndConnect()
+            return Acceptance(driver)
+        }
+
+        /** The DSL over any driver (a driver test double, or a future runner). */
+        fun over(driver: AcceptanceDriver) = Acceptance(driver)
+    }
+}
+
+/** One device (baby or parent) as the acceptance tests talk about it. */
+class AcceptanceDevice
+internal constructor(private val driver: AcceptanceDriver, private val role: Role) {
+    private val me: AppController
+        get() = driver.controller(role)
+
+    // Actions
+
+    fun starts() = me.startMonitoring()
+
+    fun stops() = me.stopMonitoring()
+
+    fun acknowledgesAlarm() = me.acknowledgeAlarm()
+
+    fun listens() = me.setListen(ListenMode.ON)
+
+    fun talks() = driver.talk(role, pressed = true)
+
+    fun hearsNoise(rms: Double = NOISE_RMS) = driver.noise(rms)
+
+    fun noiseStops() = driver.noise(null)
+
+    fun networkDown() = driver.networkDown(role)
+
+    fun networkUp() = driver.networkUp(role)
+
+    /** The device's network is off for [duration] (time passes), then back. */
+    fun losesNetwork(duration: Duration) {
+        networkDown()
+        driver.advance(duration.inWholeMilliseconds)
+        networkUp()
+    }
+
+    fun isKilled() = driver.kill(role)
+
+    fun restarts() = driver.restart(role)
+
+    // Observations
+
+    private val link
+        get() = if (role == Role.BABY) me.baby.value.link else me.parent.value.link
+
+    fun sees(phase: LinkPhase) =
+        check(link.phase == phase) { "$role sees ${link.phase}, not $phase" }
+
+    fun seesLevel(level: Int) =
+        check(link.level == level) { "$role sees level ${link.level}, not $level" }
+
+    fun eventuallySees(phase: LinkPhase, within: Duration = 60.seconds) =
+        driver.advanceUntil("$role sees $phase", within.inWholeMilliseconds) { link.phase == phase }
+
+    fun hasLinkLostAlarm() =
+        check(driver.linkLostAlarms(role) > 0) { "$role raised no link-lost alarm" }
+
+    fun hasNoAlarm() = check(driver.linkLostAlarms(role) == 0) { "$role raised a link-lost alarm" }
+
+    fun seesLinkRestored() =
+        check(me.parent.value.restoredAfterMs != null) { "$role sees no link restored" }
+
+    fun seesNoiseAlert() = check(me.parent.value.noiseAlertActive) { "$role sees no noise alert" }
+
+    fun seesPairingVerified() =
+        check(link.phase == LinkPhase.CONNECTED) { "$role has no verified pairing: ${link.phase}" }
+
+    fun seesWarning() =
+        check(
+            me.baby.value.securityWarning ||
+                me.parent.value.securityWarning ||
+                link.failureKey != null
+        ) {
+            "$role sees no failure or security warning"
+        }
+
+    fun seesTalk(state: TalkUi) =
+        check(me.parent.value.talk == state) {
+            "$role sees talk ${me.parent.value.talk}, not $state"
+        }
+
+    fun seesPeerStopped() = sees(LinkPhase.PEER_STOPPED)
+
+    private companion object {
+        const val NOISE_RMS = 0.3
+    }
+}
+
+/**
+ * Layer 3: what the DSL needs from a device harness. An action it does not offer is unsupported.
+ */
+interface AcceptanceDriver {
+    fun controller(role: Role): AppController
+
+    fun advance(ms: Long)
+
+    fun advanceUntil(what: String, timeoutMs: Long, cond: () -> Boolean)
+
+    fun linkLostAlarms(role: Role): Int
+
+    fun close() = Unit
+
+    fun noise(rms: Double?): Unit = error("driver cannot noise")
+
+    fun networkDown(role: Role): Unit = error("driver cannot networkDown")
+
+    fun networkUp(role: Role): Unit = error("driver cannot networkUp")
+
+    fun talk(role: Role, pressed: Boolean): Unit = error("driver cannot talk")
+
+    fun kill(role: Role): Unit = error("driver cannot kill")
+
+    fun restart(role: Role): Unit = error("driver cannot restart")
+}
+
+/** [AcceptanceDriver] over the two-device harness. */
+class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
+    override fun controller(role: Role) = if (role == Role.BABY) phones.baby else phones.parent
+
+    override fun advance(ms: Long) = phones.advance(ms)
+
+    override fun advanceUntil(what: String, timeoutMs: Long, cond: () -> Boolean) {
+        var waited = 0L
+        while (!cond()) {
+            check(waited < timeoutMs) { "not within ${timeoutMs}ms: $what" }
+            phones.advance(STEP_MS)
+            waited += STEP_MS
+        }
+    }
+
+    override fun linkLostAlarms(role: Role): Int {
+        check(role == Role.PARENT) { "only the parent raises alarms" }
+        return phones.parentLinkLostAlarms
+    }
+
+    override fun close() = phones.close()
+
+    override fun noise(rms: Double?) =
+        if (rms == null) phones.stopNoise() else phones.injectNoise(rms)
+
+    override fun restart(role: Role) =
+        if (role == Role.BABY) phones.restartBaby() else phones.restartParent()
+
+    /** The headless version of the pasted-code journey. */
+    fun pairAndConnect() {
+        listOf(phones.baby to Role.BABY, phones.parent to Role.PARENT).forEach { (c, r) ->
+            c.completePermissionsIntro()
+            c.chooseRole(r)
+        }
+        phones.baby.startPairing()
+        val code = checkNotNull(phones.baby.pairing.value?.codePayload) { "the baby shows no code" }
+        phones.parent.submitPairingCode(code)
+        advanceUntil("both sides connected", CONNECT_TIMEOUT_MS) {
+            phones.baby.baby.value.link.phase == LinkPhase.CONNECTED &&
+                phones.parent.parent.value.link.phase == LinkPhase.CONNECTED
+        }
+    }
+
+    private companion object {
+        const val STEP_MS = 500L
+        const val CONNECT_TIMEOUT_MS = 30_000L
+    }
+}
