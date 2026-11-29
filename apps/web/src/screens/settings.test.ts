@@ -9,6 +9,7 @@ import { ENDONYMS, LOCALES } from "../lib/i18n/bundles";
 import { locale } from "../lib/i18n/store";
 import { THEME_STORAGE_KEY } from "../lib/theme";
 import { sensitivityOf } from "../lib/ui/sensitivity";
+import { confirmDialog } from "../test/screen-fixtures";
 
 function open(controller: FakeController) {
   window.history.replaceState(null, "", "/settings");
@@ -267,11 +268,10 @@ describe("S12 settings", () => {
   it("forgets the pairing after a confirmation and returns to the start screen", async () => {
     c.app.update((s) => ({ ...s, role: "parent", paired: true }));
     open(c);
-    await fireEvent.click(await screen.findByTestId("settings_forget"));
-    const dialog = screen.getByTestId("dialog_forget");
-    expect(dialog).toHaveTextContent("Forget the baby device?");
-    expect(dialog).toHaveTextContent("you'll need to scan a new code");
-    await fireEvent.click(within(dialog).getByTestId("dialog_forget_confirm"));
+    await confirmDialog("settings_forget", "forget", [
+      "Forget the baby device?",
+      "you'll need to scan a new code",
+    ]);
     expect(c.calls).toContainEqual(["forgetPairing"]);
     await waitFor(() => expect(window.location.pathname).toBe("/"));
   });
