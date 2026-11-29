@@ -28,6 +28,7 @@ This changes the development process (a core concept of how work is planned and 
 7. **Docs:** AGENTS.md §4/§6/§10, `docs/contributing/spec-by-example.md`, the `text-lint` row in `docs/ci-gates.md`, and backlog items.
 
 Out of scope:
+
 - **BMAD, and installing `openspec-plus`:** they are used as sources of ideas only.
 - **Later decisions:** a shared `gs-scenario` runner for the sim and `TestPhones` (decided after the first change that uses the DSL), a device runner, Stryker for web logic, and adversarial two-subagent spec review. All are backlog `IDEA`s.
 - **Mutation testing in CI** and Kotlin mutation gating.
