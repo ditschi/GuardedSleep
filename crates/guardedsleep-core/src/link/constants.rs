@@ -1,0 +1,75 @@
+//! Timings and limits of the link supervision (ADR-017), in milliseconds unless the name says
+//! otherwise.
+
+/// Retry delays before the next attempt, indexed by consecutive failures (ADR-017 §6).
+pub(super) const BACKOFF_MS: [u64; 5] = [0, 1_000, 2_000, 4_000, 8_000];
+pub(super) const CAP_MS: u64 = 15_000;
+pub(super) const LONG_OUTAGE_MS: u64 = 600_000;
+pub(super) const LONG_CAP_MS: u64 = 30_000;
+pub(super) const MISMATCH_HOLD_MS: u64 = 15_000;
+pub(super) const SIGNALING_PING_MS: u64 = 15_000;
+pub(super) const SIGNALING_DEAD_MS: u64 = 35_000;
+pub(super) const SIGNALING_OPEN_TIMEOUT_MS: u64 = 15_000;
+pub(super) const LEVEL1_MS: u64 = 20_000;
+pub(super) const LEVEL3_MS: u64 = 180_000;
+pub(super) const ACK_MS: u64 = 300_000;
+pub(super) const LISTEN_RESUME_MS: u64 = 60_000;
+/// A parent noise event ends after this long without a loud signal (the 2-minute quiet rule).
+pub(super) const NOISE_EVENT_QUIET_MS: u64 = 120_000;
+/// A snoozed event restarts when the snooze ends only if the noise was loud this recently: the
+/// same "still loud at snooze end" window as the platforms' `ParentModel` (3 s). The core sees
+/// the level only through noise alerts and heartbeats, so one heartbeat interval is added (see
+/// `noise_recent_ms`); a bare 3 s would drop nearly every sustained event at snooze end.
+pub(super) const NOISE_RECENT_MS: u64 = 3_000;
+/// Smallest accepted noise escalation delay.
+pub(super) const MIN_NOISE_ESCALATION_MS: u64 = 1_000;
+pub(super) const QUIET_RATE_MS: u64 = 10_000;
+pub(super) const MIC_SILENT_MS: u64 = 30_000;
+pub(super) const PROBE_TONE_MS: u64 = 2_000;
+pub(super) const MEDIA_BLOCKED_AFTER: u32 = 3;
+pub(super) const FIRST_PAIRING_MISMATCHES: u32 = 2;
+pub(super) const ALERT_LOG_CAP: usize = 128;
+/// The presence message (`here`): its content is only a tag; role, session and challenge travel in
+/// the authenticated envelope fields.
+pub(super) const HERE_MESSAGE: &str = r#"{"type":"here"}"#;
+/// Unsolicited `here` repeats while the peer is a room member but has not confirmed a session:
+/// after these delays, then every [`HERE_LONG_MS`].
+pub(super) const HERE_BACKOFF_MS: [u64; 3] = [5_000, 15_000, 60_000];
+pub(super) const HERE_LONG_MS: u64 = 300_000;
+/// While an attempt is verified the mailboxes are closed; every 30 minutes they open briefly to
+/// check that a recovery path still exists (`signaling-mailboxes`, "Mailboxes closed while
+/// connected").
+pub(super) const PROBE_EVERY_MS: u64 = 30 * 60 * 1000;
+/// A reachability probe that has not connected after this long counts as unreachable.
+pub(super) const PROBE_TIMEOUT_MS: u64 = 10_000;
+/// A pinned baby waits this long after the DTLS verification for the parent proof.
+pub(super) const PARENT_PROOF_WAIT_MS: u64 = 10_000;
+/// At most one `unknown_parent_attempt` warning per this long.
+pub(super) const PARENT_WARN_MIN_MS: u64 = 300_000;
+/// After this many attempts in a row in which the pinned baby gave no proof the parent says the
+/// baby does not recognise it.
+pub(super) const BABY_UNRECOGNISED_AFTER: u32 = 3;
+/// The peers' wall clocks may differ this much (seconds) before the `clock_skew` hint appears.
+pub(super) const CLOCK_SKEW_S: u64 = 600;
+/// An offer, answer or `request_offer` that got no reply after this long is sent once more, with
+/// the same envelope id (`signaling-mailboxes`, "Delivery is acknowledged by the peer").
+pub(super) const RESEND_AFTER_MS: u64 = 6_000;
+/// A baby that sees a ready parent waits this long for the parent's `request_offer` before it
+/// offers unasked (`Offer direction`). Without it the baby's presence-triggered offer and the
+/// parent's request cross and the setup builds two attempts. Longer than a mailbox round trip,
+/// shorter than [`RESEND_AFTER_MS`], so a lost request costs one grace, not a resend.
+pub(super) const BABY_OFFER_GRACE_MS: u64 = 2_500;
+/// Local ICE candidates are bundled into one `ice` message: the first batch leaves this long after
+/// the first candidate, a second batch no sooner than [`ICE_SECOND_BATCH_MS`] after the first.
+pub(super) const ICE_FLUSH_MS: u64 = 400;
+pub(super) const ICE_SECOND_BATCH_MS: u64 = 2_000;
+/// The PSK is 32 random bytes (QR pairing, ADR-004).
+pub(super) const PSK_LEN: usize = 32;
+/// Longest gap between `audio_level` samples that still counts as "the baby was listening".
+pub(super) const MAX_AUDIO_GAP_MS: u64 = 2_000;
+pub const MIN_NOISE_HOLD_MS: u64 = 1_000;
+pub const MAX_NOISE_HOLD_MS: u64 = 15_000;
+pub(super) const LOW_BATTERY_PCT: u8 = 15;
+pub(super) const CRITICAL_BATTERY_PCT: u8 = 5;
+pub const MIN_HEARTBEAT_MS: u64 = 5_000;
+pub const MAX_HEARTBEAT_MS: u64 = 15_000;

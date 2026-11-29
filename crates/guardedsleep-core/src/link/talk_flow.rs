@@ -10,7 +10,10 @@
 
 use std::collections::VecDeque;
 
-use super::*;
+use super::LinkAction;
+use super::event::{LinkEvent, emit};
+use super::state::Link;
+use crate::protocol::{DataMessage, DeviceStatus, Role};
 use crate::protocol::{
     PlaybackResult, TalkAudible, TalkDenyReason, TalkEndWire, TalkStatus, Talker,
 };
@@ -159,10 +162,6 @@ impl TalkCore {
 }
 
 impl Link {
-    fn live_handle(&self) -> Option<u32> {
-        self.live.as_ref().map(|l| l.attempt.handle())
-    }
-
     /// Remember that the live attempt's parent proved the pinned secret (or sent it): only then it
     /// may talk (design 3, trust gate).
     pub(super) fn mark_talk_trusted(&mut self) {
@@ -174,20 +173,21 @@ impl Link {
     fn talk_trusted(&self) -> bool {
         self.cfg.role == Role::Baby
             && self.live_verified()
-            && self.pin.is_some()
+            && self.trust.pin.is_some()
             && self
                 .live_handle()
                 .is_some_and(|h| self.talk.pinned_attempt == Some(h))
     }
 
     fn talk_line_ok(&self) -> bool {
-        self.live
+        self.flow
+            .live
             .as_ref()
             .is_some_and(|l| l.attempt.talk_line_accepted() == Some(true))
     }
 
     fn talk_muted(&self) -> bool {
-        self.talk.muted || self.platform_status.alarms_allowed == Some(false)
+        self.talk.muted || self.audio.platform_status.alarms_allowed == Some(false)
     }
 
     fn talk_status(&self) -> TalkStatus {
@@ -211,7 +211,7 @@ impl Link {
             Talker::None
         });
         s.noise_paused = self.talk.paused().then_some(true);
-        s.talk_retry_in_ms = match self.talk.arb.blocked(self.now, self.gate.hold_ms()) {
+        s.talk_retry_in_ms = match self.talk.arb.blocked(self.now, self.audio.gate.hold_ms()) {
             Some(TalkDenyReason::Cooldown { retry_in_ms })
             | Some(TalkDenyReason::Budget { retry_in_ms }) => Some(retry_in_ms),
             _ => None,
@@ -223,21 +223,20 @@ impl Link {
     // ---- inputs ----------------------------------------------------------------------------
 
     /// Parent: the talk button went down or up.
-    pub(super) fn on_set_talk(&mut self, now: u64, pressed: bool, out: &mut Vec<LinkAction>) {
+    pub(super) fn on_set_talk(&mut self, pressed: bool, out: &mut Vec<LinkAction>) {
         if self.cfg.role != Role::Parent {
             return;
         }
         if pressed {
-            self.press_talk(now, out);
+            self.press_talk(out);
         } else {
-            self.end_parent_talk_locally(now, TalkEndReason::Released, true, out);
+            self.end_parent_talk_locally(TalkEndReason::Released, true, out);
         }
     }
 
     /// Parent: a local cause (release, microphone failure, alert) ends the running talk, if any.
     fn end_parent_talk_locally(
         &mut self,
-        now: u64,
         reason: TalkEndReason,
         listen: bool,
         out: &mut Vec<LinkAction>,
@@ -245,11 +244,12 @@ impl Link {
         if let Some(t) = self.talk.parent {
             // A request that the baby already denied has nothing to end on its side.
             let send_end = !matches!(t.phase, ParentPhase::RateWait { .. });
-            self.end_parent_talk(now, Outcome::Ended(reason), send_end, listen, out);
+            self.end_parent_talk(Outcome::Ended(reason), send_end, listen, out);
         }
     }
 
-    fn press_talk(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn press_talk(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         // Not connected, or a talk is already on: a press sends nothing.
         if self.talk.parent.is_some() || !self.live_verified() {
             return;
@@ -258,7 +258,7 @@ impl Link {
             return;
         };
         // A press counts as acknowledgment of the running noise event, like Listen.
-        if let Some(e) = self.noise_event.as_mut() {
+        if let Some(e) = self.watch.event.as_mut() {
             e.acked = true;
         }
         self.talk.next_id += 1;
@@ -299,13 +299,13 @@ impl Link {
     }
 
     /// Parent: the microphone failed or its permission was revoked.
-    pub(super) fn on_talk_mic_failed(&mut self, now: u64, out: &mut Vec<LinkAction>) {
-        self.end_parent_talk_locally(now, TalkEndReason::MicFailed, true, out);
+    pub(super) fn on_talk_mic_failed(&mut self, out: &mut Vec<LinkAction>) {
+        self.end_parent_talk_locally(TalkEndReason::MicFailed, true, out);
     }
 
     /// Parent: an alert sound or vibration is due; the talk ends first.
-    pub(super) fn on_alert_preempts_talk(&mut self, now: u64, out: &mut Vec<LinkAction>) {
-        self.end_parent_talk_locally(now, TalkEndReason::Alert, false, out);
+    pub(super) fn on_alert_preempts_talk(&mut self, out: &mut Vec<LinkAction>) {
+        self.end_parent_talk_locally(TalkEndReason::Alert, false, out);
     }
 
     /// Whether a parent talk runs (a test alert is unavailable meanwhile).
@@ -319,24 +319,19 @@ impl Link {
     }
 
     /// Baby: the chime ended.
-    pub(super) fn on_talk_chime_done(&mut self, now: u64, attempt: u32, out: &mut Vec<LinkAction>) {
+    pub(super) fn on_talk_chime_done(&mut self, attempt: u32, out: &mut Vec<LinkAction>) {
         if self
             .talk
             .baby
             .as_ref()
             .is_some_and(|t| t.attempt == attempt && matches!(t.phase, BabyPhase::Chime { .. }))
         {
-            self.start_talk_playback(now, out);
+            self.start_talk_playback(out);
         }
     }
 
     /// Baby: new talk-back settings. Switching it off ends a running talk at once.
-    pub(super) fn on_set_talk_back(
-        &mut self,
-        now: u64,
-        settings: TalkSettings,
-        out: &mut Vec<LinkAction>,
-    ) {
+    pub(super) fn on_set_talk_back(&mut self, settings: TalkSettings, out: &mut Vec<LinkAction>) {
         if self.cfg.role != Role::Baby {
             return;
         }
@@ -344,7 +339,7 @@ impl Link {
         // An adult is at the settings: the warning about three unconfirmed talks has done its job.
         self.talk.unconfirmed_streak = 0;
         if !settings.enabled && self.talk.baby.is_some() {
-            self.stop_baby_talk(now, true, Some(TalkEndWire::SwitchedOff), out);
+            self.stop_baby_talk(true, Some(TalkEndWire::SwitchedOff), out);
         }
         self.flush_status(out);
     }
@@ -369,7 +364,8 @@ impl Link {
         }
     }
 
-    pub(super) fn on_talk_level(&mut self, now: u64, rms: f64) {
+    pub(super) fn on_talk_level(&mut self, rms: f64) {
+        let now = self.now;
         if self.cfg.role == Role::Baby {
             self.talk.talk_level = Some((now, rms));
         }
@@ -377,14 +373,14 @@ impl Link {
 
     /// Baby: the media layer saw talk RTP outside a lease. Once per attempt, without content.
     pub(super) fn on_talk_rtp_outside_grant(&mut self, attempt: u32, out: &mut Vec<LinkAction>) {
-        if self.cfg.role != Role::Baby
-            || self.live_handle() != Some(attempt)
-            || self.talk.warned_attempt == Some(attempt)
-            || self
-                .talk
-                .baby
-                .as_ref()
-                .is_some_and(|t| t.attempt == attempt)
+        if self.live_handle() != Some(attempt) || self.talk.warned_attempt == Some(attempt) {
+            return;
+        }
+        if self
+            .talk
+            .baby
+            .as_ref()
+            .is_some_and(|t| t.attempt == attempt)
         {
             return;
         }
@@ -399,13 +395,8 @@ impl Link {
 
     // ---- parent: messages from the baby ----------------------------------------------------
 
-    pub(super) fn on_talk_grant(
-        &mut self,
-        now: u64,
-        id: u64,
-        max_ms: u64,
-        out: &mut Vec<LinkAction>,
-    ) {
+    pub(super) fn on_talk_grant(&mut self, id: u64, max_ms: u64, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         let Some(attempt) = self.live_handle() else {
             return;
         };
@@ -425,11 +416,11 @@ impl Link {
 
     pub(super) fn on_talk_deny(
         &mut self,
-        now: u64,
         id: u64,
         reason: Option<TalkDenyReason>,
         out: &mut Vec<LinkAction>,
     ) {
+        let now = self.now;
         let Some(t) = self.talk.parent.as_mut() else {
             return;
         };
@@ -444,17 +435,17 @@ impl Link {
             };
             return;
         }
-        self.end_parent_talk(now, Outcome::Denied(reason), false, false, out);
+        self.end_parent_talk(Outcome::Denied(reason), false, false, out);
     }
 
     /// The baby ended the talk (its limit, or talk-back was switched off there).
     pub(super) fn on_parent_talk_end(
         &mut self,
-        now: u64,
         id: u64,
         wire: Option<TalkEndWire>,
         out: &mut Vec<LinkAction>,
     ) {
+        let now = self.now;
         let Some(t) = self.talk.parent else {
             return;
         };
@@ -477,7 +468,7 @@ impl Link {
                 _ => TalkEndReason::SwitchedOff,
             },
         };
-        self.end_parent_talk(now, Outcome::Ended(reason), false, true, out);
+        self.end_parent_talk(Outcome::Ended(reason), false, true, out);
     }
 
     pub(super) fn on_talk_playback(
@@ -498,7 +489,6 @@ impl Link {
     /// the after-talk listen, the event. Every ending goes through here.
     fn end_parent_talk(
         &mut self,
-        now: u64,
         outcome: Outcome,
         send_end: bool,
         listen: bool,
@@ -536,7 +526,7 @@ impl Link {
             ducked: false,
         });
         if listen {
-            self.start_after_listen(now, out);
+            self.start_after_listen(out);
         }
         let state = match outcome {
             Outcome::Ended(reason) => TalkState::Ended { reason },
@@ -547,18 +537,19 @@ impl Link {
 
     /// A parent that was not listening listens for [`TALK_AFTER_LISTEN_MS`] after a talk, as a
     /// normal listen intent that the user can keep or end.
-    fn start_after_listen(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn start_after_listen(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         if !self.live_verified() {
             return;
         }
         let ours = self.talk.listen_until.is_some();
-        if self.listen_intent && !ours {
+        if self.watch.listen_intent && !ours {
             // The parent listens on purpose: the previous state simply resumes.
             return;
         }
-        if !self.listen_intent {
-            self.listen_intent = true;
-            if let Some(e) = self.noise_event.as_mut() {
+        if !self.watch.listen_intent {
+            self.watch.listen_intent = true;
+            if let Some(e) = self.watch.event.as_mut() {
                 e.acked = true;
             }
             self.send_app(&DataMessage::Listen { enabled: true }, out);
@@ -570,7 +561,8 @@ impl Link {
     // ---- baby: requests --------------------------------------------------------------------
 
     /// Baby: a `talk_request` from the (trusted) parent.
-    pub(super) fn on_talk_request(&mut self, now: u64, id: u64, out: &mut Vec<LinkAction>) {
+    pub(super) fn on_talk_request(&mut self, id: u64, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         if !self.talk_trusted() {
             return;
         }
@@ -581,7 +573,7 @@ impl Link {
         if self.talk.baby.as_ref().is_some_and(|t| t.id == id) {
             return;
         }
-        let verdict = self.talk_verdict(now);
+        let verdict = self.talk_verdict();
         let max_ms = match verdict {
             Ok(max_ms) => max_ms,
             Err(reason) => {
@@ -600,13 +592,13 @@ impl Link {
         // Accepted: the noise gate pauses from the chime on. The room before the talk is the
         // baseline of the playback check; the `mic_silent` count starts over.
         self.talk.arb.begin_pause(now);
-        self.zero_since = None;
+        self.audio.zero_since = None;
         let recent: Vec<(u64, f64)> = self.talk.levels.iter().copied().collect();
         let check = PlaybackCheck::start(
             now,
             &recent,
-            self.gate.threshold(),
-            self.gate.is_loud(),
+            self.audio.gate.threshold(),
+            self.audio.gate.is_loud(),
             self.talk.raw,
             self.talk.settings.chime,
         );
@@ -630,13 +622,14 @@ impl Link {
             });
             self.flush_status(out);
         } else {
-            self.start_talk_playback(now, out);
+            self.start_talk_playback(out);
         }
     }
 
     /// The baby's answer to a request, in this order: the per-link rate, a parent without a talk
     /// line, the switch, honest playability, then the arbitration (one talker, cooldown, budget).
-    fn talk_verdict(&mut self, now: u64) -> Result<u64, TalkDenyReason> {
+    fn talk_verdict(&mut self) -> Result<u64, TalkDenyReason> {
+        let now = self.now;
         self.talk.arb.rate(now)?;
         if !self.talk_line_ok() {
             return Err(TalkDenyReason::Unsupported);
@@ -647,11 +640,12 @@ impl Link {
         if self.talk_muted() {
             return Err(TalkDenyReason::Muted);
         }
-        self.talk.arb.admit(now, self.gate.hold_ms())
+        self.talk.arb.admit(now, self.audio.gate.hold_ms())
     }
 
     /// The voice starts: the lease, the grant and the indicator.
-    fn start_talk_playback(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn start_talk_playback(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         let level = self.talk.settings.level;
         let Some(t) = self.talk.baby.as_mut() else {
             return;
@@ -684,7 +678,8 @@ impl Link {
     }
 
     /// Baby: the parent ended the talk.
-    pub(super) fn on_baby_talk_end(&mut self, now: u64, id: u64, out: &mut Vec<LinkAction>) {
+    pub(super) fn on_baby_talk_end(&mut self, id: u64, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         let Some(t) = self.talk.baby.as_mut() else {
             return;
         };
@@ -693,7 +688,7 @@ impl Link {
         }
         match t.phase {
             // Released before the grant: the chime stops, nothing else plays.
-            BabyPhase::Chime { .. } => self.stop_baby_talk(now, true, None, out),
+            BabyPhase::Chime { .. } => self.stop_baby_talk(true, None, out),
             BabyPhase::Playing { until, drain_until } => {
                 if drain_until.is_none() {
                     t.phase = BabyPhase::Playing {
@@ -709,13 +704,8 @@ impl Link {
     /// Stops the baby's talk: playback off (this also cancels a running chime), `talk_end` to the
     /// parent when asked and the link is up, the playback result, the indicator, and the 2 s tail
     /// of the noise pause.
-    fn stop_baby_talk(
-        &mut self,
-        now: u64,
-        live: bool,
-        end: Option<TalkEndWire>,
-        out: &mut Vec<LinkAction>,
-    ) {
+    fn stop_baby_talk(&mut self, live: bool, end: Option<TalkEndWire>, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         let Some(mut t) = self.talk.baby.take() else {
             return;
         };
@@ -774,7 +764,8 @@ impl Link {
     /// One level sample of the baby's microphone. While the gate is paused it feeds the playback
     /// check and nothing else; otherwise it is kept as the baseline of the next check. Returns
     /// `true` when the pause consumed the sample.
-    pub(super) fn talk_audio_level(&mut self, now: u64, rms: f64) -> bool {
+    pub(super) fn talk_audio_level(&mut self, rms: f64) -> bool {
+        let now = self.now;
         if self.talk.arb.is_paused() {
             let voice = self
                 .talk
@@ -803,51 +794,59 @@ impl Link {
     /// Timers of both roles: the answer timeout, the limit, the silent `rate` retry, the end of the
     /// after-talk listen (parent); the chime timeout, the drain, the lease deadline, the playback
     /// window and the end of the pause (baby).
-    pub(super) fn talk_housekeeping(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    pub(super) fn talk_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
         match self.cfg.role {
-            Role::Parent => self.parent_talk_housekeeping(now, out),
-            Role::Baby => self.baby_talk_housekeeping(now, out),
+            Role::Parent => self.parent_talk_housekeeping(out),
+            Role::Baby => self.baby_talk_housekeeping(out),
         }
     }
 
-    fn parent_talk_housekeeping(&mut self, now: u64, out: &mut Vec<LinkAction>) {
-        if let Some(t) = self.talk.parent {
-            match t.phase {
-                ParentPhase::Requesting { deadline } if now >= deadline => self.end_parent_talk(
-                    now,
-                    Outcome::Ended(TalkEndReason::NoAnswer),
-                    true,
-                    false,
-                    out,
-                ),
-                ParentPhase::Granted { until } | ParentPhase::Talking { until } if now >= until => {
-                    self.end_parent_talk(now, Outcome::Ended(TalkEndReason::Limit), true, true, out)
-                }
-                ParentPhase::RateWait { at } if now >= at => {
-                    self.talk.next_id += 1;
-                    let id = self.talk.next_id;
-                    if let Some(t) = self.talk.parent.as_mut() {
-                        t.id = id;
-                        t.phase = ParentPhase::Requesting {
-                            deadline: now + TALK_ANSWER_TIMEOUT_MS,
-                        };
-                    }
-                    self.send_app(&DataMessage::TalkRequest { id }, out);
-                }
-                _ => {}
-            }
-        }
+    fn parent_talk_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
+        self.parent_talk_timers(out);
+        let now = self.now;
         if self.talk.listen_until.is_some_and(|u| now >= u) {
             self.talk.listen_until = None;
-            if self.listen_intent {
-                self.listen_intent = false;
+            if self.watch.listen_intent {
+                self.watch.listen_intent = false;
                 self.send_app(&DataMessage::Listen { enabled: false }, out);
                 emit(out, LinkEvent::ListenChanged { enabled: false });
             }
         }
     }
 
-    fn baby_talk_housekeeping(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    /// The answer timeout, the limit and the silent `rate` retry of the parent's talk.
+    fn parent_talk_timers(&mut self, out: &mut Vec<LinkAction>) {
+        let Some(t) = self.talk.parent else {
+            return;
+        };
+        let now = self.now;
+        match t.phase {
+            ParentPhase::Requesting { deadline } if now >= deadline => {
+                self.end_parent_talk(Outcome::Ended(TalkEndReason::NoAnswer), true, false, out)
+            }
+            ParentPhase::Granted { until } | ParentPhase::Talking { until } if now >= until => {
+                self.end_parent_talk(Outcome::Ended(TalkEndReason::Limit), true, true, out)
+            }
+            ParentPhase::RateWait { at } if now >= at => self.retry_rate_limited_request(out),
+            _ => {}
+        }
+    }
+
+    /// The baby said `rate` and the wait is over: ask again with a new id.
+    fn retry_rate_limited_request(&mut self, out: &mut Vec<LinkAction>) {
+        self.talk.next_id += 1;
+        let id = self.talk.next_id;
+        if let Some(t) = self.talk.parent.as_mut() {
+            t.id = id;
+            t.phase = ParentPhase::Requesting {
+                deadline: self.now + TALK_ANSWER_TIMEOUT_MS,
+            };
+        }
+        self.send_app(&DataMessage::TalkRequest { id }, out);
+    }
+
+    fn baby_talk_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         let live = self.live_verified();
         let snapshot = self
             .talk
@@ -857,16 +856,16 @@ impl Link {
         if let Some((phase, id, result_sent)) = snapshot {
             match phase {
                 BabyPhase::Chime { deadline } if now >= deadline => {
-                    self.start_talk_playback(now, out);
+                    self.start_talk_playback(out);
                 }
                 BabyPhase::Playing { until, .. } if now >= until => {
                     // The deadline: the parent's `talk_end` may never come.
-                    self.stop_baby_talk(now, live, Some(TalkEndWire::Limit), out);
+                    self.stop_baby_talk(live, Some(TalkEndWire::Limit), out);
                 }
                 BabyPhase::Playing {
                     drain_until: Some(d),
                     ..
-                } if now >= d => self.stop_baby_talk(now, live, None, out),
+                } if now >= d => self.stop_baby_talk(live, None, out),
                 _ if !result_sent => {
                     // The result of the check comes once its window is over, not at the end.
                     let result = self
@@ -881,11 +880,11 @@ impl Link {
                 _ => {}
             }
         }
-        let hold = self.gate.hold_ms();
+        let hold = self.audio.gate.hold_ms();
         if self.talk.arb.tick(now, hold) {
             // The gate restarts its hold time, and `mic_silent` counts again from here.
-            self.gate.restart_hold(now);
-            self.zero_since = None;
+            self.audio.gate.restart_hold(now);
+            self.audio.zero_since = None;
             self.talk.talk_level = None;
             emit(out, LinkEvent::NoisePaused { paused: false });
             self.flush_status(out);
@@ -899,18 +898,13 @@ impl Link {
 
     /// The link is being stopped on purpose: a running talk ends in the open, with `talk_end`.
     pub(super) fn end_talk_for_stop(&mut self, out: &mut Vec<LinkAction>) {
-        let now = self.now;
         match self.cfg.role {
-            Role::Parent => self.end_parent_talk(
-                now,
-                Outcome::Ended(TalkEndReason::Stopped),
-                true,
-                false,
-                out,
-            ),
+            Role::Parent => {
+                self.end_parent_talk(Outcome::Ended(TalkEndReason::Stopped), true, false, out)
+            }
             Role::Baby => {
                 let live = self.live_verified();
-                self.stop_baby_talk(now, live, Some(TalkEndWire::Link), out);
+                self.stop_baby_talk(live, Some(TalkEndWire::Link), out);
             }
         }
     }
@@ -919,26 +913,26 @@ impl Link {
     /// the speaker stops, the parent's microphone closes, the talk is gone on both sides. Nothing is
     /// sent (the attempt is going away); the noise pause keeps its tail.
     pub(super) fn teardown_talk(&mut self, out: &mut Vec<LinkAction>) {
-        let now = self.now;
         if self.talk.baby.is_some() {
-            self.stop_baby_talk(now, false, None, out);
+            self.stop_baby_talk(false, None, out);
         }
         if self.talk.parent.is_some() {
-            self.end_parent_talk(
-                now,
-                Outcome::Ended(TalkEndReason::LinkLost),
-                false,
-                false,
-                out,
-            );
+            self.end_parent_talk(Outcome::Ended(TalkEndReason::LinkLost), false, false, out);
         }
         self.talk.pinned_attempt = None;
-        // A pause shown by the baby ends with the link, for the parent that reads it.
-        if self.cfg.role == Role::Parent
-            && let Some(s) = self.peer_status.as_mut()
-            && s.noise_paused == Some(true)
-        {
-            s.noise_paused = None;
+        self.clear_peer_noise_pause(out);
+    }
+
+    /// A pause shown by the baby ends with the link, for the parent that reads it.
+    fn clear_peer_noise_pause(&mut self, out: &mut Vec<LinkAction>) {
+        if self.cfg.role != Role::Parent {
+            return;
+        }
+        let Some(status) = self.watch.peer_status.as_mut() else {
+            return;
+        };
+        if status.noise_paused == Some(true) {
+            status.noise_paused = None;
             emit(out, LinkEvent::NoisePaused { paused: false });
         }
     }

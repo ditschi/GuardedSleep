@@ -1,0 +1,249 @@
+//! The proofs of a pinned pairing: the parent's secret and its proof, the baby's proof, and the
+//! refusal of a peer that cannot give one (`pairing`, direction-bound pairing proof).
+
+use chacha20::rand_core::Rng;
+use zeroize::Zeroize;
+
+use super::LinkAction;
+use super::constants::BABY_UNRECOGNISED_AFTER;
+use super::event::{LinkEvent, emit};
+use super::secret::SecretBytes;
+use super::state::Link;
+use crate::pairing::{
+    PARENT_SECRET_LEN, ParentSecret, baby_proof_mac, macs_equal, parent_proof_mac,
+};
+use crate::protocol::{DataMessage, Role, clean_device_name};
+
+/// The device name a parent introduces itself with over the verified DataChannel (at most 64
+/// characters, control characters removed): the baby shows "Connected to <name>".
+pub(super) struct ParentName(pub(super) String);
+
+impl Link {
+    /// Parent, right after the attempt verified: the first time the secret and the device name
+    /// (only over this DataChannel), later the proof of the secret bound to both fingerprints.
+    ///
+    /// The secret is drawn once and `ParentPinned` is emitted **before** the action that sends it:
+    /// the platform must persist it before it executes the later actions, so a parent that
+    /// restarts before the baby's acknowledgement arrives still holds the secret the baby pinned.
+    /// Until the acknowledgement arrives in this run the parent repeats the secret (an unpinned or
+    /// already pinned baby takes the same one) instead of proving it.
+    pub(super) fn send_parent_credentials(&mut self, out: &mut Vec<LinkAction>) {
+        let name = ParentName(clean_device_name(&self.cfg.device_name));
+        if self.trust.pin.is_none() && !self.draw_parent_secret() {
+            return;
+        }
+        if self.parent_unacked() {
+            return self.send_parent_pin(name, out);
+        }
+        // Acknowledged, or the window is over: the raw secret never goes out again.
+        self.send_parent_proof(name, out);
+    }
+
+    /// The first pairing, and only inside the window the invite allows: draws the secret and tags
+    /// every envelope from now on (the baby may pin before the acknowledgement arrives). `false`
+    /// when no secret may be drawn.
+    fn draw_parent_secret(&mut self) -> bool {
+        let until = self.cfg.pin_window_until_s;
+        if until.is_some() && !self.window_open_for(until) {
+            return false;
+        }
+        let Some(rng) = self.csprng.as_mut() else {
+            return false;
+        };
+        let mut bytes = [0u8; PARENT_SECRET_LEN];
+        rng.fill_bytes(&mut bytes);
+        let secret = SecretBytes(bytes);
+        bytes.zeroize();
+        self.trust.window_until = until;
+        self.trust.drawn_in_run = until.is_none();
+        self.trust.pin = Some(secret);
+        self.trust.pin_unacked = true;
+        self.sync_session_pin();
+        true
+    }
+
+    /// Persist before send, on every repeat: the platform stores the secret before it executes the
+    /// `parent_pin` action that follows in the same output.
+    fn send_parent_pin(&mut self, name: ParentName, out: &mut Vec<LinkAction>) {
+        let Some(pin) = self.trust.pin.as_ref() else {
+            return;
+        };
+        let secret = pin.to_parent_secret();
+        emit(
+            out,
+            LinkEvent::ParentPinned {
+                secret: secret.clone(),
+                window_until_s: self.trust.window_until,
+            },
+        );
+        self.send_app(
+            &DataMessage::ParentPin {
+                secret,
+                name: name.0,
+            },
+            out,
+        );
+    }
+
+    fn send_parent_proof(&mut self, name: ParentName, out: &mut Vec<LinkAction>) {
+        let Some(pin) = self.trust.pin.as_ref() else {
+            return;
+        };
+        let Some((fp_parent, fp_baby)) = self.parent_baby_fingerprints() else {
+            return;
+        };
+        if let Some(mac) = parent_proof_mac(&pin.0, &fp_parent, &fp_baby) {
+            self.send_app(&DataMessage::ParentProof { mac, name: name.0 }, out);
+        }
+    }
+
+    /// Whether `until` (Unix seconds, `None`: no limit) is still ahead of our wall clock.
+    fn window_open_for(&self, until: Option<u64>) -> bool {
+        until.is_none_or(|u| self.wall_before(u))
+    }
+
+    /// Baby: a parent message while the attempt is untrusted (only the proof and the pin count),
+    /// or while pinning.
+    pub(super) fn on_parent_proof(
+        &mut self,
+        mac: &str,
+        name: ParentName,
+        out: &mut Vec<LinkAction>,
+    ) {
+        if self.trust.proof_due.is_none() {
+            return;
+        }
+        let expected = self.trust.pin.as_ref().and_then(|pin| {
+            let (fp_parent, fp_baby) = self.parent_baby_fingerprints()?;
+            parent_proof_mac(&pin.0, &fp_parent, &fp_baby)
+        });
+        match expected {
+            Some(expected) if macs_equal(&expected, mac) => self.trust_parent(name, out),
+            _ => self.refuse_parent("parent_proof_mismatch", out),
+        }
+    }
+
+    /// Baby: the parent sends its secret. Unpinned, it is pinned (the first verification);
+    /// pinned, only the same secret passes (a parent whose acknowledgement was lost).
+    pub(super) fn on_parent_pin(
+        &mut self,
+        secret: &ParentSecret,
+        name: ParentName,
+        out: &mut Vec<LinkAction>,
+    ) {
+        match self.trust.pin.as_ref() {
+            None => self.pin_first_parent(secret, name, out),
+            Some(pin) if pin.same(&secret.bytes) => self.repeat_parent_pin(name, out),
+            Some(_) => self.refuse_parent("parent_secret_mismatch", out),
+        }
+    }
+
+    fn pin_first_parent(
+        &mut self,
+        secret: &ParentSecret,
+        name: ParentName,
+        out: &mut Vec<LinkAction>,
+    ) {
+        // Only while the invite is valid: after that a secret from "the parent" would be a PSK
+        // holder's.
+        if !self.baby_window_open() {
+            return;
+        }
+        let Some(pinned) = SecretBytes::from_slice(&secret.bytes) else {
+            return;
+        };
+        emit(
+            out,
+            LinkEvent::ParentPinned {
+                secret: pinned.to_parent_secret(),
+                window_until_s: None,
+            },
+        );
+        self.trust.pin = Some(pinned);
+        self.mark_talk_trusted();
+        self.sync_session_pin();
+        emit(out, LinkEvent::ParentConnected { name: name.0 });
+        self.send_app(&DataMessage::PinAck, out);
+    }
+
+    /// The parent repeats the secret this baby already holds (its acknowledgement was lost).
+    fn repeat_parent_pin(&mut self, name: ParentName, out: &mut Vec<LinkAction>) {
+        self.mark_talk_trusted();
+        if self.trust.proof_due.is_some() {
+            self.trust_parent(name, out);
+        }
+        self.send_app(&DataMessage::PinAck, out);
+    }
+
+    /// Baby: the parent proved the secret; the attempt becomes a link.
+    pub(super) fn trust_parent(&mut self, name: ParentName, out: &mut Vec<LinkAction>) {
+        self.trust.proof_due = None;
+        self.mark_talk_trusted();
+        // The pinned parent trusts this attempt only after this proof, so it goes first: whatever
+        // the baby sends next would be ignored by a parent that is still waiting for it.
+        if let (Some(pin), Some((fp_parent, fp_baby))) =
+            (self.trust.pin.as_ref(), self.parent_baby_fingerprints())
+            && let Some(mac) = baby_proof_mac(&pin.0, &fp_baby, &fp_parent)
+        {
+            self.send_app(&DataMessage::BabyProof { mac }, out);
+        }
+        emit(out, LinkEvent::ParentConnected { name: name.0 });
+        self.on_trusted(out);
+    }
+
+    /// Baby: an attempt whose parent could not prove the secret is closed, warned about (rate
+    /// limited) and followed by the same hold as a wrong key.
+    pub(super) fn refuse_parent(&mut self, reason: &str, out: &mut Vec<LinkAction>) {
+        self.close_live(out);
+        emit(
+            out,
+            LinkEvent::Failed {
+                reason: reason.to_owned(),
+            },
+        );
+        self.warn_unknown_parent(out);
+        self.hold_after_refusal();
+    }
+
+    /// Parent with a pinned pairing: the baby's proof of the secret. Only a valid one makes the
+    /// attempt a link; anything else ends it and warns, rate limited.
+    pub(super) fn on_baby_proof(&mut self, mac: &str, out: &mut Vec<LinkAction>) {
+        if self.cfg.role != Role::Parent || self.trust.proof_due.is_none() {
+            return;
+        }
+        let expected = self.trust.pin.as_ref().and_then(|pin| {
+            let (fp_parent, fp_baby) = self.parent_baby_fingerprints()?;
+            baby_proof_mac(&pin.0, &fp_baby, &fp_parent)
+        });
+        match expected {
+            Some(expected) if macs_equal(&expected, mac) => {
+                self.trust.proof_due = None;
+                self.trust.baby_missing = 0;
+                self.on_trusted(out);
+            }
+            _ => self.refuse_baby("baby_proof_mismatch", out),
+        }
+    }
+
+    /// Parent: an attempt whose baby could not prove the secret is closed and is no contact: the
+    /// outage keeps its start, so escalation runs on. The warning reuses `wrong_key_attempt`.
+    pub(super) fn refuse_baby(&mut self, reason: &str, out: &mut Vec<LinkAction>) {
+        // A baby that keeps not answering has no pin for this parent (it never received the
+        // secret, was reset or re-paired): only a new code on the baby recovers that.
+        if reason == "baby_proof_missing" {
+            self.trust.baby_missing += 1;
+            if self.trust.baby_missing >= BABY_UNRECOGNISED_AFTER {
+                self.trust.baby_unrecognised = true;
+            }
+        }
+        self.close_live(out);
+        emit(
+            out,
+            LinkEvent::Failed {
+                reason: reason.to_owned(),
+            },
+        );
+        self.warn_wrong_key(out);
+        self.try_failed();
+    }
+}

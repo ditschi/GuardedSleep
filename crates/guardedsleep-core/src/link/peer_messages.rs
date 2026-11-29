@@ -1,0 +1,315 @@
+//! What the peer says over the verified DataChannel, and what the link says back
+//! (`send_app`). Which messages a device acts on depends on its role.
+
+use super::LinkAction;
+use super::constants::{CRITICAL_BATTERY_PCT, LOW_BATTERY_PCT, PROBE_TONE_MS, QUIET_RATE_MS};
+use super::event::{LinkEvent, emit};
+use super::proofs::ParentName;
+use super::state::Link;
+use crate::protocol::{DataMessage, DeviceStatus, Role, encode_data_message};
+
+impl Link {
+    pub(super) fn on_peer_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
+        // An attempt that has not proved its peer hears nothing but the proof (or the secret).
+        if self.trust.proof_due.is_some() {
+            return self.on_proof_message(msg, out);
+        }
+        if msg == DataMessage::StopNotice {
+            return self.on_dc_stop(out);
+        }
+        match self.cfg.role {
+            Role::Baby => self.on_message_for_baby(msg, out),
+            Role::Parent => self.on_message_for_parent(msg, out),
+        }
+    }
+
+    fn on_proof_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
+        match msg {
+            DataMessage::BabyProof { mac } => self.on_baby_proof(&mac, out),
+            DataMessage::ParentProof { mac, name } => {
+                self.on_parent_proof(&mac, ParentName(name), out)
+            }
+            DataMessage::ParentPin { secret, name } => {
+                self.on_parent_pin(&secret, ParentName(name), out)
+            }
+            _ => {}
+        }
+    }
+
+    fn on_message_for_baby(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
+        match msg {
+            DataMessage::Listen { enabled } => self.on_listen_message(enabled, out),
+            DataMessage::ProbeTest { .. } => self.on_probe_test(out),
+            DataMessage::QuietRequest => self.on_quiet_request(out),
+            DataMessage::TalkRequest { id } => self.on_talk_request(id, out),
+            DataMessage::TalkEnd { id, .. } => self.on_baby_talk_end(id, out),
+            DataMessage::ParentPin { secret, name } => {
+                self.on_parent_pin(&secret, ParentName(name), out)
+            }
+            _ => {}
+        }
+    }
+
+    fn on_message_for_parent(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
+        match msg {
+            DataMessage::NoiseAlert { .. }
+            | DataMessage::Heartbeat { .. }
+            | DataMessage::DeviceStatus(_)
+            | DataMessage::MissedEvents { .. } => self.on_baby_report(msg, out),
+            DataMessage::TalkGrant { .. }
+            | DataMessage::TalkDeny { .. }
+            | DataMessage::TalkEnd { .. }
+            | DataMessage::TalkPlayback { .. } => self.on_baby_talk_reply(msg, out),
+            DataMessage::PinAck => self.on_pin_ack(out),
+            DataMessage::Mailboxes { mailboxes } => self.on_mailbox_update(&mailboxes, out),
+            _ => {}
+        }
+    }
+
+    /// The baby's account of its room: alerts, heartbeats, its phone state and the noise it
+    /// buffered during an outage.
+    fn on_baby_report(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
+        match msg {
+            DataMessage::NoiseAlert { rms, probe, .. } => self.on_peer_noise_alert(rms, probe, out),
+            DataMessage::Heartbeat { seq, rms, loud, .. } => {
+                self.on_peer_heartbeat(seq, rms, loud, out)
+            }
+            DataMessage::DeviceStatus(status) => self.on_peer_status(status, out),
+            DataMessage::MissedEvents {
+                count,
+                max_rms,
+                complete,
+                down_ms,
+            } => emit(
+                out,
+                LinkEvent::MissedEvents {
+                    count,
+                    max_rms,
+                    complete,
+                    down_ms,
+                },
+            ),
+            _ => {}
+        }
+    }
+
+    /// The baby's answers about a talk.
+    fn on_baby_talk_reply(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
+        match msg {
+            DataMessage::TalkGrant { id, max_ms } => self.on_talk_grant(id, max_ms, out),
+            DataMessage::TalkDeny { id, reason } => self.on_talk_deny(id, reason, out),
+            DataMessage::TalkEnd { id, reason } => self.on_parent_talk_end(id, reason, out),
+            DataMessage::TalkPlayback { id, result } => self.on_talk_playback(id, result, out),
+            _ => {}
+        }
+    }
+
+    /// Baby: the parent turned listening on or off.
+    fn on_listen_message(&mut self, enabled: bool, out: &mut Vec<LinkAction>) {
+        // The baby unit shows "Parent is listening" from this event only.
+        if self.audio.parent_listen != enabled {
+            self.audio.parent_listen = enabled;
+            emit(out, LinkEvent::ListenChanged { enabled });
+        }
+        self.apply_mic(out);
+    }
+
+    /// Baby: the parent asks for one synthetic alert.
+    fn on_probe_test(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
+        out.push(LinkAction::SendProbeTone {
+            duration_ms: PROBE_TONE_MS,
+        });
+        self.audio.probe_until = Some(now + PROBE_TONE_MS);
+        self.apply_mic(out);
+        self.send_app(
+            &DataMessage::NoiseAlert {
+                rms: self.audio.gate.last_rms(),
+                t: now as f64,
+                probe: true,
+            },
+            out,
+        );
+    }
+
+    /// Baby: the parent asks the phone to go silent, at most once per [`QUIET_RATE_MS`].
+    fn on_quiet_request(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
+        let due = self
+            .audio
+            .last_quiet_at
+            .is_none_or(|t| now.saturating_sub(t) >= QUIET_RATE_MS);
+        if due {
+            self.audio.last_quiet_at = Some(now);
+            out.push(LinkAction::ApplyQuiet);
+        }
+    }
+
+    /// Parent: a noise alert starts or continues a noise event; a probe alert only shows.
+    fn on_peer_noise_alert(&mut self, rms: f64, probe: bool, out: &mut Vec<LinkAction>) {
+        let snoozed = !probe && self.snooze_active();
+        if !probe {
+            self.on_noise_alert(snoozed);
+        }
+        emit(
+            out,
+            LinkEvent::NoiseAlert {
+                rms,
+                probe,
+                snoozed,
+            },
+        );
+    }
+
+    /// Parent: a heartbeat. A loud one keeps the noise event alive.
+    fn on_peer_heartbeat(
+        &mut self,
+        seq: u64,
+        rms: Option<f64>,
+        loud: bool,
+        out: &mut Vec<LinkAction>,
+    ) {
+        let now = self.now;
+        if self.heartbeat_is_loud(rms, loud)
+            && let Some(event) = self.watch.event.as_mut()
+        {
+            event.last_loud = now;
+        }
+        emit(out, LinkEvent::PeerHeartbeat { seq, rms });
+    }
+
+    /// The baby's `loud` counts like a level at or above the threshold: its gate stays loud
+    /// through short pauses between the bursts. The speaker's own sound must not keep a noise
+    /// event alive, so the levels of a talk's noise pause are not the room's.
+    fn heartbeat_is_loud(&self, rms: Option<f64>, loud: bool) -> bool {
+        let status = self.watch.peer_status.as_ref();
+        if status.is_some_and(|s| s.noise_paused == Some(true)) {
+            return false;
+        }
+        let threshold = status
+            .and_then(|s| s.noise_threshold)
+            .unwrap_or(self.cfg.noise_threshold);
+        loud || rms.is_some_and(|r| r >= threshold)
+    }
+
+    /// Authenticated by the verified attempt, so the attempt can end right away.
+    fn on_dc_stop(&mut self, out: &mut Vec<LinkAction>) {
+        if self.flow.live.is_none() {
+            return;
+        }
+        // The same stop may still be stored on a mailbox: retire the session so it cannot be used.
+        if let Some(session) = self.env.sess.peer_session() {
+            self.env.sess.retire(session);
+        }
+        for m in &mut self.mb.relays {
+            m.peer_client = None;
+        }
+        self.stop_peer(out);
+    }
+
+    /// Parent: the baby's phone state. Emits what changed: the status, a pause of noise detection,
+    /// a charger pulled out, and the battery levels.
+    fn on_peer_status(&mut self, status: DeviceStatus, out: &mut Vec<LinkAction>) {
+        let previous = self.watch.peer_status.replace(status.clone());
+        if previous.as_ref() != Some(&status) {
+            emit(
+                out,
+                LinkEvent::PeerStatus {
+                    status: status.clone(),
+                },
+            );
+        }
+        let was_paused = previous
+            .as_ref()
+            .is_some_and(|p| p.noise_paused == Some(true));
+        let is_paused = status.noise_paused == Some(true);
+        if was_paused != is_paused {
+            emit(out, LinkEvent::NoisePaused { paused: is_paused });
+        }
+        let was_charging = previous.as_ref().and_then(|p| p.charging) == Some(true);
+        if was_charging && status.charging == Some(false) {
+            emit(out, LinkEvent::ChargerUnplugged);
+        }
+        self.check_battery(&status, out);
+    }
+
+    /// `LowBattery` once per crossing: below 15 % and not charging, or below 5 %.
+    fn check_battery(&mut self, status: &DeviceStatus, out: &mut Vec<LinkAction>) {
+        let Some(pct) = status.battery_pct else {
+            return;
+        };
+        let charging = status.charging == Some(true);
+        let critical = pct < CRITICAL_BATTERY_PCT;
+        self.battery_critical(pct, critical, out);
+        let low = is_low_battery(pct, charging, critical);
+        let recovered = pct >= LOW_BATTERY_PCT || charging;
+        self.battery_low(pct, low, recovered, out);
+    }
+
+    fn battery_critical(&mut self, pct: u8, critical: bool, out: &mut Vec<LinkAction>) {
+        if !critical {
+            self.watch.critical_fired = false;
+            return;
+        }
+        if self.watch.critical_fired {
+            return;
+        }
+        self.watch.critical_fired = true;
+        self.watch.low_fired = true;
+        emit(
+            out,
+            LinkEvent::LowBattery {
+                pct,
+                critical: true,
+            },
+        );
+    }
+
+    fn battery_low(&mut self, pct: u8, low: bool, recovered: bool, out: &mut Vec<LinkAction>) {
+        if low && !self.watch.low_fired {
+            self.watch.low_fired = true;
+            emit(
+                out,
+                LinkEvent::LowBattery {
+                    pct,
+                    critical: false,
+                },
+            );
+        }
+        if recovered {
+            self.watch.low_fired = false;
+        }
+    }
+
+    /// Sends one application message over the live attempt's DataChannel.
+    pub(super) fn send_app(&self, msg: &DataMessage, out: &mut Vec<LinkAction>) {
+        // Nothing but the acknowledgement goes to an attempt whose parent is not proven yet.
+        if self.trust.proof_due.is_some() && !is_proof_message(msg) {
+            return;
+        }
+        if let Some(live) = self.flow.live.as_ref()
+            && live.attempt.encode_app_message(msg).is_some()
+        {
+            out.push(LinkAction::SendData {
+                attempt: live.attempt.handle(),
+                text: encode_data_message(msg),
+            });
+        }
+    }
+}
+
+/// The messages an attempt may still send while its parent is not proven: the acknowledgement of
+/// the secret and the two proofs.
+fn is_proof_message(msg: &DataMessage) -> bool {
+    matches!(
+        msg,
+        DataMessage::PinAck | DataMessage::ParentProof { .. } | DataMessage::BabyProof { .. }
+    )
+}
+
+fn is_low_battery(pct: u8, charging: bool, critical: bool) -> bool {
+    if charging || critical {
+        return false;
+    }
+    pct < LOW_BATTERY_PCT
+}

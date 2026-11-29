@@ -1,0 +1,137 @@
+//! What the link tells the platform and the UI happened.
+
+use serde::{Deserialize, Serialize};
+
+use super::LinkAction;
+use super::status::LinkStatus;
+use crate::invite::InviteMailbox;
+use crate::pairing::ParentSecret;
+use crate::protocol::{DeviceStatus, PlaybackResult};
+use crate::talk::TalkState;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum LinkEvent {
+    /// Emitted whenever the status changes.
+    Status {
+        status: LinkStatus,
+    },
+    /// Escalation reached level 2: this must reach the user as an alarm. Once per outage.
+    LinkLost {
+        down_ms: u64,
+    },
+    /// Verified again after an outage that reached level 1 or higher.
+    LinkRestored {
+        down_ms: u64,
+    },
+    /// A peer with a wrong key tried to connect after a successful pairing (key in `message_keys`).
+    SecurityWarning {
+        key: String,
+    },
+    /// The peer stopped monitoring on purpose. Emitted once per stop.
+    PeerStopped,
+    AlarmAcknowledged {
+        until_ms: u64,
+    },
+    /// Parent: noise alert from the baby. `snoozed` alerts are for the log only.
+    NoiseAlert {
+        rms: f64,
+        probe: bool,
+        snoozed: bool,
+    },
+    /// Parent: the current noise event stayed unacknowledged for the configured delay
+    /// (`SetNoiseEscalation`). Emitted once per event.
+    NoiseEscalated {
+        after_ms: u64,
+    },
+    PeerHeartbeat {
+        seq: u64,
+        rms: Option<f64>,
+    },
+    PeerStatus {
+        status: DeviceStatus,
+    },
+    /// Parent: `<15 %` and not charging, or `<5 %`; once per crossing.
+    LowBattery {
+        pct: u8,
+        critical: bool,
+    },
+    ChargerUnplugged,
+    /// Parent: noise the baby buffered while the link was down. Show `count` only if `complete`.
+    MissedEvents {
+        count: u32,
+        max_rms: f64,
+        complete: bool,
+        down_ms: u64,
+    },
+    /// Baby: the noise gate in effect changed through `set_noise_gate`.
+    NoiseGateChanged {
+        threshold: f64,
+        hold_ms: u64,
+    },
+    /// The listen intent was reset (outage of 60 s or more).
+    ListenChanged {
+        enabled: bool,
+    },
+    /// Diagnostic reason of a failed or ended attempt; not a UI key.
+    Failed {
+        reason: String,
+    },
+    /// The parent secret to persist, next to the PSK, as `LinkConfig::pinned_parent` together with
+    /// `window_until_s` as `LinkConfig::pin_window_until_s`. Emitted by the parent when it draws the
+    /// secret and again before every repeat of `parent_pin` while the baby has not acknowledged it
+    /// (`window_until_s`: the end of the first-pairing window), once more with `None` when the
+    /// baby acknowledged it; and by the baby when it pins (`None`). Repeats are idempotent.
+    ///
+    /// **Binding rule:** the platform must durably persist the secret before it executes any later
+    /// action of the same `handle` output (the `parent_pin` message follows in that very output). If
+    /// persisting fails it must drop the rest of the output; the next repeat emits the event again.
+    /// Secret-class: the one event that carries a secret, so platforms must never log it.
+    ParentPinned {
+        #[cfg_attr(feature = "tsify", tsify(type = "string"))]
+        secret: ParentSecret,
+        #[cfg_attr(feature = "tsify", tsify(optional))]
+        window_until_s: Option<u64>,
+    },
+    /// Baby: the parent device that is now trusted for this attempt, by the name it sent over the
+    /// verified DataChannel ("Connected to <name>"). Empty if the parent sent none.
+    ParentConnected {
+        name: String,
+    },
+    /// Parent: the baby sent its current mailbox set; the platform replaces its stored set.
+    MailboxesUpdated {
+        mailboxes: Vec<InviteMailbox>,
+    },
+    /// A calm hint appeared or went away (`active`); `key` is `clock_skew` or
+    /// `recovery_path_unavailable`. Not an alarm.
+    Hint {
+        key: String,
+        active: bool,
+    },
+    /// Parent: the talk state for the UI (one moment, speak now, ended, denied).
+    TalkChanged {
+        state: TalkState,
+    },
+    /// Baby: a parent's voice plays (`active`) or stopped, with how long it played. The baby unit
+    /// shows its indicator and the "last talk" line from this.
+    TalkActive {
+        active: bool,
+        duration_ms: u64,
+    },
+    /// Noise detection is paused (`paused`) or runs again: the baby's own gate, or the parent's
+    /// reading of the baby's status. Every trusted parent shows it.
+    NoisePaused {
+        paused: bool,
+    },
+    /// Parent: the result of the baby unit's playback check of a talk. `unconfirmed` means the
+    /// voice may not have been audible there.
+    TalkPlayback {
+        result: PlaybackResult,
+    },
+}
+
+/// Puts `event` on the action list for the platform.
+pub(super) fn emit(out: &mut Vec<LinkAction>, event: LinkEvent) {
+    out.push(LinkAction::Emit { event });
+}
