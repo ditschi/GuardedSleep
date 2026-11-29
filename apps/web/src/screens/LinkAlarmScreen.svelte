@@ -50,7 +50,7 @@
   const stage = $derived(alertStageOf(link, $everySecond.elapsedMs));
   const firstConnection = $derived(link.phase === "connecting");
   const clock = (atElapsedMs: number): string =>
-    formatClock(elapsedToWall(atElapsedMs, $everySecond.elapsedMs, $everySecond.wallMs), $locale);
+    formatClock(elapsedToWall(atElapsedMs, $everySecond), $locale);
 
   const headline = $derived.by(() => {
     if (stage === "paused") {

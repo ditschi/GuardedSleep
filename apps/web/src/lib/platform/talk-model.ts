@@ -31,6 +31,9 @@ const PERMISSION_FOR_STEP: Record<MicStep, TalkPermission> = {
   refused: "refused",
 };
 
+type TalkState = Extract<LinkEvent, { type: "talk_changed" }>["state"];
+type TalkDenyReason = Extract<TalkState, { state: "denied" }>["reason"];
+
 type TalkPhase = "idle" | "requesting" | "talking" | "denied";
 
 /**
@@ -57,6 +60,11 @@ export class ParentTalkModel {
   private retryAt: number | null = null;
   private endedAt: number | null = null;
   private lastJson = "";
+  /**
+   * The elapsed time of the input being handled: set at each entry point, read by the steps below
+   * it, so no step has to pass the time on.
+   */
+  private now = 0;
 
   constructor(
     private readonly clock: Clock,
@@ -64,7 +72,8 @@ export class ParentTalkModel {
   ) {}
 
   get state(): ParentTalkFields {
-    return this.build(this.clock.elapsedMs());
+    this.syncClock();
+    return this.build();
   }
 
   /** The run ended: forget the talk, keep what belongs to the browser (support, permission). */
@@ -83,22 +92,26 @@ export class ParentTalkModel {
     this.resultUntil = null;
     this.retryAt = null;
     this.endedAt = null;
-    this.publish(this.clock.elapsedMs());
+    this.syncClock();
+    this.publish();
   }
 
   setBrowserSupported(supported: boolean): void {
     this.browserSupported = supported;
-    this.publish(this.clock.elapsedMs());
+    this.syncClock();
+    this.publish();
   }
 
   setConnected(connected: boolean): void {
     this.connected = connected;
-    this.publish(this.clock.elapsedMs());
+    this.syncClock();
+    this.publish();
   }
 
   setPermission(step: MicStep): void {
     this.step = step;
-    this.publish(this.clock.elapsedMs());
+    this.syncClock();
+    this.publish();
   }
 
   get permission(): MicStep {
@@ -107,7 +120,8 @@ export class ParentTalkModel {
 
   /** The talk button can be pressed right now (the same rule the screen uses to enable it). */
   get available(): boolean {
-    return this.build(this.clock.elapsedMs()).talk.kind !== "unavailable";
+    this.syncClock();
+    return this.build().talk.kind !== "unavailable";
   }
 
   get busy(): boolean {
@@ -117,7 +131,8 @@ export class ParentTalkModel {
   /** The parent chose "keep listening": the after-talk line is no longer needed. */
   clearAfterListen(): void {
     this.afterListenUntil = null;
-    this.publish(this.clock.elapsedMs());
+    this.syncClock();
+    this.publish();
   }
 
   /**
@@ -125,6 +140,7 @@ export class ParentTalkModel {
    * nothing here reaches the core, and the line stays visual (the screen never speaks it).
    */
   onMicLevel(rms: number, now: number): void {
+    this.now = now;
     if (this.phase !== "talking") return;
     if (rms >= TALK_MIC_SILENT_BELOW) {
       this.clearMicSilent();
@@ -132,7 +148,7 @@ export class ParentTalkModel {
       this.micQuietSince ??= now;
       this.micSilent = now - this.micQuietSince >= TALK_MIC_SILENT_MS;
     }
-    this.publish(now);
+    this.publish();
   }
 
   private clearMicSilent(): void {
@@ -141,9 +157,10 @@ export class ParentTalkModel {
   }
 
   onEvent(event: LinkEvent, now: number): void {
+    this.now = now;
     switch (event.type) {
       case "talk_changed":
-        this.onTalkChanged(event.state, now);
+        this.onTalkChanged(event.state);
         break;
       case "noise_paused":
         this.paused = event.paused;
@@ -152,7 +169,7 @@ export class ParentTalkModel {
         this.onPlayback(event.result);
         break;
       case "peer_status":
-        this.onPeerStatus(event.status, now);
+        this.onPeerStatus(event.status);
         break;
       case "listen_changed":
         // The after-talk listen starts in the same step in which the talk ended; its end arrives
@@ -167,66 +184,64 @@ export class ParentTalkModel {
       default:
         break;
     }
-    this.publish(now);
+    this.publish();
   }
 
   onTick(now: number): void {
+    this.now = now;
     if (this.resultUntil !== null && now >= this.resultUntil) {
       this.resultUntil = null;
       this.phase = "idle";
       this.ended = null;
       this.denied = null;
     }
-    this.publish(now);
+    this.publish();
   }
 
-  private onTalkChanged(
-    state: Extract<LinkEvent, { type: "talk_changed" }>["state"],
-    now: number,
-  ): void {
+  private onTalkChanged(state: TalkState): void {
     switch (state.state) {
       case "requesting":
-        this.resultUntil = null;
-        this.phase = "requesting";
-        this.until = null;
-        this.ended = null;
-        this.denied = null;
-        this.unconfirmed = false;
-        this.clearMicSilent();
-        this.afterListenUntil = null;
-        break;
+        return this.onRequesting();
       case "talking":
         this.phase = "talking";
         this.until = state.until_ms;
-        break;
-      case "ended": {
-        const reason: TalkEnd = state.reason;
-        this.endedAt = now;
-        this.phase = "idle";
-        this.until = null;
-        this.clearMicSilent();
-        this.ended = reason;
-        // A plain release needs no message; the result of the playback check may follow.
-        this.resultUntil =
-          reason === "released" || reason === "stopped" ? null : now + TALK_RESULT_VISIBLE_MS;
-        break;
-      }
-      case "denied": {
-        const denied: TalkDeny = state.reason?.kind ?? "unknown";
-        if (
-          state.reason !== null &&
-          (state.reason.kind === "cooldown" || state.reason.kind === "budget")
-        ) {
-          this.retryAt = now + state.reason.retry_in_ms;
-        }
-        this.endedAt = null;
-        this.resultUntil = now + TALK_RESULT_VISIBLE_MS;
-        this.phase = "denied";
-        this.until = null;
-        this.denied = denied;
-        break;
-      }
+        return;
+      case "ended":
+        return this.onEnded(state.reason);
+      case "denied":
+        return this.onDenied(state.reason);
     }
+  }
+
+  private onRequesting(): void {
+    this.resultUntil = null;
+    this.phase = "requesting";
+    this.until = null;
+    this.ended = null;
+    this.denied = null;
+    this.unconfirmed = false;
+    this.clearMicSilent();
+    this.afterListenUntil = null;
+  }
+
+  private onEnded(reason: TalkEnd): void {
+    this.endedAt = this.now;
+    this.phase = "idle";
+    this.until = null;
+    this.clearMicSilent();
+    this.ended = reason;
+    // A plain release needs no message; the result of the playback check may follow.
+    this.resultUntil =
+      reason === "released" || reason === "stopped" ? null : this.now + TALK_RESULT_VISIBLE_MS;
+  }
+
+  private onDenied(reason: TalkDenyReason): void {
+    if (reason !== null && "retry_in_ms" in reason) this.retryAt = this.now + reason.retry_in_ms;
+    this.endedAt = null;
+    this.resultUntil = this.now + TALK_RESULT_VISIBLE_MS;
+    this.phase = "denied";
+    this.until = null;
+    this.denied = reason?.kind ?? "unknown";
   }
 
   /** "May not be audible" stays until the next press (`requesting` clears it), like Android. */
@@ -234,17 +249,17 @@ export class ParentTalkModel {
     this.unconfirmed = result === "unconfirmed";
   }
 
-  private onPeerStatus(status: DeviceStatus, now: number): void {
+  private onPeerStatus(status: DeviceStatus): void {
     this.peer = status;
     this.paused = status.noise_paused === true;
     // The status is the baby's current word on the cooldown and the budget.
     this.retryAt =
       status.talk_retry_in_ms !== undefined && status.talk_retry_in_ms > 0
-        ? now + status.talk_retry_in_ms
+        ? this.now + status.talk_retry_in_ms
         : null;
   }
 
-  private unavailable(now: number): TalkUnavailable | null {
+  private unavailable(): TalkUnavailable | null {
     // A browser that cannot capture reads as "this device can't talk"; the screen words it.
     if (!this.browserSupported) return "unsupported";
     if (!this.connected) return "not_connected";
@@ -253,41 +268,47 @@ export class ParentTalkModel {
     if (peer?.talk === "unsupported") return "unsupported";
     if (peer?.talk === "muted") return "muted";
     if (peer?.talker === "other") return "other_talking";
-    if (this.retryAt !== null && now < this.retryAt) return "cooldown";
+    if (this.retryAt !== null && this.now < this.retryAt) return "cooldown";
     return null;
   }
 
-  private talkUi(now: number): TalkUi {
-    const pending = this.retryAt !== null && now < this.retryAt ? this.retryAt : null;
+  /** The end of the cooldown the parent still waits for, or null. */
+  private pendingRetry(): number | null {
+    return this.retryAt !== null && this.now < this.retryAt ? this.retryAt : null;
+  }
+
+  private deniedUi(): TalkUi {
+    const reason = this.denied ?? "unknown";
+    const waits = reason === "cooldown" || reason === "budget";
+    return { kind: "denied", reason, retryAtElapsedMs: waits ? this.pendingRetry() : null };
+  }
+
+  private idleUi(): TalkUi {
+    const reason = this.unavailable();
+    if (reason === null) return { kind: "idle" };
+    const retryAtElapsedMs = reason === "cooldown" ? this.pendingRetry() : null;
+    return { kind: "unavailable", reason, retryAtElapsedMs };
+  }
+
+  private talkUi(): TalkUi {
     switch (this.phase) {
       case "requesting":
         return { kind: "requesting" };
       case "talking":
-        return { kind: "talking", untilElapsedMs: this.until ?? now };
-      case "denied": {
-        const reason = this.denied ?? "unknown";
-        const waits = reason === "cooldown" || reason === "budget";
-        return { kind: "denied", reason, retryAtElapsedMs: waits ? pending : null };
-      }
-      case "idle": {
-        const reason = this.unavailable(now);
-        return reason === null
-          ? { kind: "idle" }
-          : {
-              kind: "unavailable",
-              reason,
-              retryAtElapsedMs: reason === "cooldown" ? pending : null,
-            };
-      }
+        return { kind: "talking", untilElapsedMs: this.until ?? this.now };
+      case "denied":
+        return this.deniedUi();
+      case "idle":
+        return this.idleUi();
     }
   }
 
-  private build(now: number): ParentTalkFields {
+  private build(): ParentTalkFields {
     const self = this.busy || this.peer?.talker === "you";
     const noisePause: NoisePause | null = this.paused ? (self ? "you" : "other") : null;
     return {
       ...defaultParentTalkFields(),
-      talk: this.talkUi(now),
+      talk: this.talkUi(),
       talkEnd: this.ended,
       talkPermission: PERMISSION_FOR_STEP[this.step],
       noisePause,
@@ -298,8 +319,13 @@ export class ParentTalkModel {
     };
   }
 
-  private publish(now: number): void {
-    const next = this.build(now);
+  /** An input without a time of its own (a setter, a read): the step time is the clock's. */
+  private syncClock(): void {
+    this.now = this.clock.elapsedMs();
+  }
+
+  private publish(): void {
+    const next = this.build();
     const json = JSON.stringify(next);
     if (json === this.lastJson) return;
     this.lastJson = json;

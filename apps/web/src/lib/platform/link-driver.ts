@@ -22,7 +22,12 @@ import {
   TICK_MS,
 } from "./policy";
 import { TalkRtpWatch } from "./talk-rtp-watch";
-import type { SignalingFactory, SignalingSocket } from "./signaling";
+import type { SignalingFactory } from "./signaling";
+import { AttemptSet, type TalkMicRef } from "./attempt-set";
+import { MailboxSockets } from "./mailbox-sockets";
+
+type ActionOf<K extends LinkAction["type"]> = Extract<LinkAction, { type: K }>;
+type ActionHandlers = { [K in LinkAction["type"]]: (action: ActionOf<K>, now: number) => void };
 
 /** What the controller wants to hear from one run. Called synchronously from the driver. */
 export interface LinkListener {
@@ -41,8 +46,6 @@ export interface LinkListener {
   onTornDown(): void;
 }
 
-/** The longest mailbox frame passed on to the core (`signaling-mailboxes`: frames are capped at 64 KiB). */
-const MAX_FRAME_CHARS = 64 * 1024;
 /** The wall clock is reported this often (the core needs minute resolution). */
 const WALL_CLOCK_EVERY_MS = 60_000;
 /** A wall clock this far off the monotonic time since the last report counts as a time change. */
@@ -79,13 +82,8 @@ export interface LinkDriverOptions {
 export class LinkDriver {
   private readonly o: LinkDriverOptions;
   private link: CoreLink | null = null;
-  /** One socket per mailbox id, opened and closed only on the core's actions. */
-  private readonly sockets = new Map<number, { gen: number; socket: SignalingSocket }>();
-  private socketGen = 0;
-  private readonly attempts = new Map<number, AttemptPort>();
-  private liveAttempt: number | null = null;
-  /** Parent: the attempt whose talk sender has (or is getting) the microphone. */
-  private talkMicAttempt: number | null = null;
+  private readonly mailboxes: MailboxSockets;
+  private readonly attempts: AttemptSet;
   private readonly cancels = new Set<Cancel>();
   private readonly queue: LinkInput[] = [];
   private draining = false;
@@ -100,6 +98,20 @@ export class LinkDriver {
   constructor(options: LinkDriverOptions) {
     this.o = options;
     this.isBaby = options.config.role === "baby";
+    this.attempts = new AttemptSet({
+      media: options.media,
+      dispatch: (input) => this.dispatch(input),
+      after: (fn, ms) => this.after(fn, ms),
+      isClosing: () => this.closing,
+      isTornDown: () => this.tornDown,
+      onLive: () => this.talkRtp.reset(),
+    });
+    this.mailboxes = new MailboxSockets({
+      signaling: options.signaling,
+      allowed: options.mailboxAllowed,
+      dispatch: (input) => this.dispatch(input),
+      later: (fn) => this.after(fn, 0),
+    });
   }
 
   /** Builds the core link, hands it the start input and starts the platform timers. */
@@ -199,178 +211,41 @@ export class LinkDriver {
   }
 
   private execute(action: LinkAction, now: number): void {
-    switch (action.type) {
-      case "open_mailbox":
-        return this.openMailbox(action.id, action.url);
-      case "close_mailbox":
-        return this.closeMailbox(action.id);
-      case "mailbox_send":
-        return this.sockets.get(action.id)?.socket.send(action.frame);
-      case "create_attempt":
-        return this.createAttempt(action.attempt, action.offerer, action.ice_servers ?? []);
-      case "close_attempt":
-        return this.closeAttempt(action.attempt);
-      case "create_offer":
-        return this.attempts.get(action.attempt)?.createOffer();
-      case "set_remote_description":
-        return this.attempts.get(action.attempt)?.setRemoteDescription(action.sdp_type, action.sdp);
-      case "create_answer":
-        return this.attempts.get(action.attempt)?.createAnswer();
-      case "add_ice_candidate":
-        return this.attempts.get(action.attempt)?.addRemoteIce(action.candidate);
-      case "send_data":
-        this.attempts.get(action.attempt)?.sendData(action.text);
-        return;
-      case "set_mic_enabled":
-        return this.o.media.setMicEnabled(action.enabled);
-      case "apply_quiet":
-        return this.applyQuietNow();
-      case "send_probe_tone":
-        return this.o.media.startProbeTone(action.duration_ms);
-      case "set_talk_mic":
-        return this.setTalkMic(action.attempt, action.enabled);
-      case "set_playback_ducked":
-        return this.o.media.setPlaybackDucked(action.ducked);
-      case "play_talk_chime":
-        return this.o.media.playTalkChime(action.level, () =>
-          this.dispatch({ type: "talk_chime_done", attempt: action.attempt }),
-        );
-      case "set_talk_playback":
-        return this.o.media.setTalkPlayback(
-          action.enabled,
-          action.level,
-          action.fade_in_ms,
-          Math.max(0, action.until_ms - now),
-        );
-      case "emit":
-        if (action.event.type === "status") this.o.listener.onStatus(action.event.status, now);
-        else this.o.listener.onEvent(action.event, now);
-        return;
-    }
+    const run = this.actions[action.type] as (a: LinkAction, now: number) => void;
+    run(action, now);
   }
 
-  /**
-   * Opens exactly the address the core named for mailbox `id`. A failed open comes back as
-   * `mailbox_closed`, never as a retry.
-   */
-  private openMailbox(id: number, url: string): void {
-    this.closeMailbox(id);
-    if (this.o.mailboxAllowed && !this.o.mailboxAllowed(url)) {
-      // The core backs off and tries its other mailboxes; nothing leaves the page for this host.
-      this.after(() => this.dispatch({ type: "mailbox_closed", id, reason: "blocked" }), 0);
-      return;
-    }
-    const gen = ++this.socketGen;
-    // Callbacks of a replaced socket are dropped; the core only hears about the current one.
-    const current = (): boolean => this.sockets.get(id)?.gen === gen;
-    const socket = this.o.signaling(url, {
-      onOpen: () => {
-        if (current()) this.dispatch({ type: "mailbox_opened", id });
-      },
-      onMessage: (bytes) => {
-        // A frame over the cap is dropped here (a relay is untrusted); the core caps too.
-        if (current() && bytes.length <= MAX_FRAME_CHARS) {
-          this.dispatch({ type: "mailbox_frame", id, bytes });
-        }
-      },
-      onClose: () => {
-        if (current()) this.dispatch({ type: "mailbox_closed", id, reason: "closed" });
-      },
-    });
-    this.sockets.set(id, { gen, socket });
-  }
-
-  private closeMailbox(id: number): void {
-    this.sockets.get(id)?.socket.close();
-    this.sockets.delete(id);
-  }
-
-  private createAttempt(handle: number, offerer: boolean, iceServers: IceServer[]): void {
-    try {
-      const port = this.o.media.createAttempt(
-        offerer,
-        {
-          onLocalDescription: (sdp_type, sdp) =>
-            this.whenKnown(handle, {
-              type: "attempt_local_description",
-              attempt: handle,
-              sdp_type,
-              sdp,
-            }),
-          onLocalIce: (candidate) =>
-            this.whenKnown(handle, { type: "attempt_local_ice", attempt: handle, candidate }),
-          onDataOpen: () => this.whenKnown(handle, { type: "attempt_data_open", attempt: handle }),
-          onDataMessage: (text) =>
-            this.whenKnown(handle, { type: "attempt_data_message", attempt: handle, text }),
-          onDataClosed: () =>
-            this.whenKnown(handle, { type: "attempt_data_closed", attempt: handle }),
-          onDtlsFingerprint: (fingerprint) =>
-            this.whenKnown(handle, {
-              type: "attempt_dtls_fingerprint",
-              attempt: handle,
-              fingerprint,
-            }),
-          onConnectionState: (state) =>
-            this.whenKnown(handle, { type: "attempt_pc_state", attempt: handle, state }),
-        },
-        iceServers,
-      );
-      this.attempts.set(handle, port);
-      this.liveAttempt = handle;
-      this.talkRtp.reset();
-    } catch {
-      // The core sees a failed attempt and schedules the next one.
-      this.after(
-        () => this.dispatch({ type: "attempt_pc_state", attempt: handle, state: "failed" }),
-        0,
-      );
-    }
-  }
-
-  private whenKnown(handle: number, input: LinkInput): void {
-    if (this.attempts.has(handle)) this.dispatch(input);
-  }
-
-  private closeAttempt(handle: number): void {
-    const port = this.attempts.get(handle);
-    if (!port) return;
-    if (this.liveAttempt === handle) this.liveAttempt = null;
-    if (this.closing) {
-      // A stop notice was just written to the DataChannel; let it leave before the close.
-      this.after(() => {
-        this.attempts.delete(handle);
-        port.close();
-      }, FLUSH_MS);
-    } else {
-      this.attempts.delete(handle);
-      port.close();
-    }
-  }
-
-  /**
-   * Attaches or detaches the parent's microphone on the talk sender of `handle`; the core hears
-   * the outcome as an input. A result that a later call overtook is dropped.
-   */
-  private setTalkMic(handle: number, enabled: boolean): void {
-    const port = this.attempts.get(handle);
-    this.talkMicAttempt = enabled ? handle : null;
-    if (!port) {
-      // The attempt is already gone: nothing to attach to, and no microphone may stay open.
-      this.o.media.discardTalkMic();
-      if (enabled) this.after(() => this.dispatch({ type: "talk_mic_failed" }), 0);
-      return;
-    }
-    this.o.media.setTalkMic(port, enabled).then(
-      (result) => {
-        if (this.tornDown) return;
-        if (result === "attached") this.dispatch({ type: "talk_mic_attached" });
-        else if (result === "failed") this.dispatch({ type: "talk_mic_failed" });
-      },
-      () => {
-        if (!this.tornDown && enabled) this.dispatch({ type: "talk_mic_failed" });
-      },
-    );
-  }
+  /** One handler per core action; the core decides, these only carry the action out. */
+  private readonly actions: ActionHandlers = {
+    open_mailbox: (a) => this.mailboxes.open(a.id, a.url),
+    close_mailbox: (a) => this.mailboxes.close(a.id),
+    mailbox_send: (a) => this.mailboxes.send(a.id, a.frame),
+    create_attempt: (a) => this.attempts.create(a),
+    close_attempt: (a) => this.attempts.close(a),
+    create_offer: (a) => this.attempts.get(a.attempt)?.createOffer(),
+    set_remote_description: (a) =>
+      this.attempts.get(a.attempt)?.setRemoteDescription(a.sdp_type, a.sdp),
+    create_answer: (a) => this.attempts.get(a.attempt)?.createAnswer(),
+    add_ice_candidate: (a) => this.attempts.get(a.attempt)?.addRemoteIce(a.candidate),
+    send_data: (a) => {
+      this.attempts.get(a.attempt)?.sendData(a.text);
+    },
+    set_mic_enabled: (a) => this.o.media.setMicEnabled(a.enabled),
+    apply_quiet: () => this.applyQuietNow(),
+    send_probe_tone: (a) => this.o.media.startProbeTone(a.duration_ms),
+    set_talk_mic: (a) => this.attempts.setTalkMic(a),
+    set_playback_ducked: (a) => this.o.media.setPlaybackDucked(a.ducked),
+    play_talk_chime: (a) =>
+      this.o.media.playTalkChime(a.level, () =>
+        this.dispatch({ type: "talk_chime_done", attempt: a.attempt }),
+      ),
+    set_talk_playback: (a, now) =>
+      this.o.media.setTalkPlayback(a.enabled, a.level, a.fade_in_ms, Math.max(0, a.until_ms - now)),
+    emit: (a, now) => {
+      if (a.event.type === "status") this.o.listener.onStatus(a.event.status, now);
+      else this.o.listener.onEvent(a.event, now);
+    },
+  };
 
   private applyQuietNow(): void {
     const apply = this.o.applyQuiet;
@@ -398,13 +273,18 @@ export class LinkDriver {
     }
   }
 
+  /** The status changed, or the last one is old enough to send again. */
+  private statusDue(status: DeviceStatus): boolean {
+    if (!sameStatus(status, this.lastSentStatus)) return true;
+    return this.o.clock.elapsedMs() - this.lastSentStatusAt >= DEVICE_STATUS_RESEND_MS;
+  }
+
   private sendDeviceStatus(force: boolean): void {
     const read = this.o.deviceStatus;
     if (!read) return;
     const now = this.o.clock.elapsedMs();
     const status = read();
-    const changed = !sameStatus(status, this.lastSentStatus);
-    if (force || changed || now - this.lastSentStatusAt >= DEVICE_STATUS_RESEND_MS) {
+    if (force || this.statusDue(status)) {
       this.lastSentStatus = status;
       this.lastSentStatusAt = now;
       this.dispatch({ type: "device_status", status });
@@ -412,8 +292,7 @@ export class LinkDriver {
   }
 
   private pollStats(): void {
-    const handle = this.liveAttempt;
-    const port = handle === null ? undefined : this.attempts.get(handle);
+    const port = this.attempts.livePort()?.port;
     if (!port) return;
     port.inboundAudioStats().then(
       (stats) => {
@@ -424,16 +303,19 @@ export class LinkDriver {
     );
   }
 
+  /** The driver is still running and the talk microphone did not move to another attempt. */
+  private talkMicLive(mic: TalkMicRef): boolean {
+    return !this.tornDown && mic.isCurrent();
+  }
+
   /** Parent: the level of the open talk microphone, for the "isn't picking up sound" hint. */
   private pollTalkMic(): void {
-    const handle = this.talkMicAttempt;
-    const port = handle === null ? undefined : this.attempts.get(handle);
-    if (!port) return;
-    port.talkMicLevel().then(
+    const mic = this.attempts.talkMic();
+    if (!mic) return;
+    mic.port.talkMicLevel().then(
       (level) => {
-        if (level !== null && !this.tornDown && this.talkMicAttempt === handle) {
-          this.o.listener.onTalkMicLevel(level, this.o.clock.elapsedMs());
-        }
+        if (level === null || !this.talkMicLive(mic)) return;
+        this.o.listener.onTalkMicLevel(level, this.o.clock.elapsedMs());
       },
       () => undefined,
     );
@@ -441,12 +323,12 @@ export class LinkDriver {
 
   /** Baby: talk RTP on the live attempt outside a lease is reported to the core (a warning). */
   private pollTalkRtp(): void {
-    const handle = this.liveAttempt;
-    const port = handle === null ? undefined : this.attempts.get(handle);
-    if (!port || handle === null) return;
+    const live = this.attempts.livePort();
+    if (!live) return;
+    const { handle, port } = live;
     port.inboundAudioStats().then(
       (stats) => {
-        if (this.tornDown || this.liveAttempt !== handle) return;
+        if (this.tornDown || this.attempts.live !== handle) return;
         const now = this.o.clock.elapsedMs();
         if (this.talkRtp.observe(stats?.packetsReceived ?? 0, this.o.media.talkLeaseOpen(), now)) {
           this.dispatch({ type: "talk_rtp_outside_grant", attempt: handle });
@@ -461,16 +343,8 @@ export class LinkDriver {
     this.tornDown = true;
     for (const cancel of this.cancels) cancel();
     this.cancels.clear();
-    for (const { socket } of this.sockets.values()) socket.close();
-    this.sockets.clear();
-    for (const port of this.attempts.values()) {
-      try {
-        port.close();
-      } catch {
-        // Best effort: the peer connection is going away anyway.
-      }
-    }
-    this.attempts.clear();
+    this.mailboxes.closeAll();
+    this.attempts.closeAll();
     this.o.media.release();
     this.link?.free();
     this.link = null;

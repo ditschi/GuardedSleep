@@ -33,57 +33,73 @@ const OPEN = 1;
  * listener gets `onClose` and the core schedules the next `open_mailbox` itself (backoff, failover
  * to another relay mailbox); the transport never retries or tries another address.
  */
-export function createWebSocketSignaling(ctor: WebSocketCtor): SignalingFactory {
-  return (url, listener) => {
-    let socket: WebSocketLike | null = null;
-    let opened = false;
-    let done = false;
+class WebSocketSignaling implements SignalingSocket {
+  private socket: WebSocketLike | null = null;
+  private opened = false;
+  private done = false;
 
-    const finish = (): void => {
-      if (done) return;
-      done = true;
-      listener.onClose();
-    };
-
+  constructor(
+    ctor: WebSocketCtor,
+    url: string,
+    private readonly listener: SignalingListener,
+  ) {
     try {
-      const ws = new ctor(url);
-      socket = ws;
-      ws.onopen = () => {
-        if (done || socket !== ws) return;
-        opened = true;
-        listener.onOpen();
-      };
-      ws.onmessage = (ev) => {
-        if (!done && socket === ws && opened && typeof ev.data === "string") {
-          listener.onMessage(ev.data);
-        }
-      };
-      ws.onerror = () => {
-        // The close event follows; the failure is handled there.
-      };
-      ws.onclose = () => {
-        if (done || socket !== ws) return;
-        finish();
-      };
+      this.attach(new ctor(url));
     } catch {
       // A malformed or blocked URL (for example ws: from an https page) counts as unreachable.
-      finish();
+      this.finish();
     }
+  }
 
-    return {
-      send(text) {
-        if (!done && socket?.readyState === OPEN) socket.send(text);
-      },
-      close() {
-        if (done) return;
-        done = true;
-        const ws = socket;
-        socket = null;
-        if (ws) {
-          ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
-          ws.close();
-        }
-      },
+  send(text: string): void {
+    if (!this.done && this.socket?.readyState === OPEN) this.socket.send(text);
+  }
+
+  close(): void {
+    if (this.done) return;
+    this.done = true;
+    const ws = this.socket;
+    this.socket = null;
+    if (!ws) return;
+    ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+    ws.close();
+  }
+
+  private finish(): void {
+    if (this.done) return;
+    this.done = true;
+    this.listener.onClose();
+  }
+
+  /** Whether `ws` is still the live socket of this transport. */
+  private live(ws: WebSocketLike): boolean {
+    return !this.done && this.socket === ws;
+  }
+
+  /** A text frame on the live socket after it opened. */
+  private canDeliver(ws: WebSocketLike, data: unknown): data is string {
+    return this.live(ws) && this.opened && typeof data === "string";
+  }
+
+  private attach(ws: WebSocketLike): void {
+    this.socket = ws;
+    ws.onopen = () => {
+      if (!this.live(ws)) return;
+      this.opened = true;
+      this.listener.onOpen();
     };
-  };
+    ws.onmessage = (ev) => {
+      if (this.canDeliver(ws, ev.data)) this.listener.onMessage(ev.data);
+    };
+    ws.onerror = () => {
+      // The close event follows; the failure is handled there.
+    };
+    ws.onclose = () => {
+      if (this.live(ws)) this.finish();
+    };
+  }
+}
+
+export function createWebSocketSignaling(ctor: WebSocketCtor): SignalingFactory {
+  return (url, listener) => new WebSocketSignaling(ctor, url, listener);
 }
