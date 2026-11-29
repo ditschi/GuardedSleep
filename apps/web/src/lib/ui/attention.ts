@@ -39,12 +39,18 @@ export function pageIsAway(doc: Document): boolean {
  * Shows a system notification when the user allowed them and the page is away. Returns the
  * function that closes it again. The tag makes a repeated alert replace the earlier one.
  */
+/** Notifications are allowed and the page is not in front. */
+function mayNotify(api: NotificationApi | undefined, doc: Document): api is NotificationApi {
+  if (!api || api.permission !== "granted") return false;
+  return pageIsAway(doc);
+}
+
 export function notifyAway(
   api: NotificationApi | undefined,
   doc: Document,
   message: { title: string; body: string; tag: string },
 ): () => void {
-  if (!api || api.permission !== "granted" || !pageIsAway(doc)) return () => undefined;
+  if (!mayNotify(api, doc)) return () => undefined;
   try {
     const shown = new api(message.title, {
       body: message.body,

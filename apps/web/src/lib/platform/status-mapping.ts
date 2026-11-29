@@ -1,4 +1,4 @@
-import type { DeviceStatus, LinkState, LinkStatus } from "@guardedsleep/core-wasm";
+import type { DeviceStatus, LinkState, LinkStatus, Ringer } from "@guardedsleep/core-wasm";
 import type {
   CauseHint,
   LinkHint,
@@ -8,6 +8,7 @@ import type {
   PeerStatusUi,
   SilenceStatus,
 } from "../contract";
+import type { InboundAudioStats } from "./media-engine";
 
 /*
  * Pure mappings from the core's wire values to the contract models (the web counterpart of
@@ -86,7 +87,9 @@ export function linkUiOf(status: LinkStatus, quality: LinkQuality, hints: LinkHi
 const MIN_PACKETS = 20;
 
 /** Loss over the last stats interval; null when too few packets arrived to judge. */
-export function qualityOf(deltaReceived: number, deltaLost: number): LinkQuality | null {
+export function qualityOf(prev: InboundAudioStats, next: InboundAudioStats): LinkQuality | null {
+  const deltaReceived = next.packetsReceived - prev.packetsReceived;
+  const deltaLost = next.packetsLost - prev.packetsLost;
   const total = deltaReceived + deltaLost;
   if (total < MIN_PACKETS) return null;
   const loss = (Math.max(0, deltaLost) * 100) / total;
@@ -100,19 +103,27 @@ export function isWebClient(s: DeviceStatus | null): boolean {
   return s !== null && s.ringer === undefined && s.dnd === undefined && s.dnd_access === undefined;
 }
 
+const RINGER_SILENCE: Record<Ringer, SilenceStatus> = {
+  normal: "may_ring",
+  vibrate: "may_buzz",
+  silent: "screen_may_light",
+  unknown: "unknown",
+};
+
+/** What the ringer and Do Not Disturb allow the baby device to do with an alarm. */
+function ringerSilence(s: DeviceStatus): SilenceStatus {
+  if (s.dnd === "alarms_only" || s.dnd === "total") return "screen_may_light";
+  return s.ringer === undefined ? "unknown" : RINGER_SILENCE[s.ringer];
+}
+
+const CAN_MAKE_NOISE: readonly SilenceStatus[] = ["may_buzz", "may_ring"];
+
 export function silenceOf(s: DeviceStatus | null): SilenceStatus {
   if (s === null || isWebClient(s)) return "unknown";
   // Our own rule: alarms only, visual effects suppressed.
   if (s.quiet_active === true) return "silent";
-  const dndBlocks = s.dnd === "alarms_only" || s.dnd === "total";
-  let outcome: SilenceStatus;
-  if (dndBlocks) outcome = "screen_may_light";
-  else if (s.ringer === "vibrate") outcome = "may_buzz";
-  else if (s.ringer === "normal") outcome = "may_ring";
-  else if (s.ringer === "silent") outcome = "screen_may_light";
-  else outcome = "unknown";
-  const canMakeNoise = outcome === "may_buzz" || outcome === "may_ring";
-  return canMakeNoise && s.dnd_access === false ? "no_access" : outcome;
+  const outcome = ringerSilence(s);
+  return CAN_MAKE_NOISE.includes(outcome) && s.dnd_access === false ? "no_access" : outcome;
 }
 
 export function peerStatusOf(s: DeviceStatus | null): PeerStatusUi {

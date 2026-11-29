@@ -326,6 +326,17 @@ export interface AlertPlayerDeps {
   alarmToneDemo(id: string, kind: AlarmToneDemoKind): AlarmToneDemo;
 }
 
+/** The oscillator and envelope of one sounding sine, kept so a preview can be cut short. */
+type SineNodes = { osc: OscillatorNode; env: GainNode };
+
+/** One sine of a tone: its pitch, its peak level, its length and the fade in and out. */
+interface Sine {
+  freqHz: number;
+  amplitude: number;
+  seconds: number;
+  fadeSeconds: number;
+}
+
 const segmentsMs = (segments: readonly ToneSegment[]): number =>
   segments.reduce((sum, s) => sum + s.ms, 0);
 
@@ -341,8 +352,7 @@ export class AlertPlayer implements AlertSink, AlarmToneControl {
   private toneLoop: Cancel | null = null;
   private alarmLoop: Cancel | null = null;
   private tone: AlarmTone;
-  private demo: { stop: Cancel; nodes: Array<{ osc: OscillatorNode; env: GainNode }> } | null =
-    null;
+  private demo: { stop: Cancel; nodes: SineNodes[] } | null = null;
   private readonly playbackStore = writable<AlarmTonePlayback>({ kind: "idle" });
   readonly playback: Readable<AlarmTonePlayback> = this.playbackStore;
 
@@ -357,20 +367,24 @@ export class AlertPlayer implements AlertSink, AlarmToneControl {
 
   linkState(snapshot: LinkSnapshot): void {
     const next = tonePlanForLink(snapshot);
-    if (next.toneEveryMs !== this.plan.toneEveryMs) {
-      this.toneLoop?.();
-      this.toneLoop = null;
-      if (next.toneEveryMs !== null) {
-        this.softTone();
-        this.toneLoop = this.deps.timers.every(() => this.softTone(), next.toneEveryMs);
-      }
-    }
-    if (next.continuousAlarm !== this.plan.continuousAlarm) {
-      this.alarmLoop?.();
-      this.alarmLoop = null;
-      if (next.continuousAlarm) this.alarmBeat();
-    }
+    if (next.toneEveryMs !== this.plan.toneEveryMs) this.restartToneLoop(next.toneEveryMs);
+    if (next.continuousAlarm !== this.plan.continuousAlarm) this.restartAlarm(next.continuousAlarm);
     this.plan = next;
+  }
+
+  /** The soft tone repeats every `everyMs`, or not at all for null; the first one sounds now. */
+  private restartToneLoop(everyMs: number | null): void {
+    this.toneLoop?.();
+    this.toneLoop = null;
+    if (everyMs === null) return;
+    this.softTone();
+    this.toneLoop = this.deps.timers.every(() => this.softTone(), everyMs);
+  }
+
+  private restartAlarm(continuous: boolean): void {
+    this.alarmLoop?.();
+    this.alarmLoop = null;
+    if (continuous) this.alarmBeat();
   }
 
   linkLost(): void {}
@@ -400,7 +414,7 @@ export class AlertPlayer implements AlertSink, AlarmToneControl {
   /** The test tone of a local test alert. */
   testTone(): void {
     this.stopDemo();
-    this.sine(PROBE_FREQ_HZ, 0.4, 0.8, 0.05);
+    this.sine({ freqHz: PROBE_FREQ_HZ, amplitude: 0.4, seconds: 0.8, fadeSeconds: 0.05 });
   }
 
   /** Preview: the soft tone, then two alarm cycles, at reduced volume. Needs the sound gate. */
@@ -436,7 +450,7 @@ export class AlertPlayer implements AlertSink, AlarmToneControl {
     // Silent before the unlock gesture, and never over a real alarm.
     if (!this.deps.gate.unlocked || this.alarmLoop) return;
     this.stopDemo();
-    const nodes: Array<{ osc: OscillatorNode; env: GainNode }> = [];
+    const nodes: SineNodes[] = [];
     this.schedule(segments, gain, nodes);
     const stop = this.deps.timers.after(() => {
       if (this.demo?.nodes === nodes) this.stopDemo();
@@ -461,42 +475,31 @@ export class AlertPlayer implements AlertSink, AlarmToneControl {
   }
 
   /** Schedules the segments one after another, starting now. */
-  private schedule(
-    segments: readonly ToneSegment[],
-    gain: number,
-    track?: Array<{ osc: OscillatorNode; env: GainNode }>,
-  ): void {
+  private schedule(segments: readonly ToneSegment[], gain: number, track?: SineNodes[]): void {
     let at = 0;
     for (const segment of segments) {
       const seconds = segment.ms / 1000;
       for (const partial of segment.partials) {
-        this.sine(
-          partial.freq_hz,
-          partial.amplitude * gain,
+        const sine = {
+          freqHz: partial.freq_hz,
+          amplitude: partial.amplitude * gain,
           seconds,
-          segment.fade_ms / 1000,
-          at,
-          track,
-        );
+          fadeSeconds: segment.fade_ms / 1000,
+        };
+        this.sine(sine, at, track);
       }
       at += seconds;
     }
   }
 
-  private sine(
-    freq: number,
-    amplitude: number,
-    seconds: number,
-    fade: number,
-    delay = 0,
-    track?: Array<{ osc: OscillatorNode; env: GainNode }>,
-  ): void {
+  private sine(tone: Sine, delay = 0, track?: SineNodes[]): void {
+    const { freqHz, amplitude, seconds, fadeSeconds: fade } = tone;
     if (!this.deps.gate.unlocked) return;
     const ctx = this.deps.gate.context();
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
     const t0 = ctx.currentTime + delay;
-    osc.frequency.value = freq;
+    osc.frequency.value = freqHz;
     // A short fade in and out so a tone never clicks.
     env.gain.setValueAtTime(0, t0);
     env.gain.linearRampToValueAtTime(amplitude, t0 + fade);

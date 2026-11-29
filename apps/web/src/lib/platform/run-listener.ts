@@ -1,6 +1,7 @@
 import type { InviteMailbox, LinkEvent, LinkStatus } from "@guardedsleep/core-wasm";
 import type { BabyModel } from "./baby-model";
-import type { Timers, ElapsedMs } from "./clock";
+import type { Timers } from "./clock";
+import type { ElapsedMs } from "../time";
 import type { LinkListener } from "./link-driver";
 import type { ParentModel } from "./parent-model";
 import type { Run } from "./run-state";

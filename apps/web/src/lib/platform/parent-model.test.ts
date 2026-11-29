@@ -4,7 +4,7 @@ import type { ParentMonitorState } from "../contract";
 import type { AlertSink, LinkSnapshot, NoiseKind, Notice } from "./alert-sink";
 import { ParentModel, type ParentEffects } from "./parent-model";
 import { FakeTime } from "./test-support";
-import { elapsedAt } from "./clock";
+import { elapsedAt } from "../time";
 
 const status = (state: LinkState, over: Partial<LinkStatus> = {}): LinkStatus => ({
   state,

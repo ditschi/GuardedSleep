@@ -11,22 +11,29 @@ import { BABY_BATTERY_LOW_PCT, BATTERY_CRITICAL_PCT } from "./parent-view";
 /** A short bar when fine, nothing at level 0, a dashed top edge at level 1, a pulsing frame from 2. */
 export type KioskMarkShape = "none" | "bar" | "dashed" | "frame";
 
+const STEADY_MARKS: Record<
+  Exclude<LinkUi["phase"], "connecting" | "reconnecting">,
+  KioskMarkShape
+> = {
+  connected: "bar",
+  // Nothing is wrong, or nobody is monitoring: the words say so, no mark.
+  peer_stopped: "none",
+  idle: "none",
+  stopped: "none",
+  failed_needs_user: "frame",
+};
+
+/** While the link escalates the mark follows its level: nothing, a dashed edge, a frame. */
+function escalationMark(level: number): KioskMarkShape {
+  if (level >= 2) return "frame";
+  return level === 1 ? "dashed" : "none";
+}
+
 export function kioskMarkShape(link: LinkUi): KioskMarkShape {
-  switch (link.phase) {
-    case "connected":
-      return "bar";
-    // Nothing is wrong, or nobody is monitoring: the words say so, no mark.
-    case "peer_stopped":
-    case "idle":
-    case "stopped":
-      return "none";
-    case "failed_needs_user":
-      return "frame";
-    case "connecting":
-    case "reconnecting":
-      if (link.level >= 2) return "frame";
-      return link.level === 1 ? "dashed" : "none";
+  if (link.phase === "connecting" || link.phase === "reconnecting") {
+    return escalationMark(link.level);
   }
+  return STEADY_MARKS[link.phase];
 }
 
 /** Why the baby device needs a hand: its own battery or charger. */

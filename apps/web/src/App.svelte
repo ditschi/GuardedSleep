@@ -9,7 +9,8 @@
   import { directionOf, resolveLocale } from "./lib/i18n/bundles";
   import { locale, t } from "./lib/i18n/store";
   import PageAttention from "./lib/ui/PageAttention.svelte";
-  import { createRouter, focusRouteHeading, formatDocumentTitle, type RouteId } from "./lib/router";
+  import { formatDocumentTitle } from "./lib/document-title";
+  import { createRouter, focusRouteHeading, type RouteId } from "./lib/router";
   import { provideRouter } from "./lib/router-context";
   import { persistNightSettings } from "./lib/night-mode";
   import { createNightClock } from "./lib/platform/night-clock";

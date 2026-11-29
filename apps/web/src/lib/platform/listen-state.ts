@@ -1,6 +1,6 @@
 import type { ListenMode } from "../contract";
 import { LISTEN_MAX_MS } from "./policy";
-import type { ElapsedMs } from "./clock";
+import type { ElapsedMs } from "../time";
 
 /** The parent's listen mode and the time limit of locked listening. */
 export class ListenState {

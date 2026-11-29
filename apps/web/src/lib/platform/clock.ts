@@ -1,3 +1,5 @@
+import { elapsedAt, type ElapsedMs } from "../time";
+
 /**
  * The core's clock and the wall clock (link-supervision spec, "Clock and time jumps"). `elapsedMs`
  * is `Date.now()` in whole milliseconds, clamped so it never goes backwards: unlike
@@ -6,19 +8,6 @@
  * user-visible clock times use `wallMs`. If the wall clock is set back, `elapsedMs` stands still
  * until the wall clock catches up.
  */
-declare const elapsedBrand: unique symbol;
-
-/**
- * A reading of the core's clock in ms (`Clock.elapsedMs`): it cannot be mixed up with a wall
- * clock time. Differences and sums of readings are plain numbers.
- */
-export type ElapsedMs = number & { readonly [elapsedBrand]: true };
-
-/** A reading of the core's clock at `ms`. */
-export function elapsedAt(ms: number): ElapsedMs {
-  return ms as ElapsedMs;
-}
-
 export interface Clock {
   elapsedMs(): ElapsedMs;
   wallMs(): number;

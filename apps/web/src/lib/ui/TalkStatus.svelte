@@ -10,6 +10,7 @@
     type TalkHint,
     type TalkView,
   } from "./talk-view";
+  import type { ElapsedMs } from "../time";
 
   /**
    * The status lines of talk-back above the dock: the state line, why talk is unavailable, noise
@@ -21,7 +22,7 @@
   type Props = {
     talk: TalkView;
     web: WebTalkState;
-    nowMs: number;
+    nowMs: ElapsedMs;
     hint: TalkHint | null;
     onkeeplisten: () => void;
   };

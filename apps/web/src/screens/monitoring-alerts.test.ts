@@ -4,6 +4,7 @@ import { type LinkUi } from "../lib/contract";
 import { type FakeController } from "../lib/contract/fake-controller";
 import { elapsedToWall } from "../lib/ui/parent-view";
 import { link, open, parentController, resetScreenAfterEach } from "../test/screen-fixtures";
+import { elapsedAt } from "../lib/time";
 
 resetScreenAfterEach();
 
@@ -175,7 +176,7 @@ describe("S11 connection alert", () => {
     const at = Date.now() + 90_000;
     lose({ nextLevelAtElapsedMs: at });
     const expected = new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit" }).format(
-      elapsedToWall(at, { elapsedMs: Date.now(), wallMs: Date.now() }),
+      elapsedToWall(at, { elapsedMs: elapsedAt(Date.now()), wallMs: Date.now() }),
     );
     expect(await screen.findByTestId("link_alarm_sentence")).toHaveTextContent(expected);
   });

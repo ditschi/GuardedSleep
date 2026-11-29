@@ -13,6 +13,8 @@ import {
   remainingMs,
   spokenDuration,
 } from "./format";
+import { durationOf } from "../time";
+import { elapsedAt } from "../time";
 
 describe("formatCountdown", () => {
   it.each([
@@ -24,18 +26,18 @@ describe("formatCountdown", () => {
     [0, "0:00"],
     [-5_000, "0:00"],
   ])("%d ms shows %s", (ms, text) => {
-    expect(formatCountdown(ms)).toBe(text);
+    expect(formatCountdown(durationOf(ms))).toBe(text);
   });
 });
 
 describe("remainingMs", () => {
   it("counts down to the deadline and stops at zero", () => {
-    expect(remainingMs(10_000, 4_000)).toBe(6_000);
-    expect(remainingMs(10_000, 12_000)).toBe(0);
+    expect(remainingMs(elapsedAt(10_000), elapsedAt(4_000))).toBe(6_000);
+    expect(remainingMs(elapsedAt(10_000), elapsedAt(12_000))).toBe(0);
   });
 
   it("has nothing to count without a deadline", () => {
-    expect(remainingMs(null, 4_000)).toBeNull();
+    expect(remainingMs(null, elapsedAt(4_000))).toBeNull();
   });
 });
 
@@ -48,7 +50,7 @@ describe("formatDuration", () => {
     [3_600_000, "1 h"],
     [3_900_000, "1 h 5 min"],
   ])("%d ms reads %s", (ms, text) => {
-    expect(formatDuration(t, ms)).toBe(text);
+    expect(formatDuration(t, durationOf(ms))).toBe(text);
   });
 });
 
@@ -91,7 +93,7 @@ describe("durations in words", () => {
     [108_900, "1 min 48 s"],
     [-5_000, "0 s"],
   ])("%d ms reads %s in running text", (ms, text) => {
-    expect(formatDurationWords(t, ms)).toBe(text);
+    expect(formatDurationWords(t, durationOf(ms))).toBe(text);
   });
 
   it.each([
@@ -102,12 +104,12 @@ describe("durations in words", () => {
     [135_000, "2 minutes 15 seconds"],
     [72_900, "1 minute 12 seconds"],
   ])("the counter at %d ms is spoken as '%s'", (ms, text) => {
-    expect(spokenDuration(t, ms)).toBe(text);
+    expect(spokenDuration(t, durationOf(ms))).toBe(text);
   });
 
   it("speaks German with the right plural", () => {
     const de = createTranslator("de");
-    expect(spokenDuration(de, 62_000)).toBe("1 Minute 2 Sekunden");
+    expect(spokenDuration(de, durationOf(62_000))).toBe("1 Minute 2 Sekunden");
   });
 });
 
@@ -120,6 +122,6 @@ describe("formatElapsed", () => {
     [3_725_000, "62:05"],
     [-5_000, "0:00"],
   ])("%d ms counts up as %s, truncating", (ms, text) => {
-    expect(formatElapsed(ms)).toBe(text);
+    expect(formatElapsed(durationOf(ms))).toBe(text);
   });
 });

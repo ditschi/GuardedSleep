@@ -1,4 +1,5 @@
 import type { IceCandidate, IceServer, TalkLevel } from "@guardedsleep/core-wasm";
+import type { DurationMs } from "../time";
 
 export type { TalkLevel };
 
@@ -82,7 +83,12 @@ export interface MediaEngine {
    * Baby: open or close the talk playback (a lease). `remainingMs` is the time to the deadline on
    * the core's clock; the end is scheduled on the audio clock and by a platform timer.
    */
-  setTalkPlayback(enabled: boolean, level: TalkLevel, fadeInMs: number, remainingMs: number): void;
+  setTalkPlayback(
+    enabled: boolean,
+    level: TalkLevel,
+    fadeInMs: DurationMs,
+    remainingMs: DurationMs,
+  ): void;
   /** Baby: play the chime at `level` through the talk output; `done` runs when it ended. */
   playTalkChime(level: TalkLevel, done: () => void): void;
   /** Baby: whether a talk lease is open right now. */

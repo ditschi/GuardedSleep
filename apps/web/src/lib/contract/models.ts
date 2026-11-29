@@ -16,6 +16,7 @@ import {
   type NightOverride,
 } from "../night-mode";
 import type { MinuteOfDay } from "../night-window";
+import type { ElapsedMs } from "../time";
 
 export type Role = "baby" | "parent";
 
@@ -220,7 +221,7 @@ export interface PairingState {
   phase: PairingPhase;
   /** Baby: QR / copyable payload. Never logged; see `makePairingState`. */
   codePayload: string | null;
-  expiresAtElapsedMs: number | null;
+  expiresAtElapsedMs: ElapsedMs | null;
   error: PairingError | null;
 }
 

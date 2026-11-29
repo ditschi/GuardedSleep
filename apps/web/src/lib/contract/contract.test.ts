@@ -37,6 +37,7 @@ import {
   type Theme,
 } from "./models";
 import type { NightMode, NightOverride } from "../night-mode";
+import { elapsedAt } from "../time";
 
 /** The text between the braces/parentheses that open at `start` (balanced). */
 function block(text: string, start: number, open: string, close: string): string {
@@ -304,7 +305,10 @@ describe("makePairingState", () => {
   const payload = '{"v":3,"k":"AAAA-secret-psk","s":["wss://x"],"x":1}';
 
   it("keeps the payload out of strings and JSON", () => {
-    const state = makePairingState("showing_code", { codePayload: payload, expiresAtElapsedMs: 5 });
+    const state = makePairingState("showing_code", {
+      codePayload: payload,
+      expiresAtElapsedMs: elapsedAt(5),
+    });
     expect(state.codePayload).toBe(payload);
     for (const text of [String(state), `${state}`, JSON.stringify(state)]) {
       expect(text).not.toContain("secret-psk");

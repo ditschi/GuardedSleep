@@ -11,6 +11,7 @@ import {
 } from "../contract";
 import TalkHarness from "../../test/TalkTestHarness.svelte";
 import { mayAnnounce, noiseLine, stateLine, unavailableLine, type TalkView } from "./talk-view";
+import { elapsedAt } from "../time";
 
 const talk = (over: Partial<TalkView> = {}): TalkView => ({
   ...defaultParentTalkFields(),
@@ -27,39 +28,48 @@ const ended = (talkEnd: TalkEnd): Partial<TalkView> => ({ talkEnd });
 
 describe("talk view lines", () => {
   it("says why the button is unavailable before a press", () => {
-    expect(unavailableLine(talk(), web(), 0)).toBeNull();
-    expect(unavailableLine(talk({ talk: unavailable("off") }), web(), 0)?.key).toBe(
+    expect(unavailableLine(talk(), web(), elapsedAt(0))).toBeNull();
+    expect(unavailableLine(talk({ talk: unavailable("off") }), web(), elapsedAt(0))?.key).toBe(
       "webScreens.talk.unavailableOff",
     );
-    expect(unavailableLine(talk({ talk: unavailable("cooldown", 9_500) }), web(), 1_000)).toEqual({
+    expect(
+      unavailableLine(talk({ talk: unavailable("cooldown", 9_500) }), web(), elapsedAt(1_000)),
+    ).toEqual({
       key: "webScreens.talk.unavailableCooldown",
       args: { seconds: 9 },
     });
     expect(
-      unavailableLine(talk({ talk: unavailable("unsupported") }), web({ micUnsupported: true }), 0)
-        ?.key,
+      unavailableLine(
+        talk({ talk: unavailable("unsupported") }),
+        web({ micUnsupported: true }),
+        elapsedAt(0),
+      )?.key,
     ).toBe("webScreens.talk.unavailableBrowser");
   });
 
   it("one moment, speak now, then a countdown for the last 5 s", () => {
-    expect(stateLine(talk({ talk: { kind: "requesting" } }), 0)?.key).toBe(
+    expect(stateLine(talk({ talk: { kind: "requesting" } }), elapsedAt(0))?.key).toBe(
       "webScreens.talk.requesting",
     );
     const talking = talk({ talk: { kind: "talking", untilElapsedMs: 30_000 } });
-    expect(stateLine(talking, 10_000)?.key).toBe("webScreens.talk.speakNow");
-    expect(stateLine(talking, 26_200)).toEqual({
+    expect(stateLine(talking, elapsedAt(10_000))?.key).toBe("webScreens.talk.speakNow");
+    expect(stateLine(talking, elapsedAt(26_200))).toEqual({
       key: "webScreens.talk.releaseIn",
       args: { seconds: 4 },
     });
   });
 
   it("names the end reasons and denials, and stays quiet after a plain release", () => {
-    expect(stateLine(talk(ended("no_answer")), 0)?.key).toBe("webScreens.talk.endNoAnswer");
-    expect(stateLine(talk(ended("link_lost")), 0)?.key).toBe("webScreens.talk.endLinkLost");
-    expect(stateLine(talk({ talk: denied("muted") }), 0)?.key).toBe(
+    expect(stateLine(talk(ended("no_answer")), elapsedAt(0))?.key).toBe(
+      "webScreens.talk.endNoAnswer",
+    );
+    expect(stateLine(talk(ended("link_lost")), elapsedAt(0))?.key).toBe(
+      "webScreens.talk.endLinkLost",
+    );
+    expect(stateLine(talk({ talk: denied("muted") }), elapsedAt(0))?.key).toBe(
       "webScreens.talk.unavailableMuted",
     );
-    expect(stateLine(talk(ended("released")), 0)).toBeNull();
+    expect(stateLine(talk(ended("released")), elapsedAt(0))).toBeNull();
   });
 
   it("says the noise pause for the talking and for the other parent", () => {
@@ -88,7 +98,7 @@ describe("Talk tile and status lines", () => {
     render(TalkHarness, {
       talk: talk(over),
       web: webState,
-      nowMs: 0,
+      nowMs: elapsedAt(0),
       nowWallMs: 0,
       onpress,
       onrelease,

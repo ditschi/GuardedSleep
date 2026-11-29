@@ -4,7 +4,7 @@ import { makePairingState, type AppState, type PairingError, type PairingState }
 import { signalingUrlsOf } from "./invite-mailboxes";
 import { PAIRING_UNREACHABLE_AFTER_MS } from "./policy";
 import type { PendingPairing, Run, StoredPairing } from "./run-state";
-import type { ElapsedMs } from "./clock";
+import type { ElapsedMs } from "../time";
 
 /** What the keeper needs from the controller that owns it. */
 export interface PairingKeeperHost {

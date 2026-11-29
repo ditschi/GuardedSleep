@@ -23,6 +23,7 @@ import {
   statusKindOf,
   type FullScreenKind,
 } from "./parent-view";
+import { elapsedAt } from "../time";
 
 const link = (over: Partial<LinkUi>): LinkUi => ({ ...defaultLinkUi(), ...over });
 const state = (over: Partial<ParentMonitorState> = {}): ParentMonitorState => ({
@@ -86,9 +87,9 @@ describe("statusKindOf", () => {
 
 describe("downForMs and the outage timing fields", () => {
   it("counts from the outage start the core reports", () => {
-    expect(downForMs(link({ downSinceElapsedMs: 1_000 }), 61_000)).toBe(60_000);
-    expect(downForMs(link({ lastAliveElapsedMs: 1_000 }), 61_000)).toBe(60_000);
-    expect(downForMs(link({}), 61_000)).toBe(0);
+    expect(downForMs(link({ downSinceElapsedMs: 1_000 }), elapsedAt(61_000))).toBe(60_000);
+    expect(downForMs(link({ lastAliveElapsedMs: 1_000 }), elapsedAt(61_000))).toBe(60_000);
+    expect(downForMs(link({}), elapsedAt(61_000))).toBe(0);
   });
 
   it("the start before any contact is the run start the core sent", () => {
@@ -112,8 +113,10 @@ describe("elapsedToWall", () => {
   it("shows next_level_at_ms with the platform's reading of the core clock", () => {
     // The core clock is the clamped Date.now(): a time 90 s ahead of now is 90 s ahead on the wall.
     const wall = 1_800_000_000_000;
-    expect(elapsedToWall(160_000, { elapsedMs: 70_000, wallMs: wall })).toBe(wall + 90_000);
-    expect(elapsedToWall(70_000, { elapsedMs: 70_000, wallMs: wall })).toBe(wall);
+    expect(elapsedToWall(160_000, { elapsedMs: elapsedAt(70_000), wallMs: wall })).toBe(
+      wall + 90_000,
+    );
+    expect(elapsedToWall(70_000, { elapsedMs: elapsedAt(70_000), wallMs: wall })).toBe(wall);
   });
 });
 
@@ -138,7 +141,7 @@ describe("missedResultOf", () => {
 describe("headlineOf", () => {
   const now = { elapsed: 100_000, wall: 1_800_000_000_000 };
   const head = (p: ParentMonitorState) =>
-    headlineOf(p, { elapsedMs: now.elapsed, wallMs: now.wall });
+    headlineOf(p, { elapsedMs: elapsedAt(now.elapsed), wallMs: now.wall });
 
   it("is 'all quiet since' only while connected and quiet", () => {
     expect(head(connected({ quietSinceWallMs: now.wall - 60_000 }))).toEqual({

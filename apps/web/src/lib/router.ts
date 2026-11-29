@@ -100,14 +100,21 @@ export function createRouter(win: RouterWindow): Router {
   };
 }
 
+const MODIFIER_KEYS = ["metaKey", "ctrlKey", "shiftKey", "altKey"] as const;
+
+/** A left click nobody handled yet and no modifier key: the click that navigates in page. */
+function isPlainLeftClick(event: MouseEvent): boolean {
+  if (event.defaultPrevented || event.button !== 0) return false;
+  return !MODIFIER_KEYS.some((key) => event[key]);
+}
+
 /**
  * Svelte action for `<a href>`: plain left clicks navigate in page, everything else (new tab,
  * modifier keys, external links) keeps the browser behaviour.
  */
 export function link(node: HTMLAnchorElement, router: Router): { destroy(): void } {
   const onClick = (event: MouseEvent): void => {
-    if (event.defaultPrevented || event.button !== 0) return;
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!isPlainLeftClick(event)) return;
     const url = new URL(node.href, node.ownerDocument.baseURI);
     if (url.origin !== node.ownerDocument.location.origin) return;
     event.preventDefault();
@@ -127,9 +134,4 @@ export function focusRouteHeading(root: ParentNode): boolean {
   if (!heading) return false;
   heading.focus({ preventScroll: false });
   return true;
-}
-
-/** `document.title` for a screen: "<screen> · <app>". */
-export function formatDocumentTitle(screenTitle: string, appTitle: string): string {
-  return `${screenTitle} · ${appTitle}`;
 }

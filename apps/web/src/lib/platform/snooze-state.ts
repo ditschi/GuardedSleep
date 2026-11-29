@@ -1,4 +1,4 @@
-import type { ElapsedMs } from "./clock";
+import type { ElapsedMs } from "../time";
 /** The active snooze: a monotonic end for the core and a wall-clock end for the screen. */
 export class SnoozeState {
   untilWall: number | null = null;

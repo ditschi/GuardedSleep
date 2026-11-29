@@ -9,7 +9,8 @@ import type {
   LinkInput,
   LinkStatus,
 } from "@guardedsleep/core-wasm";
-import type { Cancel, Clock, Timers, ElapsedMs } from "./clock";
+import type { Cancel, Clock, Timers } from "./clock";
+import type { ElapsedMs } from "../time";
 import type { AttemptPort, InboundAudioStats, MediaEngine } from "./media-engine";
 import {
   AUDIO_LEVEL_MS,
@@ -25,6 +26,7 @@ import { TalkRtpWatch } from "./talk-rtp-watch";
 import type { SignalingFactory } from "./signaling";
 import { AttemptSet, type TalkMicRef } from "./attempt-set";
 import { MailboxSockets } from "./mailbox-sockets";
+import { durationOf } from "../time";
 
 type ActionOf<K extends LinkAction["type"]> = Extract<LinkAction, { type: K }>;
 type ActionHandlers = { [K in LinkAction["type"]]: (action: ActionOf<K>, now: ElapsedMs) => void };
@@ -240,7 +242,12 @@ export class LinkDriver {
         this.dispatch({ type: "talk_chime_done", attempt: a.attempt }),
       ),
     set_talk_playback: (a, now) =>
-      this.o.media.setTalkPlayback(a.enabled, a.level, a.fade_in_ms, Math.max(0, a.until_ms - now)),
+      this.o.media.setTalkPlayback(
+        a.enabled,
+        a.level,
+        durationOf(a.fade_in_ms),
+        durationOf(Math.max(0, a.until_ms - now)),
+      ),
     emit: (a, now) => {
       if (a.event.type === "status") this.o.listener.onStatus(a.event.status, now);
       else this.o.listener.onEvent(a.event, now);

@@ -3,6 +3,7 @@
   import { t } from "../i18n/store";
   import { formatDuration } from "./format";
   import Banner from "./Banner.svelte";
+  import { durationOf } from "../time";
 
   const controller = useController();
   const { pageGuard } = controller;
@@ -17,7 +18,7 @@
         $pageGuard.away.kind === "sleep"
           ? "webScreens.guard.awaySleep"
           : "webScreens.guard.awayBackground",
-        { duration: formatDuration($t, $pageGuard.away.awayMs) },
+        { duration: formatDuration($t, durationOf($pageGuard.away.awayMs)) },
       )}
       dismissLabel={$t("webShell.dismiss")}
       onDismiss={() => controller.dismissAwayReport()}

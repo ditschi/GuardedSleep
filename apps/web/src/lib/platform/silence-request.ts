@@ -1,5 +1,5 @@
 import type { SilenceRequest } from "../contract";
-import type { ElapsedMs } from "./clock";
+import type { ElapsedMs } from "../time";
 
 const SILENCE_TIMEOUT_MS = 10_000;
 const APPLIED_VISIBLE_MS = 6_000;

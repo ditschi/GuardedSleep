@@ -1,5 +1,5 @@
 import { MISSED_EVENTS_GRACE_MS } from "./policy";
-import type { ElapsedMs } from "./clock";
+import type { ElapsedMs } from "../time";
 
 /**
  * "All quiet since": the wall time shown to the parent. After an outage quiet must be earned: only

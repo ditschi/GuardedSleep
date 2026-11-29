@@ -3,12 +3,13 @@
   import TalkButton from "../lib/ui/TalkButton.svelte";
   import TalkStatus from "../lib/ui/TalkStatus.svelte";
   import type { TalkHint, TalkView } from "../lib/ui/talk-view";
+  import type { ElapsedMs } from "../lib/time";
 
   /** Test only: the talk tile and its status lines wired the way the monitor screen wires them. */
   type Props = {
     talk: TalkView;
     web: WebTalkState;
-    nowMs: number;
+    nowMs: ElapsedMs;
     nowWallMs: number;
     onpress: () => void;
     onrelease: () => void;

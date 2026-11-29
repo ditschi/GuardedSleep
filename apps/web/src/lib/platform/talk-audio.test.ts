@@ -20,7 +20,8 @@ import {
 } from "./test-audio";
 import { TALK_LIMITER_CEILING, talkLevelGain } from "./policy";
 import { createWebMediaEngine } from "./web-media";
-import { elapsedAt } from "./clock";
+import { elapsedAt } from "../time";
+import { durationOf } from "../time";
 
 function makePlayback() {
   const ctx = new FakeAudioContext();
@@ -69,7 +70,7 @@ describe("baby talk playback", () => {
 
   it("opens only inside the lease and fades in to the level's gain", () => {
     const { ctx, playback, shaper, track } = makePlayback();
-    playback.open(50, 800, 12_000);
+    playback.open(50, durationOf(800), durationOf(12_000));
     expect(reachesDestination(ctx, shaper!)).toBe(true);
     expect(track.enabled).toBe(true);
     expect(playback.isOpen).toBe(true);
@@ -80,14 +81,14 @@ describe("baby talk playback", () => {
   it("schedules the end on the audio clock at grant time", () => {
     const { ctx, playback } = makePlayback();
     ctx.currentTime = 5;
-    playback.open(10, 800, 12_000);
+    playback.open(10, durationOf(800), durationOf(12_000));
     // 12 s after the grant on the audio clock, whatever the page's timers do.
     expect(ctx.gains[0]!.gain.ramps).toContainEqual(["set", 0, 17]);
   });
 
   it("disconnects at the lease deadline by a platform timer too", () => {
     const { ctx, time, playback, shaper, track } = makePlayback();
-    playback.open(10, 800, 3_000);
+    playback.open(10, durationOf(800), durationOf(3_000));
     time.advance(2_999);
     expect(playback.isOpen).toBe(true);
     time.advance(1);
@@ -98,7 +99,7 @@ describe("baby talk playback", () => {
 
   it("close ends the lease at once and is idempotent", () => {
     const { ctx, playback, shaper } = makePlayback();
-    playback.open(10, 800, 20_000);
+    playback.open(10, durationOf(800), durationOf(20_000));
     playback.close();
     playback.close();
     expect(reachesDestination(ctx, shaper!)).toBe(false);
@@ -146,14 +147,14 @@ describe("baby talk playback", () => {
     ctx.analysers[0]!.samples = [0.2, -0.2];
     time.advance(20);
     expect(playback.drainRms()).toBeNull();
-    playback.open(10, 800, 10_000);
+    playback.open(10, durationOf(800), durationOf(10_000));
     time.advance(20);
     expect(playback.drainRms()).toBeCloseTo(0.2, 6);
   });
 
   it("release tears the whole graph down", () => {
     const { time, playback, track } = makePlayback();
-    playback.open(10, 800, 10_000);
+    playback.open(10, durationOf(800), durationOf(10_000));
     playback.release();
     expect(time.pending()).toBe(0);
     expect(track.enabled).toBe(false);

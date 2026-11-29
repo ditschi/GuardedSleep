@@ -15,6 +15,7 @@ import { createWebSocketSignaling, type WebSocketCtor } from "./signaling";
 import { browserTalkSupported, microphonePermission, requestMicrophone } from "./talk-audio";
 import { createWebMediaEngine } from "./web-media";
 import { WebController, type NetworkWatcher } from "./web-controller";
+import type { ElapsedMs } from "../time";
 
 function browserNetwork(): NetworkWatcher {
   let handler: (() => void) | null = null;
@@ -35,7 +36,7 @@ function browserNetwork(): NetworkWatcher {
 const clock = createClock();
 
 /** Monotonic milliseconds as the controller counts them (the screens' ticker reads this). */
-export function elapsedNow(): number {
+export function elapsedNow(): ElapsedMs {
   return clock.elapsedMs();
 }
 

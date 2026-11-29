@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { BabyMonitorState } from "../contract";
 import { BabyModel } from "./baby-model";
 import { FakeTime } from "./test-support";
-import { elapsedAt } from "./clock";
+import { elapsedAt } from "../time";
 
 const status = (state: LinkStatus["state"], over: Partial<LinkStatus> = {}): LinkStatus => ({
   state,

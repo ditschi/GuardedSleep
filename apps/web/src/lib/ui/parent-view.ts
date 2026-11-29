@@ -10,6 +10,7 @@ import type { Translate } from "../i18n/translate";
 import type { GlyphName, Tone } from "./glyphs";
 import { coreMessageKey } from "./messages";
 import type { Instant } from "./ticker";
+import { durationOf, type DurationMs, type ElapsedMs } from "../time";
 
 /*
  * What the parent screens show, derived from the contract model: the ambient bar, the headline,
@@ -142,9 +143,9 @@ export function outageStartElapsedMs(link: LinkUi): number | null {
 }
 
 /** How long the link has been down; 0 when nothing is known. */
-export function downForMs(link: LinkUi, nowElapsedMs: number): number {
+export function downForMs(link: LinkUi, nowElapsedMs: ElapsedMs): DurationMs {
   const start = outageStartElapsedMs(link);
-  return start === null ? 0 : Math.max(0, nowElapsedMs - start);
+  return durationOf(start === null ? 0 : Math.max(0, nowElapsedMs - start));
 }
 
 /** The three stages of the full-screen connection alert. */

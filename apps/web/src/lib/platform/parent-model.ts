@@ -11,7 +11,8 @@ import {
   type ReadinessIssue,
 } from "../contract";
 import type { AlertSink, LinkSnapshot } from "./alert-sink";
-import type { Clock, ElapsedMs } from "./clock";
+import type { Clock } from "./clock";
+import type { ElapsedMs } from "../time";
 import type { InboundAudioStats } from "./media-engine";
 import { NoiseTracker } from "./noise-tracker";
 import { QuietSince } from "./quiet-since";
@@ -294,10 +295,7 @@ export class ParentModel {
     const prev = this.statsPrev;
     this.statsPrev = stats;
     if (prev) {
-      const q = qualityOf(
-        stats.packetsReceived - prev.packetsReceived,
-        stats.packetsLost - prev.packetsLost,
-      );
+      const q = qualityOf(prev, stats);
       if (q) this.quality = q;
     }
     this.publishLink(now);

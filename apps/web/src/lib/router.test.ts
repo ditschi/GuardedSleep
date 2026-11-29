@@ -1,14 +1,6 @@
 import { get } from "svelte/store";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  createRouter,
-  focusRouteHeading,
-  formatDocumentTitle,
-  link,
-  matchRoute,
-  ROUTES,
-  type Router,
-} from "./router";
+import { createRouter, focusRouteHeading, link, matchRoute, ROUTES, type Router } from "./router";
 
 describe("matchRoute", () => {
   it("matches every route path", () => {
@@ -152,9 +144,5 @@ describe("route chrome", () => {
   it("reports a missing heading", () => {
     document.body.innerHTML = "<main></main>";
     expect(focusRouteHeading(document.body)).toBe(false);
-  });
-
-  it("formats the document title", () => {
-    expect(formatDocumentTitle("Settings", "GuardedSleep")).toBe("Settings · GuardedSleep");
   });
 });

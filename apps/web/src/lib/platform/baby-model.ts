@@ -6,7 +6,8 @@ import {
   type LinkHint,
   type SettingsState,
 } from "../contract";
-import type { Clock, ElapsedMs } from "./clock";
+import type { Clock } from "./clock";
+import type { ElapsedMs } from "../time";
 import { linkUiOf, withHint } from "./status-mapping";
 
 /** The noise gate the baby device runs with: a level and how long a noise must hold. */

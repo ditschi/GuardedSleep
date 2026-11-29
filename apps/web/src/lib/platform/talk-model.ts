@@ -12,7 +12,8 @@ import {
 } from "../contract";
 import type { AlertSink } from "./alert-sink";
 import { tonePlanForLink } from "./audio";
-import type { Clock, ElapsedMs } from "./clock";
+import type { Clock } from "./clock";
+import type { ElapsedMs } from "../time";
 import {
   TALK_AFTER_LISTEN_MS,
   TALK_MIC_SILENT_BELOW,

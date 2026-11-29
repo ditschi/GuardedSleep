@@ -5,6 +5,7 @@
   import { formatDurationWords } from "./format";
   import Glyph from "./Glyph.svelte";
   import { missedResultOf } from "./parent-view";
+  import { durationOf } from "../time";
 
   /**
    * "Connected again" (frame 14): the duration in words and the missed-sound result, until the
@@ -28,7 +29,7 @@
   </h2>
   <p data-testid="restored_body">
     {$t("native.ui.connAlert.restored.body", {
-      duration: formatDurationWords($t, restoredAfterMs),
+      duration: formatDurationWords($t, durationOf(restoredAfterMs)),
     })}
   </p>
   <p class="gs-hint" data-testid="restored_result" data-result={result}>

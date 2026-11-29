@@ -9,6 +9,7 @@
   import Meter from "../lib/ui/Meter.svelte";
   import { connectionName, statusHeadline, statusKindOf } from "../lib/ui/parent-view";
   import { everySecond } from "../lib/ui/ticker";
+  import { durationOf } from "../lib/time";
 
   /**
    * S10: a noise alert in the page on the shared template with the wine palette (frames 08 and 31),
@@ -24,7 +25,7 @@
   const ended = $derived(!$parent.noiseAlertActive);
   const since = $derived($parent.noiseSinceWallMs);
   const sinceClock = $derived(since === null ? "" : formatClock(since, $locale));
-  const ageMs = $derived(since === null ? 0 : Math.max(0, $everySecond.wallMs - since));
+  const ageMs = $derived(durationOf(since === null ? 0 : Math.max(0, $everySecond.wallMs - since)));
   const counter = $derived({
     text: formatElapsed(ageMs),
     label: $t("native.ui.noiseAlert.counterLabel", { time: sinceClock }),

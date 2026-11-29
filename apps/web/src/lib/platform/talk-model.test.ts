@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AlertSink } from "./alert-sink";
 import { BabyTalkModel, ParentTalkModel, preemptingAlerts } from "./talk-model";
 import { FakeTime } from "./test-support";
-import { elapsedAt } from "./clock";
+import { elapsedAt } from "../time";
 
 const sink = (): AlertSink => ({
   linkState: vi.fn(),

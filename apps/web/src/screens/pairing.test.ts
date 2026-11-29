@@ -9,6 +9,7 @@ import {
   type FakeScanner,
 } from "../lib/contract/fake-controller";
 import { locale } from "../lib/i18n/store";
+import { elapsedAt } from "../lib/time";
 
 // The key is in the code on purpose: the tests prove it never reaches the page text.
 const PSK = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
@@ -70,7 +71,7 @@ describe("S04 baby pair screen", () => {
     controller.pairing.set(
       makePairingState("showing_code", {
         codePayload: INVITE,
-        expiresAtElapsedMs: Date.now() + remainingMs,
+        expiresAtElapsedMs: elapsedAt(Date.now() + remainingMs),
       }),
     );
   }

@@ -4,7 +4,8 @@
  * (the bundle only contains what `main.ts` reaches).
  */
 import type { IceCandidate, IceServer } from "@guardedsleep/core-wasm";
-import { elapsedAt, type Cancel, type Clock, type ElapsedMs, type Timers } from "./clock";
+import { type Cancel, type Clock, type Timers } from "./clock";
+import { elapsedAt, type ElapsedMs } from "../time";
 import type {
   AttemptListener,
   AttemptPort,
@@ -14,6 +15,7 @@ import type {
   TalkMicResult,
 } from "./media-engine";
 import type { WebSocketLike } from "./signaling";
+import type { DurationMs } from "../time";
 
 /** Manual time: `advance` runs due timers in order. The clock reads the same time. */
 export class FakeTime implements Clock, Timers {
@@ -204,7 +206,12 @@ export class FakeMedia implements MediaEngine {
   chimeDone: (() => void) | null = null;
   leaseOpen = false;
   talkRms: number | null = null;
-  setTalkPlayback(enabled: boolean, level: TalkLevel, fadeInMs: number, remainingMs: number): void {
+  setTalkPlayback(
+    enabled: boolean,
+    level: TalkLevel,
+    fadeInMs: DurationMs,
+    remainingMs: DurationMs,
+  ): void {
     this.calls.push(`talkplay:${enabled}:${level}:${fadeInMs}:${remainingMs}`);
     this.leaseOpen = enabled;
   }
