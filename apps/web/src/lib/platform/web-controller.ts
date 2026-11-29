@@ -3,8 +3,6 @@ import type {
   DeviceStatus,
   IceServer,
   InviteMailbox,
-  LinkConfig,
-  LinkEvent,
   LinkState,
   LinkStatus,
 } from "@guardedsleep/core-wasm";
@@ -43,23 +41,22 @@ import type { Clock, Timers } from "./clock";
 import { encodeBase64Url } from "./encoding";
 import { toRtcIceServer } from "./ice-servers";
 import { mailboxesForUrls, signalingUrlsOf } from "./invite-mailboxes";
-import { LinkDriver, type LinkListener } from "./link-driver";
-import type { InboundAudioStats, MediaEngine } from "./media-engine";
+import { buildLinkConfig, type LinkConfigSource } from "./link-config";
+import { LinkDriver } from "./link-driver";
+import type { MediaEngine } from "./media-engine";
 import { idleWatch, type PageWatch } from "./page-watch";
 import { BabyTalkModel, ParentTalkModel, preemptingAlerts } from "./talk-model";
 import type { MicrophonePermission } from "./talk-audio";
 import { ParentModel } from "./parent-model";
 import {
-  ALARM_AFTER_MS,
   INVITE_VALIDITY_MS,
-  MAX_HEARTBEAT_MS,
-  MIN_HEARTBEAT_MS,
   OWN_BATTERY_LOW_PCT,
   PAIRING_UNREACHABLE_AFTER_MS,
   PSK_BYTES,
 } from "./policy";
 import type { SignalingFactory } from "./signaling";
-import { phaseOf } from "./status-mapping";
+import { createRunListener, type RunHost } from "./run-listener";
+import { newPendingPairing, type PendingPairing, type Run, type StoredPairing } from "./run-state";
 
 /** Tells the controller when the network came back (the core then retries at once). */
 export interface NetworkWatcher {
@@ -133,60 +130,9 @@ export interface ControllerDeps {
   page?: PageWatch;
 }
 
-/** Pairing material of this page. In memory only: never storage, URLs, logs or the DOM. */
-interface StoredPairing {
-  pskB64Url: string;
-  /** The pairing's mailbox set (invite, then mailbox updates): the only source for the core. */
-  urls: string[];
-  pairedBefore: boolean;
-  /** The pinned parent secret (64 hex characters): memory only, like the PSK. */
-  parentSecret: string | null;
-  /** Parent: the end of the first-pairing window (Unix seconds) while the baby has not acknowledged. */
-  pinUntilS: number | null;
-}
-
-interface PendingPairing {
-  pskB64Url: string;
-  urls: string[];
-  startedAt: number;
-  expiresAtElapsedMs: number | null;
-  unreachableShown: boolean;
-  /** The parent secret of a stored pairing (a pending first pairing has none yet). */
-  parentSecret: string | null;
-  /**
-   * What the core reported before the first verification saved the pairing (the events can come
-   * before or after the `connected` status).
-   */
-  pinnedSecret: string | null;
-  receivedUrls: string[] | null;
-  /**
-   * The first-pairing window (Unix seconds): the expiry of the invite, then the last
-   * `window_until_s` of `parent_pinned`. Null once the baby acknowledged the secret.
-   */
-  pinUntilS: number | null;
-}
-
-interface Run {
-  id: number;
-  role: Role;
-  pending: PendingPairing | null;
-  monitoring: boolean;
-  driver: LinkDriver | null;
-  /** Parent: "OK, stop here too" was tapped; the run ends when the core says `stopped`. */
-  ackStopPending?: boolean;
-}
-
-/** Web-only failure keys of a run that could not start (no core key exists for them). */
-/** Length of the core's CSPRNG seed (the seed field of the link config, sent as hex). */
-const SEED_BYTES = 32;
-
 /** The browser has not allowed the microphone; "unknown" decides at the start as before. */
 function micBlocked(state: MicrophonePermission): boolean {
   return state === "prompt" || state === "denied";
-}
-
-function toHex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 const MIC_DENIED = "mic_denied";
@@ -218,6 +164,7 @@ export class WebController implements AppController {
   private readonly talkModel: ParentTalkModel;
   private readonly babyTalkModel: BabyTalkModel;
   private readonly alerts: AlertSink;
+  private readonly runHost: RunHost;
 
   readonly app: Readable<AppState> = this.appStore;
   readonly settings: Readable<SettingsState> = this.settingsStore;
@@ -285,6 +232,20 @@ export class WebController implements AppController {
         this.publishBaby();
       },
     );
+    this.runHost = {
+      timers: deps.timers,
+      parentModel: this.parentModel,
+      babyModel: this.babyModel,
+      talkModel: this.talkModel,
+      babyTalkModel: this.babyTalkModel,
+      isCurrent: (run) => this.run === run,
+      stopMonitoring: () => this.stopMonitoring(),
+      refreshTalkPermission: (run) => this.refreshTalkPermission(run),
+      onPairingStatus: (run, status) => this.onPairingStatus(run, status),
+      keepParentSecret: (run, secret, untilS) => this.keepParentSecret(run, secret, untilS),
+      keepMailboxes: (run, mailboxes) => this.keepMailboxes(run, mailboxes),
+      checkPairingTimers: (run, now) => this.checkPairingTimers(run, now),
+    };
     // A page that leaves the front must not keep the microphone: the talk ends at once.
     this.page.state.subscribe((guard) => {
       if (guard.hidden) this.interruptTalk();
@@ -478,17 +439,14 @@ export class WebController implements AppController {
       this.pairingStore.set(makePairingState("failed", { error: "unreachable" }));
       return;
     }
-    const pending: PendingPairing = {
+    const pending = newPendingPairing({
       pskB64Url,
       urls,
       startedAt: now,
       expiresAtElapsedMs: now + INVITE_VALIDITY_MS,
-      unreachableShown: false,
       parentSecret: null,
-      pinnedSecret: null,
-      receivedUrls: null,
       pinUntilS: expiresAtS,
-    };
+    });
     this.pairingStore.set(
       makePairingState("showing_code", {
         codePayload: invite.text,
@@ -523,17 +481,14 @@ export class WebController implements AppController {
     // Kept only after the first verification, so a wrong code never leaves a pairing behind.
     void this.startRun(
       "parent",
-      {
+      newPendingPairing({
         pskB64Url,
         urls: signalingUrlsOf(parsed.invite.mailboxes),
         startedAt: this.deps.clock.elapsedMs(),
         expiresAtElapsedMs: null,
-        unreachableShown: false,
         parentSecret: null,
-        pinnedSecret: null,
-        receivedUrls: null,
         pinUntilS: parsed.invite.expiresAtEpochS,
-      },
+      }),
       false,
       false,
     );
@@ -571,17 +526,14 @@ export class WebController implements AppController {
     this.setApp({ monitoring: true });
     void this.startRun(
       role,
-      {
+      newPendingPairing({
         pskB64Url: stored.pskB64Url,
         urls: stored.urls,
         startedAt: this.deps.clock.elapsedMs(),
         expiresAtElapsedMs: null,
-        unreachableShown: false,
         parentSecret: stored.parentSecret,
-        pinnedSecret: null,
-        receivedUrls: null,
         pinUntilS: stored.pinUntilS,
-      },
+      }),
       stored.pairedBefore,
       true,
     );
@@ -840,13 +792,13 @@ export class WebController implements AppController {
 
     const settings = this.settingsState;
     const driver = new LinkDriver({
-      config: this.buildConfig(role, pending, pairedBefore, settings),
+      config: buildLinkConfig(this.configSource(), { role, pending, pairedBefore, settings }),
       core: this.deps.core,
       signaling: this.deps.signaling,
       media,
       clock: this.deps.clock,
       timers: this.deps.timers,
-      listener: this.listenerFor(run),
+      listener: createRunListener(this.runHost, run),
       entropy: this.deps.entropy(),
       mailboxAllowed: this.mailboxAllowed,
       deviceStatus: role === "baby" ? (this.deps.deviceStatus ?? (() => ({}))) : undefined,
@@ -913,45 +865,15 @@ export class WebController implements AppController {
     this.babyTalkModel.reset();
   }
 
-  private buildConfig(
-    role: Role,
-    pending: PendingPairing,
-    pairedBefore: boolean,
-    s: SettingsState,
-  ): LinkConfig {
-    const heartbeat = Math.min(
-      MAX_HEARTBEAT_MS,
-      Math.max(MIN_HEARTBEAT_MS, s.heartbeatSeconds * 1000),
-    );
-    const liveness = 2 * heartbeat + 5_000;
-    // The core rejects a link whose loss detection is not at least 20 s ahead of the alarm.
-    const alarmAfter = Math.max(ALARM_AFTER_MS, liveness + 20_000);
+  private configSource(): LinkConfigSource {
     return {
-      role,
-      psk_b64url: pending.pskB64Url,
-      // Fresh for every run: the core derives every nonce from it, so a reused seed would repeat them.
-      seed: toHex(this.deps.randomBytes(SEED_BYTES)),
-      paired_before: pairedBefore,
-      heartbeat_interval_ms: heartbeat,
-      alarm_after_ms: alarmAfter,
-      noise_threshold: this.clampThreshold(s.threshold),
-      noise_hold_ms: s.holdSeconds * 1000,
-      ...(pending.parentSecret === null ? {} : { pinned_parent: pending.parentSecret }),
-      ...(pending.pinUntilS === null ? {} : { pin_window_until_s: pending.pinUntilS }),
-      ...(role === "parent" ? { device_name: this.deps.deviceName?.() ?? "" } : {}),
-      // The relay mailboxes of the pairing record: the core opens each at its own address, and a
-      // record without any works LAN-only (no fallback to a default or a setting; the owner
-      // decision of 2026-11-07). The baby also sends the set to the parent after each verification.
-      mailboxes: this.withOnlyLocal(mailboxesForUrls(pending.urls)).filter((m) =>
-        this.mailboxAllowed(m.url),
-      ),
-      allow_dev_loopback: this.deps.allowDevLoopback ?? false,
-      // The core drops the relay entries of `project_host` only when it gets the host: `only_local`
-      // alone filters nothing. Takes effect from the next run.
-      only_local: s.onlyLocal,
-      ...(s.onlyLocal && this.deps.projectServer
-        ? { project_host: this.deps.projectServer.host }
-        : {}),
+      randomBytes: (length) => this.deps.randomBytes(length),
+      clampThreshold: (threshold) => this.clampThreshold(threshold),
+      withOnlyLocal: (mailboxes) => this.withOnlyLocal(mailboxes),
+      mailboxAllowed: this.mailboxAllowed,
+      deviceName: () => this.deps.deviceName?.() ?? "",
+      allowDevLoopback: this.deps.allowDevLoopback ?? false,
+      projectHost: this.deps.projectServer?.host ?? null,
     };
   }
 
@@ -984,76 +906,6 @@ export class WebController implements AppController {
   }
 
   // ---- core callbacks ----------------------------------------------------------------------
-
-  private listenerFor(r: Run): LinkListener {
-    const current = (): boolean => this.run === r;
-    return {
-      onStatus: (status: LinkStatus, now: number) => {
-        if (!current()) return;
-        if (r.role === "parent") {
-          this.parentModel.onStatus(status, now);
-          this.talkModel.setConnected(phaseOf(status.state) === "connected");
-        } else this.babyModel.onStatus(status);
-        this.onPairingStatus(r, status);
-        if (r.ackStopPending) {
-          if (status.state === "stopped") {
-            r.ackStopPending = false;
-            // Not inside the core's callback: the stop talks to the driver again.
-            this.deps.timers.after(() => {
-              if (this.run === r) this.stopMonitoring();
-            }, 0);
-          } else if (["connecting", "reconnecting", "connected"].includes(status.state)) {
-            // The core ignored the tap (the baby device started again): nothing to stop.
-            r.ackStopPending = false;
-          }
-        }
-      },
-      onEvent: (event: LinkEvent, now: number) => {
-        if (!current()) return;
-        // The one event that carries the parent secret: kept in memory next to the PSK, never logged.
-        if (event.type === "parent_pinned")
-          this.keepParentSecret(r, event.secret, event.window_until_s ?? null);
-        else if (event.type === "mailboxes_updated") this.keepMailboxes(r, event.mailboxes);
-        if (r.role === "parent") {
-          this.parentModel.onEvent(event, now);
-          this.talkModel.onEvent(event, now);
-          // A microphone that failed may have lost its permission: ask again before the next talk.
-          if (
-            event.type === "talk_changed" &&
-            event.state.state === "ended" &&
-            event.state.reason === "mic_failed"
-          ) {
-            this.talkModel.setPermission("unknown");
-            this.refreshTalkPermission(r);
-          }
-        } else {
-          this.babyModel.onEvent(event);
-          this.babyTalkModel.onEvent(event);
-        }
-      },
-      onTick: (now: number) => {
-        if (!current()) return;
-        if (r.role === "parent") {
-          this.parentModel.onTick(now);
-          this.talkModel.onTick(now);
-        }
-        this.checkPairingTimers(r, now);
-      },
-      onMicLevel: (rms: number, now: number) => {
-        if (current()) this.babyModel.onMicLevel(rms, now);
-      },
-      onRemoteLevel: (rms: number, now: number) => {
-        if (current()) this.parentModel.onRemoteLevel(rms, now);
-      },
-      onTalkMicLevel: (rms: number, now: number) => {
-        if (current()) this.talkModel.onMicLevel(rms, now);
-      },
-      onInboundStats: (stats: InboundAudioStats, now: number) => {
-        if (current()) this.parentModel.onInboundStats(stats, now);
-      },
-      onTornDown: () => undefined,
-    };
-  }
 
   private onPairingStatus(r: Run, status: LinkStatus): void {
     const pending = r.pending;
