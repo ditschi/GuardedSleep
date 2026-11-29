@@ -46,26 +46,27 @@ dependencies {
 }
 
 // PIT (https://pitest.org/quickstart/gradle/): `just mutants` passes the changed classes as
-// -Pgs.mutants.classes=a.b.C*,d.e.F*; without it nothing is configured and no task here runs.
+// -Pgs.mutants.classes=a.b.C*,d.e.F*. Without it only the report format is set and nothing else is
+// computed, so normal builds read no test sources at configuration time.
 // Only plain JUnit tests run: the Robolectric tests (found by their source) are excluded,
 // since they need the Android runtime and would make PIT's many test runs slow.
 // The XML report (build/reports/pitest/debug/mutations.xml) is read by scripts/lib/pit-report.mjs.
 pitest {
+    outputFormats.set(setOf("XML"))
+    timestampedReports.set(false)
     val changed = providers.gradleProperty("gs.mutants.classes").orNull
     if (changed != null) {
         targetClasses.set(changed.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet())
+        val robolectricTests =
+            fileTree("src/test") { include("**/*.kt") }
+                .filter { it.readText().contains("Robolectric") }
+                .map { f ->
+                    f.path.substringAfter("src/test/kotlin/").removeSuffix(".kt").replace('/', '.')
+                }
+                .toSet()
+        targetTests.set(setOf("org.guardedsleep.app.*"))
+        excludedTestClasses.set(robolectricTests)
+        threads.set(2)
+        jvmArgs.set(listOf("-Djna.library.path=${coreHostLibDir()}"))
     }
-    val robolectricTests =
-        fileTree("src/test") { include("**/*.kt") }
-            .filter { it.readText().contains("Robolectric") }
-            .map { f ->
-                f.path.substringAfter("src/test/kotlin/").removeSuffix(".kt").replace('/', '.')
-            }
-            .toSet()
-    targetTests.set(setOf("org.guardedsleep.app.*"))
-    excludedTestClasses.set(robolectricTests)
-    outputFormats.set(setOf("XML"))
-    timestampedReports.set(false)
-    threads.set(2)
-    jvmArgs.set(listOf("-Djna.library.path=${coreHostLibDir()}"))
 }
