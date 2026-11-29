@@ -121,6 +121,12 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
     }
 }
 
+/** An action a driver does not offer fails the test; it never passes silently. */
+class UnsupportedActionException(val action: String) :
+    IllegalStateException("unsupported action: $action")
+
+private fun unsupported(action: String): Nothing = throw UnsupportedActionException(action)
+
 /**
  * Layer 3: what the DSL needs from a device harness. An action it does not offer is unsupported.
  */
@@ -135,17 +141,17 @@ interface AcceptanceDriver {
 
     fun close() = Unit
 
-    fun noise(rms: Double?): Unit = error("driver cannot noise")
+    fun noise(rms: Double?): Unit = unsupported("hearsNoise")
 
-    fun networkDown(role: Role): Unit = error("driver cannot networkDown")
+    fun networkDown(role: Role): Unit = unsupported("networkDown")
 
-    fun networkUp(role: Role): Unit = error("driver cannot networkUp")
+    fun networkUp(role: Role): Unit = unsupported("networkUp")
 
-    fun talk(role: Role, pressed: Boolean): Unit = error("driver cannot talk")
+    fun talk(role: Role, pressed: Boolean): Unit = unsupported("talks")
 
-    fun kill(role: Role): Unit = error("driver cannot kill")
+    fun kill(role: Role): Unit = unsupported("isKilled")
 
-    fun restart(role: Role): Unit = error("driver cannot restart")
+    fun restart(role: Role): Unit = unsupported("restarts")
 }
 
 /** [AcceptanceDriver] over the two-device harness. */
@@ -172,6 +178,10 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     override fun noise(rms: Double?) =
         if (rms == null) phones.stopNoise() else phones.injectNoise(rms)
+
+    override fun networkDown(role: Role) = phones.dropDeviceNetwork(role == Role.BABY)
+
+    override fun networkUp(role: Role) = phones.restoreDeviceNetwork(role == Role.BABY)
 
     override fun restart(role: Role) =
         if (role == Role.BABY) phones.restartBaby() else phones.restartParent()

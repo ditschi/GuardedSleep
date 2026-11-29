@@ -61,7 +61,7 @@ class AcceptanceTest {
             listOf(Acceptance::class.java, AcceptanceDevice::class.java)
                 .flatMap { it.declaredMethods.toList() }
                 .filter { java.lang.reflect.Modifier.isPublic(it.modifiers) && !it.isSynthetic }
-                .map { it.name }
+                .map { it.name.substringBefore('-') } // Duration parameters mangle the name
                 .filter { '$' !in it && !it.startsWith("get") }
                 .toSet()
         val undefined = verbs - terms

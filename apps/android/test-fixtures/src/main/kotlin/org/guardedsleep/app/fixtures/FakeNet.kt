@@ -138,8 +138,12 @@ class FakeNet(private val scheduler: ManualScheduler, seed: Long = DEFAULT_SEED)
     /** While true no new connection is made (a long outage); see [breakAll]. */
     @Volatile var outage = false
 
+    /** While true this device has no network: no connection to it is made (see [breakAll]). */
+    @Volatile var babyOffline = false
+    @Volatile var parentOffline = false
+
     fun connect(token: String) {
-        if (outage) return
+        if (outage || babyOffline || parentOffline) return
         val offerer = offers[token]
         val answerer = answerers[token]
         if (offerer == null || answerer == null) return
