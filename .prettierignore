@@ -22,6 +22,7 @@ package-lock.json
 .claude/skills/compose-ui-testing-patterns
 .claude/skills/android-intent-security
 .claude/skills/android-permissions-security
+.claude/skills/059-design-atdd
 skills-lock.json
 # API-surface snapshot of the generated TypeScript types; written by scripts/lib/api-snapshot.sh.
 packages/core-wasm/api

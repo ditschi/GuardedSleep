@@ -118,3 +118,9 @@ path = [
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Matt Pocock (https://github.com/mattpocock/skills)"
 SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = [".claude/skills/059-design-atdd/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "Juan Antonio Breña Moral (https://github.com/jabrena/plinth)"
+SPDX-License-Identifier = "Apache-2.0"

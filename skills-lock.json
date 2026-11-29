@@ -1,6 +1,13 @@
 {
   "version": 2,
   "skills": {
+    "059-design-atdd": {
+      "source": "jabrena/plinth",
+      "commit": "1981428ab0038e024b31fd0a99389983bbd0e54c",
+      "sourceType": "github",
+      "skillPath": "skills/059-design-atdd/SKILL.md",
+      "computedHash": "1cd19f4fdde1fc96623d4765cad4e3411bbde7fbd4506116a57aecdb9ce28898"
+    },
     "android-intent-security": {
       "source": "android/skills",
       "commit": "7f7b21730a605d112ca9f79b6e40105ce7b670ee",
