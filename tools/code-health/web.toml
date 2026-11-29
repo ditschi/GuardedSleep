@@ -25,7 +25,17 @@ tolerance = 0.0
 # Android is its own component; generated WASM output and build output are not ours.
 exclude = ["android/*", "*/pkg/*", "*/dist/*"]
 
-# Primitive Obsession is off in test code (owner decision 2026-11-24). apps/e2e is test code throughout.
+# Primitive Obsession is off in test code (owner decision 2026-11-24). apps/e2e is test code throughout,
+# its Playwright config and fixture script included. `fake-controller.ts` is imported by tests only.
+# Patterns match any path suffix; checked against the scanned file list (docs/contributing/code-health.md).
 [[overrides]]
-paths = ["e2e/*", "*.test.ts", "*.spec.ts", "src/test/*", "test-support.ts", "test-audio.ts"]
+paths = [
+  "e2e/*",
+  "*.test.ts",
+  "*.spec.ts",
+  "src/test/*",
+  "test-support.ts",
+  "test-audio.ts",
+  "src/lib/contract/fake-controller.ts",
+]
 weights = { primitive_obsession = 0 }

@@ -27,6 +27,15 @@ tolerance = 0.0
 score_test_modules = true
 
 # Primitive Obsession is off in test code (owner decision 2026-11-24): fakes and fixtures take plain values.
+# Patterns match any path suffix, so the file names are spelled out; checked against the scanned file list
+# (docs/contributing/code-health.md, "What is measured"). `testing.rs` is `cfg(test | feature = "testing")`,
+# the relay test files are `#[cfg(test)] mod` files.
 [[overrides]]
-paths = ["*/tests/*", "*.test.mjs"]
+paths = [
+  "*/tests/*",
+  "*.test.mjs",
+  "guardedsleep-core/src/testing.rs",
+  "guardedsleep-relay/src/relay/tests.rs",
+  "guardedsleep-relay/src/relay/turn_tests.rs",
+]
 weights = { primitive_obsession = 0 }

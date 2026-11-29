@@ -6,12 +6,14 @@ GuardedSleep measures code structure with [ai-health](https://github.com/epatel/
 
 | Component | Path (profile)              | Score today | Notes                                                                                                                      |
 | --------- | --------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `rust`    | `crates/` (`rust`)          | 4.71        | Incl. integration tests and inline `#[cfg(test)]` modules (`score_test_modules = true`)                                    |
+| `rust`    | `crates/` (`rust`)          | 4.74        | Incl. integration tests and inline `#[cfg(test)]` modules (`score_test_modules = true`)                                    |
 | `web`     | `apps/` (`web`)             | 7.34        | `apps/web` and `apps/e2e`, TypeScript and JavaScript incl. tests; Svelte not scored; `android/*`, `pkg/`, `dist/` excluded |
 | `web`     | `packages/` (`web`)         | 9.67        | Incl. tests                                                                                                                |
-| `android` | `apps/android/` (`android`) | 7.02        | Kotlin (ai-health v0.6.0+ Kotlin adapter); `build/` excluded; `.kts` build scripts not scored by ai-health yet             |
+| `android` | `apps/android/` (`android`) | 7.01        | Kotlin (ai-health v0.6.0+ Kotlin adapter); `build/` excluded; `.kts` build scripts not scored by ai-health yet             |
 
-Test code: Primitive Obsession is off in test code (owner decision 2026-11-24), everything else applies. Each profile switches it off with an `[[overrides]]` table for its test paths (`*/tests/*`; `e2e/*`, `*.test.ts`, `*.spec.ts`, `src/test/*`, test fakes; `src/test/*`, `src/androidTest/*`, `test-fixtures/*`). Overrides select paths, not modules, so inline Rust `#[cfg(test)]` modules keep Primitive Obsession (owner decision 2026-11-24). Generated output, `target/`, `node_modules/` and shell scripts are out of scope.
+Test code: Primitive Obsession is off in test code (owner decision 2026-11-24), everything else applies. Each profile switches it off with an `[[overrides]]` table for its test paths (`*/tests/*`; `e2e/*`, `*.test.ts`, `*.spec.ts`, `src/test/*`, test fakes; `src/test/*`, `src/androidTest/*`, `test-fixtures/*`). Overrides select paths, not modules, so inline Rust `#[cfg(test)]` modules keep Primitive Obsession (owner decision 2026-11-24).
+
+ai-health matches `exclude` and override patterns against every suffix of a path, not only from the scanned root, so a pattern such as `*/tests/*` can catch directories it was not meant for. The patterns were checked against `git ls-files` and the `scan --format json` file list (2026-11-29): excludes drop only `apps/android` from the `apps` scan, `gradlew`, one generated file in `public-lists` and `.d.ts` files; the overrides catch only test code. Accepted side effects: `apps/e2e/playwright.config.ts` and `apps/e2e/scripts/generate-fixtures.mjs` count as test code (test tooling); `packages/core-wasm/vitest.config.ts` counts as production code. Re-check after adding a test directory or helper outside these patterns. Generated output, `target/`, `node_modules/` and shell scripts are out of scope.
 
 ## Profile "strict"
 
@@ -100,7 +102,7 @@ Profile "strict" (see above) on ai-health's CodeScene-aligned defaults; weights 
 
 ### 7. Ergebnis
 
-Before: prototype rust 5.30, android 7.55, web 8.89, total 6.97; ai-health trial rust 6.52 (default curve) / 4.23 (strict), TS in `apps/` 8.57, `packages/` 9.82. Rust before 4.04, after 4.65 after the `world.rs` refactor: `guardedsleep-sim/src/world/` is 21 files that all score 10.0 except `synth.rs` (9.06, one cross-crate duplicate with `guardedsleep-core/tests/common/mod.rs` `colon_fp`). Web: `apps` 7.30, `packages` 9.67 (all files). After splitting test code into its own profiles (Primitive Obsession off): `crates` 4.90 + `crates` tests 4.12, `apps` 7.45, `apps/e2e` 8.01, `packages` 9.39. ai-health v0.7.1 with one profile per component and test overrides (2026-11-28): `crates` 4.71, `apps` 7.34, `packages` 9.67, `apps/android` 7.02. Remaining hotspots are listed by `just code-health` (`link.rs` is the worst file at 1.02).
+Before: prototype rust 5.30, android 7.55, web 8.89, total 6.97; ai-health trial rust 6.52 (default curve) / 4.23 (strict), TS in `apps/` 8.57, `packages/` 9.82. Rust before 4.04, after 4.65 after the `world.rs` refactor: `guardedsleep-sim/src/world/` is 21 files that all score 10.0 except `synth.rs` (9.06, one cross-crate duplicate with `guardedsleep-core/tests/common/mod.rs` `colon_fp`). Web: `apps` 7.30, `packages` 9.67 (all files). After splitting test code into its own profiles (Primitive Obsession off): `crates` 4.90 + `crates` tests 4.12, `apps` 7.45, `apps/e2e` 8.01, `packages` 9.39. ai-health v0.7.1 with one profile per component and test overrides (2026-11-28): `crates` 4.74, `apps` 7.34, `packages` 9.67, `apps/android` 7.01. Remaining hotspots are listed by `just code-health` (`link.rs` is the worst file at 1.02).
 
 ### 8. Skills
 
