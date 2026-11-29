@@ -1,0 +1,156 @@
+//! The baby's microphone: the level samples, the noise gate and the alerts it raises, the
+//! microphone path that opens only for a trusted attempt, the phone state the parent reads, and
+//! the noise it buffers while the link is down (`audio-monitoring`).
+
+use super::action::LinkAction;
+use super::constants::{MAX_NOISE_HOLD_MS, MIC_SILENT_MS, MIN_NOISE_HOLD_MS};
+use super::event::{LinkEvent, emit};
+use super::levels::round4;
+use super::state::Link;
+use crate::noise::{GateChange, MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
+use crate::protocol::{DataMessage, DeviceStatus, Role};
+
+impl Link {
+    /// One level sample of the baby's microphone, 0..1, about 10 Hz.
+    pub(super) fn on_audio_level(&mut self, rms: f64, out: &mut Vec<LinkAction>) {
+        self.note_audio_sample();
+        // During a talk's noise pause the level is the baby's own speaker: it reaches the playback
+        // check only, never the gate or the `mic_silent` count.
+        if self.talk_audio_level(rms) {
+            return;
+        }
+        // A level of exactly zero, or no number at all, is the microphone path giving nothing.
+        self.track_mic_silence(!rms.is_finite() || rms == 0.0, out);
+        if let Some(change) = self.audio.gate.sample(self.now, rms) {
+            self.on_gate_change(change, out);
+        }
+    }
+
+    /// Notes when the last sample came, and the longest gap inside the current outage.
+    fn note_audio_sample(&mut self) {
+        let now = self.now;
+        if let Some(start) = self.outage.start {
+            let gap = now.saturating_sub(self.audio.last_audio_at.unwrap_or(0).max(start));
+            self.audio.outage_max_gap = self.audio.outage_max_gap.max(gap);
+        }
+        self.audio.last_audio_at = Some(now);
+        self.audio.audio_seen = true;
+    }
+
+    /// Silent samples for [`MIC_SILENT_MS`] make `mic_silent`; any other sample clears it.
+    fn track_mic_silence(&mut self, silent: bool, out: &mut Vec<LinkAction>) {
+        if silent {
+            self.audio.zero_since.get_or_insert(self.now);
+            return;
+        }
+        self.audio.zero_since = None;
+        if self.audio.mic_silent {
+            self.audio.mic_silent = false;
+            self.flush_status(out);
+        }
+    }
+
+    /// The room got loud (stream audio, log the alert for the outage buffer and tell the parent)
+    /// or quiet again.
+    fn on_gate_change(&mut self, change: GateChange, out: &mut Vec<LinkAction>) {
+        match change {
+            GateChange::Loud { rms } => {
+                self.audio.noise_streaming = true;
+                self.apply_mic(out);
+                self.log_alert(rms);
+                self.send_app(
+                    &DataMessage::NoiseAlert {
+                        rms,
+                        t: self.now as f64,
+                        probe: false,
+                    },
+                    out,
+                );
+            }
+            GateChange::Quiet => {
+                self.audio.noise_streaming = false;
+                self.apply_mic(out);
+            }
+        }
+    }
+
+    /// Change the noise gate while running. Out-of-range values are ignored; a running loud state
+    /// is kept (see `NoiseGate`).
+    pub(super) fn on_set_noise_gate(
+        &mut self,
+        threshold: f64,
+        hold_ms: u64,
+        out: &mut Vec<LinkAction>,
+    ) {
+        let valid = (MIN_NOISE_THRESHOLD..=MAX_NOISE_THRESHOLD).contains(&threshold)
+            && (MIN_NOISE_HOLD_MS..=MAX_NOISE_HOLD_MS).contains(&hold_ms);
+        if !valid {
+            return;
+        }
+        if self.audio.gate.threshold() == threshold && self.audio.gate.hold_ms() == hold_ms {
+            return;
+        }
+        self.audio.gate.set_params(threshold, hold_ms);
+        emit(out, LinkEvent::NoiseGateChanged { threshold, hold_ms });
+        self.flush_status(out);
+    }
+
+    pub(super) fn apply_mic(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
+        let probing = self.audio.probe_until.is_some_and(|u| now < u);
+        // The microphone path opens only for a trusted attempt: verified at the DTLS level and,
+        // where a parent is pinned, after the parent proved the secret. A noisy room with no such
+        // attempt (an outage, an attempt that has not proven itself) leaves it closed.
+        let enabled = (self.audio.parent_listen || self.audio.noise_streaming || probing)
+            && self.live_verified();
+        if enabled != self.audio.mic_enabled {
+            self.audio.mic_enabled = enabled;
+            out.push(LinkAction::SetMicEnabled { enabled });
+        }
+    }
+
+    pub(super) fn merged_status(&self) -> DeviceStatus {
+        let mut s = self.audio.platform_status.normalized();
+        s.mic_silent = self.audio.audio_seen.then_some(self.audio.mic_silent);
+        s.noise_threshold = Some(round4(self.audio.gate.threshold()));
+        self.talk_status_fields(&mut s);
+        s
+    }
+
+    pub(super) fn flush_status(&mut self, out: &mut Vec<LinkAction>) {
+        if self.cfg.role != Role::Baby || !self.live_verified() {
+            return;
+        }
+        let s = self.merged_status();
+        if self.audio.last_sent_status.as_ref() == Some(&s) {
+            return;
+        }
+        self.send_app(&DataMessage::DeviceStatus(s.clone()), out);
+        self.audio.last_sent_status = Some(s);
+    }
+
+    pub(super) fn mic_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
+        if self.cfg.role != Role::Baby {
+            return;
+        }
+        let now = self.now;
+        if self.audio.probe_until.is_some_and(|until| now >= until) {
+            self.audio.probe_until = None;
+        }
+        self.apply_mic(out);
+        if self.mic_gone_silent() {
+            self.audio.mic_silent = true;
+            self.flush_status(out);
+        }
+    }
+
+    /// Zero samples for [`MIC_SILENT_MS`], outside a talk's noise pause.
+    fn mic_gone_silent(&self) -> bool {
+        if self.audio.mic_silent || self.talk.paused() {
+            return false;
+        }
+        self.audio
+            .zero_since
+            .is_some_and(|z| self.now.saturating_sub(z) >= MIC_SILENT_MS)
+    }
+}

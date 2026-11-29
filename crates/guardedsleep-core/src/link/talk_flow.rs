@@ -10,7 +10,10 @@
 
 use std::collections::VecDeque;
 
-use super::*;
+use super::action::LinkAction;
+use super::event::{LinkEvent, emit};
+use super::state::Link;
+use crate::protocol::{DataMessage, DeviceStatus, Role};
 use crate::protocol::{
     PlaybackResult, TalkAudible, TalkDenyReason, TalkEndWire, TalkStatus, Talker,
 };
@@ -159,10 +162,6 @@ impl TalkCore {
 }
 
 impl Link {
-    fn live_handle(&self) -> Option<u32> {
-        self.flow.live.as_ref().map(|l| l.attempt.handle())
-    }
-
     /// Remember that the live attempt's parent proved the pinned secret (or sent it): only then it
     /// may talk (design 3, trust gate).
     pub(super) fn mark_talk_trusted(&mut self) {

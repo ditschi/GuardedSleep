@@ -1,7 +1,12 @@
 //! Shared fixtures: configs, a started link and the frames of a relay mailbox.
 
+use crate::invite::InviteMailbox;
 use crate::link::*;
+use crate::mailbox::MailboxId;
+use crate::mailbox::MailboxKind;
 use crate::pairing::encode_psk;
+use crate::protocol::Role;
+use serde_json::json;
 
 pub fn cfg(role: Role) -> LinkConfig {
     let mut c = LinkConfig::with_defaults(role, encode_psk(&[3u8; 32]), &[7u8; 32]);

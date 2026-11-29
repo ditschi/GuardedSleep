@@ -1,7 +1,10 @@
 //! Inputs that belong to one role, and the parent noise event.
 
 use super::common::*;
+use crate::link::constants::NOISE_EVENT_QUIET_MS;
+use crate::link::constants::NOISE_RECENT_MS;
 use crate::link::*;
+use crate::protocol::Role;
 
 #[test]
 fn talk_inputs_belong_to_their_role_and_need_a_link() {

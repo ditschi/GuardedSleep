@@ -2,7 +2,11 @@
 
 use super::common::*;
 use crate::link::*;
+use crate::pairing::ParentSecret;
 use crate::pairing::encode_psk;
+use crate::protocol::Role;
+use crate::session::ConfigError;
+use serde_json::json;
 
 #[test]
 fn a_project_host_must_be_a_lower_case_dns_name() {

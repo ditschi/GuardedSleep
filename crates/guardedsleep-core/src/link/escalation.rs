@@ -3,10 +3,9 @@
 
 use super::action::LinkAction;
 use super::constants::{LEVEL1_MS, LEVEL3_MS, MEDIA_BLOCKED_AFTER};
-use super::event::LinkEvent;
+use super::event::{LinkEvent, emit};
 use super::state::{Link, Mode};
 use super::status::{LinkState, LinkStatus};
-use super::*;
 use crate::mailbox::MailboxState;
 
 impl Link {

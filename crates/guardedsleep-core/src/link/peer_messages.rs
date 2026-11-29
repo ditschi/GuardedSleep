@@ -3,9 +3,9 @@
 
 use super::action::LinkAction;
 use super::constants::{CRITICAL_BATTERY_PCT, LOW_BATTERY_PCT, PROBE_TONE_MS, QUIET_RATE_MS};
-use super::event::LinkEvent;
+use super::event::{LinkEvent, emit};
+use super::proofs::ParentName;
 use super::state::Link;
-use super::*;
 use crate::protocol::{DataMessage, DeviceStatus, Role, encode_data_message};
 
 impl Link {
@@ -26,8 +26,12 @@ impl Link {
     fn on_proof_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
         match msg {
             DataMessage::BabyProof { mac } => self.on_baby_proof(&mac, out),
-            DataMessage::ParentProof { mac, name } => self.on_parent_proof(&mac, name, out),
-            DataMessage::ParentPin { secret, name } => self.on_parent_pin(&secret, name, out),
+            DataMessage::ParentProof { mac, name } => {
+                self.on_parent_proof(&mac, ParentName(name), out)
+            }
+            DataMessage::ParentPin { secret, name } => {
+                self.on_parent_pin(&secret, ParentName(name), out)
+            }
             _ => {}
         }
     }
@@ -39,7 +43,9 @@ impl Link {
             DataMessage::QuietRequest => self.on_quiet_request(out),
             DataMessage::TalkRequest { id } => self.on_talk_request(id, out),
             DataMessage::TalkEnd { id, .. } => self.on_baby_talk_end(id, out),
-            DataMessage::ParentPin { secret, name } => self.on_parent_pin(&secret, name, out),
+            DataMessage::ParentPin { secret, name } => {
+                self.on_parent_pin(&secret, ParentName(name), out)
+            }
             _ => {}
         }
     }

@@ -2,6 +2,7 @@
 
 use super::common::*;
 use crate::link::*;
+use crate::protocol::Role;
 
 #[test]
 fn only_local_never_opens_the_project_mailbox() {

@@ -2,6 +2,10 @@
 
 use super::common::*;
 use crate::link::*;
+use crate::mailbox::MailboxKind;
+use crate::mailbox::MailboxState;
+use crate::protocol::Role;
+use serde_json::json;
 
 #[test]
 fn wrong_room_in_welcome_is_ignored() {

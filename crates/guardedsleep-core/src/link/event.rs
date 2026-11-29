@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::action::LinkAction;
 use super::status::LinkStatus;
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
@@ -128,4 +129,9 @@ pub enum LinkEvent {
     TalkPlayback {
         result: PlaybackResult,
     },
+}
+
+/// Puts `event` on the action list for the platform.
+pub(super) fn emit(out: &mut Vec<LinkAction>, event: LinkEvent) {
+    out.push(LinkAction::Emit { event });
 }

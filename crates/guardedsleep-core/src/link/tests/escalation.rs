@@ -2,6 +2,7 @@
 
 use super::common::*;
 use crate::link::*;
+use crate::protocol::Role;
 
 /// A parent whose alarm level starts `alarm_after_ms` after the last sign of life.
 fn started_with_alarm(alarm_after_ms: u64) -> Link {

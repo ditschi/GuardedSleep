@@ -3,9 +3,8 @@
 
 use super::action::LinkAction;
 use super::constants::{MIN_NOISE_ESCALATION_MS, NOISE_EVENT_QUIET_MS, NOISE_RECENT_MS};
-use super::event::LinkEvent;
+use super::event::{LinkEvent, emit};
 use super::state::{Link, NoiseEvent};
-use super::*;
 use crate::protocol::{DataMessage, Role};
 
 impl NoiseEvent {
