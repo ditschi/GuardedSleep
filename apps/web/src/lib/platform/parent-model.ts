@@ -9,13 +9,15 @@ import {
   type MissedEventsUi,
   type ParentMonitorState,
   type ReadinessIssue,
-  type SilenceRequest,
 } from "../contract";
 import type { AlertSink, LinkSnapshot } from "./alert-sink";
 import type { Clock } from "./clock";
 import type { InboundAudioStats } from "./media-engine";
 import { NoiseTracker } from "./noise-tracker";
-import { LISTEN_MAX_MS, MISSED_EVENTS_GRACE_MS } from "./policy";
+import { QuietSince } from "./quiet-since";
+import { SilenceRequestTracker } from "./silence-request";
+import { SnoozeState } from "./snooze-state";
+import { ListenState } from "./listen-state";
 import {
   causeHintOf,
   linkUiOf,
@@ -41,9 +43,26 @@ const STALE_PAIRING_MS = 10 * 60_000;
 const TEST_ALERT_MS = 30_000;
 const STALE_AUDIO_MS = 400;
 const HEARTBEAT_VISIBLE_MS = 12_000;
-const SILENCE_TIMEOUT_MS = 10_000;
-const APPLIED_VISIBLE_MS = 6_000;
 const LOUD_RECENT_MS = 3_000;
+
+type EventOf<K extends LinkEvent["type"]> = Extract<LinkEvent, { type: K }>;
+type EventHandlers = { [K in LinkEvent["type"]]: (event: EventOf<K>, now: number) => void };
+
+/** The parts a `ParentModel` is built from. */
+export interface ParentModelDeps {
+  clock: Clock;
+  sink: AlertSink;
+  effects: ParentEffects;
+  threshold: () => number;
+  onChange: (state: ParentMonitorState) => void;
+}
+
+/** The fields of a `LinkSnapshot` that make a new snapshot worth sending. */
+const SNAPSHOT_KEYS = ["phase", "level", "acknowledged", "causeHint", "wasConnected"] as const;
+
+function snapshotChanged(prev: LinkSnapshot | null, next: LinkSnapshot): boolean {
+  return !prev || SNAPSHOT_KEYS.some((key) => prev[key] !== next[key]);
+}
 
 /**
  * Maps the core's status and events onto `ParentMonitorState` (ADR-017 section 7,
@@ -58,10 +77,7 @@ export class ParentModel {
   private quality: LinkQuality = "unknown";
   private statsPrev: InboundAudioStats | null = null;
 
-  private quietSinceWall: number | null = null;
-  private quietBeforeOutageWall: number | null = null;
-  private reconnectWall: number | null = null;
-  private awaitingMissedUntil: number | null = null;
+  private readonly quiet = new QuietSince();
   private restoredAfterMs: number | null = null;
 
   private readonly tracker = new NoiseTracker();
@@ -78,15 +94,11 @@ export class ParentModel {
   private heartbeatAt = Number.NEGATIVE_INFINITY;
   private lastLoudLevelAt = Number.NEGATIVE_INFINITY;
 
-  private listen: ListenMode = "off";
-  private listenSince = 0;
-  private snoozeUntilWall: number | null = null;
-  private snoozeUntilElapsed: number | null = null;
+  private readonly listen = new ListenState();
+  private readonly snoozeState = new SnoozeState();
 
   private peerStatus: DeviceStatus | null = null;
-  private silenceRequest: SilenceRequest = "idle";
-  private silenceRequestedAt = 0;
-  private silenceDoneAt = 0;
+  private readonly silence = new SilenceRequestTracker();
 
   private missed: MissedEventsUi | null = null;
   private security = false;
@@ -98,13 +110,63 @@ export class ParentModel {
   private everConnected = false;
   private peerAbsentSince: number | null = null;
 
-  constructor(
-    private readonly clock: Clock,
-    private readonly sink: AlertSink,
-    private readonly effects: ParentEffects,
-    private readonly threshold: () => number,
-    private readonly onChange: (state: ParentMonitorState) => void,
-  ) {}
+  private readonly clock: Clock;
+  private readonly sink: AlertSink;
+  private readonly effects: ParentEffects;
+  private readonly threshold: () => number;
+  private readonly onChange: (state: ParentMonitorState) => void;
+
+  private readonly handlers: EventHandlers = {
+    link_lost: (e) => this.sink.linkLost(e.down_ms),
+    link_restored: (e) => {
+      this.restoredAfterMs = e.down_ms;
+      this.sink.notice({ type: "link_restored", downMs: e.down_ms });
+    },
+    security_warning: () => {
+      this.security = true;
+      this.sink.notice({ type: "security_warning" });
+    },
+    peer_stopped: () => this.sink.notice({ type: "peer_stopped" }),
+    alarm_acknowledged: (_e, now) => this.publishLink(now),
+    noise_alert: (e, now) => this.onNoise(e.probe, e.snoozed, now),
+    peer_heartbeat: (e, now) => {
+      this.heartbeatRms = e.rms ?? 0;
+      this.heartbeatAt = now;
+    },
+    peer_status: (e, now) => this.onPeerStatus(e.status, now),
+    low_battery: (e) => this.sink.notice({ type: "low_battery", pct: e.pct, critical: e.critical }),
+    charger_unplugged: () => this.sink.notice({ type: "charger_unplugged" }),
+    missed_events: (e) => this.onMissed(e),
+    talk_changed: (e) => this.onTalkChanged(e.state.state),
+    listen_changed: (e) => {
+      if (!e.enabled && this.listen.turnOff()) this.effects.listenStopped();
+    },
+    hint: (e) => {
+      this.hints = withHint(this.hints, e.key, e.active);
+    },
+    // Baby-side gate echo; the parent learns the real threshold from peer_status.
+    // The pin and the mailbox set are kept by the controller, not shown.
+    // The discreet style is not offered in the browser, so the delay is never set and the
+    // core's escalation event never comes; the browser always plays the child's audio.
+    noise_escalated: () => {},
+    noise_gate_changed: () => {},
+    status: () => {},
+    failed: () => {},
+    parent_pinned: () => {},
+    parent_connected: () => {},
+    mailboxes_updated: () => {},
+    talk_active: () => {},
+    noise_paused: () => {},
+    talk_playback: () => {},
+  };
+
+  constructor(deps: ParentModelDeps) {
+    this.clock = deps.clock;
+    this.sink = deps.sink;
+    this.effects = deps.effects;
+    this.threshold = deps.threshold;
+    this.onChange = deps.onChange;
+  }
 
   /** Forget the run (keeps readiness and an active snooze, which belong to the device). */
   reset(): void {
@@ -112,12 +174,9 @@ export class ParentModel {
     this.last = null;
     this.quality = "unknown";
     this.statsPrev = null;
-    this.quietSinceWall = null;
-    this.quietBeforeOutageWall = null;
-    this.reconnectWall = null;
+    this.quiet.reset();
     this.everConnected = false;
     this.peerAbsentSince = null;
-    this.awaitingMissedUntil = null;
     this.restoredAfterMs = null;
     this.tracker.reset();
     this.noiseSinceWall = null;
@@ -126,10 +185,10 @@ export class ParentModel {
     this.remoteLevel = 0;
     this.heartbeatRms = 0;
     this.heartbeatAt = Number.NEGATIVE_INFINITY;
-    this.listen = "off";
+    this.listen.mode = "off";
     this.monitoringSince = null;
     this.peerStatus = null;
-    this.silenceRequest = "idle";
+    this.silence.reset();
     this.missed = null;
     this.security = false;
     this.hints = [];
@@ -151,19 +210,17 @@ export class ParentModel {
 
   /** Monotonic end of the active snooze, for `set_snooze`. */
   snoozeUntilElapsedMs(): number | null {
-    return this.snoozeUntilElapsed;
+    return this.snoozeState.untilElapsed;
   }
 
   snooze(minutes: number): void {
     const now = this.clock.elapsedMs();
-    this.snoozeUntilElapsed = now + minutes * 60_000;
-    this.snoozeUntilWall = this.clock.wallMs() + minutes * 60_000;
+    this.snoozeState.start(minutes, now, this.clock.wallMs());
     this.publish(now);
   }
 
   cancelSnooze(): void {
-    this.snoozeUntilElapsed = null;
-    this.snoozeUntilWall = null;
+    this.snoozeState.cancel();
     this.publish(this.clock.elapsedMs());
   }
 
@@ -180,107 +237,45 @@ export class ParentModel {
     this.phase = next;
     if (next === "connected") this.everConnected = true;
     this.peerAbsentSince = status.cause === "peer_absent" ? (this.peerAbsentSince ?? now) : null;
-    const wall = this.clock.wallMs();
-    if (next === "connected" && prev !== "connected") {
-      this.statsPrev = null;
-      this.reconnectWall = wall;
-      if (prev === "reconnecting") {
-        // After an outage "quiet" must be earned: only a complete summary restores it.
-        this.quietSinceWall = null;
-        this.awaitingMissedUntil = now + MISSED_EVENTS_GRACE_MS;
-      } else {
-        this.quietSinceWall = wall;
-        this.quietBeforeOutageWall = null;
-        this.awaitingMissedUntil = null;
-      }
-    } else if (next !== "connected" && prev === "connected") {
-      this.quietBeforeOutageWall = this.quietSinceWall;
-      this.quietSinceWall = null;
-      this.awaitingMissedUntil = null;
-      this.quality = "unknown";
-      // A new outage replaces the "Connected again" card and its sound result.
-      this.restoredAfterMs = null;
-      this.missed = null;
-    }
-    if (next !== "connected") this.quietSinceWall = null;
+    if (next === "connected" && prev !== "connected") this.onConnected(prev, now);
+    else if (next !== "connected" && prev === "connected") this.onDisconnected();
+    if (next !== "connected") this.quiet.clear();
     if (next === "stopped") this.remoteLevel = 0;
     this.publishLink(now);
     this.publish(now);
   }
 
+  private onConnected(prev: LinkPhase, now: number): void {
+    this.statsPrev = null;
+    // After an outage "quiet" must be earned: only a complete summary restores it.
+    this.quiet.connected(prev === "reconnecting", this.clock.wallMs(), now);
+  }
+
+  private onDisconnected(): void {
+    this.quiet.lost();
+    this.quality = "unknown";
+    // A new outage replaces the "Connected again" card and its sound result.
+    this.restoredAfterMs = null;
+    this.missed = null;
+  }
+
   onEvent(event: LinkEvent, now: number): void {
-    switch (event.type) {
-      case "link_lost":
-        this.sink.linkLost(event.down_ms);
-        break;
-      case "link_restored":
-        this.restoredAfterMs = event.down_ms;
-        this.sink.notice({ type: "link_restored", downMs: event.down_ms });
-        break;
-      case "security_warning":
-        this.security = true;
-        this.sink.notice({ type: "security_warning" });
-        break;
-      case "peer_stopped":
-        this.sink.notice({ type: "peer_stopped" });
-        break;
-      case "alarm_acknowledged":
-        this.publishLink(now);
-        break;
-      case "noise_alert":
-        this.onNoise(event.rms, event.probe, event.snoozed, now);
-        break;
-      case "peer_heartbeat":
-        this.heartbeatRms = event.rms ?? 0;
-        this.heartbeatAt = now;
-        break;
-      case "peer_status":
-        this.onPeerStatus(event.status, now);
-        break;
-      case "low_battery":
-        this.sink.notice({ type: "low_battery", pct: event.pct, critical: event.critical });
-        break;
-      case "charger_unplugged":
-        this.sink.notice({ type: "charger_unplugged" });
-        break;
-      case "missed_events":
-        this.onMissed(event.count, event.max_rms, event.complete, event.down_ms, now);
-        break;
-      case "talk_changed":
-        // "All quiet since" restarts when a talk ends: the parent's own voice was no quiet period.
-        // Not while a missed-sound summary is pending: quiet after an outage must be earned.
-        if (
-          event.state.state === "ended" &&
-          this.phase === "connected" &&
-          !this.tracker.active &&
-          this.awaitingMissedUntil === null
-        ) {
-          this.quietSinceWall = this.clock.wallMs();
-        }
-        break;
-      case "listen_changed":
-        if (!event.enabled && this.listen !== "off") {
-          this.listen = "off";
-          this.effects.listenStopped();
-        }
-        break;
-      case "hint":
-        this.hints = withHint(this.hints, event.key, event.active);
-        break;
-      // Baby-side gate echo; the parent learns the real threshold from peer_status.
-      // The pin and the mailbox set are kept by the controller, not shown.
-      // The discreet style is not offered in the browser, so the delay is never set and the
-      // core's escalation event never comes; the browser always plays the child's audio.
-      case "noise_escalated":
-      case "noise_gate_changed":
-      case "status":
-      case "failed":
-      case "parent_pinned":
-      case "parent_connected":
-      case "mailboxes_updated":
-        break;
-    }
+    const handle = this.handlers[event.type] as (e: LinkEvent, now: number) => void;
+    handle(event, now);
     this.publish(now);
+  }
+
+  /**
+   * "All quiet since" restarts when a talk ends: the parent's own voice was no quiet period. Not
+   * while a missed-sound summary is pending: quiet after an outage must be earned.
+   */
+  private onTalkChanged(talk: EventOf<"talk_changed">["state"]["state"]): void {
+    const quietRestarts =
+      talk === "ended" &&
+      this.phase === "connected" &&
+      !this.tracker.active &&
+      !this.quiet.awaitingSummary;
+    if (quietRestarts) this.quiet.restart(this.clock.wallMs());
   }
 
   onRemoteLevel(rms: number, now: number): void {
@@ -311,45 +306,43 @@ export class ParentModel {
 
   onTick(now: number): void {
     if (now - this.remoteAt > STALE_AUDIO_MS) this.remoteLevel *= DECAY;
-    if (this.tracker.tick(now)) {
-      const wall = this.clock.wallMs();
-      this.quietSinceWall =
-        this.phase === "connected" ? wall - (now - this.tracker.lastLoudAt) : null;
-      this.sink.noiseEnded();
-    }
-    if (this.testUntilElapsed !== null && now >= this.testUntilElapsed) {
-      this.testUntilElapsed = null;
-      // A real event that started meanwhile owns the notification.
-      if (!this.tracker.active) this.sink.noiseEnded();
-    }
-    if (this.awaitingMissedUntil !== null && now >= this.awaitingMissedUntil) {
-      // No summary arrived (baby restarted, or older peer): the honest fallback is the
-      // reconnect time.
-      this.awaitingMissedUntil = null;
-      this.quietSinceWall = this.reconnectWall;
-    }
-    if (this.listen === "on" && now - this.listenSince >= LISTEN_MAX_MS) {
-      this.listen = "off";
+    this.tickNoise(now);
+    this.tickTest(now);
+    this.quiet.expireGrace(now);
+    if (this.listen.expired(now)) {
+      this.listen.turnOff();
       this.effects.listenStopped();
     }
-    if (this.silenceRequest === "pending" && now - this.silenceRequestedAt >= SILENCE_TIMEOUT_MS) {
-      this.silenceRequest = "failed";
-      this.silenceDoneAt = now;
-    }
-    if (this.silenceRequest === "applied" && now - this.silenceDoneAt >= APPLIED_VISIBLE_MS) {
-      this.silenceRequest = "idle";
-    }
-    if (this.snoozeUntilElapsed !== null && now >= this.snoozeUntilElapsed) {
-      this.snoozeUntilElapsed = null;
-      this.snoozeUntilWall = null;
-      this.effects.snoozeEnded();
-      // Noise that is still going at the end of the snooze alerts immediately.
-      if (this.tracker.active && now - this.lastLoudLevelAt < LOUD_RECENT_MS) {
-        this.effects.muteRemote(false);
-        this.sink.noiseAlert("new", false, false);
-      }
-    }
+    this.silence.tick(now);
+    this.tickSnooze(now);
     this.publish(now);
+  }
+
+  private tickNoise(now: number): void {
+    if (!this.tracker.tick(now)) return;
+    this.quiet.endedNoise(
+      this.phase === "connected",
+      this.clock.wallMs(),
+      now - this.tracker.lastLoudAt,
+    );
+    this.sink.noiseEnded();
+  }
+
+  private tickTest(now: number): void {
+    if (this.testUntilElapsed === null || now < this.testUntilElapsed) return;
+    this.testUntilElapsed = null;
+    // A real event that started meanwhile owns the notification.
+    if (!this.tracker.active) this.sink.noiseEnded();
+  }
+
+  private tickSnooze(now: number): void {
+    if (!this.snoozeState.endedAt(now)) return;
+    this.effects.snoozeEnded();
+    // Noise that is still going at the end of the snooze alerts immediately.
+    if (this.tracker.active && now - this.lastLoudLevelAt < LOUD_RECENT_MS) {
+      this.effects.muteRemote(false);
+      this.sink.noiseAlert("new", false, false);
+    }
   }
 
   // ---- user intents ------------------------------------------------------------------------
@@ -357,8 +350,7 @@ export class ParentModel {
   /** False when the request is ignored (not connected). */
   setListen(mode: ListenMode, now: number): boolean {
     if (this.phase !== "connected" && mode !== "off") return false;
-    if (mode === "on" && this.listen !== "on") this.listenSince = now;
-    this.listen = mode;
+    this.listen.set(mode, now);
     if (mode !== "off") this.effects.muteRemote(false);
     this.publish(now);
     return true;
@@ -370,8 +362,7 @@ export class ParentModel {
   }
 
   requestSilence(now: number): void {
-    this.silenceRequest = "pending";
-    this.silenceRequestedAt = now;
+    this.silence.request(now);
     this.publish(now);
   }
 
@@ -397,12 +388,11 @@ export class ParentModel {
   private onTest(snoozed: boolean, now: number): void {
     this.testUntilElapsed = now + TEST_ALERT_MS;
     this.effects.testAlertArrived(this.clock.wallMs());
-    this.effects.muteRemote(snoozed && this.listen === "off");
+    this.effects.muteRemote(snoozed && this.listen.mode === "off");
     this.sink.noiseAlert(this.tracker.active ? "continue" : "new", true, snoozed);
   }
 
-  private onNoise(rms: number, probe: boolean, snoozed: boolean, now: number): void {
-    void rms;
+  private onNoise(probe: boolean, snoozed: boolean, now: number): void {
     if (probe) {
       this.onTest(snoozed, now);
       return;
@@ -414,28 +404,19 @@ export class ParentModel {
       this.noiseSinceWall = wall;
     }
     this.noiseLastWall = wall;
-    this.quietSinceWall = null;
+    this.quiet.clear();
     // Snoozed noise stays visual: the baby still streams, but nothing plays.
-    this.effects.muteRemote(snoozed && this.listen === "off");
+    this.effects.muteRemote(snoozed && this.listen.mode === "off");
     this.sink.noiseAlert(kind, probe, snoozed);
   }
 
   private onPeerStatus(s: DeviceStatus, now: number): void {
     this.peerStatus = s;
-    if (this.silenceRequest === "pending" && s.quiet_active === true) {
-      this.silenceRequest = "applied";
-      this.silenceDoneAt = now;
-    }
+    this.silence.onPeerStatus(s.quiet_active === true, now);
   }
 
-  private onMissed(
-    count: number,
-    maxRms: number,
-    complete: boolean,
-    downMs: number,
-    now: number,
-  ): void {
-    void now;
+  private onMissed(event: EventOf<"missed_events">): void {
+    const { count, max_rms: maxRms, complete, down_ms: downMs } = event;
     this.missed = {
       downMs,
       count: complete ? count : null,
@@ -443,13 +424,7 @@ export class ParentModel {
       endWallMs: null,
       loudest: complete ? maxRms : null,
     };
-    if (this.awaitingMissedUntil !== null) {
-      this.awaitingMissedUntil = null;
-      const covered = complete && count === 0;
-      this.quietSinceWall = covered
-        ? (this.quietBeforeOutageWall ?? this.reconnectWall)
-        : this.reconnectWall;
-    }
+    this.quiet.summary(complete && count === 0);
     this.sink.notice({ type: "missed_events", count: complete ? count : null, downMs });
   }
 
@@ -464,18 +439,9 @@ export class ParentModel {
       causeHint: causeHintOf(s.cause),
       wasConnected: this.everConnected,
     };
-    const prev = this.lastSnapshot;
-    if (
-      !prev ||
-      prev.phase !== snapshot.phase ||
-      prev.level !== snapshot.level ||
-      prev.acknowledged !== snapshot.acknowledged ||
-      prev.causeHint !== snapshot.causeHint ||
-      prev.wasConnected !== snapshot.wasConnected
-    ) {
-      this.lastSnapshot = snapshot;
-      this.sink.linkState(snapshot);
-    }
+    if (!snapshotChanged(this.lastSnapshot, snapshot)) return;
+    this.lastSnapshot = snapshot;
+    this.sink.linkState(snapshot);
   }
 
   private staleHint(now: number): boolean {
@@ -491,36 +457,36 @@ export class ParentModel {
     this.onChange(this.build(now));
   }
 
-  private build(now: number): ParentMonitorState {
-    const connected = this.phase === "connected";
-    const base = defaultParentMonitor();
+  private lastSound(): ParentMonitorState["lastSound"] {
+    const since = this.noiseSinceWall;
+    if (since === null) return null;
+    return { atWallMs: since, durationMs: Math.max(0, (this.noiseLastWall ?? since) - since) };
+  }
+
+  private linkUi(now: number): ParentMonitorState["link"] {
     const s = this.last;
-    const noiseSince = this.noiseSinceWall;
+    if (!s) return { ...defaultLinkUi(), hints: this.hints };
+    return { ...linkUiOf(s, this.quality, this.hints), stalePairingHint: this.staleHint(now) };
+  }
+
+  private build(now: number): ParentMonitorState {
     return {
-      ...base,
-      link: s
-        ? { ...linkUiOf(s, this.quality, this.hints), stalePairingHint: this.staleHint(now) }
-        : { ...defaultLinkUi(), hints: this.hints },
+      ...defaultParentMonitor(),
+      link: this.linkUi(now),
       peer: peerStatusOf(this.peerStatus),
       babyThreshold: this.peerStatus?.noise_threshold ?? null,
-      level: connected ? this.meter(now) : 0,
-      quietSinceWallMs: this.quietSinceWall,
+      level: this.phase === "connected" ? this.meter(now) : 0,
+      quietSinceWallMs: this.quiet.wall,
       noiseAlertActive: this.tracker.active,
-      listen: this.listen,
-      snoozedUntilWallMs: this.snoozeUntilWall,
+      listen: this.listen.mode,
+      snoozedUntilWallMs: this.snoozeState.untilWall,
       readiness: this.readiness,
-      silenceRequest: this.silenceRequest,
+      silenceRequest: this.silence.state,
       missed: this.missed,
       restoredAfterMs: this.restoredAfterMs,
       securityWarning: this.security,
-      noiseSinceWallMs: this.tracker.active ? noiseSince : null,
-      lastSound:
-        noiseSince === null
-          ? null
-          : {
-              atWallMs: noiseSince,
-              durationMs: Math.max(0, (this.noiseLastWall ?? noiseSince) - noiseSince),
-            },
+      noiseSinceWallMs: this.tracker.active ? this.noiseSinceWall : null,
+      lastSound: this.lastSound(),
       ownBatteryPct: this.ownBatteryPct,
       noiseIsTest: this.testUntilElapsed !== null && !this.tracker.active,
       monitoringSinceElapsedMs: this.monitoringSince,

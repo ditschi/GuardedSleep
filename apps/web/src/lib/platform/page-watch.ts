@@ -1,5 +1,5 @@
 import type { UnitWarning } from "@guardedsleep/core-wasm";
-import { readable, writable, type Readable } from "svelte/store";
+import { readable, writable, type Readable, type Writable } from "svelte/store";
 import type { AwayReport, PageGuardState } from "../contract";
 import type { Cancel, Clock, Timers } from "./clock";
 import {
@@ -63,61 +63,187 @@ export function idleWatch(): PageWatch {
   };
 }
 
-export function createPageWatch(deps: PageWatchDeps): PageWatch {
-  const { doc, win, clock, timers } = deps;
-  const initial: PageGuardState = { wakeLock: "off", hidden: false, away: null };
-  const store = writable<PageGuardState>(initial);
-  let state = initial;
-  let monitoring = false;
-  let sentinel: WakeLockSentinelLike | null = null;
-  let requesting = false;
-  let hiddenSinceWall: number | null = null;
-  let resumedAtWall: number | null = null;
-  let lastLook = clock.elapsedMs();
-  let stopLooking: Cancel | null = null;
-  const resumed = new Set<() => void>();
+type WakeLockState = PageGuardState["wakeLock"];
 
-  const set = (patch: Partial<PageGuardState>): void => {
-    state = { ...state, ...patch };
-    store.set(state);
-  };
-  const hidden = (): boolean => doc.visibilityState !== "visible";
+/** What the wake lock keeper asks of the page watch that owns it. */
+interface WakeLockHost {
+  readonly api: WakeLockApi | undefined;
+  isMonitoring(): boolean;
+  isHidden(): boolean;
+  report(state: WakeLockState): void;
+}
 
-  function acquire(): void {
-    if (!monitoring) return;
-    if (!deps.wakeLock) {
-      set({ wakeLock: "unsupported" });
+/** Takes, holds and gives up the screen wake lock while the page monitors. */
+class WakeLockKeeper {
+  private sentinel: WakeLockSentinelLike | null = null;
+  private requesting = false;
+
+  constructor(private readonly host: WakeLockHost) {}
+
+  acquire(): void {
+    const api = this.host.api;
+    if (!this.host.isMonitoring()) return;
+    if (!api) {
+      this.host.report("unsupported");
       return;
     }
-    // Browsers refuse the lock to a hidden page; the visible return tries again.
-    if (hidden() || sentinel !== null || requesting) return;
-    requesting = true;
-    deps.wakeLock.request("screen").then(
-      (taken) => {
-        requesting = false;
-        if (!monitoring) {
-          void taken.release().catch(() => undefined);
-          return;
-        }
-        sentinel = taken;
-        taken.addEventListener("release", () => {
-          if (sentinel !== taken) return;
-          sentinel = null;
-          // A hidden page loses the lock by design (the hidden warning covers it); a release
-          // while the page is in front means the system took the lock away.
-          if (monitoring && !hidden()) set({ wakeLock: "lost" });
-        });
-        set({ wakeLock: "held" });
-      },
-      () => {
-        requesting = false;
-        if (monitoring) set({ wakeLock: "lost" });
-      },
+    if (!this.canRequest()) return;
+    this.requesting = true;
+    api.request("screen").then(
+      (taken) => this.onTaken(taken),
+      () => this.onRefused(),
     );
   }
 
-  function noteResumed(): void {
-    for (const fn of [...resumed]) fn();
+  /** Browsers refuse the lock to a hidden page; the visible return tries again. */
+  private canRequest(): boolean {
+    if (this.host.isHidden()) return false;
+    return this.sentinel === null && !this.requesting;
+  }
+
+  release(): void {
+    const old = this.sentinel;
+    this.sentinel = null;
+    if (old) void old.release().catch(() => undefined);
+  }
+
+  private onTaken(taken: WakeLockSentinelLike): void {
+    this.requesting = false;
+    if (!this.host.isMonitoring()) {
+      void taken.release().catch(() => undefined);
+      return;
+    }
+    this.sentinel = taken;
+    taken.addEventListener("release", () => this.onReleased(taken));
+    this.host.report("held");
+  }
+
+  private onReleased(taken: WakeLockSentinelLike): void {
+    if (this.sentinel !== taken) return;
+    this.sentinel = null;
+    // A hidden page loses the lock by design (the hidden warning covers it); a release while the
+    // page is in front means the system took the lock away.
+    if (this.host.isMonitoring() && !this.host.isHidden()) this.host.report("lost");
+  }
+
+  private onRefused(): void {
+    this.requesting = false;
+    if (this.host.isMonitoring()) this.host.report("lost");
+  }
+}
+
+class BrowserPageWatch implements PageWatch {
+  private readonly store: Writable<PageGuardState>;
+  private guard: PageGuardState = { wakeLock: "off", hidden: false, away: null };
+  private monitoring = false;
+  private hiddenSinceWall: number | null = null;
+  private resumedAtWall: number | null = null;
+  private lastLook: number;
+  private stopLooking: Cancel | null = null;
+  private readonly resumed = new Set<() => void>();
+  private readonly wakeLock: WakeLockKeeper;
+  private readonly doc: PageWatchDeps["doc"];
+  private readonly win: PageWatchDeps["win"];
+  private readonly clock: Clock;
+  private readonly timers: Timers;
+
+  constructor(deps: PageWatchDeps) {
+    this.doc = deps.doc;
+    this.win = deps.win;
+    this.clock = deps.clock;
+    this.timers = deps.timers;
+    this.store = writable<PageGuardState>(this.guard);
+    this.lastLook = deps.clock.elapsedMs();
+    this.wakeLock = new WakeLockKeeper({
+      api: deps.wakeLock,
+      isMonitoring: () => this.monitoring,
+      isHidden: () => this.hidden(),
+      report: (wakeLock) => this.set({ wakeLock }),
+    });
+    this.doc.addEventListener("visibilitychange", this.onVisibility);
+    this.win.addEventListener("beforeunload", this.onBeforeUnload as EventListener);
+    // The page can be restored from the back/forward cache or regain focus after a sleep.
+    this.win.addEventListener("pageshow", this.onTimer);
+    this.win.addEventListener("focus", this.onTimer);
+    this.hiddenSinceWall = this.hidden() ? this.clock.wallMs() : null;
+    this.set({ hidden: this.hidden() });
+  }
+
+  get state(): Readable<PageGuardState> {
+    return { subscribe: this.store.subscribe };
+  }
+
+  setMonitoring(on: boolean): void {
+    if (on === this.monitoring) return;
+    this.monitoring = on;
+    if (on) {
+      this.lastLook = this.clock.elapsedMs();
+      this.stopLooking = this.timers.every(this.onTimer, GAP_CHECK_MS);
+      this.wakeLock.acquire();
+      return;
+    }
+    this.cancelLooking();
+    this.wakeLock.release();
+    this.resumedAtWall = null;
+    this.set({ wakeLock: "off", away: null });
+  }
+
+  retryKeepAwake(): void {
+    if (this.guard.wakeLock !== "lost") return;
+    this.set({ wakeLock: "off" });
+    this.wakeLock.acquire();
+  }
+
+  dismissAway(): void {
+    this.set({ away: null });
+  }
+
+  unitWarnings(): UnitWarning[] {
+    if (!this.monitoring) return [];
+    const warnings: UnitWarning[] = [];
+    if (this.guard.hidden) warnings.push("page_hidden");
+    if (this.guard.wakeLock === "lost" || this.guard.wakeLock === "unsupported") {
+      warnings.push("wake_lock_off");
+    }
+    if (this.recentlyResumed()) warnings.push("resumed_from_sleep");
+    return warnings;
+  }
+
+  onResumed(fn: () => void): () => void {
+    this.resumed.add(fn);
+    return () => this.resumed.delete(fn);
+  }
+
+  stop(): void {
+    this.cancelLooking();
+    this.doc.removeEventListener("visibilitychange", this.onVisibility);
+    this.win.removeEventListener("beforeunload", this.onBeforeUnload as EventListener);
+    this.win.removeEventListener("pageshow", this.onTimer);
+    this.win.removeEventListener("focus", this.onTimer);
+    this.wakeLock.release();
+  }
+
+  private set(patch: Partial<PageGuardState>): void {
+    this.guard = { ...this.guard, ...patch };
+    this.store.set(this.guard);
+  }
+
+  private hidden(): boolean {
+    return this.doc.visibilityState !== "visible";
+  }
+
+  private cancelLooking(): void {
+    this.stopLooking?.();
+    this.stopLooking = null;
+  }
+
+  private recentlyResumed(): boolean {
+    const at = this.resumedAtWall;
+    return at !== null && this.clock.wallMs() - at < RESUMED_WARNING_MS;
+  }
+
+  private noteResumed(): void {
+    for (const fn of [...this.resumed]) fn();
   }
 
   /**
@@ -125,124 +251,68 @@ export function createPageWatch(deps: PageWatchDeps): PageWatch {
    * most, so only a much longer silence counts there; a visible page that was silent for 10 s
    * slept (or was suspended). Returns the silent time when it counts as a gap, else 0.
    */
-  function look(wasHidden: boolean): number {
-    const now = clock.elapsedMs();
-    const silent = now - lastLook;
-    lastLook = now;
+  private look(wasHidden: boolean): number {
+    const now = this.clock.elapsedMs();
+    const silent = now - this.lastLook;
+    this.lastLook = now;
     return silent >= (wasHidden ? BACKGROUND_GAP_MS : SLEEP_GAP_MS) ? silent : 0;
   }
 
-  function onGap(silentMs: number, wasHidden: boolean): void {
-    if (!monitoring) return;
+  private onGap(silentMs: number, wasHidden: boolean): void {
+    if (!this.monitoring) return;
     // The sockets did not survive the gap: let the core retry at once.
-    noteResumed();
+    this.noteResumed();
     if (wasHidden) return; // the return from the background reports it
-    resumedAtWall = clock.wallMs();
-    set({ away: { kind: "sleep", awayMs: silentMs, endWallMs: clock.wallMs() } });
+    this.resumedAtWall = this.clock.wallMs();
+    this.set({ away: { kind: "sleep", awayMs: silentMs, endWallMs: this.clock.wallMs() } });
   }
 
-  function onTimer(): void {
-    const wasHidden = hidden();
-    const gap = look(wasHidden);
-    if (gap > 0) onGap(gap, wasHidden);
-  }
+  private readonly onTimer = (): void => {
+    const wasHidden = this.hidden();
+    const gap = this.look(wasHidden);
+    if (gap > 0) this.onGap(gap, wasHidden);
+  };
 
-  function onVisibility(): void {
-    const nowHidden = hidden();
+  private readonly onVisibility = (): void => {
+    const nowHidden = this.hidden();
     // The look belongs to the state the page was in until now.
-    const gap = look(!nowHidden);
-    const nowWall = clock.wallMs();
-    if (nowHidden) {
-      hiddenSinceWall = nowWall;
-      set({ hidden: true });
-      if (gap > 0) onGap(gap, false);
-      return;
-    }
-    const since = hiddenSinceWall;
-    hiddenSinceWall = null;
-    if (monitoring && since !== null) {
-      const awayMs = nowWall - since;
-      const away: AwayReport | null =
-        awayMs >= AWAY_REPORT_MIN_MS ? { kind: "background", awayMs, endWallMs: nowWall } : null;
-      set({ hidden: false, ...(away ? { away } : {}) });
-      noteResumed();
-    } else {
-      set({ hidden: false });
-    }
-    acquire();
+    const gap = this.look(!nowHidden);
+    if (nowHidden) this.onHidden(gap);
+    else this.onShown();
+  };
+
+  private onHidden(gap: number): void {
+    this.hiddenSinceWall = this.clock.wallMs();
+    this.set({ hidden: true });
+    if (gap > 0) this.onGap(gap, false);
   }
 
-  function onBeforeUnload(event: BeforeUnloadEvent): void {
-    if (!monitoring) return;
+  private onShown(): void {
+    const since = this.hiddenSinceWall;
+    this.hiddenSinceWall = null;
+    if (this.monitoring && since !== null) this.reportReturn(since);
+    else this.set({ hidden: false });
+    this.wakeLock.acquire();
+  }
+
+  /** The page is back in front after `since`: a long enough stay away is reported. */
+  private reportReturn(since: number): void {
+    const nowWall = this.clock.wallMs();
+    const awayMs = nowWall - since;
+    const away: AwayReport | null =
+      awayMs >= AWAY_REPORT_MIN_MS ? { kind: "background", awayMs, endWallMs: nowWall } : null;
+    this.set({ hidden: false, ...(away ? { away } : {}) });
+    this.noteResumed();
+  }
+
+  private readonly onBeforeUnload = (event: BeforeUnloadEvent): void => {
+    if (!this.monitoring) return;
     // The browser shows its own confirmation; the text of the page cannot be customised.
     event.preventDefault();
     event.returnValue = "";
-  }
-
-  // The page can be restored from the back/forward cache or regain focus after a sleep.
-  const onWake = (): void => onTimer();
-
-  doc.addEventListener("visibilitychange", onVisibility);
-  win.addEventListener("beforeunload", onBeforeUnload as EventListener);
-  win.addEventListener("pageshow", onWake);
-  win.addEventListener("focus", onWake);
-  hiddenSinceWall = hidden() ? clock.wallMs() : null;
-  set({ hidden: hidden() });
-
-  return {
-    state: { subscribe: store.subscribe },
-    setMonitoring(on) {
-      if (on === monitoring) return;
-      monitoring = on;
-      if (on) {
-        lastLook = clock.elapsedMs();
-        stopLooking = timers.every(onTimer, GAP_CHECK_MS);
-        acquire();
-        return;
-      }
-      stopLooking?.();
-      stopLooking = null;
-      const old = sentinel;
-      sentinel = null;
-      if (old) void old.release().catch(() => undefined);
-      resumedAtWall = null;
-      set({ wakeLock: "off", away: null });
-    },
-    retryKeepAwake() {
-      if (state.wakeLock === "lost") {
-        set({ wakeLock: "off" });
-        acquire();
-      }
-    },
-    dismissAway() {
-      set({ away: null });
-    },
-    unitWarnings() {
-      if (!monitoring) return [];
-      const warnings: UnitWarning[] = [];
-      if (state.hidden) warnings.push("page_hidden");
-      if (state.wakeLock === "lost" || state.wakeLock === "unsupported") {
-        warnings.push("wake_lock_off");
-      }
-      if (resumedAtWall !== null && clock.wallMs() - resumedAtWall < RESUMED_WARNING_MS) {
-        warnings.push("resumed_from_sleep");
-      }
-      return warnings;
-    },
-    onResumed(fn) {
-      resumed.add(fn);
-      return () => resumed.delete(fn);
-    },
-    stop() {
-      stopLooking?.();
-      stopLooking = null;
-      doc.removeEventListener("visibilitychange", onVisibility);
-      win.removeEventListener("beforeunload", onBeforeUnload as EventListener);
-      win.removeEventListener("pageshow", onWake);
-      win.removeEventListener("focus", onWake);
-      const old = sentinel;
-      sentinel = null;
-      if (old) void old.release().catch(() => undefined);
-    },
   };
+}
+
+export function createPageWatch(deps: PageWatchDeps): PageWatch {
+  return new BrowserPageWatch(deps);
 }

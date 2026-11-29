@@ -1,13 +1,4 @@
-import type {
-  CoreApi,
-  DeviceStatus,
-  IceServer,
-  InviteMailbox,
-  LinkConfig,
-  LinkEvent,
-  LinkState,
-  LinkStatus,
-} from "@guardedsleep/core-wasm";
+import type { CoreApi, DeviceStatus, IceServer, InviteMailbox } from "@guardedsleep/core-wasm";
 import { get, readable, writable, type Readable } from "svelte/store";
 import {
   defaultAppState,
@@ -26,7 +17,6 @@ import {
   type DeviceBattery,
   type ListenMode,
   type PageGuardState,
-  type PairingError,
   type PairingState,
   type ParentMonitorState,
   type ParentTalkFields,
@@ -43,23 +33,20 @@ import type { Clock, Timers } from "./clock";
 import { encodeBase64Url } from "./encoding";
 import { toRtcIceServer } from "./ice-servers";
 import { mailboxesForUrls, signalingUrlsOf } from "./invite-mailboxes";
-import { LinkDriver, type LinkListener } from "./link-driver";
-import type { InboundAudioStats, MediaEngine } from "./media-engine";
+import { buildLinkConfig, type LinkConfigSource, type NoiseGate } from "./link-config";
+import { LinkDriver } from "./link-driver";
+import type { MediaEngine } from "./media-engine";
 import { idleWatch, type PageWatch } from "./page-watch";
 import { BabyTalkModel, ParentTalkModel, preemptingAlerts } from "./talk-model";
-import type { MicrophonePermission } from "./talk-audio";
 import { ParentModel } from "./parent-model";
-import {
-  ALARM_AFTER_MS,
-  INVITE_VALIDITY_MS,
-  MAX_HEARTBEAT_MS,
-  MIN_HEARTBEAT_MS,
-  OWN_BATTERY_LOW_PCT,
-  PAIRING_UNREACHABLE_AFTER_MS,
-  PSK_BYTES,
-} from "./policy";
+import { INVITE_VALIDITY_MS, OWN_BATTERY_LOW_PCT, PSK_BYTES } from "./policy";
 import type { SignalingFactory } from "./signaling";
-import { phaseOf } from "./status-mapping";
+import { ParentTalkControls, type TalkMicPort } from "./parent-talk";
+import type { MicrophonePermission } from "./talk-audio";
+import { MergedState } from "./merged-state";
+import { PairingKeeper } from "./pairing-keeper";
+import { createRunListener, type RunHost } from "./run-listener";
+import { newPendingPairing, type RunStart, type Run } from "./run-state";
 
 /** Tells the controller when the network came back (the core then retries at once). */
 export interface NetworkWatcher {
@@ -67,14 +54,7 @@ export interface NetworkWatcher {
   stop(): void;
 }
 
-/** The browser's microphone for talk-back (parent): the support check, the permission, the prompt. */
-export interface TalkMicPort {
-  /** False in iOS Safari and on a page without media devices: the button says "not supported". */
-  supported: boolean;
-  query(): Promise<MicrophonePermission>;
-  /** The permission step: asks once and closes the microphone again at once. */
-  request(): Promise<"granted" | "refused">;
-}
+export type { TalkMicPort };
 
 export interface ControllerDeps {
   core: Pick<
@@ -133,64 +113,25 @@ export interface ControllerDeps {
   page?: PageWatch;
 }
 
-/** Pairing material of this page. In memory only: never storage, URLs, logs or the DOM. */
-interface StoredPairing {
-  pskB64Url: string;
-  /** The pairing's mailbox set (invite, then mailbox updates): the only source for the core. */
-  urls: string[];
-  pairedBefore: boolean;
-  /** The pinned parent secret (64 hex characters): memory only, like the PSK. */
-  parentSecret: string | null;
-  /** Parent: the end of the first-pairing window (Unix seconds) while the baby has not acknowledged. */
-  pinUntilS: number | null;
-}
-
-interface PendingPairing {
-  pskB64Url: string;
-  urls: string[];
-  startedAt: number;
-  expiresAtElapsedMs: number | null;
-  unreachableShown: boolean;
-  /** The parent secret of a stored pairing (a pending first pairing has none yet). */
-  parentSecret: string | null;
-  /**
-   * What the core reported before the first verification saved the pairing (the events can come
-   * before or after the `connected` status).
-   */
-  pinnedSecret: string | null;
-  receivedUrls: string[] | null;
-  /**
-   * The first-pairing window (Unix seconds): the expiry of the invite, then the last
-   * `window_until_s` of `parent_pinned`. Null once the baby acknowledged the secret.
-   */
-  pinUntilS: number | null;
-}
-
-interface Run {
-  id: number;
-  role: Role;
-  pending: PendingPairing | null;
-  monitoring: boolean;
-  driver: LinkDriver | null;
-  /** Parent: "OK, stop here too" was tapped; the run ends when the core says `stopped`. */
-  ackStopPending?: boolean;
-}
-
-/** Web-only failure keys of a run that could not start (no core key exists for them). */
-/** Length of the core's CSPRNG seed (the seed field of the link config, sent as hex). */
-const SEED_BYTES = 32;
-
 /** The browser has not allowed the microphone; "unknown" decides at the start as before. */
 function micBlocked(state: MicrophonePermission): boolean {
   return state === "prompt" || state === "denied";
 }
 
-function toHex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+/** True when any of the named settings differs between two states. */
+function settingChanged(
+  before: SettingsState,
+  after: SettingsState,
+  ...keys: (keyof SettingsState)[]
+): boolean {
+  return keys.some((key) => before[key] !== after[key]);
 }
 
-const MIC_DENIED = "mic_denied";
-const MIC_UNAVAILABLE = "mic_unavailable";
+/** The failure key of a microphone that could not be opened: refused by the user, or missing. */
+function micFailureKey(error: DOMException | null): string {
+  const refused = error?.name === "NotAllowedError" || error?.name === "SecurityError";
+  return refused ? "mic_denied" : "mic_unavailable";
+}
 
 /**
  * The platform layer's single entry point for the UI (the web `LinkController`). Owns at most one
@@ -207,24 +148,30 @@ export class WebController implements AppController {
   private readonly soundStore = writable(false);
   private readonly parentModel: ParentModel;
   private readonly babyModel: BabyModel;
-  private readonly parentStore = writable<ParentMonitorState>(defaultParentMonitor());
-  private readonly babyStore = writable<BabyMonitorState>(defaultBabyMonitor());
-  private readonly webTalkStore = writable<WebTalkState>(defaultWebTalk());
   // The models publish their own part; the stores always carry the merged state.
-  private parentBase: ParentMonitorState = defaultParentMonitor();
-  private parentTalk: ParentTalkFields = defaultParentTalkFields();
-  private babyBase: BabyMonitorState = defaultBabyMonitor();
-  private babyTalk: BabyTalkFields = { parentTalking: false, lastTalk: null };
+  private readonly parentState = new MergedState<ParentMonitorState, ParentTalkFields>(
+    defaultParentMonitor(),
+    defaultParentTalkFields(),
+  );
+  private readonly babyState = new MergedState<BabyMonitorState, BabyTalkFields>(
+    defaultBabyMonitor(),
+    { parentTalking: false, lastTalk: null },
+  );
+  private readonly webTalkStore = writable<WebTalkState>(defaultWebTalk());
   private readonly talkModel: ParentTalkModel;
   private readonly babyTalkModel: BabyTalkModel;
   private readonly alerts: AlertSink;
+  private readonly talkControls: ParentTalkControls;
+  /** The deployment CSP as the page's own check (version skew); used for the config and the driver. */
+  private readonly mailboxAllowed: NonNullable<ControllerDeps["connectAllowed"]>;
+  private readonly runHost: RunHost;
 
   readonly app: Readable<AppState> = this.appStore;
   readonly settings: Readable<SettingsState> = this.settingsStore;
   readonly pairing: Readable<PairingState | null> = this.pairingStore;
   readonly soundUnlocked: Readable<boolean> = this.soundStore;
-  readonly parent: Readable<ParentMonitorState> = this.parentStore;
-  readonly baby: Readable<BabyMonitorState> = this.babyStore;
+  readonly parent: Readable<ParentMonitorState> = this.parentState.readable;
+  readonly baby: Readable<BabyMonitorState> = this.babyState.readable;
   readonly webTalk: Readable<WebTalkState> = this.webTalkStore;
   readonly alarmTonePlayback: Readable<AlarmTonePlayback>;
   readonly deviceBattery: Readable<DeviceBattery | null>;
@@ -233,7 +180,11 @@ export class WebController implements AppController {
   private readonly page: PageWatch;
   private appState: AppState = defaultAppState();
   private settingsState: SettingsState = defaultSettings();
-  private stored: StoredPairing | null = null;
+  private readonly keeper = new PairingKeeper({
+    pairingStore: this.pairingStore,
+    setApp: (patch) => this.setApp(patch),
+    endPendingRun: (run) => this.endPendingRun(run),
+  });
   /** The TURN entry with its password: here only, never in a store, a log or browser storage. */
   private turn: TurnEntry | null = null;
   private run: Run | null = null;
@@ -241,6 +192,7 @@ export class WebController implements AppController {
   private lastBattery: DeviceBattery | null = null;
 
   constructor(private readonly deps: ControllerDeps) {
+    this.mailboxAllowed = deps.connectAllowed ?? (() => true);
     this.deviceBattery = deps.battery ?? readable<DeviceBattery | null>(null);
     this.alarmTonePlayback = deps.tones?.playback ?? readable<AlarmTonePlayback>({ kind: "idle" });
     this.page = deps.page ?? idleWatch();
@@ -248,29 +200,31 @@ export class WebController implements AppController {
     // After a sleep or a return from the background the sockets are likely dead: the core retries
     // at once on this existing input and decides everything else itself.
     this.page.onResumed(() => this.run?.driver?.input({ type: "network_available" }));
-    this.alerts = preemptingAlerts(deps.alerts, () => this.preemptTalk());
-    this.parentModel = new ParentModel(
-      deps.clock,
-      this.alerts,
-      {
+    this.alerts = preemptingAlerts(deps.alerts, () => this.talkControls.preempt());
+    this.parentModel = new ParentModel({
+      clock: deps.clock,
+      sink: this.alerts,
+      effects: {
         muteRemote: (muted) => this.run?.driver?.media((m) => m.setPlaybackMuted(muted)),
         listenStopped: () => this.run?.driver?.input({ type: "set_listen", enabled: false }),
         testAlertArrived: (wallMs) => this.updateSettingsState({ lastTestWallMs: wallMs }),
         snoozeEnded: () => undefined,
       },
-      () => this.settingsState.threshold,
-      (state) => {
-        this.parentBase = state;
-        this.publishParent();
+      threshold: () => this.settingsState.threshold,
+      onChange: (state) => {
+        this.parentState.setBase(state);
       },
-    );
+    });
     this.babyModel = new BabyModel(deps.clock, (state) => {
-      this.babyBase = state;
-      this.publishBaby();
+      this.babyState.setBase(state);
     });
     this.talkModel = new ParentTalkModel(deps.clock, (fields) => {
-      this.parentTalk = fields;
-      this.publishParent();
+      this.parentState.setFields(fields);
+    });
+    this.talkControls = new ParentTalkControls({
+      model: this.talkModel,
+      mic: deps.talkMic,
+      currentRun: () => this.run,
     });
     this.talkModel.setBrowserSupported(deps.talkMic?.supported ?? false);
     this.webTalkStore.set({
@@ -281,21 +235,46 @@ export class WebController implements AppController {
       deps.clock,
       () => this.babyModel.parentDisplayName,
       (fields) => {
-        this.babyTalk = fields;
-        this.publishBaby();
+        this.babyState.setFields(fields);
       },
     );
-    // A page that leaves the front must not keep the microphone: the talk ends at once.
-    this.page.state.subscribe((guard) => {
-      if (guard.hidden) this.interruptTalk();
-    });
+    this.runHost = {
+      timers: deps.timers,
+      parentModel: this.parentModel,
+      babyModel: this.babyModel,
+      talkModel: this.talkModel,
+      babyTalkModel: this.babyTalkModel,
+      isCurrent: (run) => this.run === run,
+      stopMonitoring: () => this.stopMonitoring(),
+      refreshTalkPermission: (run) => this.talkControls.refreshPermission(run),
+      onPairingStatus: (run, status) => this.keeper.onStatus(run, status),
+      keepParentSecret: (run, secret, untilS) => this.keeper.keepParentSecret(run, secret, untilS),
+      keepMailboxes: (run, mailboxes) => this.keeper.keepMailboxes(run, mailboxes),
+      checkPairingTimers: (run, now) => this.keeper.checkTimers(run, now),
+    };
     this.babyModel.setSettings(this.settingsState.threshold, this.settingsState.holdSeconds);
-    deps.gate.onChange((unlocked) => {
+    this.watchPage();
+    this.watchSound();
+    this.watchBattery();
+  }
+
+  /** A page that leaves the front must not keep the microphone: the talk ends at once. */
+  private watchPage(): void {
+    this.page.state.subscribe((guard) => {
+      if (guard.hidden) this.talkControls.interrupt();
+    });
+  }
+
+  private watchSound(): void {
+    this.deps.gate.onChange((unlocked) => {
       this.soundStore.set(unlocked);
       this.onSoundState(unlocked);
     });
-    // This device's own battery feeds the parent's readiness: the only issue a browser can know.
-    deps.battery?.subscribe((b) => {
+  }
+
+  /** This device's own battery feeds the parent's readiness: the only issue a browser can know. */
+  private watchBattery(): void {
+    this.deps.battery?.subscribe((b) => {
       this.lastBattery = b;
       // "Charger seen" lives here, as Android keeps it in the platform: only while a baby run is on.
       if (this.run?.role === "baby") this.babyModel.noteCharging(b?.charging ?? null);
@@ -367,30 +346,24 @@ export class WebController implements AppController {
     if (JSON.stringify(after) === JSON.stringify(before)) return;
     this.settingsState = after;
     this.settingsStore.set(after);
-    if (after.connectionAlarmTone !== before.connectionAlarmTone) {
+    if (settingChanged(before, after, "connectionAlarmTone")) {
       this.deps.tones?.setAlarmTone(after.connectionAlarmTone);
     }
     this.babyModel.setSettings(after.threshold, after.holdSeconds);
-    const r = this.run;
-    if (!r?.driver) return;
-    if (
-      r.role === "baby" &&
-      (after.threshold !== before.threshold || after.holdSeconds !== before.holdSeconds)
-    ) {
-      r.driver.input({
-        type: "set_noise_gate",
-        threshold: this.clampThreshold(after.threshold),
-        hold_ms: after.holdSeconds * 1000,
-      });
+    if (this.run?.driver) this.applySettingsToRun(this.run, before, after);
+  }
+
+  /** What a running link is told when a setting it depends on changed. */
+  private applySettingsToRun(r: Run, before: SettingsState, after: SettingsState): void {
+    const driver = r.driver;
+    if (!driver) return;
+    if (r.role === "baby" && settingChanged(before, after, "threshold", "holdSeconds")) {
+      driver.input({ type: "set_noise_gate", ...this.noiseGateOf(after) });
     }
-    if (after.alertGainPct !== before.alertGainPct) {
-      r.driver.media((m) => m.setPlaybackGainPct(after.alertGainPct));
+    if (settingChanged(before, after, "alertGainPct")) {
+      driver.media((m) => m.setPlaybackGainPct(after.alertGainPct));
     }
-    if (
-      after.talkBackEnabled !== before.talkBackEnabled ||
-      after.talkVolumePct !== before.talkVolumePct ||
-      after.talkChime !== before.talkChime
-    ) {
+    if (settingChanged(before, after, "talkBackEnabled", "talkVolumePct", "talkChime")) {
       this.sendTalkSettings();
     }
   }
@@ -410,7 +383,7 @@ export class WebController implements AppController {
   forgetPairing(): void {
     this.stopMonitoring();
     this.cancelPairing();
-    this.stored = null;
+    this.keeper.forget();
     this.parentModel.cancelSnooze();
     this.setApp({ paired: false, peerName: null });
   }
@@ -478,24 +451,21 @@ export class WebController implements AppController {
       this.pairingStore.set(makePairingState("failed", { error: "unreachable" }));
       return;
     }
-    const pending: PendingPairing = {
+    const pending = newPendingPairing({
       pskB64Url,
       urls,
       startedAt: now,
       expiresAtElapsedMs: now + INVITE_VALIDITY_MS,
-      unreachableShown: false,
       parentSecret: null,
-      pinnedSecret: null,
-      receivedUrls: null,
       pinUntilS: expiresAtS,
-    };
+    });
     this.pairingStore.set(
       makePairingState("showing_code", {
         codePayload: invite.text,
         expiresAtElapsedMs: pending.expiresAtElapsedMs,
       }),
     );
-    void this.startRun("baby", pending, false, false);
+    void this.startRun({ role: "baby", pending, pairedBefore: false, monitoring: false });
   }
 
   refreshPairingCode(): void {
@@ -521,29 +491,22 @@ export class WebController implements AppController {
     parsed.invite.psk.fill(0);
     this.pairingStore.set(makePairingState("connecting"));
     // Kept only after the first verification, so a wrong code never leaves a pairing behind.
-    void this.startRun(
-      "parent",
-      {
-        pskB64Url,
-        urls: signalingUrlsOf(parsed.invite.mailboxes),
-        startedAt: this.deps.clock.elapsedMs(),
-        expiresAtElapsedMs: null,
-        unreachableShown: false,
-        parentSecret: null,
-        pinnedSecret: null,
-        receivedUrls: null,
-        pinUntilS: parsed.invite.expiresAtEpochS,
-      },
-      false,
-      false,
-    );
+    const pending = newPendingPairing({
+      pskB64Url,
+      urls: signalingUrlsOf(parsed.invite.mailboxes),
+      startedAt: this.deps.clock.elapsedMs(),
+      expiresAtElapsedMs: null,
+      parentSecret: null,
+      pinUntilS: parsed.invite.expiresAtEpochS,
+    });
+    void this.startRun({ role: "parent", pending, pairedBefore: false, monitoring: false });
   }
 
   // ---- monitoring --------------------------------------------------------------------------
 
   startMonitoring(): void {
     const mic = this.deps.talkMic;
-    if (this.appState.role !== "baby" || !mic || this.run) {
+    if (!mic || !this.needsMicrophoneCheck()) {
       this.beginMonitoring();
       return;
     }
@@ -553,6 +516,11 @@ export class WebController implements AppController {
       this.setApp({ microphoneNeeded: blocked });
       if (!blocked) this.beginMonitoring();
     });
+  }
+
+  /** Only a baby that starts a fresh run depends on the browser's microphone permission. */
+  private needsMicrophoneCheck(): boolean {
+    return this.appState.role === "baby" && this.run === null;
   }
 
   private beginMonitoring(): void {
@@ -566,25 +534,18 @@ export class WebController implements AppController {
       this.setApp({ monitoring: true });
       return;
     }
-    const stored = this.stored;
+    const stored = this.keeper.stored;
     if (!stored) return;
     this.setApp({ monitoring: true });
-    void this.startRun(
-      role,
-      {
-        pskB64Url: stored.pskB64Url,
-        urls: stored.urls,
-        startedAt: this.deps.clock.elapsedMs(),
-        expiresAtElapsedMs: null,
-        unreachableShown: false,
-        parentSecret: stored.parentSecret,
-        pinnedSecret: null,
-        receivedUrls: null,
-        pinUntilS: stored.pinUntilS,
-      },
-      stored.pairedBefore,
-      true,
-    );
+    const pending = newPendingPairing({
+      pskB64Url: stored.pskB64Url,
+      urls: stored.urls,
+      startedAt: this.deps.clock.elapsedMs(),
+      expiresAtElapsedMs: null,
+      parentSecret: stored.parentSecret,
+      pinUntilS: stored.pinUntilS,
+    });
+    void this.startRun({ role, pending, pairedBefore: stored.pairedBefore, monitoring: true });
   }
 
   stopMonitoring(): void {
@@ -676,67 +637,27 @@ export class WebController implements AppController {
   // ---- talk-back (parent) ------------------------------------------------------------------
 
   setTalk(pressed: boolean): void {
-    if (pressed) this.talkPressed();
-    else this.talkReleased();
-  }
-
-  private talkPressed(): void {
-    const driver = this.run?.driver;
-    if (!driver || this.run?.role !== "parent") return;
-    if (this.talkModel.busy || !this.talkModel.available) return;
-    const permission = this.talkModel.permission;
-    if (permission !== "granted" && permission !== "done") {
-      // The permission step comes before the first talk, never during a hold: nothing is sent.
-      this.talkModel.setPermission("sheet");
-      return;
-    }
-    // Warm start: the browser opens the microphone now; it is attached only at the grant.
-    driver.media((m) => void m.warmTalkMic());
-    driver.input({ type: "set_talk", pressed: true });
-  }
-
-  private talkReleased(): void {
-    const driver = this.run?.driver;
-    if (!driver || this.run?.role !== "parent" || !this.talkModel.busy) return;
-    driver.input({ type: "set_talk", pressed: false });
-    // Released before the grant: the warm microphone was never attached; close it now.
-    driver.media((m) => m.discardTalkMic());
+    this.talkControls.setTalk(pressed);
   }
 
   interruptTalk(): void {
-    this.talkReleased();
+    this.talkControls.interrupt();
   }
 
   requestTalkPermission(): void {
-    const port = this.deps.talkMic;
-    if (!port) return;
-    void port.request().then((result) => this.talkPermissionResult(result === "granted"));
+    this.talkControls.requestPermission();
   }
 
   talkPermissionResult(granted: boolean): void {
-    this.talkModel.setPermission(granted ? "done" : "refused");
+    this.talkControls.permissionResult(granted);
   }
 
   dismissTalkPermission(): void {
-    const permission = this.talkModel.permission;
-    this.talkModel.setPermission(permission === "done" ? "granted" : "unknown");
+    this.talkControls.dismissPermission();
   }
 
   dismissTalkCoach(): void {
     this.updateSettingsState({ talkCoachSeen: true });
-  }
-
-  /** An alert is about to sound on this device: a talk in progress ends first. */
-  private preemptTalk(): void {
-    if (this.talkModel.busy) this.run?.driver?.input({ type: "alert_preempts_talk" });
-  }
-
-  private refreshTalkPermission(run: Run): void {
-    const port = this.deps.talkMic;
-    if (!port?.supported) return;
-    void port.query().then((state) => {
-      if (this.run === run && state === "granted") this.talkModel.setPermission("granted");
-    });
   }
 
   // ---- talk-back (baby) --------------------------------------------------------------------
@@ -766,9 +687,13 @@ export class WebController implements AppController {
     this.run?.driver?.input({ type: "talk_settings_opened" });
   }
 
-  /** A threshold below the core's lowest is raised to it (the core's own constant, no copy). */
-  private clampThreshold(threshold: number): number {
-    return Math.min(1, Math.max(this.deps.core.minNoiseThreshold(), threshold));
+  /**
+   * The noise gate of the settings; a threshold below the core's lowest is raised to it (the
+   * core's own constant, no copy).
+   */
+  private noiseGateOf(s: SettingsState): NoiseGate {
+    const threshold = Math.min(1, Math.max(this.deps.core.minNoiseThreshold(), s.threshold));
+    return { threshold, hold_ms: s.holdSeconds * 1000 };
   }
 
   private sendTalkSettings(): void {
@@ -801,12 +726,31 @@ export class WebController implements AppController {
 
   // ---- runs --------------------------------------------------------------------------------
 
-  private async startRun(
-    role: Role,
-    pending: PendingPairing,
-    pairedBefore: boolean,
-    monitoring: boolean,
-  ): Promise<void> {
+  private async startRun(start: RunStart): Promise<void> {
+    const run = this.openRun(start);
+    let media: MediaEngine;
+    try {
+      media = await this.deps.createMedia(run.role, userTurnServers(this.turn));
+    } catch (e) {
+      if (this.run === run) this.onMediaFailed(run, e instanceof DOMException ? e : null);
+      return;
+    }
+    if (this.run !== run) {
+      // Cancelled while the browser asked for the microphone.
+      media.release();
+      return;
+    }
+    const driver = this.createDriver(run, start, media);
+    run.driver = driver;
+    this.deps.network.start(() => driver.input({ type: "network_available" }));
+    driver.start();
+    if (run.role === "baby") this.initBabyRun(driver);
+    else this.initParentRun(run, driver);
+  }
+
+  /** Replaces the current run with a new one and resets everything the models kept of the last. */
+  private openRun(start: RunStart): Run {
+    const { role, pending, monitoring } = start;
     this.stopRun(false);
     const run: Run = {
       id: ++this.runCounter,
@@ -824,63 +768,50 @@ export class WebController implements AppController {
     this.talkModel.reset();
     this.babyTalkModel.reset();
     this.webTalkStore.update((w) => ({ ...w, soundSuspended: false }));
+    return run;
+  }
 
-    let media: MediaEngine;
-    try {
-      media = await this.deps.createMedia(role, userTurnServers(this.turn));
-    } catch (e) {
-      if (this.run === run) this.onMediaFailed(run, e);
-      return;
-    }
-    if (this.run !== run) {
-      // Cancelled while the browser asked for the microphone.
-      media.release();
-      return;
-    }
-
+  private createDriver(run: Run, start: RunStart, media: MediaEngine): LinkDriver {
+    const { role, pending, pairedBefore } = start;
     const settings = this.settingsState;
-    const driver = new LinkDriver({
-      config: this.buildConfig(role, pending, pairedBefore, settings),
+    // A browser cannot silence its device; the parent then sees "unknown", never a promise.
+    const deviceStatus = role === "baby" ? (this.deps.deviceStatus ?? (() => ({}))) : undefined;
+    return new LinkDriver({
+      config: buildLinkConfig(this.configSource(), { role, pending, pairedBefore, settings }),
       core: this.deps.core,
       signaling: this.deps.signaling,
       media,
       clock: this.deps.clock,
       timers: this.deps.timers,
-      listener: this.listenerFor(run),
+      listener: createRunListener(this.runHost, run),
       entropy: this.deps.entropy(),
       mailboxAllowed: this.mailboxAllowed,
-      deviceStatus: role === "baby" ? (this.deps.deviceStatus ?? (() => ({}))) : undefined,
-      // A browser cannot silence its device; the parent then sees "unknown", never a promise.
-      applyQuiet: role === "baby" ? (this.deps.deviceStatus ?? (() => ({}))) : undefined,
+      deviceStatus,
+      applyQuiet: deviceStatus,
     });
-    run.driver = driver;
-    this.deps.network.start(() => driver.input({ type: "network_available" }));
-    driver.start();
-    if (role === "baby") {
-      // A browser captures raw (no echo cancellation), which the playback check needs; the
-      // settings are this page's; a suspended audio context cannot play a talk.
-      driver.input({ type: "set_raw_capture", raw: true });
-      this.sendTalkSettings();
-      this.webTalkStore.update((w) => ({ ...w, soundSuspended: !this.deps.gate.unlocked }));
-      driver.input({ type: "set_talk_muted", muted: !this.deps.gate.unlocked });
-    } else {
-      this.refreshTalkPermission(run);
-    }
-    if (role === "parent") {
-      driver.media((m) => m.setPlaybackGainPct(settings.alertGainPct));
-      const snoozeUntil = this.parentModel.snoozeUntilElapsedMs();
-      if (snoozeUntil !== null) driver.input({ type: "set_snooze", until_ms: snoozeUntil });
-    }
   }
 
-  private onMediaFailed(run: Run, error: unknown): void {
+  private initBabyRun(driver: LinkDriver): void {
+    // A browser captures raw (no echo cancellation), which the playback check needs; the
+    // settings are this page's; a suspended audio context cannot play a talk.
+    driver.input({ type: "set_raw_capture", raw: true });
+    this.sendTalkSettings();
+    this.webTalkStore.update((w) => ({ ...w, soundSuspended: !this.deps.gate.unlocked }));
+    driver.input({ type: "set_talk_muted", muted: !this.deps.gate.unlocked });
+  }
+
+  private initParentRun(run: Run, driver: LinkDriver): void {
+    this.talkControls.refreshPermission(run);
+    driver.media((m) => m.setPlaybackGainPct(this.settingsState.alertGainPct));
+    const snoozeUntil = this.parentModel.snoozeUntilElapsedMs();
+    if (snoozeUntil !== null) driver.input({ type: "set_snooze", until_ms: snoozeUntil });
+  }
+
+  private onMediaFailed(run: Run, error: DOMException | null): void {
     this.run = null;
     this.alerts.clear();
     if (run.role === "baby") {
-      const name = error instanceof DOMException ? error.name : "";
-      this.babyModel.fail(
-        name === "NotAllowedError" || name === "SecurityError" ? MIC_DENIED : MIC_UNAVAILABLE,
-      );
+      this.babyModel.fail(micFailureKey(error));
     }
     if (run.pending) {
       // The detail (microphone) is on the baby state; pairing only learns that it cannot go on.
@@ -913,45 +844,15 @@ export class WebController implements AppController {
     this.babyTalkModel.reset();
   }
 
-  private buildConfig(
-    role: Role,
-    pending: PendingPairing,
-    pairedBefore: boolean,
-    s: SettingsState,
-  ): LinkConfig {
-    const heartbeat = Math.min(
-      MAX_HEARTBEAT_MS,
-      Math.max(MIN_HEARTBEAT_MS, s.heartbeatSeconds * 1000),
-    );
-    const liveness = 2 * heartbeat + 5_000;
-    // The core rejects a link whose loss detection is not at least 20 s ahead of the alarm.
-    const alarmAfter = Math.max(ALARM_AFTER_MS, liveness + 20_000);
+  private configSource(): LinkConfigSource {
     return {
-      role,
-      psk_b64url: pending.pskB64Url,
-      // Fresh for every run: the core derives every nonce from it, so a reused seed would repeat them.
-      seed: toHex(this.deps.randomBytes(SEED_BYTES)),
-      paired_before: pairedBefore,
-      heartbeat_interval_ms: heartbeat,
-      alarm_after_ms: alarmAfter,
-      noise_threshold: this.clampThreshold(s.threshold),
-      noise_hold_ms: s.holdSeconds * 1000,
-      ...(pending.parentSecret === null ? {} : { pinned_parent: pending.parentSecret }),
-      ...(pending.pinUntilS === null ? {} : { pin_window_until_s: pending.pinUntilS }),
-      ...(role === "parent" ? { device_name: this.deps.deviceName?.() ?? "" } : {}),
-      // The relay mailboxes of the pairing record: the core opens each at its own address, and a
-      // record without any works LAN-only (no fallback to a default or a setting; the owner
-      // decision of 2026-11-07). The baby also sends the set to the parent after each verification.
-      mailboxes: this.withOnlyLocal(mailboxesForUrls(pending.urls)).filter((m) =>
-        this.mailboxAllowed(m.url),
-      ),
-      allow_dev_loopback: this.deps.allowDevLoopback ?? false,
-      // The core drops the relay entries of `project_host` only when it gets the host: `only_local`
-      // alone filters nothing. Takes effect from the next run.
-      only_local: s.onlyLocal,
-      ...(s.onlyLocal && this.deps.projectServer
-        ? { project_host: this.deps.projectServer.host }
-        : {}),
+      randomBytes: (length) => this.deps.randomBytes(length),
+      noiseGate: (settings) => this.noiseGateOf(settings),
+      withOnlyLocal: (mailboxes) => this.withOnlyLocal(mailboxes),
+      mailboxAllowed: this.mailboxAllowed,
+      deviceName: () => this.deps.deviceName?.() ?? "",
+      allowDevLoopback: this.deps.allowDevLoopback ?? false,
+      projectHost: this.deps.projectServer?.host ?? null,
     };
   }
 
@@ -968,10 +869,6 @@ export class WebController implements AppController {
     return this.deps.defaultMailboxUrls();
   }
 
-  /** The deployment CSP as the page's own check (version skew); used for the config and the driver. */
-  private readonly mailboxAllowed = (url: string): boolean =>
-    this.deps.connectAllowed?.(url) ?? true;
-
   /**
    * The ONE place where "Only same Wi-Fi or my own server" (`SettingsState.onlyLocal`) filters the
    * project server out of a mailbox set (a new invite, an invite received here); the core owns the
@@ -983,171 +880,12 @@ export class WebController implements AppController {
     return this.deps.core.filterOnlyLocal(mailboxes, project.host);
   }
 
-  // ---- core callbacks ----------------------------------------------------------------------
-
-  private listenerFor(r: Run): LinkListener {
-    const current = (): boolean => this.run === r;
-    return {
-      onStatus: (status: LinkStatus, now: number) => {
-        if (!current()) return;
-        if (r.role === "parent") {
-          this.parentModel.onStatus(status, now);
-          this.talkModel.setConnected(phaseOf(status.state) === "connected");
-        } else this.babyModel.onStatus(status);
-        this.onPairingStatus(r, status);
-        if (r.ackStopPending) {
-          if (status.state === "stopped") {
-            r.ackStopPending = false;
-            // Not inside the core's callback: the stop talks to the driver again.
-            this.deps.timers.after(() => {
-              if (this.run === r) this.stopMonitoring();
-            }, 0);
-          } else if (["connecting", "reconnecting", "connected"].includes(status.state)) {
-            // The core ignored the tap (the baby device started again): nothing to stop.
-            r.ackStopPending = false;
-          }
-        }
-      },
-      onEvent: (event: LinkEvent, now: number) => {
-        if (!current()) return;
-        // The one event that carries the parent secret: kept in memory next to the PSK, never logged.
-        if (event.type === "parent_pinned")
-          this.keepParentSecret(r, event.secret, event.window_until_s ?? null);
-        else if (event.type === "mailboxes_updated") this.keepMailboxes(r, event.mailboxes);
-        if (r.role === "parent") {
-          this.parentModel.onEvent(event, now);
-          this.talkModel.onEvent(event, now);
-          // A microphone that failed may have lost its permission: ask again before the next talk.
-          if (
-            event.type === "talk_changed" &&
-            event.state.state === "ended" &&
-            event.state.reason === "mic_failed"
-          ) {
-            this.talkModel.setPermission("unknown");
-            this.refreshTalkPermission(r);
-          }
-        } else {
-          this.babyModel.onEvent(event);
-          this.babyTalkModel.onEvent(event);
-        }
-      },
-      onTick: (now: number) => {
-        if (!current()) return;
-        if (r.role === "parent") {
-          this.parentModel.onTick(now);
-          this.talkModel.onTick(now);
-        }
-        this.checkPairingTimers(r, now);
-      },
-      onMicLevel: (rms: number, now: number) => {
-        if (current()) this.babyModel.onMicLevel(rms, now);
-      },
-      onRemoteLevel: (rms: number, now: number) => {
-        if (current()) this.parentModel.onRemoteLevel(rms, now);
-      },
-      onTalkMicLevel: (rms: number, now: number) => {
-        if (current()) this.talkModel.onMicLevel(rms, now);
-      },
-      onInboundStats: (stats: InboundAudioStats, now: number) => {
-        if (current()) this.parentModel.onInboundStats(stats, now);
-      },
-      onTornDown: () => undefined,
-    };
-  }
-
-  private onPairingStatus(r: Run, status: LinkStatus): void {
-    const pending = r.pending;
-    if (!pending) return;
-    const state: LinkState = status.state;
-    // The baby counts the pairing as complete only when it pinned the parent (`parent_pinned`),
-    // not when the link connects: an unpinned baby has no parent.
-    if (state === "connected") {
-      if (r.role === "parent") this.completePairing(r, pending);
-    } else if (state === "failed_needs_user") {
-      const error: PairingError =
-        status.key === "pairing_key_mismatch" ? "key_mismatch" : "unreachable";
-      this.pairingStore.set(makePairingState("failed", { error }));
-      this.endPendingRun(r);
-    }
-  }
-
-  /** The pairing is kept (in memory) and the pairing link becomes the monitoring run. */
-  private completePairing(r: Run, pending: PendingPairing): void {
-    this.stored = {
-      pskB64Url: pending.pskB64Url,
-      urls: pending.receivedUrls ?? pending.urls,
-      pairedBefore: true,
-      parentSecret: pending.pinnedSecret,
-      pinUntilS: pending.pinUntilS,
-    };
-    r.pending = null;
-    r.monitoring = true;
-    // The pairing link becomes the monitoring run; the other device never sees a gap.
-    this.setApp({ paired: true, monitoring: true });
-    // Last, so a UI that reacts to "paired" already sees a consistent monitoring state.
-    this.pairingStore.set(makePairingState("paired"));
-  }
-
-  /**
-   * `parent_pinned`: the secret (and the first-pairing window) next to the PSK, in memory. Before
-   * the first verification saved the pairing they wait in the run; the baby completes its pairing
-   * here, at the pin.
-   */
-  private keepParentSecret(r: Run, secret: string, untilS: number | null): void {
-    if (r.pending) {
-      r.pending.pinnedSecret = secret;
-      r.pending.pinUntilS = untilS;
-      if (r.role === "baby") this.completePairing(r, r.pending);
-    } else if (this.stored) {
-      this.stored = { ...this.stored, parentSecret: secret, pinUntilS: untilS };
-    }
-  }
-
-  /** The baby's current mailbox set replaces the stored one. */
-  private keepMailboxes(r: Run, mailboxes: InviteMailbox[]): void {
-    const urls = signalingUrlsOf(mailboxes);
-    if (urls.length === 0) return;
-    if (r.pending) {
-      r.pending.receivedUrls = urls;
-    } else if (this.stored) {
-      this.stored = { ...this.stored, urls };
-    }
-  }
-
-  private checkPairingTimers(r: Run, now: number): void {
-    const pending = r.pending;
-    if (!pending) return;
-    const expiry = pending.expiresAtElapsedMs;
-    if (r.role === "baby" && expiry !== null && now >= expiry) {
-      // The code is dead: close the room so nobody can still use it.
-      this.pairingStore.set(makePairingState("expired"));
-      this.endPendingRun(r);
-      return;
-    }
-    if (
-      r.role === "parent" &&
-      !pending.unreachableShown &&
-      now - pending.startedAt >= PAIRING_UNREACHABLE_AFTER_MS
-    ) {
-      pending.unreachableShown = true;
-      this.pairingStore.set(makePairingState("connecting", { error: "unreachable" }));
-    }
-  }
-
   // ---- state -------------------------------------------------------------------------------
 
   private setApp(patch: Partial<AppState>): void {
     this.appState = { ...this.appState, ...patch };
     this.appStore.set(this.appState);
     if (patch.monitoring !== undefined) this.page.setMonitoring(patch.monitoring);
-  }
-
-  private publishParent(): void {
-    this.parentStore.set({ ...this.parentBase, ...this.parentTalk });
-  }
-
-  private publishBaby(): void {
-    this.babyStore.set({ ...this.babyBase, ...this.babyTalk });
   }
 
   private updateSettingsState(patch: Partial<SettingsState>): void {

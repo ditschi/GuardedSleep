@@ -29,237 +29,277 @@ export interface AttemptDeps {
 
 const CHANNEL_LABEL = "guardedsleep";
 
+type Stat = Record<string, unknown>;
+
+/** The first stat of the report that the predicate accepts, or null. */
+function findStat(report: RTCStatsReport, accepts: (stat: Stat) => boolean): Stat | null {
+  let found: Stat | null = null;
+  report.forEach((s: Stat) => {
+    if (found === null && accepts(s)) found = s;
+  });
+  return found;
+}
+
+const isAudioStat = (s: Stat): boolean => (s.kind ?? s.mediaType) === "audio";
+const hasAudioLevel = (s: Stat): boolean => isAudioStat(s) && typeof s.audioLevel === "number";
+
 /**
  * One PeerConnection + DataChannel for one core attempt handle. It contains no decisions: the
  * core asks for an offer, an answer or a close, and hears back what the connection did.
  */
-export function createRtcAttempt(
-  deps: AttemptDeps,
-  offerer: boolean,
-  listener: AttemptListener,
-): AttemptPort {
-  const pc = new deps.PeerConnection({ iceServers: deps.iceServers });
-  let closed = false;
-  let remoteSet = false;
-  let answerRequested = false;
-  let dataOpenSent = false;
-  let fingerprintSent = false;
-  let hasAudioReceiver = false;
-  let channel: RTCDataChannel | null = null;
+class RtcAttempt implements AttemptPort {
+  private readonly pc: RTCPeerConnection;
+  private closed = false;
+  private remoteSet = false;
+  private answerRequested = false;
+  private dataOpenSent = false;
+  private fingerprintSent = false;
+  private hasAudioReceiver = false;
+  private channel: RTCDataChannel | null = null;
   /** Parent: the second audio transceiver, the talk line. */
-  let talkTransceiver: RTCRtpTransceiver | null = null;
-  let talkTrackAttached = false;
-  const pendingIce: RTCIceCandidateInit[] = [];
-  const cancels = new Set<() => void>();
+  private talkTransceiver: RTCRtpTransceiver | null = null;
+  private talkTrackAttached = false;
+  private readonly pendingIce: RTCIceCandidateInit[] = [];
+  private readonly cancels = new Set<() => void>();
 
-  const fail = (): void => {
-    if (!closed) listener.onConnectionState("failed");
-  };
-
-  const signalOpen = (): void => {
-    if (dataOpenSent || closed) return;
-    dataOpenSent = true;
-    listener.onDataOpen();
-  };
-
-  const attachChannel = (dc: RTCDataChannel): void => {
-    channel = dc;
-    dc.onopen = signalOpen;
-    dc.onclose = () => {
-      if (!closed) listener.onDataClosed();
-    };
-    dc.onmessage = (ev: MessageEvent) => {
-      if (!closed && typeof ev.data === "string") listener.onDataMessage(ev.data);
-    };
-    if (dc.readyState === "open") signalOpen();
-  };
-
-  const reportFingerprint = (tries: number): void => {
-    if (closed || fingerprintSent) return;
-    pc.getStats().then(
-      (report) => {
-        if (closed || fingerprintSent) return;
-        const fp = remoteFingerprint(report);
-        if (fp !== null) {
-          fingerprintSent = true;
-          listener.onDtlsFingerprint(fp);
-        } else if (tries > 1) {
-          const cancel = deps.timers.after(() => {
-            cancels.delete(cancel);
-            reportFingerprint(tries - 1);
-          }, FINGERPRINT_RETRY_MS);
-          cancels.add(cancel);
-        }
-      },
-      () => undefined,
-    );
-  };
-
-  pc.onicecandidate = (ev) => {
-    if (closed || !ev.candidate) return;
-    const c = ev.candidate;
-    listener.onLocalIce({
-      candidate: c.candidate,
-      sdp_mid: c.sdpMid,
-      sdp_m_line_index: c.sdpMLineIndex,
-    });
-  };
-  pc.ondatachannel = (ev) => attachChannel(ev.channel);
-  pc.ontrack = (ev) => {
-    if (ev.track.kind !== "audio") return;
-    hasAudioReceiver = true;
+  constructor(
+    private readonly deps: AttemptDeps,
+    offerer: boolean,
+    private readonly listener: AttemptListener,
+  ) {
+    const pc = new deps.PeerConnection({ iceServers: deps.iceServers });
+    this.pc = pc;
+    pc.onicecandidate = (ev) => this.onLocalCandidate(ev.candidate);
+    pc.ondatachannel = (ev) => this.attachChannel(ev.channel);
+    pc.ontrack = (ev) => this.onTrack(ev.track, ev.streams[0]);
+    pc.onconnectionstatechange = () => this.onConnectionState();
     if (deps.send) {
-      // The baby only receives on the talk line. Silent until a lease opens it (design section 3).
-      ev.track.enabled = false;
-      deps.onTalkAudio?.(ev.track, ev.streams[0]);
+      pc.addTransceiver(deps.send.track, { direction: "sendonly", streams: [deps.send.stream] });
+      // The talk line: the baby only receives on it, and nothing flows until a parent talks. It is
+      // always the second audio line (the core requires exactly two, monitoring first).
+      pc.addTransceiver("audio", { direction: "recvonly" });
+    }
+    if (offerer) this.attachChannel(pc.createDataChannel(CHANNEL_LABEL, { ordered: true }));
+  }
+
+  createOffer(): void {
+    this.pc.createOffer().then(this.setLocal).catch(this.fail);
+  }
+
+  setRemoteDescription(type: string, sdp: string): void {
+    this.pc
+      .setRemoteDescription({ type: type as RTCSdpType, sdp })
+      .then(() => this.onRemoteDescriptionSet(), this.fail);
+  }
+
+  createAnswer(): void {
+    if (!this.remoteSet) {
+      this.answerRequested = true;
       return;
     }
-    deps.onRemoteAudio(ev.track, ev.streams[0]);
-  };
-  pc.onconnectionstatechange = () => {
-    if (closed) return;
-    listener.onConnectionState(pc.connectionState);
-    if (pc.connectionState === "connected") reportFingerprint(FINGERPRINT_TRIES);
-  };
-
-  if (deps.send) {
-    pc.addTransceiver(deps.send.track, { direction: "sendonly", streams: [deps.send.stream] });
-    // The talk line: the baby only receives on it, and nothing flows until a parent talks. It is
-    // always the second audio line (the core requires exactly two, monitoring first).
-    pc.addTransceiver("audio", { direction: "recvonly" });
+    this.answerNow();
   }
-  if (offerer) attachChannel(pc.createDataChannel(CHANNEL_LABEL, { ordered: true }));
 
-  const setLocal = async (description: RTCSessionDescriptionInit): Promise<void> => {
-    await pc.setLocalDescription(description);
-    if (closed) return;
-    const local = pc.localDescription;
-    if (local) listener.onLocalDescription(local.type, local.sdp);
+  addRemoteIce(candidate: IceCandidate): void {
+    const init: RTCIceCandidateInit = {
+      candidate: candidate.candidate,
+      sdpMid: candidate.sdp_mid ?? "0",
+      sdpMLineIndex: candidate.sdp_m_line_index ?? 0,
+    };
+    if (!this.remoteSet) {
+      this.pendingIce.push(init);
+      return;
+    }
+    if (!this.closed) this.pc.addIceCandidate(init).catch(() => undefined);
+  }
+
+  sendData(text: string): boolean {
+    if (this.closed || this.channel?.readyState !== "open") return false;
+    this.channel.send(text);
+    return true;
+  }
+
+  async setTalkTrack(track: MediaStreamTrack | null): Promise<boolean> {
+    const sender = this.talkTransceiver?.sender;
+    if (this.closed || !sender) return false;
+    try {
+      await sender.replaceTrack(track);
+      this.talkTrackAttached = track !== null;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async talkMicLevel(): Promise<number | null> {
+    if (this.closed || !this.talkTrackAttached) return null;
+    const report = await this.pc.getStats();
+    // The first audio media-source that reports a level, as other sources may not have one yet.
+    const source = findStat(report, (s) => s.type === "media-source" && hasAudioLevel(s));
+    return typeof source?.audioLevel === "number" ? source.audioLevel : null;
+  }
+
+  async inboundAudioStats(): Promise<InboundAudioStats | null> {
+    if (this.closed || !this.hasAudioReceiver) return null;
+    const report = await this.pc.getStats();
+    const inbound = findStat(report, (s) => s.type === "inbound-rtp" && isAudioStat(s));
+    if (inbound === null) return null;
+    return {
+      packetsReceived: typeof inbound.packetsReceived === "number" ? inbound.packetsReceived : 0,
+      packetsLost: typeof inbound.packetsLost === "number" ? inbound.packetsLost : 0,
+    };
+  }
+
+  close(): void {
+    if (this.closed) return;
+    this.closed = true;
+    for (const cancel of this.cancels) cancel();
+    this.cancels.clear();
+    const pc = this.pc;
+    pc.onicecandidate = pc.ondatachannel = pc.ontrack = pc.onconnectionstatechange = null;
+    if (this.channel) {
+      this.channel.onopen = this.channel.onclose = this.channel.onmessage = null;
+      this.channel.close();
+    }
+    pc.close();
+  }
+
+  private readonly fail = (): void => {
+    if (!this.closed) this.listener.onConnectionState("failed");
   };
+
+  private readonly setLocal = async (description: RTCSessionDescriptionInit): Promise<void> => {
+    await this.pc.setLocalDescription(description);
+    if (this.closed) return;
+    const local = this.pc.localDescription;
+    if (local) this.listener.onLocalDescription(local.type, local.sdp);
+  };
+
+  private answerNow(): void {
+    this.pc.createAnswer().then(this.setLocal).catch(this.fail);
+  }
+
+  private async onRemoteDescriptionSet(): Promise<void> {
+    if (this.closed) return;
+    this.remoteSet = true;
+    this.armTalkLine();
+    for (const c of this.pendingIce.splice(0))
+      await this.pc.addIceCandidate(c).catch(() => undefined);
+    if (this.answerRequested) {
+      this.answerRequested = false;
+      this.answerNow();
+    }
+  }
 
   /**
    * The parent answers the talk line `sendonly` with no track: nothing is sent until a talk
    * attaches the microphone. Must run after the remote offer is applied and before the answer.
    */
-  const armTalkLine = (): void => {
-    if (deps.send || deps.talkSend === false || talkTransceiver) return;
-    const audio = pc.getTransceivers().filter((t) => t.receiver.track.kind === "audio");
+  private armTalkLine(): void {
+    if (!this.canArmTalkLine()) return;
+    const audio = this.pc.getTransceivers().filter((t) => t.receiver.track.kind === "audio");
     const line = audio[1];
     if (!line) return;
     line.direction = "sendonly";
-    talkTransceiver = line;
-  };
+    this.talkTransceiver = line;
+  }
 
-  const answerNow = (): void => {
-    pc.createAnswer().then(setLocal).catch(fail);
-  };
+  /** Only the parent arms the talk line, once, and only when this browser may send on it. */
+  private canArmTalkLine(): boolean {
+    if (this.deps.send || this.talkTransceiver) return false;
+    return this.deps.talkSend !== false;
+  }
 
-  return {
-    createOffer() {
-      pc.createOffer().then(setLocal).catch(fail);
-    },
-    setRemoteDescription(type, sdp) {
-      pc.setRemoteDescription({ type: type as RTCSdpType, sdp }).then(async () => {
-        if (closed) return;
-        remoteSet = true;
-        armTalkLine();
-        for (const c of pendingIce.splice(0)) await pc.addIceCandidate(c).catch(() => undefined);
-        if (answerRequested) {
-          answerRequested = false;
-          answerNow();
-        }
-      }, fail);
-    },
-    createAnswer() {
-      if (!remoteSet) {
-        answerRequested = true;
-        return;
-      }
-      answerNow();
-    },
-    addRemoteIce(candidate: IceCandidate) {
-      const init: RTCIceCandidateInit = {
-        candidate: candidate.candidate,
-        sdpMid: candidate.sdp_mid ?? "0",
-        sdpMLineIndex: candidate.sdp_m_line_index ?? 0,
-      };
-      if (!remoteSet) {
-        pendingIce.push(init);
-        return;
-      }
-      if (!closed) pc.addIceCandidate(init).catch(() => undefined);
-    },
-    sendData(text) {
-      if (closed || channel?.readyState !== "open") return false;
-      channel.send(text);
-      return true;
-    },
-    async setTalkTrack(track) {
-      const sender = talkTransceiver?.sender;
-      if (closed || !sender) return false;
-      try {
-        await sender.replaceTrack(track);
-        talkTrackAttached = track !== null;
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    async talkMicLevel(): Promise<number | null> {
-      if (closed || !talkTrackAttached) return null;
-      const report = await pc.getStats();
-      let level: number | null = null;
-      report.forEach((s: Record<string, unknown>) => {
-        if (level === null && s.type === "media-source" && (s.kind ?? s.mediaType) === "audio") {
-          level = typeof s.audioLevel === "number" ? s.audioLevel : null;
-        }
-      });
-      return level;
-    },
-    async inboundAudioStats(): Promise<InboundAudioStats | null> {
-      if (closed || !hasAudioReceiver) return null;
-      const report = await pc.getStats();
-      let stats: InboundAudioStats | null = null;
-      report.forEach((s: Record<string, unknown>) => {
-        if (stats === null && s.type === "inbound-rtp" && (s.kind ?? s.mediaType) === "audio") {
-          stats = {
-            packetsReceived: typeof s.packetsReceived === "number" ? s.packetsReceived : 0,
-            packetsLost: typeof s.packetsLost === "number" ? s.packetsLost : 0,
-          };
-        }
-      });
-      return stats;
-    },
-    close() {
-      if (closed) return;
-      closed = true;
-      for (const cancel of cancels) cancel();
-      cancels.clear();
-      pc.onicecandidate = pc.ondatachannel = pc.ontrack = pc.onconnectionstatechange = null;
-      if (channel) {
-        channel.onopen = channel.onclose = channel.onmessage = null;
-        channel.close();
-      }
-      pc.close();
-    },
-  };
+  private signalOpen(): void {
+    if (this.dataOpenSent || this.closed) return;
+    this.dataOpenSent = true;
+    this.listener.onDataOpen();
+  }
+
+  private attachChannel(dc: RTCDataChannel): void {
+    this.channel = dc;
+    dc.onopen = () => this.signalOpen();
+    dc.onclose = () => {
+      if (!this.closed) this.listener.onDataClosed();
+    };
+    dc.onmessage = (ev: MessageEvent) => {
+      if (!this.closed && typeof ev.data === "string") this.listener.onDataMessage(ev.data);
+    };
+    if (dc.readyState === "open") this.signalOpen();
+  }
+
+  private onLocalCandidate(c: RTCIceCandidate | null): void {
+    if (this.closed || !c) return;
+    this.listener.onLocalIce({
+      candidate: c.candidate,
+      sdp_mid: c.sdpMid,
+      sdp_m_line_index: c.sdpMLineIndex,
+    });
+  }
+
+  private onTrack(track: MediaStreamTrack, stream: MediaStream | undefined): void {
+    if (track.kind !== "audio") return;
+    this.hasAudioReceiver = true;
+    if (this.deps.send) {
+      // The baby only receives on the talk line. Silent until a lease opens it (design section 3).
+      track.enabled = false;
+      this.deps.onTalkAudio?.(track, stream);
+      return;
+    }
+    this.deps.onRemoteAudio(track, stream);
+  }
+
+  private onConnectionState(): void {
+    if (this.closed) return;
+    this.listener.onConnectionState(this.pc.connectionState);
+    if (this.pc.connectionState !== "connected") return;
+    this.reportFingerprint(FINGERPRINT_TRIES);
+  }
+
+  /** One retry chain per "connected", each with its own budget of `tries`. */
+  private reportFingerprint(tries: number): void {
+    if (this.closed || this.fingerprintSent) return;
+    this.pc.getStats().then(
+      (report) => this.onFingerprintStats(report, tries),
+      () => undefined,
+    );
+  }
+
+  private onFingerprintStats(report: RTCStatsReport, tries: number): void {
+    if (this.closed || this.fingerprintSent) return;
+    const fp = remoteFingerprint(report);
+    if (fp !== null) {
+      this.fingerprintSent = true;
+      this.listener.onDtlsFingerprint(fp);
+    } else if (tries > 1) {
+      const cancel = this.deps.timers.after(() => {
+        this.cancels.delete(cancel);
+        this.reportFingerprint(tries - 1);
+      }, FINGERPRINT_RETRY_MS);
+      this.cancels.add(cancel);
+    }
+  }
+}
+
+export function createRtcAttempt(
+  deps: AttemptDeps,
+  offerer: boolean,
+  listener: AttemptListener,
+): AttemptPort {
+  return new RtcAttempt(deps, offerer, listener);
 }
 
 /** The remote certificate's SHA-256 fingerprint from `getStats()`; null until it is available. */
 export function remoteFingerprint(report: RTCStatsReport): string | null {
-  let certificateId: string | null = null;
-  report.forEach((s: Record<string, unknown>) => {
-    if (certificateId === null && s.type === "transport") {
-      const id = s.remoteCertificateId;
-      if (typeof id === "string") certificateId = id;
-    }
-  });
-  if (certificateId === null) return null;
-  const cert = report.get(certificateId) as Record<string, unknown> | undefined;
+  const transport = findStat(
+    report,
+    (s) => s.type === "transport" && typeof s.remoteCertificateId === "string",
+  );
+  const certificateId = transport?.remoteCertificateId;
+  if (typeof certificateId !== "string") return null;
+  const cert = report.get(certificateId) as Stat | undefined;
   const fingerprint = cert?.fingerprint;
   const algorithm = cert?.fingerprintAlgorithm;
-  if (typeof fingerprint === "string" && typeof algorithm === "string") {
-    return algorithm.toLowerCase() === "sha-256" ? fingerprint : null;
-  }
-  return null;
+  if (typeof fingerprint !== "string" || typeof algorithm !== "string") return null;
+  return algorithm.toLowerCase() === "sha-256" ? fingerprint : null;
 }

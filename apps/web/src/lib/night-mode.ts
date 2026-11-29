@@ -35,11 +35,14 @@ export function isNightMode(value: unknown): value is NightMode {
   return value === "off" || value === "on" || value === "auto";
 }
 
+function isMinuteOfDay(minute: unknown): minute is number {
+  if (typeof minute !== "number" || !Number.isInteger(minute)) return false;
+  return minute >= 0 && minute < 1440;
+}
+
 /** A stored minute outside the day becomes the fallback. */
 export function normalizeMinute(minute: unknown, fallback: number): number {
-  return typeof minute === "number" && Number.isInteger(minute) && minute >= 0 && minute < 1440
-    ? minute
-    : fallback;
+  return isMinuteOfDay(minute) ? minute : fallback;
 }
 
 function floorMod(a: number, n: number): number {
@@ -77,15 +80,18 @@ export function nextBoundaryWallMs(
   return nowWallMs + Math.min(until(from), until(to));
 }
 
+/** A manual change still holds: it has not run out, and was not written under another clock. */
+function overrideHolds(o: NightOverride, nowWallMs: number): boolean {
+  // An override further away than a day was written under another clock.
+  return nowWallMs < o.untilWallMs && o.untilWallMs - nowWallMs <= MS_PER_DAY;
+}
+
 /** Whether night mode is on right now. */
 export function nightActive(s: NightSettings, nowWallMs: number, offsetMs: number): boolean {
   if (s.nightMode === "off") return false;
   if (s.nightMode === "on") return true;
   const o = s.nightOverride;
-  // An override further away than a day was written under another clock.
-  if (o !== null && nowWallMs < o.untilWallMs && o.untilWallMs - nowWallMs <= MS_PER_DAY) {
-    return o.active;
-  }
+  if (o !== null && overrideHolds(o, nowWallMs)) return o.active;
   const minute = Math.floor(floorMod(nowWallMs + offsetMs, MS_PER_DAY) / MS_PER_MINUTE);
   return inWindow(s.nightFromMinute, s.nightToMinute, minute);
 }
@@ -146,24 +152,24 @@ export function readNightSettings(storage: Pick<Storage, "getItem">): NightSetti
   }
 }
 
+/** A stored override, or null when it is missing or malformed. */
+function parseOverride(value: unknown): NightOverride | null {
+  if (typeof value !== "object" || value === null) return null;
+  const r = value as Record<string, unknown>;
+  if (typeof r.active !== "boolean" || typeof r.until !== "number") return null;
+  return Number.isFinite(r.until) ? { active: r.active, untilWallMs: r.until } : null;
+}
+
 /** Validates a parsed stored value; unknown parts fall back to the defaults. */
 export function parseNightSettings(value: unknown): NightSettings | null {
   if (typeof value !== "object" || value === null) return null;
   const v = value as Record<string, unknown>;
   if (!isNightMode(v.mode)) return null;
-  const o = v.override;
-  let override: NightOverride | null = null;
-  if (typeof o === "object" && o !== null) {
-    const r = o as Record<string, unknown>;
-    if (typeof r.active === "boolean" && typeof r.until === "number" && Number.isFinite(r.until)) {
-      override = { active: r.active, untilWallMs: r.until };
-    }
-  }
   return {
     nightMode: v.mode,
     nightFromMinute: normalizeMinute(v.from, NIGHT_DEFAULT_FROM_MINUTE),
     nightToMinute: normalizeMinute(v.to, NIGHT_DEFAULT_TO_MINUTE),
-    nightOverride: override,
+    nightOverride: parseOverride(v.override),
   };
 }
 

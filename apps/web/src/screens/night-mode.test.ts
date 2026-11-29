@@ -1,18 +1,13 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { get } from "svelte/store";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import App from "../App.svelte";
 import { defaultLinkUi } from "../lib/contract";
 import { createFakeController, type FakeController } from "../lib/contract/fake-controller";
 import { locale } from "../lib/i18n/store";
+import { open, parentController } from "../test/screen-fixtures";
 import { NIGHT_STORAGE_KEY, readNightSettings } from "../lib/night-mode";
-
-function open(path: string, controller: FakeController) {
-  window.history.replaceState(null, "", path);
-  return render(App, { controller });
-}
 
 beforeEach(() => {
   localStorage.clear();
@@ -138,19 +133,8 @@ describe("status bar in night mode", () => {
 });
 
 describe("the monitor's night controls", () => {
-  function monitoring(): FakeController {
-    const c = createFakeController();
-    c.app.update((s) => ({ ...s, role: "parent", paired: true, monitoring: true }));
-    c.soundUnlocked.set(true);
-    c.parent.update((p) => ({
-      ...p,
-      link: { ...defaultLinkUi(), phase: "connected" as const, lastAliveElapsedMs: Date.now() },
-    }));
-    return c;
-  }
-
   it("the tool row icon switches night mode on and off and says its state", async () => {
-    const c = monitoring();
+    const c = parentController();
     open("/parent", c);
     const night = await screen.findByTestId("tool_night");
     expect(night).toHaveAccessibleName("Night mode: off");
@@ -164,7 +148,7 @@ describe("the monitor's night controls", () => {
   });
 
   it("under Automatic the tool row icon sets an override until the next boundary", async () => {
-    const c = monitoring();
+    const c = parentController();
     c.settings.update((s) => ({ ...s, nightMode: "auto" }));
     open("/parent", c);
     await fireEvent.click(await screen.findByTestId("tool_night"));
@@ -176,7 +160,7 @@ describe("the monitor's night controls", () => {
   });
 
   it("the More sheet has the same Off, On and Automatic choice", async () => {
-    const c = monitoring();
+    const c = parentController();
     open("/parent", c);
     await fireEvent.click(await screen.findByTestId("parent_overflow"));
     expect(screen.getByTestId("more_night_off")).toBeChecked();
