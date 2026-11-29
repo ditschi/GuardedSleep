@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate and report for `just mutants` (design: openspec/changes/add-spec-by-example-workflow, section 9).
+// Gate and report for `just mutants` (design: openspec/changes/archive/2026-11-29-add-spec-by-example-workflow, section 9).
 //
 //   node scripts/lib/mutants-gate.mjs --equivalent tools/mutants/equivalent.toml --changed <list> [--outcomes <mutants.out/outcomes.json>]
 //   node scripts/lib/mutants-gate.mjs --equivalent tools/mutants/equivalent.toml --lint

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Kotlin mutation report for `just mutants` (design: openspec/changes/add-spec-by-example-workflow, section 9).
+// Kotlin mutation report for `just mutants` (design: openspec/changes/archive/2026-11-29-add-spec-by-example-workflow, section 9).
 //
 //   node scripts/lib/pit-report.mjs --report apps/android/platform/build/reports/pitest/debug/mutations.xml
 //   node scripts/lib/pit-report.mjs --reason "<why PIT did not run>"

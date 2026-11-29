@@ -83,7 +83,7 @@ lint-text: _js-deps
     reuse lint
     scripts/lib/secrets.sh
 
-# Design: openspec/changes/add-spec-by-example-workflow, section 9. cargo-mutants is pinned in mise.toml. A
+# Design: openspec/changes/archive/2026-11-29-add-spec-by-example-workflow, section 9. cargo-mutants is pinned in mise.toml. A
 # survivor in changed guardedsleep-core or guardedsleep-relay code fails unless tools/mutants/equivalent.toml
 # lists it; other survivors are reported. Not part of `just test` or `just ci` (it takes minutes); needs
 # host cargo (SKIPPED without it). The Kotlin report of the Android `platform` module joins this recipe.

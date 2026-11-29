@@ -1,6 +1,6 @@
 # Acceptance glossary
 
-The acceptance vocabulary, defined once (`dev-toolchain` "Shared acceptance vocabulary"; design of `add-spec-by-example-workflow` §8). It is the subset of actions and observations that the host simulation, `TestPhones` and the emulator gate can all observe. The Kotlin acceptance DSL (`Acceptance.kt` in `apps/android/test-fixtures`) uses only these terms; a JVM test (`AcceptanceTest`, `spec: dev-toolchain/new-dsl-action`) fails when a public DSL action is missing here. Each term names its DSL verb in backticks. Aligning `gs-scenario` action names with this list comes with the shared-runner decision.
+The acceptance vocabulary, defined once (`dev-toolchain` "Shared acceptance vocabulary"; design of the archived change `2026-11-29-add-spec-by-example-workflow` §8). It is the subset of actions and observations that the host simulation, `TestPhones` and the emulator gate can all observe. The Kotlin acceptance DSL (`Acceptance.kt` in `apps/android/test-fixtures`) uses only these terms; a JVM test (`AcceptanceTest`, `spec: dev-toolchain/new-dsl-action`) fails when a public DSL action is missing here. Each term names its DSL verb in backticks. Aligning `gs-scenario` action names with this list comes with the shared-runner decision.
 
 An action the driver does not support fails as "unsupported action: <name>" and never passes.
 
