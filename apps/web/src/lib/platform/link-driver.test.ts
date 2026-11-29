@@ -8,7 +8,7 @@ import type {
 import { loadCoreNode } from "@guardedsleep/core-wasm/node";
 import { describe, expect, it } from "vitest";
 import { createClock } from "./clock";
-import { LinkDriver, type LinkListener } from "./link-driver";
+import { LinkDriver, type LinkDriverOptions, type LinkListener } from "./link-driver";
 import { createWebSocketSignaling } from "./signaling";
 import { FakeMedia, FakeTime, FakeWebSocket } from "./test-support";
 
@@ -72,39 +72,65 @@ class ScriptedCore {
 
 class Recorder implements LinkListener {
   readonly log: string[] = [];
-  statuses: LinkStatus[] = [];
-  micLevels: number[] = [];
-  remoteLevels: number[] = [];
-  torn = false;
+  /** Everything reported with a value, in order, by the name of the callback. */
+  private readonly reports: Array<{ kind: string; value: unknown }> = [];
+
+  get statuses(): LinkStatus[] {
+    return this.reported<LinkStatus>("status");
+  }
+  get micLevels(): number[] {
+    return this.reported<number>("mic");
+  }
+  get remoteLevels(): number[] {
+    return this.reported<number>("remote");
+  }
+  get talkMicLevels(): number[] {
+    return this.reported<number>("talkMic");
+  }
+  get torn(): boolean {
+    return this.reports.some((r) => r.kind === "torn");
+  }
+
   onStatus(s: LinkStatus): void {
-    this.statuses.push(s);
-    this.log.push(`status:${s.state}`);
+    this.report("status", s, `status:${s.state}`);
   }
   onEvent(e: { type: string }): void {
-    this.log.push(`event:${e.type}`);
+    this.report("event", e, `event:${e.type}`);
   }
   onTick(): void {
-    this.log.push("tick");
+    this.report("tick", null, "tick");
   }
   onMicLevel(rms: number): void {
-    this.micLevels.push(rms);
+    this.report("mic", rms);
   }
   onRemoteLevel(rms: number): void {
-    this.remoteLevels.push(rms);
+    this.report("remote", rms);
   }
   onInboundStats(): void {
-    this.log.push("stats");
+    this.report("stats", null, "stats");
   }
-  talkMicLevels: number[] = [];
   onTalkMicLevel(rms: number): void {
-    this.talkMicLevels.push(rms);
+    this.report("talkMic", rms);
   }
   onTornDown(): void {
-    this.torn = true;
+    this.report("torn", true);
+  }
+
+  private report(kind: string, value: unknown, logLine?: string): void {
+    this.reports.push({ kind, value });
+    if (logLine !== undefined) this.log.push(logLine);
+  }
+
+  private reported<T>(kind: string): T[] {
+    return this.reports.filter((r) => r.kind === kind).map((r) => r.value as T);
   }
 }
 
-function setup(role: LinkConfig["role"] = "parent", core: ScriptedCore = new ScriptedCore()) {
+function setup(
+  role: LinkConfig["role"] = "parent",
+  core: ScriptedCore = new ScriptedCore(),
+  extra: Partial<LinkDriverOptions> = {},
+) {
   FakeWebSocket.instances = [];
   const time = new FakeTime();
   const media = new FakeMedia();
@@ -118,9 +144,22 @@ function setup(role: LinkConfig["role"] = "parent", core: ScriptedCore = new Scr
     timers: time,
     listener,
     entropy: 7,
+    ...extra,
   });
   return { time, media, listener, driver, core };
 }
+
+/** The core answers the start input with these actions and nothing else. */
+function scriptOnStart(core: ScriptedCore, actions: LinkAction[]): void {
+  core.script = (input) => (input.type === "start" ? actions : []);
+}
+
+const openRelay = (id: number, url: string): LinkAction => ({
+  type: "open_mailbox",
+  id,
+  kind: "relay",
+  url,
+});
 
 describe("LinkDriver with a scripted core", () => {
   it("reports the wall clock at start, every 60 s and after a time change", () => {
@@ -170,13 +209,10 @@ describe("LinkDriver with a scripted core", () => {
 
   it("starts the core with the entropy and executes the actions it returns", () => {
     const core = new ScriptedCore();
-    core.script = (input) =>
-      input.type === "start"
-        ? [
-            { type: "open_mailbox", id: 0, kind: "relay", url: "ws://relay.test:8787" },
-            { type: "emit", event: { type: "status", status: status("connecting") } },
-          ]
-        : [];
+    scriptOnStart(core, [
+      openRelay(0, "ws://relay.test:8787"),
+      { type: "emit", event: { type: "status", status: status("connecting") } },
+    ]);
     const { driver, listener } = setup("parent", core);
     driver.start();
     expect(core.inputs[0]?.input).toEqual({ type: "start", entropy: 7 });
@@ -191,10 +227,7 @@ describe("LinkDriver with a scripted core", () => {
       { urls: ["turn:gs.test:3478", "turns:gs.test:5349"], username: "1:abc", credential: "pw" },
     ];
     const core = new ScriptedCore();
-    core.script = (input) =>
-      input.type === "start"
-        ? [{ type: "create_attempt", attempt: 1, offerer: true, ice_servers: ice }]
-        : [];
+    scriptOnStart(core, [{ type: "create_attempt", attempt: 1, offerer: true, ice_servers: ice }]);
     const { driver, media } = setup("parent", core);
     driver.start();
     expect(media.iceServers).toEqual([ice]);
@@ -202,8 +235,7 @@ describe("LinkDriver with a scripted core", () => {
 
   it("an attempt without an ICE list gets an empty one", () => {
     const core = new ScriptedCore();
-    core.script = (input) =>
-      input.type === "start" ? [{ type: "create_attempt", attempt: 1, offerer: true }] : [];
+    scriptOnStart(core, [{ type: "create_attempt", attempt: 1, offerer: true }]);
     const { driver, media } = setup("parent", core);
     driver.start();
     expect(media.iceServers).toEqual([[]]);
@@ -211,24 +243,8 @@ describe("LinkDriver with a scripted core", () => {
 
   it("never opens a mailbox the policy refuses and reports it closed", () => {
     const core = new ScriptedCore();
-    core.script = (input) =>
-      input.type === "start"
-        ? [
-            { type: "open_mailbox", id: 0, kind: "relay", url: "wss://blocked.example" },
-            { type: "open_mailbox", id: 1, kind: "relay", url: "wss://ok.example" },
-          ]
-        : [];
-    const time = new FakeTime();
-    FakeWebSocket.instances = [];
-    const driver = new LinkDriver({
-      config: config("parent"),
-      core,
-      signaling: createWebSocketSignaling(FakeWebSocket),
-      media: new FakeMedia(),
-      clock: time,
-      timers: time,
-      listener: new Recorder(),
-      entropy: 7,
+    scriptOnStart(core, [openRelay(0, "wss://blocked.example"), openRelay(1, "wss://ok.example")]);
+    const { driver, time } = setup("parent", core, {
       mailboxAllowed: (url) => url === "wss://ok.example",
     });
     driver.start();
@@ -243,10 +259,7 @@ describe("LinkDriver with a scripted core", () => {
 
   it("feeds signaling events to the core and ignores a replaced socket", () => {
     const core = new ScriptedCore();
-    core.script = (input) =>
-      input.type === "start"
-        ? [{ type: "open_mailbox", id: 0, kind: "relay", url: "ws://relay.test:8787" }]
-        : [];
+    scriptOnStart(core, [openRelay(0, "ws://relay.test:8787")]);
     const { driver } = setup("parent", core);
     driver.start();
     const first = FakeWebSocket.instances[0];
@@ -258,9 +271,7 @@ describe("LinkDriver with a scripted core", () => {
     ]);
     // The core asks for a new socket; late events of the old one no longer reach it.
     core.script = (input) =>
-      input.type === "mailbox_closed"
-        ? [{ type: "open_mailbox", id: 0, kind: "relay", url: "ws://relay.test:8787" }]
-        : [];
+      input.type === "mailbox_closed" ? [openRelay(0, "ws://relay.test:8787")] : [];
     first?.drop();
     expect(FakeWebSocket.instances).toHaveLength(2);
     expect(first?.closed).toBe(false); // already closed by the peer; nothing left to close
@@ -273,8 +284,7 @@ describe("LinkDriver with a scripted core", () => {
   it("sends the core's signaling text through the open socket", () => {
     const core = new ScriptedCore();
     core.script = (input) => {
-      if (input.type === "start")
-        return [{ type: "open_mailbox", id: 0, kind: "relay", url: "ws://relay.test:8787" }];
+      if (input.type === "start") return [openRelay(0, "ws://relay.test:8787")];
       if (input.type === "mailbox_opened") return [{ type: "mailbox_send", id: 0, frame: "hello" }];
       return [];
     };
@@ -286,13 +296,10 @@ describe("LinkDriver with a scripted core", () => {
 
   it("opens a mailbox with its own address at that address only, next to the relay's list", () => {
     const core = new ScriptedCore();
-    core.script = (input) =>
-      input.type === "start"
-        ? [
-            { type: "open_mailbox", id: 0, kind: "relay", url: "ws://relay.test:8787" },
-            { type: "open_mailbox", id: 1, kind: "relay", url: "wss://relay-a.example" },
-          ]
-        : [];
+    scriptOnStart(core, [
+      openRelay(0, "ws://relay.test:8787"),
+      openRelay(1, "wss://relay-a.example"),
+    ]);
     const { driver } = setup("parent", core);
     driver.start();
     expect(FakeWebSocket.instances.map((w) => w.url)).toEqual([
@@ -310,10 +317,7 @@ describe("LinkDriver with a scripted core", () => {
 
   it("drops a mailbox frame over 64 KiB before the core sees it", () => {
     const core = new ScriptedCore();
-    core.script = (input) =>
-      input.type === "start"
-        ? [{ type: "open_mailbox", id: 1, kind: "relay", url: "wss://relay-a.example" }]
-        : [];
+    scriptOnStart(core, [openRelay(1, "wss://relay-a.example")]);
     const { driver } = setup("parent", core);
     driver.start();
     const socket = FakeWebSocket.instances[0];
@@ -380,8 +384,7 @@ describe("LinkDriver with a scripted core", () => {
 
   it("closes an attempt on request and drops its late events", () => {
     const core = new ScriptedCore();
-    core.script = (input) =>
-      input.type === "start" ? [{ type: "create_attempt", attempt: 1, offerer: false }] : [];
+    scriptOnStart(core, [{ type: "create_attempt", attempt: 1, offerer: false }]);
     const { driver, media } = setup("parent", core);
     driver.start();
     core.script = () => [{ type: "close_attempt", attempt: 1 }];
@@ -396,8 +399,7 @@ describe("LinkDriver with a scripted core", () => {
 
   it("tells the core a failed attempt when the peer connection cannot be created", () => {
     const core = new ScriptedCore();
-    core.script = (input) =>
-      input.type === "start" ? [{ type: "create_attempt", attempt: 5, offerer: true }] : [];
+    scriptOnStart(core, [{ type: "create_attempt", attempt: 5, offerer: true }]);
     const { driver, media, time } = setup("baby", core);
     media.throwOnCreate = true;
     driver.start();
@@ -411,13 +413,10 @@ describe("LinkDriver with a scripted core", () => {
 
   it("executes the media actions of the core", () => {
     const core = new ScriptedCore();
-    core.script = (input) =>
-      input.type === "start"
-        ? [
-            { type: "set_mic_enabled", enabled: true },
-            { type: "send_probe_tone", duration_ms: 1500 },
-          ]
-        : [];
+    scriptOnStart(core, [
+      { type: "set_mic_enabled", enabled: true },
+      { type: "send_probe_tone", duration_ms: 1500 },
+    ]);
     const { driver, media } = setup("baby", core);
     driver.start();
     expect(media.calls).toEqual(["mic:true", "probe:1500"]);
@@ -425,13 +424,10 @@ describe("LinkDriver with a scripted core", () => {
 
   it("routes status and other events to the listener", () => {
     const core = new ScriptedCore();
-    core.script = (input) =>
-      input.type === "start"
-        ? [
-            { type: "emit", event: { type: "status", status: status("connected") } },
-            { type: "emit", event: { type: "peer_stopped" } },
-          ]
-        : [];
+    scriptOnStart(core, [
+      { type: "emit", event: { type: "status", status: status("connected") } },
+      { type: "emit", event: { type: "peer_stopped" } },
+    ]);
     const { driver, listener } = setup("parent", core);
     driver.start();
     expect(listener.log).toEqual(["status:connected", "event:peer_stopped"]);
@@ -449,20 +445,9 @@ describe("LinkDriver with a scripted core", () => {
 
   it("hands a sleep gap to the core as elapsed time and never goes back in time", () => {
     const core = new ScriptedCore();
-    FakeWebSocket.instances = [];
-    const time = new FakeTime();
     // The device's wall clock; the production clock reads `Date.now()` clamped the same way.
     const wall = { now: 1_700_000_000_000 };
-    const driver = new LinkDriver({
-      config: config("parent"),
-      core,
-      signaling: createWebSocketSignaling(FakeWebSocket),
-      media: new FakeMedia(),
-      clock: createClock(() => wall.now),
-      timers: time,
-      listener: new Recorder(),
-      entropy: 7,
-    });
+    const { driver, time } = setup("parent", core, { clock: createClock(() => wall.now) });
     driver.start();
     wall.now += 250;
     time.advance(250);
@@ -498,17 +483,8 @@ describe("LinkDriver with a scripted core", () => {
 
   it("sends the baby's device status on the first read and on change or after the resend time", () => {
     const core = new ScriptedCore();
-    FakeWebSocket.instances = [];
-    const time = new FakeTime();
     let battery = 80;
-    const driver = new LinkDriver({
-      config: config("baby"),
-      core,
-      signaling: createWebSocketSignaling(FakeWebSocket),
-      media: new FakeMedia(),
-      clock: time,
-      timers: time,
-      listener: new Recorder(),
+    const { driver, time } = setup("baby", core, {
       entropy: 1,
       deviceStatus: () => ({ battery_pct: battery }),
     });
@@ -531,16 +507,7 @@ describe("LinkDriver with a scripted core", () => {
   it("answers apply_quiet with the fresh state", () => {
     const core = new ScriptedCore();
     core.script = (input) => (input.type === "request_quiet" ? [{ type: "apply_quiet" }] : []);
-    FakeWebSocket.instances = [];
-    const time = new FakeTime();
-    const driver = new LinkDriver({
-      config: config("baby"),
-      core,
-      signaling: createWebSocketSignaling(FakeWebSocket),
-      media: new FakeMedia(),
-      clock: time,
-      timers: time,
-      listener: new Recorder(),
+    const { driver } = setup("baby", core, {
       entropy: 1,
       deviceStatus: () => ({}),
       applyQuiet: () => ({ quiet_active: true }),
@@ -558,9 +525,7 @@ describe("LinkDriver with a scripted core", () => {
     const order: string[] = [];
     core.script = (input) => {
       order.push(input.type);
-      return input.type === "start"
-        ? [{ type: "open_mailbox", id: 0, kind: "relay", url: "ws://relay.test:8787" }]
-        : [];
+      return input.type === "start" ? [openRelay(0, "ws://relay.test:8787")] : [];
     };
     const { driver } = setup("parent", core);
     driver.start();
@@ -628,17 +593,9 @@ describe("LinkDriver with the real core", () => {
   const core = loadCoreNode();
 
   it("says hello with the derived room id and reconnects as the core decides", () => {
-    FakeWebSocket.instances = [];
-    const time = new FakeTime();
-    const listener = new Recorder();
-    const driver = new LinkDriver({
-      config: { ...config("parent"), mailboxes: [{ kind: "relay", url: "wss://relay.test:8787" }] },
+    const { driver, time, listener } = setup("parent", undefined, {
       core,
-      signaling: createWebSocketSignaling(FakeWebSocket),
-      media: new FakeMedia(),
-      clock: time,
-      timers: time,
-      listener,
+      config: { ...config("parent"), mailboxes: [{ kind: "relay", url: "wss://relay.test:8787" }] },
       entropy: 42,
     });
     driver.start();
@@ -686,34 +643,44 @@ describe("LinkDriver talk-back actions", () => {
     return { ...t, core };
   }
 
-  it("parent: attaches the microphone at set_talk_mic and tells the core when it is attached", async () => {
-    const { driver, media, core } = withActions("parent", [
-      { type: "set_talk_mic", attempt: 1, enabled: true },
-    ]);
-    driver.input({ type: "request_probe" });
+  /** A parent whose probe makes the core ask for the talk microphone; the media answers `result`. */
+  async function probeTalkMic(result?: FakeMedia["talkMicResult"]) {
+    const t = withActions("parent", [{ type: "set_talk_mic", attempt: 1, enabled: true }]);
+    if (result) t.media.talkMicResult = result;
+    t.driver.input({ type: "request_probe" });
     await flushPromises();
+    return t;
+  }
+
+  /** A baby that sees 40 talk packets arrive; true: while a talk lease is open. */
+  async function talkPacketsArrive(inLease: boolean) {
+    const t = withActions("baby", []);
+    const attempt = t.media.attempts[0];
+    if (!attempt) throw new Error("the core opened attempt 1 at start");
+    attempt.stats = { packetsReceived: 0, packetsLost: 0 };
+    t.time.advance(1_000);
+    await flushPromises();
+    t.media.leaseOpen = inLease;
+    attempt.stats = { packetsReceived: 40, packetsLost: 0 };
+    t.time.advance(1_000);
+    await flushPromises();
+    return t;
+  }
+
+  it("parent: attaches the microphone at set_talk_mic and tells the core when it is attached", async () => {
+    const { media, core } = await probeTalkMic();
     expect(media.calls).toContain("talkmic:true");
     expect(core.types()).toContain("talk_mic_attached");
   });
 
   it("parent: a microphone that cannot attach ends the talk through the core", async () => {
-    const { driver, media, core } = withActions("parent", [
-      { type: "set_talk_mic", attempt: 1, enabled: true },
-    ]);
-    media.talkMicResult = "failed";
-    driver.input({ type: "request_probe" });
-    await flushPromises();
+    const { core } = await probeTalkMic("failed");
     expect(core.types()).toContain("talk_mic_failed");
     expect(core.types()).not.toContain("talk_mic_attached");
   });
 
   it("parent: a stale attach result is dropped and detaching tells the core nothing", async () => {
-    const { driver, media, core } = withActions("parent", [
-      { type: "set_talk_mic", attempt: 1, enabled: true },
-    ]);
-    media.talkMicResult = "stale";
-    driver.input({ type: "request_probe" });
-    await flushPromises();
+    const { core } = await probeTalkMic("stale");
     expect(core.types().filter((t) => t.startsWith("talk_mic"))).toEqual([]);
   });
 
@@ -789,27 +756,14 @@ describe("LinkDriver talk-back actions", () => {
   });
 
   it("baby: reports talk packets outside a lease once, without content", async () => {
-    const { media, core, time } = withActions("baby", []);
-    media.attempts[0]!.stats = { packetsReceived: 0, packetsLost: 0 };
-    time.advance(1_000);
-    await flushPromises();
-    media.attempts[0]!.stats = { packetsReceived: 40, packetsLost: 0 };
-    time.advance(1_000);
-    await flushPromises();
+    const { core } = await talkPacketsArrive(false);
     const warnings = core.inputs.filter((i) => i.input.type === "talk_rtp_outside_grant");
     expect(warnings).toHaveLength(1);
     expect(warnings[0]?.input).toEqual({ type: "talk_rtp_outside_grant", attempt: 1 });
   });
 
   it("baby: packets inside a lease are not a warning", async () => {
-    const { media, core, time } = withActions("baby", []);
-    media.attempts[0]!.stats = { packetsReceived: 0, packetsLost: 0 };
-    time.advance(1_000);
-    await flushPromises();
-    media.leaseOpen = true;
-    media.attempts[0]!.stats = { packetsReceived: 40, packetsLost: 0 };
-    time.advance(1_000);
-    await flushPromises();
+    const { core } = await talkPacketsArrive(true);
     expect(core.types()).not.toContain("talk_rtp_outside_grant");
   });
 });
