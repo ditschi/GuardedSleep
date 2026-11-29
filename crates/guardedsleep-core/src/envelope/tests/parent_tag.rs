@@ -10,9 +10,9 @@ use super::common::{key, rng, sid};
 use crate::envelope::keys::cipher;
 use crate::envelope::wire::{associated_data, role_from_code};
 use crate::envelope::{
-    HEADER_LEN, MessageClass, NO_PARENT_TAG, NONCE_LEN, OpenError, PARENT_TAG_LEN,
-    PLAINTEXT_HEAD_LEN, SealError, Sealed, SecretKey, SessionId, SessionState, TagKey, envelope_ad,
-    peek, pin_tag, reseal, seal_raw_plaintext,
+    HEADER_LEN, MessageClass, NO_PARENT_TAG, NONCE_LEN, OpenError, Outbound, PARENT_TAG_LEN,
+    PLAINTEXT_HEAD_LEN, RawPlaintext, SealError, Sealed, SecretKey, SessionId, SessionState,
+    TagKey, envelope_ad, peek, pin_tag, reseal, seal_raw_plaintext,
 };
 use crate::pairing::{PinPurpose, pin_subkey};
 use crate::protocol::Role;
@@ -40,7 +40,11 @@ fn a_pinned_baby_refuses_a_parent_envelope_without_the_tag() {
     let (mut baby, mut parent, mut rb, mut rp) = pair();
     let k = key();
     let bare = parent
-        .seal(&k, &mut rp, MessageClass::Here, SessionId::NONE, b"{}")
+        .seal(
+            &k,
+            &mut rp,
+            &Outbound::new(MessageClass::Here, SessionId::NONE, b"{}"),
+        )
         .unwrap();
     assert_eq!(
         baby.open(&k, &mut rb, 0, &bare.bytes).err(),
@@ -50,7 +54,11 @@ fn a_pinned_baby_refuses_a_parent_envelope_without_the_tag() {
     assert_eq!(baby.peer_session(), None);
     parent.set_parent_pin(Some(&SECRET), false);
     let tagged = parent
-        .seal(&k, &mut rp, MessageClass::Here, SessionId::NONE, b"{}")
+        .seal(
+            &k,
+            &mut rp,
+            &Outbound::new(MessageClass::Here, SessionId::NONE, b"{}"),
+        )
         .unwrap();
     let opened = baby.open(&k, &mut rb, 1, &tagged.bytes).unwrap();
     assert!(
@@ -66,7 +74,11 @@ fn a_pinned_parent_refuses_a_baby_envelope_without_the_tag_and_a_stop_cannot_ret
     parent.set_parent_pin(Some(&SECRET), true);
     let mut baby = SessionState::new(Role::Baby, sid(1));
     let bare = baby
-        .seal(&k, &mut rng(1), MessageClass::Here, SessionId::NONE, b"{}")
+        .seal(
+            &k,
+            &mut rng(1),
+            &Outbound::new(MessageClass::Here, SessionId::NONE, b"{}"),
+        )
         .unwrap();
     assert_eq!(
         parent.open(&k, &mut rng(2), 0, &bare.bytes).err(),
@@ -74,7 +86,11 @@ fn a_pinned_parent_refuses_a_baby_envelope_without_the_tag_and_a_stop_cannot_ret
     );
     baby.set_parent_pin(Some(&SECRET), true);
     let tagged = baby
-        .seal(&k, &mut rng(1), MessageClass::Here, SessionId::NONE, b"{}")
+        .seal(
+            &k,
+            &mut rng(1),
+            &Outbound::new(MessageClass::Here, SessionId::NONE, b"{}"),
+        )
         .unwrap();
     assert!(parent.open(&k, &mut rng(2), 1, &tagged.bytes).is_ok());
     // Before the acknowledgement the parent does not require the baby's tag.
@@ -91,7 +107,11 @@ fn another_secret_a_copied_tag_or_a_resealed_forgery_does_not_pass() {
     let mut other = SessionState::new(Role::Parent, sid(3));
     other.set_parent_pin(Some(&[8; 32]), false);
     let s = other
-        .seal(&k, &mut rng(3), MessageClass::Here, SessionId::NONE, b"{}")
+        .seal(
+            &k,
+            &mut rng(3),
+            &Outbound::new(MessageClass::Here, SessionId::NONE, b"{}"),
+        )
         .unwrap();
     assert_eq!(
         baby.open(&k, &mut rb, 0, &s.bytes).err(),
@@ -104,9 +124,11 @@ fn another_secret_a_copied_tag_or_a_resealed_forgery_does_not_pass() {
         .seal(
             &k,
             &mut rng(2),
-            MessageClass::Control,
-            sid(1),
-            br#"{"type":"request_offer"}"#,
+            &Outbound::new(
+                MessageClass::Control,
+                sid(1),
+                br#"{"type":"request_offer"}"#,
+            ),
         )
         .unwrap();
     let peeked = peek(&k, &genuine.bytes).unwrap();
@@ -126,8 +148,16 @@ fn another_secret_a_copied_tag_or_a_resealed_forgery_does_not_pass() {
     plain[at..at + 22].copy_from_slice(br#"{"type":"stop_notice"}"#);
     let n = plain.len();
     plain[n - PARENT_TAG_LEN..].copy_from_slice(&tag);
-    let spliced =
-        seal_raw_plaintext(&k, Role::Parent, MessageClass::Control, &plain, genuine.id).unwrap();
+    let spliced = seal_raw_plaintext(
+        &k,
+        &RawPlaintext {
+            role: Role::Parent,
+            class: MessageClass::Control,
+            plaintext: &plain,
+            nonce: genuine.id,
+        },
+    )
+    .unwrap();
     assert_eq!(
         baby.open(&k, &mut rb, 0, &spliced.bytes).err(),
         Some(OpenError::NotPinned)
@@ -185,7 +215,11 @@ fn an_unpinned_peer_ignores_the_tag() {
     let mut tagged = SessionState::new(Role::Parent, sid(2));
     tagged.set_parent_pin(Some(&SECRET), false);
     let s = tagged
-        .seal(&k, &mut rng(2), MessageClass::Here, SessionId::NONE, b"{}")
+        .seal(
+            &k,
+            &mut rng(2),
+            &Outbound::new(MessageClass::Here, SessionId::NONE, b"{}"),
+        )
         .unwrap();
     assert!(unpinned.open(&k, &mut rng(1), 0, &s.bytes).is_ok());
 }
@@ -220,14 +254,22 @@ fn the_largest_message_leaves_room_for_the_tag_and_the_tag_is_at_the_end() {
     parent.set_parent_pin(Some(&SECRET), false);
     let biggest = vec![b'x'; MessageClass::Control.max_message()];
     let s = parent
-        .seal(&k, &mut rng(2), MessageClass::Control, sid(1), &biggest)
+        .seal(
+            &k,
+            &mut rng(2),
+            &Outbound::new(MessageClass::Control, sid(1), &biggest),
+        )
         .unwrap();
     assert_eq!(peek(&k, &s.bytes).unwrap().message, biggest);
     assert_ne!(extract_tag(&k, &s), NO_PARENT_TAG);
     let over = vec![b'x'; MessageClass::Control.max_message() + 1];
     assert_eq!(
         parent
-            .seal(&k, &mut rng(2), MessageClass::Control, sid(1), &over)
+            .seal(
+                &k,
+                &mut rng(2),
+                &Outbound::new(MessageClass::Control, sid(1), &over)
+            )
             .err(),
         Some(SealError::Oversized)
     );

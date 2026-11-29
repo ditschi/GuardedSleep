@@ -1,7 +1,5 @@
 //! Sealing: the next sequence number, a fresh nonce and the pin tag around one message.
 
-// aihealth: disable=excess_arguments -- SessionState::seal keeps the signature that link, testing and the fuzz targets call
-
 use chacha20::rand_core::Rng;
 
 use super::errors::SealError;
@@ -12,6 +10,25 @@ use super::session::SessionState;
 use super::session_id::SessionId;
 use super::units::{Challenge, Nonce};
 use super::wire::{Frame, MessageClass};
+
+/// A message to seal for a recipient session.
+#[derive(Debug, Clone, Copy)]
+pub struct Outbound<'a> {
+    pub class: MessageClass,
+    /// [`SessionId::NONE`] for a first `here`.
+    pub recipient: SessionId,
+    pub message: &'a [u8],
+}
+
+impl<'a> Outbound<'a> {
+    pub fn new(class: MessageClass, recipient: SessionId, message: &'a [u8]) -> Self {
+        Self {
+            class,
+            recipient,
+            message,
+        }
+    }
+}
 
 /// One message on its way out, with the challenge fields of a `here`.
 struct Outgoing<'a> {
@@ -57,16 +74,14 @@ impl SessionState {
         &mut self,
         key: &SecretKey,
         rng: &mut R,
-        class: MessageClass,
-        recipient: SessionId,
-        message: &[u8],
+        out: &Outbound<'_>,
     ) -> Result<Sealed, SealError> {
         let out = Outgoing {
-            class,
-            recipient,
+            class: out.class,
+            recipient: out.recipient,
             challenge: Challenge::NONE,
             echo: Challenge::NONE,
-            message,
+            message: out.message,
         };
         self.seal_inner(key, rng, out)
     }
@@ -80,7 +95,7 @@ impl SessionState {
         message: &[u8],
     ) -> Result<Sealed, SealError> {
         let peer = self.peer_session().ok_or(SealError::NoPeerSession)?;
-        self.seal(key, rng, class, peer, message)
+        self.seal(key, rng, &Outbound::new(class, peer, message))
     }
 
     /// Seals the `here` that [`super::Opened::reply`] asked for.

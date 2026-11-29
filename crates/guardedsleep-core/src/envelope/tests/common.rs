@@ -4,8 +4,8 @@ use chacha20::ChaCha20Rng;
 use chacha20::rand_core::SeedableRng;
 
 use crate::envelope::{
-    CHALLENGE_LEN, Frame, MessageClass, NO_CHALLENGE, NONCE_LEN, OpenError, Opened, Purpose,
-    REPLY_BUDGET_WINDOW_MS, Reply, Sealed, SecretKey, SessionId, SessionState, derive_key,
+    CHALLENGE_LEN, Frame, MessageClass, NO_CHALLENGE, NONCE_LEN, OpenError, Opened, Outbound,
+    Purpose, REPLY_BUDGET_WINDOW_MS, Reply, Sealed, SecretKey, SessionId, SessionState, derive_key,
     seal_with_nonce,
 };
 use crate::protocol::Role;
@@ -130,9 +130,7 @@ impl Pair {
             .seal(
                 &self.k,
                 &mut self.rb,
-                MessageClass::Here,
-                SessionId::NONE,
-                b"here",
+                &Outbound::new(MessageClass::Here, SessionId::NONE, b"here"),
             )
             .unwrap()
     }
@@ -143,9 +141,7 @@ impl Pair {
             .seal(
                 &self.k,
                 &mut self.rp,
-                MessageClass::Here,
-                SessionId::NONE,
-                b"here",
+                &Outbound::new(MessageClass::Here, SessionId::NONE, b"here"),
             )
             .unwrap()
     }

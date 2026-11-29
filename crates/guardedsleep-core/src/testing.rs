@@ -10,7 +10,7 @@ use chacha20::rand_core::SeedableRng;
 use serde_json::{Value, json};
 
 use crate::envelope::{
-    MessageClass, NONCE_LEN, OpenError, Opened, Purpose, Sealed, SecretKey, SessionId,
+    MessageClass, NONCE_LEN, OpenError, Opened, Outbound, Purpose, Sealed, SecretKey, SessionId,
     SessionState, derive_key, peek, reseal,
 };
 use crate::link::{Link, LinkAction, LinkInput};
@@ -52,9 +52,7 @@ impl SealedPeer {
             .seal(
                 &self.key,
                 &mut self.rng,
-                MessageClass::Here,
-                SessionId::NONE,
-                HERE,
+                &Outbound::new(MessageClass::Here, SessionId::NONE, HERE),
             )
             .expect("a here fits its class");
         wrap(&sealed)
@@ -97,9 +95,7 @@ impl SealedPeer {
             .seal(
                 &self.key,
                 &mut self.rng,
-                class,
-                to,
-                message.to_string().as_bytes(),
+                &Outbound::new(class, to, message.to_string().as_bytes()),
             )
             .expect("the message fits its class");
         wrap(&sealed)

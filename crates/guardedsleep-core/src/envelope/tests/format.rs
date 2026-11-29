@@ -5,9 +5,9 @@ use sha2::Sha256;
 
 use super::common::{PSK, Pair, key, rng};
 use crate::envelope::{
-    AD_PREFIX, BUCKET_1K, MessageClass, NONCE_LEN, OpenError, PLAINTEXT_HEAD_LEN,
-    PLAINTEXT_TAIL_LEN, Purpose, SealError, Sealed, SessionId, SessionState, TAG_LEN, VERSION,
-    derive_key, seal_raw_plaintext,
+    AD_PREFIX, BUCKET_1K, MessageClass, NONCE_LEN, OpenError, Outbound, PLAINTEXT_HEAD_LEN,
+    PLAINTEXT_TAIL_LEN, Purpose, RawPlaintext, SealError, Sealed, SessionId, SessionState, TAG_LEN,
+    VERSION, derive_key, seal_raw_plaintext,
 };
 use crate::protocol::Role;
 
@@ -63,12 +63,14 @@ fn every_class_has_one_wire_length() {
     ] {
         for len in [0, 1, class.max_message()] {
             let m = vec![b'x'; len];
-            let sealed = s.seal(&k, &mut r, class, SessionId::NONE, &m).unwrap();
+            let sealed = s
+                .seal(&k, &mut r, &Outbound::new(class, SessionId::NONE, &m))
+                .unwrap();
             assert_eq!(sealed.bytes.len(), class.wire_len());
         }
         let too_big = vec![0u8; class.max_message() + 1];
         assert_eq!(
-            s.seal(&k, &mut r, class, SessionId::NONE, &too_big),
+            s.seal(&k, &mut r, &Outbound::new(class, SessionId::NONE, &too_big)),
             Err(SealError::Oversized)
         );
     }
@@ -182,11 +184,19 @@ fn the_sequence_counter_runs_out_instead_of_wrapping() {
     let mut s = SessionState::new(Role::Baby, SessionId::random(&mut r));
     s.next_seq = Some(u32::MAX);
     assert!(
-        s.seal(&k, &mut r, MessageClass::Here, SessionId::NONE, b"a")
-            .is_ok()
+        s.seal(
+            &k,
+            &mut r,
+            &Outbound::new(MessageClass::Here, SessionId::NONE, b"a")
+        )
+        .is_ok()
     );
     assert_eq!(
-        s.seal(&k, &mut r, MessageClass::Here, SessionId::NONE, b"a"),
+        s.seal(
+            &k,
+            &mut r,
+            &Outbound::new(MessageClass::Here, SessionId::NONE, b"a")
+        ),
         Err(SealError::SeqExhausted)
     );
 }
@@ -197,10 +207,18 @@ fn nonces_differ_across_messages() {
     let mut r = rng(9);
     let mut s = SessionState::new(Role::Baby, SessionId::random(&mut r));
     let a = s
-        .seal(&k, &mut r, MessageClass::Here, SessionId::NONE, b"a")
+        .seal(
+            &k,
+            &mut r,
+            &Outbound::new(MessageClass::Here, SessionId::NONE, b"a"),
+        )
         .unwrap();
     let b = s
-        .seal(&k, &mut r, MessageClass::Here, SessionId::NONE, b"a")
+        .seal(
+            &k,
+            &mut r,
+            &Outbound::new(MessageClass::Here, SessionId::NONE, b"a"),
+        )
         .unwrap();
     assert_ne!(a.id, b.id);
     assert_ne!(a.bytes, b.bytes);
@@ -215,20 +233,24 @@ fn arbitrary_full_bucket_plaintext_is_refused_or_handled_without_panic() {
     plain[36..38].copy_from_slice(&u16::MAX.to_be_bytes());
     let s = seal_raw_plaintext(
         &p.k,
-        Role::Baby,
-        MessageClass::Control,
-        &plain,
-        [5; NONCE_LEN],
+        &RawPlaintext {
+            role: Role::Baby,
+            class: MessageClass::Control,
+            plaintext: &plain,
+            nonce: [5; NONCE_LEN],
+        },
     )
     .unwrap();
     assert_eq!(p.parent_opens(&s), Err(OpenError::Malformed));
     assert_eq!(
         seal_raw_plaintext(
             &p.k,
-            Role::Baby,
-            MessageClass::Control,
-            &plain[1..],
-            [6; NONCE_LEN]
+            &RawPlaintext {
+                role: Role::Baby,
+                class: MessageClass::Control,
+                plaintext: &plain[1..],
+                nonce: [6; NONCE_LEN],
+            }
         ),
         Err(SealError::Oversized)
     );
@@ -287,7 +309,13 @@ proptest! {
         let mut p = Pair::confirmed();
         let before = p.parent.peer_session();
         let class = [MessageClass::Here, MessageClass::Control][class_ix];
-        let s = seal_raw_plaintext(&p.k, Role::Baby, class, &plain, [3; NONCE_LEN]).unwrap();
+        let raw = RawPlaintext {
+            role: Role::Baby,
+            class,
+            plaintext: &plain,
+            nonce: [3; NONCE_LEN],
+        };
+        let s = seal_raw_plaintext(&p.k, &raw).unwrap();
         if let Ok(o) = p.parent_opens(&s) {
             prop_assert!(!o.confirmed);
         }

@@ -1,8 +1,6 @@
 //! Sealing with a caller-chosen nonce: conformance vectors, fuzzing and tests only. A release
 //! build has no such function, so no caller can reuse a nonce under the long-lived key.
 
-// aihealth: disable=excess_arguments -- seal_raw_plaintext keeps the five-argument signature that the fuzz target envelope_open calls
-
 use super::NONCE_LEN;
 use super::errors::SealError;
 use super::keys::SecretKey;
@@ -21,22 +19,26 @@ pub fn seal_with_nonce(
     seal_frame(key, frame, message, Nonce(nonce))
 }
 
+/// An arbitrary plaintext with the header fields it is sealed under.
+#[derive(Debug, Clone, Copy)]
+pub struct RawPlaintext<'a> {
+    pub role: Role,
+    pub class: MessageClass,
+    /// Exactly the class's bucket size.
+    pub plaintext: &'a [u8],
+    pub nonce: [u8; NONCE_LEN],
+}
+
 /// Seals an arbitrary plaintext of exactly the class's bucket size (fuzzing: reaches the plaintext
 /// parser and the session logic with fields no honest sender produces).
-pub fn seal_raw_plaintext(
-    key: &SecretKey,
-    role: Role,
-    class: MessageClass,
-    plaintext: &[u8],
-    nonce: [u8; NONCE_LEN],
-) -> Result<Sealed, SealError> {
-    if plaintext.len() != class.bucket() {
+pub fn seal_raw_plaintext(key: &SecretKey, raw: &RawPlaintext<'_>) -> Result<Sealed, SealError> {
+    if raw.plaintext.len() != raw.class.bucket() {
         return Err(SealError::Oversized);
     }
     let head = Head {
-        role,
-        class,
-        nonce: Nonce(nonce),
+        role: raw.role,
+        class: raw.class,
+        nonce: Nonce(raw.nonce),
     };
-    encrypt_plaintext(key, head, plaintext)
+    encrypt_plaintext(key, head, raw.plaintext)
 }

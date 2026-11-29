@@ -86,9 +86,10 @@ mod wire;
 pub use attacker::{Peeked, peek, reseal};
 pub use errors::{OpenError, SealError};
 #[cfg(any(test, feature = "conformance"))]
-pub use fixed_nonce::{seal_raw_plaintext, seal_with_nonce};
+pub use fixed_nonce::{RawPlaintext, seal_raw_plaintext, seal_with_nonce};
 pub use keys::{Purpose, SecretKey, derive_key};
 pub use opened::{Opened, Reply};
+pub use outbox::Outbound;
 pub use pin::{TagKey, pin_tag};
 pub use seal::Sealed;
 pub use session::SessionState;

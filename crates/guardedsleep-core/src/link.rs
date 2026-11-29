@@ -43,8 +43,8 @@ use zeroize::Zeroize;
 
 use crate::attempt::{Attempt, AttemptConfig, AttemptEvent, DEFAULT_ATTEMPT_TIMEOUT_MS};
 use crate::envelope::{
-    CHALLENGE_LEN, CHALLENGE_VALID_MS, MessageClass, OpenError, Purpose, Reply, SealError, Sealed,
-    SecretKey, SessionId, SessionState, derive_key,
+    CHALLENGE_LEN, CHALLENGE_VALID_MS, MessageClass, OpenError, Outbound, Purpose, Reply,
+    SealError, Sealed, SecretKey, SessionId, SessionState, derive_key,
 };
 use crate::ice::IceServer;
 use crate::invite::{InviteMailbox, filter_only_local, validate_mailboxes};
@@ -2123,9 +2123,7 @@ impl Link {
             Some(rng) => self.sess.seal(
                 &self.env_key,
                 rng,
-                MessageClass::Here,
-                SessionId::NONE,
-                &here,
+                &Outbound::new(MessageClass::Here, SessionId::NONE, &here),
             ),
             None => Err(SealError::Crypto),
         };

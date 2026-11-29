@@ -2,7 +2,7 @@
 
 use super::common::{Forged, Pair, sid};
 use crate::envelope::units::Nonce;
-use crate::envelope::{MessageClass, OpenError, SessionId};
+use crate::envelope::{MessageClass, OpenError, Outbound, SessionId};
 use crate::protocol::Role;
 
 #[test]
@@ -22,9 +22,7 @@ fn a_here_from_the_confirmed_session_is_checked_for_seq_too() {
         .seal(
             &p.k,
             &mut p.rb,
-            MessageClass::Here,
-            SessionId::NONE,
-            b"again",
+            &Outbound::new(MessageClass::Here, SessionId::NONE, b"again"),
         )
         .unwrap();
     assert!(p.parent_opens(&h).is_ok());
@@ -40,14 +38,22 @@ fn the_wrong_recipient_session_is_rejected() {
     let mut p = Pair::confirmed();
     let s = p
         .baby
-        .seal(&p.k, &mut p.rb, MessageClass::Control, sid(0x55), b"x")
+        .seal(
+            &p.k,
+            &mut p.rb,
+            &Outbound::new(MessageClass::Control, sid(0x55), b"x"),
+        )
         .unwrap();
     assert_eq!(p.parent_opens(&s), Err(OpenError::WrongRecipient));
     assert!(!p.parent.replay.contains(&Nonce(s.id)));
     // A `here` naming a session that is not ours is refused as well.
     let h = p
         .baby
-        .seal(&p.k, &mut p.rb, MessageClass::Here, sid(0x56), b"x")
+        .seal(
+            &p.k,
+            &mut p.rb,
+            &Outbound::new(MessageClass::Here, sid(0x56), b"x"),
+        )
         .unwrap();
     assert_eq!(p.parent_opens(&h), Err(OpenError::WrongRecipient));
 }
