@@ -1,0 +1,214 @@
+//! Encoding of DataChannel messages. Every variant belongs to one family (the same families as
+//! the parser): [`family_of`] names the family of every variant exhaustively, so a new
+//! [`DataMessage`] variant fails to compile until it is placed.
+
+use serde_json::{Map, Value, json};
+
+use super::DataMessage;
+use crate::protocol::PROTOCOL_VERSION;
+use crate::protocol::device_name::clean_device_name;
+use crate::protocol::fields::json_number;
+
+pub fn encode_data_message(m: &DataMessage) -> String {
+    let fields = match family_of(m) {
+        Family::Monitoring => monitoring_fields(m),
+        Family::State => state_fields(m),
+        Family::Pairing => pairing_fields(m),
+        Family::Talk => talk_fields(m),
+    };
+    // A family function that does not know its variant yields `null`, which no peer accepts and
+    // the round-trip tests of every family catch.
+    fields.map_or(Value::Null, Value::Object).to_string()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Family {
+    Monitoring,
+    State,
+    Pairing,
+    Talk,
+}
+
+fn family_of(m: &DataMessage) -> Family {
+    match m {
+        DataMessage::Heartbeat { .. }
+        | DataMessage::Listen { .. }
+        | DataMessage::NoiseAlert { .. }
+        | DataMessage::ProbeTest { .. }
+        | DataMessage::PairProof { .. }
+        | DataMessage::OpenSettings => Family::Monitoring,
+        DataMessage::DeviceStatus(_)
+        | DataMessage::MissedEvents { .. }
+        | DataMessage::QuietRequest
+        | DataMessage::StopNotice
+        | DataMessage::Mailboxes { .. } => Family::State,
+        DataMessage::ParentPin { .. }
+        | DataMessage::PinAck
+        | DataMessage::ParentProof { .. }
+        | DataMessage::BabyProof { .. } => Family::Pairing,
+        DataMessage::TalkRequest { .. }
+        | DataMessage::TalkGrant { .. }
+        | DataMessage::TalkDeny { .. }
+        | DataMessage::TalkEnd { .. }
+        | DataMessage::TalkPlayback { .. } => Family::Talk,
+    }
+}
+
+/// A message: its `type`, the protocol version and the fields in the given order. A field that
+/// is `None` is left out.
+fn message_with<const N: usize>(
+    kind: &str,
+    fields: [(&str, Option<Value>); N],
+) -> Map<String, Value> {
+    let mut o = Map::new();
+    o.insert("type".into(), kind.into());
+    o.insert("v".into(), PROTOCOL_VERSION.into());
+    o.extend(
+        fields
+            .into_iter()
+            .filter_map(|(key, value)| Some((key.to_owned(), value?))),
+    );
+    o
+}
+
+fn monitoring_fields(m: &DataMessage) -> Option<Map<String, Value>> {
+    match m {
+        DataMessage::Heartbeat {
+            t,
+            seq,
+            battery,
+            rms,
+            loud,
+        } => Some(message_with(
+            "heartbeat",
+            [
+                ("t", Some(json_number(*t))),
+                ("seq", Some((*seq).into())),
+                ("battery", battery.map(json_number)),
+                ("rms", rms.map(json_number)),
+                ("loud", loud.then_some(Value::Bool(true))),
+            ],
+        )),
+        DataMessage::Listen { enabled } => Some(message_with(
+            "listen",
+            [("enabled", Some((*enabled).into()))],
+        )),
+        DataMessage::NoiseAlert { rms, t, probe } => Some(message_with(
+            "noise_alert",
+            [
+                ("rms", Some(json_number(*rms))),
+                ("t", Some(json_number(*t))),
+                ("probe", probe.then_some(Value::Bool(true))),
+            ],
+        )),
+        DataMessage::ProbeTest { t } => {
+            Some(message_with("probe_test", [("t", Some(json_number(*t)))]))
+        }
+        DataMessage::PairProof { mac } => Some(message_with(
+            "pair_proof",
+            [("mac", Some(mac.as_str().into()))],
+        )),
+        DataMessage::OpenSettings => Some(message_with("open_settings", [])),
+        _ => None,
+    }
+}
+
+fn state_fields(m: &DataMessage) -> Option<Map<String, Value>> {
+    match m {
+        DataMessage::DeviceStatus(status) => {
+            let mut o = message_with("device_status", []);
+            if let Ok(Value::Object(fields)) = serde_json::to_value(status) {
+                o.extend(fields);
+            }
+            Some(o)
+        }
+        DataMessage::MissedEvents {
+            count,
+            max_rms,
+            complete,
+            down_ms,
+        } => Some(message_with(
+            "missed_events",
+            [
+                ("count", Some((*count).into())),
+                ("max_rms", Some(json_number(*max_rms))),
+                ("complete", Some((*complete).into())),
+                ("down_ms", Some((*down_ms).into())),
+            ],
+        )),
+        DataMessage::QuietRequest => Some(message_with("quiet_request", [])),
+        DataMessage::StopNotice => Some(message_with("stop_notice", [])),
+        DataMessage::Mailboxes { mailboxes } => Some(message_with(
+            "mailboxes",
+            [("mailboxes", Some(json!(mailboxes)))],
+        )),
+        _ => None,
+    }
+}
+
+fn pairing_fields(m: &DataMessage) -> Option<Map<String, Value>> {
+    match m {
+        DataMessage::ParentPin { secret, name } => Some(message_with(
+            "parent_pin",
+            [
+                ("secret", Some(json!(secret))),
+                ("name", Some(clean_device_name(name).into())),
+            ],
+        )),
+        DataMessage::PinAck => Some(message_with("pin_ack", [])),
+        DataMessage::BabyProof { mac } => Some(message_with(
+            "baby_proof",
+            [("mac", Some(mac.as_str().into()))],
+        )),
+        DataMessage::ParentProof { mac, name } => Some(message_with(
+            "parent_proof",
+            [
+                ("mac", Some(mac.as_str().into())),
+                ("name", Some(clean_device_name(name).into())),
+            ],
+        )),
+        _ => None,
+    }
+}
+
+fn talk_fields(m: &DataMessage) -> Option<Map<String, Value>> {
+    match m {
+        DataMessage::TalkRequest { id } => {
+            Some(message_with("talk_request", [("id", Some((*id).into()))]))
+        }
+        DataMessage::TalkGrant { id, max_ms } => Some(message_with(
+            "talk_grant",
+            [
+                ("id", Some((*id).into())),
+                ("max_ms", Some((*max_ms).into())),
+            ],
+        )),
+        DataMessage::TalkDeny { id, reason } => {
+            let mut o = message_with("talk_deny", [("id", Some((*id).into()))]);
+            // `{ "kind": "cooldown", "retry_in_ms": n }` flattens into `reason` and `retry_in_ms`.
+            if let Some(Value::Object(r)) = reason.and_then(|r| serde_json::to_value(r).ok()) {
+                put_flattened_reason(&mut o, r);
+            }
+            Some(o)
+        }
+        DataMessage::TalkEnd { id, reason } => Some(message_with(
+            "talk_end",
+            [
+                ("id", Some((*id).into())),
+                ("reason", reason.and_then(|r| serde_json::to_value(r).ok())),
+            ],
+        )),
+        DataMessage::TalkPlayback { id, result } => Some(message_with(
+            "talk_playback",
+            [("id", Some((*id).into())), ("result", Some(json!(result)))],
+        )),
+        _ => None,
+    }
+}
+
+fn put_flattened_reason(o: &mut Map<String, Value>, mut reason: Map<String, Value>) {
+    if let Some(kind) = reason.remove("kind") {
+        o.insert("reason".into(), kind);
+    }
+    o.extend(reason);
+}

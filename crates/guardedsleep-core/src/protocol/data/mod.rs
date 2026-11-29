@@ -1,0 +1,106 @@
+//! Application messages on the DataChannel: the message type, its parser and its encoder.
+
+use serde::Serialize;
+
+use super::device_status::DeviceStatus;
+use super::talk_wire::{PlaybackResult, TalkDenyReason, TalkEndWire};
+use crate::invite::InviteMailbox;
+use crate::pairing::ParentSecret;
+
+mod encode;
+mod parse;
+
+pub use encode::encode_data_message;
+pub use parse::{parse_data_message, parse_data_message_v2_legacy};
+
+/// Application messages on the DataChannel.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum DataMessage {
+    Heartbeat {
+        t: f64,
+        seq: u64,
+        battery: Option<f64>,
+        rms: Option<f64>,
+        /// The baby's noise gate is in its loud state; absent on the wire means false. The parent
+        /// keeps a noise event alive on it, because the gate stays loud through short pauses.
+        loud: bool,
+    },
+    Listen {
+        enabled: bool,
+    },
+    NoiseAlert {
+        rms: f64,
+        t: f64,
+        probe: bool,
+    },
+    ProbeTest {
+        t: f64,
+    },
+    PairProof {
+        mac: String,
+    },
+    OpenSettings,
+    /// Baby to parent (v3), flattened on the wire.
+    DeviceStatus(DeviceStatus),
+    /// Baby to parent after a verification that follows an outage (v3).
+    MissedEvents {
+        count: u32,
+        max_rms: f64,
+        complete: bool,
+        down_ms: u64,
+    },
+    /// Parent to baby: switch the baby phone to silent (v3). There is no remote "off".
+    QuietRequest,
+    /// The sender stops monitoring on purpose (v3).
+    StopNotice,
+    /// Parent to baby, once, at the first verification: the parent secret and the parent device's
+    /// name. Only ever sent over a verified DataChannel (`alpha-connection-model` design section 4).
+    ParentPin {
+        secret: ParentSecret,
+        name: String,
+    },
+    /// Baby to parent: the secret was pinned.
+    PinAck,
+    /// Parent to baby after every later verification: the proof of the parent secret, bound to both
+    /// DTLS fingerprints (`pairing::parent_proof_mac`), and the device's current name.
+    ParentProof {
+        mac: String,
+        name: String,
+    },
+    /// Baby to a pinned parent, right after the parent proof checked out: the baby's own proof of
+    /// the secret, bound to both DTLS fingerprints (`pairing::baby_proof_mac`).
+    BabyProof {
+        mac: String,
+    },
+    /// Baby to parent after verification: the mailbox set the parent stores for later recoveries.
+    Mailboxes {
+        mailboxes: Vec<InviteMailbox>,
+    },
+    /// Parent to baby: the parent holds the talk button. `id` is the parent's own counter; every
+    /// other talk message names it, and a message with another id than the current talk is stale.
+    TalkRequest {
+        id: u64,
+    },
+    /// Baby to parent: the talk may start; the baby ends it itself `max_ms` after this message.
+    TalkGrant {
+        id: u64,
+        max_ms: u64,
+    },
+    /// Baby to parent: no talk. An unknown `reason` parses as `None`.
+    TalkDeny {
+        id: u64,
+        reason: Option<TalkDenyReason>,
+    },
+    /// Either side ends the talk `id` (the parent released, the baby's deadline or switch).
+    TalkEnd {
+        id: u64,
+        /// Additive and optional; an unknown word parses as `None`.
+        reason: Option<TalkEndWire>,
+    },
+    /// Baby to parent, once per talk: the result of the playback check.
+    TalkPlayback {
+        id: u64,
+        result: PlaybackResult,
+    },
+}

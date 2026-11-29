@@ -1,0 +1,161 @@
+//! DataChannel messages: versioning, the round trip of every kind and strict validation.
+
+use super::common::parse;
+use crate::invite::InviteMailbox;
+use crate::pairing::ParentSecret;
+use crate::protocol::{
+    DataMessage, DeviceStatus, Dnd, Ringer, TalkAudible, TalkStatus, Talker, UnitWarning,
+    encode_data_message, parse_data_message, parse_data_message_v2_legacy,
+};
+
+fn assert_round_trips(messages: Vec<DataMessage>) {
+    for m in messages {
+        assert_eq!(parse_data_message(&encode_data_message(&m)), Some(m));
+    }
+}
+
+#[test]
+fn data_messages_require_protocol_version() {
+    assert!(parse(r#"{"type":"listen","v":3,"enabled":true}"#).is_some());
+    assert!(parse(r#"{"type":"listen","v":2,"enabled":true}"#).is_none());
+    assert!(parse(r#"{"type":"listen","enabled":true}"#).is_none());
+    assert!(parse(r#"{"type":"heartbeat","v":3,"t":1,"seq":1,"rms":1.5}"#).is_none());
+}
+
+#[test]
+fn legacy_parser_is_v2_only_and_knows_only_v2_kinds() {
+    assert!(parse_data_message_v2_legacy(r#"{"type":"listen","v":2,"enabled":true}"#).is_some());
+    assert!(parse_data_message_v2_legacy(r#"{"type":"listen","v":3,"enabled":true}"#).is_none());
+    assert!(parse_data_message_v2_legacy(r#"{"type":"stop_notice","v":2}"#).is_none());
+    assert!(parse_data_message_v2_legacy(r#"{"type":"quiet_request","v":2}"#).is_none());
+    assert!(parse(r#"{"type":"stop_notice","v":3}"#).is_some());
+}
+
+#[test]
+fn heartbeat_encoding_matches_json_stringify() {
+    let s = encode_data_message(&DataMessage::Heartbeat {
+        t: 1_700_000_000_000.0,
+        seq: 3,
+        battery: None,
+        rms: Some(0.25),
+        loud: false,
+    });
+    assert_eq!(
+        s,
+        r#"{"type":"heartbeat","v":3,"t":1700000000000,"seq":3,"rms":0.25}"#
+    );
+}
+
+#[test]
+fn pairing_messages_round_trip() {
+    assert_round_trips(vec![
+        DataMessage::ParentPin {
+            secret: ParentSecret {
+                bytes: (0..32).collect(),
+            },
+            name: "Pixel 8".into(),
+        },
+        DataMessage::PinAck,
+        DataMessage::BabyProof {
+            mac: "5a".repeat(32),
+        },
+        DataMessage::ParentProof {
+            mac: "0f".repeat(32),
+            name: String::new(),
+        },
+        DataMessage::Mailboxes {
+            mailboxes: vec![InviteMailbox {
+                kind: crate::mailbox::MailboxKind::Relay,
+                url: "wss://relay.example".into(),
+            }],
+        },
+    ]);
+}
+
+#[test]
+fn monitoring_messages_round_trip() {
+    assert_round_trips(vec![
+        DataMessage::Heartbeat {
+            t: 5.0,
+            seq: 2,
+            battery: None,
+            rms: None,
+            loud: false,
+        },
+        DataMessage::Heartbeat {
+            t: 6.0,
+            seq: 3,
+            battery: None,
+            rms: Some(0.5),
+            loud: true,
+        },
+        DataMessage::Listen { enabled: true },
+        DataMessage::NoiseAlert {
+            rms: 0.5,
+            t: 9.0,
+            probe: true,
+        },
+        DataMessage::ProbeTest { t: 3.0 },
+        DataMessage::PairProof {
+            mac: "a".repeat(64),
+        },
+        DataMessage::OpenSettings,
+        DataMessage::MissedEvents {
+            count: 4,
+            max_rms: 0.75,
+            complete: false,
+            down_ms: 90_000,
+        },
+        DataMessage::QuietRequest,
+        DataMessage::StopNotice,
+    ]);
+}
+
+#[test]
+fn device_status_messages_round_trip() {
+    assert_round_trips(vec![
+        DataMessage::DeviceStatus(DeviceStatus {
+            battery_pct: Some(85),
+            charging: Some(true),
+            ringer: Some(Ringer::Silent),
+            dnd: Some(Dnd::AlarmsOnly),
+            alarms_allowed: Some(true),
+            dnd_access: Some(false),
+            quiet_active: Some(true),
+            next_alarm_min: Some(1440),
+            mic_silent: Some(false),
+            noise_threshold: Some(0.12),
+            unit_warnings: vec![UnitWarning::PageHidden, UnitWarning::MicPermissionLost],
+            talk: Some(TalkStatus::On),
+            talker: Some(Talker::You),
+            noise_paused: Some(true),
+            talk_retry_in_ms: Some(10_000),
+            talk_audible: Some(TalkAudible::Ok),
+        }),
+        DataMessage::DeviceStatus(DeviceStatus::default()),
+    ]);
+}
+
+#[test]
+fn missed_events_are_strictly_validated() {
+    let p = |body: &str| parse(&format!(r#"{{"type":"missed_events","v":3,{body}}}"#));
+    assert!(p(r#""count":2,"max_rms":0.5,"complete":true,"down_ms":10"#).is_some());
+    assert!(p(r#""count":-2,"max_rms":0.5,"complete":true,"down_ms":10"#).is_none());
+    assert!(p(r#""count":2,"max_rms":1.5,"complete":true,"down_ms":10"#).is_none());
+    assert!(p(r#""count":2,"max_rms":0.5,"complete":"y","down_ms":10"#).is_none());
+    assert!(p(r#""count":2,"max_rms":0.5,"complete":true"#).is_none());
+    assert!(p(r#""count":5000000000,"max_rms":0.5,"complete":true,"down_ms":1"#).is_none());
+}
+
+#[test]
+fn noise_alert_rms_is_clamped_to_the_unit_interval() {
+    let rms = |r: &str| match parse(&format!(
+        r#"{{"type":"noise_alert","v":3,"rms":{r},"t":1}}"#
+    )) {
+        Some(DataMessage::NoiseAlert { rms, .. }) => rms,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(rms("7.5"), 1.0);
+    assert_eq!(rms("-3"), 0.0);
+    assert_eq!(rms("0.4"), 0.4);
+}
