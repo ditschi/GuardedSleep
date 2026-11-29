@@ -2,7 +2,7 @@
 
 ### Requirement: Brand app icon
 
-The Android launcher icon and the web favicon and PWA icons SHALL show the GuardedSleep night-crescent mark (a sage crescent with a warm cream breath wave, separated by a dark gap) on the night tile, derived from one vector master in the repository. The Android icon SHALL be an adaptive icon whose mark lies entirely inside the adaptive-icon safe zone, and SHALL provide a monochrome layer for themed icons in which wave and crescent stay separated. At 16 px the favicon SHALL show the crescent alone. Raster icons SHALL be produced from the master by the build, and the Android vector layers SHALL be checked against the master.
+The Android launcher icon and the web favicon and PWA icons SHALL show the GuardedSleep night-crescent mark (a sage crescent with a warm cream breath wave, separated by a dark gap) on the night tile, derived from one vector master in the repository.
 
 #### Scenario: Circular launcher mask
 
@@ -49,3 +49,21 @@ The Android app's notifications SHALL use GuardedSleep small icons instead of sy
 
 - **WHEN** the parent device raises a noise or link-loss alert at night
 - **THEN** the alert notification's small icon is the parent glyph (crescent with listening bars), so the parent recognises the app in the notification shade
+
+### Requirement: Android adaptive launcher icon
+
+The Android icon SHALL be an adaptive icon whose mark lies entirely inside the adaptive-icon safe zone, and SHALL provide a monochrome layer for themed icons in which wave and crescent stay separated.
+
+#### Scenario: Adaptive icon layers
+
+- **WHEN** the Android launcher icon is built
+- **THEN** it is an adaptive icon whose mark lies entirely inside the safe zone, with a monochrome layer in which wave and crescent stay separated
+
+### Requirement: Favicon and generated icons
+
+At 16 px the favicon SHALL show the crescent alone. Raster icons SHALL be produced from the master by the build, and the Android vector layers SHALL be checked against the master.
+
+#### Scenario: Icons generated from the master
+
+- **WHEN** the web build runs
+- **THEN** the favicon shows the crescent alone at 16 px, the raster icons are produced from the master, and the Android vector layers are checked against it

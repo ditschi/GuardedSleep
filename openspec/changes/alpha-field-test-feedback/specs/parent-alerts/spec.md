@@ -2,7 +2,7 @@
 
 ### Requirement: Test alert
 
-The parent SHALL be able to run a test alert. The baby unit SHALL inject a digital test event into its alert pipeline without playing anything on the baby phone, and the parent SHALL run the noise-alert chain of the active alert style through the same notification channel, full-screen path and audio route as a real alert, name that style, then ask whether the user heard and felt it. Only the copy and the bookkeeping SHALL differ: the parent SHALL present the test as a confirmation ("Test alert received"), never as the child making sound, and the test SHALL NOT be shown as a detected sound, SHALL NOT start or join a noise event and SHALL NOT appear as the last sound. The time of the last test SHALL be stored.
+The parent SHALL be able to run a test alert. The time of the last test SHALL be stored.
 
 #### Scenario: Test before going to bed
 
@@ -31,7 +31,7 @@ The parent SHALL be able to run a test alert. The baby unit SHALL inject a digit
 
 ### Requirement: Baby battery warnings
 
-The core SHALL report a low-battery warning once when the baby unit falls below 15 % while not charging, and again only after it was charging or back at 15 % or more. It SHALL report a critical warning below 5 % regardless of charging, and SHALL report once when the baby unit stops charging during monitoring after it was charging. Battery warnings SHALL NOT be snoozable. The parent SHALL show the baby unit's battery as one indicator (the level, with a charging mark only while it charges) and SHALL NOT show a separate permanent "not charging" notice.
+The core SHALL report a low-battery warning once when the baby unit falls below 15 % while not charging, and again only after it was charging or back at 15 % or more. Battery warnings SHALL NOT be snoozable.
 
 #### Scenario: Charger pulled out
 
@@ -47,3 +47,41 @@ The core SHALL report a low-battery warning once when the baby unit falls below 
 
 - **WHEN** the baby unit falls below 15 % without ever charging
 - **THEN** the low-battery warning appears as usual
+
+## ADDED Requirements
+
+### Requirement: Test alert chain
+
+The baby unit SHALL inject a digital test event into its alert pipeline without playing anything on the baby phone, and the parent SHALL run the noise-alert chain of the active alert style through the same notification channel, full-screen path and audio route as a real alert, name that style, then ask whether the user heard and felt it.
+
+#### Scenario: Test chain through the real path
+
+- **WHEN** the parent runs a test alert
+- **THEN** the baby unit injects a digital test event without playing anything, and the parent runs the noise-alert chain of the active alert style through the real notification channel, full-screen path and audio route, names that style and asks whether the user heard and felt it
+
+### Requirement: Test alert is not a detected sound
+
+Only the copy and the bookkeeping SHALL differ: the parent SHALL present the test as a confirmation ("Test alert received"), never as the child making sound, and the test SHALL NOT be shown as a detected sound, SHALL NOT start or join a noise event and SHALL NOT appear as the last sound.
+
+#### Scenario: Test presented as a confirmation
+
+- **WHEN** a test alert arrives
+- **THEN** the parent shows "Test alert received", not a detected sound, and the test does not start or join a noise event
+
+### Requirement: Critical and not-charging battery warnings
+
+The core SHALL report a critical warning below 5 % regardless of charging, and SHALL report once when the baby unit stops charging during monitoring after it was charging.
+
+#### Scenario: Critical battery while charging
+
+- **WHEN** the baby unit falls below 5 % while charging
+- **THEN** the core reports the critical warning
+
+### Requirement: Parent battery indicator
+
+The parent SHALL show the baby unit's battery as one indicator (the level, with a charging mark only while it charges) and SHALL NOT show a separate permanent "not charging" notice.
+
+#### Scenario: Single battery indicator
+
+- **WHEN** the baby unit charges
+- **THEN** the parent shows one battery indicator with a charging mark only while it charges, and no separate permanent "not charging" notice

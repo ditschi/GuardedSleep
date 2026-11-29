@@ -4,7 +4,7 @@
 
 ### Requirement: Never give up while monitoring
 
-The `Link` SHALL keep retrying while monitoring is on, except where the baby hub releases a link while another parent link is trusted (join window, grace period). From escalation level 2 it SHALL surface a troubleshooter while retrying, with the cause hint `server_unreachable` (no mailbox opens), `peer_absent` (at least one mailbox open, no current `here` or room membership of the peer), or `media_blocked` (offer and answer done, no verification after 3 attempts). "Try now" SHALL reset the backoff.
+The `Link` SHALL keep retrying while monitoring is on, except where the baby hub releases a link while another parent link is trusted (join window, grace period). "Try now" SHALL reset the backoff.
 
 #### Scenario: Peer never arrives
 
@@ -18,7 +18,7 @@ The `Link` SHALL keep retrying while monitoring is on, except where the baby hub
 
 ### Requirement: Deliberate stop is not an outage
 
-`stop` SHALL send a stop notice over the DataChannel and over every open mailbox before closing. On an authenticated stop notice for the current session the peer link SHALL close the verified attempt and go to `peer_stopped`: the parent raises one non-repeating alert, the baby shows a calm grey state, and no escalation runs. The link SHALL then reopen its mailboxes and wait until the peer announces a new session that confirms; on the baby unit, the hub SHALL instead release the link at once when another parent link is trusted.
+`stop` SHALL send a stop notice over the DataChannel and over every open mailbox before closing. On an authenticated stop notice for the current session the peer link SHALL close the verified attempt and go to `peer_stopped`: the parent raises one non-repeating alert, the baby shows a calm grey state, and no escalation runs.
 
 #### Scenario: Baby is stopped on purpose
 
@@ -32,7 +32,7 @@ The `Link` SHALL keep retrying while monitoring is on, except where the baby hub
 
 ### Requirement: Process death
 
-The parent foreground service SHALL be sticky and resume monitoring from the persisted, encrypted pairing chosen for the session. When the OS kills the baby process, the baby SHALL post a "tap to resume monitoring" notification where possible, and the parent SHALL escalate as usual meanwhile. When the baby resumes, links whose parent was trusted in the interrupted session SHALL start in the grace period instead of a new join window. Onboarding SHALL state that the parent phone is a single point of failure for alerting.
+The parent foreground service SHALL be sticky and resume monitoring from the persisted, encrypted pairing chosen for the session. Onboarding SHALL state that the parent phone is a single point of failure for alerting.
 
 #### Scenario: OS kills the baby process
 
@@ -129,3 +129,39 @@ The hub SHALL run one noise gate and one alert log for all parent links and SHAL
 
 - **WHEN** parent B rejoins after its link was released and a noise event happened meanwhile
 - **THEN** B receives that event as missed
+
+### Requirement: Troubleshooter cause hints
+
+From escalation level 2 the `Link` SHALL surface a troubleshooter while retrying, with the cause hint `server_unreachable` (no mailbox opens), `peer_absent` (at least one mailbox open, no current `here` or room membership of the peer), or `media_blocked` (offer and answer done, no verification after 3 attempts).
+
+#### Scenario: Media blocked hint
+
+- **WHEN** offer and answer are done and there is no verification after 3 attempts at level 2 or above
+- **THEN** the parent sees the troubleshooter with hint `media_blocked`
+
+### Requirement: Link after a deliberate stop
+
+After a deliberate stop the link SHALL reopen its mailboxes and wait until the peer announces a new session that confirms; on the baby unit, the hub SHALL instead release the link at once when another parent link is trusted.
+
+#### Scenario: Baby waits for a new session
+
+- **WHEN** the peer stopped on purpose and no other parent link is trusted
+- **THEN** the link reopens its mailboxes and waits until the peer announces a new session that confirms
+
+### Requirement: Baby process death
+
+When the OS kills the baby process, the baby SHALL post a "tap to resume monitoring" notification where possible, and the parent SHALL escalate as usual meanwhile.
+
+#### Scenario: Resume notification after process death
+
+- **WHEN** the OS killed the baby process
+- **THEN** the baby posts a "tap to resume monitoring" notification where possible, and the parent escalates meanwhile
+
+### Requirement: Grace period after the baby resumes
+
+When the baby resumes, links whose parent was trusted in the interrupted session SHALL start in the grace period instead of a new join window.
+
+#### Scenario: Trusted parent starts in the grace period
+
+- **WHEN** the baby resumes and a parent was trusted in the interrupted session
+- **THEN** that parent's link starts in the grace period instead of a new join window

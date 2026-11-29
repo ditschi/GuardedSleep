@@ -61,7 +61,7 @@ Before the baby unit shows a pairing code or starts monitoring, it SHALL check i
 
 ### Requirement: Setup checklist per role
 
-Each role SHALL have one checklist screen, reachable from Settings, whose rows show a state and open the matching system setting: on the baby unit the microphone, background operation (battery optimisation exemption), silence access and a talk-back row that says parent devices can speak through this device, with its switch and volume; on the parent unit notifications, lock-screen and full-screen alerts, Do Not Disturb bypass, the microphone for talking and background operation. On Android, permissions SHALL be requested on the first-start permission screen; the checklist SHALL show what is still missing, with the same plain reason, and SHALL NOT be a mandatory step after the role choice.
+Each role SHALL have one checklist screen, reachable from Settings, whose rows show a state and open the matching system setting.
 
 #### Scenario: Battery optimisation still on
 
@@ -80,7 +80,7 @@ Each role SHALL have one checklist screen, reachable from Settings, whose rows s
 
 ### Requirement: Baby device check
 
-The baby unit SHALL check its microphone level, battery, the reachability of its mailboxes (at least one reachable, and which ones), permissions and Do Not Disturb access, and show the result as OK, limited or not recommended with plain explanations. Reachability SHALL be described by what it means for the user ("Connection over the internet: works" or "doesn't work") without a host name in the main line; the host names SHALL stay available in an expandable detail line. When the room's steady level is within about 6 dB of the threshold, the check SHALL say that the current sensitivity may raise alerts for the room's background sound. The result SHALL NOT block monitoring; the user decides.
+The baby unit SHALL check its microphone level, battery, the reachability of its mailboxes (at least one reachable, and which ones), permissions and Do Not Disturb access, and show the result as OK, limited or not recommended with plain explanations. The result SHALL NOT block monitoring; the user decides.
 
 #### Scenario: Old phone with a weak battery
 
@@ -104,7 +104,7 @@ The baby unit SHALL check its microphone level, battery, the reachability of its
 
 ### Requirement: Stopping monitoring on the parent
 
-On the parent unit, "Stop monitoring" SHALL be reachable from the monitor's More sheet, set apart from the other actions, and as a quiet text button at the end of the full-screen connection alerts, and SHALL always ask for confirmation. Opening or cancelling the confirmation SHALL NOT silence or acknowledge any alert. The one exception is the notice that the baby unit stopped on purpose (`link-supervision` "Acknowledging a deliberate stop"): its primary button SHALL say that it also stops monitoring on this device and SHALL stop it without a second confirmation.
+On the parent unit, "Stop monitoring" SHALL be reachable from the monitor's More sheet, set apart from the other actions, and as a quiet text button at the end of the full-screen connection alerts, and SHALL always ask for confirmation. Opening or cancelling the confirmation SHALL NOT silence or acknowledge any alert.
 
 #### Scenario: Accidental tap at night
 
@@ -139,3 +139,59 @@ On the parent unit, "Stop monitoring" SHALL be reachable from the monitor's More
 
 - **WHEN** the parent cancels the scan screen with no saved pairing
 - **THEN** Home is shown and "Set up new devices" opens the scan screen again
+
+## ADDED Requirements
+
+### Requirement: Baby unit checklist rows
+
+On the baby unit the checklist SHALL have rows for the microphone, background operation (battery optimisation exemption), silence access and a talk-back row that says parent devices can speak through this device, with its switch and volume.
+
+#### Scenario: Baby unit rows
+
+- **WHEN** an adult opens the baby unit's checklist
+- **THEN** it has rows for the microphone, background operation, silence access and a talk-back row with its switch and volume
+
+### Requirement: Parent unit checklist rows
+
+On the parent unit the checklist SHALL have rows for notifications, lock-screen and full-screen alerts, Do Not Disturb bypass, the microphone for talking and background operation.
+
+#### Scenario: Setting up the parent unit
+
+- **WHEN** an adult opens the parent unit's checklist
+- **THEN** it has rows for notifications, lock-screen and full-screen alerts, Do Not Disturb bypass, the microphone for talking and background operation, each showing its state
+
+### Requirement: Checklist after first-start permissions
+
+On Android, permissions SHALL be requested on the first-start permission screen; the checklist SHALL show what is still missing, with the same plain reason, and SHALL NOT be a mandatory step after the role choice.
+
+#### Scenario: Checklist shows what is still missing
+
+- **WHEN** the user skipped a permission on the first-start screen and opens the checklist
+- **THEN** the row shows what is missing with the same plain reason, and the checklist was not a mandatory step after the role choice
+
+### Requirement: Plain reachability wording in the device check
+
+Reachability SHALL be described by what it means for the user ("Connection over the internet: works" or "doesn't work") without a host name in the main line; the host names SHALL stay available in an expandable detail line.
+
+#### Scenario: Reachability in plain words
+
+- **WHEN** the device check reaches or does not reach the pairing's mailboxes
+- **THEN** the main line says "Connection over the internet: works" or "doesn't work" without a host name, and the host names appear in an expandable detail line
+
+### Requirement: Background sound warning in the device check
+
+When the room's steady level is within about 6 dB of the threshold, the check SHALL say that the current sensitivity may raise alerts for the room's background sound.
+
+#### Scenario: Steady level near the threshold
+
+- **WHEN** the room's steady level is within about 6 dB of the threshold during the check
+- **THEN** the check says that the current sensitivity may raise alerts for the room's background sound
+
+### Requirement: Stop button on the deliberate-stop notice
+
+The one exception to the confirmation is the notice that the baby unit stopped on purpose (`link-supervision` "Acknowledging a deliberate stop"): its primary button SHALL say that it also stops monitoring on this device and SHALL stop it without a second confirmation.
+
+#### Scenario: Primary button on the deliberate-stop notice
+
+- **WHEN** the parent sees the notice that the baby unit stopped on purpose
+- **THEN** its primary button says that it also stops monitoring on this device and stops it without a second confirmation
