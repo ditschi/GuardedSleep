@@ -269,7 +269,7 @@ export class ParentModel {
    * "All quiet since" restarts when a talk ends: the parent's own voice was no quiet period. Not
    * while a missed-sound summary is pending: quiet after an outage must be earned.
    */
-  private onTalkChanged(talk: string): void {
+  private onTalkChanged(talk: EventOf<"talk_changed">["state"]["state"]): void {
     const quietRestarts =
       talk === "ended" &&
       this.phase === "connected" &&

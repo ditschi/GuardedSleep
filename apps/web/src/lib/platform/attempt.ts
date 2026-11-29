@@ -41,6 +41,7 @@ function findStat(report: RTCStatsReport, accepts: (stat: Stat) => boolean): Sta
 }
 
 const isAudioStat = (s: Stat): boolean => (s.kind ?? s.mediaType) === "audio";
+const hasAudioLevel = (s: Stat): boolean => isAudioStat(s) && typeof s.audioLevel === "number";
 
 /**
  * One PeerConnection + DataChannel for one core attempt handle. It contains no decisions: the
@@ -53,7 +54,6 @@ class RtcAttempt implements AttemptPort {
   private answerRequested = false;
   private dataOpenSent = false;
   private fingerprintSent = false;
-  private fingerprintTriesLeft = FINGERPRINT_TRIES;
   private hasAudioReceiver = false;
   private channel: RTCDataChannel | null = null;
   /** Parent: the second audio transceiver, the talk line. */
@@ -134,7 +134,8 @@ class RtcAttempt implements AttemptPort {
   async talkMicLevel(): Promise<number | null> {
     if (this.closed || !this.talkTrackAttached) return null;
     const report = await this.pc.getStats();
-    const source = findStat(report, (s) => s.type === "media-source" && isAudioStat(s));
+    // The first audio media-source that reports a level, as other sources may not have one yet.
+    const source = findStat(report, (s) => s.type === "media-source" && hasAudioLevel(s));
     return typeof source?.audioLevel === "number" ? source.audioLevel : null;
   }
 
@@ -252,29 +253,28 @@ class RtcAttempt implements AttemptPort {
     if (this.closed) return;
     this.listener.onConnectionState(this.pc.connectionState);
     if (this.pc.connectionState !== "connected") return;
-    this.fingerprintTriesLeft = FINGERPRINT_TRIES;
-    this.reportFingerprint();
+    this.reportFingerprint(FINGERPRINT_TRIES);
   }
 
-  private reportFingerprint(): void {
+  /** One retry chain per "connected", each with its own budget of `tries`. */
+  private reportFingerprint(tries: number): void {
     if (this.closed || this.fingerprintSent) return;
     this.pc.getStats().then(
-      (report) => this.onFingerprintStats(report),
+      (report) => this.onFingerprintStats(report, tries),
       () => undefined,
     );
   }
 
-  private onFingerprintStats(report: RTCStatsReport): void {
+  private onFingerprintStats(report: RTCStatsReport, tries: number): void {
     if (this.closed || this.fingerprintSent) return;
     const fp = remoteFingerprint(report);
     if (fp !== null) {
       this.fingerprintSent = true;
       this.listener.onDtlsFingerprint(fp);
-    } else if (this.fingerprintTriesLeft > 1) {
-      this.fingerprintTriesLeft--;
+    } else if (tries > 1) {
       const cancel = this.deps.timers.after(() => {
         this.cancels.delete(cancel);
-        this.reportFingerprint();
+        this.reportFingerprint(tries - 1);
       }, FINGERPRINT_RETRY_MS);
       this.cancels.add(cancel);
     }
