@@ -98,8 +98,8 @@ export function parseSpec(text) {
       req = null;
       continue;
     }
-    if (/^##\s/.test(line) && !m) {
-      section = section && /^##\s+Requirements/i.test(line) ? null : section;
+    if (/^##\s/.test(line)) {
+      // `## Requirements` opens a main spec; any other `## ` heading (Purpose, ...) keeps the section.
       if (/^##\s+Requirements/i.test(line)) section = "MAIN";
       continue;
     }
@@ -204,26 +204,28 @@ export function collectMarkers(root, files) {
   return markers;
 }
 
-export function check(root) {
-  const configFile = join(root, "openspec", "config.yaml");
-  const globs = existsSync(configFile) ? parseTestPaths(read(configFile)) : [];
-  const failures = [];
-  const report = [];
-  if (globs.length === 0) {
-    return { failures: [`no "test paths:" list in the context of ${configFile}`], report };
+const isDelta = (r) => r.section === "ADDED" || r.section === "MODIFIED";
+
+/** Scenario keys `<capability>/<slug>` of requirements of `section` in all active changes. */
+function deltaKeys(changes, pick) {
+  const keys = new Set();
+  for (const ch of changes) {
+    for (const [cap, spec] of ch.specs) {
+      for (const r of spec.requirements.filter(pick)) {
+        for (const s of r.scenarios) keys.add(`${cap}/${s.slug}`);
+      }
+    }
   }
+  return keys;
+}
 
-  const main = loadMain(root);
-  const changes = loadChanges(root);
-  const markers = collectMarkers(root, scanFiles(root, globs));
-  const tested = new Set(markers.filter((m) => m.counts).map((m) => m.key));
-
-  // Known scenarios: main specs minus requirements an active change removes, plus ADDED/MODIFIED.
+/** Known scenarios: main specs minus requirements an active change removes, plus ADDED/MODIFIED. */
+function knownScenarios(main, changes) {
   const known = new Set();
-  const removed = new Set();
   for (const [cap, spec] of main) {
     for (const r of spec.requirements) for (const s of r.scenarios) known.add(`${cap}/${s.slug}`);
   }
+  const removed = new Set();
   for (const ch of changes) {
     for (const [cap, spec] of ch.specs) {
       for (const r of spec.requirements.filter((x) => x.section === "REMOVED")) {
@@ -232,42 +234,44 @@ export function check(root) {
       }
     }
   }
-  const added = new Set();
-  for (const ch of changes) {
-    for (const [cap, spec] of ch.specs) {
-      for (const r of spec.requirements.filter((x) => ["ADDED", "MODIFIED"].includes(x.section))) {
-        for (const s of r.scenarios) added.add(`${cap}/${s.slug}`);
-      }
-    }
-  }
+  const added = deltaKeys(changes, isDelta);
   for (const k of removed) if (!added.has(k)) known.delete(k);
   for (const k of added) known.add(k);
+  return { known, removed };
+}
 
-  // Marker hygiene.
-  for (const m of markers) {
-    if (!known.has(m.key)) {
+function markerFailures(markers, { known, removed }) {
+  return markers
+    .filter((m) => !known.has(m.key))
+    .map((m) => {
       const why = removed.has(m.key) ? "removed by an active change" : "no such scenario";
-      failures.push(`stale marker: ${m.file}: spec: ${m.key} (${why})`);
-    }
-  }
-  for (const ch of changes) {
-    for (const q of ch.exampleMap ? openQuestions(ch.exampleMap) : []) {
-      failures.push(`open question: change ${ch.name}: example-map.md: ${q}`);
-    }
-  }
+      return `stale marker: ${m.file}: spec: ${m.key} (${why})`;
+    });
+}
 
-  // Per change: enforced ones fail, the others are counted.
+function openQuestionFailures(changes) {
+  return changes.flatMap((ch) =>
+    (ch.exampleMap ? openQuestions(ch.exampleMap) : []).map(
+      (q) => `open question: change ${ch.name}: example-map.md: ${q}`,
+    ),
+  );
+}
+
+/** Enforced changes fail on untested and duplicate scenarios; every change gets a report line. */
+function changeFindings(main, changes, tested) {
+  const failures = [];
+  const report = [];
   for (const ch of changes) {
     let total = 0;
     let unmarked = 0;
     for (const [cap, spec] of ch.specs) {
       const touchedByThis = new Set(spec.requirements.map((r) => r.name));
-      const renamedFrom = new Map(spec.renames.map((r) => [r.to, r.from]));
+      const renamedFrom = new Set(spec.renames.map((r) => r.from));
       const mainScenarios = (main.get(cap)?.requirements ?? [])
-        .filter((r) => !touchedByThis.has(r.name) && ![...renamedFrom.values()].includes(r.name))
+        .filter((r) => !touchedByThis.has(r.name) && !renamedFrom.has(r.name))
         .flatMap((r) => r.scenarios.map((s) => ({ ...s, file: main.get(cap).file })));
       const seen = new Map();
-      for (const r of spec.requirements.filter((x) => ["ADDED", "MODIFIED"].includes(x.section))) {
+      for (const r of spec.requirements.filter(isDelta)) {
         for (const s of r.scenarios) {
           total++;
           const key = `${cap}/${s.slug}`;
@@ -298,16 +302,20 @@ export function check(root) {
       );
     }
   }
+  return { failures, report };
+}
 
-  // Main specs: coverage and shared slugs (reported only).
-  let mainTotal = 0;
-  let mainUnmarked = 0;
+/** Main specs: coverage and shared slugs (reported only). */
+function mainSpecReport(main, tested) {
+  const report = [];
+  let total = 0;
+  let unmarked = 0;
   for (const [cap, spec] of main) {
     const bySlug = new Map();
     for (const r of spec.requirements) {
       for (const s of r.scenarios) {
-        mainTotal++;
-        if (!tested.has(`${cap}/${s.slug}`)) mainUnmarked++;
+        total++;
+        if (!tested.has(`${cap}/${s.slug}`)) unmarked++;
         bySlug.set(s.slug, [...(bySlug.get(s.slug) ?? []), s.title]);
       }
     }
@@ -319,10 +327,33 @@ export function check(root) {
       }
     }
   }
-  report.push(
-    `main specs: ${mainUnmarked} of ${mainTotal} scenarios without a marked test (report only)`,
-  );
-  report.push(`${markers.length} markers found, ${tested.size} scenarios with a counting marker`);
+  report.push(`main specs: ${unmarked} of ${total} scenarios without a marked test (report only)`);
+  return report;
+}
+
+export function check(root) {
+  const configFile = join(root, "openspec", "config.yaml");
+  const globs = existsSync(configFile) ? parseTestPaths(read(configFile)) : [];
+  if (globs.length === 0) {
+    return { failures: [`no "test paths:" list in the context of ${configFile}`], report: [] };
+  }
+
+  const main = loadMain(root);
+  const changes = loadChanges(root);
+  const markers = collectMarkers(root, scanFiles(root, globs));
+  const tested = new Set(markers.filter((m) => m.counts).map((m) => m.key));
+
+  const perChange = changeFindings(main, changes, tested);
+  const failures = [
+    ...markerFailures(markers, knownScenarios(main, changes)),
+    ...openQuestionFailures(changes),
+    ...perChange.failures,
+  ];
+  const report = [
+    ...perChange.report,
+    ...mainSpecReport(main, tested),
+    `${markers.length} markers found, ${tested.size} scenarios with a counting marker`,
+  ];
   return { failures, report };
 }
 
