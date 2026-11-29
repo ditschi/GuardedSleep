@@ -1,4 +1,5 @@
 import { loadCoreNode } from "@guardedsleep/core-wasm/node";
+import type { InviteMailbox } from "@guardedsleep/core-wasm";
 import {
   BinaryBitmap,
   HybridBinarizer,
@@ -14,17 +15,16 @@ const psk = Uint8Array.from({ length: 32 }, (_, i) => i + 7);
 
 /** A fully used invite: a relay, three further relays and a LAN mailbox, close to the 300 byte limit. */
 function maxInvite(): string {
-  const built = core.buildInvite(
-    psk,
-    [
-      { kind: "relay", url: "wss://signaling.gs-operator.example.org:8443/gs/signal" },
-      { kind: "relay", url: "wss://relay-one.operator-a.example.eu" },
-      { kind: "relay", url: "wss://relay-two.operator-b.example.ch" },
-      { kind: "relay", url: "wss://relay-three.operator-c.example.de" },
-      { kind: "lan", url: "ws://192.168.178.100:8787" },
-    ],
-    1_900_000_000,
-  );
+  const mailboxes: InviteMailbox[] = [
+    ...[
+      "wss://signaling.gs-operator.example.org:8443/gs/signal",
+      "wss://relay-one.operator-a.example.eu",
+      "wss://relay-two.operator-b.example.ch",
+      "wss://relay-three.operator-c.example.de",
+    ].map((url) => ({ kind: "relay" as const, url })),
+    { kind: "lan", url: "ws://192.168.178.100:8787" },
+  ];
+  const built = core.buildInvite(psk, mailboxes, 1_900_000_000);
   if (!built.ok) throw new Error("the maximum invite must build");
   return built.text;
 }

@@ -11,6 +11,7 @@ import { createClock } from "./clock";
 import { LinkDriver, type LinkDriverOptions, type LinkListener } from "./link-driver";
 import { createWebSocketSignaling } from "./signaling";
 import { FakeMedia, FakeTime, FakeWebSocket } from "./test-support";
+import { linkStatus } from "../../test/link-status";
 
 // Counting bytes 0..31, encoded at run time so no key-shaped literal sits in the source.
 const PSK_BYTES = Uint8Array.from({ length: 32 }, (_, i) => i);
@@ -29,16 +30,7 @@ const config = (role: LinkConfig["role"]): LinkConfig => ({
   noise_hold_ms: 800,
 });
 
-const status = (state: LinkStatus["state"], level = 0): LinkStatus => ({
-  state,
-  level,
-  key: null,
-  cause: null,
-  acknowledged_until: null,
-  last_alive_ms: null,
-  down_since_ms: null,
-  next_level_at_ms: null,
-});
+const status = (state: LinkStatus["state"], level = 0): LinkStatus => linkStatus(state, { level });
 
 /** A core whose answer to every input is scripted by the test; records the inputs it got. */
 class ScriptedCore {

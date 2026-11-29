@@ -1,50 +1,41 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import App from "../App.svelte";
-import { defaultLinkUi } from "../lib/contract";
-import { createFakeController, type FakeController } from "../lib/contract/fake-controller";
-import { locale } from "../lib/i18n/store";
+import type { AwayReport, Role } from "../lib/contract";
+import {
+  connectedController,
+  monitorReadyId,
+  open,
+  resetScreenAfterEach,
+} from "../test/screen-fixtures";
 
-function open(path: string, controller: FakeController) {
-  window.history.replaceState(null, "", path);
-  return render(App, { controller });
-}
-
-function controllerFor(role: "baby" | "parent", monitoring = true): FakeController {
-  const c = createFakeController();
-  c.app.update((s) => ({ ...s, role, paired: true, monitoring }));
-  c.soundUnlocked.set(true);
-  const link = { ...defaultLinkUi(), phase: "connected" as const };
-  if (role === "baby") c.baby.update((b) => ({ ...b, link }));
-  else c.parent.update((p) => ({ ...p, link }));
-  return c;
-}
+resetScreenAfterEach();
 
 const realNotification = (window as unknown as { Notification?: unknown }).Notification;
 
 afterEach(() => {
-  window.history.replaceState(null, "", "/");
-  locale.set("en");
   (window as unknown as { Notification?: unknown }).Notification = realNotification;
 });
 
 /** The baby screen has its own notice; the parent's is the banner `browser_away` of the stack. */
-const awayId = (role: "baby" | "parent"): string =>
+const awayId = (role: Role): string =>
   role === "baby" ? "away_notice" : "parent_banner_browser_away";
-const dismissName = (role: "baby" | "parent"): string => (role === "baby" ? "Dismiss" : "OK");
+const dismissName = (role: Role): string => (role === "baby" ? "Dismiss" : "OK");
 const awayKind = (el: HTMLElement): string | null =>
   el.getAttribute("data-kind") === "browser_away"
     ? el.getAttribute("data-away")
     : el.getAttribute("data-kind");
 
+/** Opens the monitor of `role` after the page was away in the given way. */
+function openAway(role: Role, kind: AwayReport["kind"], awayMs: number) {
+  const c = connectedController(role);
+  c.pageGuard.update((g) => ({ ...g, away: { kind, awayMs, endWallMs: Date.now() } }));
+  open(`/${role}`, c);
+  return c;
+}
+
 describe.each(["baby", "parent"] as const)("away notice on the %s monitor", (role) => {
   it("tells how long the page was in the background and can be dismissed", async () => {
-    const c = controllerFor(role);
-    c.pageGuard.update((g) => ({
-      ...g,
-      away: { kind: "background", awayMs: 6 * 60_000, endWallMs: Date.now() },
-    }));
-    open(`/${role}`, c);
+    const c = openAway(role, "background", 6 * 60_000);
     const notice = await screen.findByTestId(awayId(role));
     expect(awayKind(notice)).toBe("background");
     expect(notice).toHaveTextContent("in the background for 6 min");
@@ -59,21 +50,15 @@ describe.each(["baby", "parent"] as const)("away notice on the %s monitor", (rol
   });
 
   it("names a sleep as sleep", async () => {
-    const c = controllerFor(role);
-    c.pageGuard.update((g) => ({
-      ...g,
-      away: { kind: "sleep", awayMs: 95 * 60_000, endWallMs: Date.now() },
-    }));
-    open(`/${role}`, c);
+    openAway(role, "sleep", 95 * 60_000);
     const notice = await screen.findByTestId(awayId(role));
     expect(awayKind(notice)).toBe("sleep");
     expect(notice).toHaveTextContent("device was asleep for 1 h 35 min");
   });
 
   it("is absent when nothing happened", async () => {
-    const c = controllerFor(role);
-    open(`/${role}`, c);
-    await screen.findByTestId(role === "baby" ? "baby_status" : "parent_headline");
+    open(`/${role}`, connectedController(role));
+    await screen.findByTestId(monitorReadyId(role));
     expect(screen.queryByTestId(awayId(role))).toBeNull();
   });
 });
@@ -100,7 +85,7 @@ describe("notification when the page goes to the background", () => {
   });
 
   it("appears while monitoring and closes when the page is back", async () => {
-    const c = controllerFor("parent");
+    const c = connectedController("parent");
     open("/parent", c);
     await screen.findByTestId("parent_headline");
     expect(shown).toHaveLength(0);
@@ -113,7 +98,7 @@ describe("notification when the page goes to the background", () => {
   });
 
   it("stays quiet when no monitoring runs", async () => {
-    const c = controllerFor("baby", false);
+    const c = connectedController("baby", false);
     open("/", c);
     c.pageGuard.update((g) => ({ ...g, hidden: true }));
     await new Promise((r) => setTimeout(r, 20));

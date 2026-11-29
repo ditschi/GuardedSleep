@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { afterEach, expect } from "vitest";
 import App from "../App.svelte";
-import { defaultLinkUi, type LinkUi } from "../lib/contract";
+import { defaultLinkUi, type LinkUi, type Role } from "../lib/contract";
 import { createFakeController, type FakeController } from "../lib/contract/fake-controller";
 import { locale } from "../lib/i18n/store";
 import { keepOpenDismissed } from "../lib/ui/browser-notes";
@@ -33,6 +33,21 @@ export function parentController(): FakeController {
   }));
   return c;
 }
+
+/** A paired, monitoring device of `role` whose link is connected and whose sound is unlocked. */
+export function connectedController(role: Role, monitoring = true): FakeController {
+  const c = createFakeController();
+  c.app.update((s) => ({ ...s, role, paired: true, monitoring }));
+  c.soundUnlocked.set(true);
+  const connected = link({ phase: "connected" });
+  if (role === "baby") c.baby.update((b) => ({ ...b, link: connected }));
+  else c.parent.update((p) => ({ ...p, link: connected }));
+  return c;
+}
+
+/** The test id that shows the monitor of `role` is on screen. */
+export const monitorReadyId = (role: Role): string =>
+  role === "baby" ? "baby_status" : "parent_headline";
 
 /** Puts the page back as the next test expects it; call once per test file. */
 export function resetScreenAfterEach(): void {

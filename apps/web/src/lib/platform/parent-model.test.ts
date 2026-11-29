@@ -5,18 +5,9 @@ import type { AlertSink, LinkSnapshot, NoiseKind, Notice } from "./alert-sink";
 import { ParentModel, type ParentEffects } from "./parent-model";
 import { FakeTime } from "./test-support";
 import { elapsedAt } from "../time";
+import { linkStatus } from "../../test/link-status";
 
-const status = (state: LinkState, over: Partial<LinkStatus> = {}): LinkStatus => ({
-  state,
-  level: 0,
-  key: null,
-  cause: null,
-  acknowledged_until: null,
-  last_alive_ms: null,
-  down_since_ms: null,
-  next_level_at_ms: null,
-  ...over,
-});
+const status = linkStatus;
 
 class Sink implements AlertSink {
   log: string[] = [];

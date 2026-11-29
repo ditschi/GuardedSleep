@@ -176,13 +176,19 @@ describe("visibility and away reports", () => {
   });
 });
 
+/** A watch that is monitoring; `resumed()` counts how often the core was told to retry. */
+async function monitoringWatch() {
+  const e = setup();
+  let resumed = 0;
+  e.watch.onResumed(() => resumed++);
+  e.watch.setMonitoring(true);
+  await e.flush();
+  return { e, resumed: () => resumed };
+}
+
 describe("resume from sleep", () => {
   it("reports the gap, warns the parent for a while and lets the core retry", async () => {
-    const e = setup();
-    let resumed = 0;
-    e.watch.onResumed(() => resumed++);
-    e.watch.setMonitoring(true);
-    await e.flush();
+    const { e, resumed } = await monitoringWatch();
     e.time.advance(5_000);
     // The laptop sleeps for 40 minutes with the page still visible; the first timer after the
     // wake-up finds the clock 40 minutes further.
@@ -192,7 +198,7 @@ describe("resume from sleep", () => {
     expect(away?.kind).toBe("sleep");
     expect(away?.awayMs).toBeGreaterThanOrEqual(40 * 60_000);
     expect(away?.endWallMs).toBeLessThanOrEqual(e.time.wallMs());
-    expect(resumed).toBe(1);
+    expect(resumed()).toBe(1);
     expect(e.watch.unitWarnings()).toEqual(["resumed_from_sleep"]);
     e.time.advance(11 * 60_000);
     expect(e.watch.unitWarnings()).toEqual([]);
@@ -208,16 +214,12 @@ describe("resume from sleep", () => {
   });
 
   it("calls a long silence of a hidden page a stay in the background", async () => {
-    const e = setup();
-    let resumed = 0;
-    e.watch.onResumed(() => resumed++);
-    e.watch.setMonitoring(true);
-    await e.flush();
+    const { e, resumed } = await monitoringWatch();
     e.setVisibility("hidden");
     e.sleep(30 * 60_000);
     e.setVisibility("visible");
     expect(get(e.watch.state).away?.kind).toBe("background");
-    expect(resumed).toBe(1);
+    expect(resumed()).toBe(1);
   });
 
   it("does nothing when it is not monitoring", () => {

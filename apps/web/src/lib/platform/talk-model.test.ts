@@ -109,17 +109,19 @@ describe("ParentTalkModel: result notices", () => {
     m.setConnected(true);
     return { time, m };
   }
+  const wait = (time: FakeTime, m: ParentTalkModel, ms: number): void => {
+    time.advance(ms);
+    m.onTick(elapsedAt(time.now));
+  };
   const ended = (m: ParentTalkModel, now: number, reason: "no_answer" | "released" | "stopped") =>
     m.onEvent({ type: "talk_changed", state: { state: "ended", reason } }, elapsedAt(now));
 
   it("shows an end reason for 8 s", () => {
     const { time, m } = model();
     ended(m, time.now, "no_answer");
-    time.advance(7_999);
-    m.onTick(elapsedAt(time.now));
+    wait(time, m, 7_999);
     expect(m.state.talkEnd).toBe("no_answer");
-    time.advance(1);
-    m.onTick(elapsedAt(time.now));
+    wait(time, m, 1);
     expect(m.state.talkEnd).toBeNull();
   });
 
@@ -129,24 +131,20 @@ describe("ParentTalkModel: result notices", () => {
       { type: "talk_changed", state: { state: "denied", reason: { kind: "off" } } },
       elapsedAt(time.now),
     );
-    time.advance(7_999);
-    m.onTick(elapsedAt(time.now));
+    wait(time, m, 7_999);
     expect(m.state.talk.kind).toBe("denied");
-    time.advance(1);
-    m.onTick(elapsedAt(time.now));
+    wait(time, m, 1);
     expect(m.state.talk.kind).not.toBe("denied");
   });
 
   it("starts no timer for a release or a stop", () => {
     const { time, m } = model();
     ended(m, time.now, "released");
-    time.advance(60_000);
-    m.onTick(elapsedAt(time.now));
+    wait(time, m, 60_000);
     // Nothing is shown for these reasons (the screen maps them to no line); the value stays.
     expect(m.state.talkEnd).toBe("released");
     ended(m, time.now, "stopped");
-    time.advance(60_000);
-    m.onTick(elapsedAt(time.now));
+    wait(time, m, 60_000);
     expect(m.state.talkEnd).toBe("stopped");
   });
 
@@ -154,8 +152,7 @@ describe("ParentTalkModel: result notices", () => {
     const { time, m } = model();
     m.onEvent({ type: "talk_playback", result: "unconfirmed" }, elapsedAt(time.now));
     ended(m, time.now, "released");
-    time.advance(10 * 60_000);
-    m.onTick(elapsedAt(time.now));
+    wait(time, m, 10 * 60_000);
     expect(m.state.talkUnconfirmed).toBe(true);
     m.onEvent({ type: "talk_changed", state: { state: "requesting" } }, elapsedAt(time.now));
     expect(m.state.talkUnconfirmed).toBe(false);

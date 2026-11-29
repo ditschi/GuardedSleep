@@ -4,18 +4,9 @@ import type { BabyMonitorState } from "../contract";
 import { BabyModel } from "./baby-model";
 import { FakeTime } from "./test-support";
 import { elapsedAt } from "../time";
+import { linkStatus } from "../../test/link-status";
 
-const status = (state: LinkStatus["state"], over: Partial<LinkStatus> = {}): LinkStatus => ({
-  state,
-  level: 0,
-  key: null,
-  cause: null,
-  acknowledged_until: null,
-  last_alive_ms: null,
-  down_since_ms: null,
-  next_level_at_ms: null,
-  ...over,
-});
+const status = linkStatus;
 
 function setup() {
   const time = new FakeTime();
