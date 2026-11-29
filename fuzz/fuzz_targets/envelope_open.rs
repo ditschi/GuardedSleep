@@ -9,7 +9,7 @@
 use chacha20::ChaCha20Rng;
 use chacha20::rand_core::SeedableRng;
 use guardedsleep_core::envelope::{
-    CHALLENGE_LEN, Frame, MessageClass, NONCE_LEN, Purpose, SessionId, SessionState,
+    CHALLENGE_LEN, Frame, MessageClass, NONCE_LEN, Purpose, RawPlaintext, SessionId, SessionState,
     derive_key, seal_raw_plaintext, seal_with_nonce,
 };
 use guardedsleep_core::protocol::Role;
@@ -39,7 +39,13 @@ fuzz_target!(|data: &[u8]| {
     let class = CLASSES[usize::from(data.first().copied().unwrap_or(0)) % CLASSES.len()];
     let mut plain = data.get(1..).unwrap_or(&[]).to_vec();
     plain.resize(class.bucket(), 0);
-    let Ok(sealed) = seal_raw_plaintext(&key, Role::Parent, class, &plain, [5; NONCE_LEN]) else {
+    let raw = RawPlaintext {
+        role: Role::Parent,
+        class,
+        plaintext: &plain,
+        nonce: [5; NONCE_LEN],
+    };
+    let Ok(sealed) = seal_raw_plaintext(&key, &raw) else {
         return;
     };
     let mut fresh = SessionState::new(Role::Baby, own);
