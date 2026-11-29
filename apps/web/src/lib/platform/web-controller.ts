@@ -249,21 +249,21 @@ export class WebController implements AppController {
     // at once on this existing input and decides everything else itself.
     this.page.onResumed(() => this.run?.driver?.input({ type: "network_available" }));
     this.alerts = preemptingAlerts(deps.alerts, () => this.preemptTalk());
-    this.parentModel = new ParentModel(
-      deps.clock,
-      this.alerts,
-      {
+    this.parentModel = new ParentModel({
+      clock: deps.clock,
+      sink: this.alerts,
+      effects: {
         muteRemote: (muted) => this.run?.driver?.media((m) => m.setPlaybackMuted(muted)),
         listenStopped: () => this.run?.driver?.input({ type: "set_listen", enabled: false }),
         testAlertArrived: (wallMs) => this.updateSettingsState({ lastTestWallMs: wallMs }),
         snoozeEnded: () => undefined,
       },
-      () => this.settingsState.threshold,
-      (state) => {
+      threshold: () => this.settingsState.threshold,
+      onChange: (state) => {
         this.parentBase = state;
         this.publishParent();
       },
-    );
+    });
     this.babyModel = new BabyModel(deps.clock, (state) => {
       this.babyBase = state;
       this.publishBaby();
