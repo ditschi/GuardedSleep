@@ -142,7 +142,7 @@ _code-health-setup:
     [ -x "$py" ] || uv venv --python 3.12 target/code-health/venv
     # `pip sync` removes ai-health again (it is not in the lock), so both steps run only when a pin changed.
     stamp=target/code-health/venv/pins.sha256
-    if ! sha256sum --quiet -c "$stamp" 2>/dev/null; then
+    if ! { [ -x target/code-health/venv/bin/aihealth ] && sha256sum --quiet -c "$stamp" 2>/dev/null; }; then
       uv pip sync --python "$py" --require-hashes tools/code-health/aihealth.lock.txt
       uv pip install --python "$py" --no-deps -r tools/code-health/aihealth.in
       sha256sum tools/code-health/aihealth.lock.txt tools/code-health/aihealth.in > "$stamp"

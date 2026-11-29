@@ -5,7 +5,7 @@ Branch `feat/code-health`. Tasks follow design §0 (ai-health); the original pla
 ## 1. Tools and pins
 
 - [x] 1.1 **ai-health pin.** Needs the owner's confirmation in this session first (design §0). `tools/code-health/aihealth.lock.txt` from `uv pip compile --generate-hashes` of `git+https://github.com/epatel/ai-health@033d1867fe514867d944d9387ee72db0188eed47`; `just setup` installs it into `target/code-health/venv` with `uv pip sync --require-hashes`. Check whether grammars are downloaded at run time and from where; the gate must work offline after setup. Acceptance: `just setup` on a clean clone; `target/code-health/venv/bin/aihealth --version` prints 0.4.0.
-- [ ] 1.2 (Kotlin done 2026-11-28: ai-health v0.7.1, `tools/code-health/android.toml`) **Svelte:** ESLint + eslint-plugin-svelte + sonarjs as root devDependencies, a report without score (owner decision). **Kotlin:** via ai-health once the Kotlin adapter is available (design §0); until then the `android` component is reported as "not yet scored". detekt only as a transitional linter if it is nearly free; no own score aggregator, no tree-sitter check.
+- [ ] 1.2 (Kotlin done 2026-11-28: ai-health v0.7.1, `tools/code-health/android.toml`) **Svelte:** ESLint + eslint-plugin-svelte + sonarjs as root devDependencies, a report without score (owner decision). **Kotlin:** via ai-health (design §0); no detekt, no own score aggregator, no tree-sitter check.
 
 ## 2. Profiles
 
