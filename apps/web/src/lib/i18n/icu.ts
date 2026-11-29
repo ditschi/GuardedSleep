@@ -10,118 +10,168 @@ type Node =
   | { kind: "text"; value: string }
   | { kind: "arg"; name: string }
   | { kind: "pound" }
-  | { kind: "plural" | "select"; name: string; cases: Case[] };
+  | { kind: "plural"; name: string; cases: Case[] }
+  | { kind: "select"; name: string; cases: Case[] };
 
 export type MessageArgs = Readonly<Record<string, string | number>>;
 
 class ParseError extends Error {}
 
-function parseMessage(src: string): Node[] {
-  let pos = 0;
+/** What the parser is inside of: whether `#` is special, and whether `}` ends the message. */
+interface Scope {
+  inPlural: boolean;
+  top: boolean;
+}
 
-  const skipSpace = (): void => {
-    while (pos < src.length && /\s/.test(src.charAt(pos))) pos++;
+/** Joins neighbouring text pieces into one text node and drops empty ones. */
+function mergeText(pieces: readonly (Node | string)[]): Node[] {
+  const nodes: Node[] = [];
+  let text = "";
+  const flush = (): void => {
+    if (text) nodes.push({ kind: "text", value: text });
+    text = "";
   };
-
-  const word = (): string => {
-    skipSpace();
-    const match = /^[^\s,{}]+/.exec(src.slice(pos));
-    if (!match) throw new ParseError(`expected a word at ${pos}`);
-    pos += match[0].length;
-    return match[0];
-  };
-
-  const expect = (char: string): void => {
-    skipSpace();
-    if (src.charAt(pos) !== char) throw new ParseError(`expected "${char}" at ${pos}`);
-    pos++;
-  };
-
-  function message(inPlural: boolean, top: boolean): Node[] {
-    const nodes: Node[] = [];
-    let text = "";
-    const flush = (): void => {
-      if (text) nodes.push({ kind: "text", value: text });
-      text = "";
-    };
-    while (pos < src.length) {
-      const c = src.charAt(pos);
-      if (c === "}") {
-        if (top) throw new ParseError(`unmatched "}" at ${pos}`);
-        break;
-      }
-      if (c === "{") {
-        flush();
-        nodes.push(argument(inPlural));
-      } else if (c === "#" && inPlural) {
-        flush();
-        nodes.push({ kind: "pound" });
-        pos++;
-      } else if (c === "'") {
-        const next = src.charAt(pos + 1);
-        if (next === "'") {
-          text += "'";
-          pos += 2;
-        } else if (next === "{" || next === "}" || (next === "#" && inPlural)) {
-          // Quoted literal run: everything up to the closing apostrophe is plain text.
-          pos++;
-          while (pos < src.length) {
-            if (src.charAt(pos) === "'") {
-              if (src.charAt(pos + 1) === "'") {
-                text += "'";
-                pos += 2;
-                continue;
-              }
-              pos++;
-              break;
-            }
-            text += src.charAt(pos++);
-          }
-        } else {
-          text += "'";
-          pos++;
-        }
-      } else {
-        text += c;
-        pos++;
-      }
+  for (const piece of pieces) {
+    if (typeof piece === "string") {
+      text += piece;
+    } else {
+      flush();
+      nodes.push(piece);
     }
-    flush();
-    return nodes;
+  }
+  flush();
+  return nodes;
+}
+
+/** Recursive-descent parser over one template; `pos` is the only state. */
+class Parser {
+  private pos = 0;
+
+  constructor(private readonly src: string) {}
+
+  parse(): Node[] {
+    return this.message({ inPlural: false, top: true });
   }
 
-  function argument(inPlural: boolean): Node {
-    expect("{");
-    const name = word();
-    skipSpace();
-    if (src.charAt(pos) === "}") {
-      pos++;
+  private peek(): string {
+    return this.src.charAt(this.pos);
+  }
+
+  private peekNext(): string {
+    return this.src.charAt(this.pos + 1);
+  }
+
+  private atEnd(): boolean {
+    return this.pos >= this.src.length;
+  }
+
+  private skipSpace(): void {
+    while (!this.atEnd() && /\s/.test(this.peek())) this.pos++;
+  }
+
+  private word(): string {
+    this.skipSpace();
+    const match = /^[^\s,{}]+/.exec(this.src.slice(this.pos));
+    if (!match) throw new ParseError(`expected a word at ${this.pos}`);
+    this.pos += match[0].length;
+    return match[0];
+  }
+
+  private expect(char: string): void {
+    this.skipSpace();
+    if (this.peek() !== char) throw new ParseError(`expected "${char}" at ${this.pos}`);
+    this.pos++;
+  }
+
+  private message(scope: Scope): Node[] {
+    const pieces: (Node | string)[] = [];
+    while (!this.atEnd() && this.peek() !== "}") pieces.push(this.piece(scope));
+    if (!this.atEnd() && scope.top) throw new ParseError(`unmatched "}" at ${this.pos}`);
+    return mergeText(pieces);
+  }
+
+  private piece(scope: Scope): Node | string {
+    const c = this.peek();
+    if (c === "{") return this.argument(scope.inPlural);
+    if (c === "#" && scope.inPlural) return this.pound();
+    return c === "'" ? this.apostrophe(scope.inPlural) : this.take();
+  }
+
+  private pound(): Node {
+    this.pos++;
+    return { kind: "pound" };
+  }
+
+  private take(): string {
+    return this.src.charAt(this.pos++);
+  }
+
+  /** Text produced by an apostrophe at the cursor: a quote, a quoted run, or a plain apostrophe. */
+  private apostrophe(inPlural: boolean): string {
+    const next = this.peekNext();
+    if (next === "'") {
+      this.pos += 2;
+      return "'";
+    }
+    this.pos++;
+    const quotes = next === "{" || next === "}" || (next === "#" && inPlural);
+    return quotes ? this.quotedRun() : "'";
+  }
+
+  /** Everything up to the closing apostrophe is plain text; `''` inside is one apostrophe. */
+  private quotedRun(): string {
+    let text = "";
+    while (!this.atEnd()) {
+      if (this.peek() !== "'") {
+        text += this.take();
+      } else if (this.peekNext() === "'") {
+        text += "'";
+        this.pos += 2;
+      } else {
+        this.pos++;
+        break;
+      }
+    }
+    return text;
+  }
+
+  private argument(inPlural: boolean): Node {
+    this.expect("{");
+    const name = this.word();
+    this.skipSpace();
+    if (this.peek() === "}") {
+      this.pos++;
       return { kind: "arg", name };
     }
-    expect(",");
-    const kind = word();
+    this.expect(",");
+    const kind = this.word();
     if (kind !== "plural" && kind !== "select") {
       throw new ParseError(`unsupported argument type "${kind}"`);
     }
-    expect(",");
-    const cases: Case[] = [];
-    for (;;) {
-      skipSpace();
-      if (src.charAt(pos) === "}") {
-        pos++;
-        break;
-      }
-      if (pos >= src.length) throw new ParseError("unterminated argument");
-      const selector = word();
-      expect("{");
-      const body = message(kind === "plural" ? true : inPlural, false);
-      expect("}");
-      cases.push({ selector, body });
-    }
-    return { kind, name, cases };
+    this.expect(",");
+    return {
+      kind,
+      name,
+      cases: this.cases({ inPlural: kind === "plural" || inPlural, top: false }),
+    };
   }
 
-  return message(false, true);
+  private cases(scope: Scope): Case[] {
+    const cases: Case[] = [];
+    for (;;) {
+      this.skipSpace();
+      if (this.peek() === "}") {
+        this.pos++;
+        return cases;
+      }
+      if (this.atEnd()) throw new ParseError("unterminated argument");
+      const selector = this.word();
+      this.expect("{");
+      const body = this.message(scope);
+      this.expect("}");
+      cases.push({ selector, body });
+    }
+  }
 }
 
 const parsed = new Map<string, Node[] | null>();
@@ -137,55 +187,68 @@ function cached<V>(cache: Map<string, V>, key: string, make: () => V): V {
   return value;
 }
 
-function render(
-  nodes: readonly Node[],
-  args: MessageArgs | undefined,
-  locale: string,
-  count: number | null,
-): string {
-  let out = "";
-  for (const node of nodes) {
-    switch (node.kind) {
-      case "text":
-        out += node.value;
-        break;
-      case "arg": {
-        const value = args?.[node.name];
-        out += value === undefined ? `{${node.name}}` : String(value);
-        break;
-      }
-      case "pound":
-        out +=
-          count === null
-            ? "#"
-            : cached(numberFormats, locale, () => new Intl.NumberFormat(locale)).format(count);
-        break;
-      case "plural": {
-        const raw = args?.[node.name];
-        const n = Number(raw);
-        if (raw === undefined || Number.isNaN(n)) {
-          out += `{${node.name}}`;
-          break;
-        }
-        const category = cached(pluralRules, locale, () => new Intl.PluralRules(locale)).select(n);
-        const chosen =
-          node.cases.find((c) => c.selector === `=${n}`) ??
-          node.cases.find((c) => c.selector === category) ??
-          node.cases.find((c) => c.selector === "other");
-        out += chosen ? render(chosen.body, args, locale, n) : "";
-        break;
-      }
-      case "select": {
-        const value = String(args?.[node.name] ?? "");
-        const chosen =
-          node.cases.find((c) => c.selector === value) ??
-          node.cases.find((c) => c.selector === "other");
-        out += chosen ? render(chosen.body, args, locale, count) : "";
-        break;
-      }
-    }
+/** What a render pass needs besides the nodes. */
+interface RenderContext {
+  args: MessageArgs | undefined;
+  locale: string;
+  /** The number a `#` stands for, inside a plural. */
+  count: number | null;
+}
+
+function pickCase(cases: readonly Case[], ...selectors: string[]): Case | undefined {
+  for (const selector of selectors) {
+    const found = cases.find((c) => c.selector === selector);
+    if (found) return found;
   }
-  return out;
+  return undefined;
+}
+
+function renderArg(node: Node & { kind: "arg" }, ctx: RenderContext): string {
+  const value = ctx.args?.[node.name];
+  return value === undefined ? `{${node.name}}` : String(value);
+}
+
+function renderPound(ctx: RenderContext): string {
+  if (ctx.count === null) return "#";
+  return cached(numberFormats, ctx.locale, () => new Intl.NumberFormat(ctx.locale)).format(
+    ctx.count,
+  );
+}
+
+function renderPlural(node: Node & { kind: "plural" }, ctx: RenderContext): string {
+  const raw = ctx.args?.[node.name];
+  const n = Number(raw);
+  if (raw === undefined || Number.isNaN(n)) return `{${node.name}}`;
+  const category = cached(pluralRules, ctx.locale, () => new Intl.PluralRules(ctx.locale)).select(
+    n,
+  );
+  const chosen = pickCase(node.cases, `=${n}`, category, "other");
+  return chosen ? render(chosen.body, { ...ctx, count: n }) : "";
+}
+
+function renderSelect(node: Node & { kind: "select" }, ctx: RenderContext): string {
+  const value = String(ctx.args?.[node.name] ?? "");
+  const chosen = pickCase(node.cases, value, "other");
+  return chosen ? render(chosen.body, ctx) : "";
+}
+
+function renderNode(node: Node, ctx: RenderContext): string {
+  switch (node.kind) {
+    case "text":
+      return node.value;
+    case "arg":
+      return renderArg(node, ctx);
+    case "pound":
+      return renderPound(ctx);
+    case "plural":
+      return renderPlural(node, ctx);
+    case "select":
+      return renderSelect(node, ctx);
+  }
+}
+
+function render(nodes: readonly Node[], ctx: RenderContext): string {
+  return nodes.map((node) => renderNode(node, ctx)).join("");
 }
 
 /** Formats one catalogue message for a locale; an unparsable template is returned unchanged. */
@@ -196,10 +259,10 @@ export function formatMessage(
 ): string {
   const ast = cached(parsed, template, () => {
     try {
-      return parseMessage(template);
+      return new Parser(template).parse();
     } catch {
       return null;
     }
   });
-  return ast === null ? template : render(ast, args, locale, null);
+  return ast === null ? template : render(ast, { args, locale, count: null });
 }
