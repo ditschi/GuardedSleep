@@ -5,7 +5,7 @@ Thank you for helping improve **GuardedSleep**. This repository combines the pro
 ## Where to start
 
 - Read the [Vision](docs/concept/vision.md), the current behaviour in [`openspec/specs/`](openspec/specs/) and the [backlog](docs/backlog.md).
-- Changes to behaviour, scope or architecture start as an OpenSpec change (`/opsx:propose`, see [AGENTS.md §6](AGENTS.md)); past decisions, including the former ADRs, are in the [decision archive](openspec/changes/archive/README.md).
+- Changes to behaviour, scope or architecture start as an OpenSpec change (`/openspec-propose`, see [AGENTS.md §6](AGENTS.md)); past decisions, including the former ADRs, are in the [decision archive](openspec/changes/archive/README.md).
 
 ## Development setup
 

@@ -33,5 +33,5 @@ Branch `ci/dev-fdroid-repo`. Each implementation task is a brief for the `implem
 
 ## Workflow follow-up
 
-- Archive with `/opsx:archive` after 4.3; the `distribution` deltas merge into `openspec/specs/distribution/spec.md`.
+- Archive with `/openspec-archive-change` after 4.3; the `distribution` deltas merge into `openspec/specs/distribution/spec.md`.
 - `add-android-release`: dev builds no longer share `.alpha`, so its coordination note about the dev APK can be dropped.

@@ -56,5 +56,5 @@ Branch `feat/night-crescent-logo`. Each implementation task is a brief for the `
 
 ## Workflow follow-up
 
-- Archive with `/opsx:archive` after 5.1. The `distribution` delta merges into `openspec/specs/distribution/spec.md`.
+- Archive with `/openspec-archive-change` after 5.1. The `distribution` delta merges into `openspec/specs/distribution/spec.md`.
 - `add-dev-fdroid-repo` design §9 mentions the mint dev colour; update it there, or let this change's archive note supersede it.
