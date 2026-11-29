@@ -58,7 +58,7 @@ A test that proves a spec scenario SHALL carry the marker `spec: <capability>/<s
 
 ### Requirement: Marker hygiene
 
-`just spec-check` SHALL fail when a marker names a scenario that is neither in a main spec nor added or modified by an active change, or that an active change removes. It SHALL fail when any example map has an open question. A slug shared by two scenarios of one main spec is reported, not failed.
+`just spec-check` SHALL fail when a marker names a scenario that is neither in a main spec nor added or modified by an active change, or that an active change removes. It SHALL fail when the example map of an active change has an open question. A slug shared by two scenarios of one main spec is reported, not failed.
 
 #### Scenario: Stale marker
 
@@ -67,12 +67,22 @@ A test that proves a spec scenario SHALL carry the marker `spec: <capability>/<s
 
 #### Scenario: Open question left
 
-- **WHEN** an example map still lists an open question
+- **WHEN** the example map of an active change still lists an open question
 - **THEN** `just spec-check` fails and names the question
+
+#### Scenario: Marker of a removed scenario
+
+- **WHEN** an active change removes a requirement and a test still carries the marker of one of its scenarios
+- **THEN** `just spec-check` fails and names the file and the marker
+
+#### Scenario: Duplicate slug in a main spec
+
+- **WHEN** two scenarios of one main spec share a slug
+- **THEN** `just spec-check` lists both in its report and exits 0
 
 ### Requirement: Skill evidence
 
-A scenario about agent behaviour under a skill SHALL be proven by a pressure-scenario eval stored with that skill, carrying the scenario's marker and a recorded result (date, model, pass). `just spec-check` SHALL count an eval marker only when its recorded result is a pass. Evals are run by hand, not in CI.
+A scenario about agent behaviour under a skill SHALL be proven by a pressure-scenario eval stored with that skill, carrying the scenario's marker and one line per run, `result: <pass|fail> | <date> | <model>`. `just spec-check` SHALL count an eval marker only when the last such line is a pass. Evals are run by hand, not in CI.
 
 #### Scenario: Eval without a recorded pass
 
@@ -117,8 +127,8 @@ The acceptance actions and observations SHALL be defined once, in `openspec/glos
 
 #### Scenario: New DSL action
 
-- **WHEN** a slice adds an action such as a per-device network drop to the Kotlin DSL
-- **THEN** the same slice defines the term in the glossary
+- **WHEN** the Kotlin DSL has a public action, such as a per-device network drop, that `openspec/glossary.md` does not define
+- **THEN** the vocabulary check fails and names the action
 
 #### Scenario: Unsupported action
 

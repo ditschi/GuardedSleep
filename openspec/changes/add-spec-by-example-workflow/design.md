@@ -85,16 +85,16 @@ Method (obra `writing-skills`, `skill-creator` evals): run a subagent without th
 - **Scan paths** come from one list in `openspec/config.yaml` (`context`, "test paths"), so the script and skills stay generic. For this repo the list is `crates/**/tests`, `crates/**/src` test modules, `crates/guardedsleep-sim/scenarios`, `apps/android/**/src/test`, `apps/web/src/**/*.test.ts`, `apps/e2e/tests`, `apps/android/maestro`, `scripts/lib/*.test.mjs` and `.claude/skills/*/evals`.
 - **`scripts/lib/spec-check.mjs`** (Node, already in the toolchain; no new dependency):
   1. Collect the scenarios of `openspec/specs/**` and of every active change's delta specs. A scenario under `MODIFIED` overrides the main-spec scenario of the same requirement.
-  2. Collect the markers from the scan paths. An eval marker counts only if its file records a pass (date, model, result).
+  2. Collect the markers from the scan paths. An eval marker counts only if the last `result: <pass|fail> | <date> | <model>` line of its file is a pass.
   3. **Enforced changes** have `schema: spec-by-example` in their `.openspec.yaml`, or `x-spec-check: enforce` (OpenSpec 2 ignores `x-` keys without a warning). Only these fail:
      - an `ADDED` or `MODIFIED` scenario without a marker;
      - a slug added by the change that already exists in the same capability.
   4. **Everywhere:**
      - fail on a marker whose scenario is not in a main spec or an `ADDED`/`MODIFIED` delta, or that an active change `REMOVED`;
-     - fail on an open question in any `example-map.md`;
+     - fail on an open question (`- [ ]` in the Questions section) in the `example-map.md` of an active change;
      - report a slug shared by two scenarios of one main spec, for example the two "Parent process restarts while the baby is verified" in `link-supervision`. It is fixed in the audit changes, not here.
   5. **Report only:** the scenarios of `spec-driven` changes (437 delta scenarios in 15 changes on 2026-11-29) and of main specs without markers, until the audit changes backfill them (Q31, Q32).
-- **Rollout:** this change is `spec-driven` because the new schema does not exist until it lands. It sets `x-spec-check: enforce` in its last task, once every slice has its marked tests, so that its own 22 scenarios are enforced before it is archived. Setting it earlier would turn the branch red from slice 2 on. Existing changes stay report-only, so `just lint-text` stays green on `main` the day it lands.
+- **Rollout:** this change is `spec-driven` because the new schema does not exist until it lands. It sets `x-spec-check: enforce` in its last task, once every slice has its marked tests, so that its own 24 scenarios are enforced before it is archived. Setting it earlier would turn the branch red from slice 2 on. Existing changes stay report-only, so `just lint-text` stays green on `main` the day it lands.
 - It runs in `just lint-text`, so the `text-lint` job covers it. Its `docs/ci-gates.md` row names the check with a runbook ("a marker is missing: add the test or the marker; stale: rename the marker"), and a catch is recorded as the row's last-catch date. No new job is added.
 - **Evidence:** CI checks markers and `just test` runs every marked test except the evals. The evals in `.claude/skills/*/evals` are LLM pressure scenarios. Results vary from run to run, so they are run by hand when a skill is created or changed. Their recorded result is review evidence, not a CI test (spec "Skill evidence").
 
