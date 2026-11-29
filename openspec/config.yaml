@@ -1,7 +1,10 @@
 # OpenSpec project config. Reference: https://github.com/Fission-AI/OpenSpec (schema `spec-driven`,
 # OpenSpec 2.2.0, https://github.com/Fission-AI/OpenSpec/releases/tag/v2.2.0; the version is pinned in mise.toml).
+# Schema `spec-by-example` is the project-local fork of spec-driven in openspec/schemas/spec-by-example
+# (https://github.com/Fission-AI/OpenSpec/blob/v2.2.0/docs/customization.md): an example map comes before specs.
+# Changes created earlier keep the schema named in their .openspec.yaml.
 # Only constraints an agent cannot infer from the code belong here; AGENTS.md holds the full rules.
-schema: spec-driven
+schema: spec-by-example
 
 context: |
   GuardedSleep is an open-source (AGPL-3.0-or-later), privacy-first baby monitor that runs fully
@@ -29,7 +32,36 @@ context: |
   deferred and rejected items live in docs/backlog.md. History, including the 21 former ADRs, is in
   openspec/changes/archive/ (references like "ADR-017 §6" resolve there).
 
+  P0 capabilities (their scenarios need an acceptance test at the core, simulation or DSL seam, not
+  only a UI test): pairing, link-supervision, parent-alerts, audio-monitoring.
+  Test seams and drivers: core logic -> Rust unit tests and the host simulation (gs-scenario files);
+  platform behaviour -> the Kotlin acceptance DSL over the two-device harness (TestPhones); behaviour
+  that needs a real device (Doze, locked-screen alarms) -> the emulator gate. Web client behaviour ->
+  Vitest and Playwright.
+  Commands: `just spec-check` (scenario markers), `just mutants` (mutation testing of changed Rust),
+  `just lint`, `just test`.
+
+  Tests that prove spec scenarios carry the marker `spec: <capability>/<scenario-slug>` and live in
+  these paths (read by scripts/lib/spec-check.mjs, one glob or directory per line):
+  test paths:
+    - crates/**/tests
+    - crates/**/src
+    - crates/guardedsleep-sim/scenarios
+    - apps/android/**/src/test
+    - apps/web/src/**/*.test.ts
+    - apps/e2e/tests
+    - apps/android/maestro
+    - scripts/lib/*.test.mjs
+    - .claude/skills/*/evals
+
 rules:
+  example-map:
+    - One rule per section, each example with exact values (times, counts, states, visible results).
+    - Mark an example confirmed only after the owner agreed to it; ask for exact numbers instead of
+      accepting vague amounts.
+    - Name one seam per rule from the test seams and drivers in the context; scenarios of the P0
+      capabilities need the core, simulation or DSL seam.
+    - Safety rules (alarms, link loss, pairing) carry at least one failure example.
   proposal:
     - Name the tier (T0/T1/T2) the change belongs to and what is explicitly out of scope.
     - "State the persona impact (docs/concept/personas.md): which persona it serves, which it trades off."
@@ -44,4 +76,4 @@ rules:
     - Safety requirements (alarms, link loss, pairing) carry at least one failure scenario.
   tasks:
     - Implementation tasks are written as briefs for the implementer sub-agent (goal, files, layer
-      rules, acceptance checks); end with `just lint` and `just test`.
+      rules, acceptance checks); end with `just spec-check`, `just mutants`, `just lint` and `just test`.

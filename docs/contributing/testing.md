@@ -1,17 +1,18 @@
 # Testing: which layer catches what
 
-Behaviour is proven locally first, then on emulators, then on hardware ([`dev-toolchain`](../../openspec/specs/dev-toolchain/spec.md), "Test layers"). Write the cheapest test that can see the defect. `just test` runs everything except the emulator gate; [`ci-gates.md`](../ci-gates.md) lists what each CI job protects.
+Behaviour is proven locally first, then on emulators, then on hardware ([`dev-toolchain`](../../openspec/specs/dev-toolchain/spec.md), "Test layers"). Write the cheapest test that can see the defect. Which seam proves a spec scenario, and how markers, mutation testing and the example map fit together: [`spec-by-example.md`](spec-by-example.md). `just test` runs everything except the emulator gate; [`ci-gates.md`](../ci-gates.md) lists what each CI job protects.
 
-| Defect                                                                 | Caught by                                                              | Where                                                           |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Wrong protocol, pairing, link or escalation decision                   | Rust unit, property and snapshot tests, conformance vectors and traces | `crates/guardedsleep-core`                                      |
-| Link recovery, timing, relay behaviour over many seeds                 | Host simulation scenarios (`gs-scenario`), the log canary              | `crates/guardedsleep-sim`                                       |
-| A binding exposes the wrong shape                                      | `api.txt` snapshots, vectors replayed through UniFFI and WASM          | `crates/guardedsleep-{ffi,wasm}`, `packages/core-wasm`          |
-| A screen renders a state wrongly, a layout breaks in a locale          | Roborazzi screenshots, Compose tests on `FakeAppController`            | `apps/android/app/src/test/.../ui`                              |
-| A button does nothing, or a state field is never written               | **UI journeys** through the real controller, and the contract check    | `apps/android/app/src/test/.../journey`                         |
-| The platform maps a core event wrongly, a controller rule is violated  | `LinkControllerTest` and the platform tests on the virtual scheduler   | `apps/android/platform/src/test`                                |
-| A web flow breaks                                                      | Vitest (logic only) and Playwright with axe against the local stack    | `apps/web`, `apps/e2e`                                          |
-| Doze, foreground service, lock-screen alerts, real audio, camera, TURN | The emulator gate, then hardware tests                                 | `just gate`, [`alpha-hardware-test.md`](alpha-hardware-test.md) |
+| Defect                                                                 | Caught by                                                                | Where                                                           |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| Wrong protocol, pairing, link or escalation decision                   | Rust unit, property and snapshot tests, conformance vectors and traces   | `crates/guardedsleep-core`                                      |
+| Link recovery, timing, relay behaviour over many seeds                 | Host simulation scenarios (`gs-scenario`), the log canary                | `crates/guardedsleep-sim`                                       |
+| A binding exposes the wrong shape                                      | `api.txt` snapshots, vectors replayed through UniFFI and WASM            | `crates/guardedsleep-{ffi,wasm}`, `packages/core-wasm`          |
+| A screen renders a state wrongly, a layout breaks in a locale          | Roborazzi screenshots, Compose tests on `FakeAppController`              | `apps/android/app/src/test/.../ui`                              |
+| A button does nothing, or a state field is never written               | **UI journeys** through the real controller, and the contract check      | `apps/android/app/src/test/.../journey`                         |
+| A spec scenario of the platform is not met (acceptance test, P0 seam)  | The Kotlin acceptance DSL over `TestPhones`, marked `spec: <cap>/<slug>` | `apps/android/app/src/test/.../acceptance`                      |
+| The platform maps a core event wrongly, a controller rule is violated  | `LinkControllerTest` and the platform tests on the virtual scheduler     | `apps/android/platform/src/test`                                |
+| A web flow breaks                                                      | Vitest (logic only) and Playwright with axe against the local stack      | `apps/web`, `apps/e2e`                                          |
+| Doze, foreground service, lock-screen alerts, real audio, camera, TURN | The emulator gate, then hardware tests                                   | `just gate`, [`alpha-hardware-test.md`](alpha-hardware-test.md) |
 
 ## The Android UI journeys
 

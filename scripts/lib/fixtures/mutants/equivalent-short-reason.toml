@@ -1,0 +1,5 @@
+[[equivalent]]
+file = "crates/guardedsleep-core/src/limiter.rs"
+function = "RateLimiter<K>::take"
+mutation = "replace && with ||"
+reason = "too short"

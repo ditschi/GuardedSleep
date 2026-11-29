@@ -253,6 +253,20 @@ class TestPhones private constructor(dir: File) {
         net.rejectProtocol = rejects
     }
 
+    /**
+     * One device loses its network: every live connection fails (both ends see it) and none is made
+     * until [restoreDeviceNetwork]. The other device keeps its own network.
+     */
+    fun dropDeviceNetwork(role: Role) {
+        net.deviceOffline.add(role)
+        net.breakAll()
+    }
+
+    /** The device's network is back: the cores' next attempts connect again. */
+    fun restoreDeviceNetwork(role: Role) {
+        net.deviceOffline.remove(role)
+    }
+
     /** The network is back: the cores' next attempts connect again. */
     fun restoreNetwork() {
         net.outage = false

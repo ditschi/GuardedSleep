@@ -1,0 +1,12 @@
+# Mutants of changed guardedsleep-core or guardedsleep-relay code that no test can kill, one entry each.
+# `just mutants` fails on every other survivor there (scripts/lib/mutants-gate.mjs). Format, string values only:
+#
+#   [[equivalent]]
+#   file = "crates/guardedsleep-core/src/example.rs"   # path as cargo-mutants prints it
+#   function = "Type::method"                           # function_name of the mutant
+#   mutation = "replace > with >="                      # part of the mutant name after `line:col: `
+#   reason = "why the changed behaviour is unobservable (at least 10 characters)"
+#
+# Each entry becomes a cargo-mutants `--exclude-re`. It must match exactly one mutant of the last run;
+# the gate fails when an entry matches more, and `--lint` fails on a missing field or a short reason.
+# Prefer killing the mutant with a new test over listing it here.

@@ -1,0 +1,161 @@
+{
+  "total_mutants": 4,
+  "missed": 1,
+  "caught": 2,
+  "timeout": 0,
+  "unviable": 1,
+  "success": 1,
+  "start_time": "2026-11-29T19:44:58.186590209Z",
+  "end_time": "2026-11-29T19:50:00.000000000Z",
+  "cargo_mutants_version": "27.1.0",
+  "outcomes": [
+    {
+      "scenario": "Baseline",
+      "summary": "Success"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-core/src/limiter.rs:42:9: replace RateLimiter<K>::with_max_keys -> Self with Default::default()",
+          "package": "guardedsleep-core",
+          "file": "crates/guardedsleep-core/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::with_max_keys",
+            "return_type": "-> Self",
+            "span": {
+              "start": {
+                "line": 41,
+                "column": 5
+              },
+              "end": {
+                "line": 44,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 42,
+              "column": 9
+            },
+            "end": {
+              "line": 43,
+              "column": 13
+            }
+          },
+          "replacement": "Default::default()",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "Unviable"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-core/src/limiter.rs:47:9: replace RateLimiter<K>::capacity -> u64 with 0",
+          "package": "guardedsleep-core",
+          "file": "crates/guardedsleep-core/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::capacity",
+            "return_type": "-> u64",
+            "span": {
+              "start": {
+                "line": 46,
+                "column": 5
+              },
+              "end": {
+                "line": 48,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 47,
+              "column": 9
+            },
+            "end": {
+              "line": 47,
+              "column": 50
+            }
+          },
+          "replacement": "0",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-core/src/limiter.rs:47:9: replace RateLimiter<K>::capacity -> u64 with 1",
+          "package": "guardedsleep-core",
+          "file": "crates/guardedsleep-core/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::capacity",
+            "return_type": "-> u64",
+            "span": {
+              "start": {
+                "line": 46,
+                "column": 5
+              },
+              "end": {
+                "line": 48,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 47,
+              "column": 9
+            },
+            "end": {
+              "line": 47,
+              "column": 50
+            }
+          },
+          "replacement": "1",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-core/src/limiter.rs:61:45: replace && with || in RateLimiter<K>::take",
+          "package": "guardedsleep-core",
+          "file": "crates/guardedsleep-core/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::take",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 55,
+                "column": 5
+              },
+              "end": {
+                "line": 77,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 61,
+              "column": 45
+            },
+            "end": {
+              "line": 61,
+              "column": 47
+            }
+          },
+          "replacement": "||",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "MissedMutant"
+    }
+  ]
+}

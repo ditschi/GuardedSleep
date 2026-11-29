@@ -1,4 +1,7 @@
 [versions]
+# PIT mutation testing for `just mutants` (report only). Latest release on the Gradle Plugin Portal, 2026-11-29:
+# https://plugins.gradle.org/plugin/pl.droidsonroids.pitest and https://github.com/koral--/gradle-pitest-plugin
+pitest-plugin = "0.3.0"
 agp = "9.5.0"
 kotlin = "2.4.21"
 compose-bom = "2026.09.00"
@@ -53,6 +56,7 @@ android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 
 [plugins]
+pitest = { id = "pl.droidsonroids.pitest", version.ref = "pitest-plugin" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
