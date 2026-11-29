@@ -102,8 +102,9 @@ _mutants base:
     mkdir -p "$out"
     git diff --name-only "$mb" > "$out/changed.txt"
     git ls-files --others --exclude-standard >> "$out/changed.txt"
+    rust=0
     if ! grep -q '\.rs$' "$out/changed.txt"; then
-      node scripts/lib/mutants-gate.mjs --equivalent tools/mutants/equivalent.toml --changed "$out/changed.txt"
+      node scripts/lib/mutants-gate.mjs --equivalent tools/mutants/equivalent.toml --changed "$out/changed.txt" || rust=$?
     else
       excludes=()
       while IFS= read -r re; do excludes+=(--exclude-re "$re"); done < <(node scripts/lib/mutants-gate.mjs --equivalent tools/mutants/equivalent.toml --print-exclude-re)
@@ -115,10 +116,26 @@ _mutants base:
       case "$status" in 0|2|3) ;; *) echo "FAILED: cargo mutants exited with $status" >&2; exit 1 ;; esac
       outcomes=()
       if [ -f "$out/mutants.out/outcomes.json" ]; then outcomes=(--outcomes "$out/mutants.out/outcomes.json"); fi
-      node scripts/lib/mutants-gate.mjs --equivalent tools/mutants/equivalent.toml --changed "$out/changed.txt" "${outcomes[@]}"
+      node scripts/lib/mutants-gate.mjs --equivalent tools/mutants/equivalent.toml --changed "$out/changed.txt" "${outcomes[@]}" || rust=$?
     fi
-    # Kotlin hook (slice 8 of add-spec-by-example-workflow): the PIT report for the changed classes of
-    # :platform is printed here and never changes the exit code above.
+    # Kotlin (report only, never changes the exit code): PIT on the changed classes of the Android
+    # `platform` module, plain JUnit tests only (apps/android/platform/build.gradle.kts). Without a
+    # changed Kotlin file, Docker or a working PIT run it prints `SKIPPED: kotlin mutants needs <reason>`.
+    classes="$(sed -nE 's#^apps/android/platform/src/main/(kotlin|java)/(.*)\.kt$#\2#p' "$out/changed.txt" | tr '/' '.' | sed 's/$/*/' | paste -sd, -)"
+    if [ -z "$classes" ]; then
+      echo "kotlin mutants: nothing to mutate for Kotlin (no changed class in apps/android/platform)"
+    elif [ "${CORE_BUILD_NATIVE:-0}" != "1" ] && ! docker info >/dev/null 2>&1; then
+      node scripts/lib/pit-report.mjs --reason "docker (the Android build image)"
+    else
+      report=apps/android/platform/build/reports/pitest/debug/mutations.xml
+      rm -f "$report"
+      if scripts/gradle.sh :platform:pitestDebug "-Pgs.mutants.classes=$classes" --console=plain > "$out/pit.log" 2>&1; then
+        node scripts/lib/pit-report.mjs --report "$report"
+      else
+        node scripts/lib/pit-report.mjs --reason "a working PIT run (see $out/pit.log)"
+      fi
+    fi
+    exit "$rust"
 
 # Scenario markers: enforced changes need a marked test per scenario, stale markers and open example-map
 # questions fail everywhere (scripts/lib/spec-check.mjs; runbook in docs/ci-gates.md, row text-lint).

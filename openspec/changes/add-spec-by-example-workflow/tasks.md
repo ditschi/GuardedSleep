@@ -13,7 +13,7 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
 ## 2. Slice: markers and `just spec-check` (design §7)
 
-- [ ] 2.1 Red: write the Node tests (`node --test scripts/lib/spec-check.test.mjs`) against fixture trees. There is one test per scenario of "Scenario markers", "Spec check", "Marker hygiene" and "Skill evidence", each carrying its marker:
+- [x] 2.1 Red: write the Node tests (`node --test scripts/lib/spec-check.test.mjs`) against fixture trees. There is one test per scenario of "Scenario markers", "Spec check", "Marker hygiene" and "Skill evidence", each carrying its marker:
   - `marked-kotlin-test`, `title-with-punctuation`;
   - `scenario-without-a-test`, `legacy-change-is-not-enforced`, `duplicate-slug-added`;
   - `stale-marker`, `open-question-left`, `marker-of-a-removed-scenario`, `duplicate-slug-in-a-main-spec`;
@@ -21,7 +21,7 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
   Fixtures also cover a `MODIFIED` scenario overriding the main one, a `REMOVED` scenario's marker counting as stale, and the existing duplicate main-spec slug being reported but not failing. The tests fail because the script is missing.
 
-- [ ] 2.2 Green: implement `spec-check.mjs`:
+- [x] 2.2 Green: implement `spec-check.mjs`:
   - scenario collection (main specs and active-change deltas) and slugging;
   - marker scan over the test paths listed in `openspec/config.yaml` (design §7), including `scripts/lib/*.test.mjs` and `.claude/skills/*/evals`;
   - enforcement only for `spec-by-example` changes and `x-spec-check: enforce`, report-only otherwise;
@@ -32,8 +32,8 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
 ## 3. Slice: schema `spec-by-example` and the example map (design §3, §10)
 
-- [ ] 3.1 Red: a script test that runs `openspec status`/`instructions specs` on a fixture change using the new schema without `example-map.md`, and expects specs to be blocked (`spec: dev-toolchain/specs-without-an-example-map`). Plus a test that an existing `spec-driven` change still validates (`spec: dev-toolchain/existing-change-keeps-its-schema`). Plus a grep test that the schema and templates contain no project name, path or recipe (`spec: dev-toolchain/schema-copied-to-another-project`).
-- [ ] 3.2 Green:
+- [x] 3.1 Red: a script test that runs `openspec status`/`instructions specs` on a fixture change using the new schema without `example-map.md`, and expects specs to be blocked (`spec: dev-toolchain/specs-without-an-example-map`). Plus a test that an existing `spec-driven` change still validates (`spec: dev-toolchain/existing-change-keeps-its-schema`). Plus a grep test that the schema and templates contain no project name, path or recipe (`spec: dev-toolchain/schema-copied-to-another-project`).
+- [x] 3.2 Green:
   - `openspec schema fork spec-driven spec-by-example`, then add the `example-map` artifact and template, and give specs `requires: [example-map]`;
   - write the specs and tasks instructions per design §3/§5;
   - `openspec schema validate spec-by-example`;
@@ -93,8 +93,8 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
 ## 7. Slice: `just mutants` for Rust (design §9)
 
-- [ ] 7.1 Red: script tests of the gate and report logic against recorded cargo-mutants output (`mutants.out/outcomes.json` fixtures). One has a surviving core mutant (`spec: dev-toolchain/surviving-mutant-in-the-core`), and one a diff without Rust (`spec: dev-toolchain/no-rust-change`). `just test` never runs cargo-mutants itself (design §9). Record one real run by hand as the fixture.
-- [ ] 7.2 Green:
+- [x] 7.1 Red: script tests of the gate and report logic against recorded cargo-mutants output (`mutants.out/outcomes.json` fixtures). One has a surviving core mutant (`spec: dev-toolchain/surviving-mutant-in-the-core`), and one a diff without Rust (`spec: dev-toolchain/no-rust-change`). `just test` never runs cargo-mutants itself (design §9). Record one real run by hand as the fixture.
+- [x] 7.2 Green:
   - cargo-mutants pinned in `mise.toml` and `mise.lock`;
   - recipe `just mutants [base]` via `scripts/lib/slot.sh medium`, with `--in-diff` against the merge base;
   - `tools/mutants/equivalent.toml` and its reason lint;
@@ -104,8 +104,8 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
 ## 8. Slice: Kotlin mutation report (design §9)
 
-- [ ] 8.1 Red: tests against a recorded PIT XML report: a survivor is listed and the exit code stays 0 (`spec: dev-toolchain/survivor-in-platform-code`). A missing or failing PIT run prints the SKIPPED line, and the Rust result decides the exit code (`spec: dev-toolchain/kotlin-mutation-tool-unavailable`). Neither test runs Gradle.
-- [ ] 8.2 Green: add `pl.droidsonroids.pitest` to the version catalog and apply it to `:platform` only, with the changed classes and JUnit-only tests. `just mutants` calls it and prints `SKIPPED: kotlin mutants needs <reason>` if the plugin cannot run. If it cannot run at all, record the reason and add a backlog `IDEA` instead. Acceptance: test green, or the SKIPPED path documented.
+- [x] 8.1 Red: tests against a recorded PIT XML report: a survivor is listed and the exit code stays 0 (`spec: dev-toolchain/survivor-in-platform-code`). A missing or failing PIT run prints the SKIPPED line, and the Rust result decides the exit code (`spec: dev-toolchain/kotlin-mutation-tool-unavailable`). Neither test runs Gradle.
+- [x] 8.2 Green: add `pl.droidsonroids.pitest` to the version catalog and apply it to `:platform` only, with the changed classes and JUnit-only tests. `just mutants` calls it and prints `SKIPPED: kotlin mutants needs <reason>` if the plugin cannot run. If it cannot run at all, record the reason and add a backlog `IDEA` instead. Acceptance: test green, or the SKIPPED path documented.
 
 ## 9. Docs
 
