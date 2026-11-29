@@ -13,7 +13,7 @@ use guardedsleep_relay::{
 };
 use tokio::sync::mpsc;
 
-use crate::turn::TurnIssuer;
+use crate::turn::{CredentialId, TurnIssuer, UnixSeconds};
 
 /// Messages queued per socket before it counts as stalled and is dropped.
 const OUTBOX: usize = 256;
@@ -159,34 +159,42 @@ impl Hub {
     fn dispatch(&self, g: &mut Inner, mut effects: Vec<RelayEffect>) {
         while !effects.is_empty() {
             let mut stalled = Vec::new();
-            for e in effects {
-                match e {
-                    RelayEffect::Send { conn, text } => {
-                        self.try_queue(g, conn, Out::Text(text), &mut stalled)
-                    }
-                    RelayEffect::Ping { conn } => self.try_queue(g, conn, Out::Ping, &mut stalled),
-                    RelayEffect::Close { conn, reason } => {
-                        self.try_queue(g, conn, Out::Close(reason), &mut stalled);
-                        g.outboxes.remove(&conn);
-                    }
-                    RelayEffect::IssueIceServers { conn } => {
-                        if let Some(text) = self.ice_frame() {
-                            self.try_queue(g, conn, Out::Text(text), &mut stalled);
-                        }
-                    }
-                    RelayEffect::Log { event } => {
-                        if self.log_events {
-                            eprintln!("relay: {event}");
-                        }
-                    }
+            for effect in effects {
+                self.perform(g, effect, &mut stalled);
+            }
+            effects = Self::drop_stalled(g, stalled);
+        }
+    }
+
+    fn perform(&self, g: &mut Inner, effect: RelayEffect, stalled: &mut Vec<ConnId>) {
+        match effect {
+            RelayEffect::Send { conn, text } => self.try_queue(g, conn, Out::Text(text), stalled),
+            RelayEffect::Ping { conn } => self.try_queue(g, conn, Out::Ping, stalled),
+            RelayEffect::Close { conn, reason } => {
+                self.try_queue(g, conn, Out::Close(reason), stalled);
+                g.outboxes.remove(&conn);
+            }
+            RelayEffect::IssueIceServers { conn } => {
+                if let Some(text) = self.ice_frame() {
+                    self.try_queue(g, conn, Out::Text(text), stalled);
                 }
             }
-            effects = Vec::new();
-            for conn in stalled {
-                g.outboxes.remove(&conn);
-                effects.extend(g.relay.on_close(conn));
+            RelayEffect::Log { event } => {
+                if self.log_events {
+                    eprintln!("relay: {event}");
+                }
             }
         }
+    }
+
+    /// Closes the stalled sockets in the relay and returns what that caused.
+    fn drop_stalled(g: &mut Inner, stalled: Vec<ConnId>) -> Vec<RelayEffect> {
+        let mut effects = Vec::new();
+        for conn in stalled {
+            g.outboxes.remove(&conn);
+            effects.extend(g.relay.on_close(conn));
+        }
+        effects
     }
 
     /// One signed `ice_servers` frame with a fresh random id. A failing clock or generator just
@@ -196,7 +204,7 @@ impl Hub {
         let now = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs();
         let mut id = [0u8; 16];
         getrandom::fill(&mut id).ok()?;
-        issuer.frame(now, id)
+        issuer.frame(UnixSeconds(now), CredentialId(id))
     }
 
     fn try_queue(&self, g: &mut Inner, conn: ConnId, out: Out, stalled: &mut Vec<ConnId>) {

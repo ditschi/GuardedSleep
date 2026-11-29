@@ -37,20 +37,27 @@ impl fmt::Debug for Credential {
     }
 }
 
+/// Seconds since the Unix epoch, read by the caller (this module holds no clock).
+#[derive(Debug, Clone, Copy)]
+pub struct UnixSeconds(pub u64);
+
+/// The random part of a credential's user name.
+#[derive(Debug, Clone, Copy)]
+pub struct CredentialId(pub [u8; 16]);
+
 /// Signs coturn REST credentials (`--use-auth-secret`).
 #[derive(Debug)]
 pub struct TurnIssuer {
-    secret: SecretString,
-    urls: Vec<String>,
-    ttl_s: u32,
+    settings: TurnSettings,
 }
 
 impl TurnIssuer {
-    pub fn new(secret: SecretString, urls: Vec<String>, ttl_s: u32) -> Self {
+    pub fn new(settings: TurnSettings) -> Self {
         Self {
-            secret,
-            urls,
-            ttl_s: ttl_s.clamp(1, MAX_TTL_S),
+            settings: TurnSettings {
+                ttl_s: settings.ttl_s.clamp(1, MAX_TTL_S),
+                ..settings
+            },
         }
     }
 
@@ -59,25 +66,26 @@ impl TurnIssuer {
     /// (the "TURN REST API" section of
     /// <https://github.com/coturn/coturn/blob/master/README.turnserver>). The id is random and never
     /// derived from a room id, because coturn logs user names at some levels.
-    pub fn credential(&self, now_unix_s: u64, id: [u8; 16]) -> Option<Credential> {
-        let expiry = now_unix_s.checked_add(u64::from(self.ttl_s))?;
-        let username = format!("{expiry}:{}", URL_SAFE_NO_PAD.encode(id));
-        let mut mac = Hmac::<Sha1>::new_from_slice(self.secret.expose_secret().as_bytes()).ok()?;
+    pub fn credential(&self, now: UnixSeconds, id: CredentialId) -> Option<Credential> {
+        let expiry = now.0.checked_add(u64::from(self.settings.ttl_s))?;
+        let username = format!("{expiry}:{}", URL_SAFE_NO_PAD.encode(id.0));
+        let secret = self.settings.secret.expose_secret();
+        let mut mac = Hmac::<Sha1>::new_from_slice(secret.as_bytes()).ok()?;
         mac.update(username.as_bytes());
         let password = STANDARD.encode(mac.finalize().into_bytes());
         Some(Credential { username, password })
     }
 
     /// The `ice_servers` frame for one member.
-    pub fn frame(&self, now_unix_s: u64, id: [u8; 16]) -> Option<String> {
-        let c = self.credential(now_unix_s, id)?;
+    pub fn frame(&self, now: UnixSeconds, id: CredentialId) -> Option<String> {
+        let c = self.credential(now, id)?;
         Some(
             json!({
                 "type": "ice_servers",
-                "urls": self.urls,
+                "urls": self.settings.urls,
                 "username": c.username,
                 "credential": c.password,
-                "ttl": self.ttl_s,
+                "ttl": self.settings.ttl_s,
             })
             .to_string(),
         )
@@ -94,49 +102,63 @@ pub struct IceConfig {
 }
 
 #[derive(Debug, Clone)]
-struct TurnSettings {
-    urls: Vec<String>,
-    secret: SecretString,
-    ttl_s: u32,
+pub struct TurnSettings {
+    pub urls: Vec<String>,
+    pub secret: SecretString,
+    pub ttl_s: u32,
 }
 
-/// Host of a `stun:`/`turn:`/`turns:` URL (`<scheme>:<host>[:<port>][?<query>]`), lower-cased.
-fn url_host(url: &str, schemes: &[&str]) -> Option<String> {
-    let rest = schemes
-        .iter()
-        .find_map(|s| url.strip_prefix(s))?
-        .split('?')
-        .next()?;
-    let host = match rest.strip_prefix('[') {
-        Some(v6) => v6.split(']').next()?,
-        None => rest.split(':').next()?,
-    };
-    (!host.is_empty()).then(|| host.to_ascii_lowercase())
+/// The kind of URL a setting holds: its variable and the schemes it may use.
+struct UrlRule {
+    name: &'static str,
+    schemes: &'static [&'static str],
 }
 
-fn check_urls(
-    name: &str,
-    urls: &[String],
-    schemes: &[&str],
-    public_host: Option<&str>,
-) -> Result<(), String> {
-    if urls.is_empty() {
-        return Ok(());
+const STUN_RULE: UrlRule = UrlRule {
+    name: "STUN_URLS",
+    schemes: &["stun:"],
+};
+const TURN_RULE: UrlRule = UrlRule {
+    name: "TURN_URLS",
+    schemes: &["turn:", "turns:"],
+};
+
+impl UrlRule {
+    /// Host of a `<scheme>:<host>[:<port>][?<query>]` URL, lower-cased.
+    fn host_of(&self, url: &str) -> Option<String> {
+        let rest = self
+            .schemes
+            .iter()
+            .find_map(|s| url.strip_prefix(s))?
+            .split('?')
+            .next()?;
+        let host = match rest.strip_prefix('[') {
+            Some(v6) => v6.split(']').next()?,
+            None => rest.split(':').next()?,
+        };
+        (!host.is_empty()).then(|| host.to_ascii_lowercase())
     }
-    let Some(public_host) = public_host else {
-        return Err(format!("{name} needs PUBLIC_HOST"));
-    };
-    for url in urls {
-        // Clients drop a whole set whose host differs from the relay's, so refuse to start
-        // instead of silently handing out unusable servers.
-        if url_host(url, schemes).as_deref() != Some(public_host) {
-            return Err(format!(
-                "{name} must be {} URLs of PUBLIC_HOST ({public_host})",
-                schemes.join("/")
-            ));
+
+    /// Clients drop a whole set whose host differs from the relay's, so refuse to start instead of
+    /// silently handing out unusable servers.
+    fn check(&self, urls: &[String], public_host: Option<&str>) -> Result<(), String> {
+        if urls.is_empty() {
+            return Ok(());
         }
+        let name = self.name;
+        let Some(public_host) = public_host else {
+            return Err(format!("{name} needs PUBLIC_HOST"));
+        };
+        for url in urls {
+            if self.host_of(url).as_deref() != Some(public_host) {
+                return Err(format!(
+                    "{name} must be {} URLs of PUBLIC_HOST ({public_host})",
+                    self.schemes.join("/")
+                ));
+            }
+        }
+        Ok(())
     }
-    Ok(())
 }
 
 impl IceConfig {
@@ -148,13 +170,8 @@ impl IceConfig {
             .filter(|h| !h.is_empty());
         let stun_urls = csv_list(get("STUN_URLS"));
         let turn_urls = csv_list(get("TURN_URLS"));
-        check_urls("STUN_URLS", &stun_urls, &["stun:"], public_host.as_deref())?;
-        check_urls(
-            "TURN_URLS",
-            &turn_urls,
-            &["turn:", "turns:"],
-            public_host.as_deref(),
-        )?;
+        STUN_RULE.check(&stun_urls, public_host.as_deref())?;
+        TURN_RULE.check(&turn_urls, public_host.as_deref())?;
         // coturn REST secret shared through the deployment environment, never from a file in the
         // image: https://github.com/coturn/coturn/blob/master/README.turnserver (--static-auth-secret)
         let secret = get("TURN_SECRET")
@@ -196,9 +213,7 @@ impl IceConfig {
     }
 
     pub fn issuer(&self) -> Option<TurnIssuer> {
-        self.turn
-            .as_ref()
-            .map(|t| TurnIssuer::new(t.secret.clone(), t.urls.clone(), t.ttl_s))
+        self.turn.clone().map(TurnIssuer::new)
     }
 }
 
@@ -213,6 +228,15 @@ mod tests {
             .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
             .collect();
         IceConfig::from_lookup(|k| m.get(k).cloned())
+    }
+
+    /// Settings with no URLs and the longest lifetime.
+    fn settings(secret: &str) -> TurnSettings {
+        TurnSettings {
+            urls: Vec::new(),
+            secret: SecretString::from(secret),
+            ttl_s: MAX_TTL_S,
+        }
     }
 
     const FULL: [(&str, &str); 4] = [
@@ -231,22 +255,26 @@ mod tests {
     /// `printf '%s' '1700000600:AAECAwQFBgcICQoLDA0ODw' | openssl dgst -sha1 -hmac 'coturn-test-secret' -binary | base64`
     #[test]
     fn credential_matches_the_coturn_rest_algorithm() {
-        let issuer = TurnIssuer::new(SecretString::from("coturn-test-secret"), vec![], 600);
-        let id: [u8; 16] = core::array::from_fn(|i| i as u8);
-        let c = issuer.credential(1_700_000_000, id).unwrap();
+        let issuer = TurnIssuer::new(settings("coturn-test-secret"));
+        let id = CredentialId(core::array::from_fn(|i| i as u8));
+        let c = issuer.credential(UnixSeconds(1_700_000_000), id).unwrap();
         assert_eq!(c.username, "1700000600:AAECAwQFBgcICQoLDA0ODw");
         assert_eq!(c.password, "YzN0SkguFxM1GrLNWBDVU/nRTR0=");
     }
 
     #[test]
     fn frame_has_the_wire_shape() {
-        let issuer = TurnIssuer::new(
-            SecretString::from("k"),
-            vec!["turn:h:3478?transport=udp".to_owned()],
-            90,
-        );
-        let v: serde_json::Value =
-            serde_json::from_str(&issuer.frame(1_000, [7; 16]).unwrap()).unwrap();
+        let issuer = TurnIssuer::new(TurnSettings {
+            urls: vec!["turn:h:3478?transport=udp".to_owned()],
+            ttl_s: 90,
+            ..settings("k")
+        });
+        let v: serde_json::Value = serde_json::from_str(
+            &issuer
+                .frame(UnixSeconds(1_000), CredentialId([7; 16]))
+                .unwrap(),
+        )
+        .unwrap();
         assert_eq!(v["type"], "ice_servers");
         assert_eq!(v["urls"], json!(["turn:h:3478?transport=udp"]));
         assert_eq!(v["ttl"], 90);
@@ -256,9 +284,10 @@ mod tests {
 
     #[test]
     fn user_names_are_random_and_never_the_same_twice() {
-        let issuer = TurnIssuer::new(SecretString::from("k"), vec![], 600);
-        let a = issuer.credential(5, [1; 16]).unwrap();
-        let b = issuer.credential(5, [2; 16]).unwrap();
+        let issuer = TurnIssuer::new(settings("k"));
+        let at = UnixSeconds(5);
+        let a = issuer.credential(at, CredentialId([1; 16])).unwrap();
+        let b = issuer.credential(at, CredentialId([2; 16])).unwrap();
         assert_ne!(a.username, b.username);
         assert_ne!(a.password, b.password);
     }
@@ -343,7 +372,11 @@ mod tests {
         let c = cfg(&FULL).unwrap();
         let dbg = format!("{c:?} {:?}", c.issuer().unwrap());
         assert!(!dbg.contains("s3cret-value-for-tests"), "{dbg}");
-        let cred = c.issuer().unwrap().credential(1, [9; 16]).unwrap();
+        let cred = c
+            .issuer()
+            .unwrap()
+            .credential(UnixSeconds(1), CredentialId([9; 16]))
+            .unwrap();
         let dbg = format!("{cred:?}");
         assert!(!dbg.contains(&cred.username) && !dbg.contains(&cred.password));
     }
