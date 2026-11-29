@@ -157,6 +157,51 @@ mod tests {
     }
 
     #[test]
+    fn prune_drops_a_bucket_refilled_exactly_to_capacity() {
+        let mut rl = RateLimiter::new(2);
+        rl.take("a", 0);
+        rl.prune(29_999);
+        assert_eq!(rl.len(), 1, "one unit short of full stays");
+        rl.prune(30_000);
+        assert!(rl.is_empty(), "exactly full is dropped");
+    }
+
+    #[test]
+    fn is_empty_reflects_tracked_keys() {
+        let mut rl = RateLimiter::new(1);
+        assert!(rl.is_empty());
+        rl.take("a", 0);
+        assert!(!rl.is_empty());
+    }
+
+    #[test]
+    fn remove_forgets_the_key_and_its_spent_bucket() {
+        let mut rl = RateLimiter::new(1);
+        assert!(rl.take("a", 0));
+        assert!(rl.take("b", 0));
+        assert!(!rl.take("a", 0));
+        rl.remove(&"a");
+        assert_eq!(rl.len(), 1);
+        assert!(rl.take("a", 0), "a removed key starts with a full bucket");
+        assert!(!rl.take("b", 0), "other keys keep their bucket");
+    }
+
+    #[test]
+    fn table_with_room_neither_prunes_nor_evicts() {
+        let mut rl = RateLimiter::new(1).with_max_keys(3);
+        assert!(rl.take("a", 0));
+        // "a" is fully refilled at 60 s, but only a full table may trigger a prune.
+        assert!(rl.take("b", 60_000));
+        assert_eq!(rl.len(), 2);
+        // A known key in a full table needs no new slot, so nothing is evicted.
+        assert!(rl.take("c", 60_000));
+        assert!(!rl.take("b", 60_000));
+        assert_eq!(rl.len(), 3);
+        assert!(!rl.take("c", 60_000));
+        assert_eq!(rl.len(), 3);
+    }
+
+    #[test]
     fn frequent_calls_still_refill() {
         let mut rl = RateLimiter::new(1);
         assert!(rl.take("a", 0));
@@ -170,11 +215,17 @@ mod tests {
         assert!(allowed, "one token per minute must come back");
     }
 
-    #[test]
-    fn full_table_of_live_keys_evicts_instead_of_refusing_or_growing() {
+    /// A table of two slots, both taken at time 0.
+    fn full_table() -> RateLimiter<u32> {
         let mut rl = RateLimiter::new(5).with_max_keys(2);
         assert!(rl.take(1, 0));
         assert!(rl.take(2, 0));
+        rl
+    }
+
+    #[test]
+    fn full_table_of_live_keys_evicts_instead_of_refusing_or_growing() {
+        let mut rl = full_table();
         assert!(rl.take(3, 0));
         assert_eq!(rl.len(), 2);
         for k in 4..100 {
@@ -185,11 +236,14 @@ mod tests {
 
     #[test]
     fn full_table_with_stale_entries_prunes_before_evicting() {
-        let mut rl = RateLimiter::new(5).with_max_keys(2);
-        assert!(rl.take(1, 0));
-        assert!(rl.take(2, 0));
+        let mut rl = full_table();
         // Both buckets are refilled after a minute; the live key 9 must survive the next newcomer.
         assert!(rl.take(9, 60_000));
+        assert_eq!(
+            rl.len(),
+            1,
+            "the prune freed both stale slots, so nothing was evicted"
+        );
         assert!(rl.take(10, 60_000));
         assert_eq!(rl.len(), 2);
         assert!(rl.take(9, 60_000), "live key kept its bucket");
