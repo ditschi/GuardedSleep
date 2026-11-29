@@ -373,14 +373,14 @@ impl Link {
 
     /// Baby: the media layer saw talk RTP outside a lease. Once per attempt, without content.
     pub(super) fn on_talk_rtp_outside_grant(&mut self, attempt: u32, out: &mut Vec<LinkAction>) {
-        if self.cfg.role != Role::Baby
-            || self.live_handle() != Some(attempt)
-            || self.talk.warned_attempt == Some(attempt)
-            || self
-                .talk
-                .baby
-                .as_ref()
-                .is_some_and(|t| t.attempt == attempt)
+        if self.live_handle() != Some(attempt) || self.talk.warned_attempt == Some(attempt) {
+            return;
+        }
+        if self
+            .talk
+            .baby
+            .as_ref()
+            .is_some_and(|t| t.attempt == attempt)
         {
             return;
         }
@@ -802,29 +802,8 @@ impl Link {
     }
 
     fn parent_talk_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
+        self.parent_talk_timers(out);
         let now = self.now;
-        if let Some(t) = self.talk.parent {
-            match t.phase {
-                ParentPhase::Requesting { deadline } if now >= deadline => {
-                    self.end_parent_talk(Outcome::Ended(TalkEndReason::NoAnswer), true, false, out)
-                }
-                ParentPhase::Granted { until } | ParentPhase::Talking { until } if now >= until => {
-                    self.end_parent_talk(Outcome::Ended(TalkEndReason::Limit), true, true, out)
-                }
-                ParentPhase::RateWait { at } if now >= at => {
-                    self.talk.next_id += 1;
-                    let id = self.talk.next_id;
-                    if let Some(t) = self.talk.parent.as_mut() {
-                        t.id = id;
-                        t.phase = ParentPhase::Requesting {
-                            deadline: now + TALK_ANSWER_TIMEOUT_MS,
-                        };
-                    }
-                    self.send_app(&DataMessage::TalkRequest { id }, out);
-                }
-                _ => {}
-            }
-        }
         if self.talk.listen_until.is_some_and(|u| now >= u) {
             self.talk.listen_until = None;
             if self.watch.listen_intent {
@@ -833,6 +812,37 @@ impl Link {
                 emit(out, LinkEvent::ListenChanged { enabled: false });
             }
         }
+    }
+
+    /// The answer timeout, the limit and the silent `rate` retry of the parent's talk.
+    fn parent_talk_timers(&mut self, out: &mut Vec<LinkAction>) {
+        let Some(t) = self.talk.parent else {
+            return;
+        };
+        let now = self.now;
+        match t.phase {
+            ParentPhase::Requesting { deadline } if now >= deadline => {
+                self.end_parent_talk(Outcome::Ended(TalkEndReason::NoAnswer), true, false, out)
+            }
+            ParentPhase::Granted { until } | ParentPhase::Talking { until } if now >= until => {
+                self.end_parent_talk(Outcome::Ended(TalkEndReason::Limit), true, true, out)
+            }
+            ParentPhase::RateWait { at } if now >= at => self.retry_rate_limited_request(out),
+            _ => {}
+        }
+    }
+
+    /// The baby said `rate` and the wait is over: ask again with a new id.
+    fn retry_rate_limited_request(&mut self, out: &mut Vec<LinkAction>) {
+        self.talk.next_id += 1;
+        let id = self.talk.next_id;
+        if let Some(t) = self.talk.parent.as_mut() {
+            t.id = id;
+            t.phase = ParentPhase::Requesting {
+                deadline: self.now + TALK_ANSWER_TIMEOUT_MS,
+            };
+        }
+        self.send_app(&DataMessage::TalkRequest { id }, out);
     }
 
     fn baby_talk_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
@@ -910,12 +920,19 @@ impl Link {
             self.end_parent_talk(Outcome::Ended(TalkEndReason::LinkLost), false, false, out);
         }
         self.talk.pinned_attempt = None;
-        // A pause shown by the baby ends with the link, for the parent that reads it.
-        if self.cfg.role == Role::Parent
-            && let Some(s) = self.watch.peer_status.as_mut()
-            && s.noise_paused == Some(true)
-        {
-            s.noise_paused = None;
+        self.clear_peer_noise_pause(out);
+    }
+
+    /// A pause shown by the baby ends with the link, for the parent that reads it.
+    fn clear_peer_noise_pause(&mut self, out: &mut Vec<LinkAction>) {
+        if self.cfg.role != Role::Parent {
+            return;
+        }
+        let Some(status) = self.watch.peer_status.as_mut() else {
+            return;
+        };
+        if status.noise_paused == Some(true) {
+            status.noise_paused = None;
             emit(out, LinkEvent::NoisePaused { paused: false });
         }
     }
