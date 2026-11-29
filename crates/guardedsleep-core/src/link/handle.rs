@@ -1,0 +1,243 @@
+//! The entry point of the link: one input in, the actions out. Decides which inputs a link in
+//! its current mode takes and hands each to the step that owns it.
+
+use super::action::LinkAction;
+use super::input::LinkInput;
+use super::state::{Link, Mode};
+use super::talk_flow::TalkSettings;
+use crate::attempt::{Attempt, AttemptEvent};
+use crate::protocol::{DataMessage, Role};
+
+/// What a link does with an input, by its mode.
+enum Route {
+    /// The mode takes no such input.
+    Drop,
+    /// A setting of the baby platform: taken before `start` too, and no timer runs for it.
+    Settings,
+    Run,
+}
+
+impl Link {
+    /// Feeds one input at `now_ms` (monotonic) and returns what the platform has to do. The link
+    /// never moves its clock backwards: an earlier reading counts as the latest one.
+    pub fn handle(&mut self, now_ms: u64, input: LinkInput) -> Vec<LinkAction> {
+        self.now = now_ms.max(self.now);
+        let mut out = Vec::new();
+        match self.route(&input) {
+            Route::Drop => {}
+            Route::Settings => self.dispatch(input, &mut out),
+            Route::Run => match input {
+                // A plain setter: no timers run, so reporting the clock never moves anything.
+                LinkInput::WallClock { unix_s } => self.set_wall_clock(unix_s),
+                input => {
+                    self.dispatch(input, &mut out);
+                    self.pump(&mut out);
+                }
+            },
+        }
+        out
+    }
+
+    fn route(&self, input: &LinkInput) -> Route {
+        let starting = matches!(input, LinkInput::Start { .. });
+        match &self.mode {
+            Mode::Idle if input.is_talk_setting() => Route::Settings,
+            Mode::Idle if starting => Route::Run,
+            Mode::Failed(_) if matches!(input, LinkInput::Stop) => Route::Run,
+            Mode::Running if !starting => Route::Run,
+            _ => Route::Drop,
+        }
+    }
+
+    fn dispatch(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        match input {
+            LinkInput::Start { .. }
+            | LinkInput::Stop
+            | LinkInput::AcknowledgeAlarm
+            | LinkInput::AcknowledgePeerStopped
+            | LinkInput::NetworkAvailable
+            | LinkInput::WallClock { .. }
+            | LinkInput::Tick => self.lifecycle_input(input, out),
+            LinkInput::MailboxOpened { .. }
+            | LinkInput::MailboxClosed { .. }
+            | LinkInput::MailboxFrame { .. } => self.mailbox_input(input, out),
+            LinkInput::AttemptLocalDescription { .. }
+            | LinkInput::AttemptLocalIce { .. }
+            | LinkInput::AttemptDataOpen { .. }
+            | LinkInput::AttemptDataMessage { .. }
+            | LinkInput::AttemptDataClosed { .. }
+            | LinkInput::AttemptDtlsFingerprint { .. }
+            | LinkInput::AttemptPcState { .. } => self.attempt_input(input, out),
+            LinkInput::AudioLevel { .. }
+            | LinkInput::DeviceStatus { .. }
+            | LinkInput::QuietApplied { .. }
+            | LinkInput::SetNoiseGate { .. } => self.baby_input(input, out),
+            LinkInput::SetListen { .. }
+            | LinkInput::RequestProbe
+            | LinkInput::SetSnooze { .. }
+            | LinkInput::SetNoiseEscalation { .. }
+            | LinkInput::AcknowledgeNoise
+            | LinkInput::RequestQuiet => self.parent_input(input, out),
+            LinkInput::SetTalk { .. }
+            | LinkInput::TalkMicAttached
+            | LinkInput::TalkMicFailed
+            | LinkInput::AlertPreemptsTalk => self.parent_talk_input(input, out),
+            LinkInput::TalkChimeDone { .. }
+            | LinkInput::SetTalkBack { .. }
+            | LinkInput::TalkSettingsOpened
+            | LinkInput::SetTalkMuted { .. }
+            | LinkInput::SetRawCapture { .. }
+            | LinkInput::TalkRtpOutsideGrant { .. }
+            | LinkInput::TalkLevel { .. } => self.baby_talk_input(input, out),
+        }
+    }
+
+    fn lifecycle_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        match input {
+            LinkInput::Start { entropy } => self.on_start(entropy, out),
+            LinkInput::Stop => self.on_stop(out),
+            LinkInput::AcknowledgeAlarm => self.on_acknowledge(out),
+            LinkInput::AcknowledgePeerStopped => self.on_acknowledge_peer_stopped(out),
+            LinkInput::NetworkAvailable => self.on_network_available(out),
+            _ => {}
+        }
+    }
+
+    fn mailbox_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        match input {
+            LinkInput::MailboxOpened { id } => self.on_signaling_opened(id, out),
+            LinkInput::MailboxFrame { id, bytes } => self.on_signaling_text(id, &bytes, out),
+            LinkInput::MailboxClosed { id, .. } => self.on_signaling_closed(id, out),
+            _ => {}
+        }
+    }
+
+    fn attempt_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        match input {
+            LinkInput::AttemptLocalDescription {
+                attempt,
+                sdp_type,
+                sdp,
+            } => self.feed_attempt(attempt, out, |a, now| {
+                a.on_local_description(now, &sdp_type, &sdp)
+            }),
+            LinkInput::AttemptLocalIce { attempt, candidate } => {
+                self.feed_attempt(attempt, out, |a, _| a.on_local_ice(candidate))
+            }
+            LinkInput::AttemptDataOpen { attempt } => self.on_attempt_data_open(attempt, out),
+            LinkInput::AttemptDataMessage { attempt, text } => {
+                self.feed_attempt(attempt, out, |a, now| a.on_data_message(now, &text))
+            }
+            LinkInput::AttemptDataClosed { attempt } => {
+                self.feed_attempt(attempt, out, |a, _| a.on_data_closed())
+            }
+            LinkInput::AttemptDtlsFingerprint {
+                attempt,
+                fingerprint,
+            } => self.feed_attempt(attempt, out, |a, now| {
+                a.on_dtls_fingerprint(now, &fingerprint)
+            }),
+            LinkInput::AttemptPcState { attempt, state } => {
+                self.feed_attempt(attempt, out, |a, _| a.on_pc_state(&state))
+            }
+            _ => {}
+        }
+    }
+
+    /// Hands a callback to the live attempt `handle` and processes what it reports. A callback of
+    /// any other (closed) attempt is dropped.
+    fn feed_attempt(
+        &mut self,
+        handle: u32,
+        out: &mut Vec<LinkAction>,
+        feed: impl FnOnce(&mut Attempt, u64) -> Vec<AttemptEvent>,
+    ) {
+        let now = self.now;
+        let Some(live) = self.live_mut(handle) else {
+            return;
+        };
+        let events = feed(&mut live.attempt, now);
+        self.process(events, out);
+    }
+
+    fn on_attempt_data_open(&mut self, handle: u32, out: &mut Vec<LinkAction>) {
+        let now = self.now;
+        let Some(live) = self.live_mut(handle) else {
+            return;
+        };
+        let events = live.attempt.on_data_open(now);
+        // Only the live handle counts: a stale callback must not disarm the resend of the new
+        // attempt (`link-supervision`, late callbacks).
+        self.env.resend = None;
+        self.process(events, out);
+    }
+
+    /// The baby's own inputs: the microphone level, the phone state and the noise gate.
+    fn baby_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        if self.cfg.role != Role::Baby {
+            return;
+        }
+        match input {
+            LinkInput::AudioLevel { rms } => self.on_audio_level(rms, out),
+            LinkInput::DeviceStatus { status } | LinkInput::QuietApplied { state: status } => {
+                self.audio.platform_status = status;
+                self.flush_status(out);
+            }
+            LinkInput::SetNoiseGate { threshold, hold_ms } => {
+                self.on_set_noise_gate(threshold, hold_ms, out)
+            }
+            _ => {}
+        }
+    }
+
+    /// The parent's controls over listening, snoozing, noise alerts and the quiet request.
+    fn parent_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        if self.cfg.role != Role::Parent {
+            return;
+        }
+        match input {
+            LinkInput::SetListen { enabled } => self.on_set_listen(enabled, out),
+            LinkInput::RequestProbe => self.on_request_probe(out),
+            LinkInput::SetSnooze { until_ms } => self.on_set_snooze(until_ms),
+            LinkInput::SetNoiseEscalation { after_ms } => self.on_set_noise_escalation(after_ms),
+            LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
+            LinkInput::RequestQuiet => self.send_app(&DataMessage::QuietRequest, out),
+            _ => {}
+        }
+    }
+
+    fn parent_talk_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        if self.cfg.role != Role::Parent {
+            return;
+        }
+        match input {
+            LinkInput::SetTalk { pressed } => self.on_set_talk(pressed, out),
+            LinkInput::TalkMicAttached => self.on_talk_mic_attached(out),
+            LinkInput::TalkMicFailed => self.on_talk_mic_failed(out),
+            LinkInput::AlertPreemptsTalk => self.on_alert_preempts_talk(out),
+            _ => {}
+        }
+    }
+
+    fn baby_talk_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        if self.cfg.role != Role::Baby {
+            return;
+        }
+        match input {
+            LinkInput::TalkChimeDone { attempt } => self.on_talk_chime_done(attempt, out),
+            LinkInput::SetTalkBack {
+                enabled,
+                level,
+                chime,
+            } => self.on_set_talk_back(TalkSettings::new(enabled, level, chime), out),
+            LinkInput::TalkSettingsOpened => self.on_talk_settings_opened(out),
+            LinkInput::SetTalkMuted { muted } => self.on_set_talk_muted(muted, out),
+            LinkInput::SetRawCapture { raw } => self.on_set_raw_capture(raw),
+            LinkInput::TalkRtpOutsideGrant { attempt } => {
+                self.on_talk_rtp_outside_grant(attempt, out)
+            }
+            LinkInput::TalkLevel { rms } => self.on_talk_level(rms),
+            _ => {}
+        }
+    }
+}

@@ -1,0 +1,310 @@
+//! The state of a [`Link`], by concern. The behaviour lives in the sibling modules, one per
+//! concern; this file only says what is kept.
+
+use std::collections::VecDeque;
+
+use chacha20::ChaCha20Rng;
+use zeroize::Zeroize;
+
+use super::config::LinkConfig;
+use super::rng::SplitMix64;
+use super::secret::SecretBytes;
+use super::status::LinkStatus;
+use super::talk_flow::TalkCore;
+use crate::attempt::Attempt;
+use crate::envelope::{Reply, Sealed, SecretKey, SessionState};
+use crate::mailbox::{MailboxId, MailboxSet};
+use crate::noise::NoiseGate;
+use crate::protocol::{DeviceStatus, IceCandidate, Role};
+
+#[derive(Debug, Clone, PartialEq)]
+pub(super) enum Mode {
+    Idle,
+    Running,
+    Failed(String),
+}
+
+pub(super) struct Live {
+    pub(super) attempt: Attempt,
+}
+
+/// A reachability check of the mailboxes while an attempt is verified.
+pub(super) struct Probe {
+    pub(super) started_at: u64,
+    /// Mailboxes of the check that have not answered yet.
+    pub(super) pending: Vec<MailboxId>,
+    /// At least one mailbox answered.
+    pub(super) ok: bool,
+}
+
+/// The parent's current noise event, for the escalation timer (not for presentation: the platform
+/// keeps its own event for the alert screen).
+pub(super) struct NoiseEvent {
+    pub(super) started: u64,
+    /// The last non-probe noise alert or loud heartbeat.
+    pub(super) last_loud: u64,
+    /// Listen or `AcknowledgeNoise`.
+    pub(super) acked: bool,
+    /// Snoozed when it began or snoozed since; restarts when the snooze ends.
+    pub(super) snooze_acked: bool,
+    pub(super) escalated: bool,
+}
+
+/// An offer, answer or `request_offer` that waits for the peer's reply; sent once more after
+/// `RESEND_AFTER_MS` (same envelope id).
+pub(super) struct PendingResend {
+    pub(super) sealed: Sealed,
+    pub(super) sent_at: u64,
+    pub(super) resent: bool,
+}
+
+/// Local candidates waiting for their batch.
+pub(super) struct IceBuf {
+    pub(super) aid: String,
+    pub(super) candidates: Vec<IceCandidate>,
+    pub(super) due: u64,
+}
+
+/// The peer's wall clock against ours.
+#[derive(Default)]
+pub(super) struct WallClock {
+    /// Last `wall_clock` input (Unix seconds) and the monotonic time it arrived: the `here`
+    /// message and the `clock_skew` comparison with the peer read it.
+    pub(super) unix_s: Option<u64>,
+    pub(super) at: u64,
+    /// The peer's wall clock differs from ours by more than 10 minutes.
+    pub(super) peer_skew: bool,
+}
+
+/// What a pinned pairing needs: the parent secret, its first-pairing window and the proofs.
+#[derive(Default)]
+pub(super) struct Trust {
+    /// The pinned parent secret (baby: the pinned parent; parent: the one it drew).
+    pub(super) pin: Option<SecretBytes>,
+    /// Parent: a secret drawn at the first verification that the baby has not acknowledged yet.
+    pub(super) pin_unacked: bool,
+    /// The end of the first-pairing window (Unix seconds).
+    pub(super) window_until: Option<u64>,
+    /// Whether this run drew the secret without a window (tests, no invite expiry known).
+    pub(super) drawn_in_run: bool,
+    /// What the session layer was last told to require.
+    pub(super) session_requires_tag: bool,
+    /// Baby: an attempt arrived but no first parent may be pinned (window closed, nothing
+    /// pinned): the pairing must be done again. Sticky cause in the status.
+    pub(super) pair_again: bool,
+    /// Parent: how often in a row the baby could not prove the secret.
+    pub(super) baby_missing: u32,
+    /// Parent: the baby repeatedly could not prove the secret. Sticky cause in the status.
+    pub(super) baby_unrecognised: bool,
+    /// Baby with a pinned parent: the attempt verified at the DTLS level but the parent proof is
+    /// still due (deadline). While set, the microphone path, status, alerts and the heartbeat
+    /// level stay closed to that attempt.
+    pub(super) proof_due: Option<u64>,
+    /// Baby: when the last `unknown_parent_attempt` warning went out (they are rate-limited).
+    pub(super) last_parent_warn: Option<u64>,
+}
+
+impl Trust {
+    /// Takes the parent secret out of the config: the core keeps the only (wiped-on-drop) copy.
+    pub(super) fn from_config(cfg: &mut LinkConfig) -> Self {
+        let pin = cfg.pinned_parent.take().and_then(|mut p| {
+            let secret = SecretBytes::from_slice(&p.bytes);
+            p.bytes.zeroize();
+            secret
+        });
+        let pinned = pin.is_some();
+        let window = cfg.pin_window_until_s;
+        Self {
+            pin_unacked: pinned && cfg.role == Role::Parent && window.is_some(),
+            window_until: window,
+            // A baby requires the parent's tag as soon as it holds a pin. A parent that is still
+            // inside a first-pairing window does not require the baby's (the baby may never have
+            // pinned); the pump turns it on once the window is known to be closed.
+            session_requires_tag: pinned && cfg.role == Role::Baby,
+            pin,
+            ..Self::default()
+        }
+    }
+}
+
+/// While an attempt is verified: when the next reachability check is due, and the one running.
+#[derive(Default)]
+pub(super) struct ProbeState {
+    pub(super) next_at: u64,
+    pub(super) running: Option<Probe>,
+}
+
+/// Local ICE candidates leaving in batches.
+#[derive(Default)]
+pub(super) struct IceBatcher {
+    pub(super) buf: Option<IceBuf>,
+    pub(super) batches: u32,
+    pub(super) last_flush: Option<u64>,
+}
+
+/// The sealed signaling envelope: its key, the sessions, replay windows and challenges of this
+/// run, and what waits for an answer.
+pub(super) struct Envelopes {
+    /// The key of the sealed signaling envelope (`signaling-mailboxes`, "Sealed signaling envelope").
+    pub(super) key: SecretKey,
+    /// Sessions, replay windows and challenges of this run. Never cleared on a mailbox reopen.
+    pub(super) sess: SessionState,
+    /// The last `here` we sent that carries a challenge for a peer session that has not confirmed
+    /// yet, and when it was first sent. If the peer's echo is lost, repeating exactly this message
+    /// makes the peer (who confirmed us meanwhile) echo again (`envelope`, "a lost echo").
+    pub(super) pending_reply: Option<(Reply, u64)>,
+    pub(super) resend: Option<PendingResend>,
+}
+
+/// The (at most one) live attempt and when the next one may start.
+pub(super) struct AttemptFlow {
+    pub(super) live: Option<Live>,
+    pub(super) next_handle: u32,
+    pub(super) next_try_at: u64,
+    pub(super) fail_count: u32,
+    pub(super) hold_until: u64,
+    /// Parent: deadline and own `aid` of the outstanding `request_offer`.
+    pub(super) outstanding: Option<(u64, String)>,
+    /// Baby: the `aid` of the latest valid `request_offer`.
+    pub(super) pending_request: Option<String>,
+    /// Baby: since when a peer has been ready without a `request_offer` having arrived. The baby
+    /// offers on its own only after `BABY_OFFER_GRACE_MS`, so that the parent's request (which
+    /// the parent sends as soon as it hears the baby) normally comes first and one attempt serves
+    /// the setup.
+    pub(super) ready_since: Option<u64>,
+}
+
+impl Envelopes {
+    pub(super) fn new(key: SecretKey, sess: SessionState) -> Self {
+        Self {
+            key,
+            sess,
+            pending_reply: None,
+            resend: None,
+        }
+    }
+}
+
+impl Default for AttemptFlow {
+    fn default() -> Self {
+        Self {
+            live: None,
+            // Handles start at 1: 0 never names an attempt.
+            next_handle: 1,
+            next_try_at: 0,
+            fail_count: 0,
+            hold_until: 0,
+            outstanding: None,
+            pending_request: None,
+            ready_since: None,
+        }
+    }
+}
+
+/// What the link knows about being connected, and the outage it is in otherwise.
+#[derive(Default)]
+pub(super) struct Outage {
+    pub(super) ever_verified: bool,
+    pub(super) verified_in_run: bool,
+    pub(super) mismatches: u32,
+    pub(super) media_failures: u32,
+    pub(super) last_success_at: u64,
+    pub(super) last_alive: Option<u64>,
+    pub(super) start: Option<u64>,
+    pub(super) max_level: u8,
+    pub(super) lost_emitted: bool,
+    pub(super) peer_stopped: bool,
+    /// After a stop notice, wait until the peer left the room before offering again.
+    pub(super) stop_pending_absence: bool,
+    pub(super) ack_until: Option<u64>,
+    pub(super) last_status: Option<LinkStatus>,
+    /// The relay rejected our protocol version while a verified attempt kept running.
+    pub(super) update_required: bool,
+}
+
+/// The parent's view of the baby: listen intent, snooze, the noise event and the baby's status.
+#[derive(Default)]
+pub(super) struct ParentWatch {
+    pub(super) listen_intent: bool,
+    pub(super) snooze_until: Option<u64>,
+    pub(super) escalate_after: Option<u64>,
+    pub(super) armed_at: u64,
+    pub(super) event: Option<NoiseEvent>,
+    pub(super) peer_status: Option<DeviceStatus>,
+    pub(super) low_fired: bool,
+    pub(super) critical_fired: bool,
+}
+
+/// The baby's microphone, noise gate and status.
+pub(super) struct BabyAudio {
+    pub(super) gate: NoiseGate,
+    pub(super) parent_listen: bool,
+    pub(super) noise_streaming: bool,
+    pub(super) probe_until: Option<u64>,
+    pub(super) mic_enabled: bool,
+    pub(super) alert_log: VecDeque<(u64, f64)>,
+    pub(super) alert_log_dropped_t: Option<u64>,
+    pub(super) audio_seen: bool,
+    pub(super) last_audio_at: Option<u64>,
+    /// Longest gap between audio samples inside the current outage.
+    pub(super) outage_max_gap: u64,
+    pub(super) zero_since: Option<u64>,
+    pub(super) mic_silent: bool,
+    pub(super) platform_status: DeviceStatus,
+    pub(super) last_sent_status: Option<DeviceStatus>,
+    pub(super) last_quiet_at: Option<u64>,
+}
+
+impl BabyAudio {
+    pub(super) fn new(gate: NoiseGate) -> Self {
+        Self {
+            gate,
+            parent_listen: false,
+            noise_streaming: false,
+            probe_until: None,
+            mic_enabled: false,
+            alert_log: VecDeque::new(),
+            alert_log_dropped_t: None,
+            audio_seen: false,
+            last_audio_at: None,
+            outage_max_gap: 0,
+            zero_since: None,
+            mic_silent: false,
+            platform_status: DeviceStatus::default(),
+            last_sent_status: None,
+            last_quiet_at: None,
+        }
+    }
+}
+
+/// One monitoring relationship from `start` to `stop`; see the module documentation.
+pub struct Link {
+    pub(super) cfg: LinkConfig,
+    pub(super) psk: Vec<u8>,
+    pub(super) room: String,
+    pub(super) liveness_ms: u64,
+    pub(super) mode: Mode,
+    pub(super) has_started: bool,
+    pub(super) now: u64,
+    pub(super) started_at: u64,
+    pub(super) rng: SplitMix64,
+    /// Cryptographic generator for nonces and secrets, seeded from `LinkConfig::seed`. Kept across
+    /// `start` so a restarted `Link` never replays a nonce stream. Consumed by the envelope
+    /// (`alpha-connection-model` tasks 2.2 and 3.2).
+    pub(super) csprng: Option<ChaCha20Rng>,
+    pub(super) wall: WallClock,
+    pub(super) trust: Trust,
+    /// The calm hints currently raised (`clock_skew`, `recovery_path_unavailable`).
+    pub(super) hints: Vec<&'static str>,
+    pub(super) probe: ProbeState,
+    /// The mailbox set with the transport state of each.
+    pub(super) mb: MailboxSet,
+    pub(super) ice: IceBatcher,
+    pub(super) env: Envelopes,
+    pub(super) flow: AttemptFlow,
+    pub(super) outage: Outage,
+    pub(super) watch: ParentWatch,
+    pub(super) audio: BabyAudio,
+    /// Talk-back, both roles (`talk_flow.rs`).
+    pub(super) talk: TalkCore,
+}

@@ -31,8 +31,6 @@
     )
 )]
 
-use std::collections::VecDeque;
-
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use chacha20::ChaCha20Rng;
@@ -43,7 +41,7 @@ use zeroize::Zeroize;
 use crate::attempt::{Attempt, AttemptConfig, AttemptEvent, DEFAULT_ATTEMPT_TIMEOUT_MS};
 use crate::envelope::{
     CHALLENGE_LEN, CHALLENGE_VALID_MS, MessageClass, OpenError, Outbound, Purpose, Reply,
-    SealError, Sealed, SecretKey, SessionId, SessionState, derive_key,
+    SealError, Sealed, SessionId, SessionState, derive_key,
 };
 use crate::ice::IceServer;
 use crate::invite::{InviteMailbox, filter_only_local, validate_mailboxes};
@@ -54,18 +52,25 @@ use crate::pairing::{
 };
 use crate::protocol::{
     DataMessage, DeviceStatus, IceCandidate, MAX_BUNDLED_CANDIDATES, Member, Role, ServerMessage,
-    SignalPayload, clean_device_name, encode_data_message, encode_hello, encode_ping,
-    encode_signal, parse_server_message, parse_signal_payload, signal_payload_json,
+    SignalPayload, clean_device_name, encode_hello, encode_ping, encode_signal,
+    parse_server_message, parse_signal_payload, signal_payload_json,
 };
 use crate::session::ConfigError;
 
 mod action;
 mod config;
 mod constants;
+mod escalation;
 mod event;
+mod handle;
 mod input;
 mod message_keys;
+mod noise_event;
+mod peer_messages;
 mod redact;
+mod rng;
+mod secret;
+mod state;
 mod status;
 mod talk_flow;
 
@@ -76,24 +81,20 @@ pub use event::LinkEvent;
 pub use input::LinkInput;
 pub use message_keys::message_keys;
 pub use redact::{PARENT_PIN_REDACTED, carries_parent_pin};
+pub use state::Link;
 pub use status::{LinkState, LinkStatus};
 
 pub use crate::noise::{MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
 
 use constants::*;
 use message_keys::{HINT_CLOCK_SKEW, HINT_RECOVERY};
-use talk_flow::{TalkCore, TalkSettings};
-
-#[derive(Debug, Clone, PartialEq)]
-enum Mode {
-    Idle,
-    Running,
-    Failed(String),
-}
-
-struct Live {
-    attempt: Attempt,
-}
+use rng::SplitMix64;
+use secret::SecretBytes;
+use state::{
+    AttemptFlow, BabyAudio, Envelopes, IceBatcher, IceBuf, Live, Mode, Outage, ParentWatch,
+    PendingResend, Probe, ProbeState, Trust, WallClock,
+};
+use talk_flow::TalkCore;
 
 /// The `(kind, url)` of every entry of a mailbox set that speaks the relay protocol and passes the
 /// invite grammar: one relay mailbox each.
@@ -109,218 +110,6 @@ fn relay_entries(
         })
         .map(|m| (m.kind, m.url))
         .collect()
-}
-
-/// The parent secret inside the core: wiped on drop, never printed, compared in constant time.
-struct SecretBytes([u8; PARENT_SECRET_LEN]);
-
-impl SecretBytes {
-    fn from_slice(bytes: &[u8]) -> Option<Self> {
-        <[u8; PARENT_SECRET_LEN]>::try_from(bytes).ok().map(Self)
-    }
-
-    fn to_parent_secret(&self) -> ParentSecret {
-        ParentSecret {
-            bytes: self.0.to_vec(),
-        }
-    }
-
-    fn same(&self, other: &[u8]) -> bool {
-        other.len() == self.0.len()
-            && self
-                .0
-                .iter()
-                .zip(other)
-                .fold(0u8, |acc, (a, b)| acc | (a ^ b))
-                == 0
-    }
-}
-
-impl Clone for SecretBytes {
-    fn clone(&self) -> Self {
-        Self(self.0)
-    }
-}
-
-impl Drop for SecretBytes {
-    fn drop(&mut self) {
-        self.0.zeroize();
-    }
-}
-
-/// A reachability check of the mailboxes while an attempt is verified.
-struct Probe {
-    started_at: u64,
-    /// Mailboxes of the check that have not answered yet.
-    pending: Vec<MailboxId>,
-    /// At least one mailbox answered.
-    ok: bool,
-}
-
-/// The parent's current noise event, for the escalation timer (not for presentation: the platform
-/// keeps its own event for the alert screen).
-struct NoiseEvent {
-    started: u64,
-    /// The last non-probe noise alert or loud heartbeat.
-    last_loud: u64,
-    /// Listen or `AcknowledgeNoise`.
-    acked: bool,
-    /// Snoozed when it began or snoozed since; restarts when the snooze ends.
-    snooze_acked: bool,
-    escalated: bool,
-}
-
-/// An offer, answer or `request_offer` that waits for the peer's reply; sent once more after
-/// [`RESEND_AFTER_MS`] (same envelope id).
-struct PendingResend {
-    sealed: Sealed,
-    sent_at: u64,
-    resent: bool,
-}
-
-/// Local candidates waiting for their batch.
-struct IceBuf {
-    aid: String,
-    candidates: Vec<IceCandidate>,
-    due: u64,
-}
-
-struct SplitMix64(u64);
-
-impl SplitMix64 {
-    fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^ (z >> 31)
-    }
-}
-
-pub struct Link {
-    cfg: LinkConfig,
-    psk: Vec<u8>,
-    room: String,
-    liveness_ms: u64,
-    mode: Mode,
-    has_started: bool,
-    now: u64,
-    rng: SplitMix64,
-    /// Cryptographic generator for nonces and secrets, seeded from `LinkConfig::seed`. Kept across
-    /// `start` so a restarted `Link` never replays a nonce stream. Consumed by the envelope
-    /// (`alpha-connection-model` tasks 2.2 and 3.2).
-    #[allow(dead_code)]
-    csprng: Option<ChaCha20Rng>,
-    /// Last `wall_clock` input (Unix seconds) and the monotonic time it arrived: the `here` message
-    /// and the `clock_skew` comparison with the peer read it.
-    wall_unix_s: Option<u64>,
-    wall_at: u64,
-    started_at: u64,
-
-    /// The pinned parent secret (baby: the pinned parent; parent: the one it drew).
-    pin: Option<SecretBytes>,
-    /// Parent: a secret drawn at the first verification that the baby has not acknowledged yet.
-    pin_unacked: bool,
-    /// The end of the first-pairing window (Unix seconds), and whether this run drew the secret
-    /// without a window (tests, no invite expiry known).
-    window_until: Option<u64>,
-    drawn_in_run: bool,
-    /// What the session layer was last told to require.
-    sess_require: bool,
-    /// Baby: an attempt arrived but no first parent may be pinned (window closed, nothing
-    /// pinned): the pairing must be done again. Parent: the baby repeatedly could not prove the
-    /// secret. Both are sticky causes in the status.
-    pair_again: bool,
-    baby_missing: u32,
-    baby_unrecognised: bool,
-    /// Baby with a pinned parent: the attempt verified at the DTLS level but the parent proof is
-    /// still due (deadline). While set, the microphone path, status, alerts and the heartbeat level
-    /// stay closed to that attempt.
-    proof_due: Option<u64>,
-    /// Baby: when the last `unknown_parent_attempt` warning went out (they are rate-limited).
-    last_parent_warn: Option<u64>,
-    /// The calm hints currently raised (`clock_skew`, `recovery_path_unavailable`).
-    hints: Vec<&'static str>,
-    /// While an attempt is verified: when the next reachability check is due, and the one running.
-    probe_next_at: u64,
-    probe: Option<Probe>,
-
-    /// The mailbox set with the transport state of each.
-    mb: MailboxSet,
-    /// The peer's wall clock differs from ours by more than 10 minutes.
-    peer_skew: bool,
-    resend: Option<PendingResend>,
-    ice: Option<IceBuf>,
-    ice_batches: u32,
-    ice_last_flush: Option<u64>,
-    /// The key of the sealed signaling envelope (`signaling-mailboxes`, "Sealed signaling envelope").
-    env_key: SecretKey,
-    /// Sessions, replay windows and challenges of this run. Never cleared on a mailbox reopen.
-    sess: SessionState,
-    /// The last `here` we sent that carries a challenge for a peer session that has not confirmed
-    /// yet, and when it was first sent. If the peer's echo is lost, repeating exactly this message
-    /// makes the peer (who confirmed us meanwhile) echo again (`envelope`, "a lost echo").
-    pending_reply: Option<(Reply, u64)>,
-
-    live: Option<Live>,
-    next_handle: u32,
-    next_try_at: u64,
-    fail_count: u32,
-    hold_until: u64,
-    /// Parent: deadline and own `aid` of the outstanding `request_offer`.
-    outstanding: Option<(u64, String)>,
-    /// Baby: the `aid` of the latest valid `request_offer`.
-    pending_request: Option<String>,
-    /// Baby: since when a peer has been ready without a `request_offer` having arrived. The baby
-    /// offers on its own only after [`BABY_OFFER_GRACE_MS`], so that the parent's request (which
-    /// the parent sends as soon as it hears the baby) normally comes first and one attempt serves
-    /// the setup.
-    ready_since: Option<u64>,
-
-    ever_verified: bool,
-    verified_in_run: bool,
-    consecutive_mismatches: u32,
-    media_failures: u32,
-    last_success_at: u64,
-    last_alive: Option<u64>,
-    outage_start: Option<u64>,
-    max_level: u8,
-    link_lost_emitted: bool,
-    peer_stopped: bool,
-    /// After a stop notice, wait until the peer left the room before offering again.
-    stop_pending_absence: bool,
-    ack_until: Option<u64>,
-    last_status: Option<LinkStatus>,
-
-    listen_intent: bool,
-    snooze_until: Option<u64>,
-    noise_escalate_after: Option<u64>,
-    noise_armed_at: u64,
-    noise_event: Option<NoiseEvent>,
-    peer_status: Option<DeviceStatus>,
-    low_fired: bool,
-    critical_fired: bool,
-
-    gate: NoiseGate,
-    parent_listen: bool,
-    noise_streaming: bool,
-    probe_until: Option<u64>,
-    mic_enabled: bool,
-    /// The relay rejected our protocol version while a verified attempt kept running.
-    update_required: bool,
-    alert_log: VecDeque<(u64, f64)>,
-    alert_log_dropped_t: Option<u64>,
-    audio_seen: bool,
-    last_audio_at: Option<u64>,
-    /// Longest gap between audio samples inside the current outage.
-    outage_max_audio_gap: u64,
-    zero_since: Option<u64>,
-    mic_silent: bool,
-    platform_status: DeviceStatus,
-    last_sent_status: Option<DeviceStatus>,
-    last_quiet_at: Option<u64>,
-    /// Talk-back, both roles (`talk_flow.rs`).
-    talk: TalkCore,
 }
 
 /// The envelope class of a signaling payload: it fixes the padded size on the wire.
@@ -356,120 +145,52 @@ impl Link {
     /// Everything but the seed check, so `start` can rebuild the state around the live CSPRNG. The
     /// generator is taken out of `slot` only once the config validated, so a failure leaves it
     /// where it was and nobody has to invent a stand-in.
-    fn build(cfg: LinkConfig, slot: &mut Option<ChaCha20Rng>) -> Result<Self, ConfigError> {
+    fn build(mut cfg: LinkConfig, slot: &mut Option<ChaCha20Rng>) -> Result<Self, ConfigError> {
         let psk = cfg.validate()?;
         let mut csprng = slot.take().ok_or(ConfigError::InvalidSeed)?;
         let room = derive_room_id(&psk);
-        let env_key = derive_key(&psk, Purpose::Seal).ok_or(ConfigError::InvalidPsk)?;
+        let key = derive_key(&psk, Purpose::Seal).ok_or(ConfigError::InvalidPsk)?;
         // A fresh session per run: the generator carries on across `start`, so a restarted `Link`
         // never repeats one.
         let mut sess = SessionState::new(cfg.role, SessionId::random(&mut csprng));
-        let gate = NoiseGate::new(cfg.noise_threshold, cfg.noise_hold_ms);
-        // Take the parent secret out of the config: the core keeps the only (wiped-on-drop) copy.
-        let mut cfg = cfg;
-        let pin = cfg.pinned_parent.take().and_then(|mut p| {
-            let secret = SecretBytes::from_slice(&p.bytes);
-            p.bytes.zeroize();
-            secret
-        });
-        let pin_from_config = pin.is_some();
-        let role_is_parent = cfg.role == Role::Parent;
-        let role_is_baby = cfg.role == Role::Baby;
-        let cfg_window = cfg.pin_window_until_s;
-        // A baby requires the parent's tag as soon as it holds a pin. A parent that is still inside
-        // a first-pairing window does not require the baby's (the baby may never have pinned);
-        // the pump turns it on once the window is known to be closed.
+        let trust = Trust::from_config(&mut cfg);
         sess.set_parent_pin(
-            pin.as_ref().map(|s| s.0.as_slice()),
-            role_is_baby && pin_from_config,
+            trust.pin.as_ref().map(|s| s.0.as_slice()),
+            trust.session_requires_tag,
         );
         if cfg.only_local {
             cfg.mailboxes = filter_only_local(&cfg.mailboxes, cfg.project_host.as_deref());
         }
         let mb = MailboxSet::new(&relay_entries(&cfg.mailboxes, cfg.allow_dev_loopback));
-        let link = Self {
-            pin,
-            pin_unacked: pin_from_config && role_is_parent && cfg_window.is_some(),
-            window_until: cfg_window,
-            drawn_in_run: false,
-            sess_require: role_is_baby && pin_from_config,
-            pair_again: false,
-            baby_missing: 0,
-            baby_unrecognised: false,
-            proof_due: None,
-            last_parent_warn: None,
-            hints: Vec::new(),
-            probe_next_at: 0,
-            probe: None,
-            wall_at: 0,
-            liveness_ms: cfg.liveness_ms(),
+        let audio = BabyAudio::new(NoiseGate::new(cfg.noise_threshold, cfg.noise_hold_ms));
+        let outage = Outage {
             ever_verified: cfg.paired_before,
+            ..Outage::default()
+        };
+        Ok(Self {
+            liveness_ms: cfg.liveness_ms(),
             cfg,
             psk,
             room,
             mode: Mode::Idle,
             has_started: false,
             now: 0,
+            started_at: 0,
             rng: SplitMix64(0),
             csprng: Some(csprng),
-            wall_unix_s: None,
-            started_at: 0,
+            wall: WallClock::default(),
+            trust,
+            hints: Vec::new(),
+            probe: ProbeState::default(),
             mb,
-            peer_skew: false,
-            resend: None,
-            ice: None,
-            ice_batches: 0,
-            ice_last_flush: None,
-            env_key,
-            sess,
-            pending_reply: None,
-            live: None,
-            next_handle: 1,
-            next_try_at: 0,
-            fail_count: 0,
-            hold_until: 0,
-            outstanding: None,
-            pending_request: None,
-            ready_since: None,
-            verified_in_run: false,
-            consecutive_mismatches: 0,
-            media_failures: 0,
-            last_success_at: 0,
-            last_alive: None,
-            outage_start: None,
-            max_level: 0,
-            link_lost_emitted: false,
-            peer_stopped: false,
-            stop_pending_absence: false,
-            ack_until: None,
-            last_status: None,
-            listen_intent: false,
-            snooze_until: None,
-            noise_escalate_after: None,
-            noise_armed_at: 0,
-            noise_event: None,
-            peer_status: None,
-            low_fired: false,
-            critical_fired: false,
-            gate,
-            parent_listen: false,
-            noise_streaming: false,
-            probe_until: None,
-            mic_enabled: false,
-            update_required: false,
-            alert_log: VecDeque::new(),
-            alert_log_dropped_t: None,
-            audio_seen: false,
-            last_audio_at: None,
-            outage_max_audio_gap: 0,
-            zero_since: None,
-            mic_silent: false,
-            platform_status: DeviceStatus::default(),
-            last_sent_status: None,
-            last_quiet_at: None,
+            ice: IceBatcher::default(),
+            env: Envelopes::new(key, sess),
+            flow: AttemptFlow::default(),
+            outage,
+            watch: ParentWatch::default(),
+            audio,
             talk: TalkCore::default(),
-        };
-        Ok(link)
+        })
     }
 
     /// The PSK-derived room id the link joins (22 characters).
@@ -479,241 +200,18 @@ impl Link {
 
     /// Last wall clock the platform reported (Unix seconds).
     pub fn wall_clock_unix_s(&self) -> Option<u64> {
-        self.wall_unix_s
-    }
-
-    pub fn status(&self) -> Option<&LinkStatus> {
-        self.last_status.as_ref()
+        self.wall.unix_s
     }
 
     /// Handle of the live attempt, if any (for tests and diagnostics).
     pub fn live_attempt(&self) -> Option<u32> {
-        self.live.as_ref().map(|l| l.attempt.handle())
+        self.flow.live.as_ref().map(|l| l.attempt.handle())
     }
 
     /// The peer's confirmed session is current and reachable on the relay (for tests and
     /// diagnostics).
     pub fn peer_confirmed(&self) -> bool {
         self.peer_ready()
-    }
-
-    pub fn handle(&mut self, now_ms: u64, input: LinkInput) -> Vec<LinkAction> {
-        let now = now_ms.max(self.now);
-        self.now = now;
-        let mut out = Vec::new();
-        // Talk-back settings are the baby platform's and outlive a run: accepted before `start`.
-        if self.mode == Mode::Idle {
-            match input {
-                LinkInput::SetTalkBack {
-                    enabled,
-                    level,
-                    chime,
-                } => {
-                    self.on_set_talk_back(TalkSettings::new(enabled, level, chime), &mut out);
-                    return out;
-                }
-                LinkInput::SetTalkMuted { muted } => {
-                    self.on_set_talk_muted(muted, &mut out);
-                    return out;
-                }
-                LinkInput::SetRawCapture { raw } => {
-                    self.on_set_raw_capture(raw);
-                    return out;
-                }
-                _ => {}
-            }
-        }
-        match (&self.mode, &input) {
-            (Mode::Idle, LinkInput::Start { .. }) => {}
-            (Mode::Idle, _) => return out,
-            (Mode::Failed(_), LinkInput::Stop) => {}
-            (Mode::Failed(_), _) => return out,
-            (Mode::Running, LinkInput::Start { .. }) => return out,
-            (Mode::Running, _) => {}
-        }
-        match input {
-            LinkInput::Start { entropy } => self.on_start(entropy, &mut out),
-            // A plain setter: no timers run, so reporting the clock never moves anything.
-            LinkInput::WallClock { unix_s } => {
-                self.wall_unix_s = Some(unix_s);
-                self.wall_at = now;
-                return out;
-            }
-            LinkInput::Stop => self.on_stop(&mut out),
-            LinkInput::AcknowledgeAlarm => self.on_acknowledge(&mut out),
-            LinkInput::AcknowledgePeerStopped => {
-                // `peer_stopped` stays set until a new attempt is verified, so it alone cannot tell
-                // a tap on the notice from a stale one. `stop_peer` closed the live attempt, so a
-                // live attempt now means the restarted baby's new session is already being set
-                // up: the parent keeps monitoring.
-                let baby_is_back = self.live.as_ref().is_some_and(|l| !l.attempt.is_finished());
-                if self.cfg.role == Role::Parent && self.peer_stopped && !baby_is_back {
-                    self.on_stop(&mut out);
-                }
-            }
-            LinkInput::NetworkAvailable => self.on_network_available(&mut out),
-            LinkInput::MailboxOpened { id } => self.on_signaling_opened(id, &mut out),
-            LinkInput::MailboxFrame { id, bytes } => self.on_signaling_text(id, &bytes, &mut out),
-            LinkInput::MailboxClosed { id, .. } => {
-                if self
-                    .mb
-                    .get(id)
-                    .is_some_and(|m| m.state != MailboxState::Closed)
-                {
-                    if self.probing() {
-                        // The check failed to connect: no backoff, no reconnect (the mailboxes
-                        // stay closed while the attempt is verified). The other mailboxes of the
-                        // check may still answer.
-                        if let Some(m) = self.mb.get_mut(id) {
-                            m.state = MailboxState::Closed;
-                        }
-                        if let Some(p) = self.probe.as_mut() {
-                            p.pending.retain(|x| *x != id);
-                        }
-                        let (empty, ok) = self
-                            .probe
-                            .as_ref()
-                            .map_or((true, false), |p| (p.pending.is_empty(), p.ok));
-                        if empty {
-                            self.finish_probe(ok, &mut out);
-                        }
-                    } else {
-                        self.signaling_down(id, false, &mut out);
-                    }
-                }
-            }
-            LinkInput::AttemptLocalDescription {
-                attempt,
-                sdp_type,
-                sdp,
-            } => {
-                if let Some(l) = self.live_mut(attempt) {
-                    let ev = l.attempt.on_local_description(now, &sdp_type, &sdp);
-                    self.process(ev, &mut out);
-                }
-            }
-            LinkInput::AttemptLocalIce { attempt, candidate } => {
-                if let Some(l) = self.live_mut(attempt) {
-                    let ev = l.attempt.on_local_ice(candidate);
-                    self.process(ev, &mut out);
-                }
-            }
-            LinkInput::AttemptDataOpen { attempt } => {
-                if let Some(l) = self.live_mut(attempt) {
-                    let ev = l.attempt.on_data_open(now);
-                    // Only the live handle counts: a stale callback must not disarm the resend
-                    // of the new attempt (`link-supervision`, late callbacks).
-                    self.resend = None;
-                    self.process(ev, &mut out);
-                }
-            }
-            LinkInput::AttemptDataMessage { attempt, text } => {
-                if let Some(l) = self.live_mut(attempt) {
-                    let ev = l.attempt.on_data_message(now, &text);
-                    self.process(ev, &mut out);
-                }
-            }
-            LinkInput::AttemptDataClosed { attempt } => {
-                if let Some(l) = self.live_mut(attempt) {
-                    let ev = l.attempt.on_data_closed();
-                    self.process(ev, &mut out);
-                }
-            }
-            LinkInput::AttemptDtlsFingerprint {
-                attempt,
-                fingerprint,
-            } => {
-                if let Some(l) = self.live_mut(attempt) {
-                    let ev = l.attempt.on_dtls_fingerprint(now, &fingerprint);
-                    self.process(ev, &mut out);
-                }
-            }
-            LinkInput::AttemptPcState { attempt, state } => {
-                if let Some(l) = self.live_mut(attempt) {
-                    let ev = l.attempt.on_pc_state(&state);
-                    self.process(ev, &mut out);
-                }
-            }
-            LinkInput::AudioLevel { rms } => self.on_audio_level(rms, &mut out),
-            LinkInput::DeviceStatus { status } | LinkInput::QuietApplied { state: status } => {
-                if self.cfg.role == Role::Baby {
-                    self.platform_status = status;
-                    self.flush_status(&mut out);
-                }
-            }
-            LinkInput::SetNoiseGate { threshold, hold_ms } => {
-                self.on_set_noise_gate(threshold, hold_ms, &mut out)
-            }
-            LinkInput::SetListen { enabled } => {
-                if self.cfg.role == Role::Parent {
-                    self.listen_intent = enabled;
-                    self.talk_listen_taken_over();
-                    if enabled && let Some(e) = self.noise_event.as_mut() {
-                        e.acked = true;
-                    }
-                    self.send_app(&DataMessage::Listen { enabled }, &mut out);
-                }
-            }
-            LinkInput::RequestProbe => {
-                // A test alert is unavailable while a talk runs.
-                if self.cfg.role == Role::Parent && !self.parent_talking() {
-                    self.send_app(&DataMessage::ProbeTest { t: now as f64 }, &mut out);
-                }
-            }
-            LinkInput::SetSnooze { until_ms } => {
-                if self.cfg.role == Role::Parent {
-                    self.snooze_until = until_ms;
-                    if until_ms.is_some() {
-                        if let Some(e) = self.noise_event.as_mut() {
-                            e.snooze_acked = true;
-                        }
-                    } else {
-                        self.restart_snoozed_noise_event();
-                    }
-                }
-            }
-            LinkInput::SetNoiseEscalation { after_ms } => {
-                if self.cfg.role == Role::Parent {
-                    let after_ms = after_ms.filter(|d| *d >= MIN_NOISE_ESCALATION_MS);
-                    if after_ms != self.noise_escalate_after {
-                        self.noise_escalate_after = after_ms;
-                        self.noise_armed_at = now;
-                    }
-                }
-            }
-            LinkInput::AcknowledgeNoise => {
-                if self.cfg.role == Role::Parent
-                    && let Some(e) = self.noise_event.as_mut()
-                {
-                    e.acked = true;
-                }
-            }
-            LinkInput::RequestQuiet => {
-                if self.cfg.role == Role::Parent {
-                    self.send_app(&DataMessage::QuietRequest, &mut out);
-                }
-            }
-            LinkInput::SetTalk { pressed } => self.on_set_talk(pressed, &mut out),
-            LinkInput::TalkMicAttached => self.on_talk_mic_attached(&mut out),
-            LinkInput::TalkMicFailed => self.on_talk_mic_failed(&mut out),
-            LinkInput::AlertPreemptsTalk => self.on_alert_preempts_talk(&mut out),
-            LinkInput::TalkChimeDone { attempt } => self.on_talk_chime_done(attempt, &mut out),
-            LinkInput::SetTalkBack {
-                enabled,
-                level,
-                chime,
-            } => self.on_set_talk_back(TalkSettings::new(enabled, level, chime), &mut out),
-            LinkInput::TalkSettingsOpened => self.on_talk_settings_opened(&mut out),
-            LinkInput::SetTalkMuted { muted } => self.on_set_talk_muted(muted, &mut out),
-            LinkInput::SetRawCapture { raw } => self.on_set_raw_capture(raw),
-            LinkInput::TalkRtpOutsideGrant { attempt } => {
-                self.on_talk_rtp_outside_grant(attempt, &mut out)
-            }
-            LinkInput::TalkLevel { rms } => self.on_talk_level(rms),
-            LinkInput::Tick => {}
-        }
-        self.pump(&mut out);
-        out
     }
 
     fn open_action(&self, i: usize) -> Option<LinkAction> {
@@ -768,26 +266,28 @@ impl Link {
     }
 
     fn live_mut(&mut self, handle: u32) -> Option<&mut Live> {
-        self.live
+        self.flow
+            .live
             .as_mut()
             .filter(|l| l.attempt.handle() == handle && !l.attempt.is_finished())
     }
 
     /// The live attempt verified and, on a baby that pinned a parent, the parent proof passed too.
     fn live_verified(&self) -> bool {
-        self.live
+        self.flow
+            .live
             .as_ref()
             .is_some_and(|l| self.trusted(l) && !l.attempt.is_finished())
     }
 
     /// `l` is verified at the DTLS level and not waiting for a parent proof.
     fn trusted(&self, l: &Live) -> bool {
-        l.attempt.is_verified() && self.proof_due.is_none()
+        l.attempt.is_verified() && self.trust.proof_due.is_none()
     }
 
     /// A reachability check is running (mailboxes are held closed otherwise).
     fn probing(&self) -> bool {
-        self.probe.is_some() && self.live_verified()
+        self.probe.running.is_some() && self.live_verified()
     }
 
     fn other_role(&self) -> Role {
@@ -834,7 +334,7 @@ impl Link {
             return false;
         };
         m.state == MailboxState::Joined
-            && self.sess.peer_session().is_some()
+            && self.env.sess.peer_session().is_some()
             && m.peer_client.as_deref().is_some_and(|id| {
                 m.members
                     .iter()
@@ -868,9 +368,9 @@ impl Link {
     fn on_start(&mut self, entropy: u64, out: &mut Vec<LinkAction>) {
         let now = self.now;
         let mut cfg = self.cfg.clone();
-        cfg.paired_before = self.ever_verified;
+        cfg.paired_before = self.outage.ever_verified;
         // A pin made in an earlier run of this object carries over.
-        cfg.pinned_parent = self.pin.as_ref().map(SecretBytes::to_parent_secret);
+        cfg.pinned_parent = self.trust.pin.as_ref().map(SecretBytes::to_parent_secret);
         // The seed was consumed in `new`; the generator carries over into the fresh state.
         // A failed build leaves the generator in place.
         let Ok(mut fresh) = Link::build(cfg, &mut self.csprng) else {
@@ -881,14 +381,14 @@ impl Link {
         fresh.has_started = true;
         fresh.rng = SplitMix64(entropy);
         fresh.started_at = now;
-        fresh.last_success_at = now;
-        fresh.next_try_at = now;
-        fresh.next_handle = self.next_handle;
-        fresh.last_status = self.last_status.take();
-        fresh.pin_unacked = self.pin_unacked;
-        fresh.window_until = self.window_until;
-        fresh.drawn_in_run = self.drawn_in_run;
-        fresh.last_parent_warn = self.last_parent_warn;
+        fresh.outage.last_success_at = now;
+        fresh.flow.next_try_at = now;
+        fresh.flow.next_handle = self.flow.next_handle;
+        fresh.outage.last_status = self.outage.last_status.take();
+        fresh.trust.pin_unacked = self.trust.pin_unacked;
+        fresh.trust.window_until = self.trust.window_until;
+        fresh.trust.drawn_in_run = self.trust.drawn_in_run;
+        fresh.trust.last_parent_warn = self.trust.last_parent_warn;
         fresh.talk = self.talk.carry_over();
         fresh.sync_session_pin();
         *self = fresh;
@@ -903,17 +403,17 @@ impl Link {
             self.announce_stop(out);
             self.close_live(out);
             self.close_all_relays(out);
-            if self.mic_enabled {
-                self.mic_enabled = false;
+            if self.audio.mic_enabled {
+                self.audio.mic_enabled = false;
                 out.push(LinkAction::SetMicEnabled { enabled: false });
             }
         }
         self.mode = Mode::Idle;
-        self.peer_stopped = false;
-        self.stop_pending_absence = false;
-        self.ack_until = None;
-        self.outstanding = None;
-        self.pending_request = None;
+        self.outage.peer_stopped = false;
+        self.outage.stop_pending_absence = false;
+        self.outage.ack_until = None;
+        self.flow.outstanding = None;
+        self.flow.pending_request = None;
     }
 
     /// Tell the peer this is a deliberate stop, over the DataChannel and over signaling.
@@ -929,7 +429,7 @@ impl Link {
     fn terminal(&mut self, key: &str, out: &mut Vec<LinkAction>) {
         // A terminal state renders without alarm and zeroes the level, so a link that ever proved
         // the key must stay running; only the explicit user stop ends it.
-        if self.ever_verified {
+        if self.outage.ever_verified {
             return;
         }
         self.close_live(out);
@@ -940,14 +440,14 @@ impl Link {
     fn on_network_available(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
         // Platform-originated, so it may also lift the post-mismatch hold.
-        self.hold_until = 0;
+        self.flow.hold_until = 0;
         for m in &mut self.mb.relays {
             if m.state == MailboxState::Closed {
                 m.failures = 0;
                 m.next_open_at = now;
             }
         }
-        if self.live.as_ref().is_some_and(|l| !self.trusted(l)) {
+        if self.flow.live.as_ref().is_some_and(|l| !self.trusted(l)) {
             self.close_live(out);
         }
         self.immediate_retry();
@@ -955,9 +455,9 @@ impl Link {
 
     fn immediate_retry(&mut self) {
         let now = self.now;
-        self.fail_count = 0;
-        self.next_try_at = now.max(self.hold_until);
-        self.outstanding = None;
+        self.flow.fail_count = 0;
+        self.flow.next_try_at = now.max(self.flow.hold_until);
+        self.flow.outstanding = None;
     }
 
     fn on_acknowledge(&mut self, out: &mut Vec<LinkAction>) {
@@ -967,14 +467,14 @@ impl Link {
         }
         if self.current_level() >= 2 {
             let until = now + ACK_MS;
-            self.ack_until = Some(until);
+            self.outage.ack_until = Some(until);
             emit(out, LinkEvent::AlarmAcknowledged { until_ms: until });
         }
     }
 
     fn ack_active(&self) -> bool {
         let now = self.now;
-        self.ack_until.is_some_and(|u| now < u)
+        self.outage.ack_until.is_some_and(|u| now < u)
     }
 
     // ---- signaling transport ---------------------------------------------------------------
@@ -1004,9 +504,9 @@ impl Link {
             encode_hello(self.cfg.role, &self.room),
         ));
         // A request already travelling over another mailbox stays valid (`Parallel mailboxes`).
-        let kept = self.outstanding.take().filter(|_| self.peer_ready());
+        let kept = self.flow.outstanding.take().filter(|_| self.peer_ready());
         self.immediate_retry();
-        self.outstanding = kept;
+        self.flow.outstanding = kept;
     }
 
     fn signaling_down(&mut self, id: MailboxId, emit_close: bool, out: &mut Vec<LinkAction>) {
@@ -1022,8 +522,8 @@ impl Link {
         // parent's `request_offer` again and again while the baby's attempt waits for its answer
         // until the attempt timeout. Only when no mailbox reaches the peer is the state stale.
         if !self.peer_ready() {
-            self.outstanding = None;
-            self.pending_request = None;
+            self.flow.outstanding = None;
+            self.flow.pending_request = None;
         }
         let failures = self.mb.get(id).map_or(0, |m| m.failures);
         let wait = self.delay(failures);
@@ -1037,7 +537,9 @@ impl Link {
         let now = self.now;
         match BACKOFF_MS.get(failures as usize) {
             Some(d) => *d,
-            None if now.saturating_sub(self.last_success_at) >= LONG_OUTAGE_MS => LONG_CAP_MS,
+            None if now.saturating_sub(self.outage.last_success_at) >= LONG_OUTAGE_MS => {
+                LONG_CAP_MS
+            }
             None => CAP_MS,
         }
     }
@@ -1067,7 +569,7 @@ impl Link {
                     m.client_id = Some(client_id);
                     m.failures = 0;
                     m.unsupported = false;
-                    self.update_required = false;
+                    self.outage.update_required = false;
                 }
             }
             ServerMessage::Members { peers } => {
@@ -1112,8 +614,8 @@ impl Link {
                     self.immediate_retry();
                 }
                 if !present {
-                    self.outstanding = None;
-                    self.stop_pending_absence = false;
+                    self.flow.outstanding = None;
+                    self.outage.stop_pending_absence = false;
                 }
                 // Presence over this relay: the room membership is the trigger, the sealed `here`
                 // carries the session (design section 2).
@@ -1147,7 +649,9 @@ impl Link {
     /// Seals `message` as `class` to the peer's confirmed session.
     fn seal_signal(&mut self, class: MessageClass, message: &[u8]) -> Result<Sealed, SealError> {
         let rng = self.csprng.as_mut().ok_or(SealError::Crypto)?;
-        self.sess.seal_to_peer(&self.env_key, rng, class, message)
+        self.env
+            .sess
+            .seal_to_peer(&self.env.key, rng, class, message)
     }
 
     fn envelope_action(&self, mailbox: MailboxId, to: &str, sealed: &Sealed) -> LinkAction {
@@ -1174,7 +678,7 @@ impl Link {
                     payload,
                     SignalPayload::RequestOffer { .. } | SignalPayload::Sdp { .. }
                 ) {
-                    self.resend = Some(PendingResend {
+                    self.env.resend = Some(PendingResend {
                         sealed,
                         sent_at: self.now,
                         resent: false,
@@ -1197,13 +701,14 @@ impl Link {
     fn resend_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
         let due = self
+            .env
             .resend
             .as_ref()
             .is_some_and(|r| !r.resent && now.saturating_sub(r.sent_at) >= RESEND_AFTER_MS);
         if !due {
             return;
         }
-        let Some(r) = self.resend.as_mut() else {
+        let Some(r) = self.env.resend.as_mut() else {
             return;
         };
         r.resent = true;
@@ -1214,7 +719,7 @@ impl Link {
     /// Local candidates leave in batches (see [`ICE_FLUSH_MS`]).
     fn buffer_ice(&mut self, aid: String, candidate: IceCandidate) {
         let now = self.now;
-        if let Some(buf) = self.ice.as_mut()
+        if let Some(buf) = self.ice.buf.as_mut()
             && buf.aid == aid
         {
             if buf.candidates.len() < MAX_BUNDLED_CANDIDATES {
@@ -1225,11 +730,11 @@ impl Link {
             }
             return;
         }
-        let spaced = match (self.ice_batches, self.ice_last_flush) {
+        let spaced = match (self.ice.batches, self.ice.last_flush) {
             (n, Some(at)) if n >= 1 => at.saturating_add(ICE_SECOND_BATCH_MS),
             _ => 0,
         };
-        self.ice = Some(IceBuf {
+        self.ice.buf = Some(IceBuf {
             aid,
             candidates: vec![candidate],
             due: now.saturating_add(ICE_FLUSH_MS).max(spaced),
@@ -1238,13 +743,18 @@ impl Link {
 
     fn ice_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
-        if !self.ice.as_ref().is_some_and(|b| now >= b.due) {
+        if !self.ice.buf.as_ref().is_some_and(|b| now >= b.due) {
             return;
         }
-        let Some(buf) = self.ice.take() else {
+        let Some(buf) = self.ice.buf.take() else {
             return;
         };
-        if !self.live.as_ref().is_some_and(|l| !l.attempt.is_finished()) {
+        if !self
+            .flow
+            .live
+            .as_ref()
+            .is_some_and(|l| !l.attempt.is_finished())
+        {
             return;
         }
         let payload = SignalPayload::IceBundle {
@@ -1252,8 +762,8 @@ impl Link {
             candidates: buf.candidates,
         };
         self.send_payload(&payload, out);
-        self.ice_batches = self.ice_batches.saturating_add(1);
-        self.ice_last_flush = Some(now);
+        self.ice.batches = self.ice.batches.saturating_add(1);
+        self.ice.last_flush = Some(now);
     }
 
     /// An unsolicited presence message to the member `to` of relay `i`; schedules the next repeat.
@@ -1270,8 +780,8 @@ impl Link {
         };
         let here = self.here_message();
         let sealed = match self.csprng.as_mut() {
-            Some(rng) => self.sess.seal(
-                &self.env_key,
+            Some(rng) => self.env.sess.seal(
+                &self.env.key,
                 rng,
                 &Outbound::new(MessageClass::Here, SessionId::NONE, &here),
             ),
@@ -1316,17 +826,17 @@ impl Link {
         let Some(rng) = self.csprng.as_mut() else {
             return;
         };
-        if let Ok(sealed) = self.sess.seal_reply(&self.env_key, rng, reply, &here) {
+        if let Ok(sealed) = self.env.sess.seal_reply(&self.env.key, rng, reply, &here) {
             out.extend(route(self, &sealed));
         }
         // A reply with a challenge of ours waits for the peer's echo; remember it for a repeat.
         if reply.challenge != [0; CHALLENGE_LEN] {
             // A repeat keeps the first issue time: the challenge's 60 s do not restart.
-            let issued = match self.pending_reply {
+            let issued = match self.env.pending_reply {
                 Some((old, at)) if old.challenge == reply.challenge => at,
                 _ => now,
             };
-            self.pending_reply = Some((*reply, issued));
+            self.env.pending_reply = Some((*reply, issued));
         }
     }
 
@@ -1358,10 +868,10 @@ impl Link {
     fn announce(&mut self, i: usize, to: &str, out: &mut Vec<LinkAction>) {
         let now = self.now;
         self.send_here(i, to, out);
-        let pending = match self.pending_reply {
+        let pending = match self.env.pending_reply {
             Some((reply, at)) if now.saturating_sub(at) <= CHALLENGE_VALID_MS => Some(reply),
             _ => {
-                self.pending_reply = None;
+                self.env.pending_reply = None;
                 None
             }
         };
@@ -1402,7 +912,7 @@ impl Link {
         let Some(rng) = self.csprng.as_mut() else {
             return;
         };
-        let opened = match self.sess.open(&self.env_key, rng, now, bytes) {
+        let opened = match self.env.sess.open(&self.env.key, rng, now, bytes) {
             Ok(opened) => opened,
             // Another device that holds the PSK: a warning, never a reply.
             Err(OpenError::NotPinned) => {
@@ -1429,7 +939,7 @@ impl Link {
                 m.peer_client = None;
             }
         }
-        if self.sess.peer_session() == Some(opened.sender_session)
+        if self.env.sess.peer_session() == Some(opened.sender_session)
             && let Some(m) = self.mb.relays.get_mut(i)
         {
             m.peer_client = Some(from.to_owned());
@@ -1437,19 +947,19 @@ impl Link {
         // A parent is there, but this baby holds no secret for it and its invite is over: only a
         // new code on this device can pair them. (Nothing here can connect; the hint is sticky
         // until an attempt is trusted.)
-        if self.cfg.role == Role::Baby && self.pin.is_none() && !self.baby_window_open() {
-            self.pair_again = true;
+        if self.cfg.role == Role::Baby && self.trust.pin.is_none() && !self.baby_window_open() {
+            self.trust.pair_again = true;
         }
         if let Some(reply) = &opened.reply {
             self.send_reply_everywhere(reply, out);
         }
         if opened.confirmed {
             // The peer echoed our challenge: nothing is pending any more.
-            self.pending_reply = None;
+            self.env.pending_reply = None;
             self.on_peer_confirmed(out);
         }
         if opened.class == MessageClass::Here {
-            if self.sess.peer_session() == Some(opened.sender_session) {
+            if self.env.sess.peer_session() == Some(opened.sender_session) {
                 self.check_clock(&opened.message, out);
             }
             return;
@@ -1470,7 +980,7 @@ impl Link {
     /// session is confirmed, the relay has no route yet and `from` is a member with the peer's role
     /// there, that member is the route (the same trust `peer_member` already places in it).
     fn learn_peer_route(&mut self, i: usize, from: &str) {
-        if self.sess.peer_session().is_none() {
+        if self.env.sess.peer_session().is_none() {
             return;
         }
         let other = self.other_role();
@@ -1486,8 +996,8 @@ impl Link {
 
     /// A new session of the peer confirmed: whatever was in flight belongs to the previous one.
     fn on_peer_confirmed(&mut self, out: &mut Vec<LinkAction>) {
-        self.pending_request = None;
-        if self.live.as_ref().is_some_and(|l| !self.trusted(l)) {
+        self.flow.pending_request = None;
+        if self.flow.live.as_ref().is_some_and(|l| !self.trusted(l)) {
             self.close_live(out);
         }
         self.immediate_retry();
@@ -1515,9 +1025,9 @@ impl Link {
         // One relay of several that is too old or too new says nothing about the others: the
         // link is only unsupported when every relay of the pairing refuses it.
         let all = self.mb.relays.iter().all(|m| m.unsupported);
-        if self.ever_verified || !all {
+        if self.outage.ever_verified || !all {
             if all {
-                self.update_required = true;
+                self.outage.update_required = true;
             }
             self.signaling_down(id, true, out);
             if let Some(m) = self.mb.get_mut(id) {
@@ -1540,7 +1050,7 @@ impl Link {
     ) {
         if !matches!(payload, SignalPayload::StopNotice) {
             // The peer answered (or went on): nothing to resend.
-            self.resend = None;
+            self.env.resend = None;
         }
         match payload.clone() {
             SignalPayload::StopNotice => self.on_signal_stop(sender, out),
@@ -1551,7 +1061,7 @@ impl Link {
             }
             SignalPayload::Sdp { .. } => self.on_remote_sdp(i, from, &payload, out),
             SignalPayload::Ice { aid, candidate } => {
-                if let Some(l) = self.live.as_ref() {
+                if let Some(l) = self.flow.live.as_ref() {
                     // A verified attempt is done negotiating; late candidates are only noise.
                     if l.attempt.accepts_ice(&aid) {
                         out.push(LinkAction::AddIceCandidate {
@@ -1562,7 +1072,7 @@ impl Link {
                 }
             }
             SignalPayload::IceBundle { aid, candidates } => {
-                if let Some(l) = self.live.as_ref()
+                if let Some(l) = self.flow.live.as_ref()
                     && l.attempt.accepts_ice(&aid)
                 {
                     for candidate in candidates {
@@ -1581,7 +1091,7 @@ impl Link {
     /// A stored stop of an earlier run cannot get here: its sender session is retired or was never
     /// confirmed. The stop retires the session for good.
     fn on_signal_stop(&mut self, sender: SessionId, out: &mut Vec<LinkAction>) {
-        self.sess.retire(sender);
+        self.env.sess.retire(sender);
         for m in &mut self.mb.relays {
             m.peer_client = None;
         }
@@ -1592,6 +1102,7 @@ impl Link {
     /// ends without alarm and nothing escalates.
     fn stop_peer(&mut self, out: &mut Vec<LinkAction>) {
         let verified_since = self
+            .flow
             .live
             .as_ref()
             .filter(|l| self.trusted(l))
@@ -1605,8 +1116,8 @@ impl Link {
 
     fn set_peer_stopped(&mut self) {
         // The event is emitted by `refresh_status` on the transition into `peer_stopped`.
-        self.peer_stopped = true;
-        self.stop_pending_absence = true;
+        self.outage.peer_stopped = true;
+        self.outage.stop_pending_absence = true;
     }
 
     // ---- attempt creation and routing ------------------------------------------------------
@@ -1621,10 +1132,10 @@ impl Link {
         let now = self.now;
         // Close-before-create; there is never more than one live attempt.
         self.close_live(out);
-        self.ice_batches = 0;
-        self.ice_last_flush = None;
-        let handle = self.next_handle;
-        self.next_handle = self.next_handle.wrapping_add(1).max(1);
+        self.ice.batches = 0;
+        self.ice.last_flush = None;
+        let handle = self.flow.next_handle;
+        self.flow.next_handle = self.flow.next_handle.wrapping_add(1).max(1);
         let attempt = Attempt::new(
             AttemptConfig {
                 role: self.cfg.role,
@@ -1650,7 +1161,7 @@ impl Link {
         if offerer {
             out.push(LinkAction::CreateOffer { attempt: handle });
         }
-        self.live = Some(Live { attempt });
+        self.flow.live = Some(Live { attempt });
     }
 
     /// The attempt's ICE servers: the union over the relay mailboxes (design section 7).
@@ -1669,10 +1180,10 @@ impl Link {
         // Talk-back first: the speaker stops and the microphone closes on every path that drops
         // the live attempt (loss, mismatch, stop, release, re-pair, the close before a create).
         self.teardown_talk(out);
-        self.proof_due = None;
-        self.resend = None;
-        self.ice = None;
-        if let Some(l) = self.live.take() {
+        self.trust.proof_due = None;
+        self.env.resend = None;
+        self.ice.buf = None;
+        if let Some(l) = self.flow.live.take() {
             out.push(LinkAction::CloseAttempt {
                 attempt: l.attempt.handle(),
             });
@@ -1691,18 +1202,24 @@ impl Link {
         }
         // Duplicate of the request the live (unverified) attempt already answers.
         if self
+            .flow
             .live
             .as_ref()
             .is_some_and(|l| l.attempt.remote_aid() == Some(aid.as_str()))
         {
             return;
         }
-        if self.pending_request.as_ref().is_some_and(|a| *a == aid) {
+        if self
+            .flow
+            .pending_request
+            .as_ref()
+            .is_some_and(|a| *a == aid)
+        {
             return;
         }
-        self.pending_request = Some(aid);
+        self.flow.pending_request = Some(aid);
         // An unverified attempt may be replaced; a request inside the backoff window waits for it.
-        if now >= self.next_try_at {
+        if now >= self.flow.next_try_at {
             self.start_baby_attempt(out);
         }
     }
@@ -1717,10 +1234,10 @@ impl Link {
             .iter()
             .any(|r| r.members.iter().any(|m| m.role == other));
         if !member {
-            self.pending_request = None;
+            self.flow.pending_request = None;
             return;
         }
-        let remote_aid = self.pending_request.take();
+        let remote_aid = self.flow.pending_request.take();
         let own = self.fresh_aid();
         self.create_attempt(own, remote_aid, true, out);
     }
@@ -1749,22 +1266,27 @@ impl Link {
             if !from_baby || self.live_verified() {
                 return;
             }
-            if let Some(l) = self.live.as_ref()
+            if let Some(l) = self.flow.live.as_ref()
                 && l.attempt.remote_aid() == Some(aid)
             {
                 return;
             }
-            if self.outstanding.as_ref().is_some_and(|(_, own)| own == aid) {
+            if self
+                .flow
+                .outstanding
+                .as_ref()
+                .is_some_and(|(_, own)| own == aid)
+            {
                 return;
             }
             // Adopt the request id as own attempt id only for the offer that answers it.
             let answers_request =
-                matches!((&self.outstanding, re), (Some((_, r)), Some(re)) if r == re);
-            let own = match self.outstanding.take() {
+                matches!((&self.flow.outstanding, re), (Some((_, r)), Some(re)) if r == re);
+            let own = match self.flow.outstanding.take() {
                 Some((_, requested)) if answers_request => requested,
                 other => {
                     // An unsolicited offer keeps the request alive for its real answer.
-                    self.outstanding = other;
+                    self.flow.outstanding = other;
                     self.fresh_aid()
                 }
             };
@@ -1772,7 +1294,7 @@ impl Link {
         } else if !matches!((self.cfg.role, sdp_type), (Role::Baby, "answer")) {
             return;
         }
-        let Some(l) = self.live.as_mut() else {
+        let Some(l) = self.flow.live.as_mut() else {
             return;
         };
         let handle = l.attempt.handle();
@@ -1807,7 +1329,7 @@ impl Link {
             if self.mode != Mode::Running {
                 return;
             }
-            let Some(live) = self.live.as_ref() else {
+            let Some(live) = self.flow.live.as_ref() else {
                 return;
             };
             let handle = live.attempt.handle();
@@ -1834,13 +1356,13 @@ impl Link {
 
     fn try_failed(&mut self) {
         let now = self.now;
-        let d = self.delay(self.fail_count);
-        self.fail_count += 1;
-        self.next_try_at = (now + d).max(self.hold_until);
+        let d = self.delay(self.flow.fail_count);
+        self.flow.fail_count += 1;
+        self.flow.next_try_at = (now + d).max(self.flow.hold_until);
     }
 
     fn on_attempt_ended(&mut self, reason: &str, out: &mut Vec<LinkAction>) {
-        let Some(live) = self.live.as_ref() else {
+        let Some(live) = self.flow.live.as_ref() else {
             return;
         };
         let was_verified = self.trusted(live);
@@ -1860,7 +1382,7 @@ impl Link {
             self.on_verified_attempt_lost(last_alive, out);
         } else {
             if exchanged {
-                self.media_failures += 1;
+                self.outage.media_failures += 1;
             }
             self.try_failed();
         }
@@ -1869,29 +1391,28 @@ impl Link {
     fn on_verified_attempt_lost(&mut self, last_alive: u64, out: &mut Vec<LinkAction>) {
         // The mailboxes were closed while the attempt was verified; the housekeeping reopens them
         // now (every one at once: the peer's new session has to be heard).
-        self.probe = None;
+        self.probe.running = None;
         self.set_hint(HINT_RECOVERY, false, out);
-        self.last_alive = Some(last_alive);
-        if self.outage_start.is_none() {
-            self.outage_start = Some(last_alive);
-            self.outage_max_audio_gap = 0;
+        self.outage.last_alive = Some(last_alive);
+        if self.outage.start.is_none() {
+            self.outage.start = Some(last_alive);
+            self.audio.outage_max_gap = 0;
         }
         // The intent died with the attempt; the parent re-sends it after a short outage.
-        if self.parent_listen {
-            self.parent_listen = false;
+        if self.audio.parent_listen {
+            self.audio.parent_listen = false;
             if self.cfg.role == Role::Baby {
                 emit(out, LinkEvent::ListenChanged { enabled: false });
             }
         }
         self.apply_mic(out);
-        self.last_sent_status = None;
+        self.audio.last_sent_status = None;
         self.immediate_retry();
     }
 
     /// A peer that proved the wrong key, or whose DTLS certificate differs from its SDP.
     fn on_mismatch(&mut self, reason: &str, out: &mut Vec<LinkAction>) {
-        let now = self.now;
-        self.consecutive_mismatches += 1;
+        self.outage.mismatches += 1;
         self.close_live(out);
         emit(
             out,
@@ -1899,8 +1420,8 @@ impl Link {
                 reason: reason.into(),
             },
         );
-        if !self.ever_verified {
-            if self.consecutive_mismatches >= FIRST_PAIRING_MISMATCHES {
+        if !self.outage.ever_verified {
+            if self.outage.mismatches >= FIRST_PAIRING_MISMATCHES {
                 self.terminal("pairing_key_mismatch", out);
             } else {
                 self.try_failed();
@@ -1912,10 +1433,7 @@ impl Link {
                     key: "wrong_key_attempt".into(),
                 },
             );
-            let d = self.delay(self.fail_count).max(MISMATCH_HOLD_MS);
-            self.fail_count += 1;
-            self.hold_until = now + d;
-            self.next_try_at = self.hold_until;
+            self.hold_after_refusal();
         }
     }
 
@@ -1930,14 +1448,14 @@ impl Link {
         let pinned = match self.cfg.role {
             // An unpinned baby outside the first-pairing window grants no trust to anybody: it
             // waits for a proof it cannot check and refuses like a missing parent proof.
-            Role::Baby => self.pin.is_some() || !self.baby_window_open(),
-            Role::Parent => self.pin.is_some() && !self.parent_unacked(),
+            Role::Baby => self.trust.pin.is_some() || !self.baby_window_open(),
+            Role::Parent => self.trust.pin.is_some() && !self.parent_unacked(),
         };
         if pinned {
-            if self.cfg.role == Role::Baby && self.pin.is_none() {
-                self.pair_again = true;
+            if self.cfg.role == Role::Baby && self.trust.pin.is_none() {
+                self.trust.pair_again = true;
             }
-            self.proof_due = Some(now.saturating_add(PARENT_PROOF_WAIT_MS));
+            self.trust.proof_due = Some(now.saturating_add(PARENT_PROOF_WAIT_MS));
             if self.cfg.role == Role::Parent {
                 self.send_parent_credentials(out);
             }
@@ -1952,57 +1470,57 @@ impl Link {
         // From here on no internet mailbox is open (design section 1): they would only give relays
         // an all-night connection pattern. Loss and `peer_stopped` reopen them.
         self.hold_mailboxes(out);
-        let first = !self.verified_in_run;
-        self.pair_again = false;
-        self.baby_unrecognised = false;
-        self.ever_verified = true;
-        self.verified_in_run = true;
-        self.consecutive_mismatches = 0;
-        self.fail_count = 0;
-        self.hold_until = 0;
-        self.media_failures = 0;
-        self.last_success_at = now;
-        let outage_start = self.outage_start.take();
+        let first = !self.outage.verified_in_run;
+        self.trust.pair_again = false;
+        self.trust.baby_unrecognised = false;
+        self.outage.ever_verified = true;
+        self.outage.verified_in_run = true;
+        self.outage.mismatches = 0;
+        self.flow.fail_count = 0;
+        self.flow.hold_until = 0;
+        self.outage.media_failures = 0;
+        self.outage.last_success_at = now;
+        let outage_start = self.outage.start.take();
         let down_ms = outage_start.map_or(0, |s| now.saturating_sub(s));
-        if outage_start.is_some() && self.max_level >= 1 {
+        if outage_start.is_some() && self.outage.max_level >= 1 {
             emit(out, LinkEvent::LinkRestored { down_ms });
         }
-        self.max_level = 0;
-        self.link_lost_emitted = false;
-        self.ack_until = None;
-        self.peer_stopped = false;
-        self.stop_pending_absence = false;
-        self.last_alive = Some(now);
+        self.outage.max_level = 0;
+        self.outage.lost_emitted = false;
+        self.outage.ack_until = None;
+        self.outage.peer_stopped = false;
+        self.outage.stop_pending_absence = false;
+        self.outage.last_alive = Some(now);
         match self.cfg.role {
             Role::Baby => {
                 self.send_missed_events(first, outage_start, down_ms, out);
                 // The gate reports only the quiet-to-loud change, and `send_app` drops it while
                 // no attempt is trusted. Noise that is still going on when the link comes up (or
                 // comes back) would otherwise never reach the parent, so announce it again.
-                if self.gate.is_loud() {
+                if self.audio.gate.is_loud() {
                     self.send_app(
                         &DataMessage::NoiseAlert {
-                            rms: self.gate.last_rms(),
+                            rms: self.audio.gate.last_rms(),
                             t: now as f64,
                             probe: false,
                         },
                         out,
                     );
                 }
-                self.last_sent_status = None;
+                self.audio.last_sent_status = None;
                 self.flush_status(out);
                 self.send_mailbox_update(out);
             }
             Role::Parent => {
                 // A pinned parent sent its proof when the attempt verified.
-                if self.pin.is_none() || self.parent_unacked() {
+                if self.trust.pin.is_none() || self.parent_unacked() {
                     self.send_parent_credentials(out);
                 }
-                if self.listen_intent {
+                if self.watch.listen_intent {
                     if first || outage_start.is_none() || down_ms < LISTEN_RESUME_MS {
                         self.send_app(&DataMessage::Listen { enabled: true }, out);
                     } else {
-                        self.listen_intent = false;
+                        self.watch.listen_intent = false;
                         emit(out, LinkEvent::ListenChanged { enabled: false });
                     }
                 }
@@ -2014,40 +1532,41 @@ impl Link {
 
     /// The secret the session layer tags with (parent) or checks against (baby).
     fn sync_session_pin(&mut self) {
-        let require = self.pin.is_some() && self.requires_peer_tag();
-        self.sess_require = require;
-        self.sess
-            .set_parent_pin(self.pin.as_ref().map(|s| s.0.as_slice()), require);
+        let require = self.trust.pin.is_some() && self.requires_peer_tag();
+        self.trust.session_requires_tag = require;
+        self.env
+            .sess
+            .set_parent_pin(self.trust.pin.as_ref().map(|s| s.0.as_slice()), require);
     }
 
     /// Whether envelopes of the peer role must carry the peer's pin tag: the baby once pinned, the
     /// parent once the first-pairing window is over for it (acknowledged, or expired).
     fn requires_peer_tag(&self) -> bool {
         match self.cfg.role {
-            Role::Baby => self.pin.is_some(),
-            Role::Parent => self.pin.is_some() && !self.parent_unacked(),
+            Role::Baby => self.trust.pin.is_some(),
+            Role::Parent => self.trust.pin.is_some() && !self.parent_unacked(),
         }
     }
 
     /// Parent: the baby has not acknowledged the secret and the first-pairing window is still
     /// open, so the raw secret may still be sent and the baby may not be pinned yet.
     fn parent_unacked(&self) -> bool {
-        self.pin_unacked && self.window_open()
+        self.trust.pin_unacked && self.window_open()
     }
 
     /// The first-pairing window: until the invite expires. Without an expiry (tests) a secret
     /// drawn in this run stays sendable for the run; a secret from an earlier run never is.
     fn window_open(&self) -> bool {
-        match self.window_until {
+        match self.trust.window_until {
             Some(until) => self.wall_now().is_some_and(|w| w < until),
-            None => self.drawn_in_run,
+            None => self.trust.drawn_in_run,
         }
     }
 
     /// Baby: a first parent may still be pinned (the invite is valid; without an expiry, only a
     /// baby that was never paired).
     fn baby_window_open(&self) -> bool {
-        if self.pin.is_some() {
+        if self.trust.pin.is_some() {
             return false;
         }
         match self.cfg.pin_window_until_s {
@@ -2058,7 +1577,7 @@ impl Link {
 
     /// Both DTLS fingerprints of the live attempt as `(parent, baby)`, as this side sees them.
     fn parent_baby_fingerprints(&self) -> Option<(String, String)> {
-        let (local, remote) = self.live.as_ref()?.attempt.fingerprints()?;
+        let (local, remote) = self.flow.live.as_ref()?.attempt.fingerprints()?;
         Some(match self.cfg.role {
             Role::Parent => (local.to_owned(), remote.to_owned()),
             Role::Baby => (remote.to_owned(), local.to_owned()),
@@ -2075,7 +1594,7 @@ impl Link {
     /// already pinned baby takes the same one) instead of proving it.
     fn send_parent_credentials(&mut self, out: &mut Vec<LinkAction>) {
         let name = clean_device_name(&self.cfg.device_name);
-        if self.pin.is_none() {
+        if self.trust.pin.is_none() {
             // The first pairing, and only inside the window the invite allows.
             if self.cfg.pin_window_until_s.is_some()
                 && !self.window_open_for(self.cfg.pin_window_until_s)
@@ -2089,14 +1608,14 @@ impl Link {
             rng.fill_bytes(&mut bytes);
             let secret = SecretBytes(bytes);
             bytes.zeroize();
-            self.window_until = self.cfg.pin_window_until_s;
-            self.drawn_in_run = self.window_until.is_none();
-            self.pin = Some(secret);
-            self.pin_unacked = true;
+            self.trust.window_until = self.cfg.pin_window_until_s;
+            self.trust.drawn_in_run = self.trust.window_until.is_none();
+            self.trust.pin = Some(secret);
+            self.trust.pin_unacked = true;
             // Tag every envelope from now on: the baby may pin before the acknowledgement arrives.
             self.sync_session_pin();
         }
-        let Some(pin) = self.pin.as_ref() else {
+        let Some(pin) = self.trust.pin.as_ref() else {
             return;
         };
         if self.parent_unacked() {
@@ -2107,7 +1626,7 @@ impl Link {
                 out,
                 LinkEvent::ParentPinned {
                     secret: secret.clone(),
-                    window_until_s: self.window_until,
+                    window_until_s: self.trust.window_until,
                 },
             );
             self.send_app(&DataMessage::ParentPin { secret, name }, out);
@@ -2132,10 +1651,10 @@ impl Link {
     /// Baby: a parent message while the attempt is untrusted (only the proof and the pin count),
     /// or while pinning.
     fn on_parent_proof(&mut self, mac: &str, name: String, out: &mut Vec<LinkAction>) {
-        if self.proof_due.is_none() {
+        if self.trust.proof_due.is_none() {
             return;
         }
-        let expected = self.pin.as_ref().and_then(|pin| {
+        let expected = self.trust.pin.as_ref().and_then(|pin| {
             let (fp_parent, fp_baby) = self.parent_baby_fingerprints()?;
             parent_proof_mac(&pin.0, &fp_parent, &fp_baby)
         });
@@ -2148,7 +1667,7 @@ impl Link {
     /// Baby: the parent sends its secret. Unpinned, it is pinned (the first verification);
     /// pinned, only the same secret passes (a parent whose acknowledgement was lost).
     fn on_parent_pin(&mut self, secret: &ParentSecret, name: String, out: &mut Vec<LinkAction>) {
-        match self.pin.as_ref() {
+        match self.trust.pin.as_ref() {
             None => {
                 // Only while the invite is valid: after that a secret from "the parent" would be
                 // a PSK holder's.
@@ -2165,7 +1684,7 @@ impl Link {
                         window_until_s: None,
                     },
                 );
-                self.pin = Some(pinned);
+                self.trust.pin = Some(pinned);
                 self.mark_talk_trusted();
                 self.sync_session_pin();
                 emit(out, LinkEvent::ParentConnected { name });
@@ -2173,7 +1692,7 @@ impl Link {
             }
             Some(pin) if pin.same(&secret.bytes) => {
                 self.mark_talk_trusted();
-                if self.proof_due.is_some() {
+                if self.trust.proof_due.is_some() {
                     self.trust_parent(name, out);
                 }
                 self.send_app(&DataMessage::PinAck, out);
@@ -2184,12 +1703,12 @@ impl Link {
 
     /// Baby: the parent proved the secret; the attempt becomes a link.
     fn trust_parent(&mut self, name: String, out: &mut Vec<LinkAction>) {
-        self.proof_due = None;
+        self.trust.proof_due = None;
         self.mark_talk_trusted();
         // The pinned parent trusts this attempt only after this proof, so it goes first: whatever
         // the baby sends next would be ignored by a parent that is still waiting for it.
         if let (Some(pin), Some((fp_parent, fp_baby))) =
-            (self.pin.as_ref(), self.parent_baby_fingerprints())
+            (self.trust.pin.as_ref(), self.parent_baby_fingerprints())
             && let Some(mac) = baby_proof_mac(&pin.0, &fp_baby, &fp_parent)
         {
             self.send_app(&DataMessage::BabyProof { mac }, out);
@@ -2201,7 +1720,6 @@ impl Link {
     /// Baby: an attempt whose parent could not prove the secret is closed, warned about (rate
     /// limited) and followed by the same hold as a wrong key.
     fn refuse_parent(&mut self, reason: &str, out: &mut Vec<LinkAction>) {
-        let now = self.now;
         self.close_live(out);
         emit(
             out,
@@ -2210,20 +1728,18 @@ impl Link {
             },
         );
         self.warn_unknown_parent(out);
-        let d = self.delay(self.fail_count).max(MISMATCH_HOLD_MS);
-        self.fail_count += 1;
-        self.hold_until = now + d;
-        self.next_try_at = self.hold_until;
+        self.hold_after_refusal();
     }
 
     /// Parent: a sender of the baby role that is not the pinned baby (rate limited).
     fn warn_wrong_key(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
         if self
+            .trust
             .last_parent_warn
             .is_none_or(|t| now.saturating_sub(t) >= PARENT_WARN_MIN_MS)
         {
-            self.last_parent_warn = Some(now);
+            self.trust.last_parent_warn = Some(now);
             emit(
                 out,
                 LinkEvent::SecurityWarning {
@@ -2236,12 +1752,13 @@ impl Link {
     fn warn_unknown_parent(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
         if self
+            .trust
             .last_parent_warn
             .is_some_and(|t| now.saturating_sub(t) < PARENT_WARN_MIN_MS)
         {
             return;
         }
-        self.last_parent_warn = Some(now);
+        self.trust.last_parent_warn = Some(now);
         emit(
             out,
             LinkEvent::SecurityWarning {
@@ -2253,13 +1770,13 @@ impl Link {
     /// Parent: the baby pinned the secret. The window is over for good: the platform stores the
     /// secret without a window, and the parent only proves from now on.
     fn on_pin_ack(&mut self, out: &mut Vec<LinkAction>) {
-        if self.cfg.role != Role::Parent || !self.pin_unacked {
+        if self.cfg.role != Role::Parent || !self.trust.pin_unacked {
             return;
         }
-        self.pin_unacked = false;
-        self.window_until = None;
-        self.drawn_in_run = false;
-        if let Some(pin) = self.pin.as_ref() {
+        self.trust.pin_unacked = false;
+        self.trust.window_until = None;
+        self.trust.drawn_in_run = false;
+        if let Some(pin) = self.trust.pin.as_ref() {
             emit(
                 out,
                 LinkEvent::ParentPinned {
@@ -2274,17 +1791,17 @@ impl Link {
     /// Parent with a pinned pairing: the baby's proof of the secret. Only a valid one makes the
     /// attempt a link; anything else ends it and warns, rate limited.
     fn on_baby_proof(&mut self, mac: &str, out: &mut Vec<LinkAction>) {
-        if self.cfg.role != Role::Parent || self.proof_due.is_none() {
+        if self.cfg.role != Role::Parent || self.trust.proof_due.is_none() {
             return;
         }
-        let expected = self.pin.as_ref().and_then(|pin| {
+        let expected = self.trust.pin.as_ref().and_then(|pin| {
             let (fp_parent, fp_baby) = self.parent_baby_fingerprints()?;
             baby_proof_mac(&pin.0, &fp_baby, &fp_parent)
         });
         match expected {
             Some(expected) if macs_equal(&expected, mac) => {
-                self.proof_due = None;
-                self.baby_missing = 0;
+                self.trust.proof_due = None;
+                self.trust.baby_missing = 0;
                 self.on_trusted(out);
             }
             _ => self.refuse_baby("baby_proof_mismatch", out),
@@ -2296,12 +1813,12 @@ impl Link {
     /// reset, or the message was lost). After a few of them the user is told to show a new code.
     /// An acknowledged pairing never counts here: a PSK holder must not be able to raise it.
     fn count_untagged_baby(&mut self, out: &mut Vec<LinkAction>) {
-        if !(self.pin_unacked && !self.window_open()) {
+        if !(self.trust.pin_unacked && !self.window_open()) {
             return;
         }
-        self.baby_missing += 1;
-        if self.baby_missing >= BABY_UNRECOGNISED_AFTER && !self.baby_unrecognised {
-            self.baby_unrecognised = true;
+        self.trust.baby_missing += 1;
+        if self.trust.baby_missing >= BABY_UNRECOGNISED_AFTER && !self.trust.baby_unrecognised {
+            self.trust.baby_unrecognised = true;
             self.refresh_status(out);
         }
     }
@@ -2312,9 +1829,9 @@ impl Link {
         // A baby that keeps not answering has no pin for this parent (it never received the
         // secret, was reset or re-paired): only a new code on the baby recovers that.
         if reason == "baby_proof_missing" {
-            self.baby_missing += 1;
-            if self.baby_missing >= BABY_UNRECOGNISED_AFTER {
-                self.baby_unrecognised = true;
+            self.trust.baby_missing += 1;
+            if self.trust.baby_missing >= BABY_UNRECOGNISED_AFTER {
+                self.trust.baby_unrecognised = true;
             }
         }
         self.close_live(out);
@@ -2373,13 +1890,13 @@ impl Link {
             m.failures = 0;
             m.next_open_at = now;
         }
-        self.outstanding = None;
-        self.pending_request = None;
-        self.ready_since = None;
-        self.probe = None;
-        self.resend = None;
-        self.ice = None;
-        self.probe_next_at = now.saturating_add(PROBE_EVERY_MS);
+        self.flow.outstanding = None;
+        self.flow.pending_request = None;
+        self.flow.ready_since = None;
+        self.probe.running = None;
+        self.env.resend = None;
+        self.ice.buf = None;
+        self.probe.next_at = now.saturating_add(PROBE_EVERY_MS);
     }
 
     /// While an attempt is verified: start a check when it is due and give up on one that does not
@@ -2387,14 +1904,14 @@ impl Link {
     /// a connect and an application ping (no `hello`, so no room id).
     fn probe_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
-        match &self.probe {
+        match &self.probe.running {
             None => {
-                if now >= self.probe_next_at && !self.mb.relays.is_empty() && self.mb.all_closed() {
+                if now >= self.probe.next_at && !self.mb.relays.is_empty() && self.mb.all_closed() {
                     let ids: Vec<MailboxId> = self.mb.relays.iter().map(|m| m.id).collect();
                     for i in 0..self.mb.relays.len() {
                         self.open_relay(i, out);
                     }
-                    self.probe = Some(Probe {
+                    self.probe.running = Some(Probe {
                         started_at: now,
                         pending: ids,
                         ok: false,
@@ -2415,8 +1932,8 @@ impl Link {
     fn finish_probe(&mut self, reachable: bool, out: &mut Vec<LinkAction>) {
         let now = self.now;
         self.close_all_relays(out);
-        self.probe = None;
-        self.probe_next_at = now.saturating_add(PROBE_EVERY_MS);
+        self.probe.running = None;
+        self.probe.next_at = now.saturating_add(PROBE_EVERY_MS);
         self.set_hint(HINT_RECOVERY, !reachable, out);
     }
 
@@ -2445,8 +1962,9 @@ impl Link {
     /// Our wall clock now (Unix seconds): the last report plus the monotonic time since.
     fn wall_now(&self) -> Option<u64> {
         let now = self.now;
-        self.wall_unix_s
-            .map(|w| w.saturating_add(now.saturating_sub(self.wall_at) / 1000))
+        self.wall
+            .unix_s
+            .map(|w| w.saturating_add(now.saturating_sub(self.wall.at) / 1000))
     }
 
     /// The `here` message: a tag plus our wall clock when we know it.
@@ -2469,13 +1987,13 @@ impl Link {
         else {
             return;
         };
-        self.peer_skew = own.abs_diff(theirs) > CLOCK_SKEW_S;
+        self.wall.peer_skew = own.abs_diff(theirs) > CLOCK_SKEW_S;
         self.refresh_clock_hint(out);
     }
 
     /// `clock_skew` is up while the peer's clock differs from ours by more than [`CLOCK_SKEW_S`].
     fn refresh_clock_hint(&mut self, out: &mut Vec<LinkAction>) {
-        self.set_hint(HINT_CLOCK_SKEW, self.peer_skew, out);
+        self.set_hint(HINT_CLOCK_SKEW, self.wall.peer_skew, out);
     }
 
     fn send_missed_events(
@@ -2488,22 +2006,22 @@ impl Link {
         let start = outage_start.unwrap_or(self.started_at);
         let mut count = 0u32;
         let mut max_rms = 0.0f64;
-        for (t, rms) in &self.alert_log {
+        for (t, rms) in &self.audio.alert_log {
             if *t >= start {
                 count = count.saturating_add(1);
                 max_rms = max_rms.max(*rms);
             }
         }
-        let overflowed = self.alert_log_dropped_t.is_some_and(|t| t >= start);
+        let overflowed = self.audio.alert_log_dropped_t.is_some_and(|t| t >= start);
         // A silent mic path (no samples while no attempt exists) must not read as "no sounds".
         let trailing_gap = self
             .now
-            .saturating_sub(self.last_audio_at.unwrap_or(0).max(start));
-        let listened = self.outage_max_audio_gap.max(trailing_gap) <= MAX_AUDIO_GAP_MS;
-        self.outage_max_audio_gap = 0;
+            .saturating_sub(self.audio.last_audio_at.unwrap_or(0).max(start));
+        let listened = self.audio.outage_max_gap.max(trailing_gap) <= MAX_AUDIO_GAP_MS;
+        self.audio.outage_max_gap = 0;
         let complete = !first && !overflowed && listened;
-        self.alert_log.clear();
-        self.alert_log_dropped_t = None;
+        self.audio.alert_log.clear();
+        self.audio.alert_log_dropped_t = None;
         if !first || count > 0 {
             self.send_app(
                 &DataMessage::MissedEvents {
@@ -2517,196 +2035,6 @@ impl Link {
         }
     }
 
-    fn on_peer_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
-        let now = self.now;
-        // An attempt that has not proved its peer hears nothing but the proof (or the secret).
-        if self.proof_due.is_some() {
-            match msg {
-                DataMessage::BabyProof { mac } => self.on_baby_proof(&mac, out),
-                DataMessage::ParentProof { mac, name } => self.on_parent_proof(&mac, name, out),
-                DataMessage::ParentPin { secret, name } => self.on_parent_pin(&secret, name, out),
-                _ => {}
-            }
-            return;
-        }
-        if msg == DataMessage::StopNotice {
-            self.on_dc_stop(out);
-            return;
-        }
-        match (self.cfg.role, msg) {
-            (Role::Baby, DataMessage::Listen { enabled }) => {
-                // The baby unit shows "Parent is listening" from this event only.
-                if self.parent_listen != enabled {
-                    self.parent_listen = enabled;
-                    emit(out, LinkEvent::ListenChanged { enabled });
-                }
-                self.apply_mic(out);
-            }
-            (Role::Baby, DataMessage::ProbeTest { .. }) => {
-                out.push(LinkAction::SendProbeTone {
-                    duration_ms: PROBE_TONE_MS,
-                });
-                self.probe_until = Some(now + PROBE_TONE_MS);
-                self.apply_mic(out);
-                self.send_app(
-                    &DataMessage::NoiseAlert {
-                        rms: self.gate.last_rms(),
-                        t: now as f64,
-                        probe: true,
-                    },
-                    out,
-                );
-            }
-            (Role::Baby, DataMessage::QuietRequest) => {
-                if self
-                    .last_quiet_at
-                    .is_none_or(|t| now.saturating_sub(t) >= QUIET_RATE_MS)
-                {
-                    self.last_quiet_at = Some(now);
-                    out.push(LinkAction::ApplyQuiet);
-                }
-            }
-            (Role::Parent, DataMessage::NoiseAlert { rms, probe, .. }) => {
-                let snoozed = !probe && self.snooze_active();
-                if !probe {
-                    self.on_noise_alert(snoozed);
-                }
-                emit(
-                    out,
-                    LinkEvent::NoiseAlert {
-                        rms,
-                        probe,
-                        snoozed,
-                    },
-                );
-            }
-            (Role::Parent, DataMessage::Heartbeat { seq, rms, loud, .. }) => {
-                let threshold = self
-                    .peer_status
-                    .as_ref()
-                    .and_then(|s| s.noise_threshold)
-                    .unwrap_or(self.cfg.noise_threshold);
-                // The speaker's own sound must not keep a noise event alive: the levels of a talk's
-                // noise pause are not the room's. The baby's `loud` counts like a level at or above
-                // the threshold: its gate stays loud through short pauses between the bursts.
-                let paused = self
-                    .peer_status
-                    .as_ref()
-                    .is_some_and(|s| s.noise_paused == Some(true));
-                if !paused
-                    && (loud || rms.is_some_and(|r| r >= threshold))
-                    && let Some(e) = self.noise_event.as_mut()
-                {
-                    e.last_loud = now;
-                }
-                emit(out, LinkEvent::PeerHeartbeat { seq, rms });
-            }
-            (Role::Parent, DataMessage::DeviceStatus(s)) => self.on_peer_status(s, out),
-            (Role::Baby, DataMessage::TalkRequest { id }) => self.on_talk_request(id, out),
-            (Role::Baby, DataMessage::TalkEnd { id, .. }) => self.on_baby_talk_end(id, out),
-            (Role::Parent, DataMessage::TalkGrant { id, max_ms }) => {
-                self.on_talk_grant(id, max_ms, out)
-            }
-            (Role::Parent, DataMessage::TalkDeny { id, reason }) => {
-                self.on_talk_deny(id, reason, out)
-            }
-            (Role::Parent, DataMessage::TalkEnd { id, reason }) => {
-                self.on_parent_talk_end(id, reason, out)
-            }
-            (Role::Parent, DataMessage::TalkPlayback { id, result }) => {
-                self.on_talk_playback(id, result, out)
-            }
-            (Role::Baby, DataMessage::ParentPin { secret, name }) => {
-                self.on_parent_pin(&secret, name, out)
-            }
-            (Role::Parent, DataMessage::PinAck) => self.on_pin_ack(out),
-            (Role::Parent, DataMessage::Mailboxes { mailboxes }) => {
-                self.on_mailbox_update(&mailboxes, out)
-            }
-            (
-                Role::Parent,
-                DataMessage::MissedEvents {
-                    count,
-                    max_rms,
-                    complete,
-                    down_ms,
-                },
-            ) => emit(
-                out,
-                LinkEvent::MissedEvents {
-                    count,
-                    max_rms,
-                    complete,
-                    down_ms,
-                },
-            ),
-            _ => {}
-        }
-    }
-
-    /// Authenticated by the verified attempt, so the attempt can end right away.
-    fn on_dc_stop(&mut self, out: &mut Vec<LinkAction>) {
-        if self.live.is_none() {
-            return;
-        }
-        // The same stop may still be stored on a mailbox: retire the session so it cannot be used.
-        if let Some(session) = self.sess.peer_session() {
-            self.sess.retire(session);
-        }
-        for m in &mut self.mb.relays {
-            m.peer_client = None;
-        }
-        self.stop_peer(out);
-    }
-
-    fn on_peer_status(&mut self, s: DeviceStatus, out: &mut Vec<LinkAction>) {
-        let prev = self.peer_status.replace(s.clone());
-        if prev.as_ref() != Some(&s) {
-            emit(out, LinkEvent::PeerStatus { status: s.clone() });
-        }
-        let was_paused = prev.as_ref().is_some_and(|p| p.noise_paused == Some(true));
-        let is_paused = s.noise_paused == Some(true);
-        if was_paused != is_paused {
-            emit(out, LinkEvent::NoisePaused { paused: is_paused });
-        }
-        if prev.as_ref().and_then(|p| p.charging) == Some(true) && s.charging == Some(false) {
-            emit(out, LinkEvent::ChargerUnplugged);
-        }
-        let Some(pct) = s.battery_pct else {
-            return;
-        };
-        let charging = s.charging == Some(true);
-        let critical = pct < CRITICAL_BATTERY_PCT;
-        let low = pct < LOW_BATTERY_PCT && !charging && !critical;
-        if critical && !self.critical_fired {
-            self.critical_fired = true;
-            self.low_fired = true;
-            emit(
-                out,
-                LinkEvent::LowBattery {
-                    pct,
-                    critical: true,
-                },
-            );
-        }
-        if !critical {
-            self.critical_fired = false;
-        }
-        if low && !self.low_fired {
-            self.low_fired = true;
-            emit(
-                out,
-                LinkEvent::LowBattery {
-                    pct,
-                    critical: false,
-                },
-            );
-        }
-        if pct >= LOW_BATTERY_PCT || charging {
-            self.low_fired = false;
-        }
-    }
-
     // ---- baby: audio, mic, status ----------------------------------------------------------
 
     fn on_audio_level(&mut self, rms: f64, out: &mut Vec<LinkAction>) {
@@ -2715,29 +2043,29 @@ impl Link {
             return;
         }
         let silent_sample = !rms.is_finite() || rms == 0.0;
-        if let Some(start) = self.outage_start {
-            let gap = now.saturating_sub(self.last_audio_at.unwrap_or(0).max(start));
-            self.outage_max_audio_gap = self.outage_max_audio_gap.max(gap);
+        if let Some(start) = self.outage.start {
+            let gap = now.saturating_sub(self.audio.last_audio_at.unwrap_or(0).max(start));
+            self.audio.outage_max_gap = self.audio.outage_max_gap.max(gap);
         }
-        self.last_audio_at = Some(now);
-        self.audio_seen = true;
+        self.audio.last_audio_at = Some(now);
+        self.audio.audio_seen = true;
         // During a talk's noise pause the level is the baby's own speaker: it reaches the playback
         // check only, never the gate or the `mic_silent` count.
         if self.talk_audio_level(rms) {
             return;
         }
         if silent_sample {
-            self.zero_since.get_or_insert(now);
+            self.audio.zero_since.get_or_insert(now);
         } else {
-            self.zero_since = None;
-            if self.mic_silent {
-                self.mic_silent = false;
+            self.audio.zero_since = None;
+            if self.audio.mic_silent {
+                self.audio.mic_silent = false;
                 self.flush_status(out);
             }
         }
-        match self.gate.sample(now, rms) {
+        match self.audio.gate.sample(now, rms) {
             Some(GateChange::Loud { rms }) => {
-                self.noise_streaming = true;
+                self.audio.noise_streaming = true;
                 self.apply_mic(out);
                 self.log_alert(rms);
                 self.send_app(
@@ -2750,7 +2078,7 @@ impl Link {
                 );
             }
             Some(GateChange::Quiet) => {
-                self.noise_streaming = false;
+                self.audio.noise_streaming = false;
                 self.apply_mic(out);
             }
             None => {}
@@ -2763,42 +2091,43 @@ impl Link {
         if self.cfg.role != Role::Baby || !valid {
             return;
         }
-        if self.gate.threshold() == threshold && self.gate.hold_ms() == hold_ms {
+        if self.audio.gate.threshold() == threshold && self.audio.gate.hold_ms() == hold_ms {
             return;
         }
-        self.gate.set_params(threshold, hold_ms);
+        self.audio.gate.set_params(threshold, hold_ms);
         emit(out, LinkEvent::NoiseGateChanged { threshold, hold_ms });
         self.flush_status(out);
     }
 
     fn log_alert(&mut self, rms: f64) {
         let now = self.now;
-        if self.alert_log.len() >= ALERT_LOG_CAP
-            && let Some((t, _)) = self.alert_log.pop_front()
+        if self.audio.alert_log.len() >= ALERT_LOG_CAP
+            && let Some((t, _)) = self.audio.alert_log.pop_front()
         {
-            self.alert_log_dropped_t = Some(self.alert_log_dropped_t.map_or(t, |d| d.max(t)));
+            self.audio.alert_log_dropped_t =
+                Some(self.audio.alert_log_dropped_t.map_or(t, |d| d.max(t)));
         }
-        self.alert_log.push_back((now, rms));
+        self.audio.alert_log.push_back((now, rms));
     }
 
     fn apply_mic(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
-        let probing = self.probe_until.is_some_and(|u| now < u);
+        let probing = self.audio.probe_until.is_some_and(|u| now < u);
         // The microphone path opens only for a trusted attempt: verified at the DTLS level and,
         // where a parent is pinned, after the parent proved the secret. A noisy room with no such
         // attempt (an outage, an attempt that has not proven itself) leaves it closed.
-        let enabled =
-            (self.parent_listen || self.noise_streaming || probing) && self.live_verified();
-        if enabled != self.mic_enabled {
-            self.mic_enabled = enabled;
+        let enabled = (self.audio.parent_listen || self.audio.noise_streaming || probing)
+            && self.live_verified();
+        if enabled != self.audio.mic_enabled {
+            self.audio.mic_enabled = enabled;
             out.push(LinkAction::SetMicEnabled { enabled });
         }
     }
 
     fn merged_status(&self) -> DeviceStatus {
-        let mut s = self.platform_status.normalized();
-        s.mic_silent = self.audio_seen.then_some(self.mic_silent);
-        s.noise_threshold = Some(round4(self.gate.threshold()));
+        let mut s = self.audio.platform_status.normalized();
+        s.mic_silent = self.audio.audio_seen.then_some(self.audio.mic_silent);
+        s.noise_threshold = Some(round4(self.audio.gate.threshold()));
         self.talk_status_fields(&mut s);
         s
     }
@@ -2808,116 +2137,14 @@ impl Link {
             return;
         }
         let s = self.merged_status();
-        if self.last_sent_status.as_ref() == Some(&s) {
+        if self.audio.last_sent_status.as_ref() == Some(&s) {
             return;
         }
         self.send_app(&DataMessage::DeviceStatus(s.clone()), out);
-        self.last_sent_status = Some(s);
-    }
-
-    fn send_app(&self, msg: &DataMessage, out: &mut Vec<LinkAction>) {
-        // Nothing but the acknowledgement goes to an attempt whose parent is not proven yet.
-        if self.proof_due.is_some()
-            && !matches!(
-                msg,
-                DataMessage::PinAck
-                    | DataMessage::ParentProof { .. }
-                    | DataMessage::BabyProof { .. }
-            )
-        {
-            return;
-        }
-        if let Some(l) = self.live.as_ref()
-            && l.attempt.encode_app_message(msg).is_some()
-        {
-            out.push(LinkAction::SendData {
-                attempt: l.attempt.handle(),
-                text: encode_data_message(msg),
-            });
-        }
+        self.audio.last_sent_status = Some(s);
     }
 
     // ---- parent: noise event and escalation ------------------------------------------------
-
-    /// A non-probe noise alert starts a noise event, or continues the running one.
-    fn on_noise_alert(&mut self, snoozed: bool) {
-        let now = self.now;
-        match self.noise_event.as_mut() {
-            Some(e) if now.saturating_sub(e.last_loud) < NOISE_EVENT_QUIET_MS => {
-                e.last_loud = now;
-                e.snooze_acked |= snoozed;
-            }
-            _ => {
-                self.noise_event = Some(NoiseEvent {
-                    started: now,
-                    last_loud: now,
-                    // Already listening: the parent is on it.
-                    acked: self.listen_intent,
-                    snooze_acked: snoozed,
-                    escalated: false,
-                });
-            }
-        }
-    }
-
-    /// The snooze ended or was cleared during a noise event: a still loud event starts over
-    /// unacknowledged (the full alert starts then), a quiet one is over.
-    fn restart_snoozed_noise_event(&mut self) {
-        let now = self.now;
-        let recent = NOISE_RECENT_MS + self.cfg.heartbeat_interval_ms;
-        let Some(e) = self.noise_event.as_mut() else {
-            return;
-        };
-        if !e.snooze_acked {
-            return;
-        }
-        if now.saturating_sub(e.last_loud) <= recent {
-            *e = NoiseEvent {
-                started: now,
-                last_loud: e.last_loud,
-                acked: self.listen_intent,
-                snooze_acked: false,
-                escalated: false,
-            };
-        } else {
-            self.noise_event = None;
-        }
-    }
-
-    fn snooze_active(&self) -> bool {
-        let now = self.now;
-        self.snooze_until.is_some_and(|u| now < u)
-    }
-
-    fn noise_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
-        let now = self.now;
-        if self.cfg.role != Role::Parent {
-            return;
-        }
-        let snooze_active = self.snooze_active();
-        let Some(e) = self.noise_event.as_mut() else {
-            return;
-        };
-        if now.saturating_sub(e.last_loud) >= NOISE_EVENT_QUIET_MS {
-            self.noise_event = None;
-            return;
-        }
-        if e.snooze_acked && !snooze_active {
-            self.restart_snoozed_noise_event();
-            return;
-        }
-        let Some(after) = self.noise_escalate_after else {
-            return;
-        };
-        if !e.acked
-            && !e.snooze_acked
-            && !e.escalated
-            && now.saturating_sub(e.started.max(self.noise_armed_at)) >= after
-        {
-            e.escalated = true;
-            emit(out, LinkEvent::NoiseEscalated { after_ms: after });
-        }
-    }
 
     // ---- housekeeping ----------------------------------------------------------------------
 
@@ -2926,7 +2153,9 @@ impl Link {
         if self.mode == Mode::Running {
             self.noise_housekeeping(out);
             self.talk_housekeeping(out);
-            if self.pin.is_some() && self.requires_peer_tag() != self.sess_require {
+            if self.trust.pin.is_some()
+                && self.requires_peer_tag() != self.trust.session_requires_tag
+            {
                 self.sync_session_pin();
             }
             self.signaling_housekeeping(out);
@@ -2938,30 +2167,36 @@ impl Link {
                 // parent it stays out of the heartbeats until the attempt is trusted (the
                 // heartbeat sent at verification included).
                 // During a talk's noise pause the level is the baby's own speaker: no level at all.
-                let shown = (self.pin.is_none() || self.live_verified()) && !self.talk.paused();
-                let rms = shown.then(|| round4(self.gate.last_rms()));
-                let loud = shown && self.gate.is_loud();
-                if let Some(l) = self.live.as_mut() {
+                let shown =
+                    (self.trust.pin.is_none() || self.live_verified()) && !self.talk.paused();
+                let rms = shown.then(|| round4(self.audio.gate.last_rms()));
+                let loud = shown && self.audio.gate.is_loud();
+                if let Some(l) = self.flow.live.as_mut() {
                     l.attempt.set_heartbeat_rms(rms);
                     l.attempt.set_heartbeat_loud(loud);
                 }
             }
-            if self.proof_due.is_some_and(|due| now >= due) {
+            if self.trust.proof_due.is_some_and(|due| now >= due) {
                 if self.cfg.role == Role::Baby {
                     self.refuse_parent("parent_proof_missing", out);
                 } else {
                     self.refuse_baby("baby_proof_missing", out);
                 }
             }
-            if let Some(l) = self.live.as_mut() {
+            if let Some(l) = self.flow.live.as_mut() {
                 let ev = l.attempt.tick(now);
                 self.process(ev, out);
             }
         }
         if self.mode == Mode::Running {
-            if self.outstanding.as_ref().is_some_and(|(d, _)| now >= *d) {
-                self.outstanding = None;
-                if self.live.is_none() {
+            if self
+                .flow
+                .outstanding
+                .as_ref()
+                .is_some_and(|(d, _)| now >= *d)
+            {
+                self.flow.outstanding = None;
+                if self.flow.live.is_none() {
                     self.try_failed();
                 }
             }
@@ -3011,19 +2246,19 @@ impl Link {
     fn schedule(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
         if !self.peer_ready() {
-            self.ready_since = None;
+            self.flow.ready_since = None;
         }
-        if self.live.is_some()
+        if self.flow.live.is_some()
             || !self.peer_ready()
-            || (self.peer_stopped && self.stop_pending_absence)
-            || now < self.next_try_at
+            || (self.outage.peer_stopped && self.outage.stop_pending_absence)
+            || now < self.flow.next_try_at
         {
             return;
         }
         match self.cfg.role {
             Role::Baby => {
-                if self.pending_request.is_none() {
-                    let since = *self.ready_since.get_or_insert(now);
+                if self.flow.pending_request.is_none() {
+                    let since = *self.flow.ready_since.get_or_insert(now);
                     if now.saturating_sub(since) < BABY_OFFER_GRACE_MS {
                         return;
                     }
@@ -3031,12 +2266,12 @@ impl Link {
                 self.start_baby_attempt(out)
             }
             Role::Parent => {
-                if self.outstanding.is_some() {
+                if self.flow.outstanding.is_some() {
                     return;
                 }
                 let aid = self.fresh_aid();
                 self.send_payload(&SignalPayload::RequestOffer { aid: aid.clone() }, out);
-                self.outstanding = Some((now + DEFAULT_ATTEMPT_TIMEOUT_MS, aid));
+                self.flow.outstanding = Some((now + DEFAULT_ATTEMPT_TIMEOUT_MS, aid));
             }
         }
     }
@@ -3046,158 +2281,98 @@ impl Link {
         if self.cfg.role != Role::Baby {
             return;
         }
-        if self.probe_until.is_some_and(|u| now >= u) {
-            self.probe_until = None;
+        if self.audio.probe_until.is_some_and(|u| now >= u) {
+            self.audio.probe_until = None;
         }
         self.apply_mic(out);
-        if !self.mic_silent
+        if !self.audio.mic_silent
             && !self.talk.paused()
             && self
+                .audio
                 .zero_since
                 .is_some_and(|z| now.saturating_sub(z) >= MIC_SILENT_MS)
         {
-            self.mic_silent = true;
+            self.audio.mic_silent = true;
             self.flush_status(out);
         }
     }
 
     // ---- status and escalation -------------------------------------------------------------
 
-    fn natural_level(&self) -> u8 {
-        let now = self.now;
-        let down = now.saturating_sub(self.last_alive.unwrap_or(self.started_at));
-        if down >= LEVEL3_MS {
-            3
-        } else if down >= self.cfg.alarm_after_ms {
-            2
-        } else if down >= LEVEL1_MS {
-            1
-        } else {
-            0
-        }
+    /// The platform's wall clock (Unix seconds), noted with the monotonic time it arrived at.
+    fn set_wall_clock(&mut self, unix_s: u64) {
+        self.wall.unix_s = Some(unix_s);
+        self.wall.at = self.now;
     }
 
-    /// Level while the link is down and running; 0 otherwise.
-    fn current_level(&self) -> u8 {
-        if self.mode != Mode::Running || self.peer_stopped || self.live_verified() {
-            return 0;
-        }
-        self.natural_level()
+    /// An attempt exists and has not ended.
+    fn has_unfinished_attempt(&self) -> bool {
+        self.flow
+            .live
+            .as_ref()
+            .is_some_and(|l| !l.attempt.is_finished())
     }
 
-    fn cause(&self) -> Option<String> {
-        let c = if !self
+    /// Parent: "OK, stop here too" on the notice that the baby stopped on purpose. Stops the link
+    /// only while it is still `peer_stopped` and no new attempt has begun; ignored otherwise (a
+    /// stale tap after the baby started a new session must not stop monitoring).
+    fn on_acknowledge_peer_stopped(&mut self, out: &mut Vec<LinkAction>) {
+        if self.cfg.role != Role::Parent || !self.outage.peer_stopped {
+            return;
+        }
+        // `peer_stopped` stays set until a new attempt is verified, so it alone cannot tell a tap
+        // on the notice from a stale one. `stop_peer` closed the live attempt, so a live attempt
+        // now means the restarted baby's new session is already being set up: the parent keeps
+        // monitoring.
+        if self.has_unfinished_attempt() {
+            return;
+        }
+        self.on_stop(out);
+    }
+
+    /// The socket of mailbox `id` closed or failed to open.
+    fn on_signaling_closed(&mut self, id: MailboxId, out: &mut Vec<LinkAction>) {
+        if self
             .mb
-            .relays
-            .iter()
-            .any(|m| m.state == MailboxState::Joined)
+            .get(id)
+            .is_none_or(|m| m.state == MailboxState::Closed)
         {
-            "server_unreachable"
-        } else if !self.peer_ready() {
-            "peer_absent"
-        } else if self.media_failures >= MEDIA_BLOCKED_AFTER {
-            "media_blocked"
+            return;
+        }
+        if self.probing() {
+            self.on_probe_mailbox_closed(id, out);
         } else {
-            return None;
-        };
-        Some(c.to_owned())
+            self.signaling_down(id, false, out);
+        }
     }
 
-    fn refresh_status(&mut self, out: &mut Vec<LinkAction>) {
-        let now = self.now;
-        // Sticky causes, most urgent first.
-        let hint = if self.update_required {
-            Some("update_required".to_owned())
-        } else if self.pair_again {
-            Some("pair_again".to_owned())
-        } else if self.baby_unrecognised {
-            Some("baby_unrecognised".to_owned())
-        } else {
-            None
-        };
-        let plain = |state, key: Option<String>, cause: Option<String>| LinkStatus {
-            state,
-            level: 0,
-            key,
-            cause,
-            acknowledged_until: None,
-            last_alive_ms: None,
-            down_since_ms: None,
-            next_level_at_ms: None,
-        };
-        let status = match self.mode.clone() {
-            Mode::Idle => {
-                if !self.has_started {
-                    return;
-                }
-                plain(LinkState::Stopped, None, None)
-            }
-            Mode::Failed(key) => plain(LinkState::FailedNeedsUser, Some(key), None),
-            Mode::Running => {
-                if self.peer_stopped {
-                    LinkStatus {
-                        last_alive_ms: self.last_alive,
-                        ..plain(LinkState::PeerStopped, None, hint)
-                    }
-                } else if self.live_verified() {
-                    plain(LinkState::Connected, None, hint)
-                } else {
-                    if self.ack_until.is_some_and(|u| now >= u) {
-                        self.ack_until = None;
-                    }
-                    let natural = self.natural_level();
-                    self.max_level = self.max_level.max(natural);
-                    if natural >= 2 && !self.link_lost_emitted {
-                        self.link_lost_emitted = true;
-                        let down = now.saturating_sub(self.last_alive.unwrap_or(self.started_at));
-                        emit(out, LinkEvent::LinkLost { down_ms: down });
-                    }
-                    let level = if self.ack_until.is_some() {
-                        natural.min(2)
-                    } else {
-                        natural
-                    };
-                    let down_since = self.last_alive.unwrap_or(self.started_at);
-                    let next_level_at = if self.ack_until.is_some() {
-                        None
-                    } else {
-                        match natural {
-                            0 => Some(LEVEL1_MS),
-                            1 => Some(self.cfg.alarm_after_ms),
-                            2 => Some(LEVEL3_MS),
-                            _ => None,
-                        }
-                        .map(|after| down_since.saturating_add(after))
-                    };
-                    LinkStatus {
-                        state: if self.verified_in_run {
-                            LinkState::Reconnecting
-                        } else {
-                            LinkState::Connecting
-                        },
-                        level,
-                        key: None,
-                        cause: hint.or_else(|| if level >= 2 { self.cause() } else { None }),
-                        acknowledged_until: self.ack_until,
-                        last_alive_ms: self.last_alive,
-                        down_since_ms: Some(down_since),
-                        next_level_at_ms: next_level_at,
-                    }
-                }
-            }
-        };
-        if self.last_status.as_ref() != Some(&status) {
-            let entered_stopped = status.state == LinkState::PeerStopped
-                && self
-                    .last_status
-                    .as_ref()
-                    .is_none_or(|s| s.state != LinkState::PeerStopped);
-            self.last_status = Some(status.clone());
-            if entered_stopped {
-                emit(out, LinkEvent::PeerStopped);
-            }
-            emit(out, LinkEvent::Status { status });
+    /// A mailbox of the reachability check failed to connect: no backoff, no reconnect (the
+    /// mailboxes stay closed while the attempt is verified). The other mailboxes of the check may
+    /// still answer.
+    fn on_probe_mailbox_closed(&mut self, id: MailboxId, out: &mut Vec<LinkAction>) {
+        if let Some(m) = self.mb.get_mut(id) {
+            m.state = MailboxState::Closed;
         }
+        if let Some(p) = self.probe.running.as_mut() {
+            p.pending.retain(|x| *x != id);
+        }
+        let (empty, ok) = self
+            .probe
+            .running
+            .as_ref()
+            .map_or((true, false), |p| (p.pending.is_empty(), p.ok));
+        if empty {
+            self.finish_probe(ok, out);
+        }
+    }
+
+    /// Backs off after a peer was refused and holds the next attempt for at least
+    /// [`MISMATCH_HOLD_MS`]: a wrong key must not be retried at full speed.
+    fn hold_after_refusal(&mut self) {
+        let d = self.delay(self.flow.fail_count).max(MISMATCH_HOLD_MS);
+        self.flow.fail_count += 1;
+        self.flow.hold_until = self.now + d;
+        self.flow.next_try_at = self.flow.hold_until;
     }
 }
 

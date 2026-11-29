@@ -160,7 +160,7 @@ impl TalkCore {
 
 impl Link {
     fn live_handle(&self) -> Option<u32> {
-        self.live.as_ref().map(|l| l.attempt.handle())
+        self.flow.live.as_ref().map(|l| l.attempt.handle())
     }
 
     /// Remember that the live attempt's parent proved the pinned secret (or sent it): only then it
@@ -174,20 +174,21 @@ impl Link {
     fn talk_trusted(&self) -> bool {
         self.cfg.role == Role::Baby
             && self.live_verified()
-            && self.pin.is_some()
+            && self.trust.pin.is_some()
             && self
                 .live_handle()
                 .is_some_and(|h| self.talk.pinned_attempt == Some(h))
     }
 
     fn talk_line_ok(&self) -> bool {
-        self.live
+        self.flow
+            .live
             .as_ref()
             .is_some_and(|l| l.attempt.talk_line_accepted() == Some(true))
     }
 
     fn talk_muted(&self) -> bool {
-        self.talk.muted || self.platform_status.alarms_allowed == Some(false)
+        self.talk.muted || self.audio.platform_status.alarms_allowed == Some(false)
     }
 
     fn talk_status(&self) -> TalkStatus {
@@ -211,7 +212,7 @@ impl Link {
             Talker::None
         });
         s.noise_paused = self.talk.paused().then_some(true);
-        s.talk_retry_in_ms = match self.talk.arb.blocked(self.now, self.gate.hold_ms()) {
+        s.talk_retry_in_ms = match self.talk.arb.blocked(self.now, self.audio.gate.hold_ms()) {
             Some(TalkDenyReason::Cooldown { retry_in_ms })
             | Some(TalkDenyReason::Budget { retry_in_ms }) => Some(retry_in_ms),
             _ => None,
@@ -258,7 +259,7 @@ impl Link {
             return;
         };
         // A press counts as acknowledgment of the running noise event, like Listen.
-        if let Some(e) = self.noise_event.as_mut() {
+        if let Some(e) = self.watch.event.as_mut() {
             e.acked = true;
         }
         self.talk.next_id += 1;
@@ -543,13 +544,13 @@ impl Link {
             return;
         }
         let ours = self.talk.listen_until.is_some();
-        if self.listen_intent && !ours {
+        if self.watch.listen_intent && !ours {
             // The parent listens on purpose: the previous state simply resumes.
             return;
         }
-        if !self.listen_intent {
-            self.listen_intent = true;
-            if let Some(e) = self.noise_event.as_mut() {
+        if !self.watch.listen_intent {
+            self.watch.listen_intent = true;
+            if let Some(e) = self.watch.event.as_mut() {
                 e.acked = true;
             }
             self.send_app(&DataMessage::Listen { enabled: true }, out);
@@ -592,13 +593,13 @@ impl Link {
         // Accepted: the noise gate pauses from the chime on. The room before the talk is the
         // baseline of the playback check; the `mic_silent` count starts over.
         self.talk.arb.begin_pause(now);
-        self.zero_since = None;
+        self.audio.zero_since = None;
         let recent: Vec<(u64, f64)> = self.talk.levels.iter().copied().collect();
         let check = PlaybackCheck::start(
             now,
             &recent,
-            self.gate.threshold(),
-            self.gate.is_loud(),
+            self.audio.gate.threshold(),
+            self.audio.gate.is_loud(),
             self.talk.raw,
             self.talk.settings.chime,
         );
@@ -640,7 +641,7 @@ impl Link {
         if self.talk_muted() {
             return Err(TalkDenyReason::Muted);
         }
-        self.talk.arb.admit(now, self.gate.hold_ms())
+        self.talk.arb.admit(now, self.audio.gate.hold_ms())
     }
 
     /// The voice starts: the lease, the grant and the indicator.
@@ -827,8 +828,8 @@ impl Link {
         }
         if self.talk.listen_until.is_some_and(|u| now >= u) {
             self.talk.listen_until = None;
-            if self.listen_intent {
-                self.listen_intent = false;
+            if self.watch.listen_intent {
+                self.watch.listen_intent = false;
                 self.send_app(&DataMessage::Listen { enabled: false }, out);
                 emit(out, LinkEvent::ListenChanged { enabled: false });
             }
@@ -870,11 +871,11 @@ impl Link {
                 _ => {}
             }
         }
-        let hold = self.gate.hold_ms();
+        let hold = self.audio.gate.hold_ms();
         if self.talk.arb.tick(now, hold) {
             // The gate restarts its hold time, and `mic_silent` counts again from here.
-            self.gate.restart_hold(now);
-            self.zero_since = None;
+            self.audio.gate.restart_hold(now);
+            self.audio.zero_since = None;
             self.talk.talk_level = None;
             emit(out, LinkEvent::NoisePaused { paused: false });
             self.flush_status(out);
@@ -912,7 +913,7 @@ impl Link {
         self.talk.pinned_attempt = None;
         // A pause shown by the baby ends with the link, for the parent that reads it.
         if self.cfg.role == Role::Parent
-            && let Some(s) = self.peer_status.as_mut()
+            && let Some(s) = self.watch.peer_status.as_mut()
             && s.noise_paused == Some(true)
         {
             s.noise_paused = None;

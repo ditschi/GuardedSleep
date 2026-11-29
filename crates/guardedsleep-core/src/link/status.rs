@@ -42,3 +42,19 @@ pub struct LinkStatus {
     /// a level, like `down_since_ms`.
     pub next_level_at_ms: Option<u64>,
 }
+
+impl LinkStatus {
+    /// A status outside an outage: level 0 and none of the outage times.
+    pub(super) fn plain(state: LinkState, key: Option<String>, cause: Option<String>) -> Self {
+        Self {
+            state,
+            level: 0,
+            key,
+            cause,
+            acknowledged_until: None,
+            last_alive_ms: None,
+            down_since_ms: None,
+            next_level_at_ms: None,
+        }
+    }
+}

@@ -63,7 +63,7 @@ fn room_id_is_derived_from_the_psk() {
 #[test]
 fn backoff_schedule_and_long_outage_cap() {
     let mut l = Link::new(cfg(Role::Baby)).unwrap();
-    l.last_success_at = 0;
+    l.outage.last_success_at = 0;
     let table: Vec<u64> = (0..8).map(|i| at(&mut l, 1_000).delay(i)).collect();
     assert_eq!(
         table,
@@ -184,5 +184,5 @@ fn a_pin_survives_stop_and_start_of_the_same_link() {
     l.handle(0, LinkInput::Start { entropy: 1 });
     l.handle(1, LinkInput::Stop);
     l.handle(2, LinkInput::Start { entropy: 2 });
-    assert!(l.pin.is_some() && l.sess.has_parent_pin());
+    assert!(l.trust.pin.is_some() && l.env.sess.has_parent_pin());
 }

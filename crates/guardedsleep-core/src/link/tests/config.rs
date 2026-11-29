@@ -150,5 +150,5 @@ fn the_parent_secret_in_the_config_is_validated_redacted_and_taken() {
     c.pinned_parent = Some(secret);
     let l = Link::new(c).unwrap();
     assert!(l.cfg.pinned_parent.is_none());
-    assert!(l.pin.is_some() && l.sess.has_parent_pin());
+    assert!(l.trust.pin.is_some() && l.env.sess.has_parent_pin());
 }
