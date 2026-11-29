@@ -29,3 +29,17 @@ The parent core SHALL accept an acknowledgment of a deliberate baby stop and SHA
 
 - **WHEN** the baby restarted monitoring and the link is connecting or connected again when the parent's acknowledgment arrives
 - **THEN** the parent keeps monitoring
+
+### Requirement: Baby waits after a parent stop
+
+After an authenticated stop notice from the parent ("Deliberate stop is not an outage"), the baby unit SHALL keep monitoring with the microphone on and its link waiting for the parent, SHALL NOT stop itself on a timer, and SHALL say in plain words that the parent device stopped and that this device keeps listening and waits for it. When the parent starts again, the link SHALL connect without any action on the baby unit.
+
+#### Scenario: Parent stops for a while
+
+- **WHEN** the parent stops monitoring on purpose
+- **THEN** the baby unit shows that the parent device stopped and that it waits with the microphone on, and it keeps running
+
+#### Scenario: Parent resumes
+
+- **WHEN** the parent taps Start on the same connection after a deliberate stop
+- **THEN** the link connects and nobody has to touch the baby unit
