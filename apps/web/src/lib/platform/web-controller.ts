@@ -1,11 +1,4 @@
-import type {
-  CoreApi,
-  DeviceStatus,
-  IceServer,
-  InviteMailbox,
-  LinkState,
-  LinkStatus,
-} from "@guardedsleep/core-wasm";
+import type { CoreApi, DeviceStatus, IceServer, InviteMailbox } from "@guardedsleep/core-wasm";
 import { get, readable, writable, type Readable } from "svelte/store";
 import {
   defaultAppState,
@@ -24,7 +17,6 @@ import {
   type DeviceBattery,
   type ListenMode,
   type PageGuardState,
-  type PairingError,
   type PairingState,
   type ParentMonitorState,
   type ParentTalkFields,
@@ -48,15 +40,11 @@ import { idleWatch, type PageWatch } from "./page-watch";
 import { BabyTalkModel, ParentTalkModel, preemptingAlerts } from "./talk-model";
 import type { MicrophonePermission } from "./talk-audio";
 import { ParentModel } from "./parent-model";
-import {
-  INVITE_VALIDITY_MS,
-  OWN_BATTERY_LOW_PCT,
-  PAIRING_UNREACHABLE_AFTER_MS,
-  PSK_BYTES,
-} from "./policy";
+import { INVITE_VALIDITY_MS, OWN_BATTERY_LOW_PCT, PSK_BYTES } from "./policy";
 import type { SignalingFactory } from "./signaling";
+import { PairingKeeper } from "./pairing-keeper";
 import { createRunListener, type RunHost } from "./run-listener";
-import { newPendingPairing, type PendingPairing, type Run, type StoredPairing } from "./run-state";
+import { newPendingPairing, type PendingPairing, type Run } from "./run-state";
 
 /** Tells the controller when the network came back (the core then retries at once). */
 export interface NetworkWatcher {
@@ -180,7 +168,11 @@ export class WebController implements AppController {
   private readonly page: PageWatch;
   private appState: AppState = defaultAppState();
   private settingsState: SettingsState = defaultSettings();
-  private stored: StoredPairing | null = null;
+  private readonly keeper = new PairingKeeper({
+    pairingStore: this.pairingStore,
+    setApp: (patch) => this.setApp(patch),
+    endPendingRun: (run) => this.endPendingRun(run),
+  });
   /** The TURN entry with its password: here only, never in a store, a log or browser storage. */
   private turn: TurnEntry | null = null;
   private run: Run | null = null;
@@ -241,10 +233,10 @@ export class WebController implements AppController {
       isCurrent: (run) => this.run === run,
       stopMonitoring: () => this.stopMonitoring(),
       refreshTalkPermission: (run) => this.refreshTalkPermission(run),
-      onPairingStatus: (run, status) => this.onPairingStatus(run, status),
-      keepParentSecret: (run, secret, untilS) => this.keepParentSecret(run, secret, untilS),
-      keepMailboxes: (run, mailboxes) => this.keepMailboxes(run, mailboxes),
-      checkPairingTimers: (run, now) => this.checkPairingTimers(run, now),
+      onPairingStatus: (run, status) => this.keeper.onStatus(run, status),
+      keepParentSecret: (run, secret, untilS) => this.keeper.keepParentSecret(run, secret, untilS),
+      keepMailboxes: (run, mailboxes) => this.keeper.keepMailboxes(run, mailboxes),
+      checkPairingTimers: (run, now) => this.keeper.checkTimers(run, now),
     };
     // A page that leaves the front must not keep the microphone: the talk ends at once.
     this.page.state.subscribe((guard) => {
@@ -371,7 +363,7 @@ export class WebController implements AppController {
   forgetPairing(): void {
     this.stopMonitoring();
     this.cancelPairing();
-    this.stored = null;
+    this.keeper.forget();
     this.parentModel.cancelSnooze();
     this.setApp({ paired: false, peerName: null });
   }
@@ -521,7 +513,7 @@ export class WebController implements AppController {
       this.setApp({ monitoring: true });
       return;
     }
-    const stored = this.stored;
+    const stored = this.keeper.stored;
     if (!stored) return;
     this.setApp({ monitoring: true });
     void this.startRun(
@@ -903,87 +895,6 @@ export class WebController implements AppController {
     const project = this.deps.projectServer;
     if (!this.settingsState.onlyLocal || !project) return mailboxes;
     return this.deps.core.filterOnlyLocal(mailboxes, project.host);
-  }
-
-  // ---- core callbacks ----------------------------------------------------------------------
-
-  private onPairingStatus(r: Run, status: LinkStatus): void {
-    const pending = r.pending;
-    if (!pending) return;
-    const state: LinkState = status.state;
-    // The baby counts the pairing as complete only when it pinned the parent (`parent_pinned`),
-    // not when the link connects: an unpinned baby has no parent.
-    if (state === "connected") {
-      if (r.role === "parent") this.completePairing(r, pending);
-    } else if (state === "failed_needs_user") {
-      const error: PairingError =
-        status.key === "pairing_key_mismatch" ? "key_mismatch" : "unreachable";
-      this.pairingStore.set(makePairingState("failed", { error }));
-      this.endPendingRun(r);
-    }
-  }
-
-  /** The pairing is kept (in memory) and the pairing link becomes the monitoring run. */
-  private completePairing(r: Run, pending: PendingPairing): void {
-    this.stored = {
-      pskB64Url: pending.pskB64Url,
-      urls: pending.receivedUrls ?? pending.urls,
-      pairedBefore: true,
-      parentSecret: pending.pinnedSecret,
-      pinUntilS: pending.pinUntilS,
-    };
-    r.pending = null;
-    r.monitoring = true;
-    // The pairing link becomes the monitoring run; the other device never sees a gap.
-    this.setApp({ paired: true, monitoring: true });
-    // Last, so a UI that reacts to "paired" already sees a consistent monitoring state.
-    this.pairingStore.set(makePairingState("paired"));
-  }
-
-  /**
-   * `parent_pinned`: the secret (and the first-pairing window) next to the PSK, in memory. Before
-   * the first verification saved the pairing they wait in the run; the baby completes its pairing
-   * here, at the pin.
-   */
-  private keepParentSecret(r: Run, secret: string, untilS: number | null): void {
-    if (r.pending) {
-      r.pending.pinnedSecret = secret;
-      r.pending.pinUntilS = untilS;
-      if (r.role === "baby") this.completePairing(r, r.pending);
-    } else if (this.stored) {
-      this.stored = { ...this.stored, parentSecret: secret, pinUntilS: untilS };
-    }
-  }
-
-  /** The baby's current mailbox set replaces the stored one. */
-  private keepMailboxes(r: Run, mailboxes: InviteMailbox[]): void {
-    const urls = signalingUrlsOf(mailboxes);
-    if (urls.length === 0) return;
-    if (r.pending) {
-      r.pending.receivedUrls = urls;
-    } else if (this.stored) {
-      this.stored = { ...this.stored, urls };
-    }
-  }
-
-  private checkPairingTimers(r: Run, now: number): void {
-    const pending = r.pending;
-    if (!pending) return;
-    const expiry = pending.expiresAtElapsedMs;
-    if (r.role === "baby" && expiry !== null && now >= expiry) {
-      // The code is dead: close the room so nobody can still use it.
-      this.pairingStore.set(makePairingState("expired"));
-      this.endPendingRun(r);
-      return;
-    }
-    if (
-      r.role === "parent" &&
-      !pending.unreachableShown &&
-      now - pending.startedAt >= PAIRING_UNREACHABLE_AFTER_MS
-    ) {
-      pending.unreachableShown = true;
-      this.pairingStore.set(makePairingState("connecting", { error: "unreachable" }));
-    }
   }
 
   // ---- state -------------------------------------------------------------------------------
