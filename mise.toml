@@ -36,6 +36,11 @@ uv = "0.13.6"
 cargo-deny = "0.20.2"
 betterleaks = "1.9.0"
 
+# Rust mutation testing (`just mutants`). Prebuilt release binary through the github backend, so the
+# Docker-only setup needs no host cargo (the `cargo:` backend would compile it from source and need one).
+# https://github.com/sourcefrog/cargo-mutants/releases/tag/v27.1.0 and https://mise.jdx.dev/dev-tools/backends/github.html
+"github:sourcefrog/cargo-mutants" = "27.1.0"
+
 # Rust test runner and TOML formatter. https://nexte.st/ and https://taplo.tamasfe.dev/
 "aqua:nextest-rs/nextest/cargo-nextest" = "0.9.148"
 taplo = "0.10.0"

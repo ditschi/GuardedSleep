@@ -90,3 +90,9 @@ test("a run without survivors passes", () => {
   const { status, out } = gate({ outcomes: "outcomes-clean.json", changed: "changed-core.txt" });
   assert.equal(status, 0, out);
 });
+
+test("changed Rust code without any mutant reports it and passes", () => {
+  const { status, out } = gate({ changed: "changed-core.txt" });
+  assert.equal(status, 0, out);
+  assert.match(out, /no mutants in the changed Rust code/);
+});

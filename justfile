@@ -79,8 +79,46 @@ lint-text: _js-deps
     scripts/lib/no-google-stun.sh
     node scripts/lib/brand-icons.mjs
     just spec-check
+    node scripts/lib/mutants-gate.mjs --equivalent tools/mutants/equivalent.toml --lint
     reuse lint
     scripts/lib/secrets.sh
+
+# Design: openspec/changes/add-spec-by-example-workflow, section 9. cargo-mutants is pinned in mise.toml. A
+# survivor in changed guardedsleep-core or guardedsleep-relay code fails unless tools/mutants/equivalent.toml
+# lists it; other survivors are reported. Not part of `just test` or `just ci` (it takes minutes); needs
+# host cargo (SKIPPED without it). The Kotlin report of the Android `platform` module joins this recipe.
+# Mutation-tests the Rust code changed since the merge base with <base> (default origin/main).
+mutants base="origin/main":
+    scripts/lib/slot.sh medium -- just _mutants {{ base }}
+
+[private]
+[script("bash")]
+_mutants base:
+    set -euo pipefail
+    source scripts/lib/require.sh
+    require mutants cargo
+    mb="$(git merge-base HEAD "{{ base }}")"
+    out=target/mutants
+    mkdir -p "$out"
+    git diff --name-only "$mb" > "$out/changed.txt"
+    git ls-files --others --exclude-standard >> "$out/changed.txt"
+    if ! grep -q '\.rs$' "$out/changed.txt"; then
+      node scripts/lib/mutants-gate.mjs --equivalent tools/mutants/equivalent.toml --changed "$out/changed.txt"
+    else
+      excludes=()
+      while IFS= read -r re; do excludes+=(--exclude-re "$re"); done < <(node scripts/lib/mutants-gate.mjs --equivalent tools/mutants/equivalent.toml --print-exclude-re)
+      rm -rf "$out/mutants.out"
+      # One workspace run: --in-diff limits it to the changed functions of every affected package.
+      # Exit 0: all caught or nothing to test, 2: survivors, 3: timeouts; the gate decides on 2 and 3.
+      status=0
+      cargo mutants --workspace --in-diff <(git diff "$mb") --timeout 120 --output "$out" "${excludes[@]}" || status=$?
+      case "$status" in 0|2|3) ;; *) echo "FAILED: cargo mutants exited with $status" >&2; exit 1 ;; esac
+      outcomes=()
+      if [ -f "$out/mutants.out/outcomes.json" ]; then outcomes=(--outcomes "$out/mutants.out/outcomes.json"); fi
+      node scripts/lib/mutants-gate.mjs --equivalent tools/mutants/equivalent.toml --changed "$out/changed.txt" "${outcomes[@]}"
+    fi
+    # Kotlin hook (slice 8 of add-spec-by-example-workflow): the PIT report for the changed classes of
+    # :platform is printed here and never changes the exit code above.
 
 # Scenario markers: enforced changes need a marked test per scenario, stale markers and open example-map
 # questions fail everywhere (scripts/lib/spec-check.mjs; runbook in docs/ci-gates.md, row text-lint).
