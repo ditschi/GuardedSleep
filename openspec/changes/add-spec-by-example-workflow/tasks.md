@@ -126,6 +126,6 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
 ## 10. Final checks
 
-- [ ] 10.1 Run the cleanup pass with `refactor-scout` in diff mode.
+- [x] 10.1 Run the cleanup pass with `refactor-scout` in diff mode.
 - [ ] 10.2 Add `x-spec-check: enforce` to this change's `.openspec.yaml` (design §7, rollout) and update the `openspec/config.yaml` header comment, which still names `spec-driven`. Then `just lint` and `just test` green, `just spec-check` green including this change's 24 scenarios, a manual `just mutants` run, `openspec validate --all --strict`. Report any SKIPPED task.
 - [ ] 10.3 Archive with `/openspec-archive-change`. Next: the spec audit (`complete-scenarios-<capability>`, P0 first).
