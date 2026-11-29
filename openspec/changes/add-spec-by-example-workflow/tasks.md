@@ -9,7 +9,7 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
 ## 1. Prerequisite
 
-- [ ] 1.1 **Alignment-check skill.** Read `jabrena/plinth` `059-design-atdd` in full, then install it project-locally with `npx skills add jabrena/plinth --skill 059-design-atdd -a claude-code -y`. Add the Apache-2.0 annotation in `REUSE.toml`. Acceptance: `skills-lock.json` pins it; `reuse lint` passes.
+- [x] 1.1 **Alignment-check skill.** Read `jabrena/plinth` `059-design-atdd` in full, then install it project-locally with `npx skills add jabrena/plinth --skill 059-design-atdd -a claude-code -y`. Add the Apache-2.0 annotation in `REUSE.toml`. Acceptance: `skills-lock.json` pins it; `reuse lint` passes.
 
 ## 2. Slice: markers and `just spec-check` (design §7)
 
@@ -43,14 +43,14 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
 ## 4. Slice: skill `example-mapping` (design §4, §6)
 
-- [ ] 4.1 Red: in `.claude/skills/example-mapping/evals/`, write 3 pressure scenarios. Each file records its runs (date, model, result) in the format `spec-check` reads:
+- [x] 4.1 Red: in `.claude/skills/example-mapping/evals/`, write 3 pressure scenarios. Each file records its runs (date, model, result) in the format `spec-check` reads:
   - a vague timing example (`spec: dev-toolchain/vague-example`);
   - an unconfirmed example pushed into the spec;
   - "requirement obvious, skip examples".
 
   Run each with a fresh subagent without the skill and record its rationalizations.
 
-- [ ] 4.2 Green: write `SKILL.md` per `writing-for-agents`:
+- [x] 4.2 Green: write `SKILL.md` per `writing-for-agents`:
   - description with trigger branches;
   - steps with completion criteria;
   - red-flag list;
@@ -62,7 +62,7 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
 ## 5. Slice: skill `atdd` (design §5, §6, §9 close-out)
 
-- [ ] 5.1 Red: in `.claude/skills/atdd/evals/`, write pressure scenarios, each recording its runs (date, model, result):
+- [x] 5.1 Red: in `.claude/skills/atdd/evals/`, write pressure scenarios, each recording its runs (date, model, result):
   - layer-only task grouping (`spec: dev-toolchain/layer-only-task-group`);
   - a web part deferred (`spec: dev-toolchain/web-part-of-a-scenario`);
   - a placeholder red (`spec: dev-toolchain/placeholder-failure`);
@@ -71,7 +71,7 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
   Record the baselines.
 
-- [ ] 5.2 Green: write `SKILL.md`:
+- [x] 5.2 Green: write `SKILL.md`:
   - slice planning rules (tracer bullets, blocking edges, expand–contract exception);
   - the per-slice loop with the planner's solid-red check;
   - the close-out (`just mutants`, `just spec-check`, `059-design-atdd`);
@@ -82,8 +82,8 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
 ## 6. Slice: Kotlin acceptance DSL and glossary (design §8)
 
-- [ ] 6.1 Red: rewrite one existing P0 test in the DSL, for example the parent sees "searching" and no alarm after a 25 s baby Wi-Fi drop. Pick an existing `link-supervision` scenario and add its marker. Add a DSL test for a new-action glossary check (`spec: dev-toolchain/new-dsl-action`) and one for an unsupported action failing with "unsupported action" (`spec: dev-toolchain/unsupported-action`).
-- [ ] 6.2 Green:
+- [x] 6.1 Red: rewrite one existing P0 test in the DSL, for example the parent sees "searching" and no alarm after a 25 s baby Wi-Fi drop. Pick an existing `link-supervision` scenario and add its marker. Add a DSL test for a new-action glossary check (`spec: dev-toolchain/new-dsl-action`) and one for an unsupported action failing with "unsupported action" (`spec: dev-toolchain/unsupported-action`).
+- [x] 6.2 Green:
   - `apps/android/test-fixtures/.../Acceptance.kt` (layer 2) over `TestPhones`, with the per-device network drop added to `FakeNet`;
   - `openspec/glossary.md` with the acceptance vocabulary of design §8;
   - a check (in `spec-check` or a JVM test) that every public DSL verb is a glossary term;
@@ -109,7 +109,7 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
 ## 9. Docs
 
-- [ ] 9.1 `docs/contributing/spec-by-example.md`: the flow, example map, markers, slices, solid red, 4 layers, mutation rules. `docs/contributing/testing.md`: the seams per layer. AGENTS.md:
+- [x] 9.1 `docs/contributing/spec-by-example.md`: the flow, example map, markers, slices, solid red, 4 layers, mutation rules. `docs/contributing/testing.md`: the seams per layer. AGENTS.md:
   - §4 rows for `spec-check` and `mutants`;
   - §6 on the schema and skills;
   - §10 on the planner's red check and the skill evals.
