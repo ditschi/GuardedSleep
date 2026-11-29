@@ -20,7 +20,7 @@ pub fn seal_with_nonce(
 }
 
 /// An arbitrary plaintext with the header fields it is sealed under.
-#[derive(Debug, Clone, Copy)]
+#[derive(Clone, Copy)]
 pub struct RawPlaintext<'a> {
     pub role: Role,
     pub class: MessageClass,

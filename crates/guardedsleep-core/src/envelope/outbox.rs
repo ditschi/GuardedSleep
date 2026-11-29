@@ -12,12 +12,23 @@ use super::units::{Challenge, Nonce};
 use super::wire::{Frame, MessageClass};
 
 /// A message to seal for a recipient session.
-#[derive(Debug, Clone, Copy)]
+#[derive(Clone, Copy)]
 pub struct Outbound<'a> {
     pub class: MessageClass,
     /// [`SessionId::NONE`] for a first `here`.
     pub recipient: SessionId,
     pub message: &'a [u8],
+}
+
+// The plaintext message stays out of any log, as for `Opened`.
+impl std::fmt::Debug for Outbound<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Outbound")
+            .field("class", &self.class)
+            .field("recipient", &self.recipient)
+            .field("message_len", &self.message.len())
+            .finish()
+    }
 }
 
 impl<'a> Outbound<'a> {
