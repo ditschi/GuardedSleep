@@ -69,13 +69,13 @@ function setup(threshold = 0.12) {
   const sink = new Sink();
   const effects = new Effects();
   let state: ParentMonitorState | null = null;
-  const model = new ParentModel(
-    time,
+  const model = new ParentModel({
+    clock: time,
     sink,
     effects,
-    () => threshold,
-    (s) => (state = s),
-  );
+    threshold: () => threshold,
+    onChange: (s) => (state = s),
+  });
   /** Moves the clock and delivers the elapsed ticks the controller would deliver. */
   const advance = (ms: number): void => {
     for (let left = ms; left > 0; left -= 250) {
