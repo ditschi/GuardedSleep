@@ -13,13 +13,17 @@ use secrecy::{ExposeSecret, SecretString};
 use serde_json::json;
 use sha1::Sha1;
 
-use crate::config::{csv_list, parse_in};
+use crate::config::{Env, Setting, Var, csv_list};
 
 /// Longest credential lifetime (`signaling-relay` "Short-lived TURN credentials"). The only way to
 /// raise it is the 12-hour fallback of task 9.1, which did not apply.
 const MAX_TTL_S: u32 = 600;
 const DEFAULT_TTL_S: u32 = 600;
-const DEFAULT_MAX_LIVE_PER_ADDR: usize = 3;
+const MAX_LIVE_PER_ADDR: Setting<usize> = Setting {
+    var: Var("TURN_MAX_LIVE_PER_ADDR"),
+    range: 1..=10_000,
+    default: 3,
+};
 
 /// A signed TURN credential. Never printed: `Debug` hides both fields.
 pub struct Credential {
@@ -163,12 +167,7 @@ impl IceConfig {
             .map_or(DEFAULT_TTL_S, |n| n.clamp(1, MAX_TTL_S));
         // Live credentials per client address (IPv4, IPv6 /64); many families can share one CGNAT
         // address, so it is configurable. Default 8, as in design section 7 "Gate and abuse bounds".
-        let max_live_per_addr = parse_in(
-            get("TURN_MAX_LIVE_PER_ADDR"),
-            1,
-            10_000,
-            DEFAULT_MAX_LIVE_PER_ADDR,
-        );
+        let max_live_per_addr = Env(&get).read(&MAX_LIVE_PER_ADDR);
         let turn = match (secret, turn_urls.is_empty()) {
             (Some(secret), false) => Some(TurnSettings {
                 urls: turn_urls,
