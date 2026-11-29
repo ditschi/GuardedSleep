@@ -18,7 +18,8 @@
   import Glyph from "../lib/ui/Glyph.svelte";
   import ListenButton from "../lib/ui/ListenButton.svelte";
   import RestoredCard from "../lib/ui/RestoredCard.svelte";
-  import { localOffsetMs, toggledNight, withNightMode, type NightMode } from "../lib/night-mode";
+  import { toggledNight, withNightMode, type NightMode } from "../lib/night-mode";
+  import { localMoment } from "../lib/night-window";
   import { NIGHT_MODE_CHOICES } from "../lib/ui/night-choices";
   import SoundGate from "../lib/ui/SoundGate.svelte";
   import SoundStrip from "../lib/ui/SoundStrip.svelte";
@@ -193,8 +194,8 @@
   // The night icon turns night mode off while on and on while off; under Automatic it becomes an
   // override until the next window boundary. App.svelte stores the result.
   function toggleNight(): void {
-    const now = Date.now();
-    controller.updateSettings((st) => toggledNight(st, now, localOffsetMs(now)));
+    const at = localMoment(Date.now());
+    controller.updateSettings((st) => toggledNight(st, at));
   }
 
   function unlockSound(): void {

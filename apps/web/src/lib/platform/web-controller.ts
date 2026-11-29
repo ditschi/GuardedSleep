@@ -252,7 +252,7 @@ export class WebController implements AppController {
       keepMailboxes: (run, mailboxes) => this.keeper.keepMailboxes(run, mailboxes),
       checkPairingTimers: (run, now) => this.keeper.checkTimers(run, now),
     };
-    this.babyModel.setSettings(this.settingsState.threshold, this.settingsState.holdSeconds);
+    this.babyModel.setGate(this.settingsState);
     this.watchPage();
     this.watchSound();
     this.watchBattery();
@@ -349,7 +349,7 @@ export class WebController implements AppController {
     if (settingChanged(before, after, "connectionAlarmTone")) {
       this.deps.tones?.setAlarmTone(after.connectionAlarmTone);
     }
-    this.babyModel.setSettings(after.threshold, after.holdSeconds);
+    this.babyModel.setGate(after);
     if (this.run?.driver) this.applySettingsToRun(this.run, before, after);
   }
 

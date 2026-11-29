@@ -15,6 +15,7 @@ import {
   type NightMode,
   type NightOverride,
 } from "../night-mode";
+import type { MinuteOfDay } from "../night-window";
 
 export type Role = "baby" | "parent";
 
@@ -437,8 +438,8 @@ export interface SettingsState {
   connectionAlarmTone: string;
   /** Night mode choice and its daily window (`night-mode.ts`); a presentation preference. */
   nightMode: NightMode;
-  nightFromMinute: number;
-  nightToMinute: number;
+  nightFromMinute: MinuteOfDay;
+  nightToMinute: MinuteOfDay;
   /** A manual change while `nightMode` is "auto", until the next window boundary. */
   nightOverride: NightOverride | null;
 }

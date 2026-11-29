@@ -1,6 +1,6 @@
 import type { InviteMailbox, LinkEvent, LinkStatus } from "@guardedsleep/core-wasm";
 import type { BabyModel } from "./baby-model";
-import type { Timers } from "./clock";
+import type { Timers, ElapsedMs } from "./clock";
 import type { LinkListener } from "./link-driver";
 import type { ParentModel } from "./parent-model";
 import type { Run } from "./run-state";
@@ -22,7 +22,7 @@ export interface RunHost {
   onPairingStatus(run: Run, status: LinkStatus): void;
   keepParentSecret(run: Run, secret: string, untilS: number | null): void;
   keepMailboxes(run: Run, mailboxes: InviteMailbox[]): void;
-  checkPairingTimers(run: Run, now: number): void;
+  checkPairingTimers(run: Run, now: ElapsedMs): void;
 }
 
 /** The core is (re)starting the link again: a tap on "OK, stop here too" found nothing to stop. */
@@ -43,7 +43,7 @@ function settleAckStop(host: RunHost, r: Run, status: LinkStatus): void {
   }
 }
 
-function onStatus(host: RunHost, r: Run, status: LinkStatus, now: number): void {
+function onStatus(host: RunHost, r: Run, status: LinkStatus, now: ElapsedMs): void {
   if (r.role === "parent") {
     host.parentModel.onStatus(status, now);
     host.talkModel.setConnected(phaseOf(status.state) === "connected");
@@ -71,7 +71,7 @@ function isMicFailure(event: LinkEvent): boolean {
   );
 }
 
-function onParentEvent(host: RunHost, r: Run, event: LinkEvent, now: number): void {
+function onParentEvent(host: RunHost, r: Run, event: LinkEvent, now: ElapsedMs): void {
   host.parentModel.onEvent(event, now);
   host.talkModel.onEvent(event, now);
   if (!isMicFailure(event)) return;
@@ -79,7 +79,7 @@ function onParentEvent(host: RunHost, r: Run, event: LinkEvent, now: number): vo
   host.refreshTalkPermission(r);
 }
 
-function onEvent(host: RunHost, r: Run, event: LinkEvent, now: number): void {
+function onEvent(host: RunHost, r: Run, event: LinkEvent, now: ElapsedMs): void {
   keepPairingEvent(host, r, event);
   if (r.role === "parent") {
     onParentEvent(host, r, event, now);
@@ -89,7 +89,7 @@ function onEvent(host: RunHost, r: Run, event: LinkEvent, now: number): void {
   }
 }
 
-function onTick(host: RunHost, r: Run, now: number): void {
+function onTick(host: RunHost, r: Run, now: ElapsedMs): void {
   if (r.role === "parent") {
     host.parentModel.onTick(now);
     host.talkModel.onTick(now);

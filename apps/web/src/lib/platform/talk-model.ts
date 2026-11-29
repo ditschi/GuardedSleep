@@ -12,7 +12,7 @@ import {
 } from "../contract";
 import type { AlertSink } from "./alert-sink";
 import { tonePlanForLink } from "./audio";
-import type { Clock } from "./clock";
+import type { Clock, ElapsedMs } from "./clock";
 import {
   TALK_AFTER_LISTEN_MS,
   TALK_MIC_SILENT_BELOW,
@@ -139,7 +139,7 @@ export class ParentTalkModel {
    * The level of the parent's own microphone while a talk has it attached. Presentation only:
    * nothing here reaches the core, and the line stays visual (the screen never speaks it).
    */
-  onMicLevel(rms: number, now: number): void {
+  onMicLevel(rms: number, now: ElapsedMs): void {
     this.now = now;
     if (this.phase !== "talking") return;
     if (rms >= TALK_MIC_SILENT_BELOW) {
@@ -156,7 +156,7 @@ export class ParentTalkModel {
     this.micSilent = false;
   }
 
-  onEvent(event: LinkEvent, now: number): void {
+  onEvent(event: LinkEvent, now: ElapsedMs): void {
     this.now = now;
     switch (event.type) {
       case "talk_changed":
@@ -187,7 +187,7 @@ export class ParentTalkModel {
     this.publish();
   }
 
-  onTick(now: number): void {
+  onTick(now: ElapsedMs): void {
     this.now = now;
     if (this.resultUntil !== null && now >= this.resultUntil) {
       this.resultUntil = null;

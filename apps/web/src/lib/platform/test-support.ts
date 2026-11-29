@@ -4,7 +4,7 @@
  * (the bundle only contains what `main.ts` reaches).
  */
 import type { IceCandidate, IceServer } from "@guardedsleep/core-wasm";
-import type { Cancel, Clock, Timers } from "./clock";
+import { elapsedAt, type Cancel, type Clock, type ElapsedMs, type Timers } from "./clock";
 import type {
   AttemptListener,
   AttemptPort,
@@ -22,8 +22,8 @@ export class FakeTime implements Clock, Timers {
   private seq = 0;
   private readonly tasks = new Map<number, { at: number; every: number | null; fn: () => void }>();
 
-  elapsedMs(): number {
-    return this.now;
+  elapsedMs(): ElapsedMs {
+    return elapsedAt(this.now);
   }
 
   wallMs(): number {

@@ -4,6 +4,7 @@ import { makePairingState, type AppState, type PairingError, type PairingState }
 import { signalingUrlsOf } from "./invite-mailboxes";
 import { PAIRING_UNREACHABLE_AFTER_MS } from "./policy";
 import type { PendingPairing, Run, StoredPairing } from "./run-state";
+import type { ElapsedMs } from "./clock";
 
 /** What the keeper needs from the controller that owns it. */
 export interface PairingKeeperHost {
@@ -14,13 +15,13 @@ export interface PairingKeeperHost {
 }
 
 /** The invite is dead: the baby's code has expired. */
-function inviteExpired(r: Run, pending: PendingPairing, now: number): boolean {
+function inviteExpired(r: Run, pending: PendingPairing, now: ElapsedMs): boolean {
   const expiry = pending.expiresAtElapsedMs;
   return r.role === "baby" && expiry !== null && now >= expiry;
 }
 
 /** The parent has waited long enough without a verified link to say "server not reachable". */
-function unreachableDue(r: Run, pending: PendingPairing, now: number): boolean {
+function unreachableDue(r: Run, pending: PendingPairing, now: ElapsedMs): boolean {
   return (
     r.role === "parent" &&
     !pending.unreachableShown &&
@@ -84,7 +85,7 @@ export class PairingKeeper {
     }
   }
 
-  checkTimers(r: Run, now: number): void {
+  checkTimers(r: Run, now: ElapsedMs): void {
     const pending = r.pending;
     if (!pending) return;
     if (inviteExpired(r, pending, now)) {

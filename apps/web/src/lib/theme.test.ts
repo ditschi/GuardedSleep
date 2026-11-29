@@ -14,7 +14,8 @@ import {
   type ThemeSetting,
 } from "./theme";
 
-import { NIGHT_STORAGE_KEY, localOffsetMs, nightActive, type NightSettings } from "./night-mode";
+import { NIGHT_STORAGE_KEY, nightActive, type NightSettings } from "./night-mode";
+import { localMoment, timeOfDay } from "./night-window";
 import bootScript from "../../public/theme-boot.js?raw";
 
 describe("resolveTheme", () => {
@@ -196,8 +197,8 @@ describe("theme-boot.js agrees with nightActive", () => {
   function auto(over: { from?: number; to?: number } = {}): NightSettings {
     return {
       nightMode: "auto",
-      nightFromMinute: over.from ?? 21 * 60,
-      nightToMinute: over.to ?? 7 * 60,
+      nightFromMinute: timeOfDay(0, over.from ?? 21 * 60),
+      nightToMinute: timeOfDay(0, over.to ?? 7 * 60),
       nightOverride: null,
     };
   }
@@ -207,7 +208,7 @@ describe("theme-boot.js agrees with nightActive", () => {
     const local = new Date(2026, 9, 20, 0, minuteOfDay, 0).getTime();
     vi.useFakeTimers();
     vi.setSystemTime(local);
-    const expected = nightActive(s, local, localOffsetMs(local));
+    const expected = nightActive(s, localMoment(local));
     const scheme = bootNight({
       mode: s.nightMode,
       from: s.nightFromMinute,

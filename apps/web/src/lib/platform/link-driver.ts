@@ -9,7 +9,7 @@ import type {
   LinkInput,
   LinkStatus,
 } from "@guardedsleep/core-wasm";
-import type { Cancel, Clock, Timers } from "./clock";
+import type { Cancel, Clock, Timers, ElapsedMs } from "./clock";
 import type { AttemptPort, InboundAudioStats, MediaEngine } from "./media-engine";
 import {
   AUDIO_LEVEL_MS,
@@ -27,21 +27,21 @@ import { AttemptSet, type TalkMicRef } from "./attempt-set";
 import { MailboxSockets } from "./mailbox-sockets";
 
 type ActionOf<K extends LinkAction["type"]> = Extract<LinkAction, { type: K }>;
-type ActionHandlers = { [K in LinkAction["type"]]: (action: ActionOf<K>, now: number) => void };
+type ActionHandlers = { [K in LinkAction["type"]]: (action: ActionOf<K>, now: ElapsedMs) => void };
 
 /** What the controller wants to hear from one run. Called synchronously from the driver. */
 export interface LinkListener {
-  onStatus(status: LinkStatus, nowMs: number): void;
-  onEvent(event: LinkEvent, nowMs: number): void;
-  onTick(nowMs: number): void;
+  onStatus(status: LinkStatus, nowMs: ElapsedMs): void;
+  onEvent(event: LinkEvent, nowMs: ElapsedMs): void;
+  onTick(nowMs: ElapsedMs): void;
   /** Baby: microphone level for the meter, about 10 Hz. */
-  onMicLevel(rms: number, nowMs: number): void;
+  onMicLevel(rms: number, nowMs: ElapsedMs): void;
   /** Parent: level of the received audio, about 10 Hz while audio flows. */
-  onRemoteLevel(rms: number, nowMs: number): void;
+  onRemoteLevel(rms: number, nowMs: ElapsedMs): void;
   /** Parent: level of its own microphone while a talk has it attached, about 2 Hz. */
-  onTalkMicLevel(rms: number, nowMs: number): void;
+  onTalkMicLevel(rms: number, nowMs: ElapsedMs): void;
   /** Parent: inbound audio counters every few seconds. */
-  onInboundStats(stats: InboundAudioStats, nowMs: number): void;
+  onInboundStats(stats: InboundAudioStats, nowMs: ElapsedMs): void;
   /** The run is fully torn down. */
   onTornDown(): void;
 }
@@ -210,8 +210,8 @@ export class LinkDriver {
     }
   }
 
-  private execute(action: LinkAction, now: number): void {
-    const run = this.actions[action.type] as (a: LinkAction, now: number) => void;
+  private execute(action: LinkAction, now: ElapsedMs): void {
+    const run = this.actions[action.type] as (a: LinkAction, now: ElapsedMs) => void;
     run(action, now);
   }
 

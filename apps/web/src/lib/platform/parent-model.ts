@@ -11,7 +11,7 @@ import {
   type ReadinessIssue,
 } from "../contract";
 import type { AlertSink, LinkSnapshot } from "./alert-sink";
-import type { Clock } from "./clock";
+import type { Clock, ElapsedMs } from "./clock";
 import type { InboundAudioStats } from "./media-engine";
 import { NoiseTracker } from "./noise-tracker";
 import { QuietSince } from "./quiet-since";
@@ -46,7 +46,7 @@ const HEARTBEAT_VISIBLE_MS = 12_000;
 const LOUD_RECENT_MS = 3_000;
 
 type EventOf<K extends LinkEvent["type"]> = Extract<LinkEvent, { type: K }>;
-type EventHandlers = { [K in LinkEvent["type"]]: (event: EventOf<K>, now: number) => void };
+type EventHandlers = { [K in LinkEvent["type"]]: (event: EventOf<K>, now: ElapsedMs) => void };
 
 /** The parts a `ParentModel` is built from. */
 export interface ParentModelDeps {
@@ -197,7 +197,7 @@ export class ParentModel {
   }
 
   /** A monitoring run starts: "Monitoring for {duration}" counts from here (core clock). */
-  beginRun(now: number): void {
+  beginRun(now: ElapsedMs): void {
     this.monitoringSince = now;
     this.publish(now);
   }
@@ -230,7 +230,7 @@ export class ParentModel {
 
   // ---- link --------------------------------------------------------------------------------
 
-  onStatus(status: LinkStatus, now: number): void {
+  onStatus(status: LinkStatus, now: ElapsedMs): void {
     const prev = this.phase;
     const next = phaseOf(status.state);
     this.last = status;
@@ -245,7 +245,7 @@ export class ParentModel {
     this.publish(now);
   }
 
-  private onConnected(prev: LinkPhase, now: number): void {
+  private onConnected(prev: LinkPhase, now: ElapsedMs): void {
     this.statsPrev = null;
     // After an outage "quiet" must be earned: only a complete summary restores it.
     this.quiet.connected(prev === "reconnecting", this.clock.wallMs(), now);
@@ -259,8 +259,8 @@ export class ParentModel {
     this.missed = null;
   }
 
-  onEvent(event: LinkEvent, now: number): void {
-    const handle = this.handlers[event.type] as (e: LinkEvent, now: number) => void;
+  onEvent(event: LinkEvent, now: ElapsedMs): void {
+    const handle = this.handlers[event.type] as (e: LinkEvent, now: ElapsedMs) => void;
     handle(event, now);
     this.publish(now);
   }
@@ -278,7 +278,7 @@ export class ParentModel {
     if (quietRestarts) this.quiet.restart(this.clock.wallMs());
   }
 
-  onRemoteLevel(rms: number, now: number): void {
+  onRemoteLevel(rms: number, now: ElapsedMs): void {
     this.remoteLevel = Math.max(rms, this.remoteLevel * DECAY);
     this.remoteAt = now;
     const threshold = this.threshold();
@@ -290,7 +290,7 @@ export class ParentModel {
     this.publish(now);
   }
 
-  onInboundStats(stats: InboundAudioStats, now: number): void {
+  onInboundStats(stats: InboundAudioStats, now: ElapsedMs): void {
     const prev = this.statsPrev;
     this.statsPrev = stats;
     if (prev) {
@@ -304,7 +304,7 @@ export class ParentModel {
     this.publish(now);
   }
 
-  onTick(now: number): void {
+  onTick(now: ElapsedMs): void {
     if (now - this.remoteAt > STALE_AUDIO_MS) this.remoteLevel *= DECAY;
     this.tickNoise(now);
     this.tickTest(now);
@@ -318,7 +318,7 @@ export class ParentModel {
     this.publish(now);
   }
 
-  private tickNoise(now: number): void {
+  private tickNoise(now: ElapsedMs): void {
     if (!this.tracker.tick(now)) return;
     this.quiet.endedNoise(
       this.phase === "connected",
@@ -328,14 +328,14 @@ export class ParentModel {
     this.sink.noiseEnded();
   }
 
-  private tickTest(now: number): void {
+  private tickTest(now: ElapsedMs): void {
     if (this.testUntilElapsed === null || now < this.testUntilElapsed) return;
     this.testUntilElapsed = null;
     // A real event that started meanwhile owns the notification.
     if (!this.tracker.active) this.sink.noiseEnded();
   }
 
-  private tickSnooze(now: number): void {
+  private tickSnooze(now: ElapsedMs): void {
     if (!this.snoozeState.endedAt(now)) return;
     this.effects.snoozeEnded();
     // Noise that is still going at the end of the snooze alerts immediately.
@@ -348,7 +348,7 @@ export class ParentModel {
   // ---- user intents ------------------------------------------------------------------------
 
   /** False when the request is ignored (not connected). */
-  setListen(mode: ListenMode, now: number): boolean {
+  setListen(mode: ListenMode, now: ElapsedMs): boolean {
     if (this.phase !== "connected" && mode !== "off") return false;
     this.listen.set(mode, now);
     if (mode !== "off") this.effects.muteRemote(false);
@@ -361,7 +361,7 @@ export class ParentModel {
     this.sink.stopNoiseSound();
   }
 
-  requestSilence(now: number): void {
+  requestSilence(now: ElapsedMs): void {
     this.silence.request(now);
     this.publish(now);
   }
@@ -385,14 +385,14 @@ export class ParentModel {
    * full-screen path as a real alert, but no sound event, so the monitor never says "Sound
    * detected" for it and a real alert during the test still raises as usual.
    */
-  private onTest(snoozed: boolean, now: number): void {
+  private onTest(snoozed: boolean, now: ElapsedMs): void {
     this.testUntilElapsed = now + TEST_ALERT_MS;
     this.effects.testAlertArrived(this.clock.wallMs());
     this.effects.muteRemote(snoozed && this.listen.mode === "off");
     this.sink.noiseAlert(this.tracker.active ? "continue" : "new", true, snoozed);
   }
 
-  private onNoise(probe: boolean, snoozed: boolean, now: number): void {
+  private onNoise(probe: boolean, snoozed: boolean, now: ElapsedMs): void {
     if (probe) {
       this.onTest(snoozed, now);
       return;
@@ -410,7 +410,7 @@ export class ParentModel {
     this.sink.noiseAlert(kind, probe, snoozed);
   }
 
-  private onPeerStatus(s: DeviceStatus, now: number): void {
+  private onPeerStatus(s: DeviceStatus, now: ElapsedMs): void {
     this.peerStatus = s;
     this.silence.onPeerStatus(s.quiet_active === true, now);
   }
@@ -428,7 +428,7 @@ export class ParentModel {
     this.sink.notice({ type: "missed_events", count: complete ? count : null, downMs });
   }
 
-  private publishLink(now: number): void {
+  private publishLink(now: ElapsedMs): void {
     const s = this.last;
     if (!s) return;
     const ui = linkUiOf(s, this.quality);
@@ -444,16 +444,16 @@ export class ParentModel {
     this.sink.linkState(snapshot);
   }
 
-  private staleHint(now: number): boolean {
+  private staleHint(now: ElapsedMs): boolean {
     return this.peerAbsentSince !== null && now - this.peerAbsentSince > STALE_PAIRING_MS;
   }
 
-  private meter(now: number): number {
+  private meter(now: ElapsedMs): number {
     const hb = now - this.heartbeatAt < HEARTBEAT_VISIBLE_MS ? this.heartbeatRms : 0;
     return Math.min(1, Math.max(0, Math.max(this.remoteLevel, hb)));
   }
 
-  private publish(now: number): void {
+  private publish(now: ElapsedMs): void {
     this.onChange(this.build(now));
   }
 
@@ -463,13 +463,13 @@ export class ParentModel {
     return { atWallMs: since, durationMs: Math.max(0, (this.noiseLastWall ?? since) - since) };
   }
 
-  private linkUi(now: number): ParentMonitorState["link"] {
+  private linkUi(now: ElapsedMs): ParentMonitorState["link"] {
     const s = this.last;
     if (!s) return { ...defaultLinkUi(), hints: this.hints };
     return { ...linkUiOf(s, this.quality, this.hints), stalePairingHint: this.staleHint(now) };
   }
 
-  private build(now: number): ParentMonitorState {
+  private build(now: ElapsedMs): ParentMonitorState {
     return {
       ...defaultParentMonitor(),
       link: this.linkUi(now),

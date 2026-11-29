@@ -1,4 +1,5 @@
 import { MISSED_EVENTS_GRACE_MS } from "./policy";
+import type { ElapsedMs } from "./clock";
 
 /**
  * "All quiet since": the wall time shown to the parent. After an outage quiet must be earned: only
@@ -15,7 +16,7 @@ export class QuietSince {
   }
 
   /** The link became connected; `afterOutage` when it was reconnecting before. */
-  connected(afterOutage: boolean, wall: number, now: number): void {
+  connected(afterOutage: boolean, wall: number, now: ElapsedMs): void {
     this.reconnect = wall;
     if (afterOutage) {
       this.wall = null;
@@ -49,7 +50,7 @@ export class QuietSince {
   }
 
   /** No summary arrived (baby restarted, or older peer): the reconnect time is the honest fallback. */
-  expireGrace(now: number): void {
+  expireGrace(now: ElapsedMs): void {
     if (this.awaitingUntil === null || now < this.awaitingUntil) return;
     this.awaitingUntil = null;
     this.wall = this.reconnect;

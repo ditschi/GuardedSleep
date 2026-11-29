@@ -6,8 +6,21 @@
  * user-visible clock times use `wallMs`. If the wall clock is set back, `elapsedMs` stands still
  * until the wall clock catches up.
  */
+declare const elapsedBrand: unique symbol;
+
+/**
+ * A reading of the core's clock in ms (`Clock.elapsedMs`): it cannot be mixed up with a wall
+ * clock time. Differences and sums of readings are plain numbers.
+ */
+export type ElapsedMs = number & { readonly [elapsedBrand]: true };
+
+/** A reading of the core's clock at `ms`. */
+export function elapsedAt(ms: number): ElapsedMs {
+  return ms as ElapsedMs;
+}
+
 export interface Clock {
-  elapsedMs(): number;
+  elapsedMs(): ElapsedMs;
   wallMs(): number;
 }
 
@@ -17,7 +30,7 @@ export function createClock(wall: () => number = Date.now): Clock {
     elapsedMs() {
       const now = Math.floor(wall());
       if (now > last) last = now;
-      return last;
+      return elapsedAt(last);
     },
     wallMs: wall,
   };
