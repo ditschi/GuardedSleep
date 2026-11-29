@@ -1,0 +1,220 @@
+//! `Debug` of the input and action surface, written by hand: a derived one would print the parent
+//! secret (the `parent_pin` message) or a TURN credential (the `ice_servers` frame) into whatever
+//! logs a `{:?}` (found by the log canary, AGENTS.md section 7.6).
+
+use std::fmt;
+
+use serde_json::Value;
+
+use super::action::LinkAction;
+use super::input::LinkInput;
+
+/// What a `Debug` prints instead of a `parent_pin` message.
+pub const PARENT_PIN_REDACTED: &str = "<parent_pin redacted>";
+
+/// What a `Debug` prints instead of a TURN user name or credential.
+const CREDENTIAL_REDACTED: &str = "<redacted>";
+
+/// True for the DataChannel text of a `parent_pin` message (it carries the parent secret). One
+/// test for both `Debug` impls and for the log canary of the simulation, so what is redacted and
+/// what the canary treats as the pin message cannot drift apart.
+pub fn carries_parent_pin(text: &str) -> bool {
+    text.contains("\"parent_pin\"")
+}
+
+// Prints the serialized form, with the secret-carrying text redacted: the baby receives the
+// parent secret as the text of an `AttemptDataMessage`, and the TURN credential arrives in a
+// `MailboxFrame`.
+impl fmt::Debug for LinkInput {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Ok(mut value) = serde_json::to_value(self) else {
+            return f.write_str("LinkInput(<unprintable>)");
+        };
+        match self {
+            LinkInput::AttemptDataMessage { text, .. } => redact_parent_pin(&mut value, text),
+            LinkInput::MailboxFrame { bytes, .. } => redact_turn_credential(&mut value, bytes),
+            _ => {}
+        }
+        write!(f, "{value}")
+    }
+}
+
+/// Replaces the `text` of the serialized input `value` when it is a `parent_pin`.
+fn redact_parent_pin(value: &mut Value, text: &str) {
+    if !carries_parent_pin(text) {
+        return;
+    }
+    if let Some(slot) = value.get_mut("text") {
+        *slot = Value::from(PARENT_PIN_REDACTED);
+    }
+}
+
+/// An `ice_servers` frame carries the TURN credential (design section 7: never logged): the
+/// serialized input `value` shows the frame with user name and credential replaced.
+fn redact_turn_credential(value: &mut Value, bytes: &str) {
+    let Ok(mut frame) = serde_json::from_str::<Value>(bytes) else {
+        return;
+    };
+    if frame.get("type").and_then(Value::as_str) != Some("ice_servers") {
+        return;
+    }
+    let Some(fields) = frame.as_object_mut() else {
+        return;
+    };
+    for name in ["username", "credential"] {
+        if let Some(field) = fields.get_mut(name) {
+            *field = Value::from(CREDENTIAL_REDACTED);
+        }
+    }
+    if let Some(slot) = value.get_mut("bytes") {
+        *slot = Value::from(frame.to_string());
+    }
+}
+
+/// One variant printed like a derived `Debug` would.
+fn variant(
+    f: &mut fmt::Formatter<'_>,
+    name: &str,
+    fields: &[(&str, &dyn fmt::Debug)],
+) -> fmt::Result {
+    let mut shown = f.debug_struct(name);
+    for (field, value) in fields {
+        shown.field(field, value);
+    }
+    shown.finish()
+}
+
+// The one action that carries the parent secret (`parent_pin`) never prints it. The variants are
+// printed in three groups, each a short table.
+impl fmt::Debug for LinkAction {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            LinkAction::OpenMailbox { .. }
+            | LinkAction::MailboxSend { .. }
+            | LinkAction::CloseMailbox { .. }
+            | LinkAction::Emit { .. } => fmt_transport(self, f),
+            LinkAction::CreateAttempt { .. }
+            | LinkAction::CloseAttempt { .. }
+            | LinkAction::CreateOffer { .. }
+            | LinkAction::SetRemoteDescription { .. }
+            | LinkAction::CreateAnswer { .. }
+            | LinkAction::AddIceCandidate { .. }
+            | LinkAction::SendData { .. } => fmt_attempt(self, f),
+            LinkAction::SetMicEnabled { .. }
+            | LinkAction::ApplyQuiet
+            | LinkAction::SendProbeTone { .. }
+            | LinkAction::SetTalkMic { .. }
+            | LinkAction::SetPlaybackDucked { .. }
+            | LinkAction::PlayTalkChime { .. }
+            | LinkAction::SetTalkPlayback { .. } => fmt_device(self, f),
+        }
+    }
+}
+
+/// The mailbox actions and the event carrier.
+fn fmt_transport(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    match action {
+        LinkAction::OpenMailbox { id, kind, url } => variant(
+            f,
+            "OpenMailbox",
+            &[("id", id), ("kind", kind), ("url", url)],
+        ),
+        LinkAction::MailboxSend { id, frame } => {
+            variant(f, "MailboxSend", &[("id", id), ("frame", frame)])
+        }
+        LinkAction::CloseMailbox { id } => variant(f, "CloseMailbox", &[("id", id)]),
+        LinkAction::Emit { event } => variant(f, "Emit", &[("event", event)]),
+        _ => Ok(()),
+    }
+}
+
+/// The actions of the one live attempt.
+fn fmt_attempt(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    match action {
+        LinkAction::CreateAttempt {
+            attempt,
+            offerer,
+            ice_servers,
+        } => variant(
+            f,
+            "CreateAttempt",
+            &[
+                ("attempt", attempt),
+                ("offerer", offerer),
+                ("ice_servers", ice_servers),
+            ],
+        ),
+        LinkAction::CloseAttempt { attempt } => variant(f, "CloseAttempt", &[("attempt", attempt)]),
+        LinkAction::CreateOffer { attempt } => variant(f, "CreateOffer", &[("attempt", attempt)]),
+        LinkAction::CreateAnswer { attempt } => variant(f, "CreateAnswer", &[("attempt", attempt)]),
+        LinkAction::SetRemoteDescription {
+            attempt,
+            sdp_type,
+            sdp,
+        } => variant(
+            f,
+            "SetRemoteDescription",
+            &[("attempt", attempt), ("sdp_type", sdp_type), ("sdp", sdp)],
+        ),
+        LinkAction::AddIceCandidate { attempt, candidate } => variant(
+            f,
+            "AddIceCandidate",
+            &[("attempt", attempt), ("candidate", candidate)],
+        ),
+        LinkAction::SendData { attempt, text } => {
+            let shown: &dyn fmt::Debug = if carries_parent_pin(text) {
+                &PARENT_PIN_REDACTED
+            } else {
+                text
+            };
+            variant(f, "SendData", &[("attempt", attempt), ("text", shown)])
+        }
+        _ => Ok(()),
+    }
+}
+
+/// The actions on the phone's microphone, the quiet mode and the talk-back audio.
+fn fmt_device(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    match action {
+        LinkAction::SetMicEnabled { enabled } => {
+            variant(f, "SetMicEnabled", &[("enabled", enabled)])
+        }
+        LinkAction::ApplyQuiet => variant(f, "ApplyQuiet", &[]),
+        LinkAction::SendProbeTone { duration_ms } => {
+            variant(f, "SendProbeTone", &[("duration_ms", duration_ms)])
+        }
+        LinkAction::SetTalkMic { attempt, enabled } => variant(
+            f,
+            "SetTalkMic",
+            &[("attempt", attempt), ("enabled", enabled)],
+        ),
+        LinkAction::SetPlaybackDucked { attempt, ducked } => variant(
+            f,
+            "SetPlaybackDucked",
+            &[("attempt", attempt), ("ducked", ducked)],
+        ),
+        LinkAction::PlayTalkChime { attempt, level } => variant(
+            f,
+            "PlayTalkChime",
+            &[("attempt", attempt), ("level", level)],
+        ),
+        LinkAction::SetTalkPlayback {
+            attempt,
+            enabled,
+            level,
+            fade_in_ms,
+            until_ms,
+        } => variant(
+            f,
+            "SetTalkPlayback",
+            &[
+                ("attempt", attempt),
+                ("enabled", enabled),
+                ("level", level),
+                ("fade_in_ms", fade_in_ms),
+                ("until_ms", until_ms),
+            ],
+        ),
+        _ => Ok(()),
+    }
+}

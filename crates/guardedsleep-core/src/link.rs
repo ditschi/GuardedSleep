@@ -37,7 +37,6 @@ use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use chacha20::ChaCha20Rng;
 use chacha20::rand_core::{Rng, SeedableRng};
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use zeroize::Zeroize;
 
@@ -51,888 +50,39 @@ use crate::invite::{InviteMailbox, filter_only_local, validate_mailboxes};
 use crate::mailbox::{Mailbox, MailboxId, MailboxKind, MailboxSet, MailboxState};
 use crate::noise::{GateChange, NoiseGate};
 use crate::pairing::{
-    PARENT_SECRET_LEN, ParentSecret, baby_proof_mac, decode_psk, derive_room_id, macs_equal,
-    parent_proof_mac,
+    PARENT_SECRET_LEN, ParentSecret, baby_proof_mac, derive_room_id, macs_equal, parent_proof_mac,
 };
 use crate::protocol::{
-    DataMessage, DeviceStatus, IceCandidate, MAX_BUNDLED_CANDIDATES, Member, PlaybackResult, Role,
-    ServerMessage, SignalPayload, clean_device_name, encode_data_message, encode_hello,
-    encode_ping, encode_signal, parse_server_message, parse_signal_payload, signal_payload_json,
+    DataMessage, DeviceStatus, IceCandidate, MAX_BUNDLED_CANDIDATES, Member, Role, ServerMessage,
+    SignalPayload, clean_device_name, encode_data_message, encode_hello, encode_ping,
+    encode_signal, parse_server_message, parse_signal_payload, signal_payload_json,
 };
 use crate::session::ConfigError;
-use crate::talk::{TalkLevel, TalkState};
 
+mod action;
+mod config;
+mod constants;
+mod event;
+mod input;
+mod message_keys;
+mod redact;
+mod status;
 mod talk_flow;
-use talk_flow::{TalkCore, TalkSettings};
 
-/// Retry delays before the next attempt, indexed by consecutive failures (ADR-017 §6).
-const BACKOFF_MS: [u64; 5] = [0, 1_000, 2_000, 4_000, 8_000];
-const CAP_MS: u64 = 15_000;
-const LONG_OUTAGE_MS: u64 = 600_000;
-const LONG_CAP_MS: u64 = 30_000;
-const MISMATCH_HOLD_MS: u64 = 15_000;
-const SIGNALING_PING_MS: u64 = 15_000;
-const SIGNALING_DEAD_MS: u64 = 35_000;
-const SIGNALING_OPEN_TIMEOUT_MS: u64 = 15_000;
-const LEVEL1_MS: u64 = 20_000;
-const LEVEL3_MS: u64 = 180_000;
-const ACK_MS: u64 = 300_000;
-const LISTEN_RESUME_MS: u64 = 60_000;
-/// A parent noise event ends after this long without a loud signal (the 2-minute quiet rule).
-const NOISE_EVENT_QUIET_MS: u64 = 120_000;
-/// A snoozed event restarts when the snooze ends only if the noise was loud this recently: the
-/// same "still loud at snooze end" window as the platforms' `ParentModel` (3 s). The core sees
-/// the level only through noise alerts and heartbeats, so one heartbeat interval is added (see
-/// `noise_recent_ms`); a bare 3 s would drop nearly every sustained event at snooze end.
-const NOISE_RECENT_MS: u64 = 3_000;
-/// Smallest accepted noise escalation delay.
-const MIN_NOISE_ESCALATION_MS: u64 = 1_000;
-const QUIET_RATE_MS: u64 = 10_000;
-const MIC_SILENT_MS: u64 = 30_000;
-const PROBE_TONE_MS: u64 = 2_000;
-const MEDIA_BLOCKED_AFTER: u32 = 3;
-const FIRST_PAIRING_MISMATCHES: u32 = 2;
-const ALERT_LOG_CAP: usize = 128;
-/// The presence message (`here`): its content is only a tag; role, session and challenge travel in
-/// the authenticated envelope fields.
-const HERE_MESSAGE: &str = r#"{"type":"here"}"#;
-/// Unsolicited `here` repeats while the peer is a room member but has not confirmed a session:
-/// after these delays, then every [`HERE_LONG_MS`].
-const HERE_BACKOFF_MS: [u64; 3] = [5_000, 15_000, 60_000];
-const HERE_LONG_MS: u64 = 300_000;
-/// While an attempt is verified the mailboxes are closed; every 30 minutes they open briefly to
-/// check that a recovery path still exists (`signaling-mailboxes`, "Mailboxes closed while
-/// connected").
-const PROBE_EVERY_MS: u64 = 30 * 60 * 1000;
-/// A reachability probe that has not connected after this long counts as unreachable.
-const PROBE_TIMEOUT_MS: u64 = 10_000;
-/// A pinned baby waits this long after the DTLS verification for the parent proof.
-const PARENT_PROOF_WAIT_MS: u64 = 10_000;
-/// At most one `unknown_parent_attempt` warning per this long.
-const PARENT_WARN_MIN_MS: u64 = 300_000;
-/// After this many attempts in a row in which the pinned baby gave no proof the parent says the
-/// baby does not recognise it.
-const BABY_UNRECOGNISED_AFTER: u32 = 3;
-/// The peers' wall clocks may differ this much (seconds) before the `clock_skew` hint appears.
-const CLOCK_SKEW_S: u64 = 600;
-/// Hint keys (`LinkEvent::Hint`); also in [`message_keys`].
-const HINT_CLOCK_SKEW: &str = "clock_skew";
-const HINT_RECOVERY: &str = "recovery_path_unavailable";
-/// An offer, answer or `request_offer` that got no reply after this long is sent once more, with
-/// the same envelope id (`signaling-mailboxes`, "Delivery is acknowledged by the peer").
-const RESEND_AFTER_MS: u64 = 6_000;
-/// A baby that sees a ready parent waits this long for the parent's `request_offer` before it
-/// offers unasked (`Offer direction`). Without it the baby's presence-triggered offer and the
-/// parent's request cross and the setup builds two attempts. Longer than a mailbox round trip,
-/// shorter than [`RESEND_AFTER_MS`], so a lost request costs one grace, not a resend.
-const BABY_OFFER_GRACE_MS: u64 = 2_500;
-/// Local ICE candidates are bundled into one `ice` message: the first batch leaves this long after
-/// the first candidate, a second batch no sooner than [`ICE_SECOND_BATCH_MS`] after the first.
-const ICE_FLUSH_MS: u64 = 400;
-const ICE_SECOND_BATCH_MS: u64 = 2_000;
-/// The PSK is 32 random bytes (QR pairing, ADR-004).
-const PSK_LEN: usize = 32;
-/// Longest gap between `audio_level` samples that still counts as "the baby was listening".
-const MAX_AUDIO_GAP_MS: u64 = 2_000;
+pub use action::LinkAction;
+pub use config::{LinkConfig, SEED_LEN};
+pub use constants::{MAX_HEARTBEAT_MS, MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS, MIN_NOISE_HOLD_MS};
+pub use event::LinkEvent;
+pub use input::LinkInput;
+pub use message_keys::message_keys;
+pub use redact::{PARENT_PIN_REDACTED, carries_parent_pin};
+pub use status::{LinkState, LinkStatus};
+
 pub use crate::noise::{MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
-pub const MIN_NOISE_HOLD_MS: u64 = 1_000;
-pub const MAX_NOISE_HOLD_MS: u64 = 15_000;
-const LOW_BATTERY_PCT: u8 = 15;
-const CRITICAL_BATTERY_PCT: u8 = 5;
-pub const MIN_HEARTBEAT_MS: u64 = 5_000;
-pub const MAX_HEARTBEAT_MS: u64 = 15_000;
 
-/// Every UI key the core can put into a [`LinkStatus`] (`key`, `cause`) or a `security_warning`
-/// event. The i18n check verifies that each one exists in `locales/en.json`.
-pub fn message_keys() -> &'static [&'static str] {
-    &[
-        // failed_needs_user keys
-        "pairing_key_mismatch",
-        "update_required",
-        // cause hints from escalation level 2
-        "server_unreachable",
-        "peer_absent",
-        "media_blocked",
-        // security_warning keys
-        "wrong_key_attempt",
-        "unknown_parent_attempt",
-        "talk_audio_outside_grant",
-        // sticky causes (`LinkStatus::cause`) that tell the user to pair again
-        "pair_again",
-        "baby_unrecognised",
-        // hint keys (`LinkEvent::Hint`)
-        HINT_CLOCK_SKEW,
-        HINT_RECOVERY,
-    ]
-}
-
-/// Length of [`LinkConfig::seed`].
-pub const SEED_LEN: usize = 32;
-
-/// The seed travels as 64 lowercase hex characters in JSON (config of the wasm binding and
-/// simulation traces); UniFFI sees plain bytes.
-mod seed_hex {
-    use serde::{Deserialize, Deserializer, Serializer, de::Error};
-    use zeroize::Zeroizing;
-
-    pub fn serialize<S: Serializer>(bytes: &[u8], s: S) -> Result<S::Ok, S::Error> {
-        // The hex text is the seed too: wipe it when done.
-        let mut out = Zeroizing::new(String::with_capacity(bytes.len() * 2));
-        for b in bytes {
-            out.push(char::from_digit(u32::from(b >> 4), 16).unwrap_or('0'));
-            out.push(char::from_digit(u32::from(b & 0xf), 16).unwrap_or('0'));
-        }
-        s.serialize_str(&out)
-    }
-
-    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<u8>, D::Error> {
-        let text = Zeroizing::new(String::deserialize(d)?);
-        if !text.len().is_multiple_of(2) || !text.is_ascii() {
-            return Err(D::Error::custom("seed must be hex"));
-        }
-        text.as_bytes()
-            .chunks(2)
-            .map(|pair| {
-                let digit = |c: u8| char::from(c).to_digit(16).map(|v| v as u8);
-                match pair {
-                    [hi, lo] => match (digit(*hi), digit(*lo)) {
-                        (Some(h), Some(l)) => Ok((h << 4) | l),
-                        _ => Err(D::Error::custom("seed must be hex")),
-                    },
-                    _ => Err(D::Error::custom("seed must be hex")),
-                }
-            })
-            .collect()
-    }
-}
-
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
-pub struct LinkConfig {
-    pub role: Role,
-    /// Pairing PSK (base64url). The room id is derived from it.
-    pub psk_b64url: String,
-    /// 32 fresh random bytes for the in-core CSPRNG (envelope nonces, session nonces, parent
-    /// secret). The platform draws a new seed for every run (Android `SecureRandom`, web
-    /// `crypto.getRandomValues`); reusing one would repeat nonces under a long-lived key.
-    /// Secret-class: never logged. `Link::new` fails without exactly 32 bytes, takes the bytes
-    /// and wipes its copy. JSON form: 64 hex characters.
-    #[serde(with = "seed_hex")]
-    #[cfg_attr(feature = "tsify", tsify(type = "string"))]
-    pub seed: Vec<u8>,
-    /// The PSK was verified successfully in an earlier run, so a mismatch is never terminal.
-    #[serde(default)]
-    pub paired_before: bool,
-    /// 5000..=15000.
-    pub heartbeat_interval_ms: u64,
-    /// Escalation level 2 starts this long after the last sign of life.
-    pub alarm_after_ms: u64,
-    pub noise_threshold: f64,
-    pub noise_hold_ms: u64,
-    /// A link only becomes verified once the platform also reported the remote DTLS certificate
-    /// fingerprint (`attempt_dtls_fingerprint`) and it matches the remote SDP. Defaults to `true`;
-    /// switch off only for a platform that cannot read WebRTC certificate stats.
-    #[serde(default = "default_true")]
-    pub require_dtls_fingerprint: bool,
-    /// The parent secret the platform persisted from the last [`LinkEvent::ParentPinned`] (baby:
-    /// the pinned parent; parent: the secret it drew, acknowledged or not). `None` before the first
-    /// pairing. Secret-class: never logged; `Link::new` takes the bytes and wipes its copy. JSON
-    /// form: 64 hex characters.
-    #[serde(default)]
-    #[cfg_attr(feature = "tsify", tsify(optional, type = "string"))]
-    pub pinned_parent: Option<ParentSecret>,
-    /// The end of the first-pairing window in Unix seconds: the expiry of the invite. Parent:
-    /// the raw secret is sent only before it (give the parsed invite's expiry on the first run and
-    /// the last `window_until_s` of `ParentPinned` on later runs; `None` after the baby
-    /// acknowledged, so the parent only proves). Baby: `parent_pin` is accepted only before it;
-    /// with `None` a baby that was paired before accepts no first parent at all.
-    #[serde(default)]
-    #[cfg_attr(feature = "tsify", tsify(optional))]
-    pub pin_window_until_s: Option<u64>,
-    /// Parent: this device's name, sent to the baby over the verified DataChannel only (at most 64
-    /// characters, control characters removed). Empty: no name. Never a fingerprint or an id.
-    #[serde(default)]
-    pub device_name: String,
-    /// The pairing's mailbox set: every `relay` and `lan` entry is one relay mailbox the core opens
-    /// at that address. Baby: the set is also sent to the parent after each verification (the
-    /// mailbox update); empty: none is sent.
-    #[serde(default)]
-    pub mailboxes: Vec<InviteMailbox>,
-    /// Development builds only: accept loopback `l:` entries in a received mailbox update, like
-    /// `parse_invite`'s flag of the same name.
-    #[serde(default)]
-    pub allow_dev_loopback: bool,
-    /// "Only same Wi-Fi or my own server" (`alpha-connection-model` design section 8). With it on
-    /// the core drops every `relay` entry whose host is `project_host`: from `mailboxes` at start
-    /// and from every received mailbox update (an update left empty is ignored). It never opens or
-    /// retries such a mailbox, so it asks for no project STUN or TURN either, and the set the baby
-    /// sends to the parent leaves it out. Without a `project_host` it filters nothing.
-    #[serde(default)]
-    pub only_local: bool,
-    /// The project server's host (`data/project-server.json`), lower-case DNS name, for
-    /// `only_local`. `Link::new` rejects anything else (`InvalidProjectHost`).
-    #[serde(default)]
-    #[cfg_attr(feature = "tsify", tsify(optional))]
-    pub project_host: Option<String>,
-}
-
-fn default_true() -> bool {
-    true
-}
-
-// Hand-written so the PSK and the seed can never reach a log through `{:?}`.
-impl std::fmt::Debug for LinkConfig {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("LinkConfig")
-            .field("role", &self.role)
-            .field("psk_b64url", &"<redacted>")
-            .field("seed", &"<redacted>")
-            .field("paired_before", &self.paired_before)
-            .field("heartbeat_interval_ms", &self.heartbeat_interval_ms)
-            .field("alarm_after_ms", &self.alarm_after_ms)
-            .field("noise_threshold", &self.noise_threshold)
-            .field("noise_hold_ms", &self.noise_hold_ms)
-            .field("require_dtls_fingerprint", &self.require_dtls_fingerprint)
-            .field(
-                "pinned_parent",
-                &self.pinned_parent.as_ref().map(|_| "<redacted>"),
-            )
-            .field("pin_window_until_s", &self.pin_window_until_s)
-            .field("device_name", &self.device_name)
-            .field("mailboxes", &self.mailboxes)
-            .field("allow_dev_loopback", &self.allow_dev_loopback)
-            .field("only_local", &self.only_local)
-            .field("project_host", &self.project_host)
-            .finish()
-    }
-}
-
-impl LinkConfig {
-    /// `seed` is the 32 fresh random bytes of [`LinkConfig::seed`]; `Link::new` rejects any other
-    /// length.
-    pub fn with_defaults(role: Role, psk_b64url: String, seed: &[u8]) -> Self {
-        Self {
-            role,
-            psk_b64url,
-            seed: seed.to_vec(),
-            paired_before: false,
-            heartbeat_interval_ms: 10_000,
-            alarm_after_ms: 60_000,
-            noise_threshold: 0.12,
-            noise_hold_ms: 800,
-            require_dtls_fingerprint: true,
-            pinned_parent: None,
-            pin_window_until_s: None,
-            device_name: String::new(),
-            mailboxes: Vec::new(),
-            allow_dev_loopback: false,
-            only_local: false,
-            project_host: None,
-        }
-    }
-
-    /// `2 * interval + 5 s` (ADR-017 §5).
-    pub fn liveness_ms(&self) -> u64 {
-        2 * self.heartbeat_interval_ms + 5_000
-    }
-
-    fn validate(&self) -> Result<Vec<u8>, ConfigError> {
-        let psk = decode_psk(&self.psk_b64url)
-            .filter(|k| k.len() == PSK_LEN)
-            .ok_or(ConfigError::InvalidPsk)?;
-        let interval_ok =
-            (MIN_HEARTBEAT_MS..=MAX_HEARTBEAT_MS).contains(&self.heartbeat_interval_ms);
-        // Loss must be detected at least 20 s before the alarm level, and the alarm must precede
-        // the audible level 3.
-        let alarm_ok = interval_ok
-            && self.alarm_after_ms >= self.liveness_ms() + 20_000
-            && self.alarm_after_ms < LEVEL3_MS;
-        if !alarm_ok {
-            return Err(ConfigError::InvalidTiming);
-        }
-        if self
-            .pinned_parent
-            .as_ref()
-            .is_some_and(|p| p.bytes.len() != PARENT_SECRET_LEN)
-        {
-            return Err(ConfigError::InvalidParentSecret);
-        }
-        if let Some(h) = &self.project_host
-            && !(crate::invite::is_hostname(h) && !h.bytes().any(|b| b.is_ascii_uppercase()))
-        {
-            return Err(ConfigError::InvalidProjectHost);
-        }
-        Ok(psk)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
-pub enum LinkState {
-    /// Started, never verified in this run.
-    Connecting,
-    Connected,
-    Reconnecting,
-    /// The peer announced a deliberate stop (ADR-017 §7); no escalation runs.
-    PeerStopped,
-    FailedNeedsUser,
-    Stopped,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
-pub struct LinkStatus {
-    pub state: LinkState,
-    /// Escalation level 0-3 while `connecting` / `reconnecting`, otherwise 0.
-    pub level: u8,
-    /// `failed_needs_user` key (see [`message_keys`]).
-    pub key: Option<String>,
-    /// Troubleshooter hint from level 2 (see [`message_keys`]).
-    pub cause: Option<String>,
-    /// Parent: sound and vibration of levels 2-3 are muted until this time.
-    pub acknowledged_until: Option<u64>,
-    /// Monotonic time (same clock as the inputs) of the last verified contact with the peer, so a
-    /// UI can show "last contact N min ago". Set while `connecting` (after a first contact),
-    /// `reconnecting` and `peer_stopped`; `None` while `connected` (the contact is "now", and a
-    /// moving value would re-emit the status on every message) and before any contact.
-    pub last_alive_ms: Option<u64>,
-    /// Core-clock time the outage started: the last verified contact, or the run start before any
-    /// contact. Set while `connecting` and `reconnecting`, otherwise `None`. Read-only, from stored
-    /// times (never from `now`), so it stays constant within a level and adds no re-emission.
-    pub down_since_ms: Option<u64>,
-    /// Core-clock time the next escalation level starts, from the configured thresholds. `None`
-    /// at level 3, while acknowledged, and outside `connecting` / `reconnecting`. Constant within
-    /// a level, like `down_since_ms`.
-    pub next_level_at_ms: Option<u64>,
-}
-
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
-pub enum LinkInput {
-    Start {
-        entropy: u64,
-    },
-    /// The platform's wall clock in Unix seconds: at start, with ticks and after a time change.
-    /// Read for the `here` message and the `clock_skew` comparison with the peer only; never used
-    /// for liveness or escalation, which run on the monotonic clock.
-    WallClock {
-        unix_s: u64,
-    },
-    Stop,
-    /// Parent: "I'm checking" - mute levels 2-3 for 5 minutes.
-    AcknowledgeAlarm,
-    /// Parent: "OK, stop here too" on the notice that the baby stopped on purpose. Stops the link
-    /// only while it is still `peer_stopped` and no new attempt has begun; ignored otherwise (a stale
-    /// tap after the baby started a new session must not stop monitoring).
-    AcknowledgePeerStopped,
-    /// The platform's network changed or came back: retry immediately, reset the backoff.
-    NetworkAvailable,
-    /// The socket of mailbox `id` opened (the answer to `open_mailbox`).
-    MailboxOpened {
-        id: MailboxId,
-    },
-    /// The socket of mailbox `id` closed or failed to open (`reason` is diagnostic, not a UI key).
-    /// Also the answer to a refused `open_mailbox`.
-    MailboxClosed {
-        id: MailboxId,
-        reason: String,
-    },
-    /// One inbound frame of mailbox `id`. `bytes` is the WebSocket text frame (UTF-8): every
-    /// mailbox kind speaks JSON text frames.
-    MailboxFrame {
-        id: MailboxId,
-        bytes: String,
-    },
-    AttemptLocalDescription {
-        attempt: u32,
-        sdp_type: String,
-        sdp: String,
-    },
-    AttemptLocalIce {
-        attempt: u32,
-        candidate: IceCandidate,
-    },
-    AttemptDataOpen {
-        attempt: u32,
-    },
-    AttemptDataMessage {
-        attempt: u32,
-        text: String,
-    },
-    AttemptDataClosed {
-        attempt: u32,
-    },
-    /// The SHA-256 fingerprint of the remote DTLS certificate, read from the WebRTC stats
-    /// (`RTCCertificateStats` of the remote certificate) once DTLS connected. Colon-separated hex
-    /// (`AB:CD:...`) or plain hex. Required for verification unless
-    /// `LinkConfig::require_dtls_fingerprint` is off.
-    AttemptDtlsFingerprint {
-        attempt: u32,
-        fingerprint: String,
-    },
-    /// `RTCPeerConnectionState` as lowercase string.
-    AttemptPcState {
-        attempt: u32,
-        state: String,
-    },
-    /// Baby: microphone RMS 0..1, sampled ~10 Hz.
-    AudioLevel {
-        rms: f64,
-    },
-    /// Baby: current phone state (the core adds `mic_silent` itself).
-    DeviceStatus {
-        status: DeviceStatus,
-    },
-    /// Baby: change the noise gate while running. Out-of-range values (threshold `MIN_NOISE_THRESHOLD..=MAX_NOISE_THRESHOLD`,
-    /// `hold_ms` 1000..=15000) are ignored. A running loud state is kept (see `NoiseGate`).
-    SetNoiseGate {
-        threshold: f64,
-        hold_ms: u64,
-    },
-    /// Parent: stream audio continuously.
-    SetListen {
-        enabled: bool,
-    },
-    /// Parent: ask the baby for one synthetic alert.
-    RequestProbe,
-    /// Parent: suppress noise alerts until `until_ms` (same monotonic clock); `None` clears.
-    SetSnooze {
-        until_ms: Option<u64>,
-    },
-    /// Parent: the delay after which a noise event nobody acknowledged raises `noise_escalated`;
-    /// `None` (or a delay under 1 s) switches the timer off. The core does not know why the
-    /// platform sets it. A delay set in the middle of an event counts from that moment.
-    SetNoiseEscalation {
-        after_ms: Option<u64>,
-    },
-    /// Parent: the user reacted to the current noise event (Stop sound, Stop vibration). Listen
-    /// and snooze acknowledge through their own inputs.
-    AcknowledgeNoise,
-    /// Parent: ask the baby phone to go silent. There is no remote "off".
-    RequestQuiet,
-    /// Baby: result of `apply_quiet` (fresh phone state).
-    QuietApplied {
-        state: DeviceStatus,
-    },
-    /// Parent: the talk button went down (`pressed: true`) or up. The platform feeds it only with
-    /// the microphone permission and an unlocked device (`talk-back` "Push-to-talk"); the core
-    /// ignores a press without a verified link.
-    SetTalk {
-        pressed: bool,
-    },
-    /// Parent: the microphone is attached to the talk sender (the answer to
-    /// `set_talk_mic { enabled: true }`). "Speak now" shows only after this.
-    TalkMicAttached,
-    /// Parent: the microphone failed or its permission was revoked; the talk ends.
-    TalkMicFailed,
-    /// Parent: an alert sound or vibration is due; a running talk ends first.
-    AlertPreemptsTalk,
-    /// Baby: the chime of `play_talk_chime` ended.
-    TalkChimeDone {
-        attempt: u32,
-    },
-    /// Baby: the talk-back settings of this pairing (local only; no message changes them). They
-    /// are kept across `stop` and `start`, and also accepted before `start`.
-    SetTalkBack {
-        enabled: bool,
-        level: TalkLevel,
-        chime: bool,
-    },
-    /// Baby: an adult opened the talk-back settings (ends the "may not be audible" warning).
-    TalkSettingsOpened,
-    /// Baby: the platform cannot make a talk audible right now (the volume could not be set, the
-    /// output is unavailable); the core then reports `muted` and denies requests as muted. Alarms
-    /// blocked by Do Not Disturb are read from the device status. Kept across `stop`.
-    SetTalkMuted {
-        muted: bool,
-    },
-    /// Baby: the platform captures without echo cancellation (`quiet-link-no-rtp`). Until it says
-    /// so, the playback check reports `unknown`. Kept across `stop`.
-    SetRawCapture {
-        raw: bool,
-    },
-    /// Baby: the media layer received talk RTP on `attempt` outside a playback lease.
-    TalkRtpOutsideGrant {
-        attempt: u32,
-    },
-    /// Baby: RMS 0..1 of the incoming talk audio while it plays (the remote level of the talk
-    /// receiver), about 10 Hz.
-    TalkLevel {
-        rms: f64,
-    },
-    Tick,
-}
-
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
-pub enum LinkAction {
-    /// Open a socket to exactly `url` for mailbox `id`.
-    /// After `close_mailbox` the platform discards further events of that socket; a failed open is
-    /// reported as `mailbox_closed`.
-    OpenMailbox {
-        id: MailboxId,
-        kind: MailboxKind,
-        url: String,
-    },
-    /// Send one WebSocket text frame on mailbox `id`.
-    MailboxSend {
-        id: MailboxId,
-        frame: String,
-    },
-    CloseMailbox {
-        id: MailboxId,
-    },
-    /// `ice_servers`: the STUN/TURN servers of the pairing's relays for this attempt (design
-    /// section 7); the platform adds a user-entered TURN server. Empty (and then omitted) for a
-    /// pairing without a relay mailbox: host candidates only.
-    CreateAttempt {
-        attempt: u32,
-        offerer: bool,
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        ice_servers: Vec<IceServer>,
-    },
-    CloseAttempt {
-        attempt: u32,
-    },
-    CreateOffer {
-        attempt: u32,
-    },
-    SetRemoteDescription {
-        attempt: u32,
-        sdp_type: String,
-        sdp: String,
-    },
-    CreateAnswer {
-        attempt: u32,
-    },
-    AddIceCandidate {
-        attempt: u32,
-        candidate: IceCandidate,
-    },
-    SendData {
-        attempt: u32,
-        text: String,
-    },
-    SetMicEnabled {
-        enabled: bool,
-    },
-    /// Baby: switch the phone to silent (ringer / DND), then answer with `quiet_applied`.
-    ApplyQuiet,
-    /// Baby: mix a synthetic tone into the outgoing stream; never play it on the baby phone.
-    SendProbeTone {
-        duration_ms: u64,
-    },
-    /// Parent: attach (`enabled`) or detach and dispose the microphone on the talk sender of
-    /// `attempt`. Always `false` when a talk ends, whatever the reason.
-    SetTalkMic {
-        attempt: u32,
-        enabled: bool,
-    },
-    /// Parent: mute (`ducked`) or resume the baby's audio of `attempt` while the button is held
-    /// (half duplex). Alerts are not affected.
-    SetPlaybackDucked {
-        attempt: u32,
-        ducked: bool,
-    },
-    /// Baby: play the talk chime at `level`, then report `talk_chime_done`. A later
-    /// `set_talk_playback { enabled: false }` cancels it.
-    PlayTalkChime {
-        attempt: u32,
-        level: TalkLevel,
-    },
-    /// Baby: open (`enabled`) or close the playback of the talk line of `attempt`. Opening is a
-    /// lease: the media layer closes it by itself at `until_ms` (the core's clock), so a lost stop
-    /// cannot leave the speaker on. Every other attempt's talk receiver stays disabled. Closing
-    /// also cancels a running chime; `level`, `fade_in_ms` and `until_ms` then carry no meaning.
-    SetTalkPlayback {
-        attempt: u32,
-        enabled: bool,
-        level: TalkLevel,
-        fade_in_ms: u64,
-        until_ms: u64,
-    },
-    Emit {
-        event: LinkEvent,
-    },
-}
-
-/// What a `Debug` prints instead of a `parent_pin` message.
-pub const PARENT_PIN_REDACTED: &str = "<parent_pin redacted>";
-
-/// True for the DataChannel text of a `parent_pin` message (it carries the parent secret). One
-/// test for both `Debug` impls and for the log canary of the simulation, so what is redacted and
-/// what the canary treats as the pin message cannot drift apart.
-pub fn carries_parent_pin(text: &str) -> bool {
-    text.contains("\"parent_pin\"")
-}
-
-// Written by hand, like the one of `LinkAction`: the baby receives the parent secret as the text of
-// an `AttemptDataMessage` (`parent_pin`), which a derived `Debug` would print (found by the log
-// canary, AGENTS.md section 7.6). Prints the serialized form, with that text redacted.
-impl std::fmt::Debug for LinkInput {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let Ok(mut value) = serde_json::to_value(self) else {
-            return f.write_str("LinkInput(<unprintable>)");
-        };
-        if let LinkInput::AttemptDataMessage { text, .. } = self
-            && carries_parent_pin(text)
-            && let Some(slot) = value.get_mut("text")
-        {
-            *slot = serde_json::Value::from(PARENT_PIN_REDACTED);
-        }
-        // An `ice_servers` frame carries the TURN credential (design section 7: never logged).
-        if let LinkInput::MailboxFrame { bytes, .. } = self
-            && let Ok(mut frame) = serde_json::from_str::<serde_json::Value>(bytes)
-            && frame.get("type").and_then(serde_json::Value::as_str) == Some("ice_servers")
-            && let Some(obj) = frame.as_object_mut()
-        {
-            for field in ["username", "credential"] {
-                if let Some(v) = obj.get_mut(field) {
-                    *v = serde_json::Value::from("<redacted>");
-                }
-            }
-            if let Some(slot) = value.get_mut("bytes") {
-                *slot = serde_json::Value::from(frame.to_string());
-            }
-        }
-        write!(f, "{value}")
-    }
-}
-
-// Written by hand so that the one action that carries the parent secret (`parent_pin`) never
-// prints it, whatever logs a `{:?}` of an action list.
-impl std::fmt::Debug for LinkAction {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            LinkAction::OpenMailbox { id, kind, url } => f
-                .debug_struct("OpenMailbox")
-                .field("id", id)
-                .field("kind", kind)
-                .field("url", url)
-                .finish(),
-            LinkAction::MailboxSend { id, frame } => f
-                .debug_struct("MailboxSend")
-                .field("id", id)
-                .field("frame", frame)
-                .finish(),
-            LinkAction::CloseMailbox { id } => {
-                f.debug_struct("CloseMailbox").field("id", id).finish()
-            }
-            LinkAction::CreateAttempt {
-                attempt,
-                offerer,
-                ice_servers,
-            } => f
-                .debug_struct("CreateAttempt")
-                .field("attempt", attempt)
-                .field("offerer", offerer)
-                .field("ice_servers", ice_servers)
-                .finish(),
-            LinkAction::CloseAttempt { attempt } => f
-                .debug_struct("CloseAttempt")
-                .field("attempt", attempt)
-                .finish(),
-            LinkAction::CreateOffer { attempt } => f
-                .debug_struct("CreateOffer")
-                .field("attempt", attempt)
-                .finish(),
-            LinkAction::SetRemoteDescription {
-                attempt,
-                sdp_type,
-                sdp,
-            } => f
-                .debug_struct("SetRemoteDescription")
-                .field("attempt", attempt)
-                .field("sdp_type", sdp_type)
-                .field("sdp", sdp)
-                .finish(),
-            LinkAction::CreateAnswer { attempt } => f
-                .debug_struct("CreateAnswer")
-                .field("attempt", attempt)
-                .finish(),
-            LinkAction::AddIceCandidate { attempt, candidate } => f
-                .debug_struct("AddIceCandidate")
-                .field("attempt", attempt)
-                .field("candidate", candidate)
-                .finish(),
-            LinkAction::SendData { attempt, text } => {
-                let shown: &dyn std::fmt::Debug = if carries_parent_pin(text) {
-                    &PARENT_PIN_REDACTED
-                } else {
-                    text
-                };
-                f.debug_struct("SendData")
-                    .field("attempt", attempt)
-                    .field("text", shown)
-                    .finish()
-            }
-            LinkAction::SetMicEnabled { enabled } => f
-                .debug_struct("SetMicEnabled")
-                .field("enabled", enabled)
-                .finish(),
-            LinkAction::ApplyQuiet => f.write_str("ApplyQuiet"),
-            LinkAction::SendProbeTone { duration_ms } => f
-                .debug_struct("SendProbeTone")
-                .field("duration_ms", duration_ms)
-                .finish(),
-            LinkAction::SetTalkMic { attempt, enabled } => f
-                .debug_struct("SetTalkMic")
-                .field("attempt", attempt)
-                .field("enabled", enabled)
-                .finish(),
-            LinkAction::SetPlaybackDucked { attempt, ducked } => f
-                .debug_struct("SetPlaybackDucked")
-                .field("attempt", attempt)
-                .field("ducked", ducked)
-                .finish(),
-            LinkAction::PlayTalkChime { attempt, level } => f
-                .debug_struct("PlayTalkChime")
-                .field("attempt", attempt)
-                .field("level", level)
-                .finish(),
-            LinkAction::SetTalkPlayback {
-                attempt,
-                enabled,
-                level,
-                fade_in_ms,
-                until_ms,
-            } => f
-                .debug_struct("SetTalkPlayback")
-                .field("attempt", attempt)
-                .field("enabled", enabled)
-                .field("level", level)
-                .field("fade_in_ms", fade_in_ms)
-                .field("until_ms", until_ms)
-                .finish(),
-            LinkAction::Emit { event } => f.debug_struct("Emit").field("event", event).finish(),
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
-pub enum LinkEvent {
-    /// Emitted whenever the status changes.
-    Status {
-        status: LinkStatus,
-    },
-    /// Escalation reached level 2: this must reach the user as an alarm. Once per outage.
-    LinkLost {
-        down_ms: u64,
-    },
-    /// Verified again after an outage that reached level 1 or higher.
-    LinkRestored {
-        down_ms: u64,
-    },
-    /// A peer with a wrong key tried to connect after a successful pairing (key in `message_keys`).
-    SecurityWarning {
-        key: String,
-    },
-    /// The peer stopped monitoring on purpose. Emitted once per stop.
-    PeerStopped,
-    AlarmAcknowledged {
-        until_ms: u64,
-    },
-    /// Parent: noise alert from the baby. `snoozed` alerts are for the log only.
-    NoiseAlert {
-        rms: f64,
-        probe: bool,
-        snoozed: bool,
-    },
-    /// Parent: the current noise event stayed unacknowledged for the configured delay
-    /// (`SetNoiseEscalation`). Emitted once per event.
-    NoiseEscalated {
-        after_ms: u64,
-    },
-    PeerHeartbeat {
-        seq: u64,
-        rms: Option<f64>,
-    },
-    PeerStatus {
-        status: DeviceStatus,
-    },
-    /// Parent: `<15 %` and not charging, or `<5 %`; once per crossing.
-    LowBattery {
-        pct: u8,
-        critical: bool,
-    },
-    ChargerUnplugged,
-    /// Parent: noise the baby buffered while the link was down. Show `count` only if `complete`.
-    MissedEvents {
-        count: u32,
-        max_rms: f64,
-        complete: bool,
-        down_ms: u64,
-    },
-    /// Baby: the noise gate in effect changed through `set_noise_gate`.
-    NoiseGateChanged {
-        threshold: f64,
-        hold_ms: u64,
-    },
-    /// The listen intent was reset (outage of 60 s or more).
-    ListenChanged {
-        enabled: bool,
-    },
-    /// Diagnostic reason of a failed or ended attempt; not a UI key.
-    Failed {
-        reason: String,
-    },
-    /// The parent secret to persist, next to the PSK, as `LinkConfig::pinned_parent` together with
-    /// `window_until_s` as `LinkConfig::pin_window_until_s`. Emitted by the parent when it draws the
-    /// secret and again before every repeat of `parent_pin` while the baby has not acknowledged it
-    /// (`window_until_s`: the end of the first-pairing window), once more with `None` when the
-    /// baby acknowledged it; and by the baby when it pins (`None`). Repeats are idempotent.
-    ///
-    /// **Binding rule:** the platform must durably persist the secret before it executes any later
-    /// action of the same `handle` output (the `parent_pin` message follows in that very output). If
-    /// persisting fails it must drop the rest of the output; the next repeat emits the event again.
-    /// Secret-class: the one event that carries a secret, so platforms must never log it.
-    ParentPinned {
-        #[cfg_attr(feature = "tsify", tsify(type = "string"))]
-        secret: ParentSecret,
-        #[cfg_attr(feature = "tsify", tsify(optional))]
-        window_until_s: Option<u64>,
-    },
-    /// Baby: the parent device that is now trusted for this attempt, by the name it sent over the
-    /// verified DataChannel ("Connected to <name>"). Empty if the parent sent none.
-    ParentConnected {
-        name: String,
-    },
-    /// Parent: the baby sent its current mailbox set; the platform replaces its stored set.
-    MailboxesUpdated {
-        mailboxes: Vec<InviteMailbox>,
-    },
-    /// A calm hint appeared or went away (`active`); `key` is `clock_skew` or
-    /// `recovery_path_unavailable`. Not an alarm.
-    Hint {
-        key: String,
-        active: bool,
-    },
-    /// Parent: the talk state for the UI (one moment, speak now, ended, denied).
-    TalkChanged {
-        state: TalkState,
-    },
-    /// Baby: a parent's voice plays (`active`) or stopped, with how long it played. The baby unit
-    /// shows its indicator and the "last talk" line from this.
-    TalkActive {
-        active: bool,
-        duration_ms: u64,
-    },
-    /// Noise detection is paused (`paused`) or runs again: the baby's own gate, or the parent's
-    /// reading of the baby's status. Every trusted parent shows it.
-    NoisePaused {
-        paused: bool,
-    },
-    /// Parent: the result of the baby unit's playback check of a talk. `unconfirmed` means the
-    /// voice may not have been audible there.
-    TalkPlayback {
-        result: PlaybackResult,
-    },
-}
+use constants::*;
+use message_keys::{HINT_CLOCK_SKEW, HINT_RECOVERY};
+use talk_flow::{TalkCore, TalkSettings};
 
 #[derive(Debug, Clone, PartialEq)]
 enum Mode {
@@ -1359,7 +509,7 @@ impl Link {
                     level,
                     chime,
                 } => {
-                    self.on_set_talk_back(now, TalkSettings::new(enabled, level, chime), &mut out);
+                    self.on_set_talk_back(TalkSettings::new(enabled, level, chime), &mut out);
                     return out;
                 }
                 LinkInput::SetTalkMuted { muted } => {
@@ -1382,7 +532,7 @@ impl Link {
             (Mode::Running, _) => {}
         }
         match input {
-            LinkInput::Start { entropy } => self.on_start(now, entropy, &mut out),
+            LinkInput::Start { entropy } => self.on_start(entropy, &mut out),
             // A plain setter: no timers run, so reporting the clock never moves anything.
             LinkInput::WallClock { unix_s } => {
                 self.wall_unix_s = Some(unix_s);
@@ -1390,7 +540,7 @@ impl Link {
                 return out;
             }
             LinkInput::Stop => self.on_stop(&mut out),
-            LinkInput::AcknowledgeAlarm => self.on_acknowledge(now, &mut out),
+            LinkInput::AcknowledgeAlarm => self.on_acknowledge(&mut out),
             LinkInput::AcknowledgePeerStopped => {
                 // `peer_stopped` stays set until a new attempt is verified, so it alone cannot tell
                 // a tap on the notice from a stale one. `stop_peer` closed the live attempt, so a
@@ -1401,11 +551,9 @@ impl Link {
                     self.on_stop(&mut out);
                 }
             }
-            LinkInput::NetworkAvailable => self.on_network_available(now, &mut out),
-            LinkInput::MailboxOpened { id } => self.on_signaling_opened(id, now, &mut out),
-            LinkInput::MailboxFrame { id, bytes } => {
-                self.on_signaling_text(id, now, &bytes, &mut out)
-            }
+            LinkInput::NetworkAvailable => self.on_network_available(&mut out),
+            LinkInput::MailboxOpened { id } => self.on_signaling_opened(id, &mut out),
+            LinkInput::MailboxFrame { id, bytes } => self.on_signaling_text(id, &bytes, &mut out),
             LinkInput::MailboxClosed { id, .. } => {
                 if self
                     .mb
@@ -1427,10 +575,10 @@ impl Link {
                             .as_ref()
                             .map_or((true, false), |p| (p.pending.is_empty(), p.ok));
                         if empty {
-                            self.finish_probe(now, ok, &mut out);
+                            self.finish_probe(ok, &mut out);
                         }
                     } else {
-                        self.signaling_down(id, now, false, &mut out);
+                        self.signaling_down(id, false, &mut out);
                     }
                 }
             }
@@ -1441,13 +589,13 @@ impl Link {
             } => {
                 if let Some(l) = self.live_mut(attempt) {
                     let ev = l.attempt.on_local_description(now, &sdp_type, &sdp);
-                    self.process(now, ev, &mut out);
+                    self.process(ev, &mut out);
                 }
             }
             LinkInput::AttemptLocalIce { attempt, candidate } => {
                 if let Some(l) = self.live_mut(attempt) {
                     let ev = l.attempt.on_local_ice(candidate);
-                    self.process(now, ev, &mut out);
+                    self.process(ev, &mut out);
                 }
             }
             LinkInput::AttemptDataOpen { attempt } => {
@@ -1456,19 +604,19 @@ impl Link {
                     // Only the live handle counts: a stale callback must not disarm the resend
                     // of the new attempt (`link-supervision`, late callbacks).
                     self.resend = None;
-                    self.process(now, ev, &mut out);
+                    self.process(ev, &mut out);
                 }
             }
             LinkInput::AttemptDataMessage { attempt, text } => {
                 if let Some(l) = self.live_mut(attempt) {
                     let ev = l.attempt.on_data_message(now, &text);
-                    self.process(now, ev, &mut out);
+                    self.process(ev, &mut out);
                 }
             }
             LinkInput::AttemptDataClosed { attempt } => {
                 if let Some(l) = self.live_mut(attempt) {
                     let ev = l.attempt.on_data_closed();
-                    self.process(now, ev, &mut out);
+                    self.process(ev, &mut out);
                 }
             }
             LinkInput::AttemptDtlsFingerprint {
@@ -1477,16 +625,16 @@ impl Link {
             } => {
                 if let Some(l) = self.live_mut(attempt) {
                     let ev = l.attempt.on_dtls_fingerprint(now, &fingerprint);
-                    self.process(now, ev, &mut out);
+                    self.process(ev, &mut out);
                 }
             }
             LinkInput::AttemptPcState { attempt, state } => {
                 if let Some(l) = self.live_mut(attempt) {
                     let ev = l.attempt.on_pc_state(&state);
-                    self.process(now, ev, &mut out);
+                    self.process(ev, &mut out);
                 }
             }
-            LinkInput::AudioLevel { rms } => self.on_audio_level(now, rms, &mut out),
+            LinkInput::AudioLevel { rms } => self.on_audio_level(rms, &mut out),
             LinkInput::DeviceStatus { status } | LinkInput::QuietApplied { state: status } => {
                 if self.cfg.role == Role::Baby {
                     self.platform_status = status;
@@ -1520,7 +668,7 @@ impl Link {
                             e.snooze_acked = true;
                         }
                     } else {
-                        self.restart_snoozed_noise_event(now);
+                        self.restart_snoozed_noise_event();
                     }
                 }
             }
@@ -1545,26 +693,26 @@ impl Link {
                     self.send_app(&DataMessage::QuietRequest, &mut out);
                 }
             }
-            LinkInput::SetTalk { pressed } => self.on_set_talk(now, pressed, &mut out),
+            LinkInput::SetTalk { pressed } => self.on_set_talk(pressed, &mut out),
             LinkInput::TalkMicAttached => self.on_talk_mic_attached(&mut out),
-            LinkInput::TalkMicFailed => self.on_talk_mic_failed(now, &mut out),
-            LinkInput::AlertPreemptsTalk => self.on_alert_preempts_talk(now, &mut out),
-            LinkInput::TalkChimeDone { attempt } => self.on_talk_chime_done(now, attempt, &mut out),
+            LinkInput::TalkMicFailed => self.on_talk_mic_failed(&mut out),
+            LinkInput::AlertPreemptsTalk => self.on_alert_preempts_talk(&mut out),
+            LinkInput::TalkChimeDone { attempt } => self.on_talk_chime_done(attempt, &mut out),
             LinkInput::SetTalkBack {
                 enabled,
                 level,
                 chime,
-            } => self.on_set_talk_back(now, TalkSettings::new(enabled, level, chime), &mut out),
+            } => self.on_set_talk_back(TalkSettings::new(enabled, level, chime), &mut out),
             LinkInput::TalkSettingsOpened => self.on_talk_settings_opened(&mut out),
             LinkInput::SetTalkMuted { muted } => self.on_set_talk_muted(muted, &mut out),
             LinkInput::SetRawCapture { raw } => self.on_set_raw_capture(raw),
             LinkInput::TalkRtpOutsideGrant { attempt } => {
                 self.on_talk_rtp_outside_grant(attempt, &mut out)
             }
-            LinkInput::TalkLevel { rms } => self.on_talk_level(now, rms),
+            LinkInput::TalkLevel { rms } => self.on_talk_level(rms),
             LinkInput::Tick => {}
         }
-        self.pump(now, &mut out);
+        self.pump(&mut out);
         out
     }
 
@@ -1586,7 +734,8 @@ impl Link {
     }
 
     /// Starts opening relay mailbox `i` (its socket is the platform's, the address is ours).
-    fn open_relay(&mut self, i: usize, now: u64, out: &mut Vec<LinkAction>) {
+    fn open_relay(&mut self, i: usize, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         if let Some(a) = self.open_action(i) {
             if let Some(m) = self.mb.relays.get_mut(i) {
                 m.state = MailboxState::Opening;
@@ -1716,7 +865,8 @@ impl Link {
 
     // ---- lifecycle -------------------------------------------------------------------------
 
-    fn on_start(&mut self, now: u64, entropy: u64, out: &mut Vec<LinkAction>) {
+    fn on_start(&mut self, entropy: u64, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         let mut cfg = self.cfg.clone();
         cfg.paired_before = self.ever_verified;
         // A pin made in an earlier run of this object carries over.
@@ -1740,10 +890,10 @@ impl Link {
         fresh.drawn_in_run = self.drawn_in_run;
         fresh.last_parent_warn = self.last_parent_warn;
         fresh.talk = self.talk.carry_over();
-        fresh.sync_session_pin(now);
+        fresh.sync_session_pin();
         *self = fresh;
         for i in 0..self.mb.relays.len() {
-            self.open_relay(i, now, out);
+            self.open_relay(i, out);
         }
     }
 
@@ -1787,7 +937,8 @@ impl Link {
         self.mode = Mode::Failed(key.to_owned());
     }
 
-    fn on_network_available(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn on_network_available(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         // Platform-originated, so it may also lift the post-mismatch hold.
         self.hold_until = 0;
         for m in &mut self.mb.relays {
@@ -1799,33 +950,37 @@ impl Link {
         if self.live.as_ref().is_some_and(|l| !self.trusted(l)) {
             self.close_live(out);
         }
-        self.immediate_retry(now);
+        self.immediate_retry();
     }
 
-    fn immediate_retry(&mut self, now: u64) {
+    fn immediate_retry(&mut self) {
+        let now = self.now;
         self.fail_count = 0;
         self.next_try_at = now.max(self.hold_until);
         self.outstanding = None;
     }
 
-    fn on_acknowledge(&mut self, now: u64, out: &mut Vec<LinkAction>) {
-        if self.cfg.role != Role::Parent || self.ack_active(now) {
+    fn on_acknowledge(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
+        if self.cfg.role != Role::Parent || self.ack_active() {
             return;
         }
-        if self.current_level(now) >= 2 {
+        if self.current_level() >= 2 {
             let until = now + ACK_MS;
             self.ack_until = Some(until);
             emit(out, LinkEvent::AlarmAcknowledged { until_ms: until });
         }
     }
 
-    fn ack_active(&self, now: u64) -> bool {
+    fn ack_active(&self) -> bool {
+        let now = self.now;
         self.ack_until.is_some_and(|u| now < u)
     }
 
     // ---- signaling transport ---------------------------------------------------------------
 
-    fn on_signaling_opened(&mut self, id: MailboxId, now: u64, out: &mut Vec<LinkAction>) {
+    fn on_signaling_opened(&mut self, id: MailboxId, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         if self
             .mb
             .get(id)
@@ -1836,7 +991,7 @@ impl Link {
         if self.probing() {
             // Reachable: it connected. A ping and nothing else, then the sockets are closed again.
             out.push(Self::send_action(id, encode_ping()));
-            self.finish_probe(now, true, out);
+            self.finish_probe(true, out);
             return;
         }
         if let Some(m) = self.mb.get_mut(id) {
@@ -1850,17 +1005,12 @@ impl Link {
         ));
         // A request already travelling over another mailbox stays valid (`Parallel mailboxes`).
         let kept = self.outstanding.take().filter(|_| self.peer_ready());
-        self.immediate_retry(now);
+        self.immediate_retry();
         self.outstanding = kept;
     }
 
-    fn signaling_down(
-        &mut self,
-        id: MailboxId,
-        now: u64,
-        emit_close: bool,
-        out: &mut Vec<LinkAction>,
-    ) {
+    fn signaling_down(&mut self, id: MailboxId, emit_close: bool, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         let i = id as usize;
         if !emit_close && let Some(m) = self.mb.get_mut(id) {
             // The platform already closed it: no `close_mailbox` to emit.
@@ -1876,14 +1026,15 @@ impl Link {
             self.pending_request = None;
         }
         let failures = self.mb.get(id).map_or(0, |m| m.failures);
-        let wait = self.delay(now, failures);
+        let wait = self.delay(failures);
         if let Some(m) = self.mb.get_mut(id) {
             m.next_open_at = now + wait;
             m.failures += 1;
         }
     }
 
-    fn delay(&self, now: u64, failures: u32) -> u64 {
+    fn delay(&self, failures: u32) -> u64 {
+        let now = self.now;
         match BACKOFF_MS.get(failures as usize) {
             Some(d) => *d,
             None if now.saturating_sub(self.last_success_at) >= LONG_OUTAGE_MS => LONG_CAP_MS,
@@ -1891,13 +1042,8 @@ impl Link {
         }
     }
 
-    fn on_signaling_text(
-        &mut self,
-        id: MailboxId,
-        now: u64,
-        text: &str,
-        out: &mut Vec<LinkAction>,
-    ) {
+    fn on_signaling_text(&mut self, id: MailboxId, text: &str, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         let i = id as usize;
         let Some(m) = self.mb.relays.get_mut(i) else {
             return;
@@ -1963,7 +1109,7 @@ impl Link {
                 let present = self.any_peer_present();
                 if present && !was_present {
                     // Reappearing is attacker-influenceable, so it never lifts the mismatch hold.
-                    self.immediate_retry(now);
+                    self.immediate_retry();
                 }
                 if !present {
                     self.outstanding = None;
@@ -1972,21 +1118,21 @@ impl Link {
                 // Presence over this relay: the room membership is the trigger, the sealed `here`
                 // carries the session (design section 2).
                 for c in fresh {
-                    self.announce(now, i, &c, out);
+                    self.announce(i, &c, out);
                 }
             }
             ServerMessage::Signal { from, payload } => {
                 if m.state != MailboxState::Joined {
                     return;
                 }
-                self.on_envelope(now, i, &from, &payload, out);
+                self.on_envelope(i, &from, &payload, out);
             }
             ServerMessage::Error { code, .. } => {
                 if code == "UNSUPPORTED_PROTOCOL" {
-                    self.on_unsupported_protocol(id, now, out);
+                    self.on_unsupported_protocol(id, out);
                 } else {
                     // Retryable at the signaling layer (BABY_TAKEN, PARENT_CAP, rate limits, ...).
-                    self.signaling_down(id, now, true, out);
+                    self.signaling_down(id, true, out);
                 }
             }
             ServerMessage::IceServers(frame) => {
@@ -2048,7 +1194,8 @@ impl Link {
 
     /// An offer, answer or `request_offer` that nobody answered: once more, same envelope id, to
     /// every open mailbox.
-    fn resend_housekeeping(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn resend_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         let due = self
             .resend
             .as_ref()
@@ -2065,7 +1212,8 @@ impl Link {
     }
 
     /// Local candidates leave in batches (see [`ICE_FLUSH_MS`]).
-    fn buffer_ice(&mut self, now: u64, aid: String, candidate: IceCandidate) {
+    fn buffer_ice(&mut self, aid: String, candidate: IceCandidate) {
+        let now = self.now;
         if let Some(buf) = self.ice.as_mut()
             && buf.aid == aid
         {
@@ -2088,7 +1236,8 @@ impl Link {
         });
     }
 
-    fn ice_housekeeping(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn ice_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         if !self.ice.as_ref().is_some_and(|b| now >= b.due) {
             return;
         }
@@ -2108,7 +1257,8 @@ impl Link {
     }
 
     /// An unsolicited presence message to the member `to` of relay `i`; schedules the next repeat.
-    fn send_here(&mut self, now: u64, i: usize, to: &str, out: &mut Vec<LinkAction>) {
+    fn send_here(&mut self, i: usize, to: &str, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         let Some(id) = self
             .mb
             .relays
@@ -2118,7 +1268,7 @@ impl Link {
         else {
             return;
         };
-        let here = self.here_message(now);
+        let here = self.here_message();
         let sealed = match self.csprng.as_mut() {
             Some(rng) => self.sess.seal(
                 &self.env_key,
@@ -2137,19 +1287,11 @@ impl Link {
     }
 
     /// The `here` that answers a candidate or echoes a challenge (`Opened::reply`).
-    fn send_reply(
-        &mut self,
-        now: u64,
-        i: usize,
-        to: &str,
-        reply: &Reply,
-        out: &mut Vec<LinkAction>,
-    ) {
+    fn send_reply(&mut self, i: usize, to: &str, reply: &Reply, out: &mut Vec<LinkAction>) {
         let Some(id) = self.mb.relays.get(i).map(|m| m.id) else {
             return;
         };
         self.reply_with(
-            now,
             reply,
             |link, sealed| vec![link.envelope_action(id, to, sealed)],
             out,
@@ -2159,23 +1301,18 @@ impl Link {
     /// The answer to an envelope that came in over one relay goes out over every relay where the
     /// peer is a member: the relay it came over may be gone by the time the peer needs it, and the
     /// copies carry one envelope id, so the peer processes the first.
-    fn send_reply_everywhere(&mut self, now: u64, reply: &Reply, out: &mut Vec<LinkAction>) {
-        self.reply_with(
-            now,
-            reply,
-            |link, sealed| link.envelope_actions(sealed),
-            out,
-        );
+    fn send_reply_everywhere(&mut self, reply: &Reply, out: &mut Vec<LinkAction>) {
+        self.reply_with(reply, |link, sealed| link.envelope_actions(sealed), out);
     }
 
     fn reply_with(
         &mut self,
-        now: u64,
         reply: &Reply,
         route: impl FnOnce(&Self, &Sealed) -> Vec<LinkAction>,
         out: &mut Vec<LinkAction>,
     ) {
-        let here = self.here_message(now);
+        let now = self.now;
+        let here = self.here_message();
         let Some(rng) = self.csprng.as_mut() else {
             return;
         };
@@ -2195,7 +1332,8 @@ impl Link {
 
     /// Repeats `here` to a room member that has not confirmed a session (backoff 5, 15, 60 s, then
     /// every 5 minutes). On our relay this only covers a lost message; the relay is reliable.
-    fn here_housekeeping(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn here_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         for i in 0..self.mb.relays.len() {
             let Some(m) = self.mb.relays.get(i) else {
                 continue;
@@ -2208,7 +1346,7 @@ impl Link {
                 continue;
             }
             for c in m.known_peers.clone() {
-                self.announce(now, i, &c, out);
+                self.announce(i, &c, out);
             }
         }
     }
@@ -2217,8 +1355,9 @@ impl Link {
     /// on: halfway through the confirmation handshake a plain `here` would not move a peer that
     /// already confirmed us (the repeat makes it echo again), and a peer that restarted needs the
     /// plain one because it does not know our earlier reply.
-    fn announce(&mut self, now: u64, i: usize, to: &str, out: &mut Vec<LinkAction>) {
-        self.send_here(now, i, to, out);
+    fn announce(&mut self, i: usize, to: &str, out: &mut Vec<LinkAction>) {
+        let now = self.now;
+        self.send_here(i, to, out);
         let pending = match self.pending_reply {
             Some((reply, at)) if now.saturating_sub(at) <= CHALLENGE_VALID_MS => Some(reply),
             _ => {
@@ -2227,7 +1366,7 @@ impl Link {
             }
         };
         if let Some(reply) = pending {
-            self.send_reply(now, i, to, &reply, out);
+            self.send_reply(i, to, &reply, out);
         }
     }
 
@@ -2241,14 +1380,7 @@ impl Link {
     /// One inbound `signal` payload of the relay: a sealed envelope or noise. Every failure is
     /// silent and changes nothing: an open error must never cause a reply (no error or timing
     /// oracle for whoever sent it).
-    fn on_envelope(
-        &mut self,
-        now: u64,
-        i: usize,
-        from: &str,
-        payload: &Value,
-        out: &mut Vec<LinkAction>,
-    ) {
+    fn on_envelope(&mut self, i: usize, from: &str, payload: &Value, out: &mut Vec<LinkAction>) {
         let Some(text) = payload.get("env").and_then(Value::as_str) else {
             return;
         };
@@ -2258,18 +1390,12 @@ impl Link {
         let Ok(bytes) = URL_SAFE_NO_PAD.decode(text) else {
             return;
         };
-        self.open_envelope(now, i, from, &bytes, out);
+        self.open_envelope(i, from, &bytes, out);
     }
 
     /// One inbound sealed envelope from the relay (`from`: the sender's client id).
-    fn open_envelope(
-        &mut self,
-        now: u64,
-        i: usize,
-        from: &str,
-        bytes: &[u8],
-        out: &mut Vec<LinkAction>,
-    ) {
+    fn open_envelope(&mut self, i: usize, from: &str, bytes: &[u8], out: &mut Vec<LinkAction>) {
+        let now = self.now;
         if bytes.len() > MessageClass::Candidates.wire_len() {
             return;
         }
@@ -2281,10 +1407,10 @@ impl Link {
             // Another device that holds the PSK: a warning, never a reply.
             Err(OpenError::NotPinned) => {
                 if self.cfg.role == Role::Baby {
-                    self.warn_unknown_parent(now, out);
+                    self.warn_unknown_parent(out);
                 } else {
-                    self.warn_wrong_key(now, out);
-                    self.count_untagged_baby(now, out);
+                    self.warn_wrong_key(out);
+                    self.count_untagged_baby(out);
                 }
                 return;
             }
@@ -2311,20 +1437,20 @@ impl Link {
         // A parent is there, but this baby holds no secret for it and its invite is over: only a
         // new code on this device can pair them. (Nothing here can connect; the hint is sticky
         // until an attempt is trusted.)
-        if self.cfg.role == Role::Baby && self.pin.is_none() && !self.baby_window_open(now) {
+        if self.cfg.role == Role::Baby && self.pin.is_none() && !self.baby_window_open() {
             self.pair_again = true;
         }
         if let Some(reply) = &opened.reply {
-            self.send_reply_everywhere(now, reply, out);
+            self.send_reply_everywhere(reply, out);
         }
         if opened.confirmed {
             // The peer echoed our challenge: nothing is pending any more.
             self.pending_reply = None;
-            self.on_peer_confirmed(now, out);
+            self.on_peer_confirmed(out);
         }
         if opened.class == MessageClass::Here {
             if self.sess.peer_session() == Some(opened.sender_session) {
-                self.check_clock(now, &opened.message, out);
+                self.check_clock(&opened.message, out);
             }
             return;
         }
@@ -2334,7 +1460,7 @@ impl Link {
         // The class is authenticated: a payload that claims another class is not ours.
         match parse_signal_payload(&value) {
             Some(p) if class_of(&p) == opened.class => {
-                self.on_signal(now, i, from, opened.sender_session, p, out);
+                self.on_signal(i, from, opened.sender_session, p, out);
             }
             _ => {}
         }
@@ -2359,12 +1485,12 @@ impl Link {
     }
 
     /// A new session of the peer confirmed: whatever was in flight belongs to the previous one.
-    fn on_peer_confirmed(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn on_peer_confirmed(&mut self, out: &mut Vec<LinkAction>) {
         self.pending_request = None;
         if self.live.as_ref().is_some_and(|l| !self.trusted(l)) {
             self.close_live(out);
         }
-        self.immediate_retry(now);
+        self.immediate_retry();
     }
 
     /// Only the reply to our `hello` (before `welcome`) can mean "your version is not supported";
@@ -2374,7 +1500,8 @@ impl Link {
     /// that verified in this run or before (`paired_before`): a malicious relay must not turn an
     /// outage into a silent terminal state, so escalation continues from `last_alive` and
     /// signaling is retried on the long backoff. Only a link that never verified is terminal.
-    fn on_unsupported_protocol(&mut self, id: MailboxId, now: u64, out: &mut Vec<LinkAction>) {
+    fn on_unsupported_protocol(&mut self, id: MailboxId, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         if self
             .mb
             .get(id)
@@ -2392,7 +1519,7 @@ impl Link {
             if all {
                 self.update_required = true;
             }
-            self.signaling_down(id, now, true, out);
+            self.signaling_down(id, true, out);
             if let Some(m) = self.mb.get_mut(id) {
                 m.next_open_at = now + LONG_CAP_MS;
             }
@@ -2405,7 +1532,6 @@ impl Link {
     /// peer's confirmed session `sender`.
     fn on_signal(
         &mut self,
-        now: u64,
         i: usize,
         from: &str,
         sender: SessionId,
@@ -2417,13 +1543,13 @@ impl Link {
             self.resend = None;
         }
         match payload.clone() {
-            SignalPayload::StopNotice => self.on_signal_stop(now, sender, out),
+            SignalPayload::StopNotice => self.on_signal_stop(sender, out),
             SignalPayload::RequestOffer { aid } => {
                 if self.cfg.role == Role::Baby {
-                    self.on_request_offer(now, i, from, aid, out);
+                    self.on_request_offer(i, from, aid, out);
                 }
             }
-            SignalPayload::Sdp { .. } => self.on_remote_sdp(now, i, from, &payload, out),
+            SignalPayload::Sdp { .. } => self.on_remote_sdp(i, from, &payload, out),
             SignalPayload::Ice { aid, candidate } => {
                 if let Some(l) = self.live.as_ref() {
                     // A verified attempt is done negotiating; late candidates are only noise.
@@ -2454,17 +1580,17 @@ impl Link {
     /// and comes from the peer's confirmed session, so it is that session's own deliberate stop.
     /// A stored stop of an earlier run cannot get here: its sender session is retired or was never
     /// confirmed. The stop retires the session for good.
-    fn on_signal_stop(&mut self, now: u64, sender: SessionId, out: &mut Vec<LinkAction>) {
+    fn on_signal_stop(&mut self, sender: SessionId, out: &mut Vec<LinkAction>) {
         self.sess.retire(sender);
         for m in &mut self.mb.relays {
             m.peer_client = None;
         }
-        self.stop_peer(now, out);
+        self.stop_peer(out);
     }
 
     /// The peer announced that it stopped (over a mailbox or the DataChannel): the verified attempt
     /// ends without alarm and nothing escalates.
-    fn stop_peer(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn stop_peer(&mut self, out: &mut Vec<LinkAction>) {
         let verified_since = self
             .live
             .as_ref()
@@ -2473,7 +1599,7 @@ impl Link {
         self.set_peer_stopped();
         self.close_live(out);
         if let Some(last_alive) = verified_since {
-            self.on_verified_attempt_lost(now, last_alive, out);
+            self.on_verified_attempt_lost(last_alive, out);
         }
     }
 
@@ -2487,12 +1613,12 @@ impl Link {
 
     fn create_attempt(
         &mut self,
-        now: u64,
         own_aid: String,
         remote_aid: Option<String>,
         offerer: bool,
         out: &mut Vec<LinkAction>,
     ) {
+        let now = self.now;
         // Close-before-create; there is never more than one live attempt.
         self.close_live(out);
         self.ice_batches = 0;
@@ -2519,7 +1645,7 @@ impl Link {
         out.push(LinkAction::CreateAttempt {
             attempt: handle,
             offerer,
-            ice_servers: self.ice_servers(now),
+            ice_servers: self.ice_servers(),
         });
         if offerer {
             out.push(LinkAction::CreateOffer { attempt: handle });
@@ -2528,7 +1654,8 @@ impl Link {
     }
 
     /// The attempt's ICE servers: the union over the relay mailboxes (design section 7).
-    fn ice_servers(&mut self, now: u64) -> Vec<IceServer> {
+    fn ice_servers(&mut self) -> Vec<IceServer> {
+        let now = self.now;
         let mut list = Vec::new();
         for m in &mut self.mb.relays {
             if let Some(host) = m.host.as_deref() {
@@ -2552,14 +1679,8 @@ impl Link {
         }
     }
 
-    fn on_request_offer(
-        &mut self,
-        now: u64,
-        i: usize,
-        from: &str,
-        aid: String,
-        out: &mut Vec<LinkAction>,
-    ) {
+    fn on_request_offer(&mut self, i: usize, from: &str, aid: String, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         let from_parent = self.mb.relays.get(i).is_some_and(|r| {
             r.members
                 .iter()
@@ -2582,11 +1703,11 @@ impl Link {
         self.pending_request = Some(aid);
         // An unverified attempt may be replaced; a request inside the backoff window waits for it.
         if now >= self.next_try_at {
-            self.start_baby_attempt(now, out);
+            self.start_baby_attempt(out);
         }
     }
 
-    fn start_baby_attempt(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn start_baby_attempt(&mut self, out: &mut Vec<LinkAction>) {
         // A request answers only while a parent is still a member of some relay; without one
         // there is nobody to answer, and an unasked offer needs a peer member as well.
         let other = self.other_role();
@@ -2601,17 +1722,17 @@ impl Link {
         }
         let remote_aid = self.pending_request.take();
         let own = self.fresh_aid();
-        self.create_attempt(now, own, remote_aid, true, out);
+        self.create_attempt(own, remote_aid, true, out);
     }
 
     fn on_remote_sdp(
         &mut self,
-        now: u64,
         i: usize,
         from: &str,
         payload: &SignalPayload,
         out: &mut Vec<LinkAction>,
     ) {
+        let now = self.now;
         let SignalPayload::Sdp {
             aid,
             sdp_type,
@@ -2647,7 +1768,7 @@ impl Link {
                     self.fresh_aid()
                 }
             };
-            self.create_attempt(now, own, None, false, out);
+            self.create_attempt(own, None, false, out);
         } else if !matches!((self.cfg.role, sdp_type), (Role::Baby, "answer")) {
             return;
         }
@@ -2668,7 +1789,7 @@ impl Link {
                 if self.cfg.role == Role::Parent {
                     out.push(LinkAction::CreateAnswer { attempt: handle });
                 }
-                self.process(now, ev, out);
+                self.process(ev, out);
             }
             None => {
                 // A parent attempt that cannot take its offer is useless; a baby keeps waiting.
@@ -2681,7 +1802,7 @@ impl Link {
 
     // ---- attempt events --------------------------------------------------------------------
 
-    fn process(&mut self, now: u64, events: Vec<AttemptEvent>, out: &mut Vec<LinkAction>) {
+    fn process(&mut self, events: Vec<AttemptEvent>, out: &mut Vec<LinkAction>) {
         for ev in events {
             if self.mode != Mode::Running {
                 return;
@@ -2692,7 +1813,7 @@ impl Link {
             let handle = live.attempt.handle();
             match ev {
                 AttemptEvent::Signal(SignalPayload::Ice { aid, candidate }) => {
-                    self.buffer_ice(now, aid, candidate);
+                    self.buffer_ice(aid, candidate);
                 }
                 AttemptEvent::Signal(payload) => {
                     self.send_payload(&payload, out);
@@ -2701,25 +1822,24 @@ impl Link {
                     attempt: handle,
                     text,
                 }),
-                AttemptEvent::Verified => self.on_verified(now, out),
-                AttemptEvent::Message(msg) => self.on_peer_message(now, msg, out),
-                AttemptEvent::Mismatch => self.on_mismatch(now, "pair_proof_mismatch", out),
-                AttemptEvent::DtlsMismatch => {
-                    self.on_mismatch(now, "dtls_fingerprint_mismatch", out)
-                }
-                AttemptEvent::LivenessLost => self.on_attempt_ended(now, "liveness_lost", out),
-                AttemptEvent::Failed(reason) => self.on_attempt_ended(now, &reason, out),
+                AttemptEvent::Verified => self.on_verified(out),
+                AttemptEvent::Message(msg) => self.on_peer_message(msg, out),
+                AttemptEvent::Mismatch => self.on_mismatch("pair_proof_mismatch", out),
+                AttemptEvent::DtlsMismatch => self.on_mismatch("dtls_fingerprint_mismatch", out),
+                AttemptEvent::LivenessLost => self.on_attempt_ended("liveness_lost", out),
+                AttemptEvent::Failed(reason) => self.on_attempt_ended(&reason, out),
             }
         }
     }
 
-    fn try_failed(&mut self, now: u64) {
-        let d = self.delay(now, self.fail_count);
+    fn try_failed(&mut self) {
+        let now = self.now;
+        let d = self.delay(self.fail_count);
         self.fail_count += 1;
         self.next_try_at = (now + d).max(self.hold_until);
     }
 
-    fn on_attempt_ended(&mut self, now: u64, reason: &str, out: &mut Vec<LinkAction>) {
+    fn on_attempt_ended(&mut self, reason: &str, out: &mut Vec<LinkAction>) {
         let Some(live) = self.live.as_ref() else {
             return;
         };
@@ -2737,16 +1857,16 @@ impl Link {
             },
         );
         if was_verified {
-            self.on_verified_attempt_lost(now, last_alive, out);
+            self.on_verified_attempt_lost(last_alive, out);
         } else {
             if exchanged {
                 self.media_failures += 1;
             }
-            self.try_failed(now);
+            self.try_failed();
         }
     }
 
-    fn on_verified_attempt_lost(&mut self, now: u64, last_alive: u64, out: &mut Vec<LinkAction>) {
+    fn on_verified_attempt_lost(&mut self, last_alive: u64, out: &mut Vec<LinkAction>) {
         // The mailboxes were closed while the attempt was verified; the housekeeping reopens them
         // now (every one at once: the peer's new session has to be heard).
         self.probe = None;
@@ -2763,13 +1883,14 @@ impl Link {
                 emit(out, LinkEvent::ListenChanged { enabled: false });
             }
         }
-        self.apply_mic(now, out);
+        self.apply_mic(out);
         self.last_sent_status = None;
-        self.immediate_retry(now);
+        self.immediate_retry();
     }
 
     /// A peer that proved the wrong key, or whose DTLS certificate differs from its SDP.
-    fn on_mismatch(&mut self, now: u64, reason: &str, out: &mut Vec<LinkAction>) {
+    fn on_mismatch(&mut self, reason: &str, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         self.consecutive_mismatches += 1;
         self.close_live(out);
         emit(
@@ -2782,7 +1903,7 @@ impl Link {
             if self.consecutive_mismatches >= FIRST_PAIRING_MISMATCHES {
                 self.terminal("pairing_key_mismatch", out);
             } else {
-                self.try_failed(now);
+                self.try_failed();
             }
         } else {
             emit(
@@ -2791,7 +1912,7 @@ impl Link {
                     key: "wrong_key_attempt".into(),
                 },
             );
-            let d = self.delay(now, self.fail_count).max(MISMATCH_HOLD_MS);
+            let d = self.delay(self.fail_count).max(MISMATCH_HOLD_MS);
             self.fail_count += 1;
             self.hold_until = now + d;
             self.next_try_at = self.hold_until;
@@ -2801,15 +1922,16 @@ impl Link {
     /// The attempt verified at the DTLS level. A baby that pinned a parent keeps the attempt
     /// untrusted until the parent proves the secret (no microphone path, no status, nothing that
     /// counts as recovery); everything else is trusted at once.
-    fn on_verified(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn on_verified(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         // A pinned pairing proves the secret in both directions before either side trusts the
         // attempt: the baby waits for the parent proof, the parent for the baby proof. A parent
         // whose secret the baby has not acknowledged yet is still in the first pairing.
         let pinned = match self.cfg.role {
             // An unpinned baby outside the first-pairing window grants no trust to anybody: it
             // waits for a proof it cannot check and refuses like a missing parent proof.
-            Role::Baby => self.pin.is_some() || !self.baby_window_open(now),
-            Role::Parent => self.pin.is_some() && !self.parent_unacked(now),
+            Role::Baby => self.pin.is_some() || !self.baby_window_open(),
+            Role::Parent => self.pin.is_some() && !self.parent_unacked(),
         };
         if pinned {
             if self.cfg.role == Role::Baby && self.pin.is_none() {
@@ -2817,18 +1939,19 @@ impl Link {
             }
             self.proof_due = Some(now.saturating_add(PARENT_PROOF_WAIT_MS));
             if self.cfg.role == Role::Parent {
-                self.send_parent_credentials(now, out);
+                self.send_parent_credentials(out);
             }
             return;
         }
-        self.on_trusted(now, out);
+        self.on_trusted(out);
     }
 
     /// The attempt is verified and, where a pin exists, the parent proved it: this is a link.
-    fn on_trusted(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn on_trusted(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         // From here on no internet mailbox is open (design section 1): they would only give relays
         // an all-night connection pattern. Loss and `peer_stopped` reopen them.
-        self.hold_mailboxes(now, out);
+        self.hold_mailboxes(out);
         let first = !self.verified_in_run;
         self.pair_again = false;
         self.baby_unrecognised = false;
@@ -2872,8 +1995,8 @@ impl Link {
             }
             Role::Parent => {
                 // A pinned parent sent its proof when the attempt verified.
-                if self.pin.is_none() || self.parent_unacked(now) {
-                    self.send_parent_credentials(now, out);
+                if self.pin.is_none() || self.parent_unacked() {
+                    self.send_parent_credentials(out);
                 }
                 if self.listen_intent {
                     if first || outage_start.is_none() || down_ms < LISTEN_RESUME_MS {
@@ -2890,8 +2013,8 @@ impl Link {
     // ---- parent pin ------------------------------------------------------------------------
 
     /// The secret the session layer tags with (parent) or checks against (baby).
-    fn sync_session_pin(&mut self, now: u64) {
-        let require = self.pin.is_some() && self.requires_peer_tag(now);
+    fn sync_session_pin(&mut self) {
+        let require = self.pin.is_some() && self.requires_peer_tag();
         self.sess_require = require;
         self.sess
             .set_parent_pin(self.pin.as_ref().map(|s| s.0.as_slice()), require);
@@ -2899,36 +2022,36 @@ impl Link {
 
     /// Whether envelopes of the peer role must carry the peer's pin tag: the baby once pinned, the
     /// parent once the first-pairing window is over for it (acknowledged, or expired).
-    fn requires_peer_tag(&self, now: u64) -> bool {
+    fn requires_peer_tag(&self) -> bool {
         match self.cfg.role {
             Role::Baby => self.pin.is_some(),
-            Role::Parent => self.pin.is_some() && !self.parent_unacked(now),
+            Role::Parent => self.pin.is_some() && !self.parent_unacked(),
         }
     }
 
     /// Parent: the baby has not acknowledged the secret and the first-pairing window is still
     /// open, so the raw secret may still be sent and the baby may not be pinned yet.
-    fn parent_unacked(&self, now: u64) -> bool {
-        self.pin_unacked && self.window_open(now)
+    fn parent_unacked(&self) -> bool {
+        self.pin_unacked && self.window_open()
     }
 
     /// The first-pairing window: until the invite expires. Without an expiry (tests) a secret
     /// drawn in this run stays sendable for the run; a secret from an earlier run never is.
-    fn window_open(&self, now: u64) -> bool {
+    fn window_open(&self) -> bool {
         match self.window_until {
-            Some(until) => self.wall_now(now).is_some_and(|w| w < until),
+            Some(until) => self.wall_now().is_some_and(|w| w < until),
             None => self.drawn_in_run,
         }
     }
 
     /// Baby: a first parent may still be pinned (the invite is valid; without an expiry, only a
     /// baby that was never paired).
-    fn baby_window_open(&self, now: u64) -> bool {
+    fn baby_window_open(&self) -> bool {
         if self.pin.is_some() {
             return false;
         }
         match self.cfg.pin_window_until_s {
-            Some(until) => self.wall_now(now).is_some_and(|w| w < until),
+            Some(until) => self.wall_now().is_some_and(|w| w < until),
             None => !self.cfg.paired_before,
         }
     }
@@ -2950,12 +2073,12 @@ impl Link {
     /// restarts before the baby's acknowledgement arrives still holds the secret the baby pinned.
     /// Until the acknowledgement arrives in this run the parent repeats the secret (an unpinned or
     /// already pinned baby takes the same one) instead of proving it.
-    fn send_parent_credentials(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn send_parent_credentials(&mut self, out: &mut Vec<LinkAction>) {
         let name = clean_device_name(&self.cfg.device_name);
         if self.pin.is_none() {
             // The first pairing, and only inside the window the invite allows.
             if self.cfg.pin_window_until_s.is_some()
-                && !self.window_open_for(now, self.cfg.pin_window_until_s)
+                && !self.window_open_for(self.cfg.pin_window_until_s)
             {
                 return;
             }
@@ -2971,12 +2094,12 @@ impl Link {
             self.pin = Some(secret);
             self.pin_unacked = true;
             // Tag every envelope from now on: the baby may pin before the acknowledgement arrives.
-            self.sync_session_pin(now);
+            self.sync_session_pin();
         }
         let Some(pin) = self.pin.as_ref() else {
             return;
         };
-        if self.parent_unacked(now) {
+        if self.parent_unacked() {
             let secret = pin.to_parent_secret();
             // Persist before send, on every repeat: the platform stores this before it executes
             // the `parent_pin` action that follows in the same output.
@@ -2999,16 +2122,16 @@ impl Link {
         }
     }
 
-    fn window_open_for(&self, now: u64, until: Option<u64>) -> bool {
+    fn window_open_for(&self, until: Option<u64>) -> bool {
         match until {
-            Some(u) => self.wall_now(now).is_some_and(|w| w < u),
+            Some(u) => self.wall_now().is_some_and(|w| w < u),
             None => true,
         }
     }
 
     /// Baby: a parent message while the attempt is untrusted (only the proof and the pin count),
     /// or while pinning.
-    fn on_parent_proof(&mut self, now: u64, mac: &str, name: String, out: &mut Vec<LinkAction>) {
+    fn on_parent_proof(&mut self, mac: &str, name: String, out: &mut Vec<LinkAction>) {
         if self.proof_due.is_none() {
             return;
         }
@@ -3017,25 +2140,19 @@ impl Link {
             parent_proof_mac(&pin.0, &fp_parent, &fp_baby)
         });
         match expected {
-            Some(expected) if macs_equal(&expected, mac) => self.trust_parent(now, name, out),
-            _ => self.refuse_parent(now, "parent_proof_mismatch", out),
+            Some(expected) if macs_equal(&expected, mac) => self.trust_parent(name, out),
+            _ => self.refuse_parent("parent_proof_mismatch", out),
         }
     }
 
     /// Baby: the parent sends its secret. Unpinned, it is pinned (the first verification);
     /// pinned, only the same secret passes (a parent whose acknowledgement was lost).
-    fn on_parent_pin(
-        &mut self,
-        now: u64,
-        secret: &ParentSecret,
-        name: String,
-        out: &mut Vec<LinkAction>,
-    ) {
+    fn on_parent_pin(&mut self, secret: &ParentSecret, name: String, out: &mut Vec<LinkAction>) {
         match self.pin.as_ref() {
             None => {
                 // Only while the invite is valid: after that a secret from "the parent" would be
                 // a PSK holder's.
-                if !self.baby_window_open(now) {
+                if !self.baby_window_open() {
                     return;
                 }
                 let Some(pinned) = SecretBytes::from_slice(&secret.bytes) else {
@@ -3050,23 +2167,23 @@ impl Link {
                 );
                 self.pin = Some(pinned);
                 self.mark_talk_trusted();
-                self.sync_session_pin(now);
+                self.sync_session_pin();
                 emit(out, LinkEvent::ParentConnected { name });
                 self.send_app(&DataMessage::PinAck, out);
             }
             Some(pin) if pin.same(&secret.bytes) => {
                 self.mark_talk_trusted();
                 if self.proof_due.is_some() {
-                    self.trust_parent(now, name, out);
+                    self.trust_parent(name, out);
                 }
                 self.send_app(&DataMessage::PinAck, out);
             }
-            Some(_) => self.refuse_parent(now, "parent_secret_mismatch", out),
+            Some(_) => self.refuse_parent("parent_secret_mismatch", out),
         }
     }
 
     /// Baby: the parent proved the secret; the attempt becomes a link.
-    fn trust_parent(&mut self, now: u64, name: String, out: &mut Vec<LinkAction>) {
+    fn trust_parent(&mut self, name: String, out: &mut Vec<LinkAction>) {
         self.proof_due = None;
         self.mark_talk_trusted();
         // The pinned parent trusts this attempt only after this proof, so it goes first: whatever
@@ -3078,12 +2195,13 @@ impl Link {
             self.send_app(&DataMessage::BabyProof { mac }, out);
         }
         emit(out, LinkEvent::ParentConnected { name });
-        self.on_trusted(now, out);
+        self.on_trusted(out);
     }
 
     /// Baby: an attempt whose parent could not prove the secret is closed, warned about (rate
     /// limited) and followed by the same hold as a wrong key.
-    fn refuse_parent(&mut self, now: u64, reason: &str, out: &mut Vec<LinkAction>) {
+    fn refuse_parent(&mut self, reason: &str, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         self.close_live(out);
         emit(
             out,
@@ -3091,15 +2209,16 @@ impl Link {
                 reason: reason.to_owned(),
             },
         );
-        self.warn_unknown_parent(now, out);
-        let d = self.delay(now, self.fail_count).max(MISMATCH_HOLD_MS);
+        self.warn_unknown_parent(out);
+        let d = self.delay(self.fail_count).max(MISMATCH_HOLD_MS);
         self.fail_count += 1;
         self.hold_until = now + d;
         self.next_try_at = self.hold_until;
     }
 
     /// Parent: a sender of the baby role that is not the pinned baby (rate limited).
-    fn warn_wrong_key(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn warn_wrong_key(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         if self
             .last_parent_warn
             .is_none_or(|t| now.saturating_sub(t) >= PARENT_WARN_MIN_MS)
@@ -3114,7 +2233,8 @@ impl Link {
         }
     }
 
-    fn warn_unknown_parent(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn warn_unknown_parent(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         if self
             .last_parent_warn
             .is_some_and(|t| now.saturating_sub(t) < PARENT_WARN_MIN_MS)
@@ -3132,7 +2252,7 @@ impl Link {
 
     /// Parent: the baby pinned the secret. The window is over for good: the platform stores the
     /// secret without a window, and the parent only proves from now on.
-    fn on_pin_ack(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn on_pin_ack(&mut self, out: &mut Vec<LinkAction>) {
         if self.cfg.role != Role::Parent || !self.pin_unacked {
             return;
         }
@@ -3148,12 +2268,12 @@ impl Link {
                 },
             );
         }
-        self.sync_session_pin(now);
+        self.sync_session_pin();
     }
 
     /// Parent with a pinned pairing: the baby's proof of the secret. Only a valid one makes the
     /// attempt a link; anything else ends it and warns, rate limited.
-    fn on_baby_proof(&mut self, now: u64, mac: &str, out: &mut Vec<LinkAction>) {
+    fn on_baby_proof(&mut self, mac: &str, out: &mut Vec<LinkAction>) {
         if self.cfg.role != Role::Parent || self.proof_due.is_none() {
             return;
         }
@@ -3165,9 +2285,9 @@ impl Link {
             Some(expected) if macs_equal(&expected, mac) => {
                 self.proof_due = None;
                 self.baby_missing = 0;
-                self.on_trusted(now, out);
+                self.on_trusted(out);
             }
-            _ => self.refuse_baby(now, "baby_proof_mismatch", out),
+            _ => self.refuse_baby("baby_proof_mismatch", out),
         }
     }
 
@@ -3175,20 +2295,20 @@ impl Link {
     /// every envelope the baby sends lacks the tag, so it never received the secret (it was
     /// reset, or the message was lost). After a few of them the user is told to show a new code.
     /// An acknowledged pairing never counts here: a PSK holder must not be able to raise it.
-    fn count_untagged_baby(&mut self, now: u64, out: &mut Vec<LinkAction>) {
-        if !(self.pin_unacked && !self.window_open(now)) {
+    fn count_untagged_baby(&mut self, out: &mut Vec<LinkAction>) {
+        if !(self.pin_unacked && !self.window_open()) {
             return;
         }
         self.baby_missing += 1;
         if self.baby_missing >= BABY_UNRECOGNISED_AFTER && !self.baby_unrecognised {
             self.baby_unrecognised = true;
-            self.refresh_status(now, out);
+            self.refresh_status(out);
         }
     }
 
     /// Parent: an attempt whose baby could not prove the secret is closed and is no contact: the
     /// outage keeps its start, so escalation runs on. The warning reuses `wrong_key_attempt`.
-    fn refuse_baby(&mut self, now: u64, reason: &str, out: &mut Vec<LinkAction>) {
+    fn refuse_baby(&mut self, reason: &str, out: &mut Vec<LinkAction>) {
         // A baby that keeps not answering has no pin for this parent (it never received the
         // secret, was reset or re-paired): only a new code on the baby recovers that.
         if reason == "baby_proof_missing" {
@@ -3204,8 +2324,8 @@ impl Link {
                 reason: reason.to_owned(),
             },
         );
-        self.warn_wrong_key(now, out);
-        self.try_failed(now);
+        self.warn_wrong_key(out);
+        self.try_failed();
     }
 
     // ---- mailbox update --------------------------------------------------------------------
@@ -3246,7 +2366,8 @@ impl Link {
     /// Closes the internet mailboxes (today only the relay; a `lan` listener would stay) when the
     /// attempt becomes a link. Nothing is a failure here: no backoff, and the first check is due in
     /// 30 minutes.
-    fn hold_mailboxes(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn hold_mailboxes(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         self.close_all_relays(out);
         for m in &mut self.mb.relays {
             m.failures = 0;
@@ -3264,13 +2385,14 @@ impl Link {
     /// While an attempt is verified: start a check when it is due and give up on one that does not
     /// answer. A check opens every mailbox without sending anything of the pairing: the relay gets
     /// a connect and an application ping (no `hello`, so no room id).
-    fn probe_housekeeping(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn probe_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         match &self.probe {
             None => {
                 if now >= self.probe_next_at && !self.mb.relays.is_empty() && self.mb.all_closed() {
                     let ids: Vec<MailboxId> = self.mb.relays.iter().map(|m| m.id).collect();
                     for i in 0..self.mb.relays.len() {
-                        self.open_relay(i, now, out);
+                        self.open_relay(i, out);
                     }
                     self.probe = Some(Probe {
                         started_at: now,
@@ -3282,7 +2404,7 @@ impl Link {
             Some(p) => {
                 if now.saturating_sub(p.started_at) >= PROBE_TIMEOUT_MS {
                     let ok = p.ok;
-                    self.finish_probe(now, ok, out);
+                    self.finish_probe(ok, out);
                 }
             }
         }
@@ -3290,7 +2412,8 @@ impl Link {
 
     /// The check ended: close every socket still open and raise or clear the
     /// `recovery_path_unavailable` hint ("nothing reachable" is its verdict).
-    fn finish_probe(&mut self, now: u64, reachable: bool, out: &mut Vec<LinkAction>) {
+    fn finish_probe(&mut self, reachable: bool, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         self.close_all_relays(out);
         self.probe = None;
         self.probe_next_at = now.saturating_add(PROBE_EVERY_MS);
@@ -3320,14 +2443,15 @@ impl Link {
     // ---- wall clock ------------------------------------------------------------------------
 
     /// Our wall clock now (Unix seconds): the last report plus the monotonic time since.
-    fn wall_now(&self, now: u64) -> Option<u64> {
+    fn wall_now(&self) -> Option<u64> {
+        let now = self.now;
         self.wall_unix_s
             .map(|w| w.saturating_add(now.saturating_sub(self.wall_at) / 1000))
     }
 
     /// The `here` message: a tag plus our wall clock when we know it.
-    fn here_message(&self, now: u64) -> Vec<u8> {
-        match self.wall_now(now) {
+    fn here_message(&self) -> Vec<u8> {
+        match self.wall_now() {
             Some(t) => format!(r#"{{"type":"here","t":{t}}}"#).into_bytes(),
             None => HERE_MESSAGE.as_bytes().to_vec(),
         }
@@ -3335,8 +2459,8 @@ impl Link {
 
     /// A `here` of the peer's confirmed session carries its wall clock: more than 10 minutes apart
     /// raises the `clock_skew` hint on both devices, closer clears it.
-    fn check_clock(&mut self, now: u64, message: &[u8], out: &mut Vec<LinkAction>) {
-        let Some(own) = self.wall_now(now) else {
+    fn check_clock(&mut self, message: &[u8], out: &mut Vec<LinkAction>) {
+        let Some(own) = self.wall_now() else {
             return;
         };
         let Some(theirs) = serde_json::from_slice::<Value>(message)
@@ -3393,23 +2517,20 @@ impl Link {
         }
     }
 
-    fn on_peer_message(&mut self, now: u64, msg: DataMessage, out: &mut Vec<LinkAction>) {
+    fn on_peer_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         // An attempt that has not proved its peer hears nothing but the proof (or the secret).
         if self.proof_due.is_some() {
             match msg {
-                DataMessage::BabyProof { mac } => self.on_baby_proof(now, &mac, out),
-                DataMessage::ParentProof { mac, name } => {
-                    self.on_parent_proof(now, &mac, name, out)
-                }
-                DataMessage::ParentPin { secret, name } => {
-                    self.on_parent_pin(now, &secret, name, out)
-                }
+                DataMessage::BabyProof { mac } => self.on_baby_proof(&mac, out),
+                DataMessage::ParentProof { mac, name } => self.on_parent_proof(&mac, name, out),
+                DataMessage::ParentPin { secret, name } => self.on_parent_pin(&secret, name, out),
                 _ => {}
             }
             return;
         }
         if msg == DataMessage::StopNotice {
-            self.on_dc_stop(now, out);
+            self.on_dc_stop(out);
             return;
         }
         match (self.cfg.role, msg) {
@@ -3419,14 +2540,14 @@ impl Link {
                     self.parent_listen = enabled;
                     emit(out, LinkEvent::ListenChanged { enabled });
                 }
-                self.apply_mic(now, out);
+                self.apply_mic(out);
             }
             (Role::Baby, DataMessage::ProbeTest { .. }) => {
                 out.push(LinkAction::SendProbeTone {
                     duration_ms: PROBE_TONE_MS,
                 });
                 self.probe_until = Some(now + PROBE_TONE_MS);
-                self.apply_mic(now, out);
+                self.apply_mic(out);
                 self.send_app(
                     &DataMessage::NoiseAlert {
                         rms: self.gate.last_rms(),
@@ -3446,9 +2567,9 @@ impl Link {
                 }
             }
             (Role::Parent, DataMessage::NoiseAlert { rms, probe, .. }) => {
-                let snoozed = !probe && self.snooze_active(now);
+                let snoozed = !probe && self.snooze_active();
                 if !probe {
-                    self.on_noise_alert(now, snoozed);
+                    self.on_noise_alert(snoozed);
                 }
                 emit(
                     out,
@@ -3481,24 +2602,24 @@ impl Link {
                 emit(out, LinkEvent::PeerHeartbeat { seq, rms });
             }
             (Role::Parent, DataMessage::DeviceStatus(s)) => self.on_peer_status(s, out),
-            (Role::Baby, DataMessage::TalkRequest { id }) => self.on_talk_request(now, id, out),
-            (Role::Baby, DataMessage::TalkEnd { id, .. }) => self.on_baby_talk_end(now, id, out),
+            (Role::Baby, DataMessage::TalkRequest { id }) => self.on_talk_request(id, out),
+            (Role::Baby, DataMessage::TalkEnd { id, .. }) => self.on_baby_talk_end(id, out),
             (Role::Parent, DataMessage::TalkGrant { id, max_ms }) => {
-                self.on_talk_grant(now, id, max_ms, out)
+                self.on_talk_grant(id, max_ms, out)
             }
             (Role::Parent, DataMessage::TalkDeny { id, reason }) => {
-                self.on_talk_deny(now, id, reason, out)
+                self.on_talk_deny(id, reason, out)
             }
             (Role::Parent, DataMessage::TalkEnd { id, reason }) => {
-                self.on_parent_talk_end(now, id, reason, out)
+                self.on_parent_talk_end(id, reason, out)
             }
             (Role::Parent, DataMessage::TalkPlayback { id, result }) => {
                 self.on_talk_playback(id, result, out)
             }
             (Role::Baby, DataMessage::ParentPin { secret, name }) => {
-                self.on_parent_pin(now, &secret, name, out)
+                self.on_parent_pin(&secret, name, out)
             }
-            (Role::Parent, DataMessage::PinAck) => self.on_pin_ack(now, out),
+            (Role::Parent, DataMessage::PinAck) => self.on_pin_ack(out),
             (Role::Parent, DataMessage::Mailboxes { mailboxes }) => {
                 self.on_mailbox_update(&mailboxes, out)
             }
@@ -3524,7 +2645,7 @@ impl Link {
     }
 
     /// Authenticated by the verified attempt, so the attempt can end right away.
-    fn on_dc_stop(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn on_dc_stop(&mut self, out: &mut Vec<LinkAction>) {
         if self.live.is_none() {
             return;
         }
@@ -3535,7 +2656,7 @@ impl Link {
         for m in &mut self.mb.relays {
             m.peer_client = None;
         }
-        self.stop_peer(now, out);
+        self.stop_peer(out);
     }
 
     fn on_peer_status(&mut self, s: DeviceStatus, out: &mut Vec<LinkAction>) {
@@ -3588,7 +2709,8 @@ impl Link {
 
     // ---- baby: audio, mic, status ----------------------------------------------------------
 
-    fn on_audio_level(&mut self, now: u64, rms: f64, out: &mut Vec<LinkAction>) {
+    fn on_audio_level(&mut self, rms: f64, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         if self.cfg.role != Role::Baby {
             return;
         }
@@ -3601,7 +2723,7 @@ impl Link {
         self.audio_seen = true;
         // During a talk's noise pause the level is the baby's own speaker: it reaches the playback
         // check only, never the gate or the `mic_silent` count.
-        if self.talk_audio_level(now, rms) {
+        if self.talk_audio_level(rms) {
             return;
         }
         if silent_sample {
@@ -3616,8 +2738,8 @@ impl Link {
         match self.gate.sample(now, rms) {
             Some(GateChange::Loud { rms }) => {
                 self.noise_streaming = true;
-                self.apply_mic(now, out);
-                self.log_alert(now, rms);
+                self.apply_mic(out);
+                self.log_alert(rms);
                 self.send_app(
                     &DataMessage::NoiseAlert {
                         rms,
@@ -3629,7 +2751,7 @@ impl Link {
             }
             Some(GateChange::Quiet) => {
                 self.noise_streaming = false;
-                self.apply_mic(now, out);
+                self.apply_mic(out);
             }
             None => {}
         }
@@ -3649,7 +2771,8 @@ impl Link {
         self.flush_status(out);
     }
 
-    fn log_alert(&mut self, now: u64, rms: f64) {
+    fn log_alert(&mut self, rms: f64) {
+        let now = self.now;
         if self.alert_log.len() >= ALERT_LOG_CAP
             && let Some((t, _)) = self.alert_log.pop_front()
         {
@@ -3658,7 +2781,8 @@ impl Link {
         self.alert_log.push_back((now, rms));
     }
 
-    fn apply_mic(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn apply_mic(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         let probing = self.probe_until.is_some_and(|u| now < u);
         // The microphone path opens only for a trusted attempt: verified at the DTLS level and,
         // where a parent is pinned, after the parent proved the secret. A noisy room with no such
@@ -3716,7 +2840,8 @@ impl Link {
     // ---- parent: noise event and escalation ------------------------------------------------
 
     /// A non-probe noise alert starts a noise event, or continues the running one.
-    fn on_noise_alert(&mut self, now: u64, snoozed: bool) {
+    fn on_noise_alert(&mut self, snoozed: bool) {
+        let now = self.now;
         match self.noise_event.as_mut() {
             Some(e) if now.saturating_sub(e.last_loud) < NOISE_EVENT_QUIET_MS => {
                 e.last_loud = now;
@@ -3737,7 +2862,8 @@ impl Link {
 
     /// The snooze ended or was cleared during a noise event: a still loud event starts over
     /// unacknowledged (the full alert starts then), a quiet one is over.
-    fn restart_snoozed_noise_event(&mut self, now: u64) {
+    fn restart_snoozed_noise_event(&mut self) {
+        let now = self.now;
         let recent = NOISE_RECENT_MS + self.cfg.heartbeat_interval_ms;
         let Some(e) = self.noise_event.as_mut() else {
             return;
@@ -3758,15 +2884,17 @@ impl Link {
         }
     }
 
-    fn snooze_active(&self, now: u64) -> bool {
+    fn snooze_active(&self) -> bool {
+        let now = self.now;
         self.snooze_until.is_some_and(|u| now < u)
     }
 
-    fn noise_housekeeping(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn noise_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         if self.cfg.role != Role::Parent {
             return;
         }
-        let snooze_active = self.snooze_active(now);
+        let snooze_active = self.snooze_active();
         let Some(e) = self.noise_event.as_mut() else {
             return;
         };
@@ -3775,7 +2903,7 @@ impl Link {
             return;
         }
         if e.snooze_acked && !snooze_active {
-            self.restart_snoozed_noise_event(now);
+            self.restart_snoozed_noise_event();
             return;
         }
         let Some(after) = self.noise_escalate_after else {
@@ -3793,17 +2921,18 @@ impl Link {
 
     // ---- housekeeping ----------------------------------------------------------------------
 
-    fn pump(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn pump(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         if self.mode == Mode::Running {
-            self.noise_housekeeping(now, out);
-            self.talk_housekeeping(now, out);
-            if self.pin.is_some() && self.requires_peer_tag(now) != self.sess_require {
-                self.sync_session_pin(now);
+            self.noise_housekeeping(out);
+            self.talk_housekeeping(out);
+            if self.pin.is_some() && self.requires_peer_tag() != self.sess_require {
+                self.sync_session_pin();
             }
-            self.signaling_housekeeping(now, out);
-            self.here_housekeeping(now, out);
-            self.ice_housekeeping(now, out);
-            self.resend_housekeeping(now, out);
+            self.signaling_housekeeping(out);
+            self.here_housekeeping(out);
+            self.ice_housekeeping(out);
+            self.resend_housekeeping(out);
             if self.cfg.role == Role::Baby {
                 // The sound level is not for a parent that has not proven itself: with a pinned
                 // parent it stays out of the heartbeats until the attempt is trusted (the
@@ -3819,33 +2948,34 @@ impl Link {
             }
             if self.proof_due.is_some_and(|due| now >= due) {
                 if self.cfg.role == Role::Baby {
-                    self.refuse_parent(now, "parent_proof_missing", out);
+                    self.refuse_parent("parent_proof_missing", out);
                 } else {
-                    self.refuse_baby(now, "baby_proof_missing", out);
+                    self.refuse_baby("baby_proof_missing", out);
                 }
             }
             if let Some(l) = self.live.as_mut() {
                 let ev = l.attempt.tick(now);
-                self.process(now, ev, out);
+                self.process(ev, out);
             }
         }
         if self.mode == Mode::Running {
             if self.outstanding.as_ref().is_some_and(|(d, _)| now >= *d) {
                 self.outstanding = None;
                 if self.live.is_none() {
-                    self.try_failed(now);
+                    self.try_failed();
                 }
             }
-            self.schedule(now, out);
-            self.mic_housekeeping(now, out);
+            self.schedule(out);
+            self.mic_housekeeping(out);
         }
-        self.refresh_status(now, out);
+        self.refresh_status(out);
     }
 
-    fn signaling_housekeeping(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn signaling_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         if self.live_verified() {
             // The mailboxes are closed on purpose; only the reachability check runs.
-            self.probe_housekeeping(now, out);
+            self.probe_housekeeping(out);
             return;
         }
         for i in 0..self.mb.relays.len() {
@@ -3855,18 +2985,18 @@ impl Link {
             match m.state {
                 MailboxState::Closed => {
                     if now >= m.next_open_at {
-                        self.open_relay(i, now, out);
+                        self.open_relay(i, out);
                     }
                 }
                 MailboxState::Opening => {
                     if now.saturating_sub(m.changed_at) >= SIGNALING_OPEN_TIMEOUT_MS {
-                        self.signaling_down(m.id, now, true, out);
+                        self.signaling_down(m.id, true, out);
                     }
                 }
                 MailboxState::Open | MailboxState::Joined => {
                     let id = m.id;
                     if now.saturating_sub(m.last_rx) >= SIGNALING_DEAD_MS {
-                        self.signaling_down(id, now, true, out);
+                        self.signaling_down(id, true, out);
                     } else if now.saturating_sub(m.last_ping) >= SIGNALING_PING_MS {
                         if let Some(m) = self.mb.relays.get_mut(i) {
                             m.last_ping = now;
@@ -3878,7 +3008,8 @@ impl Link {
         }
     }
 
-    fn schedule(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn schedule(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         if !self.peer_ready() {
             self.ready_since = None;
         }
@@ -3897,7 +3028,7 @@ impl Link {
                         return;
                     }
                 }
-                self.start_baby_attempt(now, out)
+                self.start_baby_attempt(out)
             }
             Role::Parent => {
                 if self.outstanding.is_some() {
@@ -3910,14 +3041,15 @@ impl Link {
         }
     }
 
-    fn mic_housekeeping(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn mic_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         if self.cfg.role != Role::Baby {
             return;
         }
         if self.probe_until.is_some_and(|u| now >= u) {
             self.probe_until = None;
         }
-        self.apply_mic(now, out);
+        self.apply_mic(out);
         if !self.mic_silent
             && !self.talk.paused()
             && self
@@ -3931,7 +3063,8 @@ impl Link {
 
     // ---- status and escalation -------------------------------------------------------------
 
-    fn natural_level(&self, now: u64) -> u8 {
+    fn natural_level(&self) -> u8 {
+        let now = self.now;
         let down = now.saturating_sub(self.last_alive.unwrap_or(self.started_at));
         if down >= LEVEL3_MS {
             3
@@ -3945,11 +3078,11 @@ impl Link {
     }
 
     /// Level while the link is down and running; 0 otherwise.
-    fn current_level(&self, now: u64) -> u8 {
+    fn current_level(&self) -> u8 {
         if self.mode != Mode::Running || self.peer_stopped || self.live_verified() {
             return 0;
         }
-        self.natural_level(now)
+        self.natural_level()
     }
 
     fn cause(&self) -> Option<String> {
@@ -3970,7 +3103,8 @@ impl Link {
         Some(c.to_owned())
     }
 
-    fn refresh_status(&mut self, now: u64, out: &mut Vec<LinkAction>) {
+    fn refresh_status(&mut self, out: &mut Vec<LinkAction>) {
+        let now = self.now;
         // Sticky causes, most urgent first.
         let hint = if self.update_required {
             Some("update_required".to_owned())
@@ -4011,7 +3145,7 @@ impl Link {
                     if self.ack_until.is_some_and(|u| now >= u) {
                         self.ack_until = None;
                     }
-                    let natural = self.natural_level(now);
+                    let natural = self.natural_level();
                     self.max_level = self.max_level.max(natural);
                     if natural >= 2 && !self.link_lost_emitted {
                         self.link_lost_emitted = true;

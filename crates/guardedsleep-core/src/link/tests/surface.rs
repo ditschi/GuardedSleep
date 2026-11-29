@@ -1,6 +1,8 @@
 //! JSON round trips of the input, action and event surface and the message-key list.
 
 use crate::link::*;
+use crate::protocol::PlaybackResult;
+use crate::talk::{TalkLevel, TalkState};
 
 /// The lifecycle and mailbox inputs.
 fn link_inputs() -> Vec<LinkInput> {

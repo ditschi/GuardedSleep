@@ -46,6 +46,13 @@ pub fn opened(actions: &[LinkAction]) -> Vec<String> {
         .collect()
 }
 
+/// Moves the core clock of `l` to `now`: `handle` does it with every input, and the internal
+/// steps the tests call directly read it from there.
+pub fn at(l: &mut Link, now: u64) -> &mut Link {
+    l.now = now;
+    l
+}
+
 pub fn frame(l: &mut Link, now: u64, id: MailboxId, v: serde_json::Value) {
     l.handle(
         now,
