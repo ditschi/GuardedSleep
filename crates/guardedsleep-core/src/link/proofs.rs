@@ -4,7 +4,7 @@
 use chacha20::rand_core::Rng;
 use zeroize::Zeroize;
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::constants::BABY_UNRECOGNISED_AFTER;
 use super::event::{LinkEvent, emit};
 use super::secret::SecretBytes;

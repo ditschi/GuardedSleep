@@ -5,7 +5,8 @@ use chacha20::ChaCha20Rng;
 use chacha20::rand_core::SeedableRng;
 use zeroize::Zeroize;
 
-use super::config::{LinkConfig, SEED_LEN};
+use super::LinkConfig;
+use super::config::SEED_LEN;
 use super::mailbox_update::relay_entries;
 use super::rng::SplitMix64;
 use super::state::{

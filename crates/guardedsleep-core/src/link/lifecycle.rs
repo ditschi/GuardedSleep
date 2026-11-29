@@ -1,7 +1,7 @@
 //! `start`, `stop`, the terminal state and the acknowledgements: the steps that begin or end a
 //! run of the link (ADR-017 §7).
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::constants::ACK_MS;
 use super::event::{LinkEvent, emit};
 use super::rng::SplitMix64;

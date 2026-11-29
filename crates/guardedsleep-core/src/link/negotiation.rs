@@ -2,7 +2,7 @@
 //! what to do with the offer, the answer, the candidates and the stop notice of the peer
 //! (`Offer direction`).
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::attempt::AttemptIds;
 use super::constants::BABY_OFFER_GRACE_MS;
 use super::inbound::Origin;

@@ -1,7 +1,7 @@
 //! The mailbox set of the pairing as the devices share it: the baby sends its set to the parent
 //! after each verification and the parent adopts it (`alpha-connection-model`, design section 8).
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::event::{LinkEvent, emit};
 use super::state::Link;
 use crate::invite::{InviteMailbox, filter_only_local, validate_mailboxes};

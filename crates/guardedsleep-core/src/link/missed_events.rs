@@ -1,7 +1,7 @@
 //! The noise the baby buffers while the link is down, for the parent to read once it is back
 //! (`audio-monitoring`, "Missed events").
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::constants::{ALERT_LOG_CAP, MAX_AUDIO_GAP_MS};
 use super::levels::round4;
 use super::state::Link;

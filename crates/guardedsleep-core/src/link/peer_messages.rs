@@ -1,7 +1,7 @@
 //! What the peer says over the verified DataChannel, and what the link says back
 //! (`send_app`). Which messages a device acts on depends on its role.
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::constants::{CRITICAL_BATTERY_PCT, LOW_BATTERY_PCT, PROBE_TONE_MS, QUIET_RATE_MS};
 use super::event::{LinkEvent, emit};
 use super::proofs::ParentName;

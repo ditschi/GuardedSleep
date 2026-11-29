@@ -2,7 +2,7 @@
 //! them, the core owns the addresses and the timing), the relay's frames and the backoff of a
 //! mailbox that fails (`signaling-mailboxes`).
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::constants::{
     LONG_CAP_MS, SIGNALING_DEAD_MS, SIGNALING_OPEN_TIMEOUT_MS, SIGNALING_PING_MS,
 };

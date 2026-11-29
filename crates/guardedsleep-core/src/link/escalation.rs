@@ -1,7 +1,7 @@
 //! The status of the link and the escalation levels of an outage (ADR-017 §5): level 1 after
 //! 20 s without a sign of life, level 2 (the alarm) after `alarm_after_ms`, level 3 after 3 min.
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::constants::{LEVEL1_MS, LEVEL3_MS, MEDIA_BLOCKED_AFTER};
 use super::event::{LinkEvent, emit};
 use super::state::{Link, Mode};

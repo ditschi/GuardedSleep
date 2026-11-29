@@ -7,7 +7,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde_json::Value;
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::outbound::class_of;
 use super::state::Link;
 use crate::envelope::{MessageClass, OpenError, Opened};

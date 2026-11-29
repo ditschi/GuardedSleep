@@ -72,14 +72,351 @@ mod talk_flow;
 mod tests;
 mod verified;
 
-pub use action::LinkAction;
-pub use config::{LinkConfig, SEED_LEN};
+pub use config::SEED_LEN;
 pub use constants::{MAX_HEARTBEAT_MS, MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS, MIN_NOISE_HOLD_MS};
 pub use event::LinkEvent;
-pub use input::LinkInput;
 pub use message_keys::message_keys;
 pub use redact::{PARENT_PIN_REDACTED, carries_parent_pin};
 pub use state::Link;
 pub use status::{LinkState, LinkStatus};
 
 pub use crate::noise::{MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
+
+// The types the bindings expose are defined here, so that their public path is `link::..`.
+
+use serde::{Deserialize, Serialize};
+
+use crate::ice::IceServer;
+use crate::invite::InviteMailbox;
+use crate::mailbox::{MailboxId, MailboxKind};
+use crate::pairing::ParentSecret;
+use crate::protocol::{DeviceStatus, IceCandidate, Role};
+use crate::talk::TalkLevel;
+
+// What the platform feeds into the link.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum LinkInput {
+    Start {
+        entropy: u64,
+    },
+    /// The platform's wall clock in Unix seconds: at start, with ticks and after a time change.
+    /// Read for the `here` message and the `clock_skew` comparison with the peer only; never used
+    /// for liveness or escalation, which run on the monotonic clock.
+    WallClock {
+        unix_s: u64,
+    },
+    Stop,
+    /// Parent: "I'm checking" - mute levels 2-3 for 5 minutes.
+    AcknowledgeAlarm,
+    /// Parent: "OK, stop here too" on the notice that the baby stopped on purpose. Stops the link
+    /// only while it is still `peer_stopped` and no new attempt has begun; ignored otherwise (a stale
+    /// tap after the baby started a new session must not stop monitoring).
+    AcknowledgePeerStopped,
+    /// The platform's network changed or came back: retry immediately, reset the backoff.
+    NetworkAvailable,
+    /// The socket of mailbox `id` opened (the answer to `open_mailbox`).
+    MailboxOpened {
+        id: MailboxId,
+    },
+    /// The socket of mailbox `id` closed or failed to open (`reason` is diagnostic, not a UI key).
+    /// Also the answer to a refused `open_mailbox`.
+    MailboxClosed {
+        id: MailboxId,
+        reason: String,
+    },
+    /// One inbound frame of mailbox `id`. `bytes` is the WebSocket text frame (UTF-8): every
+    /// mailbox kind speaks JSON text frames.
+    MailboxFrame {
+        id: MailboxId,
+        bytes: String,
+    },
+    AttemptLocalDescription {
+        attempt: u32,
+        sdp_type: String,
+        sdp: String,
+    },
+    AttemptLocalIce {
+        attempt: u32,
+        candidate: IceCandidate,
+    },
+    AttemptDataOpen {
+        attempt: u32,
+    },
+    AttemptDataMessage {
+        attempt: u32,
+        text: String,
+    },
+    AttemptDataClosed {
+        attempt: u32,
+    },
+    /// The SHA-256 fingerprint of the remote DTLS certificate, read from the WebRTC stats
+    /// (`RTCCertificateStats` of the remote certificate) once DTLS connected. Colon-separated hex
+    /// (`AB:CD:...`) or plain hex. Required for verification unless
+    /// `LinkConfig::require_dtls_fingerprint` is off.
+    AttemptDtlsFingerprint {
+        attempt: u32,
+        fingerprint: String,
+    },
+    /// `RTCPeerConnectionState` as lowercase string.
+    AttemptPcState {
+        attempt: u32,
+        state: String,
+    },
+    /// Baby: microphone RMS 0..1, sampled ~10 Hz.
+    AudioLevel {
+        rms: f64,
+    },
+    /// Baby: current phone state (the core adds `mic_silent` itself).
+    DeviceStatus {
+        status: DeviceStatus,
+    },
+    /// Baby: change the noise gate while running. Out-of-range values (threshold `MIN_NOISE_THRESHOLD..=MAX_NOISE_THRESHOLD`,
+    /// `hold_ms` 1000..=15000) are ignored. A running loud state is kept (see `NoiseGate`).
+    SetNoiseGate {
+        threshold: f64,
+        hold_ms: u64,
+    },
+    /// Parent: stream audio continuously.
+    SetListen {
+        enabled: bool,
+    },
+    /// Parent: ask the baby for one synthetic alert.
+    RequestProbe,
+    /// Parent: suppress noise alerts until `until_ms` (same monotonic clock); `None` clears.
+    SetSnooze {
+        until_ms: Option<u64>,
+    },
+    /// Parent: the delay after which a noise event nobody acknowledged raises `noise_escalated`;
+    /// `None` (or a delay under 1 s) switches the timer off. The core does not know why the
+    /// platform sets it. A delay set in the middle of an event counts from that moment.
+    SetNoiseEscalation {
+        after_ms: Option<u64>,
+    },
+    /// Parent: the user reacted to the current noise event (Stop sound, Stop vibration). Listen
+    /// and snooze acknowledge through their own inputs.
+    AcknowledgeNoise,
+    /// Parent: ask the baby phone to go silent. There is no remote "off".
+    RequestQuiet,
+    /// Baby: result of `apply_quiet` (fresh phone state).
+    QuietApplied {
+        state: DeviceStatus,
+    },
+    /// Parent: the talk button went down (`pressed: true`) or up. The platform feeds it only with
+    /// the microphone permission and an unlocked device (`talk-back` "Push-to-talk"); the core
+    /// ignores a press without a verified link.
+    SetTalk {
+        pressed: bool,
+    },
+    /// Parent: the microphone is attached to the talk sender (the answer to
+    /// `set_talk_mic { enabled: true }`). "Speak now" shows only after this.
+    TalkMicAttached,
+    /// Parent: the microphone failed or its permission was revoked; the talk ends.
+    TalkMicFailed,
+    /// Parent: an alert sound or vibration is due; a running talk ends first.
+    AlertPreemptsTalk,
+    /// Baby: the chime of `play_talk_chime` ended.
+    TalkChimeDone {
+        attempt: u32,
+    },
+    /// Baby: the talk-back settings of this pairing (local only; no message changes them). They
+    /// are kept across `stop` and `start`, and also accepted before `start`.
+    SetTalkBack {
+        enabled: bool,
+        level: TalkLevel,
+        chime: bool,
+    },
+    /// Baby: an adult opened the talk-back settings (ends the "may not be audible" warning).
+    TalkSettingsOpened,
+    /// Baby: the platform cannot make a talk audible right now (the volume could not be set, the
+    /// output is unavailable); the core then reports `muted` and denies requests as muted. Alarms
+    /// blocked by Do Not Disturb are read from the device status. Kept across `stop`.
+    SetTalkMuted {
+        muted: bool,
+    },
+    /// Baby: the platform captures without echo cancellation (`quiet-link-no-rtp`). Until it says
+    /// so, the playback check reports `unknown`. Kept across `stop`.
+    SetRawCapture {
+        raw: bool,
+    },
+    /// Baby: the media layer received talk RTP on `attempt` outside a playback lease.
+    TalkRtpOutsideGrant {
+        attempt: u32,
+    },
+    /// Baby: RMS 0..1 of the incoming talk audio while it plays (the remote level of the talk
+    /// receiver), about 10 Hz.
+    TalkLevel {
+        rms: f64,
+    },
+    Tick,
+}
+
+// What the link asks the platform to do.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum LinkAction {
+    /// Open a socket to exactly `url` for mailbox `id`.
+    /// After `close_mailbox` the platform discards further events of that socket; a failed open is
+    /// reported as `mailbox_closed`.
+    OpenMailbox {
+        id: MailboxId,
+        kind: MailboxKind,
+        url: String,
+    },
+    /// Send one WebSocket text frame on mailbox `id`.
+    MailboxSend {
+        id: MailboxId,
+        frame: String,
+    },
+    CloseMailbox {
+        id: MailboxId,
+    },
+    /// `ice_servers`: the STUN/TURN servers of the pairing's relays for this attempt (design
+    /// section 7); the platform adds a user-entered TURN server. Empty (and then omitted) for a
+    /// pairing without a relay mailbox: host candidates only.
+    CreateAttempt {
+        attempt: u32,
+        offerer: bool,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        ice_servers: Vec<IceServer>,
+    },
+    CloseAttempt {
+        attempt: u32,
+    },
+    CreateOffer {
+        attempt: u32,
+    },
+    SetRemoteDescription {
+        attempt: u32,
+        sdp_type: String,
+        sdp: String,
+    },
+    CreateAnswer {
+        attempt: u32,
+    },
+    AddIceCandidate {
+        attempt: u32,
+        candidate: IceCandidate,
+    },
+    SendData {
+        attempt: u32,
+        text: String,
+    },
+    SetMicEnabled {
+        enabled: bool,
+    },
+    /// Baby: switch the phone to silent (ringer / DND), then answer with `quiet_applied`.
+    ApplyQuiet,
+    /// Baby: mix a synthetic tone into the outgoing stream; never play it on the baby phone.
+    SendProbeTone {
+        duration_ms: u64,
+    },
+    /// Parent: attach (`enabled`) or detach and dispose the microphone on the talk sender of
+    /// `attempt`. Always `false` when a talk ends, whatever the reason.
+    SetTalkMic {
+        attempt: u32,
+        enabled: bool,
+    },
+    /// Parent: mute (`ducked`) or resume the baby's audio of `attempt` while the button is held
+    /// (half duplex). Alerts are not affected.
+    SetPlaybackDucked {
+        attempt: u32,
+        ducked: bool,
+    },
+    /// Baby: play the talk chime at `level`, then report `talk_chime_done`. A later
+    /// `set_talk_playback { enabled: false }` cancels it.
+    PlayTalkChime {
+        attempt: u32,
+        level: TalkLevel,
+    },
+    /// Baby: open (`enabled`) or close the playback of the talk line of `attempt`. Opening is a
+    /// lease: the media layer closes it by itself at `until_ms` (the core's clock), so a lost stop
+    /// cannot leave the speaker on. Every other attempt's talk receiver stays disabled. Closing
+    /// also cancels a running chime; `level`, `fade_in_ms` and `until_ms` then carry no meaning.
+    SetTalkPlayback {
+        attempt: u32,
+        enabled: bool,
+        level: TalkLevel,
+        fade_in_ms: u64,
+        until_ms: u64,
+    },
+    Emit {
+        event: LinkEvent,
+    },
+}
+
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub struct LinkConfig {
+    pub role: Role,
+    /// Pairing PSK (base64url). The room id is derived from it.
+    pub psk_b64url: String,
+    /// 32 fresh random bytes for the in-core CSPRNG (envelope nonces, session nonces, parent
+    /// secret). The platform draws a new seed for every run (Android `SecureRandom`, web
+    /// `crypto.getRandomValues`); reusing one would repeat nonces under a long-lived key.
+    /// Secret-class: never logged. `Link::new` fails without exactly 32 bytes, takes the bytes
+    /// and wipes its copy. JSON form: 64 hex characters.
+    #[serde(with = "config::seed_hex")]
+    #[cfg_attr(feature = "tsify", tsify(type = "string"))]
+    pub seed: Vec<u8>,
+    /// The PSK was verified successfully in an earlier run, so a mismatch is never terminal.
+    #[serde(default)]
+    pub paired_before: bool,
+    /// 5000..=15000.
+    pub heartbeat_interval_ms: u64,
+    /// Escalation level 2 starts this long after the last sign of life.
+    pub alarm_after_ms: u64,
+    pub noise_threshold: f64,
+    pub noise_hold_ms: u64,
+    /// A link only becomes verified once the platform also reported the remote DTLS certificate
+    /// fingerprint (`attempt_dtls_fingerprint`) and it matches the remote SDP. Defaults to `true`;
+    /// switch off only for a platform that cannot read WebRTC certificate stats.
+    #[serde(default = "default_true")]
+    pub require_dtls_fingerprint: bool,
+    /// The parent secret the platform persisted from the last [`LinkEvent::ParentPinned`] (baby:
+    /// the pinned parent; parent: the secret it drew, acknowledged or not). `None` before the first
+    /// pairing. Secret-class: never logged; `Link::new` takes the bytes and wipes its copy. JSON
+    /// form: 64 hex characters.
+    #[serde(default)]
+    #[cfg_attr(feature = "tsify", tsify(optional, type = "string"))]
+    pub pinned_parent: Option<ParentSecret>,
+    /// The end of the first-pairing window in Unix seconds: the expiry of the invite. Parent:
+    /// the raw secret is sent only before it (give the parsed invite's expiry on the first run and
+    /// the last `window_until_s` of `ParentPinned` on later runs; `None` after the baby
+    /// acknowledged, so the parent only proves). Baby: `parent_pin` is accepted only before it;
+    /// with `None` a baby that was paired before accepts no first parent at all.
+    #[serde(default)]
+    #[cfg_attr(feature = "tsify", tsify(optional))]
+    pub pin_window_until_s: Option<u64>,
+    /// Parent: this device's name, sent to the baby over the verified DataChannel only (at most 64
+    /// characters, control characters removed). Empty: no name. Never a fingerprint or an id.
+    #[serde(default)]
+    pub device_name: String,
+    /// The pairing's mailbox set: every `relay` and `lan` entry is one relay mailbox the core opens
+    /// at that address. Baby: the set is also sent to the parent after each verification (the
+    /// mailbox update); empty: none is sent.
+    #[serde(default)]
+    pub mailboxes: Vec<InviteMailbox>,
+    /// Development builds only: accept loopback `l:` entries in a received mailbox update, like
+    /// `parse_invite`'s flag of the same name.
+    #[serde(default)]
+    pub allow_dev_loopback: bool,
+    /// "Only same Wi-Fi or my own server" (`alpha-connection-model` design section 8). With it on
+    /// the core drops every `relay` entry whose host is `project_host`: from `mailboxes` at start
+    /// and from every received mailbox update (an update left empty is ignored). It never opens or
+    /// retries such a mailbox, so it asks for no project STUN or TURN either, and the set the baby
+    /// sends to the parent leaves it out. Without a `project_host` it filters nothing.
+    #[serde(default)]
+    pub only_local: bool,
+    /// The project server's host (`data/project-server.json`), lower-case DNS name, for
+    /// `only_local`. `Link::new` rejects anything else (`InvalidProjectHost`).
+    #[serde(default)]
+    #[cfg_attr(feature = "tsify", tsify(optional))]
+    pub project_host: Option<String>,
+}
+
+fn default_true() -> bool {
+    true
+}

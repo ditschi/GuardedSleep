@@ -2,7 +2,7 @@
 //! ended or refused one costs (ADR-017 §2-§7). There is never more than one live attempt, and
 //! `close_attempt` always comes before the `create_attempt` that replaces it.
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::constants::FIRST_PAIRING_MISMATCHES;
 use super::event::{LinkEvent, emit};
 use super::message_keys::HINT_RECOVERY;

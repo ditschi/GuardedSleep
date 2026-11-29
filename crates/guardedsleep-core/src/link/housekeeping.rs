@@ -1,7 +1,7 @@
 //! What runs after every input: the timers of both roles, the start of the next attempt and the
 //! status. Call `tick` at least every 500 ms while monitoring; Doze gaps are time jumps.
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::levels::round4;
 use super::state::{Link, Mode};
 use crate::attempt::DEFAULT_ATTEMPT_TIMEOUT_MS;

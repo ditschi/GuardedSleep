@@ -6,7 +6,7 @@ use std::collections::VecDeque;
 use chacha20::ChaCha20Rng;
 use zeroize::Zeroize;
 
-use super::config::LinkConfig;
+use super::LinkConfig;
 use super::rng::SplitMix64;
 use super::secret::SecretBytes;
 use super::status::LinkStatus;

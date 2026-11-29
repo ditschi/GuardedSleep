@@ -1,8 +1,8 @@
 //! The entry point of the link: one input in, the actions out. Decides which inputs a link in
 //! its current mode takes and hands each to the step that owns it.
 
-use super::action::LinkAction;
-use super::input::LinkInput;
+use super::LinkAction;
+use super::LinkInput;
 use super::state::{Link, Mode};
 use super::talk_flow::TalkSettings;
 use crate::attempt::{Attempt, AttemptEvent};

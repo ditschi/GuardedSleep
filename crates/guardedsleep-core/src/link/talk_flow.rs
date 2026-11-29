@@ -10,7 +10,7 @@
 
 use std::collections::VecDeque;
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::event::{LinkEvent, emit};
 use super::state::Link;
 use crate::protocol::{DataMessage, DeviceStatus, Role};

@@ -1,6 +1,6 @@
 //! The calm hints: raised and cleared by the steps that know their cause, emitted only on change.
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::event::{LinkEvent, emit};
 use super::state::Link;
 

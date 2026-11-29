@@ -2,7 +2,7 @@
 //! first-pairing window in which a secret may still be sent or accepted, and the warnings about
 //! a sender that holds the PSK but not the secret (`pairing`, `signaling-mailboxes`).
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::constants::{BABY_UNRECOGNISED_AFTER, PARENT_WARN_MIN_MS};
 use super::event::{LinkEvent, emit};
 use super::state::Link;

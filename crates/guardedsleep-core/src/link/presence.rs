@@ -1,7 +1,7 @@
 //! The sealed `here`: how the link announces itself to a room member and answers the sealed
 //! handshake of a peer session that wants to be confirmed (`envelope`, "Sessions and freshness").
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::constants::{HERE_BACKOFF_MS, HERE_LONG_MS, HERE_MESSAGE};
 use super::state::Link;
 use crate::envelope::{

@@ -6,7 +6,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde_json::json;
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::constants::RESEND_AFTER_MS;
 use super::event::{LinkEvent, emit};
 use super::state::{Link, PendingResend};

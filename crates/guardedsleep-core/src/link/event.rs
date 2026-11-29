@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::status::LinkStatus;
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;

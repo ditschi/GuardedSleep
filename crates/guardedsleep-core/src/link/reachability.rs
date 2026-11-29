@@ -1,7 +1,7 @@
 //! The mailboxes while an attempt is verified: closed on purpose, with a brief reachability check
 //! every 30 minutes (`signaling-mailboxes`, "Mailboxes closed while connected").
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::constants::{PROBE_EVERY_MS, PROBE_TIMEOUT_MS};
 use super::message_keys::HINT_RECOVERY;
 use super::state::{Link, Probe};

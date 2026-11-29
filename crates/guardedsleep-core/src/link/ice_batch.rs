@@ -1,7 +1,7 @@
 //! Local ICE candidates leave in batches, not one by one: the first batch a moment after the
 //! first candidate, a second one no sooner than [`ICE_SECOND_BATCH_MS`] after the first.
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::constants::{ICE_FLUSH_MS, ICE_SECOND_BATCH_MS};
 use super::state::{IceBuf, Link};
 use crate::ice::IceServer;

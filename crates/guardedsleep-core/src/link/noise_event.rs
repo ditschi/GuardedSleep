@@ -1,7 +1,7 @@
 //! The parent's noise event and the controls that act on it: listening, snoozing, the
 //! escalation delay and the acknowledgement.
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::constants::{MIN_NOISE_ESCALATION_MS, NOISE_EVENT_QUIET_MS, NOISE_RECENT_MS};
 use super::event::{LinkEvent, emit};
 use super::state::{Link, NoiseEvent};

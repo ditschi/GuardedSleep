@@ -1,7 +1,7 @@
 //! A verified attempt becomes a link: the DTLS verification, the proofs of a pinned pairing and
 //! what the link does once the attempt is trusted (ADR-017 §2, `pairing`).
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::constants::{LISTEN_RESUME_MS, PARENT_PROOF_WAIT_MS};
 use super::event::{LinkEvent, emit};
 use super::state::Link;

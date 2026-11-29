@@ -2,7 +2,7 @@
 //! microphone path that opens only for a trusted attempt, the phone state the parent reads, and
 //! the noise it buffers while the link is down (`audio-monitoring`).
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::constants::{MAX_NOISE_HOLD_MS, MIC_SILENT_MS, MIN_NOISE_HOLD_MS};
 use super::event::{LinkEvent, emit};
 use super::levels::round4;

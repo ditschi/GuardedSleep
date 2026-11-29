@@ -6,8 +6,8 @@ use std::fmt;
 
 use serde_json::Value;
 
-use super::action::LinkAction;
-use super::input::LinkInput;
+use super::LinkAction;
+use super::LinkInput;
 
 /// What a `Debug` prints instead of a `parent_pin` message.
 pub const PARENT_PIN_REDACTED: &str = "<parent_pin redacted>";

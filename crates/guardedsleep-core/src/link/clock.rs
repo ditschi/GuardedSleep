@@ -3,7 +3,7 @@
 
 use serde_json::Value;
 
-use super::action::LinkAction;
+use super::LinkAction;
 use super::constants::CLOCK_SKEW_S;
 use super::message_keys::HINT_CLOCK_SKEW;
 use super::state::Link;
