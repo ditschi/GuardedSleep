@@ -2,12 +2,12 @@
 
 ### Requirement: Example map before specs
 
-A new change SHALL use the `spec-by-example` schema. Its delta specs SHALL depend on an `example-map.md` in the same change. The map lists, per rule, its examples with concrete values, its open questions and the agreed test seam.
+A new change SHALL use the `spec-by-example` workflow. Its delta specs SHALL depend on an `example-map.md` in the same change. The map lists, per rule, its examples with concrete values, its open questions and the agreed test seam. Changes created earlier keep their workflow.
 
 #### Scenario: Specs without an example map
 
-- **WHEN** an agent asks OpenSpec for the specs instructions of a new change whose `example-map.md` is missing
-- **THEN** OpenSpec reports the specs artifact as blocked by the example map
+- **WHEN** an agent asks for the specs step of a new change whose `example-map.md` is missing
+- **THEN** the specs step is reported as blocked by the example map
 
 #### Scenario: Existing change keeps its schema
 
@@ -16,7 +16,7 @@ A new change SHALL use the `spec-by-example` schema. Its delta specs SHALL depen
 
 ### Requirement: Confirmed examples only
 
-A scenario in a delta spec of a `spec-by-example` change SHALL come from an example that the owner confirmed in its example map. It SHALL name concrete values (times, states, visible results), not vague amounts.
+A scenario in a delta spec of a `spec-by-example` change SHALL come from an example the owner confirmed in its example map. It SHALL name concrete values (times, states, visible results), not vague amounts.
 
 #### Scenario: Vague example
 
@@ -25,21 +25,40 @@ A scenario in a delta spec of a `spec-by-example` change SHALL come from an exam
 
 ### Requirement: Scenario markers
 
-A test that proves a spec scenario SHALL carry the marker `spec: <capability>/<scenario-slug>`. In Rust, Kotlin and TypeScript the marker is a comment; in a `gs-scenario` file it is a field. The slug is the scenario title in kebab-case.
+A test that proves a spec scenario SHALL carry the marker `spec: <capability>/<scenario-slug>`. In code it is a comment; in a `gs-scenario` file it is a field. The slug is the scenario title in lowercase, with every run of characters other than `a`–`z` and `0`–`9` replaced by one `-` and no `-` at either end.
 
 #### Scenario: Marked Kotlin test
 
 - **WHEN** a JVM test proves the scenario "Wi-Fi drop shorter than the alarm time" of `link-supervision`
 - **THEN** it carries `spec: link-supervision/wi-fi-drop-shorter-than-the-alarm-time`
 
+#### Scenario: Title with punctuation
+
+- **WHEN** a scenario is titled "Escalation off (failure)"
+- **THEN** its slug is `escalation-off-failure`
+
 ### Requirement: Spec check
 
-`just spec-check` SHALL run inside `just lint-text`. It SHALL fail when a delta scenario of an active change has no marked test. It SHALL also fail when a marker names a scenario that exists in no spec or active change, when two scenarios of one capability share a slug, or when an example map has an open question.
+`just spec-check` SHALL run inside `just lint-text`. For an enforced change (workflow `spec-by-example`, or `x-spec-check: enforce` in its `.openspec.yaml`), it SHALL fail when an added or modified scenario has no marked test, or when the change adds a slug that already exists in that capability. Other changes and main specs are reported only.
 
 #### Scenario: Scenario without a test
 
-- **WHEN** an active change adds a scenario and no test carries its marker
+- **WHEN** an enforced change adds a scenario and no test carries its marker
 - **THEN** `just spec-check` fails and names the change, capability and scenario
+
+#### Scenario: Legacy change is not enforced
+
+- **WHEN** a `spec-driven` change without `x-spec-check: enforce` has scenarios without markers
+- **THEN** `just spec-check` counts them in its report and exits 0
+
+#### Scenario: Duplicate slug added
+
+- **WHEN** an enforced change adds a scenario whose slug already exists in the same capability
+- **THEN** `just spec-check` fails and names both scenarios
+
+### Requirement: Marker hygiene
+
+`just spec-check` SHALL fail when a marker names a scenario that is neither in a main spec nor added or modified by an active change, or that an active change removes. It SHALL fail when any example map has an open question. A slug shared by two scenarios of one main spec is reported, not failed.
 
 #### Scenario: Stale marker
 
@@ -50,6 +69,15 @@ A test that proves a spec scenario SHALL carry the marker `spec: <capability>/<s
 
 - **WHEN** an example map still lists an open question
 - **THEN** `just spec-check` fails and names the question
+
+### Requirement: Skill evidence
+
+A scenario about agent behaviour under a skill SHALL be proven by a pressure-scenario eval stored with that skill, carrying the scenario's marker and a recorded result (date, model, pass). `just spec-check` SHALL count an eval marker only when its recorded result is a pass. Evals are run by hand, not in CI.
+
+#### Scenario: Eval without a recorded pass
+
+- **WHEN** an eval file carries a marker but its recorded result is missing or a fail
+- **THEN** `just spec-check` treats the scenario as untested
 
 ### Requirement: Vertical slices
 
@@ -92,13 +120,18 @@ The acceptance actions and observations SHALL be defined once, in `openspec/glos
 - **WHEN** a slice adds an action such as a per-device network drop to the Kotlin DSL
 - **THEN** the same slice defines the term in the glossary
 
+#### Scenario: Unsupported action
+
+- **WHEN** an acceptance test uses an action the driver does not support
+- **THEN** the test fails with "unsupported action" and the action's name
+
 ### Requirement: Rust mutation testing
 
-`just mutants [base]` SHALL run cargo-mutants on the Rust code changed since the merge base with `base` (default `origin/main`). A mutant that survives in changed code of `guardedsleep-core` or `guardedsleep-relay` SHALL either be killed by a new test or listed as equivalent, with a reason, in one committed file. Elsewhere survivors are reported.
+`just mutants [base]` SHALL mutation-test the Rust code changed since the merge base with `base` (default `origin/main`). A mutant that survives in changed code of `guardedsleep-core` or `guardedsleep-relay` SHALL either be killed by a new test or listed as equivalent, with a reason, in one committed file. Elsewhere survivors are reported.
 
 #### Scenario: Surviving mutant in the core
 
-- **WHEN** a change makes a link timeout comparison testable only by its happy path and the mutant `>` to `>=` survives
+- **WHEN** a mutant of changed core code, such as `>` to `>=` in a timeout comparison, survives
 - **THEN** `just mutants` fails and names the mutant, file and line until a test kills it or it is listed as equivalent with a reason
 
 #### Scenario: No Rust change
@@ -108,12 +141,17 @@ The acceptance actions and observations SHALL be defined once, in `openspec/glos
 
 ### Requirement: Kotlin mutation report
 
-`just mutants` SHALL also run PIT on the changed classes of the Android `platform` module, using its plain JUnit tests only (no Robolectric), and report survivors without failing. If the PIT setup cannot run with the pinned Android build, it SHALL print `SKIPPED: kotlin mutants needs <reason>`.
+`just mutants` SHALL also mutation-test the changed classes of the Android `platform` module with its fast JVM unit tests and report survivors without failing. If this cannot run with the pinned Android build, it SHALL print `SKIPPED: kotlin mutants needs <reason>`.
 
 #### Scenario: Survivor in platform code
 
-- **WHEN** a PIT mutant survives in a changed `platform` class
+- **WHEN** a mutant survives in a changed `platform` class
 - **THEN** `just mutants` lists it in the report and still exits 0
+
+#### Scenario: Kotlin mutation tool unavailable
+
+- **WHEN** the Kotlin mutation step cannot run with the pinned Android build
+- **THEN** `just mutants` prints `SKIPPED: kotlin mutants needs <reason>` and the Rust result decides the exit code
 
 ### Requirement: Project-agnostic workflow
 

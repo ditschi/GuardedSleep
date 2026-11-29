@@ -80,18 +80,23 @@ Method (obra `writing-skills`, `skill-creator` evals): run a subagent without th
 
 ## 7. Markers and `just spec-check` (Q9, Q21, Q34)
 
-- **Marker:** `spec: <capability>/<scenario-slug>`. The slug is the scenario title in lowercase kebab-case, ASCII. It is a comment in Rust, Kotlin and TypeScript and a `"spec"` field in `gs-scenario` JSON (a new optional field; the sim ignores it).
+- **Marker:** `spec: <capability>/<scenario-slug>`. It is a comment in Rust, Kotlin and TypeScript and a `"spec"` field in `gs-scenario` JSON (a new optional field; the sim ignores it).
+- **Slug:** the scenario title in lowercase, with every run of characters other than `a`–`z` and `0`–`9` replaced by one `-`, trimmed at both ends. Real titles contain `(failure)`, commas, backticks and URLs, so the rule must be exact: "Escalation off (failure)" becomes `escalation-off-failure`.
+- **Scan paths** come from one list in `openspec/config.yaml` (`context`, "test paths"), so the script and skills stay generic. For this repo the list is `crates/**/tests`, `crates/**/src` test modules, `crates/guardedsleep-sim/scenarios`, `apps/android/**/src/test`, `apps/web/src/**/*.test.ts`, `apps/e2e/tests`, `apps/android/maestro`, `scripts/lib/*.test.mjs` and `.claude/skills/*/evals`.
 - **`scripts/lib/spec-check.mjs`** (Node, already in the toolchain; no new dependency):
-  1. Collect the scenarios of `openspec/specs/**` and of every active change's delta specs.
-  2. Collect the markers from test paths (`crates/**/tests`, `crates/**/src` test modules, `crates/guardedsleep-sim/scenarios`, `apps/android/**/src/test`, `apps/web/src/**/*.test.ts`, `apps/e2e/tests`, `apps/android/maestro`).
-  3. Fail on:
-     - a delta scenario of an active change without a marker;
-     - a marker without a scenario;
-     - a duplicate slug in one capability;
-     - an open question in any `example-map.md`.
-  4. Main-spec scenarios without markers are only counted, as a report, until the audit changes backfill them (Q31, Q32).
-- It runs in `just lint-text`, so the `text-lint` job covers it. Its `docs/ci-gates.md` row names the check, and no new job is added.
-- An archive PR goes red when its scenarios lack tests. Green tests are proven by `just test` in the same CI run.
+  1. Collect the scenarios of `openspec/specs/**` and of every active change's delta specs. A scenario under `MODIFIED` overrides the main-spec scenario of the same requirement.
+  2. Collect the markers from the scan paths. An eval marker counts only if its file records a pass (date, model, result).
+  3. **Enforced changes** have `schema: spec-by-example` in their `.openspec.yaml`, or `x-spec-check: enforce` (OpenSpec 2 ignores `x-` keys without a warning). Only these fail:
+     - an `ADDED` or `MODIFIED` scenario without a marker;
+     - a slug added by the change that already exists in the same capability.
+  4. **Everywhere:**
+     - fail on a marker whose scenario is not in a main spec or an `ADDED`/`MODIFIED` delta, or that an active change `REMOVED`;
+     - fail on an open question in any `example-map.md`;
+     - report a slug shared by two scenarios of one main spec, for example the two "Parent process restarts while the baby is verified" in `link-supervision`. It is fixed in the audit changes, not here.
+  5. **Report only:** the scenarios of `spec-driven` changes (437 delta scenarios in 15 changes on 2026-11-29) and of main specs without markers, until the audit changes backfill them (Q31, Q32).
+- **Rollout:** this change is `spec-driven` because the new schema does not exist until it lands. It sets `x-spec-check: enforce` in its last task, once every slice has its marked tests, so that its own 22 scenarios are enforced before it is archived. Setting it earlier would turn the branch red from slice 2 on. Existing changes stay report-only, so `just lint-text` stays green on `main` the day it lands.
+- It runs in `just lint-text`, so the `text-lint` job covers it. Its `docs/ci-gates.md` row names the check with a runbook ("a marker is missing: add the test or the marker; stale: rename the marker"), and a catch is recorded as the row's last-catch date. No new job is added.
+- **Evidence:** CI checks markers and `just test` runs every marked test except the evals. The evals in `.claude/skills/*/evals` are LLM pressure scenarios. Results vary from run to run, so they are run by hand when a skill is created or changed. Their recorded result is review evidence, not a CI test (spec "Skill evidence").
 
 Discarded alternatives:
 
@@ -121,8 +126,8 @@ Discarded alternatives:
 **Rust.**
 
 - cargo-mutants is pinned in `mise.toml` (a version from the registry, with a doc-link comment).
-- `just mutants [base]` runs `cargo mutants --in-diff <(git diff <merge-base>)` per affected package, through `scripts/lib/slot.sh medium`.
-- Gate: zero survivors in changed `guardedsleep-core` and `guardedsleep-relay` code. Equivalent mutants go in `tools/mutants/equivalent.toml`, one entry each: file, function, mutation, reason of at least 10 characters. They are applied as cargo-mutants `exclude_re`, and a lint checks the reasons.
+- `just mutants [base]` runs `cargo mutants --in-diff <(git diff <merge-base>)` per affected package, through `scripts/lib/slot.sh medium`. The recipe needs a bash shebang for the process substitution.
+- Gate: zero survivors in changed `guardedsleep-core` and `guardedsleep-relay` code. Equivalent mutants go in `tools/mutants/equivalent.toml`, one entry each: file, function, mutation, reason of at least 10 characters. They are applied as cargo-mutants `exclude_re`, and a lint checks the reasons. Risk: a regex built from file, function and mutation can match more than one mutant. The lint therefore counts the matches in the last run and fails when an entry hides more than one.
 - No `mutants` crate attribute in the core, so the dependency-count guard is unaffected.
 - Other crates: survivors are reported only.
 
@@ -132,6 +137,8 @@ Discarded alternatives:
 - Conservative default mutators, report only.
 - If the plugin cannot run with AGP 9.5 / Gradle 9.8 / Kotlin 2.4, the step prints `SKIPPED: kotlin mutants needs <reason>`, and Kotlin mutation becomes an `IDEA`.
 - No Arcmutate (commercial).
+
+**Tests of the tooling** use recorded outputs (`mutants.out/outcomes.json`, the PIT XML report) as fixtures, so `just test` never runs cargo-mutants or PIT. Real runs stay manual.
 
 **Not in CI** (budget, Q12). A later job would need its own `docs/ci-gates.md` row.
 
@@ -145,7 +152,9 @@ The ideas (an equivalent-mutant catalogue with a verification procedure, survivo
 - `context` additions: P0 capabilities, seams per layer, drivers, commands;
 - `rules.example-map`, `rules.specs` (scenarios only from confirmed examples) and `rules.tasks` (vertical slices, red per slice, end with `just spec-check`, `just mutants`, `just lint`, `just test`).
 
-## 11. Risks
+## 11. Risks and budget
+
+- **Maintenance estimate:** about 1.5 h/month, within the 12 h ceiling. It covers rerunning the skill evals after skill edits (about 0.5 h), following OpenSpec schema API changes on updates (about 0.5 h), and cargo-mutants and PIT updates through Renovate plus the equivalent list (about 0.5 h). Setup is a one-off.
 
 - **Planning time per change grows** by one Example Mapping session. Mitigation: one rule per round, and the agent proposes the examples.
 - **Experimental OpenSpec schema API.** Mitigation: the `rules` fallback (§3) and a pinned OpenSpec.

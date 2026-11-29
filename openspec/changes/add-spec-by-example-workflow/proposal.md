@@ -4,7 +4,7 @@
 
 Test quality is the main bottleneck of agent-written work here. In the 30 days before 2026-11-29, 166 commits included about 23 test and CI repairs (`test(gate)`, `fix(ci)`, `test(e2e)`, `test(android)`). The specs hold 283 scenarios, but nothing ties a scenario to a test, and nothing shows that the tests catch defects. Agents also tend to build layer by layer, so a core change can turn out not to fit the UI.
 
-The owner decided on 2026-11-29, in a grill session (Q1–Q48), to extend the OpenSpec workflow with standard practices instead of adopting BMAD. These are **Specification by Example** (Adzic), **Example Mapping** (Wynne) for eliciting scenarios, **ATDD** with vertical **tracer-bullet** slices for implementation, Farley's **4-layer acceptance tests**, and **mutation testing** to check the tests. Every spec scenario then has a real test, so the specs in `openspec/specs/` are tested.
+The owner decided on 2026-11-29, in a grill session (Q1–Q48), to extend the OpenSpec workflow with standard practices instead of adopting BMAD. These are **Specification by Example** (Adzic), **Example Mapping** (Wynne) for eliciting scenarios, **ATDD** with vertical **tracer-bullet** slices for implementation, Farley's **4-layer acceptance tests**, and **mutation testing** to check the tests. Every scenario of a new change then has a real test before it is archived, and the audit changes that follow extend this to the existing specs, P0 first.
 
 This changes the development process (a core concept of how work is planned and accepted), so the Critical Reviewer role applies (AGENTS.md §6). It changes no product behaviour, architecture, scope or security model. Tier T0.
 
@@ -66,5 +66,6 @@ Persona impact (`docs/concept/personas.md`): no end-user persona directly. Paren
   - cargo-mutants (MIT, a host tool, not in any crate graph)
   - the PIT Gradle plugin (Apache-2.0, test scope)
   - one prompt-only skill (Apache-2.0)
-- **Maintenance:** no new CI job. `spec-check` runs inside `text-lint`. Mutation runs are local.
+- **Maintenance:** about 1.5 h/month (design §11), within the 12 h ceiling. No new CI job: `spec-check` runs inside `text-lint`, and mutation runs are local.
+- **Rollout:** only changes on the new schema, plus this change through `x-spec-check: enforce`, are enforced. The 437 delta scenarios of the 15 existing `spec-driven` changes are reported, so `main` stays green.
 - **Existing changes** keep `schema: spec-driven` in their `.openspec.yaml`. Only new changes use the new schema.

@@ -13,14 +13,22 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
 ## 2. Slice: markers and `just spec-check` (design §7)
 
-- [ ] 2.1 Red: write the Node tests (`node --test`) for `scripts/lib/spec-check.mjs` against fixture trees, one per scenario of "Scenario markers" and "Spec check". Each test carries its marker, for example `spec: dev-toolchain/scenario-without-a-test`. They fail because the script is missing.
+- [ ] 2.1 Red: write the Node tests (`node --test scripts/lib/spec-check.test.mjs`) against fixture trees. There is one test per scenario of "Scenario markers", "Spec check", "Marker hygiene" and "Skill evidence", each carrying its marker:
+  - `marked-kotlin-test`, `title-with-punctuation`;
+  - `scenario-without-a-test`, `legacy-change-is-not-enforced`, `duplicate-slug-added`;
+  - `stale-marker`, `open-question-left`;
+  - `eval-without-a-recorded-pass`.
+
+  Fixtures also cover a `MODIFIED` scenario overriding the main one, a `REMOVED` scenario's marker counting as stale, and the existing duplicate main-spec slug being reported but not failing. The tests fail because the script is missing.
+
 - [ ] 2.2 Green: implement `spec-check.mjs`:
   - scenario collection (main specs and active-change deltas) and slugging;
-  - marker scan over the test paths of design §7 plus `.claude/skills/*/evals`;
+  - marker scan over the test paths listed in `openspec/config.yaml` (design §7), including `scripts/lib/*.test.mjs` and `.claude/skills/*/evals`;
+  - enforcement only for `spec-by-example` changes and `x-spec-check: enforce`, report-only otherwise;
   - the four failure rules;
   - a coverage report of main specs.
 
-  Then the `justfile` recipe `spec-check`, called from `lint-text`, the optional `"spec"` field in the `gs-scenario` schema (sim ignores it), and the `text-lint` row in `docs/ci-gates.md`. Acceptance: tests green; `just lint-text` green on `main` plus this change.
+  Then the `justfile` recipe `spec-check`, called from `lint-text`, the optional `"spec"` field in the `gs-scenario` schema (sim ignores it), and the `text-lint` row in `docs/ci-gates.md`. Acceptance: tests green; `just lint-text` green on `main` with all 18 active changes present (the 15 legacy ones report-only).
 
 ## 3. Slice: schema `spec-by-example` and the example map (design §3, §10)
 
@@ -35,7 +43,7 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
 ## 4. Slice: skill `example-mapping` (design §4, §6)
 
-- [ ] 4.1 Red: in `.claude/skills/example-mapping/evals/`, write 3 pressure scenarios:
+- [ ] 4.1 Red: in `.claude/skills/example-mapping/evals/`, write 3 pressure scenarios. Each file records its runs (date, model, result) in the format `spec-check` reads:
   - a vague timing example (`spec: dev-toolchain/vague-example`);
   - an unconfirmed example pushed into the spec;
   - "requirement obvious, skip examples".
@@ -54,7 +62,7 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
 ## 5. Slice: skill `atdd` (design §5, §6, §9 close-out)
 
-- [ ] 5.1 Red: in `.claude/skills/atdd/evals/`, write pressure scenarios:
+- [ ] 5.1 Red: in `.claude/skills/atdd/evals/`, write pressure scenarios, each recording its runs (date, model, result):
   - layer-only task grouping (`spec: dev-toolchain/layer-only-task-group`);
   - a web part deferred (`spec: dev-toolchain/web-part-of-a-scenario`);
   - a placeholder red (`spec: dev-toolchain/placeholder-failure`);
@@ -74,7 +82,7 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
 ## 6. Slice: Kotlin acceptance DSL and glossary (design §8)
 
-- [ ] 6.1 Red: rewrite one existing P0 test in the DSL, for example the parent sees "searching" and no alarm after a 25 s baby Wi-Fi drop. Pick an existing `link-supervision` scenario and add its marker. Add a DSL test for a new-action glossary check (`spec: dev-toolchain/new-dsl-action`).
+- [ ] 6.1 Red: rewrite one existing P0 test in the DSL, for example the parent sees "searching" and no alarm after a 25 s baby Wi-Fi drop. Pick an existing `link-supervision` scenario and add its marker. Add a DSL test for a new-action glossary check (`spec: dev-toolchain/new-dsl-action`) and one for an unsupported action failing with "unsupported action" (`spec: dev-toolchain/unsupported-action`).
 - [ ] 6.2 Green:
   - `apps/android/test-fixtures/.../Acceptance.kt` (layer 2) over `TestPhones`, with the per-device network drop added to `FakeNet`;
   - `openspec/glossary.md` with the acceptance vocabulary of design §8;
@@ -85,7 +93,7 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
 ## 7. Slice: `just mutants` for Rust (design §9)
 
-- [ ] 7.1 Red: a script test with a fixture crate, or a scratch change in a temp worktree, where a comparison mutant survives (`spec: dev-toolchain/surviving-mutant-in-the-core`), and a diff without Rust (`spec: dev-toolchain/no-rust-change`).
+- [ ] 7.1 Red: script tests of the gate and report logic against recorded cargo-mutants output (`mutants.out/outcomes.json` fixtures). One has a surviving core mutant (`spec: dev-toolchain/surviving-mutant-in-the-core`), and one a diff without Rust (`spec: dev-toolchain/no-rust-change`). `just test` never runs cargo-mutants itself (design §9). Record one real run by hand as the fixture.
 - [ ] 7.2 Green:
   - cargo-mutants pinned in `mise.toml` and `mise.lock`;
   - recipe `just mutants [base]` via `scripts/lib/slot.sh medium`, with `--in-diff` against the merge base;
@@ -96,7 +104,7 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 
 ## 8. Slice: Kotlin mutation report (design §9)
 
-- [ ] 8.1 Red: a test that a surviving PIT mutant is listed in the report while the exit code stays 0 (`spec: dev-toolchain/survivor-in-platform-code`).
+- [ ] 8.1 Red: tests against a recorded PIT XML report: a survivor is listed and the exit code stays 0 (`spec: dev-toolchain/survivor-in-platform-code`). A missing or failing PIT run prints the SKIPPED line, and the Rust result decides the exit code (`spec: dev-toolchain/kotlin-mutation-tool-unavailable`). Neither test runs Gradle.
 - [ ] 8.2 Green: add `pl.droidsonroids.pitest` to the version catalog and apply it to `:platform` only, with the changed classes and JUnit-only tests. `just mutants` calls it and prints `SKIPPED: kotlin mutants needs <reason>` if the plugin cannot run. If it cannot run at all, record the reason and add a backlog `IDEA` instead. Acceptance: test green, or the SKIPPED path documented.
 
 ## 9. Docs
@@ -119,5 +127,5 @@ Branch `feat/spec-by-example-workflow` off `main`. This change follows its own m
 ## 10. Final checks
 
 - [ ] 10.1 Run the cleanup pass with `refactor-scout` in diff mode.
-- [ ] 10.2 `just lint` and `just test` green, `just spec-check` green including this change's own scenarios, `just mutants` run, `openspec validate --all --strict`. Report any SKIPPED task.
+- [ ] 10.2 Add `x-spec-check: enforce` to this change's `.openspec.yaml` (design §7, rollout) and update the `openspec/config.yaml` header comment, which still names `spec-driven`. Then `just lint` and `just test` green, `just spec-check` green including this change's 22 scenarios, a manual `just mutants` run, `openspec validate --all --strict`. Report any SKIPPED task.
 - [ ] 10.3 Archive with `/openspec-archive-change`. Next: the spec audit (`complete-scenarios-<capability>`, P0 first).
