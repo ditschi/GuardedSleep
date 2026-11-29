@@ -1,24 +1,15 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { runCli } from "./test-cli.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const script = join(here, "spec-check.mjs");
 const fixtures = join(here, "fixtures", "spec-check");
 
 // Runs the real CLI against a fixture tree: `node spec-check.mjs --root <fixture>`.
-// A missing script must not pass as "exit 1", so a crash of node itself fails the helper.
-function run(fixture) {
-  const r = spawnSync(process.execPath, [script, "--root", join(fixtures, fixture)], {
-    encoding: "utf8",
-    timeout: 30_000,
-  });
-  const out = `${r.stdout}${r.stderr}`;
-  assert.ok(!/Cannot find module|MODULE_NOT_FOUND/.test(out), `spec-check.mjs is missing:\n${out}`);
-  return { status: r.status, out };
-}
+const run = (fixture) => runCli(script, ["--root", join(fixtures, fixture)]);
 
 test("marked Kotlin test", () => {
   // spec: dev-toolchain/marked-kotlin-test

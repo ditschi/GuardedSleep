@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { runCli } from "./test-cli.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const script = join(here, "mutants-gate.mjs");
@@ -12,11 +11,9 @@ const fx = (name) => join(here, "fixtures", "mutants", name);
 // Runs the real gate on recorded cargo-mutants output (`mutants.out/outcomes.json`); cargo-mutants
 // itself never runs in these tests. A missing script fails explicitly instead of passing as "exit 1".
 function gate({ outcomes, equivalent = "equivalent-empty.toml", changed }) {
-  assert.ok(existsSync(script), "scripts/lib/mutants-gate.mjs does not exist");
   const args = ["--equivalent", fx(equivalent), "--changed", fx(changed)];
   if (outcomes) args.push("--outcomes", fx(outcomes));
-  const r = spawnSync(process.execPath, [script, ...args], { encoding: "utf8", timeout: 30_000 });
-  return { status: r.status, out: `${r.stdout}${r.stderr}` };
+  return runCli(script, args);
 }
 
 test("a surviving mutant in the core fails the gate", () => {
