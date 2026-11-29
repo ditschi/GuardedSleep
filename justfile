@@ -102,22 +102,21 @@ _mutants base:
     mkdir -p "$out"
     git diff --name-only "$mb" > "$out/changed.txt"
     git ls-files --others --exclude-standard >> "$out/changed.txt"
-    rust=0
-    if ! grep -q '\.rs$' "$out/changed.txt"; then
-      node scripts/lib/mutants-gate.mjs --equivalent tools/mutants/equivalent.toml --changed "$out/changed.txt" || rust=$?
-    else
+    gate=(node scripts/lib/mutants-gate.mjs --equivalent tools/mutants/equivalent.toml)
+    outcomes=()
+    if grep -q '\.rs$' "$out/changed.txt"; then
       excludes=()
-      while IFS= read -r re; do excludes+=(--exclude-re "$re"); done < <(node scripts/lib/mutants-gate.mjs --equivalent tools/mutants/equivalent.toml --print-exclude-re)
+      while IFS= read -r re; do excludes+=(--exclude-re "$re"); done < <("${gate[@]}" --print-exclude-re)
       rm -rf "$out/mutants.out"
       # One workspace run: --in-diff limits it to the changed functions of every affected package.
       # Exit 0: all caught or nothing to test, 2: survivors, 3: timeouts; the gate decides on 2 and 3.
       status=0
       cargo mutants --workspace --in-diff <(git diff "$mb") --timeout 120 --output "$out" "${excludes[@]}" || status=$?
       case "$status" in 0|2|3) ;; *) echo "FAILED: cargo mutants exited with $status" >&2; exit 1 ;; esac
-      outcomes=()
       if [ -f "$out/mutants.out/outcomes.json" ]; then outcomes=(--outcomes "$out/mutants.out/outcomes.json"); fi
-      node scripts/lib/mutants-gate.mjs --equivalent tools/mutants/equivalent.toml --changed "$out/changed.txt" "${outcomes[@]}" || rust=$?
     fi
+    rust=0
+    "${gate[@]}" --changed "$out/changed.txt" "${outcomes[@]}" || rust=$?
     # Kotlin (report only, never changes the exit code): PIT on the changed classes of the Android
     # `platform` module, plain JUnit tests only (apps/android/platform/build.gradle.kts). Without a
     # changed Kotlin file, Docker or a working PIT run it prints `SKIPPED: kotlin mutants needs <reason>`.

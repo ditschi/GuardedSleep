@@ -10,6 +10,8 @@
 // equivalent.toml covers it (file, function, mutation, a reason of at least 10 characters). Survivors
 // elsewhere are reported. An entry that matches more than one mutant of the run fails: it hides too much.
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 
 const GATED = ["crates/guardedsleep-core/", "crates/guardedsleep-relay/"];
 const MIN_REASON = 10;
@@ -107,20 +109,34 @@ export function gate({ equivalentText, changed, outcomes }) {
   return { failures, report };
 }
 
-function main() {
-  const arg = (name) => {
-    const i = process.argv.indexOf(name);
-    return i > 0 ? process.argv[i + 1] : undefined;
-  };
-  const equivalentFile = arg("--equivalent");
-  if (!equivalentFile) {
-    console.error(
-      "usage: mutants-gate.mjs --equivalent <toml> (--lint | --print-exclude-re | --changed <list> [--outcomes <json>])",
-    );
+const USAGE =
+  "usage: mutants-gate.mjs --equivalent <toml> (--lint | --print-exclude-re | --changed <list> [--outcomes <json>])";
+
+function parseCli() {
+  try {
+    const { values } = parseArgs({
+      options: {
+        equivalent: { type: "string" },
+        changed: { type: "string" },
+        outcomes: { type: "string" },
+        lint: { type: "boolean" },
+        "print-exclude-re": { type: "boolean" },
+      },
+      strict: true,
+    });
+    const run = values.lint || values["print-exclude-re"] || values.changed;
+    if (!values.equivalent || !run) throw new Error("missing option");
+    return values;
+  } catch (e) {
+    console.error(`${e.message}\n${USAGE}`);
     process.exit(2);
   }
-  const equivalentText = readFileSync(equivalentFile, "utf8");
-  if (process.argv.includes("--print-exclude-re")) {
+}
+
+function main() {
+  const opts = parseCli();
+  const equivalentText = readFileSync(opts.equivalent, "utf8");
+  if (opts["print-exclude-re"]) {
     const { entries, errors } = parseEquivalent(equivalentText);
     if (errors.length > 0) {
       errors.forEach((e) => console.error(`mutants: FAIL ${e}`));
@@ -130,15 +146,14 @@ function main() {
     return;
   }
   let result;
-  if (process.argv.includes("--lint")) {
+  if (opts.lint) {
     result = { failures: parseEquivalent(equivalentText).errors, report: [] };
   } else {
-    const changed = readFileSync(arg("--changed"), "utf8")
+    const changed = readFileSync(opts.changed, "utf8")
       .split("\n")
       .map((l) => l.trim())
       .filter(Boolean);
-    const outcomesFile = arg("--outcomes");
-    const outcomes = outcomesFile ? JSON.parse(readFileSync(outcomesFile, "utf8")) : undefined;
+    const outcomes = opts.outcomes ? JSON.parse(readFileSync(opts.outcomes, "utf8")) : undefined;
     result = gate({ equivalentText, changed, outcomes });
   }
   result.report.forEach((l) => console.log(l));
@@ -147,4 +162,5 @@ function main() {
   console.log("mutants: gate ok");
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) main();
+// fileURLToPath, not URL.pathname: the pathname keeps %20 for a path with spaces.
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();

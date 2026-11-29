@@ -8,6 +8,8 @@
 // the exit code is always 0, the Rust gate decides `just mutants`. A missing report or --reason prints
 // `SKIPPED: kotlin mutants needs <reason>`.
 import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 
 const decode = (s) =>
   s
@@ -50,12 +52,19 @@ export function report(xml) {
 }
 
 function main() {
-  const arg = (name) => {
-    const i = process.argv.indexOf(name);
-    return i > 0 ? process.argv[i + 1] : undefined;
-  };
-  const reason = arg("--reason");
-  const file = arg("--report");
+  let values;
+  try {
+    ({ values } = parseArgs({
+      options: { report: { type: "string" }, reason: { type: "string" } },
+      strict: true,
+    }));
+  } catch (e) {
+    console.error(
+      `${e.message}\nusage: pit-report.mjs (--report <mutations.xml> | --reason <text>)`,
+    );
+    process.exit(2);
+  }
+  const { reason, report: file } = values;
   if (reason) {
     console.log(`SKIPPED: kotlin mutants needs ${reason}`);
   } else if (!file || !existsSync(file)) {
@@ -65,4 +74,5 @@ function main() {
   }
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) main();
+// fileURLToPath, not URL.pathname: the pathname keeps %20 for a path with spaces.
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();
