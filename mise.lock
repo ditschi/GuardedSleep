@@ -440,10 +440,10 @@ checksum = "sha256:2b0ff57b049cda1bbcea2240eec20467018713c1efe1f7360c2681859b90e
 url = "https://nodejs.org/dist/v22.23.3/node-v22.23.3-win-x64.zip"
 
 [[tools."npm:@fission-ai/openspec"]]
-version = "1.14.3"
-aube = { path = ".mise/locks/npm-fission-ai-openspec/1.14.3", digest = "sha256:a4eac77dfd175043aeda9d4d678c5b166fab4902a55945cc74f1eb8d056b8ea9" }
+version = "2.2.0"
+aube = { path = ".mise/locks/npm-fission-ai-openspec/2.2.0", digest = "sha256:a4913bd23920a92074c751fc326939ac3f7d119a00a8ded3fbdd37139eb0cd4b" }
 backend = "npm:@fission-ai/openspec"
-specifiers = ["1.14.3"]
+specifiers = ["2.2.0"]
 
 [[tools."pipx:reuse"]]
 version = "6.3.0"

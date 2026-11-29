@@ -1,5 +1,5 @@
 # OpenSpec project config. Reference: https://github.com/Fission-AI/OpenSpec (schema `spec-driven`,
-# OpenSpec 1.14.3; the version is pinned in mise.toml).
+# OpenSpec 2.2.0, https://github.com/Fission-AI/OpenSpec/releases/tag/v2.2.0; the version is pinned in mise.toml).
 # Only constraints an agent cannot infer from the code belong here; AGENTS.md holds the full rules.
 schema: spec-driven
 
