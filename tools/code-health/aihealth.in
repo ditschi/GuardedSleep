@@ -1,4 +1,4 @@
-# ai-health pinned to the v0.7.1 commit (a tag can move; a commit pin also keeps uv offline).
+# ai-health pinned to the v0.7.2 commit (a tag can move; a commit pin also keeps uv offline).
 # v0.6.0 added the Kotlin adapter (epatel/ai-health#5), v0.5.0 the per-path `[[overrides]]`.
 # https://github.com/epatel/ai-health/blob/main/CHANGELOG.md
-git+https://github.com/epatel/ai-health@e43eb23e934d08339a632f6b83135317d0ee8d5a
+git+https://github.com/epatel/ai-health@1c233dd5bed0fd26c6ab0c8b8eecd34c23f247b7

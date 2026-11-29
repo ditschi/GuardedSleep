@@ -12,7 +12,7 @@ This changes a prior decision: ADR-020 says "No ESLint and no Biome at T0". This
 
 ## What Changes
 
-1. **Checker `just code-health` on ai-health** (github.com/epatel/ai-health, MIT, pinned to the v0.4.0 commit `033d1867` with hash-locked dependencies, since 2026-11-28 to upstream v0.7.1 `e43eb23`; owner decisions 2026-11-23 and 2026-11-28, design §0). It replaces the originally planned own tree-sitter structure pass and jscpd. One source per smell: clippy and ESLint stay linters, their structure rules do not gate.
+1. **Checker `just code-health` on ai-health** (github.com/epatel/ai-health, MIT, pinned to the v0.4.0 commit `033d1867` with hash-locked dependencies, since 2026-11-29 to upstream v0.7.2 `1c233dd`; owner decisions 2026-11-23 and 2026-11-28, design §0). It replaces the originally planned own tree-sitter structure pass and jscpd. One source per smell: clippy and ESLint stay linters, their structure rules do not gate.
    - Three **components** with their own profile and score: `rust` (`crates/`), `web` (`apps/web`, `apps/e2e`, `packages/`) and `android` (`apps/android/`, via ai-health's Kotlin adapter, released upstream in v0.6.0; detekt is not used). Svelte: ESLint + eslint-plugin-svelte + sonarjs as a report without a score.
    - Profile "strict" (confirmed): CodeScene thresholds, `decay = 8`, `symbol_cap = 4`, `density_loc = 100000`, delta tolerance 0; `large_file` 1000 (Kotlin 600). Goal score 10, floor 9.5 per component; a repo total is informational.
 2. **Output:** `aihealth scan` as the report, `--changed`/`--staged` deltas, `--json` for agents; always with an explicit `--config`.

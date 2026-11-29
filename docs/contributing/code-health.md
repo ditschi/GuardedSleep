@@ -1,6 +1,6 @@
 # Code health
 
-GuardedSleep measures code structure with [ai-health](https://github.com/epatel/ai-health) (MIT, deterministic, no AI in the scoring), pinned to v0.7.1 = commit `e43eb23e934d08339a632f6b83135317d0ee8d5a`. A score runs from 0 to 10; **the goal is 10 (no finding), 9.5 is only the floor per component** on the way there. Design and decisions: `openspec/changes/add-code-health/design.md` §0.
+GuardedSleep measures code structure with [ai-health](https://github.com/epatel/ai-health) (MIT, deterministic, no AI in the scoring), pinned to v0.7.2 = commit `1c233dd5bed0fd26c6ab0c8b8eecd34c23f247b7`. A score runs from 0 to 10; **the goal is 10 (no finding), 9.5 is only the floor per component** on the way there. Design and decisions: `openspec/changes/add-code-health/design.md` §0.
 
 ## What is measured
 
@@ -54,7 +54,7 @@ Only file-wide, with a reason, as a comment in the file:
 // aihealth: disable=<smell> -- <reason of at least 10 characters>
 ```
 
-Without the `--` separator ai-health silently does not apply the suppression, so the check in `just lint-code` and lefthook fails on any marker without a reason of 10 characters or more. Prefer fixing the smell; a suppression is for generated tables and the like, never for "too much work".
+Without the `--` separator ai-health silently does not apply the suppression, so the check in `just lint-code` and lefthook fails on any marker without a reason of 10 characters or more. Since v0.7.0 ai-health lists unknown or malformed markers in its report, but it does not fail on them and does not require a reason, so the check stays. Prefer fixing the smell; a suppression is for generated tables and the like, never for "too much work".
 
 ## Fixing each smell
 
@@ -82,7 +82,7 @@ Tracked `.rs`, `.kt`, `.ts` and the `<script>` part of `.svelte` files, test cod
 
 ### 2. Tools und Versionen, je Sprache
 
-Rust, TypeScript and Kotlin: ai-health v0.7.1 (commit `e43eb23e934d08339a632f6b83135317d0ee8d5a`; the Kotlin adapter was contributed upstream in epatel/ai-health#5 and released in v0.6.0), hash-locked dependencies (`tools/code-health/aihealth.lock.txt`); clippy, ESLint and Android Lint stay linters only, detekt is not used. Svelte: ESLint + sonarjs as a report (open). Grammars: tree-sitter-language-pack 1.25.2, downloaded once at setup.
+Rust, TypeScript and Kotlin: ai-health v0.7.2 (commit `1c233dd5bed0fd26c6ab0c8b8eecd34c23f247b7`; the Kotlin adapter was contributed upstream in epatel/ai-health#5 and released in v0.6.0), hash-locked dependencies (`tools/code-health/aihealth.lock.txt`); clippy, ESLint and Android Lint stay linters only, detekt is not used. Svelte: ESLint + sonarjs as a report (open). Grammars: tree-sitter-language-pack 1.25.2, downloaded once at setup.
 
 ### 3. Abgebildete Smells
 
