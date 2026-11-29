@@ -39,11 +39,17 @@ impl fmt::Debug for Credential {
 
 /// Seconds since the Unix epoch, read by the caller (this module holds no clock).
 #[derive(Debug, Clone, Copy)]
-pub struct UnixSeconds(pub u64);
+pub(crate) struct UnixSeconds(pub u64);
 
 /// The random part of a credential's user name.
-#[derive(Debug, Clone, Copy)]
-pub struct CredentialId(pub [u8; 16]);
+#[derive(Clone, Copy)]
+pub(crate) struct CredentialId(pub [u8; 16]);
+
+impl fmt::Debug for CredentialId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("CredentialId(redacted)")
+    }
+}
 
 /// Signs coturn REST credentials (`--use-auth-secret`).
 #[derive(Debug)]
@@ -52,7 +58,7 @@ pub struct TurnIssuer {
 }
 
 impl TurnIssuer {
-    pub fn new(settings: TurnSettings) -> Self {
+    pub(crate) fn new(settings: TurnSettings) -> Self {
         Self {
             settings: TurnSettings {
                 ttl_s: settings.ttl_s.clamp(1, MAX_TTL_S),
@@ -66,7 +72,7 @@ impl TurnIssuer {
     /// (the "TURN REST API" section of
     /// <https://github.com/coturn/coturn/blob/master/README.turnserver>). The id is random and never
     /// derived from a room id, because coturn logs user names at some levels.
-    pub fn credential(&self, now: UnixSeconds, id: CredentialId) -> Option<Credential> {
+    pub(crate) fn credential(&self, now: UnixSeconds, id: CredentialId) -> Option<Credential> {
         let expiry = now.0.checked_add(u64::from(self.settings.ttl_s))?;
         let username = format!("{expiry}:{}", URL_SAFE_NO_PAD.encode(id.0));
         let secret = self.settings.secret.expose_secret();
@@ -77,7 +83,7 @@ impl TurnIssuer {
     }
 
     /// The `ice_servers` frame for one member.
-    pub fn frame(&self, now: UnixSeconds, id: CredentialId) -> Option<String> {
+    pub(crate) fn frame(&self, now: UnixSeconds, id: CredentialId) -> Option<String> {
         let c = self.credential(now, id)?;
         Some(
             json!({
@@ -102,10 +108,10 @@ pub struct IceConfig {
 }
 
 #[derive(Debug, Clone)]
-pub struct TurnSettings {
-    pub urls: Vec<String>,
-    pub secret: SecretString,
-    pub ttl_s: u32,
+pub(crate) struct TurnSettings {
+    pub(crate) urls: Vec<String>,
+    pub(crate) secret: SecretString,
+    pub(crate) ttl_s: u32,
 }
 
 /// The kind of URL a setting holds: its variable and the schemes it may use.

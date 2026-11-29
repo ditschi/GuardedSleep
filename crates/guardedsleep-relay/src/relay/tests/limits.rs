@@ -11,7 +11,7 @@ fn rate_limits_hello_attempts_per_client() {
     });
     for i in 0..2u64 {
         h.seat_from(10 + i, 99, "baby", &format!("r-hello-{i}"));
-        assert_eq!(h.first(10 + i)["type"], "welcome");
+        h.first_is_welcome(10 + i);
         h.close(10 + i);
     }
     h.seat_from(20, 99, "baby", "r-hello-3");
@@ -29,7 +29,7 @@ fn the_eleventh_new_room_of_one_client_within_a_minute_is_rate_limited_by_defaul
     let rooms: Vec<String> = (0..11).map(|i| format!("r-stuff-{i}")).collect();
     for (id, room) in (100..).zip(&rooms[..10]) {
         h.seat_from(id, 7, "baby", room);
-        assert!(h.joined(id));
+        h.first_is_welcome(id);
     }
     h.seat_from(200, 7, "baby", &rooms[10]);
     h.assert_refused(200, "RATE_LIMITED", CloseReason::RateLimited);
@@ -63,7 +63,7 @@ fn rate_limit_budgets_refill_with_time() {
     assert_eq!(h.first(2)["code"], "RATE_LIMITED");
     h.now += 60_000;
     h.seat_from(3, 5, "baby", "r1");
-    assert_eq!(h.first(3)["type"], "welcome");
+    h.first_is_welcome(3);
 }
 
 #[test]

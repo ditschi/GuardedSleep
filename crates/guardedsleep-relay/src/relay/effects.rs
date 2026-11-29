@@ -8,8 +8,9 @@ use super::ids::ConnId;
 
 /// Why the relay closes a connection. `code` is the WebSocket close code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(usize)]
 pub enum CloseReason {
-    HelloTimeout,
+    HelloTimeout = 0,
     AdmissionTimeout,
     AdmissionRequired,
     AdmissionFailed,
@@ -30,11 +31,20 @@ struct CloseRow {
     text: &'static str,
 }
 
+impl CloseRow {
+    const fn new(reason: CloseReason, code: u16, text: &'static str) -> Self {
+        Self { reason, code, text }
+    }
+}
+
 const POLICY_VIOLATION: u16 = 1008;
 const MESSAGE_TOO_BIG: u16 = 1009;
 const GOING_AWAY: u16 = 1001;
 
-const CLOSE_TABLE: [CloseRow; 12] = [
+const CLOSE_REASONS: usize = CloseReason::Capacity as usize + 1;
+
+/// Row `n` belongs to the variant with discriminant `n`.
+const CLOSE_TABLE: [CloseRow; CLOSE_REASONS] = [
     CloseRow::new(CloseReason::HelloTimeout, POLICY_VIOLATION, "hello timeout"),
     CloseRow::new(
         CloseReason::AdmissionTimeout,
@@ -69,15 +79,20 @@ const CLOSE_TABLE: [CloseRow; 12] = [
     CloseRow::new(CloseReason::Capacity, POLICY_VIOLATION, "server full"),
 ];
 
-impl CloseRow {
-    const fn new(reason: CloseReason, code: u16, text: &'static str) -> Self {
-        Self { reason, code, text }
+// A missing, duplicated or misordered row fails the build, so the lookups below always hit.
+const _: () = {
+    let mut rest: &[CloseRow] = &CLOSE_TABLE;
+    let mut i = 0;
+    while let [row, tail @ ..] = rest {
+        assert!(row.reason as usize == i);
+        rest = tail;
+        i += 1;
     }
-}
+};
 
 impl CloseReason {
     fn row(self) -> Option<&'static CloseRow> {
-        CLOSE_TABLE.iter().find(|row| row.reason == self)
+        CLOSE_TABLE.get(self as usize)
     }
 
     pub fn code(self) -> u16 {
@@ -158,19 +173,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_reason_has_a_row_with_its_code_and_text() {
+    fn every_row_matches_its_reason_and_texts_are_distinct() {
         for row in &CLOSE_TABLE {
             assert_eq!(row.reason.code(), row.code);
             assert_eq!(row.reason.text(), row.text);
             assert!(!row.text.is_empty());
         }
-        let mut reasons: Vec<String> = CLOSE_TABLE
-            .iter()
-            .map(|row| format!("{:?}", row.reason))
-            .collect();
-        reasons.sort();
-        reasons.dedup();
-        assert_eq!(reasons.len(), 12);
+        let mut texts: Vec<&str> = CLOSE_TABLE.iter().map(|row| row.text).collect();
+        texts.sort_unstable();
+        texts.dedup();
+        assert_eq!(texts.len(), CLOSE_REASONS);
     }
 
     #[test]

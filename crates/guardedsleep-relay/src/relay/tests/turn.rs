@@ -282,18 +282,31 @@ fn a_second_parent_joining_a_complete_room_gets_its_own_credential_only() {
     assert_eq!(ice, ["3:ICE"]);
 }
 
-#[test]
-fn welcome_carries_the_configured_stun_urls_and_nothing_secret() {
+/// The welcome of a baby joining a relay with this TURN setting, which advertises one STUN URL.
+fn stun_welcome(ttl: Option<Millis>) -> Value {
     let mut t = T::from_config(RelayConfig {
         stun_urls: vec!["stun:gs.example:3478".to_owned()],
-        ..turn_config(8, Some(TTL))
+        ..turn_config(8, ttl)
     });
     t.join(at(1, 1), "baby", ROOM_A);
-    let w = t.welcomes.first().unwrap();
+    t.welcomes.first().unwrap().clone()
+}
+
+fn assert_stun_only(w: &Value) {
     assert_eq!(w["iceServers"], json!(["stun:gs.example:3478"]));
     assert!(w.get("credential").is_none() && w.get("username").is_none());
+}
+
+#[test]
+fn welcome_carries_the_configured_stun_urls_and_nothing_secret() {
+    assert_stun_only(&stun_welcome(None));
 
     let mut plain = T::new(8);
     plain.join(at(1, 1), "baby", ROOM_A);
     assert!(plain.welcomes.first().unwrap().get("iceServers").is_none());
+}
+
+#[test]
+fn welcome_with_turn_on_carries_the_stun_urls_and_no_credential() {
+    assert_stun_only(&stun_welcome(Some(TTL)));
 }

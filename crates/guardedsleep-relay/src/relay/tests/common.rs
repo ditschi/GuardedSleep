@@ -196,6 +196,11 @@ impl H {
         self.inbox.get(&id).and_then(|v| v.first()).unwrap()
     }
 
+    /// The first message to `id` is the welcome, so the connection was admitted at once.
+    pub(super) fn first_is_welcome(&self, id: u64) {
+        assert_eq!(self.first(id)["type"], "welcome");
+    }
+
     pub(super) fn joined(&self, id: u64) -> bool {
         self.types(id).iter().any(|t| t == "welcome")
     }

@@ -7,9 +7,9 @@ use axum::http::{HeaderMap, header};
 
 /// Whether `X-Forwarded-For` is believed, and through how many proxies.
 #[derive(Debug, Clone, Copy)]
-pub struct ProxyPolicy {
-    pub trust_proxy: bool,
-    pub trusted_hops: usize,
+pub(crate) struct ProxyPolicy {
+    pub(crate) trust_proxy: bool,
+    pub(crate) trusted_hops: usize,
 }
 
 /// Empty allowlist allows everything. Native clients and tooling send no `Origin`; they pass even
@@ -26,7 +26,7 @@ pub fn origin_allowed(allowed: &[String], origin: Option<&str>) -> bool {
 
 /// The client address behind the trusted proxies: proxies append the address they saw to
 /// `X-Forwarded-For`, so only the rightmost `trusted_hops` entries can be trusted.
-pub fn client_ip(peer: IpAddr, forwarded_for: &str, policy: ProxyPolicy) -> IpAddr {
+pub(crate) fn client_ip(peer: IpAddr, forwarded_for: &str, policy: ProxyPolicy) -> IpAddr {
     if !policy.trust_proxy {
         return peer;
     }

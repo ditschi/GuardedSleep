@@ -26,7 +26,8 @@ mod origin;
 mod response;
 mod session;
 
-pub use origin::{ProxyPolicy, client_ip, origin_allowed};
+pub(crate) use origin::ProxyPolicy;
+pub use origin::origin_allowed;
 
 use admission::{register_key, unregister_key};
 use endpoint::endpoint;
