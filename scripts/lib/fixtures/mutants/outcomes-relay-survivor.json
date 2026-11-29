@@ -1,0 +1,953 @@
+{
+  "total_mutants": 26,
+  "missed": 5,
+  "caught": 20,
+  "timeout": 0,
+  "unviable": 1,
+  "success": 1,
+  "start_time": "2026-11-29T19:44:58.186590209Z",
+  "end_time": "2026-11-29T19:50:00.000000000Z",
+  "cargo_mutants_version": "27.1.0",
+  "outcomes": [
+    {
+      "scenario": "Baseline",
+      "summary": "Success"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:42:9: replace RateLimiter<K>::with_max_keys -> Self with Default::default()",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::with_max_keys",
+            "return_type": "-> Self",
+            "span": {
+              "start": {
+                "line": 41,
+                "column": 5
+              },
+              "end": {
+                "line": 44,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 42,
+              "column": 9
+            },
+            "end": {
+              "line": 43,
+              "column": 13
+            }
+          },
+          "replacement": "Default::default()",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "Unviable"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:47:9: replace RateLimiter<K>::capacity -> u64 with 0",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::capacity",
+            "return_type": "-> u64",
+            "span": {
+              "start": {
+                "line": 46,
+                "column": 5
+              },
+              "end": {
+                "line": 48,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 47,
+              "column": 9
+            },
+            "end": {
+              "line": 47,
+              "column": 50
+            }
+          },
+          "replacement": "0",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:47:9: replace RateLimiter<K>::capacity -> u64 with 1",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::capacity",
+            "return_type": "-> u64",
+            "span": {
+              "start": {
+                "line": 46,
+                "column": 5
+              },
+              "end": {
+                "line": 48,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 47,
+              "column": 9
+            },
+            "end": {
+              "line": 47,
+              "column": 50
+            }
+          },
+          "replacement": "1",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:51:9: replace RateLimiter<K>::refilled -> u64 with 0",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::refilled",
+            "return_type": "-> u64",
+            "span": {
+              "start": {
+                "line": 50,
+                "column": 5
+              },
+              "end": {
+                "line": 53,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 51,
+              "column": 9
+            },
+            "end": {
+              "line": 52,
+              "column": 57
+            }
+          },
+          "replacement": "0",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:51:9: replace RateLimiter<K>::refilled -> u64 with 1",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::refilled",
+            "return_type": "-> u64",
+            "span": {
+              "start": {
+                "line": 50,
+                "column": 5
+              },
+              "end": {
+                "line": 53,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 51,
+              "column": 9
+            },
+            "end": {
+              "line": 52,
+              "column": 57
+            }
+          },
+          "replacement": "1",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:57:9: replace RateLimiter<K>::take -> bool with true",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::take",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 55,
+                "column": 5
+              },
+              "end": {
+                "line": 77,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 57,
+              "column": 9
+            },
+            "end": {
+              "line": 76,
+              "column": 11
+            }
+          },
+          "replacement": "true",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:57:9: replace RateLimiter<K>::take -> bool with false",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::take",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 55,
+                "column": 5
+              },
+              "end": {
+                "line": 77,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 57,
+              "column": 9
+            },
+            "end": {
+              "line": 76,
+              "column": 11
+            }
+          },
+          "replacement": "false",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:57:28: replace == with != in RateLimiter<K>::take",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::take",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 55,
+                "column": 5
+              },
+              "end": {
+                "line": 77,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 57,
+              "column": 28
+            },
+            "end": {
+              "line": 57,
+              "column": 30
+            }
+          },
+          "replacement": "!=",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:61:45: replace && with || in RateLimiter<K>::take",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::take",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 55,
+                "column": 5
+              },
+              "end": {
+                "line": 77,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 61,
+              "column": 45
+            },
+            "end": {
+              "line": 61,
+              "column": 47
+            }
+          },
+          "replacement": "||",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "MissedMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:61:12: delete ! in RateLimiter<K>::take",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::take",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 55,
+                "column": 5
+              },
+              "end": {
+                "line": 77,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 61,
+              "column": 12
+            },
+            "end": {
+              "line": 61,
+              "column": 13
+            }
+          },
+          "replacement": "",
+          "genre": "UnaryOperator"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:61:67: replace >= with < in RateLimiter<K>::take",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::take",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 55,
+                "column": 5
+              },
+              "end": {
+                "line": 77,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 61,
+              "column": 67
+            },
+            "end": {
+              "line": 61,
+              "column": 69
+            }
+          },
+          "replacement": "<",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:68:24: replace >= with < in RateLimiter<K>::take",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::take",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 55,
+                "column": 5
+              },
+              "end": {
+                "line": 77,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 68,
+              "column": 24
+            },
+            "end": {
+              "line": 68,
+              "column": 26
+            }
+          },
+          "replacement": "<",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:72:38: replace - with + in RateLimiter<K>::take",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::take",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 55,
+                "column": 5
+              },
+              "end": {
+                "line": 77,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 72,
+              "column": 38
+            },
+            "end": {
+              "line": 72,
+              "column": 39
+            }
+          },
+          "replacement": "+",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:72:38: replace - with / in RateLimiter<K>::take",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::take",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 55,
+                "column": 5
+              },
+              "end": {
+                "line": 77,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 72,
+              "column": 38
+            },
+            "end": {
+              "line": 72,
+              "column": 39
+            }
+          },
+          "replacement": "/",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:82:9: replace RateLimiter<K>::make_room with ()",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::make_room",
+            "return_type": "",
+            "span": {
+              "start": {
+                "line": 79,
+                "column": 5
+              },
+              "end": {
+                "line": 98,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 82,
+              "column": 9
+            },
+            "end": {
+              "line": 97,
+              "column": 10
+            }
+          },
+          "replacement": "()",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:82:33: replace != with == in RateLimiter<K>::make_room",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::make_room",
+            "return_type": "",
+            "span": {
+              "start": {
+                "line": 79,
+                "column": 5
+              },
+              "end": {
+                "line": 98,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 82,
+              "column": 33
+            },
+            "end": {
+              "line": 82,
+              "column": 35
+            }
+          },
+          "replacement": "==",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "MissedMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:86:31: replace >= with < in RateLimiter<K>::make_room",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::make_room",
+            "return_type": "",
+            "span": {
+              "start": {
+                "line": 79,
+                "column": 5
+              },
+              "end": {
+                "line": 98,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 86,
+              "column": 31
+            },
+            "end": {
+              "line": 86,
+              "column": 33
+            }
+          },
+          "replacement": "<",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:102:9: replace RateLimiter<K>::prune with ()",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::prune",
+            "return_type": "",
+            "span": {
+              "start": {
+                "line": 100,
+                "column": 5
+              },
+              "end": {
+                "line": 108,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 102,
+              "column": 9
+            },
+            "end": {
+              "line": 107,
+              "column": 12
+            }
+          },
+          "replacement": "()",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:106:41: replace < with == in RateLimiter<K>::prune",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::prune",
+            "return_type": "",
+            "span": {
+              "start": {
+                "line": 100,
+                "column": 5
+              },
+              "end": {
+                "line": 108,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 106,
+              "column": 41
+            },
+            "end": {
+              "line": 106,
+              "column": 42
+            }
+          },
+          "replacement": "==",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:106:41: replace < with > in RateLimiter<K>::prune",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::prune",
+            "return_type": "",
+            "span": {
+              "start": {
+                "line": 100,
+                "column": 5
+              },
+              "end": {
+                "line": 108,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 106,
+              "column": 41
+            },
+            "end": {
+              "line": 106,
+              "column": 42
+            }
+          },
+          "replacement": ">",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:106:41: replace < with <= in RateLimiter<K>::prune",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::prune",
+            "return_type": "",
+            "span": {
+              "start": {
+                "line": 100,
+                "column": 5
+              },
+              "end": {
+                "line": 108,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 106,
+              "column": 41
+            },
+            "end": {
+              "line": 106,
+              "column": 42
+            }
+          },
+          "replacement": "<=",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "MissedMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:112:9: replace RateLimiter<K>::remove with ()",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::remove",
+            "return_type": "",
+            "span": {
+              "start": {
+                "line": 110,
+                "column": 5
+              },
+              "end": {
+                "line": 113,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 112,
+              "column": 9
+            },
+            "end": {
+              "line": 112,
+              "column": 34
+            }
+          },
+          "replacement": "()",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "MissedMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:116:9: replace RateLimiter<K>::len -> usize with 0",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::len",
+            "return_type": "-> usize",
+            "span": {
+              "start": {
+                "line": 115,
+                "column": 5
+              },
+              "end": {
+                "line": 117,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 116,
+              "column": 9
+            },
+            "end": {
+              "line": 116,
+              "column": 27
+            }
+          },
+          "replacement": "0",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:116:9: replace RateLimiter<K>::len -> usize with 1",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::len",
+            "return_type": "-> usize",
+            "span": {
+              "start": {
+                "line": 115,
+                "column": 5
+              },
+              "end": {
+                "line": 117,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 116,
+              "column": 9
+            },
+            "end": {
+              "line": 116,
+              "column": 27
+            }
+          },
+          "replacement": "1",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:120:9: replace RateLimiter<K>::is_empty -> bool with true",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::is_empty",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 119,
+                "column": 5
+              },
+              "end": {
+                "line": 121,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 120,
+              "column": 9
+            },
+            "end": {
+              "line": 120,
+              "column": 32
+            }
+          },
+          "replacement": "true",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "MissedMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/guardedsleep-relay/src/limiter.rs:120:9: replace RateLimiter<K>::is_empty -> bool with false",
+          "package": "guardedsleep-relay",
+          "file": "crates/guardedsleep-relay/src/limiter.rs",
+          "function": {
+            "function_name": "RateLimiter<K>::is_empty",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 119,
+                "column": 5
+              },
+              "end": {
+                "line": 121,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 120,
+              "column": 9
+            },
+            "end": {
+              "line": 120,
+              "column": 32
+            }
+          },
+          "replacement": "false",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant"
+    }
+  ]
+}
