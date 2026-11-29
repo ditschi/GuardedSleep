@@ -1,0 +1,154 @@
+//! `LinkConfig` validation, its JSON contract and the redaction of its secrets.
+
+use super::common::*;
+use crate::link::*;
+use crate::pairing::encode_psk;
+
+#[test]
+fn a_project_host_must_be_a_lower_case_dns_name() {
+    for bad in [
+        "",
+        "GS.example",
+        "gs.example/x",
+        "gs example",
+        "gs.example:443",
+    ] {
+        let mut c = cfg(Role::Baby);
+        c.project_host = Some(bad.into());
+        assert_eq!(
+            Link::new(c).err(),
+            Some(ConfigError::InvalidProjectHost),
+            "{bad}"
+        );
+    }
+    let mut c = cfg(Role::Baby);
+    c.project_host = Some("gs.example-1.org".into());
+    assert!(Link::new(c).is_ok());
+}
+
+#[test]
+fn config_validation_enforces_interval_and_liveness_invariants() {
+    let ok = |interval: u64, alarm: u64| {
+        let mut c = cfg(Role::Baby);
+        c.heartbeat_interval_ms = interval;
+        c.alarm_after_ms = alarm;
+        Link::new(c).is_ok()
+    };
+    assert!(ok(10_000, 60_000));
+    assert!(ok(5_000, 35_000), "liveness 15 s + 20 s");
+    assert!(!ok(5_000, 34_999));
+    assert!(!ok(4_999, 60_000));
+    assert!(ok(15_000, 55_000), "liveness 35 s + 20 s");
+    assert!(!ok(15_000, 54_999));
+    assert!(!ok(15_001, 120_000));
+    assert!(!ok(0, 60_000));
+    assert!(!ok(10_000, 180_000), "alarm must precede level 3");
+    assert!(ok(10_000, 179_999));
+    let mut c = cfg(Role::Baby);
+    c.psk_b64url = "%%%".into();
+    assert_eq!(Link::new(c).err(), Some(ConfigError::InvalidPsk));
+    let mut c = cfg(Role::Baby);
+    c.psk_b64url = String::new();
+    assert_eq!(Link::new(c).err(), Some(ConfigError::InvalidPsk));
+    for len in [1usize, 16, 31, 33, 64] {
+        let mut c = cfg(Role::Baby);
+        c.psk_b64url = encode_psk(&vec![5u8; len]);
+        assert_eq!(
+            Link::new(c).err(),
+            Some(ConfigError::InvalidPsk),
+            "{len}-byte PSK"
+        );
+    }
+}
+
+#[test]
+fn dtls_fingerprint_is_required_by_default_and_old_configs_still_parse() {
+    assert!(cfg(Role::Baby).require_dtls_fingerprint);
+    let c: LinkConfig = serde_json::from_value(json!({
+        "role": "baby",
+        "psk_b64url": encode_psk(&[3u8; 32]),
+        "seed": "07".repeat(32),
+        "heartbeat_interval_ms": 10000,
+        "alarm_after_ms": 60000,
+        "noise_threshold": 0.2,
+        "noise_hold_ms": 300
+    }))
+    .unwrap();
+    assert!(c.require_dtls_fingerprint);
+}
+
+#[test]
+fn liveness_is_twice_the_interval_plus_five_seconds() {
+    let mut c = cfg(Role::Parent);
+    assert_eq!(c.liveness_ms(), 25_000);
+    c.heartbeat_interval_ms = 15_000;
+    assert_eq!(c.liveness_ms(), 35_000);
+    c.heartbeat_interval_ms = 5_000;
+    assert_eq!(c.liveness_ms(), 15_000);
+}
+
+#[test]
+fn construction_needs_a_32_byte_seed() {
+    for bad in [0usize, 1, 31, 33, 64] {
+        let c = LinkConfig::with_defaults(Role::Baby, encode_psk(&[3u8; 32]), &vec![1u8; bad]);
+        assert_eq!(Link::new(c).err(), Some(ConfigError::InvalidSeed), "{bad}");
+    }
+    // A config without the field does not even parse.
+    let missing = serde_json::from_value::<LinkConfig>(json!({
+        "role": "baby",
+        "psk_b64url": encode_psk(&[3u8; 32]),
+        "heartbeat_interval_ms": 10000,
+        "alarm_after_ms": 60000,
+        "noise_threshold": 0.2,
+        "noise_hold_ms": 300
+    }));
+    assert!(missing.is_err());
+}
+
+#[test]
+fn the_seed_is_hex_in_json_and_never_in_debug() {
+    let c = cfg(Role::Parent);
+    let v = serde_json::to_value(&c).unwrap();
+    assert_eq!(v["seed"], "07".repeat(32));
+    let back: LinkConfig = serde_json::from_value(v).unwrap();
+    assert_eq!(back, c);
+    let mut bad = serde_json::to_value(&c).unwrap();
+    bad["seed"] = json!("zz");
+    assert!(serde_json::from_value::<LinkConfig>(bad).is_err());
+    let dbg = format!("{c:?}");
+    assert!(!dbg.contains("0707"), "{dbg}");
+    assert!(!dbg.contains(&c.psk_b64url), "{dbg}");
+}
+
+#[test]
+fn the_parent_secret_in_the_config_is_validated_redacted_and_taken() {
+    let secret = ParentSecret {
+        bytes: (0..32).collect(),
+    };
+    let mut c = cfg(Role::Baby);
+    c.pinned_parent = Some(secret.clone());
+    let text = format!("{c:?}");
+    assert!(text.contains("pinned_parent"), "{text}");
+    assert!(!text.contains("0001"), "{text}");
+    // JSON form: 64 hex characters; absent and null mean no pin.
+    let v = serde_json::to_value(&c).unwrap();
+    assert_eq!(v["pinned_parent"].as_str().map(str::len), Some(64));
+    assert_eq!(serde_json::from_value::<LinkConfig>(v).unwrap(), c);
+    let mut none = serde_json::to_value(cfg(Role::Baby)).unwrap();
+    none.as_object_mut().unwrap().remove("pinned_parent");
+    assert_eq!(
+        serde_json::from_value::<LinkConfig>(none)
+            .unwrap()
+            .pinned_parent,
+        None
+    );
+    // A secret of the wrong length is a configuration error.
+    c.pinned_parent = Some(ParentSecret { bytes: vec![1; 31] });
+    assert_eq!(Link::new(c).err(), Some(ConfigError::InvalidParentSecret));
+    // The core keeps the only copy: the config it holds no longer carries the secret.
+    let mut c = cfg(Role::Baby);
+    c.pinned_parent = Some(secret);
+    let l = Link::new(c).unwrap();
+    assert!(l.cfg.pinned_parent.is_none());
+    assert!(l.pin.is_some() && l.sess.has_parent_pin());
+}
