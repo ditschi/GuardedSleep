@@ -179,9 +179,9 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     override fun noise(rms: Double?) =
         if (rms == null) phones.stopNoise() else phones.injectNoise(rms)
 
-    override fun networkDown(role: Role) = phones.dropDeviceNetwork(role == Role.BABY)
+    override fun networkDown(role: Role) = phones.dropDeviceNetwork(role)
 
-    override fun networkUp(role: Role) = phones.restoreDeviceNetwork(role == Role.BABY)
+    override fun networkUp(role: Role) = phones.restoreDeviceNetwork(role)
 
     override fun restart(role: Role) =
         if (role == Role.BABY) phones.restartBaby() else phones.restartParent()

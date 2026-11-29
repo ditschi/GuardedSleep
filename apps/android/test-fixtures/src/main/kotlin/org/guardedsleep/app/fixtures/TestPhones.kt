@@ -257,14 +257,14 @@ class TestPhones private constructor(dir: File) {
      * One device loses its network: every live connection fails (both ends see it) and none is made
      * until [restoreDeviceNetwork]. The other device keeps its own network.
      */
-    fun dropDeviceNetwork(baby: Boolean) {
-        if (baby) net.babyOffline = true else net.parentOffline = true
+    fun dropDeviceNetwork(role: Role) {
+        net.deviceOffline.add(role)
         net.breakAll()
     }
 
     /** The device's network is back: the cores' next attempts connect again. */
-    fun restoreDeviceNetwork(baby: Boolean) {
-        if (baby) net.babyOffline = false else net.parentOffline = false
+    fun restoreDeviceNetwork(role: Role) {
+        net.deviceOffline.remove(role)
     }
 
     /** The network is back: the cores' next attempts connect again. */

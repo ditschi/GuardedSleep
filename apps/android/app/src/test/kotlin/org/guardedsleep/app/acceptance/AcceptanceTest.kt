@@ -5,10 +5,12 @@ import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.fixtures.Acceptance
 import org.guardedsleep.app.fixtures.AcceptanceDevice
 import org.guardedsleep.app.fixtures.AcceptanceDriver
+import org.guardedsleep.app.fixtures.UnsupportedActionException
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.Role
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -75,9 +77,9 @@ class AcceptanceTest {
         try {
             bare.baby.networkDown()
             fail("the unsupported action passed")
-        } catch (e: IllegalStateException) {
+        } catch (e: UnsupportedActionException) {
             assertTrue(e.message.orEmpty(), "unsupported action" in e.message.orEmpty())
-            assertTrue(e.message.orEmpty(), "networkDown" in e.message.orEmpty())
+            assertEquals("networkDown", e.action)
         }
     }
 
