@@ -102,6 +102,7 @@ test("a MODIFIED scenario overrides the main-spec scenario of its requirement", 
 });
 
 test("a marker of a REMOVED scenario is stale", () => {
+  // spec: dev-toolchain/marker-of-a-removed-scenario
   const { status, out } = run("removed-marker-stale");
   assert.equal(status, 1, out);
   assert.match(out, /gone\.test\.ts/);
@@ -109,6 +110,7 @@ test("a marker of a REMOVED scenario is stale", () => {
 });
 
 test("a slug shared by two scenarios of one main spec is reported, not failed", () => {
+  // spec: dev-toolchain/duplicate-slug-in-a-main-spec
   const { status, out } = run("duplicate-in-main");
   assert.equal(status, 0, out);
   assert.match(out, /link-supervision/);
