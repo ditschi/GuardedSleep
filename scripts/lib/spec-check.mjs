@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Spec check: every scenario of an enforced OpenSpec change needs a marked test, and every marker
-// must name a known scenario. Design: openspec/changes/add-spec-by-example-workflow/design.md section 7.
+// must name a known scenario. Design: openspec/changes/archive/2026-11-29-add-spec-by-example-workflow/design.md section 7.
 //
 //   node scripts/lib/spec-check.mjs [--root <dir>]
 //

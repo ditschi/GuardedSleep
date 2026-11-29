@@ -1,6 +1,6 @@
 # Spec by example: from examples to tested specs
 
-New OpenSpec changes use the schema `spec-by-example` (`openspec/schemas/spec-by-example`, [`dev-toolchain`](../../openspec/specs/dev-toolchain/spec.md) once archived; until then the change `add-spec-by-example-workflow`). The method is standard: **Specification by Example** (Adzic) with **Example Mapping** (Wynne) to find the scenarios, **ATDD** in vertical **tracer-bullet** slices to build them, Farley's **4-layer acceptance tests**, and **mutation testing** to check the tests. Every scenario of such a change has a real test before the change is archived.
+New OpenSpec changes use the schema `spec-by-example` (`openspec/schemas/spec-by-example`; behaviour in [`dev-toolchain`](../../openspec/specs/dev-toolchain/spec.md), decisions in the [archived change](../../openspec/changes/archive/2026-11-29-add-spec-by-example-workflow/design.md)). The method is standard: **Specification by Example** (Adzic) with **Example Mapping** (Wynne) to find the scenarios, **ATDD** in vertical **tracer-bullet** slices to build them, Farley's **4-layer acceptance tests**, and **mutation testing** to check the tests. Every scenario of such a change has a real test before the change is archived.
 
 ## The flow
 

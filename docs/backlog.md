@@ -178,7 +178,7 @@ Concept and goals of ADR-013 are decided. The UX review of the ambient bar, the 
 ### dev-toolchain
 
 - `IDEA` Kani proof for "alarm within T after link loss".
-- `IDEA` Shared acceptance runner: execute the acceptance subset of `gs-scenario` files on `TestPhones` too, and align the `gs-scenario` action names with `openspec/glossary.md` (size M; decide after the first change that uses the Kotlin DSL, `add-spec-by-example-workflow` Q30/Q49).
+- `IDEA` Shared acceptance runner: execute the acceptance subset of `gs-scenario` files on `TestPhones` too, and align the `gs-scenario` action names with `openspec/glossary.md` (size M; decide after the first change that uses the Kotlin DSL, archived change `2026-11-29-add-spec-by-example-workflow` Q30/Q49).
 - `IDEA` Device runner for the same acceptance subset on emulators (size M–L, wall-clock tolerances; when the gate's AC checks are reworked).
 - `IDEA` Stryker mutation testing for the web logic (`apps/web`), report only.
 - `IDEA` Adversarial spec review: two fresh subagents (content, structure) check new delta specs; evaluate after 2–3 `spec-by-example` changes.
