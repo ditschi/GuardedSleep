@@ -76,30 +76,28 @@ export function rankBanners(
 
 export type BannerLevel = "note" | "info" | "warn" | "alert";
 
+const LEVELS: Readonly<Record<BannerKind, BannerLevel>> = {
+  security: "alert",
+  mic_silent: "warn",
+  readiness: "warn",
+  baby_battery_low: "warn",
+  silence: "warn",
+  unit_warning: "warn",
+  weak_connection: "warn",
+  browser_sound_gate: "warn",
+  paused: "info",
+  browser_away: "info",
+  vibrate_only: "note",
+  browser_keep_open: "note",
+};
+
 /**
  * warn and alert banners are announced once when they appear (live region on the card). The
  * keep-open banner turns into a warning when the browser let go of the screen wake lock.
  */
 export function bannerLevel(kind: BannerKind, id: string = kind): BannerLevel {
   if (kind === "browser_keep_open" && id !== kind) return "warn";
-  switch (kind) {
-    case "security":
-      return "alert";
-    case "mic_silent":
-    case "readiness":
-    case "baby_battery_low":
-    case "silence":
-    case "unit_warning":
-    case "weak_connection":
-    case "browser_sound_gate":
-      return "warn";
-    case "paused":
-    case "browser_away":
-      return "info";
-    case "vibrate_only":
-    case "browser_keep_open":
-      return "note";
-  }
+  return LEVELS[kind];
 }
 
 /** The warnings of the baby device that get a banner of their own besides "not charging". */
@@ -112,48 +110,68 @@ const SILENCE_WARNING: readonly string[] = [
   "no_access",
 ];
 
+function banner(kind: BannerKind, id: string = kind): Banner {
+  return { kind, id };
+}
+
+function micBanners(p: ParentMonitorState): Banner[] {
+  const out: Banner[] = [];
+  if (p.peer.micSilent === true) out.push(banner("mic_silent"));
+  if (p.peer.unitWarnings.includes("mic_permission_lost")) {
+    out.push(banner("mic_silent", "mic_permission_lost"));
+  }
+  return out;
+}
+
+function isBabyBatteryLow(p: ParentMonitorState): boolean {
+  const pct = p.peer.batteryPct;
+  if (pct === null || p.peer.charging === true) return false;
+  return pct >= BATTERY_CRITICAL_PCT && pct < BABY_BATTERY_LOW_PCT;
+}
+
+function isSilenceWarned(p: ParentMonitorState): boolean {
+  return !p.peer.isWebClient && SILENCE_WARNING.includes(p.peer.silence);
+}
+
+function unitWarningBanners(p: ParentMonitorState): Banner[] {
+  return p.peer.unitWarnings
+    .filter((w) => UNIT_WARNINGS.includes(w))
+    .map((w) => banner("unit_warning", `unit_warning_${w}`));
+}
+
+/** The notices that only make sense while the baby device is connected. */
+function connectedBanners(p: ParentMonitorState): Banner[] {
+  return [
+    ...micBanners(p),
+    ...(isBabyBatteryLow(p) ? [banner("baby_battery_low")] : []),
+    ...(isSilenceWarned(p) ? [banner("silence")] : []),
+    ...unitWarningBanners(p),
+    ...(p.link.quality === "poor" ? [banner("weak_connection")] : []),
+  ];
+}
+
+function readinessBanners(p: ParentMonitorState): Banner[] {
+  const worst: ReadinessIssue | undefined = p.readiness[0];
+  return worst === undefined ? [] : [banner("readiness", worst)];
+}
+
+function isSnoozed(p: ParentMonitorState, wallNowMs: number): boolean {
+  return p.snoozedUntilWallMs !== null && p.snoozedUntilWallMs > wallNowMs;
+}
+
 /** The notices the monitor has right now, unranked (the screen ranks them). */
 export function parentBanners(
   p: ParentMonitorState,
   alertStyle: AlertStyle,
   wallNowMs: number,
 ): Banner[] {
-  const out: Banner[] = [];
-  const add = (kind: BannerKind, id: string = kind): void => {
-    out.push({ kind, id });
-  };
-  const connected = p.link.phase === "connected";
-
-  if (p.securityWarning) add("security");
-  if (connected && p.peer.micSilent === true) add("mic_silent");
-  if (connected && p.peer.unitWarnings.includes("mic_permission_lost")) {
-    add("mic_silent", "mic_permission_lost");
-  }
-  const worst: ReadinessIssue | undefined = p.readiness[0];
-  if (worst !== undefined) add("readiness", worst);
-
-  const pct = p.peer.batteryPct;
-  if (
-    connected &&
-    pct !== null &&
-    pct >= BATTERY_CRITICAL_PCT &&
-    pct < BABY_BATTERY_LOW_PCT &&
-    p.peer.charging !== true
-  ) {
-    add("baby_battery_low");
-  }
-  if (connected && !p.peer.isWebClient && SILENCE_WARNING.includes(p.peer.silence)) {
-    add("silence");
-  }
-  if (connected) {
-    for (const w of p.peer.unitWarnings) {
-      if (UNIT_WARNINGS.includes(w)) add("unit_warning", `unit_warning_${w}`);
-    }
-  }
-  if (connected && p.link.quality === "poor") add("weak_connection");
-  if (p.snoozedUntilWallMs !== null && p.snoozedUntilWallMs > wallNowMs) add("paused");
-  if (alertStyle === "discreet") add("vibrate_only");
-  return out;
+  return [
+    ...(p.securityWarning ? [banner("security")] : []),
+    ...(p.link.phase === "connected" ? connectedBanners(p) : []),
+    ...readinessBanners(p),
+    ...(isSnoozed(p, wallNowMs) ? [banner("paused")] : []),
+    ...(alertStyle === "discreet" ? [banner("vibrate_only")] : []),
+  ];
 }
 
 /**
