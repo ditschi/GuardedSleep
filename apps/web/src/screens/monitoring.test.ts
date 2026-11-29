@@ -715,7 +715,7 @@ describe("S11 connection alert", () => {
     const at = Date.now() + 90_000;
     lose({ nextLevelAtElapsedMs: at });
     const expected = new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit" }).format(
-      elapsedToWall(at, Date.now(), Date.now()),
+      elapsedToWall(at, { elapsedMs: Date.now(), wallMs: Date.now() }),
     );
     expect(await screen.findByTestId("link_alarm_sentence")).toHaveTextContent(expected);
   });

@@ -175,7 +175,10 @@
       <span class="gs-tile__label">{$t("native.ui.talk.again")}</span>
       <span class="gs-tile__sub">
         {$t("native.ui.talk.againAt", {
-          time: formatClock(elapsedToWall(retryAt, nowMs, nowWallMs), $locale),
+          time: formatClock(
+            elapsedToWall(retryAt, { elapsedMs: nowMs, wallMs: nowWallMs }),
+            $locale,
+          ),
         })}
       </span>
     </span>

@@ -53,3 +53,12 @@ export interface Run {
   /** Parent: "OK, stop here too" was tapped; the run ends when the core says `stopped`. */
   ackStopPending?: boolean;
 }
+
+/** What a new run starts from. */
+export interface RunStart {
+  role: Role;
+  pending: PendingPairing;
+  pairedBefore: boolean;
+  /** True when the run is a monitoring run (a stored pairing), not a pairing step. */
+  monitoring: boolean;
+}

@@ -11,11 +11,17 @@ function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** The noise gate as the core takes it. */
+export interface NoiseGate {
+  threshold: number;
+  hold_ms: number;
+}
+
 /** What the config of one run takes from the controller besides the run itself. */
 export interface LinkConfigSource {
   randomBytes(length: number): Uint8Array;
-  /** A threshold below the core's lowest is raised to it. */
-  clampThreshold(threshold: number): number;
+  /** The noise gate of the settings, with the threshold raised to the core's lowest. */
+  noiseGate(settings: SettingsState): NoiseGate;
   /** The "only same Wi-Fi or my own server" filter of a mailbox set. */
   withOnlyLocal(mailboxes: InviteMailbox[]): InviteMailbox[];
   /** The deployment CSP as the page's own check (version skew). */
@@ -54,6 +60,7 @@ export interface RunConfigInput {
 export function buildLinkConfig(source: LinkConfigSource, input: RunConfigInput): LinkConfig {
   const { role, pending, pairedBefore, settings: s } = input;
   const { heartbeat, alarmAfter } = timing(s);
+  const gate = source.noiseGate(s);
   return {
     role,
     psk_b64url: pending.pskB64Url,
@@ -62,8 +69,8 @@ export function buildLinkConfig(source: LinkConfigSource, input: RunConfigInput)
     paired_before: pairedBefore,
     heartbeat_interval_ms: heartbeat,
     alarm_after_ms: alarmAfter,
-    noise_threshold: source.clampThreshold(s.threshold),
-    noise_hold_ms: s.holdSeconds * 1000,
+    noise_threshold: gate.threshold,
+    noise_hold_ms: gate.hold_ms,
     ...pinFields(pending),
     ...(role === "parent" ? { device_name: source.deviceName() } : {}),
     // The relay mailboxes of the pairing record: the core opens each at its own address, and a

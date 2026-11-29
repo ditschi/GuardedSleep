@@ -9,6 +9,7 @@ import type { MessageKey } from "../i18n/keys";
 import type { Translate } from "../i18n/translate";
 import type { GlyphName, Tone } from "./glyphs";
 import { coreMessageKey } from "./messages";
+import type { Instant } from "./ticker";
 
 /*
  * What the parent screens show, derived from the contract model: the ambient bar, the headline,
@@ -46,26 +47,34 @@ export interface StatusLook {
   loud: boolean;
 }
 
+/** The stage by core level (0, 1, 2, 3 and up) while connecting for the first time, or again. */
+const CONNECTING_KINDS: Readonly<Record<"first" | "again", readonly StatusKind[]>> = {
+  first: ["connecting", "not_connected_yet", "couldnt_connect", "still_no_connection"],
+  again: ["reconnecting", "cant_reach", "no_connection", "still_no_connection"],
+};
+
+/** The stage of the phases that have no levels. */
+const SETTLED_KINDS: Readonly<
+  Record<Exclude<LinkUi["phase"], "connecting" | "reconnecting">, StatusKind>
+> = {
+  connected: "connected",
+  peer_stopped: "baby_stopped",
+  failed_needs_user: "needs_pairing",
+  idle: "idle",
+  stopped: "idle",
+};
+
+/** Level 3 and up share the last stage; anything below 1 is the plain stage. */
+function levelIndex(level: number): number {
+  if (level >= 3) return 3;
+  return level === 2 || level === 1 ? level : 0;
+}
+
 export function statusKindOf(link: LinkUi): StatusKind {
-  switch (link.phase) {
-    case "connected":
-      return "connected";
-    case "connecting":
-    case "reconnecting": {
-      const first = link.phase === "connecting";
-      if (link.level >= 3) return "still_no_connection";
-      if (link.level === 2) return first ? "couldnt_connect" : "no_connection";
-      if (link.level === 1) return first ? "not_connected_yet" : "cant_reach";
-      return first ? "connecting" : "reconnecting";
-    }
-    case "peer_stopped":
-      return "baby_stopped";
-    case "failed_needs_user":
-      return "needs_pairing";
-    case "idle":
-    case "stopped":
-      return "idle";
-  }
+  if (link.phase !== "connecting" && link.phase !== "reconnecting")
+    return SETTLED_KINDS[link.phase];
+  const kinds = CONNECTING_KINDS[link.phase === "connecting" ? "first" : "again"];
+  return kinds[levelIndex(link.level)] ?? "idle";
 }
 
 export const STATUS_LOOK: Readonly<Record<StatusKind, StatusLook>> = {
@@ -153,19 +162,16 @@ export function alertStageOf(link: LinkUi, nowElapsedMs: number): AlertStage {
  * clocks is constant, so the shown time does not move while the screen ticks. On the web the core
  * clock is the clamped `Date.now()`.
  */
-export function elapsedToWall(
-  atElapsedMs: number,
-  nowElapsedMs: number,
-  nowWallMs: number,
-): number {
-  return nowWallMs - (nowElapsedMs - atElapsedMs);
+export function elapsedToWall(atElapsedMs: number, now: Instant): number {
+  return now.wallMs - (now.elapsedMs - atElapsedMs);
 }
 
 /** The three results of the missed-sound report; an incomplete or absent report never counts. */
 export type MissedResult = "none" | "some" | "unknown";
 
 export function missedResultOf(m: MissedEventsUi | null): MissedResult {
-  if (m === null || !m.complete || m.count === null) return "unknown";
+  if (m === null || !m.complete) return "unknown";
+  if (m.count === null) return "unknown";
   return m.count === 0 ? "none" : "some";
 }
 
@@ -186,24 +192,20 @@ export type Headline =
  * while the baby device's microphone hears nothing: a silent room and a dead microphone look the
  * same on the strip, so the headline says which one it is.
  */
-export function headlineOf(
-  p: ParentMonitorState,
-  nowElapsedMs: number,
-  nowWallMs: number,
-): Headline {
+export function headlineOf(p: ParentMonitorState, now: Instant): Headline {
   if (p.link.phase !== "connected") {
     if (p.link.lastAliveElapsedMs === null) return { kind: "no_contact" };
     return {
       kind: "last_heard",
-      atWallMs: nowWallMs - downForMs(p.link, nowElapsedMs),
+      atWallMs: now.wallMs - downForMs(p.link, now.elapsedMs),
     };
   }
   // The order of Android's `headlineOf` (StatusModel.kt): a dead microphone beats a running event,
   // because the parent must not read "sound" as proof that the room is heard.
   if (p.peer.micSilent === true) return { kind: "cant_hear" };
   if (p.noiseAlertActive) {
-    const since = p.noiseSinceWallMs ?? nowWallMs;
-    const paused = p.snoozedUntilWallMs !== null && p.snoozedUntilWallMs > nowWallMs;
+    const since = p.noiseSinceWallMs ?? now.wallMs;
+    const paused = p.snoozedUntilWallMs !== null && p.snoozedUntilWallMs > now.wallMs;
     return paused
       ? { kind: "sound_snoozed", atWallMs: since }
       : { kind: "sound_since", sinceWallMs: since };
@@ -223,37 +225,57 @@ export type FullScreenKind =
 /** Below this the baby device is about to switch off (alpha-ux-flows.md section 4.10). */
 export const BATTERY_CRITICAL_PCT = 5;
 
+/** One full screen: when it applies, and whether the user can close it for the situation. */
+interface FullScreenRule {
+  kind: FullScreenKind;
+  applies(p: ParentMonitorState): boolean;
+  dismissible: boolean;
+}
+
+/** Connection lost: still trying and already at the alarm levels. */
+function isLinkLost(p: ParentMonitorState): boolean {
+  const escalating = p.link.phase === "connecting" || p.link.phase === "reconnecting";
+  return escalating && p.link.level >= 2;
+}
+
 /**
- * Only one full screen at a time: connection lost, then noise alert, then the baby device
- * stopped, then its battery (section 5). `dismissed` holds the kinds the user
- * closed for the current situation ("Stop sound" closes the noise alert, OK the others).
+ * In priority order: connection lost, then noise alert, then the baby device stopped, then its
+ * battery (section 5). "I'm checking" does not close the lost screen: it stays red as "Alarm
+ * paused" until the link is back. A test is a confirmation, not a noise event: it never outranks
+ * a real alert.
+ */
+const FULL_SCREEN_RULES: readonly FullScreenRule[] = [
+  { kind: "link_lost", applies: isLinkLost, dismissible: false },
+  { kind: "noise", applies: (p) => p.noiseAlertActive, dismissible: true },
+  { kind: "test_alert", applies: (p) => p.noiseIsTest, dismissible: true },
+  {
+    kind: "needs_pairing",
+    applies: (p) => p.link.phase === "failed_needs_user",
+    dismissible: false,
+  },
+  { kind: "baby_stopped", applies: (p) => p.link.phase === "peer_stopped", dismissible: true },
+  { kind: "battery_critical", applies: batteryCritical, dismissible: true },
+];
+
+/**
+ * Only one full screen at a time, the first rule that applies. `dismissed` holds the kinds the
+ * user closed for the current situation ("Stop sound" closes the noise alert, OK the others).
  */
 export function fullScreenOf(
   p: ParentMonitorState,
   dismissed: ReadonlySet<FullScreenKind>,
 ): FullScreenKind | null {
-  const link = p.link;
-  const escalating = link.phase === "connecting" || link.phase === "reconnecting";
-  // "I'm checking" does not close the screen: it stays red as "Alarm paused" until the link is back.
-  if (escalating && link.level >= 2) return "link_lost";
-  if (p.noiseAlertActive && !dismissed.has("noise")) return "noise";
-  // A test is a confirmation, not a noise event: it never outranks a real alert.
-  if (p.noiseIsTest && !dismissed.has("test_alert")) return "test_alert";
-  if (link.phase === "failed_needs_user") return "needs_pairing";
-  if (link.phase === "peer_stopped" && !dismissed.has("baby_stopped")) return "baby_stopped";
-  if (batteryCritical(p) && !dismissed.has("battery_critical")) return "battery_critical";
-  return null;
+  const shown = FULL_SCREEN_RULES.find(
+    (rule) => rule.applies(p) && !(rule.dismissible && dismissed.has(rule.kind)),
+  );
+  return shown?.kind ?? null;
 }
 
 /** The baby device is about to switch off and is not charging. */
 export function batteryCritical(p: ParentMonitorState): boolean {
   const pct = p.peer.batteryPct;
-  return (
-    p.link.phase === "connected" &&
-    pct !== null &&
-    pct < BATTERY_CRITICAL_PCT &&
-    p.peer.charging !== true
-  );
+  if (p.link.phase !== "connected" || pct === null) return false;
+  return pct < BATTERY_CRITICAL_PCT && p.peer.charging !== true;
 }
 
 /**
@@ -265,10 +287,9 @@ export function pruneDismissed(
   dismissed: ReadonlySet<FullScreenKind>,
 ): ReadonlySet<FullScreenKind> {
   const next = new Set(dismissed);
-  if (!p.noiseAlertActive) next.delete("noise");
-  if (!p.noiseIsTest) next.delete("test_alert");
-  if (p.link.phase !== "peer_stopped") next.delete("baby_stopped");
-  if (!batteryCritical(p)) next.delete("battery_critical");
+  for (const rule of FULL_SCREEN_RULES) {
+    if (rule.dismissible && !rule.applies(p)) next.delete(rule.kind);
+  }
   return next.size === dismissed.size ? dismissed : next;
 }
 

@@ -108,7 +108,7 @@
   // ---- monitor ---------------------------------------------------------------------------
 
   const connected = $derived($parent.link.phase === "connected");
-  const headline = $derived(headlineOf($parent, $everySecond.elapsedMs, $everySecond.wallMs));
+  const headline = $derived(headlineOf($parent, $everySecond));
   const headlineText = $derived.by(() => {
     const clock = (ms: number): string => formatClock(ms, $locale);
     switch (headline.kind) {

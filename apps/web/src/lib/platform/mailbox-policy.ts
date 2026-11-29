@@ -23,8 +23,39 @@ export interface PageOrigin {
   port: string;
 }
 
-function defaultPort(protocol: string): string {
-  return protocol === "wss:" || protocol === "https:" ? "443" : "80";
+const WS_SOURCE = /^(wss?:)\/\/([A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::(\d{1,5}|\*))?$/;
+
+/** The address to check: a parsed `ws(s)` URL, or null for anything else. */
+function parseWebSocketUrl(url: string): URL | null {
+  try {
+    const target = new URL(url);
+    return target.protocol === "ws:" || target.protocol === "wss:" ? target : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The explicit port of an origin, or the default one of its scheme. */
+function portOf(origin: { port: string; protocol: string }): string {
+  if (origin.port !== "") return origin.port;
+  return origin.protocol === "wss:" || origin.protocol === "https:" ? "443" : "80";
+}
+
+/** `'self'`: the page's own host and port, with `ws(s)` standing for `http(s)`. */
+function matchesSelf(page: PageOrigin, target: URL): boolean {
+  const sameScheme =
+    (page.protocol === "https:" && target.protocol === "wss:") ||
+    (page.protocol === "http:" && target.protocol === "ws:");
+  return sameScheme && target.hostname === page.hostname && portOf(target) === portOf(page);
+}
+
+/** A `ws(s)://host[:port|:*]` source; anything else never matches. */
+function matchesHostSource(source: string, target: URL): boolean {
+  const m = WS_SOURCE.exec(source);
+  if (!m) return false;
+  const [, scheme, host, port] = m;
+  if (scheme !== target.protocol || host !== target.hostname) return false;
+  return port === "*" || portOf({ port: port ?? "", protocol: scheme }) === portOf(target);
 }
 
 /**
@@ -33,30 +64,11 @@ function defaultPort(protocol: string): string {
  * source is not used by this project and never matches here.
  */
 export function cspAllows(sources: readonly string[], page: PageOrigin, url: string): boolean {
-  let target: URL;
-  try {
-    target = new URL(url);
-  } catch {
-    return false;
-  }
-  if (target.protocol !== "ws:" && target.protocol !== "wss:") return false;
-  const targetPort = target.port === "" ? defaultPort(target.protocol) : target.port;
-  const pagePort = page.port === "" ? defaultPort(page.protocol) : page.port;
-  const sameScheme =
-    (page.protocol === "https:" && target.protocol === "wss:") ||
-    (page.protocol === "http:" && target.protocol === "ws:");
-  for (const source of sources) {
-    if (source === "'self'") {
-      if (sameScheme && target.hostname === page.hostname && targetPort === pagePort) return true;
-      continue;
-    }
-    const m = /^(wss?:)\/\/([A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::(\d{1,5}|\*))?$/.exec(source);
-    if (!m) continue;
-    const [, scheme, host, port] = m;
-    if (scheme !== target.protocol || host !== target.hostname) continue;
-    if (port === "*" || (port ?? defaultPort(scheme)) === targetPort) return true;
-  }
-  return false;
+  const target = parseWebSocketUrl(url);
+  if (target === null) return false;
+  return sources.some((source) =>
+    source === "'self'" ? matchesSelf(page, target) : matchesHostSource(source, target),
+  );
 }
 
 /** The `connect-src` of the policy the page was served with (its `<meta>` fallback), or null. */
