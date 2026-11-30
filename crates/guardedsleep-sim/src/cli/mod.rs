@@ -6,7 +6,7 @@ mod canary_scan;
 mod scenarios;
 mod traces;
 
-pub use args::Args;
+pub use args::{Args, Flag};
 
 use crate::USAGE;
 

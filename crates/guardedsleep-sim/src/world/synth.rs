@@ -1,6 +1,6 @@
 //! Synthetic key material and fingerprints: recognisable by the lint, never real secrets.
 
-use crate::rng::Rng;
+use crate::rng::{Rng, Seed};
 
 /// Synthetic PSK material: recognisable by the lint, never a real secret.
 pub const SYNTH_PSK_PREFIX: &[u8; 16] = b"GS-SYNTHETIC-PSK";
@@ -61,11 +61,11 @@ pub fn colon_upper(fp: &str) -> String {
 /// Test seed of one `Link` run, derived from the scenario seed, the actor and the run number.
 /// It uses its own generator, so the world's random stream (latencies, faults) is untouched.
 /// Simulation traces record it; real seeds are never recorded.
-pub(super) fn link_seed(world_seed: u64, actor: &str, run: u32) -> Vec<u8> {
+pub(super) fn link_seed(world_seed: Seed, actor: &str, run: u32) -> Vec<u8> {
     let name_hash = actor.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
     });
-    let mut rng = Rng::new(world_seed ^ name_hash ^ (u64::from(run) << 48));
+    let mut rng = Rng::new(Seed(world_seed.0 ^ name_hash ^ (u64::from(run) << 48)));
     let mut seed = SYNTH_SEED_PREFIX.to_vec();
     seed.extend((0..2).flat_map(|_| rng.next_u64().to_le_bytes()));
     seed

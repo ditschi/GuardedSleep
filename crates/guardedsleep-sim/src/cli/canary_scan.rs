@@ -7,15 +7,15 @@ use std::path::{Path, PathBuf};
 use guardedsleep_sim::canary::CanarySet;
 use guardedsleep_sim::world::synthetic_psk;
 
-use super::Args;
+use super::{Args, Flag};
 use crate::USAGE;
 
 /// Options that take a value, so the value is not a path to scan.
-const VALUE_FLAGS: [&str; 4] = [
-    "--psk-b64url",
-    "--parent-secret-hex",
-    "--turn-password",
-    "--extra-canary-file",
+const VALUE_FLAGS: [Flag; 4] = [
+    Flag::PSK_B64URL,
+    Flag::PARENT_SECRET_HEX,
+    Flag::TURN_PASSWORD,
+    Flag::EXTRA_CANARY_FILE,
 ];
 
 /// 64 hex digits to 32 bytes; any other text (non-ASCII included) is an error, never a panic.
@@ -104,16 +104,16 @@ fn self_check_run(set: &mut CanarySet, gate_psks_given: bool) -> Result<bool, St
 fn add_run_values(set: &mut CanarySet, args: &Args) -> Result<(), String> {
     // The file holds the invite text or a bare base64url key; the key gets every encoding of a
     // gate PSK. Names only, no value.
-    for (i, f) in args.all("--extra-canary-file").iter().enumerate() {
+    for (i, f) in args.all(Flag::EXTRA_CANARY_FILE).iter().enumerate() {
         let text = std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?;
         let psk = psk_from_invite_text(&text)
             .ok_or("canary-scan: --extra-canary-file holds neither an invite nor a 32-byte key")?;
         set.add_pairing(&format!("_extra{i}"), &psk);
     }
-    if let Some(h) = args.opt("--parent-secret-hex") {
+    if let Some(h) = args.opt(Flag::PARENT_SECRET_HEX) {
         set.add_parent_secret(&parse_hex_secret(&h)?);
     }
-    for p in args.all("--turn-password") {
+    for p in args.all(Flag::TURN_PASSWORD) {
         set.add_turn_password(&p);
     }
     Ok(())
@@ -127,7 +127,7 @@ fn scan_paths(args: &Args) -> Result<Vec<PathBuf>, String> {
     for a in args.iter() {
         if skip {
             skip = false;
-        } else if VALUE_FLAGS.contains(&a.as_str()) {
+        } else if VALUE_FLAGS.iter().any(|f| f.is(a)) {
             skip = true;
         } else {
             files_under(Path::new(a), &mut paths)?;
@@ -154,10 +154,10 @@ fn scan_files(set: &CanarySet, paths: &[PathBuf]) -> Result<bool, String> {
 }
 
 pub fn canary_scan(args: &Args) -> Result<bool, String> {
-    let psks = args.all("--psk-b64url");
+    let psks = args.all(Flag::PSK_B64URL);
     let mut set = CanarySet::new();
     add_gate_psks(&mut set, &psks)?;
-    if args.has("--self-check") {
+    if args.has(Flag::SELF_CHECK) {
         return self_check_run(&mut set, !psks.is_empty());
     }
     if psks.is_empty() {

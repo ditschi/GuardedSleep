@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use guardedsleep_sim::lint::lint_trace;
+use guardedsleep_sim::rng::Seed;
 use guardedsleep_sim::scenario::Scenario;
 use guardedsleep_sim::trace::TraceOrigin;
 use guardedsleep_sim::{
@@ -10,7 +11,7 @@ use guardedsleep_sim::{
     traces_dir,
 };
 
-use super::Args;
+use super::{Args, Flag};
 use crate::USAGE;
 
 pub fn list() -> Result<bool, String> {
@@ -51,7 +52,7 @@ fn print_events(res: &RunResult) {
 }
 
 /// Writes one trace file per recorded `Link` instance of the run.
-fn write_traces(res: &RunResult, sc: &Scenario, seed: u64, dir: &Path) -> Result<(), String> {
+fn write_traces(res: &RunResult, sc: &Scenario, seed: Seed, dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     for rec in &res.world.recs {
         let id = format!("sim-{}-{}-{}-seed{seed}", sc.id, rec.actor, rec.instance);
@@ -71,15 +72,15 @@ pub fn run(args: &Args) -> Result<bool, String> {
     let name = args.first().ok_or(USAGE)?;
     let sc = find(name)?;
     let seed = args
-        .opt("--seed")
-        .map(|s| s.parse::<u64>().map_err(|e| e.to_string()))
+        .opt(Flag::SEED)
+        .map(|s| s.parse::<u64>().map(Seed).map_err(|e| e.to_string()))
         .transpose()?
         .unwrap_or(sc.seed);
-    let out = args.opt("--trace-out").map(PathBuf::from);
+    let out = args.opt(Flag::TRACE_OUT).map(PathBuf::from);
     let res = run_scenario(&sc, seed, out.is_some())?;
     println!("{} (seed {seed}, {} ms simulated)", sc.id, res.world.end);
     print!("{}", res.report());
-    if args.has("--events") {
+    if args.has(Flag::EVENTS) {
         print_events(&res);
     }
     if let Some(dir) = out {
@@ -92,9 +93,10 @@ pub fn run(args: &Args) -> Result<bool, String> {
 
 /// The seeds of the scenario that do not end in `Pass` or `ExpectedFail`, from 1 up to `seeds`
 /// (or the scenario's own `max_seeds`, if lower).
-fn failing_seeds(sc: &Scenario, seeds: u64) -> Result<Vec<u64>, String> {
+fn failing_seeds(sc: &Scenario, up_to: Seed) -> Result<Vec<Seed>, String> {
     let mut bad = Vec::new();
-    for seed in 1..=sc.max_seeds.map_or(seeds, |m| m.min(seeds)) {
+    for n in 1..=sc.max_seeds.map_or(up_to.0, |m| m.min(up_to.0)) {
+        let seed = Seed(n);
         let res = run_scenario_with_canary(sc, seed)?;
         if !is_success(res.verdict(sc)) {
             bad.push(seed);
@@ -104,14 +106,15 @@ fn failing_seeds(sc: &Scenario, seeds: u64) -> Result<Vec<u64>, String> {
 }
 
 pub fn check(args: &Args) -> Result<bool, String> {
-    let seeds: u64 = args
-        .opt("--seeds")
+    let seeds: Seed = args
+        .opt(Flag::SEEDS)
         .map(|s| {
             s.parse()
+                .map(Seed)
                 .map_err(|e: std::num::ParseIntError| e.to_string())
         })
         .transpose()?
-        .unwrap_or(20);
+        .unwrap_or(Seed(20));
     let mut ok = true;
     for sc in load_scenarios()? {
         let bad = failing_seeds(&sc, seeds)?;
@@ -124,6 +127,7 @@ pub fn check(args: &Args) -> Result<bool, String> {
             println!("ok    {}{tag}", sc.id);
         } else {
             ok = false;
+            let bad: Vec<u64> = bad.iter().map(|s| s.0).collect();
             println!("FAIL  {}{tag}: seeds {bad:?}", sc.id);
         }
     }
@@ -168,7 +172,7 @@ fn bless_scenario(sc: &Scenario, dir: &Path) -> Result<usize, String> {
 
 pub fn bless(args: &Args) -> Result<bool, String> {
     let dir = args
-        .opt("--out")
+        .opt(Flag::OUT)
         .map(PathBuf::from)
         .unwrap_or_else(traces_dir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;

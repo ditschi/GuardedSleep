@@ -22,9 +22,9 @@ use serde_json::{Value, json};
 
 use crate::canary::CanarySet;
 use crate::raw::RawState;
-use crate::rng::Rng;
+use crate::rng::{Rng, Seed};
 use crate::scenario::{PeerSpec, RelaySpec, Scenario, Step};
-use crate::trace::TraceRec;
+use crate::trace::{RecId, RecordedStep, TraceRec};
 
 mod actors;
 mod canary;
@@ -107,7 +107,7 @@ pub struct World {
     pub attempt_ice: Vec<(usize, Time, Vec<IceServer>)>,
     pub recs: Vec<TraceRec>,
     record: bool,
-    pub seed: u64,
+    pub seed: Seed,
     /// True wall-clock time (Unix seconds) at virtual time 0.
     pub wall_base: u64,
     /// The log canary, when a run asks for it (see [`World::enable_log_canary`]).
@@ -115,7 +115,7 @@ pub struct World {
 }
 
 impl World {
-    pub fn new(sc: &Scenario, seed: u64, record: bool) -> Result<World, String> {
+    pub fn new(sc: &Scenario, seed: Seed, record: bool) -> Result<World, String> {
         let mut w = World {
             now: 0,
             end: sc.end_ms(),
