@@ -2,11 +2,34 @@
 //! relay", "TURN credential caps"): the gate, the ordering before the room-completing update, the
 //! half-lifetime renewal, one credential per member and the per-address cap.
 
-use super::*;
+use super::common::*;
 
 const TTL: Millis = 600_000;
 const ROOM_A: &str = "AAAAAAAAAAAAAAAAAAAAAA";
 const ROOM_B: &str = "BBBBBBBBBBBBBBBBBBBBBB";
+
+/// Limits off and pings out of the way: the tests jump over whole credential lifetimes without
+/// answering pings.
+fn turn_config(max_live: usize, ttl: Option<Millis>) -> RelayConfig {
+    RelayConfig {
+        max_connections_per_client: 0,
+        ping_interval_ms: Millis::MAX / 2,
+        turn_credential_ttl_ms: ttl,
+        turn_max_live_per_addr: max_live,
+        ..unlimited()
+    }
+}
+
+/// A member's connection id and the address group it connects from.
+#[derive(Clone, Copy)]
+struct At {
+    id: u64,
+    net: u128,
+}
+
+fn at(id: u64, net: u128) -> At {
+    At { id, net }
+}
 
 /// Effects in the order the relay produced them, as `<conn>:<what>`.
 struct T {
@@ -17,23 +40,17 @@ struct T {
 }
 
 impl T {
-    fn with(max_live: usize, ttl: Option<Millis>) -> Self {
-        let cfg = RelayConfig {
-            hello_rate_per_min: 0,
-            new_room_rate_per_min: 0,
-            max_connections_per_client: 0,
-            // The tests jump over whole credential lifetimes without answering pings.
-            ping_interval_ms: Millis::MAX / 2,
-            turn_credential_ttl_ms: ttl,
-            turn_max_live_per_addr: max_live,
-            ..RelayConfig::default()
-        };
+    fn from_config(cfg: RelayConfig) -> Self {
         Self {
             relay: Relay::new(cfg, DeterministicEntropy::new(3)),
             trace: Vec::new(),
             welcomes: Vec::new(),
             now: 0,
         }
+    }
+
+    fn with(max_live: usize, ttl: Option<Millis>) -> Self {
+        Self::from_config(turn_config(max_live, ttl))
     }
 
     fn new(max_live: usize) -> Self {
@@ -57,20 +74,31 @@ impl T {
         }
     }
 
-    /// Connects `id` from address group `net` and joins it.
-    fn join(&mut self, id: u64, net: u128, role: &str, room: &str, version: u32) {
+    /// Connects a member from its address group and joins it.
+    fn join_with_version(&mut self, member: At, role: &str, room: &str, version: u32) {
         let fx = self.relay.on_connect_in_net(
-            ConnId(id),
-            ClientKey(u128::from(id)),
-            ClientKey(net),
+            ConnId(member.id),
+            ClientKey(u128::from(member.id)),
+            ClientKey(member.net),
             self.now,
         );
         self.apply(fx);
         let hello = json!({"type":"hello","role":role,"roomId":room,"protocolVersion":version});
+        let frame = hello.to_string();
         let fx = self
             .relay
-            .on_frame(ConnId(id), hello.to_string().as_bytes(), self.now);
+            .on_frame(ConnId(member.id), frame.as_bytes(), self.now);
         self.apply(fx);
+    }
+
+    fn join(&mut self, member: At, role: &str, room: &str) {
+        self.join_with_version(member, role, room, 3);
+    }
+
+    /// A baby and a parent join `room`, which completes it.
+    fn room_of_two(&mut self, room: &str, baby: At, parent: At) {
+        self.join(baby, "baby", room);
+        self.join(parent, "parent", room);
     }
 
     fn leave(&mut self, id: u64) {
@@ -97,12 +125,12 @@ impl T {
 #[test]
 fn never_into_a_room_with_one_role() {
     let mut t = T::new(8);
-    t.join(1, 1, "baby", ROOM_A, 3);
+    t.join(at(1, 1), "baby", ROOM_A);
     t.tick_to(TTL * 3);
     assert_eq!(t.trace, ["1:welcome", "1:members", "1:peer"]);
 
     let mut t = T::new(8);
-    t.join(1, 1, "parent", ROOM_A, 3);
+    t.join(at(1, 1), "parent", ROOM_A);
     t.tick_to(TTL * 3);
     assert!(!t.trace.iter().any(|x| x.ends_with(":ICE")));
 }
@@ -110,9 +138,9 @@ fn never_into_a_room_with_one_role() {
 #[test]
 fn a_complete_room_issues_to_each_member_before_the_completing_update() {
     let mut t = T::new(8);
-    t.join(1, 1, "baby", ROOM_A, 3);
+    t.join(at(1, 1), "baby", ROOM_A);
     t.clear();
-    t.join(2, 2, "parent", ROOM_A, 3);
+    t.join(at(2, 2), "parent", ROOM_A);
     assert_eq!(
         t.trace,
         [
@@ -130,9 +158,9 @@ fn a_complete_room_issues_to_each_member_before_the_completing_update() {
 #[test]
 fn the_order_holds_when_the_baby_joins_last() {
     let mut t = T::new(8);
-    t.join(1, 1, "parent", ROOM_A, 3);
+    t.join(at(1, 1), "parent", ROOM_A);
     t.clear();
-    t.join(2, 2, "baby", ROOM_A, 3);
+    t.join(at(2, 2), "baby", ROOM_A);
     let ice = t.trace.iter().position(|x| x == "1:ICE").unwrap();
     let members = t
         .trace
@@ -146,14 +174,13 @@ fn the_order_holds_when_the_baby_joins_last() {
 #[test]
 fn legacy_rooms_and_unconfigured_relays_issue_nothing() {
     let mut t = T::new(8);
-    t.join(1, 1, "baby", "legacy-room", 2);
-    t.join(2, 2, "parent", "legacy-room", 2);
+    t.join_with_version(at(1, 1), "baby", "legacy-room", 2);
+    t.join_with_version(at(2, 2), "parent", "legacy-room", 2);
     t.tick_to(TTL * 2);
     assert!(!t.trace.iter().any(|x| x.ends_with(":ICE")));
 
     let mut t = T::with(8, None);
-    t.join(1, 1, "baby", ROOM_A, 3);
-    t.join(2, 2, "parent", ROOM_A, 3);
+    t.room_of_two(ROOM_A, at(1, 1), at(2, 2));
     t.tick_to(TTL * 2);
     assert!(!t.trace.iter().any(|x| x.ends_with(":ICE")));
 }
@@ -161,8 +188,7 @@ fn legacy_rooms_and_unconfigured_relays_issue_nothing() {
 #[test]
 fn both_members_get_a_fresh_credential_at_half_the_lifetime() {
     let mut t = T::new(8);
-    t.join(1, 1, "baby", ROOM_A, 3);
-    t.join(2, 2, "parent", ROOM_A, 3);
+    t.room_of_two(ROOM_A, at(1, 1), at(2, 2));
     t.clear();
     t.tick_to(TTL / 2 - 1);
     assert!(t.trace.is_empty());
@@ -178,8 +204,7 @@ fn both_members_get_a_fresh_credential_at_half_the_lifetime() {
 #[test]
 fn no_renewal_after_a_role_leaves_and_a_new_completion_issues_to_both() {
     let mut t = T::new(8);
-    t.join(1, 1, "baby", ROOM_A, 3);
-    t.join(2, 2, "parent", ROOM_A, 3);
+    t.room_of_two(ROOM_A, at(1, 1), at(2, 2));
     t.leave(2);
     t.clear();
     t.tick_to(TTL / 2);
@@ -188,7 +213,7 @@ fn no_renewal_after_a_role_leaves_and_a_new_completion_issues_to_both() {
         !t.trace.iter().any(|x| x.ends_with(":ICE")),
         "the baby waits alone"
     );
-    t.join(3, 3, "parent", ROOM_A, 3);
+    t.join(at(3, 3), "parent", ROOM_A);
     let ice: Vec<&String> = t.trace.iter().filter(|x| x.ends_with(":ICE")).collect();
     assert_eq!(ice, ["1:ICE", "3:ICE"]);
 }
@@ -197,8 +222,7 @@ fn no_renewal_after_a_role_leaves_and_a_new_completion_issues_to_both() {
 fn a_renewal_supersedes_the_previous_credential_in_the_count() {
     // Cap 2 = this room's two members. If renewals added to the count they would be refused.
     let mut t = T::new(2);
-    t.join(1, 7, "baby", ROOM_A, 3);
-    t.join(2, 7, "parent", ROOM_A, 3);
+    t.room_of_two(ROOM_A, at(1, 7), at(2, 7));
     for k in 1..=4 {
         t.tick_to(k * (TTL / 2));
     }
@@ -209,16 +233,13 @@ fn a_renewal_supersedes_the_previous_credential_in_the_count() {
 #[test]
 fn the_per_address_cap_refuses_further_credentials_but_the_room_still_works() {
     let mut t = T::new(2);
-    t.join(1, 7, "baby", ROOM_A, 3);
-    t.join(2, 7, "parent", ROOM_A, 3);
+    t.room_of_two(ROOM_A, at(1, 7), at(2, 7));
     t.clear();
-    t.join(3, 7, "baby", ROOM_B, 3);
-    t.join(4, 7, "parent", ROOM_B, 3);
+    t.room_of_two(ROOM_B, at(3, 7), at(4, 7));
     assert!(!t.trace.iter().any(|x| x.ends_with(":ICE")));
     assert!(t.trace.contains(&"3:members".to_owned()));
     // Another address is not affected.
-    t.join(5, 8, "baby", "CCCCCCCCCCCCCCCCCCCCCC", 3);
-    t.join(6, 8, "parent", "CCCCCCCCCCCCCCCCCCCCCC", 3);
+    t.room_of_two("CCCCCCCCCCCCCCCCCCCCCC", at(5, 8), at(6, 8));
     assert_eq!(t.issued_to(5), 1);
     assert_eq!(t.issued_to(6), 1);
 }
@@ -226,10 +247,8 @@ fn the_per_address_cap_refuses_further_credentials_but_the_room_still_works() {
 #[test]
 fn a_departed_members_credential_counts_until_it_expires_then_the_capped_room_is_retried() {
     let mut t = T::new(2);
-    t.join(1, 7, "baby", ROOM_A, 3);
-    t.join(2, 7, "parent", ROOM_A, 3);
-    t.join(3, 7, "baby", ROOM_B, 3);
-    t.join(4, 7, "parent", ROOM_B, 3);
+    t.room_of_two(ROOM_A, at(1, 7), at(2, 7));
+    t.room_of_two(ROOM_B, at(3, 7), at(4, 7));
     assert_eq!(t.issued_to(3), 0);
     t.leave(1);
     t.leave(2);
@@ -246,48 +265,48 @@ fn a_departed_members_credential_counts_until_it_expires_then_the_capped_room_is
 #[test]
 fn a_cap_of_zero_issues_nothing() {
     let mut t = T::new(0);
-    t.join(1, 1, "baby", ROOM_A, 3);
-    t.join(2, 2, "parent", ROOM_A, 3);
+    t.room_of_two(ROOM_A, at(1, 1), at(2, 2));
     assert!(!t.trace.iter().any(|x| x.ends_with(":ICE")));
 }
 
 #[test]
 fn a_second_parent_joining_a_complete_room_gets_its_own_credential_only() {
-    let cfg = RelayConfig {
+    let mut t = T::from_config(RelayConfig {
         max_parents_per_room: 2,
-        ping_interval_ms: Millis::MAX / 2,
-        hello_rate_per_min: 0,
-        new_room_rate_per_min: 0,
-        turn_credential_ttl_ms: Some(TTL),
-        ..RelayConfig::default()
-    };
-    let mut t = T::new(8);
-    t.relay = Relay::new(cfg, DeterministicEntropy::new(3));
-    t.join(1, 1, "baby", ROOM_A, 3);
-    t.join(2, 2, "parent", ROOM_A, 3);
+        ..turn_config(8, Some(TTL))
+    });
+    t.room_of_two(ROOM_A, at(1, 1), at(2, 2));
     t.clear();
-    t.join(3, 3, "parent", ROOM_A, 3);
+    t.join(at(3, 3), "parent", ROOM_A);
     let ice: Vec<&String> = t.trace.iter().filter(|x| x.ends_with(":ICE")).collect();
     assert_eq!(ice, ["3:ICE"]);
 }
 
-#[test]
-fn welcome_carries_the_configured_stun_urls_and_nothing_secret() {
-    let cfg = RelayConfig {
-        hello_rate_per_min: 0,
-        new_room_rate_per_min: 0,
-        ping_interval_ms: Millis::MAX / 2,
+/// The welcome of a baby joining a relay with this TURN setting, which advertises one STUN URL.
+fn stun_welcome(ttl: Option<Millis>) -> Value {
+    let mut t = T::from_config(RelayConfig {
         stun_urls: vec!["stun:gs.example:3478".to_owned()],
-        ..RelayConfig::default()
-    };
-    let mut t = T::new(8);
-    t.relay = Relay::new(cfg, DeterministicEntropy::new(3));
-    t.join(1, 1, "baby", ROOM_A, 3);
-    let w = t.welcomes.first().unwrap();
+        ..turn_config(8, ttl)
+    });
+    t.join(at(1, 1), "baby", ROOM_A);
+    t.welcomes.first().unwrap().clone()
+}
+
+fn assert_stun_only(w: &Value) {
     assert_eq!(w["iceServers"], json!(["stun:gs.example:3478"]));
     assert!(w.get("credential").is_none() && w.get("username").is_none());
+}
+
+#[test]
+fn welcome_carries_the_configured_stun_urls_and_nothing_secret() {
+    assert_stun_only(&stun_welcome(None));
 
     let mut plain = T::new(8);
-    plain.join(1, 1, "baby", ROOM_A, 3);
+    plain.join(at(1, 1), "baby", ROOM_A);
     assert!(plain.welcomes.first().unwrap().get("iceServers").is_none());
+}
+
+#[test]
+fn welcome_with_turn_on_carries_the_stun_urls_and_no_credential() {
+    assert_stun_only(&stun_welcome(Some(TTL)));
 }

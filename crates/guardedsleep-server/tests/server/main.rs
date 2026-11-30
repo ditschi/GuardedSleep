@@ -1,0 +1,11 @@
+//! End-to-end tests of the server: real sockets, started through the library entry point.
+
+#[path = "../common/mod.rs"]
+mod common;
+
+mod ice;
+mod local;
+mod signaling;
+mod stun;
+mod support;
+mod web;

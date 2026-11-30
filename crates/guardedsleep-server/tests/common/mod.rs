@@ -92,22 +92,37 @@ pub fn hello(role: &str, room: &str, version: u32) -> Value {
     serde_json::json!({"type":"hello","role":role,"roomId":room,"protocolVersion":version})
 }
 
+/// One HTTP/1.1 request: method, path, extra headers (a `Host` header here replaces the default)
+/// and body.
+pub struct Request<'a> {
+    pub method: &'a str,
+    pub path: &'a str,
+    pub headers: &'a [(&'a str, &'a str)],
+    pub body: &'a [u8],
+}
+
 /// Minimal HTTP/1.1 GET; returns the status line code, headers (lowercase) and body.
 pub async fn http_get(
     addr: SocketAddr,
     path: &str,
     extra_headers: &[(&str, &str)],
 ) -> (u16, String, String) {
-    http_request(addr, "GET", path, extra_headers, b"").await
+    let request = Request {
+        method: "GET",
+        path,
+        headers: extra_headers,
+        body: b"",
+    };
+    http_request(addr, &request).await
 }
 
-pub async fn http_request(
-    addr: SocketAddr,
-    method: &str,
-    path: &str,
-    extra_headers: &[(&str, &str)],
-    body: &[u8],
-) -> (u16, String, String) {
+pub async fn http_request(addr: SocketAddr, request: &Request<'_>) -> (u16, String, String) {
+    let Request {
+        method,
+        path,
+        headers: extra_headers,
+        body,
+    } = *request;
     let mut s = TcpStream::connect(addr).await.unwrap();
     let mut req = format!("{method} {path} HTTP/1.1\r\n");
     if !extra_headers

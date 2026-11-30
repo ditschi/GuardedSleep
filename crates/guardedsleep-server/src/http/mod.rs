@@ -1,0 +1,91 @@
+//! HTTP surface: WebSocket signaling on any path, `/healthz`, the optional static web UI and, in
+//! local mode, the loopback-only admission-key registration.
+//!
+//! Like the Node server, WebSocket upgrades are accepted on any path so that a reverse proxy can
+//! route e.g. `/signaling` here without stripping the prefix, and `/healthz` answers under any
+//! prefix.
+
+use std::path::Path;
+use std::sync::Arc;
+
+use axum::Router;
+use axum::extract::DefaultBodyLimit;
+use axum::http::HeaderValue;
+use axum::middleware;
+use axum::routing::put;
+use tokio::sync::watch;
+use tower_http::services::{ServeDir, ServeFile};
+
+use crate::csp;
+use crate::hub::Hub;
+
+mod admission;
+mod endpoint;
+mod loopback;
+mod origin;
+mod response;
+mod session;
+
+pub(crate) use origin::ProxyPolicy;
+pub use origin::origin_allowed;
+
+use admission::{register_key, unregister_key};
+use endpoint::endpoint;
+use loopback::guard;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub hub: Arc<Hub>,
+    pub origins: Arc<Vec<String>>,
+    pub trust_proxy: bool,
+    pub trusted_hops: usize,
+    pub max_message_bytes: usize,
+    pub shutdown: watch::Receiver<bool>,
+    pub web: Option<WebUi>,
+    /// Port of the loopback UI listener (local mode); enables the Host/Origin guard.
+    pub loopback_port: Option<u16>,
+}
+
+/// The static web UI and the Content-Security-Policy it is served with.
+#[derive(Clone)]
+pub struct WebUi {
+    files: ServeDir<ServeFile>,
+    csp: HeaderValue,
+}
+
+/// `extra_connect`: the WebSocket origins the web build allows besides the serving host.
+pub fn static_service(dir: &Path, extra_connect: &[String]) -> WebUi {
+    WebUi {
+        files: ServeDir::new(dir).fallback(ServeFile::new(dir.join("index.html"))),
+        // The origins were validated when they were loaded, so the value is plain visible ASCII.
+        csp: HeaderValue::from_str(&csp::header_value(extra_connect))
+            .unwrap_or_else(|_| HeaderValue::from_static("default-src 'none'")),
+    }
+}
+
+impl AppState {
+    pub(super) fn proxy_policy(&self) -> ProxyPolicy {
+        ProxyPolicy {
+            trust_proxy: self.trust_proxy,
+            trusted_hops: self.trusted_hops,
+        }
+    }
+}
+
+/// Signaling plus health and (optionally) the static UI on one listener.
+pub fn public_router(state: AppState) -> Router {
+    Router::new().fallback(endpoint).with_state(state)
+}
+
+/// Loopback listener of local mode: Host/Origin guard, key registration, UI and signaling.
+pub fn loopback_router(state: AppState) -> Router {
+    Router::new()
+        .route(
+            "/admission/{room}",
+            put(register_key).delete(unregister_key),
+        )
+        .layer(DefaultBodyLimit::max(256))
+        .fallback(endpoint)
+        .layer(middleware::from_fn_with_state(state.clone(), guard))
+        .with_state(state)
+}
