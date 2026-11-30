@@ -1,7 +1,7 @@
 //! Drivers that several test binaries share: a connected pair, an outage of one device and the
 //! baby's microphone level.
 
-use guardedsleep_core::link::{LinkEvent, LinkInput};
+use guardedsleep_core::link::{LinkEvent, LinkInput, LinkState};
 
 use super::{BABY, PARENT, PSK_A, World};
 
@@ -31,6 +31,12 @@ impl World {
     pub fn restart_both(&mut self) {
         self.restart(BABY, 11);
         self.restart(PARENT, 12);
+    }
+
+    /// Both devices report `Connected`.
+    pub fn assert_both_connected(&self) {
+        assert_eq!(self.state(BABY), LinkState::Connected);
+        assert_eq!(self.state(PARENT), LinkState::Connected);
     }
 
     /// Node `n` loses its network for `down_ms`, gets it back and `up_ms` pass.
