@@ -3,9 +3,10 @@
 use chacha20::ChaCha20Rng;
 use chacha20::rand_core::SeedableRng;
 
+use crate::envelope::units::{Challenge, MonoMs, Seq};
 use crate::envelope::{
-    CHALLENGE_LEN, Frame, MessageClass, NO_CHALLENGE, NONCE_LEN, OpenError, Opened, Outbound,
-    Purpose, REPLY_BUDGET_WINDOW_MS, Reply, Sealed, SecretKey, SessionId, SessionState, derive_key,
+    Frame, MessageClass, NO_CHALLENGE, NONCE_LEN, OpenError, Opened, Outbound, Purpose,
+    REPLY_BUDGET_WINDOW_MS, Reply, Sealed, SecretKey, SessionId, SessionState, derive_key,
     seal_with_nonce,
 };
 use crate::protocol::Role;
@@ -19,9 +20,9 @@ pub struct Forged {
     class: MessageClass,
     recipient: SessionId,
     sender: SessionId,
-    seq: u32,
-    challenge: [u8; CHALLENGE_LEN],
-    echo: [u8; CHALLENGE_LEN],
+    seq: Seq,
+    challenge: Challenge,
+    echo: Challenge,
     nonce: u8,
 }
 
@@ -32,9 +33,9 @@ impl Forged {
             class,
             recipient: SessionId::NONE,
             sender,
-            seq: 0,
-            challenge: NO_CHALLENGE,
-            echo: NO_CHALLENGE,
+            seq: Seq(0),
+            challenge: Challenge::NONE,
+            echo: Challenge::NONE,
             nonce,
         }
     }
@@ -48,17 +49,17 @@ impl Forged {
         self
     }
 
-    pub fn seq(mut self, seq: u32) -> Self {
+    pub fn seq(mut self, seq: Seq) -> Self {
         self.seq = seq;
         self
     }
 
-    pub fn challenge(mut self, challenge: [u8; CHALLENGE_LEN]) -> Self {
+    pub fn challenge(mut self, challenge: Challenge) -> Self {
         self.challenge = challenge;
         self
     }
 
-    pub fn echo(mut self, echo: [u8; CHALLENGE_LEN]) -> Self {
+    pub fn echo(mut self, echo: Challenge) -> Self {
         self.echo = echo;
         self
     }
@@ -69,9 +70,9 @@ impl Forged {
             class: self.class,
             recipient: self.recipient,
             sender: self.sender,
-            seq: self.seq,
-            challenge: self.challenge,
-            echo: self.echo,
+            seq: self.seq.0,
+            challenge: self.challenge.0,
+            echo: self.echo.0,
             tag_key: None,
         };
         seal_with_nonce(k, &frame, b"{\"m\":1}", [self.nonce; NONCE_LEN]).unwrap()
@@ -102,9 +103,8 @@ pub struct Pair {
 }
 
 impl Pair {
-    /// Two fresh states whose RNGs start from the given seeds; nothing is confirmed yet.
-    pub fn new(baby_seed: u8, parent_seed: u8) -> Pair {
-        let (mut rb, mut rp) = (rng(baby_seed), rng(parent_seed));
+    /// Two fresh states that draw from the given RNGs; nothing is confirmed yet.
+    pub fn new(mut rb: ChaCha20Rng, mut rp: ChaCha20Rng) -> Pair {
         let baby = SessionState::new(Role::Baby, SessionId::random(&mut rb));
         let parent = SessionState::new(Role::Parent, SessionId::random(&mut rp));
         Pair {
@@ -119,7 +119,7 @@ impl Pair {
 
     /// Runs the whole challenge handshake from scratch.
     pub fn confirmed() -> Pair {
-        let mut p = Pair::new(1, 2);
+        let mut p = Pair::new(rng(1), rng(2));
         p.handshake();
         p
     }
@@ -147,13 +147,13 @@ impl Pair {
     }
 
     /// The baby opens `s` at the clock reading `now` (no tick of its own).
-    pub fn baby_opens_at(&mut self, now: u64, s: &Sealed) -> Result<Opened, OpenError> {
-        self.baby.open(&self.k, &mut self.rb, now, &s.bytes)
+    pub fn baby_opens_at(&mut self, now: MonoMs, s: &Sealed) -> Result<Opened, OpenError> {
+        self.baby.open(&self.k, &mut self.rb, now.0, &s.bytes)
     }
 
     /// The parent opens `s` at the clock reading `now` (no tick of its own).
-    pub fn parent_opens_at(&mut self, now: u64, s: &Sealed) -> Result<Opened, OpenError> {
-        self.parent.open(&self.k, &mut self.rp, now, &s.bytes)
+    pub fn parent_opens_at(&mut self, now: MonoMs, s: &Sealed) -> Result<Opened, OpenError> {
+        self.parent.open(&self.k, &mut self.rp, now.0, &s.bytes)
     }
 
     /// The baby announces itself (its `Here` goes first); returns after both confirmed. Every
@@ -161,7 +161,7 @@ impl Pair {
     pub fn handshake(&mut self) {
         let h1 = self.baby_announces();
         // The first open runs at the current clock; the later ones tick first.
-        let o1 = self.parent_opens_at(self.t, &h1).unwrap();
+        let o1 = self.parent_opens_at(MonoMs(self.t), &h1).unwrap();
         assert!(!o1.confirmed);
         let r1 = o1.reply.expect("challenge for the candidate");
         assert_ne!(r1.challenge, NO_CHALLENGE);
@@ -228,7 +228,7 @@ impl Pair {
     }
 
     /// An envelope of the confirmed baby session to the parent, with a chosen sequence number.
-    pub fn baby_forges(&self, class: MessageClass, seq: u32, nonce: u8) -> Forged {
+    pub fn baby_forges(&self, class: MessageClass, seq: Seq, nonce: u8) -> Forged {
         Forged::new(Role::Baby, class, self.baby.own_session(), nonce)
             .to(self.parent.own_session())
             .seq(seq)
@@ -240,15 +240,10 @@ impl Pair {
     }
 
     /// The answer of a parent `ghost` to the baby: a `here` that echoes `challenge`.
-    pub fn ghost_echo(
-        &self,
-        ghost: SessionId,
-        challenge: [u8; CHALLENGE_LEN],
-        nonce: u8,
-    ) -> Sealed {
+    pub fn ghost_echo(&self, ghost: SessionId, challenge: Challenge, nonce: u8) -> Sealed {
         Forged::here(Role::Parent, ghost, nonce)
             .to(self.baby.own_session())
-            .seq(1)
+            .seq(Seq(1))
             .echo(challenge)
             .seal(&self.k)
     }

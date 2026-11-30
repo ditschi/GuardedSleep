@@ -3,7 +3,7 @@
 //! credentials, URLs, absolute timestamps, key-like strings) and unknown fields.
 
 use guardedsleep_core::pairing::decode_psk;
-use guardedsleep_core::testing::decode_message;
+use guardedsleep_core::testing::{decode_message, seal_key};
 use serde_json::{Value, json};
 
 use crate::trace::TRACE_SCHEMA;
@@ -190,7 +190,11 @@ fn mask_envelopes(s: &str, psk: &str, errs: &mut Vec<String>) -> String {
             .unwrap_or(after.len());
         let token = &after[..end];
         let envelope = json!({ "env": token });
-        if !keys.iter().any(|k| decode_message(k, &envelope).is_some()) {
+        if !keys.iter().any(|k| {
+            seal_key(k)
+                .and_then(|key| decode_message(&key, &envelope))
+                .is_some()
+        }) {
             errs.push("contains a sealed envelope that does not open under a synthetic PSK".into());
         }
         out.push_str(&rest[..i + KEY.len()]);

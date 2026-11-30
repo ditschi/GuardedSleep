@@ -70,15 +70,15 @@ fn room_id_is_derived_from_the_psk() {
 fn backoff_schedule_and_long_outage_cap() {
     let mut l = Link::new(cfg(Role::Baby)).unwrap();
     l.outage.last_success_at = 0;
-    let table: Vec<u64> = (0..8).map(|i| at(&mut l, 1_000).delay(i)).collect();
+    let table: Vec<u64> = (0..8).map(|i| at(&mut l, Ms(1_000)).delay(i)).collect();
     assert_eq!(
         table,
         vec![0, 1_000, 2_000, 4_000, 8_000, 15_000, 15_000, 15_000]
     );
-    assert_eq!(at(&mut l, 599_999).delay(9), 15_000);
-    assert_eq!(at(&mut l, 600_000).delay(9), 30_000);
+    assert_eq!(at(&mut l, Ms(599_999)).delay(9), 15_000);
+    assert_eq!(at(&mut l, Ms(600_000)).delay(9), 30_000);
     assert_eq!(
-        at(&mut l, 600_000).delay(2),
+        at(&mut l, Ms(600_000)).delay(2),
         2_000,
         "the cap only applies to the tail"
     );

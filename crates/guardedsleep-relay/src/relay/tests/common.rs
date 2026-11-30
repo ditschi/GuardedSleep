@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-pub(super) use guardedsleep_core::pairing::{admission_mac, derive_admission_key};
+pub(super) use guardedsleep_core::pairing::{AdmissionKey, admission_mac, derive_admission_key};
 pub(super) use guardedsleep_core::protocol::Role;
 
 pub(super) use super::super::*;
@@ -23,17 +23,18 @@ pub(super) fn unlimited() -> RelayConfig {
 }
 
 /// The frame of an `admit` message.
-pub(super) fn admit_frame(role: &str, room: &str, mac: &str) -> String {
-    json!({"type":"admit","role":role,"roomId":room,"protocolVersion":3,"mac":mac}).to_string()
+pub(super) fn admit_frame(role: Role, room: &str, mac: &str) -> String {
+    json!({"type":"admit","role":role.as_str(),"roomId":room,"protocolVersion":3,"mac":mac})
+        .to_string()
 }
 
 pub(super) const PING: &str = r#"{"type":"ping"}"#;
 
 pub(super) struct H {
     pub(super) relay: Relay<DeterministicEntropy>,
-    pub(super) inbox: HashMap<u64, Vec<Value>>,
-    pub(super) closed: HashMap<u64, CloseReason>,
-    pub(super) pings: HashMap<u64, usize>,
+    pub(super) inbox: HashMap<ConnId, Vec<Value>>,
+    pub(super) closed: HashMap<ConnId, CloseReason>,
+    pub(super) pings: HashMap<ConnId, usize>,
     pub(super) logs: Vec<LogEvent>,
     pub(super) now: Millis,
 }
@@ -78,7 +79,7 @@ impl H {
     /// A relay that requires admission, with connection 1 holding its nonce.
     pub(super) fn challenged() -> Self {
         let mut h = Self::required();
-        h.connect(1);
+        h.connect(ConnId(1));
         h
     }
 
@@ -87,12 +88,12 @@ impl H {
             match e {
                 RelayEffect::Send { conn, text } => self
                     .inbox
-                    .entry(conn.0)
+                    .entry(conn)
                     .or_default()
                     .push(serde_json::from_str(&text).unwrap()),
-                RelayEffect::Ping { conn } => *self.pings.entry(conn.0).or_default() += 1,
+                RelayEffect::Ping { conn } => *self.pings.entry(conn).or_default() += 1,
                 RelayEffect::Close { conn, reason } => {
-                    self.closed.insert(conn.0, reason);
+                    self.closed.insert(conn, reason);
                 }
                 RelayEffect::Log { event } => self.logs.push(event),
                 RelayEffect::IssueIceServers { .. } => {}
@@ -100,67 +101,65 @@ impl H {
         }
     }
 
-    pub(super) fn connect_from(&mut self, id: u64, client: u128) {
-        let fx = self
-            .relay
-            .on_connect(ConnId(id), ClientKey(client), self.now);
+    pub(super) fn connect_from(&mut self, id: ConnId, client: ClientKey) {
+        let fx = self.relay.on_connect(id, client, self.now);
         self.apply(fx);
     }
 
-    pub(super) fn connect(&mut self, id: u64) {
-        self.connect_from(id, u128::from(id));
+    pub(super) fn connect(&mut self, id: ConnId) {
+        self.connect_from(id, ClientKey(u128::from(id.0)));
     }
 
-    pub(super) fn send(&mut self, id: u64, msg: &str) {
-        let fx = self.relay.on_frame(ConnId(id), msg.as_bytes(), self.now);
+    pub(super) fn send(&mut self, id: ConnId, msg: &str) {
+        let fx = self.relay.on_frame(id, msg.as_bytes(), self.now);
         self.apply(fx);
     }
 
-    pub(super) fn hello(&mut self, id: u64, role: &str, room: &str, version: u32) {
+    pub(super) fn hello(&mut self, id: ConnId, role: Role, room: &str, version: u32) {
         self.send(
             id,
-            &json!({"type":"hello","role":role,"roomId":room,"protocolVersion":version})
+            &json!({"type":"hello","role":role.as_str(),"roomId":room,"protocolVersion":version})
                 .to_string(),
         );
     }
 
     /// Connects `id` and joins it with a v2 hello.
-    pub(super) fn seat(&mut self, id: u64, role: &str, room: &str) {
+    pub(super) fn seat(&mut self, id: ConnId, role: Role, room: &str) {
         self.connect(id);
         self.hello(id, role, room, 2);
     }
 
     /// Like [`H::seat`], from the client address `client`.
-    pub(super) fn seat_from(&mut self, id: u64, client: u128, role: &str, room: &str) {
+    pub(super) fn seat_from(&mut self, id: ConnId, client: ClientKey, role: Role, room: &str) {
         self.connect_from(id, client);
         self.hello(id, role, room, 2);
     }
 
     /// `id` got an error `code` and was closed for `reason`.
-    pub(super) fn assert_refused(&self, id: u64, code: &str, reason: CloseReason) {
+    pub(super) fn assert_refused(&self, id: ConnId, code: &str, reason: CloseReason) {
         assert_eq!(self.first(id)["code"], code);
         assert_eq!(self.closed[&id], reason);
     }
 
     /// A baby (connection 1) and a parent (connection 2) in `room`.
     pub(super) fn pair(&mut self, room: &str) {
-        self.seat(1, "baby", room);
-        self.seat(2, "parent", room);
+        self.seat(ConnId(1), Role::Baby, room);
+        self.seat(ConnId(2), Role::Parent, room);
     }
 
-    /// Answers the nonce of `id` with an `admit` that is keyed by `key_psk`.
-    pub(super) fn admit(&mut self, id: u64, role: Role, room: &str, key_psk: &[u8]) {
-        let mac = self.answer(id, role, room, key_psk);
-        self.send(id, &admit_frame(role.as_str(), room, &mac));
+    /// Answers the nonce of `id` with an `admit` that is keyed by `key`.
+    pub(super) fn admit(&mut self, id: ConnId, role: Role, room: &str, key: &AdmissionKey) {
+        let mac = self.answer(id, role, room, key);
+        self.send(id, &admit_frame(role, room, &mac));
     }
 
-    /// The admission answer of `id`'s nonce for `role` and `room` under `key_psk`.
-    pub(super) fn answer(&self, id: u64, role: Role, room: &str, key_psk: &[u8]) -> String {
+    /// The admission answer of `id`'s nonce for `role` and `room` under `key`.
+    pub(super) fn answer(&self, id: ConnId, role: Role, room: &str, key: &AdmissionKey) -> String {
         let nonce = self.nonce_of(id);
-        admission_mac(&derive_admission_key(key_psk), &nonce, role, room).unwrap()
+        admission_mac(key, &nonce, role, room).unwrap()
     }
 
-    pub(super) fn nonce_of(&self, id: u64) -> String {
+    pub(super) fn nonce_of(&self, id: ConnId) -> String {
         let c = self.first(id);
         assert_eq!(c["type"], "challenge");
         c["nonce"].as_str().unwrap().to_owned()
@@ -172,12 +171,12 @@ impl H {
         self.apply(fx);
     }
 
-    pub(super) fn close(&mut self, id: u64) {
-        let fx = self.relay.on_close(ConnId(id));
+    pub(super) fn close(&mut self, id: ConnId) {
+        let fx = self.relay.on_close(id);
         self.apply(fx);
     }
 
-    pub(super) fn types(&self, id: u64) -> Vec<String> {
+    pub(super) fn types(&self, id: ConnId) -> Vec<String> {
         self.inbox
             .get(&id)
             .map(|v| {
@@ -188,24 +187,24 @@ impl H {
             .unwrap_or_default()
     }
 
-    pub(super) fn last(&self, id: u64) -> &Value {
+    pub(super) fn last(&self, id: ConnId) -> &Value {
         self.inbox.get(&id).and_then(|v| v.last()).unwrap()
     }
 
-    pub(super) fn first(&self, id: u64) -> &Value {
+    pub(super) fn first(&self, id: ConnId) -> &Value {
         self.inbox.get(&id).and_then(|v| v.first()).unwrap()
     }
 
     /// The first message to `id` is the welcome, so the connection was admitted at once.
-    pub(super) fn first_is_welcome(&self, id: u64) {
+    pub(super) fn first_is_welcome(&self, id: ConnId) {
         assert_eq!(self.first(id)["type"], "welcome");
     }
 
-    pub(super) fn joined(&self, id: u64) -> bool {
+    pub(super) fn joined(&self, id: ConnId) -> bool {
         self.types(id).iter().any(|t| t == "welcome")
     }
 
-    pub(super) fn client_id(&self, id: u64) -> String {
+    pub(super) fn client_id(&self, id: ConnId) -> String {
         self.inbox[&id]
             .iter()
             .find(|m| m["type"] == "welcome")

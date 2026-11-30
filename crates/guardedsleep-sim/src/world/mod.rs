@@ -17,7 +17,7 @@ use guardedsleep_core::pairing::{
     extract_sha256_fingerprint_v2_legacy, pair_proof_mac_v3,
 };
 use guardedsleep_core::protocol::{DataMessage, Role, encode_data_message, parse_data_message};
-use guardedsleep_core::testing::{decode_message, nonce_of, rewrite_message};
+use guardedsleep_core::testing::{decode_message, nonce_of, rewrite_message, seal_key};
 use serde_json::{Value, json};
 
 use crate::canary::CanarySet;

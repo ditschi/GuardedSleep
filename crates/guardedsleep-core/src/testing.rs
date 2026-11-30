@@ -122,12 +122,16 @@ impl SealedPeer {
     }
 }
 
-/// The message inside a wire payload under `psk`, if it is an envelope of that key. This is what a
+/// The sealing key of `psk`: what a PSK holder in a mailbox reads envelopes with.
+pub fn seal_key(psk: &[u8]) -> Option<SecretKey> {
+    derive_key(psk, Purpose::Seal)
+}
+
+/// The message inside a wire payload under `key`, if it is an envelope of that key. This is what a
 /// PSK holder in a mailbox reads; the tests use it to see what a device sent.
-pub fn decode_message(psk: &[u8], payload: &Value) -> Option<Value> {
-    let key = derive_key(psk, Purpose::Seal)?;
+pub fn decode_message(key: &SecretKey, payload: &Value) -> Option<Value> {
     let bytes = URL_SAFE_NO_PAD.decode(payload["env"].as_str()?).ok()?;
-    serde_json::from_slice(&peek(&key, &bytes)?.message).ok()
+    serde_json::from_slice(&peek(key, &bytes)?.message).ok()
 }
 
 /// The nonce (envelope id) of a wire payload, read from the clear header: what a relay that wants to
@@ -141,17 +145,16 @@ pub fn nonce_of(payload: &Value) -> Option<[u8; NONCE_LEN]> {
 /// A PSK-holding intermediary: decrypts `payload`, lets `edit` change the message and seals it
 /// again into the same frame (same role, class, sessions and sequence number) with `nonce`.
 pub fn rewrite_message(
-    psk: &[u8],
+    key: &SecretKey,
     payload: &Value,
     nonce: [u8; NONCE_LEN],
     edit: impl FnOnce(&mut Value),
 ) -> Option<Value> {
-    let key = derive_key(psk, Purpose::Seal)?;
     let bytes = URL_SAFE_NO_PAD.decode(payload["env"].as_str()?).ok()?;
-    let peeked = peek(&key, &bytes)?;
+    let peeked = peek(key, &bytes)?;
     let mut message: Value = serde_json::from_slice(&peeked.message).ok()?;
     edit(&mut message);
-    let sealed = reseal(&key, &peeked, message.to_string().as_bytes(), nonce).ok()?;
+    let sealed = reseal(key, &peeked, message.to_string().as_bytes(), nonce).ok()?;
     Some(wrap(&sealed))
 }
 

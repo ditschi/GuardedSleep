@@ -8,6 +8,10 @@ use crate::pairing::encode_psk;
 use crate::protocol::Role;
 use serde_json::json;
 
+/// A reading of the monotonic clock in milliseconds, as the tests hand it to the link.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Ms(pub u64);
+
 pub fn cfg(role: Role) -> LinkConfig {
     let mut c = LinkConfig::with_defaults(role, encode_psk(&[3u8; 32]), &[7u8; 32]);
     c.mailboxes = vec![InviteMailbox {
@@ -53,14 +57,14 @@ pub fn opened(actions: &[LinkAction]) -> Vec<String> {
 
 /// Moves the core clock of `l` to `now`: `handle` does it with every input, and the internal
 /// steps the tests call directly read it from there.
-pub fn at(l: &mut Link, now: u64) -> &mut Link {
-    l.now = now;
+pub fn at(l: &mut Link, now: Ms) -> &mut Link {
+    l.now = now.0;
     l
 }
 
-pub fn frame(l: &mut Link, now: u64, id: MailboxId, v: serde_json::Value) {
+pub fn frame(l: &mut Link, now: Ms, id: MailboxId, v: serde_json::Value) {
     l.handle(
-        now,
+        now.0,
         LinkInput::MailboxFrame {
             id,
             bytes: v.to_string(),
@@ -69,7 +73,7 @@ pub fn frame(l: &mut Link, now: u64, id: MailboxId, v: serde_json::Value) {
 }
 
 /// The relay's `welcome` for mailbox `id`, in the room of `l`.
-pub fn welcome(l: &mut Link, now: u64, id: MailboxId) {
+pub fn welcome(l: &mut Link, now: Ms, id: MailboxId) {
     let room = l.room_id().to_owned();
     frame(
         l,
@@ -79,9 +83,9 @@ pub fn welcome(l: &mut Link, now: u64, id: MailboxId) {
     );
 }
 
-pub fn join_all(l: &mut Link, now: u64, ids: &[MailboxId]) {
+pub fn join_all(l: &mut Link, now: Ms, ids: &[MailboxId]) {
     for id in ids {
-        l.handle(now, LinkInput::MailboxOpened { id: *id });
+        l.handle(now.0, LinkInput::MailboxOpened { id: *id });
         welcome(l, now, *id);
     }
 }

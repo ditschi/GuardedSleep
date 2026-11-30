@@ -20,22 +20,22 @@ fn the_defaults_are_the_numbers_of_the_signaling_relay_spec() {
 #[test]
 fn answers_ping_with_pong() {
     let mut h = H::open();
-    h.connect(1);
-    h.send(1, PING);
-    assert_eq!(h.types(1), ["pong"]);
+    h.connect(ConnId(1));
+    h.send(ConnId(1), PING);
+    assert_eq!(h.types(ConnId(1)), ["pong"]);
 }
 
 #[test]
 fn rejects_garbage_with_bad_json_and_keeps_the_connection() {
     let mut h = H::open();
-    h.connect(1);
-    h.send(1, "not json");
+    h.connect(ConnId(1));
+    h.send(ConnId(1), "not json");
     h.send(
-        1,
+        ConnId(1),
         r#"{"type":"hello","role":"admin","roomId":"r","protocolVersion":2}"#,
     );
     assert_eq!(
-        h.inbox[&1]
+        h.inbox[&ConnId(1)]
             .iter()
             .filter(|m| m["code"] == "BAD_JSON")
             .count(),
@@ -47,10 +47,10 @@ fn rejects_garbage_with_bad_json_and_keeps_the_connection() {
 #[test]
 fn invalid_utf8_is_bad_json() {
     let mut h = H::open();
-    h.connect(1);
+    h.connect(ConnId(1));
     let fx = h.relay.on_frame(ConnId(1), &[0xff, 0xfe], 0);
     h.apply(fx);
-    assert_eq!(h.first(1)["code"], "BAD_JSON");
+    assert_eq!(h.first(ConnId(1))["code"], "BAD_JSON");
 }
 
 #[test]
@@ -59,20 +59,20 @@ fn oversized_frames_close_the_connection() {
         max_frame_bytes: 32,
         ..RelayConfig::default()
     });
-    h.connect(1);
-    h.send(1, &"x".repeat(33));
-    assert_eq!(h.closed[&1], CloseReason::TooLarge);
-    assert_eq!(h.closed[&1].code(), 1009);
-    h.connect(2);
-    h.send(2, PING);
-    assert_eq!(h.types(2), ["pong"]);
+    h.connect(ConnId(1));
+    h.send(ConnId(1), &"x".repeat(33));
+    assert_eq!(h.closed[&ConnId(1)], CloseReason::TooLarge);
+    assert_eq!(h.closed[&ConnId(1)].code(), 1009);
+    h.connect(ConnId(2));
+    h.send(ConnId(2), PING);
+    assert_eq!(h.types(ConnId(2)), ["pong"]);
 }
 
 #[test]
 fn frames_for_unknown_connections_are_ignored() {
     let mut h = H::open();
-    h.send(9, PING);
-    h.close(9);
+    h.send(ConnId(9), PING);
+    h.close(ConnId(9));
     h.relay.on_pong(ConnId(9));
     assert!(h.inbox.is_empty());
 }
@@ -80,9 +80,9 @@ fn frames_for_unknown_connections_are_ignored() {
 #[test]
 fn logs_carry_no_identifiers() {
     let mut h = H::open();
-    h.connect(1);
-    h.hello(1, "baby", ROOM_V3, 3);
-    h.close(1);
+    h.connect(ConnId(1));
+    h.hello(ConnId(1), Role::Baby, ROOM_V3, 3);
+    h.close(ConnId(1));
     let text: String = h
         .logs
         .iter()

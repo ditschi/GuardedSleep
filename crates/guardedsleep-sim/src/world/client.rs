@@ -224,7 +224,7 @@ impl World {
         let payload = &v["payload"];
         if payload.get("env").is_some() {
             let psk = self.actor_psk(a)?;
-            return decode_message(&psk, payload)?["type"]
+            return decode_message(&seal_key(&psk)?, payload)?["type"]
                 .as_str()
                 .map(str::to_owned);
         }
