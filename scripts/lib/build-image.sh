@@ -36,17 +36,24 @@ gs_ensure_build_image() {
       "$root/docker/android-native-build" >&2
   fi
   GS_DOCKER_USER_ARGS=()
+  local home=/root
   if ! docker info -f '{{.SecurityOptions}}' 2>/dev/null | grep -q rootless; then
     mkdir -p "$root/target/.home"
-    GS_DOCKER_USER_ARGS=(--user "$(id -u):$(id -g)" -e HOME=/workspace/target/.home)
+    home=/workspace/target/.home
+    GS_DOCKER_USER_ARGS=(--user "$(id -u):$(id -g)" -e HOME="$home")
   fi
   local cache="${GS_SHARED_CACHE:-$HOME/.cache/guardedsleep}"
-  mkdir -p "$cache/cargo" "$cache/gradle" "$cache/android"
+  mkdir -p "$cache/cargo" "$cache/gradle" "$cache/android" "$cache/m2"
   # ANDROID_USER_HOME keeps AGP's debug.keystore across container runs and worktrees, so a new debug
   # build updates the installed app (`adb install -r`) instead of failing on a changed signature. Doc:
   # https://developer.android.com/tools/variables#android_user_home
+  # ~/.m2 holds the android-all jars Robolectric downloads at test time (its MavenArtifactFetcher reads
+  # ~/.m2/repository, not the Gradle cache). Without a shared mount every container run downloads them
+  # again, and Maven Central rate-limits that with HTTP 429. Doc:
+  # https://robolectric.org/configuring/#system-properties
   GS_DOCKER_CACHE_ARGS=(
     -v "$cache/cargo:/cache/cargo" -v "$cache/gradle:/cache/gradle" -v "$cache/android:/cache/android"
+    -v "$cache/m2:$home/.m2"
     -e CARGO_HOME=/cache/cargo -e GRADLE_USER_HOME=/cache/gradle -e ANDROID_USER_HOME=/cache/android
   )
   if [[ "${GS_SCCACHE:-1}" != "0" && -z "${CI:-}" ]]; then
