@@ -18,7 +18,7 @@ use crate::protocol::{
     PlaybackResult, TalkAudible, TalkDenyReason, TalkEndWire, TalkStatus, Talker,
 };
 use crate::talk::{
-    PlaybackCheck, TALK_AFTER_LISTEN_MS, TALK_ANSWER_TIMEOUT_MS, TALK_BASELINE_MS,
+    CheckStart, PlaybackCheck, TALK_AFTER_LISTEN_MS, TALK_ANSWER_TIMEOUT_MS, TALK_BASELINE_MS,
     TALK_CHIME_TIMEOUT_MS, TALK_DRAIN_MS, TALK_FADE_IN_MS, TALK_MAX_MS, TALK_RATE_MS,
     TALK_UNCONFIRMED_STREAK, TalkArbiter, TalkEndReason, TalkLevel, TalkState,
 };
@@ -596,11 +596,13 @@ impl Link {
         let recent: Vec<(u64, f64)> = self.talk.levels.iter().copied().collect();
         let check = PlaybackCheck::start(
             now,
-            &recent,
-            self.audio.gate.threshold(),
-            self.audio.gate.is_loud(),
-            self.talk.raw,
-            self.talk.settings.chime,
+            CheckStart {
+                recent: &recent,
+                threshold: self.audio.gate.threshold(),
+                noise_event: self.audio.gate.is_loud(),
+                raw: self.talk.raw,
+                chime: self.talk.settings.chime,
+            },
         );
         let chime = self.talk.settings.chime;
         self.talk.baby = Some(BabyTalk {
