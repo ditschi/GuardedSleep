@@ -185,37 +185,11 @@ fn action_cases() -> Vec<(&'static str, LinkAction)> {
     [transport_actions(), attempt_actions(), device_actions()].concat()
 }
 
-/// The `Debug` printer that prints `action`, as `redact.rs` groups them. No wildcard: a new
-/// action fails to compile here, which is the reminder to print it and to add a sample above.
-fn printer_of(action: &LinkAction) -> &'static str {
-    match action {
-        LinkAction::OpenMailbox { .. }
-        | LinkAction::MailboxSend { .. }
-        | LinkAction::CloseMailbox { .. }
-        | LinkAction::Emit { .. } => "fmt_transport",
-        LinkAction::CreateAttempt { .. }
-        | LinkAction::CloseAttempt { .. }
-        | LinkAction::CreateOffer { .. }
-        | LinkAction::SetRemoteDescription { .. }
-        | LinkAction::CreateAnswer { .. }
-        | LinkAction::AddIceCandidate { .. }
-        | LinkAction::SendData { .. } => "fmt_attempt",
-        LinkAction::SetMicEnabled { .. }
-        | LinkAction::ApplyQuiet
-        | LinkAction::SendProbeTone { .. }
-        | LinkAction::SetTalkMic { .. }
-        | LinkAction::SetPlaybackDucked { .. }
-        | LinkAction::PlayTalkChime { .. }
-        | LinkAction::SetTalkPlayback { .. } => "fmt_device",
-    }
-}
-
 #[test]
 fn debug_of_every_action_names_its_variant() {
     for (name, action) in action_cases() {
         let shown = format!("{action:?}");
-        let printer = printer_of(&action);
-        assert!(shown.starts_with(name), "{printer} printed {shown:?}");
+        assert!(shown.starts_with(name), "{shown:?} is not {name}");
     }
 }
 

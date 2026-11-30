@@ -3,7 +3,8 @@
 
 use super::LinkAction;
 use super::LinkInput;
-use super::routing_probe::{self as probe, Group};
+use super::group::{Group, group_of};
+use super::routing_probe as probe;
 use super::state::{Link, Mode};
 use super::talk_flow::TalkSettings;
 use crate::attempt::{Attempt, AttemptEvent, Description};
@@ -60,45 +61,16 @@ impl Link {
     }
 
     fn dispatch(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
-        match input {
-            LinkInput::Start { .. }
-            | LinkInput::Stop
-            | LinkInput::AcknowledgeAlarm
-            | LinkInput::AcknowledgePeerStopped
-            | LinkInput::NetworkAvailable
-            | LinkInput::WallClock { .. }
-            | LinkInput::Tick => self.lifecycle_input(input, out),
-            LinkInput::MailboxOpened { .. }
-            | LinkInput::MailboxClosed { .. }
-            | LinkInput::MailboxFrame { .. } => self.mailbox_input(input, out),
-            LinkInput::AttemptLocalDescription { .. }
-            | LinkInput::AttemptLocalIce { .. }
-            | LinkInput::AttemptDataOpen { .. }
-            | LinkInput::AttemptDataMessage { .. }
-            | LinkInput::AttemptDataClosed { .. }
-            | LinkInput::AttemptDtlsFingerprint { .. }
-            | LinkInput::AttemptPcState { .. } => self.attempt_input(input, out),
-            LinkInput::AudioLevel { .. }
-            | LinkInput::DeviceStatus { .. }
-            | LinkInput::QuietApplied { .. }
-            | LinkInput::SetNoiseGate { .. } => self.baby_input(input, out),
-            LinkInput::SetListen { .. }
-            | LinkInput::RequestProbe
-            | LinkInput::SetSnooze { .. }
-            | LinkInput::SetNoiseEscalation { .. }
-            | LinkInput::AcknowledgeNoise
-            | LinkInput::RequestQuiet => self.parent_input(input, out),
-            LinkInput::SetTalk { .. }
-            | LinkInput::TalkMicAttached
-            | LinkInput::TalkMicFailed
-            | LinkInput::AlertPreemptsTalk => self.parent_talk_input(input, out),
-            LinkInput::TalkChimeDone { .. }
-            | LinkInput::SetTalkBack { .. }
-            | LinkInput::TalkSettingsOpened
-            | LinkInput::SetTalkMuted { .. }
-            | LinkInput::SetRawCapture { .. }
-            | LinkInput::TalkRtpOutsideGrant { .. }
-            | LinkInput::TalkLevel { .. } => self.baby_talk_input(input, out),
+        match group_of(&input) {
+            // `handle` sets the wall clock itself and never hands it on.
+            Group::Handle => {}
+            Group::Lifecycle => self.lifecycle_input(input, out),
+            Group::Mailbox => self.mailbox_input(input, out),
+            Group::Attempt => self.attempt_input(input, out),
+            Group::Baby => self.baby_input(input, out),
+            Group::Parent => self.parent_input(input, out),
+            Group::ParentTalk => self.parent_talk_input(input, out),
+            Group::BabyTalk => self.baby_talk_input(input, out),
         }
     }
 

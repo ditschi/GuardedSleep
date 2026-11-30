@@ -88,25 +88,44 @@ fn variant(
 // printed in three groups, each a short table.
 impl fmt::Debug for LinkAction {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.printer() {
+            Printer::Transport => fmt_transport(self, f),
+            Printer::Attempt => fmt_attempt(self, f),
+            Printer::Device => fmt_device(self, f),
+        }
+    }
+}
+
+/// The group printer of an action.
+enum Printer {
+    Transport,
+    Attempt,
+    Device,
+}
+
+impl LinkAction {
+    /// The printer of this action. No wildcard: a new action fails to compile here, which is the
+    /// reminder to print it.
+    fn printer(&self) -> Printer {
         match self {
             LinkAction::OpenMailbox { .. }
             | LinkAction::MailboxSend { .. }
             | LinkAction::CloseMailbox { .. }
-            | LinkAction::Emit { .. } => fmt_transport(self, f),
+            | LinkAction::Emit { .. } => Printer::Transport,
             LinkAction::CreateAttempt { .. }
             | LinkAction::CloseAttempt { .. }
             | LinkAction::CreateOffer { .. }
             | LinkAction::SetRemoteDescription { .. }
             | LinkAction::CreateAnswer { .. }
             | LinkAction::AddIceCandidate { .. }
-            | LinkAction::SendData { .. } => fmt_attempt(self, f),
+            | LinkAction::SendData { .. } => Printer::Attempt,
             LinkAction::SetMicEnabled { .. }
             | LinkAction::ApplyQuiet
             | LinkAction::SendProbeTone { .. }
             | LinkAction::SetTalkMic { .. }
             | LinkAction::SetPlaybackDucked { .. }
             | LinkAction::PlayTalkChime { .. }
-            | LinkAction::SetTalkPlayback { .. } => fmt_device(self, f),
+            | LinkAction::SetTalkPlayback { .. } => Printer::Device,
         }
     }
 }

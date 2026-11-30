@@ -40,6 +40,7 @@ mod config;
 mod constants;
 mod escalation;
 mod event;
+mod group;
 mod handle;
 mod hints;
 mod housekeeping;

@@ -3,7 +3,8 @@
 //! `routing_probe` record shows which handler each input entered and whether it fell through.
 
 use super::common::*;
-use crate::link::routing_probe::{self, Group, Visit};
+use crate::link::group::{Group, group_of};
+use crate::link::routing_probe::{self, Visit};
 use crate::link::*;
 use crate::protocol::{DeviceStatus, IceCandidate, Role};
 use crate::talk::TalkLevel;
@@ -170,51 +171,6 @@ fn talk_cases() -> Vec<InputCase> {
 /// One sample of every `LinkInput` variant.
 pub fn input_cases() -> Vec<InputCase> {
     [link_cases(), attempt_cases(), device_cases(), talk_cases()].concat()
-}
-
-/// The handler that owns `input`. No wildcard: a new variant fails to compile here, which is the
-/// reminder to route it and to add a sample above.
-fn group_of(input: &LinkInput) -> Group {
-    match input {
-        LinkInput::WallClock { .. } => Group::Handle,
-        LinkInput::Start { .. }
-        | LinkInput::Stop
-        | LinkInput::AcknowledgeAlarm
-        | LinkInput::AcknowledgePeerStopped
-        | LinkInput::NetworkAvailable
-        | LinkInput::Tick => Group::Lifecycle,
-        LinkInput::MailboxOpened { .. }
-        | LinkInput::MailboxClosed { .. }
-        | LinkInput::MailboxFrame { .. } => Group::Mailbox,
-        LinkInput::AttemptLocalDescription { .. }
-        | LinkInput::AttemptLocalIce { .. }
-        | LinkInput::AttemptDataOpen { .. }
-        | LinkInput::AttemptDataMessage { .. }
-        | LinkInput::AttemptDataClosed { .. }
-        | LinkInput::AttemptDtlsFingerprint { .. }
-        | LinkInput::AttemptPcState { .. } => Group::Attempt,
-        LinkInput::AudioLevel { .. }
-        | LinkInput::DeviceStatus { .. }
-        | LinkInput::QuietApplied { .. }
-        | LinkInput::SetNoiseGate { .. } => Group::Baby,
-        LinkInput::SetListen { .. }
-        | LinkInput::RequestProbe
-        | LinkInput::SetSnooze { .. }
-        | LinkInput::SetNoiseEscalation { .. }
-        | LinkInput::AcknowledgeNoise
-        | LinkInput::RequestQuiet => Group::Parent,
-        LinkInput::SetTalk { .. }
-        | LinkInput::TalkMicAttached
-        | LinkInput::TalkMicFailed
-        | LinkInput::AlertPreemptsTalk => Group::ParentTalk,
-        LinkInput::TalkChimeDone { .. }
-        | LinkInput::SetTalkBack { .. }
-        | LinkInput::TalkSettingsOpened
-        | LinkInput::SetTalkMuted { .. }
-        | LinkInput::SetRawCapture { .. }
-        | LinkInput::TalkRtpOutsideGrant { .. }
-        | LinkInput::TalkLevel { .. } => Group::BabyTalk,
-    }
 }
 
 /// The role whose link takes the inputs of `group`.

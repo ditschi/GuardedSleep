@@ -3,19 +3,7 @@
 //! the wrong group would be ignored without a trace; the routing test reads this record. Outside
 //! tests both functions are empty and compile away: production behaviour is unchanged.
 
-/// The handler an input is routed to.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Group {
-    /// Taken by `handle` itself before `dispatch` (the wall clock setter).
-    Handle,
-    Lifecycle,
-    Mailbox,
-    Attempt,
-    Baby,
-    Parent,
-    ParentTalk,
-    BabyTalk,
-}
+use super::group::Group;
 
 #[cfg(test)]
 pub(super) use record::{Visit, take};
