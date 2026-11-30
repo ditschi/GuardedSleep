@@ -101,7 +101,26 @@ class AlertController(
     /** Link plan, raised to level 2 while the foreground service is missing. */
     private fun applyLink() {
         val snapshot = lastLink
-        var plan =
+        val plan = currentLinkPlan(snapshot)
+        if (isCalm(snapshot) && !fgsLost) {
+            nm.cancel(ID_LINK_INFO)
+            nm.cancel(ID_LINK_ALARM)
+            stopLinkLoops()
+            linkPlan = plan
+            return
+        }
+        if (snapshot != null && isOutage(snapshot)) {
+            maxLevelInOutage = maxOf(maxLevelInOutage, snapshot.level)
+        }
+        if (plan.notify == NotifyLevel.LOW && linkPlan.notify != NotifyLevel.LOW)
+            notifyTrouble(plan)
+        if (plan.notify == NotifyLevel.HIGH) notifyFailure(snapshot)
+        applyLinkLoops(plan)
+        linkPlan = plan
+    }
+
+    private fun currentLinkPlan(snapshot: LinkSnapshot?): LinkFeedbackPlan {
+        val plan =
             if (snapshot == null) LinkFeedbackPlan()
             else
                 FeedbackPlans.forLink(
@@ -110,57 +129,43 @@ class AlertController(
                     snapshot.acknowledged,
                     snapshot.wasConnected,
                 )
-        if (fgsLost && plan.silent) plan = FeedbackPlans.forLink(LinkPhase.RECONNECTING, 2, false)
-        val calm =
-            snapshot == null ||
-                snapshot.phase == LinkPhase.CONNECTED ||
-                snapshot.phase == LinkPhase.IDLE ||
-                snapshot.phase == LinkPhase.STOPPED
-        if (calm && !fgsLost) {
-            nm.cancel(ID_LINK_INFO)
-            nm.cancel(ID_LINK_ALARM)
-            stopLinkLoops()
-            linkPlan = plan
-            return
-        }
-        if (
-            snapshot != null &&
-                (snapshot.phase == LinkPhase.RECONNECTING || snapshot.phase == LinkPhase.CONNECTING)
-        ) {
-            maxLevelInOutage = maxOf(maxLevelInOutage, snapshot.level)
-        }
-        if (plan.notify == NotifyLevel.LOW && linkPlan.notify != NotifyLevel.LOW) {
-            nm.notify(
-                ID_LINK_INFO,
-                linkNotification(
-                    AlertChannels.INFO,
-                    R.string.native_notif_status_trouble,
-                    high = false,
-                ),
-            )
-            if (plan.oneShotHaptic) haptics.play(HapticPattern.SHORT)
-        }
-        if (plan.notify == NotifyLevel.HIGH) {
-            nm.cancel(ID_LINK_INFO)
-            // Terminal failure of a link that worked: no LinkLost event comes, so raise the alarm
-            // here.
-            if (
-                snapshot?.phase == LinkPhase.FAILED_NEEDS_USER &&
-                    linkPlan.notify != NotifyLevel.HIGH
-            ) {
-                nm.notify(
-                    ID_LINK_ALARM,
-                    linkNotification(
-                        AlertChannels.ALARM_LINK,
-                        R.string.native_notif_status_failed,
-                        high = true,
-                        title = R.string.native_notif_link_lost_title,
-                    ),
-                )
-            }
-        }
-        applyLinkLoops(plan)
-        linkPlan = plan
+        if (fgsLost && plan.silent) return FeedbackPlans.forLink(LinkPhase.RECONNECTING, 2, false)
+        return plan
+    }
+
+    private fun isCalm(snapshot: LinkSnapshot?): Boolean =
+        snapshot == null || snapshot.phase in CALM_PHASES
+
+    private fun isOutage(snapshot: LinkSnapshot): Boolean =
+        snapshot.phase == LinkPhase.RECONNECTING || snapshot.phase == LinkPhase.CONNECTING
+
+    private fun notifyTrouble(plan: LinkFeedbackPlan) {
+        nm.notify(
+            ID_LINK_INFO,
+            linkNotification(
+                AlertChannels.INFO,
+                R.string.native_notif_status_trouble,
+                high = false,
+            ),
+        )
+        if (plan.oneShotHaptic) haptics.play(HapticPattern.SHORT)
+    }
+
+    private fun notifyFailure(snapshot: LinkSnapshot?) {
+        nm.cancel(ID_LINK_INFO)
+        // Terminal failure of a link that worked: no LinkLost event comes, so raise the alarm
+        // here.
+        if (snapshot?.phase != LinkPhase.FAILED_NEEDS_USER) return
+        if (linkPlan.notify == NotifyLevel.HIGH) return
+        nm.notify(
+            ID_LINK_ALARM,
+            linkNotification(
+                AlertChannels.ALARM_LINK,
+                R.string.native_notif_status_failed,
+                high = true,
+                title = R.string.native_notif_link_lost_title,
+            ),
+        )
     }
 
     override fun backgroundProtection(lost: Boolean) = onMain {
@@ -226,102 +231,106 @@ class AlertController(
 
     override fun notice(notice: Notice) = onMain {
         when (notice) {
-            Notice.PeerStopped -> {
-                // One connection haptic and one soft tone, no loop (alpha-ux-flows §3.4).
-                haptics.play(HapticPattern.CONNECTION)
-                tones.playSoft(tone())
-                nm.notify(
-                    ID_PEER_STOPPED,
-                    linkNotification(
-                        AlertChannels.ALARM_LINK,
-                        R.string.native_notif_peer_stopped_text,
-                        high = true,
-                        title = R.string.native_notif_peer_stopped_title,
-                    ),
-                )
-            }
-            is Notice.LinkRestored -> {
-                if (maxLevelInOutage >= 2) haptics.play(HapticPattern.SHORT)
-                maxLevelInOutage = 0
-                nm.cancel(ID_LINK_ALARM)
-                nm.notify(
-                    ID_RESTORED,
-                    simple(
-                        AlertChannels.INFO,
-                        context.getString(R.string.native_notif_restored_title),
-                        context.getString(
-                            R.string.native_notif_restored_text,
-                            durationWords(notice.downMs, context.resources.durationStrings()),
-                        ),
-                        timeoutMs = AlertPolicy.RESTORED_NOTICE_MS,
-                    ),
-                )
-            }
-            is Notice.LowBattery -> {
-                val pct = notice.pct.toString()
-                if (notice.critical) {
-                    haptics.play(HapticPattern.CONNECTION)
-                    tones.playSoft(tone())
-                    nm.notify(
-                        ID_BATTERY,
-                        simple(
-                            AlertChannels.ALARM_LINK,
-                            context.getString(R.string.native_notif_battery_critical_title),
-                            context.getString(R.string.native_notif_battery_critical_text, pct),
-                        ),
-                    )
-                } else {
-                    nm.notify(
-                        ID_BATTERY,
-                        simple(
-                            AlertChannels.NOTICE,
-                            context.getString(R.string.native_notif_battery_low_title),
-                            context.getString(R.string.native_notif_battery_low_text, pct),
-                        ),
-                    )
-                }
-            }
+            Notice.PeerStopped -> peerStopped()
+            is Notice.LinkRestored -> linkRestored(notice)
+            is Notice.LowBattery -> lowBattery(notice)
             Notice.ChargerUnplugged ->
-                nm.notify(
+                notifySimple(
                     ID_CHARGER,
-                    simple(
-                        AlertChannels.NOTICE,
-                        context.getString(R.string.native_notif_charger_title),
-                        context.getString(R.string.native_notif_charger_text),
-                    ),
+                    AlertChannels.NOTICE,
+                    R.string.native_notif_charger_title,
+                    R.string.native_notif_charger_text,
                 )
             Notice.SecurityWarning ->
-                nm.notify(
+                notifySimple(
                     ID_SECURITY,
-                    simple(
-                        AlertChannels.NOTICE,
-                        context.getString(R.string.native_notif_security_title),
-                        context.getString(R.string.core_wrong_key_attempt),
-                    ),
+                    AlertChannels.NOTICE,
+                    R.string.native_notif_security_title,
+                    R.string.core_wrong_key_attempt,
                 )
-            is Notice.MissedEvents -> {
-                val d = durationWords(notice.downMs, context.resources.durationStrings())
-                val text =
-                    when (notice.count) {
-                        null -> context.getString(R.string.native_notif_missed_unknown, d)
-                        0 -> context.getString(R.string.native_notif_missed_none, d)
-                        else ->
-                            context.getString(
-                                R.string.native_notif_missed_count,
-                                notice.count.toString(),
-                                d,
-                            )
-                    }
-                nm.notify(
-                    ID_MISSED,
-                    simple(
-                        AlertChannels.INFO,
-                        context.getString(R.string.native_notif_missed_title),
-                        text,
-                    ),
-                )
-            }
+            is Notice.MissedEvents -> missedEvents(notice)
         }
+    }
+
+    private fun notifySimple(id: Int, channel: String, title: Int, text: Int) {
+        nm.notify(id, simple(channel, context.getString(title), context.getString(text)))
+    }
+
+    private fun peerStopped() {
+        // One connection haptic and one soft tone, no loop (alpha-ux-flows §3.4).
+        haptics.play(HapticPattern.CONNECTION)
+        tones.playSoft(tone())
+        nm.notify(
+            ID_PEER_STOPPED,
+            linkNotification(
+                AlertChannels.ALARM_LINK,
+                R.string.native_notif_peer_stopped_text,
+                high = true,
+                title = R.string.native_notif_peer_stopped_title,
+            ),
+        )
+    }
+
+    private fun linkRestored(notice: Notice.LinkRestored) {
+        if (maxLevelInOutage >= 2) haptics.play(HapticPattern.SHORT)
+        maxLevelInOutage = 0
+        nm.cancel(ID_LINK_ALARM)
+        nm.notify(
+            ID_RESTORED,
+            simple(
+                AlertChannels.INFO,
+                context.getString(R.string.native_notif_restored_title),
+                context.getString(
+                    R.string.native_notif_restored_text,
+                    durationWords(notice.downMs, context.resources.durationStrings()),
+                ),
+                timeoutMs = AlertPolicy.RESTORED_NOTICE_MS,
+            ),
+        )
+    }
+
+    private fun lowBattery(notice: Notice.LowBattery) {
+        val pct = notice.pct.toString()
+        if (!notice.critical) {
+            nm.notify(
+                ID_BATTERY,
+                simple(
+                    AlertChannels.NOTICE,
+                    context.getString(R.string.native_notif_battery_low_title),
+                    context.getString(R.string.native_notif_battery_low_text, pct),
+                ),
+            )
+            return
+        }
+        haptics.play(HapticPattern.CONNECTION)
+        tones.playSoft(tone())
+        nm.notify(
+            ID_BATTERY,
+            simple(
+                AlertChannels.ALARM_LINK,
+                context.getString(R.string.native_notif_battery_critical_title),
+                context.getString(R.string.native_notif_battery_critical_text, pct),
+            ),
+        )
+    }
+
+    private fun missedEvents(notice: Notice.MissedEvents) {
+        val d = durationWords(notice.downMs, context.resources.durationStrings())
+        val text =
+            when (notice.count) {
+                null -> context.getString(R.string.native_notif_missed_unknown, d)
+                0 -> context.getString(R.string.native_notif_missed_none, d)
+                else ->
+                    context.getString(
+                        R.string.native_notif_missed_count,
+                        notice.count.toString(),
+                        d,
+                    )
+            }
+        nm.notify(
+            ID_MISSED,
+            simple(AlertChannels.INFO, context.getString(R.string.native_notif_missed_title), text),
+        )
     }
 
     override fun clear() = onMain {
@@ -351,19 +360,14 @@ class AlertController(
     // ---- loops -------------------------------------------------------------------------------
 
     private fun applyLinkLoops(plan: LinkFeedbackPlan) {
-        if (
-            plan.hapticEveryMs != linkPlan.hapticEveryMs ||
-                linkHapticLoop == null && plan.hapticEveryMs != null
-        ) {
+        if (loopStale(plan.hapticEveryMs, linkPlan.hapticEveryMs, linkHapticLoop)) {
             linkHapticLoop?.let(handler::removeCallbacks)
             linkHapticLoop = null
             plan.hapticEveryMs?.let { every ->
                 linkHapticLoop = repeat(every) { haptics.play(HapticPattern.CONNECTION) }
             }
         }
-        if (
-            plan.toneEveryMs != linkPlan.toneEveryMs || toneLoop == null && plan.toneEveryMs != null
-        ) {
+        if (loopStale(plan.toneEveryMs, linkPlan.toneEveryMs, toneLoop)) {
             toneLoop?.let(handler::removeCallbacks)
             toneLoop = null
             plan.toneEveryMs?.let { every -> toneLoop = repeat(every) { tones.playSoft(tone()) } }
@@ -371,6 +375,12 @@ class AlertController(
         if (plan.continuousAlarm) tones.startAlarm(tone())
         else if (linkPlan.continuousAlarm) tones.stop()
         if (plan.silent) haptics.cancel()
+    }
+
+    /** A loop restarts when its interval changed or it should run but does not. */
+    private fun loopStale(newEveryMs: Long?, oldEveryMs: Long?, loop: Runnable?): Boolean {
+        if (newEveryMs != oldEveryMs) return true
+        return loop == null && newEveryMs != null
     }
 
     private fun stopLinkLoops() {
@@ -549,6 +559,8 @@ class AlertController(
         )
 
     private companion object {
+        val CALM_PHASES = setOf(LinkPhase.CONNECTED, LinkPhase.IDLE, LinkPhase.STOPPED)
+
         const val ID_LINK_INFO = 2001
         const val ID_LINK_ALARM = 2002
         const val ID_FGS = 2010

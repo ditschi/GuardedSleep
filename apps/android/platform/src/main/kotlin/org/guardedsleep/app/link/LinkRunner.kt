@@ -290,7 +290,8 @@ class LinkRunner(
         val now = clock.elapsedMs()
         val status = runCatching(read).getOrNull() ?: return
         val changed = status.rounded() != lastSentStatus?.rounded()
-        if (force || changed || now - lastSentStatusAt >= AppDefaults.DEVICE_STATUS_RESEND_MS) {
+        val resendDue = now - lastSentStatusAt >= AppDefaults.DEVICE_STATUS_RESEND_MS
+        if (listOf(force, changed, resendDue).any { it }) {
             lastSentStatus = status
             lastSentStatusAt = now
             dispatch(LinkInput.DeviceStatus(status))
@@ -325,10 +326,26 @@ class LinkRunner(
     }
 
     private fun execute(action: LinkAction, now: Long) {
+        if (executeTransport(action)) return
+        if (executeAttempt(action)) return
+        if (executeMedia(action, now)) return
+        if (action is LinkAction.Emit) emit(action.event, now)
+    }
+
+    /** Mailbox actions; true when [action] was one of them. */
+    private fun executeTransport(action: LinkAction): Boolean {
         when (action) {
             is LinkAction.OpenMailbox -> openMailbox(action.id, action.url)
             is LinkAction.CloseMailbox -> closeMailbox(action.id)
             is LinkAction.MailboxSend -> mailboxes[action.id]?.transport?.send(action.frame)
+            else -> return false
+        }
+        return true
+    }
+
+    /** Peer-connection actions; true when [action] was one of them. */
+    private fun executeAttempt(action: LinkAction): Boolean {
+        when (action) {
             is LinkAction.CreateAttempt ->
                 createAttempt(action.attempt, action.offerer, action.iceServers)
             is LinkAction.CloseAttempt -> closeAttempt(action.attempt)
@@ -339,6 +356,14 @@ class LinkRunner(
             is LinkAction.AddIceCandidate ->
                 attempts[action.attempt]?.addRemoteIce(action.candidate)
             is LinkAction.SendData -> attempts[action.attempt]?.sendData(action.text)
+            else -> return false
+        }
+        return true
+    }
+
+    /** Microphone, quiet mode and talk actions; true when [action] was one of them. */
+    private fun executeMedia(action: LinkAction, now: Long): Boolean {
+        when (action) {
             is LinkAction.SetMicEnabled -> media?.setMicEnabled(action.enabled)
             LinkAction.ApplyQuiet -> applyQuietNow()
             is LinkAction.SendProbeTone -> media?.startProbeTone(action.durationMs.toLong())
@@ -347,20 +372,22 @@ class LinkRunner(
             is LinkAction.PlayTalkChime ->
                 playout?.playChime(action.attempt, action.level)
                     ?: post { dispatch(LinkInput.TalkChimeDone(action.attempt)) }
-            is LinkAction.SetTalkPlayback ->
-                if (action.enabled) {
-                    playout?.open(
-                        action.attempt,
-                        action.level,
-                        action.fadeInMs.toLong(),
-                        action.untilMs.toLong(),
-                        now,
-                    )
-                } else {
-                    playout?.close(now)
-                }
-            is LinkAction.Emit -> emit(action.event, now)
+            is LinkAction.SetTalkPlayback -> setTalkPlayback(action, now)
+            else -> return false
         }
+        return true
+    }
+
+    private fun setTalkPlayback(action: LinkAction.SetTalkPlayback, now: Long) {
+        val p = playout ?: return
+        if (!action.enabled) return p.close(now)
+        p.open(
+            action.attempt,
+            action.level,
+            action.fadeInMs.toLong(),
+            action.untilMs.toLong(),
+            now,
+        )
     }
 
     /** Parent: attach or detach the microphone; the answer is a separate input, never inline. */
@@ -372,35 +399,41 @@ class LinkRunner(
     }
 
     private fun emit(event: LinkEvent, now: Long) {
+        if (event is LinkEvent.Status) {
+            logStatus(event.status)
+            listener.onStatus(event.status, ElapsedMs(now))
+            return
+        }
+        logEvent(event)
+        try {
+            listener.onEvent(event, ElapsedMs(now))
+        } catch (e: Exception) {
+            if (event is LinkEvent.ParentPinned) throw PinNotPersisted() else throw e
+        }
+    }
+
+    private fun logStatus(s: LinkStatus) {
+        val shape = Triple(s.state, s.level, s.cause)
+        if (shape == lastShape) return
+        PocLog.event(
+            "state",
+            "state" to s.state.name.lowercase(),
+            "level" to s.level,
+            "cause" to s.cause,
+        )
+        if (s.state == LinkState.CONNECTED && lastState != LinkState.CONNECTED) {
+            PocLog.event("pairing_verified")
+        }
+        if (s.state == LinkState.FAILED_NEEDS_USER && lastState != s.state) {
+            PocLog.event("failed", "reason" to (s.key ?: "failed_needs_user"))
+        }
+        lastShape = shape
+        lastState = s.state
+    }
+
+    private fun logEvent(event: LinkEvent) {
         when (event) {
-            is LinkEvent.Status -> {
-                val s = event.status
-                val shape = Triple(s.state, s.level, s.cause)
-                if (shape != lastShape) {
-                    PocLog.event(
-                        "state",
-                        "state" to s.state.name.lowercase(),
-                        "level" to s.level,
-                        "cause" to s.cause,
-                    )
-                    if (s.state == LinkState.CONNECTED && lastState != LinkState.CONNECTED)
-                        PocLog.event("pairing_verified")
-                    if (s.state == LinkState.FAILED_NEEDS_USER && lastState != s.state) {
-                        PocLog.event("failed", "reason" to (s.key ?: "failed_needs_user"))
-                    }
-                    lastShape = shape
-                    lastState = s.state
-                }
-                listener.onStatus(s, ElapsedMs(now))
-            }
-            is LinkEvent.NoiseAlert ->
-                if (!event.snoozed)
-                    PocLog.event(
-                        "alert",
-                        "kind" to "noise",
-                        "rms" to event.rms,
-                        "probe" to event.probe,
-                    )
+            is LinkEvent.NoiseAlert -> if (!event.snoozed) logNoise(event)
             is LinkEvent.TalkChanged -> pocTalk(event.state)
             is LinkEvent.SecurityWarning -> PocLog.event("security_warning", "key" to event.key)
             is LinkEvent.LinkLost ->
@@ -409,13 +442,10 @@ class LinkRunner(
             is LinkEvent.Failed -> PocLog.event("failed", "reason" to event.reason)
             else -> Unit
         }
-        if (event !is LinkEvent.Status) {
-            try {
-                listener.onEvent(event, ElapsedMs(now))
-            } catch (e: Exception) {
-                if (event is LinkEvent.ParentPinned) throw PinNotPersisted() else throw e
-            }
-        }
+    }
+
+    private fun logNoise(event: LinkEvent.NoiseAlert) {
+        PocLog.event("alert", "kind" to "noise", "rms" to event.rms, "probe" to event.probe)
     }
 
     /** Gate evidence for the baby: the talk receiver's packet counter, about once a second. */
