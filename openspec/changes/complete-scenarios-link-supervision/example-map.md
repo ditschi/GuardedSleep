@@ -28,6 +28,24 @@ Source: gap report of 2026-11-29 (link-supervision audit). Seams: core = Rust te
 
 core (`crates/guardedsleep-core/tests/link_pair.rs`). Does not catch: what the troubleshooter shows (UI, `connection-status`).
 
+## Rule: Offer request (R5) — the parent sends `request_offer` when it starts or recovers without a live attempt; an offer whose `re` matches gets the request id, any other offer gets a fresh `aid` and the request stays open
+
+### Examples
+
+- confirmed: "Both sides start at the same time" — baby and parent start in the same tick at t = 0, the baby's offer without `re` crosses the parent's request `r1`; by t = 10 s both are `connected`, the parent has exactly one verified attempt and no attempt stays open. (new test: no existing test forces the crossing)
+- confirmed: "Request lost" (failure) — the parent's `request_offer` is dropped; the baby offers unasked after 2.5 s; the parent builds the attempt with a fresh `aid`; by t = 10 s both are `connected`, level stays 0. (new test)
+- confirmed: "Offer answers an older request" (edge) — parent has request `r2` open, an offer with `re = r1` arrives; the parent builds an attempt with a fresh `aid`, not `r2`; `r2` stays open until a matching answer arrives or an attempt verifies, and is then dropped. (new test)
+
+### Questions
+
+- [x] Q7 Deadline 10 s for E1 and E2 (as in `sim/single-attempt-setup.json`). Owner: yes.
+- [x] Q8 A lost request stays at level 0. Owner: yes.
+- [x] Q9 The open request is dropped once an attempt verifies; a late offer is ignored anyway because a verified attempt closes only by its own failure. Owner: yes. If the code keeps it, the slice changes behaviour and gets the Critical Reviewer.
+
+### Seam
+
+core (`link_pair.rs`); E1 also sim. Does not catch: real network reordering.
+
 ## Divergences (spec vs code, owner decided 2026-11-30)
 
 - [x] D1 R5 unasked offer: the parent builds an attempt for an offer without a matching `re` (fresh `aid`) and keeps its request open (`link.rs` offer handling). Owner: spec follows code; "adopt" only means an offer with a matching `re` gets the request id; add the failure scenario "request lost, baby offers after 2.5 s". Mapped in rule R5.
