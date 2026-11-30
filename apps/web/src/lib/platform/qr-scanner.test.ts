@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ScanError } from "../contract";
 import { createQrScanner, SCAN_INTERVAL_MS, type ScannerEnv } from "./qr-scanner";
-import { FakeTime } from "./test-support";
+import { FakeTime } from "../../test/fake-time";
 
 class FakeTrack {
   stopped = false;

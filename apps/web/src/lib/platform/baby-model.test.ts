@@ -2,7 +2,7 @@ import type { LinkStatus } from "@guardedsleep/core-wasm";
 import { describe, expect, it } from "vitest";
 import type { BabyMonitorState } from "../contract";
 import { BabyModel } from "./baby-model";
-import { FakeTime } from "./test-support";
+import { FakeTime } from "../../test/fake-time";
 import { elapsedAt } from "../time";
 import { linkStatus } from "../../test/link-status";
 

@@ -12,7 +12,7 @@ import {
 } from "./audio";
 import type { LinkSnapshot } from "./alert-sink";
 import type { PeerConnectionCtor } from "./attempt";
-import { FakeTime } from "./test-support";
+import { FakeTime } from "../../test/fake-time";
 import { asContext, asStream, FakeAudioContext, FakeStream, type FakeAnalyser } from "./test-audio";
 import { createWebMediaEngine } from "./web-media";
 

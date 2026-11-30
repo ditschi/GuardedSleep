@@ -38,7 +38,9 @@ describe("layer rules", () => {
 
   it("keeps test doubles out of the production bundle", () => {
     for (const [file, source] of Object.entries(productionSources)) {
-      expect(source, file).not.toMatch(/fake-controller|test-support|test-audio/);
+      expect(source, file).not.toMatch(
+        /fake-controller|fake-time|fake-websocket|fake-media|test-audio/,
+      );
     }
   });
 });
@@ -62,7 +64,6 @@ const productionSources = import.meta.glob(
     "!./**/*.test.ts",
     "!./test/**",
     "!./lib/contract/fake-controller.ts",
-    "!./lib/platform/test-support.ts",
     "!./lib/platform/test-audio.ts",
   ],
   { query: "?raw", import: "default", eager: true },

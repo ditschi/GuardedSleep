@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { ParentMonitorState } from "../contract";
 import type { AlertSink, LinkSnapshot, NoiseKind, Notice } from "./alert-sink";
 import { ParentModel, type ParentEffects } from "./parent-model";
-import { FakeTime } from "./test-support";
+import { FakeTime } from "../../test/fake-time";
 import { elapsedAt } from "../time";
 import { linkStatus } from "../../test/link-status";
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createRtcAttempt, remoteFingerprint, type PeerConnectionCtor } from "./attempt";
 import type { AttemptListener } from "./media-engine";
 import { FINGERPRINT_RETRY_MS } from "./policy";
-import { FakeTime } from "./test-support";
+import { FakeTime } from "../../test/fake-time";
 
 type Stats = Record<string, unknown>;
 
@@ -70,45 +70,57 @@ class FakePc {
   ontrack: ((ev: unknown) => void) | null = null;
   onconnectionstatechange: (() => void) | null = null;
   failRemote = false;
+  /** Every method the attempt called, oldest first: the order of the negotiation. */
+  readonly calls: string[] = [];
 
   constructor(config: RTCConfiguration) {
     this.config = config;
     FakePc.last = this;
   }
   addTransceiver(_track: unknown, init: { direction?: string }): void {
+    this.calls.push("addTransceiver");
     this.transceivers.push(init);
   }
   getTransceivers(): FakeLine[] {
+    this.calls.push("getTransceivers");
     return this.remoteLines;
   }
   createDataChannel(label: string): FakeChannel {
+    this.calls.push("createDataChannel");
     this.channel = new FakeChannel(label);
     return this.channel;
   }
   createOffer(): Promise<{ type: string; sdp: string }> {
+    this.calls.push("createOffer");
     return Promise.resolve({ type: "offer", sdp: "offer-sdp" });
   }
   createAnswer(): Promise<{ type: string; sdp: string }> {
+    this.calls.push("createAnswer");
     return Promise.resolve({ type: "answer", sdp: "answer-sdp" });
   }
   setLocalDescription(d: { type: string; sdp: string }): Promise<void> {
+    this.calls.push(`setLocalDescription:${d.type}`);
     this.localDescription = d;
     return Promise.resolve();
   }
   setRemoteDescription(d: { type: string; sdp: string }): Promise<void> {
+    this.calls.push(`setRemoteDescription:${d.type}`);
     if (this.failRemote) return Promise.reject(new Error("bad sdp"));
     this.remote = d;
     return Promise.resolve();
   }
   addIceCandidate(c: RTCIceCandidateInit): Promise<void> {
+    this.calls.push("addIceCandidate");
     this.added.push(c);
     return Promise.resolve();
   }
   getStats(): Promise<RTCStatsReport> {
+    this.calls.push("getStats");
     this.statsCalls++;
     return Promise.resolve(this.statsQueue.shift() ?? report({}));
   }
   close(): void {
+    this.calls.push("close");
     this.closed = true;
   }
 }
@@ -180,6 +192,8 @@ describe("createRtcAttempt", () => {
     attempt.createOffer();
     await flush();
     expect(listener.log).toEqual(["desc:offer:offer-sdp"]);
+    // The offer is made, then applied as the local description.
+    expect(pc.calls.slice(-2)).toEqual(["createOffer", "setLocalDescription:offer"]);
     pc.channel?.open();
     pc.channel?.open();
     expect(listener.log.filter((l) => l === "open")).toHaveLength(1);

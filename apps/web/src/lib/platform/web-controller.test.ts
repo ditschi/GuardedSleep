@@ -1,6 +1,6 @@
 import { get } from "svelte/store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FakeWebSocket } from "./test-support";
+import { FakeWebSocket } from "../../test/fake-websocket";
 import { WebController, type TalkMicPort } from "./web-controller";
 import {
   RELAY,

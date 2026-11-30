@@ -22,7 +22,9 @@ import { createSoundGate } from "../lib/platform/audio";
 import type { PageWatch } from "../lib/platform/page-watch";
 import { createWebSocketSignaling } from "../lib/platform/signaling";
 import { asContext, FakeAudioContext } from "../lib/platform/test-audio";
-import { FakeMedia, FakeTime, FakeWebSocket } from "../lib/platform/test-support";
+import { FakeMedia } from "./fake-media";
+import { FakeTime } from "./fake-time";
+import { FakeWebSocket } from "./fake-websocket";
 import {
   WebController,
   type NetworkWatcher,

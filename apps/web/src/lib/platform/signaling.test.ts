@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createWebSocketSignaling, type SignalingListener } from "./signaling";
-import { FakeWebSocket } from "./test-support";
+import { FakeWebSocket } from "../../test/fake-websocket";
 
 function listener() {
   const log: string[] = [];

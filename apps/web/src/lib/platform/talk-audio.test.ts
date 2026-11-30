@@ -9,7 +9,8 @@ import {
   requestMicrophone,
 } from "./talk-audio";
 import { TalkRtpWatch } from "./talk-rtp-watch";
-import { FakeAttempt, FakeTime } from "./test-support";
+import { FakeAttempt } from "../../test/fake-media";
+import { FakeTime } from "../../test/fake-time";
 import {
   asContext,
   asStream,

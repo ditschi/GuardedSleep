@@ -1,7 +1,7 @@
 import type { InviteMailbox } from "@guardedsleep/core-wasm";
 import { get } from "svelte/store";
 import { describe, expect, it, vi } from "vitest";
-import { FakeWebSocket } from "./test-support";
+import { FakeWebSocket } from "../../test/fake-websocket";
 import { WebController } from "./web-controller";
 import {
   RELAY_MAILBOX,

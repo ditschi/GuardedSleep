@@ -105,13 +105,8 @@ export class FakeAudioContext {
   destination = new FakeNode();
   resumeCalls = 0;
   allowResume = true;
-  readonly analysers: FakeAnalyser[] = [];
-  readonly oscillators: FakeOscillator[] = [];
-  readonly gains: FakeGain[] = [];
-  readonly compressors: FakeCompressor[] = [];
-  readonly shapers: FakeShaper[] = [];
-  readonly sources: FakeSource[] = [];
-  readonly destinations: FakeDestination[] = [];
+  /** Every node the code under test created, in creation order. */
+  private readonly nodes: FakeNode[] = [];
   private readonly listeners: Array<() => void> = [];
 
   addEventListener(_type: string, fn: () => void): void {
@@ -126,40 +121,58 @@ export class FakeAudioContext {
     if (this.allowResume) this.state = "running";
     return Promise.resolve();
   }
+
+  /** The nodes of one kind that were created. */
+  private created<T extends FakeNode>(kind: abstract new (...args: never[]) => T): T[] {
+    return this.nodes.filter((node): node is T => node instanceof kind);
+  }
+  private make<T extends FakeNode>(node: T): T {
+    this.nodes.push(node);
+    return node;
+  }
+
+  get analysers(): FakeAnalyser[] {
+    return this.created(FakeAnalyser);
+  }
+  get oscillators(): FakeOscillator[] {
+    return this.created(FakeOscillator);
+  }
+  get gains(): FakeGain[] {
+    return this.created(FakeGain);
+  }
+  get compressors(): FakeCompressor[] {
+    return this.created(FakeCompressor);
+  }
+  get shapers(): FakeShaper[] {
+    return this.created(FakeShaper);
+  }
+  get sources(): FakeSource[] {
+    return this.created(FakeSource);
+  }
+  get destinations(): FakeDestination[] {
+    return this.created(FakeDestination);
+  }
+
   createAnalyser(): FakeAnalyser {
-    const n = new FakeAnalyser();
-    this.analysers.push(n);
-    return n;
+    return this.make(new FakeAnalyser());
   }
   createGain(): FakeGain {
-    const n = new FakeGain();
-    this.gains.push(n);
-    return n;
+    return this.make(new FakeGain());
   }
   createDynamicsCompressor(): FakeCompressor {
-    const n = new FakeCompressor();
-    this.compressors.push(n);
-    return n;
+    return this.make(new FakeCompressor());
   }
   createWaveShaper(): FakeShaper {
-    const n = new FakeShaper();
-    this.shapers.push(n);
-    return n;
+    return this.make(new FakeShaper());
   }
   createOscillator(): FakeOscillator {
-    const n = new FakeOscillator();
-    this.oscillators.push(n);
-    return n;
+    return this.make(new FakeOscillator());
   }
   createMediaStreamSource(stream: FakeStream): FakeSource {
-    const n = new FakeSource(stream);
-    this.sources.push(n);
-    return n;
+    return this.make(new FakeSource(stream));
   }
   createMediaStreamDestination(): FakeDestination {
-    const n = new FakeDestination();
-    this.destinations.push(n);
-    return n;
+    return this.make(new FakeDestination());
   }
 }
 

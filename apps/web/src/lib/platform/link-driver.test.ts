@@ -10,7 +10,9 @@ import { describe, expect, it } from "vitest";
 import { createClock } from "./clock";
 import { LinkDriver, type LinkDriverOptions, type LinkListener } from "./link-driver";
 import { createWebSocketSignaling } from "./signaling";
-import { FakeMedia, FakeTime, FakeWebSocket } from "./test-support";
+import { FakeMedia } from "../../test/fake-media";
+import { FakeTime } from "../../test/fake-time";
+import { FakeWebSocket } from "../../test/fake-websocket";
 import { linkStatus } from "../../test/link-status";
 
 // Counting bytes 0..31, encoded at run time so no key-shaped literal sits in the source.
@@ -348,6 +350,7 @@ describe("LinkDriver with a scripted core", () => {
       "setRemoteDescription:answer:v=0",
       "createAnswer",
       "addRemoteIce:cand",
+      "sendData:ping",
     ]);
     expect(attempt?.sent).toEqual(["ping"]);
 

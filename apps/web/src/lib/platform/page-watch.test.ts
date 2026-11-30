@@ -6,7 +6,7 @@ import {
   type WakeLockApi,
   type WakeLockSentinelLike,
 } from "./page-watch";
-import { FakeTime } from "./test-support";
+import { FakeTime } from "../../test/fake-time";
 
 class FakeSentinel implements WakeLockSentinelLike {
   released = false;
