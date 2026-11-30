@@ -20,16 +20,14 @@ internal class ConnectionBook(
     fun activeId(role: Role): ConnectionId {
         // The choice belongs to the session role; another role's list uses its default.
         val chosen = settingsRepo.current.takeIf { it.role == role }?.pairingId
-        return ConnectionId(
-            chosen?.takeIf { it in pairings.savedIds(role) }
-                ?: pairings.defaultId(role)
-                ?: pairings.ids(role).first()
-        )
+        return chosen?.let(::ConnectionId)?.takeIf { it in pairings.savedIds(role) }
+            ?: pairings.defaultId(role)
+            ?: pairings.ids(role).first()
     }
 
     /** The slot a new pairing is saved to: the parent takes a free one, the baby replaces. */
     fun newPairingId(role: Role): ConnectionId? =
-        if (role == Role.PARENT) pairings.freeId(role)?.let(::ConnectionId) else activeId(role)
+        if (role == Role.PARENT) pairings.freeId(role) else activeId(role)
 
     /**
      * The role Settings and the connection lists act on: the session role, else the one this device
@@ -39,17 +37,17 @@ internal class ConnectionBook(
 
     /** The store of the pairing this session uses; null before a role is chosen. */
     fun activeStoreOrNull(): PairingStore? =
-        settingsRepo.current.role?.let { pairings.store(it, activeId(it).value) }
+        settingsRepo.current.role?.let { pairings.store(it, activeId(it)) }
 
     /** The saved connections of [role] as the screens list them; the session's one is selected. */
     fun connectionsOf(role: Role): List<ConnectionUi> {
         val active = activeId(role)
         return pairings.list(role).map {
-            ConnectionUi(ConnectionId(it.id), it.name, it.isDefault, ConnectionId(it.id) == active)
+            ConnectionUi(it.id, it.name, it.isDefault, it.id == active)
         }
     }
 
-    fun isSaved(role: Role, id: ConnectionId): Boolean = id.value in pairings.savedIds(role)
+    fun isSaved(role: Role, id: ConnectionId): Boolean = id in pairings.savedIds(role)
 
     /** Cold start: the pre-roles pairing migrates, a stopped session forgets its choices. */
     fun startFresh() {

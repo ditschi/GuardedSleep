@@ -37,7 +37,6 @@ import org.guardedsleep.app.readiness.DeviceChecker
 import org.guardedsleep.app.settings.SettingsRepository
 import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.ui.model.AlertOutput
-import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.DeviceCheck
 import org.guardedsleep.app.ui.model.DeviceCheckReason
 import org.guardedsleep.app.ui.model.LinkPhase
@@ -168,7 +167,7 @@ class LinkControllerTest {
                 turnStore = turnStore,
                 signaling =
                     SignalingFactory { url, l ->
-                        net.openedUrls += url
+                        net.openedUrls += url.raw
                         FakeTransport(net, l)
                     },
                 mediaFactory = { r, _ -> FakeMedia(net, r == Role.BABY) },
@@ -311,7 +310,7 @@ class LinkControllerTest {
 
     @Test
     fun theAttemptsIceListReachesTheMediaEngineUnchanged() {
-        net.iceFrame =
+        net.relay.iceFrame =
             """{"type":"ice_servers","urls":["turn:fake.example:3478?transport=udp"],""" +
                 """"username":"1999999999:abc","credential":"turn-cred-test-only","ttl":600}"""
         pair()
@@ -492,12 +491,12 @@ class LinkControllerTest {
         assertEquals(listOf("1"), c.app.value.babyConnections.map { it.id.value })
 
         // Swap for one night: the baby connection starts the baby unit with its own pairing.
-        c.startConnection(Role.BABY, ConnectionId("1"))
+        c.startConnection(Role.BABY, ONE)
         assertEquals(Role.BABY, c.app.value.role)
         assertTrue(c.app.value.monitoring)
         assertEquals(Role.PARENT, c.app.value.defaultRole)
         c.stopMonitoring()
-        c.startConnection(Role.PARENT, ConnectionId("1"))
+        c.startConnection(Role.PARENT, ONE)
         assertEquals(Role.PARENT, c.app.value.role)
         c.stopMonitoring()
         assertEquals("parent-psk", u.pairings[Role.PARENT].load()?.pskB64url)
@@ -511,9 +510,9 @@ class LinkControllerTest {
     @Test
     fun homeListsBothRolesWhileTheStartModeAsks() {
         val u = unit("both", Role.PARENT)
-        u.pairings.store(Role.PARENT, "1").save(pairing("one"))
-        u.pairings.store(Role.BABY, "1").save(pairing("two"))
-        u.pairings.rename(Role.BABY, "1", "Travel cot")
+        u.pairings.store(Role.PARENT, ONE).save(pairing("one"))
+        u.pairings.store(Role.BABY, ONE).save(pairing("two"))
+        u.pairings.rename(Role.BABY, ONE, "Travel cot")
         val c =
             unit("both2", null, UnitOptions(settings = u.settings, pairings = u.pairings))
                 .controller
@@ -529,10 +528,10 @@ class LinkControllerTest {
     /** A phone on Home (Ask every time): no session role, the parent role used last. */
     private fun homeUnit(name: String): Unit2 {
         val first = unit(name, Role.PARENT)
-        first.pairings.store(Role.PARENT, "1").save(pairing("parent-one"))
-        first.pairings.store(Role.PARENT, "2").save(pairing("parent-two"))
-        first.pairings.store(Role.BABY, "1").save(pairing("baby-one"))
-        first.pairings.store(Role.BABY, "2").save(pairing("baby-two"))
+        first.pairings.store(Role.PARENT, ONE).save(pairing("parent-one"))
+        first.pairings.store(Role.PARENT, TWO).save(pairing("parent-two"))
+        first.pairings.store(Role.BABY, ONE).save(pairing("baby-one"))
+        first.pairings.store(Role.BABY, TWO).save(pairing("baby-two"))
         val home =
             unit(
                 "$name-home",
@@ -549,16 +548,16 @@ class LinkControllerTest {
         val u = homeUnit("row-actions")
         val c = u.controller
         // The parent role was used last, yet a baby row acts on the baby role.
-        assertTrue(c.renameConnection(Role.BABY, ConnectionId("2"), "Cot"))
-        assertEquals("Cot", u.pairings.list(Role.BABY).single { it.id == "2" }.name)
+        assertTrue(c.renameConnection(Role.BABY, TWO, "Cot"))
+        assertEquals("Cot", u.pairings.list(Role.BABY).single { it.id == TWO }.name)
         assertNull("the parent role is untouched", u.pairings.list(Role.PARENT).first().name)
 
-        assertTrue(c.renameConnection(Role.PARENT, ConnectionId("2"), "Grandma"))
-        assertEquals("Grandma", u.pairings.list(Role.PARENT).single { it.id == "2" }.name)
+        assertTrue(c.renameConnection(Role.PARENT, TWO, "Grandma"))
+        assertEquals("Grandma", u.pairings.list(Role.PARENT).single { it.id == TWO }.name)
 
-        c.setDefaultConnection(Role.PARENT, ConnectionId("2"))
+        c.setDefaultConnection(Role.PARENT, TWO)
         assertEquals("2", c.app.value.parentConnections.single { it.isDefault }.id.value)
-        c.setDefaultConnection(Role.BABY, ConnectionId("2"))
+        c.setDefaultConnection(Role.BABY, TWO)
         assertEquals("2", c.app.value.babyConnections.single { it.isDefault }.id.value)
         c.clearDefaultConnection(Role.PARENT)
         assertTrue(c.app.value.parentConnections.none { it.isDefault })
@@ -573,11 +572,11 @@ class LinkControllerTest {
     @Test
     fun forgettingARowKeepsTheOtherRolesPairings() {
         val u = homeUnit("row-forget")
-        u.controller.forgetConnection(Role.BABY, ConnectionId("1"))
+        u.controller.forgetConnection(Role.BABY, ONE)
         assertEquals(listOf("2"), u.controller.app.value.babyConnections.map { it.id.value })
         assertEquals(listOf("1", "2"), u.controller.app.value.parentConnections.map { it.id.value })
-        assertEquals("parent-one", u.pairings.store(Role.PARENT, "1").load()?.pskB64url)
-        assertNull(u.pairings.store(Role.BABY, "1").load())
+        assertEquals("parent-one", u.pairings.store(Role.PARENT, ONE).load()?.pskB64url)
+        assertNull(u.pairings.store(Role.BABY, ONE).load())
     }
 
     @Test
@@ -585,7 +584,7 @@ class LinkControllerTest {
         val u = homeUnit("active-isolation")
         val c = u.controller
         c.chooseRole(Role.PARENT)
-        c.selectConnection(ConnectionId("2"))
+        c.selectConnection(TWO)
         val app = c.app.value
         assertEquals("2", app.parentConnections.single { it.selected }.id.value)
         assertEquals(
@@ -599,13 +598,13 @@ class LinkControllerTest {
     fun startConnectionIgnoresAnUnknownConnectionAndRunningMonitoring() {
         val u = unit("start-guard", Role.PARENT)
         val c = u.controller
-        u.pairings.store(Role.PARENT, "1").save(pairing("one"))
-        c.startConnection(Role.PARENT, ConnectionId("2"))
+        u.pairings.store(Role.PARENT, ONE).save(pairing("one"))
+        c.startConnection(Role.PARENT, TWO)
         assertFalse("nothing saved in slot 2", c.app.value.monitoring)
-        c.startConnection(Role.PARENT, ConnectionId("1"))
+        c.startConnection(Role.PARENT, ONE)
         assertTrue(c.app.value.monitoring)
-        u.pairings.store(Role.BABY, "1").save(pairing("baby"))
-        c.startConnection(Role.BABY, ConnectionId("1"))
+        u.pairings.store(Role.BABY, ONE).save(pairing("baby"))
+        c.startConnection(Role.BABY, ONE)
         assertEquals("no switch while monitoring", Role.PARENT, c.app.value.role)
     }
 
@@ -628,7 +627,7 @@ class LinkControllerTest {
     @Test
     fun setUpNewDevicesIsIgnoredWhileMonitoring() {
         val u = unit("setup-monitoring", Role.PARENT)
-        u.pairings.store(Role.PARENT, "1").save(pairing("one"))
+        u.pairings.store(Role.PARENT, ONE).save(pairing("one"))
         u.controller.startMonitoring()
         u.controller.setUpNewDevices(Role.BABY)
         assertEquals(Role.PARENT, u.controller.app.value.role)
@@ -650,10 +649,10 @@ class LinkControllerTest {
     fun twoSavedPairingsListTheDefaultPreselectedAndOneChoicePerSession() {
         val u = unit("choice", Role.PARENT)
         val c = u.controller
-        u.pairings.store(Role.PARENT, "1").save(pairing("home-psk"))
-        u.pairings.store(Role.PARENT, "2").save(pairing("travel-psk"))
-        u.pairings.rename(Role.PARENT, "1", "Home")
-        u.pairings.rename(Role.PARENT, "2", "Travel")
+        u.pairings.store(Role.PARENT, ONE).save(pairing("home-psk"))
+        u.pairings.store(Role.PARENT, TWO).save(pairing("travel-psk"))
+        u.pairings.rename(Role.PARENT, ONE, "Home")
+        u.pairings.rename(Role.PARENT, TWO, "Travel")
         c.chooseRole(Role.PARENT)
 
         val app = c.app.value
@@ -662,13 +661,13 @@ class LinkControllerTest {
         assertEquals("Home", app.peerName)
         assertFalse("at the cap", app.canAddParentPairing)
 
-        c.selectConnection(ConnectionId("2"))
+        c.selectConnection(TWO)
         assertEquals("Travel", c.app.value.peerName)
-        assertTrue(u.pairings.store(Role.PARENT, "1").exists())
-        assertEquals("the default is unchanged", "1", u.pairings.defaultId(Role.PARENT))
+        assertTrue(u.pairings.store(Role.PARENT, ONE).exists())
+        assertEquals("the default is unchanged", ONE, u.pairings.defaultId(Role.PARENT))
 
         c.startMonitoring()
-        c.selectConnection(ConnectionId("1"))
+        c.selectConnection(ONE)
         assertEquals(
             "not while monitoring",
             "2",
@@ -693,8 +692,8 @@ class LinkControllerTest {
         c.cancelPairing()
         assertNull(c.pairing.value)
 
-        u.pairings.store(Role.PARENT, "1").save(pairing("one"))
-        u.pairings.store(Role.PARENT, "2").save(pairing("two"))
+        u.pairings.store(Role.PARENT, ONE).save(pairing("one"))
+        u.pairings.store(Role.PARENT, TWO).save(pairing("two"))
         c.startPairing()
         assertNull("at the cap nothing opens", c.pairing.value)
     }
@@ -703,7 +702,7 @@ class LinkControllerTest {
     fun theParentStartPairingStopsAnActiveMonitoringFirst() {
         val u = unit("parent-scan-stop", Role.PARENT)
         val c = u.controller
-        u.pairings.store(Role.PARENT, "1").save(pairing("one"))
+        u.pairings.store(Role.PARENT, ONE).save(pairing("one"))
         c.chooseRole(Role.PARENT)
         c.startMonitoring()
         assertTrue(c.app.value.monitoring)
@@ -712,7 +711,7 @@ class LinkControllerTest {
         assertEquals(PairingPhase.SCANNING, c.pairing.value?.phase)
 
         // At the cap nothing changes, monitoring included.
-        u.pairings.store(Role.PARENT, "2").save(pairing("two"))
+        u.pairings.store(Role.PARENT, TWO).save(pairing("two"))
         c.cancelPairing()
         c.startMonitoring()
         c.startPairing()
@@ -740,9 +739,9 @@ class LinkControllerTest {
         startsAsParent: Boolean = true,
     ): Unit2 {
         val u = unit(name, Role.PARENT)
-        u.pairings.store(Role.PARENT, "1").save(pairing("one"))
-        u.pairings.store(Role.PARENT, "2").save(pairing("two"))
-        if (mark) u.pairings.setDefault(Role.PARENT, "2")
+        u.pairings.store(Role.PARENT, ONE).save(pairing("one"))
+        u.pairings.store(Role.PARENT, TWO).save(pairing("two"))
+        if (mark) u.pairings.setDefault(Role.PARENT, TWO)
         u.controller.completeOnboarding()
         if (startsAsParent) u.controller.setDefaultRole(Role.PARENT)
         return u
@@ -781,7 +780,7 @@ class LinkControllerTest {
         val c = restart("ask2", first, starts).controller
         c.onForeground()
         assertFalse("Home waits, the default does not start", c.app.value.monitoring)
-        c.startConnection(Role.PARENT, ConnectionId("1"))
+        c.startConnection(Role.PARENT, ONE)
         assertTrue(c.app.value.monitoring)
         assertEquals(
             "the tapped one, not the default",
@@ -806,7 +805,7 @@ class LinkControllerTest {
         assertEquals(Role.BABY, c.app.value.role)
         assertFalse(c.app.value.monitoring)
         // Back on Home, one tap on the parent default connection starts it.
-        c.startConnection(Role.PARENT, ConnectionId("2"))
+        c.startConnection(Role.PARENT, TWO)
         assertTrue(c.app.value.monitoring)
         assertEquals(1, starts.get())
         c.stopMonitoring()
@@ -841,7 +840,7 @@ class LinkControllerTest {
         c.chooseAnotherConnection()
         assertFalse(c.app.value.monitoring)
         assertFalse(c.app.value.autoStarted)
-        c.selectConnection(ConnectionId("1"))
+        c.selectConnection(ONE)
         c.startMonitoring()
         assertTrue(c.app.value.monitoring)
         assertFalse("a manual start is not automatic", c.app.value.autoStarted)
@@ -859,8 +858,8 @@ class LinkControllerTest {
         assertFalse(noMark.controller.app.value.monitoring)
 
         val fresh = unit("auto-fresh", Role.PARENT)
-        fresh.pairings.store(Role.PARENT, "1").save(pairing("one"))
-        fresh.pairings.setDefault(Role.PARENT, "1")
+        fresh.pairings.store(Role.PARENT, ONE).save(pairing("one"))
+        fresh.pairings.setDefault(Role.PARENT, ONE)
         fresh.controller.setDefaultRole(Role.PARENT)
         val freshRestart =
             restart("auto-fresh2", fresh, java.util.concurrent.atomic.AtomicInteger())
@@ -868,8 +867,8 @@ class LinkControllerTest {
         assertFalse(freshRestart.controller.app.value.monitoring)
 
         val baby = unit("auto-baby", Role.BABY)
-        baby.pairings.store(Role.BABY, "1").save(pairing("one"))
-        baby.pairings.setDefault(Role.BABY, "1")
+        baby.pairings.store(Role.BABY, ONE).save(pairing("one"))
+        baby.pairings.setDefault(Role.BABY, ONE)
         baby.controller.completeOnboarding()
         baby.controller.setDefaultRole(Role.BABY)
         val babyRestart = restart("auto-baby2", baby, java.util.concurrent.atomic.AtomicInteger())
@@ -877,7 +876,7 @@ class LinkControllerTest {
         assertFalse(babyRestart.controller.app.value.monitoring)
 
         val pairing = autoStartParent("auto-pairing")
-        pairing.pairings.forget(Role.PARENT, "1")
+        pairing.pairings.forget(Role.PARENT, ONE)
         val pr = restart("auto-pairing2", pairing, java.util.concurrent.atomic.AtomicInteger())
         pr.controller.startPairing()
         pr.controller.onForeground()
@@ -901,11 +900,11 @@ class LinkControllerTest {
     @Test
     fun aRestartWhileMonitoringKeepsTheChosenConnection() {
         val first = unit("resume-choice", Role.PARENT)
-        first.pairings.store(Role.PARENT, "1").save(pairing("home-psk"))
-        first.pairings.store(Role.PARENT, "2").save(pairing("travel-psk"))
+        first.pairings.store(Role.PARENT, ONE).save(pairing("home-psk"))
+        first.pairings.store(Role.PARENT, TWO).save(pairing("travel-psk"))
         first.controller.chooseRole(Role.PARENT)
         first.controller.setDefaultRole(Role.PARENT)
-        first.controller.selectConnection(ConnectionId("2"))
+        first.controller.selectConnection(TWO)
         first.controller.startMonitoring()
 
         val second =
@@ -930,22 +929,22 @@ class LinkControllerTest {
     fun renameAndDefaultAndForgetWorkPerPairing() {
         val u = unit("manage", Role.PARENT)
         val c = u.controller
-        u.pairings.store(Role.PARENT, "1").save(pairing("one"))
-        u.pairings.store(Role.PARENT, "2").save(pairing("two"))
+        u.pairings.store(Role.PARENT, ONE).save(pairing("one"))
+        u.pairings.store(Role.PARENT, TWO).save(pairing("two"))
         c.chooseRole(Role.PARENT)
 
-        assertTrue(c.renameConnection(Role.PARENT, ConnectionId("2"), "Travel"))
-        assertFalse(c.renameConnection(Role.PARENT, ConnectionId("2"), ""))
-        c.setDefaultConnection(Role.PARENT, ConnectionId("2"))
+        assertTrue(c.renameConnection(Role.PARENT, TWO, "Travel"))
+        assertFalse(c.renameConnection(Role.PARENT, TWO, ""))
+        c.setDefaultConnection(Role.PARENT, TWO)
         assertEquals("2", c.app.value.connections.single { it.isDefault }.id.value)
 
         // The selected one is the default now; forgetting the other keeps monitoring untouched.
-        c.forgetConnection(Role.PARENT, ConnectionId("1"))
+        c.forgetConnection(Role.PARENT, ONE)
         assertEquals(listOf("2"), c.app.value.connections.map { it.id.value })
-        assertEquals("two", u.pairings.store(Role.PARENT, "2").load()?.pskB64url)
+        assertEquals("two", u.pairings.store(Role.PARENT, TWO).load()?.pskB64url)
         assertTrue(c.app.value.canAddParentPairing)
 
-        c.forgetConnection(Role.PARENT, ConnectionId("2"))
+        c.forgetConnection(Role.PARENT, TWO)
         assertFalse(c.app.value.paired)
     }
 
@@ -953,24 +952,24 @@ class LinkControllerTest {
     fun forgettingTheActiveConnectionStopsMonitoringFirst() {
         val u = unit("forget-active", Role.PARENT)
         val c = u.controller
-        u.pairings.store(Role.PARENT, "1").save(pairing("one"))
-        u.pairings.store(Role.PARENT, "2").save(pairing("two"))
+        u.pairings.store(Role.PARENT, ONE).save(pairing("one"))
+        u.pairings.store(Role.PARENT, TWO).save(pairing("two"))
         c.chooseRole(Role.PARENT)
         // Not the default: the one in use is deleted, never the default by mistake.
-        c.selectConnection(ConnectionId("2"))
+        c.selectConnection(TWO)
         c.startMonitoring()
-        c.forgetConnection(Role.PARENT, ConnectionId("2"))
+        c.forgetConnection(Role.PARENT, TWO)
         assertFalse(c.app.value.monitoring)
         assertEquals(listOf("1"), c.app.value.connections.map { it.id.value })
-        assertEquals("one", u.pairings.store(Role.PARENT, "1").load()?.pskB64url)
+        assertEquals("one", u.pairings.store(Role.PARENT, ONE).load()?.pskB64url)
     }
 
     @Test
     fun aBabyWithTwoParentPairingsUsesTheDefaultOne() {
         val u = unit("baby-two", Role.BABY)
-        u.pairings.store(Role.BABY, "1").save(pairing("one"))
-        u.pairings.store(Role.BABY, "2").save(pairing("two"))
-        u.pairings.setDefault(Role.BABY, "2")
+        u.pairings.store(Role.BABY, ONE).save(pairing("one"))
+        u.pairings.store(Role.BABY, TWO).save(pairing("two"))
+        u.pairings.setDefault(Role.BABY, TWO)
         u.controller.chooseRole(Role.BABY)
         assertEquals("2", u.controller.app.value.connections.single { it.selected }.id.value)
         assertEquals(LinkController.EnsureRun.RUNNING, u.controller.ensureRun())

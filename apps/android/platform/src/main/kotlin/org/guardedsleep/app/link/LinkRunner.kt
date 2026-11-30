@@ -20,8 +20,10 @@ import org.guardedsleep.app.media.TalkPlayout
 import org.guardedsleep.app.media.TalkReceiverStats
 import org.guardedsleep.app.media.TalkSpeaker
 import org.guardedsleep.app.signaling.SignalingFactory
+import org.guardedsleep.app.signaling.SignalingFrame
 import org.guardedsleep.app.signaling.SignalingListener
 import org.guardedsleep.app.signaling.SignalingTransport
+import org.guardedsleep.app.signaling.SignalingUrl
 import uniffi.guardedsleep_core.CoreLink
 import uniffi.guardedsleep_core.DeviceStatus
 import uniffi.guardedsleep_core.IceCandidate
@@ -339,10 +341,10 @@ class LinkRunner(
     /** One handler per core action; a test compares the keys with the core's variants. */
     internal val actionTable =
         dispatch<LinkAction, ElapsedMs> {
-            on<LinkAction.OpenMailbox> { a, _ -> openMailbox(MailboxId(a.id), a.url) }
+            on<LinkAction.OpenMailbox> { a, _ -> openMailbox(MailboxId(a.id), SignalingUrl(a.url)) }
             on<LinkAction.CloseMailbox> { a, _ -> closeMailbox(MailboxId(a.id)) }
             on<LinkAction.MailboxSend> { a, _ ->
-                mailboxes[MailboxId(a.id)]?.transport?.send(a.frame)
+                mailboxes[MailboxId(a.id)]?.transport?.send(SignalingFrame(a.frame))
             }
             on<LinkAction.CreateAttempt> { a, _ ->
                 createAttempt(AttemptId(a.attempt), a.offerer, a.iceServers)
@@ -495,7 +497,7 @@ class LinkRunner(
      * Opens exactly the address the core named for mailbox [id]. A failed open comes back as
      * `MailboxClosed`, never as a retry.
      */
-    private fun openMailbox(mailbox: MailboxId, url: String) {
+    private fun openMailbox(mailbox: MailboxId, url: SignalingUrl) {
         val id = mailbox.raw
         closeMailbox(mailbox)
         val gen = ++mailboxGen
@@ -507,11 +509,11 @@ class LinkRunner(
                         if (isCurrent(mailbox, gen)) dispatch(LinkInput.MailboxOpened(id))
                     }
 
-                    override fun onMessage(text: String) = post {
+                    override fun onMessage(frame: SignalingFrame) = post {
                         // A frame over the cap is dropped here (a public relay is untrusted); the
                         // core caps too.
-                        if (isCurrent(mailbox, gen) && text.length <= MAX_FRAME_CHARS) {
-                            dispatch(LinkInput.MailboxFrame(id, text))
+                        if (isCurrent(mailbox, gen) && frame.text.length <= MAX_FRAME_CHARS) {
+                            dispatch(LinkInput.MailboxFrame(id, frame.text))
                         }
                     }
 

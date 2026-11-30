@@ -12,6 +12,7 @@ import org.guardedsleep.app.pairing.DefaultPairingMarker
 import org.guardedsleep.app.pairing.PairingCipher
 import org.guardedsleep.app.pairing.PairingStore
 import org.guardedsleep.app.pairing.RolePairings
+import org.guardedsleep.app.signaling.SignalingFrame
 import org.guardedsleep.app.signaling.SignalingListener
 import org.guardedsleep.app.signaling.SignalingTransport
 import org.guardedsleep.app.silence.SilenceGateway
@@ -22,59 +23,46 @@ import uniffi.guardedsleep_core.DeviceStatus
 import uniffi.guardedsleep_core.IceCandidate
 
 /**
- * In-memory signaling relay (the v3 server protocol) and fake WebRTC, so two real cores talk to
- * each other.
+ * Ids, tokens and fingerprints are counted or seeded, so a failing run replays the same way. One
+ * counter feeds all three, so a fingerprint depends on how many draws came before it.
  */
-class FakeNet(private val scheduler: ManualScheduler, seed: Long = DEFAULT_SEED) {
-    // Ids, tokens and fingerprints are counted or seeded, so a failing run replays the same way.
-    private val ids = AtomicInteger()
-    private val random = java.util.Random(seed)
+class FakeIds(private val seed: Long) {
+    private val counter = AtomicInteger()
 
-    fun nextClientId(): String = "c%07d".format(ids.incrementAndGet())
+    fun nextClientId(): String = "c%07d".format(counter.incrementAndGet())
 
-    fun nextToken(): String = "t${ids.incrementAndGet()}"
+    fun nextToken(): String = "t${counter.incrementAndGet()}"
 
-    @Synchronized
-    fun nextFingerprint(): String =
-        (0 until 32).joinToString(":") { "%02X".format(random.nextInt(256)) }
+    fun nextFingerprint(): String {
+        val random = java.util.Random(seed + counter.incrementAndGet())
+        return (0 until 32).joinToString(":") { "%02X".format(random.nextInt(256)) }
+    }
+}
 
-    val lock = Any()
-    val members = LinkedHashMap<String, Pair<String, FakeTransport>>() // clientId -> role
-    val rooms = HashMap<String, MutableList<String>>()
-    val offers = ConcurrentHashMap<String, FakeAttempt>()
-    /** Sees every DataChannel text before it is delivered (on the sender's thread). */
-    @Volatile var onSend: ((text: String) -> Unit)? = null
-    val attemptsCreated = AtomicInteger()
-    /** The ICE list of every attempt the cores asked the media engine for. */
-    val attemptIce = CopyOnWriteArrayList<List<IceServerEntry>>()
-    /** Every address a mailbox socket was opened at. */
-    val openedUrls = CopyOnWriteArrayList<String>()
-    /** Every `setSpeakerOnly` call of a media engine: (engine is the baby's, value). */
-    val speakerOnlyCalls = CopyOnWriteArrayList<Pair<Boolean, Boolean>>()
+/** The in-memory signaling relay (the v3 server protocol): rooms of members, delivered in order. */
+class FakeRelay(private val net: FakeNet) {
+    private val lock = Any()
+    private val members = LinkedHashMap<String, Pair<String, FakeTransport>>() // clientId -> role
+    private val rooms = HashMap<String, MutableList<String>>()
+
     /** A relay `ice_servers` frame sent to each member right after the welcome. */
     @Volatile var iceFrame: String? = null
-    val liveAttempts = CopyOnWriteArrayList<FakeAttempt>()
 
-    /** Delivery is a task on the virtual scheduler, in order, at the current time. */
-    fun later(block: () -> Unit) = scheduler.post(block)
+    /** While true the relay answers a hello with the protocol-not-supported error. */
+    @Volatile var rejectProtocol = false
 
-    fun join(t: FakeTransport, role: String, room: String) =
-        synchronized(lock) {
-            val id = nextClientId()
-            members[id] = role to t
-            t.clientId = id
-            t.room = room
-            rooms.getOrPut(room) { mutableListOf() } += id
-            t.deliver(
-                JSONObject()
-                    .put("type", "welcome")
-                    .put("clientId", id)
-                    .put("roomId", room)
-                    .toString()
-            )
-            iceFrame?.let { t.deliver(it) }
-            broadcastMembers(room)
-        }
+    private fun join(t: FakeTransport, role: String, room: String) {
+        val id = net.ids.nextClientId()
+        members[id] = role to t
+        t.clientId = id
+        t.room = room
+        rooms.getOrPut(room) { mutableListOf() } += id
+        t.deliver(
+            JSONObject().put("type", "welcome").put("clientId", id).put("roomId", room).toString()
+        )
+        iceFrame?.let { t.deliver(it) }
+        broadcastMembers(room)
+    }
 
     fun leave(t: FakeTransport) =
         synchronized(lock) {
@@ -120,9 +108,35 @@ class FakeNet(private val scheduler: ManualScheduler, seed: Long = DEFAULT_SEED)
                 }
             }
         }
+}
 
-    val answerers = ConcurrentHashMap<String, FakeAttempt>()
+/** The fake network: the relay, and the WebRTC connections that two fake attempts make. */
+class FakeNet(private val scheduler: ManualScheduler, seed: Long = DEFAULT_SEED) {
+    val ids = FakeIds(seed)
+    val relay = FakeRelay(this)
+    private val offers = ConcurrentHashMap<String, FakeAttempt>()
+    private val answerers = ConcurrentHashMap<String, FakeAttempt>()
+
+    /** Sees every DataChannel text before it is delivered (on the sender's thread). */
+    @Volatile var onSend: ((text: String) -> Unit)? = null
+    val attemptsCreated = AtomicInteger()
+    /** The ICE list of every attempt the cores asked the media engine for. */
+    val attemptIce = CopyOnWriteArrayList<List<IceServerEntry>>()
+    /** Every address a mailbox socket was opened at. */
+    val openedUrls = CopyOnWriteArrayList<String>()
+    /** Every `setSpeakerOnly` call of a media engine: (engine is the baby's, value). */
+    val speakerOnlyCalls = CopyOnWriteArrayList<Pair<Boolean, Boolean>>()
+    val liveAttempts = CopyOnWriteArrayList<FakeAttempt>()
     val fakeAttempts = CopyOnWriteArrayList<FakeAttempt>()
+
+    /** While true no new connection is made (a long outage); see [breakAll]. */
+    @Volatile var outage = false
+
+    /** Devices without a network: no connection to them is made (see [breakAll]). */
+    val deviceOffline: MutableSet<Role> = ConcurrentHashMap.newKeySet()
+
+    /** Delivery is a task on the virtual scheduler, in order, at the current time. */
+    fun later(block: () -> Unit) = scheduler.post(block)
 
     fun registerOffer(token: String, a: FakeAttempt) {
         offers[token] = a
@@ -131,15 +145,6 @@ class FakeNet(private val scheduler: ManualScheduler, seed: Long = DEFAULT_SEED)
     fun registerAnswerer(token: String, a: FakeAttempt) {
         answerers[token] = a
     }
-
-    /** While true the relay answers a hello with the protocol-not-supported error. */
-    @Volatile var rejectProtocol = false
-
-    /** While true no new connection is made (a long outage); see [breakAll]. */
-    @Volatile var outage = false
-
-    /** Devices without a network: no connection to them is made (see [breakAll]). */
-    val deviceOffline: MutableSet<Role> = ConcurrentHashMap.newKeySet()
 
     fun connect(token: String) {
         if (outage || deviceOffline.isNotEmpty()) return
@@ -175,31 +180,31 @@ class FakeTransport(val net: FakeNet, val listener: SignalingListener) : Signali
     var room: String? = null
     @Volatile var closed = false
 
-    fun deliver(text: String) = net.later { if (!closed) listener.onMessage(text) }
+    fun deliver(text: String) = net.later { if (!closed) listener.onMessage(SignalingFrame(text)) }
 
     override fun open() = net.later { if (!closed) listener.onOpened() }
 
-    override fun send(text: String): Boolean {
-        net.later { if (!closed) net.handle(this, text) }
+    override fun send(frame: SignalingFrame): Boolean {
+        net.later { if (!closed) net.relay.handle(this, frame.text) }
         return true
     }
 
     override fun close() {
         closed = true
-        net.leave(this)
+        net.relay.leave(this)
     }
 }
 
 class FakeAttempt(val net: FakeNet, val listener: AttemptListener, val baby: Boolean) :
     AttemptPort {
     var token: String? = null
-    val fpValue = net.nextFingerprint()
+    val fpValue = net.ids.nextFingerprint()
     val fingerprint = "a=fingerprint:sha-256 $fpValue"
     var peer: FakeAttempt? = null
     @Volatile var closed = false
 
     override fun createOffer() {
-        token = net.nextToken()
+        token = net.ids.nextToken()
         net.registerOffer(token!!, this)
         val sdp =
             "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=sendonly\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=recvonly\r\n$fingerprint\r\na=gs-token:$token\r\n"
