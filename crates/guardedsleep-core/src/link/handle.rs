@@ -3,6 +3,8 @@
 
 use super::LinkAction;
 use super::LinkInput;
+use super::group::{Group, group_of};
+use super::routing_probe as probe;
 use super::state::{Link, Mode};
 use super::talk_flow::TalkSettings;
 use crate::attempt::{Attempt, AttemptEvent, Description};
@@ -34,7 +36,10 @@ impl Link {
             Route::Settings => self.dispatch(input, &mut out),
             Route::Run => match input {
                 // A plain setter: no timers run, so reporting the clock never moves anything.
-                LinkInput::WallClock { unix_s } => self.set_wall_clock(unix_s),
+                LinkInput::WallClock { unix_s } => {
+                    probe::reached(Group::Handle);
+                    self.set_wall_clock(unix_s)
+                }
                 input => {
                     self.dispatch(input, &mut out);
                     self.pump(&mut out);
@@ -56,69 +61,45 @@ impl Link {
     }
 
     fn dispatch(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
-        match input {
-            LinkInput::Start { .. }
-            | LinkInput::Stop
-            | LinkInput::AcknowledgeAlarm
-            | LinkInput::AcknowledgePeerStopped
-            | LinkInput::NetworkAvailable
-            | LinkInput::WallClock { .. }
-            | LinkInput::Tick => self.lifecycle_input(input, out),
-            LinkInput::MailboxOpened { .. }
-            | LinkInput::MailboxClosed { .. }
-            | LinkInput::MailboxFrame { .. } => self.mailbox_input(input, out),
-            LinkInput::AttemptLocalDescription { .. }
-            | LinkInput::AttemptLocalIce { .. }
-            | LinkInput::AttemptDataOpen { .. }
-            | LinkInput::AttemptDataMessage { .. }
-            | LinkInput::AttemptDataClosed { .. }
-            | LinkInput::AttemptDtlsFingerprint { .. }
-            | LinkInput::AttemptPcState { .. } => self.attempt_input(input, out),
-            LinkInput::AudioLevel { .. }
-            | LinkInput::DeviceStatus { .. }
-            | LinkInput::QuietApplied { .. }
-            | LinkInput::SetNoiseGate { .. } => self.baby_input(input, out),
-            LinkInput::SetListen { .. }
-            | LinkInput::RequestProbe
-            | LinkInput::SetSnooze { .. }
-            | LinkInput::SetNoiseEscalation { .. }
-            | LinkInput::AcknowledgeNoise
-            | LinkInput::RequestQuiet => self.parent_input(input, out),
-            LinkInput::SetTalk { .. }
-            | LinkInput::TalkMicAttached
-            | LinkInput::TalkMicFailed
-            | LinkInput::AlertPreemptsTalk => self.parent_talk_input(input, out),
-            LinkInput::TalkChimeDone { .. }
-            | LinkInput::SetTalkBack { .. }
-            | LinkInput::TalkSettingsOpened
-            | LinkInput::SetTalkMuted { .. }
-            | LinkInput::SetRawCapture { .. }
-            | LinkInput::TalkRtpOutsideGrant { .. }
-            | LinkInput::TalkLevel { .. } => self.baby_talk_input(input, out),
+        match group_of(&input) {
+            // `handle` sets the wall clock itself and never hands it on.
+            Group::Handle => {}
+            Group::Lifecycle => self.lifecycle_input(input, out),
+            Group::Mailbox => self.mailbox_input(input, out),
+            Group::Attempt => self.attempt_input(input, out),
+            Group::Baby => self.baby_input(input, out),
+            Group::Parent => self.parent_input(input, out),
+            Group::ParentTalk => self.parent_talk_input(input, out),
+            Group::BabyTalk => self.baby_talk_input(input, out),
         }
     }
 
     fn lifecycle_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        probe::reached(Group::Lifecycle);
         match input {
             LinkInput::Start { entropy } => self.on_start(entropy, out),
             LinkInput::Stop => self.on_stop(out),
             LinkInput::AcknowledgeAlarm => self.on_acknowledge(out),
             LinkInput::AcknowledgePeerStopped => self.on_acknowledge_peer_stopped(out),
             LinkInput::NetworkAvailable => self.on_network_available(out),
-            _ => {}
+            // Time alone moves the link: `handle` pumps after every input.
+            LinkInput::Tick => {}
+            _ => probe::ignored(Group::Lifecycle),
         }
     }
 
     fn mailbox_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        probe::reached(Group::Mailbox);
         match input {
             LinkInput::MailboxOpened { id } => self.on_signaling_opened(id, out),
             LinkInput::MailboxFrame { id, bytes } => self.on_signaling_text(id, &bytes, out),
             LinkInput::MailboxClosed { id, .. } => self.on_signaling_closed(id, out),
-            _ => {}
+            _ => probe::ignored(Group::Mailbox),
         }
     }
 
     fn attempt_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        probe::reached(Group::Attempt);
         match input {
             LinkInput::AttemptLocalDescription {
                 attempt,
@@ -148,7 +129,7 @@ impl Link {
             LinkInput::AttemptPcState { attempt, state } => {
                 self.feed_attempt(attempt, out, |a, _| a.on_pc_state(&state))
             }
-            _ => {}
+            _ => probe::ignored(Group::Attempt),
         }
     }
 
@@ -182,6 +163,7 @@ impl Link {
 
     /// The baby's own inputs: the microphone level, the phone state and the noise gate.
     fn baby_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        probe::reached(Group::Baby);
         if self.cfg.role != Role::Baby {
             return;
         }
@@ -194,12 +176,13 @@ impl Link {
             LinkInput::SetNoiseGate { threshold, hold_ms } => {
                 self.on_set_noise_gate(threshold, hold_ms, out)
             }
-            _ => {}
+            _ => probe::ignored(Group::Baby),
         }
     }
 
     /// The parent's controls over listening, snoozing, noise alerts and the quiet request.
     fn parent_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        probe::reached(Group::Parent);
         if self.cfg.role != Role::Parent {
             return;
         }
@@ -210,11 +193,12 @@ impl Link {
             LinkInput::SetNoiseEscalation { after_ms } => self.on_set_noise_escalation(after_ms),
             LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
             LinkInput::RequestQuiet => self.send_app(&DataMessage::QuietRequest, out),
-            _ => {}
+            _ => probe::ignored(Group::Parent),
         }
     }
 
     fn parent_talk_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        probe::reached(Group::ParentTalk);
         if self.cfg.role != Role::Parent {
             return;
         }
@@ -223,11 +207,12 @@ impl Link {
             LinkInput::TalkMicAttached => self.on_talk_mic_attached(out),
             LinkInput::TalkMicFailed => self.on_talk_mic_failed(out),
             LinkInput::AlertPreemptsTalk => self.on_alert_preempts_talk(out),
-            _ => {}
+            _ => probe::ignored(Group::ParentTalk),
         }
     }
 
     fn baby_talk_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        probe::reached(Group::BabyTalk);
         if self.cfg.role != Role::Baby {
             return;
         }
@@ -245,7 +230,7 @@ impl Link {
                 self.on_talk_rtp_outside_grant(attempt, out)
             }
             LinkInput::TalkLevel { rms } => self.on_talk_level(rms),
-            _ => {}
+            _ => probe::ignored(Group::BabyTalk),
         }
     }
 }
