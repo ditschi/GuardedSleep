@@ -1,5 +1,6 @@
 package org.guardedsleep.app
 
+import kotlin.time.Duration
 import org.guardedsleep.app.readiness.BatterySnapshot
 import org.guardedsleep.app.readiness.DeviceCheckEnv
 import org.guardedsleep.app.readiness.DeviceCheckRequest
@@ -193,12 +194,12 @@ class DeviceCheckTest {
 
         override fun dndAccessGranted() = true
 
-        override fun sampleMicRms(ms: Long, cancelled: () -> Boolean): Double? {
+        override fun sampleMicRms(duration: Duration, cancelled: () -> Boolean): Double? {
             micSampled = true
             return rms
         }
 
-        override fun probeMailbox(url: String, timeoutMs: Long) = reach[url] ?: false
+        override fun probeMailbox(url: String, timeout: Duration) = reach[url] ?: false
     }
 
     @Test

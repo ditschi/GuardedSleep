@@ -5,6 +5,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration
 import org.guardedsleep.app.config.PublicLists
 import org.guardedsleep.app.fixtures.FakeCipher
 import org.guardedsleep.app.fixtures.FakeMedia
@@ -79,7 +80,7 @@ private class FakeDeviceEnv : DeviceCheckEnv {
     val micStarted = CountDownLatch(1)
     val micCancelled = CountDownLatch(1)
 
-    override fun sampleMicRms(ms: Long, cancelled: () -> Boolean): Double? {
+    override fun sampleMicRms(duration: Duration, cancelled: () -> Boolean): Double? {
         micSamples.incrementAndGet()
         micStarted.countDown()
         if (micBlocks) {
@@ -95,7 +96,7 @@ private class FakeDeviceEnv : DeviceCheckEnv {
         return 0.002 // a quiet room, well below the default threshold
     }
 
-    override fun probeMailbox(url: String, timeoutMs: Long): Boolean {
+    override fun probeMailbox(url: String, timeout: Duration): Boolean {
         val call = probed.size
         probed += url
         gate?.await()
@@ -1206,18 +1207,25 @@ class LinkControllerTest {
         return baby to parent
     }
 
-    @Test
-    fun aPressWithoutPermissionSendsNothingAndOffersTheStep() {
-        val gate =
-            object : TalkGate {
-                override fun micPermission() = false
+    private fun talkGate(mic: Boolean, unlocked: Boolean) =
+        object : TalkGate {
+            override fun micPermission() = mic
 
-                override fun deviceUnlocked() = true
-            }
+            override fun deviceUnlocked() = unlocked
+        }
+
+    /** A paired parent with [gate] presses talk; returns it and the frames the net saw. */
+    private fun pressTalkBehind(gate: TalkGate): Pair<Unit2, List<String>> {
         val (_, parent) = pair(parentGate = gate)
         val sent = CopyOnWriteArrayList<String>()
         net.onSend = { sent += it }
         parent.controller.setTalk(true)
+        return parent to sent
+    }
+
+    @Test
+    fun aPressWithoutPermissionSendsNothingAndOffersTheStep() {
+        val (parent, sent) = pressTalkBehind(talkGate(mic = false, unlocked = true))
         assertEquals(TalkPermission.NEEDED, parent.controller.parent.value.talkPermission)
         scheduler.advanceBy(300)
         assertTrue(sent.none { it.contains("talk_request") })
@@ -1228,16 +1236,7 @@ class LinkControllerTest {
 
     @Test
     fun aLockedDeviceSendsNothing() {
-        val gate =
-            object : TalkGate {
-                override fun micPermission() = true
-
-                override fun deviceUnlocked() = false
-            }
-        val (_, parent) = pair(parentGate = gate)
-        val sent = CopyOnWriteArrayList<String>()
-        net.onSend = { sent += it }
-        parent.controller.setTalk(true)
+        val (_, sent) = pressTalkBehind(talkGate(mic = true, unlocked = false))
         scheduler.advanceBy(300)
         assertTrue(sent.none { it.contains("talk_request") })
     }

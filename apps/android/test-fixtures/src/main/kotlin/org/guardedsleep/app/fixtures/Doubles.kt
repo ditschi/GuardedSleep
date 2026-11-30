@@ -2,6 +2,7 @@ package org.guardedsleep.app.fixtures
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import java.io.File
+import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.guardedsleep.app.alerts.AlertSink
@@ -97,9 +98,9 @@ class FakeDeviceCheckEnv : org.guardedsleep.app.readiness.DeviceCheckEnv {
 
     override fun dndAccessGranted() = true
 
-    override fun sampleMicRms(ms: Long, cancelled: () -> Boolean): Double? = micRms
+    override fun sampleMicRms(duration: Duration, cancelled: () -> Boolean): Double? = micRms
 
-    override fun probeMailbox(url: String, timeoutMs: Long): Boolean {
+    override fun probeMailbox(url: String, timeout: Duration): Boolean {
         probed += url
         return reachable
     }

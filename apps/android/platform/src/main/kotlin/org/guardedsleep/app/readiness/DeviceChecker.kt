@@ -1,13 +1,12 @@
 package org.guardedsleep.app.readiness
 
-import android.Manifest
-import android.app.NotificationManager
-import android.content.Context
-import android.content.pm.PackageManager
 import java.net.URI
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.ui.model.DeviceCheck
 import org.guardedsleep.app.ui.model.DeviceCheckReason
 import org.guardedsleep.app.ui.model.MailboxReach
@@ -22,28 +21,37 @@ data class DeviceCheckRequest(
 )
 
 /** Facts about the baby phone, separated from the rules so the rules are testable on the JVM. */
-interface DeviceCheckEnv {
+interface DeviceCheckEnv : PhonePermissions, PowerState, DeviceProbes
+
+/** The permissions the check reports on. */
+interface PhonePermissions {
     fun micGranted(): Boolean
 
+    fun dndAccessGranted(): Boolean
+}
+
+/** The battery side of the check. */
+interface PowerState {
     /** One read of the battery per check, so percentage, charging and health agree. */
     fun battery(): BatterySnapshot
 
     fun batteryOptimizationIgnored(): Boolean
+}
 
-    fun dndAccessGranted(): Boolean
-
+/** What the check measures with the hardware and the network. */
+interface DeviceProbes {
     /**
-     * The microphone's RMS level (0..1) over about [ms] milliseconds, exactly 0.0 only when every
-     * counted sample was zero; null when it cannot record or [cancelled] turned true (checked
-     * between reads, so the microphone is released at once).
+     * The microphone's RMS level (0..1) over about [duration], exactly 0.0 only when every counted
+     * sample was zero; null when it cannot record or [cancelled] turned true (checked between
+     * reads, so the microphone is released at once).
      */
-    fun sampleMicRms(ms: Long, cancelled: () -> Boolean): Double?
+    fun sampleMicRms(duration: Duration, cancelled: () -> Boolean): Double?
 
     /**
-     * True once a connect to [url] opens within [timeoutMs]. No frame is sent: no room id, tag or
+     * True once a connect to [url] opens within [timeout]. No frame is sent: no room id, tag or
      * envelope leaves the phone.
      */
-    fun probeMailbox(url: String, timeoutMs: Long): Boolean
+    fun probeMailbox(url: String, timeout: Duration): Boolean
 }
 
 /** What the check measured; a null fact was skipped and adds no reason. */
@@ -75,12 +83,12 @@ object DeviceCheckRules {
     val NEAR_THRESHOLD_RATIO = Math.pow(10.0, -6.0 / 20.0)
 
     /** True when the room's steady level is within about 6 dB of the threshold, or above it. */
-    fun roomNearThreshold(roomRms: Double?, thresholdRms: Double?): Boolean =
-        roomRms != null &&
-            thresholdRms != null &&
-            thresholdRms > 0.0 &&
-            !isSilent(roomRms) &&
-            roomRms >= thresholdRms * NEAR_THRESHOLD_RATIO
+    fun roomNearThreshold(f: DeviceFacts): Boolean {
+        val room = f.micRms ?: return false
+        val threshold = f.thresholdRms ?: return false
+        if (threshold <= 0.0 || isSilent(room)) return false
+        return room >= threshold * NEAR_THRESHOLD_RATIO
+    }
 
     fun evaluate(f: DeviceFacts): DeviceCheckResult {
         val bad = badReasons(f)
@@ -122,7 +130,7 @@ object DeviceCheckRules {
             DeviceCheckReason.DND_ACCESS_MISSING.takeIf { !f.dndAccessGranted },
             DeviceCheckReason.SOME_MAILBOXES_UNREACHABLE.takeIf { someUnreachable(f) },
             DeviceCheckReason.ROOM_NEAR_THRESHOLD.takeIf {
-                roomNearThreshold(f.micRms, f.thresholdRms)
+                roomNearThreshold(f)
             },
         )
 
@@ -165,18 +173,17 @@ class DeviceChecker(
                 .map { (host, url) ->
                     host to
                         pool.submit<Boolean> {
-                            runCatching { env.probeMailbox(url, PROBE_TIMEOUT_MS) }
-                                .getOrDefault(false)
+                            runCatching { env.probeMailbox(url, PROBE_TIMEOUT) }.getOrDefault(false)
                         }
                 }
         val granted = env.micGranted()
         val rms =
             if (granted && sampleMic)
-                runCatching { env.sampleMicRms(MIC_SAMPLE_MS, cancelled) }.getOrNull()
+                runCatching { env.sampleMicRms(MIC_SAMPLE, cancelled) }.getOrNull()
             else null
         val reach = probes.map { (host, f) ->
             val ok = runCatching {
-                f.get(PROBE_TIMEOUT_MS + 2_000, TimeUnit.MILLISECONDS)
+                f.get((PROBE_TIMEOUT + 2.seconds).inWholeMilliseconds, TimeUnit.MILLISECONDS)
             }
                 .getOrDefault(false)
             MailboxReach(host, ok)
@@ -198,8 +205,8 @@ class DeviceChecker(
     }
 
     companion object {
-        const val PROBE_TIMEOUT_MS = 10_000L
-        const val MIC_SAMPLE_MS = 1_500L
+        val PROBE_TIMEOUT: Duration = 10.seconds
+        val MIC_SAMPLE: Duration = 1_500.milliseconds
 
         /** The host only (no path, query or userinfo reaches the UI); null when there is none. */
         internal fun hostOf(url: String): String? = runCatching {
@@ -208,28 +215,4 @@ class DeviceChecker(
             .getOrNull()
             ?.takeIf { it.isNotBlank() }
     }
-}
-
-class AndroidDeviceCheckEnv(private val context: Context) : DeviceCheckEnv {
-    private val battery = BatteryReader(context)
-    private val probe = MailboxProbe(DeviceChecker.PROBE_TIMEOUT_MS)
-
-    override fun micGranted(): Boolean =
-        context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
-            PackageManager.PERMISSION_GRANTED
-
-    override fun battery(): BatterySnapshot = battery.snapshot()
-
-    override fun batteryOptimizationIgnored(): Boolean = battery.optimizationIgnored()
-
-    override fun dndAccessGranted(): Boolean =
-        context
-            .getSystemService(NotificationManager::class.java)
-            ?.isNotificationPolicyAccessGranted == true
-
-    override fun sampleMicRms(ms: Long, cancelled: () -> Boolean): Double? =
-        MicLevelSampler.sampleRms(ms, cancelled)
-
-    override fun probeMailbox(url: String, timeoutMs: Long): Boolean =
-        probe.reachable(url, timeoutMs)
 }
