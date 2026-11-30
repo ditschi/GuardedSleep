@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import org.guardedsleep.app.ui.common.LocalUiEnv
+import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
 import org.guardedsleep.app.ui.model.AlarmTones
 import org.guardedsleep.app.ui.model.AppState
@@ -37,7 +38,7 @@ class AlarmToneTests : ShotBase() {
         }
     }
 
-    private fun parent(tone: String = AlarmTones.DEFAULT) =
+    private fun parent(tone: AlarmToneId = AlarmTones.DEFAULT) =
         FakeAppController(
             app = AppState(role = Role.PARENT, onboardingDone = true, paired = true),
             settings = SettingsState(connectionAlarmTone = tone),
@@ -48,7 +49,7 @@ class AlarmToneTests : ShotBase() {
         var opened = false
         show {
             SettingsScreen(
-                parent("beacon"),
+                parent(AlarmToneId("beacon")),
                 {},
                 {},
                 {},
@@ -82,14 +83,17 @@ class AlarmToneTests : ShotBase() {
         show { AlarmTonePickerScreen(c, {}) }
         onNodeWithTag("alarm_tone_classic").assertIsSelected()
         onNodeWithTag("alarm_tone_chime").performScrollTo().performClick()
-        assertEquals("chime", c.settingsFlow.value.connectionAlarmTone)
+        assertEquals(AlarmToneId("chime"), c.settingsFlow.value.connectionAlarmTone)
         onNodeWithTag("alarm_tone_chime").assertIsSelected()
     }
 
     @Test
     fun theRowsKeepTheDesignOrderAndLowCarriesTheHearingTag() = runComposeUiTest {
         show { AlarmTonePickerScreen(parent(), {}) }
-        assertEquals(listOf("classic", "low", "beacon", "rising", "chime"), AlarmTones.IDS)
+        assertEquals(
+            listOf("classic", "low", "beacon", "rising", "chime"),
+            AlarmTones.IDS.map { it.value },
+        )
         AlarmTones.IDS.forEach {
             onNodeWithTag("alarm_tone_$it").performScrollTo().assertIsDisplayed()
             onNodeWithTag("alarm_tone_preview_$it").performScrollTo().assertIsDisplayed()
@@ -106,7 +110,7 @@ class AlarmToneTests : ShotBase() {
         val c = parent()
         show { AlarmTonePickerScreen(c, {}) }
         onNodeWithTag("alarm_tone_preview_low").performScrollTo().performClick()
-        assertEquals(AlarmTonePlayback.Preview("low"), c.playbackFlow.value)
+        assertEquals(AlarmTonePlayback.Preview(AlarmToneId("low")), c.playbackFlow.value)
         // The button of the playing tone is now a stop button with the same tag.
         onNodeWithTag("alarm_tone_preview_low").performClick()
         assertEquals(AlarmTonePlayback.Idle, c.playbackFlow.value)
@@ -115,11 +119,11 @@ class AlarmToneTests : ShotBase() {
 
     @Test
     fun theTestPlaysTheSelectedToneAndStops() = runComposeUiTest {
-        val c = parent("rising")
+        val c = parent(AlarmToneId("rising"))
         show { AlarmTonePickerScreen(c, {}) }
         onNodeWithTag("alarm_tone_test_warning").performScrollTo().assertIsDisplayed()
         onNodeWithTag("alarm_tone_test").performScrollTo().performClick()
-        assertEquals(AlarmTonePlayback.Test("rising"), c.playbackFlow.value)
+        assertEquals(AlarmTonePlayback.Test(AlarmToneId("rising")), c.playbackFlow.value)
         onNodeWithTag("alarm_tone_test_stop").performScrollTo().performClick()
         assertEquals(AlarmTonePlayback.Idle, c.playbackFlow.value)
     }

@@ -338,12 +338,12 @@ class FakeAppController(
 
     override fun previewAlarmTone(id: AlarmToneId) {
         calls += "previewAlarmTone:$id"
-        playbackFlow.value = AlarmTonePlayback.Preview(id.value)
+        playbackFlow.value = AlarmTonePlayback.Preview(id)
     }
 
     override fun testAlarmTone(id: AlarmToneId) {
         calls += "testAlarmTone:$id"
-        playbackFlow.value = AlarmTonePlayback.Test(id.value)
+        playbackFlow.value = AlarmTonePlayback.Test(id)
     }
 
     override fun stopAlarmTone() {

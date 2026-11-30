@@ -246,7 +246,7 @@ class LinkController(
 
     override fun forgetPairing() {
         // Taken first: stopping clears the session's choice, and this deletes the one in use.
-        connections.viewRole()?.let { forgetPairing(it, ConnectionId(connections.activeId(it))) }
+        connections.viewRole()?.let { forgetPairing(it, connections.activeId(it)) }
     }
 
     private fun forgetPairing(role: Role, id: ConnectionId) {
@@ -293,7 +293,7 @@ class LinkController(
 
     override fun forgetConnection(role: Role, id: ConnectionId) {
         if (!connections.isSaved(role, id)) return
-        if (settingsRepo.current.role == role && id.value == connections.activeId(role)) {
+        if (settingsRepo.current.role == role && id == connections.activeId(role)) {
             // Stops monitoring first, then deletes it (the "Forget pairing" requirement).
             forgetPairing(role, id)
             return
@@ -453,7 +453,7 @@ class LinkController(
             PairingState(
                 PairingPhase.SHOWING_CODE,
                 codePayload = invite.text,
-                expiresAtElapsedMs = invite.pending.expiresAtElapsedMs,
+                expiresAtElapsedMs = invite.pending.expiresAt?.value,
             )
         startRun(
             RunSpec(
@@ -474,7 +474,7 @@ class LinkController(
         val urls = inviteUrls(_settings.value)
         if (urls.isEmpty()) return null
         val psk = ByteArray(PairingPolicy.PSK_BYTES).also(random::nextBytes)
-        val now = clock.elapsedMs()
+        val now = ElapsedMs(clock.elapsedMs())
         val payload = PairingPayload.create(psk, urls, clock.wallMs())
         // The core refuses an invite for these addresses (e.g. a public ws:// address).
         val text = payload.toInviteText() ?: return null
@@ -501,7 +501,8 @@ class LinkController(
                 _pairing.value = PairingState(PairingPhase.CONNECTING)
                 // Persisted only after the first verification, so a wrong code never leaves a
                 // pairing.
-                val pending = PendingPairing.forScannedCode(parsed.payload, clock.elapsedMs())
+                val pending =
+                    PendingPairing.forScannedCode(parsed.payload, ElapsedMs(clock.elapsedMs()))
                 startRun(
                     RunSpec(
                         Role.PARENT,
@@ -527,7 +528,7 @@ class LinkController(
             return
         }
         // The session's connection stays fixed while monitoring runs, also over a restart.
-        val id = settingsRepo.current.role?.let(connections::activeId)
+        val id = settingsRepo.current.role?.let(connections::activeId)?.value
         settingsRepo.update { it.copy(monitoringActive = true, pairingId = id ?: it.pairingId) }
         refreshApp()
         startHost()
@@ -558,7 +559,7 @@ class LinkController(
         }
         val role = settingsRepo.current.role ?: return EnsureRun.NO_PAIRING
         val slot = connections.activeId(role)
-        return when (val r = pairings.store(role, slot).loadResult()) {
+        return when (val r = pairings.store(role, slot.value).loadResult()) {
             PairingLoad.Absent -> EnsureRun.NO_PAIRING
             PairingLoad.Unreadable -> EnsureRun.UNREADABLE
             is PairingLoad.Loaded -> {
@@ -587,7 +588,7 @@ class LinkController(
 
     private fun resumeRun(
         role: Role,
-        slot: String,
+        slot: ConnectionId,
         stored: StoredPairing,
         monitoring: Boolean = true,
     ) =
@@ -595,7 +596,7 @@ class LinkController(
             RunSpec(
                 role,
                 slot,
-                PendingPairing.forStored(stored, clock.elapsedMs()),
+                PendingPairing.forStored(stored, ElapsedMs(clock.elapsedMs())),
                 stored.pairedBefore,
                 monitoring = monitoring,
                 isPending = false,
@@ -788,8 +789,8 @@ class LinkController(
                 _pairing.value = state
             }
 
-            override fun pairingCompleted(slot: String) {
-                settingsRepo.update { it.copy(monitoringActive = true, pairingId = slot) }
+            override fun pairingCompleted(slot: ConnectionId) {
+                settingsRepo.update { it.copy(monitoringActive = true, pairingId = slot.value) }
                 refreshApp()
                 startHost()
             }

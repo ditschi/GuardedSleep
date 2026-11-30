@@ -87,7 +87,7 @@ fun BabyPermissionCards(modifier: Modifier = Modifier, tag: String = "baby_gate"
     val request = rememberPermissionRequest(Manifest.permission.RECORD_AUDIO) { refresh++ }
     val background = remember(refresh) { SystemSettings.batteryUnrestricted(ctx) }
     val dnd = remember(refresh) { SystemSettings.dndAccessGranted(ctx) }
-    if (listOf(micGranted, background, dnd).all { it }) return
+    if (allGranted(micGranted, background, dnd)) return
     val fix = stringResource(R.string.native_ui_common_allow)
     val fixOther = stringResource(R.string.native_ui_banner_fix)
     Column(modifier.fillMaxWidth().testTag(tag), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -124,6 +124,12 @@ fun BabyPermissionCards(modifier: Modifier = Modifier, tag: String = "baby_gate"
                 )
             )
     }
+}
+
+private fun allGranted(mic: Boolean, background: Boolean, dnd: Boolean): Boolean {
+    if (!mic) return false
+    if (!background) return false
+    return dnd
 }
 
 private fun micAllowed(ctx: Context) =

@@ -30,7 +30,7 @@ class AlertController(
     private val baseContext: Context,
     private val entryPoints: EntryPoints,
     /** The stored connection alarm tone id (`SettingsState.connectionAlarmTone`), read per tone. */
-    private val toneId: () -> String = { AlarmTones.DEFAULT },
+    private val toneId: () -> AlarmToneId = { AlarmTones.DEFAULT },
     private val tones: TonePlayer = TonePlayer(),
     /**
      * The role the device runs as (`SettingsState.role`), read when a notification is built to pick
@@ -62,7 +62,7 @@ class AlertController(
     private val notifications = AlertNotifications({ context }, entryPoints, nm, role)
 
     /** The core resolves the stored id; an unknown value is the default tone, never silence. */
-    private fun tone(): AlarmTone = resolveAlarmTone(toneId())
+    private fun tone(): AlarmTone = resolveAlarmTone(toneId().value)
 
     override val alarmTonePlayback: StateFlow<AlarmTonePlayback>
         get() = tones.playback

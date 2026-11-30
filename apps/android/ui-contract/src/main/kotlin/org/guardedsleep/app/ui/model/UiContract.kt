@@ -518,7 +518,7 @@ data class SettingsState(
      * Parent: the connection alarm tone, always one of [AlarmTones.IDS] ([AlarmTones.normalize]
      * keeps an unknown stored value from reaching the UI; the core resolves it again for sound).
      */
-    val connectionAlarmTone: String = AlarmTones.DEFAULT,
+    val connectionAlarmTone: AlarmToneId = AlarmTones.DEFAULT,
     /** Night mode choice and its daily window (`NightMode.kt`); a presentation preference. */
     val nightMode: NightMode = NightMode.OFF,
     val nightFromMinute: Int = NightSchedule.DEFAULT_FROM_MINUTE,
@@ -532,27 +532,30 @@ data class SettingsState(
  * in the core (`alarm_tones()`); a platform test keeps this list equal to it.
  */
 object AlarmTones {
-    const val DEFAULT = "classic"
-    val IDS = listOf("classic", "low", "beacon", "rising", "chime")
+    val DEFAULT = AlarmToneId("classic")
+    val IDS = listOf("classic", "low", "beacon", "rising", "chime").map(::AlarmToneId)
 
     /** The tone that carries best for people who hear high tones poorly (picker tag and hint). */
-    const val HARD_OF_HEARING = "low"
+    val HARD_OF_HEARING = AlarmToneId("low")
 
     /**
      * A stored or chosen id as the UI may show it: a known id, otherwise the default. The sound
      * itself always goes through the core's `resolve_alarm_tone` (platform `AlertController`), so
      * this check can never make an alarm silent.
      */
-    fun normalize(id: String?): String = id?.takeIf { it in IDS } ?: DEFAULT
+    fun normalize(id: AlarmToneId): AlarmToneId = id.takeIf { it in IDS } ?: DEFAULT
+
+    /** [normalize] for a raw stored string. */
+    fun parse(raw: String?): AlarmToneId = normalize(AlarmToneId(raw.orEmpty()))
 }
 
 /** What the alarm tone picker plays right now (a preview or the full-volume test). */
 sealed interface AlarmTonePlayback {
     data object Idle : AlarmTonePlayback
 
-    data class Preview(val id: String) : AlarmTonePlayback
+    data class Preview(val id: AlarmToneId) : AlarmTonePlayback
 
-    data class Test(val id: String) : AlarmTonePlayback
+    data class Test(val id: AlarmToneId) : AlarmTonePlayback
 }
 
 /** Outcome of [AppController.setTurnServer]. */

@@ -61,13 +61,14 @@ class AlarmToneTest {
 
     @Test
     fun theContractListsTheCoreTonesInPickerOrder() {
-        assertEquals(AlarmTones.IDS, alarmTones().map { it.id })
-        assertEquals(AlarmTones.DEFAULT, resolveAlarmTone("").id)
+        assertEquals(AlarmTones.IDS, alarmTones().map { AlarmToneId(it.id) })
+        assertEquals(AlarmTones.DEFAULT.value, resolveAlarmTone("").id)
         // The UI-side check and the core agree for known and unknown values.
-        for (v in AlarmTones.IDS + listOf("", "silent", "Classic", "x".repeat(1024))) {
-            assertEquals(v, resolveAlarmTone(v).id, AlarmTones.normalize(v))
+        for (v in
+            AlarmTones.IDS.map { it.value } + listOf("", "silent", "Classic", "x".repeat(1024))) {
+            assertEquals(v, resolveAlarmTone(v).id, AlarmTones.parse(v).value)
         }
-        assertEquals(AlarmTones.DEFAULT, AlarmTones.normalize(null))
+        assertEquals(AlarmTones.DEFAULT, AlarmTones.parse(null))
     }
 
     @Test
@@ -138,7 +139,7 @@ class AlarmToneTest {
         val player = TonePlayer(rate, voices)
         val low = resolveAlarmTone("low")
         player.preview(AlarmToneId("low"))
-        assertEquals(AlarmTonePlayback.Preview("low"), player.playback.value)
+        assertEquals(AlarmTonePlayback.Preview(AlarmToneId("low")), player.playback.value)
         val voice = voices.made.single()
         assertTrue(voice.started && !voice.loop)
         // soft + pause + two alarm cycles, at half of the full-gain level.
@@ -166,14 +167,14 @@ class AlarmToneTest {
         val player = TonePlayer(rate, voices)
         val tone = resolveAlarmTone("rising")
         player.test(AlarmToneId("rising"))
-        assertEquals(AlarmTonePlayback.Test("rising"), player.playback.value)
+        assertEquals(AlarmTonePlayback.Test(AlarmToneId("rising")), player.playback.value)
         val samples = voices.made.single().samples
         assertTrue("${samples.size}", samples.size in 8 * rate..(9.7 * rate).toInt())
         assertEquals(peak(PcmSynth.render(tone.alarm, rate)), peak(samples))
         // Only one at a time: a new preview replaces the test.
         player.preview(AlarmToneId("chime"))
         assertTrue(voices.made[0].stopped)
-        assertEquals(AlarmTonePlayback.Preview("chime"), player.playback.value)
+        assertEquals(AlarmTonePlayback.Preview(AlarmToneId("chime")), player.playback.value)
     }
 
     @Test
@@ -226,12 +227,12 @@ class AlarmToneTest {
             AlertController(
                 app,
                 FakeEntryPoints,
-                toneId = { "low" },
+                toneId = { AlarmToneId("low") },
                 tones = TonePlayer(rate, voices),
             )
         alerts.previewAlarmTone(AlarmToneId("low"))
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(AlarmTonePlayback.Preview("low"), alerts.alarmTonePlayback.value)
+        assertEquals(AlarmTonePlayback.Preview(AlarmToneId("low")), alerts.alarmTonePlayback.value)
         alerts.noiseAlert(NoiseKind.NEW, probe = false, snoozed = false)
         assertEquals(AlarmTonePlayback.Idle, alerts.alarmTonePlayback.value)
         assertTrue(voices.made.single().stopped)
@@ -244,11 +245,13 @@ class AlarmToneTest {
         val store0 =
             PreferenceDataStoreFactory.create(scope = scope0) { File(dir, "tone.preferences_pb") }
         val repo = SettingsRepository(store0, scope0)
-        assertEquals("classic", repo.current.settings.connectionAlarmTone)
-        repo.update { it.copy(settings = it.settings.copy(connectionAlarmTone = "chime")) }
+        assertEquals(AlarmToneId("classic"), repo.current.settings.connectionAlarmTone)
+        repo.update {
+            it.copy(settings = it.settings.copy(connectionAlarmTone = AlarmToneId("chime")))
+        }
         // A restart (a new repository on the same store) reads the stored value back.
         assertEquals(
-            "chime",
+            AlarmToneId("chime"),
             SettingsRepository(store0, scope0).current.settings.connectionAlarmTone,
         )
 
@@ -270,6 +273,6 @@ class AlarmToneTest {
             SettingsState().connectionAlarmTone,
             repo2.current.settings.connectionAlarmTone,
         )
-        assertEquals("classic", repo2.current.settings.connectionAlarmTone)
+        assertEquals(AlarmToneId("classic"), repo2.current.settings.connectionAlarmTone)
     }
 }

@@ -1,10 +1,5 @@
 package org.guardedsleep.app.ui.model
 
-/**
- * The window logic of Automatic night mode, pure so that both clients and the tests share the same
- * rules. Times are minutes since local midnight (0 until 1440); the platform supplies the wall
- * clock and the offset of the local zone, this object never reads a clock.
- */
 /** A wall-clock instant with the offset of the local time zone at that instant. */
 data class LocalInstant(val wallMs: Long, val offsetMs: Long)
 
@@ -29,6 +24,11 @@ data class NightWindow(val from: Int, val to: Int) {
 val SettingsState.nightWindow: NightWindow
     get() = NightWindow(nightFromMinute, nightToMinute)
 
+/**
+ * The window logic of Automatic night mode, pure so that both clients and the tests share the same
+ * rules. Times are minutes since local midnight (0 until 1440); the platform supplies the wall
+ * clock and the offset of the local zone, this object never reads a clock.
+ */
 object NightSchedule {
     const val MINUTES_PER_DAY = 24 * 60
     const val DEFAULT_FROM_MINUTE = 21 * 60

@@ -117,11 +117,6 @@ class MonitorService : Service() {
         observe(role, notifier)
     }
 
-    /**
-     * Monitoring is on but there is no pairing to run: the same visible outcome as a refused
-     * foreground service (parent alarm, baby resume prompt), then the service ends instead of
-     * holding a notification that claims to monitor.
-     */
     /** The service cannot run: logged, the baby offers "Tap to resume", the red state shows. */
     private fun reportNotRunning(reason: String, role: Role, notifier: StatusNotifier) {
         PocLog.event("failed", "reason" to reason)
@@ -132,6 +127,11 @@ class MonitorService : Service() {
         platformServices().controller.onServiceRunning(false)
     }
 
+    /**
+     * Monitoring is on but there is no pairing to run: the same visible outcome as a refused
+     * foreground service (parent alarm, baby resume prompt), then the service ends instead of
+     * holding a notification that claims to monitor.
+     */
     private fun pairingUnavailable(role: Role, notifier: StatusNotifier) {
         reportNotRunning("pairing_unavailable", role, notifier)
         stopping = true

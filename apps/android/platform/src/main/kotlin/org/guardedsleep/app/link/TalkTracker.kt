@@ -25,10 +25,10 @@ internal class TalkTracker {
         private set
 
     /** The 10 s listen the core starts after a talk, until this elapsed time. */
-    var afterListenUntil: Long? = null
+    var afterListenUntil: ElapsedMs? = null
 
-    private var noticeAt = 0L
-    private var micQuietSince: Long? = null
+    private var noticeAt: ElapsedMs? = null
+    private var micQuietSince: ElapsedMs? = null
 
     /** True while a request or a talk runs (the platform interrupts only then). */
     fun isActive(): Boolean = ui is TalkUi.Requesting || ui is TalkUi.Talking
@@ -46,26 +46,28 @@ internal class TalkTracker {
     fun pressed() {
         end = null
         unconfirmed = false
-        noticeAt = 0L
+        noticeAt = null
         if (ui is TalkUi.Denied) ui = TalkUi.Idle
     }
 
     /**
      * The level of the parent's own microphone while a talk has it attached. Presentation only:
-     * nothing here reaches the core, and the line stays visual (never spoken).
+     * nothing here reaches the core, and the line stays visual (never spoken). False when no talk
+     * runs, so the level changed nothing.
      */
-    fun onMicLevel(rms: Double, now: Long) {
-        if (ui !is TalkUi.Talking) return
+    fun onMicLevel(rms: Double, now: ElapsedMs): Boolean {
+        if (ui !is TalkUi.Talking) return false
         if (rms >= AlertPolicy.TALK_MIC_SILENT_BELOW) {
             clearMicSilent()
-            return
+        } else {
+            val since = micQuietSince ?: now.also { micQuietSince = it }
+            micSilent = now - since >= AlertPolicy.TALK_MIC_SILENT_MS
         }
-        val since = micQuietSince ?: now.also { micQuietSince = it }
-        micSilent = now - since >= AlertPolicy.TALK_MIC_SILENT_MS
+        return true
     }
 
     /** Applies the core's talk state; true when this ended a talk. */
-    fun onChanged(state: TalkState, now: Long): Boolean {
+    fun onChanged(state: TalkState, now: ElapsedMs): Boolean {
         when (state) {
             TalkState.Requesting -> {
                 ui = TalkUi.Requesting
@@ -80,25 +82,26 @@ internal class TalkTracker {
             }
             is TalkState.Denied -> {
                 val (reason, retry) = TalkMapping.deny(state.reason)
-                ui = TalkUi.Denied(reason, retry?.let { now + it })
+                ui = TalkUi.Denied(reason, retry?.let { (now + it).value })
                 noticeAt = now
             }
         }
         return false
     }
 
-    private fun onEnded(state: TalkState.Ended, now: Long) {
+    private fun onEnded(state: TalkState.Ended, now: ElapsedMs) {
         ui = TalkUi.Idle
         clearMicSilent()
         end = TalkMapping.end(state.reason)
         // A release or a stop needs no message, so it starts no timer (as on the web).
-        noticeAt = if (end == TalkEnd.RELEASED || end == TalkEnd.STOPPED) 0L else now
+        noticeAt = if (end == TalkEnd.RELEASED || end == TalkEnd.STOPPED) null else now
     }
 
     /** The notice of a refused or ended talk fades after a while. */
-    fun tick(now: Long) {
-        if (noticeAt == 0L || now - noticeAt < NOTICE_MS) return
-        noticeAt = 0L
+    fun tick(now: ElapsedMs) {
+        val shown = noticeAt ?: return
+        if (now - shown < NOTICE_MS) return
+        noticeAt = null
         end = null
         if (ui is TalkUi.Denied) ui = TalkUi.Idle
     }

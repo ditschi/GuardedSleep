@@ -17,17 +17,19 @@ internal class ConnectionBook(
      * pairing, else slot 1 (nothing saved yet). The baby unit runs only one link in this version,
      * so with several saved parent pairings it uses the default one.
      */
-    fun activeId(role: Role): String {
+    fun activeId(role: Role): ConnectionId {
         // The choice belongs to the session role; another role's list uses its default.
         val chosen = settingsRepo.current.takeIf { it.role == role }?.pairingId
-        return chosen?.takeIf { it in pairings.savedIds(role) }
-            ?: pairings.defaultId(role)
-            ?: pairings.ids(role).first()
+        return ConnectionId(
+            chosen?.takeIf { it in pairings.savedIds(role) }
+                ?: pairings.defaultId(role)
+                ?: pairings.ids(role).first()
+        )
     }
 
     /** The slot a new pairing is saved to: the parent takes a free one, the baby replaces. */
-    fun newPairingId(role: Role): String? =
-        if (role == Role.PARENT) pairings.freeId(role) else activeId(role)
+    fun newPairingId(role: Role): ConnectionId? =
+        if (role == Role.PARENT) pairings.freeId(role)?.let(::ConnectionId) else activeId(role)
 
     /**
      * The role Settings and the connection lists act on: the session role, else the one this device
@@ -37,13 +39,13 @@ internal class ConnectionBook(
 
     /** The store of the pairing this session uses; null before a role is chosen. */
     fun activeStoreOrNull(): PairingStore? =
-        settingsRepo.current.role?.let { pairings.store(it, activeId(it)) }
+        settingsRepo.current.role?.let { pairings.store(it, activeId(it).value) }
 
     /** The saved connections of [role] as the screens list them; the session's one is selected. */
     fun connectionsOf(role: Role): List<ConnectionUi> {
         val active = activeId(role)
         return pairings.list(role).map {
-            ConnectionUi(ConnectionId(it.id), it.name, it.isDefault, it.id == active)
+            ConnectionUi(ConnectionId(it.id), it.name, it.isDefault, ConnectionId(it.id) == active)
         }
     }
 

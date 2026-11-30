@@ -9,12 +9,6 @@ import androidx.annotation.StringRes
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.locale.localizedContext
 
-/**
- * Notification channels. The two alarm channels carry no sound or vibration of their own: the app
- * plays the repeating patterns itself (distinct for noise and connection), so a channel only
- * decides visibility and Do Not Disturb. The baby channel is minimum importance and fully silent
- * (ADR-018 §3.1).
- */
 /** One notification channel: its id, the string resources of name and description, importance. */
 private data class ChannelSpec(
     val id: String,
@@ -23,6 +17,12 @@ private data class ChannelSpec(
     val importance: Int,
 )
 
+/**
+ * Notification channels. The two alarm channels carry no sound or vibration of their own: the app
+ * plays the repeating patterns itself (distinct for noise and connection), so a channel only
+ * decides visibility and Do Not Disturb. The baby channel is minimum importance and fully silent
+ * (ADR-018 §3.1).
+ */
 object AlertChannels {
     const val ALARM_NOISE = "alarm_noise"
     const val ALARM_LINK = "alarm_link"

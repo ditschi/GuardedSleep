@@ -7,26 +7,26 @@ internal class SilenceRequestState {
     var request = SilenceRequest.IDLE
         private set
 
-    private var requestedAt = 0L
-    private var doneAt = 0L
+    private var requestedAt = ElapsedMs.ZERO
+    private var doneAt = ElapsedMs.ZERO
 
     fun reset() {
         request = SilenceRequest.IDLE
     }
 
-    fun start(now: Long) {
+    fun start(now: ElapsedMs) {
         request = SilenceRequest.PENDING
         requestedAt = now
     }
 
     /** The peer's status says whether its quiet mode is active. */
-    fun onPeerStatus(quietActive: Boolean?, now: Long) {
+    fun onPeerStatus(quietActive: Boolean?, now: ElapsedMs) {
         if (request != SilenceRequest.PENDING || quietActive != true) return
         request = SilenceRequest.APPLIED
         doneAt = now
     }
 
-    fun tick(now: Long) {
+    fun tick(now: ElapsedMs) {
         when {
             request == SilenceRequest.PENDING && now - requestedAt >= TIMEOUT_MS -> {
                 request = SilenceRequest.FAILED

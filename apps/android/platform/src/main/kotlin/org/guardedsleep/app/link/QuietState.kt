@@ -16,7 +16,7 @@ internal class QuietState {
 
     var missed: MissedEventsUi? = null
 
-    var awaitingMissedUntil: Long? = null
+    var awaitingMissedUntil: ElapsedMs? = null
         private set
 
     private var beforeOutageWall: Long? = null
@@ -32,7 +32,7 @@ internal class QuietState {
     }
 
     /** The link just connected; [prev] says whether this is a reconnect after an outage. */
-    fun onConnected(prev: LinkPhase, now: Long, wall: Long) {
+    fun onConnected(prev: LinkPhase, now: ElapsedMs, wall: Long) {
         reconnectWall = wall
         if (prev == LinkPhase.RECONNECTING) {
             // After an outage "quiet" must be earned: only a complete summary restores it.
@@ -65,7 +65,7 @@ internal class QuietState {
     }
 
     /** No summary arrived (baby restarted, or older peer): the honest fallback is the reconnect. */
-    fun endAwaitingIfDue(now: Long) {
+    fun endAwaitingIfDue(now: ElapsedMs) {
         val until = awaitingMissedUntil ?: return
         if (now < until) return
         awaitingMissedUntil = null

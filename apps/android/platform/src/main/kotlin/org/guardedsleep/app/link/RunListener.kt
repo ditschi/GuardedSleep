@@ -3,6 +3,7 @@ package org.guardedsleep.app.link
 import org.guardedsleep.app.config.DebugOptions
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.InboundAudioStats
+import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.PairingError
 import org.guardedsleep.app.ui.model.PairingPhase
@@ -29,7 +30,7 @@ internal interface RunHost {
     fun publishPairing(state: PairingState)
 
     /** The pairing link became the monitoring run of [slot]. */
-    fun pairingCompleted(slot: String)
+    fun pairingCompleted(slot: ConnectionId)
 
     fun refreshReadiness()
 
@@ -119,9 +120,9 @@ internal class RunListener(
 
     private fun readOwnBatteryIfDue(at: ElapsedMs) {
         val last = r.lastOwnBatteryAt
-        if (last != null && at.value - last < OWN_BATTERY_MS) return
+        if (last != null && at - last < OWN_BATTERY_MS) return
         // The kiosk shows the baby's own battery; the UI reads no device state itself.
-        r.lastOwnBatteryAt = at.value
+        r.lastOwnBatteryAt = at
         host.ownBattery()?.let { host.babyModel.onOwnBattery(it) }
     }
 
@@ -184,8 +185,8 @@ internal class RunListener(
     }
 
     private fun babyExpiryCheck(pending: PendingPairing, now: ElapsedMs) {
-        val expiry = pending.expiresAtElapsedMs ?: return
-        if (now.value < expiry) return
+        val expiry = pending.expiresAt ?: return
+        if (now < expiry) return
         // The code is dead: close the room so nobody can still use it.
         host.publishPairing(PairingState(PairingPhase.EXPIRED))
         host.endPendingRun(r)
@@ -193,7 +194,7 @@ internal class RunListener(
 
     private fun parentUnreachableCheck(pending: PendingPairing, now: ElapsedMs) {
         if (pending.unreachableShown) return
-        if (now.value - pending.startedAt < UNREACHABLE_AFTER_MS) return
+        if (now - pending.startedAt < UNREACHABLE_AFTER_MS) return
         pending.unreachableShown = true
         host.publishPairing(PairingState(PairingPhase.CONNECTING, error = PairingError.UNREACHABLE))
     }

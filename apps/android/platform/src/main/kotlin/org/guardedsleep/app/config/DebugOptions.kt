@@ -2,10 +2,6 @@ package org.guardedsleep.app.config
 
 import org.guardedsleep.app.platform.BuildConfig
 
-/**
- * Test knobs of the emulator gate. Only the debug-only `DebugLaunchActivity` writes them; every
- * reader is additionally guarded by [BuildConfig.DEBUG], so a release build ignores them.
- */
 /** What one debug launch asks for; null durations keep the production values. */
 data class DebugKnobs(
     val relayOnly: Boolean,
@@ -15,6 +11,10 @@ data class DebugKnobs(
     val noiseHoldMs: Long? = null,
 )
 
+/**
+ * Test knobs of the emulator gate. Only the debug-only `DebugLaunchActivity` writes them; every
+ * reader is additionally guarded by [BuildConfig.DEBUG], so a release build ignores them.
+ */
 object DebugOptions {
     @Volatile private var relayOnlyValue = false
     @Volatile private var autoListenValue = false

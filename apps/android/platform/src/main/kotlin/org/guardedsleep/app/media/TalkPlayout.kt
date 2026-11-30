@@ -60,10 +60,10 @@ class TalkPlayout(
     private var lease: Lease? = null
     private var limiter = 1.0
     private var appliedGain = 0.0
-    private var lastGainLogMs = 0L
-    private var lastPreLogMs = 0L
+    private var lastGainLogMs = ElapsedMs.ZERO
+    private var lastPreLogMs = ElapsedMs.ZERO
     private var routeLogged = false
-    private var leaseEndedMs: Long? = null
+    private var leaseEndedAt: ElapsedMs? = null
     private val baseline = HashMap<AttemptId, Long>()
     private val warned = HashSet<AttemptId>()
 
@@ -93,7 +93,7 @@ class TalkPlayout(
         limiter = 1.0
         lease = Lease(request, now, att)
         appliedGain = 0.0
-        lastGainLogMs = now.value
+        lastGainLogMs = now
         routeLogged = false
         speaker.setReceiverGain(attempt, 0.0)
         speaker.setReceiverEnabled(attempt, true)
@@ -118,7 +118,7 @@ class TalkPlayout(
         lease = null
         if (l != null) {
             speaker.setReceiverEnabled(l.attempt, false)
-            leaseEndedMs = now.value
+            leaseEndedAt = now
             PocLog.event("talk_playback", "enabled" to false)
         }
         speaker.setSpeakerMuted(true)
@@ -136,7 +136,7 @@ class TalkPlayout(
         appliedGain = l.attenuation * fade * limiter
         speaker.setReceiverGain(l.attempt, appliedGain)
         if (now - lastGainLogMs >= GAIN_LOG_MS) {
-            lastGainLogMs = now.value
+            lastGainLogMs = now
             PocLog.event("talk_gain", "gain" to "%.3f".format(appliedGain))
         }
     }
@@ -164,7 +164,7 @@ class TalkPlayout(
         }
         tick(now)
         if (pre != null && now - lastPreLogMs >= GAIN_LOG_MS) {
-            lastPreLogMs = now.value
+            lastPreLogMs = now
             PocLog.event("talk_level_pre", "rms" to "%.4f".format(pre))
         }
         return pre
@@ -173,7 +173,7 @@ class TalkPlayout(
     /** Inbound talk packets of [attempt] (stats poll). Reports audio outside a lease once. */
     fun onTalkPackets(attempt: AttemptId, packets: Long, now: ElapsedMs) {
         val inLease = lease?.attempt == attempt
-        val inGrace = leaseEndedMs?.let { now - it < TalkPolicy.RTP_GRACE_MS } == true
+        val inGrace = leaseEndedAt?.let { now - it < TalkPolicy.RTP_GRACE_MS } == true
         val base = baseline[attempt]
         if (inLease || inGrace) {
             baseline[attempt] = packets

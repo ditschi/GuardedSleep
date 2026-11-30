@@ -70,13 +70,14 @@ private val ToneStrings: Map<String, ToneCopy> =
             ),
     )
 
-private fun toneCopy(id: String): ToneCopy =
-    ToneStrings[id] ?: checkNotNull(ToneStrings[AlarmTones.DEFAULT])
+private fun toneCopy(id: AlarmToneId): ToneCopy =
+    ToneStrings[id.value] ?: checkNotNull(ToneStrings[AlarmTones.DEFAULT.value])
 
 /** The localized name of a connection alarm tone id (an unknown id shows the default's name). */
-@Composable internal fun alarmToneName(id: String): String = stringResource(toneCopy(id).name)
+@Composable internal fun alarmToneName(id: AlarmToneId): String = stringResource(toneCopy(id).name)
 
-@Composable private fun alarmToneDescription(id: String): String = stringResource(toneCopy(id).desc)
+@Composable
+private fun alarmToneDescription(id: AlarmToneId): String = stringResource(toneCopy(id).desc)
 
 /**
  * Settings > Alerts > Connection alarm tone (parent only): one radio row per built-in tone with a
@@ -119,7 +120,7 @@ fun AlarmTonePickerScreen(controller: AppController, onBack: () -> Unit) {
                 onSelect = { id ->
                     controller.updateSettings { st -> st.copy(connectionAlarmTone = id) }
                 },
-                onPlay = { controller.previewAlarmTone(AlarmToneId(it)) },
+                onPlay = controller::previewAlarmTone,
                 onStop = controller::stopAlarmTone,
             )
             val testing = playback is AlarmTonePlayback.Test
@@ -136,7 +137,7 @@ fun AlarmTonePickerScreen(controller: AppController, onBack: () -> Unit) {
                     ),
                     {
                         if (testing) controller.stopAlarmTone()
-                        else controller.testAlarmTone(AlarmToneId(settings.connectionAlarmTone))
+                        else controller.testAlarmTone(settings.connectionAlarmTone)
                     },
                     if (testing) "alarm_tone_test_stop" else "alarm_tone_test",
                 )
@@ -147,10 +148,10 @@ fun AlarmTonePickerScreen(controller: AppController, onBack: () -> Unit) {
 
 @Composable
 private fun AlarmToneRows(
-    selected: String,
+    selected: AlarmToneId,
     playback: AlarmTonePlayback,
-    onSelect: (String) -> Unit,
-    onPlay: (String) -> Unit,
+    onSelect: (AlarmToneId) -> Unit,
+    onPlay: (AlarmToneId) -> Unit,
     onStop: () -> Unit,
 ) {
     AppCard {

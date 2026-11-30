@@ -18,11 +18,11 @@ class BabyModel(private val clock: Clock) {
 
     private var last: LinkStatus? = null
     private var micLevel = 0f
-    private var zeroSince: Long? = null
+    private var zeroSince: ElapsedMs? = null
     private var hints: Set<LinkHint> = emptySet()
     private var parentName: String? = null
     private var security = false
-    private var firstContact: Long? = null
+    private var firstContact: ElapsedMs? = null
 
     @Synchronized
     fun reset(keepNotice: Boolean = true) {
@@ -75,7 +75,7 @@ class BabyModel(private val clock: Clock) {
     private fun onParentConnected(event: LinkEvent.ParentConnected, now: ElapsedMs) {
         parentName = event.name
         // The parent's first verified heartbeat starts the kiosk's set-up confirmation.
-        if (firstContact == null) firstContact = now.value
+        if (firstContact == null) firstContact = now
         publish()
     }
 
@@ -108,7 +108,7 @@ class BabyModel(private val clock: Clock) {
     @Synchronized
     fun onMicLevel(rms: Double, now: ElapsedMs) {
         micLevel = rms.coerceIn(0.0, 1.0).toFloat()
-        if (rms == 0.0) zeroSince = zeroSince ?: now.value else zeroSince = null
+        if (rms == 0.0) zeroSince = zeroSince ?: now else zeroSince = null
         publish(now)
     }
 
@@ -161,7 +161,7 @@ class BabyModel(private val clock: Clock) {
                         s?.let { LinkMapping.phase(it.state) } == LinkPhase.CONNECTED
                     },
                 securityWarning = security,
-                firstContactElapsedMs = firstContact,
+                firstContactElapsedMs = firstContact?.value,
             )
     }
 

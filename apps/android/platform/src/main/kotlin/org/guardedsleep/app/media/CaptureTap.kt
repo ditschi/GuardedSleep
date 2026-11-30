@@ -2,14 +2,14 @@ package org.guardedsleep.app.media
 
 import java.nio.ByteBuffer
 
+/** Channel count and sample rate of a captured PCM buffer. */
+data class PcmFormat(val channels: Int, val rate: Int)
+
 /**
  * The microphone PCM that is about to be encoded: (a) mixes the debug cry injection, (b) measures
  * the level for the core, (c) mixes the probe tone after measuring so the tone cannot trigger the
  * gate. Vendor-free so it is unit-testable; the engine adapts its audio-buffer callback to it.
  */
-/** Channel count and sample rate of a captured PCM buffer. */
-data class PcmFormat(val channels: Int, val rate: Int)
-
 class CaptureTap(private val micWindow: RmsWindow, private val probe: ProbeTone) {
     /**
      * Returns [captureTimeNs] unchanged: libwebrtc replaces its capture timestamp with the result.

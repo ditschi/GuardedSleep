@@ -182,12 +182,12 @@ class TonePlayer(
         startLoop(next)
     }
 
-    private fun startDemo(demo: AlarmToneDemo, state: (String) -> AlarmTonePlayback) {
+    private fun startDemo(demo: AlarmToneDemo, state: (AlarmToneId) -> AlarmTonePlayback) {
         stopDemo()
         val samples = PcmSynth.render(demo.segments, rate, demo.gain)
         val voice = voices.create(samples, rate) ?: return
         this.demo = voice
-        _playback.value = state(demo.id)
+        _playback.value = state(AlarmToneId(demo.id))
         voice.start(loop = false) {
             synchronized(this) {
                 if (this.demo === voice) {

@@ -8,6 +8,7 @@ import org.guardedsleep.app.pairing.StoredMailbox
 import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.pairing.storedMailboxesFor
+import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.Role
 
 /**
@@ -16,8 +17,8 @@ import org.guardedsleep.app.ui.model.Role
 internal class PendingPairing(
     val psk: String,
     val turn: TurnCredentials?,
-    val startedAt: Long,
-    val expiresAtElapsedMs: Long?,
+    val startedAt: ElapsedMs,
+    val expiresAt: ElapsedMs?,
     var unreachableShown: Boolean = false,
     /** The parent secret of a stored pairing (a pending first pairing has none yet). */
     val parentSecret: ByteArray? = null,
@@ -42,7 +43,7 @@ internal class PendingPairing(
 ) {
     companion object {
         /** A pairing run from a stored record: it resumes monitoring, nothing is first-verified. */
-        fun forStored(stored: StoredPairing, now: Long) =
+        fun forStored(stored: StoredPairing, now: ElapsedMs) =
             PendingPairing(
                 stored.pskB64url,
                 stored.turn,
@@ -54,7 +55,7 @@ internal class PendingPairing(
             )
 
         /** The baby's own invite: it expires with the QR code. */
-        fun forInvite(payload: PairingPayload, urls: List<String>, now: Long) =
+        fun forInvite(payload: PairingPayload, urls: List<String>, now: ElapsedMs) =
             PendingPairing(
                 payload.pskB64url,
                 null,
@@ -67,7 +68,7 @@ internal class PendingPairing(
         /**
          * The parent's scanned code: no expiry of its own, the invite's window is the pin window.
          */
-        fun forScannedCode(payload: PairingPayload, now: Long) =
+        fun forScannedCode(payload: PairingPayload, now: ElapsedMs) =
             PendingPairing(
                 payload.pskB64url,
                 null,
@@ -87,27 +88,27 @@ internal class Run(
     val id: Int,
     val role: Role,
     /** The pairing slot this run reads and writes. */
-    val slot: String,
+    val slot: ConnectionId,
     var pending: PendingPairing?,
     var monitoring: Boolean,
     private val pairings: RolePairings,
 ) {
     val store: PairingStore
-        get() = pairings.store(role, slot)
+        get() = pairings.store(role, slot.value)
 
     lateinit var runner: LinkRunner
     var autoListenDone = false
 
     /** The parent tapped "OK, stop here too" and waits for the core to say stopped. */
     @Volatile var ackStopPending = false
-    var lastOwnBatteryAt: Long? = null
+    var lastOwnBatteryAt: ElapsedMs? = null
 }
 
 /** What [LinkController] starts a run from. */
 internal class RunSpec(
     val role: Role,
     /** The pairing slot the run reads and writes. */
-    val slot: String,
+    val slot: ConnectionId,
     val pending: PendingPairing,
     val pairedBefore: Boolean,
     val monitoring: Boolean,

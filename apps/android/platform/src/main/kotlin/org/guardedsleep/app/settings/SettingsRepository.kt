@@ -188,7 +188,7 @@ class SettingsRepository(
                 // Unknown or missing is the default tone. No core call here: the repository is
                 // built at app start, where the JVM tests of the app module have no native
                 // library; the sound is resolved through the core when it plays.
-                connectionAlarmTone = AlarmTones.normalize(p[ALARM_TONE]),
+                connectionAlarmTone = AlarmTones.parse(p[ALARM_TONE]),
                 nightMode = enumOrNull<NightMode>(p[NIGHT_MODE]) ?: defaults.nightMode,
                 nightFromMinute =
                     NightSchedule.normalizeMinute(
@@ -265,7 +265,7 @@ class SettingsRepository(
         set(TALK_VOLUME_PCT, TalkVolumeSteps.snap(c.talkVolumePct))
         set(TALK_CHIME, c.talkChime)
         set(TALK_COACH, c.talkCoachSeen)
-        set(ALARM_TONE, AlarmTones.normalize(c.connectionAlarmTone))
+        set(ALARM_TONE, AlarmTones.normalize(c.connectionAlarmTone).value)
         set(NIGHT_MODE, c.nightMode.name)
         set(NIGHT_FROM, c.nightFromMinute)
         set(NIGHT_TO, c.nightToMinute)
