@@ -1,5 +1,6 @@
 //! Shared builders of the session tests: configs, inputs and a baby and parent pair.
 
+use crate::attempt::SdpType;
 use crate::pairing::encode_psk;
 use crate::protocol::{Role, SignalPayload, signal_payload_json};
 use crate::session::build::session_aid;
@@ -10,31 +11,15 @@ pub(super) const ANSWER: &str = "v=0\r\na=fingerprint:sha-256 CC:CD:CE:CF:D0:D1:
 
 /// A pairing key of 32 equal bytes: two sides with the same fill share the PSK, two different fills
 /// do not.
-pub(super) struct Psk(u8);
+pub(super) struct PskFill(u8);
 
-impl Psk {
+impl PskFill {
     pub(super) fn filled(byte: u8) -> Self {
         Self(byte)
     }
 
     fn encoded(&self) -> String {
         encode_psk(&[self.0; 32])
-    }
-}
-
-/// The kind of a session description in a signal.
-#[derive(Clone, Copy)]
-pub(super) enum SdpKind {
-    Offer,
-    Answer,
-}
-
-impl SdpKind {
-    fn as_str(self) -> &'static str {
-        match self {
-            SdpKind::Offer => "offer",
-            SdpKind::Answer => "answer",
-        }
     }
 }
 
@@ -46,7 +31,7 @@ fn client_id(role: Role) -> &'static str {
     }
 }
 
-pub(super) fn cfg(role: Role, psk: &Psk) -> SessionConfig {
+pub(super) fn cfg(role: Role, psk: &PskFill) -> SessionConfig {
     let mut c = SessionConfig::with_defaults(role, "room-1".into(), Some(psk.encoded()));
     c.heartbeat_interval_ms = 5_000;
     c.heartbeat_stale_ms = 15_000;
@@ -88,7 +73,7 @@ pub(super) fn signal_from(from: Role, payload: &SignalPayload) -> Input {
 }
 
 /// The description `sdp` of the attempt of `from`, relayed to the other side.
-pub(super) fn sdp_signal(from: Role, kind: SdpKind, sdp: &str) -> Input {
+pub(super) fn sdp_signal(from: Role, kind: SdpType, sdp: &str) -> Input {
     signal_from(
         from,
         &SignalPayload::Sdp {
@@ -116,7 +101,7 @@ pub(super) fn peer(role: Role) -> Input {
     }
 }
 
-pub(super) fn local_description(kind: SdpKind, sdp: &str) -> Input {
+pub(super) fn local_description(kind: SdpType, sdp: &str) -> Input {
     Input::LocalDescription {
         sdp_type: kind.as_str().into(),
         sdp: sdp.into(),
@@ -135,7 +120,10 @@ pub(super) struct Pair {
 
 impl Pair {
     /// Connects both sides through the whole handshake; returns the pair and what each emitted.
-    pub(super) fn connect(baby_psk: &Psk, parent_psk: &Psk) -> (Self, Vec<Action>, Vec<Action>) {
+    pub(super) fn connect(
+        baby_psk: &PskFill,
+        parent_psk: &PskFill,
+    ) -> (Self, Vec<Action>, Vec<Action>) {
         let mut baby = Session::new(cfg(Role::Baby, baby_psk)).unwrap();
         let mut parent = Session::new(cfg(Role::Parent, parent_psk)).unwrap();
         baby.handle(0, Input::SignalingOpen);
@@ -145,11 +133,11 @@ impl Pair {
         let a = baby.handle(1, peer(Role::Parent));
         assert!(a.contains(&Action::CreateOffer));
         parent.handle(1, peer(Role::Baby));
-        baby.handle(2, local_description(SdpKind::Offer, OFFER));
-        let a = parent.handle(3, sdp_signal(Role::Baby, SdpKind::Offer, OFFER));
+        baby.handle(2, local_description(SdpType::Offer, OFFER));
+        let a = parent.handle(3, sdp_signal(Role::Baby, SdpType::Offer, OFFER));
         assert!(a.contains(&Action::CreateAnswer));
-        parent.handle(4, local_description(SdpKind::Answer, ANSWER));
-        baby.handle(5, sdp_signal(Role::Parent, SdpKind::Answer, ANSWER));
+        parent.handle(4, local_description(SdpType::Answer, ANSWER));
+        baby.handle(5, sdp_signal(Role::Parent, SdpType::Answer, ANSWER));
         let mut bo = baby.handle(6, Input::DataChannelOpen);
         let mut po = parent.handle(6, Input::DataChannelOpen);
         let b_proof = data_texts(&bo);
@@ -165,6 +153,6 @@ impl Pair {
 
     /// A pair with the same PSK on both sides.
     pub(super) fn verified() -> Self {
-        Self::connect(&Psk::filled(5), &Psk::filled(5)).0
+        Self::connect(&PskFill::filled(5), &PskFill::filled(5)).0
     }
 }

@@ -14,7 +14,7 @@ pub(crate) enum SdpType {
 }
 
 impl SdpType {
-    fn as_str(self) -> &'static str {
+    pub(crate) fn as_str(self) -> &'static str {
         match self {
             SdpType::Offer => "offer",
             SdpType::Answer => "answer",
