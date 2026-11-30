@@ -105,7 +105,41 @@ class ParentModel(
     private var everConnected = false
     private var peerAbsentSince: Long? = null
 
-    private val eventHandlers = listOf(::onLinkEvent, ::onNoiseEvent, ::onPeerEvent, ::onTalkEvent)
+    /** One handler per core event; a test compares the keys with the core's variants. */
+    internal val eventTable =
+        dispatch<LinkEvent, ElapsedMs> {
+            on<LinkEvent.LinkLost> { e, _ -> sink.linkLost(e.downMs.toLong()) }
+            on<LinkEvent.LinkRestored> { e, _ -> onRestored(e) }
+            on<LinkEvent.SecurityWarning> { _, _ -> onSecurityWarning() }
+            on<LinkEvent.PeerStopped> { _, _ -> sink.notice(Notice.PeerStopped) }
+            on<LinkEvent.AlarmAcknowledged> { _, now -> publishLink(now) }
+            on<LinkEvent.Hint> { e, _ -> onHint(e) }
+            on<LinkEvent.NoiseAlert> { e, now -> onNoise(e, now) }
+            on<LinkEvent.NoiseEscalated> { e, _ -> onEscalated(e.afterMs.toLong()) }
+            on<LinkEvent.PeerHeartbeat> { e, now -> onHeartbeat(e, now) }
+            on<LinkEvent.ListenChanged> { e, now -> onListenChanged(e.enabled, now) }
+            on<LinkEvent.NoisePaused> { e, _ -> talk.noisePaused = e.paused }
+            on<LinkEvent.PeerStatus> { e, now -> onPeerStatus(e.status, now) }
+            on<LinkEvent.LowBattery> { e, _ ->
+                sink.notice(Notice.LowBattery(e.pct.toInt(), e.critical))
+            }
+            on<LinkEvent.ChargerUnplugged> { _, _ -> sink.notice(Notice.ChargerUnplugged) }
+            on<LinkEvent.MissedEvents> { e, _ -> onMissed(e) }
+            on<LinkEvent.TalkChanged> { e, now -> onTalkChanged(e.state, now) }
+            on<LinkEvent.TalkPlayback> { e, _ ->
+                talk.unconfirmed = e.result == PlaybackResult.UNCONFIRMED
+            }
+            // Shown nowhere on the parent: baby-side only (`TalkActive`), a gate echo (the parent
+            // learns the real threshold from `peer_status`), persisted by the controller
+            // (`ParentPinned`, `ParentConnected`, `MailboxesUpdated`) or carried by the status.
+            onIgnored<LinkEvent.TalkActive>()
+            onIgnored<LinkEvent.NoiseGateChanged>()
+            onIgnored<LinkEvent.Status>()
+            onIgnored<LinkEvent.ParentPinned>()
+            onIgnored<LinkEvent.ParentConnected>()
+            onIgnored<LinkEvent.MailboxesUpdated>()
+            onIgnored<LinkEvent.Failed>()
+        }
 
     @Synchronized
     fun reset() {
@@ -132,13 +166,13 @@ class ParentModel(
         security = false
         hints = emptySet()
         lastSnapshot = null
-        publish(clock.elapsedMs())
+        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     /** The monitoring run starts now: the hero's "Monitoring for {duration}" counts from here. */
     @Synchronized
-    fun runStarted(now: Long) {
-        monitoringSince = now
+    fun runStarted(now: ElapsedMs) {
+        monitoringSince = now.value
         publish(now)
     }
 
@@ -146,7 +180,7 @@ class ParentModel(
     fun setReadiness(issues: List<ReadinessIssue>, ownBatteryPct: Int? = null) {
         readiness = issues
         this.ownBatteryPct = ownBatteryPct
-        publish(clock.elapsedMs())
+        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     /**
@@ -154,8 +188,8 @@ class ParentModel(
      */
     @Synchronized
     fun restoreSnooze(untilWallMs: Long?) {
-        val now = clock.elapsedMs()
-        snooze.restore(untilWallMs, now, clock.wallMs())
+        val now = ElapsedMs(clock.elapsedMs())
+        snooze.restore(untilWallMs, now.value, clock.wallMs())
         publish(now)
     }
 
@@ -164,8 +198,8 @@ class ParentModel(
 
     @Synchronized
     fun snooze(minutes: Int): Long {
-        val now = clock.elapsedMs()
-        val untilWall = snooze.start(minutes, now, clock.wallMs())
+        val now = ElapsedMs(clock.elapsedMs())
+        val untilWall = snooze.start(minutes, now.value, clock.wallMs())
         publish(now)
         return untilWall
     }
@@ -173,19 +207,19 @@ class ParentModel(
     @Synchronized
     fun cancelSnooze() {
         snooze.cancel()
-        publish(clock.elapsedMs())
+        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     // ---- link ------------------------------------------------------------------------------
 
     @Synchronized
-    fun onStatus(status: LinkStatus, now: Long) {
+    fun onStatus(status: LinkStatus, now: ElapsedMs) {
         val prev = phase
         val next = LinkMapping.phase(status.state)
         last = status
         phase = next
         if (next == LinkPhase.CONNECTED) everConnected = true
-        peerAbsentSince = if (status.cause == "peer_absent") peerAbsentSince ?: now else null
+        peerAbsentSince = if (status.cause == "peer_absent") peerAbsentSince ?: now.value else null
         onPhaseChange(prev, next, now, clock.wallMs())
         if (next != LinkPhase.CONNECTED) quiet.sinceWall = null
         if (next == LinkPhase.STOPPED) remoteLevel = 0.0
@@ -193,11 +227,11 @@ class ParentModel(
         publish(now)
     }
 
-    private fun onPhaseChange(prev: LinkPhase, next: LinkPhase, now: Long, wall: Long) {
+    private fun onPhaseChange(prev: LinkPhase, next: LinkPhase, now: ElapsedMs, wall: Long) {
         val connected = LinkPhase.CONNECTED
         if (next == connected && prev != connected) {
             statsPrev = null
-            quiet.onConnected(prev, now, wall)
+            quiet.onConnected(prev, now.value, wall)
         } else if (next != connected && prev == connected) {
             quiet.onOutage()
             quality = LinkQuality.UNKNOWN
@@ -205,80 +239,33 @@ class ParentModel(
     }
 
     @Synchronized
-    fun onEvent(event: LinkEvent, now: Long) {
-        eventHandlers.any { it(event, now) }
+    fun onEvent(event: LinkEvent, now: ElapsedMs) {
+        eventTable.handle(event, now)
         publish(now)
     }
 
-    /** Link health events; true when [event] was one of them. */
-    private fun onLinkEvent(event: LinkEvent, now: Long): Boolean {
-        when (event) {
-            is LinkEvent.LinkLost -> sink.linkLost(event.downMs.toLong())
-            is LinkEvent.LinkRestored -> {
-                quiet.restoredAfterMs = event.downMs.toLong()
-                sink.notice(Notice.LinkRestored(event.downMs.toLong()))
-            }
-            is LinkEvent.SecurityWarning -> {
-                security = true
-                sink.notice(Notice.SecurityWarning)
-            }
-            LinkEvent.PeerStopped -> sink.notice(Notice.PeerStopped)
-            is LinkEvent.AlarmAcknowledged -> publishLink(now)
-            is LinkEvent.Hint ->
-                LinkMapping.linkHint(event.key)?.let { hint ->
-                    hints = if (event.active) hints + hint else hints - hint
-                }
-            else -> return false
-        }
-        return true
+    private fun onRestored(e: LinkEvent.LinkRestored) {
+        quiet.restoredAfterMs = e.downMs.toLong()
+        sink.notice(Notice.LinkRestored(e.downMs.toLong()))
     }
 
-    /** Noise, escalation and listen events; true when [event] was one of them. */
-    private fun onNoiseEvent(event: LinkEvent, now: Long): Boolean {
-        when (event) {
-            is LinkEvent.NoiseAlert -> onNoise(event, now)
-            is LinkEvent.NoiseEscalated -> onEscalated(event.afterMs.toLong())
-            is LinkEvent.PeerHeartbeat -> {
-                heartbeatRms = event.rms ?: 0.0
-                heartbeatAt = now
-            }
-            is LinkEvent.ListenChanged -> onListenChanged(event.enabled, now)
-            is LinkEvent.NoisePaused -> talk.noisePaused = event.paused
-            else -> return false
-        }
-        return true
+    private fun onSecurityWarning() {
+        security = true
+        sink.notice(Notice.SecurityWarning)
     }
 
-    /** What the baby device reports about itself; true when [event] was one of them. */
-    private fun onPeerEvent(event: LinkEvent, now: Long): Boolean {
-        when (event) {
-            is LinkEvent.PeerStatus -> onPeerStatus(event.status, now)
-            is LinkEvent.LowBattery ->
-                sink.notice(Notice.LowBattery(event.pct.toInt(), event.critical))
-            LinkEvent.ChargerUnplugged -> sink.notice(Notice.ChargerUnplugged)
-            is LinkEvent.MissedEvents -> onMissed(event)
-            else -> return false
-        }
-        return true
+    private fun onHint(e: LinkEvent.Hint) {
+        val hint = LinkMapping.linkHint(e.key) ?: return
+        hints = if (e.active) hints + hint else hints - hint
     }
 
-    /**
-     * Talk events; true when [event] was one of them. The remaining events are baby-side only
-     * (`TalkActive`), a gate echo (the parent learns the real threshold from `peer_status`) or
-     * persisted by the controller (`ParentPinned`, `MailboxesUpdated`), and show nothing here.
-     */
-    private fun onTalkEvent(event: LinkEvent, now: Long): Boolean {
-        when (event) {
-            is LinkEvent.TalkChanged -> onTalkChanged(event.state, now)
-            is LinkEvent.TalkPlayback ->
-                talk.unconfirmed = event.result == PlaybackResult.UNCONFIRMED
-            else -> return false
-        }
-        return true
+    private fun onHeartbeat(e: LinkEvent.PeerHeartbeat, now: ElapsedMs) {
+        heartbeatRms = e.rms ?: 0.0
+        heartbeatAt = now.value
     }
 
     /** The core starts a 10 s listen after a talk; its end arrives as `false`. */
-    private fun onListenChanged(enabled: Boolean, now: Long) {
+    private fun onListenChanged(enabled: Boolean, now: ElapsedMs) {
         if (!enabled && listen != ListenMode.OFF) {
             listen = ListenMode.OFF
             effects.listenStopped()
@@ -293,25 +280,25 @@ class ParentModel(
     }
 
     @Synchronized
-    fun onRemoteLevel(rms: Double, now: Long) {
+    fun onRemoteLevel(rms: Double, now: ElapsedMs) {
         remoteLevel = maxOf(rms, remoteLevel * DECAY)
-        remoteAt = now
-        tracker.onLevel(now, rms, threshold())
+        remoteAt = now.value
+        tracker.onLevel(now.value, rms, threshold())
         if (rms >= threshold()) {
-            lastLoudLevelAt = now
+            lastLoudLevelAt = now.value
             if (tracker.active) noiseLastWall = clock.wallMs()
         }
         publish(now)
     }
 
     @Synchronized
-    fun onTalkMicLevel(rms: Double, now: Long) {
-        talk.onMicLevel(rms, now)
+    fun onTalkMicLevel(rms: Double, now: ElapsedMs) {
+        talk.onMicLevel(rms, now.value)
         publish(now)
     }
 
     @Synchronized
-    fun onInboundStats(stats: InboundAudioStats, now: Long) {
+    fun onInboundStats(stats: InboundAudioStats, now: ElapsedMs) {
         val prev = statsPrev
         statsPrev = stats
         if (prev != null) {
@@ -326,20 +313,20 @@ class ParentModel(
     }
 
     @Synchronized
-    fun onTick(now: Long) {
+    fun onTick(now: ElapsedMs) {
         if (now - remoteAt > STALE_AUDIO_MS) remoteLevel *= DECAY
         endNoiseEventIfQuiet(now)
         endTestIfDue(now)
-        quiet.endAwaitingIfDue(now)
-        talk.tick(now)
+        quiet.endAwaitingIfDue(now.value)
+        talk.tick(now.value)
         endListenAtLimit(now)
-        silenceRequest.tick(now)
+        silenceRequest.tick(now.value)
         endSnoozeIfDue(now)
         publish(now)
     }
 
-    private fun endNoiseEventIfQuiet(now: Long) {
-        if (!tracker.tick(now)) return
+    private fun endNoiseEventIfQuiet(now: ElapsedMs) {
+        if (!tracker.tick(now.value)) return
         val wall = clock.wallMs()
         quiet.sinceWall =
             if (phase == LinkPhase.CONNECTED) wall - (now - tracker.lastLoudElapsedMs) else null
@@ -347,7 +334,7 @@ class ParentModel(
         sink.noiseEnded()
     }
 
-    private fun endTestIfDue(now: Long) {
+    private fun endTestIfDue(now: ElapsedMs) {
         val until = testUntilElapsed ?: return
         if (now < until) return
         testUntilElapsed = null
@@ -355,14 +342,14 @@ class ParentModel(
         if (!tracker.active) sink.noiseEnded()
     }
 
-    private fun endListenAtLimit(now: Long) {
+    private fun endListenAtLimit(now: ElapsedMs) {
         if (listen != ListenMode.ON || now - listenSince < AlertPolicy.LISTEN_MAX_MS) return
         listen = ListenMode.OFF
         effects.listenStopped()
     }
 
-    private fun endSnoozeIfDue(now: Long) {
-        if (!snooze.endIfDue(now)) return
+    private fun endSnoozeIfDue(now: ElapsedMs) {
+        if (!snooze.endIfDue(now.value)) return
         effects.snoozeEnded()
         // Noise that is still going at the end of the snooze alerts immediately.
         if (!tracker.active || now - lastLoudLevelAt >= STILL_LOUD_MS) return
@@ -376,9 +363,9 @@ class ParentModel(
 
     /** False when the request is ignored (not connected). */
     @Synchronized
-    fun setListen(mode: ListenMode, now: Long): Boolean {
+    fun setListen(mode: ListenMode, now: ElapsedMs): Boolean {
         if (phase != LinkPhase.CONNECTED && mode != ListenMode.OFF) return false
-        if (mode == ListenMode.ON && listen != ListenMode.ON) listenSince = now
+        if (mode == ListenMode.ON && listen != ListenMode.ON) listenSince = now.value
         listen = mode
         if (mode != ListenMode.OFF) talk.afterListenUntil = null
         if (mode != ListenMode.OFF) effects.muteRemote(false)
@@ -415,21 +402,21 @@ class ParentModel(
     @Synchronized
     fun talkPressed() {
         talk.pressed()
-        publish(clock.elapsedMs())
+        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     @Synchronized
     fun setTalkPermission(p: TalkPermission) {
         talk.permission = p
-        publish(clock.elapsedMs())
+        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     /** True while a request or a talk runs (the platform interrupts only then). */
     @Synchronized fun talkActive(): Boolean = talk.isActive()
 
     @Synchronized
-    fun requestSilence(now: Long) {
-        silenceRequest.start(now)
+    fun requestSilence(now: ElapsedMs) {
+        silenceRequest.start(now.value)
         publish(now)
     }
 
@@ -438,13 +425,13 @@ class ParentModel(
     fun dismissRestored() {
         quiet.restoredAfterMs = null
         quiet.missed = null
-        publish(clock.elapsedMs())
+        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     @Synchronized
     fun dismissMissed() {
         quiet.missed = null
-        publish(clock.elapsedMs())
+        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     // ---- internals ---------------------------------------------------------------------------
@@ -454,7 +441,7 @@ class ParentModel(
      * path and audio route as a real alert, but no sound event, so the monitor never says "Sound
      * detected" for it and a real alert during the test still raises as usual.
      */
-    private fun onTest(e: LinkEvent.NoiseAlert, now: Long) {
+    private fun onTest(e: LinkEvent.NoiseAlert, now: ElapsedMs) {
         testUntilElapsed = now + TEST_ALERT_MS
         effects.testAlertArrived(clock.wallMs())
         val kind = if (tracker.active) NoiseKind.CONTINUE else NoiseKind.NEW
@@ -463,11 +450,11 @@ class ParentModel(
         sink.noiseAlert(kind, true, e.snoozed, discreet())
     }
 
-    private fun onNoise(e: LinkEvent.NoiseAlert, now: Long) {
+    private fun onNoise(e: LinkEvent.NoiseAlert, now: ElapsedMs) {
         if (e.probe) return onTest(e, now)
         val wall = clock.wallMs()
-        val kind = tracker.onAlert(now)
-        lastLoudLevelAt = now
+        val kind = tracker.onAlert(now.value)
+        lastLoudLevelAt = now.value
         if (kind == NoiseKind.NEW || noiseSinceWall == null) {
             noiseSinceWall = wall
         }
@@ -506,8 +493,8 @@ class ParentModel(
         effects.muteRemote(false)
     }
 
-    private fun onTalkChanged(state: TalkState, now: Long) {
-        if (!talk.onChanged(state, now)) return
+    private fun onTalkChanged(state: TalkState, now: ElapsedMs) {
+        if (!talk.onChanged(state, now.value)) return
         // Detection was paused during the talk, so a quiet period restarts at its end
         // (`audio-monitoring` "After a talk"); a running noise event keeps its own state, and a
         // pending missed-sound report keeps quiet unearned ("Reconnected after the baby process
@@ -521,7 +508,7 @@ class ParentModel(
     }
 
     /** What the baby device's status says about talking, while no talk runs. */
-    private fun talkAvailability(now: Long): TalkUi {
+    private fun talkAvailability(now: ElapsedMs): TalkUi {
         if (talk.ui != TalkUi.Idle) return talk.ui
         if (phase != LinkPhase.CONNECTED) return TalkUi.Unavailable(TalkUnavailable.NOT_CONNECTED)
         val s = peerStatus ?: return TalkUi.Idle
@@ -531,7 +518,7 @@ class ParentModel(
             s.talk == TalkStatus.UNSUPPORTED -> TalkUi.Unavailable(TalkUnavailable.UNSUPPORTED)
             s.talk == TalkStatus.MUTED -> TalkUi.Unavailable(TalkUnavailable.MUTED)
             s.talker == Talker.OTHER -> TalkUi.Unavailable(TalkUnavailable.OTHER_TALKING)
-            retry != null && retry > now -> TalkUi.Unavailable(TalkUnavailable.COOLDOWN, retry)
+            retry != null && now < retry -> TalkUi.Unavailable(TalkUnavailable.COOLDOWN, retry)
             else -> TalkUi.Idle
         }
     }
@@ -542,10 +529,10 @@ class ParentModel(
         else NoisePause.OTHER
     }
 
-    private fun onPeerStatus(s: DeviceStatus, now: Long) {
+    private fun onPeerStatus(s: DeviceStatus, now: ElapsedMs) {
         peerStatus = s
-        peerStatusAt = now
-        silenceRequest.onPeerStatus(s.quietActive, now)
+        peerStatusAt = now.value
+        silenceRequest.onPeerStatus(s.quietActive, now.value)
     }
 
     private fun onMissed(e: LinkEvent.MissedEvents) {
@@ -555,7 +542,7 @@ class ParentModel(
         sink.notice(Notice.MissedEvents(shown, e.downMs.toLong()))
     }
 
-    private fun publishLink(now: Long) {
+    private fun publishLink(now: ElapsedMs) {
         val s = last ?: return
         val snapshot =
             LinkSnapshot(
@@ -571,15 +558,15 @@ class ParentModel(
         }
     }
 
-    private fun staleHint(now: Long): Boolean =
+    private fun staleHint(now: ElapsedMs): Boolean =
         peerAbsentSince?.let { now - it > STALE_PAIRING_MS } == true
 
-    private fun meter(now: Long): Float {
+    private fun meter(now: ElapsedMs): Float {
         val hb = if (now - heartbeatAt < HEARTBEAT_VISIBLE_MS) heartbeatRms else 0.0
         return maxOf(remoteLevel, hb).coerceIn(0.0, 1.0).toFloat()
     }
 
-    private fun publish(now: Long) {
+    private fun publish(now: ElapsedMs) {
         val connected = phase == LinkPhase.CONNECTED
         val s = last
         _state.value =

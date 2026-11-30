@@ -46,13 +46,13 @@ class BabyModel(private val clock: Clock) {
     }
 
     @Synchronized
-    fun onStatus(status: LinkStatus, now: Long) {
+    fun onStatus(status: LinkStatus, now: ElapsedMs) {
         last = status
         publish()
     }
 
     @Synchronized
-    fun onEvent(event: LinkEvent, now: Long) {
+    fun onEvent(event: LinkEvent, now: ElapsedMs) {
         // Only the parent's heartbeat proves the parent is there; nothing else on the baby does.
         when (event) {
             is LinkEvent.NoiseGateChanged ->
@@ -61,52 +61,61 @@ class BabyModel(private val clock: Clock) {
             // this event; the screen shows it only when someone wakes the display.
             is LinkEvent.ListenChanged ->
                 _state.value = _state.value.copy(parentListening = event.enabled)
-            is LinkEvent.ParentConnected -> {
-                parentName = event.name
-                // The parent's first verified heartbeat starts the kiosk's set-up confirmation.
-                if (firstContact == null) firstContact = now
-                publish()
-            }
-            is LinkEvent.TalkActive -> {
-                val talk = _state.value
-                _state.value =
-                    if (event.active) talk.copy(parentTalking = true)
-                    else
-                        talk.copy(
-                            parentTalking = false,
-                            lastTalk =
-                                LastTalkUi(
-                                    parentName.orEmpty(),
-                                    // The talk's start, like the web client.
-                                    clock.wallMs() - event.durationMs.toLong(),
-                                    event.durationMs.toLong(),
-                                ),
-                        )
-            }
+            is LinkEvent.ParentConnected -> onParentConnected(event, now)
+            is LinkEvent.TalkActive -> onTalkActive(event)
             is LinkEvent.SecurityWarning -> {
                 security = true
                 publish()
             }
-            is LinkEvent.Hint -> {
-                LinkMapping.linkHint(event.key)?.let { hint ->
-                    hints = if (event.active) hints + hint else hints - hint
-                }
-                publish()
-            }
+            is LinkEvent.Hint -> onHint(event)
             else -> Unit
         }
     }
 
+    private fun onParentConnected(event: LinkEvent.ParentConnected, now: ElapsedMs) {
+        parentName = event.name
+        // The parent's first verified heartbeat starts the kiosk's set-up confirmation.
+        if (firstContact == null) firstContact = now.value
+        publish()
+    }
+
+    private fun onTalkActive(event: LinkEvent.TalkActive) {
+        val talk = _state.value
+        if (event.active) {
+            _state.value = talk.copy(parentTalking = true)
+            return
+        }
+        _state.value =
+            talk.copy(
+                parentTalking = false,
+                lastTalk =
+                    LastTalkUi(
+                        parentName.orEmpty(),
+                        // The talk's start, like the web client.
+                        clock.wallMs() - event.durationMs.toLong(),
+                        event.durationMs.toLong(),
+                    ),
+            )
+    }
+
+    private fun onHint(event: LinkEvent.Hint) {
+        LinkMapping.linkHint(event.key)?.let { hint ->
+            hints = if (event.active) hints + hint else hints - hint
+        }
+        publish()
+    }
+
     @Synchronized
-    fun onMicLevel(rms: Double, now: Long) {
+    fun onMicLevel(rms: Double, now: ElapsedMs) {
         micLevel = rms.coerceIn(0.0, 1.0).toFloat()
-        if (rms == 0.0) zeroSince = zeroSince ?: now else zeroSince = null
+        if (rms == 0.0) zeroSince = zeroSince ?: now.value else zeroSince = null
         publish(now)
     }
 
     /** The platform's reading of this device's own battery; `plugged` is `EXTRA_PLUGGED != 0`. */
     @Synchronized
-    fun onOwnBattery(pct: Int, plugged: Boolean) {
+    fun onOwnBattery(battery: OwnBattery) {
+        val (pct, plugged) = battery
         val s = _state.value
         _state.value =
             s.copy(
@@ -136,7 +145,7 @@ class BabyModel(private val clock: Clock) {
         _state.value = _state.value.copy(silenceRestoredNotice = show)
     }
 
-    private fun publish(now: Long = clock.elapsedMs()) {
+    private fun publish(now: ElapsedMs = ElapsedMs(clock.elapsedMs())) {
         val s = last
         val silent = zeroSince?.let { now - it >= MIC_SILENT_MS } == true
         _state.value =

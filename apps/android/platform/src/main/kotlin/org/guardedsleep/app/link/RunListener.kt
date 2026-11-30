@@ -50,13 +50,12 @@ internal class RunListener(
 
     override fun onStatus(status: LinkStatus, at: ElapsedMs) {
         if (!host.isCurrent(r)) return
-        if (isParent) host.parentModel.onStatus(status, at.value)
-        else host.babyModel.onStatus(status, at.value)
+        if (isParent) host.parentModel.onStatus(status, at) else host.babyModel.onStatus(status, at)
         onPairingStatus(status)
         if (r.ackStopPending) resolveAckStop(status)
         if (shouldAutoListen(status)) {
             r.autoListenDone = true
-            host.parentModel.setListen(ListenMode.ON, at.value)
+            host.parentModel.setListen(ListenMode.ON, at)
             r.runner.input(LinkInput.SetListen(true))
         }
     }
@@ -83,8 +82,7 @@ internal class RunListener(
     override fun onEvent(event: LinkEvent, at: ElapsedMs) {
         if (!host.isCurrent(r)) return
         persist(event)
-        if (isParent) host.parentModel.onEvent(event, at.value)
-        else host.babyModel.onEvent(event, at.value)
+        if (isParent) host.parentModel.onEvent(event, at) else host.babyModel.onEvent(event, at)
     }
 
     private fun persist(event: LinkEvent) {
@@ -111,7 +109,7 @@ internal class RunListener(
     override fun onTick(at: ElapsedMs) {
         if (!host.isCurrent(r)) return
         if (isParent) {
-            host.parentModel.onTick(at.value)
+            host.parentModel.onTick(at)
             host.recheckReadinessIfDue(at)
         } else {
             readOwnBatteryIfDue(at)
@@ -124,25 +122,25 @@ internal class RunListener(
         if (last != null && at.value - last < OWN_BATTERY_MS) return
         // The kiosk shows the baby's own battery; the UI reads no device state itself.
         r.lastOwnBatteryAt = at.value
-        host.ownBattery()?.let { host.babyModel.onOwnBattery(it.pct, it.plugged) }
+        host.ownBattery()?.let { host.babyModel.onOwnBattery(it) }
     }
 
     override fun onMicLevel(rms: Double, at: ElapsedMs) {
-        if (host.isCurrent(r)) host.babyModel.onMicLevel(rms, at.value)
+        if (host.isCurrent(r)) host.babyModel.onMicLevel(rms, at)
     }
 
     override fun onRemoteLevel(rms: Double, at: ElapsedMs) {
-        if (host.isCurrent(r)) host.parentModel.onRemoteLevel(rms, at.value)
+        if (host.isCurrent(r)) host.parentModel.onRemoteLevel(rms, at)
     }
 
     override fun onTalkMicLevel(rms: Double, at: ElapsedMs) {
-        if (host.isCurrent(r)) host.parentModel.onTalkMicLevel(rms, at.value)
+        if (host.isCurrent(r)) host.parentModel.onTalkMicLevel(rms, at)
     }
 
     override fun onInboundStats(stats: InboundAudioStats, at: ElapsedMs) {
         if (!host.isCurrent(r)) return
         PocLog.event("stats", "packets_received" to stats.packetsReceived)
-        host.parentModel.onInboundStats(stats, at.value)
+        host.parentModel.onInboundStats(stats, at)
     }
 
     override fun onTornDown() = Unit

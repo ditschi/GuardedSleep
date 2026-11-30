@@ -635,7 +635,7 @@ class LinkController(
         r.runner = runner
         synchronized(this) { run = r }
         parentModel.reset()
-        if (role == Role.PARENT) parentModel.runStarted(clock.elapsedMs())
+        if (role == Role.PARENT) parentModel.runStarted(ElapsedMs(clock.elapsedMs()))
         babyModel.reset()
         babySilence.publishInactive()
         network.start { runner.input(LinkInput.NetworkAvailable) }

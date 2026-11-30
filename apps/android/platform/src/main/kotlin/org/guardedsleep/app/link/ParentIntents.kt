@@ -23,7 +23,7 @@ internal class ParentIntents(
 
     fun setListen(mode: ListenMode) {
         val r = currentRun() ?: return
-        if (parentModel.setListen(mode, clock.elapsedMs())) {
+        if (parentModel.setListen(mode, ElapsedMs(clock.elapsedMs()))) {
             r.runner.input(LinkInput.SetListen(mode != ListenMode.OFF))
         }
     }
@@ -70,7 +70,7 @@ internal class ParentIntents(
 
     fun requestSilenceBaby() {
         val r = currentRun() ?: return
-        parentModel.requestSilence(clock.elapsedMs())
+        parentModel.requestSilence(ElapsedMs(clock.elapsedMs()))
         r.runner.input(LinkInput.RequestQuiet)
     }
 
