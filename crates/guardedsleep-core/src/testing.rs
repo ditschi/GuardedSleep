@@ -194,15 +194,9 @@ pub fn handshake(
     let mut pending = vec![peer.here()];
     for _ in 0..8 {
         let mut next = Vec::new();
-        for p in pending.drain(..) {
-            let acts = link.handle(now, signal_frame(peer_id, &p));
-            for (to, payload) in signals_in(&acts) {
-                if to == peer_id
-                    && let Ok((_, Some(reply))) = peer.accept(now, &payload)
-                {
-                    next.push(reply);
-                }
-            }
+        for payload in pending.drain(..) {
+            let acts = link.handle(now, signal_frame(peer_id, &payload));
+            next.extend(replies_of(peer, now, peer_id, &acts));
             all.extend(acts);
         }
         if next.is_empty() {
@@ -212,3 +206,25 @@ pub fn handshake(
     }
     all
 }
+
+/// What `peer` answers to the signals `acts` addressed to it.
+fn replies_of(peer: &mut SealedPeer, now: u64, peer_id: &str, acts: &[LinkAction]) -> Vec<Value> {
+    signals_in(acts)
+        .into_iter()
+        .filter(|(to, _)| to == peer_id)
+        .filter_map(|(_, payload)| peer.accept(now, &payload).ok()?.1)
+        .collect()
+}
+
+/// A hex fingerprint in the upper-case colon form of an SDP (`AB:CD:...`).
+pub fn colon_fingerprint(hex: &str) -> String {
+    let chars: Vec<char> = hex.chars().collect();
+    chars
+        .chunks(2)
+        .map(|pair| pair.iter().collect::<String>().to_uppercase())
+        .collect::<Vec<_>>()
+        .join(":")
+}
+
+#[cfg(test)]
+mod tests;
