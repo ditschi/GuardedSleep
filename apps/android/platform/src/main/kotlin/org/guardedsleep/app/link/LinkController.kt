@@ -19,6 +19,7 @@ import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.TurnStore
 import org.guardedsleep.app.pairing.storedMailboxesFor
+import org.guardedsleep.app.readiness.DeviceCheckRequest
 import org.guardedsleep.app.readiness.DeviceChecker
 import org.guardedsleep.app.readiness.ReadinessChecker
 import org.guardedsleep.app.settings.NightClock

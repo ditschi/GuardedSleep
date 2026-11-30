@@ -12,6 +12,15 @@ import org.guardedsleep.app.ui.model.DeviceCheck
 import org.guardedsleep.app.ui.model.DeviceCheckReason
 import org.guardedsleep.app.ui.model.MailboxReach
 
+/** What one device check probes, read after the screen asked for it. */
+data class DeviceCheckRequest(
+    val mailboxUrls: List<String>,
+    /** WebRTC holds the microphone while a run is active: the sample would fail or steal it. */
+    val sampleMic: Boolean,
+    /** The alert threshold the room's level is judged against; null judges nothing. */
+    val threshold: Double? = null,
+)
+
 /** Facts about the baby phone, separated from the rules so the rules are testable on the JVM. */
 interface DeviceCheckEnv {
     fun micGranted(): Boolean
@@ -144,11 +153,10 @@ class DeviceChecker(
      * microphone; [thresholdRms] is the alert threshold the room's level is judged against.
      */
     fun check(
-        mailboxUrls: List<String>,
-        sampleMic: Boolean,
+        request: DeviceCheckRequest,
         cancelled: () -> Boolean = { false },
-        thresholdRms: Double? = null,
     ): DeviceCheckResult {
+        val (mailboxUrls, sampleMic, thresholdRms) = request
         // An address without a host is no mailbox: it is never probed or shown.
         val probes =
             mailboxUrls

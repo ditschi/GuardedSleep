@@ -51,6 +51,10 @@ object FeedbackPlans {
             return forLink(LinkPhase.RECONNECTING, 2, acknowledged)
         if (phase != LinkPhase.CONNECTING && phase != LinkPhase.RECONNECTING)
             return LinkFeedbackPlan()
+        return outagePlan(level, acknowledged)
+    }
+
+    private fun outagePlan(level: Int, acknowledged: Boolean): LinkFeedbackPlan {
         return when {
             level <= 0 -> LinkFeedbackPlan()
             level == 1 ->
