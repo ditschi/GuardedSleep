@@ -1,5 +1,7 @@
 //! Synthetic key material and fingerprints: recognisable by the lint, never real secrets.
 
+use guardedsleep_core::testing::colon_fingerprint;
+
 use crate::rng::{Rng, Seed};
 
 /// Synthetic PSK material: recognisable by the lint, never a real secret.
@@ -31,7 +33,7 @@ pub(super) fn confuse_fingerprint(sdp: &str, mitm_fp: &str) -> String {
             hidden = Some(v.trim_end().to_owned());
             body.push_str(&format!(
                 "a=fingerprint:sha-256 {}\r\n",
-                colon_upper(mitm_fp)
+                colon_fingerprint(mitm_fp)
             ));
         } else {
             body.push_str(line);
@@ -48,14 +50,6 @@ pub(super) fn synthetic_fp(n: u64) -> String {
     bytes[..4].copy_from_slice(b"SYNT");
     bytes[24..].copy_from_slice(&n.to_be_bytes());
     bytes.iter().map(|b| format!("{b:02x}")).collect()
-}
-
-pub fn colon_upper(fp: &str) -> String {
-    (0..fp.len())
-        .step_by(2)
-        .map(|i| fp[i..i + 2].to_uppercase())
-        .collect::<Vec<_>>()
-        .join(":")
 }
 
 /// Test seed of one `Link` run, derived from the scenario seed, the actor and the run number.

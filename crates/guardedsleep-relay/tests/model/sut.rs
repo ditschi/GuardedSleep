@@ -1,6 +1,6 @@
 //! The relay under test, driven by [`Op`]s and checked against the [`Model`].
 
-use guardedsleep_core::pairing::{admission_mac, derive_admission_key};
+use guardedsleep_core::pairing::{AdmissionChallenge, admission_mac, derive_admission_key};
 use guardedsleep_core::protocol::Role;
 use guardedsleep_relay::{
     Admission, ClientKey, ConnId, DeterministicEntropy, Millis, Relay, RelayConfig,
@@ -97,7 +97,12 @@ impl Sut {
             return "0".repeat(64);
         };
         let psk = if good { PSK } else { WRONG_PSK };
-        admission_mac(&derive_admission_key(&psk), nonce, role, ROOMS[room]).unwrap()
+        let challenge = AdmissionChallenge {
+            nonce,
+            role,
+            room_id: ROOMS[room],
+        };
+        admission_mac(&derive_admission_key(&psk), &challenge).unwrap()
     }
 
     /// Spends the connection's nonce; only the first, correct answer for the keyed room of a

@@ -2,7 +2,7 @@
 
 use super::common::*;
 use crate::attempt::{Attempt, AttemptConfig, AttemptEvent};
-use crate::pairing::pair_proof_mac_v3;
+use crate::pairing::{PairProofBinding, pair_proof_mac_v3};
 use crate::protocol::Role;
 
 #[test]
@@ -81,7 +81,13 @@ fn a_reflected_proof_never_verifies_the_parent() {
 #[test]
 fn proof_is_bound_to_this_attempts_fingerprints() {
     let OpenPair { mut parent, .. } = open_pair();
-    let replay = pair_proof_mac_v3(&PSK, Role::Baby, "room", "ffff", "eeee").unwrap();
+    let binding = PairProofBinding {
+        sender_role: Role::Baby,
+        room_id: "room",
+        fp_sender: "ffff",
+        fp_receiver: "eeee",
+    };
+    let replay = pair_proof_mac_v3(&PSK, &binding).unwrap();
     assert_eq!(
         parent.on_data_message(at(6), &proof_text(&replay)),
         vec![AttemptEvent::Mismatch]
@@ -105,7 +111,7 @@ fn only_the_first_early_proof_is_kept() {
     let (bs, ps) = (offer_sdp(&fpc(0xaa)), answer_sdp(&fpc(0xcc)));
     baby.on_local_description(at(1), desc(SdpType::Offer, &bs));
     baby.on_data_open(at(1));
-    let good = pair_proof_mac_v3(&PSK, Role::Parent, "room", &fph(0xcc), &fph(0xaa)).unwrap();
+    let good = parent_proof_for_cc_and_aa();
     baby.on_data_message(at(2), &proof_text(&"0".repeat(64)));
     baby.on_data_message(at(2), &proof_text(&good));
     let ev = baby

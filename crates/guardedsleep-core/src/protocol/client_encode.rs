@@ -32,7 +32,7 @@ pub fn encode_ping() -> String {
 }
 
 /// Joins a room on a relay that requires admission. It replaces `hello`: `mac` is
-/// `admission_mac(key, nonce, role, room_id)` over the nonce of this connection's `challenge`.
+/// `admission_mac(key, challenge)` over the nonce of this connection's `challenge`.
 pub fn encode_admit(role: Role, room_id: &str, mac: &str) -> String {
     json!({
         "type": "admit",

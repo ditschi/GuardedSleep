@@ -13,11 +13,13 @@ use guardedsleep_core::link::{
 };
 use guardedsleep_core::mailbox::{MailboxId, MailboxKind};
 use guardedsleep_core::pairing::{
-    decode_psk, derive_room_id, encode_psk, extract_sha256_fingerprint,
+    PairProofBinding, decode_psk, derive_room_id, encode_psk, extract_sha256_fingerprint,
     extract_sha256_fingerprint_v2_legacy, pair_proof_mac_v3,
 };
 use guardedsleep_core::protocol::{DataMessage, Role, encode_data_message, parse_data_message};
-use guardedsleep_core::testing::{decode_message, nonce_of, rewrite_message, seal_key};
+use guardedsleep_core::testing::{
+    colon_fingerprint, decode_message, nonce_of, rewrite_message, seal_key,
+};
 use serde_json::{Value, json};
 
 use crate::canary::CanarySet;
@@ -55,9 +57,7 @@ use self::model::{
     Conn, Delivery, Fault, FaultKind, Flow, Frame, RoomKey, Seat, Server, SockOwner,
 };
 pub use self::pc::Pc;
-pub use self::synth::{
-    SYNTH_FP_PREFIX_HEX, SYNTH_PSK_PREFIX, SYNTH_SEED_PREFIX, colon_upper, synthetic_psk,
-};
+pub use self::synth::{SYNTH_FP_PREFIX_HEX, SYNTH_PSK_PREFIX, SYNTH_SEED_PREFIX, synthetic_psk};
 use self::synth::{confuse_fingerprint, link_seed, synthetic_fp, valid_v3_room};
 
 pub type Time = u64;

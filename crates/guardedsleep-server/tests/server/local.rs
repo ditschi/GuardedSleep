@@ -4,7 +4,9 @@ use crate::support::*;
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use guardedsleep_core::pairing::{admission_mac, derive_admission_key};
+use guardedsleep_core::pairing::{
+    AdmissionChallenge, AdmissionKey, admission_mac, derive_admission_key,
+};
 use guardedsleep_core::protocol::Role;
 use guardedsleep_server::RunningServer;
 
@@ -15,6 +17,16 @@ struct Local {
     lan: SocketAddr,
     ui: SocketAddr,
     dir: std::path::PathBuf,
+}
+
+/// The answer of `key`'s holder to a connection's `nonce`.
+fn answer(key: &AdmissionKey, nonce: &str, role: Role) -> String {
+    let challenge = AdmissionChallenge {
+        nonce,
+        role,
+        room_id: ROOM_V3,
+    };
+    admission_mac(key, &challenge).unwrap()
 }
 
 async fn local(name: &str) -> Local {
@@ -131,13 +143,7 @@ async fn local_mode_admits_only_joiners_that_hold_the_registered_key() {
     // Wrong key.
     let mut bad = Client::connect(l.lan, "/").await;
     let nonce = bad.recv().await["nonce"].as_str().unwrap().to_owned();
-    let mac = admission_mac(
-        &derive_admission_key(&[6; 32]),
-        &nonce,
-        Role::Parent,
-        ROOM_V3,
-    )
-    .unwrap();
+    let mac = answer(&derive_admission_key(&[6; 32]), &nonce, Role::Parent);
     bad.send(
         json!({"type":"admit","role":"parent","roomId":ROOM_V3,"protocolVersion":3,"mac":mac}),
     )
@@ -154,7 +160,7 @@ async fn local_mode_admits_only_joiners_that_hold_the_registered_key() {
     // Right key; the replayed first message on a new connection fails.
     let mut good = Client::connect(l.lan, "/").await;
     let nonce = good.recv().await["nonce"].as_str().unwrap().to_owned();
-    let mac = admission_mac(&key, &nonce, Role::Parent, ROOM_V3).unwrap();
+    let mac = answer(&key, &nonce, Role::Parent);
     let admit =
         json!({"type":"admit","role":"parent","roomId":ROOM_V3,"protocolVersion":3,"mac":mac});
     good.send(admit.clone()).await;
@@ -176,7 +182,7 @@ async fn local_mode_admits_only_joiners_that_hold_the_registered_key() {
     assert_eq!(status, 204);
     let mut late = Client::connect(l.lan, "/").await;
     let nonce = late.recv().await["nonce"].as_str().unwrap().to_owned();
-    let mac = admission_mac(&key, &nonce, Role::Baby, ROOM_V3).unwrap();
+    let mac = answer(&key, &nonce, Role::Baby);
     late.send(json!({"type":"admit","role":"baby","roomId":ROOM_V3,"protocolVersion":3,"mac":mac}))
         .await;
     assert_eq!(late.recv().await["code"], "ADMISSION_FAILED");

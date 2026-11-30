@@ -2,14 +2,15 @@
 //! reflection and the forged traffic of the outsider.
 
 use guardedsleep_core::envelope::MessageClass;
-use guardedsleep_core::pairing::pair_proof_mac_v3;
+use guardedsleep_core::pairing::{PairProofBinding, pair_proof_mac_v3};
 use guardedsleep_core::protocol::{
     DataMessage, IceCandidate, Role, SignalPayload, encode_data_message, encode_signal,
     parse_data_message, signal_payload_json,
 };
+use guardedsleep_core::testing::colon_fingerprint;
 
 use super::RawMode;
-use crate::world::{ActorIx, PcHandle, World, colon_upper};
+use crate::world::{ActorIx, PcHandle, World};
 
 impl World {
     /// `PskStop`: once it has seen the parent's session, a stop notice sealed to it (the parent never
@@ -47,7 +48,13 @@ impl World {
             return;
         };
         let my_fp = self.actors[a].pcs[&h.raw()].fp.clone();
-        if let Some(mac) = pair_proof_mac_v3(&psk, Role::Parent, &room, &my_fp, &baby_fp) {
+        let binding = PairProofBinding {
+            sender_role: Role::Parent,
+            room_id: &room,
+            fp_sender: &my_fp,
+            fp_receiver: &baby_fp,
+        };
+        if let Some(mac) = pair_proof_mac_v3(&psk, &binding) {
             self.send_data(a, h, encode_data_message(&DataMessage::PairProof { mac }));
         }
     }
@@ -84,7 +91,7 @@ impl World {
             sdp_type: "offer".into(),
             sdp: format!(
                 "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=sendonly\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=recvonly\r\na=fingerprint:sha-256 {}\r\n",
-                colon_upper(&fp)
+                colon_fingerprint(&fp)
             ),
             re: None,
         };
