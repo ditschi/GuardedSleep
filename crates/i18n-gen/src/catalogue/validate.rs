@@ -3,7 +3,7 @@
 
 use super::parsed::signature;
 use super::{
-    CRITICAL_FILE, Catalogue, MARKERS, MASTER, META_KEY, Parsed, lookup, plural_categories,
+    CRITICAL_FILE, Catalogue, Locale, MARKERS, MASTER, META_KEY, Parsed, lookup, plural_categories,
 };
 use crate::critical::rendered_len;
 use crate::icu::{Node, parse, plural_nodes};
@@ -69,7 +69,7 @@ fn validate_meta(cat: &Catalogue, rep: &mut Report) {
             continue;
         };
         validate_default_marker(l, m.default.as_deref(), rep);
-        let flat = cat.get(l);
+        let flat = cat.get(Locale(l));
         for k in m.reviewed.iter().filter(|k| lookup(flat, k).is_none()) {
             rep.errors.push(format!(
                 "{l}: \"{META_KEY}.reviewed\" lists unknown key \"{k}\""
@@ -113,7 +113,7 @@ fn parse_locales(cat: &Catalogue, rep: &mut Report) -> Vec<(String, Parsed)> {
 
 /// Keys the master has and a locale misses (critical ones only) and keys a locale has extra.
 fn check_key_sets(cat: &Catalogue, rep: &mut Report) {
-    let master = cat.get(MASTER);
+    let master = cat.master();
     for (l, flat) in cat.locales.iter().filter(|(l, _)| l != MASTER) {
         for (k, _) in master {
             if lookup(flat, k).is_none() && cat.critical.is_critical(k) {
@@ -218,7 +218,7 @@ impl LocaleCheck<'_> {
 /// Missing non-critical keys are fine: they fall back to the master in the output.
 pub fn validate(cat: &Catalogue) -> Report {
     let mut rep = Report::default();
-    let master_keys: Vec<&str> = cat.get(MASTER).iter().map(|(k, _)| k.as_str()).collect();
+    let master_keys: Vec<&str> = cat.master().iter().map(|(k, _)| k.as_str()).collect();
     for p in cat.critical.stale(&master_keys) {
         rep.errors.push(format!(
             "{CRITICAL_FILE}: pattern \"{p}\" matches no key in {MASTER}.json (renamed or removed key?)"

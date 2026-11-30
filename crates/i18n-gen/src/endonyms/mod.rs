@@ -8,7 +8,7 @@
 //! Order of the generated list: `en` first, then the remaining locale tags alphabetically (the
 //! order of `Catalogue::tags`). The clients put their translated "match system" entry before it.
 
-use crate::catalogue::Catalogue;
+use crate::catalogue::{Catalogue, Locale};
 use crate::issues::Issues;
 use serde_json::Value;
 use std::path::Path;
@@ -19,7 +19,6 @@ pub const ENDONYMS_FILE: &str = "endonyms.json";
 mod directions;
 mod render;
 
-pub use directions::direction_of;
 pub use render::{render_android_choices, render_web_module};
 
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -39,10 +38,10 @@ impl Endonyms {
         Ok(Endonyms(out))
     }
 
-    pub fn get(&self, tag: &str) -> Option<&str> {
+    pub fn get(&self, tag: Locale) -> Option<&str> {
         self.0
             .iter()
-            .find(|(t, _)| t == tag)
+            .find(|(t, _)| t == tag.0)
             .map(|(_, n)| n.as_str())
     }
 
@@ -57,7 +56,7 @@ impl Endonyms {
     fn missing_names(&self, cat: &Catalogue) -> Vec<String> {
         cat.tags()
             .iter()
-            .filter(|t| self.get(t).is_none())
+            .filter(|t| self.get(**t).is_none())
             .map(|t| format!("{ENDONYMS_FILE}: no endonym for locale \"{t}\""))
             .collect()
     }
@@ -66,7 +65,7 @@ impl Endonyms {
         let tags = cat.tags();
         self.0
             .iter()
-            .filter(|(t, _)| !tags.contains(&t.as_str()))
+            .filter(|(t, _)| !tags.contains(&Locale(t)))
             .map(|(t, _)| {
                 format!("{ENDONYMS_FILE}: \"{t}\" is not a locale in locales/ (stale entry?)")
             })
@@ -74,9 +73,9 @@ impl Endonyms {
     }
 
     /// (tag, endonym) of the given locales, in the given order.
-    pub fn of<'a>(&'a self, tags: &[&'a str]) -> Vec<(&'a str, &'a str)> {
+    pub fn of<'a>(&'a self, tags: &[Locale<'a>]) -> Vec<(Locale<'a>, &'a str)> {
         tags.iter()
-            .filter_map(|t| self.get(t).map(|n| (*t, n)))
+            .filter_map(|t| self.get(*t).map(|n| (*t, n)))
             .collect()
     }
 }
@@ -84,7 +83,7 @@ impl Endonyms {
 fn missing_directions(cat: &Catalogue) -> Vec<String> {
     cat.tags()
         .iter()
-        .filter(|t| direction_of(t).is_none())
+        .filter(|t| t.direction().is_none())
         .map(|t| {
             format!(
                 "endonyms.rs: no text direction for locale \"{t}\" (add its language to DIRECTIONS)"

@@ -13,9 +13,10 @@
 //!   (`core.<camelCase>`, a core integration test fails when one is missing), and the clients look
 //!   it up by that rule, so no literal exists to find.
 
-use crate::android::{android_name, is_android_key};
 use std::collections::HashSet;
 use std::path::Path;
+
+use crate::catalogue::MessageKey;
 
 mod literals;
 mod sources;
@@ -37,16 +38,16 @@ impl Usage {
         }
     }
 
-    pub fn is_used(&self, key: &str) -> bool {
-        key.split('.').next() == Some(CORE_GROUP)
-            || self.web.contains(key)
-            || (is_android_key(key) && self.android.contains(&android_name(key)))
+    pub fn is_used(&self, key: MessageKey) -> bool {
+        key.group() == CORE_GROUP
+            || self.web.contains(key.0)
+            || (key.is_android() && self.android.contains(&key.android_name()))
     }
 }
 
 /// Problems for every master key that nothing references.
 pub fn unused_keys<'a>(keys: impl Iterator<Item = &'a str>, usage: &Usage) -> Vec<String> {
-    keys.filter(|k| !usage.is_used(k))
+    keys.filter(|k| !usage.is_used(MessageKey(k)))
         .map(|k| {
             format!(
                 "unused key \"{k}\" (no Android resource, web literal or core message key uses it; delete it)"

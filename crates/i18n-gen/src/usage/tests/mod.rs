@@ -4,38 +4,53 @@ use std::path::Path;
 
 use super::*;
 
-fn write(root: &Path, rel: &str, body: &str) {
-    let p = root.join(rel);
-    fs::create_dir_all(p.parent().unwrap()).unwrap();
-    fs::write(p, body).unwrap();
+/// A file of the fixture tree: its path below the root and its text.
+struct TestFile<'a> {
+    rel: &'a str,
+    body: &'a str,
+}
+
+impl TestFile<'_> {
+    fn write_to(&self, root: &Path) {
+        let p = root.join(self.rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, self.body).unwrap();
+    }
 }
 
 fn fixture() -> (tempdir::Dir, Usage) {
     let d = tempdir::Dir::new();
-    write(
-        d.path(),
-        "android/app/src/main/kotlin/A.kt",
-        "Text(stringResource(R.string.native_ui_title))\n\
-         pluralStringResource(R.plurals.native_ui_missed, n, n)\n",
-    );
-    write(
-        d.path(),
-        "android/app/src/main/res/xml/c.xml",
-        "<x android:label=\"@string/native_ui_label\"/>",
-    );
-    // Build output is not source: its references do not count.
-    write(
-        d.path(),
-        "android/app/build/gen/B.kt",
-        "R.string.native_ui_only_in_build",
-    );
-    write(
-        d.path(),
-        "web/src/Screen.svelte",
-        "<p>{$t(\"web.a.title\")}</p>\n<script>const MAP = { x: 'web.a.mapped', y: `web.a.tpl` };</script>",
-    );
-    write(d.path(), "web/src/a.test.ts", "t(\"web.a.only_in_test\")");
-    write(d.path(), "web/src/generated/en.ts", "\"web.a.generated\"");
+    let files = [
+        TestFile {
+            rel: "android/app/src/main/kotlin/A.kt",
+            body: "Text(stringResource(R.string.native_ui_title))\n\
+             pluralStringResource(R.plurals.native_ui_missed, n, n)\n",
+        },
+        TestFile {
+            rel: "android/app/src/main/res/xml/c.xml",
+            body: "<x android:label=\"@string/native_ui_label\"/>",
+        },
+        // Build output is not source: its references do not count.
+        TestFile {
+            rel: "android/app/build/gen/B.kt",
+            body: "R.string.native_ui_only_in_build",
+        },
+        TestFile {
+            rel: "web/src/Screen.svelte",
+            body: "<p>{$t(\"web.a.title\")}</p>\n<script>const MAP = { x: 'web.a.mapped', y: `web.a.tpl` };</script>",
+        },
+        TestFile {
+            rel: "web/src/a.test.ts",
+            body: "t(\"web.a.only_in_test\")",
+        },
+        TestFile {
+            rel: "web/src/generated/en.ts",
+            body: "\"web.a.generated\"",
+        },
+    ];
+    for file in &files {
+        file.write_to(d.path());
+    }
     let u = Usage::scan(&d.path().join("android"), &d.path().join("web/src"));
     (d, u)
 }
@@ -43,23 +58,27 @@ fn fixture() -> (tempdir::Dir, Usage) {
 #[test]
 fn android_plural_and_xml_references_count() {
     let (_d, u) = fixture();
-    assert!(u.is_used("native.ui.title"));
-    assert!(u.is_used("native.ui.missed"));
-    assert!(u.is_used("native.ui.label"));
-    assert!(!u.is_used("native.ui.onlyInBuild"));
+    assert!(u.is_used(MessageKey("native.ui.title")));
+    assert!(u.is_used(MessageKey("native.ui.missed")));
+    assert!(u.is_used(MessageKey("native.ui.label")));
+    assert!(!u.is_used(MessageKey("native.ui.onlyInBuild")));
 }
 
 #[test]
 fn web_literals_in_calls_maps_and_templates_count() {
     let (_d, u) = fixture();
-    assert!(u.is_used("web.a.title") && u.is_used("web.a.mapped") && u.is_used("web.a.tpl"));
+    assert!(
+        u.is_used(MessageKey("web.a.title"))
+            && u.is_used(MessageKey("web.a.mapped"))
+            && u.is_used(MessageKey("web.a.tpl"))
+    );
 }
 
 #[test]
 fn tests_and_generated_bundles_do_not_count() {
     let (_d, u) = fixture();
-    assert!(!u.is_used("web.a.only_in_test"));
-    assert!(!u.is_used("web.a.generated"));
+    assert!(!u.is_used(MessageKey("web.a.only_in_test")));
+    assert!(!u.is_used(MessageKey("web.a.generated")));
 }
 
 #[test]
@@ -69,14 +88,14 @@ fn android_names_do_not_use_web_only_groups() {
         android: HashSet::from(["web_a_title".to_string()]),
         web: HashSet::new(),
     };
-    assert!(!u.is_used("web.a.title"));
+    assert!(!u.is_used(MessageKey("web.a.title")));
 }
 
 #[test]
 fn core_group_is_used_by_rule() {
     let (_d, u) = fixture();
-    assert!(u.is_used("core.serverUnreachable"));
-    assert!(!u.is_used("corex.serverUnreachable"));
+    assert!(u.is_used(MessageKey("core.serverUnreachable")));
+    assert!(!u.is_used(MessageKey("corex.serverUnreachable")));
 }
 
 #[test]

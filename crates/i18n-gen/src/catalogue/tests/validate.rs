@@ -61,7 +61,7 @@ fn missing_critical_key_leaves_the_locale_unshipped_and_names_it() {
     );
     // The locale is dropped from generation; the others stay.
     let shipped = c.without(&rep.unshipped_locales());
-    assert_eq!(shipped.tags(), ["en", "fr", "es"]);
+    assert_eq!(shipped.tags(), [Locale("en"), Locale("fr"), Locale("es")]);
 }
 
 #[test]

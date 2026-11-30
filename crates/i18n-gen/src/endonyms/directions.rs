@@ -1,5 +1,7 @@
 //! Text direction of a locale.
 
+use crate::catalogue::Locale;
+
 /// Text direction per base language, for the shipped locales and the plausible next ones. An
 /// explicit table (no "rtl list, ltr otherwise") so a new locale with an unlisted language fails
 /// `check` until someone decides its direction.
@@ -30,8 +32,10 @@ const DIRECTIONS: &[(&str, &str)] = &[
     ("zh", "ltr"),
 ];
 
-/// "rtl" or "ltr" for a locale tag (`zh-Hans` looks up `zh`).
-pub fn direction_of(tag: &str) -> Option<&'static str> {
-    let base = tag.split('-').next().unwrap_or(tag);
-    DIRECTIONS.iter().find(|(l, _)| *l == base).map(|(_, d)| *d)
+impl Locale<'_> {
+    /// "rtl" or "ltr" for a locale tag (`zh-Hans` looks up `zh`).
+    pub fn direction(&self) -> Option<&'static str> {
+        let base = self.0.split('-').next().unwrap_or(self.0);
+        DIRECTIONS.iter().find(|(l, _)| *l == base).map(|(_, d)| *d)
+    }
 }

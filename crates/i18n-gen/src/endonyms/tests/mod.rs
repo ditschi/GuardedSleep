@@ -1,7 +1,7 @@
 use super::*;
 use crate::catalogue::Flat;
 
-fn cat(tags: &[&str]) -> Catalogue {
+fn cat(tags: &[Locale]) -> Catalogue {
     let one: Flat = vec![("a.b".into(), "x".into())];
     Catalogue::new(tags.iter().map(|t| (t.to_string(), one.clone())).collect())
 }
@@ -20,7 +20,7 @@ fn parse_rejects_non_strings_and_empty_names() {
 fn validate_names_missing_and_stale_entries() {
     let e = Endonyms::parse(r#"{"en":"English","fr":"Français"}"#).unwrap();
     let mut issues = Issues::default();
-    e.validate(&cat(&["en", "de"]), &mut issues);
+    e.validate(&cat(&[Locale("en"), Locale("de")]), &mut issues);
     assert_eq!(issues.len(), 2, "{issues:?}");
     assert!(issues.iter().any(|i| i.contains("locale \"de\"")));
     assert!(issues.iter().any(|i| i.contains("\"fr\" is not a locale")));
@@ -29,7 +29,7 @@ fn validate_names_missing_and_stale_entries() {
 #[test]
 fn web_module_lists_locales_in_catalogue_order_with_endonyms() {
     let e = Endonyms::parse(NAMES).unwrap();
-    let (name, ts) = render_web_module(&cat(&["en", "de", "zh-Hans"]), &e);
+    let (name, ts) = render_web_module(&cat(&[Locale("en"), Locale("de"), Locale("zh-Hans")]), &e);
     assert_eq!(name, "locales.ts");
     assert!(ts.contains(r#"export const LOCALES = ["en", "de", "zh-Hans"] as const;"#));
     assert!(ts.contains(r#""zh-Hans": "中文（简体）","#));
@@ -39,23 +39,27 @@ fn web_module_lists_locales_in_catalogue_order_with_endonyms() {
 
 #[test]
 fn directions_cover_shipped_locales_and_reach_the_web_module() {
-    assert_eq!(direction_of("ar"), Some("rtl"));
-    assert_eq!(direction_of("he"), Some("rtl"));
-    assert_eq!(direction_of("zh-Hans"), Some("ltr"));
-    assert_eq!(direction_of("xx"), None);
+    assert_eq!(Locale("ar").direction(), Some("rtl"));
+    assert_eq!(Locale("he").direction(), Some("rtl"));
+    assert_eq!(Locale("zh-Hans").direction(), Some("ltr"));
+    assert_eq!(Locale("xx").direction(), None);
     let e = Endonyms::parse(r#"{"en":"English","ar":"العربية","xx":"X"}"#).unwrap();
     let mut issues = Issues::default();
-    e.validate(&cat(&["en", "ar", "xx"]), &mut issues);
+    e.validate(
+        &cat(&[Locale("en"), Locale("ar"), Locale("xx")]),
+        &mut issues,
+    );
     assert_eq!(issues.len(), 1, "{issues:?}");
     assert!(issues[0].contains("no text direction for locale \"xx\""));
-    let (_, ts) = render_web_module(&cat(&["en", "ar"]), &e);
+    let (_, ts) = render_web_module(&cat(&[Locale("en"), Locale("ar")]), &e);
     assert!(ts.contains(r#""ar": "rtl","#) && ts.contains(r#""en": "ltr","#));
 }
 
 #[test]
 fn android_choices_are_parallel_arrays_in_catalogue_order() {
     let e = Endonyms::parse(NAMES).unwrap();
-    let (name, xml) = render_android_choices(&cat(&["en", "de", "zh-Hans"]), &e);
+    let (name, xml) =
+        render_android_choices(&cat(&[Locale("en"), Locale("de"), Locale("zh-Hans")]), &e);
     assert_eq!(name, "values/language_choices.xml");
     let tags = xml.split("language_endonyms").next().unwrap();
     assert!(tags.contains("<item>en</item>") && tags.contains("<item>zh-Hans</item>"));

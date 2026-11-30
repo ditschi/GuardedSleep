@@ -1,5 +1,7 @@
 //! Position in the message text: peeking, skipping whitespace and reading words.
 
+use super::choice::{Word, WordKind};
+
 pub struct Cursor {
     chars: Vec<char>,
     pos: usize,
@@ -27,12 +29,13 @@ impl Cursor {
         self.chars.get(self.pos + 1).copied()
     }
 
-    pub fn advance(&mut self, count: usize) {
-        self.pos += count;
+    pub fn bump(&mut self) {
+        self.pos += 1;
     }
 
-    pub fn bump(&mut self) {
-        self.advance(1);
+    /// Consumes the current character and the one after it (a doubled apostrophe).
+    pub fn bump_pair(&mut self) {
+        self.pos += 2;
     }
 
     pub fn skip_whitespace(&mut self) {
@@ -64,13 +67,12 @@ impl Cursor {
         self.take_while(|c| c.is_ascii_alphabetic())
     }
 
-    /// A word up to whitespace, `,`, `{` or `}`; it must pass `valid`, which names it `what` in
-    /// the error.
-    pub fn word(&mut self, valid: fn(&str) -> bool, what: &str) -> Result<String, String> {
+    /// A word up to whitespace, `,`, `{` or `}`; it must be what `kind` accepts.
+    pub fn word(&mut self, kind: WordKind) -> Result<String, String> {
         self.skip_whitespace();
         let w = self.take_while(|c| !c.is_whitespace() && !matches!(c, ',' | '{' | '}'));
-        if w.is_empty() || !valid(&w) {
-            return Err(self.fail(&format!("invalid {what} \"{w}\"")));
+        if w.is_empty() || !kind.accepts(&Word(&w)) {
+            return Err(self.fail(&format!("invalid {} \"{w}\"", kind.describe())));
         }
         Ok(w)
     }

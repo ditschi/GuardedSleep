@@ -1,7 +1,8 @@
 //! The language lists of the shipped locales: the web module and the Android arrays.
 
-use super::{Catalogue, Endonyms, direction_of};
+use super::{Catalogue, Endonyms};
 use crate::android::escape_text;
+use crate::catalogue::Locale;
 use serde_json::Value;
 
 fn js(s: &str) -> String {
@@ -12,31 +13,31 @@ fn js(s: &str) -> String {
 /// client. Locale tags are the file names (`zh-Hans.json`).
 pub fn render_web_module(cat: &Catalogue, endonyms: &Endonyms) -> (String, String) {
     let tags = cat.tags();
-    let ident = |t: &str| format!("b_{}", t.replace('-', "_"));
+    let ident = |t: Locale| format!("b_{}", t.0.replace('-', "_"));
     let mut s = String::from(WEB_BANNER);
     for t in &tags {
-        s.push_str(&format!("import {} from \"./{t}.json\";\n", ident(t)));
+        s.push_str(&format!("import {} from \"./{t}.json\";\n", ident(*t)));
     }
-    let list = tags.iter().map(|t| js(t)).collect::<Vec<_>>().join(", ");
+    let list = tags.iter().map(|t| js(t.0)).collect::<Vec<_>>().join(", ");
     s.push_str(&format!("\nexport const LOCALES = [{list}] as const;\n"));
     s.push_str("export type Locale = (typeof LOCALES)[number];\n\n");
     s.push_str("/** Each language in its own name; the same in every UI language. */\n");
     s.push_str("export const ENDONYMS: Readonly<Record<Locale, string>> = {\n");
     for (t, n) in endonyms.of(&tags) {
-        s.push_str(&format!("  {}: {},\n", js(t), js(n)));
+        s.push_str(&format!("  {}: {},\n", js(t.0), js(n)));
     }
     s.push_str("};\n\n/** Text direction per locale, for `<html dir>`. */\n");
     s.push_str("export const DIRECTIONS: Readonly<Record<Locale, \"ltr\" | \"rtl\">> = {\n");
     for t in &tags {
         s.push_str(&format!(
             "  {}: {},\n",
-            js(t),
-            js(direction_of(t).unwrap_or("ltr"))
+            js(t.0),
+            js(t.direction().unwrap_or("ltr"))
         ));
     }
     s.push_str("};\n\nexport const GENERATED_BUNDLES = {\n");
     for t in &tags {
-        s.push_str(&format!("  {}: {},\n", js(t), ident(t)));
+        s.push_str(&format!("  {}: {},\n", js(t.0), ident(*t)));
     }
     s.push_str("} as const;\n");
     ("locales.ts".to_string(), s)
@@ -57,7 +58,7 @@ pub fn render_android_choices(cat: &Catalogue, endonyms: &Endonyms) -> (String, 
     };
     let xml = format!(
         "{ANDROID_BANNER}<resources>\n{}{}</resources>\n",
-        array("language_tags", pairs.iter().map(|(t, _)| *t).collect()),
+        array("language_tags", pairs.iter().map(|(t, _)| t.0).collect()),
         array("language_endonyms", pairs.iter().map(|(_, n)| *n).collect()),
     );
     ("values/language_choices.xml".to_string(), xml)

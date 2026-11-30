@@ -1,22 +1,27 @@
 //! One message of one locale as Android XML: a `<string>` or a `<plurals>`.
 
-use super::naming::android_name;
 use super::text::{Ctx, finish, render};
+use crate::catalogue::{Locale, MessageKey};
 use crate::icu::{ArgKind, Case, Node, collect_args, has_select, plural_nodes};
 use crate::issues::Issues;
 
 const QUANTITIES: [&str; 6] = ["zero", "one", "two", "few", "many", "other"];
 
 pub struct Entry<'a> {
-    locale: &'a str,
-    key: &'a str,
+    locale: Locale<'a>,
+    key: MessageKey<'a>,
     nodes: &'a [Node],
     /// Arguments of the master message: their order fixes the positions in every locale.
     args: Vec<(String, ArgKind)>,
 }
 
 impl<'a> Entry<'a> {
-    pub fn new(locale: &'a str, key: &'a str, nodes: &'a [Node], master_nodes: &[Node]) -> Self {
+    pub fn new(
+        locale: Locale<'a>,
+        key: MessageKey<'a>,
+        nodes: &'a [Node],
+        master_nodes: &[Node],
+    ) -> Self {
         Entry {
             locale,
             key,
@@ -64,7 +69,7 @@ impl<'a> Entry<'a> {
         } else {
             " formatted=\"false\""
         };
-        let name = android_name(self.key);
+        let name = self.key.android_name();
         Some(format!("    <string name=\"{name}\"{attr}>{body}</string>"))
     }
 
@@ -107,7 +112,7 @@ impl<'a> Entry<'a> {
         }
         Some(format!(
             "    <plurals name=\"{}\">\n{}\n    </plurals>",
-            android_name(self.key),
+            self.key.android_name(),
             items.join("\n")
         ))
     }

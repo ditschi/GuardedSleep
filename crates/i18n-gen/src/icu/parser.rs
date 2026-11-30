@@ -1,6 +1,6 @@
 //! Recursive-descent parser of the ICU subset. Errors name the character offset.
 
-use super::choice::{Choice, is_name};
+use super::choice::{Choice, Word, WordKind};
 use super::cursor::Cursor;
 use super::{Case, Node};
 
@@ -81,7 +81,7 @@ impl Parser {
         match self.cur.peek_next() {
             Some('\'') => {
                 out.text.push('\'');
-                self.cur.advance(2);
+                self.cur.bump_pair();
                 Ok(())
             }
             Some('{' | '}') => self.quoted(out),
@@ -101,7 +101,7 @@ impl Parser {
                 None => return Err(self.cur.fail("unterminated apostrophe quote")),
                 Some('\'') if self.cur.peek_next() == Some('\'') => {
                     out.text.push('\'');
-                    self.cur.advance(2);
+                    self.cur.bump_pair();
                 }
                 Some('\'') => {
                     self.cur.bump();
@@ -118,7 +118,7 @@ impl Parser {
     /// `{name}`, or `{name, plural|select, cases}`; the opening brace is at the position.
     fn argument(&mut self, in_plural: bool) -> Result<Node, String> {
         self.cur.bump();
-        let name = self.cur.word(is_name, "argument name")?;
+        let name = self.cur.word(WordKind::ArgumentName)?;
         if self.name_is_complete()? {
             return Ok(Node::Arg(name));
         }
@@ -149,7 +149,7 @@ impl Parser {
     fn choice(&mut self) -> Result<Choice, String> {
         self.cur.skip_whitespace();
         let kind = self.cur.letters();
-        let Some(choice) = Choice::from_keyword(&kind) else {
+        let Some(choice) = Word(&kind).choice() else {
             return Err(self.cur.fail(&format!(
                 "unsupported argument type \"{kind}\" (only plural and select)"
             )));
@@ -174,27 +174,26 @@ impl Parser {
                 None => return Err(self.cur.fail("unterminated argument")),
                 _ => {}
             }
-            let (valid, what) = choice.selector();
-            let sel = self.cur.word(valid, what)?;
+            let sel = self.cur.word(choice.selector())?;
             if cases.iter().any(|c| c.sel == sel) {
                 return Err(self.cur.fail(&format!("duplicate selector \"{sel}\"")));
             }
-            let body = self.case_body(&sel, choice.counts() || in_plural)?;
+            let body = self.case_body(Word(&sel), choice.counts() || in_plural)?;
             cases.push(Case { sel, body });
         }
     }
 
     /// `{message}` after a selector.
-    fn case_body(&mut self, sel: &str, in_plural: bool) -> Result<Vec<Node>, String> {
+    fn case_body(&mut self, sel: Word, in_plural: bool) -> Result<Vec<Node>, String> {
         self.cur.skip_whitespace();
         if !self.cur.eat('{') {
             return Err(self
                 .cur
-                .fail(&format!("expected \"{{\" after selector \"{sel}\"")));
+                .fail(&format!("expected \"{{\" after selector \"{}\"", sel.0)));
         }
         let body = self.message(in_plural, false)?;
         if !self.cur.eat('}') {
-            return Err(self.cur.fail(&format!("unterminated case \"{sel}\"")));
+            return Err(self.cur.fail(&format!("unterminated case \"{}\"", sel.0)));
         }
         Ok(body)
     }

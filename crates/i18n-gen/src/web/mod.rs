@@ -1,15 +1,15 @@
 //! Web JSON bundles: one nested JSON per shipped locale plus the two pseudo-locales.
 
-use crate::catalogue::{Catalogue, Flat, MASTER, lookup};
+use crate::catalogue::{Catalogue, Flat, Locale, lookup};
 mod pseudo;
 
 use pseudo::{pseudo_message, pseudo_rtl_message};
 use serde_json::{Map, Value};
 
 /// The locale's messages in master order; keys it lacks fall back to the master text.
-pub fn with_fallback(cat: &Catalogue, locale: &str) -> Flat {
+pub fn with_fallback(cat: &Catalogue, locale: Locale) -> Flat {
     let own = cat.get(locale);
-    cat.get(MASTER)
+    cat.master()
         .iter()
         .map(|(k, m)| (k.clone(), lookup(own, k).unwrap_or(m).to_string()))
         .collect()
@@ -51,11 +51,11 @@ pub fn render_web(cat: &Catalogue) -> Result<Vec<(String, String)>, String> {
     }
     files.push((
         "pseudo.json".into(),
-        pretty(&nest(cat.get(MASTER), &pseudo_message)?),
+        pretty(&nest(cat.master(), &pseudo_message)?),
     ));
     files.push((
         "pseudo-rtl.json".into(),
-        pretty(&nest(cat.get(MASTER), &pseudo_rtl_message)?),
+        pretty(&nest(cat.master(), &pseudo_rtl_message)?),
     ));
     Ok(files)
 }

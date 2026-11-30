@@ -154,7 +154,7 @@ fn report_unshipped(task: Task, report: &Report, issues: &mut Issues) {
 
 fn report_unused_keys(root: &Path, cat: &Catalogue, issues: &mut Issues) {
     let usage = usage::Usage::scan(&root.join("apps/android"), &root.join("apps/web/src"));
-    let master = cat.get(catalogue::MASTER);
+    let master = cat.master();
     issues.extend(usage::unused_keys(
         master.iter().map(|(k, _)| k.as_str()),
         &usage,
@@ -235,7 +235,7 @@ fn finish_check(opts: &Options, generated: &Generated) -> Result<(), ExitCode> {
     }
     println!(
         "i18n: {} messages x {} locales OK",
-        generated.cat.get(catalogue::MASTER).len(),
+        generated.cat.master().len(),
         generated.cat.locales.len()
     );
     Ok(())

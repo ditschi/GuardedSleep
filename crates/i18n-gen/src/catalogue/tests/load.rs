@@ -33,8 +33,11 @@ fn load_reads_meta_and_critical_and_orders_en_first() {
     let c = load(&dir, &mut issues);
     std::fs::remove_dir_all(&dir).unwrap();
     assert!(issues.is_empty(), "{issues:?}");
-    assert_eq!(c.tags(), ["en", "de"]);
-    assert_eq!(c.get("de"), &vec![("a.b".to_string(), "Bee".to_string())]);
+    assert_eq!(c.tags(), [Locale("en"), Locale("de")]);
+    assert_eq!(
+        c.get(Locale("de")),
+        &vec![("a.b".to_string(), "Bee".to_string())]
+    );
     assert_eq!(c.meta[1].1.as_ref().unwrap().reviewed, ["a.b"]);
     assert!(c.meta[0].1.is_none());
     assert!(c.critical.is_critical("a.b"));

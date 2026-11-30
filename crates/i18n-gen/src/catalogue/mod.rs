@@ -3,11 +3,13 @@
 
 use crate::critical::Critical;
 
+mod ids;
 mod load;
 mod parsed;
 mod plural;
 mod validate;
 
+pub use ids::{Locale, MessageKey};
 pub use load::load;
 pub use parsed::{Parsed, parse_all};
 pub use plural::plural_categories;
@@ -60,17 +62,22 @@ impl Catalogue {
         }
     }
 
-    pub fn get(&self, locale: &str) -> &Flat {
+    pub fn get(&self, locale: Locale) -> &Flat {
         &self
             .locales
             .iter()
-            .find(|(l, _)| l == locale)
+            .find(|(l, _)| l == locale.0)
             .expect("known locale")
             .1
     }
 
-    pub fn tags(&self) -> Vec<&str> {
-        self.locales.iter().map(|(l, _)| l.as_str()).collect()
+    /// The messages of the master locale.
+    pub fn master(&self) -> &Flat {
+        self.get(Locale::MASTER)
+    }
+
+    pub fn tags(&self) -> Vec<Locale<'_>> {
+        self.locales.iter().map(|(l, _)| Locale(l)).collect()
     }
 
     /// The catalogue without the given locales (those that are not shipped).

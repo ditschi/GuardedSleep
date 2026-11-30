@@ -14,33 +14,36 @@ fn mk(en: &[(&str, &str)], other: &[(&str, &str)]) -> Catalogue {
     ])
 }
 
-fn file_text<'a>(files: &'a [(String, String)], path: &str) -> &'a str {
-    &files.iter().find(|(p, _)| p == path).unwrap().1
+/// The `strings.xml` of one locale among the rendered files.
+fn file_text<'a>(files: &'a [(String, String)], locale: Locale) -> &'a str {
+    let path = format!("{}/strings.xml", locale.values_dir());
+    &files.iter().find(|(p, _)| *p == path).unwrap().1
 }
 
-fn xml(en: &[(&str, &str)], locale_file: &str) -> (String, Issues) {
+/// The master `strings.xml` of a catalogue holding only `en` messages, and the problems found.
+fn xml(en: &[(&str, &str)]) -> (String, Issues) {
     let mut issues = Issues::default();
     let files = render_android(&mk(en, en), &mut issues);
-    (
-        files.into_iter().find(|(p, _)| p == locale_file).unwrap().1,
-        issues,
-    )
+    (file_text(&files, Locale::MASTER).to_string(), issues)
 }
 
 #[test]
 fn resource_name_mapping() {
     assert_eq!(
-        android_name("native.alertNoiseTitle"),
+        MessageKey("native.alertNoiseTitle").android_name(),
         "native_alert_noise_title"
     );
-    assert_eq!(android_name("shared.a2B.cD"), "shared_a2_b_c_d");
+    assert_eq!(
+        MessageKey("shared.a2B.cD").android_name(),
+        "shared_a2_b_c_d"
+    );
 }
 
 #[test]
 fn values_dir_uses_bcp47_for_scripts() {
-    assert_eq!(values_dir("en"), "values");
-    assert_eq!(values_dir("de"), "values-de");
-    assert_eq!(values_dir("zh-Hans"), "values-b+zh+Hans");
+    assert_eq!(Locale("en").values_dir(), "values");
+    assert_eq!(Locale("de").values_dir(), "values-de");
+    assert_eq!(Locale("zh-Hans").values_dir(), "values-b+zh+Hans");
 }
 
 #[test]
@@ -52,10 +55,10 @@ fn missing_non_critical_keys_fall_back_to_the_default_resources() {
         ),
         &mut Issues::default(),
     );
-    let de = file_text(&files, "values-de/strings.xml");
+    let de = file_text(&files, Locale("de"));
     assert!(de.contains("native_a") && !de.contains("native_b"), "{de}");
     assert!(de.contains("tools:ignore=\"MissingTranslation\""), "{de}");
-    let en = file_text(&files, "values/strings.xml");
+    let en = file_text(&files, Locale::MASTER);
     assert!(!en.contains("tools:ignore") && en.contains("native_b"));
 }
 
@@ -71,10 +74,7 @@ fn escaping() {
 
 #[test]
 fn named_arguments_become_positional_in_en_order() {
-    let (x, issues) = xml(
-        &[("native.t", "{b} then {a} then {b}")],
-        "values/strings.xml",
-    );
+    let (x, issues) = xml(&[("native.t", "{b} then {a} then {b}")]);
     assert!(issues.is_empty());
     assert!(
         x.contains("<string name=\"native_t\">%1$s then %2$s then %1$s</string>"),
@@ -88,14 +88,14 @@ fn other_locales_reuse_en_positions_when_reordered() {
         &mk(&[("native.t", "{a} {b}")], &[("native.t", "{b} {a}")]),
         &mut Issues::default(),
     );
-    let de = file_text(&files, "values-de/strings.xml");
+    let de = file_text(&files, Locale("de"));
     assert!(de.contains(">%2$s %1$s<"), "{de}");
 }
 
 #[test]
 fn plurals_expand_with_prefix_suffix_and_d_for_count() {
     let msg = "Got {count, plural, one {# packet} other {# packets}} from {who}.";
-    let (x, issues) = xml(&[("native.p", msg)], "values/strings.xml");
+    let (x, issues) = xml(&[("native.p", msg)]);
     assert!(issues.is_empty(), "{issues:?}");
     assert!(x.contains("<plurals name=\"native_p\">"));
     assert!(
@@ -107,14 +107,11 @@ fn plurals_expand_with_prefix_suffix_and_d_for_count() {
 
 #[test]
 fn select_exact_match_are_errors_and_web_group_is_skipped() {
-    let (_, issues) = xml(
-        &[
-            ("native.s", "{k, select, a {A} other {B}}"),
-            ("native.e", "{n, plural, =0 {none} other {# x}}"),
-            ("web.s", "{k, select, a {A} other {B}}"),
-        ],
-        "values/strings.xml",
-    );
+    let (_, issues) = xml(&[
+        ("native.s", "{k, select, a {A} other {B}}"),
+        ("native.e", "{n, plural, =0 {none} other {# x}}"),
+        ("web.s", "{k, select, a {A} other {B}}"),
+    ]);
     assert!(
         issues
             .iter()
@@ -130,14 +127,11 @@ fn select_exact_match_are_errors_and_web_group_is_skipped() {
 
 #[test]
 fn leading_at_question_and_surrounding_whitespace_are_protected() {
-    let (x, _) = xml(
-        &[
-            ("native.a", "@home"),
-            ("native.q", "?!"),
-            ("native.w", " pad "),
-        ],
-        "values/strings.xml",
-    );
+    let (x, _) = xml(&[
+        ("native.a", "@home"),
+        ("native.q", "?!"),
+        ("native.w", " pad "),
+    ]);
     assert!(
         x.contains(">\\@home<") && x.contains(">\\?!<") && x.contains(">\" pad \"<"),
         "{x}"
@@ -146,7 +140,7 @@ fn leading_at_question_and_surrounding_whitespace_are_protected() {
 
 #[test]
 fn literal_percent_without_arguments_is_not_a_format() {
-    let (x, _) = xml(&[("native.pc", "100% sure")], "values/strings.xml");
+    let (x, _) = xml(&[("native.pc", "100% sure")]);
     assert!(
         x.contains("<string name=\"native_pc\" formatted=\"false\">100% sure</string>"),
         "{x}"
@@ -155,10 +149,7 @@ fn literal_percent_without_arguments_is_not_a_format() {
 
 #[test]
 fn resource_name_collisions_are_reported() {
-    let (_, issues) = xml(
-        &[("native.aB.c", "x"), ("native.a.bC", "y")],
-        "values/strings.xml",
-    );
+    let (_, issues) = xml(&[("native.aB.c", "x"), ("native.a.bC", "y")]);
     assert!(
         issues
             .iter()

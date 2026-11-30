@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::literals::{android_refs_in, web_literals_in};
+use super::literals::SourceText;
 
 /// Directories that hold build output, dependencies or generated bundles, not source.
 const SKIPPED_DIRS: [&str; 4] = ["build", "node_modules", "generated", ".gradle"];
@@ -31,14 +31,14 @@ fn files(dir: &Path, keep: &dyn Fn(&str) -> bool, out: &mut Vec<PathBuf>) {
 fn collect(
     dir: &Path,
     keep: &dyn Fn(&str) -> bool,
-    scan: fn(&str, &mut HashSet<String>),
+    scan: fn(&SourceText) -> HashSet<String>,
 ) -> HashSet<String> {
     let mut paths = Vec::new();
     files(dir, keep, &mut paths);
     let mut out = HashSet::new();
     for p in paths {
         if let Ok(src) = fs::read_to_string(&p) {
-            scan(&src, &mut out);
+            out.extend(scan(&SourceText(&src)));
         }
     }
     out
@@ -47,7 +47,7 @@ fn collect(
 /// Resource names referenced anywhere in the Android project sources.
 pub fn android_refs(android_dir: &Path) -> HashSet<String> {
     let keep = |n: &str| n.ends_with(".kt") || n.ends_with(".java") || n.ends_with(".xml");
-    collect(android_dir, &keep, android_refs_in)
+    collect(android_dir, &keep, |text| text.android_refs())
 }
 
 /// Dotted string literals in the web client sources (tests and generated bundles excluded).
@@ -58,5 +58,5 @@ pub fn web_literals(web_src: &Path) -> HashSet<String> {
             && !n.ends_with(".spec.ts")
             && !n.ends_with(".d.ts")
     };
-    collect(web_src, &keep, web_literals_in)
+    collect(web_src, &keep, |text| text.web_literals())
 }

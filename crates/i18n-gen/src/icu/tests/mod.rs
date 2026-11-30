@@ -1,14 +1,14 @@
 use super::*;
 
-fn text(s: &str) -> Node {
-    Node::Text(s.into())
-}
-
 #[test]
 fn parses_literal_text_and_arguments() {
     assert_eq!(
         parse("Hi {name}!").unwrap(),
-        vec![text("Hi "), Node::Arg("name".into()), text("!")]
+        vec![
+            Node::Text("Hi ".into()),
+            Node::Arg("name".into()),
+            Node::Text("!".into())
+        ]
     );
 }
 
@@ -16,9 +16,9 @@ fn parses_literal_text_and_arguments() {
 fn apostrophes_double_lone_and_quoted() {
     assert_eq!(
         parse("it''s l'unité '{x}' ok").unwrap(),
-        vec![text("it's l'unité {x} ok")]
+        vec![Node::Text("it's l'unité {x} ok".into())]
     );
-    assert_eq!(parse("a'#b").unwrap(), vec![text("a'#b")]);
+    assert_eq!(parse("a'#b").unwrap(), vec![Node::Text("a'#b".into())]);
 }
 
 #[test]
@@ -36,13 +36,13 @@ fn plural_with_exact_match_and_pound() {
 fn pound_is_literal_outside_plural_and_quotable_inside() {
     assert_eq!(
         parse("No. #{n}").unwrap(),
-        vec![text("No. #"), Node::Arg("n".into())]
+        vec![Node::Text("No. #".into()), Node::Arg("n".into())]
     );
     let nodes = parse("{c, plural, other {'#' #}}").unwrap();
     let Node::Plural { cases, .. } = &nodes[0] else {
         panic!()
     };
-    assert_eq!(cases[0].body, vec![text("# "), Node::Pound]);
+    assert_eq!(cases[0].body, vec![Node::Text("# ".into()), Node::Pound]);
 }
 
 #[test]
