@@ -86,13 +86,8 @@ private fun configureLocaleFilters(target: Project) {
     val root = target.rootProject.layout.projectDirectory.dir("../..")
     val shipped =
         target.tasks.register<ShippedLocalesTask>("shippedLocales") {
-            repoRoot.set(root)
+            useCrate(root, "i18n-gen")
             localesDir.set(root.dir("locales"))
-            generatorDir.set(root.dir("crates/i18n-gen/src"))
-            generatorManifests.from(
-                root.file("crates/i18n-gen/Cargo.toml"),
-                root.file("Cargo.lock"),
-            )
             outputFile.set(target.layout.buildDirectory.file("generated/i18n/locales.txt"))
         }
     val tags =

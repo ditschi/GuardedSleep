@@ -14,13 +14,8 @@ class PublicListsConventionPlugin : Plugin<Project> {
         val root = target.rootProject.layout.projectDirectory.dir("../..")
         val generate =
             target.tasks.register<GeneratePublicListsTask>("generatePublicLists") {
-                repoRoot.set(root)
+                useCrate(root, "public-lists")
                 dataDir.set(root.dir("data"))
-                generatorDir.set(root.dir("crates/public-lists/src"))
-                generatorManifests.from(
-                    root.file("crates/public-lists/Cargo.toml"),
-                    root.file("Cargo.lock"),
-                )
                 outputDir.set(target.layout.buildDirectory.dir("generated/publicLists/kotlin"))
             }
         target.extensions.configure<LibraryAndroidComponentsExtension> {

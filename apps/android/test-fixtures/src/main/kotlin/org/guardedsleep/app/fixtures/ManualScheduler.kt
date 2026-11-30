@@ -80,13 +80,16 @@ class ManualScheduler(startElapsedMs: Long = 1_000, startWallMs: Long = 1_700_00
             } catch (t: Throwable) {
                 failures += t
             }
-            if (job.periodMs != null && !job.cancelled && !job.owner.isShutdown()) {
-                job.dueMs = nowMs + job.periodMs
+            val period = job.periodMs
+            if (period != null && repeats(job)) {
+                job.dueMs = nowMs + period
                 job.seq = seq++
                 queue.add(job)
             }
         }
     }
+
+    private fun repeats(job: Job): Boolean = !job.cancelled && !job.owner.isShutdown()
 
     private fun rethrow() {
         if (failures.isEmpty()) return
