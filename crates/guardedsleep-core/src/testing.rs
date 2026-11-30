@@ -193,13 +193,14 @@ pub fn handshake(
     peer: &mut SealedPeer,
     peer_id: &str,
 ) -> Vec<LinkAction> {
+    let delivery = Delivery { now, peer_id };
     let mut all = Vec::new();
     let mut pending = vec![peer.here()];
     for _ in 0..8 {
         let mut next = Vec::new();
         for payload in pending.drain(..) {
             let acts = link.handle(now, signal_frame(peer_id, &payload));
-            next.extend(replies_of(peer, now, peer_id, &acts));
+            next.extend(replies_of(peer, &delivery, &acts));
             all.extend(acts);
         }
         if next.is_empty() {
@@ -210,12 +211,18 @@ pub fn handshake(
     all
 }
 
+/// When and under which relay client id the frames of a peer are delivered.
+struct Delivery<'a> {
+    now: u64,
+    peer_id: &'a str,
+}
+
 /// What `peer` answers to the signals `acts` addressed to it.
-fn replies_of(peer: &mut SealedPeer, now: u64, peer_id: &str, acts: &[LinkAction]) -> Vec<Value> {
+fn replies_of(peer: &mut SealedPeer, delivery: &Delivery<'_>, acts: &[LinkAction]) -> Vec<Value> {
     signals_in(acts)
         .into_iter()
-        .filter(|(to, _)| to == peer_id)
-        .filter_map(|(_, payload)| peer.accept(now, &payload).ok()?.1)
+        .filter(|(to, _)| to == delivery.peer_id)
+        .filter_map(|(_, payload)| peer.accept(delivery.now, &payload).ok()?.1)
         .collect()
 }
 

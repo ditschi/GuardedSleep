@@ -31,21 +31,47 @@ pub(super) fn mailboxes() -> Vec<InviteMailbox> {
     vec![lan("10.0.2.2:8787"), relay("a.example/sig")]
 }
 
-pub(super) fn payload(v: &str, k: &str, m: &str, x: &str) -> String {
-    format!(r#"{{"v":{v},"k":"{k}","m":{m},"x":{x}}}"#)
+/// The four members of an invite document as raw JSON text, so a test can break one of them.
+/// `valid()` is a good document; `Document { version: "2".into(), ..Document::valid() }` is the
+/// same with another version.
+pub(super) struct Document {
+    pub(super) version: String,
+    pub(super) key: String,
+    pub(super) mailboxes: String,
+    pub(super) expiry: String,
+}
+
+impl Document {
+    pub(super) fn valid() -> Self {
+        Self {
+            version: "4".into(),
+            key: good_key(),
+            mailboxes: r#"["l:10.0.2.2:8787","r:a.example/sig"]"#.into(),
+            expiry: "4000000000".into(),
+        }
+    }
+
+    /// A good document that expires at `epoch_s`.
+    pub(super) fn expiring_at(epoch_s: u64) -> Self {
+        Self {
+            expiry: epoch_s.to_string(),
+            ..Self::valid()
+        }
+    }
+
+    pub(super) fn text(&self) -> String {
+        let Self {
+            version,
+            key,
+            mailboxes,
+            expiry,
+        } = self;
+        format!(r#"{{"v":{version},"k":"{key}","m":{mailboxes},"x":{expiry}}}"#)
+    }
 }
 
 pub(super) fn good_key() -> String {
     URL_SAFE_NO_PAD.encode(psk())
-}
-
-pub(super) fn good(x: u64) -> String {
-    payload(
-        "4",
-        &good_key(),
-        r#"["l:10.0.2.2:8787","r:a.example/sig"]"#,
-        &x.to_string(),
-    )
 }
 
 pub(super) fn parse(text: &str) -> Result<Invite, InviteError> {
@@ -54,7 +80,13 @@ pub(super) fn parse(text: &str) -> Result<Invite, InviteError> {
 
 /// Parses an invite that carries `entries` (a JSON array) and is otherwise valid.
 pub(super) fn parse_m(entries: &str) -> Result<Invite, InviteError> {
-    parse(&payload("4", &good_key(), entries, "4000000000"))
+    parse(
+        &Document {
+            mailboxes: entries.into(),
+            ..Document::valid()
+        }
+        .text(),
+    )
 }
 
 /// Builds and parses back the invite of `list`, which must fit the budget after dropping.
@@ -68,20 +100,26 @@ pub(super) fn built(list: &[InviteMailbox]) -> Vec<InviteMailbox> {
     parse(&text).unwrap().mailboxes
 }
 
-/// Every `rest` after `prefix` is a valid mailbox entry.
-pub(super) fn assert_accepted(prefix: &str, rests: &[&str]) {
-    for rest in rests {
-        assert!(parse_m(&format!(r#"["{prefix}{rest}"]"#)).is_ok(), "{rest}");
-    }
+/// Mailbox entries that share a kind `prefix` (`"l:"`, `"r:"` or none), as the rest of each entry.
+pub(super) struct EntryGroup<'a> {
+    pub(super) prefix: &'a str,
+    pub(super) rests: &'a [&'a str],
 }
 
-/// Every `rest` after `prefix` is refused as not ours.
-pub(super) fn assert_refused(prefix: &str, rests: &[&str]) {
-    for rest in rests {
-        assert_eq!(
-            parse_m(&format!(r#"["{prefix}{rest}"]"#)),
-            Err(InviteError::NotOurCode),
-            "{rest}"
-        );
+impl EntryGroup<'_> {
+    /// Every entry is a valid mailbox entry.
+    pub(super) fn assert_accepted(&self) {
+        for rest in self.rests {
+            let entry = format!(r#"["{}{rest}"]"#, self.prefix);
+            assert!(parse_m(&entry).is_ok(), "{rest}");
+        }
+    }
+
+    /// Every entry is refused as not ours.
+    pub(super) fn assert_refused(&self) {
+        for rest in self.rests {
+            let entry = format!(r#"["{}{rest}"]"#, self.prefix);
+            assert_eq!(parse_m(&entry), Err(InviteError::NotOurCode), "{rest}");
+        }
     }
 }

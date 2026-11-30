@@ -6,11 +6,13 @@ use crate::mailbox::MailboxId;
 use crate::mailbox::MailboxKind;
 use crate::pairing::encode_psk;
 use crate::protocol::Role;
+use crate::time::MonoMs;
 use serde_json::json;
 
-/// A reading of the monotonic clock in milliseconds, as the tests hand it to the link.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Ms(pub u64);
+/// A reading of the monotonic clock, as the tests hand it to the link.
+pub fn ms(ms: u64) -> MonoMs {
+    MonoMs::new(ms)
+}
 
 pub fn cfg(role: Role) -> LinkConfig {
     let mut c = LinkConfig::with_defaults(role, encode_psk(&[3u8; 32]), &[7u8; 32]);
@@ -57,14 +59,14 @@ pub fn opened(actions: &[LinkAction]) -> Vec<String> {
 
 /// Moves the core clock of `l` to `now`: `handle` does it with every input, and the internal
 /// steps the tests call directly read it from there.
-pub fn at(l: &mut Link, now: Ms) -> &mut Link {
-    l.now = now.0;
+pub fn at(l: &mut Link, now: MonoMs) -> &mut Link {
+    l.now = now.as_millis();
     l
 }
 
-pub fn frame(l: &mut Link, now: Ms, id: MailboxId, v: serde_json::Value) {
+pub fn frame(l: &mut Link, now: MonoMs, id: MailboxId, v: serde_json::Value) {
     l.handle(
-        now.0,
+        now.as_millis(),
         LinkInput::MailboxFrame {
             id,
             bytes: v.to_string(),
@@ -73,7 +75,7 @@ pub fn frame(l: &mut Link, now: Ms, id: MailboxId, v: serde_json::Value) {
 }
 
 /// The relay's `welcome` for mailbox `id`, in the room of `l`.
-pub fn welcome(l: &mut Link, now: Ms, id: MailboxId) {
+pub fn welcome(l: &mut Link, now: MonoMs, id: MailboxId) {
     let room = l.room_id().to_owned();
     frame(
         l,
@@ -83,9 +85,9 @@ pub fn welcome(l: &mut Link, now: Ms, id: MailboxId) {
     );
 }
 
-pub fn join_all(l: &mut Link, now: Ms, ids: &[MailboxId]) {
+pub fn join_all(l: &mut Link, now: MonoMs, ids: &[MailboxId]) {
     for id in ids {
-        l.handle(now.0, LinkInput::MailboxOpened { id: *id });
+        l.handle(now.as_millis(), LinkInput::MailboxOpened { id: *id });
         welcome(l, now, *id);
     }
 }

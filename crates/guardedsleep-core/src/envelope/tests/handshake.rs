@@ -1,10 +1,11 @@
 //! The challenge handshake: simultaneous starts and a lost final echo.
 
 use super::common::{Pair, rng};
-use crate::envelope::units::{Challenge, MonoMs, Seq};
+use crate::envelope::units::{Challenge, Seq};
 use crate::envelope::{
     CHALLENGE_LEN, ECHO_MIN_INTERVAL_MS, MessageClass, NO_CHALLENGE, REPLY_BUDGET, SessionId,
 };
+use crate::time::MonoMs;
 
 #[test]
 fn the_challenge_handshake_confirms_both_sessions() {
@@ -18,19 +19,19 @@ fn simultaneous_announcements_still_confirm() {
     let hb = p.baby_announces();
     let hp = p.parent_announces();
     // Each answers the other's announcement with a challenge; the answers cross.
-    let ob = p.baby_opens_at(MonoMs(0), &hp).unwrap();
-    let op = p.parent_opens_at(MonoMs(0), &hb).unwrap();
+    let ob = p.baby_opens_at(MonoMs::new(0), &hp).unwrap();
+    let op = p.parent_opens_at(MonoMs::new(0), &hb).unwrap();
     let rb1 = p.baby_replies(&ob.reply.unwrap());
     let rp1 = p.parent_replies(&op.reply.unwrap());
     // Each now holds the other's answer: it carries a challenge to echo; ours stays open.
-    let ob2 = p.baby_opens_at(MonoMs(1), &rp1).unwrap();
-    let op2 = p.parent_opens_at(MonoMs(1), &rb1).unwrap();
+    let ob2 = p.baby_opens_at(MonoMs::new(1), &rp1).unwrap();
+    let op2 = p.parent_opens_at(MonoMs::new(1), &rb1).unwrap();
     assert!(!ob2.confirmed && !op2.confirmed);
     let xb = p.baby_replies(&ob2.reply.unwrap());
     let xp = p.parent_replies(&op2.reply.unwrap());
     // The echoes close the loop on both sides.
-    assert!(p.baby_opens_at(MonoMs(2), &xp).unwrap().confirmed);
-    assert!(p.parent_opens_at(MonoMs(2), &xb).unwrap().confirmed);
+    assert!(p.baby_opens_at(MonoMs::new(2), &xp).unwrap().confirmed);
+    assert!(p.parent_opens_at(MonoMs::new(2), &xb).unwrap().confirmed);
     assert_eq!(p.baby.peer_session(), Some(p.parent.own_session()));
     assert_eq!(p.parent.peer_session(), Some(p.baby.own_session()));
 }
@@ -39,36 +40,44 @@ fn simultaneous_announcements_still_confirm() {
 fn a_lost_final_echo_is_repaired_by_one_repeat() {
     let mut p = Pair::new(rng(21), rng(22));
     let h1 = p.baby_announces();
-    let r1 = p.parent_opens_at(MonoMs(0), &h1).unwrap().reply.unwrap();
+    let r1 = p
+        .parent_opens_at(MonoMs::new(0), &h1)
+        .unwrap()
+        .reply
+        .unwrap();
     let s1 = p.parent_replies(&r1);
-    let r2 = p.baby_opens_at(MonoMs(1), &s1).unwrap().reply.unwrap();
+    let r2 = p.baby_opens_at(MonoMs::new(1), &s1).unwrap().reply.unwrap();
     let s2 = p.baby_replies(&r2);
     // The parent confirms the baby and answers with the final echo, which is lost.
-    let o3 = p.parent_opens_at(MonoMs(2), &s2).unwrap();
+    let o3 = p.parent_opens_at(MonoMs::new(2), &s2).unwrap();
     assert!(o3.confirmed);
     let _lost = p.parent_replies(&o3.reply.unwrap());
     assert_eq!(p.baby.peer_session(), None);
     // The baby repeats its `here` with the challenge it is still waiting on.
     let repeat = p.baby_replies(&r2);
-    let o4 = p.parent_opens_at(MonoMs(3_000), &repeat).unwrap();
+    let o4 = p.parent_opens_at(MonoMs::new(3_000), &repeat).unwrap();
     assert!(!o4.confirmed);
     let echo = o4.reply.expect("echoed again");
     assert_eq!((echo.challenge, echo.echo), (NO_CHALLENGE, r2.challenge));
     let again = p.parent_replies(&echo);
     // One repeat later the baby confirms the parent.
-    assert!(p.baby_opens_at(MonoMs(3_001), &again).unwrap().confirmed);
+    assert!(
+        p.baby_opens_at(MonoMs::new(3_001), &again)
+            .unwrap()
+            .confirmed
+    );
     assert_eq!(p.baby.peer_session(), Some(p.parent.own_session()));
     // A second repeat within 5 s gets no echo; after 5 s it does.
     let r3 = p.baby_replies(&r2);
     assert!(
-        p.parent_opens_at(MonoMs(4_000), &r3)
+        p.parent_opens_at(MonoMs::new(4_000), &r3)
             .unwrap()
             .reply
             .is_none()
     );
     let r4 = p.baby_replies(&r2);
     assert!(
-        p.parent_opens_at(MonoMs(8_001), &r4)
+        p.parent_opens_at(MonoMs::new(8_001), &r4)
             .unwrap()
             .reply
             .is_some()
@@ -76,7 +85,7 @@ fn a_lost_final_echo_is_repaired_by_one_repeat() {
     // A plain `here` from the confirmed peer (no challenge) is never echoed.
     let plain = p.baby_announces();
     assert!(
-        p.parent_opens_at(MonoMs(20_000), &plain)
+        p.parent_opens_at(MonoMs::new(20_000), &plain)
             .unwrap()
             .reply
             .is_none()

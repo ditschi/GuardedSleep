@@ -61,7 +61,7 @@ fn baby_heartbeat_carries_the_loud_flag() {
 
 #[test]
 fn unverified_attempt_times_out() {
-    let mut a = Attempt::new(cfg(Role::Baby, &PSK), at(100));
+    let mut a = Attempt::new(cfg(Role::Baby), at(100));
     assert!(a.tick(at(20_099)).is_empty());
     assert_eq!(
         a.tick(at(20_100)),
@@ -73,7 +73,7 @@ fn unverified_attempt_times_out() {
 
 #[test]
 fn data_channel_close_and_pc_failure_finish_the_attempt() {
-    let mut a = Attempt::new(cfg(Role::Parent, &PSK), at(0));
+    let mut a = Attempt::new(cfg(Role::Parent), at(0));
     assert!(a.on_pc_state("connected").is_empty());
     assert!(a.on_pc_state("disconnected").is_empty());
     assert_eq!(
@@ -82,7 +82,7 @@ fn data_channel_close_and_pc_failure_finish_the_attempt() {
     );
     assert!(a.on_pc_state("closed").is_empty());
 
-    let mut b = Attempt::new(cfg(Role::Parent, &PSK), at(0));
+    let mut b = Attempt::new(cfg(Role::Parent), at(0));
     assert_eq!(
         b.on_data_closed(),
         vec![AttemptEvent::Failed("data_channel_closed".into())]

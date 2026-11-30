@@ -3,13 +3,14 @@
 use chacha20::ChaCha20Rng;
 use chacha20::rand_core::SeedableRng;
 
-use crate::envelope::units::{Challenge, MonoMs, Seq};
+use crate::envelope::units::{Challenge, Seq};
 use crate::envelope::{
     Frame, MessageClass, NO_CHALLENGE, NONCE_LEN, OpenError, Opened, Outbound, Purpose,
     REPLY_BUDGET_WINDOW_MS, Reply, Sealed, SecretKey, SessionId, SessionState, derive_key,
     seal_with_nonce,
 };
 use crate::protocol::Role;
+use crate::time::MonoMs;
 
 pub const PSK: [u8; 32] = [3; 32];
 
@@ -148,12 +149,14 @@ impl Pair {
 
     /// The baby opens `s` at the clock reading `now` (no tick of its own).
     pub fn baby_opens_at(&mut self, now: MonoMs, s: &Sealed) -> Result<Opened, OpenError> {
-        self.baby.open(&self.k, &mut self.rb, now.0, &s.bytes)
+        self.baby
+            .open(&self.k, &mut self.rb, now.as_millis(), &s.bytes)
     }
 
     /// The parent opens `s` at the clock reading `now` (no tick of its own).
     pub fn parent_opens_at(&mut self, now: MonoMs, s: &Sealed) -> Result<Opened, OpenError> {
-        self.parent.open(&self.k, &mut self.rp, now.0, &s.bytes)
+        self.parent
+            .open(&self.k, &mut self.rp, now.as_millis(), &s.bytes)
     }
 
     /// The baby announces itself (its `Here` goes first); returns after both confirmed. Every
@@ -161,7 +164,7 @@ impl Pair {
     pub fn handshake(&mut self) {
         let h1 = self.baby_announces();
         // The first open runs at the current clock; the later ones tick first.
-        let o1 = self.parent_opens_at(MonoMs(self.t), &h1).unwrap();
+        let o1 = self.parent_opens_at(MonoMs::new(self.t), &h1).unwrap();
         assert!(!o1.confirmed);
         let r1 = o1.reply.expect("challenge for the candidate");
         assert_ne!(r1.challenge, NO_CHALLENGE);

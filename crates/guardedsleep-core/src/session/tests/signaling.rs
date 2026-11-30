@@ -6,7 +6,7 @@ use crate::session::{Action, Input, Session, SessionEvent};
 
 fn ice_from_baby(aid: &str) -> Input {
     signal_from(
-        "b",
+        Role::Baby,
         &SignalPayload::Ice {
             aid: aid.into(),
             candidate: IceCandidate {
@@ -32,11 +32,11 @@ fn once_verified_even_a_candidate_with_the_right_aid_is_ignored() {
 
 #[test]
 fn during_negotiation_only_candidates_with_the_peers_aid_pass() {
-    let mut parent = Session::new(cfg(Role::Parent, &[5u8; 32])).unwrap();
+    let mut parent = Session::new(cfg(Role::Parent, &Psk::filled(5))).unwrap();
     parent.handle(0, Input::SignalingOpen);
-    parent.handle(0, welcome("p"));
-    parent.handle(1, peer("b"));
-    parent.handle(3, sdp_signal("b", Role::Baby, "offer", OFFER));
+    parent.handle(0, welcome(Role::Parent));
+    parent.handle(1, peer(Role::Baby));
+    parent.handle(3, sdp_signal(Role::Baby, SdpKind::Offer, OFFER));
     let own = aid_of(Role::Baby);
     assert!(matches!(
         parent.handle(4, ice_from_baby(&own)).as_slice(),

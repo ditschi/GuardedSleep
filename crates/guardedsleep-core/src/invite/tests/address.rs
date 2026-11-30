@@ -4,9 +4,9 @@ use super::common::*;
 
 #[test]
 fn lan_accepts_the_private_ranges() {
-    assert_accepted(
-        "l:",
-        &[
+    EntryGroup {
+        prefix: "l:",
+        rests: &[
             "10.0.0.1:1",
             "10.255.255.255:65535",
             "172.16.0.1:80",
@@ -15,14 +15,15 @@ fn lan_accepts_the_private_ranges() {
             "[fc00::1]:80",
             "[fdff::1]:80",
         ],
-    );
+    }
+    .assert_accepted();
 }
 
 #[test]
 fn lan_refuses_every_other_range_and_form() {
-    assert_refused(
-        "l:",
-        &[
+    EntryGroup {
+        prefix: "l:",
+        rests: &[
             "169.254.1.1:80",
             "8.8.8.8:80",
             "100.64.0.1:80",
@@ -47,14 +48,15 @@ fn lan_refuses_every_other_range_and_form() {
             "fd00::1:80",
             "[fd00::1]80",
         ],
-    );
+    }
+    .assert_refused();
 }
 
 #[test]
 fn relay_entries_are_strict_about_the_address() {
-    assert_refused(
-        "r:",
-        &[
+    EntryGroup {
+        prefix: "r:",
+        rests: &[
             "",
             "host:",
             "host:0",
@@ -66,14 +68,15 @@ fn relay_entries_are_strict_about_the_address() {
             "user@host",
             "ws://host",
         ],
-    );
+    }
+    .assert_refused();
 }
 
 #[test]
 fn relay_entries_are_strict_about_the_kind() {
-    assert_refused(
-        "",
-        &[
+    EntryGroup {
+        prefix: "",
+        rests: &[
             "n:",
             "n:host:443",
             "n:host/path",
@@ -88,7 +91,8 @@ fn relay_entries_are_strict_about_the_kind() {
             "host",
             "wss://host",
         ],
-    );
+    }
+    .assert_refused();
 }
 
 #[test]
