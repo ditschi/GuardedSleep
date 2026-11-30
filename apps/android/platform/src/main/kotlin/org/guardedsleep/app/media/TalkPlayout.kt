@@ -175,7 +175,11 @@ class TalkPlayout(
         val inLease = lease?.attempt == attempt
         val inGrace = leaseEndedMs?.let { now - it < TalkPolicy.RTP_GRACE_MS } == true
         val base = baseline[attempt]
-        if (inLease || inGrace || base == null) {
+        if (inLease || inGrace) {
+            baseline[attempt] = packets
+            return
+        }
+        if (base == null) {
             baseline[attempt] = packets
             return
         }
