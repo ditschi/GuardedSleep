@@ -1,6 +1,7 @@
 package org.guardedsleep.app.ui.screens
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
@@ -59,6 +60,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.util.concurrent.Executors
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.Body
+import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphIcon
 import org.guardedsleep.app.ui.common.LocalUiEnv
@@ -106,61 +108,68 @@ fun PairParentScreen(controller: AppController) {
             refresh++
             if (!ok) denials++
         }
-    val activity = ctx.findActivity()
-    val focus = remember { FocusRequester() }
     // The pasted code is a secret: plain remember, never saved instance state.
     var pasted by remember { mutableStateOf("") }
-    var askedOnce by remember { mutableStateOf(false) }
-    if (!granted && !askedOnce && env.cameraGranted == null) {
-        askedOnce = true
-        DisposableEffect(Unit) {
-            launcher.launch(Manifest.permission.CAMERA)
-            onDispose {}
-        }
+    AskCameraOnce(granted || env.cameraGranted != null) {
+        launcher.launch(Manifest.permission.CAMERA)
     }
     BackHandler { controller.cancelPairing() }
-
     ParentPairContent(
-        phase = state?.phase ?: PairingPhase.SCANNING,
-        error = state?.error,
-        cameraGranted = granted,
-        pasted = pasted,
-        onPastedChange = { pasted = it },
-        focus = focus,
-        onCode = { controller.submitPairingCode(it) },
-        onSubmitPaste = { controller.submitPairingCode(pasted.trim()) },
-        onAllowCamera = {
-            if (
-                denials > 0 &&
-                    activity != null &&
-                    !activity.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
-            ) {
-                SystemSettings.launch(ctx, SystemSettings.appDetails(ctx))
-            } else {
-                launcher.launch(Manifest.permission.CAMERA)
-            }
-        },
-        onRetry = { controller.startPairing() },
-        onCancel = { controller.cancelPairing() },
+        PairParentView(state?.phase ?: PairingPhase.SCANNING, state?.error, granted),
+        PasteField(pasted, { pasted = it }, remember { FocusRequester() }),
+        PairParentActions(
+            onCode = { controller.submitPairingCode(it) },
+            onSubmitPaste = { controller.submitPairingCode(pasted.trim()) },
+            onAllowCamera = {
+                if (cameraNeedsSettings(ctx, denials)) {
+                    SystemSettings.launch(ctx, SystemSettings.appDetails(ctx))
+                } else {
+                    launcher.launch(Manifest.permission.CAMERA)
+                }
+            },
+            onRetry = { controller.startPairing() },
+            onCancel = { controller.cancelPairing() },
+        ),
     )
 }
 
+/** After refusals, a camera dialog that no longer shows needs the app's settings instead. */
+private fun cameraNeedsSettings(ctx: Context, denials: Int): Boolean {
+    val activity = ctx.findActivity() ?: return false
+    return denials > 0 && !activity.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
+}
+
+/** Asks for the camera once, on first show, unless a test fixed the answer. */
 @Composable
-fun ParentPairContent(
-    phase: PairingPhase,
-    error: PairingError?,
-    cameraGranted: Boolean,
-    pasted: String,
-    onPastedChange: (String) -> Unit,
-    focus: FocusRequester,
-    onCode: (String) -> Unit,
-    onSubmitPaste: () -> Unit,
-    onAllowCamera: () -> Unit,
-    onRetry: () -> Unit,
-    onCancel: () -> Unit,
-) {
-    val connecting = phase == PairingPhase.CONNECTING
-    val cameraDenied = !cameraGranted || error == PairingError.CAMERA_DENIED
+private fun AskCameraOnce(skip: Boolean, ask: () -> Unit) {
+    var askedOnce by remember { mutableStateOf(false) }
+    if (skip || askedOnce) return
+    askedOnce = true
+    DisposableEffect(Unit) {
+        ask()
+        onDispose {}
+    }
+}
+
+/** What the pairing shows: the phase, the error and whether the camera is allowed. */
+class PairParentView(val phase: PairingPhase, val error: PairingError?, val cameraGranted: Boolean)
+
+/** The pasted code and the field that holds it. */
+class PasteField(val text: String, val onChange: (String) -> Unit, val focus: FocusRequester)
+
+/** What the pairing screen's controls do. */
+class PairParentActions(
+    val onCode: (String) -> Unit,
+    val onSubmitPaste: () -> Unit,
+    val onAllowCamera: () -> Unit,
+    val onRetry: () -> Unit,
+    val onCancel: () -> Unit,
+)
+
+@Composable
+fun ParentPairContent(view: PairParentView, paste: PasteField, actions: PairParentActions) {
+    val connecting = view.phase == PairingPhase.CONNECTING
+    val cameraDenied = !view.cameraGranted || view.error == PairingError.CAMERA_DENIED
     ScreenRoot("parent_pair") {
         ScrollColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Title(stringResource(R.string.native_ui_pair_parent_title), "parent_pair_title")
@@ -168,106 +177,123 @@ fun ParentPairContent(
                 stringResource(R.string.native_ui_pair_parent_camera_why),
                 tag = "parent_pair_camera_why",
             )
-            if (cameraDenied) {
-                Column(
-                    Modifier.fillMaxWidth()
-                        .background(
-                            MaterialTheme.colorScheme.surfaceVariant,
-                            RoundedCornerShape(20.dp),
-                        )
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        GlyphIcon(Glyph.CROSS, LocalAppColors.current.bad)
-                        Text(
-                            stringResource(R.string.native_ui_pair_error_camera_denied),
-                            Modifier.testTag("parent_pair_camera_denied"),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    SecondaryButton(
-                        stringResource(R.string.native_ui_pair_error_allow_camera),
-                        onAllowCamera,
-                        "parent_pair_allow_camera",
-                        Modifier.fillMaxWidth(),
-                    )
-                    SecondaryButton(
-                        stringResource(R.string.native_ui_pair_error_paste_instead),
-                        { runCatching { focus.requestFocus() } },
-                        "parent_pair_paste_instead",
-                        Modifier.fillMaxWidth(),
-                    )
-                }
-            } else {
-                Box(
-                    Modifier.fillMaxWidth()
-                        .widthIn(max = 420.dp)
-                        .aspectRatio(1f)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color.Black)
-                        .testTag("parent_pair_scanner")
-                ) {
-                    LocalScannerView.current(onCode, Modifier.matchParentSize())
-                }
+            if (cameraDenied) CameraDeniedCard(actions.onAllowCamera, paste.focus)
+            else ScannerBox(actions.onCode)
+            if (connecting) ConnectingRow()
+            if (view.error != null && view.error != PairingError.CAMERA_DENIED) {
+                ErrorBlock(view.error, actions.onRetry)
             }
-            if (connecting) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (LocalUiEnv.current.reduceMotion)
-                        GlyphIcon(Glyph.REFRESH, MaterialTheme.colorScheme.primary)
-                    else
-                        CircularProgressIndicator(
-                            Modifier.padding(2.dp).heightIn(max = 24.dp),
-                            strokeWidth = 2.dp,
-                        )
-                    Text(
-                        stringResource(R.string.native_ui_pair_parent_connecting),
-                        Modifier.testTag("parent_pair_connecting"),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                }
-            }
-            if (error != null && error != PairingError.CAMERA_DENIED) {
-                ErrorBlock(error, onRetry)
-            }
-            if (!connecting) {
-                OutlinedTextField(
-                    value = pasted,
-                    onValueChange = onPastedChange,
-                    label = { Text(stringResource(R.string.native_ui_pair_parent_paste_label)) },
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .focusRequester(focus)
-                            .testTag("parent_pair_paste_field"),
-                    maxLines = 4,
-                    keyboardOptions =
-                        KeyboardOptions(
-                            capitalization = KeyboardCapitalization.None,
-                            autoCorrectEnabled = false,
-                        ),
-                )
-                PrimaryButton(
-                    stringResource(R.string.native_ui_pair_parent_paste_submit),
-                    onSubmitPaste,
-                    "parent_pair_paste_submit",
-                    enabled = pasted.isNotBlank(),
-                )
-            }
+            if (!connecting) PasteSection(paste, actions.onSubmitPaste)
             QuietButton(
-                stringResource(R.string.native_ui_common_cancel),
-                onCancel,
-                "parent_pair_cancel",
+                ControlLabel(
+                    stringResource(R.string.native_ui_common_cancel),
+                    "parent_pair_cancel",
+                ),
+                actions.onCancel,
             )
         }
     }
+}
+
+@Composable
+private fun CameraDeniedCard(onAllowCamera: () -> Unit, focus: FocusRequester) {
+    Column(
+        Modifier.fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(20.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlyphIcon(Glyph.CROSS, LocalAppColors.current.bad)
+            Text(
+                stringResource(R.string.native_ui_pair_error_camera_denied),
+                Modifier.testTag("parent_pair_camera_denied"),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        SecondaryButton(
+            ControlLabel(
+                stringResource(R.string.native_ui_pair_error_allow_camera),
+                "parent_pair_allow_camera",
+            ),
+            onAllowCamera,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SecondaryButton(
+            ControlLabel(
+                stringResource(R.string.native_ui_pair_error_paste_instead),
+                "parent_pair_paste_instead",
+            ),
+            { runCatching { focus.requestFocus() } },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun ScannerBox(onCode: (String) -> Unit) {
+    Box(
+        Modifier.fillMaxWidth()
+            .widthIn(max = 420.dp)
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color.Black)
+            .testTag("parent_pair_scanner")
+    ) {
+        LocalScannerView.current(onCode, Modifier.matchParentSize())
+    }
+}
+
+@Composable
+private fun ConnectingRow() {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (LocalUiEnv.current.reduceMotion) {
+            GlyphIcon(Glyph.REFRESH, MaterialTheme.colorScheme.primary)
+        } else {
+            CircularProgressIndicator(
+                Modifier.padding(2.dp).heightIn(max = 24.dp),
+                strokeWidth = 2.dp,
+            )
+        }
+        Text(
+            stringResource(R.string.native_ui_pair_parent_connecting),
+            Modifier.testTag("parent_pair_connecting"),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+    }
+}
+
+@Composable
+private fun PasteSection(paste: PasteField, onSubmit: () -> Unit) {
+    OutlinedTextField(
+        value = paste.text,
+        onValueChange = paste.onChange,
+        label = { Text(stringResource(R.string.native_ui_pair_parent_paste_label)) },
+        modifier =
+            Modifier.fillMaxWidth().focusRequester(paste.focus).testTag("parent_pair_paste_field"),
+        maxLines = 4,
+        keyboardOptions =
+            KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+            ),
+    )
+    PrimaryButton(
+        ControlLabel(
+            stringResource(R.string.native_ui_pair_parent_paste_submit),
+            "parent_pair_paste_submit",
+        ),
+        onSubmit,
+        enabled = paste.text.isNotBlank(),
+    )
 }
 
 @Composable
@@ -302,12 +328,43 @@ private fun ErrorBlock(error: PairingError, onRetry: () -> Unit) {
         }
         if (error == PairingError.UNREACHABLE) {
             SecondaryButton(
-                stringResource(R.string.native_ui_common_try_again),
+                ControlLabel(
+                    stringResource(R.string.native_ui_common_try_again),
+                    "parent_pair_retry",
+                ),
                 onRetry,
-                "parent_pair_retry",
-                Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+/** 1280 x 720 frames, only the latest one analysed. */
+private fun qrImageAnalysis(): ImageAnalysis =
+    ImageAnalysis.Builder()
+        .setResolutionSelector(
+            ResolutionSelector.Builder()
+                .setResolutionStrategy(
+                    ResolutionStrategy(
+                        Size(1280, 720),
+                        ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
+                    )
+                )
+                .build()
+        )
+        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+        .build()
+
+/** The same code is passed on once, and again only after three seconds. */
+private class ScanDebounce {
+    private var lastText: String? = null
+    private var lastAt = 0L
+
+    fun accept(text: String, now: Long): Boolean {
+        if (text == lastText && now - lastAt <= 3000) return false
+        lastText = text
+        lastAt = now
+        return true
     }
 }
 
@@ -331,30 +388,13 @@ private fun CameraScanner(onCode: (String) -> Unit, modifier: Modifier) {
                     tryHarder = true,
                 )
             )
-        var lastText: String? = null
-        var lastAt = 0L
+        val debounce = ScanDebounce()
         val handler = Handler(Looper.getMainLooper())
-        val analysis =
-            ImageAnalysis.Builder()
-                .setResolutionSelector(
-                    ResolutionSelector.Builder()
-                        .setResolutionStrategy(
-                            ResolutionStrategy(
-                                Size(1280, 720),
-                                ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
-                            )
-                        )
-                        .build()
-                )
-                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                .build()
+        val analysis = qrImageAnalysis()
         analysis.setAnalyzer(analysisExecutor) { image ->
             try {
                 val text = reader.read(image).firstOrNull()?.text
-                val now = System.currentTimeMillis()
-                if (text != null && (text != lastText || now - lastAt > 3000)) {
-                    lastText = text
-                    lastAt = now
+                if (text != null && debounce.accept(text, System.currentTimeMillis())) {
                     handler.post { onCodeState.value(text) }
                 }
             } finally {

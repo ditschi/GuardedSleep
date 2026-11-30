@@ -84,9 +84,11 @@ fun SheetOverlay(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     QuietButton(
-                        stringResource(R.string.native_ui_common_close),
+                        ControlLabel(
+                            stringResource(R.string.native_ui_common_close),
+                            "sheet_close",
+                        ),
                         onDismiss,
-                        "sheet_close",
                     )
                 }
                 content()
@@ -113,12 +115,11 @@ fun ConfirmDialog(spec: ConfirmSpec, onConfirm: () -> Unit, onDismiss: () -> Uni
     DialogFrame(tag, title, onDismiss) {
         Body(body)
         // Safe choice first and largest; the destructive one is smaller and apart.
-        PrimaryButton(cancelText, onDismiss, cancelTag)
+        PrimaryButton(ControlLabel(cancelText, cancelTag), onDismiss)
         SecondaryButton(
-            confirmText,
+            ControlLabel(confirmText, confirmTag),
             onConfirm,
-            confirmTag,
-            Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             destructive = destructive,
         )
     }

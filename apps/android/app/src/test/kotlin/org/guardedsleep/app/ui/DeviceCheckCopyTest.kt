@@ -20,6 +20,8 @@ import org.guardedsleep.app.ui.model.DeviceCheckReason
 import org.guardedsleep.app.ui.model.MailboxReach
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.Theme
+import org.guardedsleep.app.ui.screens.DeviceCheckUi
+import org.guardedsleep.app.ui.screens.SetupActions
 import org.guardedsleep.app.ui.screens.SetupChecks
 import org.guardedsleep.app.ui.screens.SetupContent
 import org.guardedsleep.app.ui.screens.SetupRow
@@ -46,11 +48,12 @@ class DeviceCheckCopyTest : ShotBase() {
         SetupContent(
             Role.BABY,
             SetupChecks(states),
-            DeviceCheck.LIMITED,
-            {},
-            {},
-            deviceCheckReasons = listOf(DeviceCheckReason.SOME_MAILBOXES_UNREACHABLE),
-            deviceCheckMailboxes = mailboxes,
+            SetupActions({}, {}),
+            DeviceCheckUi(
+                DeviceCheck.LIMITED,
+                reasons = listOf(DeviceCheckReason.SOME_MAILBOXES_UNREACHABLE),
+                mailboxes = mailboxes,
+            ),
         )
     }
 

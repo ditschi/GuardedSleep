@@ -1,11 +1,14 @@
 package org.guardedsleep.app.ui.screens
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +42,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.AppCard
 import org.guardedsleep.app.ui.common.Body
+import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphIcon
 import org.guardedsleep.app.ui.common.LocalUiEnv
@@ -72,6 +76,54 @@ data class SetupChecks(val states: Map<SetupRow, RowState> = emptyMap()) {
     operator fun get(r: SetupRow): RowState = states[r] ?: RowState.TODO
 }
 
+/** What the checklist can do: run a row's action, or finish and go back. */
+class SetupActions(val onAction: (SetupRow) -> Unit, val onContinue: () -> Unit)
+
+/** The baby device check: the result, why it is not OK, the mailbox probes and the retry. */
+class DeviceCheckUi(
+    val check: DeviceCheck,
+    val reasons: List<DeviceCheckReason> = emptyList(),
+    val mailboxes: List<MailboxReach> = emptyList(),
+    /** Shows "Check again" next to a finished device check; null hides it (previews). */
+    val onAgain: (() -> Unit)? = null,
+)
+
+/** The talk-back switch of the baby's checklist row (hidden in previews). */
+class TalkBackUi(val enabled: Boolean, val onChange: (Boolean) -> Unit)
+
+/** Starts what a row's button stands for: a permission dialog or the matching system screen. */
+private class SetupRequests(
+    private val ctx: Context,
+    private val requestMic: () -> Unit,
+    private val notifications: ManagedActivityResultLauncher<String, Boolean>,
+) {
+    fun run(row: SetupRow, state: RowState) {
+        when (row) {
+            SetupRow.MIC -> mic(state)
+            SetupRow.NOTIFICATIONS -> notification(state)
+            SetupRow.LOCK_SCREEN ->
+                SystemSettings.launch(ctx, SystemSettings.fullScreenIntentSettings(ctx))
+            SetupRow.SILENCE,
+            SetupRow.DND_BYPASS -> SystemSettings.launch(ctx, SystemSettings.dndAccess())
+            SetupRow.BACKGROUND ->
+                SystemSettings.launch(ctx, SystemSettings.batteryOptimization(ctx))
+        }
+    }
+
+    private fun mic(state: RowState) {
+        if (state == RowState.BLOCKED) SystemSettings.launch(ctx, SystemSettings.appDetails(ctx))
+        else requestMic()
+    }
+
+    private fun notification(state: RowState) {
+        if (Build.VERSION.SDK_INT >= 33 && state != RowState.BLOCKED) {
+            notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            SystemSettings.launch(ctx, SystemSettings.notificationSettings(ctx))
+        }
+    }
+}
+
 /** S02 (baby) / S03 (parent): one checklist screen, every row = status + button into the system. */
 @Composable
 fun SetupScreen(controller: AppController, role: Role, onBack: () -> Unit) {
@@ -85,50 +137,27 @@ fun SetupScreen(controller: AppController, role: Role, onBack: () -> Unit) {
         onPauseOrDispose {}
     }
     val checks = remember(refresh) { readSetupChecks(ctx, role) }
-    var asked by rememberSaveable { mutableStateOf(setOf<String>()) }
-
     val requestMic = rememberPermissionRequest(Manifest.permission.RECORD_AUDIO) { refresh++ }
     val notifLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             refresh++
             if (!granted) SystemSettings.launch(ctx, SystemSettings.notificationSettings(ctx))
         }
-
-    val onAction: (SetupRow) -> Unit = { row ->
-        asked = asked + row.name
-        when (row) {
-            SetupRow.MIC ->
-                if (asked.contains(row.name) && checks[row] == RowState.BLOCKED) {
-                    SystemSettings.launch(ctx, SystemSettings.appDetails(ctx))
-                } else {
-                    requestMic()
-                }
-            SetupRow.NOTIFICATIONS ->
-                if (Build.VERSION.SDK_INT >= 33 && checks[row] != RowState.BLOCKED) {
-                    notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    SystemSettings.launch(ctx, SystemSettings.notificationSettings(ctx))
-                }
-            SetupRow.LOCK_SCREEN ->
-                SystemSettings.launch(ctx, SystemSettings.fullScreenIntentSettings(ctx))
-            SetupRow.SILENCE,
-            SetupRow.DND_BYPASS -> SystemSettings.launch(ctx, SystemSettings.dndAccess())
-            SetupRow.BACKGROUND ->
-                SystemSettings.launch(ctx, SystemSettings.batteryOptimization(ctx))
-        }
-    }
+    val requests = SetupRequests(ctx, requestMic, notifLauncher)
     BackHandler(onBack = onBack)
     SetupContent(
-        role = role,
-        checks = checks,
-        deviceCheck = app.deviceCheck,
-        deviceCheckReasons = app.deviceCheckReasons,
-        deviceCheckMailboxes = app.deviceCheckMailboxes,
-        onDeviceCheckAgain = { controller.runDeviceCheck(force = true) },
-        talkBack = controller.settings.collectAsState().value.talkBackEnabled,
-        onTalkBack = { on -> controller.updateSettings { it.copy(talkBackEnabled = on) } },
-        onAction = onAction,
-        onContinue = onBack,
+        role,
+        checks,
+        SetupActions({ row -> requests.run(row, checks[row]) }, onBack),
+        DeviceCheckUi(
+            app.deviceCheck,
+            app.deviceCheckReasons,
+            app.deviceCheckMailboxes,
+            onAgain = { controller.runDeviceCheck(force = true) },
+        ),
+        TalkBackUi(controller.settings.collectAsState().value.talkBackEnabled) { on ->
+            controller.updateSettings { it.copy(talkBackEnabled = on) }
+        },
     )
 }
 
@@ -149,144 +178,94 @@ private fun readSetupChecks(ctx: android.content.Context, role: Role): SetupChec
     )
 }
 
+/** One checklist row: its state key, test tag, texts and whether continuing needs it. */
+private class SetupRowSpec(
+    val row: SetupRow,
+    val tag: String,
+    @StringRes val title: Int,
+    @StringRes val why: Int,
+    val required: Boolean = false,
+)
+
+private val BabyRows =
+    listOf(
+        SetupRowSpec(
+            SetupRow.MIC,
+            "setup_row_mic",
+            R.string.native_ui_setup_mic_title,
+            R.string.native_ui_setup_mic_why,
+            required = true,
+        ),
+        SetupRowSpec(
+            SetupRow.BACKGROUND,
+            "setup_row_background",
+            R.string.native_ui_setup_background_title,
+            R.string.native_ui_setup_background_why,
+        ),
+        SetupRowSpec(
+            SetupRow.SILENCE,
+            "setup_row_silence",
+            R.string.native_ui_setup_silence_title,
+            R.string.native_ui_setup_silence_why,
+        ),
+    )
+
+private val ParentRows =
+    listOf(
+        SetupRowSpec(
+            SetupRow.NOTIFICATIONS,
+            "setup_row_notifications",
+            R.string.native_ui_setup_notifications_title,
+            R.string.native_ui_setup_notifications_why,
+            required = true,
+        ),
+        SetupRowSpec(
+            SetupRow.LOCK_SCREEN,
+            "setup_row_lockscreen",
+            R.string.native_ui_setup_lock_screen_title,
+            R.string.native_ui_setup_lock_screen_why,
+        ),
+        SetupRowSpec(
+            SetupRow.DND_BYPASS,
+            "setup_row_dnd_bypass",
+            R.string.native_ui_setup_dnd_bypass_title,
+            R.string.native_ui_setup_dnd_bypass_why,
+        ),
+        SetupRowSpec(
+            SetupRow.BACKGROUND,
+            "setup_row_background",
+            R.string.native_ui_setup_background_title,
+            R.string.native_ui_setup_background_why,
+        ),
+    )
+
+/** What the rows read: the checks and the rows put off for now. */
+private class SetupProgress(val checks: SetupChecks, val skipped: Set<String>)
+
+/** What a row's buttons do: run its action, or put it off. */
+private class RowActions(val onAction: (SetupRow) -> Unit, val onSkip: (SetupRow) -> Unit)
+
 @Composable
 fun SetupContent(
     role: Role,
     checks: SetupChecks,
-    deviceCheck: DeviceCheck,
-    onAction: (SetupRow) -> Unit,
-    onContinue: () -> Unit,
+    actions: SetupActions,
+    deviceCheck: DeviceCheckUi = DeviceCheckUi(DeviceCheck.UNKNOWN),
     /** Baby: the talk-back switch of the checklist row; null hides the row (previews). */
-    talkBack: Boolean? = null,
-    onTalkBack: (Boolean) -> Unit = {},
-    /** Baby: why the device check is not OK, worst first. */
-    deviceCheckReasons: List<DeviceCheckReason> = emptyList(),
-    deviceCheckMailboxes: List<MailboxReach> = emptyList(),
-    /** Shows "Check again" next to a finished device check; null hides it (previews). */
-    onDeviceCheckAgain: (() -> Unit)? = null,
+    talkBack: TalkBackUi? = null,
 ) {
     val required = if (role == Role.BABY) SetupRow.MIC else SetupRow.NOTIFICATIONS
     var skipped by rememberSaveable { mutableStateOf(setOf<String>()) }
     val canContinue = checks[required] == RowState.DONE
+    val progress = SetupProgress(checks, skipped)
+    val rowActions = RowActions(actions.onAction) { skipped = skipped + it.name }
     ScreenRoot(if (role == Role.BABY) "baby_setup" else "parent_setup") {
         ScrollColumn {
             Title(stringResource(R.string.native_ui_setup_title), "setup_title")
             if (role == Role.BABY) {
-                CheckRow(
-                    "setup_row_mic",
-                    SetupRow.MIC,
-                    checks,
-                    R.string.native_ui_setup_mic_title,
-                    R.string.native_ui_setup_mic_why,
-                    skipped,
-                    true,
-                    onAction,
-                ) {}
-                CheckRow(
-                    "setup_row_background",
-                    SetupRow.BACKGROUND,
-                    checks,
-                    R.string.native_ui_setup_background_title,
-                    R.string.native_ui_setup_background_why,
-                    skipped,
-                    false,
-                    onAction,
-                ) {
-                    skipped = skipped + it.name
-                }
-                CheckRow(
-                    "setup_row_silence",
-                    SetupRow.SILENCE,
-                    checks,
-                    R.string.native_ui_setup_silence_title,
-                    R.string.native_ui_setup_silence_why,
-                    skipped,
-                    false,
-                    onAction,
-                ) {
-                    skipped = skipped + it.name
-                }
-                if (talkBack != null) {
-                    AppCard(Modifier.testTag("setup_row_talk")) {
-                        Body(stringResource(R.string.native_ui_talk_baby_checklist))
-                        SwitchRow(
-                            stringResource(R.string.native_ui_talk_baby_switch),
-                            talkBack,
-                            "setup_talk_toggle",
-                            onTalkBack,
-                        )
-                    }
-                }
-                // Battery safety advice (`device-setup` "Battery safety copy"); the baby pairing
-                // screen shows it too.
-                AppCard(Modifier.testTag("setup_row_safety")) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        GlyphIcon(Glyph.BATTERY, LocalAppColors.current.warn)
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Body(
-                                stringResource(R.string.native_ui_setup_safety_body),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Body(stringResource(R.string.native_ui_setup_charging_tip))
-                        }
-                    }
-                }
-                DeviceCheckRow(
-                    deviceCheck,
-                    deviceCheckReasons,
-                    deviceCheckMailboxes,
-                    onDeviceCheckAgain,
-                )
+                BabyChecklist(progress, rowActions, deviceCheck, talkBack)
             } else {
-                CheckRow(
-                    "setup_row_notifications",
-                    SetupRow.NOTIFICATIONS,
-                    checks,
-                    R.string.native_ui_setup_notifications_title,
-                    R.string.native_ui_setup_notifications_why,
-                    skipped,
-                    true,
-                    onAction,
-                ) {}
-                CheckRow(
-                    "setup_row_lockscreen",
-                    SetupRow.LOCK_SCREEN,
-                    checks,
-                    R.string.native_ui_setup_lock_screen_title,
-                    R.string.native_ui_setup_lock_screen_why,
-                    skipped,
-                    false,
-                    onAction,
-                ) {
-                    skipped = skipped + it.name
-                }
-                CheckRow(
-                    "setup_row_dnd_bypass",
-                    SetupRow.DND_BYPASS,
-                    checks,
-                    R.string.native_ui_setup_dnd_bypass_title,
-                    R.string.native_ui_setup_dnd_bypass_why,
-                    skipped,
-                    false,
-                    onAction,
-                ) {
-                    skipped = skipped + it.name
-                }
-                CheckRow(
-                    "setup_row_background",
-                    SetupRow.BACKGROUND,
-                    checks,
-                    R.string.native_ui_setup_background_title,
-                    R.string.native_ui_setup_background_why,
-                    skipped,
-                    false,
-                    onAction,
-                ) {
-                    skipped = skipped + it.name
-                }
+                ParentRows.forEach { CheckRow(it, progress, rowActions) }
                 AppCard(Modifier.testTag("setup_limits_card")) {
                     Body(
                         stringResource(R.string.native_ui_setup_limits_body),
@@ -294,43 +273,132 @@ fun SetupContent(
                     )
                 }
             }
-            if (!canContinue) {
-                Body(
-                    stringResource(
-                        if (role == Role.BABY) R.string.native_ui_setup_mic_required
-                        else R.string.native_ui_setup_notifications_required
-                    ),
-                    tag = "setup_required_note",
-                    color = LocalAppColors.current.bad,
-                )
-            }
-            PrimaryButton(
-                stringResource(R.string.native_ui_common_continue),
-                onContinue,
-                "setup_continue",
-                enabled = canContinue,
-            )
+            ContinueControls(role, canContinue, actions.onContinue)
         }
     }
 }
 
 @Composable
-private fun CheckRow(
-    tag: String,
-    row: SetupRow,
-    checks: SetupChecks,
-    title: Int,
-    why: Int,
-    skipped: Set<String>,
-    required: Boolean,
-    onAction: (SetupRow) -> Unit,
-    onSkip: (SetupRow) -> Unit,
+private fun BabyChecklist(
+    progress: SetupProgress,
+    actions: RowActions,
+    deviceCheck: DeviceCheckUi,
+    talkBack: TalkBackUi?,
 ) {
-    val state = checks[row]
-    val isSkipped = skipped.contains(row.name) && state != RowState.DONE
+    BabyRows.forEach { CheckRow(it, progress, actions) }
+    if (talkBack != null) {
+        AppCard(Modifier.testTag("setup_row_talk")) {
+            Body(stringResource(R.string.native_ui_talk_baby_checklist))
+            SwitchRow(
+                ControlLabel(
+                    stringResource(R.string.native_ui_talk_baby_switch),
+                    "setup_talk_toggle",
+                ),
+                talkBack.enabled,
+                talkBack.onChange,
+            )
+        }
+    }
+    BatterySafetyCard()
+    DeviceCheckRow(deviceCheck)
+}
+
+/**
+ * Battery safety advice (`device-setup` "Battery safety copy"); the baby pairing screen shows it
+ * too.
+ */
+@Composable
+private fun BatterySafetyCard() {
+    AppCard(Modifier.testTag("setup_row_safety")) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            GlyphIcon(Glyph.BATTERY, LocalAppColors.current.warn)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Body(
+                    stringResource(R.string.native_ui_setup_safety_body),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Body(stringResource(R.string.native_ui_setup_charging_tip))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContinueControls(role: Role, canContinue: Boolean, onContinue: () -> Unit) {
+    if (!canContinue) {
+        Body(
+            stringResource(
+                if (role == Role.BABY) R.string.native_ui_setup_mic_required
+                else R.string.native_ui_setup_notifications_required
+            ),
+            tag = "setup_required_note",
+            color = LocalAppColors.current.bad,
+        )
+    }
+    PrimaryButton(
+        ControlLabel(stringResource(R.string.native_ui_common_continue), "setup_continue"),
+        onContinue,
+        enabled = canContinue,
+    )
+}
+
+@Composable
+private fun CheckRow(spec: SetupRowSpec, progress: SetupProgress, actions: RowActions) {
+    val row = spec.row
+    val state = progress.checks[row]
+    val isSkipped = progress.skipped.contains(row.name) && state != RowState.DONE
+    val open = state != RowState.DONE && state != RowState.CHECKING && !isSkipped
+    ChecklistCard(
+        ChecklistTexts(spec.tag, spec.title, spec.why),
+        state,
+        showSkipped = isSkipped,
+        buttons =
+            if (open) {
+                {
+                    SecondaryButton(
+                        ControlLabel(
+                            stringResource(R.string.native_ui_common_allow),
+                            spec.tag + "_allow",
+                        ),
+                        { actions.onAction(row) },
+                    )
+                    if (!spec.required) {
+                        QuietButton(
+                            ControlLabel(
+                                stringResource(R.string.native_ui_common_later),
+                                "setup_skip_row_" + row.name.lowercase(),
+                            ),
+                            { actions.onSkip(row) },
+                        )
+                    }
+                }
+            } else null,
+    )
+}
+
+/** The test tag, title and reason of a checklist card. */
+internal class ChecklistTexts(val tag: String, @StringRes val title: Int, @StringRes val why: Int)
+
+/**
+ * A checklist card: the state badge, title and reason, a "skipped" note, and the [buttons] row
+ * below (absent when nothing is left to do). Shared by the first-start permissions and the set-up
+ * check.
+ */
+@Composable
+internal fun ChecklistCard(
+    texts: ChecklistTexts,
+    state: RowState,
+    showSkipped: Boolean,
+    buttons: (@Composable () -> Unit)?,
+) {
     val stateText = stateText(state)
     AppCard(
-        Modifier.testTag(tag).semantics(mergeDescendants = true) { stateDescription = stateText }
+        Modifier.testTag(texts.tag).semantics(mergeDescendants = true) {
+            stateDescription = stateText
+        }
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -339,50 +407,40 @@ private fun CheckRow(
             StateBadge(state)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    stringResource(title),
+                    stringResource(texts.title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Body(stringResource(why), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (isSkipped)
-                    Body(stringResource(R.string.native_ui_setup_skipped), tag = tag + "_skipped")
-            }
-        }
-        if (state != RowState.DONE && state != RowState.CHECKING && !isSkipped) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SecondaryButton(
-                    stringResource(R.string.native_ui_common_allow),
-                    { onAction(row) },
-                    tag + "_allow",
+                Body(
+                    stringResource(texts.why),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (!required)
-                    QuietButton(
-                        stringResource(R.string.native_ui_common_later),
-                        { onSkip(row) },
-                        "setup_skip_row_" + row.name.lowercase(),
+                if (showSkipped) {
+                    Body(
+                        stringResource(R.string.native_ui_setup_skipped),
+                        tag = texts.tag + "_skipped",
                     )
+                }
             }
         }
+        if (buttons != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons() }
     }
 }
 
+private val DeviceCheckTexts =
+    mapOf(
+        DeviceCheck.UNKNOWN to
+            (RowState.CHECKING to R.string.native_ui_setup_device_check_checking),
+        DeviceCheck.OK to (RowState.DONE to R.string.native_ui_setup_device_check_ok),
+        DeviceCheck.LIMITED to (RowState.TODO to R.string.native_ui_setup_device_check_limited),
+        DeviceCheck.NOT_RECOMMENDED to
+            (RowState.TODO to R.string.native_ui_setup_device_check_not_recommended),
+    )
+
 @Composable
-private fun DeviceCheckRow(
-    check: DeviceCheck,
-    reasons: List<DeviceCheckReason>,
-    mailboxes: List<MailboxReach>,
-    onAgain: (() -> Unit)?,
-) {
-    val (state, text) =
-        when (check) {
-            DeviceCheck.UNKNOWN ->
-                RowState.CHECKING to R.string.native_ui_setup_device_check_checking
-            DeviceCheck.OK -> RowState.DONE to R.string.native_ui_setup_device_check_ok
-            DeviceCheck.LIMITED -> RowState.TODO to R.string.native_ui_setup_device_check_limited
-            DeviceCheck.NOT_RECOMMENDED ->
-                RowState.TODO to R.string.native_ui_setup_device_check_not_recommended
-        }
+private fun DeviceCheckRow(ui: DeviceCheckUi) {
+    val (state, text) = DeviceCheckTexts.getValue(ui.check)
     AppCard(Modifier.testTag("setup_row_device_check")) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -390,11 +448,8 @@ private fun DeviceCheckRow(
         ) {
             StateBadge(state)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Body(
-                    stringResource(text),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                for (reason in reasons) {
+                Body(stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                for (reason in ui.reasons) {
                     Body(
                         stringResource(reasonText(reason)),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -404,85 +459,91 @@ private fun DeviceCheckRow(
                             ),
                     )
                 }
-                // One plain line about the connection; the host names stay in the details.
-                if (mailboxes.isNotEmpty()) {
-                    val reachable = mailboxes.count { it.reachable }
-                    Body(
-                        when {
-                            reachable == 0 ->
-                                stringResource(
-                                    R.string.native_ui_setup_device_check_connection_fails
-                                )
-                            reachable == mailboxes.size ->
-                                stringResource(
-                                    R.string.native_ui_setup_device_check_connection_works
-                                )
-                            else ->
-                                stringResource(
-                                    R.string.native_ui_setup_device_check_connection_works_some,
-                                    reachable,
-                                    mailboxes.size,
-                                )
-                        },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag("setup_device_check_connection"),
-                    )
-                    var expanded by rememberSaveable { mutableStateOf(false) }
+                if (ui.mailboxes.isNotEmpty()) MailboxSummary(ui.mailboxes)
+                val onAgain = ui.onAgain
+                if (onAgain != null && ui.check != DeviceCheck.UNKNOWN) {
                     QuietButton(
-                        stringResource(
-                            if (expanded) R.string.native_ui_setup_device_check_details_hide
-                            else R.string.native_ui_setup_device_check_details
+                        ControlLabel(
+                            stringResource(R.string.native_ui_setup_device_check_again),
+                            "setup_device_check_again",
                         ),
-                        { expanded = !expanded },
-                        "setup_device_check_details",
-                    )
-                    if (expanded) {
-                        mailboxes.forEachIndexed { i, m ->
-                            Body(
-                                stringResource(
-                                    if (m.reachable)
-                                        R.string.native_ui_setup_device_check_mailbox_reachable
-                                    else R.string.native_ui_setup_device_check_mailbox_unreachable,
-                                    m.host,
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.testTag("setup_device_check_mailbox_$i"),
-                            )
-                        }
-                    }
-                }
-                if (onAgain != null && check != DeviceCheck.UNKNOWN)
-                    QuietButton(
-                        stringResource(R.string.native_ui_setup_device_check_again),
                         onAgain,
-                        "setup_device_check_again",
                     )
+                }
             }
         }
     }
 }
 
-private fun reasonText(reason: DeviceCheckReason): Int =
-    when (reason) {
-        DeviceCheckReason.MIC_PERMISSION_MISSING ->
-            R.string.native_ui_setup_device_check_mic_permission_missing
-        DeviceCheckReason.MIC_SILENT -> R.string.native_ui_setup_device_check_mic_silent
-        DeviceCheckReason.BATTERY_UNHEALTHY ->
-            R.string.native_ui_setup_device_check_battery_unhealthy
-        DeviceCheckReason.BATTERY_LOW_NOT_CHARGING ->
-            R.string.native_ui_setup_device_check_battery_low_not_charging
-        DeviceCheckReason.NO_MAILBOX_REACHABLE ->
-            R.string.native_ui_setup_device_check_no_mailbox_reachable
-        DeviceCheckReason.NOT_CHARGING -> R.string.native_ui_setup_device_check_not_charging
-        DeviceCheckReason.BATTERY_OPTIMIZED ->
-            R.string.native_ui_setup_device_check_battery_optimized
-        DeviceCheckReason.DND_ACCESS_MISSING ->
-            R.string.native_ui_setup_device_check_dnd_access_missing
-        DeviceCheckReason.SOME_MAILBOXES_UNREACHABLE ->
-            R.string.native_ui_setup_device_check_some_mailboxes_unreachable
-        DeviceCheckReason.ROOM_NEAR_THRESHOLD ->
-            R.string.native_ui_setup_device_check_room_near_threshold
+/** One plain line about the connection; the host names stay in the details. */
+@Composable
+private fun MailboxSummary(mailboxes: List<MailboxReach>) {
+    val reachable = mailboxes.count { it.reachable }
+    val summary =
+        when (reachable) {
+            0 -> stringResource(R.string.native_ui_setup_device_check_connection_fails)
+            mailboxes.size -> stringResource(R.string.native_ui_setup_device_check_connection_works)
+            else ->
+                stringResource(
+                    R.string.native_ui_setup_device_check_connection_works_some,
+                    reachable,
+                    mailboxes.size,
+                )
+        }
+    Body(
+        summary,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.testTag("setup_device_check_connection"),
+    )
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    QuietButton(
+        ControlLabel(
+            stringResource(
+                if (expanded) R.string.native_ui_setup_device_check_details_hide
+                else R.string.native_ui_setup_device_check_details
+            ),
+            "setup_device_check_details",
+        ),
+        { expanded = !expanded },
+    )
+    if (expanded) {
+        mailboxes.forEachIndexed { i, m ->
+            Body(
+                stringResource(
+                    if (m.reachable) R.string.native_ui_setup_device_check_mailbox_reachable
+                    else R.string.native_ui_setup_device_check_mailbox_unreachable,
+                    m.host,
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("setup_device_check_mailbox_$i"),
+            )
+        }
     }
+}
+
+private fun reasonText(reason: DeviceCheckReason): Int = DeviceCheckReasonTexts.getValue(reason)
+
+private val DeviceCheckReasonTexts =
+    mapOf(
+        DeviceCheckReason.MIC_PERMISSION_MISSING to
+            R.string.native_ui_setup_device_check_mic_permission_missing,
+        DeviceCheckReason.MIC_SILENT to R.string.native_ui_setup_device_check_mic_silent,
+        DeviceCheckReason.BATTERY_UNHEALTHY to
+            R.string.native_ui_setup_device_check_battery_unhealthy,
+        DeviceCheckReason.BATTERY_LOW_NOT_CHARGING to
+            R.string.native_ui_setup_device_check_battery_low_not_charging,
+        DeviceCheckReason.NO_MAILBOX_REACHABLE to
+            R.string.native_ui_setup_device_check_no_mailbox_reachable,
+        DeviceCheckReason.NOT_CHARGING to R.string.native_ui_setup_device_check_not_charging,
+        DeviceCheckReason.BATTERY_OPTIMIZED to
+            R.string.native_ui_setup_device_check_battery_optimized,
+        DeviceCheckReason.DND_ACCESS_MISSING to
+            R.string.native_ui_setup_device_check_dnd_access_missing,
+        DeviceCheckReason.SOME_MAILBOXES_UNREACHABLE to
+            R.string.native_ui_setup_device_check_some_mailboxes_unreachable,
+        DeviceCheckReason.ROOM_NEAR_THRESHOLD to
+            R.string.native_ui_setup_device_check_room_near_threshold,
+    )
 
 @Composable
 private fun stateText(state: RowState) =
@@ -501,7 +562,6 @@ private fun stateText(state: RowState) =
  */
 @Composable
 fun StateBadge(state: RowState) {
-    val colors = LocalAppColors.current
     val (bg, glyph) =
         when (state) {
             RowState.DONE -> StateColors.Green to Glyph.CHECK
@@ -516,5 +576,4 @@ fun StateBadge(state: RowState) {
             GlyphIcon(glyph, StateColors.OnState, size = 20.dp)
         }
     }
-    @Suppress("UNUSED_EXPRESSION") colors
 }

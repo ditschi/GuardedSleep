@@ -1,0 +1,281 @@
+package org.guardedsleep.app.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import org.guardedsleep.app.contract.R
+import org.guardedsleep.app.ui.common.AdaptiveButtonRow
+import org.guardedsleep.app.ui.common.AmbientBar
+import org.guardedsleep.app.ui.common.AmbientSpec
+import org.guardedsleep.app.ui.common.AppCard
+import org.guardedsleep.app.ui.common.BabyQuiet
+import org.guardedsleep.app.ui.common.Body
+import org.guardedsleep.app.ui.common.ControlLabel
+import org.guardedsleep.app.ui.common.Glyph
+import org.guardedsleep.app.ui.common.GlyphIcon
+import org.guardedsleep.app.ui.common.LocalUiEnv
+import org.guardedsleep.app.ui.common.PrimaryButton
+import org.guardedsleep.app.ui.common.QuietButton
+import org.guardedsleep.app.ui.common.ScreenRoot
+import org.guardedsleep.app.ui.common.ScrollColumn
+import org.guardedsleep.app.ui.common.SecondaryButton
+import org.guardedsleep.app.ui.common.SoundReading
+import org.guardedsleep.app.ui.common.Tone
+import org.guardedsleep.app.ui.common.rememberElapsedNow
+import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.AppState
+import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.theme.LocalAppColors
+import org.guardedsleep.app.ui.theme.StateColors
+
+private const val AutoLockSeconds = 30
+
+/** Ends the awake screen after [AutoLockSeconds] without a touch. */
+@Stable
+private class IdleTimer(private val elapsedNow: () -> Long) {
+    var lastTouch by mutableLongStateOf(elapsedNow())
+
+    fun touch() {
+        lastTouch = elapsedNow()
+    }
+
+    fun secondsLeft(now: Long): Int =
+        (AutoLockSeconds - (now - lastTouch) / 1000).toInt().coerceIn(0, AutoLockSeconds)
+}
+
+/** Every touch, in the initial pass so no child can hide it, restarts the idle timer. */
+private suspend fun PointerInputScope.watchTouches(timer: IdleTimer) {
+    awaitPointerEventScope {
+        while (true) {
+            awaitPointerEvent(PointerEventPass.Initial)
+            timer.touch()
+        }
+    }
+}
+
+/** S07: baby phone awake (after unlock or before the first auto-lock). Dark theme only, silent. */
+@Composable
+fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
+    val b = controller.baby.collectAsState().value
+    val app = controller.app.collectAsState().value
+    val env = LocalUiEnv.current
+    val now by rememberElapsedNow()
+    val timer = remember { IdleTimer { env.elapsedNow() } }
+    var confirmStop by remember { mutableStateOf(false) }
+    val left = timer.secondsLeft(now)
+    LaunchedEffect(left, env.ticking) {
+        if (env.ticking && left == 0) controller.setKioskLocked(true)
+    }
+    BabyQuiet {
+        ScreenRoot("baby_monitor", Modifier.pointerInput(Unit) { watchTouches(timer) }) {
+            ScrollColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                BabyHeader(b)
+                if (!app.backgroundProtection) FgsMissing(controller)
+                if (b.link.phase == LinkPhase.FAILED_NEEDS_USER) {
+                    PrimaryButton(
+                        ControlLabel(
+                            stringResource(R.string.native_ui_link_pair_again),
+                            "baby_pair_again",
+                        ),
+                        { controller.startPairing() },
+                    )
+                }
+                LockControls(controller, left)
+                BabyFacts(b, app)
+                SilenceNotes(b, controller)
+                MicSection(b)
+                BabyButtons(onSettings) { confirmStop = true }
+                Body(
+                    stringResource(R.string.native_ui_kiosk_unlocked_hint),
+                    tag = "baby_unlocked_hint",
+                )
+            }
+            if (confirmStop) {
+                StopBabyDialog(
+                    onConfirm = {
+                        confirmStop = false
+                        controller.stopMonitoring()
+                    },
+                    onDismiss = { confirmStop = false },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BabyHeader(b: BabyMonitorState) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlyphIcon(linkGlyph(b.link), LocalAppColors.current.secondaryText, size = 32.dp)
+        Text(
+            babyStatusText(b.link),
+            Modifier.weight(1f).testTag("baby_status"),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+    }
+}
+
+@Composable
+private fun FgsMissing(controller: AppController) {
+    AmbientBar(
+        AmbientSpec(
+            Glyph.EXCLAIM,
+            stringResource(R.string.native_ui_fgs_missing_bar),
+            Tone.BAD,
+            "baby_fgs_missing",
+        )
+    )
+    Body(stringResource(R.string.native_ui_fgs_missing_body), tag = "baby_fgs_body")
+    PrimaryButton(
+        ControlLabel(stringResource(R.string.native_ui_fgs_missing_fix), "baby_fgs_fix"),
+        { controller.startMonitoring() },
+    )
+}
+
+/** The default action: lock the screen again (frame 44), with the auto-lock countdown. */
+@Composable
+private fun LockControls(controller: AppController, secondsLeft: Int) {
+    PrimaryButton(
+        ControlLabel(stringResource(R.string.native_ui_baby_lock), "baby_lock"),
+        { controller.setKioskLocked(true) },
+    )
+    Body(
+        stringResource(R.string.native_ui_baby_autolock_hint, secondsLeft.toString()),
+        tag = "baby_autolock_hint",
+    )
+}
+
+@Composable
+private fun BabyFacts(b: BabyMonitorState, app: AppState) {
+    val colors =
+        InfoColors(LocalAppColors.current.secondaryText, MaterialTheme.colorScheme.onBackground)
+    val battery = ownBattery(b)
+    Body(stringResource(R.string.native_ui_baby_monitoring), tag = "baby_monitoring_line")
+    if (b.parentListening) {
+        Body(stringResource(R.string.native_ui_baby_parent_listening), tag = "baby_listening")
+    }
+    InfoRow(
+        InfoLine(
+            stringResource(R.string.native_ui_kiosk_row_parent),
+            parentDeviceValue(b, app),
+            "baby_peer",
+        ),
+        colors = colors,
+    )
+    InfoRow(
+        InfoLine(
+            stringResource(R.string.native_ui_kiosk_row_last_talk),
+            lastTalkValue(b.lastTalk),
+            "baby_last_talk",
+        ),
+        colors = colors,
+    )
+    if (battery != null) {
+        Body(
+            stringResource(
+                if (battery.charging) R.string.native_ui_baby_battery_charging
+                else R.string.native_ui_baby_battery,
+                battery.pct.toString(),
+            ),
+            tag = "baby_battery",
+        )
+    }
+}
+
+/** Whether silence is on, its notes and the restored notice. */
+@Composable
+private fun SilenceNotes(b: BabyMonitorState, controller: AppController) {
+    val applied = b.silenceApplied == true
+    Body(
+        stringResource(
+            if (applied) R.string.native_ui_baby_silence_on else R.string.native_ui_baby_silence_off
+        ),
+        tag = "baby_silence",
+    )
+    if (applied) {
+        Body(
+            stringResource(R.string.native_ui_baby_silence_everyday_phone),
+            tag = "baby_silence_everyday",
+        )
+    }
+    if (!b.dndAccess) {
+        Body(
+            stringResource(R.string.native_ui_baby_silence_no_access),
+            tag = "baby_silence_no_access",
+        )
+    }
+    if (b.silenceRestoredNotice) {
+        AppCard(Modifier.testTag("baby_silence_restored")) {
+            Body(
+                stringResource(R.string.native_ui_baby_silence_restored),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            QuietButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_common_ok),
+                    "baby_silence_restored_ok",
+                ),
+                { controller.dismissSilenceRestoredNotice() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MicSection(b: BabyMonitorState) {
+    if (b.micSilent) {
+        AppCard(Modifier.testTag("baby_mic_silent"), container = StateColors.Orange) {
+            Text(
+                stringResource(R.string.native_ui_baby_mic_silent),
+                color = StateColors.OnState,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
+    Body(stringResource(R.string.native_ui_baby_mic_level), tag = "baby_mic_level")
+    MicLevelBar(SoundReading(b.micLevel, b.threshold))
+    Spacer(Modifier.height(8.dp))
+}
+
+@Composable
+private fun BabyButtons(onSettings: () -> Unit, onStop: () -> Unit) {
+    AdaptiveButtonRow {
+        SecondaryButton(
+            ControlLabel(stringResource(R.string.native_ui_common_settings), "baby_settings"),
+            onSettings,
+        )
+        SecondaryButton(
+            ControlLabel(stringResource(R.string.native_ui_baby_stop), "baby_stop"),
+            onStop,
+            destructive = true,
+        )
+    }
+}

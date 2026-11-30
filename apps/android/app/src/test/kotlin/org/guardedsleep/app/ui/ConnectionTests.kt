@@ -28,6 +28,7 @@ import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.HomeScreen
+import org.guardedsleep.app.ui.screens.SettingsCallbacks
 import org.guardedsleep.app.ui.screens.SettingsPage
 import org.guardedsleep.app.ui.screens.SettingsScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
@@ -42,6 +43,22 @@ class ConnectionTests : ShotBase() {
         CompositionLocalProvider(LocalUiEnv provides TestEnv) {
             GuardedSleepTheme(Theme.DARK, content = content)
         }
+    }
+
+    private fun ComposeUiTest.showSettings(
+        controller: FakeAppController,
+        page: SettingsPage = SettingsPage.ROOT,
+    ) = show { SettingsScreen(controller, SettingsCallbacks({}, {}, {}), initialPage = page) }
+
+    private fun ComposeUiTest.renameConnection(rowTag: String, input: String) {
+        onNodeWithTag(rowTag).performScrollTo().performClick()
+        onNodeWithTag("rename_connection_field").performTextInput(input)
+        onNodeWithTag("rename_connection_save").performClick()
+    }
+
+    private fun ComposeUiTest.forgetConnection(rowTag: String) {
+        onNodeWithTag(rowTag).performScrollTo().performClick()
+        onNodeWithTag("dialog_forget_confirm").performClick()
     }
 
     private val one =
@@ -95,19 +112,16 @@ class ConnectionTests : ShotBase() {
     @Test
     fun settingsListsEachConnectionWithRenameAndForget() = runComposeUiTest {
         val c = FakeAppController(app = two)
-        show { SettingsScreen(c, {}, {}, {}, initialPage = SettingsPage.CONNECTIONS) }
+        showSettings(c, SettingsPage.CONNECTIONS)
         // The default has one home, Open at start (frame 22: no default toggle here).
         onNodeWithTag("settings_connection_default_1").assertDoesNotExist()
 
-        onNodeWithTag("settings_connection_rename_parent_2").performScrollTo().performClick()
-        onNodeWithTag("rename_connection_field").performTextInput("Gran")
-        onNodeWithTag("rename_connection_save").performClick()
+        renameConnection("settings_connection_rename_parent_2", "Gran")
         assertEquals("renameConnection:PARENT:2", c.calls.last())
         assertEquals("GranTravel", c.appFlow.value.connections[1].name)
         onNodeWithTag("dialog_rename_connection").assertDoesNotExist()
 
-        onNodeWithTag("settings_connection_forget_parent_1").performScrollTo().performClick()
-        onNodeWithTag("dialog_forget_confirm").performClick()
+        forgetConnection("settings_connection_forget_parent_1")
         assertEquals("forgetConnection:PARENT:1", c.calls.last())
         assertEquals(listOf("2"), c.appFlow.value.connections.map { it.id.value })
     }
@@ -210,7 +224,13 @@ class ConnectionTests : ShotBase() {
     @Test
     fun openAtStartMarksTheAutomaticStartConnectionAndCanClearOrChangeIt() = runComposeUiTest {
         val c = FakeAppController(app = two)
-        show { SettingsScreen(c, {}, {}, {}, initialPage = SettingsPage.OPEN_AT_START) }
+        show {
+            SettingsScreen(
+                c,
+                SettingsCallbacks({}, {}, {}),
+                initialPage = SettingsPage.OPEN_AT_START,
+            )
+        }
         onNodeWithTag("settings_auto_none").performScrollTo().assertIsNotSelected()
         onNodeWithTag("settings_connection_default_1").performScrollTo().assertIsSelected()
         onNodeWithTag("settings_connection_default_2").performScrollTo().performClick()
@@ -223,7 +243,7 @@ class ConnectionTests : ShotBase() {
     @Test
     fun settingsShowsTheConnectionsOnTheOverviewAndOpensThePageWhenIdle() = runComposeUiTest {
         val c = FakeAppController(app = two)
-        show { SettingsScreen(c, {}, {}, {}) }
+        showSettings(c)
         // The card is one button, so its rows only exist in the unmerged tree.
         onNodeWithTag("settings_connection_row_parent_1", useUnmergedTree = true)
             .assertIsDisplayed()
@@ -239,7 +259,7 @@ class ConnectionTests : ShotBase() {
     @Test
     fun whileMonitoringTheConnectionsAreReadOnlyAndTheOneInUseIsMarked() = runComposeUiTest {
         val c = FakeAppController(app = two.copy(monitoring = true))
-        show { SettingsScreen(c, {}, {}, {}) }
+        showSettings(c)
         onNodeWithTag("settings_connections_read_only")
             .assertIsDisplayed()
             .assertTextContains("Stop monitoring to change connections", substring = true)
@@ -253,7 +273,7 @@ class ConnectionTests : ShotBase() {
     @Test
     fun theConnectionsPageIsReadOnlyIfMonitoringStartsMeanwhile() = runComposeUiTest {
         val c = FakeAppController(app = two.copy(monitoring = true))
-        show { SettingsScreen(c, {}, {}, {}, initialPage = SettingsPage.CONNECTIONS) }
+        showSettings(c, SettingsPage.CONNECTIONS)
         onNodeWithTag("settings_connections_read_only").assertIsDisplayed()
         onNodeWithTag("settings_connection_rename_parent_1").assertDoesNotExist()
         onNodeWithTag("settings_connection_forget_parent_1").assertDoesNotExist()
@@ -270,9 +290,7 @@ class ConnectionTests : ShotBase() {
         show {
             SettingsScreen(
                 FakeAppController(app = bothRoles),
-                {},
-                {},
-                {},
+                SettingsCallbacks({}, {}, {}),
                 initialPage = SettingsPage.CONNECTIONS,
             )
         }
@@ -287,18 +305,13 @@ class ConnectionTests : ShotBase() {
     @Test
     fun renameAndForgetActOnTheRowsOwnRole() = runComposeUiTest {
         val c = FakeAppController(app = bothRoles)
-        show {
-            SettingsScreen(c, {}, {}, {}, initialPage = SettingsPage.CONNECTIONS)
-        }
-        onNodeWithTag("settings_connection_rename_baby_1").performScrollTo().performClick()
-        onNodeWithTag("rename_connection_field").performTextInput("!")
-        onNodeWithTag("rename_connection_save").performClick()
+        showSettings(c, SettingsPage.CONNECTIONS)
+        renameConnection("settings_connection_rename_baby_1", "!")
         assertEquals("renameConnection:BABY:1", c.calls.last())
         assertEquals("!Travel cot", c.appFlow.value.babyConnections.single().name)
         assertEquals("Home", c.appFlow.value.parentConnections.first().name)
 
-        onNodeWithTag("settings_connection_forget_baby_1").performScrollTo().performClick()
-        onNodeWithTag("dialog_forget_confirm").performClick()
+        forgetConnection("settings_connection_forget_baby_1")
         assertEquals("forgetConnection:BABY:1", c.calls.last())
         assertEquals(emptyList<String>(), c.appFlow.value.babyConnections.map { it.id.value })
         assertEquals(listOf("1", "2"), c.appFlow.value.parentConnections.map { it.id.value })
@@ -307,7 +320,7 @@ class ConnectionTests : ShotBase() {
     @Test
     fun bothRolesAreReadOnlyWhileMonitoring() = runComposeUiTest {
         val c = FakeAppController(app = bothRoles.copy(monitoring = true))
-        show { SettingsScreen(c, {}, {}, {}, initialPage = SettingsPage.CONNECTIONS) }
+        showSettings(c, SettingsPage.CONNECTIONS)
         onNodeWithTag("settings_connections_read_only").assertIsDisplayed()
         onNodeWithTag("settings_connection_rename_baby_1").assertDoesNotExist()
         onNodeWithTag("settings_connection_forget_baby_1").assertDoesNotExist()
@@ -317,7 +330,7 @@ class ConnectionTests : ShotBase() {
     @Test
     fun theOverviewGroupsBothRolesAndMarksOnlyTheSessionRolesConnection() = runComposeUiTest {
         val c = FakeAppController(app = bothRoles.copy(monitoring = true))
-        show { SettingsScreen(c, {}, {}, {}) }
+        showSettings(c)
         onNodeWithTag("settings_connections_role_parent", useUnmergedTree = true)
             .assertIsDisplayed()
         onNodeWithTag("settings_connections_role_baby", useUnmergedTree = true).assertIsDisplayed()
@@ -329,7 +342,13 @@ class ConnectionTests : ShotBase() {
     @Test
     fun openAtStartOffersTheBabyDefaultNextToTheParentOnes() = runComposeUiTest {
         val c = FakeAppController(app = bothRoles)
-        show { SettingsScreen(c, {}, {}, {}, initialPage = SettingsPage.OPEN_AT_START) }
+        show {
+            SettingsScreen(
+                c,
+                SettingsCallbacks({}, {}, {}),
+                initialPage = SettingsPage.OPEN_AT_START,
+            )
+        }
         onNodeWithTag("settings_baby_default_1").performScrollTo().assertIsSelected().performClick()
         assertEquals("setDefaultConnection:BABY:1", c.calls.last())
     }
@@ -337,7 +356,7 @@ class ConnectionTests : ShotBase() {
     @Test
     fun anEmptyNameIsRejectedInTheDialog() = runComposeUiTest {
         val c = FakeAppController(app = one)
-        show { SettingsScreen(c, {}, {}, {}, initialPage = SettingsPage.CONNECTIONS) }
+        showSettings(c, SettingsPage.CONNECTIONS)
         onNodeWithTag("settings_connection_name_parent_1").performScrollTo().assertIsDisplayed()
         onNodeWithTag("settings_connection_rename_parent_1").performScrollTo().performClick()
         onNodeWithTag("rename_connection_save").performClick()

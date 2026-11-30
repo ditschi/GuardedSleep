@@ -95,6 +95,9 @@ fun RestoredCard(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        PrimaryButton(stringResource(R.string.native_ui_common_ok), onOk, "restored_ok")
+        PrimaryButton(
+            ControlLabel(stringResource(R.string.native_ui_common_ok), "restored_ok"),
+            onOk,
+        )
     }
 }

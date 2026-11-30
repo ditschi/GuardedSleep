@@ -10,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -120,74 +121,84 @@ fun KioskMark(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize().testTag("baby_kiosk_edge")) {
-        // Needs attention keeps the bar and adds a square, both in the warn mark colour.
-        val barColor = if (attention) KioskMarks.Warn else KioskMarks.Ok
-        if (shape == KioskMarkShape.BAR || attention) {
-            Row(
-                Modifier.align(Alignment.TopCenter).padding(top = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier.size(width = 44.dp, height = EdgeHeight)
-                        .background(barColor, RoundedCornerShape(3.dp))
-                        .testTag("baby_kiosk_mark_bar")
-                )
-                if (attention) {
-                    Box(
-                        Modifier.size(10.dp)
-                            .background(KioskMarks.Warn, RoundedCornerShape(2.dp))
-                            .testTag("baby_kiosk_mark_attention")
-                    )
-                }
-            }
+        if (shape == KioskMarkShape.BAR || attention) KioskBar(attention)
+        if (shape == KioskMarkShape.DASHED) KioskDashed()
+        if (shape == KioskMarkShape.FRAME) KioskFrame(reduceMotion)
+    }
+}
+
+/** Needs attention keeps the bar and adds a square, both in the warn mark colour. */
+@Composable
+private fun BoxScope.KioskBar(attention: Boolean) {
+    val barColor = if (attention) KioskMarks.Warn else KioskMarks.Ok
+    Row(
+        Modifier.align(Alignment.TopCenter).padding(top = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(width = 44.dp, height = EdgeHeight)
+                .background(barColor, RoundedCornerShape(3.dp))
+                .testTag("baby_kiosk_mark_bar")
+        )
+        if (attention) {
+            Box(
+                Modifier.size(10.dp)
+                    .background(KioskMarks.Warn, RoundedCornerShape(2.dp))
+                    .testTag("baby_kiosk_mark_attention")
+            )
         }
-        if (shape == KioskMarkShape.DASHED) {
-            Canvas(
-                Modifier.align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(EdgeHeight)
-                    .testTag("baby_kiosk_mark_dashed")
-            ) {
-                val y = size.height / 2
-                drawLine(
-                    KioskMarks.Warn,
-                    Offset(0f, y),
-                    Offset(size.width, y),
-                    strokeWidth = size.height,
-                    pathEffect =
-                        PathEffect.dashPathEffect(floatArrayOf(16.dp.toPx(), 10.dp.toPx())),
-                )
-            }
-        }
-        if (shape == KioskMarkShape.FRAME) {
-            val alpha =
-                if (reduceMotion) 0.9f
-                else {
-                    val t = rememberInfiniteTransition()
-                    val v by
-                        t.animateFloat(
-                            0.45f,
-                            0.9f,
-                            // A 4 s period: 2 s up and 2 s down.
-                            infiniteRepeatable(
-                                tween(2000, easing = CubicBezierEasing(0.37f, 0f, 0.63f, 1f)),
-                                RepeatMode.Reverse,
-                            ),
-                        )
-                    v
-                }
-            Canvas(Modifier.fillMaxSize().testTag("baby_kiosk_mark_frame")) {
-                val w = FrameWidth.toPx()
-                drawRoundRect(
-                    KioskMarks.Alert,
-                    topLeft = Offset(w / 2, w / 2),
-                    size = Size(size.width - w, size.height - w),
-                    cornerRadius = CornerRadius(24.dp.toPx()),
-                    alpha = alpha,
-                    style = Stroke(w),
-                )
-            }
-        }
+    }
+}
+
+@Composable
+private fun BoxScope.KioskDashed() {
+    Canvas(
+        Modifier.align(Alignment.TopCenter)
+            .fillMaxWidth()
+            .height(EdgeHeight)
+            .testTag("baby_kiosk_mark_dashed")
+    ) {
+        val y = size.height / 2
+        drawLine(
+            KioskMarks.Warn,
+            Offset(0f, y),
+            Offset(size.width, y),
+            strokeWidth = size.height,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(16.dp.toPx(), 10.dp.toPx())),
+        )
+    }
+}
+
+/** The pulse of the frame: a 4 s period, 2 s up and 2 s down; still when motion is reduced. */
+@Composable
+private fun frameAlpha(reduceMotion: Boolean): Float {
+    if (reduceMotion) return 0.9f
+    val t = rememberInfiniteTransition()
+    val v by
+        t.animateFloat(
+            0.45f,
+            0.9f,
+            infiniteRepeatable(
+                tween(2000, easing = CubicBezierEasing(0.37f, 0f, 0.63f, 1f)),
+                RepeatMode.Reverse,
+            ),
+        )
+    return v
+}
+
+@Composable
+private fun KioskFrame(reduceMotion: Boolean) {
+    val alpha = frameAlpha(reduceMotion)
+    Canvas(Modifier.fillMaxSize().testTag("baby_kiosk_mark_frame")) {
+        val w = FrameWidth.toPx()
+        drawRoundRect(
+            KioskMarks.Alert,
+            topLeft = Offset(w / 2, w / 2),
+            size = Size(size.width - w, size.height - w),
+            cornerRadius = CornerRadius(24.dp.toPx()),
+            alpha = alpha,
+            style = Stroke(w),
+        )
     }
 }

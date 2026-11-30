@@ -84,8 +84,6 @@ fun CauseCard(
 ) {
     val copy = causeCopyOf(hint)
     var open by remember { mutableStateOf(false) }
-    val firstMore = remember { FocusRequester() }
-    LaunchedEffect(open) { if (open) runCatching { firstMore.requestFocus() } }
     Column(
         modifier
             .fillMaxWidth()
@@ -94,55 +92,70 @@ fun CauseCard(
             .testTag("link_alarm_cause_card"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (copy.line != null) {
-            Text(
-                stringResource(R.string.native_ui_conn_alert_cause_label).uppercase(),
-                style = MaterialTheme.typography.labelMedium,
-                color = palette.accent,
-            )
-            Text(
-                stringResource(copy.line),
-                Modifier.testTag("link_alarm_cause"),
-                style = MaterialTheme.typography.titleMedium,
-                color = palette.onBackground,
-            )
-        }
+        if (copy.line != null) CauseLine(copy.line, palette)
         Text(
             stringResource(copy.step),
             Modifier.testTag("link_alarm_step"),
             style = MaterialTheme.typography.bodyLarge,
             color = palette.onVariant,
         )
-        if (open) {
-            copy.more.forEachIndexed { i, res ->
-                Text(
-                    stringResource(res),
-                    (if (i == 0) Modifier.focusRequester(firstMore).focusable() else Modifier)
-                        .testTag("link_alarm_more_$i"),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = palette.onVariant,
-                )
-            }
-        }
+        if (open) MoreSteps(copy.more, palette)
         SecondaryButton(
-            stringResource(R.string.native_ui_link_try_now),
+            ControlLabel(stringResource(R.string.native_ui_link_try_now), "link_alarm_try_now"),
             onTryNow,
-            "link_alarm_try_now",
-            Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
         )
-        if (copy.more.isNotEmpty()) {
-            QuietButton(
-                stringResource(
-                    if (open) R.string.native_ui_conn_alert_fewer_steps
-                    else R.string.native_ui_conn_alert_more_steps
-                ),
-                { open = !open },
-                "link_alarm_more_steps",
-                Modifier.semantics {
-                    // A disclosure button: the screen reader hears whether it is open.
-                    if (open) collapse { true } else expand { true }
-                },
-            )
-        }
+        if (copy.more.isNotEmpty()) MoreStepsToggle(open) { open = !open }
     }
+}
+
+@Composable
+private fun CauseLine(line: Int, palette: AlertPalette) {
+    Text(
+        stringResource(R.string.native_ui_conn_alert_cause_label).uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        color = palette.accent,
+    )
+    Text(
+        stringResource(line),
+        Modifier.testTag("link_alarm_cause"),
+        style = MaterialTheme.typography.titleMedium,
+        color = palette.onBackground,
+    )
+}
+
+/** The further steps; focus moves to the first one when they open. */
+@Composable
+private fun MoreSteps(steps: List<Int>, palette: AlertPalette) {
+    val firstMore = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { firstMore.requestFocus() } }
+    steps.forEachIndexed { i, res ->
+        Text(
+            stringResource(res),
+            (if (i == 0) Modifier.focusRequester(firstMore).focusable() else Modifier).testTag(
+                "link_alarm_more_$i"
+            ),
+            style = MaterialTheme.typography.bodyLarge,
+            color = palette.onVariant,
+        )
+    }
+}
+
+@Composable
+private fun MoreStepsToggle(open: Boolean, onToggle: () -> Unit) {
+    QuietButton(
+        ControlLabel(
+            stringResource(
+                if (open) R.string.native_ui_conn_alert_fewer_steps
+                else R.string.native_ui_conn_alert_more_steps
+            ),
+            "link_alarm_more_steps",
+        ),
+        onToggle,
+        modifier =
+            Modifier.semantics {
+                // A disclosure button: the screen reader hears whether it is open.
+                if (open) collapse { true } else expand { true }
+            },
+    )
 }

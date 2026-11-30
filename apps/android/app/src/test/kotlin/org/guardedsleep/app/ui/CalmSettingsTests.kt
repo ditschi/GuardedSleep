@@ -27,6 +27,7 @@ import org.guardedsleep.app.ui.screens.HomeScreen
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
 import org.guardedsleep.app.ui.screens.ParentSheet
 import org.guardedsleep.app.ui.screens.RoleScreen
+import org.guardedsleep.app.ui.screens.SettingsCallbacks
 import org.guardedsleep.app.ui.screens.SettingsPage
 import org.guardedsleep.app.ui.screens.SettingsScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
@@ -62,7 +63,7 @@ class CalmSettingsTests : ShotBase() {
 
     @Test
     fun theOverviewHasTheConnectionsAndThisDeviceGroups() = runComposeUiTest {
-        show { SettingsScreen(FakeAppController(app = parentApp), {}, {}, {}) }
+        show { SettingsScreen(FakeAppController(app = parentApp), SettingsCallbacks({}, {}, {})) }
         onNodeWithTag("settings_group_connections").assertIsDisplayed()
         onNodeWithTag("settings_group_phone").performScrollTo().assertIsDisplayed()
         for (row in
@@ -84,7 +85,7 @@ class CalmSettingsTests : ShotBase() {
         runAndroidComposeUiTest<ComponentActivity> {
             val c =
                 FakeAppController(app = parentApp, settings = SettingsState(advancedEnabled = true))
-            show { SettingsScreen(c, {}, {}, {}) }
+            show { SettingsScreen(c, SettingsCallbacks({}, {}, {})) }
             onNodeWithTag("settings_alarm_tone").assertDoesNotExist()
             onNodeWithTag("settings_nav_alerts").performScrollTo().performClick()
             onNodeWithTag("settings_alarm_tone").performScrollTo().assertIsDisplayed()
@@ -103,7 +104,7 @@ class CalmSettingsTests : ShotBase() {
                 permissionsIntroDone = true,
                 paired = true,
             )
-        show { SettingsScreen(FakeAppController(app = baby), {}, {}, {}) }
+        show { SettingsScreen(FakeAppController(app = baby), SettingsCallbacks({}, {}, {})) }
         onNodeWithTag("settings_nav_detection").performScrollTo().assertIsDisplayed()
         onNodeWithTag("settings_nav_silence").assertIsDisplayed()
         onNodeWithTag("settings_nav_talk").assertIsDisplayed()
@@ -123,7 +124,7 @@ class CalmSettingsTests : ShotBase() {
                 connections = listOf(ConnectionUi("1", "Travel cot", false, true)),
                 babyConnections = listOf(ConnectionUi("1", "Travel cot", false, true)),
             )
-        show { SettingsScreen(FakeAppController(app = baby), {}, {}, {}) }
+        show { SettingsScreen(FakeAppController(app = baby), SettingsCallbacks({}, {}, {})) }
         onNodeWithTag("settings_nav_detection").performScrollTo().assertIsDisplayed()
         onNodeWithTag("settings_nav_alerts").assertDoesNotExist()
         onNodeWithTag("settings_connection_row_baby_1", useUnmergedTree = true).assertIsDisplayed()
@@ -132,7 +133,7 @@ class CalmSettingsTests : ShotBase() {
     @Test
     fun theOpenAtStartRowSummarisesTheStartMode() = runComposeUiTest {
         val c = FakeAppController(app = parentApp.copy(defaultRole = Role.BABY))
-        show { SettingsScreen(c, {}, {}, {}) }
+        show { SettingsScreen(c, SettingsCallbacks({}, {}, {})) }
         onNodeWithTag("settings_nav_open_at_start").performScrollTo().performClick()
         onNodeWithTag("start_mode_baby").assertIsDisplayed()
         onNodeWithTag("settings_group_auto_start").performScrollTo().assertIsDisplayed()
@@ -152,7 +153,13 @@ class CalmSettingsTests : ShotBase() {
                     ),
                 settings = SettingsState(),
             )
-        show { SettingsScreen(c, {}, {}, {}, initialPage = SettingsPage.OPEN_AT_START) }
+        show {
+            SettingsScreen(
+                c,
+                SettingsCallbacks({}, {}, {}),
+                initialPage = SettingsPage.OPEN_AT_START,
+            )
+        }
         onNodeWithTag("settings_auto_none").assertDoesNotExist()
         onNodeWithTag("settings_baby_default_1").performScrollTo().assertIsDisplayed()
     }
@@ -173,9 +180,7 @@ class CalmSettingsTests : ShotBase() {
                     GuardedSleepTheme(Theme.DARK) {
                         SettingsScreen(
                             FakeAppController(app = parentApp),
-                            { left++ },
-                            {},
-                            {},
+                            SettingsCallbacks({ left++ }, {}, {}),
                             initialPage = SettingsPage.ALERTS,
                         )
                     }

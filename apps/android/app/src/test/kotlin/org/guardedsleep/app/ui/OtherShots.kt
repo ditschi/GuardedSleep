@@ -28,12 +28,18 @@ import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.BabyKioskScreen
 import org.guardedsleep.app.ui.screens.BabyMonitorScreen
+import org.guardedsleep.app.ui.screens.DeviceCheckUi
 import org.guardedsleep.app.ui.screens.HomeScreen
 import org.guardedsleep.app.ui.screens.PairBabyScreen
+import org.guardedsleep.app.ui.screens.PairParentActions
+import org.guardedsleep.app.ui.screens.PairParentView
 import org.guardedsleep.app.ui.screens.ParentPairContent
+import org.guardedsleep.app.ui.screens.PasteField
 import org.guardedsleep.app.ui.screens.RoleScreen
+import org.guardedsleep.app.ui.screens.SettingsCallbacks
 import org.guardedsleep.app.ui.screens.SettingsPage
 import org.guardedsleep.app.ui.screens.SettingsScreen
+import org.guardedsleep.app.ui.screens.SetupActions
 import org.guardedsleep.app.ui.screens.SetupChecks
 import org.guardedsleep.app.ui.screens.SetupContent
 import org.guardedsleep.app.ui.screens.SetupRow
@@ -183,7 +189,11 @@ class PairShots : ShotBase() {
     ) =
         shot("pair_parent/$name", locale) {
             val focus = remember { FocusRequester() }
-            ParentPairContent(phase, err, granted, "", {}, focus, {}, {}, {}, {}, {})
+            ParentPairContent(
+                PairParentView(phase, err, granted),
+                PasteField("", {}, focus),
+                PairParentActions({}, {}, {}, {}, {}),
+            )
         }
 
     @Test
@@ -206,7 +216,10 @@ class SetupHomeSettingsShots : ShotBase() {
         states: Map<SetupRow, RowState>,
         check: DeviceCheck = DeviceCheck.OK,
         locale: String = "en",
-    ) = shot("setup/$name", locale, role) { SetupContent(role, SetupChecks(states), check, {}, {}) }
+    ) =
+        shot("setup/$name", locale, role) {
+            SetupContent(role, SetupChecks(states), SetupActions({}, {}), DeviceCheckUi(check))
+        }
 
     /** The baby's finished set-up list with a device check result and its mailbox probes. */
     private fun deviceCheckShot(
@@ -225,12 +238,8 @@ class SetupHomeSettingsShots : ShotBase() {
             SetupContent(
                 Role.BABY,
                 SetupChecks(states),
-                check,
-                {},
-                {},
-                deviceCheckReasons = reasons,
-                deviceCheckMailboxes = mailboxes,
-                onDeviceCheckAgain = {},
+                SetupActions({}, {}),
+                DeviceCheckUi(check, reasons = reasons, mailboxes = mailboxes, onAgain = {}),
             )
         }
     }
@@ -272,10 +281,7 @@ class SetupHomeSettingsShots : ShotBase() {
                         else RowState.TODO
                     },
                     setOf("dnd"),
-                    {},
-                    {},
-                    {},
-                    {},
+                    org.guardedsleep.app.ui.screens.PermissionActions({}, {}, {}, {}),
                 )
             }
         }
@@ -438,9 +444,7 @@ class SetupHomeSettingsShots : ShotBase() {
                     app = parentApp,
                     settings = SettingsState(lastTestWallMs = WALL - 86_400_000L),
                 ),
-                {},
-                {},
-                {},
+                SettingsCallbacks({}, {}, {}),
             )
         }
         shot("settings/parent_advanced") {
@@ -460,9 +464,7 @@ class SetupHomeSettingsShots : ShotBase() {
                             theme = Theme.LIGHT,
                         ),
                 ),
-                {},
-                {},
-                {},
+                SettingsCallbacks({}, {}, {}),
                 initialPage = SettingsPage.ADVANCED,
             )
         }
@@ -473,16 +475,17 @@ class SetupHomeSettingsShots : ShotBase() {
                     settings = SettingsState(),
                     baby = BabyMonitorState(link = Connected, dndAccess = true, micLevel = 0.2f),
                 ),
-                {},
-                {},
-                {},
+                SettingsCallbacks({}, {}, {}),
             )
         }
         shot("settings/parent_two_connections") {
-            SettingsScreen(FakeAppController(app = twoConnections(parentApp)), {}, {}, {})
+            SettingsScreen(
+                FakeAppController(app = twoConnections(parentApp)),
+                SettingsCallbacks({}, {}, {}),
+            )
         }
         shot("settings/parent_basic", "de") {
-            SettingsScreen(FakeAppController(app = parentApp), {}, {}, {})
+            SettingsScreen(FakeAppController(app = parentApp), SettingsCallbacks({}, {}, {}))
         }
         shot("settings/parent_advanced", "de") {
             SettingsScreen(
@@ -490,60 +493,51 @@ class SetupHomeSettingsShots : ShotBase() {
                     app = parentApp,
                     settings = SettingsState(advancedEnabled = true),
                 ),
-                {},
-                {},
-                {},
+                SettingsCallbacks({}, {}, {}),
                 initialPage = SettingsPage.ADVANCED,
             )
         }
         shot("settings/parent_alerts") {
             SettingsScreen(
                 FakeAppController(app = parentApp),
-                {},
-                {},
-                {},
+                SettingsCallbacks({}, {}, {}),
                 initialPage = SettingsPage.ALERTS,
             )
         }
         shot("settings/parent_open_at_start") {
             SettingsScreen(
                 FakeAppController(app = twoConnections(parentApp)),
-                {},
-                {},
-                {},
+                SettingsCallbacks({}, {}, {}),
                 initialPage = SettingsPage.OPEN_AT_START,
             )
         }
         shot("settings/parent_connections") {
             SettingsScreen(
                 FakeAppController(app = twoConnections(parentApp)),
-                {},
-                {},
-                {},
+                SettingsCallbacks({}, {}, {}),
                 initialPage = SettingsPage.CONNECTIONS,
             )
         }
         shot("settings/parent_monitoring") {
             SettingsScreen(
                 FakeAppController(app = twoConnections(parentApp).copy(monitoring = true)),
-                {},
-                {},
-                {},
+                SettingsCallbacks({}, {}, {}),
             )
         }
         shot("settings/parent_basic_day", theme = Theme.LIGHT) {
-            SettingsScreen(FakeAppController(app = twoConnections(parentApp)), {}, {}, {})
+            SettingsScreen(
+                FakeAppController(app = twoConnections(parentApp)),
+                SettingsCallbacks({}, {}, {}),
+            )
         }
         shot("settings/parent_monitoring_day", theme = Theme.LIGHT) {
             SettingsScreen(
                 FakeAppController(app = twoConnections(parentApp).copy(monitoring = true)),
-                {},
-                {},
-                {},
+                SettingsCallbacks({}, {}, {}),
             )
         }
         shot("settings/parent_basic_font2", fontScale = 2f) {
-            SettingsScreen(FakeAppController(app = parentApp), {}, {}, {})
+            SettingsScreen(FakeAppController(app = parentApp), SettingsCallbacks({}, {}, {}))
         }
     }
 }

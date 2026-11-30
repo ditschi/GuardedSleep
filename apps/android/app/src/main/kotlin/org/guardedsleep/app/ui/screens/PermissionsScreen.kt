@@ -7,32 +7,22 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import org.guardedsleep.app.contract.R
-import org.guardedsleep.app.ui.common.AppCard
 import org.guardedsleep.app.ui.common.Body
+import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.PrimaryButton
 import org.guardedsleep.app.ui.common.QuietButton
 import org.guardedsleep.app.ui.common.RowState
@@ -104,22 +94,17 @@ private val SpecialRows =
 
 private const val APP_SETTINGS = "APP_SETTINGS"
 
-/**
- * S01b: the first-start permission screen, shown once before the role choice (`device-setup`
- * "Permissions on first start"). "Allow all" asks for the runtime permissions in one dialog
- * sequence, then opens the remaining system settings one by one as the user returns; every row can
- * also be allowed alone or put off. Nothing blocks: Continue is always possible.
- */
-@Composable
-fun PermissionsScreen(controller: AppController) {
-    val ctx = LocalContext.current
-    val activity = ctx.findActivity()
-    val rows = remember { permissionRows() }
-    var refresh by remember { mutableIntStateOf(0) }
-    var later by rememberSaveable { mutableStateOf(setOf<String>()) }
-    // The special settings still to open after "Allow all", and whether one is open right now.
-    var queue by remember { mutableStateOf(listOf<String>()) }
-    var waiting by remember { mutableStateOf(false) }
+/** The special settings still to open after "Allow all", one by one as the user returns. */
+@Stable
+private class SpecialQueue(private val ctx: Context) {
+    private var queue by mutableStateOf(listOf<String>())
+
+    /** Whether one of the settings is open right now. */
+    var waiting by mutableStateOf(false)
+
+    fun set(items: List<String>) {
+        queue = items
+    }
 
     fun advance() {
         while (queue.isNotEmpty()) {
@@ -136,12 +121,47 @@ fun PermissionsScreen(controller: AppController) {
             return
         }
     }
+}
 
+/** What each row's "Allow" does: the runtime dialogs, or the matching system screen. */
+private class RowRequests(
+    private val ctx: Context,
+    private val mic: () -> Unit,
+    private val camera: () -> Unit,
+    private val notifications: () -> Unit,
+) {
+    fun allow(row: PermissionRow) {
+        when (row) {
+            PermissionRow.MICROPHONE -> mic()
+            PermissionRow.CAMERA -> camera()
+            PermissionRow.NOTIFICATIONS -> notifications()
+            else -> SystemSettings.launch(ctx, settingsIntent(ctx, row))
+        }
+    }
+}
+
+private fun specialRowNames(rows: List<PermissionRow>) =
+    SpecialRows.filter { it in rows }.map { it.name }
+
+/**
+ * S01b: the first-start permission screen, shown once before the role choice (`device-setup`
+ * "Permissions on first start"). "Allow all" asks for the runtime permissions in one dialog
+ * sequence, then opens the remaining system settings one by one as the user returns; every row can
+ * also be allowed alone or put off. Nothing blocks: Continue is always possible.
+ */
+@Composable
+fun PermissionsScreen(controller: AppController) {
+    val ctx = LocalContext.current
+    val activity = ctx.findActivity()
+    val rows = remember { permissionRows() }
+    var refresh by remember { mutableIntStateOf(0) }
+    var later by rememberSaveable { mutableStateOf(setOf<String>()) }
+    val queue = remember { SpecialQueue(ctx) }
     LifecycleResumeEffect(Unit) {
         refresh++
-        if (waiting) {
-            waiting = false
-            advance()
+        if (queue.waiting) {
+            queue.waiting = false
+            queue.advance()
         }
         onPauseOrDispose {}
     }
@@ -149,7 +169,6 @@ fun PermissionsScreen(controller: AppController) {
         remember(refresh) {
             rows.associateWith { if (granted(ctx, it)) RowState.DONE else RowState.TODO }
         }
-
     val multi =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             results ->
@@ -158,10 +177,8 @@ fun PermissionsScreen(controller: AppController) {
             val stuck = results.any { (p, ok) ->
                 !ok && activity != null && !activity.shouldShowRequestPermissionRationale(p)
             }
-            queue =
-                (if (stuck) listOf(APP_SETTINGS) else emptyList()) +
-                    SpecialRows.filter { it in rows }.map { it.name }
-            advance()
+            queue.set((if (stuck) listOf(APP_SETTINGS) else emptyList()) + specialRowNames(rows))
+            queue.advance()
         }
     val mic = rememberPermissionRequest(Manifest.permission.RECORD_AUDIO) { refresh++ }
     val camera = rememberPermissionRequest(Manifest.permission.CAMERA) { refresh++ }
@@ -172,35 +189,38 @@ fun PermissionsScreen(controller: AppController) {
         ) {
             refresh++
         }
-
+    val requests = RowRequests(ctx, mic, camera, notifications)
     PermissionsContent(
-        rows = rows,
-        states = states,
-        later = later,
-        onAllowAll = {
-            val missing =
-                rows
-                    .filter { it in RuntimePermissions && states[it] != RowState.DONE }
-                    .map { RuntimePermissions.getValue(it) }
-            if (missing.isEmpty()) {
-                queue = SpecialRows.filter { it in rows }.map { it.name }
-                advance()
-            } else {
-                multi.launch(missing.toTypedArray())
-            }
-        },
-        onAllow = { row ->
-            when (row) {
-                PermissionRow.MICROPHONE -> mic()
-                PermissionRow.CAMERA -> camera()
-                PermissionRow.NOTIFICATIONS -> notifications()
-                else -> SystemSettings.launch(ctx, settingsIntent(ctx, row))
-            }
-        },
-        onLater = { later = later + it.tag },
-        onContinue = { controller.completePermissionsIntro() },
+        rows,
+        states,
+        later,
+        PermissionActions(
+            onAllowAll = {
+                val missing =
+                    rows
+                        .filter { it in RuntimePermissions && states[it] != RowState.DONE }
+                        .map { RuntimePermissions.getValue(it) }
+                if (missing.isEmpty()) {
+                    queue.set(specialRowNames(rows))
+                    queue.advance()
+                } else {
+                    multi.launch(missing.toTypedArray())
+                }
+            },
+            onAllow = requests::allow,
+            onLater = { later = later + it.tag },
+            onContinue = { controller.completePermissionsIntro() },
+        ),
     )
 }
+
+/** What the permission screen's buttons do. */
+class PermissionActions(
+    val onAllowAll: () -> Unit,
+    val onAllow: (PermissionRow) -> Unit,
+    val onLater: (PermissionRow) -> Unit,
+    val onContinue: () -> Unit,
+)
 
 /** The stateless screen: rows with state, reason and buttons; used by the tests and previews. */
 @Composable
@@ -208,10 +228,7 @@ fun PermissionsContent(
     rows: List<PermissionRow>,
     states: Map<PermissionRow, RowState>,
     later: Set<String>,
-    onAllowAll: () -> Unit,
-    onAllow: (PermissionRow) -> Unit,
-    onLater: (PermissionRow) -> Unit,
-    onContinue: () -> Unit,
+    actions: PermissionActions,
 ) {
     val allDone = rows.all { states[it] == RowState.DONE }
     ScreenRoot("permissions_screen") {
@@ -222,32 +239,24 @@ fun PermissionsContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             for (row in rows) {
-                PermissionRowCard(
-                    row,
-                    states[row] ?: RowState.TODO,
-                    row.tag in later,
-                    onAllow,
-                    onLater,
+                PermissionRowCard(row, states[row] ?: RowState.TODO, row.tag in later, actions)
+            }
+            if (!allDone) {
+                PrimaryButton(
+                    ControlLabel(
+                        stringResource(R.string.native_ui_permissions_allow_all),
+                        "permissions_allow_all",
+                    ),
+                    actions.onAllowAll,
                 )
             }
-            if (!allDone)
-                PrimaryButton(
-                    stringResource(R.string.native_ui_permissions_allow_all),
-                    onAllowAll,
-                    "permissions_allow_all",
-                )
-            if (allDone)
-                PrimaryButton(
+            val label =
+                ControlLabel(
                     stringResource(R.string.native_ui_common_continue),
-                    onContinue,
                     "permissions_continue",
                 )
-            else
-                SecondaryButton(
-                    stringResource(R.string.native_ui_common_continue),
-                    onContinue,
-                    "permissions_continue",
-                )
+            if (allDone) PrimaryButton(label, actions.onContinue)
+            else SecondaryButton(label, actions.onContinue)
         }
     }
 }
@@ -257,54 +266,35 @@ private fun PermissionRowCard(
     row: PermissionRow,
     state: RowState,
     isLater: Boolean,
-    onAllow: (PermissionRow) -> Unit,
-    onLater: (PermissionRow) -> Unit,
+    actions: PermissionActions,
 ) {
     val tag = "permission_row_${row.tag}"
-    val stateText =
-        stringResource(
-            if (state == RowState.DONE) R.string.native_ui_common_state_done
-            else R.string.native_ui_common_state_todo
-        )
-    AppCard(
-        Modifier.testTag(tag).semantics(mergeDescendants = true) { stateDescription = stateText }
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            StateBadge(state)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(titleOf(row)),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Body(
-                    stringResource(whyOf(row)),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (isLater && state != RowState.DONE)
-                    Body(stringResource(R.string.native_ui_setup_skipped), tag = tag + "_skipped")
-            }
-        }
-        if (state != RowState.DONE) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SecondaryButton(
-                    stringResource(R.string.native_ui_common_allow),
-                    { onAllow(row) },
-                    tag + "_allow",
-                )
-                if (!isLater)
-                    QuietButton(
-                        stringResource(R.string.native_ui_common_later),
-                        { onLater(row) },
-                        tag + "_later",
+    ChecklistCard(
+        ChecklistTexts(tag, titleOf(row), whyOf(row)),
+        state,
+        showSkipped = isLater && state != RowState.DONE,
+        buttons =
+            if (state != RowState.DONE) {
+                {
+                    SecondaryButton(
+                        ControlLabel(
+                            stringResource(R.string.native_ui_common_allow),
+                            tag + "_allow",
+                        ),
+                        { actions.onAllow(row) },
                     )
-            }
-        }
-    }
+                    if (!isLater) {
+                        QuietButton(
+                            ControlLabel(
+                                stringResource(R.string.native_ui_common_later),
+                                tag + "_later",
+                            ),
+                            { actions.onLater(row) },
+                        )
+                    }
+                }
+            } else null,
+    )
 }
 
 private fun titleOf(row: PermissionRow): Int =

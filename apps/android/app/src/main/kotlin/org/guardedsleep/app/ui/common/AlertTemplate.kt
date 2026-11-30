@@ -47,10 +47,39 @@ import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.ui.theme.AlertPalette
 
 /** The big figure of an alert: shown as digits, spoken in words, never in a live region. */
-data class AlertCounter(val text: String, val label: String, val spoken: String)
+data class AlertCounter(
+    val text: String,
+    val label: String,
+    val spoken: String,
+    val tag: String = "alert_counter",
+)
 
 /** Decorative stage segments plus the words that say the same (`redesign-calm-ui` design 6). */
 data class AlertProgress(val active: Int, val steps: Int, val words: String)
+
+/** The root of an alert screen: its test tag, the fixed palette and the loudest stage's band. */
+data class AlertFrame(val tag: String, val palette: AlertPalette, val hazard: Boolean = false)
+
+/** The caps label above the headline, the headline and its test tag. */
+data class AlertHeadline(val label: String, val text: String, val tag: String)
+
+/** The one sentence under the counter. */
+data class AlertSentence(val text: String, val tag: String = "alert_sentence")
+
+/** The optional figures between the headline and the body: counter, sentence, progress. */
+class AlertDetails(
+    val counter: AlertCounter? = null,
+    val sentence: AlertSentence? = null,
+    val progress: AlertProgress? = null,
+)
+
+/** The optional slots: status strip, body (the cause card), quiet buttons and the pinned action. */
+class AlertSlots(
+    val strip: (@Composable () -> Unit)? = null,
+    val body: (@Composable ColumnScope.() -> Unit)? = null,
+    val quiet: (@Composable () -> Unit)? = null,
+    val action: (@Composable () -> Unit)? = null,
+)
 
 /**
  * The shared full-screen alert template (design section 6): a flat status strip hidden from
@@ -61,30 +90,16 @@ data class AlertProgress(val active: Int, val steps: Int, val words: String)
  */
 @Composable
 fun AlertTemplate(
-    tag: String,
-    palette: AlertPalette,
-    label: String,
-    headline: String,
-    headlineTag: String,
+    frame: AlertFrame,
+    headline: AlertHeadline,
     modifier: Modifier = Modifier,
-    hazard: Boolean = false,
-    strip: (@Composable () -> Unit)? = null,
-    counter: AlertCounter? = null,
-    counterTag: String = "alert_counter",
-    sentence: String? = null,
-    sentenceTag: String = "alert_sentence",
-    progress: AlertProgress? = null,
-    body: (@Composable ColumnScope.() -> Unit)? = null,
-    quiet: (@Composable () -> Unit)? = null,
-    action: (@Composable () -> Unit)? = null,
+    details: AlertDetails = AlertDetails(),
+    slots: AlertSlots = AlertSlots(),
 ) {
-    val focus = remember { FocusRequester() }
-    // Focus moves to the headline on entry; the strip and the caps label are not announced.
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    val bigText = LocalDensity.current.fontScale > 1.5f
-    Column(modifier.fillMaxSize().background(palette.background).testTag(tag)) {
-        if (hazard) HazardBand()
-        if (strip != null) AlertStrip(palette, strip)
+    val palette = frame.palette
+    Column(modifier.fillMaxSize().background(palette.background).testTag(frame.tag)) {
+        if (frame.hazard) HazardBand()
+        if (slots.strip != null) AlertStrip(palette, slots.strip)
         Column(
             Modifier.weight(1f, fill = true)
                 .fillMaxWidth()
@@ -92,70 +107,99 @@ fun AlertTemplate(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(
-                label.uppercase(),
-                Modifier.semantics { hideFromAccessibility() }.testTag("alert_label"),
-                style = MaterialTheme.typography.labelMedium,
-                color = palette.accent,
-            )
-            Text(
-                headline,
-                Modifier.fillMaxWidth()
-                    .focusRequester(focus)
-                    .focusable()
-                    .semantics {
-                        heading()
-                        // A stage change is announced once, assertively; the counter never is.
-                        liveRegion = LiveRegionMode.Assertive
-                    }
-                    .testTag(headlineTag),
-                style = MaterialTheme.typography.headlineMedium,
-                color = palette.onBackground,
-            )
-            if (counter != null) {
-                Column(
-                    Modifier.semantics(mergeDescendants = true) {
-                            contentDescription = counter.spoken
-                        }
-                        .testTag(counterTag)
-                ) {
-                    Text(
-                        counter.text,
-                        style =
-                            if (bigText) MaterialTheme.typography.headlineMedium
-                            else MaterialTheme.typography.displayMedium,
-                        color = palette.onBackground,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        counter.label,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = palette.onVariant,
-                    )
-                }
-            }
-            if (sentence != null) {
-                Text(
-                    sentence,
-                    Modifier.testTag(sentenceTag),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = palette.onVariant,
-                )
-            }
-            if (progress != null) ProgressLine(progress, palette)
-            if (body != null) body()
-            if (quiet != null) Box(Modifier.fillMaxWidth()) { quiet() }
+            AlertHeading(headline, palette)
+            AlertFigures(details, palette)
+            if (slots.body != null) slots.body.invoke(this)
+            if (slots.quiet != null) Box(Modifier.fillMaxWidth()) { slots.quiet.invoke() }
         }
-        if (action != null) {
+        if (slots.action != null) {
             Box(
                 Modifier.fillMaxWidth()
                     .padding(horizontal = 20.dp)
                     .padding(top = 8.dp, bottom = 16.dp)
             ) {
-                action()
+                slots.action.invoke()
             }
         }
     }
+}
+
+@Composable
+private fun AlertHeading(headline: AlertHeadline, palette: AlertPalette) {
+    val focus = remember { FocusRequester() }
+    // Focus moves to the headline on entry; the strip and the caps label are not announced.
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    Text(
+        headline.label.uppercase(),
+        Modifier.semantics { hideFromAccessibility() }.testTag("alert_label"),
+        style = MaterialTheme.typography.labelMedium,
+        color = palette.accent,
+    )
+    Text(
+        headline.text,
+        Modifier.fillMaxWidth()
+            .focusRequester(focus)
+            .focusable()
+            .semantics {
+                heading()
+                // A stage change is announced once, assertively; the counter never is.
+                liveRegion = LiveRegionMode.Assertive
+            }
+            .testTag(headline.tag),
+        style = MaterialTheme.typography.headlineMedium,
+        color = palette.onBackground,
+    )
+}
+
+@Composable
+private fun AlertFigures(details: AlertDetails, palette: AlertPalette) {
+    if (details.counter != null) AlertCounterBlock(details.counter, palette)
+    if (details.sentence != null) {
+        Text(
+            details.sentence.text,
+            Modifier.testTag(details.sentence.tag),
+            style = MaterialTheme.typography.bodyLarge,
+            color = palette.onVariant,
+        )
+    }
+    if (details.progress != null) ProgressLine(details.progress, palette)
+}
+
+@Composable
+private fun AlertCounterBlock(counter: AlertCounter, palette: AlertPalette) {
+    val bigText = LocalDensity.current.fontScale > 1.5f
+    Column(
+        Modifier.semantics(mergeDescendants = true) { contentDescription = counter.spoken }
+            .testTag(counter.tag)
+    ) {
+        Text(
+            counter.text,
+            style =
+                if (bigText) MaterialTheme.typography.headlineMedium
+                else MaterialTheme.typography.displayMedium,
+            color = palette.onBackground,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(counter.label, style = MaterialTheme.typography.bodyLarge, color = palette.onVariant)
+    }
+}
+
+/** A plain sentence of an alert body, in the palette's variant colour. */
+@Composable
+fun AlertNote(text: String, tag: String, palette: AlertPalette) {
+    Text(
+        text,
+        Modifier.testTag(tag),
+        style = MaterialTheme.typography.bodyLarge,
+        color = palette.onVariant,
+    )
+}
+
+/** The status strip's content: the icon and the status headline. */
+@Composable
+fun AlertStripLine(palette: AlertPalette, glyph: Glyph, text: String) {
+    GlyphIcon(glyph, palette.accent, size = 22.dp)
+    Text(text, style = MaterialTheme.typography.titleSmall, color = palette.onBackground)
 }
 
 @Composable
@@ -219,19 +263,19 @@ private fun HazardBand() {
     }
 }
 
+/** Text, test tag and optional sub-line of the pinned action. */
+data class AlertActionSpec(val text: String, val tag: String, val sub: String? = null)
+
 /**
  * The one filled, pinned action of an alert: the palette's slab with its mandatory 2 px light
  * border (text at least 7:1).
  */
 @Composable
 fun AlertAction(
-    text: String,
-    onClick: () -> Unit,
-    tag: String,
+    spec: AlertActionSpec,
     palette: AlertPalette,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    /** One line under the action's text, e.g. what the action does. */
-    sub: String? = null,
 ) {
     val shape = RoundedCornerShape(20.dp)
     Box(
@@ -243,23 +287,24 @@ fun AlertAction(
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 12.dp)
             .semantics { role = Role.Button }
-            .testTag(tag),
+            .testTag(spec.tag),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text,
+                spec.text,
                 style = MaterialTheme.typography.titleLarge,
                 color = palette.onSlab,
                 textAlign = TextAlign.Center,
             )
-            if (sub != null)
+            if (spec.sub != null) {
                 Text(
-                    sub,
+                    spec.sub,
                     style = MaterialTheme.typography.bodyMedium,
                     color = palette.onSlab,
                     textAlign = TextAlign.Center,
                 )
+            }
         }
     }
 }
