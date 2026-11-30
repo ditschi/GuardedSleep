@@ -95,18 +95,44 @@ fun SheetOverlay(
     }
 }
 
+/** The texts, test tags and weight of a [ConfirmDialog]. */
+data class ConfirmSpec(
+    val tag: String,
+    val title: String,
+    val body: String,
+    val confirmText: String,
+    val cancelText: String,
+    val confirmTag: String,
+    val cancelTag: String,
+    val destructive: Boolean = true,
+)
+
 @Composable
-fun ConfirmDialog(
+fun ConfirmDialog(spec: ConfirmSpec, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val (tag, title, body, confirmText, cancelText, confirmTag, cancelTag, destructive) = spec
+    DialogFrame(tag, title, onDismiss) {
+        Body(body)
+        // Safe choice first and largest; the destructive one is smaller and apart.
+        PrimaryButton(cancelText, onDismiss, cancelTag)
+        SecondaryButton(
+            confirmText,
+            onConfirm,
+            confirmTag,
+            Modifier.fillMaxWidth(),
+            destructive = destructive,
+        )
+    }
+}
+
+/**
+ * A centred dialog card with a title over a scrim that dismisses it; [content] follows the title.
+ */
+@Composable
+fun DialogFrame(
     tag: String,
     title: String,
-    body: String,
-    confirmText: String,
-    cancelText: String,
-    confirmTag: String,
-    cancelTag: String,
-    onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    destructive: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     BackHandler(onBack = onDismiss)
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -134,19 +160,20 @@ fun ConfirmDialog(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Body(body)
-                // Safe choice first and largest; the destructive one is smaller and apart.
-                PrimaryButton(cancelText, onDismiss, cancelTag)
-                SecondaryButton(
-                    confirmText,
-                    onConfirm,
-                    confirmTag,
-                    Modifier.fillMaxWidth(),
-                    destructive = destructive,
-                )
+                content()
             }
         }
     }
+}
+
+/** The test tags of a [StopMonitoringDialog]: "Stop" itself, or "Wrong connection?". */
+enum class StopDialogKind(val tag: String, val confirmTag: String, val cancelTag: String) {
+    STOP("dialog_stop", "dialog_stop_confirm", "dialog_stop_cancel"),
+    CHOOSE_OTHER(
+        "dialog_choose_other",
+        "dialog_choose_other_confirm",
+        "dialog_choose_other_cancel",
+    ),
 }
 
 /**
@@ -160,30 +187,30 @@ fun StopMonitoringDialog(
     name: String?,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    tag: String = "dialog_stop",
-    confirmTag: String = "dialog_stop_confirm",
-    cancelTag: String = "dialog_stop_cancel",
+    kind: StopDialogKind = StopDialogKind.STOP,
 ) {
     ConfirmDialog(
-        tag = tag,
-        title =
-            if (name != null)
-                stringResource(
-                    R.string.native_ui_stop_title_named,
-                    name,
-                )
-            else stringResource(R.string.native_ui_stop_title),
-        body =
-            if (name != null)
-                stringResource(
-                    R.string.native_ui_stop_parent_body,
-                    name,
-                )
-            else stringResource(R.string.native_ui_stop_parent_body_default),
-        confirmText = stringResource(R.string.native_ui_stop_confirm),
-        cancelText = stringResource(R.string.native_ui_stop_cancel),
-        confirmTag = confirmTag,
-        cancelTag = cancelTag,
+        ConfirmSpec(
+            tag = kind.tag,
+            title =
+                if (name != null)
+                    stringResource(
+                        R.string.native_ui_stop_title_named,
+                        name,
+                    )
+                else stringResource(R.string.native_ui_stop_title),
+            body =
+                if (name != null)
+                    stringResource(
+                        R.string.native_ui_stop_parent_body,
+                        name,
+                    )
+                else stringResource(R.string.native_ui_stop_parent_body_default),
+            confirmText = stringResource(R.string.native_ui_stop_confirm),
+            cancelText = stringResource(R.string.native_ui_stop_cancel),
+            confirmTag = kind.confirmTag,
+            cancelTag = kind.cancelTag,
+        ),
         onConfirm = onConfirm,
         onDismiss = onDismiss,
     )

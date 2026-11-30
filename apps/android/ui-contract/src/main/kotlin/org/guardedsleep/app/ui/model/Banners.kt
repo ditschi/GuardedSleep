@@ -69,39 +69,62 @@ private val UNIT_WARNING_BANNERS = listOf("page_hidden", "wake_lock_off", "resum
  * never states something the parent can no longer verify.
  */
 fun parentBanners(p: ParentMonitorState, alertStyle: AlertStyle, wallNowMs: Long): List<Banner> {
-    val out = mutableListOf<Banner>()
     val connected = p.link.phase == LinkPhase.CONNECTED
-    if (p.securityWarning) out += Banner(BannerKind.SECURITY)
-    if (connected && p.peer.micSilent == true) out += Banner(BannerKind.MIC_SILENT, "mic_silent")
-    if (connected && "mic_permission_lost" in p.peer.unitWarnings)
-        out += Banner(BannerKind.MIC_SILENT, "mic_permission_lost")
-    p.readiness.firstOrNull()?.let {
-        out += Banner(BannerKind.READINESS, it.name.lowercase())
-    }
-    val pct = p.peer.batteryPct
-    if (
-        connected &&
-            pct != null &&
-            pct >= BabyBattery.CRITICAL_PCT &&
-            pct < BabyBattery.LOW_PCT &&
-            p.peer.charging != true
+    return listOfNotNull(Banner(BannerKind.SECURITY).takeIf { p.securityWarning }) +
+        micBanners(p.peer, connected) +
+        listOfNotNull(
+            p.readiness.firstOrNull()?.let { Banner(BannerKind.READINESS, it.name.lowercase()) }
+        ) +
+        listOfNotNull(
+            Banner(BannerKind.BABY_BATTERY_LOW).takeIf { connected && batteryLow(p.peer) }
+        ) +
+        listOfNotNull(
+            Banner(BannerKind.SILENCE).takeIf { connected && silenceMayDisturb(p.peer) }
+        ) +
+        unitWarningBanners(p.peer, connected) +
+        listOfNotNull(
+            Banner(BannerKind.WEAK_CONNECTION).takeIf {
+                connected && p.link.quality == LinkQuality.POOR
+            }
+        ) +
+        listOfNotNull(
+            Banner(BannerKind.PAUSED).takeIf { (p.snoozedUntilWallMs ?: 0L) > wallNowMs }
+        ) +
+        listOfNotNull(Banner(BannerKind.VIBRATE_ONLY).takeIf { alertStyle == AlertStyle.DISCREET })
+}
+
+private fun micBanners(peer: PeerStatusUi, connected: Boolean): List<Banner> {
+    if (!connected) return emptyList()
+    return listOfNotNull(
+        Banner(BannerKind.MIC_SILENT, "mic_silent").takeIf { peer.micSilent == true },
+        Banner(BannerKind.MIC_SILENT, "mic_permission_lost").takeIf {
+            "mic_permission_lost" in peer.unitWarnings
+        },
     )
-        out += Banner(BannerKind.BABY_BATTERY_LOW)
-    if (connected && !p.peer.isWebClient) {
-        when (p.peer.silence) {
-            SilenceStatus.SCREEN_MAY_LIGHT,
-            SilenceStatus.MAY_BUZZ,
-            SilenceStatus.MAY_RING,
-            SilenceStatus.NO_ACCESS -> out += Banner(BannerKind.SILENCE)
-            SilenceStatus.SILENT,
-            SilenceStatus.UNKNOWN -> Unit
-        }
+}
+
+private fun batteryLow(peer: PeerStatusUi): Boolean {
+    val pct = peer.batteryPct ?: return false
+    if (peer.charging == true) return false
+    return pct >= BabyBattery.CRITICAL_PCT && pct < BabyBattery.LOW_PCT
+}
+
+/** The baby phone (not a browser) may still light, buzz or ring. */
+private fun silenceMayDisturb(peer: PeerStatusUi): Boolean {
+    if (peer.isWebClient) return false
+    return when (peer.silence) {
+        SilenceStatus.SCREEN_MAY_LIGHT,
+        SilenceStatus.MAY_BUZZ,
+        SilenceStatus.MAY_RING,
+        SilenceStatus.NO_ACCESS -> true
+        SilenceStatus.SILENT,
+        SilenceStatus.UNKNOWN -> false
     }
-    if (connected)
-        for (w in p.peer.unitWarnings) if (w in UNIT_WARNING_BANNERS)
-            out += Banner(BannerKind.UNIT_WARNING, "unit_warning_$w")
-    if (connected && p.link.quality == LinkQuality.POOR) out += Banner(BannerKind.WEAK_CONNECTION)
-    if ((p.snoozedUntilWallMs ?: 0L) > wallNowMs) out += Banner(BannerKind.PAUSED)
-    if (alertStyle == AlertStyle.DISCREET) out += Banner(BannerKind.VIBRATE_ONLY)
-    return out
+}
+
+private fun unitWarningBanners(peer: PeerStatusUi, connected: Boolean): List<Banner> {
+    if (!connected) return emptyList()
+    return peer.unitWarnings
+        .filter { it in UNIT_WARNING_BANNERS }
+        .map { Banner(BannerKind.UNIT_WARNING, "unit_warning_$it") }
 }

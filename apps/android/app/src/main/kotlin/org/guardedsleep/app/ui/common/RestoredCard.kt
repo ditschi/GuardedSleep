@@ -31,12 +31,10 @@ enum class MissedResult {
 }
 
 /** An incomplete or absent report never shows a count. */
-fun missedResultOf(m: MissedEventsUi?): MissedResult =
-    when {
-        m == null || !m.complete || m.count == null -> MissedResult.UNKNOWN
-        m.count == 0 -> MissedResult.NONE
-        else -> MissedResult.SOME
-    }
+fun missedResultOf(m: MissedEventsUi?): MissedResult {
+    val count = m?.takeIf { it.complete }?.count ?: return MissedResult.UNKNOWN
+    return if (count == 0) MissedResult.NONE else MissedResult.SOME
+}
 
 /**
  * "Connected again" (frame 14): the duration in words and the missed-sound result, until the parent

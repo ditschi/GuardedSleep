@@ -518,7 +518,7 @@ data class SettingsState(
      * Parent: the connection alarm tone, always one of [AlarmTones.IDS] ([AlarmTones.normalize]
      * keeps an unknown stored value from reaching the UI; the core resolves it again for sound).
      */
-    val connectionAlarmTone: String = AlarmTones.DEFAULT,
+    val connectionAlarmTone: AlarmToneId = AlarmTones.DEFAULT,
     /** Night mode choice and its daily window (`NightMode.kt`); a presentation preference. */
     val nightMode: NightMode = NightMode.OFF,
     val nightFromMinute: Int = NightSchedule.DEFAULT_FROM_MINUTE,
@@ -532,27 +532,30 @@ data class SettingsState(
  * in the core (`alarm_tones()`); a platform test keeps this list equal to it.
  */
 object AlarmTones {
-    const val DEFAULT = "classic"
-    val IDS = listOf("classic", "low", "beacon", "rising", "chime")
+    val DEFAULT = AlarmToneId("classic")
+    val IDS = listOf("classic", "low", "beacon", "rising", "chime").map(::AlarmToneId)
 
     /** The tone that carries best for people who hear high tones poorly (picker tag and hint). */
-    const val HARD_OF_HEARING = "low"
+    val HARD_OF_HEARING = AlarmToneId("low")
 
     /**
      * A stored or chosen id as the UI may show it: a known id, otherwise the default. The sound
      * itself always goes through the core's `resolve_alarm_tone` (platform `AlertController`), so
      * this check can never make an alarm silent.
      */
-    fun normalize(id: String?): String = id?.takeIf { it in IDS } ?: DEFAULT
+    fun normalize(id: AlarmToneId): AlarmToneId = id.takeIf { it in IDS } ?: DEFAULT
+
+    /** [normalize] for a raw stored string. */
+    fun parse(raw: String?): AlarmToneId = normalize(AlarmToneId(raw.orEmpty()))
 }
 
 /** What the alarm tone picker plays right now (a preview or the full-volume test). */
 sealed interface AlarmTonePlayback {
     data object Idle : AlarmTonePlayback
 
-    data class Preview(val id: String) : AlarmTonePlayback
+    data class Preview(val id: AlarmToneId) : AlarmTonePlayback
 
-    data class Test(val id: String) : AlarmTonePlayback
+    data class Test(val id: AlarmToneId) : AlarmTonePlayback
 }
 
 /** Outcome of [AppController.setTurnServer]. */
@@ -563,13 +566,30 @@ enum class TurnSaveResult {
     INVALID_CREDENTIALS,
 }
 
+/** The stable local id of a saved pairing; it prints as the raw id (test tags build on it). */
+@JvmInline
+value class ConnectionId(val value: String) {
+    override fun toString(): String = value
+}
+
+/** The id of an alarm tone (`AlarmTones`); it prints as the raw id. */
+@JvmInline
+value class AlarmToneId(val value: String) {
+    override fun toString(): String = value
+}
+
+/** What the user typed for the TURN server (empty fields clear it); the password never prints. */
+data class TurnServerEntry(val url: String, val username: String, val password: String) {
+    override fun toString(): String = "TurnServerEntry(<redacted>)"
+}
+
 /**
  * One saved connection (pairing) of the session role. The name is local and private: it is not part
  * of [toString], so it never reaches a log.
  */
 data class ConnectionUi(
     /** The stable local id of the pairing. */
-    val id: String,
+    val id: ConnectionId,
     /** The connection name; null while there is none (the UI shows a numbered default). */
     val name: String?,
     val isDefault: Boolean,
@@ -700,7 +720,7 @@ interface AppController {
      * monitoring. Switches the role when it is the other one, without changing the start mode or
      * deleting a pairing. Does nothing while monitoring is active or when [id] is not saved.
      */
-    fun startConnection(role: Role, id: String)
+    fun startConnection(role: Role, id: ConnectionId)
 
     /**
      * Home "Set up new devices" of [role]: runs this session as [role] and opens its pairing (the
@@ -741,16 +761,16 @@ interface AppController {
 
     // Named connections (`multi-parent-pairings`).
     /** Picks the connection of this session (not while monitoring); the default is not changed. */
-    fun selectConnection(id: String)
+    fun selectConnection(id: ConnectionId)
 
     /**
      * Renames connection [id] of [role]; false when the name is not 1 to 30 characters. Settings
      * lists the connections of both roles, so every action names the role of its row.
      */
-    fun renameConnection(role: Role, id: String, name: String): Boolean
+    fun renameConnection(role: Role, id: ConnectionId, name: String): Boolean
 
     /** Marks [id] as the default of [role]: the parent also starts it when the app opens. */
-    fun setDefaultConnection(role: Role, id: String)
+    fun setDefaultConnection(role: Role, id: ConnectionId)
 
     /** Parent: stops monitoring (user stop); Home then lists the saved connections. */
     fun chooseAnotherConnection()
@@ -759,7 +779,7 @@ interface AppController {
     fun clearDefaultConnection(role: Role)
 
     /** Forgets exactly one connection of [role]; the other role keeps its pairings. */
-    fun forgetConnection(role: Role, id: String)
+    fun forgetConnection(role: Role, id: ConnectionId)
 
     fun updateSettings(transform: (SettingsState) -> SettingsState)
 
@@ -767,7 +787,7 @@ interface AppController {
      * Saves the one TURN server of this device. An empty [url] removes it. An empty [password]
      * keeps the saved one while [url] and [username] are unchanged.
      */
-    fun setTurnServer(url: String, username: String, password: String): TurnSaveResult
+    fun setTurnServer(entry: TurnServerEntry): TurnSaveResult
 
     fun clearTurnServer()
 
@@ -844,10 +864,10 @@ interface AppController {
     val nightActive: Flow<Boolean>
 
     /** Parent: plays the soft tone and two alarm cycles of tone [id] at reduced volume. */
-    fun previewAlarmTone(id: String)
+    fun previewAlarmTone(id: AlarmToneId)
 
     /** Parent: plays tone [id] at full alarm volume on the alarm stream for about 8 seconds. */
-    fun testAlarmTone(id: String)
+    fun testAlarmTone(id: AlarmToneId)
 
     /** Parent: ends a running preview or test. */
     fun stopAlarmTone()

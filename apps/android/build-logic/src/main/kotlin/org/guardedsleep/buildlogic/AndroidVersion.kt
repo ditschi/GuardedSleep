@@ -68,8 +68,8 @@ object AndroidVersion {
         val sep = if ('-' in base) "." else "-"
         val epoch = committerEpoch?.takeIf { it.length in 1..12 && it.all(Char::isDigit) }?.toLong()
         val sha = commit?.take(8)?.takeIf { sha8Pattern.matches(it) }
-        val code = epoch?.minus(DEV_EPOCH_BASE)
-        if (sha == null || code == null || code < 1 || code > PLAY_CEILING) {
+        val code = epoch?.minus(DEV_EPOCH_BASE)?.takeIf { it in 1..PLAY_CEILING }
+        if (sha == null || code == null) {
             return DevVersion(
                 versionName = "$base${sep}dev.0+unknown",
                 versionCode = 1,

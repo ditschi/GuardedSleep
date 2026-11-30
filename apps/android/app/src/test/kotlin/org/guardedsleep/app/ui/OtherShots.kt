@@ -3,6 +3,7 @@ package org.guardedsleep.app.ui
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
+import org.guardedsleep.app.fixtures.ConnectionUi
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.RowState
 import org.guardedsleep.app.ui.common.UiEnv
@@ -207,61 +208,56 @@ class SetupHomeSettingsShots : ShotBase() {
         locale: String = "en",
     ) = shot("setup/$name", locale, role) { SetupContent(role, SetupChecks(states), check, {}, {}) }
 
-    @Test
-    fun deviceCheckWithReasons() {
+    /** The baby's finished set-up list with a device check result and its mailbox probes. */
+    private fun deviceCheckShot(
+        name: String,
+        check: DeviceCheck,
+        reasons: List<DeviceCheckReason>,
+        mailboxes: List<MailboxReach>,
+    ) {
         val states =
             mapOf(
                 SetupRow.MIC to RowState.DONE,
                 SetupRow.BACKGROUND to RowState.DONE,
                 SetupRow.SILENCE to RowState.DONE,
             )
-        shot("setup/baby_check_reasons", "en", Role.BABY) {
+        shot("setup/$name", "en", Role.BABY) {
             SetupContent(
                 Role.BABY,
                 SetupChecks(states),
-                DeviceCheck.NOT_RECOMMENDED,
+                check,
                 {},
                 {},
-                deviceCheckReasons =
-                    listOf(
-                        DeviceCheckReason.BATTERY_LOW_NOT_CHARGING,
-                        DeviceCheckReason.NO_MAILBOX_REACHABLE,
-                    ),
-                deviceCheckMailboxes = listOf(MailboxReach("gs.mydata.rocks", false)),
+                deviceCheckReasons = reasons,
+                deviceCheckMailboxes = mailboxes,
                 onDeviceCheckAgain = {},
             )
         }
     }
 
     @Test
-    fun deviceCheckWithOneReachableMailbox() {
-        val states =
-            mapOf(
-                SetupRow.MIC to RowState.DONE,
-                SetupRow.BACKGROUND to RowState.DONE,
-                SetupRow.SILENCE to RowState.DONE,
-            )
-        shot("setup/baby_check_partial", "en", Role.BABY) {
-            SetupContent(
-                Role.BABY,
-                SetupChecks(states),
-                DeviceCheck.LIMITED,
-                {},
-                {},
-                deviceCheckReasons =
-                    listOf(
-                        DeviceCheckReason.SOME_MAILBOXES_UNREACHABLE,
-                        DeviceCheckReason.ROOM_NEAR_THRESHOLD,
-                    ),
-                deviceCheckMailboxes =
-                    listOf(
-                        MailboxReach("gs.mydata.rocks", true),
-                        MailboxReach("own.example", false),
-                    ),
-                onDeviceCheckAgain = {},
-            )
-        }
-    }
+    fun deviceCheckWithReasons() =
+        deviceCheckShot(
+            "baby_check_reasons",
+            DeviceCheck.NOT_RECOMMENDED,
+            listOf(
+                DeviceCheckReason.BATTERY_LOW_NOT_CHARGING,
+                DeviceCheckReason.NO_MAILBOX_REACHABLE,
+            ),
+            listOf(MailboxReach("gs.mydata.rocks", false)),
+        )
+
+    @Test
+    fun deviceCheckWithOneReachableMailbox() =
+        deviceCheckShot(
+            "baby_check_partial",
+            DeviceCheck.LIMITED,
+            listOf(
+                DeviceCheckReason.SOME_MAILBOXES_UNREACHABLE,
+                DeviceCheckReason.ROOM_NEAR_THRESHOLD,
+            ),
+            listOf(MailboxReach("gs.mydata.rocks", true), MailboxReach("own.example", false)),
+        )
 
     @Test
     fun permissionsScreen() {

@@ -2,6 +2,15 @@ package org.guardedsleep.app.config
 
 import org.guardedsleep.app.platform.BuildConfig
 
+/** What one debug launch asks for; null durations keep the production values. */
+data class DebugKnobs(
+    val relayOnly: Boolean,
+    val autoListen: Boolean,
+    val heartbeatMs: Long?,
+    val alarmAfterMs: Long?,
+    val noiseHoldMs: Long? = null,
+)
+
 /**
  * Test knobs of the emulator gate. Only the debug-only `DebugLaunchActivity` writes them; every
  * reader is additionally guarded by [BuildConfig.DEBUG], so a release build ignores them.
@@ -28,18 +37,12 @@ object DebugOptions {
     val noiseHoldMs: Long?
         get() = if (BuildConfig.DEBUG) noiseHoldMsValue else null
 
-    fun set(
-        relayOnly: Boolean,
-        autoListen: Boolean,
-        heartbeatMs: Long?,
-        alarmAfterMs: Long?,
-        noiseHoldMs: Long? = null,
-    ) {
-        noiseHoldMsValue = noiseHoldMs
-        relayOnlyValue = relayOnly
-        autoListenValue = autoListen
-        heartbeatMsValue = heartbeatMs
-        alarmAfterMsValue = alarmAfterMs
+    fun set(knobs: DebugKnobs) {
+        noiseHoldMsValue = knobs.noiseHoldMs
+        relayOnlyValue = knobs.relayOnly
+        autoListenValue = knobs.autoListen
+        heartbeatMsValue = knobs.heartbeatMs
+        alarmAfterMsValue = knobs.alarmAfterMs
     }
 
     /**

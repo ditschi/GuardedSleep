@@ -2,6 +2,7 @@ package org.guardedsleep.app.ui
 
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
+import org.guardedsleep.app.fixtures.ConnectionUi
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.CauseHint

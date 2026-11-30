@@ -47,37 +47,50 @@ class AlarmVolume(private val stream: StreamVolume, private val memory: VolumeMe
     fun prepare(level: TalkLevel): Double? {
         if (raisedTo != null || previous != null) return residual
         if (stream.fixed || stream.max <= 0) return null
-        val max = stream.max
-        val cap = (TalkPolicy.MAX_FRACTION * max).roundToInt().coerceAtLeast(1)
-        val requested = minOf(level.pct.toInt() / 100.0, cap.toDouble() / max)
-        val target = (requested * max).roundToInt().coerceIn(1, cap)
-        val gain = (requested / (target.toDouble() / max)).coerceAtMost(1.0)
+        val plan = planFor(level)
         val now = runCatching { stream.index }.getOrNull() ?: return null
-        targetIndex = target
-        if (now == target) {
+        targetIndex = plan.target
+        if (now == plan.target) {
             previous = now
-            residual = gain
+            residual = plan.gain
             return residual
         }
-        val ok = runCatching { stream.index = target }.isSuccess
-        val read = runCatching { stream.index }.getOrNull()
-        if (!ok || read != target) {
-            if (read != null && read != now) runCatching { stream.index = now }
+        if (!raiseTo(plan.target, now)) {
             targetIndex = null
             return null
         }
         previous = now
-        raisedTo = target
-        residual = gain
-        memory.save(now, target)
+        raisedTo = plan.target
+        residual = plan.gain
+        memory.save(now, plan.target)
         PocLog.event(
             "alarm_volume",
             "phase" to "set",
             "previous" to now,
-            "set" to target,
-            "gain" to "%.3f".format(gain),
+            "set" to plan.target,
+            "gain" to "%.3f".format(plan.gain),
         )
         return residual
+    }
+
+    /** The stream step for [level] and the track gain that makes up what the step cannot reach. */
+    private class VolumePlan(val target: Int, val gain: Double)
+
+    private fun planFor(level: TalkLevel): VolumePlan {
+        val max = stream.max
+        val cap = (TalkPolicy.MAX_FRACTION * max).roundToInt().coerceAtLeast(1)
+        val requested = minOf(level.pct.toInt() / 100.0, cap.toDouble() / max)
+        val target = (requested * max).roundToInt().coerceIn(1, cap)
+        return VolumePlan(target, (requested / (target.toDouble() / max)).coerceAtMost(1.0))
+    }
+
+    /** Sets the stream to [target]; false (and the old value back) when it did not take. */
+    private fun raiseTo(target: Int, now: Int): Boolean {
+        val ok = runCatching { stream.index = target }.isSuccess
+        val read = runCatching { stream.index }.getOrNull()
+        if (ok && read == target) return true
+        if (read != null && read != now) runCatching { stream.index = now }
+        return false
     }
 
     /** Undoes a raise of this run; a no-op when nothing was raised or the user changed it. */

@@ -1,0 +1,117 @@
+package org.guardedsleep.app.link
+
+import org.guardedsleep.app.alerts.AlertSink
+import org.guardedsleep.app.alerts.NoiseKind
+import org.guardedsleep.app.settings.SettingsRepository
+import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.ListenMode
+import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.TalkPermission
+import uniffi.guardedsleep_core.LinkInput
+
+/** The parent's actions on the current run: each one asks the core or updates the parent model. */
+internal class ParentIntents(
+    private val settingsRepo: SettingsRepository,
+    private val parentModel: ParentModel,
+    private val alerts: AlertSink,
+    private val clock: Clock,
+    private val talkGate: TalkGate,
+    private val currentRun: () -> Run?,
+    private val isDiscreet: () -> Boolean,
+) {
+    private fun parentRun(): Run? = currentRun()?.takeIf { it.role == Role.PARENT }
+
+    fun setListen(mode: ListenMode) {
+        val r = currentRun() ?: return
+        if (parentModel.setListen(mode, ElapsedMs(clock.elapsedMs()))) {
+            r.runner.input(LinkInput.SetListen(mode != ListenMode.OFF))
+        }
+    }
+
+    fun requestTestAlert() {
+        val r = currentRun()
+        if (r != null && parentModel.state.value.link.phase == LinkPhase.CONNECTED) {
+            r.runner.input(LinkInput.RequestProbe)
+        } else {
+            // Tested this phone only: the chain runs locally with the baby phone not involved.
+            alerts.noiseAlert(
+                NoiseKind.NEW,
+                probe = true,
+                snoozed = false,
+                discreet = isDiscreet(),
+            )
+            settingsRepo.update { it.copy(lastTestWallMs = clock.wallMs()) }
+        }
+    }
+
+    fun snooze(minutes: Int) {
+        val wallUntil = parentModel.snooze(minutes)
+        settingsRepo.update { it.copy(snoozeUntilWallMs = wallUntil) }
+        parentModel.snoozeUntilElapsedMs()?.let {
+            currentRun()?.runner?.input(LinkInput.SetSnooze(it.toULong()))
+        }
+    }
+
+    fun cancelSnooze() {
+        parentModel.cancelSnooze()
+        settingsRepo.update { it.copy(snoozeUntilWallMs = null) }
+        currentRun()?.runner?.input(LinkInput.SetSnooze(null))
+    }
+
+    fun acknowledgeAlarm() {
+        currentRun()?.runner?.input(LinkInput.AcknowledgeAlarm)
+    }
+
+    fun stopAlertSound() {
+        parentModel.stopAlertSound()
+        // The core's escalation timer counts this as the parent's reaction.
+        currentRun()?.runner?.input(LinkInput.AcknowledgeNoise)
+    }
+
+    fun requestSilenceBaby() {
+        val r = currentRun() ?: return
+        parentModel.requestSilence(ElapsedMs(clock.elapsedMs()))
+        r.runner.input(LinkInput.RequestQuiet)
+    }
+
+    fun tryReconnectNow() {
+        currentRun()?.runner?.input(LinkInput.NetworkAvailable)
+    }
+
+    fun acknowledgePeerStopped() {
+        val r = parentRun() ?: return
+        // The core decides: it stops only while the link is still `peer_stopped`. The run ends when
+        // its status says stopped (`RunListener.onStatus`).
+        r.ackStopPending = true
+        r.runner.input(LinkInput.AcknowledgePeerStopped)
+    }
+
+    fun setTalk(pressed: Boolean) {
+        val r = parentRun() ?: return
+        if (!pressed) {
+            r.runner.input(LinkInput.SetTalk(false))
+            return
+        }
+        // No permission, no request: the sheet asks first (never during a hold).
+        if (!talkGate.micPermission()) {
+            parentModel.setTalkPermission(TalkPermission.NEEDED)
+            return
+        }
+        // Over the keyguard nothing may talk to the child.
+        if (!talkGate.deviceUnlocked()) return
+        parentModel.talkPressed()
+        r.runner.input(LinkInput.SetTalk(true))
+    }
+
+    fun interruptTalk() {
+        val r = parentRun() ?: return
+        if (parentModel.talkActive()) r.runner.input(LinkInput.SetTalk(false))
+    }
+
+    fun talkPermissionResult(granted: Boolean) =
+        parentModel.setTalkPermission(
+            if (granted) TalkPermission.JUST_GRANTED else TalkPermission.REFUSED
+        )
+
+    fun dismissTalkPermission() = parentModel.setTalkPermission(TalkPermission.NONE)
+}

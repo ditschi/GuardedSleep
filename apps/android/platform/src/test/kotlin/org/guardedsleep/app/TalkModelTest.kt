@@ -34,8 +34,8 @@ class TalkModelTest {
         get() = model.state.value
 
     private fun connected() {
-        model.onStatus(status(LinkState.CONNECTING), clock.elapsed)
-        model.onStatus(status(LinkState.CONNECTED), clock.elapsed)
+        model.onStatus(status(LinkState.CONNECTING), clock.now)
+        model.onStatus(status(LinkState.CONNECTED), clock.now)
     }
 
     private fun peer(
@@ -65,7 +65,7 @@ class TalkModelTest {
             )
         )
 
-    private fun talk(s: TalkState) = model.onEvent(LinkEvent.TalkChanged(s), clock.elapsed)
+    private fun talk(s: TalkState) = model.onEvent(LinkEvent.TalkChanged(s), clock.now)
 
     @Test
     fun theCoresTalkStatesReachTheButton() {
@@ -85,24 +85,24 @@ class TalkModelTest {
     @Test
     fun anOwnMicrophoneThatStaysSilentForTwoSecondsRaisesTheHintUntilSoundOrTheEnd() {
         connected()
-        model.onTalkMicLevel(0.0, clock.elapsed)
+        model.onTalkMicLevel(0.0, clock.now)
         assertFalse(ui.talkMicSilent)
         talk(TalkState.Talking(clock.elapsed.toULong() + 30_000u))
-        model.onTalkMicLevel(0.0, clock.elapsed)
+        model.onTalkMicLevel(0.0, clock.now)
         clock.advance(1_900)
-        model.onTalkMicLevel(0.001, clock.elapsed)
+        model.onTalkMicLevel(0.001, clock.now)
         assertFalse(ui.talkMicSilent)
         clock.advance(100)
-        model.onTalkMicLevel(0.001, clock.elapsed)
+        model.onTalkMicLevel(0.001, clock.now)
         assertTrue(ui.talkMicSilent)
         // Sound clears it and the count starts over.
-        model.onTalkMicLevel(0.2, clock.elapsed)
+        model.onTalkMicLevel(0.2, clock.now)
         assertFalse(ui.talkMicSilent)
         clock.advance(2_000)
-        model.onTalkMicLevel(0.0, clock.elapsed)
+        model.onTalkMicLevel(0.0, clock.now)
         assertFalse(ui.talkMicSilent)
         clock.advance(2_000)
-        model.onTalkMicLevel(0.0, clock.elapsed)
+        model.onTalkMicLevel(0.0, clock.now)
         assertTrue(ui.talkMicSilent)
         // The end of the talk drops the hint.
         talk(TalkState.Ended(TalkEndReason.RELEASED))
@@ -117,7 +117,7 @@ class TalkModelTest {
         talk(TalkState.Denied(null))
         assertEquals(TalkUi.Denied(TalkDeny.UNKNOWN), ui.talk)
         clock.advance(9_000)
-        model.onTick(clock.elapsed)
+        model.onTick(clock.now)
         assertEquals(TalkUi.Idle, ui.talk)
     }
 
@@ -126,17 +126,17 @@ class TalkModelTest {
         connected()
         talk(TalkState.Ended(TalkEndReason.NO_ANSWER))
         clock.advance(7_999)
-        model.onTick(clock.elapsed)
+        model.onTick(clock.now)
         assertEquals(TalkEnd.NO_ANSWER, ui.talkEnd)
         clock.advance(1)
-        model.onTick(clock.elapsed)
+        model.onTick(clock.now)
         assertNull(ui.talkEnd)
         talk(TalkState.Denied(TalkDenyReason.Off))
         clock.advance(7_999)
-        model.onTick(clock.elapsed)
+        model.onTick(clock.now)
         assertEquals(TalkUi.Denied(TalkDeny.OFF), ui.talk)
         clock.advance(1)
-        model.onTick(clock.elapsed)
+        model.onTick(clock.now)
         assertEquals(TalkUi.Idle, ui.talk)
     }
 
@@ -146,21 +146,21 @@ class TalkModelTest {
         // The screen words neither reason; the value stays until the next press, as on the web.
         talk(TalkState.Ended(TalkEndReason.RELEASED))
         clock.advance(60_000)
-        model.onTick(clock.elapsed)
+        model.onTick(clock.now)
         assertEquals(TalkEnd.RELEASED, ui.talkEnd)
         talk(TalkState.Ended(TalkEndReason.STOPPED))
         clock.advance(60_000)
-        model.onTick(clock.elapsed)
+        model.onTick(clock.now)
         assertEquals(TalkEnd.STOPPED, ui.talkEnd)
     }
 
     @Test
     fun theUnconfirmedLineStaysUntilTheNextPress() {
         connected()
-        model.onEvent(LinkEvent.TalkPlayback(PlaybackResult.UNCONFIRMED), clock.elapsed)
+        model.onEvent(LinkEvent.TalkPlayback(PlaybackResult.UNCONFIRMED), clock.now)
         talk(TalkState.Ended(TalkEndReason.RELEASED))
         clock.advance(10 * 60_000)
-        model.onTick(clock.elapsed)
+        model.onTick(clock.now)
         assertTrue(ui.talkUnconfirmed)
         talk(TalkState.Requesting)
         assertFalse(ui.talkUnconfirmed)
@@ -168,55 +168,55 @@ class TalkModelTest {
 
     @Test
     fun theButtonIsUnavailableBeforeThePressWithTheReason() {
-        model.onStatus(status(LinkState.CONNECTING), clock.elapsed)
+        model.onStatus(status(LinkState.CONNECTING), clock.now)
         assertEquals(TalkUi.Unavailable(TalkUnavailable.NOT_CONNECTED), ui.talk)
         connected()
-        model.onEvent(peer(talk = TalkStatus.OFF), clock.elapsed)
+        model.onEvent(peer(talk = TalkStatus.OFF), clock.now)
         assertEquals(TalkUi.Unavailable(TalkUnavailable.OFF), ui.talk)
-        model.onEvent(peer(talk = TalkStatus.MUTED), clock.elapsed)
+        model.onEvent(peer(talk = TalkStatus.MUTED), clock.now)
         assertEquals(TalkUi.Unavailable(TalkUnavailable.MUTED), ui.talk)
-        model.onEvent(peer(talk = TalkStatus.UNSUPPORTED), clock.elapsed)
+        model.onEvent(peer(talk = TalkStatus.UNSUPPORTED), clock.now)
         assertEquals(TalkUi.Unavailable(TalkUnavailable.UNSUPPORTED), ui.talk)
-        model.onEvent(peer(talker = Talker.OTHER), clock.elapsed)
+        model.onEvent(peer(talker = Talker.OTHER), clock.now)
         assertEquals(TalkUi.Unavailable(TalkUnavailable.OTHER_TALKING), ui.talk)
-        model.onEvent(peer(retry = 9_000u), clock.elapsed)
+        model.onEvent(peer(retry = 9_000u), clock.now)
         assertEquals(
             TalkUi.Unavailable(TalkUnavailable.COOLDOWN, clock.elapsed + 9_000),
             ui.talk,
         )
-        model.onEvent(peer(), clock.elapsed)
+        model.onEvent(peer(), clock.now)
         assertEquals(TalkUi.Idle, ui.talk)
     }
 
     @Test
     fun theNoisePauseNamesWhoTalks() {
         connected()
-        model.onEvent(LinkEvent.NoisePaused(true), clock.elapsed)
+        model.onEvent(LinkEvent.NoisePaused(true), clock.now)
         assertEquals(NoisePause.OTHER, ui.noisePause)
         talk(TalkState.Requesting)
         assertEquals(NoisePause.YOU, ui.noisePause)
         talk(TalkState.Ended(TalkEndReason.RELEASED))
-        model.onEvent(LinkEvent.NoisePaused(false), clock.elapsed)
+        model.onEvent(LinkEvent.NoisePaused(false), clock.now)
         assertNull(ui.noisePause)
     }
 
     @Test
     fun theUnconfirmedResultAndTheWarningStreakAreShownAndReset() {
         connected()
-        model.onEvent(LinkEvent.TalkPlayback(PlaybackResult.UNCONFIRMED), clock.elapsed)
+        model.onEvent(LinkEvent.TalkPlayback(PlaybackResult.UNCONFIRMED), clock.now)
         assertTrue(ui.talkUnconfirmed)
         model.talkPressed()
         assertFalse(ui.talkUnconfirmed)
-        model.onEvent(peer(audible = TalkAudible.UNCERTAIN), clock.elapsed)
+        model.onEvent(peer(audible = TalkAudible.UNCERTAIN), clock.now)
         assertTrue(ui.talkAudibleUncertain)
     }
 
     @Test
     fun theListenAfterATalkStartsAndEndsWithTheCoresEvents() {
         connected()
-        model.onEvent(LinkEvent.ListenChanged(true), clock.elapsed)
+        model.onEvent(LinkEvent.ListenChanged(true), clock.now)
         assertEquals(clock.elapsed + 10_000, ui.afterTalkListenUntilElapsedMs)
-        model.onEvent(LinkEvent.ListenChanged(false), clock.elapsed)
+        model.onEvent(LinkEvent.ListenChanged(false), clock.now)
         assertNull(ui.afterTalkListenUntilElapsedMs)
     }
 
@@ -233,12 +233,12 @@ class TalkModelTest {
     @Test
     fun theBabyShowsTheIndicatorAndKeepsTheLastTalkLocally() {
         val baby = BabyModel(clock)
-        baby.onEvent(LinkEvent.ParentConnected("Pixel 8"), clock.elapsed)
-        baby.onEvent(LinkEvent.TalkActive(true, 0u), clock.elapsed)
+        baby.onEvent(LinkEvent.ParentConnected("Pixel 8"), clock.now)
+        baby.onEvent(LinkEvent.TalkActive(true, 0u), clock.now)
         assertTrue(baby.state.value.parentTalking)
         clock.advance(12_000)
         val endWall = clock.wall
-        baby.onEvent(LinkEvent.TalkActive(false, 12_000u), clock.elapsed)
+        baby.onEvent(LinkEvent.TalkActive(false, 12_000u), clock.now)
         assertFalse(baby.state.value.parentTalking)
         val last = baby.state.value.lastTalk!!
         assertEquals("Pixel 8", last.name)

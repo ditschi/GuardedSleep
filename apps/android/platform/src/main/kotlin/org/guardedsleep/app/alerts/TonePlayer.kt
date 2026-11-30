@@ -1,14 +1,14 @@
 package org.guardedsleep.app.alerts
 
-import android.media.AudioAttributes
-import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.guardedsleep.app.media.AlarmAudioTrack
 import org.guardedsleep.app.media.PcmSynth
+import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
 import org.guardedsleep.app.ui.model.AlarmTonePlayback.Preview
 import org.guardedsleep.app.ui.model.AlarmTonePlayback.Test
@@ -40,24 +40,9 @@ object AudioTrackVoices : ToneVoiceFactory {
     override fun create(samples: ShortArray, rate: Int): ToneVoice? {
         val track =
             runCatching {
-                AudioTrack.Builder()
-                    .setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ALARM)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build()
-                    )
-                    .setAudioFormat(
-                        AudioFormat.Builder()
-                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .setSampleRate(rate)
-                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                            .build()
-                    )
-                    .setBufferSizeInBytes(samples.size * 2)
-                    .setTransferMode(AudioTrack.MODE_STATIC)
-                    .build()
-                    .also { it.write(samples, 0, samples.size) }
+                AlarmAudioTrack.staticMono(samples.size, rate).also {
+                    it.write(samples, 0, samples.size)
+                }
             }
                 .getOrNull() ?: return null
         return object : ToneVoice {
@@ -156,16 +141,16 @@ class TonePlayer(
 
     /** Preview: the soft tone, then two alarm cycles, at reduced volume (the core's sequence). */
     @Synchronized
-    fun preview(id: String) {
+    fun preview(id: AlarmToneId) {
         if (loop != null) return
-        startDemo(alarmToneDemo(id, AlarmToneDemoKind.PREVIEW), ::Preview)
+        startDemo(alarmToneDemo(id.value, AlarmToneDemoKind.PREVIEW), ::Preview)
     }
 
     /** Test: the soft tone, then the alarm for about 8 seconds, at full volume. */
     @Synchronized
-    fun test(id: String) {
+    fun test(id: AlarmToneId) {
         if (loop != null) return
-        startDemo(alarmToneDemo(id, AlarmToneDemoKind.TEST), ::Test)
+        startDemo(alarmToneDemo(id.value, AlarmToneDemoKind.TEST), ::Test)
     }
 
     /** Stops a running preview or test at once. */
@@ -197,12 +182,12 @@ class TonePlayer(
         startLoop(next)
     }
 
-    private fun startDemo(demo: AlarmToneDemo, state: (String) -> AlarmTonePlayback) {
+    private fun startDemo(demo: AlarmToneDemo, state: (AlarmToneId) -> AlarmTonePlayback) {
         stopDemo()
         val samples = PcmSynth.render(demo.segments, rate, demo.gain)
         val voice = voices.create(samples, rate) ?: return
         this.demo = voice
-        _playback.value = state(demo.id)
+        _playback.value = state(AlarmToneId(demo.id))
         voice.start(loop = false) {
             synchronized(this) {
                 if (this.demo === voice) {

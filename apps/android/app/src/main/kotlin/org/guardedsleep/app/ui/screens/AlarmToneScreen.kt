@@ -32,6 +32,7 @@ import org.guardedsleep.app.ui.common.GlyphButton
 import org.guardedsleep.app.ui.common.ScreenRoot
 import org.guardedsleep.app.ui.common.ScrollColumn
 import org.guardedsleep.app.ui.common.SecondaryButton
+import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
 import org.guardedsleep.app.ui.model.AlarmTones
 import org.guardedsleep.app.ui.model.AppController
@@ -69,13 +70,14 @@ private val ToneStrings: Map<String, ToneCopy> =
             ),
     )
 
-private fun toneCopy(id: String): ToneCopy =
-    ToneStrings[id] ?: checkNotNull(ToneStrings[AlarmTones.DEFAULT])
+private fun toneCopy(id: AlarmToneId): ToneCopy =
+    ToneStrings[id.value] ?: checkNotNull(ToneStrings[AlarmTones.DEFAULT.value])
 
 /** The localized name of a connection alarm tone id (an unknown id shows the default's name). */
-@Composable internal fun alarmToneName(id: String): String = stringResource(toneCopy(id).name)
+@Composable internal fun alarmToneName(id: AlarmToneId): String = stringResource(toneCopy(id).name)
 
-@Composable private fun alarmToneDescription(id: String): String = stringResource(toneCopy(id).desc)
+@Composable
+private fun alarmToneDescription(id: AlarmToneId): String = stringResource(toneCopy(id).desc)
 
 /**
  * Settings > Alerts > Connection alarm tone (parent only): one radio row per built-in tone with a
@@ -146,10 +148,10 @@ fun AlarmTonePickerScreen(controller: AppController, onBack: () -> Unit) {
 
 @Composable
 private fun AlarmToneRows(
-    selected: String,
+    selected: AlarmToneId,
     playback: AlarmTonePlayback,
-    onSelect: (String) -> Unit,
-    onPlay: (String) -> Unit,
+    onSelect: (AlarmToneId) -> Unit,
+    onPlay: (AlarmToneId) -> Unit,
     onStop: () -> Unit,
 ) {
     AppCard {

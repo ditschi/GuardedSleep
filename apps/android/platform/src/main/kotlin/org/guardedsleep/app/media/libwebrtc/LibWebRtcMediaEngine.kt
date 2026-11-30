@@ -15,6 +15,7 @@ import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.IceServerEntry
 import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.media.Pcm
+import org.guardedsleep.app.media.PcmFormat
 import org.guardedsleep.app.media.PrefsVolumeMemory
 import org.guardedsleep.app.media.ProbeTone
 import org.guardedsleep.app.media.RmsWindow
@@ -50,10 +51,9 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
     private val talkVolume: AlarmVolume? =
         if (role == Role.BABY) AlarmVolume(AndroidStreamVolume(context), PrefsVolumeMemory(context))
         else null
-    private var talkSource: AudioSource? = null
-    private var talkTrack: AudioTrack? = null
     private val adm: JavaAudioDeviceModule
     private val factory: PeerConnectionFactory
+    private val talkMic: TalkMicTrack
     private var source: AudioSource? = null
     private var track: AudioTrack? = null
 
@@ -74,7 +74,7 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
             rate,
             bytesRead,
             captureTimeNs ->
-            captureTap.onBuffer(buffer, channels, rate, bytesRead, captureTimeNs)
+            captureTap.onBuffer(buffer, PcmFormat(channels, rate), bytesRead, captureTimeNs)
         }
 
     init {
@@ -140,6 +140,7 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
         if (role == Role.BABY) adm.setSpeakerMute(true)
         factory =
             PeerConnectionFactory.builder().setAudioDeviceModule(adm).createPeerConnectionFactory()
+        talkMic = TalkMicTrack(factory)
         if (role == Role.BABY) {
             // The software processors are the `goog*` audio constraints of libwebrtc's audio
             // source: off here, so nothing shapes the room sound before it is encoded.
@@ -191,53 +192,13 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
     /** Opened at the press (warm) or at the attach, disposed on every detach. */
     private val talkCapture =
         object : TalkCapture {
-            override fun open(): AudioTrack? = openTalkTrack()
+            override fun open(): AudioTrack? = talkMic.open()
 
-            override fun close() = disposeTalkTrack()
+            override fun close() = talkMic.dispose()
         }
-
-    @Synchronized
-    private fun openTalkTrack(): AudioTrack? {
-        talkTrack?.let {
-            it.setEnabled(true)
-            return it
-        }
-        return runCatching {
-            // Voice processing on: echo cancellation, noise suppression, auto gain.
-            val constraints =
-                MediaConstraints().apply {
-                    for (k in
-                        listOf(
-                            "googEchoCancellation",
-                            "googNoiseSuppression",
-                            "googAutoGainControl",
-                        )) {
-                        mandatory.add(MediaConstraints.KeyValuePair(k, "true"))
-                    }
-                }
-            val src = factory.createAudioSource(constraints)
-            val t = factory.createAudioTrack("gs-talk", src)
-            talkSource = src
-            talkTrack = t
-            t
-        }
-            .getOrNull()
-    }
-
-    @Synchronized
-    private fun disposeTalkTrack() {
-        runCatching {
-            talkTrack?.setEnabled(false)
-            talkTrack?.dispose()
-            talkSource?.dispose()
-        }
-        talkTrack = null
-        talkSource = null
-    }
 
     override fun prepareTalkCapture() {
-        // Created but not attached: nothing is sent and the track is disabled until the attach.
-        openTalkTrack()?.setEnabled(false)
+        talkMic.prepare()
     }
 
     override fun setTalkMicFailureListener(listener: () -> Unit) {
@@ -256,20 +217,7 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
         }
     }
 
-    override fun logTalkRoute() {
-        // The output device of an active playback is public API from 34 (UPSIDE_DOWN_CAKE); older
-        // releases only say that a playback exists. Device type names, never ids or addresses.
-        val audio = appContext.getSystemService(AudioManager::class.java) ?: return
-        val configs = runCatching { audio.activePlaybackConfigurations }.getOrNull() ?: return
-        val alarm = configs.filter { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
-        val types =
-            if (android.os.Build.VERSION.SDK_INT >= 34) {
-                alarm.mapNotNull { it.audioDeviceInfo?.type }.joinToString("|")
-            } else {
-                "api_lt_34"
-            }
-        PocLog.event("talk_route", "alarm_playbacks" to alarm.size, "device_types" to types)
-    }
+    override fun logTalkRoute() = logAlarmPlaybackRoute(appContext)
 
     override fun playTalkChime(gain: Double, onDone: () -> Unit) = chime.play(gain, onDone)
 
@@ -310,7 +258,7 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
         runCatching {
             remoteTracks.forEach { it.removeSink(remoteSink) }
             remoteTracks.clear()
-            disposeTalkTrack()
+            talkMic.dispose()
             track?.dispose()
             source?.dispose()
             factory.dispose()

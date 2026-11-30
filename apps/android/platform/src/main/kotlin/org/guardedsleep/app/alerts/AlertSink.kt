@@ -2,6 +2,7 @@ package org.guardedsleep.app.alerts
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
 import org.guardedsleep.app.ui.model.CauseHint
 import org.guardedsleep.app.ui.model.LinkPhase
@@ -78,10 +79,10 @@ interface AlertSink {
     fun alarmToneChanged() {}
 
     /** Preview of the tone with this stored id, at reduced volume. */
-    fun previewAlarmTone(id: String) {}
+    fun previewAlarmTone(id: AlarmToneId) {}
 
     /** Test of the tone with this stored id, at full alarm volume. */
-    fun testAlarmTone(id: String) {}
+    fun testAlarmTone(id: AlarmToneId) {}
 
     fun stopAlarmTone() {}
 }

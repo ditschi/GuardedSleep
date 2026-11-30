@@ -12,13 +12,13 @@ class NoiseTracker {
     var active = false
         private set
 
-    private var lastLoudAt = 0L
-    private var endedAt: Long? = null
+    private var lastLoudAt = ElapsedMs.ZERO
+    private var endedAt: ElapsedMs? = null
 
-    val lastLoudElapsedMs: Long
+    val lastLoudElapsedMs: ElapsedMs
         get() = lastLoudAt
 
-    fun onAlert(now: Long): NoiseKind {
+    fun onAlert(now: ElapsedMs): NoiseKind {
         val kind =
             if (active || endedAt?.let { now - it < AlertPolicy.NOISE_EVENT_JOIN_MS } == true)
                 NoiseKind.CONTINUE
@@ -29,12 +29,12 @@ class NoiseTracker {
         return kind
     }
 
-    fun onLevel(now: Long, level: Double, threshold: Double) {
+    fun onLevel(now: ElapsedMs, level: Double, threshold: Double) {
         if (active && level >= threshold) lastLoudAt = now
     }
 
     /** True once, when the event just ended. */
-    fun tick(now: Long): Boolean {
+    fun tick(now: ElapsedMs): Boolean {
         if (active && now - lastLoudAt >= AlertPolicy.NOISE_QUIET_AFTER_MS) {
             active = false
             endedAt = now

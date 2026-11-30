@@ -4,15 +4,18 @@ import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.milliseconds
 import org.guardedsleep.app.config.AppDefaults
 import org.guardedsleep.app.config.TalkPolicy
 import org.guardedsleep.app.diag.PocLog
+import org.guardedsleep.app.media.AttemptId
 import org.guardedsleep.app.media.AttemptListener
 import org.guardedsleep.app.media.AttemptPort
 import org.guardedsleep.app.media.IceServerEntry
 import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.media.InjectedAudio
 import org.guardedsleep.app.media.MediaEngine
+import org.guardedsleep.app.media.TalkLease
 import org.guardedsleep.app.media.TalkPlayout
 import org.guardedsleep.app.media.TalkReceiverStats
 import org.guardedsleep.app.media.TalkSpeaker
@@ -34,23 +37,23 @@ import uniffi.guardedsleep_core.TalkState
 
 /** Called on the `gs-core` thread. */
 interface LinkListener {
-    fun onStatus(status: LinkStatus, nowMs: Long)
+    fun onStatus(status: LinkStatus, at: ElapsedMs)
 
-    fun onEvent(event: LinkEvent, nowMs: Long)
+    fun onEvent(event: LinkEvent, at: ElapsedMs)
 
-    fun onTick(nowMs: Long)
+    fun onTick(at: ElapsedMs)
 
     /** Baby: microphone level for the meter, ~10 Hz. */
-    fun onMicLevel(rms: Double, nowMs: Long)
+    fun onMicLevel(rms: Double, at: ElapsedMs)
 
     /** Parent: level of the received audio, ~10 Hz while audio flows. */
-    fun onRemoteLevel(rms: Double, nowMs: Long)
+    fun onRemoteLevel(rms: Double, at: ElapsedMs)
 
     /** Parent: level of its own microphone while a talk has it attached, ~2 Hz. */
-    fun onTalkMicLevel(rms: Double, nowMs: Long)
+    fun onTalkMicLevel(rms: Double, at: ElapsedMs)
 
     /** Parent: inbound audio counters every few seconds. */
-    fun onInboundStats(stats: InboundAudioStats, nowMs: Long)
+    fun onInboundStats(stats: InboundAudioStats, at: ElapsedMs)
 
     /** The run is fully torn down. */
     fun onTornDown()
@@ -81,10 +84,10 @@ class LinkRunner(
     /** One socket per mailbox id, opened and closed only on the core's actions. */
     private class MailboxSocket(val gen: Int, val transport: SignalingTransport)
 
-    private val mailboxes = HashMap<UInt, MailboxSocket>()
+    private val mailboxes = HashMap<MailboxId, MailboxSocket>()
     private var mailboxGen = 0
-    private val attempts = HashMap<UInt, AttemptPort>()
-    private var liveAttempt: UInt? = null
+    private val attempts = HashMap<AttemptId, AttemptPort>()
+    private var liveAttempt: AttemptId? = null
     private val tasks = mutableListOf<ScheduledFuture<*>>()
     private var started = false
     private var closing = false
@@ -92,21 +95,21 @@ class LinkRunner(
     private var lastState: LinkState? = null
     private var lastShape: Triple<LinkState, UByte, String?>? = null
     private var lastSentStatus: DeviceStatus? = null
-    private var lastSentStatusAt = 0L
+    private var lastSentStatusAt = ElapsedMs.ZERO
     private var lastWallMs = -1L
     /** Parent: the attempt whose talk sender carries the microphone, for the level poll. */
-    private var talkMicAttempt: UInt? = null
-    private var lastTalkMicPollAt = 0L
-    private var lastTalkRtpLogAt = 0L
-    private var lastTalkOutLogAt = 0L
-    private var lastWallElapsedMs = 0L
+    private var talkMicAttempt: AttemptId? = null
+    private var lastTalkMicPollAt = ElapsedMs.ZERO
+    private var lastTalkRtpLogAt = ElapsedMs.ZERO
+    private var lastTalkOutLogAt = ElapsedMs.ZERO
+    private var lastWallElapsed = ElapsedMs.ZERO
 
     private val isBaby = config.role == Role.BABY
 
     /** Baby: the lease on the loudspeaker; null while the engine cannot play a talk. */
     private var playout: TalkPlayout? = null
-    private var leasedAttempt: UInt? = null
-    private var outsidePollAt = 0L
+    private var leasedAttempt: AttemptId? = null
+    private var outsidePollAt = ElapsedMs.ZERO
 
     /** Builds the core and the media engine, opens signaling and starts the timers. */
     fun start() = post {
@@ -134,7 +137,7 @@ class LinkRunner(
             val now = clock.elapsedMs()
             dispatch(LinkInput.Tick)
             reportWallClock()
-            listener.onTick(now)
+            listener.onTick(ElapsedMs(now))
         }
         every(AppDefaults.AUDIO_LEVEL_MS) { sampleAudio() }
         if (isBaby) every(AppDefaults.DEVICE_STATUS_CHECK_MS) { sendDeviceStatus(force = false) }
@@ -149,14 +152,14 @@ class LinkRunner(
      */
     private fun reportWallClock() {
         val wallMs = clock.wallMs()
-        val elapsed = clock.elapsedMs()
-        val sinceMs = elapsed - lastWallElapsedMs
+        val elapsed = ElapsedMs(clock.elapsedMs())
+        val sinceMs = elapsed - lastWallElapsed
         if (lastWallMs >= 0) {
             val jumpMs = kotlin.math.abs(wallMs - lastWallMs - sinceMs)
             if (sinceMs < WALL_CLOCK_EVERY_MS && jumpMs <= WALL_CLOCK_JUMP_MS) return
         }
         lastWallMs = wallMs
-        lastWallElapsedMs = elapsed
+        lastWallElapsed = elapsed
         dispatch(LinkInput.WallClock((wallMs / 1000).toULong()))
     }
 
@@ -191,13 +194,13 @@ class LinkRunner(
         }
         val speaker =
             object : TalkSpeaker {
-                override fun setReceiverEnabled(attempt: UInt, enabled: Boolean) {
+                override fun setReceiverEnabled(attempt: AttemptId, enabled: Boolean) {
                     // Exactly one attempt's receiver is ever enabled; all others stay disabled.
                     for ((h, p) in attempts) p.setTalkReceiverEnabled(enabled && h == attempt)
                     leasedAttempt = if (enabled) attempt else null
                 }
 
-                override fun setReceiverGain(attempt: UInt, gain: Double) {
+                override fun setReceiverGain(attempt: AttemptId, gain: Double) {
                     attempts[attempt]?.setTalkReceiverGain(gain)
                 }
 
@@ -214,9 +217,9 @@ class LinkRunner(
             TalkPlayout(
                 speaker,
                 volume,
-                onChimeDone = { a -> post { dispatch(LinkInput.TalkChimeDone(a)) } },
+                onChimeDone = { a -> post { dispatch(LinkInput.TalkChimeDone(a.raw)) } },
                 onMuted = { muted -> dispatch(LinkInput.SetTalkMuted(muted)) },
-                onOutsideGrant = { a -> dispatch(LinkInput.TalkRtpOutsideGrant(a)) },
+                onOutsideGrant = { a -> dispatch(LinkInput.TalkRtpOutsideGrant(a.raw)) },
             )
         playout?.start()
         dispatch(LinkInput.SetRawCapture(m.rawCapture))
@@ -231,7 +234,7 @@ class LinkRunner(
 
     private fun sampleAudio() {
         val m = media ?: return
-        val now = clock.elapsedMs()
+        val now = ElapsedMs(clock.elapsedMs())
         if (isBaby) samplePlayout(now)
         if (isBaby) {
             val rms = m.drainMicRms() ?: InjectedAudio.level()
@@ -246,18 +249,18 @@ class LinkRunner(
     }
 
     /** Parent: the level of the open talk microphone, for the "isn't picking up sound" hint. */
-    private fun pollTalkMic(now: Long) {
+    private fun pollTalkMic(now: ElapsedMs) {
         val attempt = talkMicAttempt ?: return
         if (now - lastTalkMicPollAt < TALK_MIC_POLL_MS) return
         lastTalkMicPollAt = now
         attempts[attempt]?.talkMicLevel { level ->
-            if (level != null) post { listener.onTalkMicLevel(level, clock.elapsedMs()) }
+            if (level != null) post { listener.onTalkMicLevel(level, ElapsedMs(clock.elapsedMs())) }
         }
         pocTalkOut(attempt)
     }
 
     /** Lease expiry, the level control and the outside-a-grant check of the talk line. */
-    private fun samplePlayout(now: Long) {
+    private fun samplePlayout(now: ElapsedMs) {
         val p = playout ?: return
         p.tick(now)
         val leased = leasedAttempt
@@ -266,7 +269,7 @@ class LinkRunner(
                 if (s != null)
                     post {
                         // The cap and the core's playback check see the level before our gain.
-                        p.onTalkLevel(s.audioLevel, clock.elapsedMs())?.let {
+                        p.onTalkLevel(s.audioLevel, ElapsedMs(clock.elapsedMs()))?.let {
                             dispatch(LinkInput.TalkLevel(it))
                         }
                         pocTalkRtp(s, true)
@@ -278,7 +281,11 @@ class LinkRunner(
             attempts[h]?.talkReceiverStats { s ->
                 if (s != null)
                     post {
-                        p.onTalkPackets(h, s.packetsReceived, clock.elapsedMs())
+                        p.onTalkPackets(
+                            h,
+                            s.packetsReceived,
+                            ElapsedMs(clock.elapsedMs()),
+                        )
                         pocTalkRtp(s, false)
                     }
             }
@@ -287,29 +294,34 @@ class LinkRunner(
 
     private fun sendDeviceStatus(force: Boolean) {
         val read = deviceStatus ?: return
-        val now = clock.elapsedMs()
+        val now = ElapsedMs(clock.elapsedMs())
         val status = runCatching(read).getOrNull() ?: return
-        val changed = status.rounded() != lastSentStatus?.rounded()
-        if (force || changed || now - lastSentStatusAt >= AppDefaults.DEVICE_STATUS_RESEND_MS) {
+        if (shouldSendStatus(force, status, now)) {
             lastSentStatus = status
             lastSentStatusAt = now
             dispatch(LinkInput.DeviceStatus(status))
         }
     }
 
+    private fun shouldSendStatus(force: Boolean, status: DeviceStatus, now: ElapsedMs): Boolean {
+        if (force) return true
+        if (status.rounded() != lastSentStatus?.rounded()) return true
+        return now - lastSentStatusAt >= AppDefaults.DEVICE_STATUS_RESEND_MS
+    }
+
     private fun pollStats() {
         val attempt = liveAttempt?.let { attempts[it] } ?: return
         attempt.inboundAudioStats { stats ->
-            if (stats != null) post { listener.onInboundStats(stats, clock.elapsedMs()) }
+            if (stats != null) post { listener.onInboundStats(stats, ElapsedMs(clock.elapsedMs())) }
         }
     }
 
     private fun dispatch(input: LinkInput) {
         if (tornDown) return
-        val now = clock.elapsedMs()
+        val now = ElapsedMs(clock.elapsedMs())
         val actions =
             try {
-                link.handle(now.toULong(), input)
+                link.handle(now.value.toULong(), input)
             } catch (e: Exception) {
                 PocLog.event("failed", "reason" to "core_${e.javaClass.simpleName}")
                 return
@@ -324,83 +336,102 @@ class LinkRunner(
         }
     }
 
-    private fun execute(action: LinkAction, now: Long) {
-        when (action) {
-            is LinkAction.OpenMailbox -> openMailbox(action.id, action.url)
-            is LinkAction.CloseMailbox -> closeMailbox(action.id)
-            is LinkAction.MailboxSend -> mailboxes[action.id]?.transport?.send(action.frame)
-            is LinkAction.CreateAttempt ->
-                createAttempt(action.attempt, action.offerer, action.iceServers)
-            is LinkAction.CloseAttempt -> closeAttempt(action.attempt)
-            is LinkAction.CreateOffer -> attempts[action.attempt]?.createOffer()
-            is LinkAction.SetRemoteDescription ->
-                attempts[action.attempt]?.setRemoteDescription(action.sdpType, action.sdp)
-            is LinkAction.CreateAnswer -> attempts[action.attempt]?.createAnswer()
-            is LinkAction.AddIceCandidate ->
-                attempts[action.attempt]?.addRemoteIce(action.candidate)
-            is LinkAction.SendData -> attempts[action.attempt]?.sendData(action.text)
-            is LinkAction.SetMicEnabled -> media?.setMicEnabled(action.enabled)
-            LinkAction.ApplyQuiet -> applyQuietNow()
-            is LinkAction.SendProbeTone -> media?.startProbeTone(action.durationMs.toLong())
-            is LinkAction.SetTalkMic -> setTalkMic(action.attempt, action.enabled)
-            is LinkAction.SetPlaybackDucked -> media?.setPlaybackDucked(action.ducked)
-            is LinkAction.PlayTalkChime ->
-                playout?.playChime(action.attempt, action.level)
-                    ?: post { dispatch(LinkInput.TalkChimeDone(action.attempt)) }
-            is LinkAction.SetTalkPlayback ->
-                if (action.enabled) {
-                    playout?.open(
-                        action.attempt,
-                        action.level,
-                        action.fadeInMs.toLong(),
-                        action.untilMs.toLong(),
-                        now,
-                    )
-                } else {
-                    playout?.close(now)
-                }
-            is LinkAction.Emit -> emit(action.event, now)
+    /** One handler per core action; a test compares the keys with the core's variants. */
+    internal val actionTable =
+        dispatch<LinkAction, ElapsedMs> {
+            on<LinkAction.OpenMailbox> { a, _ -> openMailbox(MailboxId(a.id), a.url) }
+            on<LinkAction.CloseMailbox> { a, _ -> closeMailbox(MailboxId(a.id)) }
+            on<LinkAction.MailboxSend> { a, _ ->
+                mailboxes[MailboxId(a.id)]?.transport?.send(a.frame)
+            }
+            on<LinkAction.CreateAttempt> { a, _ ->
+                createAttempt(AttemptId(a.attempt), a.offerer, a.iceServers)
+            }
+            on<LinkAction.CloseAttempt> { a, _ -> closeAttempt(AttemptId(a.attempt)) }
+            on<LinkAction.CreateOffer> { a, _ -> attempts[AttemptId(a.attempt)]?.createOffer() }
+            on<LinkAction.SetRemoteDescription> { a, _ ->
+                attempts[AttemptId(a.attempt)]?.setRemoteDescription(a.sdpType, a.sdp)
+            }
+            on<LinkAction.CreateAnswer> { a, _ -> attempts[AttemptId(a.attempt)]?.createAnswer() }
+            on<LinkAction.AddIceCandidate> { a, _ ->
+                attempts[AttemptId(a.attempt)]?.addRemoteIce(a.candidate)
+            }
+            on<LinkAction.SendData> { a, _ -> attempts[AttemptId(a.attempt)]?.sendData(a.text) }
+            on<LinkAction.SetMicEnabled> { a, _ -> media?.setMicEnabled(a.enabled) }
+            on<LinkAction.ApplyQuiet> { _, _ -> applyQuietNow() }
+            on<LinkAction.SendProbeTone> { a, _ -> media?.startProbeTone(a.durationMs.toLong()) }
+            on<LinkAction.SetTalkMic> { a, _ -> setTalkMic(AttemptId(a.attempt), a.enabled) }
+            on<LinkAction.SetPlaybackDucked> { a, _ -> media?.setPlaybackDucked(a.ducked) }
+            on<LinkAction.PlayTalkChime> { a, _ ->
+                playout?.playChime(AttemptId(a.attempt), a.level)
+                    ?: post { dispatch(LinkInput.TalkChimeDone(a.attempt)) }
+            }
+            on<LinkAction.SetTalkPlayback> { a, now -> setTalkPlayback(a, now) }
+            on<LinkAction.Emit> { a, now -> emit(a.event, now) }
         }
+
+    private fun execute(action: LinkAction, now: ElapsedMs) {
+        actionTable.handle(action, now)
+    }
+
+    private fun setTalkPlayback(action: LinkAction.SetTalkPlayback, now: ElapsedMs) {
+        val p = playout ?: return
+        if (!action.enabled) return p.close(now)
+        p.open(
+            TalkLease(
+                AttemptId(action.attempt),
+                action.level,
+                action.fadeInMs.toLong().milliseconds,
+                ElapsedMs(action.untilMs.toLong()),
+            ),
+            now,
+        )
     }
 
     /** Parent: attach or detach the microphone; the answer is a separate input, never inline. */
-    private fun setTalkMic(attempt: UInt, enabled: Boolean) {
+    private fun setTalkMic(attempt: AttemptId, enabled: Boolean) {
         val ok = attempts[attempt]?.setTalkMic(enabled) ?: false
         talkMicAttempt = if (enabled && ok) attempt else null
         if (!enabled) return
         post { dispatch(if (ok) LinkInput.TalkMicAttached else LinkInput.TalkMicFailed) }
     }
 
-    private fun emit(event: LinkEvent, now: Long) {
+    private fun emit(event: LinkEvent, now: ElapsedMs) {
+        if (event is LinkEvent.Status) {
+            logStatus(event.status)
+            listener.onStatus(event.status, now)
+            return
+        }
+        logEvent(event)
+        try {
+            listener.onEvent(event, now)
+        } catch (e: Exception) {
+            if (event is LinkEvent.ParentPinned) throw PinNotPersisted() else throw e
+        }
+    }
+
+    private fun logStatus(s: LinkStatus) {
+        val shape = Triple(s.state, s.level, s.cause)
+        if (shape == lastShape) return
+        PocLog.event(
+            "state",
+            "state" to s.state.name.lowercase(),
+            "level" to s.level,
+            "cause" to s.cause,
+        )
+        if (s.state == LinkState.CONNECTED && lastState != LinkState.CONNECTED) {
+            PocLog.event("pairing_verified")
+        }
+        if (s.state == LinkState.FAILED_NEEDS_USER && lastState != s.state) {
+            PocLog.event("failed", "reason" to (s.key ?: "failed_needs_user"))
+        }
+        lastShape = shape
+        lastState = s.state
+    }
+
+    private fun logEvent(event: LinkEvent) {
         when (event) {
-            is LinkEvent.Status -> {
-                val s = event.status
-                val shape = Triple(s.state, s.level, s.cause)
-                if (shape != lastShape) {
-                    PocLog.event(
-                        "state",
-                        "state" to s.state.name.lowercase(),
-                        "level" to s.level,
-                        "cause" to s.cause,
-                    )
-                    if (s.state == LinkState.CONNECTED && lastState != LinkState.CONNECTED)
-                        PocLog.event("pairing_verified")
-                    if (s.state == LinkState.FAILED_NEEDS_USER && lastState != s.state) {
-                        PocLog.event("failed", "reason" to (s.key ?: "failed_needs_user"))
-                    }
-                    lastShape = shape
-                    lastState = s.state
-                }
-                listener.onStatus(s, now)
-            }
-            is LinkEvent.NoiseAlert ->
-                if (!event.snoozed)
-                    PocLog.event(
-                        "alert",
-                        "kind" to "noise",
-                        "rms" to event.rms,
-                        "probe" to event.probe,
-                    )
+            is LinkEvent.NoiseAlert -> if (!event.snoozed) logNoise(event)
             is LinkEvent.TalkChanged -> pocTalk(event.state)
             is LinkEvent.SecurityWarning -> PocLog.event("security_warning", "key" to event.key)
             is LinkEvent.LinkLost ->
@@ -409,18 +440,15 @@ class LinkRunner(
             is LinkEvent.Failed -> PocLog.event("failed", "reason" to event.reason)
             else -> Unit
         }
-        if (event !is LinkEvent.Status) {
-            try {
-                listener.onEvent(event, now)
-            } catch (e: Exception) {
-                if (event is LinkEvent.ParentPinned) throw PinNotPersisted() else throw e
-            }
-        }
+    }
+
+    private fun logNoise(event: LinkEvent.NoiseAlert) {
+        PocLog.event("alert", "kind" to "noise", "rms" to event.rms, "probe" to event.probe)
     }
 
     /** Gate evidence for the baby: the talk receiver's packet counter, about once a second. */
     private fun pocTalkRtp(s: TalkReceiverStats, leased: Boolean) {
-        val now = clock.elapsedMs()
+        val now = ElapsedMs(clock.elapsedMs())
         if (now - lastTalkRtpLogAt < TalkPolicy.OUTSIDE_POLL_MS - 100) return
         lastTalkRtpLogAt = now
         PocLog.event("talk_rtp", "packets" to s.packetsReceived, "leased" to leased)
@@ -435,8 +463,8 @@ class LinkRunner(
     }
 
     /** The parent's outbound talk audio, about once a second: packets sent and the source level. */
-    private fun pocTalkOut(attempt: UInt) {
-        val now = clock.elapsedMs()
+    private fun pocTalkOut(attempt: AttemptId) {
+        val now = ElapsedMs(clock.elapsedMs())
         if (now - lastTalkOutLogAt < TalkPolicy.OUTSIDE_POLL_MS - 100) return
         lastTalkOutLogAt = now
         attempts[attempt]?.talkSendStats { s ->
@@ -467,71 +495,73 @@ class LinkRunner(
      * Opens exactly the address the core named for mailbox [id]. A failed open comes back as
      * `MailboxClosed`, never as a retry.
      */
-    private fun openMailbox(id: UInt, url: String) {
-        closeMailbox(id)
+    private fun openMailbox(mailbox: MailboxId, url: String) {
+        val id = mailbox.raw
+        closeMailbox(mailbox)
         val gen = ++mailboxGen
         val transport =
             signaling.create(
                 url,
                 object : SignalingListener {
                     override fun onOpened() = post {
-                        if (isCurrent(id, gen)) dispatch(LinkInput.MailboxOpened(id))
+                        if (isCurrent(mailbox, gen)) dispatch(LinkInput.MailboxOpened(id))
                     }
 
                     override fun onMessage(text: String) = post {
                         // A frame over the cap is dropped here (a public relay is untrusted); the
                         // core caps too.
-                        if (isCurrent(id, gen) && text.length <= MAX_FRAME_CHARS) {
+                        if (isCurrent(mailbox, gen) && text.length <= MAX_FRAME_CHARS) {
                             dispatch(LinkInput.MailboxFrame(id, text))
                         }
                     }
 
                     override fun onClosed() = post {
-                        if (isCurrent(id, gen)) dispatch(LinkInput.MailboxClosed(id, "closed"))
+                        if (isCurrent(mailbox, gen)) dispatch(LinkInput.MailboxClosed(id, "closed"))
                     }
                 },
             )
-        mailboxes[id] = MailboxSocket(gen, transport)
+        mailboxes[mailbox] = MailboxSocket(gen, transport)
         transport.open()
     }
 
     /** Late callbacks of a closed or replaced socket carry an old generation and are dropped. */
-    private fun isCurrent(id: UInt, gen: Int) = mailboxes[id]?.gen == gen
+    private fun isCurrent(mailbox: MailboxId, gen: Int) = mailboxes[mailbox]?.gen == gen
 
-    private fun closeMailbox(id: UInt) {
-        mailboxes.remove(id)?.transport?.close()
+    private fun closeMailbox(mailbox: MailboxId) {
+        mailboxes.remove(mailbox)?.transport?.close()
     }
 
-    private fun createAttempt(handle: UInt, offerer: Boolean, iceServers: List<IceServer>) {
+    private fun createAttempt(attempt: AttemptId, offerer: Boolean, iceServers: List<IceServer>) {
+        val handle = attempt.raw
         val m = media ?: return
         val l =
             object : AttemptListener {
                 override fun onLocalDescription(type: String, sdp: String) =
-                    forAttempt(handle) {
+                    forAttempt(attempt) {
                         dispatch(LinkInput.AttemptLocalDescription(handle, type, sdp))
                     }
 
                 override fun onLocalIce(candidate: IceCandidate) =
-                    forAttempt(handle) { dispatch(LinkInput.AttemptLocalIce(handle, candidate)) }
+                    forAttempt(attempt) { dispatch(LinkInput.AttemptLocalIce(handle, candidate)) }
 
                 override fun onDataOpen() =
-                    forAttempt(handle) { dispatch(LinkInput.AttemptDataOpen(handle)) }
+                    forAttempt(attempt) { dispatch(LinkInput.AttemptDataOpen(handle)) }
 
                 override fun onDataMessage(text: String) =
-                    forAttempt(handle) { dispatch(LinkInput.AttemptDataMessage(handle, text)) }
+                    forAttempt(attempt) { dispatch(LinkInput.AttemptDataMessage(handle, text)) }
 
                 override fun onDataClosed() =
-                    forAttempt(handle) { dispatch(LinkInput.AttemptDataClosed(handle)) }
+                    forAttempt(attempt) { dispatch(LinkInput.AttemptDataClosed(handle)) }
 
                 override fun onDtlsFingerprint(fingerprint: String) =
-                    forAttempt(handle) {
+                    forAttempt(attempt) {
                         dispatch(LinkInput.AttemptDtlsFingerprint(handle, fingerprint))
                     }
 
                 override fun onConnectionState(state: String) =
-                    forAttempt(handle) { dispatch(LinkInput.AttemptPcState(handle, state)) }
+                    forAttempt(attempt) { dispatch(LinkInput.AttemptPcState(handle, state)) }
             }
-        attempts[handle] =
+        attempts[attempt] =
             try {
                 m.createAttempt(
                     offerer,
@@ -544,22 +574,22 @@ class LinkRunner(
                 post { dispatch(LinkInput.AttemptPcState(handle, "failed")) }
                 return
             }
-        liveAttempt = handle
+        liveAttempt = attempt
     }
 
-    private fun closeAttempt(handle: UInt) {
-        val peer = attempts[handle] ?: return
-        if (liveAttempt == handle) liveAttempt = null
-        if (leasedAttempt == handle) playout?.close(clock.elapsedMs())
-        playout?.attemptClosed(handle)
+    private fun closeAttempt(attempt: AttemptId) {
+        val peer = attempts[attempt] ?: return
+        if (liveAttempt == attempt) liveAttempt = null
+        if (leasedAttempt == attempt) playout?.close(ElapsedMs(clock.elapsedMs()))
+        playout?.attemptClosed(attempt)
         if (closing) {
             // A stop_notice was just written to the DataChannel; let it leave before the close.
             schedule(FLUSH_MS) {
-                attempts.remove(handle)
+                attempts.remove(attempt)
                 peer.close()
             }
         } else {
-            attempts.remove(handle)
+            attempts.remove(attempt)
             peer.close()
         }
     }
@@ -568,12 +598,12 @@ class LinkRunner(
         val apply = applyQuiet ?: return
         val state = runCatching(apply).getOrNull() ?: return
         lastSentStatus = state
-        lastSentStatusAt = clock.elapsedMs()
+        lastSentStatusAt = ElapsedMs(clock.elapsedMs())
         dispatch(LinkInput.QuietApplied(state))
     }
 
-    private fun forAttempt(handle: UInt, block: () -> Unit) = post {
-        if (attempts.containsKey(handle) && !tornDown) block()
+    private fun forAttempt(attempt: AttemptId, block: () -> Unit) = post {
+        if (attempts.containsKey(attempt) && !tornDown) block()
     }
 
     private fun teardown() {
@@ -583,7 +613,7 @@ class LinkRunner(
         tasks.clear()
         mailboxes.values.forEach { it.transport.close() }
         mailboxes.clear()
-        runCatching { playout?.close(clock.elapsedMs()) }
+        runCatching { playout?.close(ElapsedMs(clock.elapsedMs())) }
         playout = null
         attempts.values.forEach { runCatching { it.close() } }
         attempts.clear()

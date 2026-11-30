@@ -1,6 +1,7 @@
 package org.guardedsleep.app.ui.common
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -40,11 +41,7 @@ fun rememberPermissionRequest(
     val activity = ctx.findActivity()
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (
-                !granted &&
-                    activity != null &&
-                    !activity.shouldShowRequestPermissionRationale(permission)
-            ) {
+            if (!granted && blockedForGood(activity, permission)) {
                 SystemSettings.launch(ctx, fallback(ctx))
             }
             onResult(granted)
@@ -90,7 +87,7 @@ fun BabyPermissionCards(modifier: Modifier = Modifier, tag: String = "baby_gate"
     val request = rememberPermissionRequest(Manifest.permission.RECORD_AUDIO) { refresh++ }
     val background = remember(refresh) { SystemSettings.batteryUnrestricted(ctx) }
     val dnd = remember(refresh) { SystemSettings.dndAccessGranted(ctx) }
-    if (micGranted && background && dnd) return
+    if (allGranted(micGranted, background, dnd)) return
     val fix = stringResource(R.string.native_ui_common_allow)
     val fixOther = stringResource(R.string.native_ui_banner_fix)
     Column(modifier.fillMaxWidth().testTag(tag), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -129,6 +126,16 @@ fun BabyPermissionCards(modifier: Modifier = Modifier, tag: String = "baby_gate"
     }
 }
 
+private fun allGranted(mic: Boolean, background: Boolean, dnd: Boolean): Boolean {
+    if (!mic) return false
+    if (!background) return false
+    return dnd
+}
+
 private fun micAllowed(ctx: Context) =
     ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) ==
         PackageManager.PERMISSION_GRANTED
+
+/** The system will not ask again: the user has to allow it in the app's settings. */
+private fun blockedForGood(activity: Activity?, permission: String): Boolean =
+    activity != null && !activity.shouldShowRequestPermissionRationale(permission)

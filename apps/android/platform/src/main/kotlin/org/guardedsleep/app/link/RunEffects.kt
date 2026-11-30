@@ -1,0 +1,60 @@
+package org.guardedsleep.app.link
+
+import org.guardedsleep.app.alerts.AlertSink
+import org.guardedsleep.app.alerts.LinkSnapshot
+import org.guardedsleep.app.alerts.NoiseKind
+import org.guardedsleep.app.settings.SettingsRepository
+import org.guardedsleep.app.ui.model.Role
+import uniffi.guardedsleep_core.LinkInput
+
+/** What the parent model asks the platform to do: media mute, listen stop and persisted choices. */
+internal class ParentRunEffects(
+    private val settingsRepo: SettingsRepository,
+    private val currentRun: () -> Run?,
+) : ParentEffects {
+    override fun muteRemote(muted: Boolean) {
+        currentRun()?.runner?.media { it.setPlaybackMuted(muted) }
+    }
+
+    override fun listenStopped() {
+        currentRun()?.runner?.input(LinkInput.SetListen(false))
+    }
+
+    override fun testAlertArrived(wallMs: Long) {
+        settingsRepo.update { it.copy(lastTestWallMs = wallMs) }
+    }
+
+    override fun snoozeEnded() {
+        settingsRepo.update { it.copy(snoozeUntilWallMs = null) }
+    }
+}
+
+/**
+ * A parent alert sound ends a running talk first (`alert_preempts_talk`): the sink asks the core
+ * before it sounds anything.
+ */
+internal class PreemptingAlertSink(
+    private val alerts: AlertSink,
+    private val currentRun: () -> Run?,
+    private val talkActive: () -> Boolean,
+) : AlertSink by alerts {
+    private fun preempt() {
+        val r = currentRun() ?: return
+        if (r.role == Role.PARENT && talkActive()) r.runner.input(LinkInput.AlertPreemptsTalk)
+    }
+
+    override fun linkState(snapshot: LinkSnapshot) {
+        if (snapshot.level >= 2) preempt()
+        alerts.linkState(snapshot)
+    }
+
+    override fun linkLost(downMs: Long) {
+        preempt()
+        alerts.linkLost(downMs)
+    }
+
+    override fun noiseAlert(kind: NoiseKind, probe: Boolean, snoozed: Boolean, discreet: Boolean) {
+        preempt()
+        alerts.noiseAlert(kind, probe, snoozed, discreet)
+    }
+}

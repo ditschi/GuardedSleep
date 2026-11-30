@@ -4,6 +4,7 @@ import org.guardedsleep.app.alerts.NoiseKind
 import org.guardedsleep.app.alerts.Notice
 import org.guardedsleep.app.config.AlertPolicy
 import org.guardedsleep.app.fixtures.RecordingSink
+import org.guardedsleep.app.link.ElapsedMs
 import org.guardedsleep.app.link.ParentModel
 import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
@@ -26,7 +27,7 @@ class ParentModelTest {
     private val model = ParentModel(clock, sink, effects) { 0.12 }
 
     private fun st(s: LinkState, level: Int = 0, cause: String? = null, ack: Long? = null) {
-        model.onStatus(status(s, level, cause = cause, ack = ack), clock.elapsed)
+        model.onStatus(status(s, level, cause = cause, ack = ack), clock.now)
     }
 
     private fun connected(): Long {
@@ -45,13 +46,13 @@ class ParentModelTest {
     @Test
     fun calmHintsReachTheLinkStateAndAreNotAlarms() {
         connected()
-        model.onEvent(LinkEvent.Hint("recovery_path_unavailable", true), clock.elapsed)
+        model.onEvent(LinkEvent.Hint("recovery_path_unavailable", true), clock.now)
         assertEquals(setOf(LinkHint.RECOVERY_PATH_UNAVAILABLE), model.state.value.link.hints)
         assertEquals(LinkPhase.CONNECTED, model.state.value.link.phase)
         assertTrue(sink.lost.isEmpty())
-        model.onEvent(LinkEvent.Hint("recovery_path_unavailable", false), clock.elapsed)
+        model.onEvent(LinkEvent.Hint("recovery_path_unavailable", false), clock.now)
         assertTrue(model.state.value.link.hints.isEmpty())
-        model.onEvent(LinkEvent.Hint("clock_skew", true), clock.elapsed)
+        model.onEvent(LinkEvent.Hint("clock_skew", true), clock.now)
         model.reset()
         assertTrue(model.state.value.link.hints.isEmpty())
     }
@@ -62,9 +63,9 @@ class ParentModelTest {
         val before = model.state.value
         model.onEvent(
             LinkEvent.ParentPinned(uniffi.guardedsleep_core.ParentSecret(ByteArray(32)), null),
-            clock.elapsed,
+            clock.now,
         )
-        model.onEvent(LinkEvent.MailboxesUpdated(emptyList()), clock.elapsed)
+        model.onEvent(LinkEvent.MailboxesUpdated(emptyList()), clock.now)
         assertEquals(before, model.state.value)
     }
 
@@ -84,16 +85,16 @@ class ParentModelTest {
     fun quietRestartsWhenATalkEnds() {
         connected()
         clock.advance(2 * 60 * 60_000L)
-        model.onEvent(LinkEvent.TalkChanged(TalkState.Ended(TalkEndReason.RELEASED)), clock.elapsed)
+        model.onEvent(LinkEvent.TalkChanged(TalkState.Ended(TalkEndReason.RELEASED)), clock.now)
         assertEquals(clock.wall, model.state.value.quietSinceWallMs)
     }
 
     @Test
     fun aTalkEndingDuringANoiseEventDoesNotMakeItQuiet() {
         connected()
-        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.elapsed)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.now)
         assertNull(model.state.value.quietSinceWallMs)
-        model.onEvent(LinkEvent.TalkChanged(TalkState.Ended(TalkEndReason.ALERT)), clock.elapsed)
+        model.onEvent(LinkEvent.TalkChanged(TalkState.Ended(TalkEndReason.ALERT)), clock.now)
         assertTrue(model.state.value.noiseAlertActive)
         assertNull(model.state.value.quietSinceWallMs)
     }
@@ -103,10 +104,10 @@ class ParentModelTest {
         connected()
         outage(5)
         assertNull(model.state.value.quietSinceWallMs)
-        model.onEvent(LinkEvent.TalkChanged(TalkState.Ended(TalkEndReason.RELEASED)), clock.elapsed)
+        model.onEvent(LinkEvent.TalkChanged(TalkState.Ended(TalkEndReason.RELEASED)), clock.now)
         assertNull(model.state.value.quietSinceWallMs)
         // Once the complete report arrives, quiet is earned again.
-        model.onEvent(LinkEvent.MissedEvents(0u, 0.0, true, 5000u), clock.elapsed)
+        model.onEvent(LinkEvent.MissedEvents(0u, 0.0, true, 5000u), clock.now)
         assertNotNull(model.state.value.quietSinceWallMs)
     }
 
@@ -115,7 +116,7 @@ class ParentModelTest {
         assertNull(model.state.value.monitoringSinceElapsedMs)
         clock.advance(1_000)
         val started = clock.elapsed
-        model.runStarted(started)
+        model.runStarted(ElapsedMs(started))
         clock.advance(60_000)
         assertEquals(started, model.state.value.monitoringSinceElapsedMs)
         model.reset()
@@ -127,7 +128,7 @@ class ParentModelTest {
         val since = connected()
         outage(5)
         assertNull(model.state.value.quietSinceWallMs)
-        model.onEvent(LinkEvent.MissedEvents(0u, 0.0, true, 5000u), clock.elapsed)
+        model.onEvent(LinkEvent.MissedEvents(0u, 0.0, true, 5000u), clock.now)
         assertEquals(since, model.state.value.quietSinceWallMs)
         assertEquals(0, model.state.value.missed!!.count)
     }
@@ -137,7 +138,7 @@ class ParentModelTest {
         connected()
         outage(5)
         val reconnect = clock.wall
-        model.onEvent(LinkEvent.MissedEvents(0u, 0.0, false, 5000u), clock.elapsed)
+        model.onEvent(LinkEvent.MissedEvents(0u, 0.0, false, 5000u), clock.now)
         assertEquals(reconnect, model.state.value.quietSinceWallMs)
         assertNull(model.state.value.missed!!.count)
     }
@@ -148,10 +149,10 @@ class ParentModelTest {
         outage(5)
         val reconnect = clock.wall
         clock.advance(AlertPolicy.MISSED_EVENTS_GRACE_MS - 1)
-        model.onTick(clock.elapsed)
+        model.onTick(clock.now)
         assertNull(model.state.value.quietSinceWallMs)
         clock.advance(2)
-        model.onTick(clock.elapsed)
+        model.onTick(clock.now)
         assertEquals(reconnect, model.state.value.quietSinceWallMs)
     }
 
@@ -160,13 +161,13 @@ class ParentModelTest {
         connected()
         st(LinkState.RECONNECTING, 2)
         clock.advance(90_000)
-        model.onEvent(LinkEvent.LinkRestored(90_000u), clock.elapsed)
+        model.onEvent(LinkEvent.LinkRestored(90_000u), clock.now)
         st(LinkState.CONNECTED)
         assertEquals(90_000L, model.state.value.restoredAfterMs)
         assertTrue(sink.notices.any { it is Notice.LinkRestored })
         // The card never dismisses itself, however long the parent takes.
         clock.advance(10 * 60_000L)
-        model.onTick(clock.elapsed)
+        model.onTick(clock.now)
         assertEquals(90_000L, model.state.value.restoredAfterMs)
         model.dismissRestored()
         assertNull(model.state.value.restoredAfterMs)
@@ -177,7 +178,7 @@ class ParentModelTest {
         connected()
         st(LinkState.RECONNECTING, 2)
         clock.advance(90_000)
-        model.onEvent(LinkEvent.LinkRestored(90_000u), clock.elapsed)
+        model.onEvent(LinkEvent.LinkRestored(90_000u), clock.now)
         st(LinkState.CONNECTED)
         assertEquals(90_000L, model.state.value.restoredAfterMs)
         st(LinkState.RECONNECTING)
@@ -189,11 +190,11 @@ class ParentModelTest {
     fun linkLostAndStopNoticesReachTheSink() {
         connected()
         st(LinkState.RECONNECTING, 2, cause = "peer_absent")
-        model.onEvent(LinkEvent.LinkLost(60_000u), clock.elapsed)
+        model.onEvent(LinkEvent.LinkLost(60_000u), clock.now)
         assertEquals(listOf(60_000L), sink.lost)
         assertEquals(2, sink.snapshots.last().level)
         st(LinkState.PEER_STOPPED)
-        model.onEvent(LinkEvent.PeerStopped, clock.elapsed)
+        model.onEvent(LinkEvent.PeerStopped, clock.now)
         assertEquals(LinkPhase.PEER_STOPPED, model.state.value.link.phase)
         assertTrue(sink.notices.contains(Notice.PeerStopped))
         assertEquals(0, model.state.value.link.level)
@@ -211,18 +212,18 @@ class ParentModelTest {
     @Test
     fun noiseEventsAndSnooze() {
         connected()
-        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.elapsed)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.now)
         assertTrue(model.state.value.noiseAlertActive)
         assertNotNull(model.state.value.noiseSinceWallMs)
         assertEquals(NoiseKind.NEW, sink.noise.last().first)
         assertNull(model.state.value.quietSinceWallMs)
         clock.advance(30_000)
-        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.elapsed)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.now)
         assertEquals(NoiseKind.CONTINUE, sink.noise.last().first)
 
         model.snooze(10)
         assertNotNull(model.state.value.snoozedUntilWallMs)
-        model.onEvent(LinkEvent.NoiseAlert(0.4, false, true), clock.elapsed)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, true), clock.now)
         assertEquals(true, sink.noise.last().third)
         assertEquals(true, effects.muted.last())
     }
@@ -230,10 +231,10 @@ class ParentModelTest {
     @Test
     fun noiseEndsAfterTwoQuietMinutes() {
         val since = connected()
-        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.elapsed)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.now)
         assertTrue(model.state.value.noiseAlertActive)
         clock.advance(AlertPolicy.NOISE_QUIET_AFTER_MS)
-        model.onTick(clock.elapsed)
+        model.onTick(clock.now)
         assertFalse(model.state.value.noiseAlertActive)
         assertEquals(1, sink.ended)
         assertTrue(model.state.value.quietSinceWallMs!! >= since)
@@ -242,7 +243,7 @@ class ParentModelTest {
     @Test
     fun aProbeLeavesTheSoundHistoryAndTheNoiseEventAlone() {
         connected()
-        model.onEvent(LinkEvent.NoiseAlert(0.4, true, false), clock.elapsed)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, true, false), clock.now)
         val s = model.state.value
         assertTrue(s.noiseIsTest)
         assertEquals(1, effects.tests)
@@ -254,7 +255,7 @@ class ParentModelTest {
         assertEquals(listOf(Triple(NoiseKind.NEW, true, false)), sink.noise)
         // The test ends by itself and stops its notification.
         clock.advance(31_000)
-        model.onTick(clock.elapsed)
+        model.onTick(clock.now)
         assertFalse(model.state.value.noiseIsTest)
         assertEquals(1, sink.ended)
         assertEquals(null, model.state.value.lastSound)
@@ -263,8 +264,8 @@ class ParentModelTest {
     @Test
     fun aRealAlertDuringATestRaisesAsUsual() {
         connected()
-        model.onEvent(LinkEvent.NoiseAlert(0.4, true, false), clock.elapsed)
-        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.elapsed)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, true, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.now)
         val s = model.state.value
         assertTrue(s.noiseAlertActive)
         assertFalse(s.noiseIsTest)
@@ -274,11 +275,11 @@ class ParentModelTest {
 
     @Test
     fun listenRulesAndLimit() {
-        assertFalse(model.setListen(ListenMode.ON, clock.elapsed))
+        assertFalse(model.setListen(ListenMode.ON, clock.now))
         connected()
-        assertTrue(model.setListen(ListenMode.ON, clock.elapsed))
+        assertTrue(model.setListen(ListenMode.ON, clock.now))
         clock.advance(AlertPolicy.LISTEN_MAX_MS)
-        model.onTick(clock.elapsed)
+        model.onTick(clock.now)
         assertEquals(ListenMode.OFF, model.state.value.listen)
         assertEquals(1, effects.listenStopped)
     }
@@ -305,7 +306,7 @@ class ParentModelTest {
                 null,
                 null,
             )
-        model.onEvent(LinkEvent.PeerStatus(web), clock.elapsed)
+        model.onEvent(LinkEvent.PeerStatus(web), clock.now)
         assertTrue(model.state.value.peer.isWebClient)
     }
 
@@ -314,10 +315,10 @@ class ParentModelTest {
         st(LinkState.CONNECTING)
         st(LinkState.CONNECTING, 2, cause = "peer_absent")
         clock.advance(9 * 60_000)
-        model.onTick(clock.elapsed)
+        model.onTick(clock.now)
         assertFalse(model.state.value.link.stalePairingHint)
         clock.advance(61_000)
-        model.onTick(clock.elapsed)
+        model.onTick(clock.now)
         assertTrue(model.state.value.link.stalePairingHint)
         st(LinkState.CONNECTING, 2, cause = "server_unreachable")
         assertFalse(model.state.value.link.stalePairingHint)

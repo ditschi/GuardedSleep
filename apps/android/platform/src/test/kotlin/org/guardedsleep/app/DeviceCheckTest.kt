@@ -1,7 +1,9 @@
 package org.guardedsleep.app
 
+import kotlin.time.Duration
 import org.guardedsleep.app.readiness.BatterySnapshot
 import org.guardedsleep.app.readiness.DeviceCheckEnv
+import org.guardedsleep.app.readiness.DeviceCheckRequest
 import org.guardedsleep.app.readiness.DeviceCheckRules
 import org.guardedsleep.app.readiness.DeviceChecker
 import org.guardedsleep.app.readiness.DeviceFacts
@@ -192,12 +194,12 @@ class DeviceCheckTest {
 
         override fun dndAccessGranted() = true
 
-        override fun sampleMicRms(ms: Long, cancelled: () -> Boolean): Double? {
+        override fun sampleMicRms(duration: Duration, cancelled: () -> Boolean): Double? {
             micSampled = true
             return rms
         }
 
-        override fun probeMailbox(url: String, timeoutMs: Long) = reach[url] ?: false
+        override fun probeMailbox(url: String, timeout: Duration) = reach[url] ?: false
     }
 
     @Test
@@ -206,7 +208,12 @@ class DeviceCheckTest {
             Env(mapOf("wss://a.example/signaling?x=1" to true, "wss://b.example:8443/s" to false))
         val r =
             DeviceChecker(env)
-                .check(listOf("wss://a.example/signaling?x=1", "wss://b.example:8443/s"), true)
+                .check(
+                    DeviceCheckRequest(
+                        listOf("wss://a.example/signaling?x=1", "wss://b.example:8443/s"),
+                        true,
+                    )
+                )
         assertEquals(
             listOf(MailboxReach("a.example", true), MailboxReach("b.example", false)),
             r.mailboxes,
@@ -217,7 +224,7 @@ class DeviceCheckTest {
     @Test
     fun theCheckerSkipsTheMicWhenToldTo() {
         val env = Env(emptyMap())
-        DeviceChecker(env).check(emptyList(), sampleMic = false)
+        DeviceChecker(env).check(DeviceCheckRequest(emptyList(), sampleMic = false))
         assertEquals(false, env.micSampled)
     }
 
@@ -226,7 +233,12 @@ class DeviceCheckTest {
         val env = Env(mapOf("wss://a.example/x" to true))
         val r =
             DeviceChecker(env)
-                .check(listOf("not a url", "wss:///nohost", "wss://a.example/x"), false)
+                .check(
+                    DeviceCheckRequest(
+                        listOf("not a url", "wss:///nohost", "wss://a.example/x"),
+                        false,
+                    )
+                )
         assertEquals(listOf(MailboxReach("a.example", true)), r.mailboxes)
         assertEquals(null, DeviceChecker.hostOf("not a url"))
         assertEquals("a.example", DeviceChecker.hostOf("wss://user@a.example:8443/p?q=1"))

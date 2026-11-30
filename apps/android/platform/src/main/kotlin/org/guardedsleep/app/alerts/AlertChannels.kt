@@ -5,8 +5,17 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioAttributes
+import androidx.annotation.StringRes
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.locale.localizedContext
+
+/** One notification channel: its id, the string resources of name and description, importance. */
+private data class ChannelSpec(
+    val id: String,
+    @StringRes val name: Int,
+    @StringRes val desc: Int,
+    val importance: Int,
+)
 
 /**
  * Notification channels. The two alarm channels carry no sound or vibration of their own: the app
@@ -35,16 +44,10 @@ object AlertChannels {
     fun ensure(base: Context, storedTag: String?) {
         val context = localizedContext(base, storedTag)
         val nm = context.getSystemService(NotificationManager::class.java)
-        fun create(
-            id: String,
-            name: Int,
-            desc: Int,
-            importance: Int,
-            block: NotificationChannel.() -> Unit = {},
-        ) {
+        fun create(spec: ChannelSpec, block: NotificationChannel.() -> Unit = {}) {
             nm.createNotificationChannel(
-                NotificationChannel(id, context.getString(name), importance).apply {
-                    description = context.getString(desc)
+                NotificationChannel(spec.id, context.getString(spec.name), spec.importance).apply {
+                    description = context.getString(spec.desc)
                     setSound(null, null)
                     enableVibration(false)
                     enableLights(false)
@@ -54,52 +57,64 @@ object AlertChannels {
             )
         }
         create(
-            ALARM_NOISE,
-            R.string.native_notif_channel_noise,
-            R.string.native_notif_channel_noise_desc,
-            NotificationManager.IMPORTANCE_HIGH,
+            ChannelSpec(
+                ALARM_NOISE,
+                R.string.native_notif_channel_noise,
+                R.string.native_notif_channel_noise_desc,
+                NotificationManager.IMPORTANCE_HIGH,
+            )
         ) {
             setBypassDnd(true)
             setSound(null, alarmAttributes)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
         create(
-            ALARM_LINK,
-            R.string.native_notif_channel_link,
-            R.string.native_notif_channel_link_desc,
-            NotificationManager.IMPORTANCE_HIGH,
+            ChannelSpec(
+                ALARM_LINK,
+                R.string.native_notif_channel_link,
+                R.string.native_notif_channel_link_desc,
+                NotificationManager.IMPORTANCE_HIGH,
+            )
         ) {
             setBypassDnd(true)
             setSound(null, alarmAttributes)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
         create(
-            STATUS,
-            R.string.native_notif_channel_status,
-            R.string.native_notif_channel_status_desc,
-            NotificationManager.IMPORTANCE_LOW,
+            ChannelSpec(
+                STATUS,
+                R.string.native_notif_channel_status,
+                R.string.native_notif_channel_status_desc,
+                NotificationManager.IMPORTANCE_LOW,
+            )
         )
         create(
-            NOTICE,
-            R.string.native_notif_channel_notice,
-            R.string.native_notif_channel_notice_desc,
-            NotificationManager.IMPORTANCE_DEFAULT,
+            ChannelSpec(
+                NOTICE,
+                R.string.native_notif_channel_notice,
+                R.string.native_notif_channel_notice_desc,
+                NotificationManager.IMPORTANCE_DEFAULT,
+            )
         ) {
             // One short haptic, never a sound.
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 150)
         }
         create(
-            INFO,
-            R.string.native_notif_channel_info,
-            R.string.native_notif_channel_info_desc,
-            NotificationManager.IMPORTANCE_LOW,
+            ChannelSpec(
+                INFO,
+                R.string.native_notif_channel_info,
+                R.string.native_notif_channel_info_desc,
+                NotificationManager.IMPORTANCE_LOW,
+            )
         )
         create(
-            BABY_STATUS,
-            R.string.native_notif_channel_baby,
-            R.string.native_notif_channel_baby_desc,
-            NotificationManager.IMPORTANCE_MIN,
+            ChannelSpec(
+                BABY_STATUS,
+                R.string.native_notif_channel_baby,
+                R.string.native_notif_channel_baby_desc,
+                NotificationManager.IMPORTANCE_MIN,
+            )
         ) {
             lockscreenVisibility = Notification.VISIBILITY_SECRET
         }

@@ -110,49 +110,18 @@ class SilenceController(
     }
 
     override fun readDeviceStatus(): DeviceStatus {
-        val audio = context.getSystemService(AudioManager::class.java)
-        val ringer =
-            when (audio?.ringerMode) {
-                AudioManager.RINGER_MODE_NORMAL -> Ringer.NORMAL
-                AudioManager.RINGER_MODE_VIBRATE -> Ringer.VIBRATE
-                AudioManager.RINGER_MODE_SILENT -> Ringer.SILENT
-                else -> Ringer.UNKNOWN
-            }
-        val dnd =
-            when (nm.currentInterruptionFilter) {
-                NotificationManager.INTERRUPTION_FILTER_ALL -> Dnd.OFF
-                NotificationManager.INTERRUPTION_FILTER_PRIORITY -> Dnd.PRIORITY
-                NotificationManager.INTERRUPTION_FILTER_ALARMS -> Dnd.ALARMS_ONLY
-                NotificationManager.INTERRUPTION_FILTER_NONE -> Dnd.TOTAL
-                else -> Dnd.UNKNOWN
-            }
         val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
-        val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
         val status = battery?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
-        val pct = if (level >= 0 && scale > 0) (level * 100 / scale).coerceIn(0, 100) else null
-        val nextAlarm =
-            context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.triggerTime?.let {
-                ((it - System.currentTimeMillis()) / 60_000L)
-                    .coerceAtLeast(0)
-                    .coerceAtMost(MAX_MINUTES)
-                    .toUInt()
-            }
+        val dnd = dndMode()
         return DeviceStatus(
-            batteryPct = pct?.toUByte(),
-            charging =
-                status
-                    .takeIf { it >= 0 }
-                    ?.let {
-                        it == BatteryManager.BATTERY_STATUS_CHARGING ||
-                            it == BatteryManager.BATTERY_STATUS_FULL
-                    },
-            ringer = ringer,
+            batteryPct = batteryPct(battery)?.toUByte(),
+            charging = status.takeIf { it >= 0 }?.let(::isCharging),
+            ringer = ringerMode(),
             dnd = dnd,
             alarmsAllowed = dnd != Dnd.TOTAL,
             dndAccess = hasAccess(),
             quietActive = settings.current.silence.active,
-            nextAlarmMin = nextAlarm,
+            nextAlarmMin = nextAlarmMinutes(),
             micSilent = null,
             noiseThreshold = null,
             unitWarnings = warnings(status, battery),
@@ -165,15 +134,55 @@ class SilenceController(
         )
     }
 
+    private fun ringerMode(): Ringer =
+        when (context.getSystemService(AudioManager::class.java)?.ringerMode) {
+            AudioManager.RINGER_MODE_NORMAL -> Ringer.NORMAL
+            AudioManager.RINGER_MODE_VIBRATE -> Ringer.VIBRATE
+            AudioManager.RINGER_MODE_SILENT -> Ringer.SILENT
+            else -> Ringer.UNKNOWN
+        }
+
+    private fun dndMode(): Dnd =
+        when (nm.currentInterruptionFilter) {
+            NotificationManager.INTERRUPTION_FILTER_ALL -> Dnd.OFF
+            NotificationManager.INTERRUPTION_FILTER_PRIORITY -> Dnd.PRIORITY
+            NotificationManager.INTERRUPTION_FILTER_ALARMS -> Dnd.ALARMS_ONLY
+            NotificationManager.INTERRUPTION_FILTER_NONE -> Dnd.TOTAL
+            else -> Dnd.UNKNOWN
+        }
+
+    private fun batteryPct(battery: Intent?): Int? {
+        val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+        if (level < 0 || scale <= 0) return null
+        return (level * 100 / scale).coerceIn(0, 100)
+    }
+
+    private fun isCharging(status: Int): Boolean =
+        status == BatteryManager.BATTERY_STATUS_CHARGING ||
+            status == BatteryManager.BATTERY_STATUS_FULL
+
+    private fun nextAlarmMinutes(): UInt? =
+        context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.triggerTime?.let {
+            ((it - System.currentTimeMillis()) / 60_000L)
+                .coerceAtLeast(0)
+                .coerceAtMost(MAX_MINUTES)
+                .toUInt()
+        }
+
     private fun warnings(batteryStatus: Int, battery: Intent?): List<UnitWarning> = buildList {
-        val plugged = (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
-        if (battery != null && !plugged && batteryStatus >= 0) add(UnitWarning.NOT_CHARGING)
+        if (isUnplugged(batteryStatus, battery)) add(UnitWarning.NOT_CHARGING)
         if (
             context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
                 android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
             add(UnitWarning.MIC_PERMISSION_LOST)
         }
+    }
+
+    private fun isUnplugged(batteryStatus: Int, battery: Intent?): Boolean {
+        if (battery == null || batteryStatus < 0) return false
+        return battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) == 0
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)

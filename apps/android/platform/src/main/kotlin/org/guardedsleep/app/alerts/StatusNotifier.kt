@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.locale.localizedContext
@@ -97,22 +98,26 @@ class StatusNotifier(
         const val ID_STATUS = 1
         const val ID_RESUME = 2
 
+        @StringRes
         fun parentText(link: LinkUi): Int =
             when (link.phase) {
                 LinkPhase.CONNECTED -> R.string.native_notif_status_connected
                 LinkPhase.CONNECTING ->
                     if (link.level >= 2) R.string.native_notif_status_alarm
                     else R.string.native_notif_status_connecting
-                LinkPhase.RECONNECTING ->
-                    when {
-                        link.level >= 2 -> R.string.native_notif_status_alarm
-                        link.level == 1 -> R.string.native_notif_status_trouble
-                        else -> R.string.native_notif_status_reconnecting
-                    }
+                LinkPhase.RECONNECTING -> reconnectingText(link.level)
                 LinkPhase.PEER_STOPPED -> R.string.native_notif_status_peer_stopped
                 LinkPhase.FAILED_NEEDS_USER -> R.string.native_notif_status_failed
                 LinkPhase.IDLE,
                 LinkPhase.STOPPED -> R.string.native_notif_status_connecting
+            }
+
+        @StringRes
+        private fun reconnectingText(level: Int): Int =
+            when {
+                level >= 2 -> R.string.native_notif_status_alarm
+                level == 1 -> R.string.native_notif_status_trouble
+                else -> R.string.native_notif_status_reconnecting
             }
     }
 }

@@ -49,18 +49,19 @@ fun statusKindOf(link: LinkUi): StatusKind =
         LinkPhase.IDLE,
         LinkPhase.STOPPED -> StatusKind.IDLE
         LinkPhase.CONNECTING,
-        LinkPhase.RECONNECTING -> {
-            val first = link.phase == LinkPhase.CONNECTING
-            when {
-                link.level >= 3 -> StatusKind.STILL_NO_CONNECTION
-                link.level == 2 ->
-                    if (first) StatusKind.COULDNT_CONNECT else StatusKind.NO_CONNECTION
-                link.level == 1 ->
-                    if (first) StatusKind.NOT_CONNECTED_YET else StatusKind.CANT_REACH
-                else -> if (first) StatusKind.CONNECTING else StatusKind.RECONNECTING
-            }
-        }
+        LinkPhase.RECONNECTING -> link.outageKind()
     }
+
+/** The stage of a link that is not up yet (connecting) or was up and dropped (reconnecting). */
+private fun LinkUi.outageKind(): StatusKind {
+    val first = phase == LinkPhase.CONNECTING
+    return when {
+        level >= 3 -> StatusKind.STILL_NO_CONNECTION
+        level == 2 -> if (first) StatusKind.COULDNT_CONNECT else StatusKind.NO_CONNECTION
+        level == 1 -> if (first) StatusKind.NOT_CONNECTED_YET else StatusKind.CANT_REACH
+        else -> if (first) StatusKind.CONNECTING else StatusKind.RECONNECTING
+    }
+}
 
 fun StatusKind.style(): StatusStyle =
     when (this) {

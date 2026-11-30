@@ -3,6 +3,7 @@ package org.guardedsleep.app.debug
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.os.Bundle
+import org.guardedsleep.app.config.DebugKnobs
 import org.guardedsleep.app.config.DebugOptions
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.graph
@@ -28,88 +29,115 @@ class DebugLaunchActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val e = intent.extras
-        if (
-            e != null &&
-                e.containsKey("relay_only") &&
-                !e.containsKey("role") &&
-                !e.containsKey("psk_b64url") &&
-                !e.containsKey("signal_urls")
-        ) {
+        if (e != null && isRelayOnlyToggle(e)) {
             DebugOptions.setRelayOnly(
                 e.getString("relay_only")?.toBooleanStrictOrNull() ?: e.getBoolean("relay_only")
             )
             finish()
             return
         }
-        val role =
-            when (e?.getString("role")) {
-                "baby" -> Role.BABY
-                "parent" -> Role.PARENT
-                else -> null
-            }
-        val psk = e?.getString("psk_b64url")?.takeIf { it.isNotBlank() }
-        val urls =
-            e?.getString("signal_urls")
-                ?.split(',')
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                .orEmpty()
-        if (
-            role == null ||
-                psk == null ||
-                urls.isEmpty() ||
-                PairingPayload.decodePsk(psk)?.size != 32
-        ) {
+        val launch = e?.let(::parseLaunch)
+        if (launch == null) {
             PocLog.event("failed", "reason" to "debug_launch_extras")
             finish()
             return
         }
+        DebugOptions.set(launch.knobs)
+        startMonitoring(launch)
+        finish()
+    }
+
+    private fun isRelayOnlyToggle(e: Bundle): Boolean =
+        e.containsKey("relay_only") &&
+            listOf("role", "psk_b64url", "signal_urls").none(e::containsKey)
+
+    /** A pairing record to start from; [talkVolumePct] is the baby's talk-back level, if given. */
+    private class Launch(
+        val role: Role,
+        val psk: String,
+        val urls: List<String>,
+        val turn: TurnCredentials?,
+        val knobs: DebugKnobs,
+        val talkVolumePct: Int?,
+    )
+
+    private fun parseLaunch(e: Bundle): Launch? {
+        val role = parseRole(e) ?: return null
+        val psk = e.getString("psk_b64url")?.takeIf { it.isNotBlank() } ?: return null
+        val urls = parseUrls(e)
+        if (urls.isEmpty() || PairingPayload.decodePsk(psk)?.size != 32) return null
+        return Launch(role, psk, urls, parseTurn(e), parseKnobs(e), parseTalkVolume(e))
+    }
+
+    private fun parseRole(e: Bundle): Role? =
+        when (e.getString("role")) {
+            "baby" -> Role.BABY
+            "parent" -> Role.PARENT
+            else -> null
+        }
+
+    private fun parseUrls(e: Bundle): List<String> =
+        e.getString("signal_urls")
+            ?.split(',')
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            .orEmpty()
+
+    private fun parseTurn(e: Bundle): TurnCredentials? {
+        val url = e.getString("turn_url")?.takeIf { it.isNotBlank() } ?: return null
+        return TurnCredentials(
+            url,
+            e.getString("turn_user").orEmpty(),
+            e.getString("turn_pass").orEmpty(),
+        )
+    }
+
+    private fun parseKnobs(e: Bundle): DebugKnobs {
         fun long(key: String) =
             e.getString(key)?.toLongOrNull() ?: e.getLong(key, 0L).takeIf { it > 0 }
         fun bool(key: String) =
             e.getString(key)?.toBooleanStrictOrNull() ?: e.getBoolean(key, false)
-        val turn =
-            e.getString("turn_url")
-                ?.takeIf { it.isNotBlank() }
-                ?.let {
-                    TurnCredentials(
-                        it,
-                        e.getString("turn_user").orEmpty(),
-                        e.getString("turn_pass").orEmpty(),
-                    )
-                }
-        DebugOptions.set(
+        return DebugKnobs(
             bool("relay_only"),
             bool("auto_listen"),
             long("heartbeat_interval_ms"),
             long("alarm_after_ms"),
             long("noise_hold_ms"),
         )
+    }
 
+    /** A percent or low|medium|high (10, 50, 70 percent). */
+    private fun parseTalkVolume(e: Bundle): Int? {
+        val v = e.getString("talk_volume") ?: return null
+        return when (v.lowercase()) {
+            "low" -> 10
+            "medium" -> 50
+            "high" -> 70
+            else -> v.toIntOrNull()
+        }
+    }
+
+    private fun startMonitoring(launch: Launch) {
         val graph = graph()
         val controller = graph.controller
-        // Baby only: the talk-back level of the gate's talk scenario, a percent or low|medium|high
-        // (10, 50, 70 percent).
-        e.getString("talk_volume")?.let { v ->
-            val pct =
-                when (v.lowercase()) {
-                    "low" -> 10
-                    "medium" -> 50
-                    "high" -> 70
-                    else -> v.toIntOrNull()
-                }
-            if (pct != null) controller.updateSettings { it.copy(talkVolumePct = pct) }
+        // Baby only: the talk-back level of the gate's talk scenario.
+        launch.talkVolumePct?.let { pct ->
+            controller.updateSettings { it.copy(talkVolumePct = pct) }
         }
         controller.stopMonitoring()
-        controller.chooseRole(role)
+        controller.chooseRole(launch.role)
         controller.completePermissionsIntro()
         // The mailbox set of the record, as an invite would have put it there: the core opens
         // nothing that the record does not hold.
-        val mailboxes = storedMailboxesFor(urls)
-        graph.pairings[role].save(
-            StoredPairing(psk, urls, pairedBefore = false, turn = turn, mailboxes = mailboxes)
+        graph.pairings[launch.role].save(
+            StoredPairing(
+                launch.psk,
+                launch.urls,
+                pairedBefore = false,
+                turn = launch.turn,
+                mailboxes = storedMailboxesFor(launch.urls),
+            )
         )
         controller.startMonitoring()
-        finish()
     }
 }

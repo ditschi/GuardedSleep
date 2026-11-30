@@ -2,6 +2,7 @@ package org.guardedsleep.app
 
 import org.guardedsleep.app.fixtures.FakeCipher
 import org.guardedsleep.app.link.Clock
+import org.guardedsleep.app.link.ElapsedMs
 import org.guardedsleep.app.link.ParentEffects
 import org.guardedsleep.app.pairing.PairingCipher
 import org.guardedsleep.app.wiring.EntryPoints
@@ -17,6 +18,10 @@ object FakeEntryPoints : EntryPoints {
 
 class FakeClock(var elapsed: Long = 1_000, var wall: Long = 1_700_000_000_000) : Clock {
     override fun elapsedMs() = elapsed
+
+    /** [elapsed] as the typed instant the models take. */
+    val now: ElapsedMs
+        get() = ElapsedMs(elapsed)
 
     override fun wallMs() = wall
 

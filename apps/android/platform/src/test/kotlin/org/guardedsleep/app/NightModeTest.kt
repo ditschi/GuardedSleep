@@ -18,9 +18,11 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.guardedsleep.app.settings.NightClock
 import org.guardedsleep.app.settings.SettingsRepository
+import org.guardedsleep.app.ui.model.LocalInstant
 import org.guardedsleep.app.ui.model.NightMode
 import org.guardedsleep.app.ui.model.NightOverride
 import org.guardedsleep.app.ui.model.NightSchedule
+import org.guardedsleep.app.ui.model.NightWindow
 import org.guardedsleep.app.ui.model.SettingsState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -52,14 +54,14 @@ class NightModeTest {
             SettingsState(nightMode = NightMode.AUTO, nightOverride = override)
 
         fun active(s: SettingsState, now: Long, offset: Long = 0) =
-            NightSchedule.isActive(s, now, offset)
+            NightSchedule.isActive(s, LocalInstant(now, offset))
     }
 
     // ---- the window --------------------------------------------------------------------------
 
     @Test
     fun aWindowThatEndsBeforeItStartsWrapsPastMidnight() {
-        fun on(h: Int, m: Int = 0) = NightSchedule.inWindow(FROM, TO, h * 60 + m)
+        fun on(h: Int, m: Int = 0) = NightWindow(FROM, TO).contains(h * 60 + m)
         assertTrue(on(21))
         assertTrue(on(23, 59))
         assertTrue(on(0))
@@ -72,20 +74,23 @@ class NightModeTest {
 
     @Test
     fun aWindowWithinOneDayDoesNotWrap() {
-        assertTrue(NightSchedule.inWindow(13 * 60, 15 * 60, 14 * 60))
-        assertFalse(NightSchedule.inWindow(13 * 60, 15 * 60, 15 * 60))
-        assertFalse(NightSchedule.inWindow(13 * 60, 15 * 60, 2 * 60))
+        assertTrue(NightWindow(13 * 60, 15 * 60).contains(14 * 60))
+        assertFalse(NightWindow(13 * 60, 15 * 60).contains(15 * 60))
+        assertFalse(NightWindow(13 * 60, 15 * 60).contains(2 * 60))
     }
 
     @Test
     fun anEmptyWindowIsNeverOnAndHasNoBoundary() {
-        assertFalse(NightSchedule.inWindow(8 * 60, 8 * 60, 8 * 60))
-        assertNull(NightSchedule.nextBoundaryWallMs(8 * 60, 8 * 60, at(3, 8), 0))
+        assertFalse(NightWindow(8 * 60, 8 * 60).contains(8 * 60))
+        assertNull(
+            NightSchedule.nextBoundaryWallMs(NightWindow(8 * 60, 8 * 60), LocalInstant(at(3, 8), 0))
+        )
     }
 
     @Test
     fun theNextBoundaryIsTheNextStartOrEndStrictlyAfterNow() {
-        fun next(now: Long) = NightSchedule.nextBoundaryWallMs(FROM, TO, now, 0)
+        fun next(now: Long) =
+            NightSchedule.nextBoundaryWallMs(NightWindow(FROM, TO), LocalInstant(now, 0))
         assertEquals(at(5, 21), next(at(5, 12)))
         assertEquals(at(6, 7), next(at(5, 22)))
         assertEquals(at(5, 7), next(at(5, 3)))
@@ -100,7 +105,10 @@ class NightModeTest {
         // 19:00 UTC is 21:00 in UTC+2: night mode is on; at 18:59 UTC it is not.
         assertTrue(active(auto(), at(5, 19), plus2))
         assertFalse(active(auto(), at(5, 18, 59), plus2))
-        assertEquals(at(5, 19), NightSchedule.nextBoundaryWallMs(FROM, TO, at(5, 12), plus2))
+        assertEquals(
+            at(5, 19),
+            NightSchedule.nextBoundaryWallMs(NightWindow(FROM, TO), LocalInstant(at(5, 12), plus2)),
+        )
         // Before 1970 the day still wraps correctly.
         assertTrue(active(auto(), -3 * 60 * MIN))
     }
@@ -121,7 +129,7 @@ class NightModeTest {
         // The spec scenario: window 21:00 to 07:00, turned off at 23:00.
         var s = auto()
         assertTrue(active(s, at(5, 23)))
-        s = NightSchedule.toggled(s, at(5, 23), 0)
+        s = NightSchedule.toggled(s, LocalInstant(at(5, 23), 0))
         assertEquals(NightMode.AUTO, s.nightMode)
         assertEquals(NightOverride(false, at(6, 7)), s.nightOverride)
         assertFalse(active(s, at(5, 23, 30)))
@@ -135,7 +143,7 @@ class NightModeTest {
     fun switchedOnInTheDayStaysOnUntilTheWindowStartsAndThenFollowsIt() {
         var s = auto()
         assertFalse(active(s, at(5, 12)))
-        s = NightSchedule.toggled(s, at(5, 12), 0)
+        s = NightSchedule.toggled(s, LocalInstant(at(5, 12), 0))
         assertEquals(NightOverride(true, at(5, 21)), s.nightOverride)
         assertTrue(active(s, at(5, 20, 59)))
         assertTrue(active(s, at(5, 21)))
@@ -152,17 +160,17 @@ class NightModeTest {
 
     @Test
     fun theToggleFlipsOffAndOnDirectlyAndKeepsNoOverride() {
-        val off = NightSchedule.toggled(SettingsState(), at(5, 12), 0)
+        val off = NightSchedule.toggled(SettingsState(), LocalInstant(at(5, 12), 0))
         assertEquals(NightMode.ON, off.nightMode)
         assertNull(off.nightOverride)
-        val on = NightSchedule.toggled(off, at(5, 12), 0)
+        val on = NightSchedule.toggled(off, LocalInstant(at(5, 12), 0))
         assertEquals(NightMode.OFF, on.nightMode)
     }
 
     @Test
     fun withAnEmptyWindowTheToggleBecomesTheMode() {
         val s = SettingsState(nightMode = NightMode.AUTO, nightFromMinute = 60, nightToMinute = 60)
-        val toggled = NightSchedule.toggled(s, at(5, 12), 0)
+        val toggled = NightSchedule.toggled(s, LocalInstant(at(5, 12), 0))
         assertEquals(NightMode.ON, toggled.nightMode)
         assertNull(toggled.nightOverride)
     }
@@ -171,7 +179,7 @@ class NightModeTest {
     fun pickingAModeOrChangingTheWindowDropsTheOverride() {
         val held = auto(NightOverride(false, at(6, 7)))
         assertNull(NightSchedule.withMode(held, NightMode.AUTO).nightOverride)
-        val moved = NightSchedule.withWindow(held, 22 * 60, 6 * 60)
+        val moved = NightSchedule.withWindow(held, NightWindow(22 * 60, 6 * 60))
         assertNull(moved.nightOverride)
         assertEquals(22 * 60, moved.nightFromMinute)
     }

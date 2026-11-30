@@ -48,59 +48,65 @@ class MonitorService : Service() {
         val graph = platformServices()
         val persisted = graph.settings.current
         val role = persisted.role
-        if (intent?.action == ACTION_STOP || role == null || !persisted.monitoringActive) {
+        if (role == null || shouldStop(intent, persisted.monitoringActive)) {
             stopSelf()
             return START_NOT_STICKY
         }
         val notifier =
             StatusNotifier(this, graph.entryPoints) { graph.settings.current.settings.language }
-        val type = foregroundType(role)
-        try {
-            ServiceCompat.startForeground(
-                this,
-                StatusNotifier.ID_STATUS,
-                notifier.build(role, LinkUi()),
-                type,
-            )
-        } catch (e: Exception) {
-            PocLog.event("failed", "reason" to "fgs_${e.javaClass.simpleName}")
-            if (role == Role.BABY) {
-                getSystemService(NotificationManager::class.java)
-                    .notify(StatusNotifier.ID_RESUME, notifier.resumePrompt())
-            }
-            graph.controller.onServiceRunning(false)
+        if (!enterForeground(role, notifier)) {
             stopSelf()
             return START_NOT_STICKY
         }
         getSystemService(NotificationManager::class.java).cancel(StatusNotifier.ID_RESUME)
         acquireWifiLock()
-        if (wakeLock?.isHeld != true) {
-            wakeLock =
-                getSystemService(PowerManager::class.java)
-                    .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "GuardedSleep:monitor")
-                    // No timeout: the lock lives exactly as long as this foreground service
-                    // (released in onDestroy) and the core's timers must tick through the whole
-                    // night.
-                    .apply { @SuppressLint("WakelockTimeout") acquire() }
-        }
+        holdWakeLock()
         when (graph.controller.ensureRun()) {
             LinkController.EnsureRun.RUNNING -> started(role, notifier)
             LinkController.EnsureRun.NO_PAIRING -> pairingUnavailable(role, notifier)
             // One bounded retry: the Keystore may still be busy right after boot or unlock.
             LinkController.EnsureRun.UNREADABLE ->
-                retry.postDelayed(
-                    {
-                        if (
-                            platformServices().controller.ensureRun() ==
-                                LinkController.EnsureRun.RUNNING
-                        )
-                            started(role, notifier)
-                        else pairingUnavailable(role, notifier)
-                    },
-                    PAIRING_RETRY_MS,
-                )
+                retry.postDelayed({ retryEnsureRun(role, notifier) }, PAIRING_RETRY_MS)
         }
         return if (stopping) START_NOT_STICKY else START_STICKY
+    }
+
+    private fun shouldStop(intent: Intent?, monitoringActive: Boolean): Boolean =
+        intent?.action == ACTION_STOP || !monitoringActive
+
+    /**
+     * Goes to the foreground; false when Android refuses (the baby posts a "Tap to resume"
+     * notification, and the controller shows the red state).
+     */
+    private fun enterForeground(role: Role, notifier: StatusNotifier): Boolean {
+        try {
+            ServiceCompat.startForeground(
+                this,
+                StatusNotifier.ID_STATUS,
+                notifier.build(role, LinkUi()),
+                foregroundType(role),
+            )
+        } catch (e: Exception) {
+            reportNotRunning("fgs_${e.javaClass.simpleName}", role, notifier)
+            return false
+        }
+        return true
+    }
+
+    private fun holdWakeLock() {
+        if (wakeLock?.isHeld == true) return
+        wakeLock =
+            getSystemService(PowerManager::class.java)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "GuardedSleep:monitor")
+                // No timeout: the lock lives exactly as long as this foreground service (released
+                // in onDestroy) and the core's timers must tick through the whole night.
+                .apply { @SuppressLint("WakelockTimeout") acquire() }
+    }
+
+    private fun retryEnsureRun(role: Role, notifier: StatusNotifier) {
+        val result = platformServices().controller.ensureRun()
+        if (result == LinkController.EnsureRun.RUNNING) started(role, notifier)
+        else pairingUnavailable(role, notifier)
     }
 
     private var stopping = false
@@ -111,18 +117,23 @@ class MonitorService : Service() {
         observe(role, notifier)
     }
 
+    /** The service cannot run: logged, the baby offers "Tap to resume", the red state shows. */
+    private fun reportNotRunning(reason: String, role: Role, notifier: StatusNotifier) {
+        PocLog.event("failed", "reason" to reason)
+        if (role == Role.BABY) {
+            getSystemService(NotificationManager::class.java)
+                .notify(StatusNotifier.ID_RESUME, notifier.resumePrompt())
+        }
+        platformServices().controller.onServiceRunning(false)
+    }
+
     /**
      * Monitoring is on but there is no pairing to run: the same visible outcome as a refused
      * foreground service (parent alarm, baby resume prompt), then the service ends instead of
      * holding a notification that claims to monitor.
      */
     private fun pairingUnavailable(role: Role, notifier: StatusNotifier) {
-        PocLog.event("failed", "reason" to "pairing_unavailable")
-        if (role == Role.BABY) {
-            getSystemService(NotificationManager::class.java)
-                .notify(StatusNotifier.ID_RESUME, notifier.resumePrompt())
-        }
-        platformServices().controller.onServiceRunning(false)
+        reportNotRunning("pairing_unavailable", role, notifier)
         stopping = true
         stopSelf()
     }

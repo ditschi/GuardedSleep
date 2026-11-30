@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import org.guardedsleep.app.fixtures.ConnectionUi
 import org.guardedsleep.app.ui.common.KioskMinBrightness
 import org.guardedsleep.app.ui.common.KioskWakeBrightness
 import org.guardedsleep.app.ui.common.LocalUiEnv
