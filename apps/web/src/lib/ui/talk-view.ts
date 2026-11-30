@@ -1,6 +1,7 @@
 import type { ParentMonitorState, TalkUnavailable, WebTalkState } from "../contract";
 import type { MessageKey } from "../i18n/keys";
 import { TALK_COUNTDOWN_FROM_MS } from "./talk-constants";
+import type { ElapsedMs } from "../time";
 
 /** What the talk button reads: the talk fields of the parent state and the browser's own. */
 export type TalkView = Pick<
@@ -35,7 +36,11 @@ const UNAVAILABLE_KEYS: Record<Exclude<TalkUnavailable, "cooldown">, MessageKey>
 };
 
 /** Why the button cannot be pressed, before any press (design section 9). Null when it can. */
-export function unavailableLine(view: TalkView, web: WebTalkState, nowMs: number): TalkLine | null {
+export function unavailableLine(
+  view: TalkView,
+  web: WebTalkState,
+  nowMs: ElapsedMs,
+): TalkLine | null {
   const talk = view.talk;
   if (talk.kind !== "unavailable") return null;
   // Only a browser that cannot capture gets its own words; Android has no such state.
@@ -48,7 +53,7 @@ export function unavailableLine(view: TalkView, web: WebTalkState, nowMs: number
 }
 
 /** The line for a denied request, null when the last request was not denied. */
-function deniedLine(view: TalkView, nowMs: number): TalkLine | null {
+function deniedLine(view: TalkView, nowMs: ElapsedMs): TalkLine | null {
   const talk = view.talk;
   if (talk.kind !== "denied") return null;
   switch (talk.reason) {
@@ -93,7 +98,7 @@ function endLine(view: TalkView): TalkLine | null {
  * What the state line says. While the microphone is open this changes only as a visible
  * countdown; the screen keeps it out of any live region (no speech into the open microphone).
  */
-export function stateLine(view: TalkView, nowMs: number): TalkLine | null {
+export function stateLine(view: TalkView, nowMs: ElapsedMs): TalkLine | null {
   const talk = view.talk;
   switch (talk.kind) {
     case "requesting":

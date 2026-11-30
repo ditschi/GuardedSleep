@@ -22,29 +22,23 @@ import {
   type Banner,
   type BannerKind,
 } from "./banners";
+import { durationOf } from "../time";
 
 const b = (kind: BannerKind, id: string = kind): Banner => ({ kind, id });
 const kinds = (l: readonly Banner[]): BannerKind[] => l.map((x) => x.kind);
 
 describe("rankBanners", () => {
-  it("shows two of four notices and folds the rest", () => {
-    const s = rankBanners([
-      b("mic_silent"),
-      b("readiness"),
-      b("baby_battery_low"),
-      b("vibrate_only"),
-    ]);
-    expect(kinds(s.shown)).toEqual(["mic_silent", "readiness"]);
-    expect(kinds(s.folded)).toEqual(["baby_battery_low", "vibrate_only"]);
-  });
-
-  it("ranks the same whatever the input order", () => {
-    const s = rankBanners([
-      b("vibrate_only"),
-      b("baby_battery_low"),
-      b("readiness"),
-      b("mic_silent"),
-    ]);
+  const FOUR: readonly BannerKind[] = [
+    "mic_silent",
+    "readiness",
+    "baby_battery_low",
+    "vibrate_only",
+  ];
+  it.each([
+    ["in rank order", FOUR],
+    ["whatever the input order", [...FOUR].reverse()],
+  ])("shows two of four notices and folds the rest, %s", (_order, input) => {
+    const s = rankBanners(input.map((kind) => b(kind)));
     expect(kinds(s.shown)).toEqual(["mic_silent", "readiness"]);
     expect(kinds(s.folded)).toEqual(["baby_battery_low", "vibrate_only"]);
   });
@@ -222,7 +216,7 @@ describe("browserBanners", () => {
   });
 
   it("adds the away report until it is dismissed", () => {
-    const away = { kind: "background", awayMs: 60_000, endWallMs: 1 } as const;
+    const away = { kind: "background", awayMs: durationOf(60_000), endWallMs: 1 } as const;
     expect(browserBanners(guard({ away })).map((x) => x.kind)).toContain("browser_away");
   });
 

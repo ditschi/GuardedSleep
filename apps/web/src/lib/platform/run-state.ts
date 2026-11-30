@@ -1,5 +1,6 @@
 import type { Role } from "../contract";
 import type { LinkDriver } from "./link-driver";
+import type { ElapsedMs } from "../time";
 
 /** Pairing material of this page. In memory only: never storage, URLs, logs or the DOM. */
 export interface StoredPairing {
@@ -17,7 +18,7 @@ export interface PendingPairing {
   pskB64Url: string;
   urls: string[];
   startedAt: number;
-  expiresAtElapsedMs: number | null;
+  expiresAtElapsedMs: ElapsedMs | null;
   unreachableShown: boolean;
   /** The parent secret of a stored pairing (a pending first pairing has none yet). */
   parentSecret: string | null;

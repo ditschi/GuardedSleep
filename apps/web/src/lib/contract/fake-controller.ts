@@ -36,194 +36,250 @@ export interface FakeController extends AppController {
   readonly calls: Array<[string, ...unknown[]]>;
 }
 
-/**
- * In-memory controller with the state transitions that need no platform: choosing a role,
- * starting and stopping monitoring, settings updates, snooze. Everything else only records the
- * call. The real controller (group 4) replaces it behind the same interface.
- */
-export function createFakeController(): FakeController {
-  const app = writable(defaultAppState());
-  const settings = writable(defaultSettings());
-  const parent = writable(defaultParentMonitor());
-  const baby = writable(defaultBabyMonitor());
-  const pairing = writable<PairingState | null>(null);
-  const soundUnlocked = writable(false);
-  const deviceBattery = writable<DeviceBattery | null>(null);
-  const pageGuard = writable<PageGuardState>({ wakeLock: "off", hidden: false, away: null });
-  const webTalk = writable(defaultWebTalk());
-  const alarmTonePlayback = writable<AlarmTonePlayback>({ kind: "idle" });
-  const calls: Array<[string, ...unknown[]]> = [];
-  let turn: TurnEntry | null = null;
-  const record =
-    (name: string) =>
-    (...args: unknown[]): void => {
-      calls.push([name, ...args]);
-    };
+type Stores = Pick<
+  FakeController,
+  | "app"
+  | "settings"
+  | "parent"
+  | "baby"
+  | "pairing"
+  | "soundUnlocked"
+  | "deviceBattery"
+  | "pageGuard"
+  | "webTalk"
+  | "alarmTonePlayback"
+>;
 
+/** Records one action call as `[method, ...args]`. */
+type Log = (name: string, ...args: unknown[]) => void;
+
+/** An action that only records its call. */
+const stub =
+  (log: Log, name: string) =>
+  (...args: unknown[]): void => {
+    log(name, ...args);
+  };
+
+/** Role, onboarding, start and stop, saved connections. */
+function appActions({ app, soundUnlocked }: Stores, log: Log) {
   return {
-    app,
-    settings,
-    parent,
-    baby,
-    pairing,
-    soundUnlocked,
-    deviceBattery,
-    pageGuard,
-    webTalk,
-    alarmTonePlayback,
-    calls,
     chooseRole(role) {
-      calls.push(["chooseRole", role]);
+      log("chooseRole", role);
       app.update((s) => ({ ...s, role, lastRole: role }));
     },
-    startConnection: record("startConnection"),
-    setUpNewDevices: record("setUpNewDevices"),
+    startConnection: stub(log, "startConnection"),
+    setUpNewDevices: stub(log, "setUpNewDevices"),
     setDefaultRole(role) {
-      calls.push(["setDefaultRole", role]);
+      log("setDefaultRole", role);
       app.update((s) => ({ ...s, defaultRole: role }));
     },
-    runDeviceCheck: record("runDeviceCheck"),
-    selectConnection: record("selectConnection"),
+    runDeviceCheck: stub(log, "runDeviceCheck"),
+    selectConnection: stub(log, "selectConnection"),
     renameConnection(role, id, name) {
-      calls.push(["renameConnection", role, id, name]);
+      log("renameConnection", role, id, name);
       return false;
     },
-    setDefaultConnection: record("setDefaultConnection"),
-    clearDefaultConnection: record("clearDefaultConnection"),
-    chooseAnotherConnection: record("chooseAnotherConnection"),
-    forgetConnection: record("forgetConnection"),
+    setDefaultConnection: stub(log, "setDefaultConnection"),
+    clearDefaultConnection: stub(log, "clearDefaultConnection"),
+    chooseAnotherConnection: stub(log, "chooseAnotherConnection"),
+    forgetConnection: stub(log, "forgetConnection"),
     completeOnboarding() {
-      calls.push(["completeOnboarding"]);
+      log("completeOnboarding");
       app.update((s) => ({ ...s, onboardingDone: true }));
     },
     completePermissionsIntro() {
-      calls.push(["completePermissionsIntro"]);
+      log("completePermissionsIntro");
       app.update((s) => ({ ...s, onboardingDone: true, permissionsIntroDone: true }));
     },
-    allowMicrophone: record("allowMicrophone"),
-    startPairing() {
-      calls.push(["startPairing"]);
-      pairing.set(makePairingState("showing_code"));
-    },
-    cancelPairing() {
-      calls.push(["cancelPairing"]);
-      pairing.set(null);
-    },
-    submitPairingCode: record("submitPairingCode"),
-    refreshPairingCode: record("refreshPairingCode"),
+    allowMicrophone: stub(log, "allowMicrophone"),
     startMonitoring() {
-      calls.push(["startMonitoring"]);
+      log("startMonitoring");
       app.update((s) => ({ ...s, monitoring: true }));
     },
     stopMonitoring() {
-      calls.push(["stopMonitoring"]);
+      log("stopMonitoring");
       app.update((s) => ({ ...s, monitoring: false }));
     },
     forgetPairing() {
-      calls.push(["forgetPairing"]);
+      log("forgetPairing");
       app.update((s) => ({ ...s, paired: false, peerName: null, monitoring: false }));
     },
+    unlockSound() {
+      log("unlockSound");
+      soundUnlocked.set(true);
+    },
+    dismissCoach() {
+      log("dismissCoach");
+      app.update((s) => ({ ...s, coachPending: false }));
+    },
+  } satisfies Partial<AppController>;
+}
+
+/** The pairing screens. */
+function pairingActions({ pairing }: Stores, log: Log) {
+  return {
+    startPairing() {
+      log("startPairing");
+      pairing.set(makePairingState("showing_code"));
+    },
+    cancelPairing() {
+      log("cancelPairing");
+      pairing.set(null);
+    },
+    submitPairingCode: stub(log, "submitPairingCode"),
+    refreshPairingCode: stub(log, "refreshPairingCode"),
+  } satisfies Partial<AppController>;
+}
+
+/** Settings updates and the user's TURN entry (kept here as the real controller keeps it). */
+function settingsActions({ settings }: Stores, log: Log) {
+  let turn: TurnEntry | null = null;
+  return {
     updateSettings(transform) {
-      calls.push(["updateSettings"]);
+      log("updateSettings");
       settings.update((s) => ({ ...transform(s), ...turnSettings(turn) }));
     },
     setTurnServer(url, username, password) {
-      calls.push(["setTurnServer", url, username]);
+      log("setTurnServer", url, username);
       const { result, entry } = resolveTurnSave(turn, url, username, password);
       turn = entry;
       settings.update((s) => ({ ...s, ...turnSettings(turn) }));
       return result;
     },
     clearTurnServer() {
-      calls.push(["clearTurnServer"]);
+      log("clearTurnServer");
       turn = null;
       settings.update((s) => ({ ...s, ...turnSettings(null) }));
     },
+  } satisfies Partial<AppController>;
+}
+
+/** The parent monitor: listen, snooze, alerts, restored and missed notices, the page guard. */
+function parentActions({ parent, pageGuard }: Stores, log: Log) {
+  return {
     setListen(mode) {
-      calls.push(["setListen", mode]);
+      log("setListen", mode);
       parent.update((s) => ({ ...s, listen: mode }));
     },
-    requestTestAlert: record("requestTestAlert"),
+    requestTestAlert: stub(log, "requestTestAlert"),
     snooze(minutes) {
-      calls.push(["snooze", minutes]);
+      log("snooze", minutes);
       parent.update((s) => ({ ...s, snoozedUntilWallMs: Date.now() + minutes * 60_000 }));
     },
     cancelSnooze() {
-      calls.push(["cancelSnooze"]);
+      log("cancelSnooze");
       parent.update((s) => ({ ...s, snoozedUntilWallMs: null }));
     },
-    acknowledgeAlarm: record("acknowledgeAlarm"),
+    acknowledgeAlarm: stub(log, "acknowledgeAlarm"),
     stopAlertSound() {
-      calls.push(["stopAlertSound"]);
+      log("stopAlertSound");
       parent.update((s) => ({ ...s, noiseAlertActive: false }));
     },
-    requestSilenceBaby: record("requestSilenceBaby"),
-    tryReconnectNow: record("tryReconnectNow"),
+    requestSilenceBaby: stub(log, "requestSilenceBaby"),
+    tryReconnectNow: stub(log, "tryReconnectNow"),
     dismissMissedEvents() {
-      calls.push(["dismissMissedEvents"]);
+      log("dismissMissedEvents");
       parent.update((s) => ({ ...s, missed: null }));
     },
     dismissRestored() {
-      calls.push(["dismissRestored"]);
+      log("dismissRestored");
       parent.update((s) => ({ ...s, restoredAfterMs: null, missed: null }));
     },
     acknowledgePeerStopped() {
-      calls.push(["acknowledgePeerStopped"]);
+      log("acknowledgePeerStopped");
     },
+    retryKeepAwake: stub(log, "retryKeepAwake"),
+    dismissAwayReport() {
+      log("dismissAwayReport");
+      pageGuard.update((s) => ({ ...s, away: null }));
+    },
+    reportTestResult: stub(log, "reportTestResult"),
+  } satisfies Partial<AppController>;
+}
+
+/** The baby monitor: kiosk lock and notices. */
+function babyActions({ baby }: Stores, log: Log) {
+  return {
     setKioskLocked(locked) {
-      calls.push(["setKioskLocked", locked]);
+      log("setKioskLocked", locked);
       baby.update((s) => ({ ...s, kioskLocked: locked }));
     },
     dismissSilenceRestoredNotice() {
-      calls.push(["dismissSilenceRestoredNotice"]);
+      log("dismissSilenceRestoredNotice");
       baby.update((s) => ({ ...s, silenceRestoredNotice: false }));
     },
-    unlockSound() {
-      calls.push(["unlockSound"]);
-      soundUnlocked.set(true);
-    },
-    retryKeepAwake: record("retryKeepAwake"),
-    dismissAwayReport() {
-      calls.push(["dismissAwayReport"]);
-      pageGuard.update((s) => ({ ...s, away: null }));
-    },
-    reportTestResult: record("reportTestResult"),
-    setTalk: record("setTalk"),
-    interruptTalk: record("interruptTalk"),
+  } satisfies Partial<AppController>;
+}
+
+/** Talk-back, its microphone permission and the alarm tone picker. */
+function talkActions({ parent, settings, alarmTonePlayback }: Stores, log: Log) {
+  return {
+    setTalk: stub(log, "setTalk"),
+    interruptTalk: stub(log, "interruptTalk"),
     talkPermissionResult(granted) {
-      calls.push(["talkPermissionResult", granted]);
+      log("talkPermissionResult", granted);
       parent.update((s) => ({ ...s, talkPermission: granted ? "just_granted" : "refused" }));
     },
     requestTalkPermission() {
-      calls.push(["requestTalkPermission"]);
+      log("requestTalkPermission");
       parent.update((s) => ({ ...s, talkPermission: "just_granted" }));
     },
     dismissTalkPermission() {
-      calls.push(["dismissTalkPermission"]);
+      log("dismissTalkPermission");
       parent.update((s) => ({ ...s, talkPermission: "none" }));
     },
     dismissTalkCoach() {
-      calls.push(["dismissTalkCoach"]);
+      log("dismissTalkCoach");
       settings.update((s) => ({ ...s, talkCoachSeen: true }));
     },
     previewAlarmTone(id) {
-      calls.push(["previewAlarmTone", id]);
+      log("previewAlarmTone", id);
       alarmTonePlayback.set({ kind: "preview", id });
     },
     testAlarmTone(id) {
-      calls.push(["testAlarmTone", id]);
+      log("testAlarmTone", id);
       alarmTonePlayback.set({ kind: "test", id });
     },
     stopAlarmTone() {
-      calls.push(["stopAlarmTone"]);
+      log("stopAlarmTone");
       alarmTonePlayback.set({ kind: "idle" });
     },
-    playTalkChimeSample: record("playTalkChimeSample"),
-    talkSettingsOpened: record("talkSettingsOpened"),
-    dismissCoach() {
-      calls.push(["dismissCoach"]);
-      app.update((s) => ({ ...s, coachPending: false }));
-    },
+    playTalkChimeSample: stub(log, "playTalkChimeSample"),
+    talkSettingsOpened: stub(log, "talkSettingsOpened"),
+  } satisfies Partial<AppController>;
+}
+
+/**
+ * In-memory controller with the state transitions that need no platform: choosing a role,
+ * starting and stopping monitoring, settings updates, snooze. Everything else only records the
+ * call. The real controller (group 4) replaces it behind the same interface.
+ */
+export function createFakeController(): FakeController {
+  const stores: Stores = {
+    app: writable(defaultAppState()),
+    settings: writable(defaultSettings()),
+    parent: writable(defaultParentMonitor()),
+    baby: writable(defaultBabyMonitor()),
+    pairing: writable<PairingState | null>(null),
+    soundUnlocked: writable(false),
+    deviceBattery: writable<DeviceBattery | null>(null),
+    pageGuard: writable<PageGuardState>({ wakeLock: "off", hidden: false, away: null }),
+    webTalk: writable(defaultWebTalk()),
+    alarmTonePlayback: writable<AlarmTonePlayback>({ kind: "idle" }),
+  };
+  const calls: Array<[string, ...unknown[]]> = [];
+  const log: Log = (name, ...args) => {
+    calls.push([name, ...args]);
+  };
+  return {
+    ...stores,
+    calls,
+    ...appActions(stores, log),
+    ...pairingActions(stores, log),
+    ...settingsActions(stores, log),
+    ...parentActions(stores, log),
+    ...babyActions(stores, log),
+    ...talkActions(stores, log),
   };
 }
 

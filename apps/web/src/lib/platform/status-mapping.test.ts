@@ -33,7 +33,12 @@ describe("qualityOf", () => {
     [100, -4, "good"], // a negative loss counter is clamped
   ];
   it.each(cases)("%i received, %i lost -> %s", (received, lost, expected) => {
-    expect(qualityOf(received, lost)).toBe(expected);
+    expect(
+      qualityOf(
+        { packetsReceived: 0, packetsLost: 0 },
+        { packetsReceived: received, packetsLost: lost },
+      ),
+    ).toBe(expected);
   });
 });
 

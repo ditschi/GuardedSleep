@@ -16,6 +16,19 @@ function open(controller: FakeController) {
   return render(App, { controller });
 }
 
+/** Types an address into the signaling field and presses Add; returns the field. */
+async function addUrl(value: string): Promise<HTMLElement> {
+  const input = await screen.findByTestId("settings_url_input");
+  await fireEvent.input(input, { target: { value } });
+  await fireEvent.click(screen.getByTestId("settings_url_add"));
+  return input;
+}
+
+/** The error shown under a form field says `text`. */
+async function expectError(testId: string, text: string): Promise<void> {
+  expect(await screen.findByTestId(testId)).toHaveTextContent(text);
+}
+
 describe("S12 settings", () => {
   let c: FakeController;
   beforeEach(() => {
@@ -144,9 +157,7 @@ describe("S12 settings", () => {
 
     it("adds a valid address and lists it", async () => {
       open(c);
-      const input = await screen.findByTestId("settings_url_input");
-      await fireEvent.input(input, { target: { value: " ws://192.168.1.5:8787 " } });
-      await fireEvent.click(screen.getByTestId("settings_url_add"));
+      const input = await addUrl(" ws://192.168.1.5:8787 ");
       expect(get(c.settings).signalingUrls).toEqual(["ws://192.168.1.5:8787"]);
       expect(await screen.findByTestId("settings_url_list")).toHaveTextContent(
         "ws://192.168.1.5:8787",
@@ -156,12 +167,8 @@ describe("S12 settings", () => {
 
     it("rejects an address that is not ws:// or wss://", async () => {
       open(c);
-      const input = await screen.findByTestId("settings_url_input");
-      await fireEvent.input(input, { target: { value: "http://relay.example.test" } });
-      await fireEvent.click(screen.getByTestId("settings_url_add"));
-      expect(await screen.findByTestId("settings_url_error")).toHaveTextContent(
-        "must start with wss:// or ws://",
-      );
+      const input = await addUrl("http://relay.example.test");
+      await expectError("settings_url_error", "must start with wss:// or ws://");
       expect(get(c.settings).signalingUrls).toEqual([]);
       await fireEvent.input(input, { target: { value: "wss://relay.example.test" } });
       await waitFor(() => expect(screen.queryByTestId("settings_url_error")).toBeNull());
@@ -170,9 +177,7 @@ describe("S12 settings", () => {
     it("does not list an address twice, and removes one", async () => {
       c.settings.update((s) => ({ ...s, signalingUrls: ["wss://a.test", "wss://b.test"] }));
       open(c);
-      const input = await screen.findByTestId("settings_url_input");
-      await fireEvent.input(input, { target: { value: "wss://a.test" } });
-      await fireEvent.click(screen.getByTestId("settings_url_add"));
+      await addUrl("wss://a.test");
       expect(get(c.settings).signalingUrls).toEqual(["wss://a.test", "wss://b.test"]);
       await fireEvent.click(screen.getByTestId("settings_url_remove_0"));
       expect(get(c.settings).signalingUrls).toEqual(["wss://b.test"]);
@@ -201,21 +206,18 @@ describe("S12 settings", () => {
       expect(screen.queryByTestId("settings_turn_pass_saved")).toBeNull();
     });
 
-    it("rejects an address that is not turn: or turns:", async () => {
-      open(c);
-      await fill("stun:x", "", "");
-      expect(await screen.findByTestId("settings_turn_error")).toHaveTextContent(
-        "must start with turn: or turns:",
-      );
-      expect(get(c.settings).turnUrl).toBeNull();
-    });
-
-    it("rejects a user name without a password", async () => {
-      open(c);
-      await fill("turn:turn.example.org", "test-only", "");
-      expect(await screen.findByTestId("settings_turn_error")).toHaveTextContent(
+    it.each([
+      ["an address that is not turn: or turns:", "stun:x", "", "must start with turn: or turns:"],
+      [
+        "a user name without a password",
+        "turn:turn.example.org",
+        "test-only",
         "both user name and password",
-      );
+      ],
+    ])("rejects %s", async (_what, url, user, message) => {
+      open(c);
+      await fill(url, user, "");
+      await expectError("settings_turn_error", message);
       expect(get(c.settings).turnUrl).toBeNull();
     });
 

@@ -1,12 +1,13 @@
 import type { ListenMode } from "../contract";
 import { LISTEN_MAX_MS } from "./policy";
+import type { ElapsedMs } from "../time";
 
 /** The parent's listen mode and the time limit of locked listening. */
 export class ListenState {
   mode: ListenMode = "off";
   private since = 0;
 
-  set(mode: ListenMode, now: number): void {
+  set(mode: ListenMode, now: ElapsedMs): void {
     if (mode === "on" && this.mode !== "on") this.since = now;
     this.mode = mode;
   }
@@ -19,7 +20,7 @@ export class ListenState {
   }
 
   /** True when locked listening ran past its limit. */
-  expired(now: number): boolean {
+  expired(now: ElapsedMs): boolean {
     return this.mode === "on" && now - this.since >= LISTEN_MAX_MS;
   }
 }

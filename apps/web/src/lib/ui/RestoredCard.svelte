@@ -5,12 +5,13 @@
   import { formatDurationWords } from "./format";
   import Glyph from "./Glyph.svelte";
   import { missedResultOf } from "./parent-view";
+  import type { DurationMs } from "../time";
 
   /**
    * "Connected again" (frame 14): the duration in words and the missed-sound result, until the
    * parent taps OK. It never dismisses itself; a new outage replaces it (the model clears the state).
    */
-  type Props = { restoredAfterMs: number };
+  type Props = { restoredAfterMs: DurationMs };
 
   let { restoredAfterMs }: Props = $props();
 

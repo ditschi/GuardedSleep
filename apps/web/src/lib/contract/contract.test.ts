@@ -37,6 +37,7 @@ import {
   type Theme,
 } from "./models";
 import type { NightMode, NightOverride } from "../night-mode";
+import { durationOf, elapsedAt } from "../time";
 
 /** The text between the braces/parentheses that open at `start` (balanced). */
 function block(text: string, start: number, open: string, close: string): string {
@@ -78,104 +79,104 @@ function kotlinStateFlows(iface: string): string[] {
 
 const sorted = (xs: readonly string[]): string[] => [...xs].sort();
 
-describe("enums mirror UiContract.kt", () => {
-  // `satisfies` makes a missing or extra TypeScript member a compile error as well.
-  const enums = {
-    Role: ["baby", "parent"] satisfies Role[],
-    LinkPhase: [
-      "idle",
-      "connecting",
-      "connected",
-      "reconnecting",
-      "peer_stopped",
-      "failed_needs_user",
-      "stopped",
-    ] satisfies LinkPhase[],
-    CauseHint: [
-      "server_unreachable",
-      "peer_absent",
-      "media_blocked",
-      "pair_again",
-      "baby_unrecognised",
-    ] satisfies CauseHint[],
-    LinkHint: ["clock_skew", "recovery_path_unavailable"] satisfies LinkHint[],
-    LinkQuality: ["good", "medium", "poor", "unknown"] satisfies LinkQuality[],
-    SilenceStatus: [
-      "silent",
-      "screen_may_light",
-      "may_buzz",
-      "may_ring",
-      "unknown",
-      "no_access",
-    ] satisfies SilenceStatus[],
-    ReadinessIssue: [
-      "notifications_blocked",
-      "alarm_volume_zero",
-      "full_screen_blocked",
-      "dnd_bypass_missing",
-      "battery_optimized",
-      "parent_battery_low",
-      "headphones_connected",
-      "never_tested",
-      "alarm_volume_low",
-    ] satisfies ReadinessIssue[],
-    ListenMode: ["off", "on"] satisfies ListenMode[],
-    SilenceRequest: ["idle", "pending", "applied", "failed"] satisfies SilenceRequest[],
-    PairingPhase: [
-      "needs_microphone",
-      "showing_code",
-      "expired",
-      "scanning",
-      "connecting",
-      "paired",
-      "failed",
-    ] satisfies PairingPhase[],
-    PairingError: [
-      "camera_denied",
-      "not_our_code",
-      "expired",
-      "key_mismatch",
-      "already_paired",
-      "unreachable",
-      "incomplete_paste",
-    ] satisfies PairingError[],
-    Theme: ["dark", "light", "system"] satisfies Theme[],
-    NightMode: ["off", "on", "auto"] satisfies NightMode[],
-    AlertOutput: ["default", "speaker_only"] satisfies AlertOutput[],
-    DeviceCheck: ["unknown", "ok", "limited", "not_recommended"] satisfies DeviceCheck[],
-    TalkEnd: [
-      "released",
-      "limit",
-      "no_answer",
-      "link_lost",
-      "mic_failed",
-      "alert",
-      "switched_off",
-      "stopped",
-    ] satisfies TalkEnd[],
-    TalkDeny: [
-      "off",
-      "unsupported",
-      "muted",
-      "busy",
-      "cooldown",
-      "budget",
-      "rate",
-      "unknown",
-    ] satisfies TalkDeny[],
-    TalkUnavailable: [
-      "off",
-      "other_talking",
-      "unsupported",
-      "muted",
-      "not_connected",
-      "cooldown",
-    ] satisfies TalkUnavailable[],
-    TalkPermission: ["none", "needed", "just_granted", "refused"] satisfies TalkPermission[],
-    NoisePause: ["you", "other"] satisfies NoisePause[],
-  };
+/** Every contract enum with its members; `satisfies` makes a missing or extra one a compile error. */
+const ENUMS = {
+  Role: ["baby", "parent"] satisfies Role[],
+  LinkPhase: [
+    "idle",
+    "connecting",
+    "connected",
+    "reconnecting",
+    "peer_stopped",
+    "failed_needs_user",
+    "stopped",
+  ] satisfies LinkPhase[],
+  CauseHint: [
+    "server_unreachable",
+    "peer_absent",
+    "media_blocked",
+    "pair_again",
+    "baby_unrecognised",
+  ] satisfies CauseHint[],
+  LinkHint: ["clock_skew", "recovery_path_unavailable"] satisfies LinkHint[],
+  LinkQuality: ["good", "medium", "poor", "unknown"] satisfies LinkQuality[],
+  SilenceStatus: [
+    "silent",
+    "screen_may_light",
+    "may_buzz",
+    "may_ring",
+    "unknown",
+    "no_access",
+  ] satisfies SilenceStatus[],
+  ReadinessIssue: [
+    "notifications_blocked",
+    "alarm_volume_zero",
+    "full_screen_blocked",
+    "dnd_bypass_missing",
+    "battery_optimized",
+    "parent_battery_low",
+    "headphones_connected",
+    "never_tested",
+    "alarm_volume_low",
+  ] satisfies ReadinessIssue[],
+  ListenMode: ["off", "on"] satisfies ListenMode[],
+  SilenceRequest: ["idle", "pending", "applied", "failed"] satisfies SilenceRequest[],
+  PairingPhase: [
+    "needs_microphone",
+    "showing_code",
+    "expired",
+    "scanning",
+    "connecting",
+    "paired",
+    "failed",
+  ] satisfies PairingPhase[],
+  PairingError: [
+    "camera_denied",
+    "not_our_code",
+    "expired",
+    "key_mismatch",
+    "already_paired",
+    "unreachable",
+    "incomplete_paste",
+  ] satisfies PairingError[],
+  Theme: ["dark", "light", "system"] satisfies Theme[],
+  NightMode: ["off", "on", "auto"] satisfies NightMode[],
+  AlertOutput: ["default", "speaker_only"] satisfies AlertOutput[],
+  DeviceCheck: ["unknown", "ok", "limited", "not_recommended"] satisfies DeviceCheck[],
+  TalkEnd: [
+    "released",
+    "limit",
+    "no_answer",
+    "link_lost",
+    "mic_failed",
+    "alert",
+    "switched_off",
+    "stopped",
+  ] satisfies TalkEnd[],
+  TalkDeny: [
+    "off",
+    "unsupported",
+    "muted",
+    "busy",
+    "cooldown",
+    "budget",
+    "rate",
+    "unknown",
+  ] satisfies TalkDeny[],
+  TalkUnavailable: [
+    "off",
+    "other_talking",
+    "unsupported",
+    "muted",
+    "not_connected",
+    "cooldown",
+  ] satisfies TalkUnavailable[],
+  TalkPermission: ["none", "needed", "just_granted", "refused"] satisfies TalkPermission[],
+  NoisePause: ["you", "other"] satisfies NoisePause[],
+};
 
-  for (const [name, members] of Object.entries(enums)) {
+describe("enums mirror UiContract.kt", () => {
+  for (const [name, members] of Object.entries(ENUMS)) {
     it(name, () => {
       expect(sorted(members)).toEqual(sorted(kotlinEnum(name)));
     });
@@ -214,8 +215,8 @@ describe("data classes mirror UiContract.kt", () => {
     endWallMs: null,
     loudest: null,
   };
-  const sound: SoundEventUi = { atWallMs: 0, durationMs: 0 };
-  const lastTalk: LastTalkUi = { name: "", atWallMs: 0, durationMs: 0 };
+  const sound: SoundEventUi = { atWallMs: 0, durationMs: durationOf(0) };
+  const lastTalk: LastTalkUi = { name: "", atWallMs: 0, durationMs: durationOf(0) };
   const pairing: PairingState = makePairingState("paired");
 
   const classes: Record<string, object> = {
@@ -304,7 +305,10 @@ describe("makePairingState", () => {
   const payload = '{"v":3,"k":"AAAA-secret-psk","s":["wss://x"],"x":1}';
 
   it("keeps the payload out of strings and JSON", () => {
-    const state = makePairingState("showing_code", { codePayload: payload, expiresAtElapsedMs: 5 });
+    const state = makePairingState("showing_code", {
+      codePayload: payload,
+      expiresAtElapsedMs: elapsedAt(5),
+    });
     expect(state.codePayload).toBe(payload);
     for (const text of [String(state), `${state}`, JSON.stringify(state)]) {
       expect(text).not.toContain("secret-psk");

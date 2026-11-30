@@ -14,7 +14,8 @@ import {
   type ThemeSetting,
 } from "./theme";
 
-import { NIGHT_STORAGE_KEY, localOffsetMs, nightActive, type NightSettings } from "./night-mode";
+import { NIGHT_STORAGE_KEY, nightActive, type NightSettings } from "./night-mode";
+import { localMoment, timeOfDay, type MinuteOfDay } from "./night-window";
 import bootScript from "../../public/theme-boot.js?raw";
 
 describe("resolveTheme", () => {
@@ -193,11 +194,15 @@ describe("theme-boot.js agrees with nightActive", () => {
     ["empty window", auto({ from: 600, to: 600 }), 600],
   ];
 
+  function atMinute(minutes: number): MinuteOfDay {
+    return timeOfDay(Math.floor(minutes / 60), minutes % 60);
+  }
+
   function auto(over: { from?: number; to?: number } = {}): NightSettings {
     return {
       nightMode: "auto",
-      nightFromMinute: over.from ?? 21 * 60,
-      nightToMinute: over.to ?? 7 * 60,
+      nightFromMinute: atMinute(over.from ?? 21 * 60),
+      nightToMinute: atMinute(over.to ?? 7 * 60),
       nightOverride: null,
     };
   }
@@ -207,7 +212,7 @@ describe("theme-boot.js agrees with nightActive", () => {
     const local = new Date(2026, 9, 20, 0, minuteOfDay, 0).getTime();
     vi.useFakeTimers();
     vi.setSystemTime(local);
-    const expected = nightActive(s, local, localOffsetMs(local));
+    const expected = nightActive(s, localMoment(local));
     const scheme = bootNight({
       mode: s.nightMode,
       from: s.nightFromMinute,

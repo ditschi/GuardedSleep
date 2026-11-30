@@ -89,7 +89,8 @@ export function createQrScanner(env: ScannerEnv): CodeScanner {
         return decodeFallback ? decodeFallback(canvas) : null;
       };
       const tick = async (): Promise<void> => {
-        if (busy || mine !== generation || !ctx || video.videoWidth === 0) return;
+        if (busy || mine !== generation) return;
+        if (!ctx || video.videoWidth === 0) return;
         busy = true;
         try {
           canvas.width = Math.min(FRAME_WIDTH, video.videoWidth);

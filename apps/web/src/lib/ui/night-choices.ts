@@ -1,5 +1,6 @@
 import type { MessageKey } from "../i18n/keys";
 import type { NightMode } from "../night-mode";
+import { timeOfDay, type MinuteOfDay } from "../night-window";
 
 /** The three night mode choices with their copy, shared by Settings and the monitor's More sheet. */
 export const NIGHT_MODE_CHOICES: ReadonlyArray<{ value: NightMode; label: MessageKey }> = [
@@ -7,3 +8,19 @@ export const NIGHT_MODE_CHOICES: ReadonlyArray<{ value: NightMode; label: Messag
   { value: "on", label: "native.ui.settings.night.on" },
   { value: "auto", label: "native.ui.settings.night.auto" },
 ];
+
+/** `HH:MM` for `<input type="time">`. */
+export function minuteToTimeValue(minute: MinuteOfDay): string {
+  const h = Math.floor(minute / 60);
+  const m = minute % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+/** The minute from an `<input type="time">` value, or null for an empty or bad one. */
+export function timeValueToMinute(value: string): MinuteOfDay | null {
+  const match = /^(\d{2}):(\d{2})/.exec(value);
+  if (match === null) return null;
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  return h < 24 && m < 60 ? timeOfDay(h, m) : null;
+}

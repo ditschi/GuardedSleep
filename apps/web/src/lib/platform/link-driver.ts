@@ -10,6 +10,7 @@ import type {
   LinkStatus,
 } from "@guardedsleep/core-wasm";
 import type { Cancel, Clock, Timers } from "./clock";
+import type { ElapsedMs } from "../time";
 import type { AttemptPort, InboundAudioStats, MediaEngine } from "./media-engine";
 import {
   AUDIO_LEVEL_MS,
@@ -25,23 +26,24 @@ import { TalkRtpWatch } from "./talk-rtp-watch";
 import type { SignalingFactory } from "./signaling";
 import { AttemptSet, type TalkMicRef } from "./attempt-set";
 import { MailboxSockets } from "./mailbox-sockets";
+import { durationOf } from "../time";
 
 type ActionOf<K extends LinkAction["type"]> = Extract<LinkAction, { type: K }>;
-type ActionHandlers = { [K in LinkAction["type"]]: (action: ActionOf<K>, now: number) => void };
+type ActionHandlers = { [K in LinkAction["type"]]: (action: ActionOf<K>, now: ElapsedMs) => void };
 
 /** What the controller wants to hear from one run. Called synchronously from the driver. */
 export interface LinkListener {
-  onStatus(status: LinkStatus, nowMs: number): void;
-  onEvent(event: LinkEvent, nowMs: number): void;
-  onTick(nowMs: number): void;
+  onStatus(status: LinkStatus, nowMs: ElapsedMs): void;
+  onEvent(event: LinkEvent, nowMs: ElapsedMs): void;
+  onTick(nowMs: ElapsedMs): void;
   /** Baby: microphone level for the meter, about 10 Hz. */
-  onMicLevel(rms: number, nowMs: number): void;
+  onMicLevel(rms: number, nowMs: ElapsedMs): void;
   /** Parent: level of the received audio, about 10 Hz while audio flows. */
-  onRemoteLevel(rms: number, nowMs: number): void;
+  onRemoteLevel(rms: number, nowMs: ElapsedMs): void;
   /** Parent: level of its own microphone while a talk has it attached, about 2 Hz. */
-  onTalkMicLevel(rms: number, nowMs: number): void;
+  onTalkMicLevel(rms: number, nowMs: ElapsedMs): void;
   /** Parent: inbound audio counters every few seconds. */
-  onInboundStats(stats: InboundAudioStats, nowMs: number): void;
+  onInboundStats(stats: InboundAudioStats, nowMs: ElapsedMs): void;
   /** The run is fully torn down. */
   onTornDown(): void;
 }
@@ -210,8 +212,8 @@ export class LinkDriver {
     }
   }
 
-  private execute(action: LinkAction, now: number): void {
-    const run = this.actions[action.type] as (a: LinkAction, now: number) => void;
+  private execute(action: LinkAction, now: ElapsedMs): void {
+    const run = this.actions[action.type] as (a: LinkAction, now: ElapsedMs) => void;
     run(action, now);
   }
 
@@ -240,7 +242,12 @@ export class LinkDriver {
         this.dispatch({ type: "talk_chime_done", attempt: a.attempt }),
       ),
     set_talk_playback: (a, now) =>
-      this.o.media.setTalkPlayback(a.enabled, a.level, a.fade_in_ms, Math.max(0, a.until_ms - now)),
+      this.o.media.setTalkPlayback(
+        a.enabled,
+        a.level,
+        durationOf(a.fade_in_ms),
+        durationOf(Math.max(0, a.until_ms - now)),
+      ),
     emit: (a, now) => {
       if (a.event.type === "status") this.o.listener.onStatus(a.event.status, now);
       else this.o.listener.onEvent(a.event, now);

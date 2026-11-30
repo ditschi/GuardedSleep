@@ -1,4 +1,5 @@
 import type { SilenceRequest } from "../contract";
+import type { ElapsedMs } from "../time";
 
 const SILENCE_TIMEOUT_MS = 10_000;
 const APPLIED_VISIBLE_MS = 6_000;
@@ -12,19 +13,19 @@ export class SilenceRequestTracker {
   private requestedAt = 0;
   private doneAt = 0;
 
-  request(now: number): void {
+  request(now: ElapsedMs): void {
     this.state = "pending";
     this.requestedAt = now;
   }
 
   /** The baby's status arrived; `quietActive` says whether its quiet mode is on. */
-  onPeerStatus(quietActive: boolean, now: number): void {
+  onPeerStatus(quietActive: boolean, now: ElapsedMs): void {
     if (this.state !== "pending" || !quietActive) return;
     this.state = "applied";
     this.doneAt = now;
   }
 
-  tick(now: number): void {
+  tick(now: ElapsedMs): void {
     if (this.state === "pending" && now - this.requestedAt >= SILENCE_TIMEOUT_MS) {
       this.state = "failed";
       this.doneAt = now;

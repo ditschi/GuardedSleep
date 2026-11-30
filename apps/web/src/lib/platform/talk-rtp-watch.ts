@@ -1,4 +1,5 @@
 import { TALK_RTP_GRACE_MS, TALK_RTP_OUTSIDE_PACKETS } from "./policy";
+import type { ElapsedMs } from "../time";
 
 /**
  * Baby: notices talk RTP that arrives while no playback lease is open (`talk_rtp_outside_grant`).
@@ -16,10 +17,10 @@ export class TalkRtpWatch {
    * baseline although no lease was open (or just was). The baseline follows the counter inside a
    * lease and its grace. Same rule as Android's `TalkPlayout.onTalkPackets`.
    */
-  observe(packetsReceived: number, leaseOpen: boolean, nowMs: number): boolean {
+  observe(packetsReceived: number, leaseOpen: boolean, nowMs: ElapsedMs): boolean {
     if (leaseOpen) this.leaseSeenAt = nowMs;
-    const inGrace = this.leaseSeenAt !== null && nowMs - this.leaseSeenAt < TALK_RTP_GRACE_MS;
-    if (leaseOpen || inGrace || this.baseline === null) {
+    const following = leaseOpen || this.inGrace(nowMs);
+    if (following || this.baseline === null) {
       this.baseline = packetsReceived;
       return false;
     }
@@ -28,6 +29,12 @@ export class TalkRtpWatch {
       return true;
     }
     return false;
+  }
+
+  /** The lease closed a moment ago: frames still in flight are not a breach. */
+  private inGrace(nowMs: ElapsedMs): boolean {
+    const seen = this.leaseSeenAt;
+    return seen !== null && nowMs - seen < TALK_RTP_GRACE_MS;
   }
 
   /** A new attempt starts counting from zero. */

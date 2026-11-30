@@ -12,7 +12,7 @@ import {
 } from "./audio";
 import type { LinkSnapshot } from "./alert-sink";
 import type { PeerConnectionCtor } from "./attempt";
-import { FakeTime } from "./test-support";
+import { FakeTime } from "../../test/fake-time";
 import { asContext, asStream, FakeAudioContext, FakeStream, type FakeAnalyser } from "./test-audio";
 import { createWebMediaEngine } from "./web-media";
 
@@ -284,19 +284,21 @@ describe("tonePlanForLink", () => {
   });
 });
 
+/** An alert player on a fake audio context and a manual clock. */
+function make() {
+  const ctx = new FakeAudioContext();
+  const gate = gateOf(ctx);
+  const time = new FakeTime();
+  const player = new AlertPlayer({
+    gate,
+    timers: time,
+    resolveTone: core.resolveAlarmTone,
+    alarmToneDemo: core.alarmToneDemo,
+  });
+  return { ctx, gate, time, player };
+}
+
 describe("AlertPlayer", () => {
-  function make() {
-    const ctx = new FakeAudioContext();
-    const gate = gateOf(ctx);
-    const time = new FakeTime();
-    const player = new AlertPlayer({
-      gate,
-      timers: time,
-      resolveTone: core.resolveAlarmTone,
-      alarmToneDemo: core.alarmToneDemo,
-    });
-    return { ctx, gate, time, player };
-  }
   const freqs = (ctx: FakeAudioContext): number[] => ctx.oscillators.map((o) => o.frequency.value);
 
   it("makes no sound before the unlock gesture", () => {
@@ -370,18 +372,6 @@ describe("AlertPlayer", () => {
 });
 
 describe("AlertPlayer connection alarm tone", () => {
-  function make() {
-    const ctx = new FakeAudioContext();
-    const gate = gateOf(ctx);
-    const time = new FakeTime();
-    const player = new AlertPlayer({
-      gate,
-      timers: time,
-      resolveTone: core.resolveAlarmTone,
-      alarmToneDemo: core.alarmToneDemo,
-    });
-    return { ctx, gate, time, player };
-  }
   const flat = (segments: AlarmTone["soft"]): number[] =>
     segments.flatMap((s) => s.partials.map((p) => p.freq_hz));
   const cycleMs = (tone: AlarmTone): number => tone.alarm.reduce((sum, s) => sum + s.ms, 0);

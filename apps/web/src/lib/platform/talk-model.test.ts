@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AlertSink } from "./alert-sink";
 import { BabyTalkModel, ParentTalkModel, preemptingAlerts } from "./talk-model";
-import { FakeTime } from "./test-support";
+import { FakeTime } from "../../test/fake-time";
+import { durationOf, elapsedAt } from "../time";
 
 const sink = (): AlertSink => ({
   linkState: vi.fn(),
@@ -63,30 +64,30 @@ describe("ParentTalkModel: own microphone hint", () => {
     model.setConnected(true);
     model.onEvent(
       { type: "talk_changed", state: { state: "talking", until_ms: time.now + 30_000 } },
-      time.now,
+      elapsedAt(time.now),
     );
     return { time, model };
   }
 
   it("shows after 2 s without sound while talking, and clears with sound or the end", () => {
     const { time, model } = talking();
-    model.onMicLevel(0, time.now);
+    model.onMicLevel(0, elapsedAt(time.now));
     time.advance(1_900);
-    model.onMicLevel(0.001, time.now);
+    model.onMicLevel(0.001, elapsedAt(time.now));
     expect(model.state.talkMicSilent).toBe(false);
     time.advance(200);
-    model.onMicLevel(0, time.now);
+    model.onMicLevel(0, elapsedAt(time.now));
     expect(model.state.talkMicSilent).toBe(true);
-    model.onMicLevel(0.3, time.now);
+    model.onMicLevel(0.3, elapsedAt(time.now));
     expect(model.state.talkMicSilent).toBe(false);
     time.advance(2_000);
-    model.onMicLevel(0, time.now);
+    model.onMicLevel(0, elapsedAt(time.now));
     time.advance(2_000);
-    model.onMicLevel(0, time.now);
+    model.onMicLevel(0, elapsedAt(time.now));
     expect(model.state.talkMicSilent).toBe(true);
     model.onEvent(
       { type: "talk_changed", state: { state: "ended", reason: "released" } },
-      time.now,
+      elapsedAt(time.now),
     );
     expect(model.state.talkMicSilent).toBe(false);
   });
@@ -94,9 +95,9 @@ describe("ParentTalkModel: own microphone hint", () => {
   it("ignores levels outside a talk", () => {
     const time = new FakeTime();
     const model = new ParentTalkModel(time, () => undefined);
-    model.onMicLevel(0, time.now);
+    model.onMicLevel(0, elapsedAt(time.now));
     time.advance(5_000);
-    model.onMicLevel(0, time.now);
+    model.onMicLevel(0, elapsedAt(time.now));
     expect(model.state.talkMicSilent).toBe(false);
   });
 });
@@ -108,17 +109,19 @@ describe("ParentTalkModel: result notices", () => {
     m.setConnected(true);
     return { time, m };
   }
+  const wait = (time: FakeTime, m: ParentTalkModel, ms: number): void => {
+    time.advance(ms);
+    m.onTick(elapsedAt(time.now));
+  };
   const ended = (m: ParentTalkModel, now: number, reason: "no_answer" | "released" | "stopped") =>
-    m.onEvent({ type: "talk_changed", state: { state: "ended", reason } }, now);
+    m.onEvent({ type: "talk_changed", state: { state: "ended", reason } }, elapsedAt(now));
 
   it("shows an end reason for 8 s", () => {
     const { time, m } = model();
     ended(m, time.now, "no_answer");
-    time.advance(7_999);
-    m.onTick(time.now);
+    wait(time, m, 7_999);
     expect(m.state.talkEnd).toBe("no_answer");
-    time.advance(1);
-    m.onTick(time.now);
+    wait(time, m, 1);
     expect(m.state.talkEnd).toBeNull();
   });
 
@@ -126,37 +129,32 @@ describe("ParentTalkModel: result notices", () => {
     const { time, m } = model();
     m.onEvent(
       { type: "talk_changed", state: { state: "denied", reason: { kind: "off" } } },
-      time.now,
+      elapsedAt(time.now),
     );
-    time.advance(7_999);
-    m.onTick(time.now);
+    wait(time, m, 7_999);
     expect(m.state.talk.kind).toBe("denied");
-    time.advance(1);
-    m.onTick(time.now);
+    wait(time, m, 1);
     expect(m.state.talk.kind).not.toBe("denied");
   });
 
   it("starts no timer for a release or a stop", () => {
     const { time, m } = model();
     ended(m, time.now, "released");
-    time.advance(60_000);
-    m.onTick(time.now);
+    wait(time, m, 60_000);
     // Nothing is shown for these reasons (the screen maps them to no line); the value stays.
     expect(m.state.talkEnd).toBe("released");
     ended(m, time.now, "stopped");
-    time.advance(60_000);
-    m.onTick(time.now);
+    wait(time, m, 60_000);
     expect(m.state.talkEnd).toBe("stopped");
   });
 
   it("keeps 'may not be audible' until the next press", () => {
     const { time, m } = model();
-    m.onEvent({ type: "talk_playback", result: "unconfirmed" }, time.now);
+    m.onEvent({ type: "talk_playback", result: "unconfirmed" }, elapsedAt(time.now));
     ended(m, time.now, "released");
-    time.advance(10 * 60_000);
-    m.onTick(time.now);
+    wait(time, m, 10 * 60_000);
     expect(m.state.talkUnconfirmed).toBe(true);
-    m.onEvent({ type: "talk_changed", state: { state: "requesting" } }, time.now);
+    m.onEvent({ type: "talk_changed", state: { state: "requesting" } }, elapsedAt(time.now));
     expect(m.state.talkUnconfirmed).toBe(false);
   });
 });
@@ -175,7 +173,7 @@ describe("BabyTalkModel", () => {
     model.onEvent({ type: "talk_active", active: false, duration_ms: 5_000 });
     expect(model.state.lastTalk).toMatchObject({
       name: "Chrome on Android",
-      durationMs: 5_000,
+      durationMs: durationOf(5_000),
       // The time is the talk's start, not its end.
       atWallMs: time.wallMs() - 5_000,
     });

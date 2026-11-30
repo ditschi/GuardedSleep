@@ -17,21 +17,23 @@
   import { link } from "../lib/router";
   import { useRouter } from "../lib/router-context";
   import {
-    localOffsetMs,
-    minuteToTimeValue,
-    nextBoundaryWallMs,
     nightActive,
-    timeValueToMinute,
     withNightMode,
     withNightWindow,
+    windowOf,
     type NightMode,
   } from "../lib/night-mode";
+  import { localMoment, nextBoundaryWallMs } from "../lib/night-window";
   import { storeThemeSetting } from "../lib/theme";
   import Banner from "../lib/ui/Banner.svelte";
   import Button from "../lib/ui/Button.svelte";
   import Dialog from "../lib/ui/Dialog.svelte";
   import { formatClock } from "../lib/ui/format";
-  import { NIGHT_MODE_CHOICES } from "../lib/ui/night-choices";
+  import {
+    NIGHT_MODE_CHOICES,
+    minuteToTimeValue,
+    timeValueToMinute,
+  } from "../lib/ui/night-choices";
   import { connectionName } from "../lib/ui/parent-view";
   import { isSignalingUrl, sensitivityOf, thresholdOf } from "../lib/ui/sensitivity";
   import ScreenHeader from "../lib/ui/ScreenHeader.svelte";
@@ -70,9 +72,10 @@
     const minute = timeValueToMinute((event.currentTarget as HTMLInputElement).value);
     if (minute === null) return;
     controller.updateSettings((s) =>
-      which === "from"
-        ? withNightWindow(s, minute, s.nightToMinute)
-        : withNightWindow(s, s.nightFromMinute, minute),
+      withNightWindow(
+        s,
+        which === "from" ? { ...windowOf(s), from: minute } : { ...windowOf(s), to: minute },
+      ),
     );
   }
 
@@ -81,13 +84,10 @@
 
   /** "Now off · turns on at 21:00": the state and, with Automatic, the next change. */
   const nightStatus = $derived.by(() => {
-    const wall = $clock.wallMs;
-    const offset = localOffsetMs(wall);
-    const active = nightActive($settings, wall, offset);
+    const at = localMoment($clock.wallMs);
+    const active = nightActive($settings, at);
     const next =
-      $settings.nightMode === "auto"
-        ? nextBoundaryWallMs($settings.nightFromMinute, $settings.nightToMinute, wall, offset)
-        : null;
+      $settings.nightMode === "auto" ? nextBoundaryWallMs(windowOf($settings), at) : null;
     if (next === null) {
       return $t(
         active ? "native.ui.settings.night.statusOn" : "native.ui.settings.night.statusOff",

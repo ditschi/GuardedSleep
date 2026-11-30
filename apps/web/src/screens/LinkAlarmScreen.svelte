@@ -21,6 +21,7 @@
   import StatusBar from "../lib/ui/StatusBar.svelte";
   import StopDialog from "../lib/ui/StopDialog.svelte";
   import { everySecond } from "../lib/ui/ticker";
+  import type { ElapsedMs } from "../lib/time";
 
   /**
    * S11: the connection alert on the shared template (frames 12, 13, 25, 26) and its sibling full
@@ -49,7 +50,7 @@
   const link = $derived($parent.link);
   const stage = $derived(alertStageOf(link, $everySecond.elapsedMs));
   const firstConnection = $derived(link.phase === "connecting");
-  const clock = (atElapsedMs: number): string =>
+  const clock = (atElapsedMs: ElapsedMs): string =>
     formatClock(elapsedToWall(atElapsedMs, $everySecond), $locale);
 
   const headline = $derived.by(() => {

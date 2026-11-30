@@ -4,6 +4,7 @@ import App from "../App.svelte";
 import { defaultLinkUi } from "../lib/contract";
 import { createFakeController, type FakeController } from "../lib/contract/fake-controller";
 import { locale } from "../lib/i18n/store";
+import { elapsedAt } from "../lib/time";
 
 function open(path: string, controller: FakeController) {
   window.history.replaceState(null, "", path);
@@ -14,7 +15,11 @@ function controllerFor(role: "baby" | "parent"): FakeController {
   const c = createFakeController();
   c.app.update((s) => ({ ...s, role, paired: true, monitoring: true }));
   c.soundUnlocked.set(true);
-  const link = { ...defaultLinkUi(), phase: "connected" as const, lastAliveElapsedMs: 1 };
+  const link = {
+    ...defaultLinkUi(),
+    phase: "connected" as const,
+    lastAliveElapsedMs: elapsedAt(1),
+  };
   if (role === "baby") c.baby.update((b) => ({ ...b, link }));
   else c.parent.update((p) => ({ ...p, link, quietSinceWallMs: Date.now() - 5 * 60_000 }));
   return c;

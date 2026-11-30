@@ -34,7 +34,6 @@ paths = [
   "*.test.ts",
   "*.spec.ts",
   "src/test/*",
-  "test-support.ts",
   "test-audio.ts",
   "src/lib/contract/fake-controller.ts",
 ]

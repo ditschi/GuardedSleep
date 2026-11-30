@@ -47,6 +47,7 @@ import { MergedState } from "./merged-state";
 import { PairingKeeper } from "./pairing-keeper";
 import { createRunListener, type RunHost } from "./run-listener";
 import { newPendingPairing, type RunStart, type Run } from "./run-state";
+import { elapsedAt } from "../time";
 
 /** Tells the controller when the network came back (the core then retries at once). */
 export interface NetworkWatcher {
@@ -252,7 +253,7 @@ export class WebController implements AppController {
       keepMailboxes: (run, mailboxes) => this.keeper.keepMailboxes(run, mailboxes),
       checkPairingTimers: (run, now) => this.keeper.checkTimers(run, now),
     };
-    this.babyModel.setSettings(this.settingsState.threshold, this.settingsState.holdSeconds);
+    this.babyModel.setGate(this.settingsState);
     this.watchPage();
     this.watchSound();
     this.watchBattery();
@@ -349,7 +350,7 @@ export class WebController implements AppController {
     if (settingChanged(before, after, "connectionAlarmTone")) {
       this.deps.tones?.setAlarmTone(after.connectionAlarmTone);
     }
-    this.babyModel.setSettings(after.threshold, after.holdSeconds);
+    this.babyModel.setGate(after);
     if (this.run?.driver) this.applySettingsToRun(this.run, before, after);
   }
 
@@ -455,7 +456,7 @@ export class WebController implements AppController {
       pskB64Url,
       urls,
       startedAt: now,
-      expiresAtElapsedMs: now + INVITE_VALIDITY_MS,
+      expiresAtElapsedMs: elapsedAt(now + INVITE_VALIDITY_MS),
       parentSecret: null,
       pinUntilS: expiresAtS,
     });

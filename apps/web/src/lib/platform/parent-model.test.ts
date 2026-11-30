@@ -3,19 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { ParentMonitorState } from "../contract";
 import type { AlertSink, LinkSnapshot, NoiseKind, Notice } from "./alert-sink";
 import { ParentModel, type ParentEffects } from "./parent-model";
-import { FakeTime } from "./test-support";
+import { FakeTime } from "../../test/fake-time";
+import { elapsedAt } from "../time";
+import { linkStatus } from "../../test/link-status";
 
-const status = (state: LinkState, over: Partial<LinkStatus> = {}): LinkStatus => ({
-  state,
-  level: 0,
-  key: null,
-  cause: null,
-  acknowledged_until: null,
-  last_alive_ms: null,
-  down_since_ms: null,
-  next_level_at_ms: null,
-  ...over,
-});
+const status = linkStatus;
 
 class Sink implements AlertSink {
   log: string[] = [];
@@ -110,7 +102,7 @@ describe("status mapping onto the link ui", () => {
         phase: "reconnecting",
         level: 2,
         causeHint: "server_unreachable",
-        lastAliveElapsedMs: 1500,
+        lastAliveElapsedMs: elapsedAt(1500),
       },
     ],
     [
@@ -127,7 +119,7 @@ describe("status mapping onto the link ui", () => {
     [
       "peer_stopped",
       status("peer_stopped", { last_alive_ms: 9 }),
-      { phase: "peer_stopped", level: 0, lastAliveElapsedMs: 9 },
+      { phase: "peer_stopped", level: 0, lastAliveElapsedMs: elapsedAt(9) },
     ],
     ["stopped", status("stopped"), { phase: "stopped" }],
     [
@@ -143,20 +135,20 @@ describe("status mapping onto the link ui", () => {
     [
       "acknowledged until",
       status("reconnecting", { level: 2, acknowledged_until: 5_000 }),
-      { acknowledgedUntilElapsedMs: 5_000 },
+      { acknowledgedUntilElapsedMs: elapsedAt(5_000) },
     ],
   ];
   it.each(cases)("%s", (_name, input, expected) => {
     const t = setup();
-    t.model.onStatus(input, 0);
+    t.model.onStatus(input, elapsedAt(0));
     expect(t.state.link).toMatchObject(expected);
   });
 
   it("tells the alert sink the snapshot only when it changed", () => {
     const t = setup();
-    t.model.onStatus(status("reconnecting", { level: 2 }), 0);
-    t.model.onStatus(status("reconnecting", { level: 2 }), 100);
-    t.model.onStatus(status("reconnecting", { level: 3 }), 200);
+    t.model.onStatus(status("reconnecting", { level: 2 }), elapsedAt(0));
+    t.model.onStatus(status("reconnecting", { level: 2 }), elapsedAt(100));
+    t.model.onStatus(status("reconnecting", { level: 3 }), elapsedAt(200));
     expect(t.sink.snapshots.map((s) => s.level)).toEqual([2, 3]);
     expect(t.sink.snapshots[0]).toMatchObject({ phase: "reconnecting", wasConnected: false });
   });
@@ -164,7 +156,7 @@ describe("status mapping onto the link ui", () => {
   it("remembers that the link worked once", () => {
     const t = setup();
     t.connect();
-    t.model.onStatus(status("failed_needs_user", { key: "pairing_key_mismatch" }), 10);
+    t.model.onStatus(status("failed_needs_user", { key: "pairing_key_mismatch" }), elapsedAt(10));
     expect(t.sink.snapshots.at(-1)).toMatchObject({
       phase: "failed_needs_user",
       wasConnected: true,
@@ -173,20 +165,29 @@ describe("status mapping onto the link ui", () => {
 
   it("the sink sees a running acknowledgement as acknowledged", () => {
     const t = setup();
-    t.model.onStatus(status("reconnecting", { level: 2, acknowledged_until: 5_000 }), 1_000);
+    t.model.onStatus(
+      status("reconnecting", { level: 2, acknowledged_until: 5_000 }),
+      elapsedAt(1_000),
+    );
     expect(t.sink.snapshots.at(-1)?.acknowledged).toBe(true);
-    t.model.onStatus(status("reconnecting", { level: 2, acknowledged_until: 5_000 }), 6_000);
+    t.model.onStatus(
+      status("reconnecting", { level: 2, acknowledged_until: 5_000 }),
+      elapsedAt(6_000),
+    );
     expect(t.sink.snapshots.at(-1)?.acknowledged).toBe(false);
   });
 
   it("stale pairing hint after 10 minutes of an absent peer", () => {
     const t = setup();
-    t.model.onStatus(status("connecting", { level: 2, cause: "peer_absent" }), 0);
+    t.model.onStatus(status("connecting", { level: 2, cause: "peer_absent" }), elapsedAt(0));
     t.advance(9 * 60_000);
     expect(t.state.link.stalePairingHint).toBe(false);
     t.advance(61_000);
     expect(t.state.link.stalePairingHint).toBe(true);
-    t.model.onStatus(status("connecting", { level: 2, cause: "server_unreachable" }), t.time.now);
+    t.model.onStatus(
+      status("connecting", { level: 2, cause: "server_unreachable" }),
+      elapsedAt(t.time.now),
+    );
     expect(t.state.link.stalePairingHint).toBe(false);
   });
 });
@@ -215,9 +216,9 @@ describe("events", () => {
   });
 
   it("a new outage replaces the restored card", () => {
-    t.model.onStatus(status("connected"), 0);
+    t.model.onStatus(status("connected"), elapsedAt(0));
     t.event({ type: "link_restored", down_ms: 75_000 });
-    t.model.onStatus(status("reconnecting", { level: 0 }), 10_000);
+    t.model.onStatus(status("reconnecting", { level: 0 }), elapsedAt(10_000));
     expect(t.state.restoredAfterMs).toBeNull();
     expect(t.state.missed).toBeNull();
   });
@@ -234,7 +235,10 @@ describe("events", () => {
   });
 
   it("alarm_acknowledged re-publishes the link snapshot", () => {
-    t.model.onStatus(status("reconnecting", { level: 2, acknowledged_until: 400_000 }), 0);
+    t.model.onStatus(
+      status("reconnecting", { level: 2, acknowledged_until: 400_000 }),
+      elapsedAt(0),
+    );
     const before = t.sink.snapshots.length;
     t.event({ type: "alarm_acknowledged", until_ms: 400_000 });
     expect(t.sink.snapshots.length).toBe(before); // unchanged snapshot is not repeated
@@ -284,7 +288,7 @@ describe("events", () => {
       // The same sink call as a real alert, flagged as a test.
       expect(t.sink.noise).toEqual([["new", true, false]]);
       t.advance(31_000);
-      t.model.onTick(t.time.now);
+      t.model.onTick(elapsedAt(t.time.now));
       expect(t.state.noiseIsTest).toBe(false);
       expect(t.state.lastSound).toBeNull();
     });
@@ -302,7 +306,7 @@ describe("events", () => {
       t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: true });
       expect(t.effects.log.at(-1)).toBe("mute:true");
       expect(t.state.noiseAlertActive).toBe(true);
-      t.model.setListen("on", t.time.now);
+      t.model.setListen("on", elapsedAt(t.time.now));
       t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: true });
       expect(t.effects.log.at(-1)).toBe("mute:false");
     });
@@ -328,7 +332,7 @@ describe("events", () => {
     it("loud received audio keeps the event alive and extends its duration", () => {
       t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
       t.advance(60_000);
-      t.model.onRemoteLevel(0.5, t.time.now);
+      t.model.onRemoteLevel(0.5, elapsedAt(t.time.now));
       t.advance(100_000);
       expect(t.state.noiseAlertActive).toBe(true); // 100 s since the last loud level
       expect(t.state.lastSound?.durationMs).toBe(60_000);
@@ -348,7 +352,7 @@ describe("events", () => {
       expect(t.state.level).toBeCloseTo(0.3);
       t.advance(12_500);
       expect(t.state.level).toBeLessThan(0.01);
-      t.model.onRemoteLevel(0.6, t.time.now);
+      t.model.onRemoteLevel(0.6, elapsedAt(t.time.now));
       expect(t.state.level).toBeCloseTo(0.6);
       t.advance(1_000);
       expect(t.state.level).toBeLessThan(0.5);
@@ -357,8 +361,8 @@ describe("events", () => {
     });
 
     it("is zero while not connected", () => {
-      t.model.onRemoteLevel(0.6, t.time.now);
-      t.model.onStatus(status("reconnecting", { level: 1 }), t.time.now);
+      t.model.onRemoteLevel(0.6, elapsedAt(t.time.now));
+      t.model.onStatus(status("reconnecting", { level: 1 }), elapsedAt(t.time.now));
       expect(t.state.level).toBe(0);
     });
   });
@@ -417,7 +421,7 @@ describe("events", () => {
     });
 
     it("applies a pending silence request when the baby reports the rule", () => {
-      t.model.requestSilence(t.time.now);
+      t.model.requestSilence(elapsedAt(t.time.now));
       expect(t.state.silenceRequest).toBe("pending");
       t.event({ type: "peer_status", status: { ...base, quiet_active: true } });
       expect(t.state.silenceRequest).toBe("applied");
@@ -426,7 +430,7 @@ describe("events", () => {
     });
 
     it("fails a silence request that is not answered within 10 s", () => {
-      t.model.requestSilence(t.time.now);
+      t.model.requestSilence(elapsedAt(t.time.now));
       t.advance(10_500);
       expect(t.state.silenceRequest).toBe("failed");
     });
@@ -435,9 +439,9 @@ describe("events", () => {
   describe("missed_events and quiet since", () => {
     function outage(): void {
       t.advance(5_000);
-      t.model.onStatus(status("reconnecting", { level: 1 }), t.time.now);
+      t.model.onStatus(status("reconnecting", { level: 1 }), elapsedAt(t.time.now));
       t.advance(20_000);
-      t.model.onStatus(status("connected"), t.time.now);
+      t.model.onStatus(status("connected"), elapsedAt(t.time.now));
     }
 
     it("a complete empty summary restores the quiet time from before the outage", () => {
@@ -495,26 +499,26 @@ describe("events", () => {
   describe("listen", () => {
     it("is refused while not connected", () => {
       const off = setup();
-      off.model.onStatus(status("reconnecting", { level: 1 }), 0);
-      expect(off.model.setListen("on", 0)).toBe(false);
+      off.model.onStatus(status("reconnecting", { level: 1 }), elapsedAt(0));
+      expect(off.model.setListen("on", elapsedAt(0))).toBe(false);
       expect(off.state.listen).toBe("off");
     });
 
     it("unmutes the playout and follows the mode", () => {
-      expect(t.model.setListen("on", t.time.now)).toBe(true);
+      expect(t.model.setListen("on", elapsedAt(t.time.now))).toBe(true);
       expect(t.state.listen).toBe("on");
       expect(t.effects.log).toContain("mute:false");
     });
 
     it("the baby ending listen resets the mode", () => {
-      t.model.setListen("on", t.time.now);
+      t.model.setListen("on", elapsedAt(t.time.now));
       t.event({ type: "listen_changed", enabled: false });
       expect(t.state.listen).toBe("off");
       expect(t.effects.log).toContain("listenStopped");
     });
 
     it("listening stops by itself after 60 minutes", () => {
-      t.model.setListen("on", t.time.now);
+      t.model.setListen("on", elapsedAt(t.time.now));
       t.advance(59 * 60_000);
       expect(t.state.listen).toBe("on");
       t.advance(61_000);
@@ -544,7 +548,7 @@ describe("events", () => {
       t.model.snooze(10);
       t.advance(598_000);
       t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: true });
-      t.model.onRemoteLevel(0.5, t.time.now);
+      t.model.onRemoteLevel(0.5, elapsedAt(t.time.now));
       t.sink.noise.length = 0;
       t.advance(3_000);
       expect(t.sink.noise).toEqual([["new", false, false]]);
@@ -552,17 +556,17 @@ describe("events", () => {
   });
 
   it("link quality follows the packet loss of the last stats interval", () => {
-    t.model.onInboundStats({ packetsReceived: 100, packetsLost: 0 }, t.time.now);
-    t.model.onInboundStats({ packetsReceived: 300, packetsLost: 2 }, t.time.now);
+    t.model.onInboundStats({ packetsReceived: 100, packetsLost: 0 }, elapsedAt(t.time.now));
+    t.model.onInboundStats({ packetsReceived: 300, packetsLost: 2 }, elapsedAt(t.time.now));
     expect(t.state.link.quality).toBe("good");
-    t.model.onInboundStats({ packetsReceived: 500, packetsLost: 22 }, t.time.now);
+    t.model.onInboundStats({ packetsReceived: 500, packetsLost: 22 }, elapsedAt(t.time.now));
     expect(t.state.link.quality).toBe("medium");
-    t.model.onInboundStats({ packetsReceived: 700, packetsLost: 122 }, t.time.now);
+    t.model.onInboundStats({ packetsReceived: 700, packetsLost: 122 }, elapsedAt(t.time.now));
     expect(t.state.link.quality).toBe("poor");
     // Too few packets to judge keeps the last value; leaving connected forgets it.
-    t.model.onInboundStats({ packetsReceived: 705, packetsLost: 122 }, t.time.now);
+    t.model.onInboundStats({ packetsReceived: 705, packetsLost: 122 }, elapsedAt(t.time.now));
     expect(t.state.link.quality).toBe("poor");
-    t.model.onStatus(status("reconnecting", { level: 1 }), t.time.now);
+    t.model.onStatus(status("reconnecting", { level: 1 }), elapsedAt(t.time.now));
     t.connect();
     expect(t.state.link.quality).toBe("unknown");
   });
@@ -606,7 +610,7 @@ describe("events", () => {
 
     it("waits for the missed-sound report after an outage", () => {
       t.connect();
-      t.model.onStatus(status("reconnecting", { level: 1 }), t.time.now);
+      t.model.onStatus(status("reconnecting", { level: 1 }), elapsedAt(t.time.now));
       t.connect();
       expect(t.state.quietSinceWallMs).toBeNull();
       // The report is still pending: a talk must not make the outage look quiet.

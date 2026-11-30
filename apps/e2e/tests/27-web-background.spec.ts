@@ -1,5 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
-import { join } from "node:path";
+import { expect, test } from "@playwright/test";
 import {
   pageGuardStub,
   setHidden,
@@ -7,8 +6,8 @@ import {
   skewClock,
   wakeLockStub,
 } from "./utils/browser-stubs";
-import { fixturesDir, launchDualContexts, type DualContexts } from "./utils/dual-context";
-import { CLIPBOARD_PERMISSIONS, withBanner, expectNoAxeViolations, pairWeb } from "./utils/web";
+import { stopParent, withPairedDual, type DualSetup } from "./utils/dual-test";
+import { expectNoAxeViolations, waitForBarKind, withBanner } from "./utils/web";
 
 /**
  * Background-loss reporting (task 7.3): a notification when the monitoring page is hidden, the
@@ -16,32 +15,11 @@ import { CLIPBOARD_PERMISSIONS, withBanner, expectNoAxeViolations, pairWeb } fro
  * parent, and the resume-from-sleep warning (a clock skew stands in for the sleeping laptop).
  */
 
-async function launch(): Promise<DualContexts> {
-  const dual = await launchDualContexts({
-    babyFakeWav: join(fixturesDir, "silence-30s.wav"),
-    parentFakeWav: join(fixturesDir, "silence-30s.wav"),
-    permissions: CLIPBOARD_PERMISSIONS,
-  });
-  for (const ctx of [dual.baby, dual.parent]) {
-    // A held wake lock keeps its own warnings out of these tests.
-    await ctx.addInitScript(wakeLockStub);
-    await ctx.addInitScript(pageGuardStub);
-  }
-  return dual;
-}
-
-const connected = async (page: Page): Promise<void> => {
-  await expect(page.getByTestId("status_bar")).toHaveAttribute("data-kind", "connected", {
-    timeout: 60_000,
-  });
-};
+// A held wake lock keeps its own warnings out of these tests.
+const GUARDED: DualSetup = { stubs: [wakeLockStub, pageGuardStub] };
 
 test("hidden parent page: notification, away report on return, no alarm for a short stay", async () => {
-  test.setTimeout(180_000);
-  const dual = await launch();
-  const parent = dual.parentPage;
-  try {
-    await pairWeb(dual);
+  await withPairedDual(GUARDED, async ({ parentPage: parent }) => {
     await expect(parent.getByTestId("parent_banner_browser_away")).toHaveCount(0);
 
     // Another tab comes to the front: the page says so in a system notification.
@@ -77,18 +55,12 @@ test("hidden parent page: notification, away report on return, no alarm for a sh
     await setHidden(parent, true);
     await setHidden(parent, false);
     await expect(parent.getByTestId("parent_banner_browser_away")).toHaveCount(0);
-    await connected(parent);
-  } finally {
-    await dual.dispose();
-  }
+    await waitForBarKind(parent, "connected");
+  });
 });
 
 test("hidden baby page: the parent sees the warning, the baby sees the report on return", async () => {
-  test.setTimeout(180_000);
-  const dual = await launch();
-  const { babyPage: baby, parentPage: parent } = dual;
-  try {
-    await pairWeb(dual);
+  await withPairedDual(GUARDED, async ({ babyPage: baby, parentPage: parent }) => {
     await setHidden(baby, true);
     await withBanner(parent, "unit_warning_page_hidden", (card) => expect(card).toBeVisible());
     await expect
@@ -101,18 +73,11 @@ test("hidden baby page: the parent sees the warning, the baby sees the report on
     await expect(parent.getByTestId("parent_banner_unit_warning_page_hidden")).toHaveCount(0, {
       timeout: 30_000,
     });
-  } finally {
-    await dual.dispose();
-  }
+  });
 });
 
 test("resume from sleep: both pages warn, the parent is told about the baby device", async () => {
-  test.setTimeout(180_000);
-  const dual = await launch();
-  const { babyPage: baby, parentPage: parent } = dual;
-  try {
-    await pairWeb(dual);
-
+  await withPairedDual(GUARDED, async ({ babyPage: baby, parentPage: parent }) => {
     // The baby laptop sleeps for 20 minutes; its next timer finds the clock far ahead.
     await skewClock(baby, 20 * 60_000);
     const away = baby.getByTestId("away_notice");
@@ -131,17 +96,11 @@ test("resume from sleep: both pages warn, the parent is told about the baby devi
       (card) => expect(card).toHaveAttribute("data-away", "sleep"),
       15_000,
     );
-  } finally {
-    await dual.dispose();
-  }
+  });
 });
 
 test("leaving the page while monitoring asks for a confirmation", async () => {
-  test.setTimeout(120_000);
-  const dual = await launch();
-  const parent = dual.parentPage;
-  try {
-    await pairWeb(dual);
+  await withPairedDual({ ...GUARDED, timeoutMs: 120_000 }, async ({ parentPage: parent }) => {
     const dialogs: string[] = [];
     parent.on("dialog", (dialog) => {
       dialogs.push(dialog.type());
@@ -160,9 +119,7 @@ test("leaving the page while monitoring asks for a confirmation", async () => {
     await expect(parent.getByTestId("parent_headline")).toBeVisible();
 
     // After stopping, nothing holds the page back.
-    await parent.getByTestId("parent_overflow").click();
-    await parent.getByTestId("parent_stop").click();
-    await parent.getByTestId("dialog_stop_confirm").click();
+    await stopParent(parent);
     await expect(parent.getByTestId("role_title")).toBeVisible();
     const preventedAfterStop = await parent.evaluate(() => {
       const event = new Event("beforeunload", { cancelable: true });
@@ -170,7 +127,5 @@ test("leaving the page while monitoring asks for a confirmation", async () => {
       return event.defaultPrevented;
     });
     expect(preventedAfterStop).toBe(false);
-  } finally {
-    await dual.dispose();
-  }
+  });
 });

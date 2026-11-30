@@ -9,7 +9,8 @@ import {
   requestMicrophone,
 } from "./talk-audio";
 import { TalkRtpWatch } from "./talk-rtp-watch";
-import { FakeAttempt, FakeTime } from "./test-support";
+import { FakeAttempt } from "../../test/fake-media";
+import { FakeTime } from "../../test/fake-time";
 import {
   asContext,
   asStream,
@@ -20,6 +21,8 @@ import {
 } from "./test-audio";
 import { TALK_LIMITER_CEILING, talkLevelGain } from "./policy";
 import { createWebMediaEngine } from "./web-media";
+import { elapsedAt } from "../time";
+import { durationOf } from "../time";
 
 function makePlayback() {
   const ctx = new FakeAudioContext();
@@ -68,7 +71,7 @@ describe("baby talk playback", () => {
 
   it("opens only inside the lease and fades in to the level's gain", () => {
     const { ctx, playback, shaper, track } = makePlayback();
-    playback.open(50, 800, 12_000);
+    playback.open(50, durationOf(800), durationOf(12_000));
     expect(reachesDestination(ctx, shaper!)).toBe(true);
     expect(track.enabled).toBe(true);
     expect(playback.isOpen).toBe(true);
@@ -79,14 +82,14 @@ describe("baby talk playback", () => {
   it("schedules the end on the audio clock at grant time", () => {
     const { ctx, playback } = makePlayback();
     ctx.currentTime = 5;
-    playback.open(10, 800, 12_000);
+    playback.open(10, durationOf(800), durationOf(12_000));
     // 12 s after the grant on the audio clock, whatever the page's timers do.
     expect(ctx.gains[0]!.gain.ramps).toContainEqual(["set", 0, 17]);
   });
 
   it("disconnects at the lease deadline by a platform timer too", () => {
     const { ctx, time, playback, shaper, track } = makePlayback();
-    playback.open(10, 800, 3_000);
+    playback.open(10, durationOf(800), durationOf(3_000));
     time.advance(2_999);
     expect(playback.isOpen).toBe(true);
     time.advance(1);
@@ -97,7 +100,7 @@ describe("baby talk playback", () => {
 
   it("close ends the lease at once and is idempotent", () => {
     const { ctx, playback, shaper } = makePlayback();
-    playback.open(10, 800, 20_000);
+    playback.open(10, durationOf(800), durationOf(20_000));
     playback.close();
     playback.close();
     expect(reachesDestination(ctx, shaper!)).toBe(false);
@@ -145,14 +148,14 @@ describe("baby talk playback", () => {
     ctx.analysers[0]!.samples = [0.2, -0.2];
     time.advance(20);
     expect(playback.drainRms()).toBeNull();
-    playback.open(10, 800, 10_000);
+    playback.open(10, durationOf(800), durationOf(10_000));
     time.advance(20);
     expect(playback.drainRms()).toBeCloseTo(0.2, 6);
   });
 
   it("release tears the whole graph down", () => {
     const { time, playback, track } = makePlayback();
-    playback.open(10, 800, 10_000);
+    playback.open(10, durationOf(800), durationOf(10_000));
     playback.release();
     expect(time.pending()).toBe(0);
     expect(track.enabled).toBe(false);
@@ -249,32 +252,32 @@ describe("microphone permission step", () => {
 describe("TalkRtpWatch", () => {
   it("reports packets outside a lease once, not inside one or just after", () => {
     const w = new TalkRtpWatch();
-    expect(w.observe(0, false, 0)).toBe(false);
-    expect(w.observe(0, false, 1_000)).toBe(false);
-    expect(w.observe(50, true, 2_000)).toBe(false);
+    expect(w.observe(0, false, elapsedAt(0))).toBe(false);
+    expect(w.observe(0, false, elapsedAt(1_000))).toBe(false);
+    expect(w.observe(50, true, elapsedAt(2_000))).toBe(false);
     // The parent's last frames after the lease closed are inside the grace (1.5 s).
-    expect(w.observe(60, false, 3_000)).toBe(false);
-    expect(w.observe(70, false, 3_499)).toBe(false);
+    expect(w.observe(60, false, elapsedAt(3_000))).toBe(false);
+    expect(w.observe(70, false, elapsedAt(3_499))).toBe(false);
     // The grace is over: the baseline is 70, and 5 more packets are still not a breach.
-    expect(w.observe(75, false, 3_500)).toBe(false);
-    expect(w.observe(76, false, 4_500)).toBe(true);
-    expect(w.observe(90, false, 5_500)).toBe(false);
+    expect(w.observe(75, false, elapsedAt(3_500))).toBe(false);
+    expect(w.observe(76, false, elapsedAt(4_500))).toBe(true);
+    expect(w.observe(90, false, elapsedAt(5_500))).toBe(false);
   });
 
   it("needs more than five packets since the baseline on a line that never had a lease", () => {
     const w = new TalkRtpWatch();
-    w.observe(0, false, 0);
-    expect(w.observe(5, false, 1_000)).toBe(false);
-    expect(w.observe(6, false, 2_000)).toBe(true);
+    w.observe(0, false, elapsedAt(0));
+    expect(w.observe(5, false, elapsedAt(1_000))).toBe(false);
+    expect(w.observe(6, false, elapsedAt(2_000))).toBe(true);
   });
 
   it("starts again after a reset", () => {
     const w = new TalkRtpWatch();
-    w.observe(0, false, 0);
-    expect(w.observe(10, false, 1_000)).toBe(true);
+    w.observe(0, false, elapsedAt(0));
+    expect(w.observe(10, false, elapsedAt(1_000))).toBe(true);
     w.reset();
-    w.observe(0, false, 2_000);
-    expect(w.observe(10, false, 3_000)).toBe(true);
+    w.observe(0, false, elapsedAt(2_000));
+    expect(w.observe(10, false, elapsedAt(3_000))).toBe(true);
   });
 });
 

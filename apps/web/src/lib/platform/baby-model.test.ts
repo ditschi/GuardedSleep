@@ -2,19 +2,11 @@ import type { LinkStatus } from "@guardedsleep/core-wasm";
 import { describe, expect, it } from "vitest";
 import type { BabyMonitorState } from "../contract";
 import { BabyModel } from "./baby-model";
-import { FakeTime } from "./test-support";
+import { FakeTime } from "../../test/fake-time";
+import { elapsedAt } from "../time";
+import { linkStatus } from "../../test/link-status";
 
-const status = (state: LinkStatus["state"], over: Partial<LinkStatus> = {}): LinkStatus => ({
-  state,
-  level: 0,
-  key: null,
-  cause: null,
-  acknowledged_until: null,
-  last_alive_ms: null,
-  down_since_ms: null,
-  next_level_at_ms: null,
-  ...over,
-});
+const status = linkStatus;
 
 function setup() {
   const time = new FakeTime();
@@ -39,7 +31,7 @@ describe("BabyModel", () => {
     [status("connected", { level: 3 }), { phase: "connected", level: 0 }],
     [
       status("reconnecting", { level: 1, last_alive_ms: 40 }),
-      { phase: "reconnecting", lastAliveElapsedMs: 40 },
+      { phase: "reconnecting", lastAliveElapsedMs: elapsedAt(40) },
     ],
     [status("peer_stopped"), { phase: "peer_stopped" }],
     [
@@ -57,20 +49,20 @@ describe("BabyModel", () => {
 
   it("shows the microphone level clamped to 0..1", () => {
     const t = setup();
-    t.model.onMicLevel(0.4, 0);
+    t.model.onMicLevel(0.4, elapsedAt(0));
     expect(t.state.micLevel).toBeCloseTo(0.4);
-    t.model.onMicLevel(3, 100);
+    t.model.onMicLevel(3, elapsedAt(100));
     expect(t.state.micLevel).toBe(1);
   });
 
   it("flags a microphone that delivers only digital silence for 30 s", () => {
     const t = setup();
-    t.model.onMicLevel(0, 0);
-    t.model.onMicLevel(0, 29_000);
+    t.model.onMicLevel(0, elapsedAt(0));
+    t.model.onMicLevel(0, elapsedAt(29_000));
     expect(t.state.micSilent).toBe(false);
-    t.model.onMicLevel(0, 30_000);
+    t.model.onMicLevel(0, elapsedAt(30_000));
     expect(t.state.micSilent).toBe(true);
-    t.model.onMicLevel(0.01, 31_000);
+    t.model.onMicLevel(0.01, elapsedAt(31_000));
     expect(t.state.micSilent).toBe(false);
   });
 
@@ -90,7 +82,7 @@ describe("BabyModel", () => {
 
   it("ignores events that only matter to the parent", () => {
     const t = setup();
-    t.model.setSettings(0.12, 5);
+    t.model.setGate({ threshold: 0.12, holdSeconds: 5 });
     const before = t.state;
     t.model.onEvent({ type: "peer_stopped" });
     t.model.onEvent({ type: "link_lost", down_ms: 1 });
@@ -99,7 +91,7 @@ describe("BabyModel", () => {
 
   it("keeps the gate settings across a reset and clears the rest", () => {
     const t = setup();
-    t.model.setSettings(0.4, 9);
+    t.model.setGate({ threshold: 0.4, holdSeconds: 9 });
     t.model.setKioskLocked(true);
     t.model.onStatus(status("connected"));
     t.model.reset();

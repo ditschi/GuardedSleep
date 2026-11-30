@@ -1,9 +1,10 @@
 import { get } from "svelte/store";
 import { afterEach, describe, expect, it } from "vitest";
+import { createTranslator } from "./i18n/translate";
 import {
   createRouter,
+  documentTitle,
   focusRouteHeading,
-  formatDocumentTitle,
   link,
   matchRoute,
   ROUTES,
@@ -153,8 +154,13 @@ describe("route chrome", () => {
     document.body.innerHTML = "<main></main>";
     expect(focusRouteHeading(document.body)).toBe(false);
   });
+});
 
-  it("formats the document title", () => {
-    expect(formatDocumentTitle("Settings", "GuardedSleep")).toBe("Settings · GuardedSleep");
+describe("documentTitle", () => {
+  it("names the screen and the app", () => {
+    const t = createTranslator("en");
+    expect(documentTitle(matchRoute("/settings"), t)).toBe(
+      `${t("webShell.route.settings")} · ${t("meta.appTitle")}`,
+    );
   });
 });

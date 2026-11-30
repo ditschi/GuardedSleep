@@ -1,9 +1,10 @@
 import type { MessageKey } from "../i18n/keys";
 import type { Translate } from "../i18n/translate";
+import { durationBetween, type DurationMs, type ElapsedMs } from "../time";
 
 /** "4:32": the countdown of a pairing code. Never negative. */
-export function formatCountdown(remainingMs: number): string {
-  const total = Math.max(0, Math.ceil(remainingMs / 1000));
+export function formatCountdown(remaining: DurationMs): string {
+  const total = Math.max(0, Math.ceil(remaining / 1000));
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
@@ -13,14 +14,17 @@ export function formatCountdown(remainingMs: number): string {
  * "1:12": how long something has been going on, whole seconds truncated like the Android counter
  * (a count-up never runs ahead of the clock; `formatCountdown` rounds up for a count-down).
  */
-export function formatElapsed(ms: number): string {
+export function formatElapsed(ms: DurationMs): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   return `${Math.floor(total / 60)}:${(total % 60).toString().padStart(2, "0")}`;
 }
 
 /** Milliseconds left until a monotonic deadline; null when there is none. */
-export function remainingMs(deadlineElapsedMs: number | null, nowElapsedMs: number): number | null {
-  return deadlineElapsedMs === null ? null : Math.max(0, deadlineElapsedMs - nowElapsedMs);
+export function remainingMs(
+  deadlineElapsedMs: ElapsedMs | null,
+  nowElapsedMs: ElapsedMs,
+): DurationMs | null {
+  return deadlineElapsedMs === null ? null : durationBetween(nowElapsedMs, deadlineElapsedMs);
 }
 
 /** A clock time for the user ("22:41"), in the language of the page. */
@@ -29,7 +33,7 @@ export function formatClock(wallMs: number, locale: string): string {
 }
 
 /** "45 s", "2 min", "1 h 5 min": the catalogue's duration messages, never below one second. */
-export function formatDuration(t: Translate, ms: number): string {
+export function formatDuration(t: Translate, ms: DurationMs): string {
   const seconds = Math.max(1, Math.round(ms / 1000));
   if (seconds < 60) return t("native.ui.common.durationSec", { seconds });
   const minutes = Math.floor(seconds / 60);
@@ -59,7 +63,7 @@ export function levelWordKey(level: number): MessageKey {
  * `{duration}` in running text: "48 s", "1 min 48 s", "2 min" (durations in words, never `m:ss`;
  * `redesign-calm-ui` design section 8).
  */
-export function formatDurationWords(t: Translate, ms: number): string {
+export function formatDurationWords(t: Translate, ms: DurationMs): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   if (total < 60) return t("native.ui.common.durationSec", { seconds: total });
   const min = t("native.ui.common.durationMin", { minutes: Math.floor(total / 60) });
@@ -69,7 +73,7 @@ export function formatDurationWords(t: Translate, ms: number): string {
 }
 
 /** "1 minute 12 seconds" for the screen reader; the visible counter stays digits. */
-export function spokenDuration(t: Translate, ms: number): string {
+export function spokenDuration(t: Translate, ms: DurationMs): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;

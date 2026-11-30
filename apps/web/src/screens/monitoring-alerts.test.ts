@@ -4,6 +4,7 @@ import { type LinkUi } from "../lib/contract";
 import { type FakeController } from "../lib/contract/fake-controller";
 import { elapsedToWall } from "../lib/ui/parent-view";
 import { link, open, parentController, resetScreenAfterEach } from "../test/screen-fixtures";
+import { elapsedAt } from "../lib/time";
 
 resetScreenAfterEach();
 
@@ -133,9 +134,9 @@ describe("S11 connection alert", () => {
       link: link({
         phase: "reconnecting",
         level: 2,
-        lastAliveElapsedMs: now - 120_500,
-        downSinceElapsedMs: now - 120_500,
-        nextLevelAtElapsedMs: now + 60_000,
+        lastAliveElapsedMs: elapsedAt(now - 120_500),
+        downSinceElapsedMs: elapsedAt(now - 120_500),
+        nextLevelAtElapsedMs: elapsedAt(now + 60_000),
         causeHint: "peer_absent",
         ...over,
       }),
@@ -172,10 +173,10 @@ describe("S11 connection alert", () => {
 
   it("shows the next-stage time as next_level_at_ms on the wall clock", async () => {
     open("/parent", c);
-    const at = Date.now() + 90_000;
+    const at = elapsedAt(Date.now() + 90_000);
     lose({ nextLevelAtElapsedMs: at });
     const expected = new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit" }).format(
-      elapsedToWall(at, { elapsedMs: Date.now(), wallMs: Date.now() }),
+      elapsedToWall(at, { elapsedMs: elapsedAt(Date.now()), wallMs: Date.now() }),
     );
     expect(await screen.findByTestId("link_alarm_sentence")).toHaveTextContent(expected);
   });
@@ -207,7 +208,7 @@ describe("S11 connection alert", () => {
       link: {
         ...p.link,
         nextLevelAtElapsedMs: null,
-        acknowledgedUntilElapsedMs: Date.now() + 300_000,
+        acknowledgedUntilElapsedMs: elapsedAt(Date.now() + 300_000),
       },
     }));
     await waitFor(() =>
@@ -347,7 +348,7 @@ describe("S11 connection alert", () => {
     open("/parent", c);
     c.parent.update((p) => ({
       ...p,
-      link: link({ phase: "reconnecting", level: 1, lastAliveElapsedMs: Date.now() }),
+      link: link({ phase: "reconnecting", level: 1, lastAliveElapsedMs: elapsedAt(Date.now()) }),
     }));
     await fireEvent.click(await screen.findByTestId("parent_help_reconnect"));
     expect(screen.getByTestId("sheet_help_reconnect")).toHaveTextContent(

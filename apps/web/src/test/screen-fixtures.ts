@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { afterEach, expect } from "vitest";
 import App from "../App.svelte";
-import { defaultLinkUi, type LinkUi } from "../lib/contract";
+import { defaultLinkUi, type LinkUi, type Role } from "../lib/contract";
 import { createFakeController, type FakeController } from "../lib/contract/fake-controller";
 import { locale } from "../lib/i18n/store";
 import { keepOpenDismissed } from "../lib/ui/browser-notes";
+import { elapsedAt } from "../lib/time";
 
 /** Shared fixtures of the monitor screen tests: open a route, build a baby or parent controller. */
 
@@ -28,11 +29,26 @@ export function parentController(): FakeController {
   c.soundUnlocked.set(true);
   c.parent.update((p) => ({
     ...p,
-    link: link({ phase: "connected", lastAliveElapsedMs: Date.now() }),
+    link: link({ phase: "connected", lastAliveElapsedMs: elapsedAt(Date.now()) }),
     quietSinceWallMs: Date.now() - 5 * 60_000,
   }));
   return c;
 }
+
+/** A paired, monitoring device of `role` whose link is connected and whose sound is unlocked. */
+export function connectedController(role: Role, monitoring = true): FakeController {
+  const c = createFakeController();
+  c.app.update((s) => ({ ...s, role, paired: true, monitoring }));
+  c.soundUnlocked.set(true);
+  const connected = link({ phase: "connected" });
+  if (role === "baby") c.baby.update((b) => ({ ...b, link: connected }));
+  else c.parent.update((p) => ({ ...p, link: connected }));
+  return c;
+}
+
+/** The test id that shows the monitor of `role` is on screen. */
+export const monitorReadyId = (role: Role): string =>
+  role === "baby" ? "baby_status" : "parent_headline";
 
 /** Puts the page back as the next test expects it; call once per test file. */
 export function resetScreenAfterEach(): void {
@@ -65,7 +81,11 @@ export function babyFailsWith(c: FakeController, failureKey: string): void {
 export function parentLinkDown(c: FakeController, level: number, downForMs: number): void {
   c.parent.update((p) => ({
     ...p,
-    link: link({ phase: "reconnecting", level, downSinceElapsedMs: Date.now() - downForMs }),
+    link: link({
+      phase: "reconnecting",
+      level,
+      downSinceElapsedMs: elapsedAt(Date.now() - downForMs),
+    }),
   }));
 }
 

@@ -11,6 +11,7 @@
     TALK_LOCK_DISTANCE,
   } from "./talk-constants";
   import { stateLine, unavailableLine, type TalkHint, type TalkView } from "./talk-view";
+  import type { ElapsedMs } from "../time";
 
   /**
    * The Talk tile of the dock (`redesign-calm-ui` design section 9). Hold-to-talk behaves as
@@ -23,7 +24,7 @@
     /** What the browser adds: no microphone support here. */
     web: WebTalkState;
     /** The monotonic clock of the page (countdowns). */
-    nowMs: number;
+    nowMs: ElapsedMs;
     /** The wall clock, for "at 02:10". */
     nowWallMs: number;
     /** The hold time passed: start the talk. */

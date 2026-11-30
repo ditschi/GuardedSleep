@@ -10,6 +10,7 @@ import type { Translate } from "../i18n/translate";
 import type { GlyphName, Tone } from "./glyphs";
 import { coreMessageKey } from "./messages";
 import type { Instant } from "./ticker";
+import { durationBetween, durationOf, type DurationMs, type ElapsedMs } from "../time";
 
 /*
  * What the parent screens show, derived from the contract model: the ambient bar, the headline,
@@ -137,20 +138,20 @@ export const STATUS_SUB_KEY: Readonly<Partial<Record<StatusKind, MessageKey>>> =
 };
 
 /** The outage start on the core clock; the last contact when the core sent no start. */
-export function outageStartElapsedMs(link: LinkUi): number | null {
+export function outageStartElapsedMs(link: LinkUi): ElapsedMs | null {
   return link.downSinceElapsedMs ?? link.lastAliveElapsedMs;
 }
 
 /** How long the link has been down; 0 when nothing is known. */
-export function downForMs(link: LinkUi, nowElapsedMs: number): number {
+export function downForMs(link: LinkUi, nowElapsedMs: ElapsedMs): DurationMs {
   const start = outageStartElapsedMs(link);
-  return start === null ? 0 : Math.max(0, nowElapsedMs - start);
+  return start === null ? durationOf(0) : durationBetween(start, nowElapsedMs);
 }
 
 /** The three stages of the full-screen connection alert. */
 export type AlertStage = "vibrating" | "loud" | "paused";
 
-export function alertStageOf(link: LinkUi, nowElapsedMs: number): AlertStage {
+export function alertStageOf(link: LinkUi, nowElapsedMs: ElapsedMs): AlertStage {
   if (link.acknowledgedUntilElapsedMs !== null && link.acknowledgedUntilElapsedMs > nowElapsedMs) {
     return "paused";
   }
@@ -162,7 +163,7 @@ export function alertStageOf(link: LinkUi, nowElapsedMs: number): AlertStage {
  * clocks is constant, so the shown time does not move while the screen ticks. On the web the core
  * clock is the clamped `Date.now()`.
  */
-export function elapsedToWall(atElapsedMs: number, now: Instant): number {
+export function elapsedToWall(atElapsedMs: ElapsedMs, now: Instant): number {
   return now.wallMs - (now.elapsedMs - atElapsedMs);
 }
 
@@ -180,7 +181,7 @@ export function missedResultOf(m: MissedEventsUi | null): MissedResult {
 export type Headline =
   | { kind: "all_quiet"; sinceWallMs: number }
   | { kind: "sound_since"; sinceWallMs: number }
-  | { kind: "sound_at"; atWallMs: number; durationMs: number }
+  | { kind: "sound_at"; atWallMs: number; durationMs: DurationMs }
   | { kind: "sound_snoozed"; atWallMs: number }
   | { kind: "last_heard"; atWallMs: number }
   | { kind: "cant_hear" }

@@ -4,6 +4,7 @@ import App from "../App.svelte";
 import { defaultLinkUi, type LinkUi } from "../lib/contract";
 import { createFakeController, type FakeController } from "../lib/contract/fake-controller";
 import { locale } from "../lib/i18n/store";
+import { elapsedAt } from "../lib/time";
 
 function open(controller: FakeController) {
   window.history.replaceState(null, "", "/baby");
@@ -53,7 +54,7 @@ describe("web baby: status line and shape-coded marks", () => {
   ] as const)("level %s of a drop shows shape %s", async (level, shape, mark) => {
     c.baby.update((b) => ({
       ...b,
-      link: link({ phase: "reconnecting", level, lastAliveElapsedMs: 1 }),
+      link: link({ phase: "reconnecting", level, lastAliveElapsedMs: elapsedAt(1) }),
     }));
     open(c);
     await screen.findByTestId("baby_kiosk_status");

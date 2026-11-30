@@ -9,6 +9,7 @@ import {
   type FakeScanner,
 } from "../lib/contract/fake-controller";
 import { locale } from "../lib/i18n/store";
+import { elapsedAt } from "../lib/time";
 
 // The key is in the code on purpose: the tests prove it never reaches the page text.
 const PSK = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
@@ -70,7 +71,7 @@ describe("S04 baby pair screen", () => {
     controller.pairing.set(
       makePairingState("showing_code", {
         codePayload: INVITE,
-        expiresAtElapsedMs: Date.now() + remainingMs,
+        expiresAtElapsedMs: elapsedAt(Date.now() + remainingMs),
       }),
     );
   }
@@ -147,26 +148,19 @@ describe("S04 baby pair screen", () => {
     expect(controller.calls).toContainEqual(["refreshPairingCode"]);
   });
 
-  it("names the microphone, not 'unreachable', when the run could not start", async () => {
+  it.each([
+    ["mic_denied", "The microphone is blocked"],
+    ["mic_unavailable", "No microphone"],
+  ])("names the microphone, not 'unreachable', for %s", async (failureKey, text) => {
     open("/baby/pair", controller);
     controller.baby.update((b) => ({
       ...b,
-      link: { ...b.link, phase: "failed_needs_user", failureKey: "mic_denied" },
+      link: { ...b.link, phase: "failed_needs_user", failureKey },
     }));
     controller.pairing.set(makePairingState("failed", { error: "unreachable" }));
     const error = await screen.findByTestId("baby_pair_error");
-    expect(error).toHaveTextContent("The microphone is blocked");
+    expect(error).toHaveTextContent(text);
     expect(error).not.toHaveTextContent(/reach/i);
-  });
-
-  it("explains a missing microphone", async () => {
-    open("/baby/pair", controller);
-    controller.baby.update((b) => ({
-      ...b,
-      link: { ...b.link, phase: "failed_needs_user", failureKey: "mic_unavailable" },
-    }));
-    controller.pairing.set(makePairingState("failed", { error: "unreachable" }));
-    expect(await screen.findByTestId("baby_pair_error")).toHaveTextContent("No microphone");
   });
 
   it("falls back to the generic text for any other failure", async () => {

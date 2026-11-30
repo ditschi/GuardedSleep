@@ -1,3 +1,5 @@
+import { elapsedAt, type ElapsedMs } from "../time";
+
 /**
  * The core's clock and the wall clock (link-supervision spec, "Clock and time jumps"). `elapsedMs`
  * is `Date.now()` in whole milliseconds, clamped so it never goes backwards: unlike
@@ -7,7 +9,7 @@
  * until the wall clock catches up.
  */
 export interface Clock {
-  elapsedMs(): number;
+  elapsedMs(): ElapsedMs;
   wallMs(): number;
 }
 
@@ -17,7 +19,7 @@ export function createClock(wall: () => number = Date.now): Clock {
     elapsedMs() {
       const now = Math.floor(wall());
       if (now > last) last = now;
-      return last;
+      return elapsedAt(last);
     },
     wallMs: wall,
   };

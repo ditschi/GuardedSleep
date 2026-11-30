@@ -19,15 +19,18 @@ describe("buildCsp", () => {
   it("is the policy of design.md: self only, no inline script, trusted types", () => {
     const csp = buildCsp();
     const directives = new Map(csp.split("; ").map((d) => [d.split(" ")[0], d] as const));
-    expect(directives.get("default-src")).toBe("default-src 'self'");
-    expect(directives.get("script-src")).toBe("script-src 'self' 'wasm-unsafe-eval'");
-    expect(directives.get("connect-src")).toBe("connect-src 'self'");
-    expect(directives.get("img-src")).toBe("img-src 'self' data: blob:");
-    expect(directives.get("object-src")).toBe("object-src 'none'");
-    expect(directives.get("base-uri")).toBe("base-uri 'none'");
-    expect(directives.get("frame-ancestors")).toBe("frame-ancestors 'none'");
-    expect(directives.get("require-trusted-types-for")).toBe("require-trusted-types-for 'script'");
-    expect(directives.get("trusted-types")).toBe("trusted-types guardedsleep svelte-trusted-html");
+    const policy: Record<string, string> = {
+      "default-src": "default-src 'self'",
+      "script-src": "script-src 'self' 'wasm-unsafe-eval'",
+      "connect-src": "connect-src 'self'",
+      "img-src": "img-src 'self' data: blob:",
+      "object-src": "object-src 'none'",
+      "base-uri": "base-uri 'none'",
+      "frame-ancestors": "frame-ancestors 'none'",
+      "require-trusted-types-for": "require-trusted-types-for 'script'",
+      "trusted-types": "trusted-types guardedsleep svelte-trusted-html",
+    };
+    for (const [name, text] of Object.entries(policy)) expect(directives.get(name)).toBe(text);
     expect(csp).not.toMatch(/'unsafe-inline'|'unsafe-eval'|\*/);
   });
 

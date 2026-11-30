@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ScanError } from "../contract";
 import { createQrScanner, SCAN_INTERVAL_MS, type ScannerEnv } from "./qr-scanner";
-import { FakeTime } from "./test-support";
+import { FakeTime } from "../../test/fake-time";
 
 class FakeTrack {
   stopped = false;
@@ -64,6 +64,24 @@ const settle = async (): Promise<void> => {
   for (let i = 0; i < 6; i++) await Promise.resolve();
 };
 
+type Detect = (image: CanvasImageSource) => Promise<Array<{ rawValue: string }>>;
+
+/** An environment whose native detector answers with `detect`. */
+const nativeDetector = (detect: Detect): Partial<ScannerEnv> => ({
+  barcodeDetector: class {
+    detect = detect;
+  },
+});
+
+/** Starts the scanner, lets one frame pass and returns the codes it reported (live list). */
+async function scanOneFrame(s: ReturnType<typeof setup>): Promise<string[]> {
+  const seen: string[] = [];
+  await s.scanner.start(fakeVideo(), (text) => seen.push(text));
+  s.time.advance(SCAN_INTERVAL_MS);
+  await settle();
+  return seen;
+}
+
 describe("camera scanner", () => {
   it("asks for the rear camera only when started and never earlier", async () => {
     const s = setup();
@@ -77,15 +95,8 @@ describe("camera scanner", () => {
 
   it("reports a code from the native detector once and releases the camera", async () => {
     const detect = vi.fn().mockResolvedValue([{ rawValue: '{"v":3}' }]);
-    const s = setup({
-      barcodeDetector: class {
-        detect = detect;
-      },
-    });
-    const seen: string[] = [];
-    await s.scanner.start(fakeVideo(), (text) => seen.push(text));
-    s.time.advance(SCAN_INTERVAL_MS);
-    await settle();
+    const s = setup(nativeDetector(detect));
+    const seen = await scanOneFrame(s);
     expect(seen).toEqual(['{"v":3}']);
     expect(s.track.stopped).toBe(true);
     s.time.advance(5 * SCAN_INTERVAL_MS);
@@ -98,27 +109,15 @@ describe("camera scanner", () => {
       .fn()
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ rawValue: "inverted" }]);
-    const s = setup({
-      barcodeDetector: class {
-        detect = detect;
-      },
-    });
-    const seen: string[] = [];
-    await s.scanner.start(fakeVideo(), (text) => seen.push(text));
-    s.time.advance(SCAN_INTERVAL_MS);
-    await settle();
-    expect(seen).toEqual(["inverted"]);
+    const s = setup(nativeDetector(detect));
+    expect(await scanOneFrame(s)).toEqual(["inverted"]);
     expect(s.ops).toEqual(["source-over", "difference"]);
   });
 
   it("falls back to the JavaScript decoder where the browser has no detector", async () => {
     const decode = vi.fn().mockReturnValueOnce(null).mockReturnValueOnce("from zxing");
     const s = setup({ loadFallback: () => Promise.resolve(decode) });
-    const seen: string[] = [];
-    await s.scanner.start(fakeVideo(), (text) => seen.push(text));
-    s.time.advance(SCAN_INTERVAL_MS);
-    await settle();
-    expect(seen).toEqual(["from zxing"]);
+    expect(await scanOneFrame(s)).toEqual(["from zxing"]);
   });
 
   it.each([
@@ -145,11 +144,7 @@ describe("camera scanner", () => {
 
   it("stops the camera and the frame loop", async () => {
     const detect = vi.fn().mockResolvedValue([]);
-    const s = setup({
-      barcodeDetector: class {
-        detect = detect;
-      },
-    });
+    const s = setup(nativeDetector(detect));
     await s.scanner.start(fakeVideo(), () => undefined);
     s.scanner.stop();
     expect(s.track.stopped).toBe(true);

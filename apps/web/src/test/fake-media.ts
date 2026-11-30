@@ -1,10 +1,8 @@
 /*
- * Fake environment for the platform tests: a manual clock and timers, a fake WebSocket, a fake
- * RTCPeerConnection and a recording media engine. Test-only; production code never imports it
- * (the bundle only contains what `main.ts` reaches).
+ * A recording media engine and the attempts it creates, for the platform tests. Test-only;
+ * production code never imports it.
  */
 import type { IceCandidate, IceServer } from "@guardedsleep/core-wasm";
-import type { Cancel, Clock, Timers } from "./clock";
 import type {
   AttemptListener,
   AttemptPort,
@@ -12,101 +10,8 @@ import type {
   MediaEngine,
   TalkLevel,
   TalkMicResult,
-} from "./media-engine";
-import type { WebSocketLike } from "./signaling";
-
-/** Manual time: `advance` runs due timers in order. The clock reads the same time. */
-export class FakeTime implements Clock, Timers {
-  now = 0;
-  wall = 1_700_000_000_000;
-  private seq = 0;
-  private readonly tasks = new Map<number, { at: number; every: number | null; fn: () => void }>();
-
-  elapsedMs(): number {
-    return this.now;
-  }
-
-  wallMs(): number {
-    return this.wall + this.now;
-  }
-
-  every(fn: () => void, ms: number): Cancel {
-    const id = ++this.seq;
-    this.tasks.set(id, { at: this.now + ms, every: ms, fn });
-    return () => this.tasks.delete(id);
-  }
-
-  after(fn: () => void, ms: number): Cancel {
-    const id = ++this.seq;
-    this.tasks.set(id, { at: this.now + ms, every: null, fn });
-    return () => this.tasks.delete(id);
-  }
-
-  pending(): number {
-    return this.tasks.size;
-  }
-
-  advance(ms: number): void {
-    const target = this.now + ms;
-    for (;;) {
-      let nextId: number | null = null;
-      let nextAt = Infinity;
-      for (const [id, t] of this.tasks) {
-        if (t.at <= target && t.at < nextAt) {
-          nextAt = t.at;
-          nextId = id;
-        }
-      }
-      if (nextId === null) break;
-      const task = this.tasks.get(nextId);
-      if (!task) break;
-      this.now = Math.max(this.now, task.at);
-      if (task.every === null) this.tasks.delete(nextId);
-      else task.at += task.every;
-      task.fn();
-    }
-    this.now = target;
-  }
-}
-
-export class FakeWebSocket implements WebSocketLike {
-  static instances: FakeWebSocket[] = [];
-  readyState = 0;
-  onopen: ((ev: unknown) => void) | null = null;
-  onmessage: ((ev: { data: unknown }) => void) | null = null;
-  onerror: ((ev: unknown) => void) | null = null;
-  onclose: ((ev: unknown) => void) | null = null;
-  readonly sent: string[] = [];
-  closed = false;
-
-  constructor(readonly url: string) {
-    FakeWebSocket.instances.push(this);
-  }
-
-  send(data: string): void {
-    this.sent.push(data);
-  }
-
-  close(): void {
-    this.closed = true;
-    this.readyState = 3;
-  }
-
-  // Server side of the fake.
-  open(): void {
-    this.readyState = 1;
-    this.onopen?.({});
-  }
-
-  receive(text: string): void {
-    this.onmessage?.({ data: text });
-  }
-
-  drop(): void {
-    this.readyState = 3;
-    this.onclose?.({});
-  }
-}
+} from "../lib/platform/media-engine";
+import type { DurationMs } from "../lib/time";
 
 /** Records what the platform asked of one attempt and lets a test play the browser's part. */
 export class FakeAttempt implements AttemptPort {
@@ -120,36 +25,46 @@ export class FakeAttempt implements AttemptPort {
     readonly listener: AttemptListener,
   ) {}
 
+  /** Every call the platform made, oldest first, so a test can also check their order. */
+  private record(call: string): void {
+    this.calls.push(call);
+  }
+
   createOffer(): void {
-    this.calls.push("createOffer");
+    this.record("createOffer");
   }
   setRemoteDescription(type: string, sdp: string): void {
-    this.calls.push(`setRemoteDescription:${type}:${sdp}`);
+    this.record(`setRemoteDescription:${type}:${sdp}`);
   }
   createAnswer(): void {
-    this.calls.push("createAnswer");
+    this.record("createAnswer");
   }
   addRemoteIce(candidate: IceCandidate): void {
-    this.calls.push(`addRemoteIce:${candidate.candidate}`);
+    this.record(`addRemoteIce:${candidate.candidate}`);
   }
   sendData(text: string): boolean {
+    this.record(`sendData:${text}`);
     this.sent.push(text);
     return true;
   }
   inboundAudioStats(): Promise<InboundAudioStats | null> {
+    this.record("inboundAudioStats");
     return Promise.resolve(this.stats);
   }
   /** What the next `talkMicLevel` reports (a test sets it; null = nothing attached). */
   micLevel: number | null = null;
   talkMicLevel(): Promise<number | null> {
+    this.record("talkMicLevel");
     return Promise.resolve(this.micLevel);
   }
   talkTracks: Array<MediaStreamTrack | null> = [];
   setTalkTrack(track: MediaStreamTrack | null): Promise<boolean> {
+    this.record(track === null ? "setTalkTrack:off" : "setTalkTrack:on");
     this.talkTracks.push(track);
     return Promise.resolve(true);
   }
   close(): void {
+    this.record("close");
     this.closed = true;
   }
 }
@@ -166,6 +81,7 @@ export class FakeMedia implements MediaEngine {
   readonly iceServers: IceServer[][] = [];
 
   createAttempt(offerer: boolean, listener: AttemptListener, iceServers: IceServer[]): AttemptPort {
+    this.calls.push("createAttempt");
     this.iceServers.push(iceServers);
     if (this.throwOnCreate) throw new Error("no peer connection");
     const attempt = new FakeAttempt(offerer, listener);
@@ -204,7 +120,12 @@ export class FakeMedia implements MediaEngine {
   chimeDone: (() => void) | null = null;
   leaseOpen = false;
   talkRms: number | null = null;
-  setTalkPlayback(enabled: boolean, level: TalkLevel, fadeInMs: number, remainingMs: number): void {
+  setTalkPlayback(
+    enabled: boolean,
+    level: TalkLevel,
+    fadeInMs: DurationMs,
+    remainingMs: DurationMs,
+  ): void {
     this.calls.push(`talkplay:${enabled}:${level}:${fadeInMs}:${remainingMs}`);
     this.leaseOpen = enabled;
   }
@@ -215,22 +136,23 @@ export class FakeMedia implements MediaEngine {
   talkLeaseOpen(): boolean {
     return this.leaseOpen;
   }
+  /** The level a test queued, once: it reads as null again until the test queues another. */
+  private drain(key: "micRms" | "remoteRms" | "talkRms"): number | null {
+    const value = this[key];
+    this[key] = null;
+    return value;
+  }
   drainTalkLevel(): number | null {
-    const v = this.talkRms;
-    this.talkRms = null;
-    return v;
+    return this.drain("talkRms");
   }
   drainMicRms(): number | null {
-    const v = this.micRms;
-    this.micRms = null;
-    return v;
+    return this.drain("micRms");
   }
   drainRemoteRms(): number | null {
-    const v = this.remoteRms;
-    this.remoteRms = null;
-    return v;
+    return this.drain("remoteRms");
   }
   release(): void {
+    this.calls.push("release");
     this.released = true;
   }
 }

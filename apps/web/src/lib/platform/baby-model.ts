@@ -4,9 +4,14 @@ import {
   defaultLinkUi,
   type BabyMonitorState,
   type LinkHint,
+  type SettingsState,
 } from "../contract";
 import type { Clock } from "./clock";
+import type { ElapsedMs } from "../time";
 import { linkUiOf, withHint } from "./status-mapping";
+
+/** The noise gate the baby device runs with: a level and how long a noise must hold. */
+export type NoiseGate = Pick<SettingsState, "threshold" | "holdSeconds">;
 
 /** Same window as the core's `mic_silent` (30 s of digital silence). */
 const MIC_SILENT_MS = 30_000;
@@ -58,7 +63,7 @@ export class BabyModel {
   onEvent(event: LinkEvent): void {
     switch (event.type) {
       case "noise_gate_changed":
-        this.setSettings(event.threshold, Math.floor(event.hold_ms / 1000));
+        this.setGate({ threshold: event.threshold, holdSeconds: Math.floor(event.hold_ms / 1000) });
         break;
       // The parent's listen request reaches the baby as this echo.
       case "listen_changed":
@@ -81,14 +86,14 @@ export class BabyModel {
     }
   }
 
-  onMicLevel(rms: number, now: number): void {
+  onMicLevel(rms: number, now: ElapsedMs): void {
     this.micLevel = Math.min(1, Math.max(0, rms));
     this.zeroSince = rms === 0 ? (this.zeroSince ?? now) : null;
     this.publish(now);
   }
 
-  setSettings(threshold: number, holdSeconds: number): void {
-    this.update({ threshold, holdSeconds });
+  setGate(gate: NoiseGate): void {
+    this.update({ threshold: gate.threshold, holdSeconds: gate.holdSeconds });
   }
 
   /**
@@ -119,7 +124,7 @@ export class BabyModel {
     this.onChange(this.state);
   }
 
-  private publish(now: number): void {
+  private publish(now: ElapsedMs): void {
     const s = this.last;
     const silent = this.zeroSince !== null && now - this.zeroSince >= MIC_SILENT_MS;
     this.update({

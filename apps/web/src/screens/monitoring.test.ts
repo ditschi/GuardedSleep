@@ -12,6 +12,7 @@ import {
   parentController,
   resetScreenAfterEach,
 } from "../test/screen-fixtures";
+import { durationOf, elapsedAt } from "../lib/time";
 
 resetScreenAfterEach();
 
@@ -170,7 +171,7 @@ describe("S09 parent monitor", () => {
   it("shows how long the monitoring has run, only while connected", async () => {
     c.parent.update((p) => ({
       ...p,
-      monitoringSinceElapsedMs: Date.now() - 87 * 60_000,
+      monitoringSinceElapsedMs: elapsedAt(Date.now() - 87 * 60_000),
     }));
     open("/parent", c);
     expect(await screen.findByTestId("parent_monitoring_for")).toHaveTextContent(
@@ -202,7 +203,7 @@ describe("S09 parent monitor", () => {
     open("/parent", c);
     c.parent.update((p) => ({
       ...p,
-      link: link({ phase: "reconnecting", level: 1, lastAliveElapsedMs: Date.now() }),
+      link: link({ phase: "reconnecting", level: 1, lastAliveElapsedMs: elapsedAt(Date.now()) }),
       quietSinceWallMs: null,
     }));
     await waitFor(() =>
@@ -351,7 +352,7 @@ describe("S09 parent monitor", () => {
   it("keeps the 'Connected again' card until OK and shows the sound result", async () => {
     c.parent.update((p) => ({
       ...p,
-      restoredAfterMs: 108_000,
+      restoredAfterMs: durationOf(108_000),
       missed: { downMs: 108_000, count: 0, complete: true, endWallMs: null, loudest: null },
     }));
     open("/parent", c);
@@ -371,7 +372,7 @@ describe("S09 parent monitor", () => {
   it("says sounds were heard, or that it does not know, without a count", async () => {
     c.parent.update((p) => ({
       ...p,
-      restoredAfterMs: 90_000,
+      restoredAfterMs: durationOf(90_000),
       missed: { downMs: 90_000, count: 2, complete: true, endWallMs: null, loudest: 0.7 },
     }));
     open("/parent", c);
@@ -389,13 +390,13 @@ describe("S09 parent monitor", () => {
   });
 
   it("replaces the card when the link drops again", async () => {
-    c.parent.update((p) => ({ ...p, restoredAfterMs: 90_000 }));
+    c.parent.update((p) => ({ ...p, restoredAfterMs: durationOf(90_000) }));
     open("/parent", c);
     await screen.findByTestId("restored_card");
     c.parent.update((p) => ({
       ...p,
       restoredAfterMs: null,
-      link: link({ phase: "reconnecting", level: 0, downSinceElapsedMs: Date.now() }),
+      link: link({ phase: "reconnecting", level: 0, downSinceElapsedMs: elapsedAt(Date.now()) }),
     }));
     await waitFor(() => expect(screen.queryByTestId("restored_card")).toBeNull());
     expect(screen.getByTestId("status_bar")).toHaveAttribute("data-kind", "reconnecting");

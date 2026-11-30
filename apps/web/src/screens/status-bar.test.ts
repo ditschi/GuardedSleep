@@ -9,6 +9,7 @@ import {
   parentLinkDown,
   resetScreenAfterEach,
 } from "../test/screen-fixtures";
+import { elapsedAt } from "../lib/time";
 
 resetScreenAfterEach();
 
@@ -32,7 +33,7 @@ describe("status bar per stage", () => {
     open("/settings", c);
     c.parent.update((p) => ({
       ...p,
-      link: link({ ...over, downSinceElapsedMs: Date.now() - 25_000 }),
+      link: link({ ...over, downSinceElapsedMs: elapsedAt(Date.now() - 25_000) }),
     }));
     const bar = await screen.findByTestId("status_bar");
     expect(bar).toHaveAttribute("data-tone", tone);

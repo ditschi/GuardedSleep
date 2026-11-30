@@ -22,12 +22,15 @@ import { createSoundGate } from "../lib/platform/audio";
 import type { PageWatch } from "../lib/platform/page-watch";
 import { createWebSocketSignaling } from "../lib/platform/signaling";
 import { asContext, FakeAudioContext } from "../lib/platform/test-audio";
-import { FakeMedia, FakeTime, FakeWebSocket } from "../lib/platform/test-support";
+import { FakeMedia } from "./fake-media";
+import { FakeTime } from "./fake-time";
+import { FakeWebSocket } from "./fake-websocket";
 import {
   WebController,
   type NetworkWatcher,
   type TalkMicPort,
 } from "../lib/platform/web-controller";
+import { linkStatus } from "./link-status";
 
 /** Shared fixtures of the web controller test files: a scripted core, a recording alert sink, setup. */
 
@@ -76,19 +79,7 @@ export const emitStatus = (
   status: Partial<LinkStatus> & Pick<LinkStatus, "state">,
 ): LinkAction => ({
   type: "emit",
-  event: {
-    type: "status",
-    status: {
-      level: 0,
-      key: null,
-      cause: null,
-      acknowledged_until: null,
-      last_alive_ms: null,
-      down_since_ms: null,
-      next_level_at_ms: null,
-      ...status,
-    },
-  },
+  event: { type: "status", status: linkStatus(status.state, status) },
 });
 
 export class RecordingSink implements AlertSink {

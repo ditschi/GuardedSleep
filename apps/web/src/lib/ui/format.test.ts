@@ -13,9 +13,23 @@ import {
   remainingMs,
   spokenDuration,
 } from "./format";
+import { durationOf, elapsedAt, type DurationMs } from "../time";
+
+type Row = readonly [ms: number, text: string];
+
+/** One `it.each` over [milliseconds, expected text] rows of a duration formatter. */
+function eachDuration(
+  title: string,
+  format: (ms: DurationMs) => string,
+  rows: readonly Row[],
+): void {
+  it.each(rows)(title, (ms, text) => {
+    expect(format(durationOf(ms))).toBe(text);
+  });
+}
 
 describe("formatCountdown", () => {
-  it.each([
+  eachDuration("%d ms shows %s", formatCountdown, [
     [300_000, "5:00"],
     [272_000, "4:32"],
     [65_000, "1:05"],
@@ -23,33 +37,29 @@ describe("formatCountdown", () => {
     [1, "0:01"],
     [0, "0:00"],
     [-5_000, "0:00"],
-  ])("%d ms shows %s", (ms, text) => {
-    expect(formatCountdown(ms)).toBe(text);
-  });
+  ]);
 });
 
 describe("remainingMs", () => {
   it("counts down to the deadline and stops at zero", () => {
-    expect(remainingMs(10_000, 4_000)).toBe(6_000);
-    expect(remainingMs(10_000, 12_000)).toBe(0);
+    expect(remainingMs(elapsedAt(10_000), elapsedAt(4_000))).toBe(6_000);
+    expect(remainingMs(elapsedAt(10_000), elapsedAt(12_000))).toBe(0);
   });
 
   it("has nothing to count without a deadline", () => {
-    expect(remainingMs(null, 4_000)).toBeNull();
+    expect(remainingMs(null, elapsedAt(4_000))).toBeNull();
   });
 });
 
 describe("formatDuration", () => {
   const t = createTranslator("en");
-  it.each([
+  eachDuration("%d ms reads %s", (ms) => formatDuration(t, ms), [
     [0, "1 s"],
     [45_000, "45 s"],
     [120_000, "2 min"],
     [3_600_000, "1 h"],
     [3_900_000, "1 h 5 min"],
-  ])("%d ms reads %s", (ms, text) => {
-    expect(formatDuration(t, ms)).toBe(text);
-  });
+  ]);
 });
 
 describe("formatClock", () => {
@@ -82,7 +92,7 @@ describe("levelWordKey", () => {
 
 describe("durations in words", () => {
   const t = createTranslator("en");
-  it.each([
+  eachDuration("%d ms reads %s in running text", (ms) => formatDurationWords(t, ms), [
     [48_000, "48 s"],
     [108_000, "1 min 48 s"],
     [120_000, "2 min"],
@@ -90,36 +100,30 @@ describe("durations in words", () => {
     [59_900, "59 s"],
     [108_900, "1 min 48 s"],
     [-5_000, "0 s"],
-  ])("%d ms reads %s in running text", (ms, text) => {
-    expect(formatDurationWords(t, ms)).toBe(text);
-  });
+  ]);
 
-  it.each([
+  eachDuration("the counter at %d ms is spoken as '%s'", (ms) => spokenDuration(t, ms), [
     [1_000, "1 second"],
     [12_000, "12 seconds"],
     [60_000, "1 minute"],
     [72_000, "1 minute 12 seconds"],
     [135_000, "2 minutes 15 seconds"],
     [72_900, "1 minute 12 seconds"],
-  ])("the counter at %d ms is spoken as '%s'", (ms, text) => {
-    expect(spokenDuration(t, ms)).toBe(text);
-  });
+  ]);
 
   it("speaks German with the right plural", () => {
     const de = createTranslator("de");
-    expect(spokenDuration(de, 62_000)).toBe("1 Minute 2 Sekunden");
+    expect(spokenDuration(de, durationOf(62_000))).toBe("1 Minute 2 Sekunden");
   });
 });
 
 describe("formatElapsed", () => {
-  it.each([
+  eachDuration("%d ms counts up as %s, truncating", formatElapsed, [
     [0, "0:00"],
     [999, "0:00"],
     [72_900, "1:12"],
     [120_000, "2:00"],
     [3_725_000, "62:05"],
     [-5_000, "0:00"],
-  ])("%d ms counts up as %s, truncating", (ms, text) => {
-    expect(formatElapsed(ms)).toBe(text);
-  });
+  ]);
 });

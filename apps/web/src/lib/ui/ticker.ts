@@ -1,19 +1,20 @@
 import { readable, type Readable } from "svelte/store";
+import { elapsedAt, type ElapsedMs } from "../time";
 
 /** Both clocks the screens read for what they show: core clock for durations, wall clock for times. */
 export interface Instant {
-  elapsedMs: number;
+  elapsedMs: ElapsedMs;
   wallMs: number;
 }
 
-let elapsedSource: () => number = () => Date.now();
+let elapsedSource: () => ElapsedMs = () => elapsedAt(Date.now());
 
 /**
  * Where the "elapsed" reading comes from. `main.ts` hands over the platform clock (`Date.now()`
  * clamped never to go backwards, the clock the core runs on), so the screens and the controller
  * agree on "now".
  */
-export function setElapsedSource(source: () => number): void {
+export function setElapsedSource(source: () => ElapsedMs): void {
   elapsedSource = source;
 }
 
