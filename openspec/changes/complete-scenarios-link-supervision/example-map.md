@@ -46,6 +46,25 @@ core (`crates/guardedsleep-core/tests/link_pair.rs`). Does not catch: what the t
 
 core (`link_pair.rs`); E1 also sim. Does not catch: real network reordering.
 
+## Rule: Supervision lives only in the core Link (R1) — the core `Link` owns all supervision; platforms only report inputs and execute actions; no `Link` without a valid PSK
+
+### Examples
+
+- confirmed: "Link without a PSK" (failure) — PSK `""`, `"%%%"` (not base64url), 16 bytes or 33 bytes: construction fails with `InvalidPsk` and no `create_attempt` is ever emitted; exactly 32 bytes are valid. (existing: `link.rs` `config_validation_enforces_interval_and_liveness_invariants`)
+- confirmed: "Network returns on the device" (replaces "Platform loses the network") — the parent device loses its network for 40 s during connected monitoring, then it returns; the platform reports `network_available` exactly once and a new attempt starts within 1 s; throughout, the platform opens exactly as many peer connections as the core emitted `create_attempt`. (new DSL test; `TestPhones` must call `onAvailable` when the network is restored)
+- confirmed: "Wi-Fi to mobile data" — the parent switches path at t = 20 s (gap 1.5 s, old socket and media path silently dead); both sides detect the loss by liveness at most 25.5 s after the last DataChannel message, go `reconnecting` at level 1, are `connected` again by t = 40 s; max level 1, no `link_lost`, `link_restored` with `down_ms` below 30 000. Same for the baby switching path. (existing `sim/path-switch-{parent,baby}.json`, add `max_level 1` and `never link_lost`; measured 2026-11-30: loss at 36.0/36.3 s, restored at 37.4 s, `down_ms` 26 627)
+
+### Questions
+
+- [x] Q10 E1 values. Owner: yes.
+- [x] Q11 E2 at the DSL seam with the fixture change, 40 s outage, new attempt within 1 s. Owner: yes.
+- [x] Q12 E3 values for both devices; "when the networks allow a direct path" is dropped. Owner: yes.
+- [x] Q13 A path switch is detected by liveness (about 25 s), not by `network_available`, because a verified attempt closes only by its own failure; stays, no backlog entry. Owner: yes.
+
+### Seam
+
+E1 core; E2 DSL (`Acceptance.kt` over `TestPhones`); E3 sim. Does not catch: real Android connectivity callbacks (gate).
+
 ## Divergences (spec vs code, owner decided 2026-11-30)
 
 - [x] D1 R5 unasked offer: the parent builds an attempt for an offer without a matching `re` (fresh `aid`) and keeps its request open (`link.rs` offer handling). Owner: spec follows code; "adopt" only means an offer with a matching `re` gets the request id; add the failure scenario "request lost, baby offers after 2.5 s". Mapped in rule R5.
