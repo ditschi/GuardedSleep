@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AlertSink } from "./alert-sink";
 import { BabyTalkModel, ParentTalkModel, preemptingAlerts } from "./talk-model";
 import { FakeTime } from "../../test/fake-time";
-import { elapsedAt } from "../time";
+import { durationOf, elapsedAt } from "../time";
 
 const sink = (): AlertSink => ({
   linkState: vi.fn(),
@@ -173,7 +173,7 @@ describe("BabyTalkModel", () => {
     model.onEvent({ type: "talk_active", active: false, duration_ms: 5_000 });
     expect(model.state.lastTalk).toMatchObject({
       name: "Chrome on Android",
-      durationMs: 5_000,
+      durationMs: durationOf(5_000),
       // The time is the talk's start, not its end.
       atWallMs: time.wallMs() - 5_000,
     });

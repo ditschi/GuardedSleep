@@ -42,7 +42,7 @@
   import LinkAlarmScreen from "./LinkAlarmScreen.svelte";
   import NoiseAlertScreen from "./NoiseAlertScreen.svelte";
   import TestAlertScreen from "./TestAlertScreen.svelte";
-  import { durationOf } from "../lib/time";
+  import { durationBetween } from "../lib/time";
 
   const controller = useController();
   const router = useRouter();
@@ -121,7 +121,7 @@
       case "sound_at":
         return $t("native.ui.parent.soundAt", {
           time: clock(headline.atWallMs),
-          duration: formatDuration($t, durationOf(headline.durationMs)),
+          duration: formatDuration($t, headline.durationMs),
         });
       case "sound_snoozed":
         return $t("native.ui.parent.soundSnoozed", { time: clock(headline.atWallMs) });
@@ -149,7 +149,7 @@
     connected && $parent.monitoringSinceElapsedMs !== null
       ? formatDurationWords(
           $t,
-          durationOf(Math.max(0, $everySecond.elapsedMs - $parent.monitoringSinceElapsedMs)),
+          durationBetween($parent.monitoringSinceElapsedMs, $everySecond.elapsedMs),
         )
       : null,
   );

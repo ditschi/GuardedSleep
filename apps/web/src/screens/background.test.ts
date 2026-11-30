@@ -7,6 +7,7 @@ import {
   open,
   resetScreenAfterEach,
 } from "../test/screen-fixtures";
+import { durationOf, type DurationMs } from "../lib/time";
 
 resetScreenAfterEach();
 
@@ -26,7 +27,7 @@ const awayKind = (el: HTMLElement): string | null =>
     : el.getAttribute("data-kind");
 
 /** Opens the monitor of `role` after the page was away in the given way. */
-function openAway(role: Role, kind: AwayReport["kind"], awayMs: number) {
+function openAway(role: Role, kind: AwayReport["kind"], awayMs: DurationMs) {
   const c = connectedController(role);
   c.pageGuard.update((g) => ({ ...g, away: { kind, awayMs, endWallMs: Date.now() } }));
   open(`/${role}`, c);
@@ -35,7 +36,7 @@ function openAway(role: Role, kind: AwayReport["kind"], awayMs: number) {
 
 describe.each(["baby", "parent"] as const)("away notice on the %s monitor", (role) => {
   it("tells how long the page was in the background and can be dismissed", async () => {
-    const c = openAway(role, "background", 6 * 60_000);
+    const c = openAway(role, "background", durationOf(6 * 60_000));
     const notice = await screen.findByTestId(awayId(role));
     expect(awayKind(notice)).toBe("background");
     expect(notice).toHaveTextContent("in the background for 6 min");
@@ -50,7 +51,7 @@ describe.each(["baby", "parent"] as const)("away notice on the %s monitor", (rol
   });
 
   it("names a sleep as sleep", async () => {
-    openAway(role, "sleep", 95 * 60_000);
+    openAway(role, "sleep", durationOf(95 * 60_000));
     const notice = await screen.findByTestId(awayId(role));
     expect(awayKind(notice)).toBe("sleep");
     expect(notice).toHaveTextContent("device was asleep for 1 h 35 min");

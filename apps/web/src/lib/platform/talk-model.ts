@@ -13,7 +13,7 @@ import {
 import type { AlertSink } from "./alert-sink";
 import { tonePlanForLink } from "./audio";
 import type { Clock } from "./clock";
-import type { ElapsedMs } from "../time";
+import { durationOf, elapsedAt, type ElapsedMs } from "../time";
 import {
   TALK_AFTER_LISTEN_MS,
   TALK_MIC_SILENT_BELOW,
@@ -45,27 +45,27 @@ type TalkPhase = "idle" | "requesting" | "talking" | "denied";
  */
 export class ParentTalkModel {
   private phase: TalkPhase = "idle";
-  private until: number | null = null;
+  private until: ElapsedMs | null = null;
   private ended: TalkEnd | null = null;
   private denied: TalkDeny | null = null;
   private step: MicStep = "unknown";
   private unconfirmed = false;
   private micQuietSince: number | null = null;
   private micSilent = false;
-  private afterListenUntil: number | null = null;
+  private afterListenUntil: ElapsedMs | null = null;
   private connected = false;
   private browserSupported = true;
   private peer: DeviceStatus | null = null;
   private paused = false;
-  private resultUntil: number | null = null;
-  private retryAt: number | null = null;
-  private endedAt: number | null = null;
+  private resultUntil: ElapsedMs | null = null;
+  private retryAt: ElapsedMs | null = null;
+  private endedAt: ElapsedMs | null = null;
   private lastJson = "";
   /**
    * The elapsed time of the input being handled: set at each entry point, read by the steps below
    * it, so no step has to pass the time on.
    */
-  private now = 0;
+  private now = elapsedAt(0);
 
   constructor(
     private readonly clock: Clock,
@@ -177,7 +177,7 @@ export class ParentTalkModel {
         // as `enabled: false`.
         if (event.enabled) {
           if (this.endedAt === now && !this.busy)
-            this.afterListenUntil = now + TALK_AFTER_LISTEN_MS;
+            this.afterListenUntil = elapsedAt(now + TALK_AFTER_LISTEN_MS);
         } else {
           this.afterListenUntil = null;
         }
@@ -205,7 +205,7 @@ export class ParentTalkModel {
         return this.onRequesting();
       case "talking":
         this.phase = "talking";
-        this.until = state.until_ms;
+        this.until = elapsedAt(state.until_ms);
         return;
       case "ended":
         return this.onEnded(state.reason);
@@ -233,13 +233,16 @@ export class ParentTalkModel {
     this.ended = reason;
     // A plain release needs no message; the result of the playback check may follow.
     this.resultUntil =
-      reason === "released" || reason === "stopped" ? null : this.now + TALK_RESULT_VISIBLE_MS;
+      reason === "released" || reason === "stopped"
+        ? null
+        : elapsedAt(this.now + TALK_RESULT_VISIBLE_MS);
   }
 
   private onDenied(reason: TalkDenyReason): void {
-    if (reason !== null && "retry_in_ms" in reason) this.retryAt = this.now + reason.retry_in_ms;
+    if (reason !== null && "retry_in_ms" in reason)
+      this.retryAt = elapsedAt(this.now + reason.retry_in_ms);
     this.endedAt = null;
-    this.resultUntil = this.now + TALK_RESULT_VISIBLE_MS;
+    this.resultUntil = elapsedAt(this.now + TALK_RESULT_VISIBLE_MS);
     this.phase = "denied";
     this.until = null;
     this.denied = reason?.kind ?? "unknown";
@@ -256,7 +259,7 @@ export class ParentTalkModel {
     // The status is the baby's current word on the cooldown and the budget.
     this.retryAt =
       status.talk_retry_in_ms !== undefined && status.talk_retry_in_ms > 0
-        ? this.now + status.talk_retry_in_ms
+        ? elapsedAt(this.now + status.talk_retry_in_ms)
         : null;
   }
 
@@ -274,7 +277,7 @@ export class ParentTalkModel {
   }
 
   /** The end of the cooldown the parent still waits for, or null. */
-  private pendingRetry(): number | null {
+  private pendingRetry(): ElapsedMs | null {
     return this.retryAt !== null && this.now < this.retryAt ? this.retryAt : null;
   }
 
@@ -368,7 +371,7 @@ export class BabyTalkModel {
       lastTalk: {
         name: this.parentName(),
         atWallMs: endWall - event.duration_ms,
-        durationMs: event.duration_ms,
+        durationMs: durationOf(event.duration_ms),
       },
     });
   }

@@ -9,8 +9,7 @@
   import { directionOf, resolveLocale } from "./lib/i18n/bundles";
   import { locale, t } from "./lib/i18n/store";
   import PageAttention from "./lib/ui/PageAttention.svelte";
-  import { formatDocumentTitle } from "./lib/document-title";
-  import { createRouter, focusRouteHeading, type RouteId } from "./lib/router";
+  import { createRouter, documentTitle, focusRouteHeading, type RouteId } from "./lib/router";
   import { provideRouter } from "./lib/router-context";
   import { persistNightSettings } from "./lib/night-mode";
   import { createNightClock } from "./lib/platform/night-clock";
@@ -47,7 +46,7 @@
 
   // The tab title follows the route and the locale.
   $effect(() => {
-    document.title = formatDocumentTitle($t($route.titleKey), $t("meta.appTitle"));
+    document.title = documentTitle($route, $t);
   });
 
   // Focus moves to the screen heading when the route changes, not on the first load (the browser's

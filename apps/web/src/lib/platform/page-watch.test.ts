@@ -7,6 +7,7 @@ import {
   type WakeLockSentinelLike,
 } from "./page-watch";
 import { FakeTime } from "../../test/fake-time";
+import { durationOf } from "../time";
 
 class FakeSentinel implements WakeLockSentinelLike {
   released = false;
@@ -123,7 +124,7 @@ describe("visibility and away reports", () => {
     expect(s.hidden).toBe(false);
     expect(s.away).toEqual({
       kind: "background",
-      awayMs: 6 * 60_000,
+      awayMs: durationOf(6 * 60_000),
       endWallMs: e.time.wallMs(),
     });
     e.watch.dismissAway();

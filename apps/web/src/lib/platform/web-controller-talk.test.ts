@@ -12,6 +12,7 @@ import {
   startBabyPairing,
   type Setup,
 } from "../../test/controller-fixtures";
+import { elapsedAt } from "../time";
 
 describe("WebController: talk-back, parent", () => {
   const mic = (over: Partial<TalkMicPort> = {}): TalkMicPort => ({
@@ -163,7 +164,10 @@ describe("WebController: talk-back, parent", () => {
     });
     t.core.script = () => [talk({ state: "talking", until_ms: 40_000 })];
     t.time.advance(250);
-    expect(get(t.controller.parent).talk).toEqual({ kind: "talking", untilElapsedMs: 40_000 });
+    expect(get(t.controller.parent).talk).toEqual({
+      kind: "talking",
+      untilElapsedMs: elapsedAt(40_000),
+    });
     t.core.script = () => [
       talk({ state: "ended", reason: "limit" }),
       { type: "emit", event: { type: "talk_playback", result: "unconfirmed" } },

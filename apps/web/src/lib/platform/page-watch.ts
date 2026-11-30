@@ -2,6 +2,7 @@ import type { UnitWarning } from "@guardedsleep/core-wasm";
 import { readable, writable, type Readable, type Writable } from "svelte/store";
 import type { AwayReport, PageGuardState } from "../contract";
 import type { Cancel, Clock, Timers } from "./clock";
+import { durationOf } from "../time";
 import {
   AWAY_REPORT_MIN_MS,
   BACKGROUND_GAP_MS,
@@ -264,7 +265,9 @@ class BrowserPageWatch implements PageWatch {
     this.noteResumed();
     if (wasHidden) return; // the return from the background reports it
     this.resumedAtWall = this.clock.wallMs();
-    this.set({ away: { kind: "sleep", awayMs: silentMs, endWallMs: this.clock.wallMs() } });
+    this.set({
+      away: { kind: "sleep", awayMs: durationOf(silentMs), endWallMs: this.clock.wallMs() },
+    });
   }
 
   private readonly onTimer = (): void => {
@@ -298,7 +301,7 @@ class BrowserPageWatch implements PageWatch {
   /** The page is back in front after `since`: a long enough stay away is reported. */
   private reportReturn(since: number): void {
     const nowWall = this.clock.wallMs();
-    const awayMs = nowWall - since;
+    const awayMs = durationOf(nowWall - since);
     const away: AwayReport | null =
       awayMs >= AWAY_REPORT_MIN_MS ? { kind: "background", awayMs, endWallMs: nowWall } : null;
     this.set({ hidden: false, ...(away ? { away } : {}) });

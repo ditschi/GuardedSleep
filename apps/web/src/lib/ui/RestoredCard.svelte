@@ -5,13 +5,13 @@
   import { formatDurationWords } from "./format";
   import Glyph from "./Glyph.svelte";
   import { missedResultOf } from "./parent-view";
-  import { durationOf } from "../time";
+  import type { DurationMs } from "../time";
 
   /**
    * "Connected again" (frame 14): the duration in words and the missed-sound result, until the
    * parent taps OK. It never dismisses itself; a new outage replaces it (the model clears the state).
    */
-  type Props = { restoredAfterMs: number };
+  type Props = { restoredAfterMs: DurationMs };
 
   let { restoredAfterMs }: Props = $props();
 
@@ -29,7 +29,7 @@
   </h2>
   <p data-testid="restored_body">
     {$t("native.ui.connAlert.restored.body", {
-      duration: formatDurationWords($t, durationOf(restoredAfterMs)),
+      duration: formatDurationWords($t, restoredAfterMs),
     })}
   </p>
   <p class="gs-hint" data-testid="restored_result" data-result={result}>

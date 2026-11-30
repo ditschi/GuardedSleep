@@ -31,7 +31,7 @@ describe("BabyModel", () => {
     [status("connected", { level: 3 }), { phase: "connected", level: 0 }],
     [
       status("reconnecting", { level: 1, last_alive_ms: 40 }),
-      { phase: "reconnecting", lastAliveElapsedMs: 40 },
+      { phase: "reconnecting", lastAliveElapsedMs: elapsedAt(40) },
     ],
     [status("peer_stopped"), { phase: "peer_stopped" }],
     [

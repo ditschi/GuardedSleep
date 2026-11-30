@@ -5,6 +5,7 @@ import { defaultLinkUi, type LinkUi, type Role } from "../lib/contract";
 import { createFakeController, type FakeController } from "../lib/contract/fake-controller";
 import { locale } from "../lib/i18n/store";
 import { keepOpenDismissed } from "../lib/ui/browser-notes";
+import { elapsedAt } from "../lib/time";
 
 /** Shared fixtures of the monitor screen tests: open a route, build a baby or parent controller. */
 
@@ -28,7 +29,7 @@ export function parentController(): FakeController {
   c.soundUnlocked.set(true);
   c.parent.update((p) => ({
     ...p,
-    link: link({ phase: "connected", lastAliveElapsedMs: Date.now() }),
+    link: link({ phase: "connected", lastAliveElapsedMs: elapsedAt(Date.now()) }),
     quietSinceWallMs: Date.now() - 5 * 60_000,
   }));
   return c;
@@ -80,7 +81,11 @@ export function babyFailsWith(c: FakeController, failureKey: string): void {
 export function parentLinkDown(c: FakeController, level: number, downForMs: number): void {
   c.parent.update((p) => ({
     ...p,
-    link: link({ phase: "reconnecting", level, downSinceElapsedMs: Date.now() - downForMs }),
+    link: link({
+      phase: "reconnecting",
+      level,
+      downSinceElapsedMs: elapsedAt(Date.now() - downForMs),
+    }),
   }));
 }
 

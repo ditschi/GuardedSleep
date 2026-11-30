@@ -23,7 +23,7 @@ import {
   statusKindOf,
   type FullScreenKind,
 } from "./parent-view";
-import { elapsedAt } from "../time";
+import { durationOf, elapsedAt } from "../time";
 
 const link = (over: Partial<LinkUi>): LinkUi => ({ ...defaultLinkUi(), ...over });
 const state = (over: Partial<ParentMonitorState> = {}): ParentMonitorState => ({
@@ -87,25 +87,33 @@ describe("statusKindOf", () => {
 
 describe("downForMs and the outage timing fields", () => {
   it("counts from the outage start the core reports", () => {
-    expect(downForMs(link({ downSinceElapsedMs: 1_000 }), elapsedAt(61_000))).toBe(60_000);
-    expect(downForMs(link({ lastAliveElapsedMs: 1_000 }), elapsedAt(61_000))).toBe(60_000);
+    expect(downForMs(link({ downSinceElapsedMs: elapsedAt(1_000) }), elapsedAt(61_000))).toBe(
+      60_000,
+    );
+    expect(downForMs(link({ lastAliveElapsedMs: elapsedAt(1_000) }), elapsedAt(61_000))).toBe(
+      60_000,
+    );
     expect(downForMs(link({}), elapsedAt(61_000))).toBe(0);
   });
 
   it("the start before any contact is the run start the core sent", () => {
-    expect(outageStartElapsedMs(link({ downSinceElapsedMs: 500, lastAliveElapsedMs: null }))).toBe(
-      500,
-    );
+    expect(
+      outageStartElapsedMs(link({ downSinceElapsedMs: elapsedAt(500), lastAliveElapsedMs: null })),
+    ).toBe(500);
   });
 });
 
 describe("alertStageOf", () => {
   it("is vibrating at level 2, loud at level 3 and paused while acknowledged", () => {
-    expect(alertStageOf(link({ phase: "reconnecting", level: 2 }), 0)).toBe("vibrating");
-    expect(alertStageOf(link({ phase: "reconnecting", level: 3 }), 0)).toBe("loud");
-    const acked = link({ phase: "reconnecting", level: 2, acknowledgedUntilElapsedMs: 300_000 });
-    expect(alertStageOf(acked, 100_000)).toBe("paused");
-    expect(alertStageOf(acked, 300_001)).toBe("vibrating");
+    expect(alertStageOf(link({ phase: "reconnecting", level: 2 }), elapsedAt(0))).toBe("vibrating");
+    expect(alertStageOf(link({ phase: "reconnecting", level: 3 }), elapsedAt(0))).toBe("loud");
+    const acked = link({
+      phase: "reconnecting",
+      level: 2,
+      acknowledgedUntilElapsedMs: elapsedAt(300_000),
+    });
+    expect(alertStageOf(acked, elapsedAt(100_000))).toBe("paused");
+    expect(alertStageOf(acked, elapsedAt(300_001))).toBe("vibrating");
   });
 });
 
@@ -113,10 +121,12 @@ describe("elapsedToWall", () => {
   it("shows next_level_at_ms with the platform's reading of the core clock", () => {
     // The core clock is the clamped Date.now(): a time 90 s ahead of now is 90 s ahead on the wall.
     const wall = 1_800_000_000_000;
-    expect(elapsedToWall(160_000, { elapsedMs: elapsedAt(70_000), wallMs: wall })).toBe(
+    expect(elapsedToWall(elapsedAt(160_000), { elapsedMs: elapsedAt(70_000), wallMs: wall })).toBe(
       wall + 90_000,
     );
-    expect(elapsedToWall(70_000, { elapsedMs: elapsedAt(70_000), wallMs: wall })).toBe(wall);
+    expect(elapsedToWall(elapsedAt(70_000), { elapsedMs: elapsedAt(70_000), wallMs: wall })).toBe(
+      wall,
+    );
   });
 });
 
@@ -152,7 +162,7 @@ describe("headlineOf", () => {
 
   it("never says 'all quiet' while the link is down; it says when it last heard", () => {
     const down = state({
-      link: link({ phase: "reconnecting", level: 2, lastAliveElapsedMs: 40_000 }),
+      link: link({ phase: "reconnecting", level: 2, lastAliveElapsedMs: elapsedAt(40_000) }),
       quietSinceWallMs: now.wall - 600_000,
     });
     expect(head(down)).toEqual({ kind: "last_heard", atWallMs: now.wall - 60_000 });
@@ -169,11 +179,11 @@ describe("headlineOf", () => {
   });
 
   it("names the last sound and its length until quiet is earned again", () => {
-    const lastSound = { atWallMs: now.wall - 90_000, durationMs: 30_000 };
+    const lastSound = { atWallMs: now.wall - 90_000, durationMs: durationOf(30_000) };
     expect(head(connected({ lastSound }))).toEqual({
       kind: "sound_at",
       atWallMs: lastSound.atWallMs,
-      durationMs: 30_000,
+      durationMs: durationOf(30_000),
     });
   });
 
@@ -190,11 +200,11 @@ describe("headlineOf", () => {
   });
 
   it("names the last sound even while noise alerts are paused and no event runs", () => {
-    const lastSound = { atWallMs: now.wall - 90_000, durationMs: 30_000 };
+    const lastSound = { atWallMs: now.wall - 90_000, durationMs: durationOf(30_000) };
     expect(head(connected({ lastSound, snoozedUntilWallMs: now.wall + 60_000 }))).toEqual({
       kind: "sound_at",
       atWallMs: lastSound.atWallMs,
-      durationMs: 30_000,
+      durationMs: durationOf(30_000),
     });
   });
 
@@ -216,7 +226,7 @@ describe("headlineOf", () => {
   });
 
   it("keeps the whole order: down, silent microphone, paused sound, sound, quiet, last sound", () => {
-    const lastSound = { atWallMs: now.wall - 90_000, durationMs: 30_000 };
+    const lastSound = { atWallMs: now.wall - 90_000, durationMs: durationOf(30_000) };
     const quiet = now.wall - 60_000;
     expect(head(connected({ lastSound, quietSinceWallMs: quiet })).kind).toBe("all_quiet");
     expect(head(connected({ lastSound })).kind).toBe("sound_at");
@@ -244,7 +254,11 @@ describe("fullScreenOf", () => {
 
   it("keeps the link alarm up after 'I'm checking': it stays red as 'Alarm paused'", () => {
     const acked = state({
-      link: link({ phase: "reconnecting", level: 2, acknowledgedUntilElapsedMs: 300_000 }),
+      link: link({
+        phase: "reconnecting",
+        level: 2,
+        acknowledgedUntilElapsedMs: elapsedAt(300_000),
+      }),
     });
     expect(fullScreenOf(acked, none)).toBe("link_lost");
   });

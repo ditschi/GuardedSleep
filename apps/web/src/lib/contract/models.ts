@@ -16,7 +16,7 @@ import {
   type NightOverride,
 } from "../night-mode";
 import type { MinuteOfDay } from "../night-window";
-import type { ElapsedMs } from "../time";
+import type { DurationMs, ElapsedMs } from "../time";
 
 export type Role = "baby" | "parent";
 
@@ -52,20 +52,20 @@ export interface LinkUi {
   /** Escalation level 0..3 while not connected (ADR-017 section 7); 0 when connected. */
   level: number;
   /** Last contact with the peer; drives "not reachable for m:ss". */
-  lastAliveElapsedMs: number | null;
+  lastAliveElapsedMs: ElapsedMs | null;
   /**
    * Start of the outage: the last contact, or the run start before any contact (core
    * `down_since_ms`). The alert counter counts from here.
    */
-  downSinceElapsedMs: number | null;
+  downSinceElapsedMs: ElapsedMs | null;
   /**
    * When the next escalation level starts (core `next_level_at_ms`, the clock of
    * `lastAliveElapsedMs`); null at level 3, while acknowledged and outside an outage. The UI turns
    * it into a clock time and keeps no thresholds of its own.
    */
-  nextLevelAtElapsedMs: number | null;
+  nextLevelAtElapsedMs: ElapsedMs | null;
   /** "I'm checking" mute end (parent, level 2 and above). */
-  acknowledgedUntilElapsedMs: number | null;
+  acknowledgedUntilElapsedMs: ElapsedMs | null;
   causeHint: CauseHint | null;
   /** Message key of a terminal failure, e.g. `pairing_key_mismatch`, `update_required`. */
   failureKey: string | null;
@@ -123,7 +123,7 @@ export interface MissedEventsUi {
 /** The last finished noise event, for "Sound at {time}, lasted {duration}". */
 export interface SoundEventUi {
   atWallMs: number;
-  durationMs: number;
+  durationMs: DurationMs;
 }
 
 export interface ParentMonitorState {
@@ -140,7 +140,7 @@ export interface ParentMonitorState {
   silenceRequest: SilenceRequest;
   missed: MissedEventsUi | null;
   /** Set for a few seconds after recovery: "Connected again after m:ss". */
-  restoredAfterMs: number | null;
+  restoredAfterMs: DurationMs | null;
   securityWarning: boolean;
   noiseSinceWallMs: number | null;
   noiseIsTest: boolean;
@@ -159,9 +159,9 @@ export interface ParentMonitorState {
   talkUnconfirmed: boolean;
   talkAudibleUncertain: boolean;
   talkMicSilent: boolean;
-  afterTalkListenUntilElapsedMs: number | null;
+  afterTalkListenUntilElapsedMs: ElapsedMs | null;
   /** The core-clock time at which this monitoring run started; null before the first run. */
-  monitoringSinceElapsedMs: number | null;
+  monitoringSinceElapsedMs: ElapsedMs | null;
 }
 
 export interface BabyMonitorState {
@@ -188,7 +188,7 @@ export interface BabyMonitorState {
    * Elapsed-realtime time of the first verified contact with a parent device in this run; the
    * Android kiosk's set-up confirmation runs from here. The browser baby never sets it.
    */
-  firstContactElapsedMs: number | null;
+  firstContactElapsedMs: ElapsedMs | null;
   /** This device's own battery percent as the Android platform reads it; the browser leaves null. */
   ownBatteryPct: number | null;
   /** This device is plugged in (Android: `EXTRA_PLUGGED != 0`). */
@@ -243,7 +243,7 @@ export type WakeLockState = "off" | "held" | "lost" | "unsupported";
 /** Web only: this page was away while monitoring (hidden tab, or the device slept). */
 export interface AwayReport {
   kind: "background" | "sleep";
-  awayMs: number;
+  awayMs: DurationMs;
   /** When the page came back (wall clock). */
   endWallMs: number;
 }
@@ -317,9 +317,9 @@ export type TalkUi =
   /** "One moment...": the request is on its way. */
   | { kind: "requesting" }
   /** "Speak now": the microphone is attached; the baby device ends the talk at `untilElapsedMs`. */
-  | { kind: "talking"; untilElapsedMs: number }
-  | { kind: "denied"; reason: TalkDeny; retryAtElapsedMs: number | null }
-  | { kind: "unavailable"; reason: TalkUnavailable; retryAtElapsedMs: number | null };
+  | { kind: "talking"; untilElapsedMs: ElapsedMs }
+  | { kind: "denied"; reason: TalkDeny; retryAtElapsedMs: ElapsedMs | null }
+  | { kind: "unavailable"; reason: TalkUnavailable; retryAtElapsedMs: ElapsedMs | null };
 
 /** Microphone permission step of the talk button (a press without permission sends nothing). */
 export type TalkPermission = "none" | "needed" | "just_granted" | "refused";
@@ -335,7 +335,7 @@ export interface LastTalkUi {
   /** The parent's name on the baby unit; empty when it sent none. */
   name: string;
   atWallMs: number;
-  durationMs: number;
+  durationMs: DurationMs;
 }
 
 /** The talk fields of `ParentMonitorState`, kept apart so the talk model can own them. */
@@ -355,7 +355,7 @@ export interface ParentTalkFields {
    */
   talkMicSilent: boolean;
   /** The 10 s listen after a talk runs until then ("tap to keep listening"). */
-  afterTalkListenUntilElapsedMs: number | null;
+  afterTalkListenUntilElapsedMs: ElapsedMs | null;
 }
 
 export function defaultParentTalkFields(): ParentTalkFields {

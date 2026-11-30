@@ -11,13 +11,16 @@ import {
 } from "../contract";
 import TalkHarness from "../../test/TalkTestHarness.svelte";
 import { mayAnnounce, noiseLine, stateLine, unavailableLine, type TalkView } from "./talk-view";
-import { elapsedAt } from "../time";
+import { type ElapsedMs, elapsedAt } from "../time";
 
 const talk = (over: Partial<TalkView> = {}): TalkView => ({
   ...defaultParentTalkFields(),
   ...over,
 });
-const unavailable = (reason: TalkUnavailable, retryAtElapsedMs: number | null = null): TalkUi => ({
+const unavailable = (
+  reason: TalkUnavailable,
+  retryAtElapsedMs: ElapsedMs | null = null,
+): TalkUi => ({
   kind: "unavailable",
   reason,
   retryAtElapsedMs,
@@ -33,7 +36,11 @@ describe("talk view lines", () => {
       "webScreens.talk.unavailableOff",
     );
     expect(
-      unavailableLine(talk({ talk: unavailable("cooldown", 9_500) }), web(), elapsedAt(1_000)),
+      unavailableLine(
+        talk({ talk: unavailable("cooldown", elapsedAt(9_500)) }),
+        web(),
+        elapsedAt(1_000),
+      ),
     ).toEqual({
       key: "webScreens.talk.unavailableCooldown",
       args: { seconds: 9 },
@@ -51,7 +58,7 @@ describe("talk view lines", () => {
     expect(stateLine(talk({ talk: { kind: "requesting" } }), elapsedAt(0))?.key).toBe(
       "webScreens.talk.requesting",
     );
-    const talking = talk({ talk: { kind: "talking", untilElapsedMs: 30_000 } });
+    const talking = talk({ talk: { kind: "talking", untilElapsedMs: elapsedAt(30_000) } });
     expect(stateLine(talking, elapsedAt(10_000))?.key).toBe("webScreens.talk.speakNow");
     expect(stateLine(talking, elapsedAt(26_200))).toEqual({
       key: "webScreens.talk.releaseIn",
@@ -79,7 +86,9 @@ describe("talk view lines", () => {
   });
 
   it("announces nothing while the microphone is open", () => {
-    expect(mayAnnounce(talk({ talk: { kind: "talking", untilElapsedMs: 1 } }))).toBe(false);
+    expect(mayAnnounce(talk({ talk: { kind: "talking", untilElapsedMs: elapsedAt(1) } }))).toBe(
+      false,
+    );
     expect(mayAnnounce(talk({ talk: { kind: "requesting" } }))).toBe(true);
     expect(mayAnnounce(talk(ended("limit")))).toBe(true);
   });
@@ -167,7 +176,7 @@ describe("Talk tile and status lines", () => {
   });
 
   it("keeps the state line out of any live region while the microphone is open", () => {
-    mount({ talk: { kind: "talking", untilElapsedMs: 30_000 } });
+    mount({ talk: { kind: "talking", untilElapsedMs: elapsedAt(30_000) } });
     expect(screen.getByTestId("parent_talk_state")).toHaveAttribute("aria-live", "off");
     expect(screen.queryByRole("status")).toBeNull();
   });
@@ -179,12 +188,12 @@ describe("Talk tile and status lines", () => {
   });
 
   it("holds the unconfirmed line back while talking", () => {
-    mount({ talk: { kind: "talking", untilElapsedMs: 30_000 }, talkUnconfirmed: true });
+    mount({ talk: { kind: "talking", untilElapsedMs: elapsedAt(30_000) }, talkUnconfirmed: true });
     expect(screen.queryByTestId("parent_talk_unconfirmed")).toBeNull();
   });
 
   it("shows the silent-microphone hint only while talking, outside any live region", () => {
-    mount({ talk: { kind: "talking", untilElapsedMs: 30_000 }, talkMicSilent: true });
+    mount({ talk: { kind: "talking", untilElapsedMs: elapsedAt(30_000) }, talkMicSilent: true });
     const hint = screen.getByTestId("parent_talk_mic_silent");
     expect(hint).toHaveTextContent("Your microphone isn't picking up sound.");
     expect(hint.closest("[aria-live]")?.getAttribute("aria-live") ?? "off").toBe("off");
@@ -197,7 +206,7 @@ describe("Talk tile and status lines", () => {
   });
 
   it("says 'Talk again at ...' as an outlined status, never as a disabled button", () => {
-    mount({ talk: unavailable("cooldown", 9_500) });
+    mount({ talk: unavailable("cooldown", elapsedAt(9_500)) });
     const slot = screen.getByTestId("parent_talk");
     expect(slot.tagName).not.toBe("BUTTON");
     expect(slot).toHaveAttribute("data-status");

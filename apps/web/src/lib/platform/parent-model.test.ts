@@ -102,7 +102,7 @@ describe("status mapping onto the link ui", () => {
         phase: "reconnecting",
         level: 2,
         causeHint: "server_unreachable",
-        lastAliveElapsedMs: 1500,
+        lastAliveElapsedMs: elapsedAt(1500),
       },
     ],
     [
@@ -119,7 +119,7 @@ describe("status mapping onto the link ui", () => {
     [
       "peer_stopped",
       status("peer_stopped", { last_alive_ms: 9 }),
-      { phase: "peer_stopped", level: 0, lastAliveElapsedMs: 9 },
+      { phase: "peer_stopped", level: 0, lastAliveElapsedMs: elapsedAt(9) },
     ],
     ["stopped", status("stopped"), { phase: "stopped" }],
     [
@@ -135,7 +135,7 @@ describe("status mapping onto the link ui", () => {
     [
       "acknowledged until",
       status("reconnecting", { level: 2, acknowledged_until: 5_000 }),
-      { acknowledgedUntilElapsedMs: 5_000 },
+      { acknowledgedUntilElapsedMs: elapsedAt(5_000) },
     ],
   ];
   it.each(cases)("%s", (_name, input, expected) => {

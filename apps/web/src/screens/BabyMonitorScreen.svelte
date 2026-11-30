@@ -25,7 +25,6 @@
   import { babyFailureKey, coreMessageKey, isMicFailure } from "../lib/ui/messages";
   import BlackScreen from "../lib/ui/BlackScreen.svelte";
   import ScreenHeader from "../lib/ui/ScreenHeader.svelte";
-  import { durationOf } from "../lib/time";
 
   const controller = useController();
   const router = useRouter();
@@ -97,7 +96,7 @@
     return $t("webScreens.talk.babyLastTalk", {
       name: last.name === "" ? $t("native.ui.common.parentUnitDefault") : last.name,
       time: formatClock(last.atWallMs, $locale),
-      duration: formatDuration($t, durationOf(last.durationMs)),
+      duration: formatDuration($t, last.durationMs),
     });
   });
 

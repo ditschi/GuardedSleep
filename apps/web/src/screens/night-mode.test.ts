@@ -8,6 +8,7 @@ import { createFakeController, type FakeController } from "../lib/contract/fake-
 import { locale } from "../lib/i18n/store";
 import { open, parentController } from "../test/screen-fixtures";
 import { NIGHT_STORAGE_KEY, readNightSettings } from "../lib/night-mode";
+import { elapsedAt } from "../lib/time";
 
 beforeEach(() => {
   localStorage.clear();
@@ -90,8 +91,8 @@ describe("status bar in night mode", () => {
       ...defaultLinkUi(),
       phase: "reconnecting" as const,
       level,
-      lastAliveElapsedMs: Date.now() - 25_000,
-      downSinceElapsedMs: Date.now() - 25_000,
+      lastAliveElapsedMs: elapsedAt(Date.now() - 25_000),
+      downSinceElapsedMs: elapsedAt(Date.now() - 25_000),
     };
     c.parent.update((p) => ({ ...p, link }));
     return c;

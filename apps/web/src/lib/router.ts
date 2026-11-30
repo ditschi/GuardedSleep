@@ -1,5 +1,6 @@
 import { readable, type Readable } from "svelte/store";
 import type { MessageKey } from "./i18n/keys";
+import type { Translate } from "./i18n/translate";
 
 /**
  * History API router: clean paths on `pushState`/`popstate`. Both hosts serve `index.html` for
@@ -134,4 +135,9 @@ export function focusRouteHeading(root: ParentNode): boolean {
   if (!heading) return false;
   heading.focus({ preventScroll: false });
   return true;
+}
+
+/** `document.title` for a route: "<screen> · <app>". */
+export function documentTitle(route: Route, t: Translate): string {
+  return `${t(route.titleKey)} · ${t("meta.appTitle")}`;
 }

@@ -35,16 +35,16 @@ export function pageIsAway(doc: Document): boolean {
   return doc.visibilityState !== "visible" || !doc.hasFocus();
 }
 
-/**
- * Shows a system notification when the user allowed them and the page is away. Returns the
- * function that closes it again. The tag makes a repeated alert replace the earlier one.
- */
 /** Notifications are allowed and the page is not in front. */
 function mayNotify(api: NotificationApi | undefined, doc: Document): api is NotificationApi {
   if (!api || api.permission !== "granted") return false;
   return pageIsAway(doc);
 }
 
+/**
+ * Shows a system notification when the user allowed them and the page is away. Returns the
+ * function that closes it again. The tag makes a repeated alert replace the earlier one.
+ */
 export function notifyAway(
   api: NotificationApi | undefined,
   doc: Document,

@@ -38,9 +38,7 @@ describe("layer rules", () => {
 
   it("keeps test doubles out of the production bundle", () => {
     for (const [file, source] of Object.entries(productionSources)) {
-      expect(source, file).not.toMatch(
-        /fake-controller|fake-time|fake-websocket|fake-media|test-audio/,
-      );
+      expect(source, file).not.toMatch(/fake-controller|test-audio|from\s+["'][^"']*\/test\//);
     }
   });
 });

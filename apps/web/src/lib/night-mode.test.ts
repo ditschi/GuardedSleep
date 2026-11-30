@@ -46,6 +46,12 @@ const auto = (nightOverride: NightSettings["nightOverride"] = null): NightSettin
 });
 
 describe("the window", () => {
+  it("refuses a time that does not exist", () => {
+    expect(() => timeOfDay(24)).toThrow(RangeError);
+    expect(() => timeOfDay(1, -61)).toThrow(RangeError);
+    expect(() => timeOfDay(1, 0.5)).toThrow(RangeError);
+  });
+
   it("wraps past midnight when it ends before it starts", () => {
     const on = (h: number, m = 0): boolean => windowContains(NIGHT, timeOfDay(h, m));
     expect([on(21), on(23, 59), on(0), on(3), on(6, 59)]).toEqual([true, true, true, true, true]);

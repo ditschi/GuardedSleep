@@ -1,6 +1,6 @@
 import type { NoiseKind } from "./alert-sink";
 import { NOISE_EVENT_JOIN_MS, NOISE_QUIET_AFTER_MS } from "./policy";
-import type { ElapsedMs } from "../time";
+import { elapsedAt, type ElapsedMs } from "../time";
 
 /**
  * Lifecycle of a noise event on the parent (alpha-ux-flows 3.7): a new full alert only for noise
@@ -10,8 +10,8 @@ import type { ElapsedMs } from "../time";
  */
 export class NoiseTracker {
   active = false;
-  lastLoudAt = 0;
-  private endedAt: number | null = null;
+  lastLoudAt = elapsedAt(0);
+  private endedAt: ElapsedMs | null = null;
 
   onAlert(now: ElapsedMs): NoiseKind {
     const joins =

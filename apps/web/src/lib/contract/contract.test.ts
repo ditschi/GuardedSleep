@@ -37,7 +37,7 @@ import {
   type Theme,
 } from "./models";
 import type { NightMode, NightOverride } from "../night-mode";
-import { elapsedAt } from "../time";
+import { durationOf, elapsedAt } from "../time";
 
 /** The text between the braces/parentheses that open at `start` (balanced). */
 function block(text: string, start: number, open: string, close: string): string {
@@ -215,8 +215,8 @@ describe("data classes mirror UiContract.kt", () => {
     endWallMs: null,
     loudest: null,
   };
-  const sound: SoundEventUi = { atWallMs: 0, durationMs: 0 };
-  const lastTalk: LastTalkUi = { name: "", atWallMs: 0, durationMs: 0 };
+  const sound: SoundEventUi = { atWallMs: 0, durationMs: durationOf(0) };
+  const lastTalk: LastTalkUi = { name: "", atWallMs: 0, durationMs: durationOf(0) };
   const pairing: PairingState = makePairingState("paired");
 
   const classes: Record<string, object> = {

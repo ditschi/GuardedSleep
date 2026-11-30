@@ -24,15 +24,17 @@ export interface LocalMoment {
 const MS_PER_MINUTE = 60_000;
 export const MS_PER_DAY = 24 * 60 * MS_PER_MINUTE;
 
-/** Clock time `hour:minute` as a minute of the day. */
-export function timeOfDay(hour: number, minute = 0): MinuteOfDay {
-  return (hour * 60 + minute) as MinuteOfDay;
-}
-
 /** A stored value that is a whole minute of the day, or null. */
 export function parseMinuteOfDay(value: unknown): MinuteOfDay | null {
   if (typeof value !== "number" || !Number.isInteger(value)) return null;
   return value >= 0 && value < 1440 ? (value as MinuteOfDay) : null;
+}
+
+/** Clock time `hour:minute` as a minute of the day; a time that does not exist is a bug. */
+export function timeOfDay(hour: number, minute = 0): MinuteOfDay {
+  const result = parseMinuteOfDay(hour * 60 + minute);
+  if (result === null) throw new RangeError(`not a time of day: ${hour}:${minute}`);
+  return result;
 }
 
 /** The device clock at `wallMs`: the zone offset is what `Date` reports for that instant. */

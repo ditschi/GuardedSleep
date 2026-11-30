@@ -18,7 +18,6 @@
   import Glyph from "./Glyph.svelte";
   import { canRequestSilence } from "./parent-view";
   import { everySecond } from "./ticker";
-  import { durationOf } from "../time";
 
   /**
    * The notices on the parent monitor (`parent-alerts` "Banner priority on the monitor"): at most
@@ -130,7 +129,7 @@
             away.kind === "sleep"
               ? "webScreens.guard.awaySleep"
               : "webScreens.guard.awayBackground",
-            { duration: formatDuration($t, durationOf(away.awayMs)) },
+            { duration: formatDuration($t, away.awayMs) },
           ),
           body: null,
         };

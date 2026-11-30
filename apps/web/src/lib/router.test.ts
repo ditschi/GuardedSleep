@@ -1,6 +1,15 @@
 import { get } from "svelte/store";
 import { afterEach, describe, expect, it } from "vitest";
-import { createRouter, focusRouteHeading, link, matchRoute, ROUTES, type Router } from "./router";
+import { createTranslator } from "./i18n/translate";
+import {
+  createRouter,
+  documentTitle,
+  focusRouteHeading,
+  link,
+  matchRoute,
+  ROUTES,
+  type Router,
+} from "./router";
 
 describe("matchRoute", () => {
   it("matches every route path", () => {
@@ -144,5 +153,14 @@ describe("route chrome", () => {
   it("reports a missing heading", () => {
     document.body.innerHTML = "<main></main>";
     expect(focusRouteHeading(document.body)).toBe(false);
+  });
+});
+
+describe("documentTitle", () => {
+  it("names the screen and the app", () => {
+    const t = createTranslator("en");
+    expect(documentTitle(matchRoute("/settings"), t)).toBe(
+      `${t("webShell.route.settings")} · ${t("meta.appTitle")}`,
+    );
   });
 });

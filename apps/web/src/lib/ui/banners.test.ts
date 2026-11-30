@@ -22,6 +22,7 @@ import {
   type Banner,
   type BannerKind,
 } from "./banners";
+import { durationOf } from "../time";
 
 const b = (kind: BannerKind, id: string = kind): Banner => ({ kind, id });
 const kinds = (l: readonly Banner[]): BannerKind[] => l.map((x) => x.kind);
@@ -215,7 +216,7 @@ describe("browserBanners", () => {
   });
 
   it("adds the away report until it is dismissed", () => {
-    const away = { kind: "background", awayMs: 60_000, endWallMs: 1 } as const;
+    const away = { kind: "background", awayMs: durationOf(60_000), endWallMs: 1 } as const;
     expect(browserBanners(guard({ away })).map((x) => x.kind)).toContain("browser_away");
   });
 

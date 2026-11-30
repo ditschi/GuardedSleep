@@ -12,7 +12,7 @@ import {
 } from "../contract";
 import type { AlertSink, LinkSnapshot } from "./alert-sink";
 import type { Clock } from "./clock";
-import type { ElapsedMs } from "../time";
+import { durationOf, elapsedAt, type DurationMs, type ElapsedMs } from "../time";
 import type { InboundAudioStats } from "./media-engine";
 import { NoiseTracker } from "./noise-tracker";
 import { QuietSince } from "./quiet-since";
@@ -79,7 +79,7 @@ export class ParentModel {
   private statsPrev: InboundAudioStats | null = null;
 
   private readonly quiet = new QuietSince();
-  private restoredAfterMs: number | null = null;
+  private restoredAfterMs: DurationMs | null = null;
 
   private readonly tracker = new NoiseTracker();
   private noiseSinceWall: number | null = null;
@@ -88,7 +88,7 @@ export class ParentModel {
    * Elapsed time until which a test alert shows. A test is not a noise event: it never enters the
    * tracker, `lastSound` or the event times (`parent-alerts` "Test alert").
    */
-  private testUntilElapsed: number | null = null;
+  private testUntilElapsed: ElapsedMs | null = null;
   private remoteLevel = 0;
   private remoteAt = Number.NEGATIVE_INFINITY;
   private heartbeatRms = 0;
@@ -106,7 +106,7 @@ export class ParentModel {
   private hints: LinkHint[] = [];
   private readiness: ReadinessIssue[] = [];
   private ownBatteryPct: number | null = null;
-  private monitoringSince: number | null = null;
+  private monitoringSince: ElapsedMs | null = null;
   private lastSnapshot: LinkSnapshot | null = null;
   private everConnected = false;
   private peerAbsentSince: number | null = null;
@@ -120,7 +120,7 @@ export class ParentModel {
   private readonly handlers: EventHandlers = {
     link_lost: (e) => this.sink.linkLost(e.down_ms),
     link_restored: (e) => {
-      this.restoredAfterMs = e.down_ms;
+      this.restoredAfterMs = durationOf(e.down_ms);
       this.sink.notice({ type: "link_restored", downMs: e.down_ms });
     },
     security_warning: () => {
@@ -210,7 +210,7 @@ export class ParentModel {
   }
 
   /** Monotonic end of the active snooze, for `set_snooze`. */
-  snoozeUntilElapsedMs(): number | null {
+  snoozeUntilElapsedMs(): ElapsedMs | null {
     return this.snoozeState.untilElapsed;
   }
 
@@ -384,7 +384,7 @@ export class ParentModel {
    * detected" for it and a real alert during the test still raises as usual.
    */
   private onTest(snoozed: boolean, now: ElapsedMs): void {
-    this.testUntilElapsed = now + TEST_ALERT_MS;
+    this.testUntilElapsed = elapsedAt(now + TEST_ALERT_MS);
     this.effects.testAlertArrived(this.clock.wallMs());
     this.effects.muteRemote(snoozed && this.listen.mode === "off");
     this.sink.noiseAlert(this.tracker.active ? "continue" : "new", true, snoozed);
@@ -458,7 +458,10 @@ export class ParentModel {
   private lastSound(): ParentMonitorState["lastSound"] {
     const since = this.noiseSinceWall;
     if (since === null) return null;
-    return { atWallMs: since, durationMs: Math.max(0, (this.noiseLastWall ?? since) - since) };
+    return {
+      atWallMs: since,
+      durationMs: durationOf(Math.max(0, (this.noiseLastWall ?? since) - since)),
+    };
   }
 
   private linkUi(now: ElapsedMs): ParentMonitorState["link"] {

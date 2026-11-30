@@ -9,6 +9,7 @@ import type {
   SilenceStatus,
 } from "../contract";
 import type { InboundAudioStats } from "./media-engine";
+import { elapsedAtOrNull } from "../time";
 
 /*
  * Pure mappings from the core's wire values to the contract models (the web counterpart of
@@ -66,10 +67,10 @@ export function linkUiOf(status: LinkStatus, quality: LinkQuality, hints: LinkHi
   return {
     phase,
     level: escalating ? status.level : 0,
-    lastAliveElapsedMs: status.last_alive_ms,
-    downSinceElapsedMs: status.down_since_ms,
-    nextLevelAtElapsedMs: status.next_level_at_ms,
-    acknowledgedUntilElapsedMs: status.acknowledged_until,
+    lastAliveElapsedMs: elapsedAtOrNull(status.last_alive_ms),
+    downSinceElapsedMs: elapsedAtOrNull(status.down_since_ms),
+    nextLevelAtElapsedMs: elapsedAtOrNull(status.next_level_at_ms),
+    acknowledgedUntilElapsedMs: elapsedAtOrNull(status.acknowledged_until),
     causeHint: causeHintOf(status.cause),
     // update_required also arrives as a sticky cause while connected or reconnecting.
     failureKey:

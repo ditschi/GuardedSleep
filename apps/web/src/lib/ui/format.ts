@@ -1,6 +1,6 @@
 import type { MessageKey } from "../i18n/keys";
 import type { Translate } from "../i18n/translate";
-import { durationOf, type DurationMs, type ElapsedMs } from "../time";
+import { durationBetween, type DurationMs, type ElapsedMs } from "../time";
 
 /** "4:32": the countdown of a pairing code. Never negative. */
 export function formatCountdown(remaining: DurationMs): string {
@@ -24,9 +24,7 @@ export function remainingMs(
   deadlineElapsedMs: ElapsedMs | null,
   nowElapsedMs: ElapsedMs,
 ): DurationMs | null {
-  return deadlineElapsedMs === null
-    ? null
-    : durationOf(Math.max(0, deadlineElapsedMs - nowElapsedMs));
+  return deadlineElapsedMs === null ? null : durationBetween(nowElapsedMs, deadlineElapsedMs);
 }
 
 /** A clock time for the user ("22:41"), in the language of the page. */
