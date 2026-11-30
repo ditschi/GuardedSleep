@@ -6,6 +6,7 @@ use guardedsleep_core::testing::{decode_message, seal_key};
 use serde_json::json;
 
 use super::Lint;
+use super::literals::TraceString;
 use crate::world::{SYNTH_FP_PREFIX_HEX, synthetic_psk};
 
 impl Lint<'_> {
@@ -13,7 +14,7 @@ impl Lint<'_> {
     /// checking that it decrypts under a synthetic PSK (the declared one, or the other one a
     /// scenario uses for its second pairing). Ciphertext of a synthetic key says nothing about a
     /// real pairing; ciphertext that opens under none of them might.
-    pub(super) fn mask_envelopes(&mut self, s: &str) -> String {
+    pub(super) fn mask_envelopes(&mut self, text: &TraceString) -> String {
         const KEY: &str = "\"env\":\"";
         let keys = [
             decode_psk(self.psk).unwrap_or_default(),
@@ -21,7 +22,7 @@ impl Lint<'_> {
             synthetic_psk("B"),
         ];
         let mut out = String::new();
-        let mut rest = s;
+        let mut rest = text.0;
         while let Some(i) = rest.find(KEY) {
             let after = &rest[i + KEY.len()..];
             let end = after
@@ -45,10 +46,10 @@ impl Lint<'_> {
 
     /// Replaces every `a=fingerprint:sha-256 <value>` by `FP` after checking the value is
     /// synthetic.
-    pub(super) fn mask_fingerprints(&mut self, s: &str) -> String {
+    pub(super) fn mask_fingerprints(&mut self, text: &TraceString) -> String {
         const KEY: &str = "a=fingerprint:sha-256 ";
         let mut out = String::new();
-        let mut rest = s;
+        let mut rest = text.0;
         while let Some(i) = rest.find(KEY) {
             out.push_str(&rest[..i]);
             let after = &rest[i + KEY.len()..];

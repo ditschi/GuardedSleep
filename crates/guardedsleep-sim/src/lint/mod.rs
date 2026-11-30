@@ -12,6 +12,8 @@ mod literals;
 mod mask;
 mod strings;
 
+use literals::TraceString;
+
 const TOP_LEVEL: &[&str] = &[
     "schema", "id", "class", "privacy", "origin", "seed", "config", "steps", "expect", "final",
 ];
@@ -90,7 +92,7 @@ impl Lint<'_> {
     /// Every string and number of the document.
     fn walk(&mut self, v: &Value) {
         match v {
-            Value::String(s) if s != self.psk => self.string(s),
+            Value::String(s) if s != self.psk => self.string(&TraceString(s)),
             Value::Number(n) if n.as_f64().is_some_and(|f| f.abs() >= ABSOLUTE_MS) => {
                 self.error(format!("number {n} looks like an absolute timestamp"));
             }

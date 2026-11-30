@@ -1,7 +1,7 @@
 //! The checks on one string value of a trace.
 
 use super::Lint;
-use super::literals::{has_ipv4, has_ipv6, has_iso_date, strip_synthetic_urls};
+use super::literals::TraceString;
 
 const BANNED: &[&str] = &[
     "a=candidate",
@@ -13,50 +13,68 @@ const BANNED: &[&str] = &[
     ".local",
 ];
 
-/// A token of letters, digits, `_` and `-`: where a key or number could hide in a string.
-fn is_token_char(c: char) -> bool {
-    c.is_ascii_alphanumeric() || c == '_' || c == '-'
+/// A run of letters, digits, `_` and `-`: where a key or number could hide in a string.
+struct Token<'a>(&'a str);
+
+impl Token<'_> {
+    fn is_hex(&self) -> bool {
+        self.0
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    }
+
+    fn is_number(&self) -> bool {
+        self.0.bytes().all(|b| b.is_ascii_digit())
+    }
+}
+
+impl TraceString<'_> {
+    fn tokens(&self) -> impl Iterator<Item = Token<'_>> {
+        self.0
+            .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'))
+            .map(Token)
+    }
 }
 
 impl Lint<'_> {
-    pub(super) fn string(&mut self, s: &str) {
-        let s = &strip_synthetic_urls(s);
+    pub(super) fn string(&mut self, value: &TraceString) {
+        let stripped = value.without_synthetic_urls();
+        let s = &stripped;
         for b in BANNED.iter().filter(|b| s.contains(**b)) {
             self.error(format!("contains `{b}`"));
         }
-        let enveloped = self.mask_envelopes(s);
-        let masked = self.mask_fingerprints(&enveloped);
-        if has_ipv4(&masked) {
+        let enveloped = self.mask_envelopes(&TraceString(s));
+        let masked = self.mask_fingerprints(&TraceString(&enveloped));
+        let masked = TraceString(&masked);
+        if masked.has_ipv4() {
             self.error("contains an IPv4 literal");
         }
-        if has_ipv6(&masked) {
+        if masked.has_ipv6() {
             self.error("contains an IPv6 literal");
         }
-        if has_iso_date(&masked) {
+        if masked.has_iso_date() {
             self.error("contains an absolute date");
         }
-        for token in masked.split(|c: char| !is_token_char(c)) {
-            self.token(token);
+        for token in masked.tokens() {
+            self.token(&token);
         }
     }
 
     /// A token that looks like a key, a long hex string or an absolute timestamp.
-    fn token(&mut self, token: &str) {
-        let hex = token
-            .bytes()
-            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
-        let key_like = token.len() >= 40 && !hex;
-        if key_like && token != self.psk {
+    fn token(&mut self, token: &Token) {
+        let (text, hex) = (token.0, token.is_hex());
+        let key_like = text.len() >= 40 && !hex;
+        if key_like && text != self.psk {
             self.error(format!(
                 "contains a long base64url string that is not the declared PSK (starts `{}`, {} characters)",
-                token.chars().take(6).collect::<String>(),
-                token.len()
+                text.chars().take(6).collect::<String>(),
+                text.len()
             ));
         }
-        if hex && token.len() > 64 {
+        if hex && text.len() > 64 {
             self.error("contains an unexpectedly long hex string");
         }
-        if token.len() >= 12 && token.bytes().all(|b| b.is_ascii_digit()) {
+        if text.len() >= 12 && token.is_number() {
             self.error("contains a long number (absolute timestamp?)");
         }
     }
