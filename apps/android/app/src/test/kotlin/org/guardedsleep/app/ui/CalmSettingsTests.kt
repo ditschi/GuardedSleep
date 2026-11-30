@@ -197,19 +197,24 @@ class CalmSettingsTests : ShotBase() {
 
     private val monitoring = parentApp.copy(monitoring = true)
 
+    /** The whole app on a connected, monitoring parent; [away] runs when it moves to background. */
+    private fun AndroidComposeUiTest<ComponentActivity>.showMonitorRoot(
+        away: () -> Unit
+    ): FakeAppController {
+        val c = FakeAppController(app = monitoring, parent = ParentMonitorState(link = Connected))
+        setContent {
+            CompositionLocalProvider(LocalUiEnv provides TestEnv.copy(moveToBackground = away)) {
+                GuardedSleepRoot(c)
+            }
+        }
+        return c
+    }
+
     @Test
     fun backOnTheMonitorMovesTheAppToTheBackgroundAndKeepsMonitoring() =
         runAndroidComposeUiTest<ComponentActivity> {
             var away = 0
-            val c =
-                FakeAppController(app = monitoring, parent = ParentMonitorState(link = Connected))
-            setContent {
-                CompositionLocalProvider(
-                    LocalUiEnv provides TestEnv.copy(moveToBackground = { away++ })
-                ) {
-                    GuardedSleepRoot(c)
-                }
-            }
+            val c = showMonitorRoot { away++ }
             activeBack()
             assertEquals(1, away)
             assertTrue(c.appFlow.value.monitoring)
@@ -220,15 +225,7 @@ class CalmSettingsTests : ShotBase() {
     fun backOnASheetClosesTheSheetAndStaysOnTheMonitor() =
         runAndroidComposeUiTest<ComponentActivity> {
             var away = 0
-            val c =
-                FakeAppController(app = monitoring, parent = ParentMonitorState(link = Connected))
-            setContent {
-                CompositionLocalProvider(
-                    LocalUiEnv provides TestEnv.copy(moveToBackground = { away++ })
-                ) {
-                    GuardedSleepRoot(c)
-                }
-            }
+            val c = showMonitorRoot { away++ }
             onNodeWithTag("parent_snooze").performClick()
             onNodeWithTag("sheet_snooze").assertIsDisplayed()
             activeBack()

@@ -114,23 +114,24 @@ class InteractionTests : ShotBase() {
 
     @Test
     fun listenIsDisabledWhileDisconnected() = runComposeUiTest {
-        val c =
-            FakeAppController(
-                app = monitoring,
-                parent = ParentMonitorState(link = link(LinkPhase.RECONNECTING, 1, 30_000)),
-            )
+        val c = disconnectedParent(monitoring)
         show { ParentMonitorScreen(c, {}) }
         onNodeWithTag("parent_listen").assertIsNotEnabled()
     }
 
-    @Test
-    fun holdAndSlideUnlocksKiosk() = runComposeUiTest {
+    private fun ComposeUiTest.showLockedKiosk(): FakeAppController {
         val c =
             FakeAppController(
                 app = monitoring.copy(role = Role.BABY),
                 baby = BabyMonitorState(link = Connected, kioskLocked = true),
             )
         show { BabyKioskScreen(c) }
+        return c
+    }
+
+    @Test
+    fun holdAndSlideUnlocksKiosk() = runComposeUiTest {
+        val c = showLockedKiosk()
         onNodeWithTag("baby_kiosk").performTouchInput { down(Offset(center.x, height - 100f)) }
         mainClock.advanceTimeBy(700)
         onNodeWithTag("baby_kiosk").performTouchInput { moveBy(Offset(0f, -600f)) }
@@ -141,12 +142,7 @@ class InteractionTests : ShotBase() {
 
     @Test
     fun quickSwipeDoesNotUnlockKiosk() = runComposeUiTest {
-        val c =
-            FakeAppController(
-                app = monitoring.copy(role = Role.BABY),
-                baby = BabyMonitorState(link = Connected, kioskLocked = true),
-            )
-        show { BabyKioskScreen(c) }
+        val c = showLockedKiosk()
         onNodeWithTag("baby_kiosk").performTouchInput { swipeUp() }
         waitForIdle()
         assertFalse(c.calls.contains("setKioskLocked:false"))
