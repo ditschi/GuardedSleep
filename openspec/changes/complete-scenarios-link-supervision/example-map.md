@@ -28,13 +28,13 @@ Source: gap report of 2026-11-29 (link-supervision audit). Seams: core = Rust te
 
 core (`crates/guardedsleep-core/tests/link_pair.rs`). Does not catch: what the troubleshooter shows (UI, `connection-status`).
 
-## Divergences (spec vs code, owner decides each)
+## Divergences (spec vs code, owner decided 2026-11-30)
 
-- [ ] D1 R5 unasked offer
-- [ ] D2 R1/R3 parent restart mechanism
-- [ ] D3 R10 server restart while connected
-- [ ] D4 R13 `UNSUPPORTED_PROTOCOL` while verified
-- [ ] D5 R18 colours at level 0
-- [ ] D6 R17 grey zone cannot fail
-- [ ] D7 values in scenarios vs tests
-- [ ] D8 built behaviour no link-supervision scenario states
+- [x] D1 R5 unasked offer: the parent builds an attempt for an offer without a matching `re` (fresh `aid`) and keeps its request open (`link.rs` offer handling). Owner: spec follows code; "adopt" only means an offer with a matching `re` gets the request id; add the failure scenario "request lost, baby offers after 2.5 s". Mapped in rule R5.
+- [x] D2 R1/R3 parent restart: a verified baby holds no mailbox, so the request never arrives; the baby's liveness timeout (<= 25 s after the last message) closes the attempt, it reopens its mailboxes and offers. Owner: spec follows code; scenario "Parent restarts while the baby is verified": restart at t0, baby re-offers <= 27 s after t0, both `connected` again, max level 1 on both sides, no `link_lost` (existing: `sim/parent-restart.json`, `link_pair.rs` `request_offer_after_parent_restart`). Removed from R1.
+- [x] D3 R10.S2 server restart while connected: no mailbox is open while verified, members are never seen. Owner: spec follows code; scenario: server restart while verified leaves the verified attempt and state unchanged and opens no mailbox. A restart during the 30-minute probe is not a scenario.
+- [x] D4 R13 `UNSUPPORTED_PROTOCOL` while verified: no mailbox open, the error after `welcome` is ignored; after loss a rejected `hello` gives the sticky `update_required` hint, signaling retries every 30 s, never terminal once `paired_before`. Owner: spec follows code; failure scenario "relay rejects after loss": level 3 at 180 s, cause `update_required`, not terminal. "Outdated own relay while the project server works" stays and gets a new two-mailbox test.
+- [x] D5 R18 colours: link-supervision says parent yellow at level 0 and a baby edge at levels 0 and 1; `connection-status` and code say parent blue at level 0, baby nothing at 0, orange at 1, dim red from 2. Owner: R18 refers to `connection-status` for colours instead of repeating them.
+- [x] D6 R17.S3 grey zone cannot fail. Owner: replace with "45 s outage: level 1, no `link_lost`, `link_restored` after recovery" (existing: `link_pair.rs` 45 s test); the real-device tolerance (30–60 s) stays a sentence in the requirement.
+- [x] D7 values: spec values stay, tests follow: short outage DSL test 25 s -> 20 s; noise tests 60 s / 20 s / 150 s -> 2 min / 30 s / 10 min; wall clock 1 day on an unverified link -> new test, 1 h on a verified link, no mailbox reopened.
+- [x] D8 unstated behaviour. Owner: new link-supervision scenarios for (a) liveness boundary 25 000 ms alive / 25 001 ms lost, (b) `link_lost` once per outage, (c) acknowledge ignored below level 2, parent only, cleared on recovery, (d) terminal state accepts only `stop`, (e) no attempts toward a `peer_stopped` peer, (f) missed events complete only without an audio-sample gap over 2 s, (g) minimum noise escalation delay 1 s. Exact examples are mapped in the round of their requirement. No action: 30-minute probe, 6 s resend and 20 s abandon (`signaling-mailboxes`). Later audits: parent-proof wait 10 s and unknown-parent warnings (`pairing`), Android vibration every 10 s (`parent-alerts`).
