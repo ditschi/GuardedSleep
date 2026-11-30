@@ -10,7 +10,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -120,13 +120,35 @@ private fun UrlRow(controller: AppController, entry: IndexedValue<String>) {
     }
 }
 
-/** What the TURN form holds. The password is plain state: it must not reach saved UI state. */
-@Stable
-private class TurnForm(turn: String?, username: String?) {
-    var address by mutableStateOf(turn.orEmpty())
-    var username by mutableStateOf(username.orEmpty())
-    var password by mutableStateOf("")
-    var result by mutableStateOf<TurnSaveResult?>(null)
+/**
+ * The remembered states behind the TURN form, each with its own lifetime (see [rememberTurnForm]).
+ */
+private class TurnFields(
+    val address: MutableState<String>,
+    val username: MutableState<String>,
+    val password: MutableState<String>,
+    val result: MutableState<TurnSaveResult?>,
+)
+
+/**
+ * The address follows the saved URL and the user name the saved user name, each on its own; the
+ * password and the result never reset on a settings change. The password is plain state: it must
+ * not reach saved UI state.
+ */
+@Composable
+private fun rememberTurnForm(s: SettingsState): TurnForm {
+    val address = remember(s.turnUrl) { mutableStateOf(s.turnUrl.orEmpty()) }
+    val user = remember(s.turnUsername) { mutableStateOf(s.turnUsername.orEmpty()) }
+    val password = remember { mutableStateOf("") }
+    val result = remember { mutableStateOf<TurnSaveResult?>(null) }
+    return TurnForm(TurnFields(address, user, password, result))
+}
+
+private class TurnForm(fields: TurnFields) {
+    var address by fields.address
+    var username by fields.username
+    var password by fields.password
+    var result by fields.result
 
     fun save(controller: AppController) {
         val r = controller.setTurnServer(TurnServerEntry(address, username, password))
@@ -143,7 +165,7 @@ private class TurnForm(turn: String?, username: String?) {
 
 @Composable
 private fun TurnEditor(controller: AppController, s: SettingsState) {
-    val form = remember(s.turnUrl, s.turnUsername) { TurnForm(s.turnUrl, s.turnUsername) }
+    val form = rememberTurnForm(s)
     SettingsTextField(
         form.address,
         {

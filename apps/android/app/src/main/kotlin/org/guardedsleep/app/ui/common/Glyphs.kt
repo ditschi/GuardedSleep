@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -94,6 +95,9 @@ private val GlyphDrawers: Map<Glyph, GlyphPen.() -> Unit> =
         Glyph.SHIELD to GlyphPen::shield,
     )
 
+/** Parsed path data per SVG path string, so a draw does not parse again. */
+private val parsedNodes = HashMap<String, List<PathNode>>()
+
 /**
  * The 24-unit grid the glyphs are drawn on, scaled to the canvas: [u] is one grid unit and [sw] the
  * default stroke width. Points and sizes are given in grid units.
@@ -133,9 +137,12 @@ private class GlyphPen(scope: DrawScope, private val c: Color) : DrawScope by sc
     /** An SVG path string in grid units, drawn with [style]. */
     private fun outline(d: String, style: DrawStyle) {
         val path =
-            PathParser().parsePathString(d).toPath().apply {
-                transform(Matrix().apply { scale(u, u) })
-            }
+            PathParser()
+                .addPathNodes(parsedNodes.getOrPut(d) { PathParser().parsePathString(d).toNodes() })
+                .toPath()
+                .apply {
+                    transform(Matrix().apply { scale(u, u) })
+                }
         drawPath(path, c, style = style)
     }
 

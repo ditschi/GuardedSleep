@@ -171,8 +171,8 @@ private fun AppNavigator(controller: AppController) {
     val gate = gateOf(app, baby)
     when {
         gate != null -> GateScreen(gate, controller)
-        nav.overlay != Overlay.NONE -> OverlayScreen(controller, nav)
-        app.monitoring -> MonitoringScreen(controller, nav)
+        nav.overlay != Overlay.NONE -> OverlayScreen(controller, nav, app.viewRole)
+        app.monitoring -> MonitoringScreen(controller, nav, app.role)
         pairing != null ->
             if (app.role == Role.BABY) PairBabyScreen(controller) else PairParentScreen(controller)
         else ->
@@ -233,8 +233,7 @@ private fun GateScreen(gate: Gate, controller: AppController) {
 
 /** Settings, the alarm tone picker and the set-up check, each under the parent's status bar. */
 @Composable
-private fun OverlayScreen(controller: AppController, nav: Navigation) {
-    val viewRole = controller.app.collectAsState().value.viewRole
+private fun OverlayScreen(controller: AppController, nav: Navigation, viewRole: Role) {
     WithStatusBar(controller) {
         when (nav.overlay) {
             Overlay.SETUP ->
@@ -268,9 +267,9 @@ private fun SettingsOverlay(controller: AppController, nav: Navigation) {
 }
 
 @Composable
-private fun MonitoringScreen(controller: AppController, nav: Navigation) {
+private fun MonitoringScreen(controller: AppController, nav: Navigation, role: Role?) {
     MonitorBackHandler()
-    if (controller.app.collectAsState().value.role == Role.PARENT) {
+    if (role == Role.PARENT) {
         val sheet = if (nav.openProbe) ParentSheet.PROBE else null
         LaunchedEffect(nav.openProbe) { if (nav.openProbe) nav.openProbe = false }
         ParentMonitorScreen(controller, onSettings = nav::openSettings, initialSheet = sheet)

@@ -250,7 +250,7 @@ private suspend fun AwaitPointerEventScope.holdToTalk(
     handlers.value.onHint(null)
     handlers.value.onPress(true)
     try {
-        followHold(down, handlers.value.onHint)
+        followHold(down) { handlers.value.onHint(it) }
     } finally {
         // Release, a lifted finger that slid off, or a cancelled gesture: the talk always ends
         // with the touch.
