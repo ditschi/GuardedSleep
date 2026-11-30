@@ -20,19 +20,22 @@ object SilenceMapping {
         if (s == null || isWebClient(s)) return SilenceStatus.UNKNOWN
         // Our own rule: alarms only, visual effects suppressed.
         if (s.quietActive == true) return SilenceStatus.SILENT
-        val dndBlocks = s.dnd == Dnd.ALARMS_ONLY || s.dnd == Dnd.TOTAL
-        val outcome =
-            when {
-                // The user's own Do Not Disturb silences sounds but does not promise a dark screen.
-                dndBlocks -> SilenceStatus.SCREEN_MAY_LIGHT
-                s.ringer == Ringer.VIBRATE -> SilenceStatus.MAY_BUZZ
-                s.ringer == Ringer.NORMAL -> SilenceStatus.MAY_RING
-                s.ringer == Ringer.SILENT -> SilenceStatus.SCREEN_MAY_LIGHT
-                else -> SilenceStatus.UNKNOWN
-            }
+        val outcome = outcome(s)
         val canMakeNoise = outcome == SilenceStatus.MAY_BUZZ || outcome == SilenceStatus.MAY_RING
         return if (canMakeNoise && s.dndAccess == false) SilenceStatus.NO_ACCESS else outcome
     }
+
+    private fun dndBlocks(s: DeviceStatus): Boolean = s.dnd == Dnd.ALARMS_ONLY || s.dnd == Dnd.TOTAL
+
+    private fun outcome(s: DeviceStatus): SilenceStatus =
+        when {
+            // The user's own Do Not Disturb silences sounds but does not promise a dark screen.
+            dndBlocks(s) -> SilenceStatus.SCREEN_MAY_LIGHT
+            s.ringer == Ringer.VIBRATE -> SilenceStatus.MAY_BUZZ
+            s.ringer == Ringer.NORMAL -> SilenceStatus.MAY_RING
+            s.ringer == Ringer.SILENT -> SilenceStatus.SCREEN_MAY_LIGHT
+            else -> SilenceStatus.UNKNOWN
+        }
 
     fun peerStatus(s: DeviceStatus?): PeerStatusUi =
         PeerStatusUi(
