@@ -41,6 +41,17 @@ fn run(args: &[&str], data: &Path) -> Output {
         .unwrap()
 }
 
+/// `stun-sources` over the tree below `root`.
+fn lint_sources(data: &Path, root: &Path) -> Output {
+    run(&["stun-sources", "--root", root.to_str().unwrap()], data)
+}
+
+/// Runs a generator command and asserts that it succeeded.
+fn generate(args: &[&str], data: &Path) {
+    let o = run(args, data);
+    assert!(o.status.success(), "{}", stderr(&o));
+}
+
 fn stderr(o: &Output) -> String {
     String::from_utf8_lossy(&o.stderr).into_owned()
 }
@@ -126,7 +137,7 @@ fn a_google_stun_host_in_client_source_fails_the_lint() {
         "apps/web/src/ice.ts",
         "const ice = { urls: 'stun:stun.l.google.com:19302' };\n",
     );
-    let o = run(&["stun-sources", "--root", root.to_str().unwrap()], &data);
+    let o = lint_sources(&data, &root);
     assert_eq!(o.status.code(), Some(1));
     assert!(stderr(&o).contains("stun.l.google.com"), "{}", stderr(&o));
     assert!(
@@ -144,7 +155,7 @@ fn a_listed_stun_host_passes_the_lint() {
         "apps/web/src/ice.ts",
         "const u = 'stun:stun.a.listed.net:3478';\n",
     );
-    let o = run(&["stun-sources", "--root", root.to_str().unwrap()], &data);
+    let o = lint_sources(&data, &root);
     assert!(o.status.success(), "{}", stderr(&o));
 }
 
@@ -160,7 +171,7 @@ fn a_foreign_turn_host_in_client_source_fails_the_lint() {
             "apps/web/src/ice.ts",
             &format!("const u = '{url}';\n"),
         );
-        let o = run(&["stun-sources", "--root", root.to_str().unwrap()], &data);
+        let o = lint_sources(&data, &root);
         assert_eq!(o.status.code(), Some(1), "{url}");
         assert!(
             stderr(&o).contains("TURN host turn.other.net"),
@@ -175,7 +186,7 @@ fn project_listed_and_test_path_turn_hosts_pass_the_lint() {
     let data = data_dir("scan-turn-ok", TWO_STUN);
     let ok = |name: &str, file: &str, url: &str| {
         let root = scan_root(name, file, &format!("x = '{url}'\n"));
-        let o = run(&["stun-sources", "--root", root.to_str().unwrap()], &data);
+        let o = lint_sources(&data, &root);
         assert!(o.status.success(), "{file} {url}: {}", stderr(&o));
     };
     // the project host of the data dir
@@ -209,17 +220,15 @@ fn the_repository_has_no_unlisted_stun_host() {
 fn generation_writes_the_two_outputs() {
     let data = data_dir("gen", TWO_STUN);
     let out = std::env::temp_dir().join(format!("public-lists-out-{}", std::process::id()));
-    let o = run(
+    generate(
         &["web", "--web-out", out.join("web").to_str().unwrap()],
         &data,
     );
-    assert!(o.status.success(), "{}", stderr(&o));
     assert!(out.join("web/public-lists.ts").is_file());
     assert!(!out.join("csp").exists());
-    let o = run(
+    generate(
         &["android", "--out", out.join("kt").to_str().unwrap()],
         &data,
     );
-    assert!(o.status.success(), "{}", stderr(&o));
     assert!(out.join("kt/PublicLists.kt").is_file());
 }
