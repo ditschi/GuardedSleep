@@ -1,0 +1,46 @@
+//! The key a relay admits joiners with (ADR-021 section 1).
+
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use hkdf::Hkdf;
+use sha2::Sha256;
+
+const ADMISSION_INFO: &[u8] = b"guardedsleep relay admission v1";
+
+/// Key a relay uses to admit joiners (ADR-021 section 1): HKDF-SHA256(psk, empty salt,
+/// info `guardedsleep relay admission v1`), 32 bytes. It cannot be turned back into the PSK, so a
+/// relay that holds it never learns the pairing secret. `Debug` never prints the key.
+#[derive(Clone, PartialEq, Eq)]
+pub struct AdmissionKey(pub(super) [u8; 32]);
+
+impl std::fmt::Debug for AdmissionKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("AdmissionKey(..)")
+    }
+}
+
+impl AdmissionKey {
+    pub fn from_bytes(bytes: [u8; 32]) -> Self {
+        Self(bytes)
+    }
+
+    /// base64url without padding (43 characters), the form handed to a relay over loopback.
+    pub fn to_b64url(&self) -> String {
+        URL_SAFE_NO_PAD.encode(self.0)
+    }
+
+    pub fn from_b64url(s: &str) -> Option<Self> {
+        let bytes = URL_SAFE_NO_PAD.decode(s.trim()).ok()?;
+        Some(Self(bytes.try_into().ok()?))
+    }
+}
+
+pub fn derive_admission_key(psk: &[u8]) -> AdmissionKey {
+    let hk = Hkdf::<Sha256>::new(None, psk);
+    let mut okm = [0u8; 32];
+    // Infallible: HKDF-SHA256 only rejects outputs longer than 255 * 32 bytes.
+    #[allow(clippy::expect_used)]
+    hk.expand(ADMISSION_INFO, &mut okm)
+        .expect("32 bytes is a valid HKDF-SHA256 output length");
+    AdmissionKey(okm)
+}
