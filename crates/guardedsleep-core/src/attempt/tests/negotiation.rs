@@ -1,7 +1,7 @@
 //! The SDP and ICE entry points: what is accepted, rejected and signalled.
 
 use super::common::*;
-use crate::attempt::{Attempt, AttemptEvent};
+use crate::attempt::{Attempt, AttemptEvent, Description, PeerDescription};
 use crate::protocol::{IceCandidate, Role, SignalPayload};
 
 const STRANGER_AID: &str = "cccccccccccccccccccccccccccccccc";
@@ -9,7 +9,7 @@ const STRANGER_AID: &str = "cccccccccccccccccccccccccccccccc";
 /// A parent that has not seen a description yet, and the baby's offer.
 fn parent_and_offer() -> (Attempt, String) {
     (
-        Attempt::new(cfg(Role::Parent, &PSK), 0),
+        Attempt::new(cfg(Role::Parent, &PSK), at(0)),
         offer_sdp(&fpc(0xaa)),
     )
 }
@@ -22,10 +22,10 @@ fn remote_description_filters_type_and_aid() {
         (PARENT_AID, "offer"),
         (BABY_AID, "bogus"),
     ] {
-        assert!(
-            parent.on_remote_description(0, aid, sdp_type, &s).is_none(),
-            "{aid} {sdp_type}"
-        );
+        let taken = Description::parse(sdp_type, &s).and_then(|description| {
+            parent.on_remote_description(at(0), PeerDescription { aid, description })
+        });
+        assert!(taken.is_none(), "{aid} {sdp_type}");
     }
 }
 
@@ -34,7 +34,7 @@ fn only_one_remote_description_is_accepted() {
     let (mut parent, s) = parent_and_offer();
     let mut take = || {
         parent
-            .on_remote_description(0, BABY_AID, "offer", &s)
+            .on_remote_description(at(0), peer(BABY_AID, "offer", &s))
             .is_some()
     };
     assert!(take());
@@ -46,24 +46,24 @@ fn only_one_remote_description_is_accepted() {
 fn an_agreed_remote_aid_rejects_any_other_description() {
     let mut c = cfg(Role::Baby, &PSK);
     c.remote_aid = Some(PARENT_AID.into());
-    let mut baby = Attempt::new(c, 0);
+    let mut baby = Attempt::new(c, at(0));
     let s = answer_sdp(&fpc(0xcc));
     assert!(
-        baby.on_remote_description(0, STRANGER_AID, "answer", &s)
+        baby.on_remote_description(at(0), peer(STRANGER_AID, "answer", &s))
             .is_none()
     );
     assert!(
-        baby.on_remote_description(0, PARENT_AID, "answer", &s)
+        baby.on_remote_description(at(0), peer(PARENT_AID, "answer", &s))
             .is_some()
     );
 }
 
 #[test]
 fn ice_is_filtered_by_remote_aid() {
-    let mut parent = Attempt::new(cfg(Role::Parent, &PSK), 0);
+    let mut parent = Attempt::new(cfg(Role::Parent, &PSK), at(0));
     assert!(!parent.accepts_ice(BABY_AID));
     parent
-        .on_remote_description(0, BABY_AID, "offer", &offer_sdp(&fpc(0xaa)))
+        .on_remote_description(at(0), peer(BABY_AID, "offer", &offer_sdp(&fpc(0xaa))))
         .unwrap();
     assert!(parent.accepts_ice(BABY_AID));
     assert!(!parent.accepts_ice(STRANGER_AID));
@@ -78,8 +78,8 @@ fn ice_is_ignored_once_the_attempt_is_verified() {
         parent_proof,
     } = open_pair(&PSK, &PSK);
     assert!(parent.accepts_ice(BABY_AID));
-    parent.on_data_message(6, &baby_proof);
-    baby.on_data_message(6, &parent_proof);
+    parent.on_data_message(at(6), &baby_proof);
+    baby.on_data_message(at(6), &parent_proof);
     assert!(parent.is_verified());
     assert!(!parent.accepts_ice(BABY_AID));
     assert!(!baby.accepts_ice(PARENT_AID));
@@ -87,21 +87,21 @@ fn ice_is_ignored_once_the_attempt_is_verified() {
 
 #[test]
 fn local_sdp_is_signalled_with_own_aid_once() {
-    let mut baby = Attempt::new(cfg(Role::Baby, &PSK), 0);
-    let ev = baby.on_local_description(0, "offer", &offer_sdp(&fpc(0xaa)));
+    let mut baby = Attempt::new(cfg(Role::Baby, &PSK), at(0));
+    let ev = baby.on_local_description(at(0), desc("offer", &offer_sdp(&fpc(0xaa))));
     assert!(matches!(
         ev.as_slice(),
         [AttemptEvent::Signal(SignalPayload::Sdp { aid, .. })] if aid == BABY_AID
     ));
     assert!(
-        baby.on_local_description(0, "offer", &offer_sdp(&fpc(0xaa)))
+        baby.on_local_description(at(0), desc("offer", &offer_sdp(&fpc(0xaa))))
             .is_empty()
     );
 }
 
 #[test]
 fn local_ice_is_signalled_with_own_aid() {
-    let mut baby = Attempt::new(cfg(Role::Baby, &PSK), 0);
+    let mut baby = Attempt::new(cfg(Role::Baby, &PSK), at(0));
     let ice = baby.on_local_ice(IceCandidate {
         candidate: "c".into(),
         sdp_mid: None,

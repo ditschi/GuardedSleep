@@ -1,5 +1,7 @@
 //! Shared fingerprints and SDPs of the pairing tests.
 
+use crate::testing::colon_fingerprint;
+
 /// A 32-byte fingerprint as lowercase hex.
 pub(super) fn fp_hex(seed: u8) -> String {
     (0..32)
@@ -9,12 +11,7 @@ pub(super) fn fp_hex(seed: u8) -> String {
 
 /// The same fingerprint in the upper-case colon form of an SDP.
 pub(super) fn fp_colon(seed: u8) -> String {
-    fp_hex(seed)
-        .as_bytes()
-        .chunks(2)
-        .map(|c| std::str::from_utf8(c).unwrap().to_ascii_uppercase())
-        .collect::<Vec<_>>()
-        .join(":")
+    colon_fingerprint(&fp_hex(seed))
 }
 
 /// An SDP with the given lines in the session part.

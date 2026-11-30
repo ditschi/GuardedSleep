@@ -1,7 +1,9 @@
 //! Shared builders of the attempt tests: SDPs, configs and wired-up attempt pairs.
 
-use crate::attempt::{Attempt, AttemptConfig, AttemptEvent};
+use crate::attempt::{Attempt, AttemptConfig, AttemptEvent, Description, PeerDescription};
 use crate::protocol::{DataMessage, Role, encode_data_message};
+use crate::testing::colon_fingerprint;
+use crate::time::{DurationMs, MonoMs};
 
 pub(super) const PSK: [u8; 32] = [9u8; 32];
 pub(super) const BABY_AID: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -9,17 +11,34 @@ pub(super) const PARENT_AID: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 /// An audio m-line.
 pub(super) const M: &str = "m=audio 9 UDP/TLS/RTP/SAVPF 111\r\n";
 
-/// Colon-separated upper-case fingerprint (32 bytes) as in an SDP.
-pub(super) fn fpc(seed: u8) -> String {
+/// A 32-byte fingerprint as the core normalizes it: lowercase hex.
+pub(super) fn fph(seed: u8) -> String {
     (0..32u8)
-        .map(|i| format!("{:02X}", seed.wrapping_add(i)))
-        .collect::<Vec<_>>()
-        .join(":")
+        .map(|i| format!("{:02x}", seed.wrapping_add(i)))
+        .collect()
 }
 
-/// The same fingerprint as the core normalizes it.
-pub(super) fn fph(seed: u8) -> String {
-    fpc(seed).replace(':', "").to_ascii_lowercase()
+/// The same fingerprint in the colon-separated upper-case form of an SDP.
+pub(super) fn fpc(seed: u8) -> String {
+    colon_fingerprint(&fph(seed))
+}
+
+/// A point on the monotonic clock.
+pub(super) fn at(ms: u64) -> MonoMs {
+    MonoMs::new(ms)
+}
+
+/// A description of a known type.
+pub(super) fn desc<'a>(sdp_type: &str, sdp: &'a str) -> Description<'a> {
+    Description::parse(sdp_type, sdp).expect("a known description type")
+}
+
+/// A description of a known type that came from the peer attempt `aid`.
+pub(super) fn peer<'a>(aid: &'a str, sdp_type: &str, sdp: &'a str) -> PeerDescription<'a> {
+    PeerDescription {
+        aid,
+        description: desc(sdp_type, sdp),
+    }
 }
 
 /// The baby's offer: monitoring line `sendonly`, talk line `recvonly`.
@@ -49,9 +68,9 @@ pub(super) fn cfg(role: Role, psk: &[u8]) -> AttemptConfig {
         },
         remote_aid: None,
         reply_to: None,
-        heartbeat_interval_ms: 5_000,
-        liveness_ms: 15_000,
-        attempt_timeout_ms: 20_000,
+        heartbeat_interval: DurationMs::new(5_000),
+        liveness: DurationMs::new(15_000),
+        attempt_timeout: DurationMs::new(20_000),
         check_audio_directions: true,
         require_dtls_fingerprint: false,
     }
@@ -96,23 +115,23 @@ pub(super) fn offered_pair(
     baby_cfg: AttemptConfig,
     parent_cfg: AttemptConfig,
 ) -> (Attempt, Attempt) {
-    let mut baby = Attempt::new(baby_cfg, 0);
-    let mut parent = Attempt::new(parent_cfg, 0);
-    baby.on_local_description(1, "offer", &offer_sdp(&fpc(0xaa)));
+    let mut baby = Attempt::new(baby_cfg, at(0));
+    let mut parent = Attempt::new(parent_cfg, at(0));
+    baby.on_local_description(at(1), desc("offer", &offer_sdp(&fpc(0xaa))));
     parent
-        .on_remote_description(2, BABY_AID, "offer", &offer_sdp(&fpc(0xaa)))
+        .on_remote_description(at(2), peer(BABY_AID, "offer", &offer_sdp(&fpc(0xaa))))
         .unwrap();
-    parent.on_local_description(3, "answer", &answer_sdp(&fpc(0xcc)));
+    parent.on_local_description(at(3), desc("answer", &answer_sdp(&fpc(0xcc))));
     (baby, parent)
 }
 
 /// Wires two attempts up to an open DataChannel with the standard SDPs.
 pub(super) fn open_wired(baby_cfg: AttemptConfig, parent_cfg: AttemptConfig) -> OpenPair {
     let (mut baby, mut parent) = offered_pair(baby_cfg, parent_cfg);
-    baby.on_remote_description(4, PARENT_AID, "answer", &answer_sdp(&fpc(0xcc)))
+    baby.on_remote_description(at(4), peer(PARENT_AID, "answer", &answer_sdp(&fpc(0xcc))))
         .unwrap();
-    let baby_proof = texts(&baby.on_data_open(5)).pop().unwrap();
-    let parent_proof = texts(&parent.on_data_open(5)).pop().unwrap();
+    let baby_proof = texts(&baby.on_data_open(at(5))).pop().unwrap();
+    let parent_proof = texts(&parent.on_data_open(at(5))).pop().unwrap();
     OpenPair {
         baby,
         parent,
@@ -139,7 +158,7 @@ pub(super) fn verified_pair() -> (Attempt, Attempt) {
         baby_proof,
         parent_proof,
     } = open_pair(&PSK, &PSK);
-    parent.on_data_message(6, &baby_proof);
-    baby.on_data_message(6, &parent_proof);
+    parent.on_data_message(at(6), &baby_proof);
+    baby.on_data_message(at(6), &parent_proof);
     (baby, parent)
 }

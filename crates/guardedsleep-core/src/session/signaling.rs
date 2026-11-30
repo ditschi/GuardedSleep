@@ -4,6 +4,7 @@ use serde_json::Value;
 
 use super::output::emit_state;
 use super::{Action, Session, SessionState};
+use crate::attempt::{Description, PeerDescription};
 use crate::protocol::{
     IceCandidate, Role, ServerMessage, SignalPayload, encode_signal, parse_server_message,
     parse_signal_payload, signal_payload_json,
@@ -72,12 +73,14 @@ impl Session {
     }
 
     fn on_remote_description(&mut self, description: RemoteDescription, out: &mut Vec<Action>) {
-        let Some(events) = self.attempt.on_remote_description(
-            self.now_ms,
-            &description.aid,
-            &description.sdp_type,
-            &description.sdp,
-        ) else {
+        let Some(parsed) = Description::parse(&description.sdp_type, &description.sdp) else {
+            return;
+        };
+        let peer = PeerDescription {
+            aid: &description.aid,
+            description: parsed,
+        };
+        let Some(events) = self.attempt.on_remote_description(self.now, peer) else {
             return;
         };
         out.push(Action::SetRemoteDescription {

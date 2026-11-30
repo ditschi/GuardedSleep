@@ -80,7 +80,7 @@ impl Link {
     }
 
     fn tick_attempt(&mut self, out: &mut Vec<LinkAction>) {
-        let now = self.now;
+        let now = self.clock();
         if let Some(live) = self.flow.live.as_mut() {
             let events = live.attempt.tick(now);
             self.process(events, out);

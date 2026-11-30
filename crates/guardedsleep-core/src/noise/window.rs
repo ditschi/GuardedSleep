@@ -3,11 +3,12 @@
 use std::collections::VecDeque;
 
 use super::MAX_WINDOW_ENTRIES;
+use crate::time::{DurationMs, MonoMs};
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Entry {
-    pub(super) at_ms: u64,
-    pub(super) covered_ms: u64,
+    pub(super) at: MonoMs,
+    pub(super) covered: DurationMs,
     pub(super) loud: bool,
 }
 
@@ -21,14 +22,14 @@ impl Window {
         self.entries.clear();
     }
 
-    /// Adds a sample and drops what is older than `hold_ms` (and anything beyond the buffer bound).
-    pub(super) fn push(&mut self, entry: Entry, hold_ms: u64) {
-        let now_ms = entry.at_ms;
+    /// Adds a sample and drops what is older than `hold` (and anything beyond the buffer bound).
+    pub(super) fn push(&mut self, entry: Entry, hold: DurationMs) {
+        let now = entry.at;
         self.entries.push_back(entry);
         while self
             .entries
             .front()
-            .is_some_and(|e| e.at_ms.saturating_add(hold_ms) <= now_ms)
+            .is_some_and(|e| e.at.after(hold) <= now)
             || self.entries.len() > MAX_WINDOW_ENTRIES
         {
             self.entries.pop_front();
@@ -36,11 +37,10 @@ impl Window {
     }
 
     /// How long the loud samples of the window cover.
-    pub(super) fn loud_cover_ms(&self) -> u64 {
+    pub(super) fn loud_cover(&self) -> DurationMs {
         self.entries
             .iter()
             .filter(|e| e.loud)
-            .map(|e| e.covered_ms)
-            .sum()
+            .fold(DurationMs::ZERO, |sum, e| sum.saturating_add(e.covered))
     }
 }

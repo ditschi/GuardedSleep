@@ -6,6 +6,7 @@ use super::LinkAction;
 use super::constants::{BABY_UNRECOGNISED_AFTER, PARENT_WARN_MIN_MS};
 use super::event::{LinkEvent, emit};
 use super::state::Link;
+use crate::pairing::Fingerprint;
 use crate::protocol::Role;
 
 impl Link {
@@ -64,11 +65,11 @@ impl Link {
     }
 
     /// Both DTLS fingerprints of the live attempt as `(parent, baby)`, as this side sees them.
-    pub(super) fn parent_baby_fingerprints(&self) -> Option<(String, String)> {
+    pub(super) fn parent_baby_fingerprints(&self) -> Option<(Fingerprint, Fingerprint)> {
         let (local, remote) = self.flow.live.as_ref()?.attempt.fingerprints()?;
         Some(match self.cfg.role {
-            Role::Parent => (local.to_owned(), remote.to_owned()),
-            Role::Baby => (remote.to_owned(), local.to_owned()),
+            Role::Parent => (local, remote),
+            Role::Baby => (remote, local),
         })
     }
 

@@ -78,7 +78,7 @@ fn reflected_proof_never_verifies_and_baby_stays_unverified() {
     // The baby's offer has been given the fake local description by the harness; answer it.
     let answer_sdp = format!(
         "v=0\r\nm=audio 9 X 1\r\na=recvonly\r\nm=audio 9 X 1\r\na=sendonly\r\na=fingerprint:sha-256 {}\r\n",
-        colon_fp(&"ab".repeat(32))
+        colon_fingerprint(&"ab".repeat(32))
     );
     let answer = json!({"type":"sdp","aid":"66666666666666666666666666666666","sdp":{"type":"answer","sdp":answer_sdp}});
     w.impostor_says(atk, BABY, MessageClass::Description, &answer);

@@ -1,8 +1,17 @@
 //! The hold and release times of the gate.
 
-use crate::noise::{GateChange, NoiseGate};
+use crate::noise::{GateChange, GateParams, NoiseGate};
+use crate::time::{DurationMs, MonoMs};
 
 pub(super) const T: f64 = 0.2;
+
+/// Gate parameters from a threshold and a hold time in milliseconds.
+pub(super) fn params(threshold: f64, hold_ms: u64) -> GateParams {
+    GateParams {
+        threshold,
+        hold: DurationMs::new(hold_ms),
+    }
+}
 
 /// Samples of one level every `step` ms from `from` (exclusive) up to and including `to`.
 pub(super) struct Run {
@@ -17,7 +26,7 @@ impl Run {
         let mut changes = Vec::new();
         let mut t = self.from + self.step;
         while t <= self.to {
-            if let Some(c) = g.sample(t, self.rms) {
+            if let Some(c) = g.sample(MonoMs::new(t), self.rms) {
                 changes.push((t, c));
             }
             t += self.step;
@@ -28,21 +37,24 @@ impl Run {
 
 #[test]
 fn fires_after_hold_and_releases_after_two_seconds() {
-    let mut g = NoiseGate::new(T, 300);
-    assert_eq!(g.sample(0, 0.5), None);
-    assert_eq!(g.sample(200, 0.5), None);
-    assert_eq!(g.sample(300, 0.6), Some(GateChange::Loud { rms: 0.6 }));
-    assert_eq!(g.sample(400, 0.6), None);
-    assert_eq!(g.sample(500, 0.1), None);
-    assert_eq!(g.sample(2_399, 0.1), None);
-    assert_eq!(g.sample(2_400, 0.1), Some(GateChange::Quiet));
+    let mut g = NoiseGate::new(params(T, 300));
+    assert_eq!(g.sample(MonoMs::new(0), 0.5), None);
+    assert_eq!(g.sample(MonoMs::new(200), 0.5), None);
+    assert_eq!(
+        g.sample(MonoMs::new(300), 0.6),
+        Some(GateChange::Loud { rms: 0.6 })
+    );
+    assert_eq!(g.sample(MonoMs::new(400), 0.6), None);
+    assert_eq!(g.sample(MonoMs::new(500), 0.1), None);
+    assert_eq!(g.sample(MonoMs::new(2_399), 0.1), None);
+    assert_eq!(g.sample(MonoMs::new(2_400), 0.1), Some(GateChange::Quiet));
     assert!(!g.is_loud());
 }
 
 #[test]
 fn a_single_slam_does_not_fire() {
-    let mut g = NoiseGate::new(T, 5_000);
-    assert_eq!(g.sample(0, 0.9), None);
+    let mut g = NoiseGate::new(params(T, 5_000));
+    assert_eq!(g.sample(MonoMs::new(0), 0.9), None);
     let quiet = Run {
         from: 0,
         to: 20_000,
@@ -55,7 +67,7 @@ fn a_single_slam_does_not_fire() {
 
 #[test]
 fn continuous_cry_fires_at_the_hold_and_not_before() {
-    let mut g = NoiseGate::new(T, 5_000);
+    let mut g = NoiseGate::new(params(T, 5_000));
     let cry = Run {
         from: 0,
         to: 10_000,
@@ -71,7 +83,7 @@ fn continuous_cry_fires_at_the_hold_and_not_before() {
 
 #[test]
 fn continuous_sound_shorter_than_the_hold_does_not_fire() {
-    let mut g = NoiseGate::new(T, 5_000);
+    let mut g = NoiseGate::new(params(T, 5_000));
     let short = Run {
         from: 0,
         to: 4_000,
@@ -90,7 +102,7 @@ fn continuous_sound_shorter_than_the_hold_does_not_fire() {
 
 #[test]
 fn one_second_cadence_with_continuous_cry_fires() {
-    let mut g = NoiseGate::new(T, 5_000);
+    let mut g = NoiseGate::new(params(T, 5_000));
     let ch = Run {
         from: 0,
         to: 10_000,
@@ -104,24 +116,27 @@ fn one_second_cadence_with_continuous_cry_fires() {
 
 #[test]
 fn is_loud_follows_the_reported_changes() {
-    let mut g = NoiseGate::new(T, 100);
+    let mut g = NoiseGate::new(params(T, 100));
     assert!(!g.is_loud());
-    assert_eq!(g.sample(0, 0.5), None);
+    assert_eq!(g.sample(MonoMs::new(0), 0.5), None);
     assert!(!g.is_loud());
-    assert!(matches!(g.sample(100, 0.5), Some(GateChange::Loud { .. })));
+    assert!(matches!(
+        g.sample(MonoMs::new(100), 0.5),
+        Some(GateChange::Loud { .. })
+    ));
     assert!(g.is_loud());
-    assert_eq!(g.sample(200, 0.0), None);
+    assert_eq!(g.sample(MonoMs::new(200), 0.0), None);
     assert!(g.is_loud());
-    assert_eq!(g.sample(2_100, 0.0), Some(GateChange::Quiet));
+    assert_eq!(g.sample(MonoMs::new(2_100), 0.0), Some(GateChange::Quiet));
     assert!(!g.is_loud());
 }
 
 #[test]
 fn the_reported_level_is_at_or_above_the_threshold() {
-    let mut g = NoiseGate::new(T, 200);
-    g.sample(0, 0.3);
-    g.sample(100, 0.1);
-    match g.sample(200, 0.25) {
+    let mut g = NoiseGate::new(params(T, 200));
+    g.sample(MonoMs::new(0), 0.3);
+    g.sample(MonoMs::new(100), 0.1);
+    match g.sample(MonoMs::new(200), 0.25) {
         Some(GateChange::Loud { rms }) => assert!(rms >= T),
         other => panic!("{other:?}"),
     }
@@ -129,7 +144,7 @@ fn the_reported_level_is_at_or_above_the_threshold() {
 
 #[test]
 fn non_finite_samples_are_silence() {
-    let mut g = NoiseGate::new(T, 0);
-    assert_eq!(g.sample(0, f64::NAN), None);
+    let mut g = NoiseGate::new(params(T, 0));
+    assert_eq!(g.sample(MonoMs::new(0), f64::NAN), None);
     assert_eq!(g.last_rms(), 0.0);
 }

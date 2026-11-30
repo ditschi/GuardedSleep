@@ -3,9 +3,10 @@
 
 use super::{Attempt, AttemptEvent};
 use crate::protocol::{DataMessage, Role, encode_data_message, parse_data_message};
+use crate::time::MonoMs;
 
 impl Attempt {
-    pub fn on_data_message(&mut self, now: u64, text: &str) -> Vec<AttemptEvent> {
+    pub fn on_data_message(&mut self, now: MonoMs, text: &str) -> Vec<AttemptEvent> {
         self.life.now = now;
         let mut out = Vec::new();
         if self.life.finished {

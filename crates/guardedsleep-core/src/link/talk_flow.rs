@@ -18,10 +18,11 @@ use crate::protocol::{
     PlaybackResult, TalkAudible, TalkDenyReason, TalkEndWire, TalkStatus, Talker,
 };
 use crate::talk::{
-    CheckStart, PlaybackCheck, TALK_AFTER_LISTEN_MS, TALK_ANSWER_TIMEOUT_MS, TALK_BASELINE_MS,
-    TALK_CHIME_TIMEOUT_MS, TALK_DRAIN_MS, TALK_FADE_IN_MS, TALK_MAX_MS, TALK_RATE_MS,
-    TALK_UNCONFIRMED_STREAK, TalkArbiter, TalkEndReason, TalkLevel, TalkState,
+    CheckStart, PlaybackCheck, RateLimit, TALK_AFTER_LISTEN_MS, TALK_ANSWER_TIMEOUT_MS,
+    TALK_BASELINE_MS, TALK_CHIME_TIMEOUT_MS, TALK_DRAIN_MS, TALK_FADE_IN_MS, TALK_MAX_MS,
+    TALK_RATE_MS, TALK_UNCONFIRMED_STREAK, TalkArbiter, TalkEndReason, TalkLevel, TalkState,
 };
+use crate::time::{DurationMs, MonoMs};
 
 /// The warning key of talk audio that arrives outside a grant (`talk-back` "Playback only for the
 /// granted link"). Its copy belongs to `add-talk-back` task 3.4.
@@ -122,6 +123,8 @@ pub(super) struct TalkCore {
     /// The baby platform captures without echo cancellation (`set_raw_capture`).
     raw: bool,
     arb: TalkArbiter,
+    /// The per-link rate of talk requests.
+    rate: RateLimit,
     baby: Option<BabyTalk>,
     /// Gate samples of the last seconds while the gate is not paused: the baseline of the check.
     levels: VecDeque<(u64, f64)>,
@@ -150,6 +153,7 @@ impl TalkCore {
             muted: self.muted,
             raw: self.raw,
             arb: self.arb.clone(),
+            rate: self.rate,
             unconfirmed_streak: self.unconfirmed_streak,
             next_id: self.next_id,
             ..TalkCore::default()
@@ -211,7 +215,11 @@ impl Link {
             Talker::None
         });
         s.noise_paused = self.talk.paused().then_some(true);
-        s.talk_retry_in_ms = match self.talk.arb.blocked(self.now, self.audio.gate.hold_ms()) {
+        s.talk_retry_in_ms = match self
+            .talk
+            .arb
+            .blocked(self.clock(), self.audio.gate.params().hold)
+        {
             Some(TalkDenyReason::Cooldown { retry_in_ms })
             | Some(TalkDenyReason::Budget { retry_in_ms }) => Some(retry_in_ms),
             _ => None,
@@ -591,14 +599,14 @@ impl Link {
         };
         // Accepted: the noise gate pauses from the chime on. The room before the talk is the
         // baseline of the playback check; the `mic_silent` count starts over.
-        self.talk.arb.begin_pause(now);
+        self.talk.arb.begin_pause(MonoMs::new(now));
         self.audio.zero_since = None;
         let recent: Vec<(u64, f64)> = self.talk.levels.iter().copied().collect();
         let check = PlaybackCheck::start(
             now,
             CheckStart {
                 recent: &recent,
-                threshold: self.audio.gate.threshold(),
+                threshold: self.audio.gate.params().threshold,
                 noise_event: self.audio.gate.is_loud(),
                 raw: self.talk.raw,
                 chime: self.talk.settings.chime,
@@ -631,8 +639,8 @@ impl Link {
     /// The baby's answer to a request, in this order: the per-link rate, a parent without a talk
     /// line, the switch, honest playability, then the arbitration (one talker, cooldown, budget).
     fn talk_verdict(&mut self) -> Result<u64, TalkDenyReason> {
-        let now = self.now;
-        self.talk.arb.rate(now)?;
+        let now = self.clock();
+        self.talk.rate.admit(now)?;
         if !self.talk_line_ok() {
             return Err(TalkDenyReason::Unsupported);
         }
@@ -642,7 +650,8 @@ impl Link {
         if self.talk_muted() {
             return Err(TalkDenyReason::Muted);
         }
-        self.talk.arb.admit(now, self.audio.gate.hold_ms())
+        let hold = self.audio.gate.params().hold;
+        self.talk.arb.admit(now, hold).map(DurationMs::as_millis)
     }
 
     /// The voice starts: the lease, the grant and the indicator.
@@ -742,7 +751,7 @@ impl Link {
                 },
             );
         }
-        self.talk.arb.playback_ended(now);
+        self.talk.arb.playback_ended(MonoMs::new(now));
         if live {
             self.flush_status(out);
         }
@@ -882,16 +891,17 @@ impl Link {
                 _ => {}
             }
         }
-        let hold = self.audio.gate.hold_ms();
-        if self.talk.arb.tick(now, hold) {
+        let hold = self.audio.gate.params().hold;
+        let clock = MonoMs::new(now);
+        if self.talk.arb.tick(clock, hold) {
             // The gate restarts its hold time, and `mic_silent` counts again from here.
-            self.audio.gate.restart_hold(now);
+            self.audio.gate.restart_hold(clock);
             self.audio.zero_since = None;
             self.talk.talk_level = None;
             emit(out, LinkEvent::NoisePaused { paused: false });
             self.flush_status(out);
         }
-        let blocked = self.talk.arb.blocked(now, hold).is_some();
+        let blocked = self.talk.arb.blocked(clock, hold).is_some();
         if blocked != self.talk.blocked_shown {
             self.talk.blocked_shown = blocked;
             self.flush_status(out);

@@ -7,8 +7,9 @@ use super::constants::{MAX_NOISE_HOLD_MS, MIC_SILENT_MS, MIN_NOISE_HOLD_MS};
 use super::event::{LinkEvent, emit};
 use super::levels::round4;
 use super::state::Link;
-use crate::noise::{GateChange, MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
+use crate::noise::{GateChange, GateParams, MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
 use crate::protocol::{DataMessage, DeviceStatus, Role};
+use crate::time::DurationMs;
 
 impl Link {
     /// One level sample of the baby's microphone, 0..1, about 10 Hz.
@@ -21,7 +22,7 @@ impl Link {
         }
         // A level of exactly zero, or no number at all, is the microphone path giving nothing.
         self.track_mic_silence(!rms.is_finite() || rms == 0.0, out);
-        if let Some(change) = self.audio.gate.sample(self.now, rms) {
+        if let Some(change) = self.audio.gate.sample(self.clock(), rms) {
             self.on_gate_change(change, out);
         }
     }
@@ -87,10 +88,14 @@ impl Link {
         if !valid {
             return;
         }
-        if self.audio.gate.threshold() == threshold && self.audio.gate.hold_ms() == hold_ms {
+        let params = GateParams {
+            threshold,
+            hold: DurationMs::new(hold_ms),
+        };
+        if self.audio.gate.params() == params {
             return;
         }
-        self.audio.gate.set_params(threshold, hold_ms);
+        self.audio.gate.set_params(params);
         emit(out, LinkEvent::NoiseGateChanged { threshold, hold_ms });
         self.flush_status(out);
     }
@@ -112,7 +117,7 @@ impl Link {
     pub(super) fn merged_status(&self) -> DeviceStatus {
         let mut s = self.audio.platform_status.normalized();
         s.mic_silent = self.audio.audio_seen.then_some(self.audio.mic_silent);
-        s.noise_threshold = Some(round4(self.audio.gate.threshold()));
+        s.noise_threshold = Some(round4(self.audio.gate.params().threshold));
         self.talk_status_fields(&mut s);
         s
     }

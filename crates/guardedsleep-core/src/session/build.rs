@@ -2,9 +2,10 @@
 
 use super::{Mic, Session, SessionConfig, Signaling};
 use crate::attempt::{Attempt, AttemptConfig};
-use crate::noise::NoiseGate;
+use crate::noise::{GateParams, NoiseGate};
 use crate::pairing::decode_psk;
 use crate::protocol::{Role, valid_room_id};
+use crate::time::{DurationMs, MonoMs};
 
 use super::ConfigError;
 
@@ -49,9 +50,9 @@ fn attempt_config(cfg: &SessionConfig, psk: Option<Vec<u8>>) -> AttemptConfig {
         own_aid: session_aid(cfg.role, &cfg.room_id),
         remote_aid: None,
         reply_to: None,
-        heartbeat_interval_ms: cfg.heartbeat_interval_ms,
-        liveness_ms: cfg.heartbeat_stale_ms,
-        attempt_timeout_ms: cfg.pairing_timeout_ms,
+        heartbeat_interval: DurationMs::new(cfg.heartbeat_interval_ms),
+        liveness: DurationMs::new(cfg.heartbeat_stale_ms),
+        attempt_timeout: DurationMs::new(cfg.pairing_timeout_ms),
         check_audio_directions: false,
         require_dtls_fingerprint: false,
     }
@@ -60,12 +61,15 @@ fn attempt_config(cfg: &SessionConfig, psk: Option<Vec<u8>>) -> AttemptConfig {
 impl Session {
     pub fn new(cfg: SessionConfig) -> Result<Self, ConfigError> {
         let psk = validate(&cfg)?;
-        let attempt = Attempt::new(attempt_config(&cfg, psk), 0);
-        let gate = NoiseGate::new(cfg.noise_threshold, cfg.noise_hold_ms);
+        let attempt = Attempt::new(attempt_config(&cfg, psk), MonoMs::new(0));
+        let gate = NoiseGate::new(GateParams {
+            threshold: cfg.noise_threshold,
+            hold: DurationMs::new(cfg.noise_hold_ms),
+        });
         Ok(Self {
             cfg,
             attempt,
-            now_ms: 0,
+            now: MonoMs::new(0),
             finished: false,
             link_lost: false,
             signaling: Signaling {

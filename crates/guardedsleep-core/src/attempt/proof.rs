@@ -2,15 +2,15 @@
 //! as verified.
 
 use super::{Attempt, AttemptEvent};
-use crate::pairing::{extract_sha256_fingerprint, macs_equal, pair_proof_mac_v3};
+use crate::pairing::{Fingerprint, macs_equal, pair_proof_mac_v3};
 use crate::protocol::{DataMessage, Role, encode_data_message};
 
 /// Both proofs of an attempt and the fingerprints they were computed over.
 struct Proofs {
     own: String,
     expected: String,
-    local_fp: String,
-    remote_fp: String,
+    local_fp: Fingerprint,
+    remote_fp: Fingerprint,
 }
 
 /// Whether the proofs can be computed yet.
@@ -39,15 +39,12 @@ impl Attempt {
         self.life.dc_open && !self.proof.sent && !self.is_settled()
     }
 
-    /// The DTLS fingerprints of this attempt as `(local, remote)`, normalized lowercase hex: the
-    /// two certificates the pairing proof was computed over. With `require_dtls_fingerprint` the
+    /// The DTLS fingerprints of this attempt as `(local, remote)`: the two certificates the pairing
+    /// proof was computed over. With `require_dtls_fingerprint` the
     /// remote one was also confirmed against the certificate the platform saw, so a parent proof
     /// bound to them detects a man in the middle. `None` until both SDPs are known.
-    pub fn fingerprints(&self) -> Option<(&str, &str)> {
-        Some((
-            self.proof.local_fp.as_deref()?,
-            self.proof.remote_fp.as_deref()?,
-        ))
+    pub(crate) fn fingerprints(&self) -> Option<(Fingerprint, Fingerprint)> {
+        Some((self.proof.local_fp?, self.proof.remote_fp?))
     }
 
     fn derive_proofs(&self) -> Pairing {
@@ -58,10 +55,9 @@ impl Attempt {
         ) else {
             return Pairing::NotReady;
         };
-        let (Some(local_fp), Some(remote_fp)) = (
-            extract_sha256_fingerprint(local),
-            extract_sha256_fingerprint(remote),
-        ) else {
+        let (Some(local_fp), Some(remote_fp)) =
+            (Fingerprint::from_sdp(local), Fingerprint::from_sdp(remote))
+        else {
             return Pairing::Failed("fingerprint_invalid");
         };
         let peer_role = match self.cfg.role {
@@ -69,8 +65,9 @@ impl Attempt {
             Role::Parent => Role::Baby,
         };
         let room = self.cfg.room.as_str();
-        let own = pair_proof_mac_v3(psk, self.cfg.role, room, &local_fp, &remote_fp);
-        let expected = pair_proof_mac_v3(psk, peer_role, room, &remote_fp, &local_fp);
+        let (local_hex, remote_hex) = (local_fp.to_hex(), remote_fp.to_hex());
+        let own = pair_proof_mac_v3(psk, self.cfg.role, room, &local_hex, &remote_hex);
+        let expected = pair_proof_mac_v3(psk, peer_role, room, &remote_hex, &local_hex);
         match (own, expected) {
             (Some(own), Some(expected)) => Pairing::Ready(Proofs {
                 own,
@@ -105,10 +102,7 @@ impl Attempt {
 
     /// Compares the reported DTLS fingerprint with the remote SDP one as soon as both are known.
     pub(super) fn check_dtls(&mut self, out: &mut Vec<AttemptEvent>) {
-        let (Some(reported), Some(remote)) = (
-            self.proof.dtls_fp.as_deref(),
-            self.proof.remote_fp.as_deref(),
-        ) else {
+        let (Some(reported), Some(remote)) = (self.proof.dtls_fp, self.proof.remote_fp) else {
             return;
         };
         if reported != remote {

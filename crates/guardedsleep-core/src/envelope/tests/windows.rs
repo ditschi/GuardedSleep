@@ -1,8 +1,9 @@
 //! The sequence and replay windows.
 
-use crate::envelope::units::{MonoMs, Nonce, Seq};
+use crate::envelope::units::{Nonce, Seq};
 use crate::envelope::window::{ReplayWindow, SeqWindow};
 use crate::envelope::{NONCE_LEN, REPLAY_WINDOW_MS};
+use crate::time::MonoMs;
 
 /// A nonce whose first four bytes count `i` and whose other bytes are `fill`.
 fn nonce(fill: u8, i: u32) -> Nonce {
@@ -30,8 +31,8 @@ fn seq_window_accepts_reordering_and_rejects_old_and_seen() {
 #[test]
 fn the_replay_window_keeps_ids_for_thirty_minutes_and_4096_ids() {
     let mut w = ReplayWindow::new();
-    let old = MonoMs(0);
-    let later = MonoMs(REPLAY_WINDOW_MS * 5);
+    let old = MonoMs::new(0);
+    let later = MonoMs::new(REPLAY_WINDOW_MS * 5);
     for i in 0..10u32 {
         w.record(nonce(0, i), old);
     }

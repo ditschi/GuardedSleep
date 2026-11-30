@@ -26,6 +26,7 @@ use serde::{Deserialize, Serialize};
 use crate::attempt::Attempt;
 use crate::noise::NoiseGate;
 use crate::protocol::{IceCandidate, Role};
+use crate::time::MonoMs;
 
 mod attempt_events;
 mod audio;
@@ -145,8 +146,9 @@ struct Signaling {
 pub struct Session {
     cfg: SessionConfig,
     attempt: Attempt,
-    /// The time of the input being handled, so internal steps need not pass it along.
-    now_ms: u64,
+    /// The time of the input in progress, so internal steps need not pass it along. `handle` sets
+    /// it before anything else runs; every step that reads it runs below `handle`.
+    now: MonoMs,
     finished: bool,
     link_lost: bool,
     signaling: Signaling,

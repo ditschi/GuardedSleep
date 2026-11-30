@@ -42,7 +42,7 @@ impl Session {
             (Role::Baby, DataMessage::ProbeTest { .. }) => {
                 let probe = DataMessage::NoiseAlert {
                     rms: self.mic.gate.last_rms(),
-                    t: self.now_ms as f64,
+                    t: self.now.as_millis() as f64,
                     probe: true,
                 };
                 self.send_app(&probe, out);

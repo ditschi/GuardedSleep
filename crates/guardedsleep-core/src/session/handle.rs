@@ -2,8 +2,9 @@
 
 use super::output::emit_state;
 use super::{Action, Input, Session, SessionState};
-use crate::attempt::AttemptEvent;
+use crate::attempt::{AttemptEvent, Description};
 use crate::protocol::{DataMessage, Role, encode_hello};
+use crate::time::MonoMs;
 
 /// Heartbeat RMS values are sent with four decimals.
 fn round4(x: f64) -> f64 {
@@ -16,7 +17,7 @@ impl Session {
         if self.finished {
             return out;
         }
-        self.now_ms = now_ms;
+        self.now = MonoMs::new(now_ms);
         match input {
             Input::SignalingOpen | Input::SignalingMessage { .. } | Input::SignalingClosed => {
                 self.signaling_input(input, &mut out)
@@ -53,11 +54,10 @@ impl Session {
     }
 
     fn attempt_input(&mut self, input: Input, out: &mut Vec<Action>) {
-        let now = self.now_ms;
+        let now = self.now;
         let events = match input {
-            Input::LocalDescription { sdp_type, sdp } => {
-                self.attempt.on_local_description(now, &sdp_type, &sdp)
-            }
+            Input::LocalDescription { sdp_type, sdp } => Description::parse(&sdp_type, &sdp)
+                .map_or_else(Vec::new, |d| self.attempt.on_local_description(now, d)),
             Input::LocalIceCandidate { candidate } => self.attempt.on_local_ice(candidate),
             Input::DataChannelOpen => self.attempt.on_data_open(now),
             Input::DataChannelMessage { text } => self.attempt.on_data_message(now, &text),
@@ -82,7 +82,7 @@ impl Session {
             let rms = round4(self.mic.gate.last_rms());
             self.attempt.set_heartbeat_rms(Some(rms));
         }
-        self.attempt.tick(self.now_ms)
+        self.attempt.tick(self.now)
     }
 
     /// The parent's requests to the baby unit; only a parent sends them.
@@ -94,7 +94,7 @@ impl Session {
             Input::SetListen { enabled } => self.send_app(&DataMessage::Listen { enabled }, out),
             Input::RequestProbe => self.send_app(
                 &DataMessage::ProbeTest {
-                    t: self.now_ms as f64,
+                    t: self.now.as_millis() as f64,
                 },
                 out,
             ),

@@ -7,8 +7,8 @@ use super::case::{Case, to_value};
 use super::hex::{from_hex, to_hex};
 use crate::envelope::{MessageClass, TagKey, envelope_ad, pin_tag};
 use crate::pairing::{
-    PinPurpose, baby_proof_mac, derive_room_id, pair_proof_mac_v2_legacy, pair_proof_mac_v3,
-    parent_proof_mac, pin_subkey,
+    Fingerprint, PinPurpose, PinSecret, baby_proof_mac, derive_room_id, pair_proof_mac_v2_legacy,
+    pair_proof_mac_v3, parent_proof_mac, pin_subkey,
 };
 
 pub(super) const KINDS: &[(&str, Handler)] = &[
@@ -45,22 +45,31 @@ fn pair_mac_v2(case: &Case) -> Result<Value, String> {
     ))
 }
 
+/// The proof inputs of a case; `None` for a secret of the wrong length or a fingerprint that is
+/// not 64 hex digits, which every proof answers with `null`.
+fn proof_inputs<'a>(
+    secret: &'a [u8],
+    case: &Case,
+    first: &str,
+    second: &str,
+) -> Result<Option<(PinSecret<'a>, Fingerprint, Fingerprint)>, String> {
+    let (first, second) = (case.str(first)?, case.str(second)?);
+    Ok(PinSecret::new(secret)
+        .zip(Fingerprint::from_hex(first))
+        .zip(Fingerprint::from_hex(second))
+        .map(|((secret, first), second)| (secret, first, second)))
+}
+
 fn parent_proof(case: &Case) -> Result<Value, String> {
     let secret = case.secret()?;
-    to_value(parent_proof_mac(
-        &secret,
-        case.str("fp_parent")?,
-        case.str("fp_baby")?,
-    ))
+    let inputs = proof_inputs(&secret, case, "fp_parent", "fp_baby")?;
+    to_value(inputs.and_then(|(secret, parent, baby)| parent_proof_mac(&secret, &parent, &baby)))
 }
 
 fn baby_proof(case: &Case) -> Result<Value, String> {
     let secret = case.secret()?;
-    to_value(baby_proof_mac(
-        &secret,
-        case.str("fp_baby")?,
-        case.str("fp_parent")?,
-    ))
+    let inputs = proof_inputs(&secret, case, "fp_baby", "fp_parent")?;
+    to_value(inputs.and_then(|(secret, baby, parent)| baby_proof_mac(&secret, &baby, &parent)))
 }
 
 fn purpose(case: &Case) -> Result<PinPurpose, String> {

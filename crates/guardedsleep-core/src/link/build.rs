@@ -17,9 +17,10 @@ use super::talk_flow::TalkCore;
 use crate::envelope::{Purpose, SessionId, SessionState, derive_key};
 use crate::invite::filter_only_local;
 use crate::mailbox::MailboxSet;
-use crate::noise::NoiseGate;
+use crate::noise::{GateParams, NoiseGate};
 use crate::pairing::derive_room_id;
 use crate::session::ConfigError;
+use crate::time::DurationMs;
 
 impl Link {
     pub fn new(mut cfg: LinkConfig) -> Result<Self, ConfigError> {
@@ -57,7 +58,10 @@ impl Link {
             cfg.mailboxes = filter_only_local(&cfg.mailboxes, cfg.project_host.as_deref());
         }
         let mb = MailboxSet::new(&relay_entries(&cfg.mailboxes, cfg.allow_dev_loopback));
-        let audio = BabyAudio::new(NoiseGate::new(cfg.noise_threshold, cfg.noise_hold_ms));
+        let audio = BabyAudio::new(NoiseGate::new(GateParams {
+            threshold: cfg.noise_threshold,
+            hold: DurationMs::new(cfg.noise_hold_ms),
+        }));
         let outage = Outage {
             ever_verified: cfg.paired_before,
             ..Outage::default()

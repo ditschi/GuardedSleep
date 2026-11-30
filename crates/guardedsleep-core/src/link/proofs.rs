@@ -10,7 +10,7 @@ use super::event::{LinkEvent, emit};
 use super::secret::SecretBytes;
 use super::state::Link;
 use crate::pairing::{
-    PARENT_SECRET_LEN, ParentSecret, baby_proof_mac, macs_equal, parent_proof_mac,
+    PARENT_SECRET_LEN, ParentSecret, PinSecret, baby_proof_mac, macs_equal, parent_proof_mac,
 };
 use crate::protocol::{DataMessage, Role, clean_device_name};
 
@@ -92,7 +92,7 @@ impl Link {
         let Some((fp_parent, fp_baby)) = self.parent_baby_fingerprints() else {
             return;
         };
-        if let Some(mac) = parent_proof_mac(&pin.0, &fp_parent, &fp_baby) {
+        if let Some(mac) = parent_proof_mac(&PinSecret(&pin.0), &fp_parent, &fp_baby) {
             self.send_app(&DataMessage::ParentProof { mac, name: name.0 }, out);
         }
     }
@@ -115,7 +115,7 @@ impl Link {
         }
         let expected = self.trust.pin.as_ref().and_then(|pin| {
             let (fp_parent, fp_baby) = self.parent_baby_fingerprints()?;
-            parent_proof_mac(&pin.0, &fp_parent, &fp_baby)
+            parent_proof_mac(&PinSecret(&pin.0), &fp_parent, &fp_baby)
         });
         match expected {
             Some(expected) if macs_equal(&expected, mac) => self.trust_parent(name, out),
@@ -183,7 +183,7 @@ impl Link {
         // the baby sends next would be ignored by a parent that is still waiting for it.
         if let (Some(pin), Some((fp_parent, fp_baby))) =
             (self.trust.pin.as_ref(), self.parent_baby_fingerprints())
-            && let Some(mac) = baby_proof_mac(&pin.0, &fp_baby, &fp_parent)
+            && let Some(mac) = baby_proof_mac(&PinSecret(&pin.0), &fp_baby, &fp_parent)
         {
             self.send_app(&DataMessage::BabyProof { mac }, out);
         }
@@ -213,7 +213,7 @@ impl Link {
         }
         let expected = self.trust.pin.as_ref().and_then(|pin| {
             let (fp_parent, fp_baby) = self.parent_baby_fingerprints()?;
-            baby_proof_mac(&pin.0, &fp_baby, &fp_parent)
+            baby_proof_mac(&PinSecret(&pin.0), &fp_baby, &fp_parent)
         });
         match expected {
             Some(expected) if macs_equal(&expected, mac) => {

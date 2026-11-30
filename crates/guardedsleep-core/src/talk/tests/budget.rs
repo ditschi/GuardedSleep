@@ -1,18 +1,24 @@
 //! The budget of noise detection a talk may pause within a window.
 
 use super::admission::HOLD;
+use super::{at, ms};
 use crate::protocol::TalkDenyReason;
 use crate::talk::{
-    TALK_BUDGET_MS, TALK_BUDGET_WINDOW_MS, TALK_MAX_MS, TALK_MIN_GRANT_MS, TALK_NOISE_TAIL_MS,
-    TalkArbiter,
+    RateLimit, TALK_BUDGET_MS, TALK_BUDGET_WINDOW_MS, TALK_MAX_MS, TALK_MIN_GRANT_MS,
+    TALK_NOISE_TAIL_MS, TalkArbiter,
 };
+
+/// Milliseconds of paused noise detection in the budget window ending at `now`.
+fn used_ms(a: &TalkArbiter, now: u64) -> u64 {
+    a.used(at(now)).as_millis()
+}
 
 /// A pause as the baby makes it: a chime of `chime` ms, a talk of `talk` ms, the tail.
 pub(super) fn pause(a: &mut TalkArbiter, start: u64, chime: u64, talk: u64) -> u64 {
-    a.begin_pause(start);
-    a.playback_ended(start + chime + talk);
+    a.begin_pause(at(start));
+    a.playback_ended(at(start + chime + talk));
     let end = start + chime + talk + TALK_NOISE_TAIL_MS;
-    assert!(a.tick(end, HOLD));
+    assert!(a.tick(at(end), HOLD));
     end
 }
 
@@ -21,34 +27,37 @@ fn a_talk_released_at_once_still_counts_toward_the_budget() {
     let mut a = TalkArbiter::default();
     pause(&mut a, 1_000, 0, 0);
     // The pause was over at once, and only its 2 s tail is left.
-    assert_eq!(a.used_ms(3_000), 2_000);
-    assert_eq!(a.used_ms(60_000), 2_000);
+    assert_eq!(used_ms(&a, 3_000), 2_000);
+    assert_eq!(used_ms(&a, 60_000), 2_000);
 }
 
 #[test]
 fn the_budget_clamps_the_third_talk_then_denies_and_says_when_it_frees_up() {
     let mut a = TalkArbiter::default();
     // Two full talks (1.5 s chime, 30 s, 2 s tail = 33.5 s each), 50 s apart.
-    assert_eq!(a.admit(0, HOLD), Ok(TALK_MAX_MS));
+    assert_eq!(a.admit(at(0), HOLD), Ok(ms(TALK_MAX_MS)));
     pause(&mut a, 0, 1_500, 30_000);
-    assert_eq!(a.admit(50_000, HOLD), Ok(TALK_MAX_MS));
+    assert_eq!(a.admit(at(50_000), HOLD), Ok(ms(TALK_MAX_MS)));
     pause(&mut a, 50_000, 1_500, 30_000);
     // 67 s used: 90 - 67 - 3.5 = 19.5 s are left for the voice.
-    assert_eq!(a.used_ms(100_000), 67_000);
-    let max = a.admit(100_000, HOLD).unwrap();
-    assert_eq!(max, 19_500);
+    assert_eq!(used_ms(&a, 100_000), 67_000);
+    let max = a.admit(at(100_000), HOLD).unwrap();
+    assert_eq!(max, ms(19_500));
     // The worst case (full chime, the whole clamped talk, tail) fills the budget exactly.
-    pause(&mut a, 100_000, 1_500, max);
+    pause(&mut a, 100_000, 1_500, max.as_millis());
     let now = 150_000;
-    assert_eq!(a.used_ms(now), TALK_BUDGET_MS);
-    let Err(TalkDenyReason::Budget { retry_in_ms }) = a.admit(now, HOLD) else {
+    assert_eq!(used_ms(&a, now), TALK_BUDGET_MS);
+    let Err(TalkDenyReason::Budget { retry_in_ms }) = a.admit(at(now), HOLD) else {
         panic!("budget")
     };
     // 8.5 s too much for a 5 s grant: the oldest pause (0..33.5 s) frees up first.
     assert_eq!(retry_in_ms, 600_000 + 8_500 - now);
-    assert_eq!(a.admit(now + retry_in_ms, HOLD), Ok(TALK_MIN_GRANT_MS));
+    assert_eq!(
+        a.admit(at(now + retry_in_ms), HOLD),
+        Ok(ms(TALK_MIN_GRANT_MS))
+    );
     assert!(matches!(
-        a.admit(now + retry_in_ms - 1, HOLD),
+        a.admit(at(now + retry_in_ms - 1), HOLD),
         Err(TalkDenyReason::Budget { .. })
     ));
 }
@@ -58,8 +67,8 @@ fn a_grant_of_exactly_five_seconds_is_the_boundary() {
     // 81 500 ms used leave 90 000 - 81 500 - 3 500 = 5 000 ms: granted, clamped to 5 s.
     let mut a = TalkArbiter::default();
     pause(&mut a, 0, 0, 79_500);
-    assert_eq!(a.used_ms(100_000), 81_500);
-    assert_eq!(a.admit(100_000, HOLD), Ok(5_000));
+    assert_eq!(used_ms(&a, 100_000), 81_500);
+    assert_eq!(a.admit(at(100_000), HOLD), Ok(ms(5_000)));
 }
 
 #[test]
@@ -67,15 +76,15 @@ fn one_millisecond_less_is_denied_with_a_hint_of_one_millisecond_of_ageing() {
     let mut a = TalkArbiter::default();
     pause(&mut a, 0, 0, 79_501);
     assert_eq!(
-        a.admit(100_000, HOLD),
+        a.admit(at(100_000), HOLD),
         Err(TalkDenyReason::Budget {
             retry_in_ms: 600_000 + 1 - 100_000
         })
     );
-    assert_eq!(a.admit(600_001, HOLD), Ok(5_000));
+    assert_eq!(a.admit(at(600_001), HOLD), Ok(ms(5_000)));
     // The blocked status says the same.
     assert!(matches!(
-        a.blocked(100_000, HOLD),
+        a.blocked(at(100_000), HOLD),
         Some(TalkDenyReason::Budget { .. })
     ));
 }
@@ -88,24 +97,24 @@ fn the_budget_hint_walks_over_several_old_pauses() {
         pause(&mut a, i * 20_000, 0, 2_000);
     }
     let now = 460_000;
-    let Err(TalkDenyReason::Budget { retry_in_ms }) = a.admit(now, HOLD) else {
+    let Err(TalkDenyReason::Budget { retry_in_ms }) = a.admit(at(now), HOLD) else {
         panic!("budget");
     };
     // 92 s used, 81.5 s fit: 10.5 s have to age out, 4 s from each of the first two pauses
     // and 2.5 s of the third (it starts at 40 s).
-    assert_eq!(a.used_ms(now), 92_000);
+    assert_eq!(used_ms(&a, now), 92_000);
     assert_eq!(retry_in_ms, 600_000 + 40_000 + 2_500 - now);
-    assert!(a.admit(now + retry_in_ms, HOLD).is_ok());
-    assert!(a.admit(now + retry_in_ms - 1, HOLD).is_err());
+    assert!(a.admit(at(now + retry_in_ms), HOLD).is_ok());
+    assert!(a.admit(at(now + retry_in_ms - 1), HOLD).is_err());
 }
 
 #[test]
 fn old_pauses_leave_the_window() {
     let mut a = TalkArbiter::default();
     pause(&mut a, 0, 0, 28_000);
-    assert_eq!(a.used_ms(30_000), 30_000);
-    assert_eq!(a.used_ms(630_000), 0);
-    assert_eq!(a.admit(630_000, HOLD), Ok(TALK_MAX_MS));
+    assert_eq!(used_ms(&a, 30_000), 30_000);
+    assert_eq!(used_ms(&a, 630_000), 0);
+    assert_eq!(a.admit(at(630_000), HOLD), Ok(ms(TALK_MAX_MS)));
     assert!(a.budget.done.is_empty(), "pruned");
 }
 
@@ -122,14 +131,16 @@ mod chained {
             hold in 800u64..15_000,
         ) {
             let mut a = TalkArbiter::default();
+            let mut rate = RateLimit::default();
             let mut now = 0u64;
             let mut pauses: Vec<(u64, u64)> = Vec::new();
             for (gap, wanted, chime) in presses {
                 now += gap;
-                if a.rate(now).is_err() {
+                if rate.admit(at(now)).is_err() {
                     continue;
                 }
-                if let Ok(max) = a.admit(now, hold) {
+                if let Ok(max) = a.admit(at(now), ms(hold)) {
+                    let max = max.as_millis();
                     prop_assert!((TALK_MIN_GRANT_MS..=TALK_MAX_MS).contains(&max));
                     let talk = wanted.min(max);
                     let end = pause(&mut a, now, chime, talk);

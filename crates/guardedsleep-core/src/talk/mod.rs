@@ -30,15 +30,13 @@ mod arbiter;
 mod budget;
 mod constants;
 mod levels;
-mod pause;
 mod playback_check;
-mod rate;
 mod vocabulary;
 
 #[cfg(test)]
 mod tests;
 
-pub use arbiter::{TalkArbiter, cooldown_ms};
+pub(crate) use arbiter::{RateLimit, TalkArbiter};
 pub use constants::*;
 pub use levels::CheckStart;
 pub use playback_check::PlaybackCheck;

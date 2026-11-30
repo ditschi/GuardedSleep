@@ -2,10 +2,10 @@
 
 use std::collections::VecDeque;
 
-use super::units::MonoMs;
 use super::{
     CHALLENGE_MIN_INTERVAL_MS, ECHO_MIN_INTERVAL_MS, REPLY_BUDGET, REPLY_BUDGET_WINDOW_MS,
 };
+use crate::time::MonoMs;
 
 /// Reply limits: a new challenge at most once per 5 s, a repeated echo at most once per 5 s and
 /// at most 10 replies per 10 minutes while a confirmed session exists.
@@ -35,20 +35,20 @@ impl ReplyBudget {
 
     fn challenge_too_recent(&self, now: MonoMs) -> bool {
         self.last_challenge
-            .is_some_and(|t| now.since(t) < CHALLENGE_MIN_INTERVAL_MS)
+            .is_some_and(|t| now.since(t).as_millis() < CHALLENGE_MIN_INTERVAL_MS)
     }
 
     fn recent_replies(&self, now: MonoMs) -> usize {
         self.replies
             .iter()
-            .filter(|t| now.since(**t) < REPLY_BUDGET_WINDOW_MS)
+            .filter(|t| now.since(**t).as_millis() < REPLY_BUDGET_WINDOW_MS)
             .count()
     }
 
     /// Whether the last repeated echo is long enough ago.
     pub(super) fn echo_is_due(&self, now: MonoMs) -> bool {
         self.last_echo
-            .is_none_or(|t| now.since(t) >= ECHO_MIN_INTERVAL_MS)
+            .is_none_or(|t| now.since(t).as_millis() >= ECHO_MIN_INTERVAL_MS)
     }
 
     pub(super) fn spend(&mut self, now: MonoMs, issuing: bool) {
@@ -59,7 +59,7 @@ impl ReplyBudget {
         while self
             .replies
             .front()
-            .is_some_and(|t| now.since(*t) >= REPLY_BUDGET_WINDOW_MS)
+            .is_some_and(|t| now.since(*t).as_millis() >= REPLY_BUDGET_WINDOW_MS)
         {
             self.replies.pop_front();
         }

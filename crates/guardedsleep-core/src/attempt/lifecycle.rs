@@ -1,6 +1,7 @@
 //! Where an attempt is in its life: verified, finished, alive.
 
 use super::{Attempt, AttemptEvent};
+use crate::time::MonoMs;
 
 impl Attempt {
     /// True once the proof was verified, also after the attempt finished later.
@@ -8,16 +9,12 @@ impl Attempt {
         self.life.verified
     }
 
-    pub fn created_at(&self) -> u64 {
-        self.life.created_at
-    }
-
     pub fn is_finished(&self) -> bool {
         self.life.finished
     }
 
     /// Time of the last DataChannel message from the peer (or of verification).
-    pub fn last_alive(&self) -> u64 {
+    pub fn last_alive(&self) -> MonoMs {
         self.life.last_alive
     }
 

@@ -2,8 +2,9 @@
 
 use std::collections::{BTreeSet, VecDeque};
 
-use super::units::{Distance, MonoMs, Nonce, Seq};
+use super::units::{Distance, Nonce, Seq};
 use super::{HARD_CAP, REPLAY_IDS, REPLAY_WINDOW_MS, SEQ_WINDOW};
+use crate::time::MonoMs;
 
 const SEQ_WORDS: usize = (SEQ_WINDOW / 64) as usize;
 
@@ -122,6 +123,6 @@ impl ReplayWindow {
     }
 
     fn is_aged_and_over(&self, now: MonoMs, oldest: MonoMs) -> bool {
-        now.since(oldest) >= REPLAY_WINDOW_MS && self.order.len() > REPLAY_IDS
+        now.since(oldest).as_millis() >= REPLAY_WINDOW_MS && self.order.len() > REPLAY_IDS
     }
 }

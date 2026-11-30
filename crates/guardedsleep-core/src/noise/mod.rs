@@ -7,7 +7,8 @@
 //! stretch lasted at least the hold time and the loud samples cover at least half of the last hold
 //! time; only that last hold time counts, whatever came before.
 
-mod decision;
+use crate::time::DurationMs;
+
 mod gate;
 mod stretch;
 mod window;
@@ -15,7 +16,7 @@ mod window;
 #[cfg(test)]
 mod tests;
 
-pub use gate::{GateChange, NoiseGate};
+pub(crate) use gate::{GateChange, GateParams, NoiseGate};
 
 /// Lowest noise threshold any message or setting may carry (about -56 dBFS). One constant for the
 /// `DeviceStatus` parser, the link config clamp, the vectors and the clients (through the
@@ -30,6 +31,9 @@ pub const MAX_SAMPLE_COVER_MS: u64 = 1_000;
 pub const RELEASE_MS: u64 = 2_000;
 /// What the first sample after a start or restart covers: the platform's nominal interval.
 const NOMINAL_SAMPLE_MS: u64 = 100;
+const NOMINAL_SAMPLE: DurationMs = DurationMs::new(NOMINAL_SAMPLE_MS);
+const MAX_SAMPLE_COVER: DurationMs = DurationMs::new(MAX_SAMPLE_COVER_MS);
+const RELEASE: DurationMs = DurationMs::new(RELEASE_MS);
 /// Hard bound on the window buffer (15 s at 100 ms is 150 entries).
 const MAX_WINDOW_ENTRIES: usize = 512;
 

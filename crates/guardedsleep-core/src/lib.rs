@@ -17,6 +17,7 @@ pub mod pairing;
 pub mod protocol;
 pub mod session;
 pub mod talk;
+mod time;
 // Sealed-signaling test support: a PSK-holding peer for tests and the simulation; never in a release.
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;

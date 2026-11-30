@@ -1,12 +1,13 @@
 //! The settings of one attempt.
 
 use crate::protocol::Role;
+use crate::time::DurationMs;
 
 /// An attempt that is not verified within this time is abandoned (ADR-017 §6).
 pub const DEFAULT_ATTEMPT_TIMEOUT_MS: u64 = 20_000;
 
 #[derive(Clone)]
-pub struct AttemptConfig {
+pub(crate) struct AttemptConfig {
     pub role: Role,
     /// `None` is the development bypass of the legacy `Session`; a `Link` always has a PSK.
     pub psk: Option<Vec<u8>>,
@@ -17,9 +18,9 @@ pub struct AttemptConfig {
     pub remote_aid: Option<String>,
     /// Baby: the `request_offer` id this attempt answers; echoed as `re` in the offer.
     pub reply_to: Option<String>,
-    pub heartbeat_interval_ms: u64,
-    pub liveness_ms: u64,
-    pub attempt_timeout_ms: u64,
+    pub heartbeat_interval: DurationMs,
+    pub liveness: DurationMs,
+    pub attempt_timeout: DurationMs,
     /// Check the audio directions of every local description and (baby) of the accepted remote
     /// answer: two audio m-lines, the monitoring line first and the talk line second (see
     /// [`check_local_audio_lines`](super::check_local_audio_lines)). The legacy `Session` has no
@@ -42,9 +43,9 @@ impl std::fmt::Debug for AttemptConfig {
             .field("own_aid", &self.own_aid)
             .field("remote_aid", &self.remote_aid)
             .field("reply_to", &self.reply_to)
-            .field("heartbeat_interval_ms", &self.heartbeat_interval_ms)
-            .field("liveness_ms", &self.liveness_ms)
-            .field("attempt_timeout_ms", &self.attempt_timeout_ms)
+            .field("heartbeat_interval", &self.heartbeat_interval)
+            .field("liveness", &self.liveness)
+            .field("attempt_timeout", &self.attempt_timeout)
             .field("check_audio_directions", &self.check_audio_directions)
             .field("require_dtls_fingerprint", &self.require_dtls_fingerprint)
             .finish()

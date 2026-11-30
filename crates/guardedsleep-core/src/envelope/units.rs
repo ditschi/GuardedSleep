@@ -1,20 +1,8 @@
-//! Small value types of the envelope logic: time, sequence numbers, nonces and challenges.
+//! Small value types of the envelope logic: sequence numbers, nonces and challenges.
 
 use chacha20::rand_core::Rng;
 
 use super::{CHALLENGE_LEN, NO_CHALLENGE, NONCE_LEN, SEQ_WINDOW};
-
-/// A reading of the monotonic clock in milliseconds. The core never reads a clock itself; the
-/// caller passes the reading with every call.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) struct MonoMs(pub(super) u64);
-
-impl MonoMs {
-    /// Milliseconds from `earlier` to `self`; zero if the clock reads earlier.
-    pub(super) fn since(self, earlier: MonoMs) -> u64 {
-        self.0.saturating_sub(earlier.0)
-    }
-}
 
 /// A per-session sequence number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

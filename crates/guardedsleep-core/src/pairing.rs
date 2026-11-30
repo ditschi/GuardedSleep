@@ -1,9 +1,10 @@
 //! QR pairing material, the PSK-derived room id and the direction-bound `pair_proof` MAC that
 //! binds the PSK to both DTLS certificates (ADR-004 amendment, ADR-017 §1).
 //!
-//! One module per piece: the [`fingerprint`] an SDP commits to, the [`psk`] and its room id, the
-//! [`proof`] over the DataChannel, the relay [`admission`], the [`parent_secret`] and the [`pin`]
-//! keys and proofs derived from it.
+//! One module per piece: `fingerprint` for what an SDP commits to, `psk` for the key and its room
+//! id, the proof over the DataChannel ([`pair_proof_mac_v3`]), the relay admission
+//! ([`admission_mac`]), and `parent_secret` and `pin` for the keys and proofs derived from the
+//! parent secret.
 
 // Untrusted input is parsed here: return errors instead of panicking (AGENTS.md §5.3).
 #![deny(
@@ -31,13 +32,13 @@ mod legacy;
 mod mac;
 mod parent_secret;
 mod pin;
-mod pin_proof;
 mod psk;
 
 #[cfg(test)]
 mod tests;
 
 pub use admission_key::{AdmissionKey, derive_admission_key};
+pub(crate) use fingerprint::Fingerprint;
 pub use fingerprint::{
     extract_sha256_fingerprint, extract_sha256_fingerprint_v2_legacy, normalize_dtls_fingerprint,
 };
@@ -45,7 +46,7 @@ pub use legacy::pair_proof_mac_v2_legacy;
 pub use mac::macs_equal;
 pub use parent_secret::{PARENT_SECRET_LEN, ParentSecret};
 pub use pin::{PinPurpose, pin_subkey};
-pub use pin_proof::{baby_proof_mac, parent_proof_mac};
+pub(crate) use pin::{PinSecret, baby_proof_mac, parent_proof_mac};
 pub use psk::{decode_psk, derive_room_id, encode_psk};
 
 use mac::hmac_sha256_hex;

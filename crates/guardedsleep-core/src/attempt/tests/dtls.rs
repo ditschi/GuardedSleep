@@ -13,12 +13,12 @@ fn proof_alone_does_not_verify_when_a_dtls_fingerprint_is_required() {
         baby_proof,
         parent_proof,
     } = open_dtls_pair();
-    assert!(parent.on_data_message(6, &baby_proof).is_empty());
-    assert!(baby.on_data_message(6, &parent_proof).is_empty());
+    assert!(parent.on_data_message(at(6), &baby_proof).is_empty());
+    assert!(baby.on_data_message(at(6), &parent_proof).is_empty());
     assert!(!parent.is_verified() && !baby.is_verified());
     // Without the report the attempt times out like any unverified one.
     assert_eq!(
-        parent.tick(20_000),
+        parent.tick(at(20_000)),
         vec![AttemptEvent::Failed("attempt_timeout".into())]
     );
 }
@@ -31,13 +31,13 @@ fn a_matching_report_after_the_proof_completes_verification() {
         baby_proof,
         parent_proof,
     } = open_dtls_pair();
-    parent.on_data_message(6, &baby_proof);
-    baby.on_data_message(6, &parent_proof);
+    parent.on_data_message(at(6), &baby_proof);
+    baby.on_data_message(at(6), &parent_proof);
     // The colon form as WebRTC stats deliver it, and the normalized one.
-    let ev = parent.on_dtls_fingerprint(7, &fpc(0xaa));
+    let ev = parent.on_dtls_fingerprint(at(7), &fpc(0xaa));
     assert!(ev.contains(&AttemptEvent::Verified));
     assert!(sends_heartbeat(&ev));
-    let ev = baby.on_dtls_fingerprint(7, &fph(0xcc));
+    let ev = baby.on_dtls_fingerprint(at(7), &fph(0xcc));
     assert!(ev.contains(&AttemptEvent::Verified));
     assert!(parent.is_verified() && baby.is_verified());
 }
@@ -50,20 +50,20 @@ fn a_matching_report_before_the_proof_completes_verification() {
         baby_proof,
         parent_proof,
     } = open_dtls_pair();
-    assert!(parent.on_dtls_fingerprint(6, &fpc(0xaa)).is_empty());
-    assert!(baby.on_dtls_fingerprint(6, &fpc(0xcc)).is_empty());
-    let parent_ev = parent.on_data_message(7, &baby_proof);
-    let baby_ev = baby.on_data_message(7, &parent_proof);
+    assert!(parent.on_dtls_fingerprint(at(6), &fpc(0xaa)).is_empty());
+    assert!(baby.on_dtls_fingerprint(at(6), &fpc(0xcc)).is_empty());
+    let parent_ev = parent.on_data_message(at(7), &baby_proof);
+    let baby_ev = baby.on_data_message(at(7), &parent_proof);
     assert!(parent_ev.contains(&AttemptEvent::Verified));
     assert!(baby_ev.contains(&AttemptEvent::Verified));
 }
 
 /// A baby with a DTLS report already in and its own offer made, before the answer.
 fn baby_with_early_report(report: &str) -> Attempt {
-    let mut baby = Attempt::new(dtls_cfg(Role::Baby), 0);
-    baby.on_local_description(1, "offer", &offer_sdp(&fpc(0xaa)));
-    assert!(baby.on_dtls_fingerprint(2, report).is_empty());
-    baby.on_data_open(3);
+    let mut baby = Attempt::new(dtls_cfg(Role::Baby), at(0));
+    baby.on_local_description(at(1), desc("offer", &offer_sdp(&fpc(0xaa))));
+    assert!(baby.on_dtls_fingerprint(at(2), report).is_empty());
+    baby.on_data_open(at(3));
     baby
 }
 
@@ -71,11 +71,11 @@ fn baby_with_early_report(report: &str) -> Attempt {
 fn a_report_before_the_sdps_are_complete_is_kept() {
     let ps = answer_sdp(&fpc(0xcc));
     let mut baby = baby_with_early_report(&fpc(0xcc));
-    baby.on_remote_description(4, PARENT_AID, "answer", &ps)
+    baby.on_remote_description(at(4), peer(PARENT_AID, "answer", &ps))
         .unwrap();
     let good = pair_proof_mac_v3(&PSK, Role::Parent, "room", &fph(0xcc), &fph(0xaa)).unwrap();
     assert!(
-        baby.on_data_message(5, &proof_text(&good))
+        baby.on_data_message(at(5), &proof_text(&good))
             .contains(&AttemptEvent::Verified)
     );
 }
@@ -84,7 +84,7 @@ fn a_report_before_the_sdps_are_complete_is_kept() {
 fn a_kept_report_that_is_wrong_fails_the_attempt_as_soon_as_the_remote_sdp_is_known() {
     let mut baby = baby_with_early_report(&fpc(0x11));
     let ev = baby
-        .on_remote_description(4, PARENT_AID, "answer", &answer_sdp(&fpc(0xcc)))
+        .on_remote_description(at(4), peer(PARENT_AID, "answer", &answer_sdp(&fpc(0xcc))))
         .unwrap();
     assert!(ev.contains(&AttemptEvent::DtlsMismatch));
     assert!(!ev.contains(&AttemptEvent::Verified));
@@ -105,16 +105,16 @@ fn dtls_fingerprint_mismatch_never_verifies_even_with_a_matching_proof() {
             baby_proof,
             parent_proof,
         } = open_dtls_pair();
-        parent.on_data_message(6, &baby_proof);
-        baby.on_data_message(6, &parent_proof);
+        parent.on_data_message(at(6), &baby_proof);
+        baby.on_data_message(at(6), &parent_proof);
         assert_eq!(
-            parent.on_dtls_fingerprint(7, &report),
+            parent.on_dtls_fingerprint(at(7), &report),
             vec![AttemptEvent::DtlsMismatch]
         );
         assert!(parent.is_finished() && !parent.is_verified());
         // Nothing revives it, not even the right fingerprint afterwards.
-        assert!(parent.on_dtls_fingerprint(8, &fpc(0xaa)).is_empty());
-        assert!(parent.on_data_message(9, &baby_proof).is_empty());
+        assert!(parent.on_dtls_fingerprint(at(8), &fpc(0xaa)).is_empty());
+        assert!(parent.on_data_message(at(9), &baby_proof).is_empty());
         assert!(!parent.is_verified());
     }
 }
@@ -126,9 +126,9 @@ fn only_the_first_dtls_report_counts() {
         baby_proof,
         ..
     } = open_dtls_pair();
-    assert!(parent.on_dtls_fingerprint(5, &fpc(0xaa)).is_empty());
-    assert!(parent.on_dtls_fingerprint(5, &fpc(0x11)).is_empty());
-    parent.on_data_message(6, &baby_proof);
+    assert!(parent.on_dtls_fingerprint(at(5), &fpc(0xaa)).is_empty());
+    assert!(parent.on_dtls_fingerprint(at(5), &fpc(0x11)).is_empty());
+    parent.on_data_message(at(6), &baby_proof);
     assert!(parent.is_verified());
 }
 
@@ -146,10 +146,10 @@ fn a_report_that_is_not_required_is_still_checked() {
         ..
     } = open_pair(&PSK, &PSK);
     assert_eq!(
-        parent.on_dtls_fingerprint(5, &fpc(0x11)),
+        parent.on_dtls_fingerprint(at(5), &fpc(0x11)),
         vec![AttemptEvent::DtlsMismatch]
     );
-    assert!(parent.on_data_message(6, &baby_proof).is_empty());
+    assert!(parent.on_data_message(at(6), &baby_proof).is_empty());
     assert!(!parent.is_verified());
 }
 
@@ -166,21 +166,27 @@ fn fingerprint_confusion_in_the_sdp_never_verifies() {
     // The relay hides the other side's real fingerprint in `s=` and presents its own on the
     // real line; both ends relay the proofs through it. Proofs bind the real lines, so they
     // cannot match, and the DTLS certificate is the relay's.
-    let mut baby = Attempt::new(dtls_cfg(Role::Baby), 0);
-    let mut parent = Attempt::new(dtls_cfg(Role::Parent), 0);
+    let mut baby = Attempt::new(dtls_cfg(Role::Baby), at(0));
+    let mut parent = Attempt::new(dtls_cfg(Role::Parent), at(0));
     let ps = answer_sdp(&fpc(0xcc));
-    baby.on_local_description(1, "offer", &offer_sdp(&fpc(0xaa)));
+    baby.on_local_description(at(1), desc("offer", &offer_sdp(&fpc(0xaa))));
     let offer = hidden_fingerprint_sdp(&fpc(0xaa), "sendonly", "recvonly");
     parent
-        .on_remote_description(2, BABY_AID, "offer", &offer)
+        .on_remote_description(at(2), peer(BABY_AID, "offer", &offer))
         .unwrap();
-    parent.on_local_description(3, "answer", &ps);
+    parent.on_local_description(at(3), desc("answer", &ps));
     let answer = hidden_fingerprint_sdp(&fpc(0xcc), "recvonly", "sendonly");
-    baby.on_remote_description(4, PARENT_AID, "answer", &answer)
+    baby.on_remote_description(at(4), peer(PARENT_AID, "answer", &answer))
         .unwrap();
-    let bp = texts(&baby.on_data_open(5)).pop().unwrap();
-    let pp = texts(&parent.on_data_open(5)).pop().unwrap();
-    assert_eq!(parent.on_data_message(6, &bp), vec![AttemptEvent::Mismatch]);
-    assert_eq!(baby.on_data_message(6, &pp), vec![AttemptEvent::Mismatch]);
+    let bp = texts(&baby.on_data_open(at(5))).pop().unwrap();
+    let pp = texts(&parent.on_data_open(at(5))).pop().unwrap();
+    assert_eq!(
+        parent.on_data_message(at(6), &bp),
+        vec![AttemptEvent::Mismatch]
+    );
+    assert_eq!(
+        baby.on_data_message(at(6), &pp),
+        vec![AttemptEvent::Mismatch]
+    );
     assert!(!parent.is_verified() && !baby.is_verified());
 }

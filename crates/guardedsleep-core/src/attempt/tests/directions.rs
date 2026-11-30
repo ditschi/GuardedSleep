@@ -7,8 +7,8 @@ use crate::attempt::{Attempt, AttemptEvent};
 use crate::protocol::Role;
 
 fn local_fails(role: Role, sdp_type: &str, body: &str, key: &str) {
-    let mut a = Attempt::new(cfg(role, &PSK), 0);
-    let ev = a.on_local_description(0, sdp_type, body);
+    let mut a = Attempt::new(cfg(role, &PSK), at(0));
+    let ev = a.on_local_description(at(0), desc(sdp_type, body));
     assert_eq!(ev, vec![AttemptEvent::Failed(key.into())], "{body}");
     assert!(a.is_finished());
 }
@@ -90,8 +90,8 @@ fn parent_refuses_an_answer_that_breaks_the_direction_rule() {
 }
 
 fn accepts_local(role: Role, sdp_type: &str, body: &str) {
-    let mut a = Attempt::new(cfg(role, &PSK), 0);
-    let ev = a.on_local_description(0, sdp_type, body);
+    let mut a = Attempt::new(cfg(role, &PSK), at(0));
+    let ev = a.on_local_description(at(0), desc(sdp_type, body));
     assert!(matches!(ev.as_slice(), [AttemptEvent::Signal(_)]), "{body}");
 }
 
@@ -128,8 +128,8 @@ fn the_direction_check_can_be_disabled_for_the_legacy_session() {
     for (role, sdp_type) in [(Role::Baby, "offer"), (Role::Parent, "answer")] {
         let mut c = cfg(role, &PSK);
         c.check_audio_directions = false;
-        let mut a = Attempt::new(c, 0);
-        let ev = a.on_local_description(0, sdp_type, "v=0\r\n");
+        let mut a = Attempt::new(c, at(0));
+        let ev = a.on_local_description(at(0), desc(sdp_type, "v=0\r\n"));
         assert!(matches!(ev.as_slice(), [AttemptEvent::Signal(_)]));
         // and the remote answer is not read either
         assert_eq!(a.talk_line_accepted(), None);
@@ -191,9 +191,9 @@ fn port_zero_is_rejected_and_lf_line_endings_are_accepted() {
 
 /// A baby that has made its offer and takes `answer` as the parent's reply.
 fn baby_takes_answer(answer: &str) -> (Attempt, Option<Vec<AttemptEvent>>) {
-    let mut baby = Attempt::new(cfg(Role::Baby, &PSK), 0);
-    baby.on_local_description(0, "offer", &offer_sdp(&fpc(0xaa)));
-    let ev = baby.on_remote_description(1, PARENT_AID, "answer", answer);
+    let mut baby = Attempt::new(cfg(Role::Baby, &PSK), at(0));
+    baby.on_local_description(at(0), desc("offer", &offer_sdp(&fpc(0xaa))));
+    let ev = baby.on_remote_description(at(1), peer(PARENT_AID, "answer", answer));
     (baby, ev)
 }
 
@@ -227,7 +227,7 @@ fn baby_reads_any_other_talk_line_as_no_talk() {
 
 #[test]
 fn before_an_answer_there_is_nothing_to_know_about_the_talk_line() {
-    let baby = Attempt::new(cfg(Role::Baby, &PSK), 0);
+    let baby = Attempt::new(cfg(Role::Baby, &PSK), at(0));
     assert_eq!(baby.talk_line_accepted(), None);
 }
 

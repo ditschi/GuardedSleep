@@ -9,13 +9,13 @@ impl Session {
         if self.cfg.role != Role::Baby {
             return;
         }
-        match self.mic.gate.sample(self.now_ms, rms) {
+        match self.mic.gate.sample(self.now, rms) {
             Some(GateChange::Loud { rms }) => {
                 self.mic.noise_streaming = true;
                 self.apply_mic_gate(out);
                 let alert = DataMessage::NoiseAlert {
                     rms,
-                    t: self.now_ms as f64,
+                    t: self.now.as_millis() as f64,
                     probe: false,
                 };
                 self.send_app(&alert, out);

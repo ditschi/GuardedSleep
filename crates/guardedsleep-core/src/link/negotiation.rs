@@ -7,6 +7,7 @@ use super::attempt::AttemptIds;
 use super::constants::BABY_OFFER_GRACE_MS;
 use super::inbound::Origin;
 use super::state::Link;
+use crate::attempt::{Description, PeerDescription};
 use crate::envelope::SessionId;
 use crate::protocol::{IceCandidate, Role, SignalPayload};
 
@@ -80,7 +81,7 @@ impl Link {
             .live
             .as_ref()
             .filter(|l| self.trusted(l))
-            .map(|l| l.attempt.last_alive());
+            .map(|l| l.attempt.last_alive().as_millis());
         self.set_peer_stopped();
         self.close_live(out);
         if let Some(last_alive) = verified_since {
@@ -240,12 +241,16 @@ impl Link {
         sdp: &str,
         out: &mut Vec<LinkAction>,
     ) {
-        let now = self.now;
+        let now = self.clock();
         let Some(live) = self.flow.live.as_mut() else {
             return;
         };
         let handle = live.attempt.handle();
-        let Some(events) = live.attempt.on_remote_description(now, aid, sdp_type, sdp) else {
+        let events = Description::parse(sdp_type, sdp).and_then(|description| {
+            let peer = PeerDescription { aid, description };
+            live.attempt.on_remote_description(now, peer)
+        });
+        let Some(events) = events else {
             // A parent attempt that cannot take its offer is useless; a baby keeps waiting.
             if self.cfg.role == Role::Parent {
                 self.close_live(out);

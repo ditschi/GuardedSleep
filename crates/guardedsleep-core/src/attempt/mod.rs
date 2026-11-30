@@ -3,7 +3,7 @@
 //! or the legacy `Session`) creates a new attempt after this one is finished.
 //!
 //! The state lives here; the behaviour is split by what drives it: the descriptions
-//! ([`local_description`], [`remote_description`], [`negotiation`]), [`proof`] (the pairing proof
+//! ([`description`]), [`proof`] (the pairing proof
 //! and the DTLS check), the DataChannel ([`transport`], [`messages`], [`heartbeat`]) and the
 //! audio-direction rule ([`sdp`], [`audio_scan`]).
 
@@ -24,25 +24,26 @@
     )
 )]
 
-use crate::protocol::{DataMessage, Role};
+use crate::pairing::Fingerprint;
+use crate::protocol::DataMessage;
+use crate::time::MonoMs;
 
 mod audio_scan;
 mod config;
+mod description;
 mod event;
 mod heartbeat;
 mod lifecycle;
-mod local_description;
 mod messages;
-mod negotiation;
 mod proof;
-mod remote_description;
 mod sdp;
 mod transport;
 
 #[cfg(test)]
 mod tests;
 
-pub use config::{AttemptConfig, DEFAULT_ATTEMPT_TIMEOUT_MS};
+pub(crate) use config::{AttemptConfig, DEFAULT_ATTEMPT_TIMEOUT_MS};
+pub(crate) use description::{Description, PeerDescription};
 pub use event::AttemptEvent;
 pub use sdp::check_local_audio_lines;
 
@@ -50,7 +51,7 @@ pub use sdp::check_local_audio_lines;
 #[derive(Debug)]
 struct HeartbeatState {
     seq: u64,
-    next_at: u64,
+    next_at: MonoMs,
     rms: Option<f64>,
     loud: bool,
 }
@@ -58,13 +59,15 @@ struct HeartbeatState {
 /// Where the attempt is in its life.
 #[derive(Debug)]
 struct Lifecycle {
-    created_at: u64,
-    /// The time of the call being handled, so internal steps need not pass it along.
-    now: u64,
+    created_at: MonoMs,
+    /// The time of the call in progress, so internal steps need not pass it along. Every public
+    /// entry that can reach a step reading it (`verify`, the heartbeat, the timeouts) sets it
+    /// first; a new entry must do the same.
+    now: MonoMs,
     finished: bool,
     verified: bool,
     dc_open: bool,
-    last_alive: u64,
+    last_alive: MonoMs,
 }
 
 /// The two descriptions of the negotiation.
@@ -88,15 +91,15 @@ struct ProofState {
     /// Baby: a parent proof or secret that arrived before the attempt verified.
     early_parent: Option<DataMessage>,
     /// Our own SDP fingerprint the proofs were computed over.
-    local_fp: Option<String>,
+    local_fp: Option<Fingerprint>,
     /// Remote SDP fingerprint the proofs were computed over.
-    remote_fp: Option<String>,
-    /// First DTLS certificate fingerprint reported by the platform (normalized).
-    dtls_fp: Option<String>,
+    remote_fp: Option<Fingerprint>,
+    /// First DTLS certificate fingerprint reported by the platform.
+    dtls_fp: Option<Fingerprint>,
 }
 
 #[derive(Debug)]
-pub struct Attempt {
+pub(crate) struct Attempt {
     cfg: AttemptConfig,
     life: Lifecycle,
     sdp: Descriptions,
@@ -105,7 +108,7 @@ pub struct Attempt {
 }
 
 impl Attempt {
-    pub fn new(cfg: AttemptConfig, now: u64) -> Self {
+    pub(crate) fn new(cfg: AttemptConfig, now: MonoMs) -> Self {
         let remote_aid = cfg.remote_aid.clone();
         Self {
             cfg,
@@ -135,7 +138,7 @@ impl Attempt {
             },
             heartbeat: HeartbeatState {
                 seq: 0,
-                next_at: 0,
+                next_at: MonoMs::new(0),
                 rms: None,
                 loud: false,
             },
@@ -144,13 +147,5 @@ impl Attempt {
 
     pub fn handle(&self) -> u32 {
         self.cfg.handle
-    }
-
-    pub fn role(&self) -> Role {
-        self.cfg.role
-    }
-
-    pub fn own_aid(&self) -> &str {
-        &self.cfg.own_aid
     }
 }

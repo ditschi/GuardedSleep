@@ -2,10 +2,11 @@
 //! connection state and the DTLS certificate fingerprint.
 
 use super::{Attempt, AttemptEvent};
-use crate::pairing::normalize_dtls_fingerprint;
+use crate::pairing::Fingerprint;
+use crate::time::MonoMs;
 
 impl Attempt {
-    pub fn on_data_open(&mut self, now: u64) -> Vec<AttemptEvent> {
+    pub fn on_data_open(&mut self, now: MonoMs) -> Vec<AttemptEvent> {
         self.life.now = now;
         let mut out = Vec::new();
         if self.life.finished {
@@ -24,13 +25,13 @@ impl Attempt {
     /// DTLS connected. Only the first report counts. A report that differs from the remote SDP
     /// fingerprint (or is malformed) finishes the attempt; a matching one is the second half of
     /// verification when `require_dtls_fingerprint` is set.
-    pub fn on_dtls_fingerprint(&mut self, now: u64, fingerprint: &str) -> Vec<AttemptEvent> {
+    pub fn on_dtls_fingerprint(&mut self, now: MonoMs, fingerprint: &str) -> Vec<AttemptEvent> {
         self.life.now = now;
         let mut out = Vec::new();
         if self.life.finished || self.proof.dtls_fp.is_some() {
             return out;
         }
-        let Some(fp) = normalize_dtls_fingerprint(fingerprint) else {
+        let Some(fp) = Fingerprint::from_report(fingerprint) else {
             self.life.finished = true;
             out.push(AttemptEvent::DtlsMismatch);
             return out;
