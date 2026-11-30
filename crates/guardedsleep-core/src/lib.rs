@@ -7,9 +7,6 @@
 pub mod alarm_tone;
 pub mod attempt;
 pub mod conformance;
-// Envelope vector evaluation needs fixed-nonce sealing: never part of a release build.
-#[cfg(any(test, feature = "conformance"))]
-mod conformance_envelope;
 pub mod envelope;
 pub mod ice;
 pub mod invite;
