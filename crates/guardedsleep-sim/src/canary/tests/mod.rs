@@ -2,7 +2,6 @@ use base64::Engine;
 use base64::engine::general_purpose::{STANDARD, STANDARD_NO_PAD, URL_SAFE_NO_PAD};
 use guardedsleep_core::pairing::derive_room_id;
 
-use super::encodings::hex;
 use super::*;
 
 fn full_set() -> CanarySet {
