@@ -15,6 +15,13 @@ pub struct TraceRec {
     pub final_state: Option<LinkState>,
 }
 
+/// What identifies a recorded document: its id, the seed of the run and the scenario that made it.
+pub struct TraceOrigin<'a> {
+    pub id: &'a str,
+    pub seed: u64,
+    pub scenario: &'a str,
+}
+
 impl TraceRec {
     pub fn new(actor: &str, instance: u32, config: LinkConfig) -> Self {
         Self {
@@ -33,7 +40,7 @@ impl TraceRec {
     }
 
     /// One top-level field per line, one step and one expectation per line, so diffs stay readable.
-    pub fn to_json(&self, id: &str, seed: u64, scenario: &str) -> String {
+    pub fn to_json(&self, origin: &TraceOrigin) -> String {
         let steps: Vec<String> = self
             .steps
             .iter()
@@ -45,18 +52,18 @@ impl TraceRec {
             .iter()
             .map(|a| serde_json::to_string(a).unwrap_or_default())
             .collect();
-        let origin = json!({
+        let provenance = json!({
             "core_version": env!("CARGO_PKG_VERSION"),
             "harness": "sim/1",
-            "scenario": scenario,
+            "scenario": origin.scenario,
         });
         let mut out = String::from("{\n");
         out.push_str(&format!("  \"schema\": \"{TRACE_SCHEMA}\",\n"));
-        out.push_str(&format!("  \"id\": {},\n", Value::from(id)));
+        out.push_str(&format!("  \"id\": {},\n", Value::from(origin.id)));
         out.push_str("  \"class\": \"simulated\",\n");
         out.push_str("  \"privacy\": \"shareable\",\n");
-        out.push_str(&format!("  \"origin\": {origin},\n"));
-        out.push_str(&format!("  \"seed\": {seed},\n"));
+        out.push_str(&format!("  \"origin\": {provenance},\n"));
+        out.push_str(&format!("  \"seed\": {},\n", origin.seed));
         out.push_str(&format!(
             "  \"config\": {},\n",
             serde_json::to_string(&self.config).unwrap_or_default()

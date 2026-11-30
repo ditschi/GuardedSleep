@@ -165,7 +165,7 @@ impl World {
             self.actors[a].socks.remove(&id);
         }
         if self.actors[a].raw.is_some() {
-            self.raw_on_signaling(a.index(), msg);
+            self.raw_on_signaling(a, msg);
             return;
         }
         let input = match msg {
