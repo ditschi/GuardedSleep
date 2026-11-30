@@ -19,25 +19,41 @@ fn escalating(after_ms: Option<u64>) -> World {
     w
 }
 
-/// After `ms` more of loud noise, `expected` escalations happened since mark `m`.
-fn assert_escalations(w: &mut World, m: usize, ms: u64, expected: usize) {
-    loud(w, ms);
-    assert_eq!(escalations(w, m), expected);
+/// What the parent has seen after more loud noise: `escalations` since the mark, and `why`.
+struct After<'a> {
+    loud_ms: u64,
+    escalations: usize,
+    why: &'a str,
+}
+
+fn after(loud_ms: u64, escalations: usize, why: &str) -> After<'_> {
+    After {
+        loud_ms,
+        escalations,
+        why,
+    }
+}
+
+/// After the step's loud noise, the expected escalations happened since mark `m`.
+#[track_caller]
+fn assert_escalations(w: &mut World, m: usize, step: After<'_>) {
+    loud(w, step.loud_ms);
+    assert_eq!(escalations(w, m), step.escalations, "{}", step.why);
 }
 
 #[test]
 fn unacknowledged_noise_escalates_once_after_the_delay() {
     let mut w = escalating(Some(60_000));
     let m = w.mark(PARENT);
-    assert_escalations(&mut w, m, 50_000, 0); // not before the delay
-    assert_escalations(&mut w, m, 20_000, 1); // after the delay
+    assert_escalations(&mut w, m, after(50_000, 0, "not before the delay"));
+    assert_escalations(&mut w, m, after(20_000, 1, "after the delay"));
     assert!(matches!(
         w.events_since(PARENT, m)
             .iter()
             .find(|e| matches!(e, LinkEvent::NoiseEscalated { .. })),
         Some(LinkEvent::NoiseEscalated { after_ms: 60_000 })
     ));
-    assert_escalations(&mut w, m, 60_000, 1); // once per event
+    assert_escalations(&mut w, m, after(60_000, 1, "once per event"));
 }
 
 #[test]
@@ -51,7 +67,11 @@ fn listen_stop_and_snooze_acknowledge_the_event() {
             1 => w.input(PARENT, LinkInput::AcknowledgeNoise),
             _ => snooze_for(&mut w, 600_000),
         }
-        assert_escalations(&mut w, m, 90_000, 0); // acknowledgment kind {ack}
+        assert_escalations(
+            &mut w,
+            m,
+            after(90_000, 0, &format!("acknowledgment kind {ack}")),
+        );
     }
 }
 
@@ -60,14 +80,18 @@ fn an_event_that_starts_while_listening_is_acknowledged() {
     let mut w = escalating(Some(30_000));
     w.input(PARENT, LinkInput::SetListen { enabled: true });
     let m = w.mark(PARENT);
-    assert_escalations(&mut w, m, 90_000, 0); // the parent was already listening
+    assert_escalations(
+        &mut w,
+        m,
+        after(90_000, 0, "the parent was already listening"),
+    );
 }
 
 #[test]
 fn escalation_off_never_fires() {
     let mut w = escalating(None);
     let m = w.mark(PARENT);
-    assert_escalations(&mut w, m, 150_000, 0); // the escalation is off
+    assert_escalations(&mut w, m, after(150_000, 0, "the escalation is off"));
 }
 
 #[test]
@@ -76,19 +100,27 @@ fn a_delay_set_during_an_event_counts_from_then() {
     let m = w.mark(PARENT);
     loud(&mut w, 90_000);
     escalation_delay(&mut w, Some(60_000));
-    assert_escalations(&mut w, m, 30_000, 0); // armed late: no immediate switch
-    assert_escalations(&mut w, m, 40_000, 1); // the delay counted from the setting
+    assert_escalations(
+        &mut w,
+        m,
+        after(30_000, 0, "armed late: no immediate switch"),
+    );
+    assert_escalations(
+        &mut w,
+        m,
+        after(40_000, 1, "the delay counted from the setting"),
+    );
 }
 
 #[test]
 fn a_new_event_after_two_quiet_minutes_restarts_the_count() {
     let mut w = escalating(Some(30_000));
     let m = w.mark(PARENT);
-    assert_escalations(&mut w, m, 40_000, 1); // the first event escalates
+    assert_escalations(&mut w, m, after(40_000, 1, "the first event escalates"));
     quiet(&mut w, 130_000);
     let m2 = w.mark(PARENT);
-    assert_escalations(&mut w, m2, 20_000, 0); // fresh count
-    assert_escalations(&mut w, m2, 20_000, 1); // the new event escalates
+    assert_escalations(&mut w, m2, after(20_000, 0, "fresh count"));
+    assert_escalations(&mut w, m2, after(20_000, 1, "the new event escalates"));
 }
 
 #[test]
@@ -96,8 +128,9 @@ fn a_snooze_that_ends_in_noise_starts_the_count_over() {
     let mut w = escalating(Some(30_000));
     snooze_for(&mut w, 20_000);
     let m = w.mark(PARENT);
-    assert_escalations(&mut w, m, 40_000, 0); // the snooze acknowledged it until it ended
-    assert_escalations(&mut w, m, 40_000, 1); // the count started over
+    let acknowledged = after(40_000, 0, "the snooze acknowledged it until it ended");
+    assert_escalations(&mut w, m, acknowledged);
+    assert_escalations(&mut w, m, after(40_000, 1, "the count started over"));
 }
 
 /// A snoozed noise event, the baby's gate loud through the bursts of crying, the snooze ends while

@@ -11,32 +11,42 @@ impl World {
         }
     }
 
-    /// Each stage runs the actions it owns and hands the rest on.
+    /// Routes each action to the stage that owns it. The match has no wildcard, so a new
+    /// `LinkAction` variant fails to compile here until a stage handles it.
     fn exec_one(&mut self, n: usize, a: LinkAction) {
-        let Some(a) = self.exec_mailbox(n, a) else {
-            return;
-        };
-        let Some(a) = self.exec_attempt(n, a) else {
-            return;
-        };
-        self.exec_platform(n, a);
+        match a {
+            LinkAction::OpenMailbox { .. }
+            | LinkAction::CloseMailbox { .. }
+            | LinkAction::MailboxSend { .. } => self.exec_mailbox(n, a),
+            LinkAction::CreateAttempt { .. }
+            | LinkAction::CloseAttempt { .. }
+            | LinkAction::CreateOffer { .. }
+            | LinkAction::CreateAnswer { .. }
+            | LinkAction::SetRemoteDescription { .. }
+            | LinkAction::AddIceCandidate { .. }
+            | LinkAction::SendData { .. } => self.exec_attempt(n, a),
+            LinkAction::SetTalkMic { .. }
+            | LinkAction::SetPlaybackDucked { .. }
+            | LinkAction::PlayTalkChime { .. }
+            | LinkAction::SetTalkPlayback { .. }
+            | LinkAction::SetMicEnabled { .. }
+            | LinkAction::ApplyQuiet
+            | LinkAction::SendProbeTone { .. }
+            | LinkAction::Emit { .. } => self.exec_platform(n, a),
+        }
     }
 
-    fn exec_mailbox(&mut self, n: usize, a: LinkAction) -> Option<LinkAction> {
+    fn exec_mailbox(&mut self, n: usize, a: LinkAction) {
         match a {
             // Only the relay has a fake server here.
             LinkAction::OpenMailbox { id: 0, .. } => self.open_signaling(n),
             LinkAction::CloseMailbox { id: 0 } => self.close_signaling(n),
             LinkAction::MailboxSend { id: 0, frame } => self.node_to_server(n, &frame),
-            LinkAction::OpenMailbox { .. }
-            | LinkAction::CloseMailbox { .. }
-            | LinkAction::MailboxSend { .. } => {}
-            other => return Some(other),
+            _ => {}
         }
-        None
     }
 
-    fn exec_attempt(&mut self, n: usize, a: LinkAction) -> Option<LinkAction> {
+    fn exec_attempt(&mut self, n: usize, a: LinkAction) {
         match a {
             LinkAction::CreateAttempt { attempt, .. } => self.create_attempt(n, attempt),
             LinkAction::CloseAttempt { attempt } => {
@@ -51,26 +61,20 @@ impl World {
             LinkAction::SetRemoteDescription { attempt, sdp, .. } => {
                 self.set_remote(n, attempt, &sdp);
             }
-            LinkAction::AddIceCandidate { .. } => {}
             LinkAction::SendData { attempt, text } => self.send_data_action(n, attempt, &text),
-            other => return Some(other),
+            // The fake stack has no ICE.
+            _ => {}
         }
-        None
     }
 
     fn exec_platform(&mut self, n: usize, a: LinkAction) {
         match a {
-            a @ (LinkAction::SetTalkMic { .. }
-            | LinkAction::SetPlaybackDucked { .. }
-            | LinkAction::PlayTalkChime { .. }
-            | LinkAction::SetTalkPlayback { .. }) => {
-                self.nodes[n].talk_actions.push((self.now, a));
-            }
             LinkAction::SetMicEnabled { enabled } => self.nodes[n].mic_calls.push(enabled),
             LinkAction::ApplyQuiet => self.nodes[n].apply_quiet_calls += 1,
             LinkAction::SendProbeTone { .. } => self.nodes[n].probe_tones += 1,
             LinkAction::Emit { event } => self.emit(n, event),
-            other => panic!("the harness cannot execute {other:?}"),
+            // The talk-back actions are recorded for the assertions.
+            talk => self.nodes[n].talk_actions.push((self.now, talk)),
         }
     }
 

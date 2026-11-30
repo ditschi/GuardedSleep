@@ -25,12 +25,11 @@ pub use world::{Dtls, Impostor, Node, ProofFault, World};
 
 /// `AB:CD:...` upper-case colon form of a plain hex fingerprint, as SDPs and WebRTC stats show it.
 pub fn colon_fp(fp: &str) -> String {
-    let pairs: Vec<&str> = fp.as_bytes().chunks(2).map(pair_str).collect();
-    pairs.join(":").to_uppercase()
-}
-
-fn pair_str(pair: &[u8]) -> &str {
-    std::str::from_utf8(pair).expect("a hex fingerprint is ASCII")
+    (0..fp.len())
+        .step_by(2)
+        .map(|i| fp[i..i + 2].to_uppercase())
+        .collect::<Vec<_>>()
+        .join(":")
 }
 
 pub const PSK_A: [u8; 32] = [7; 32];

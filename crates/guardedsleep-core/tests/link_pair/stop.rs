@@ -209,7 +209,8 @@ fn a_stale_peer_stopped_acknowledgment_keeps_monitoring() {
     assert_eq!(w.state(PARENT), LinkState::Connected);
 }
 
-/// After 60 s the parent has raised the alarm once and nothing counted as a deliberate stop.
+/// After 60 s the parent is at alarm level and has reported exactly one link loss since mark `m`
+/// (it does not check for `PeerStopped`).
 fn assert_escalation_continues(w: &mut World, m: usize) {
     w.advance(60_000);
     assert!(w.status(PARENT).level >= 2);
