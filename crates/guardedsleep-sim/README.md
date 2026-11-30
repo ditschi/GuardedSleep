@@ -23,7 +23,7 @@ cargo run -p guardedsleep-sim --bin gs-sim -- lint-trace crates/guardedsleep-cor
 ## Log canary (AGENTS.md section 7.6)
 
 `cargo test -p guardedsleep-sim` (and `gs-sim check`) run every scenario with the log canary on
-(`run_scenario_with_canary`). The simulation pairs with the known synthetic PSKs; `canary/` builds
+(`run_scenario_with_canary`). The simulation pairs with the known synthetic PSKs; `canary.rs` builds
 the list of every value a log must never contain: the PSK (raw, base64url, standard base64), the
 envelope key, the relay admission key, the room id, the invite text, each run's seed, the parent
 secret with its four HKDF subkeys and the `parent_pin` message text (both learned from the first
