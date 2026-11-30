@@ -28,7 +28,11 @@ impl Lint<'_> {
                 .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'))
                 .unwrap_or(after.len());
             let envelope = json!({ "env": &after[..end] });
-            if !keys.iter().any(|k| seal_key(k).and_then(|key| decode_message(&key, &envelope)).is_some()) {
+            if !keys.iter().any(|k| {
+                seal_key(k)
+                    .and_then(|key| decode_message(&key, &envelope))
+                    .is_some()
+            }) {
                 self.error("contains a sealed envelope that does not open under a synthetic PSK");
             }
             out.push_str(&rest[..i + KEY.len()]);
