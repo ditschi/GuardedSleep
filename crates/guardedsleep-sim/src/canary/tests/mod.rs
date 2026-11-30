@@ -53,15 +53,15 @@ fn a_planted_psk_in_each_encoding_names_the_canary_and_not_the_value() {
     let set = full_set();
     let psk = [0xA1u8; 32];
     let texts = [
-        hex(&psk, false),
-        hex(&psk, true),
+        hex(&psk, Case::Lower),
+        hex(&psk, Case::Upper),
         STANDARD_NO_PAD.encode(psk),
         STANDARD.encode(psk),
         URL_SAFE_NO_PAD.encode(psk),
     ];
     for (n, text) in texts.iter().enumerate() {
         let log = format!("INFO paired with key {text}\nnext line\n");
-        let hits = set.scan("planted.log", log.as_bytes(), false);
+        let hits = set.scan("planted.log", log.as_bytes(), Scope::Log);
         assert!(
             hits.iter().any(|h| h.canary.starts_with("psk")),
             "encoding {n} not found"
@@ -76,7 +76,7 @@ fn a_planted_psk_in_each_encoding_names_the_canary_and_not_the_value() {
         }
     }
     let raw = [b"bytes: ".as_slice(), &psk, b"\n"].concat();
-    assert!(!set.scan("planted.bin", &raw, false).is_empty());
+    assert!(!set.scan("planted.bin", &raw, Scope::Log).is_empty());
 }
 
 #[test]
@@ -84,35 +84,42 @@ fn the_wire_flag_exempts_the_room_id_and_sdp_only() {
     let set = full_set();
     let room = derive_room_id(&[0xA1; 32]);
     let hello = format!(r#"{{"type":"hello","room":"{room}"}}"#);
-    assert!(set.scan("wire", hello.as_bytes(), true).is_empty());
-    assert!(!set.scan("log", hello.as_bytes(), false).is_empty());
+    assert!(set.scan("wire", hello.as_bytes(), Scope::Wire).is_empty());
+    assert!(!set.scan("log", hello.as_bytes(), Scope::Log).is_empty());
     let sdp = "v=0\r\na=fingerprint:sha-256 AA:BB\r\n";
-    assert!(set.scan("wire", sdp.as_bytes(), true).is_empty());
-    assert!(!set.scan("log", sdp.as_bytes(), false).is_empty());
+    assert!(set.scan("wire", sdp.as_bytes(), Scope::Wire).is_empty());
+    assert!(!set.scan("log", sdp.as_bytes(), Scope::Log).is_empty());
     // A secret on the wire is still a leak.
     let psk = URL_SAFE_NO_PAD.encode([0xA1u8; 32]);
-    assert!(!set.scan("wire", psk.as_bytes(), true).is_empty());
+    assert!(!set.scan("wire", psk.as_bytes(), Scope::Wire).is_empty());
 }
 
 #[test]
 fn sdp_marker_v0_needs_a_line_end_and_no_glued_letter() {
     let set = full_set();
-    assert!(set.scan("l", b"rev=0 done", false).is_empty());
-    assert!(set.scan("l", b"v=0 is the version", false).is_empty());
-    assert!(!set.scan("l", b"offer: v=0\\r\\no=- 1", false).is_empty());
-    assert!(!set.scan("l", b"v=0\r\no=- 1", false).is_empty());
+    assert!(set.scan("l", b"rev=0 done", Scope::Log).is_empty());
+    assert!(set.scan("l", b"v=0 is the version", Scope::Log).is_empty());
+    assert!(
+        !set.scan("l", b"offer: v=0\\r\\no=- 1", Scope::Log)
+            .is_empty()
+    );
+    assert!(!set.scan("l", b"v=0\r\no=- 1", Scope::Log).is_empty());
 }
 
 #[test]
 fn hits_carry_the_line_number() {
     let set = full_set();
-    let log = format!("a\nb\nkey={}\n", hex(&[0x5C; 32], false));
-    let hits = set.scan("x.log", log.as_bytes(), false);
+    let log = format!("a\nb\nkey={}\n", hex(&[0x5C; 32], Case::Lower));
+    let hits = set.scan("x.log", log.as_bytes(), Scope::Log);
     assert!(hits.iter().all(|h| h.line == 3 && h.source == "x.log"));
     assert!(hits.iter().any(|h| h.canary == "parent_secret"));
 }
 
 #[test]
 fn an_empty_set_finds_nothing() {
-    assert!(CanarySet::new().scan("x", b"anything", false).is_empty());
+    assert!(
+        CanarySet::new()
+            .scan("x", b"anything", Scope::Log)
+            .is_empty()
+    );
 }

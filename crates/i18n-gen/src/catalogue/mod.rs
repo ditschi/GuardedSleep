@@ -48,7 +48,7 @@ impl Catalogue {
         let meta = locales
             .iter()
             .map(|(l, _)| {
-                let m = (l != MASTER).then(|| Meta {
+                let m = (!Locale(l).is_master()).then(|| Meta {
                     default: Some(MARKERS[0].to_string()),
                     reviewed: Vec::new(),
                 });
@@ -66,7 +66,7 @@ impl Catalogue {
         &self
             .locales
             .iter()
-            .find(|(l, _)| l == locale.0)
+            .find(|(l, _)| Locale(l) == locale)
             .expect("known locale")
             .1
     }
@@ -96,8 +96,8 @@ impl Catalogue {
     }
 
     /// Whether a key is critical for this locale. The master is the reference, never unshipped.
-    fn is_critical_in(&self, locale: &str, key: &str) -> bool {
-        locale != MASTER && self.critical.is_critical(key)
+    fn is_critical_in(&self, locale: Locale, key: &str) -> bool {
+        !locale.is_master() && self.critical.is_critical(key)
     }
 }
 

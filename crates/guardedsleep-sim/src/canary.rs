@@ -17,7 +17,7 @@
 //! [`CanarySet`] holds the canaries: `known` adds what is fixed before a run, `drawn` what the run
 //! draws, `scan` searches a text and `self_check` proves the scanner finds every planted value.
 
-// aihealth: disable=primitive_obsession -- the canary scans bytes and text: its parameters are byte slices, names and offsets by nature
+// aihealth: disable=primitive_obsession -- the canary scans bytes and text: the scanner works on byte slices, byte offsets and canary names, which are primitives by nature
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
@@ -82,7 +82,7 @@ impl CanarySet {
 
 /// How a needle must sit in the text to count.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Boundary {
+enum Boundary {
     /// Any occurrence.
     Anywhere,
     /// Not glued to a letter or digit on the left, and followed by a line end (a real or an
@@ -91,15 +91,16 @@ pub enum Boundary {
 }
 
 #[derive(Debug, Clone)]
-pub struct Needle {
-    pub label: String,
-    pub bytes: Vec<u8>,
-    pub boundary: Boundary,
+struct Needle {
+    label: String,
+    bytes: Vec<u8>,
+    boundary: Boundary,
 }
 
 impl Needle {
     /// Whether the needle sits at byte `at` of `hay` and satisfies its boundary rule.
-    pub fn found_at(&self, hay: &[u8], at: usize) -> bool {
+    fn found_at(&self, text: &Text, at: usize) -> bool {
+        let hay = text.data;
         hay[at..].starts_with(&self.bytes) && self.boundary_ok(hay, at)
     }
 
@@ -120,17 +121,29 @@ impl Needle {
     }
 }
 
-pub fn hex(bytes: &[u8], upper: bool) -> String {
+/// The letter case of a hex text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Case {
+    Lower,
+    Upper,
+}
+
+fn hex(bytes: &[u8], case: Case) -> String {
     bytes
         .iter()
-        .map(|b| {
-            if upper {
-                format!("{b:02X}")
-            } else {
-                format!("{b:02x}")
-            }
+        .map(|b| match case {
+            Case::Lower => format!("{b:02x}"),
+            Case::Upper => format!("{b:02X}"),
         })
         .collect()
+}
+
+/// Where a text or a value is seen: in log text, or on the wire (a mailbox frame, an SDP in
+/// transit) where the room id and SDP legitimately appear.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Scope {
+    Log,
+    Wire,
 }
 
 /// The unpadded base64 texts of `bytes` as they can appear inside a longer base64 text: the value
@@ -160,7 +173,7 @@ fn base64_inner_variants(bytes: &[u8], url_safe: bool) -> Vec<String> {
 }
 
 /// The needles of one value: every encoding, with equal texts merged under a joined label.
-pub fn needles_for(bytes: &[u8]) -> Vec<Needle> {
+fn needles_for(bytes: &[u8]) -> Vec<Needle> {
     let mut by_bytes: BTreeMap<Vec<u8>, Vec<String>> = BTreeMap::new();
     let mut add = |label: &str, text: Vec<u8>| {
         let labels = by_bytes.entry(text).or_default();
@@ -169,8 +182,8 @@ pub fn needles_for(bytes: &[u8]) -> Vec<Needle> {
         }
     };
     add("raw", bytes.to_vec());
-    add("hex", hex(bytes, false).into_bytes());
-    add("HEX", hex(bytes, true).into_bytes());
+    add("hex", hex(bytes, Case::Lower).into_bytes());
+    add("HEX", hex(bytes, Case::Upper).into_bytes());
     for v in base64_inner_variants(bytes, false) {
         add("base64", v.clone().into_bytes());
         add(
@@ -211,7 +224,7 @@ pub struct Canary {
 impl Canary {
     /// A binary secret, searched in every encoding.
     fn secret(name: &str, bytes: &[u8]) -> Canary {
-        Canary::searched(name, false, bytes)
+        Canary::searched(name, Scope::Log, bytes)
     }
 
     /// A textual secret (searched as its UTF-8 bytes, in every encoding of those bytes).
@@ -221,13 +234,14 @@ impl Canary {
 
     /// Like [`Canary::secret`] for a value that is allowed on the wire.
     fn wire_value(name: &str, bytes: &[u8]) -> Canary {
-        Canary::searched(name, true, bytes)
+        Canary::searched(name, Scope::Wire, bytes)
     }
 
-    fn searched(name: &str, wire_ok: bool, bytes: &[u8]) -> Canary {
+    /// `travels` is `Wire` for a value that legitimately travels on the wire.
+    fn searched(name: &str, travels: Scope, bytes: &[u8]) -> Canary {
         Canary {
             name: name.to_owned(),
-            wire_ok,
+            wire_ok: travels == Scope::Wire,
             secret: Some(bytes.to_vec()),
             needles: needles_for(bytes),
         }
@@ -362,7 +376,7 @@ impl CanarySet {
 // Searching a text for the canaries.
 
 /// Needles by their first three bytes, so a scan walks the text once instead of once per needle.
-pub type Index = HashMap<[u8; 3], Vec<(usize, usize)>>;
+type Index = HashMap<[u8; 3], Vec<(usize, usize)>>;
 
 /// A needle of a canary: positions in `CanarySet::canaries` and `Canary::needles`.
 type NeedleAt = (usize, usize);
@@ -379,11 +393,11 @@ fn build_index(canaries: &[Canary]) -> Index {
     m
 }
 
-/// The text of one scan: where it came from, its bytes and whether it is a wire payload.
+/// The text of one scan: where it came from, its bytes and its scope (log text or a wire payload).
 struct Text<'a> {
     source: &'a str,
     data: &'a [u8],
-    wire: bool,
+    scope: Scope,
 }
 
 /// A needle found in a text, at a byte offset.
@@ -393,11 +407,15 @@ struct Found {
 }
 
 impl CanarySet {
-    /// Searches `data` (log text, possibly not UTF-8). `wire` marks text that is a wire payload by
+    /// Searches `data` (log text, possibly not UTF-8). `Wire` marks text that is a wire payload by
     /// design (a mailbox frame, an SDP in transit): values that may travel on the wire are skipped
     /// there. One hit per canary and encoding.
-    pub fn scan(&self, source: &str, data: &[u8], wire: bool) -> Vec<Hit> {
-        let text = Text { source, data, wire };
+    pub fn scan(&self, source: &str, data: &[u8], scope: Scope) -> Vec<Hit> {
+        let text = Text {
+            source,
+            data,
+            scope,
+        };
         let mut index = self.index.borrow_mut();
         let index = index.get_or_insert_with(|| build_index(&self.canaries));
         self.first_matches(index, &text)
@@ -415,8 +433,8 @@ impl CanarySet {
             };
             for &needle in candidates {
                 let holds = self
-                    .needle(needle, text.wire)
-                    .is_some_and(|n| n.found_at(text.data, at));
+                    .needle(needle, text.scope)
+                    .is_some_and(|n| n.found_at(text, at));
                 if holds {
                     found.entry(needle).or_insert(at);
                 }
@@ -429,9 +447,9 @@ impl CanarySet {
     }
 
     /// The needle, unless its canary may travel on the wire and the text is a wire payload.
-    fn needle(&self, (ci, ni): NeedleAt, wire: bool) -> Option<&Needle> {
+    fn needle(&self, (ci, ni): NeedleAt, scope: Scope) -> Option<&Needle> {
         let canary = self.canaries.get(ci)?;
-        if wire && canary.wire_ok {
+        if scope == Scope::Wire && canary.wire_ok {
             return None;
         }
         canary.needles.get(ni)
@@ -468,15 +486,15 @@ fn embedded_texts(secret: &[u8], lead: usize, tail: usize) -> [(&'static str, St
         ("base64", STANDARD_NO_PAD.encode(&buf)),
         ("base64url", URL_SAFE_NO_PAD.encode(&buf)),
         ("base64 padded", STANDARD.encode(&buf)),
-        ("hex", hex(&buf, false)),
-        ("HEX", hex(&buf, true)),
+        ("hex", hex(&buf, Case::Lower)),
+        ("HEX", hex(&buf, Case::Upper)),
     ]
 }
 
 impl CanarySet {
     /// Whether scanning `text` finds the canary of that name.
     fn finds(&self, text: &[u8], canary: &str) -> bool {
-        self.scan("self-check", text, false)
+        self.scan("self-check", text, Scope::Log)
             .iter()
             .any(|h| h.canary == canary)
     }
@@ -485,7 +503,7 @@ impl CanarySet {
     /// noise, must be found; a clean text must not. `Err` names what the scanner missed.
     pub fn self_check(&self) -> Result<(), String> {
         if let Some(hit) = self
-            .scan("self-check clean text", CLEAN_TEXT, false)
+            .scan("self-check clean text", CLEAN_TEXT, Scope::Log)
             .first()
         {
             return Err(format!("clean text flagged: {hit}"));

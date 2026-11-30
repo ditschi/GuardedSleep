@@ -34,7 +34,7 @@ impl Reference<'_> {
                 .map(|(k, _)| k)
                 .filter(|k| MessageKey(k).is_android())
                 .collect(),
-            ast: parse_all(flat, Locale::MASTER.0, &mut Issues::default()),
+            ast: parse_all(flat, Locale::MASTER, &mut Issues::default()),
         }
     }
 
@@ -57,7 +57,7 @@ impl Reference<'_> {
     fn file(&self, cat: &Catalogue, locale: Locale, issues: &mut Issues) -> (String, String) {
         let translation = Translation {
             locale,
-            ast: parse_all(cat.get(locale), locale.0, &mut Issues::default()),
+            ast: parse_all(cat.get(locale), locale, &mut Issues::default()),
         };
         let lines: Vec<String> = self
             .keys
@@ -83,8 +83,8 @@ impl Reference<'_> {
 
     /// The key as a locale and the master have it; `None` when the locale lacks it.
     fn entry<'a>(&'a self, translation: &'a Translation, key: MessageKey<'a>) -> Option<Entry<'a>> {
-        let (_, nodes) = translation.ast.iter().find(|(k, _)| k == key.0)?;
-        let (_, master_nodes) = self.ast.iter().find(|(k, _)| k == key.0)?;
+        let (_, nodes) = translation.ast.iter().find(|(k, _)| MessageKey(k) == key)?;
+        let (_, master_nodes) = self.ast.iter().find(|(k, _)| MessageKey(k) == key)?;
         Some(Entry::new(translation.locale, key, nodes, master_nodes))
     }
 }

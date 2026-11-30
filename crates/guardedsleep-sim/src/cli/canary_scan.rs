@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use guardedsleep_sim::canary::CanarySet;
+use guardedsleep_sim::canary::{CanarySet, Scope};
 use guardedsleep_sim::world::synthetic_psk;
 
 use super::{Args, Flag};
@@ -144,7 +144,7 @@ fn scan_files(set: &CanarySet, paths: &[PathBuf]) -> Result<bool, String> {
     let mut leaks = 0;
     for f in paths {
         let data = std::fs::read(f).map_err(|e| format!("{}: {e}", f.display()))?;
-        for hit in set.scan(&f.display().to_string(), &data, false) {
+        for hit in set.scan(&f.display().to_string(), &data, Scope::Log) {
             leaks += 1;
             println!("LEAK  {hit}");
         }

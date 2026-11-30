@@ -3,7 +3,7 @@
 
 use super::parsed::signature;
 use super::{
-    CRITICAL_FILE, Catalogue, Locale, MARKERS, MASTER, META_KEY, Parsed, lookup, plural_categories,
+    CRITICAL_FILE, Catalogue, Locale, MARKERS, META_KEY, Parsed, lookup, plural_categories,
 };
 use crate::critical::rendered_len;
 use crate::icu::{Node, parse, plural_nodes};
@@ -54,10 +54,11 @@ impl Report {
 
 fn validate_meta(cat: &Catalogue, rep: &mut Report) {
     for (l, m) in &cat.meta {
-        if l == MASTER {
+        if Locale(l).is_master() {
             if m.is_some() {
                 rep.errors.push(format!(
-                    "{l}: \"{META_KEY}\" is reserved for non-{MASTER} catalogues"
+                    "{l}: \"{META_KEY}\" is reserved for non-{} catalogues",
+                    Locale::MASTER
                 ));
             }
             continue;
@@ -101,7 +102,7 @@ fn parse_locales(cat: &Catalogue, rep: &mut Report) -> Vec<(String, Parsed)> {
                 Ok(n) => ok.push((k.clone(), n)),
                 Err(e) => rep.problem(
                     l,
-                    cat.is_critical_in(l, k),
+                    cat.is_critical_in(Locale(l), k),
                     format!("\"{k}\": parse error: {e}"),
                 ),
             }
@@ -114,7 +115,7 @@ fn parse_locales(cat: &Catalogue, rep: &mut Report) -> Vec<(String, Parsed)> {
 /// Keys the master has and a locale misses (critical ones only) and keys a locale has extra.
 fn check_key_sets(cat: &Catalogue, rep: &mut Report) {
     let master = cat.master();
-    for (l, flat) in cat.locales.iter().filter(|(l, _)| l != MASTER) {
+    for (l, flat) in cat.locales.iter().filter(|(l, _)| !Locale(l).is_master()) {
         for (k, _) in master {
             if lookup(flat, k).is_none() && cat.critical.is_critical(k) {
                 rep.unshipped
@@ -123,8 +124,10 @@ fn check_key_sets(cat: &Catalogue, rep: &mut Report) {
         }
         for (k, _) in flat {
             if lookup(master, k).is_none() {
-                rep.errors
-                    .push(format!("{l}: extra key \"{k}\" (not in {MASTER})"));
+                rep.errors.push(format!(
+                    "{l}: extra key \"{k}\" (not in {})",
+                    Locale::MASTER
+                ));
             }
         }
     }
@@ -151,7 +154,7 @@ impl LocaleCheck<'_> {
         let msg = Message {
             key,
             nodes,
-            critical: self.cat.is_critical_in(self.locale, key),
+            critical: self.cat.is_critical_in(Locale(self.locale), key),
         };
         self.check_arguments(rep, &msg);
         self.check_plurals(rep, &msg);
@@ -160,7 +163,7 @@ impl LocaleCheck<'_> {
 
     fn check_arguments(&self, rep: &mut Report, msg: &Message) {
         let l = self.locale;
-        if l == MASTER {
+        if Locale(l).is_master() {
             return;
         }
         let key = msg.key;
@@ -172,7 +175,10 @@ impl LocaleCheck<'_> {
             rep.problem(
                 l,
                 msg.critical,
-                format!("\"{key}\": arguments differ from {MASTER} ({MASTER}: [{a}], {l}: [{b}])"),
+                format!(
+                    "\"{key}\": arguments differ from {m} ({m}: [{a}], {l}: [{b}])",
+                    m = Locale::MASTER
+                ),
             );
         }
     }
@@ -221,13 +227,18 @@ pub fn validate(cat: &Catalogue) -> Report {
     let master_keys: Vec<&str> = cat.master().iter().map(|(k, _)| k.as_str()).collect();
     for p in cat.critical.stale(&master_keys) {
         rep.errors.push(format!(
-            "{CRITICAL_FILE}: pattern \"{p}\" matches no key in {MASTER}.json (renamed or removed key?)"
+            "{CRITICAL_FILE}: pattern \"{p}\" matches no key in {}.json (renamed or removed key?)",
+            Locale::MASTER
         ));
     }
     validate_meta(cat, &mut rep);
     let parsed = parse_locales(cat, &mut rep);
     check_key_sets(cat, &mut rep);
-    let master_ast = &parsed.iter().find(|(l, _)| l == MASTER).expect("master").1;
+    let master_ast = &parsed
+        .iter()
+        .find(|(l, _)| Locale(l).is_master())
+        .expect("master")
+        .1;
     for (l, msgs) in &parsed {
         let required = match plural_categories(l) {
             Ok(r) => r,

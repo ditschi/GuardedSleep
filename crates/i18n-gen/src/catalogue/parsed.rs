@@ -1,13 +1,13 @@
 //! Messages parsed into ICU syntax trees.
 
-use crate::catalogue::Flat;
+use crate::catalogue::{Flat, Locale};
 use crate::icu::{Node, collect_args, parse};
 use crate::issues::Issues;
 
 /// Messages with their parsed ICU syntax tree, in file order.
 pub type Parsed = Vec<(String, Vec<Node>)>;
 
-pub fn parse_all(flat: &Flat, locale: &str, issues: &mut Issues) -> Parsed {
+pub fn parse_all(flat: &Flat, locale: Locale, issues: &mut Issues) -> Parsed {
     flat.iter()
         .filter_map(|(k, m)| match parse(m) {
             Ok(n) => Some((k.clone(), n)),

@@ -39,12 +39,11 @@ impl TraceString<'_> {
 impl Lint<'_> {
     pub(super) fn string(&mut self, value: &TraceString) {
         let stripped = value.without_synthetic_urls();
-        let s = &stripped;
-        for b in BANNED.iter().filter(|b| s.contains(**b)) {
+        for b in BANNED.iter().filter(|b| stripped.contains(**b)) {
             self.error(format!("contains `{b}`"));
         }
-        let enveloped = self.mask_envelopes(&TraceString(s));
-        let masked = self.mask_fingerprints(&TraceString(&enveloped));
+        let enveloped = self.mask_envelopes(&stripped);
+        let masked = self.mask_fingerprints(&enveloped);
         let masked = TraceString(&masked);
         if masked.has_ipv4() {
             self.error("contains an IPv4 literal");
