@@ -28,6 +28,7 @@ import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.common.SoundReading
 import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.common.rememberLanguageChoices
+import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
@@ -198,7 +199,7 @@ internal fun AlertsPage(controller: AppController, s: SettingsState, actions: Al
 
 /** The tone of the connection alarm (parent only); the picker is its own screen. */
 @Composable
-private fun AlarmToneRow(toneId: String, onOpen: () -> Unit) {
+private fun AlarmToneRow(toneId: AlarmToneId, onOpen: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
             .heightIn(min = 56.dp)
