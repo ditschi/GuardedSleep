@@ -2,6 +2,8 @@
 //! fake WebRTC stack, and the fixtures every integration test starts from.
 #![allow(dead_code)]
 
+mod events;
+mod scenario;
 mod world;
 
 use guardedsleep_core::invite::InviteMailbox;
@@ -11,9 +13,13 @@ use guardedsleep_core::pairing::encode_psk;
 use guardedsleep_core::protocol::{DeviceStatus, Role};
 
 #[allow(unused_imports)]
+pub use events::*;
+#[allow(unused_imports)]
 pub use guardedsleep_core::testing::{
     HERE, SealedPeer, decode_message, handshake, signal_frame, signals_in,
 };
+#[allow(unused_imports)]
+pub use scenario::{loud, noise_alerts, quiet, snooze_for};
 #[allow(unused_imports)]
 pub use world::{Dtls, Impostor, Node, ProofFault, World};
 
