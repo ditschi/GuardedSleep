@@ -6,6 +6,7 @@ import org.guardedsleep.app.pairing.TurnServerInput
 import org.guardedsleep.app.pairing.TurnStore
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TurnSaveResult
+import org.guardedsleep.app.ui.model.TurnServerEntry
 
 /** The user-entered TURN server: the sealed entry; the disk copy is written on [io]. */
 internal class TurnSettings(private val store: TurnStore, private val io: ExecutorService) {
@@ -15,8 +16,10 @@ internal class TurnSettings(private val store: TurnStore, private val io: Execut
 
     /** Resolves and applies an entry; the settings only change for SAVED and CLEARED. */
     @Synchronized
-    fun save(url: String, username: String, password: String): TurnSaveResult =
-        when (val r = TurnServerInput.resolve(credentials, url, username, password)) {
+    fun save(entry: TurnServerEntry): TurnSaveResult =
+        when (
+            val r = TurnServerInput.resolve(credentials, entry.url, entry.username, entry.password)
+        ) {
             TurnServerInput.Resolution.Cleared -> {
                 clear()
                 TurnSaveResult.CLEARED

@@ -6,10 +6,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.pairing.TurnServerInput
+import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.NightSchedule
@@ -19,6 +21,7 @@ import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TurnSaveResult
+import org.guardedsleep.app.ui.model.TurnServerEntry
 
 /**
  * Test double: plain state flows plus a call log. Listen and kiosk changes are applied to state
@@ -59,7 +62,7 @@ class FakeAppController(
         appFlow.value = appFlow.value.copy(role = role, lastRole = role)
     }
 
-    override fun startConnection(role: Role, id: String) {
+    override fun startConnection(role: Role, id: ConnectionId) {
         calls += "startConnection:$role:$id"
         appFlow.value = appFlow.value.copy(role = role, lastRole = role, monitoring = true)
     }
@@ -125,7 +128,7 @@ class FakeAppController(
         calls += "forgetPairing"
     }
 
-    override fun selectConnection(id: String) {
+    override fun selectConnection(id: ConnectionId) {
         calls += "selectConnection:$id"
         appFlow.value =
             appFlow.value.copy(
@@ -145,7 +148,7 @@ class FakeAppController(
             }.let { if (it.viewRole == role) it.copy(connections = f(it.connections)) else it }
     }
 
-    override fun renameConnection(role: Role, id: String, name: String): Boolean {
+    override fun renameConnection(role: Role, id: ConnectionId, name: String): Boolean {
         calls += "renameConnection:$role:$id"
         val ok =
             name.trim().codePointCount(0, name.trim().length) in 1..ConnectionUi.MAX_NAME_LENGTH
@@ -157,7 +160,7 @@ class FakeAppController(
         return ok
     }
 
-    override fun setDefaultConnection(role: Role, id: String) {
+    override fun setDefaultConnection(role: Role, id: ConnectionId) {
         calls += "setDefaultConnection:$role:$id"
         editConnections(role) { list -> list.map { it.copy(isDefault = it.id == id) } }
     }
@@ -172,7 +175,7 @@ class FakeAppController(
         editConnections(role) { list -> list.map { it.copy(isDefault = false) } }
     }
 
-    override fun forgetConnection(role: Role, id: String) {
+    override fun forgetConnection(role: Role, id: ConnectionId) {
         calls += "forgetConnection:$role:$id"
         editConnections(role) { list -> list.filter { it.id != id } }
     }
@@ -182,7 +185,8 @@ class FakeAppController(
         settingsFlow.value = transform(settingsFlow.value)
     }
 
-    override fun setTurnServer(url: String, username: String, password: String): TurnSaveResult {
+    override fun setTurnServer(entry: TurnServerEntry): TurnSaveResult {
+        val (url, username, password) = entry
         // Never record the password.
         calls += "setTurnServer:$url:$username:${password.isNotEmpty()}"
         val cur = settingsFlow.value
@@ -331,14 +335,14 @@ class FakeAppController(
     override val alarmTonePlayback: StateFlow<AlarmTonePlayback>
         get() = playbackFlow
 
-    override fun previewAlarmTone(id: String) {
+    override fun previewAlarmTone(id: AlarmToneId) {
         calls += "previewAlarmTone:$id"
-        playbackFlow.value = AlarmTonePlayback.Preview(id)
+        playbackFlow.value = AlarmTonePlayback.Preview(id.value)
     }
 
-    override fun testAlarmTone(id: String) {
+    override fun testAlarmTone(id: AlarmToneId) {
         calls += "testAlarmTone:$id"
-        playbackFlow.value = AlarmTonePlayback.Test(id)
+        playbackFlow.value = AlarmTonePlayback.Test(id.value)
     }
 
     override fun stopAlarmTone() {

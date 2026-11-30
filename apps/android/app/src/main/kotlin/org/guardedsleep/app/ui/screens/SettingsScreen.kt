@@ -1,6 +1,7 @@
 package org.guardedsleep.app.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,6 +61,7 @@ import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.DiscreetEscalation
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.Sensitivity
@@ -67,6 +69,7 @@ import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TalkVolumeSteps
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.model.TurnSaveResult
+import org.guardedsleep.app.ui.model.TurnServerEntry
 import org.guardedsleep.app.ui.theme.LocalAppColors
 
 private val HoldOptions = listOf(3, 5, 10, 15)
@@ -85,18 +88,18 @@ data class BuildInfo(val version: String, val commit: String, val commitTime: St
  * The pages of Settings: an overview and one page per group row (`device-setup` "Settings
  * structure").
  */
-enum class SettingsPage {
-    ROOT,
-    CONNECTIONS,
-    ALERTS,
-    DETECTION,
-    SILENCE,
-    TALK,
-    DISPLAY,
-    OPEN_AT_START,
-    LANGUAGE,
-    ABOUT,
-    ADVANCED,
+enum class SettingsPage(@StringRes val titleRes: Int) {
+    ROOT(R.string.native_ui_common_settings),
+    CONNECTIONS(R.string.native_ui_connections_title),
+    ALERTS(R.string.native_ui_settings_group_alerts),
+    DETECTION(R.string.native_ui_settings_group_sound_detection),
+    SILENCE(R.string.native_ui_settings_group_silence),
+    TALK(R.string.native_ui_talk_baby_title),
+    DISPLAY(R.string.native_ui_settings_group_display),
+    OPEN_AT_START(R.string.native_ui_settings_open_at_start_title),
+    LANGUAGE(R.string.native_ui_settings_group_language),
+    ABOUT(R.string.native_ui_settings_group_about),
+    ADVANCED(R.string.native_ui_settings_group_advanced),
 }
 
 /**
@@ -145,7 +148,7 @@ fun SettingsScreen(
                     "settings_back",
                 )
                 Text(
-                    stringResource(pageTitle(page)),
+                    stringResource(page.titleRes),
                     Modifier.testTag("settings_title").semantics { heading() },
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.SemiBold,
@@ -231,7 +234,7 @@ fun SettingsScreen(
 }
 
 /** One saved connection together with the role it belongs to (its rows act on that role). */
-private data class ConnectionRef(val role: Role, val id: String)
+private data class ConnectionRef(val role: Role, val id: ConnectionId)
 
 private val ROLES_IN_ORDER = listOf(Role.PARENT, Role.BABY)
 
@@ -575,21 +578,6 @@ private fun themeLabel(theme: Theme): String =
             Theme.SYSTEM -> R.string.native_ui_settings_theme_system
         }
     )
-
-private fun pageTitle(page: SettingsPage): Int =
-    when (page) {
-        SettingsPage.ROOT -> R.string.native_ui_common_settings
-        SettingsPage.CONNECTIONS -> R.string.native_ui_connections_title
-        SettingsPage.ALERTS -> R.string.native_ui_settings_group_alerts
-        SettingsPage.DETECTION -> R.string.native_ui_settings_group_sound_detection
-        SettingsPage.SILENCE -> R.string.native_ui_settings_group_silence
-        SettingsPage.TALK -> R.string.native_ui_talk_baby_title
-        SettingsPage.DISPLAY -> R.string.native_ui_settings_group_display
-        SettingsPage.OPEN_AT_START -> R.string.native_ui_settings_open_at_start_title
-        SettingsPage.LANGUAGE -> R.string.native_ui_settings_group_language
-        SettingsPage.ABOUT -> R.string.native_ui_settings_group_about
-        SettingsPage.ADVANCED -> R.string.native_ui_settings_group_advanced
-    }
 
 /** A group heading of the overview ("Connections", "This device"). */
 @Composable
@@ -1036,7 +1024,7 @@ private fun AdvancedFields(
         SecondaryButton(
             stringResource(R.string.native_ui_common_save),
             {
-                val r = controller.setTurnServer(turnText, turnUser, turnPass)
+                val r = controller.setTurnServer(TurnServerEntry(turnText, turnUser, turnPass))
                 turnResult = r.takeIf { it != TurnSaveResult.SAVED && it != TurnSaveResult.CLEARED }
                 if (turnResult == null) turnPass = ""
             },

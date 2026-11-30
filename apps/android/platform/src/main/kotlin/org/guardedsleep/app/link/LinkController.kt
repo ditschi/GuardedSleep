@@ -25,12 +25,14 @@ import org.guardedsleep.app.settings.NightClock
 import org.guardedsleep.app.settings.SettingsRepository
 import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.silence.SilenceGateway
+import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
 import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.PairingError
 import org.guardedsleep.app.ui.model.PairingPhase
@@ -39,6 +41,7 @@ import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TurnSaveResult
+import org.guardedsleep.app.ui.model.TurnServerEntry
 import uniffi.guardedsleep_core.LinkInput
 
 /**
@@ -163,8 +166,8 @@ class LinkController(
         refreshApp()
     }
 
-    override fun startConnection(role: Role, id: String) {
-        if (settingsRepo.current.monitoringActive || id !in pairings.savedIds(role)) return
+    override fun startConnection(role: Role, id: ConnectionId) {
+        if (settingsRepo.current.monitoringActive || !connections.isSaved(role, id)) return
         enterRole(role)
         // An explicit start is this app start's entry into the role: no automatic start after it.
         autoStartPending = false
@@ -224,8 +227,8 @@ class LinkController(
     }
 
     @Synchronized
-    override fun setTurnServer(url: String, username: String, password: String): TurnSaveResult {
-        val result = turnSettings.save(url, username, password)
+    override fun setTurnServer(entry: TurnServerEntry): TurnSaveResult {
+        val result = turnSettings.save(entry)
         if (result == TurnSaveResult.SAVED || result == TurnSaveResult.CLEARED) publishTurn()
         return result
     }
@@ -242,14 +245,14 @@ class LinkController(
 
     override fun forgetPairing() {
         // Taken first: stopping clears the session's choice, and this deletes the one in use.
-        connections.viewRole()?.let { forgetPairing(it, connections.activeId(it)) }
+        connections.viewRole()?.let { forgetPairing(it, ConnectionId(connections.activeId(it))) }
     }
 
-    private fun forgetPairing(role: Role, id: String) {
+    private fun forgetPairing(role: Role, id: ConnectionId) {
         stopMonitoring()
         cancelPairing()
         babySilence.deactivate()
-        pairings.forget(role, id)
+        pairings.forget(role, id.value)
         settingsRepo.update {
             it.copy(peerName = null, snoozeUntilWallMs = null, pairingId = null)
         }
@@ -258,23 +261,23 @@ class LinkController(
         refreshApp()
     }
 
-    override fun selectConnection(id: String) {
+    override fun selectConnection(id: ConnectionId) {
         val role = settingsRepo.current.role ?: return
         // The choice is per session: it does not change while monitoring runs.
-        if (settingsRepo.current.monitoringActive || id !in pairings.savedIds(role)) return
-        settingsRepo.update { it.copy(pairingId = id) }
+        if (settingsRepo.current.monitoringActive || !connections.isSaved(role, id)) return
+        settingsRepo.update { it.copy(pairingId = id.value) }
         refreshApp()
     }
 
-    override fun renameConnection(role: Role, id: String, name: String): Boolean {
-        if (id !in pairings.savedIds(role)) return false
-        val ok = pairings.rename(role, id, name)
+    override fun renameConnection(role: Role, id: ConnectionId, name: String): Boolean {
+        if (!connections.isSaved(role, id)) return false
+        val ok = pairings.rename(role, id.value, name)
         refreshApp()
         return ok
     }
 
-    override fun setDefaultConnection(role: Role, id: String) {
-        if (pairings.setDefault(role, id)) refreshApp()
+    override fun setDefaultConnection(role: Role, id: ConnectionId) {
+        if (pairings.setDefault(role, id.value)) refreshApp()
     }
 
     override fun chooseAnotherConnection() {
@@ -287,14 +290,14 @@ class LinkController(
         refreshApp()
     }
 
-    override fun forgetConnection(role: Role, id: String) {
-        if (id !in pairings.savedIds(role)) return
-        if (settingsRepo.current.role == role && id == connections.activeId(role)) {
+    override fun forgetConnection(role: Role, id: ConnectionId) {
+        if (!connections.isSaved(role, id)) return
+        if (settingsRepo.current.role == role && id.value == connections.activeId(role)) {
             // Stops monitoring first, then deletes it (the "Forget pairing" requirement).
             forgetPairing(role, id)
             return
         }
-        pairings.forget(role, id)
+        pairings.forget(role, id.value)
         refreshApp()
     }
 
@@ -341,7 +344,7 @@ class LinkController(
         if (!p.onboardingDone || p.monitoringActive) return false
         if (_pairing.value != null) return false
         val id = pairings.markedDefaultId(Role.PARENT) ?: return false
-        selectConnection(id)
+        selectConnection(ConnectionId(id))
         autoStarted = true
         startMonitoring()
         return true
@@ -738,9 +741,9 @@ class LinkController(
     override val nightActive: Flow<Boolean> =
         NightClock.active(_settings, clock::wallMs, localOffsetMs)
 
-    override fun previewAlarmTone(id: String) = alerts.previewAlarmTone(id)
+    override fun previewAlarmTone(id: AlarmToneId) = alerts.previewAlarmTone(id)
 
-    override fun testAlarmTone(id: String) = alerts.testAlarmTone(id)
+    override fun testAlarmTone(id: AlarmToneId) = alerts.testAlarmTone(id)
 
     override fun stopAlarmTone() = alerts.stopAlarmTone()
 

@@ -14,6 +14,7 @@ import org.guardedsleep.app.config.AlertPolicy
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.locale.localizedContext
+import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
 import org.guardedsleep.app.ui.model.AlarmTones
 import org.guardedsleep.app.ui.model.LinkPhase
@@ -75,9 +76,9 @@ class AlertController(
         if (linkPlan.continuousAlarm) tones.startAlarm(tone())
     }
 
-    override fun previewAlarmTone(id: String) = onMain { tones.preview(id) }
+    override fun previewAlarmTone(id: AlarmToneId) = onMain { tones.preview(id.value) }
 
-    override fun testAlarmTone(id: String) = onMain { tones.test(id) }
+    override fun testAlarmTone(id: AlarmToneId) = onMain { tones.test(id.value) }
 
     override fun stopAlarmTone() = onMain { tones.stopDemo() }
 

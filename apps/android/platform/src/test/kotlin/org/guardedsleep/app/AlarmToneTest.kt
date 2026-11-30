@@ -22,6 +22,7 @@ import org.guardedsleep.app.alerts.ToneVoice
 import org.guardedsleep.app.alerts.ToneVoiceFactory
 import org.guardedsleep.app.media.PcmSynth
 import org.guardedsleep.app.settings.SettingsRepository
+import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
 import org.guardedsleep.app.ui.model.AlarmTones
 import org.guardedsleep.app.ui.model.SettingsState
@@ -228,7 +229,7 @@ class AlarmToneTest {
                 toneId = { "low" },
                 tones = TonePlayer(rate, voices),
             )
-        alerts.previewAlarmTone("low")
+        alerts.previewAlarmTone(AlarmToneId("low"))
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(AlarmTonePlayback.Preview("low"), alerts.alarmTonePlayback.value)
         alerts.noiseAlert(NoiseKind.NEW, probe = false, snoozed = false)

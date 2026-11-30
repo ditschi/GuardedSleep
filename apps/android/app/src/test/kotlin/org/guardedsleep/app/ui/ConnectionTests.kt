@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
+import org.guardedsleep.app.fixtures.ConnectionUi
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.limitName
 import org.guardedsleep.app.ui.model.AppState
@@ -108,7 +109,7 @@ class ConnectionTests : ShotBase() {
         onNodeWithTag("settings_connection_forget_parent_1").performScrollTo().performClick()
         onNodeWithTag("dialog_forget_confirm").performClick()
         assertEquals("forgetConnection:PARENT:1", c.calls.last())
-        assertEquals(listOf("2"), c.appFlow.value.connections.map { it.id })
+        assertEquals(listOf("2"), c.appFlow.value.connections.map { it.id.value })
     }
 
     private val empty =
@@ -299,8 +300,8 @@ class ConnectionTests : ShotBase() {
         onNodeWithTag("settings_connection_forget_baby_1").performScrollTo().performClick()
         onNodeWithTag("dialog_forget_confirm").performClick()
         assertEquals("forgetConnection:BABY:1", c.calls.last())
-        assertEquals(emptyList<String>(), c.appFlow.value.babyConnections.map { it.id })
-        assertEquals(listOf("1", "2"), c.appFlow.value.parentConnections.map { it.id })
+        assertEquals(emptyList<String>(), c.appFlow.value.babyConnections.map { it.id.value })
+        assertEquals(listOf("1", "2"), c.appFlow.value.parentConnections.map { it.id.value })
     }
 
     @Test

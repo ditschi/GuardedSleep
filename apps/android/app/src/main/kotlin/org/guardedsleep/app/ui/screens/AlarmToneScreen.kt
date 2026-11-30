@@ -32,6 +32,7 @@ import org.guardedsleep.app.ui.common.GlyphButton
 import org.guardedsleep.app.ui.common.ScreenRoot
 import org.guardedsleep.app.ui.common.ScrollColumn
 import org.guardedsleep.app.ui.common.SecondaryButton
+import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
 import org.guardedsleep.app.ui.model.AlarmTones
 import org.guardedsleep.app.ui.model.AppController
@@ -118,7 +119,7 @@ fun AlarmTonePickerScreen(controller: AppController, onBack: () -> Unit) {
                 onSelect = { id ->
                     controller.updateSettings { st -> st.copy(connectionAlarmTone = id) }
                 },
-                onPlay = controller::previewAlarmTone,
+                onPlay = { controller.previewAlarmTone(AlarmToneId(it)) },
                 onStop = controller::stopAlarmTone,
             )
             val testing = playback is AlarmTonePlayback.Test
@@ -135,7 +136,7 @@ fun AlarmTonePickerScreen(controller: AppController, onBack: () -> Unit) {
                     ),
                     {
                         if (testing) controller.stopAlarmTone()
-                        else controller.testAlarmTone(settings.connectionAlarmTone)
+                        else controller.testAlarmTone(AlarmToneId(settings.connectionAlarmTone))
                     },
                     if (testing) "alarm_tone_test_stop" else "alarm_tone_test",
                 )

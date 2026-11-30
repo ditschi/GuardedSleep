@@ -3,6 +3,7 @@ package org.guardedsleep.app.link
 import org.guardedsleep.app.pairing.PairingStore
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.settings.SettingsRepository
+import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.Role
 
@@ -42,9 +43,11 @@ internal class ConnectionBook(
     fun connectionsOf(role: Role): List<ConnectionUi> {
         val active = activeId(role)
         return pairings.list(role).map {
-            ConnectionUi(it.id, it.name, it.isDefault, it.id == active)
+            ConnectionUi(ConnectionId(it.id), it.name, it.isDefault, it.id == active)
         }
     }
+
+    fun isSaved(role: Role, id: ConnectionId): Boolean = id.value in pairings.savedIds(role)
 
     /** Cold start: the pre-roles pairing migrates, a stopped session forgets its choices. */
     fun startFresh() {
