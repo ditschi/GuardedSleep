@@ -185,7 +185,7 @@ impl Link {
         if m.state != MailboxState::Open || room_id != self.room {
             return;
         }
-        m.ice.on_welcome(m.host.as_deref(), ice_servers);
+        m.ice.on_welcome(m.host.as_ref(), ice_servers);
         m.state = MailboxState::Joined;
         m.client_id = Some(client_id);
         m.failures = 0;
@@ -288,11 +288,11 @@ impl Link {
     }
 
     fn on_ice_servers_frame(&mut self, id: MailboxId, frame: IceServersFrame) {
-        let now = self.now;
+        let now = self.clock();
         if let Some(m) = self.mb.get_mut(id)
             && m.state == MailboxState::Joined
         {
-            m.ice.on_ice_servers(now, m.host.as_deref(), frame);
+            m.ice.on_ice_servers(now, m.host.as_ref(), frame);
         }
     }
 

@@ -1,15 +1,16 @@
 //! Mailbox hosts, the single frame entry and the redaction.
 
 use super::common::*;
-use crate::ice::{IceServer, mailbox_host, servers_of_frame};
+use crate::ice::{IceServer, RelayHost, servers_of_frame};
 
 #[test]
 fn mailbox_host_forms() {
-    assert_eq!(mailbox_host("wss://Relay.Example:8443/x"), Some(H.into()));
-    assert_eq!(mailbox_host("ws://[::1]:8787"), Some("::1".into()));
-    assert_eq!(mailbox_host("https://relay.example"), None);
-    assert_eq!(mailbox_host("wss://"), None);
-    assert_eq!(mailbox_host("wss://[relay.example]"), None);
+    let host_of = |url: &str| RelayHost::of_mailbox(url).map(|h| h.as_str().to_owned());
+    assert_eq!(host_of("wss://Relay.Example:8443/x"), Some(H.into()));
+    assert_eq!(host_of("ws://[::1]:8787"), Some("::1".into()));
+    assert_eq!(host_of("https://relay.example"), None);
+    assert_eq!(host_of("wss://"), None);
+    assert_eq!(host_of("wss://[relay.example]"), None);
 }
 
 #[test]

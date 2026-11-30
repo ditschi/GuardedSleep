@@ -23,12 +23,10 @@
     )
 )]
 
-mod collect;
 mod frame;
 mod host;
 mod relay_ice;
 mod server;
-mod validate;
 
 #[cfg(test)]
 mod tests;
@@ -46,6 +44,6 @@ pub const ICE_EXPIRY_MARGIN_MS: u64 = 30_000;
 pub const STUN_PORT: u16 = 3478;
 
 pub use frame::servers_of_frame;
-pub(crate) use host::mailbox_host;
+pub(crate) use host::RelayHost;
 pub(crate) use relay_ice::RelayIce;
 pub use server::IceServer;

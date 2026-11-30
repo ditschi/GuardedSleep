@@ -1,6 +1,7 @@
 //! The "only same Wi-Fi or my own server" rule.
 
 use super::InviteMailbox;
+use crate::ice::RelayHost;
 use crate::mailbox::MailboxKind;
 
 /// "Only same Wi-Fi or my own server": the set without every `relay` entry whose host is
@@ -19,7 +20,8 @@ pub fn filter_only_local(
         .filter(|m| {
             !(m.kind == MailboxKind::Relay
                 && host.is_some()
-                && crate::ice::mailbox_host(&m.url) == host)
+                && RelayHost::of_mailbox(&m.url)
+                    .is_some_and(|h| host.as_deref() == Some(h.as_str())))
         })
         .cloned()
         .collect()

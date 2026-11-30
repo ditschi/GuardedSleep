@@ -1,9 +1,20 @@
 //! Shared builders of the ICE server tests.
 
-use crate::ice::{IceServer, RelayIce};
+use crate::ice::{IceServer, RelayHost, RelayIce};
 use crate::protocol::IceServersFrame;
+use crate::time::MonoMs;
 
 pub(super) const H: &str = "relay.example";
+
+/// The host of the relay `H`.
+pub(super) fn host() -> RelayHost {
+    RelayHost::of_mailbox(&format!("wss://{H}")).expect("a relay host")
+}
+
+/// A point on the monotonic clock.
+pub(super) fn at(ms: u64) -> MonoMs {
+    MonoMs::new(ms)
+}
 
 pub(super) fn frame(urls: &[&str], ttl: u64) -> IceServersFrame {
     IceServersFrame {
@@ -28,6 +39,6 @@ pub(super) fn good() -> IceServersFrame {
 /// What the relay `H` contributes at `now`.
 pub(super) fn list(r: &mut RelayIce, now: u64) -> Vec<IceServer> {
     let mut out = Vec::new();
-    r.collect(now, H, &mut out);
+    r.collect(at(now), &host(), &mut out);
     out
 }

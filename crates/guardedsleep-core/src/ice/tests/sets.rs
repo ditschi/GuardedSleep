@@ -1,7 +1,7 @@
 //! The sets a relay supplied: what is kept, what expires and what the fallback is.
 
 use super::common::*;
-use crate::ice::RelayIce;
+use crate::ice::{RelayHost, RelayIce};
 use crate::protocol::IceServersFrame;
 
 const TURN: &str = "turn:relay.example:3478";
@@ -9,7 +9,7 @@ const TURN: &str = "turn:relay.example:3478";
 #[test]
 fn valid_frame_is_kept() {
     let mut r = RelayIce::default();
-    r.on_ice_servers(1_000, Some(H), good());
+    r.on_ice_servers(at(1_000), Some(&host()), good());
     let got = list(&mut r, 2_000);
     assert_eq!(got.len(), 1);
     assert_eq!(got[0].username.as_deref(), Some("1700000600:AbCd_-"));
@@ -20,7 +20,7 @@ fn valid_frame_is_kept() {
 fn foreign_host_drops_the_whole_frame() {
     let mut r = RelayIce::default();
     let f = frame(&[TURN, "turn:evil.example:3478"], 600);
-    r.on_ice_servers(0, Some(H), f);
+    r.on_ice_servers(at(0), Some(&host()), f);
     // Fallback only: nothing of the frame was kept.
     assert_eq!(list(&mut r, 1)[0].urls, vec!["stun:relay.example:3478"]);
     assert!(list(&mut r, 1)[0].credential.is_none());
@@ -30,7 +30,7 @@ fn foreign_host_drops_the_whole_frame() {
 fn a_host_that_only_looks_like_the_relay_host_is_foreign() {
     let mut r = RelayIce::default();
     for u in ["turn:relay.example.invalid:3478", "turn:RELAY.example:3478"] {
-        r.on_ice_servers(0, Some(H), frame(&[u], 600));
+        r.on_ice_servers(at(0), Some(&host()), frame(&[u], 600));
         assert!(list(&mut r, 1)[0].credential.is_none(), "{u}");
     }
 }
@@ -38,15 +38,15 @@ fn a_host_that_only_looks_like_the_relay_host_is_foreign() {
 #[test]
 fn invalid_frame_keeps_the_previous_set() {
     let mut r = RelayIce::default();
-    r.on_ice_servers(0, Some(H), good());
-    r.on_ice_servers(5, Some(H), frame(&["turn:evil.example:1"], 600));
+    r.on_ice_servers(at(0), Some(&host()), good());
+    r.on_ice_servers(at(5), Some(&host()), frame(&["turn:evil.example:1"], 600));
     assert_eq!(list(&mut r, 10)[0].urls.len(), 3);
 }
 
 #[test]
 fn expired_set_is_not_attached() {
     let mut r = RelayIce::default();
-    r.on_ice_servers(10_000, Some(H), frame(&[TURN], 60));
+    r.on_ice_servers(at(10_000), Some(&host()), frame(&[TURN], 60));
     // Valid while receipt + ttl - 30 s >= now: until 40_000.
     assert!(list(&mut r, 40_000)[0].credential.is_some());
     let late = list(&mut r, 40_001);
@@ -59,10 +59,10 @@ fn expired_set_is_not_attached() {
 #[test]
 fn ttl_shorter_than_the_margin_is_never_offered() {
     let mut r = RelayIce::default();
-    r.on_ice_servers(0, Some(H), frame(&[TURN], 29));
+    r.on_ice_servers(at(0), Some(&host()), frame(&[TURN], 29));
     assert!(list(&mut r, 0)[0].credential.is_none());
     // ttl 30 is valid exactly at receipt (receipt + ttl - 30 s >= now), not a millisecond later.
-    r.on_ice_servers(0, Some(H), frame(&[TURN], 30));
+    r.on_ice_servers(at(0), Some(&host()), frame(&[TURN], 30));
     assert!(list(&mut r, 0)[0].credential.is_some());
     assert!(list(&mut r, 1)[0].credential.is_none());
 }
@@ -70,7 +70,7 @@ fn ttl_shorter_than_the_margin_is_never_offered() {
 /// Whether the relay keeps a TURN set after `f`.
 fn kept(r: &mut RelayIce, f: IceServersFrame) -> bool {
     r.turn = None;
-    r.on_ice_servers(0, Some(H), f);
+    r.on_ice_servers(at(0), Some(&host()), f);
     r.turn.is_some()
 }
 
@@ -132,7 +132,7 @@ fn user_name_and_credential_are_bounded_printable_ascii() {
 fn welcome_stun_set_and_fallback() {
     let mut r = RelayIce::default();
     assert_eq!(list(&mut r, 0)[0].urls, vec!["stun:relay.example:3478"]);
-    r.on_welcome(Some(H), Some(vec!["stun:relay.example:3479".into()]));
+    r.on_welcome(Some(&host()), Some(vec!["stun:relay.example:3479".into()]));
     let got = list(&mut r, 0);
     assert_eq!(got.len(), 1);
     assert_eq!(got[0].urls, vec!["stun:relay.example:3479"]);
@@ -142,12 +142,12 @@ fn welcome_stun_set_and_fallback() {
 fn a_foreign_or_missing_welcome_field_clears_the_set() {
     let mut r = RelayIce::default();
     // Credentials in `welcome` are not a thing; a foreign host drops the field.
-    r.on_welcome(Some(H), Some(vec!["stun:relay.example:3479".into()]));
-    r.on_welcome(Some(H), Some(vec!["stun:evil.example:3478".into()]));
+    r.on_welcome(Some(&host()), Some(vec!["stun:relay.example:3479".into()]));
+    r.on_welcome(Some(&host()), Some(vec!["stun:evil.example:3478".into()]));
     assert_eq!(list(&mut r, 0)[0].urls, vec!["stun:relay.example:3478"]);
     // A welcome without the field clears the previous set.
-    r.on_welcome(Some(H), Some(vec!["stun:relay.example:3479".into()]));
-    r.on_welcome(Some(H), None);
+    r.on_welcome(Some(&host()), Some(vec!["stun:relay.example:3479".into()]));
+    r.on_welcome(Some(&host()), None);
     assert_eq!(list(&mut r, 0)[0].urls, vec!["stun:relay.example:3478"]);
 }
 
@@ -155,6 +155,7 @@ fn a_foreign_or_missing_welcome_field_clears_the_set() {
 fn ipv6_fallback_is_bracketed() {
     let mut r = RelayIce::default();
     let mut out = Vec::new();
-    r.collect(0, "::1", &mut out);
+    let v6 = RelayHost::of_mailbox("ws://[::1]:8787").unwrap();
+    r.collect(at(0), &v6, &mut out);
     assert_eq!(out[0].urls, vec!["stun:[::1]:3478"]);
 }
