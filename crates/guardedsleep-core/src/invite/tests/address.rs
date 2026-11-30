@@ -1,0 +1,97 @@
+//! The address rules: private LAN ranges and relay names.
+
+use super::common::*;
+
+#[test]
+fn lan_accepts_the_private_ranges() {
+    assert_accepted(
+        "l:",
+        &[
+            "10.0.0.1:1",
+            "10.255.255.255:65535",
+            "172.16.0.1:80",
+            "172.31.255.254:80",
+            "192.168.0.1:80",
+            "[fc00::1]:80",
+            "[fdff::1]:80",
+        ],
+    );
+}
+
+#[test]
+fn lan_refuses_every_other_range_and_form() {
+    assert_refused(
+        "l:",
+        &[
+            "169.254.1.1:80",
+            "8.8.8.8:80",
+            "100.64.0.1:80",
+            "100.127.255.255:80",
+            "172.15.0.1:80",
+            "172.32.0.1:80",
+            "127.0.0.1:80",
+            "0.0.0.0:80",
+            "192.169.0.1:80",
+            "[fe80::1]:80",
+            "[::1]:80",
+            "[2001:db8::1]:80",
+            "[fbff::1]:80",
+            "[fe00::1]:80",
+            "gs.local:80",
+            "localhost:80",
+            "10.0.0.1",
+            "10.0.0.1:0",
+            "10.0.0.1:65536",
+            "10.0.0.1:08080",
+            "010.0.0.1:80",
+            "fd00::1:80",
+            "[fd00::1]80",
+        ],
+    );
+}
+
+#[test]
+fn relay_entries_are_strict_about_the_address() {
+    assert_refused(
+        "r:",
+        &[
+            "",
+            "host:",
+            "host:0",
+            "host:99999",
+            "host?q=1",
+            "host/a#b",
+            "host/a b",
+            "[::1]:80",
+            "user@host",
+            "ws://host",
+        ],
+    );
+}
+
+#[test]
+fn relay_entries_are_strict_about_the_kind() {
+    assert_refused(
+        "",
+        &[
+            "n:",
+            "n:host:443",
+            "n:host/path",
+            "n:-host.example",
+            "n:host..example",
+            "n:ho st",
+            "n:ho_st.example",
+            "n:[::1]",
+            "n:relay.example\\u00e9",
+            "n:wss://host",
+            "x:host",
+            "host",
+            "wss://host",
+        ],
+    );
+}
+
+#[test]
+fn relay_entries_accept_a_port_and_a_conservative_path() {
+    assert!(parse_m(r#"["r:host:8443","r:host/sig","r:host:1/a/b-c_d.e~f%20"]"#).is_ok());
+}

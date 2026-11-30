@@ -9,9 +9,10 @@ use super::parse::{Header, Parsed, parse_header, parse_plaintext};
 use super::pin::pin_tag;
 use super::seal::decrypt;
 use super::session::SessionState;
-use super::units::{Challenge, MonoMs, Seq, ct_eq};
+use super::units::{Challenge, Seq, ct_eq};
 use super::wire::{MessageClass, associated_data};
 use super::{CHALLENGE_VALID_MS, PARENT_TAG_LEN};
+use crate::time::MonoMs;
 
 /// What the checks decided; applied only after all of them passed.
 enum Verdict {
@@ -49,7 +50,7 @@ impl SessionState {
         now_ms: u64,
         bytes: &[u8],
     ) -> Result<Opened, OpenError> {
-        let now = MonoMs(now_ms);
+        let now = MonoMs::new(now_ms);
         let header = parse_header(bytes)?;
         let head = header.head;
         if head.role == self.id.role {
@@ -160,7 +161,7 @@ impl SessionState {
         if !open.value.matches(&p.echo) {
             return Err(OpenError::BadChallenge);
         }
-        if inc.now.since(open.issued) > CHALLENGE_VALID_MS {
+        if inc.now.since(open.issued).as_millis() > CHALLENGE_VALID_MS {
             return Err(OpenError::ChallengeExpired);
         }
         Ok(Verdict::Promote)

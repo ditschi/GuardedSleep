@@ -1,0 +1,181 @@
+//! Parsing of untrusted DataChannel messages. Every kind belongs to one family; the families are
+//! tried in turn, and a kind none of them knows is unknown.
+
+use serde_json::{Map, Value};
+
+use super::DataMessage;
+use crate::invite::InviteMailbox;
+use crate::protocol::device_name::clean_device_name;
+use crate::protocol::device_status::DeviceStatus;
+use crate::protocol::fields::{as_uint, mac_field, object};
+use crate::protocol::scalars::{UNIT_INTERVAL, opt_bool, opt_number_in};
+use crate::protocol::talk_wire::{PlaybackResult, TalkDenyReason};
+use crate::protocol::words::{WireWord, opt_word};
+use crate::protocol::{LEGACY_PROTOCOL_VERSION, PROTOCOL_VERSION};
+
+/// The protocol versions a message may carry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WireVersion {
+    /// Only the kinds v2 had.
+    V2,
+    V3,
+}
+
+impl WireVersion {
+    fn number(self) -> u32 {
+        match self {
+            WireVersion::V2 => LEGACY_PROTOCOL_VERSION,
+            WireVersion::V3 => PROTOCOL_VERSION,
+        }
+    }
+}
+
+/// Untrusted input from the remote peer (protocol v3); `None` for unknown or malformed messages.
+pub fn parse_data_message(raw: &str) -> Option<DataMessage> {
+    parse_versioned(raw, WireVersion::V3)
+}
+
+/// v2 characterization parser: only `v: 2` and only the message kinds v2 had. It exists so the
+/// golden `parse_data` vectors keep agreeing with the TypeScript v2 client.
+pub fn parse_data_message_v2_legacy(raw: &str) -> Option<DataMessage> {
+    parse_versioned(raw, WireVersion::V2)
+}
+
+fn versioned(o: &Map<String, Value>, version: WireVersion) -> bool {
+    o.get("v").and_then(Value::as_f64) == Some(f64::from(version.number()))
+}
+
+fn parse_versioned(raw: &str, version: WireVersion) -> Option<DataMessage> {
+    let o = object(raw)?;
+    if !versioned(&o, version) {
+        return None;
+    }
+    let monitoring = parse_monitoring(&o);
+    if version == WireVersion::V2 {
+        return monitoring;
+    }
+    monitoring
+        .or_else(|| parse_state(&o))
+        .or_else(|| parse_pairing(&o))
+        .or_else(|| parse_talk(&o))
+}
+
+/// The `type` of a message; a message without a string `type` is unknown.
+fn kind_of(o: &Map<String, Value>) -> Option<&str> {
+    o.get("type")?.as_str()
+}
+
+/// The kinds v2 already had.
+fn parse_monitoring(o: &Map<String, Value>) -> Option<DataMessage> {
+    match kind_of(o)? {
+        "heartbeat" => parse_heartbeat(o),
+        "listen" => Some(DataMessage::Listen {
+            enabled: o.get("enabled")?.as_bool()?,
+        }),
+        "noise_alert" => Some(DataMessage::NoiseAlert {
+            rms: o.get("rms")?.as_f64()?.clamp(0.0, 1.0),
+            t: o.get("t")?.as_f64()?,
+            probe: o.get("probe") == Some(&Value::Bool(true)),
+        }),
+        "probe_test" => Some(DataMessage::ProbeTest {
+            t: o.get("t")?.as_f64()?,
+        }),
+        "pair_proof" => Some(DataMessage::PairProof { mac: mac_field(o)? }),
+        "open_settings" => Some(DataMessage::OpenSettings),
+        _ => None,
+    }
+}
+
+fn parse_heartbeat(o: &Map<String, Value>) -> Option<DataMessage> {
+    Some(DataMessage::Heartbeat {
+        t: o.get("t")?.as_f64()?,
+        seq: o.get("seq")?.as_f64().filter(|n| *n >= 0.0)? as u64,
+        battery: opt_number_in(o, "battery", UNIT_INTERVAL)?,
+        rms: opt_number_in(o, "rms", UNIT_INTERVAL)?,
+        loud: opt_bool(o, "loud")?.unwrap_or(false),
+    })
+}
+
+/// v3 kinds about the unit's state and the link.
+fn parse_state(o: &Map<String, Value>) -> Option<DataMessage> {
+    match kind_of(o)? {
+        "device_status" => DeviceStatus::from_fields(o).map(DataMessage::DeviceStatus),
+        "missed_events" => parse_missed_events(o),
+        "quiet_request" => Some(DataMessage::QuietRequest),
+        "stop_notice" => Some(DataMessage::StopNotice),
+        "mailboxes" => parse_mailboxes(o),
+        _ => None,
+    }
+}
+
+fn parse_missed_events(o: &Map<String, Value>) -> Option<DataMessage> {
+    Some(DataMessage::MissedEvents {
+        count: u32::try_from(as_uint(o.get("count")?)?).ok()?,
+        max_rms: opt_number_in(o, "max_rms", UNIT_INTERVAL)??,
+        complete: o.get("complete")?.as_bool()?,
+        down_ms: as_uint(o.get("down_ms")?)?,
+    })
+}
+
+fn parse_mailboxes(o: &Map<String, Value>) -> Option<DataMessage> {
+    let list = o.get("mailboxes")?.as_array()?;
+    if list.is_empty() || list.len() > crate::invite::MAX_MAILBOXES {
+        return None;
+    }
+    let mailboxes = list
+        .iter()
+        .map(|m| serde_json::from_value::<InviteMailbox>(m.clone()).ok())
+        .collect::<Option<Vec<_>>>()?;
+    Some(DataMessage::Mailboxes { mailboxes })
+}
+
+/// v3 kinds of the parent pin and the proofs.
+fn parse_pairing(o: &Map<String, Value>) -> Option<DataMessage> {
+    match kind_of(o)? {
+        "parent_pin" => Some(DataMessage::ParentPin {
+            secret: serde_json::from_value(o.get("secret")?.clone()).ok()?,
+            name: device_name_field(o),
+        }),
+        "pin_ack" => Some(DataMessage::PinAck),
+        "baby_proof" => Some(DataMessage::BabyProof { mac: mac_field(o)? }),
+        "parent_proof" => Some(DataMessage::ParentProof {
+            mac: mac_field(o)?,
+            name: device_name_field(o),
+        }),
+        _ => None,
+    }
+}
+
+/// The optional `name` of a parent message, cleaned; absent or not a string means no name.
+fn device_name_field(o: &Map<String, Value>) -> String {
+    o.get("name")
+        .and_then(Value::as_str)
+        .map(clean_device_name)
+        .unwrap_or_default()
+}
+
+/// v3 kinds of the talk-back exchange.
+fn parse_talk(o: &Map<String, Value>) -> Option<DataMessage> {
+    match kind_of(o)? {
+        "talk_request" => Some(DataMessage::TalkRequest {
+            id: as_uint(o.get("id")?)?,
+        }),
+        "talk_grant" => Some(DataMessage::TalkGrant {
+            id: as_uint(o.get("id")?)?,
+            max_ms: as_uint(o.get("max_ms")?)?,
+        }),
+        "talk_deny" => Some(DataMessage::TalkDeny {
+            id: as_uint(o.get("id")?)?,
+            reason: TalkDenyReason::from_fields(o),
+        }),
+        "talk_end" => Some(DataMessage::TalkEnd {
+            id: as_uint(o.get("id")?)?,
+            reason: opt_word(o, "reason").flatten(),
+        }),
+        "talk_playback" => Some(DataMessage::TalkPlayback {
+            id: as_uint(o.get("id")?)?,
+            result: PlaybackResult::from_word(o.get("result")?.as_str()?)?,
+        }),
+        _ => None,
+    }
+}

@@ -1,0 +1,41 @@
+//! RMS threshold + hold gate with a sliding window (`audio-monitoring` "Local noise detection").
+//!
+//! Speech and crying come in bursts, so a single sample below the threshold must not restart the
+//! hold time. Each sample counts for the time since the previous one (at most
+//! [`MAX_SAMPLE_COVER_MS`]). A noisy stretch starts at the first loud sample and ends after
+//! [`RELEASE_MS`] without one. The gate turns loud on a sample at or above the threshold when the
+//! stretch lasted at least the hold time and the loud samples cover at least half of the last hold
+//! time; only that last hold time counts, whatever came before.
+
+use crate::time::DurationMs;
+
+mod gate;
+mod stretch;
+mod window;
+
+#[cfg(test)]
+mod tests;
+
+pub(crate) use gate::{GateChange, GateParams, NoiseGate};
+
+/// Lowest noise threshold any message or setting may carry (about -56 dBFS). One constant for the
+/// `DeviceStatus` parser, the link config clamp, the vectors and the clients (through the
+/// bindings), so a status with a quiet threshold is never rejected whole.
+pub const MIN_NOISE_THRESHOLD: f64 = 0.0015;
+pub const MAX_NOISE_THRESHOLD: f64 = 1.0;
+
+/// A sample covers at most this long, so a throttled sampler cannot make one sample count for
+/// minutes.
+pub const MAX_SAMPLE_COVER_MS: u64 = 1_000;
+/// Time without a loud sample that ends a noisy stretch and releases a loud gate.
+pub const RELEASE_MS: u64 = 2_000;
+/// What the first sample after a start or restart covers: the platform's nominal interval.
+const NOMINAL_SAMPLE_MS: u64 = 100;
+const NOMINAL_SAMPLE: DurationMs = DurationMs::new(NOMINAL_SAMPLE_MS);
+const MAX_SAMPLE_COVER: DurationMs = DurationMs::new(MAX_SAMPLE_COVER_MS);
+const RELEASE: DurationMs = DurationMs::new(RELEASE_MS);
+/// Hard bound on the window buffer (15 s at 100 ms is 150 entries).
+const MAX_WINDOW_ENTRIES: usize = 512;
+
+// The release must outlast a full sample cover, or one sparse sample would end a stretch.
+const _: () = assert!(RELEASE_MS >= MAX_SAMPLE_COVER_MS);

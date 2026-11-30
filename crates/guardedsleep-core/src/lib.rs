@@ -7,9 +7,6 @@
 pub mod alarm_tone;
 pub mod attempt;
 pub mod conformance;
-// Envelope vector evaluation needs fixed-nonce sealing: never part of a release build.
-#[cfg(any(test, feature = "conformance"))]
-mod conformance_envelope;
 pub mod envelope;
 pub mod ice;
 pub mod invite;
@@ -20,6 +17,7 @@ pub mod pairing;
 pub mod protocol;
 pub mod session;
 pub mod talk;
+mod time;
 // Sealed-signaling test support: a PSK-holding peer for tests and the simulation; never in a release.
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;

@@ -9,6 +9,7 @@ use super::message_keys::HINT_RECOVERY;
 use super::state::{Link, Live, Mode};
 use crate::attempt::{Attempt, AttemptConfig, AttemptEvent, DEFAULT_ATTEMPT_TIMEOUT_MS};
 use crate::protocol::{Role, SignalPayload};
+use crate::time::DurationMs;
 
 /// The ids that tie an attempt to a request: its own and, once the peer's request or offer is
 /// known, the peer's.
@@ -87,13 +88,13 @@ impl Link {
                 own_aid: ids.own,
                 reply_to: if offerer { ids.remote.clone() } else { None },
                 remote_aid: ids.remote,
-                heartbeat_interval_ms: self.cfg.heartbeat_interval_ms,
-                liveness_ms: self.liveness_ms,
-                attempt_timeout_ms: DEFAULT_ATTEMPT_TIMEOUT_MS,
+                heartbeat_interval: DurationMs::new(self.cfg.heartbeat_interval_ms),
+                liveness: DurationMs::new(self.liveness_ms),
+                attempt_timeout: DurationMs::new(DEFAULT_ATTEMPT_TIMEOUT_MS),
                 check_audio_directions: true,
                 require_dtls_fingerprint: self.cfg.require_dtls_fingerprint,
             },
-            self.now,
+            self.clock(),
         );
         out.push(LinkAction::CreateAttempt {
             attempt: handle,
@@ -136,7 +137,11 @@ impl Link {
                     text,
                 }),
                 AttemptEvent::Message(msg) => self.on_peer_message(msg, out),
-                verdict => self.on_attempt_verdict(verdict, out),
+                verdict @ (AttemptEvent::Verified
+                | AttemptEvent::Mismatch
+                | AttemptEvent::DtlsMismatch
+                | AttemptEvent::LivenessLost
+                | AttemptEvent::Failed(_)) => self.on_attempt_verdict(verdict, out),
             }
         }
     }
@@ -156,7 +161,8 @@ impl Link {
             AttemptEvent::DtlsMismatch => self.on_mismatch("dtls_fingerprint_mismatch", out),
             AttemptEvent::LivenessLost => self.on_attempt_ended("liveness_lost", out),
             AttemptEvent::Failed(reason) => self.on_attempt_ended(&reason, out),
-            _ => {}
+            // Routed by `process`, which never hands them over.
+            AttemptEvent::Signal(_) | AttemptEvent::SendData(_) | AttemptEvent::Message(_) => {}
         }
     }
 
@@ -169,7 +175,7 @@ impl Link {
         // failure: it only backs off.
         let untrusted_verified = live.attempt.is_verified() && !was_verified;
         let exchanged = live.attempt.sdp_exchanged() && !untrusted_verified;
-        let last_alive = live.attempt.last_alive();
+        let last_alive = live.attempt.last_alive().as_millis();
         self.close_live(out);
         emit(
             out,

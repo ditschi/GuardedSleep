@@ -16,21 +16,12 @@ use guardedsleep_core::protocol::{DeviceStatus, Role};
 pub use events::*;
 #[allow(unused_imports)]
 pub use guardedsleep_core::testing::{
-    HERE, SealedPeer, decode_message, handshake, signal_frame, signals_in,
+    HERE, SealedPeer, colon_fingerprint, decode_message, handshake, signal_frame, signals_in,
 };
 #[allow(unused_imports)]
 pub use scenario::{loud, noise_alerts, quiet, snooze_for};
 #[allow(unused_imports)]
 pub use world::{Dtls, Impostor, Node, ProofFault, World};
-
-/// `AB:CD:...` upper-case colon form of a plain hex fingerprint, as SDPs and WebRTC stats show it.
-pub fn colon_fp(fp: &str) -> String {
-    (0..fp.len())
-        .step_by(2)
-        .map(|i| fp[i..i + 2].to_uppercase())
-        .collect::<Vec<_>>()
-        .join(":")
-}
 
 pub const PSK_A: [u8; 32] = [7; 32];
 pub const PSK_B: [u8; 32] = [9; 32];

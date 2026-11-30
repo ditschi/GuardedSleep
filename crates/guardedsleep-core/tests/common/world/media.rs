@@ -6,7 +6,7 @@ use guardedsleep_core::protocol::Role;
 use serde_json::{Value, json};
 
 use super::{Dtls, Pc, ProofFault, World};
-use crate::common::colon_fp;
+use crate::common::colon_fingerprint;
 
 /// The same MAC with its first hex digit flipped.
 fn corrupt_mac(text: &str) -> String {
@@ -31,7 +31,7 @@ impl World {
         };
         format!(
             "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na={monitor}\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na={talk}\r\n{pad}a=fingerprint:sha-256 {}\r\n",
-            colon_fp(fp)
+            colon_fingerprint(fp)
         )
     }
 
@@ -119,7 +119,7 @@ impl World {
 
     fn connect_end(&mut self, x: usize, hx: u32, remote: (usize, u32)) {
         self.nodes[x].pcs.get_mut(&hx).expect("pc").connected = true;
-        let real = colon_fp(&self.nodes[remote.0].pcs[&remote.1].fp);
+        let real = colon_fingerprint(&self.nodes[remote.0].pcs[&remote.1].fp);
         self.pc_state(x, hx, "connected");
         self.enqueue(x, LinkInput::AttemptDataOpen { attempt: hx });
         if let Some(fingerprint) = self.reported_fingerprint(x, real) {
@@ -136,7 +136,7 @@ impl World {
     fn reported_fingerprint(&self, x: usize, real: String) -> Option<String> {
         match self.nodes[x].dtls {
             Dtls::Honest => Some(real),
-            Dtls::Mismatch => Some(colon_fp(&"ee".repeat(32))),
+            Dtls::Mismatch => Some(colon_fingerprint(&"ee".repeat(32))),
             Dtls::Silent => None,
         }
     }

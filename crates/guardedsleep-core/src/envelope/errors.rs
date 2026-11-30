@@ -37,7 +37,7 @@ pub enum OpenError {
     NotPinned,
     /// A `here` echoes a challenge that is not open for its sender (unknown, wrong or used).
     BadChallenge,
-    /// A `here` echoes a challenge that was valid once but is older than [`CHALLENGE_VALID_MS`].
+    /// A `here` echoes a challenge that was valid once but is older than `CHALLENGE_VALID_MS`.
     ChallengeExpired,
 }
 

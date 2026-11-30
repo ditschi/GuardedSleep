@@ -5,8 +5,9 @@ use super::LinkAction;
 use super::LinkInput;
 use super::state::{Link, Mode};
 use super::talk_flow::TalkSettings;
-use crate::attempt::{Attempt, AttemptEvent};
+use crate::attempt::{Attempt, AttemptEvent, Description};
 use crate::protocol::{DataMessage, Role};
+use crate::time::MonoMs;
 
 /// What a link does with an input, by its mode.
 enum Route {
@@ -18,6 +19,11 @@ enum Route {
 }
 
 impl Link {
+    /// The time of the input in progress as the core's clock type.
+    pub(super) fn clock(&self) -> MonoMs {
+        MonoMs::new(self.now)
+    }
+
     /// Feeds one input at `now_ms` (monotonic) and returns what the platform has to do. The link
     /// never moves its clock backwards: an earlier reading counts as the latest one.
     pub fn handle(&mut self, now_ms: u64, input: LinkInput) -> Vec<LinkAction> {
@@ -119,7 +125,9 @@ impl Link {
                 sdp_type,
                 sdp,
             } => self.feed_attempt(attempt, out, |a, now| {
-                a.on_local_description(now, &sdp_type, &sdp)
+                // A type that is neither offer nor answer is dropped, as the attempt would.
+                Description::parse(&sdp_type, &sdp)
+                    .map_or_else(Vec::new, |d| a.on_local_description(now, d))
             }),
             LinkInput::AttemptLocalIce { attempt, candidate } => {
                 self.feed_attempt(attempt, out, |a, _| a.on_local_ice(candidate))
@@ -150,9 +158,9 @@ impl Link {
         &mut self,
         handle: u32,
         out: &mut Vec<LinkAction>,
-        feed: impl FnOnce(&mut Attempt, u64) -> Vec<AttemptEvent>,
+        feed: impl FnOnce(&mut Attempt, MonoMs) -> Vec<AttemptEvent>,
     ) {
-        let now = self.now;
+        let now = self.clock();
         let Some(live) = self.live_mut(handle) else {
             return;
         };
@@ -161,7 +169,7 @@ impl Link {
     }
 
     fn on_attempt_data_open(&mut self, handle: u32, out: &mut Vec<LinkAction>) {
-        let now = self.now;
+        let now = self.clock();
         let Some(live) = self.live_mut(handle) else {
             return;
         };

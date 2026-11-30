@@ -104,7 +104,7 @@ fn fp_line(seed: u8) -> String {
     let fp: String = (0..32u8)
         .map(|i| format!("{:02x}", seed.wrapping_add(i)))
         .collect();
-    format!("a=fingerprint:sha-256 {}", colon_fp(&fp))
+    format!("a=fingerprint:sha-256 {}", colon_fingerprint(&fp))
 }
 
 fn failed_reason(acts: &[LinkAction]) -> Option<String> {
@@ -171,7 +171,7 @@ fn a_matching_proof_with_a_dtls_fingerprint_that_differs_from_the_sdp_does_not_v
         7,
         LinkInput::AttemptDtlsFingerprint {
             attempt,
-            fingerprint: colon_fp(&"cd".repeat(32)),
+            fingerprint: colon_fingerprint(&"cd".repeat(32)),
         },
     );
     assert_eq!(

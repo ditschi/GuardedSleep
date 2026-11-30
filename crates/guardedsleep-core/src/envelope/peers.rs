@@ -3,9 +3,10 @@
 use std::collections::{BTreeSet, VecDeque};
 
 use super::session_id::SessionId;
-use super::units::{Challenge, MonoMs};
+use super::units::Challenge;
 use super::window::SeqWindow;
 use super::{CANDIDATES_KEEP, CHALLENGE_VALID_MS, HARD_CAP};
+use crate::time::MonoMs;
 
 /// The peer's confirmed current session.
 pub(super) struct PeerSession {
@@ -41,7 +42,7 @@ impl Candidate {
     pub(super) fn live_challenge(&self, now: MonoMs) -> Option<Challenge> {
         self.open
             .as_ref()
-            .filter(|o| now.since(o.issued) <= CHALLENGE_VALID_MS)
+            .filter(|o| now.since(o.issued).as_millis() <= CHALLENGE_VALID_MS)
             .map(|o| o.value)
     }
 

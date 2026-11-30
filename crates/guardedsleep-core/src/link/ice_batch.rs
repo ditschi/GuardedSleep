@@ -69,10 +69,10 @@ impl Link {
 
     /// The attempt's ICE servers: the union over the relay mailboxes (design section 7).
     pub(super) fn ice_servers(&mut self) -> Vec<IceServer> {
-        let now = self.now;
+        let now = self.clock();
         let mut list = Vec::new();
         for m in &mut self.mb.relays {
-            if let Some(host) = m.host.as_deref() {
+            if let Some(host) = m.host.as_ref() {
                 m.ice.collect(now, host, &mut list);
             }
         }

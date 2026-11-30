@@ -1,6 +1,7 @@
 //! The SDP fingerprint parser against an independent reference.
 
 use guardedsleep_core::pairing::{extract_sha256_fingerprint, normalize_dtls_fingerprint};
+use guardedsleep_core::testing::colon_fingerprint;
 use proptest::prelude::*;
 
 /// What one SDP line says about the sha-256 fingerprint.
@@ -48,10 +49,10 @@ fn reference_fingerprint(sdp: &str) -> Option<String> {
 }
 
 fn fp_colon(n: u8) -> String {
-    (0..32u8)
-        .map(|i| format!("{:02X}", n.wrapping_mul(7).wrapping_add(i)))
-        .collect::<Vec<_>>()
-        .join(":")
+    let hex: String = (0..32u8)
+        .map(|i| format!("{:02x}", n.wrapping_mul(7).wrapping_add(i)))
+        .collect();
+    colon_fingerprint(&hex)
 }
 
 fn sdp_line() -> impl Strategy<Value = String> {
