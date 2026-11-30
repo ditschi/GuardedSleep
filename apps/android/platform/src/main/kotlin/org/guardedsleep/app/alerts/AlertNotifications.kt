@@ -1,0 +1,194 @@
+package org.guardedsleep.app.alerts
+
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.annotation.StringRes
+import androidx.core.app.NotificationCompat
+import org.guardedsleep.app.contract.R
+import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.wiring.AlertIntents
+import org.guardedsleep.app.wiring.EntryPoints
+
+/** The notification ids of the parent's alerts; one id per kind replaces the previous one. */
+internal object NotificationIds {
+    const val LINK_INFO = 2001
+    const val LINK_ALARM = 2002
+    const val FGS = 2010
+    const val NOISE = 2003
+    const val PEER_STOPPED = 2004
+    const val RESTORED = 2005
+    const val BATTERY = 2006
+    const val CHARGER = 2007
+    const val SECURITY = 2008
+    const val MISSED = 2009
+}
+
+/** A noise alert: its texts, whether it may take the screen and whether it offers to listen. */
+internal data class NoiseNotice(
+    @StringRes val title: Int,
+    @StringRes val text: Int,
+    val fullScreen: Boolean,
+    val discreet: Boolean,
+)
+
+/** The string resources of a plain notice's title and body. */
+internal data class NoticeText(@StringRes val title: Int, @StringRes val body: Int)
+
+/** A link or service notice on one of the alarm or info channels. */
+internal data class LinkNotice(
+    val channel: String,
+    @StringRes val text: Int,
+    val high: Boolean,
+    @StringRes val title: Int = R.string.native_notif_app_title,
+    val withAck: Boolean = false,
+)
+
+/** A notice whose texts are already resolved; [timeoutMs] makes it go away by itself. */
+internal data class PlainNotice(
+    val channel: String,
+    val title: String,
+    val text: String,
+    val timeoutMs: Long? = null,
+)
+
+/** Builds the parent's notifications in the stored app language, with the role's small icon. */
+internal class AlertNotifications(
+    private val contextOf: () -> Context,
+    private val entryPoints: EntryPoints,
+    private val nm: NotificationManager,
+    private val role: () -> Role?,
+) {
+    private val context: Context
+        get() = contextOf()
+
+    private fun canFullScreen(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || nm.canUseFullScreenIntent()
+
+    fun noise(n: NoiseNotice): Notification {
+        val (title, text, fullScreen, discreet) = n
+        val builder =
+            NotificationCompat.Builder(context, AlertChannels.ALARM_NOISE)
+                .setSmallIcon(NotificationIcons.forRole(role()))
+                .setContentTitle(context.getString(title))
+                .setContentText(context.getString(text))
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setOnlyAlertOnce(true)
+                .setPublicVersion(publicVersion(AlertChannels.ALARM_NOISE))
+                .setContentIntent(activity(NOISE_TARGET))
+                .addAction(
+                    0,
+                    context.getString(R.string.native_notif_action_stop_sound),
+                    receiver(AlertIntents.ACTION_STOP_SOUND),
+                )
+                .addAction(
+                    0,
+                    context.getString(R.string.native_notif_action_snooze10),
+                    receiver(AlertIntents.ACTION_SNOOZE_10),
+                )
+        // Discreet: the child's audio is off, so the notification offers to listen (Android shows
+        // at most three actions).
+        if (discreet)
+            builder.addAction(
+                0,
+                context.getString(R.string.native_notif_action_listen),
+                receiver(AlertIntents.ACTION_LISTEN),
+            )
+        // Without the permission (Android 14+) the notification still appears as a heads-up.
+        if (fullScreen && canFullScreen()) builder.setFullScreenIntent(activity(NOISE_TARGET), true)
+        return builder.build()
+    }
+
+    fun link(n: LinkNotice): Notification {
+        val (channel, text, high, title, withAck) = n
+        val b =
+            NotificationCompat.Builder(context, channel)
+                .setSmallIcon(NotificationIcons.forRole(role()))
+                .setContentTitle(context.getString(title))
+                .setContentText(context.getString(text))
+                .setOngoing(high && withAck)
+                .setAutoCancel(!high)
+                .setOnlyAlertOnce(true)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(publicVersion(channel))
+                .setContentIntent(if (high) activity(LINK_TARGET) else mainIntent())
+        if (high) {
+            b.setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+            if (canFullScreen()) b.setFullScreenIntent(activity(LINK_TARGET), true)
+        } else {
+            b.setPriority(NotificationCompat.PRIORITY_LOW)
+        }
+        if (withAck) {
+            b.addAction(
+                0,
+                context.getString(R.string.native_notif_action_checking),
+                receiver(AlertIntents.ACTION_ACK),
+            )
+        }
+        return b.build()
+    }
+
+    fun plain(n: PlainNotice): Notification {
+        val (channel, title, text, timeoutMs) = n
+        return NotificationCompat.Builder(context, channel)
+            .setSmallIcon(NotificationIcons.forRole(role()))
+            .setContentTitle(title)
+            .setContentText(text)
+            .setAutoCancel(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion(channel))
+            .setContentIntent(mainIntent())
+            .apply {
+                if (channel == AlertChannels.ALARM_LINK)
+                    setCategory(NotificationCompat.CATEGORY_ALARM)
+                timeoutMs?.let(::setTimeoutAfter)
+            }
+            .build()
+    }
+
+    /** Lock screen shows no detail (a sound level, a battery value) of an alarm. */
+    private fun publicVersion(channel: String): Notification =
+        NotificationCompat.Builder(context, channel)
+            .setSmallIcon(NotificationIcons.forRole(role()))
+            .setContentTitle(context.getString(R.string.native_notif_public_title))
+            .build()
+
+    private fun mainIntent(): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, entryPoints.mainActivity),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    private fun activity(target: AlertTarget): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            target.requestCode,
+            Intent(context, entryPoints.alertActivity)
+                .putExtra(AlertIntents.EXTRA_KIND, target.kind)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+    private fun receiver(action: String): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            action.hashCode(),
+            Intent(context, entryPoints.alertActionReceiver).setAction(action),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+    private class AlertTarget(val kind: String, val requestCode: Int)
+
+    private companion object {
+        val NOISE_TARGET = AlertTarget(AlertIntents.KIND_NOISE, NotificationIds.NOISE)
+        val LINK_TARGET = AlertTarget(AlertIntents.KIND_LINK, NotificationIds.LINK_ALARM)
+    }
+}

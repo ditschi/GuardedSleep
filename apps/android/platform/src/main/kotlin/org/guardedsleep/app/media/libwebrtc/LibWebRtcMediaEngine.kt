@@ -15,6 +15,7 @@ import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.IceServerEntry
 import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.media.Pcm
+import org.guardedsleep.app.media.PcmFormat
 import org.guardedsleep.app.media.PrefsVolumeMemory
 import org.guardedsleep.app.media.ProbeTone
 import org.guardedsleep.app.media.RmsWindow
@@ -74,7 +75,7 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
             rate,
             bytesRead,
             captureTimeNs ->
-            captureTap.onBuffer(buffer, channels, rate, bytesRead, captureTimeNs)
+            captureTap.onBuffer(buffer, PcmFormat(channels, rate), bytesRead, captureTimeNs)
         }
 
     init {
