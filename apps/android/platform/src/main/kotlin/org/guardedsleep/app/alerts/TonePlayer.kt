@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.guardedsleep.app.media.AlarmAudioTrack
 import org.guardedsleep.app.media.PcmSynth
+import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
 import org.guardedsleep.app.ui.model.AlarmTonePlayback.Preview
 import org.guardedsleep.app.ui.model.AlarmTonePlayback.Test
@@ -140,16 +141,16 @@ class TonePlayer(
 
     /** Preview: the soft tone, then two alarm cycles, at reduced volume (the core's sequence). */
     @Synchronized
-    fun preview(id: String) {
+    fun preview(id: AlarmToneId) {
         if (loop != null) return
-        startDemo(alarmToneDemo(id, AlarmToneDemoKind.PREVIEW), ::Preview)
+        startDemo(alarmToneDemo(id.value, AlarmToneDemoKind.PREVIEW), ::Preview)
     }
 
     /** Test: the soft tone, then the alarm for about 8 seconds, at full volume. */
     @Synchronized
-    fun test(id: String) {
+    fun test(id: AlarmToneId) {
         if (loop != null) return
-        startDemo(alarmToneDemo(id, AlarmToneDemoKind.TEST), ::Test)
+        startDemo(alarmToneDemo(id.value, AlarmToneDemoKind.TEST), ::Test)
     }
 
     /** Stops a running preview or test at once. */

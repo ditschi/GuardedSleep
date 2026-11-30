@@ -71,9 +71,9 @@ class AlertController(
         if (linkPlan.continuousAlarm) tones.startAlarm(tone())
     }
 
-    override fun previewAlarmTone(id: AlarmToneId) = onMain { tones.preview(id.value) }
+    override fun previewAlarmTone(id: AlarmToneId) = onMain { tones.preview(id) }
 
-    override fun testAlarmTone(id: AlarmToneId) = onMain { tones.test(id.value) }
+    override fun testAlarmTone(id: AlarmToneId) = onMain { tones.test(id) }
 
     override fun stopAlarmTone() = onMain { tones.stopDemo() }
 
