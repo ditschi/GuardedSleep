@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { join } from "node:path";
-import { fixturesDir, launchDualContexts } from "./utils/dual-context";
-import { CLIPBOARD_PERMISSIONS, expectNoAxeViolations, pairWeb } from "./utils/web";
+import type { DualContexts } from "./utils/dual-context";
+import { stopBaby, withDual, withPairedDual } from "./utils/dual-test";
+import { expectNoAxeViolations, pairWeb } from "./utils/web";
 
 /** Black screen on both devices (task 7.2). */
 
@@ -22,21 +22,23 @@ async function expectBlackFullScreen(page: Page): Promise<void> {
   expect(colors).toBe("rgb(0, 0, 0)");
 }
 
+/** Both devices with the button that opens their black screen. */
+const monitors = (dual: DualContexts) =>
+  [
+    [dual.babyPage, "baby_black_open"],
+    [dual.parentPage, "parent_black_open"],
+  ] as const;
+
+/** Opens the black screen with `openId` and waits until it shows. */
+async function openBlackScreen(page: Page, openId: string): Promise<void> {
+  await page.getByTestId(openId).click();
+  await expect(page.getByTestId("black_screen")).toBeVisible();
+}
+
 test("black screen: dark and full screen, first tap shows status, second tap closes", async () => {
-  test.setTimeout(180_000);
-  const dual = await launchDualContexts({
-    babyFakeWav: join(fixturesDir, "silence-30s.wav"),
-    parentFakeWav: join(fixturesDir, "silence-30s.wav"),
-    permissions: CLIPBOARD_PERMISSIONS,
-  });
-  try {
-    await pairWeb(dual);
-    for (const [page, openId] of [
-      [dual.babyPage, "baby_black_open"],
-      [dual.parentPage, "parent_black_open"],
-    ] as const) {
-      await page.getByTestId(openId).click();
-      await expect(page.getByTestId("black_screen")).toBeVisible();
+  await withPairedDual({}, async (dual) => {
+    for (const [page, openId] of monitors(dual)) {
+      await openBlackScreen(page, openId);
       await expectBlackFullScreen(page);
       await expect(page.getByTestId("black_screen_status")).toHaveCount(0);
       // The dot drifts (an animation is running) while motion is allowed.
@@ -56,7 +58,7 @@ test("black screen: dark and full screen, first tap shows status, second tap clo
     }
 
     // The status goes away by itself and Escape leaves the black screen.
-    await dual.parentPage.getByTestId("parent_black_open").click();
+    await openBlackScreen(dual.parentPage, "parent_black_open");
     await dual.parentPage.getByTestId("black_screen_tap").click();
     await expect(dual.parentPage.getByTestId("black_screen_status")).toBeVisible();
     await expect(dual.parentPage.getByTestId("black_screen_status")).toHaveCount(0, {
@@ -64,57 +66,32 @@ test("black screen: dark and full screen, first tap shows status, second tap clo
     });
     await dual.parentPage.keyboard.press("Escape");
     await expect(dual.parentPage.getByTestId("black_screen")).toBeHidden();
-  } finally {
-    await dual.dispose();
-  }
+  });
 });
 
 test("black screen: the dot stands still when the user prefers reduced motion", async () => {
-  test.setTimeout(180_000);
-  const dual = await launchDualContexts({
-    babyFakeWav: join(fixturesDir, "silence-30s.wav"),
-    parentFakeWav: join(fixturesDir, "silence-30s.wav"),
-    permissions: CLIPBOARD_PERMISSIONS,
-  });
-  try {
+  await withDual({}, async (dual) => {
     await dual.babyPage.emulateMedia({ reducedMotion: "reduce" });
     await dual.parentPage.emulateMedia({ reducedMotion: "reduce" });
     await pairWeb(dual);
-    for (const [page, openId] of [
-      [dual.babyPage, "baby_black_open"],
-      [dual.parentPage, "parent_black_open"],
-    ] as const) {
-      await page.getByTestId(openId).click();
-      await expect(page.getByTestId("black_screen")).toBeVisible();
+    for (const [page, openId] of monitors(dual)) {
+      await openBlackScreen(page, openId);
       expect(await dotAnimation(page)).toBe("none");
       await page.keyboard.press("Escape");
     }
-  } finally {
-    await dual.dispose();
-  }
+  });
 });
 
 test("black screen: a parent alert replaces it at once", async () => {
-  test.setTimeout(180_000);
-  const dual = await launchDualContexts({
-    babyFakeWav: join(fixturesDir, "silence-30s.wav"),
-    parentFakeWav: join(fixturesDir, "silence-30s.wav"),
-    permissions: CLIPBOARD_PERMISSIONS,
-  });
-  try {
-    await pairWeb(dual);
+  await withPairedDual({}, async (dual) => {
     const parent = dual.parentPage;
-    await parent.getByTestId("parent_black_open").click();
-    await expect(parent.getByTestId("black_screen")).toBeVisible();
+    await openBlackScreen(parent, "parent_black_open");
     // The baby device stops: the link alarm takes over the whole screen.
-    await dual.babyPage.getByTestId("baby_stop").click();
-    await dual.babyPage.getByTestId("dialog_stop_confirm").click();
+    await stopBaby(dual.babyPage);
     await expect(parent.getByTestId("link_alarm_title")).toBeVisible({ timeout: 30_000 });
     await expect(parent.getByTestId("black_screen")).toHaveCount(0);
     await parent.getByTestId("link_alarm_ok").click();
     await expect(parent.getByTestId("parent_headline")).toBeVisible();
     await expect(parent.getByTestId("black_screen")).toBeHidden();
-  } finally {
-    await dual.dispose();
-  }
+  });
 });

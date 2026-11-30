@@ -28,33 +28,37 @@ export async function useE2eSignaling(page: Page, url: string = SIGNALING): Prom
   await page.getByTestId("settings_back").click();
 }
 
-/** Baby device: opens the pairing screen and returns the code from the clipboard. */
-export async function showCode(page: Page, signalingUrl?: string): Promise<string> {
-  await useE2eSignaling(page, signalingUrl);
-  await page.getByTestId("role_baby").click();
+/** Baby device, role chosen: waits for the code, copies it and returns it from the clipboard. */
+export async function copyPairingCode(page: Page): Promise<string> {
   await expect(page.getByTestId("baby_pair_qr")).toBeVisible({ timeout: 20_000 });
   await page.getByTestId("baby_pair_copy").click();
   await expect(page.getByTestId("baby_pair_copy")).toContainText(/\S/);
   return page.evaluate(() => navigator.clipboard.readText());
 }
 
-/** Parent device: pastes the code on the pairing screen and connects. */
-export async function pasteCode(page: Page, code: string): Promise<void> {
-  await page.goto("/");
-  await page.getByTestId("role_parent").click();
+/** Baby device: opens the pairing screen and returns the code from the clipboard. */
+export async function showCode(page: Page, signalingUrl?: string): Promise<string> {
+  await useE2eSignaling(page, signalingUrl);
+  await page.getByTestId("role_baby").click();
+  return copyPairingCode(page);
+}
+
+/** Parent device, pairing screen open: pastes the code and connects. */
+export async function submitPastedCode(page: Page, code: string): Promise<void> {
   await page.getByTestId("parent_pair_paste_field").fill(code);
   await page.getByTestId("parent_pair_paste_submit").click();
 }
 
-/** Pairs the two pages and waits until both show a connected link. */
-export async function pairWeb(dual: DualContexts, signalingUrl?: string): Promise<string> {
-  const code = await showCode(dual.babyPage, signalingUrl);
-  await pasteCode(dual.parentPage, code);
-  await expect(dual.parentPage.getByTestId("status_bar")).toHaveAttribute(
-    "data-kind",
-    "connected",
-    { timeout: 60_000 },
-  );
+/** Parent device: pastes the code on the pairing screen and connects. */
+export async function pasteCode(page: Page, code: string): Promise<void> {
+  await page.goto("/");
+  await page.getByTestId("role_parent").click();
+  await submitPastedCode(page, code);
+}
+
+/** Both pages show a connected link. */
+export async function expectConnected(dual: DualContexts): Promise<void> {
+  await waitForBarKind(dual.parentPage, "connected");
   await expect(dual.babyPage.getByTestId("baby_status")).toHaveAttribute(
     "data-state",
     "connected",
@@ -62,6 +66,13 @@ export async function pairWeb(dual: DualContexts, signalingUrl?: string): Promis
       timeout: 60_000,
     },
   );
+}
+
+/** Pairs the two pages and waits until both show a connected link. */
+export async function pairWeb(dual: DualContexts, signalingUrl?: string): Promise<string> {
+  const code = await showCode(dual.babyPage, signalingUrl);
+  await pasteCode(dual.parentPage, code);
+  await expectConnected(dual);
   return code;
 }
 

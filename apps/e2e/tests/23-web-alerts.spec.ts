@@ -1,7 +1,6 @@
-import { expect, test } from "@playwright/test";
-import { join } from "node:path";
-import { fixturesDir, launchDualContexts } from "./utils/dual-context";
-import { CLIPBOARD_PERMISSIONS, expectNoAxeViolations, pairWeb, waitForBarKind } from "./utils/web";
+import { expect, test, type Page } from "@playwright/test";
+import { PULSES, stopBaby, stopParent, withDual, withPairedDual } from "./utils/dual-test";
+import { pairWeb, expectNoAxeViolations, waitForBarKind } from "./utils/web";
 
 /** Noise alert (S10) and link alarm (S11) in the page (task 6.2). */
 
@@ -22,13 +21,7 @@ const awayStub = (): void => {
 };
 
 test("noise alert: full screen, flashing title, notification, stop sound", async () => {
-  test.setTimeout(180_000);
-  const dual = await launchDualContexts({
-    babyFakeWav: join(fixturesDir, "pulses-30s.wav"),
-    parentFakeWav: join(fixturesDir, "silence-30s.wav"),
-    permissions: CLIPBOARD_PERMISSIONS,
-  });
-  try {
+  await withDual({ baby: PULSES }, async (dual) => {
     await dual.parentPage.addInitScript(awayStub);
     await pairWeb(dual);
     const parent = dual.parentPage;
@@ -48,9 +41,7 @@ test("noise alert: full screen, flashing title, notification, stop sound", async
     await parent.getByTestId("alert_stop_sound").click();
     await expect(parent.getByTestId("parent_headline")).toBeVisible();
     await expect.poll(() => parent.title()).not.toBe("Sound detected");
-  } finally {
-    await dual.dispose();
-  }
+  });
 });
 
 // Digital silence, and a 50 ms blip that is shorter than the hold time: neither is an alert.
@@ -59,60 +50,41 @@ for (const [fixture, what] of [
   ["blip-50ms.wav", "a short blip"],
 ] as const) {
   test(`${what} never raises the noise alert`, async () => {
-    test.setTimeout(120_000);
-    const dual = await launchDualContexts({
-      babyFakeWav: join(fixturesDir, fixture),
-      parentFakeWav: join(fixturesDir, "silence-30s.wav"),
-      permissions: CLIPBOARD_PERMISSIONS,
+    await withPairedDual({ baby: fixture, timeoutMs: 120_000 }, async ({ parentPage: parent }) => {
+      await parent.waitForTimeout(12_000);
+      await expect(parent.getByTestId("alert_title")).toHaveCount(0);
+      await expect(parent.getByTestId("parent_headline")).toBeVisible();
     });
-    try {
-      await pairWeb(dual);
-      await dual.parentPage.waitForTimeout(12_000);
-      await expect(dual.parentPage.getByTestId("alert_title")).toHaveCount(0);
-      await expect(dual.parentPage.getByTestId("parent_headline")).toBeVisible();
-    } finally {
-      await dual.dispose();
-    }
   });
 }
 
+/** The link alarm is up with its button: check it for accessibility, then press the button. */
+async function answerLinkAlarm(parent: Page, buttonId: string, timeout?: number): Promise<void> {
+  await expect(parent.getByTestId("link_alarm_title")).toBeVisible({ timeout });
+  await expect(parent.getByTestId(buttonId)).toBeVisible();
+  await expectNoAxeViolations(parent);
+  await parent.getByTestId(buttonId).click();
+}
+
 test("link alarm: baby device stopped, then connection lost", async () => {
-  test.setTimeout(240_000);
-  const dual = await launchDualContexts({
-    babyFakeWav: join(fixturesDir, "silence-30s.wav"),
-    parentFakeWav: join(fixturesDir, "silence-30s.wav"),
-    permissions: CLIPBOARD_PERMISSIONS,
-  });
-  try {
-    await pairWeb(dual);
+  await withPairedDual({ timeoutMs: 240_000 }, async (dual) => {
     const parent = dual.parentPage;
 
-    await dual.babyPage.getByTestId("baby_stop").click();
-    await dual.babyPage.getByTestId("dialog_stop_confirm").click();
-    await expect(parent.getByTestId("link_alarm_title")).toBeVisible({ timeout: 30_000 });
-    await expect(parent.getByTestId("link_alarm_ok")).toBeVisible();
-    await expectNoAxeViolations(parent);
-    await parent.getByTestId("link_alarm_ok").click();
+    await stopBaby(dual.babyPage);
+    await answerLinkAlarm(parent, "link_alarm_ok", 30_000);
     await waitForBarKind(parent, "baby_stopped", 10_000);
 
     // Pair again, then drop the baby page without a goodbye: the core escalates by itself.
-    await parent.getByTestId("parent_overflow").click();
-    await parent.getByTestId("parent_stop").click();
-    await parent.getByTestId("dialog_stop_confirm").click();
+    await stopParent(parent);
     await dual.babyPage.close();
     const baby2 = await dual.baby.newPage();
     dual.babyPage = baby2;
     await pairWeb(dual);
     await baby2.close();
 
-    await expect(parent.getByTestId("link_alarm_title")).toBeVisible({ timeout: 150_000 });
-    await expect(parent.getByTestId("link_alarm_ack")).toBeVisible();
-    await expectNoAxeViolations(parent);
-    await parent.getByTestId("link_alarm_ack").click();
+    await answerLinkAlarm(parent, "link_alarm_ack", 150_000);
     // "I'm checking" does not close the alert: it stays red as "Alarm paused" until the link is back.
     await expect(parent.getByTestId("link_alarm_ack")).toHaveCount(0);
     await expect(parent.getByTestId("alert_label")).toBeVisible();
-  } finally {
-    await dual.dispose();
-  }
+  });
 });

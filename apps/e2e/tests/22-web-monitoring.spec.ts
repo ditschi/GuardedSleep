@@ -1,30 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { join } from "node:path";
-import { fixturesDir, launchDualContexts } from "./utils/dual-context";
-import {
-  CLIPBOARD_PERMISSIONS,
-  expectNoAxeViolations,
-  pairWeb,
-  waitForBarKind,
-  withBanner,
-} from "./utils/web";
+import { withPairedDual } from "./utils/dual-test";
+import { expectNoAxeViolations, waitForBarKind, withBanner } from "./utils/web";
 
 /**
  * Monitoring screens of apps/web (task 6.1): baby status, mic level and keep-awake advice; parent
  * ambient bar, headline, sound strip, notices, Listen, pause, test alert and Stop inside More.
  */
 test("monitoring screens with fake media: content, a11y, listen, stop", async () => {
-  test.setTimeout(180_000);
-  const dual = await launchDualContexts({
-    babyFakeWav: join(fixturesDir, "silence-30s.wav"),
-    parentFakeWav: join(fixturesDir, "silence-30s.wav"),
-    permissions: CLIPBOARD_PERMISSIONS,
-  });
-  const baby = dual.babyPage;
-  const parent = dual.parentPage;
-  try {
-    await pairWeb(dual);
-
+  await withPairedDual({}, async ({ babyPage: baby, parentPage: parent }) => {
     // ---- baby device
     await expect(baby.getByTestId("baby_monitoring_line")).toBeVisible();
     await expect(baby.getByTestId("baby_mic_level")).toBeVisible();
@@ -93,7 +76,5 @@ test("monitoring screens with fake media: content, a11y, listen, stop", async ()
     await baby.getByTestId("dialog_stop_confirm").click();
     await expect(baby.getByTestId("role_title")).toBeVisible();
     await waitForBarKind(parent, /./, 1).catch(() => undefined);
-  } finally {
-    await dual.dispose();
-  }
+  });
 });

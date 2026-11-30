@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { join } from "node:path";
-import { fixturesDir, launchDualContexts } from "./utils/dual-context";
+import type { DualContexts } from "./utils/dual-context";
+import { PULSES, stopBaby, withDual, withPairedDual } from "./utils/dual-test";
 import { checkScreen, fitProblems, NARROW_VIEWPORT } from "./utils/layout";
 import { rtcTrackerStub, closePeerConnections } from "./utils/rtc";
-import { CLIPBOARD_PERMISSIONS, pairWeb, pasteCode, showCode } from "./utils/web";
+import { expectConnected, pairWeb, pasteCode, showCode, submitPastedCode } from "./utils/web";
 
 /**
  * Every screen of the web client is checked twice (task 8.2): axe for accessibility, and a
@@ -13,9 +13,6 @@ import { CLIPBOARD_PERMISSIONS, pairWeb, pasteCode, showCode } from "./utils/web
  * are walked through in a few sessions, because most of them need a live pairing.
  */
 
-const silence = join(fixturesDir, "silence-30s.wav");
-const pulses = join(fixturesDir, "pulses-30s.wav");
-
 async function openAndCheck(page: Page, openId: string, shownId: string, screen: string) {
   await page.getByTestId(openId).click();
   await expect(page.getByTestId(shownId)).toBeVisible();
@@ -23,9 +20,7 @@ async function openAndCheck(page: Page, openId: string, shownId: string, screen:
 }
 
 test("the overflow check finds what it is meant to find", async () => {
-  const dual = await launchDualContexts({ babyFakeWav: silence });
-  const page = dual.babyPage;
-  try {
+  await withDual({ timeoutMs: 90_000 }, async ({ babyPage: page }) => {
     await page.goto("/");
     await page.setViewportSize(NARROW_VIEWPORT);
     expect(await fitProblems(page), "the role screen fits").toEqual([]);
@@ -47,9 +42,7 @@ test("the overflow check finds what it is meant to find", async () => {
     expect(problems).toContain("far too wide");
     expect(problems).toContain("clips its text sideways");
     expect(problems).toContain("lies outside the screen in a fixed layer");
-  } finally {
-    await dual.dispose();
-  }
+  });
 });
 
 // Every screen again in German and Arabic (right-to-left): the browser language picks the locale,
@@ -60,149 +53,142 @@ const LANGUAGES = [
   { tag: "ar", dir: "rtl" },
 ] as const;
 
+type Language = (typeof LANGUAGES)[number];
+
+/** The start screen and settings, before any pairing. */
+async function walkStartAndSettings(baby: Page, lang: Language): Promise<void> {
+  await baby.goto("/");
+  await expect(baby.getByTestId("role_title")).toBeVisible();
+  await expect(baby.locator("html")).toHaveAttribute("lang", lang.tag);
+  await expect(baby.locator("html")).toHaveAttribute("dir", lang.dir);
+  await checkScreen(baby, "role");
+
+  await openAndCheck(baby, "home_settings", "settings_title", "settings");
+  await openAndCheck(
+    baby,
+    "settings_advanced_toggle",
+    "dialog_advanced",
+    "settings: advanced addresses warning",
+  );
+  await openAndCheck(
+    baby,
+    "dialog_advanced_confirm",
+    "settings_url_input",
+    "settings: advanced addresses",
+  );
+  await baby.getByTestId("settings_back").click();
+}
+
+/** The pairing screens of both devices, ending with both connected. */
+async function walkPairing(dual: DualContexts): Promise<void> {
+  const { babyPage: baby, parentPage: parent } = dual;
+  const code = await showCode(baby);
+  await expect(baby.getByTestId("baby_pair_qr")).toBeVisible();
+  await checkScreen(baby, "baby pairing");
+
+  await parent.goto("/");
+  await parent.getByTestId("role_parent").click();
+  await expect(parent.getByTestId("parent_pair_title")).toBeVisible();
+  await checkScreen(parent, "parent pairing");
+  await submitPastedCode(parent, "hello world");
+  await expect(parent.getByTestId("parent_pair_error")).toBeVisible();
+  await checkScreen(parent, "parent pairing: not our code");
+
+  await pasteCode(parent, code);
+  await expectConnected(dual);
+}
+
+/** Opens a black screen, taps once for the status, checks both states and closes it. */
+async function walkBlackScreen(page: Page, openId: string, name: string): Promise<void> {
+  await openAndCheck(page, openId, "black_screen", `${name}: black screen`);
+  await page.getByTestId("black_screen_tap").click();
+  await expect(page.getByTestId("black_screen_status")).toBeVisible();
+  await expect(page.getByTestId("black_screen")).toHaveCSS("opacity", "1");
+  await checkScreen(page, `${name}: black screen with status`);
+}
+
+async function walkBabyMonitoring(baby: Page): Promise<void> {
+  await checkScreen(baby, "baby monitoring");
+  await openAndCheck(baby, "baby_stop", "dialog_stop", "baby: stop dialog");
+  await baby.getByTestId("dialog_stop_cancel").click();
+  await openAndCheck(baby, "baby_settings", "settings_sensitivity", "baby: settings");
+  await baby.getByTestId("settings_back").click();
+  await walkBlackScreen(baby, "baby_black_open", "baby");
+  await baby.getByTestId("black_screen_tap").click();
+}
+
+/** The parent's pause sheets, with the pause on and off. */
+async function walkSnoozeSheets(parent: Page): Promise<void> {
+  await openAndCheck(parent, "parent_snooze", "sheet_snooze_10", "parent: snooze sheet");
+  await parent.getByTestId("sheet_snooze_10").click();
+  // The banner may be folded behind "+N more" when other notices show; the tile always says it.
+  await expect(parent.locator("[data-testid=parent_snooze][data-paused]")).toBeVisible();
+  await checkScreen(parent, "parent monitoring while snoozed");
+  await openAndCheck(parent, "parent_snooze", "sheet_snooze_end", "parent: snooze sheet (active)");
+  await parent.getByTestId("sheet_snooze_end").click();
+}
+
+/** The More and test alert sheets, and the settings screen while monitoring. */
+async function walkParentSheets(parent: Page): Promise<void> {
+  await openAndCheck(parent, "parent_overflow", "parent_probe", "parent: more sheet");
+  await openAndCheck(parent, "parent_probe", "sheet_probe_run", "parent: test alert sheet");
+  await parent.keyboard.press("Escape");
+  await expect(parent.getByTestId("sheet_probe_run")).toBeHidden();
+  await parent.getByTestId("tool_settings").click();
+  await expect(parent.getByTestId("settings_sensitivity_note")).toBeVisible();
+  await checkScreen(parent, "parent: settings");
+  // While monitoring the connection is read-only: no way to forget it from here.
+  await expect(parent.getByTestId("settings_connections_read_only")).toBeVisible();
+  await expect(parent.getByTestId("settings_forget")).toHaveCount(0);
+  await parent.getByTestId("settings_back").click();
+}
+
+async function walkParentMonitoring(parent: Page): Promise<void> {
+  await expect(parent.getByTestId("parent_headline")).toBeVisible();
+  await checkScreen(parent, "parent monitoring");
+  await walkSnoozeSheets(parent);
+  await walkParentSheets(parent);
+  await walkBlackScreen(parent, "parent_black_open", "parent");
+  await parent.keyboard.press("Escape");
+}
+
+/** The stop dialog of the parent. */
+async function walkParentStopDialog(parent: Page): Promise<void> {
+  await parent.getByTestId("parent_overflow").click();
+  await parent.getByTestId("parent_stop").click();
+  await expect(parent.getByTestId("dialog_stop")).toBeVisible();
+  // The status bar stays visible at the top of the sheet while the page behind is inert.
+  await expect(parent.getByTestId("dialog_stop").getByTestId("sheet_status_bar")).toBeVisible();
+  await checkScreen(parent, "parent: stop dialog");
+}
+
 for (const lang of LANGUAGES) {
   const suffix = lang.tag === "en" ? "" : ` [${lang.tag}]`;
 
   test(`start, settings, pairing, monitoring and black screens of both devices${suffix}`, async () => {
-    test.setTimeout(240_000);
-    const dual = await launchDualContexts({
-      locale: lang.tag,
-      babyFakeWav: silence,
-      parentFakeWav: silence,
-      permissions: CLIPBOARD_PERMISSIONS,
+    await withDual({ locale: lang.tag, timeoutMs: 240_000 }, async (dual) => {
+      await walkStartAndSettings(dual.babyPage, lang);
+      await walkPairing(dual);
+      await walkBabyMonitoring(dual.babyPage);
+      await walkParentMonitoring(dual.parentPage);
+      await walkParentStopDialog(dual.parentPage);
     });
-    const { babyPage: baby, parentPage: parent } = dual;
-    try {
-      // ---- start screen and settings (before any pairing)
-      await baby.goto("/");
-      await expect(baby.getByTestId("role_title")).toBeVisible();
-      await expect(baby.locator("html")).toHaveAttribute("lang", lang.tag);
-      await expect(baby.locator("html")).toHaveAttribute("dir", lang.dir);
-      await checkScreen(baby, "role");
-
-      await baby.getByTestId("home_settings").click();
-      await expect(baby.getByTestId("settings_title")).toBeVisible();
-      await checkScreen(baby, "settings");
-      await baby.getByTestId("settings_advanced_toggle").click();
-      await expect(baby.getByTestId("dialog_advanced")).toBeVisible();
-      await checkScreen(baby, "settings: advanced addresses warning");
-      await baby.getByTestId("dialog_advanced_confirm").click();
-      await expect(baby.getByTestId("settings_url_input")).toBeVisible();
-      await checkScreen(baby, "settings: advanced addresses");
-      await baby.getByTestId("settings_back").click();
-
-      // ---- pairing screens
-      const code = await showCode(baby);
-      await expect(baby.getByTestId("baby_pair_qr")).toBeVisible();
-      await checkScreen(baby, "baby pairing");
-
-      await parent.goto("/");
-      await parent.getByTestId("role_parent").click();
-      await expect(parent.getByTestId("parent_pair_title")).toBeVisible();
-      await checkScreen(parent, "parent pairing");
-      await parent.getByTestId("parent_pair_paste_field").fill("hello world");
-      await parent.getByTestId("parent_pair_paste_submit").click();
-      await expect(parent.getByTestId("parent_pair_error")).toBeVisible();
-      await checkScreen(parent, "parent pairing: not our code");
-
-      await pasteCode(parent, code);
-      await expect(parent.getByTestId("status_bar")).toHaveAttribute("data-kind", "connected", {
-        timeout: 60_000,
-      });
-      await expect(baby.getByTestId("baby_status")).toHaveAttribute("data-state", "connected", {
-        timeout: 60_000,
-      });
-
-      // ---- baby monitoring
-      await checkScreen(baby, "baby monitoring");
-      await openAndCheck(baby, "baby_stop", "dialog_stop", "baby: stop dialog");
-      await baby.getByTestId("dialog_stop_cancel").click();
-      await openAndCheck(baby, "baby_settings", "settings_sensitivity", "baby: settings");
-      await baby.getByTestId("settings_back").click();
-      await openAndCheck(baby, "baby_black_open", "black_screen", "baby: black screen");
-      await baby.getByTestId("black_screen_tap").click();
-      await expect(baby.getByTestId("black_screen_status")).toBeVisible();
-      await expect(baby.getByTestId("black_screen")).toHaveCSS("opacity", "1");
-      await checkScreen(baby, "baby: black screen with status");
-      await baby.getByTestId("black_screen_tap").click();
-
-      // ---- parent monitoring
-      await expect(parent.getByTestId("parent_headline")).toBeVisible();
-      await checkScreen(parent, "parent monitoring");
-      await openAndCheck(parent, "parent_snooze", "sheet_snooze_10", "parent: snooze sheet");
-      await parent.getByTestId("sheet_snooze_10").click();
-      // The banner may be folded behind "+N more" when other notices show; the tile always says it.
-      await expect(parent.locator("[data-testid=parent_snooze][data-paused]")).toBeVisible();
-      await checkScreen(parent, "parent monitoring while snoozed");
-      await openAndCheck(
-        parent,
-        "parent_snooze",
-        "sheet_snooze_end",
-        "parent: snooze sheet (active)",
-      );
-      await parent.getByTestId("sheet_snooze_end").click();
-      await openAndCheck(parent, "parent_overflow", "parent_probe", "parent: more sheet");
-      await openAndCheck(parent, "parent_probe", "sheet_probe_run", "parent: test alert sheet");
-      await parent.keyboard.press("Escape");
-      await expect(parent.getByTestId("sheet_probe_run")).toBeHidden();
-      await parent.getByTestId("tool_settings").click();
-      await expect(parent.getByTestId("settings_sensitivity_note")).toBeVisible();
-      await checkScreen(parent, "parent: settings");
-      // While monitoring the connection is read-only: no way to forget it from here.
-      await expect(parent.getByTestId("settings_connections_read_only")).toBeVisible();
-      await expect(parent.getByTestId("settings_forget")).toHaveCount(0);
-      await parent.getByTestId("settings_back").click();
-      await openAndCheck(parent, "parent_black_open", "black_screen", "parent: black screen");
-      await parent.getByTestId("black_screen_tap").click();
-      await expect(parent.getByTestId("black_screen")).toHaveCSS("opacity", "1");
-      await checkScreen(parent, "parent: black screen with status");
-      await parent.keyboard.press("Escape");
-
-      // ---- the stop dialog of the parent, then the baby learns about it
-      await parent.getByTestId("parent_overflow").click();
-      await parent.getByTestId("parent_stop").click();
-      await expect(parent.getByTestId("dialog_stop")).toBeVisible();
-      // The status bar stays visible at the top of the sheet while the page behind is inert.
-      await expect(parent.getByTestId("dialog_stop").getByTestId("sheet_status_bar")).toBeVisible();
-      await checkScreen(parent, "parent: stop dialog");
-    } finally {
-      await dual.dispose();
-    }
   });
 
   test(`noise alert screen${suffix}`, async () => {
-    test.setTimeout(180_000);
-    const dual = await launchDualContexts({
-      locale: lang.tag,
-      babyFakeWav: pulses,
-      parentFakeWav: silence,
-      permissions: CLIPBOARD_PERMISSIONS,
+    await withPairedDual({ locale: lang.tag, baby: PULSES }, async ({ parentPage: parent }) => {
+      await expect(parent.getByTestId("alert_title")).toBeVisible({ timeout: 90_000 });
+      await checkScreen(parent, "parent: noise alert");
     });
-    try {
-      await pairWeb(dual);
-      await expect(dual.parentPage.getByTestId("alert_title")).toBeVisible({ timeout: 90_000 });
-      await checkScreen(dual.parentPage, "parent: noise alert");
-    } finally {
-      await dual.dispose();
-    }
   });
 
   test(`link alarm screens: baby device stopped, and connection lost${suffix}`, async () => {
-    test.setTimeout(300_000);
-    const dual = await launchDualContexts({
-      locale: lang.tag,
-      babyFakeWav: silence,
-      parentFakeWav: silence,
-      permissions: CLIPBOARD_PERMISSIONS,
-    });
-    const parent = dual.parentPage;
-    try {
-      await dual.parent.addInitScript(rtcTrackerStub);
-      await pairWeb(dual);
+    const setup = { locale: lang.tag, timeoutMs: 300_000, stubs: [rtcTrackerStub] };
+    await withPairedDual(setup, async (dual) => {
+      const parent = dual.parentPage;
 
       // The baby device stops on purpose.
-      await dual.babyPage.getByTestId("baby_stop").click();
-      await dual.babyPage.getByTestId("dialog_stop_confirm").click();
+      await stopBaby(dual.babyPage);
       await expect(parent.getByTestId("link_alarm_title")).toBeVisible({ timeout: 30_000 });
       await checkScreen(parent, "parent: link alarm, baby device stopped");
       // "OK, stop here too" acknowledges the deliberate stop through the core and ends monitoring.
@@ -220,8 +206,6 @@ for (const lang of LANGUAGES) {
       await expect(counter).not.toHaveAttribute("aria-live", /.+/);
       await expect(counter.locator("[aria-live]")).toHaveCount(0);
       await dual.parent.setOffline(false);
-    } finally {
-      await dual.dispose();
-    }
+    });
   });
 }
