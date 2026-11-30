@@ -3,6 +3,7 @@
 use crate::attempt::audio_scan::Dir;
 pub(super) use crate::attempt::description::SdpType;
 use crate::attempt::{Attempt, AttemptConfig, AttemptEvent, Description, PeerDescription};
+use crate::pairing::{PairProofBinding, pair_proof_mac_v3};
 use crate::protocol::{DataMessage, Role, encode_data_message};
 use crate::testing::colon_fingerprint;
 use crate::time::{DurationMs, MonoMs};
@@ -41,6 +42,17 @@ impl std::fmt::Display for SdpFingerprint {
 /// The same fingerprint as `fph(seed)` in the form of an SDP.
 pub(super) fn fpc(seed: u8) -> SdpFingerprint {
     SdpFingerprint(colon_fingerprint(&fph(seed)))
+}
+
+/// The proof the parent (certificate `0xcc`) sends a baby that offered with certificate `0xaa`.
+pub(super) fn parent_proof_for_cc_and_aa() -> String {
+    let binding = PairProofBinding {
+        sender_role: Role::Parent,
+        room_id: "room",
+        fp_sender: &fph(0xcc),
+        fp_receiver: &fph(0xaa),
+    };
+    pair_proof_mac_v3(&PSK, &binding).unwrap()
 }
 
 /// The text of a session description.

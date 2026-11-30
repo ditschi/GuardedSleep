@@ -51,23 +51,29 @@ pub use psk::{decode_psk, derive_room_id, encode_psk};
 
 use mac::hmac_sha256_hex;
 
-// The two functions below keep the positional argument lists of the public API, which the
-// simulator and the relay call; a parameter object would change that API.
-
 const PROOF_PREFIX: &str = "gs-pair-proof/3|";
 
+/// What a v3 pair proof binds besides the PSK: who sends it, in which room, and the two
+/// certificate fingerprints in sending order. `fp_*` are normalized fingerprints (see
+/// [`extract_sha256_fingerprint`]).
+#[derive(Clone, Copy, Debug)]
+pub struct PairProofBinding<'a> {
+    pub sender_role: Role,
+    pub room_id: &'a str,
+    pub fp_sender: &'a str,
+    pub fp_receiver: &'a str,
+}
+
 /// Direction-bound proof (v3): HMAC-SHA256(psk, "gs-pair-proof/3|role|room|fp_sender|fp_receiver")
-/// as lowercase hex. `fp_*` are normalized fingerprints (see
-/// [`extract_sha256_fingerprint`]). Each side sends its own
-/// proof and verifies the peer's with roles and fingerprints swapped, so a reflected proof never
-/// verifies.
-pub fn pair_proof_mac_v3(
-    psk: &[u8],
-    sender_role: Role,
-    room_id: &str,
-    fp_sender: &str,
-    fp_receiver: &str,
-) -> Option<String> {
+/// as lowercase hex. Each side sends its own proof and verifies the peer's with roles and
+/// fingerprints swapped, so a reflected proof never verifies.
+pub fn pair_proof_mac_v3(psk: &[u8], binding: &PairProofBinding<'_>) -> Option<String> {
+    let PairProofBinding {
+        sender_role,
+        room_id,
+        fp_sender,
+        fp_receiver,
+    } = binding;
     let canonical = format!(
         "{PROOF_PREFIX}{}|{room_id}|{fp_sender}|{fp_receiver}",
         sender_role.as_str()
@@ -77,21 +83,32 @@ pub fn pair_proof_mac_v3(
 
 const ADMISSION_PREFIX: &str = "gs-relay-admit/1|";
 
+/// What a joiner's answer to a relay `challenge` binds: the relay's nonce (fresh per connection),
+/// the joiner's role (direction) and the room, so a recorded answer is useless on any other
+/// connection, role or room.
+#[derive(Clone, Copy, Debug)]
+pub struct AdmissionChallenge<'a> {
+    pub nonce: &'a str,
+    pub role: Role,
+    pub room_id: &'a str,
+}
+
 /// Joiner's answer to a relay `challenge`:
-/// HMAC-SHA256(key, "gs-relay-admit/1|nonce|role|room") as lowercase hex. The nonce is fresh per
-/// connection and the role (direction) and room are bound in, so a recorded answer is useless on
-/// any other connection, role or room.
-pub fn admission_mac(key: &AdmissionKey, nonce: &str, role: Role, room_id: &str) -> Option<String> {
+/// HMAC-SHA256(key, "gs-relay-admit/1|nonce|role|room") as lowercase hex.
+pub fn admission_mac(key: &AdmissionKey, challenge: &AdmissionChallenge<'_>) -> Option<String> {
+    let AdmissionChallenge {
+        nonce,
+        role,
+        room_id,
+    } = challenge;
     let canonical = format!("{ADMISSION_PREFIX}{nonce}|{}|{room_id}", role.as_str());
     hmac_sha256_hex(&key.0, &[canonical.as_bytes()])
 }
 
 pub fn verify_admission(
     key: &AdmissionKey,
-    nonce: &str,
-    role: Role,
-    room_id: &str,
+    challenge: &AdmissionChallenge<'_>,
     presented_mac: &str,
 ) -> bool {
-    admission_mac(key, nonce, role, room_id).is_some_and(|m| macs_equal(&m, presented_mac))
+    admission_mac(key, challenge).is_some_and(|m| macs_equal(&m, presented_mac))
 }

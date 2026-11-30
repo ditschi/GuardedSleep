@@ -1,7 +1,8 @@
 use serde_json::json;
 
 use super::*;
-use crate::world::{SYNTH_SEED_PREFIX, colon_upper, synthetic_psk};
+use crate::world::{SYNTH_SEED_PREFIX, synthetic_psk};
+use guardedsleep_core::testing::colon_fingerprint;
 
 fn trace(extra_step_input: &str) -> String {
     let psk = guardedsleep_core::pairing::encode_psk(&synthetic_psk("A"));
@@ -20,7 +21,7 @@ fn trace(extra_step_input: &str) -> String {
 
 #[test]
 fn clean_trace_passes() {
-    let fp = colon_upper(&"53594e54".repeat(8));
+    let fp = colon_fingerprint(&"53594e54".repeat(8));
     let t = trace(&format!("a=fingerprint:sha-256 {fp}\\r\\n"));
     assert_eq!(lint_trace(&t), Vec::<String>::new());
 }

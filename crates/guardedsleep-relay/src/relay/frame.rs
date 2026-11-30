@@ -1,6 +1,6 @@
 //! Inbound frames: budget, size, parse, then one handler per message type.
 
-use guardedsleep_core::pairing::verify_admission;
+use guardedsleep_core::pairing::{AdmissionChallenge, verify_admission};
 use guardedsleep_core::protocol::{ClientMessage, Role, parse_client_message};
 use serde_json::json;
 
@@ -188,7 +188,15 @@ impl<E: Entropy> Relay<E> {
         let nonce = self.conns.get_mut(conn).and_then(|c| c.nonce.take());
         match (nonce, self.keys.get(&join.room_id)) {
             (Some(nonce), Some(key))
-                if verify_admission(key, &nonce, join.role, &join.room_id, &request.mac) =>
+                if verify_admission(
+                    key,
+                    &AdmissionChallenge {
+                        nonce: &nonce,
+                        role: join.role,
+                        room_id: &join.room_id,
+                    },
+                    &request.mac,
+                ) =>
             {
                 Ok(())
             }

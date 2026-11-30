@@ -7,8 +7,8 @@ use super::case::{Case, to_value};
 use super::hex::{from_hex, to_hex};
 use crate::envelope::{MessageClass, TagKey, envelope_ad, pin_tag};
 use crate::pairing::{
-    Fingerprint, PinPurpose, PinSecret, baby_proof_mac, derive_room_id, pair_proof_mac_v2_legacy,
-    pair_proof_mac_v3, parent_proof_mac, pin_subkey,
+    Fingerprint, PairProofBinding, PinPurpose, PinSecret, baby_proof_mac, derive_room_id,
+    pair_proof_mac_v2_legacy, pair_proof_mac_v3, parent_proof_mac, pin_subkey,
 };
 
 pub(super) const KINDS: &[(&str, Handler)] = &[
@@ -29,10 +29,12 @@ fn pair_mac_v3(case: &Case) -> Result<Value, String> {
     let psk = case.psk()?;
     to_value(pair_proof_mac_v3(
         &psk,
-        case.role("sender_role")?,
-        case.str("room")?,
-        case.str("fp_sender")?,
-        case.str("fp_receiver")?,
+        &PairProofBinding {
+            sender_role: case.role("sender_role")?,
+            room_id: case.str("room")?,
+            fp_sender: case.str("fp_sender")?,
+            fp_receiver: case.str("fp_receiver")?,
+        },
     ))
 }
 

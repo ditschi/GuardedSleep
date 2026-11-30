@@ -10,7 +10,7 @@ impl World {
         // non-hex character.
         format!(
             "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na={monitor}\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na={talk}\r\na=fingerprint:sha-256 {}\r\n",
-            colon_upper(fp)
+            colon_fingerprint(fp)
         )
     }
 

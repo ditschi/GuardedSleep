@@ -84,7 +84,13 @@ impl World {
             Role::Baby => Role::Parent,
             Role::Parent => Role::Baby,
         };
-        let mac = pair_proof_mac_v3(&psk, sender, &ac.room, &remote, &pc.fp)?;
+        let binding = PairProofBinding {
+            sender_role: sender,
+            room_id: &ac.room,
+            fp_sender: &remote,
+            fp_receiver: &pc.fp,
+        };
+        let mac = pair_proof_mac_v3(&psk, &binding)?;
         Some(DataMessage::PairProof { mac })
     }
 

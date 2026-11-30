@@ -3,7 +3,6 @@
 use super::common::*;
 use crate::attempt::audio_scan::Dir;
 use crate::attempt::{Attempt, AttemptEvent};
-use crate::pairing::pair_proof_mac_v3;
 use crate::protocol::Role;
 
 #[test]
@@ -74,7 +73,7 @@ fn a_report_before_the_sdps_are_complete_is_kept() {
     let mut baby = baby_with_early_report(&fpc(0xcc));
     baby.on_remote_description(at(4), peer(PARENT_AID, SdpType::Answer, &ps))
         .unwrap();
-    let good = pair_proof_mac_v3(&PSK, Role::Parent, "room", &fph(0xcc), &fph(0xaa)).unwrap();
+    let good = parent_proof_for_cc_and_aa();
     assert!(
         baby.on_data_message(at(5), &proof_text(&good))
             .contains(&AttemptEvent::Verified)

@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 
+use guardedsleep_core::pairing::AdmissionChallenge;
 pub(super) use guardedsleep_core::pairing::{AdmissionKey, admission_mac, derive_admission_key};
 pub(super) use guardedsleep_core::protocol::Role;
 
@@ -156,7 +157,12 @@ impl H {
     /// The admission answer of `id`'s nonce for `role` and `room` under `key`.
     pub(super) fn answer(&self, id: ConnId, role: Role, room: &str, key: &AdmissionKey) -> String {
         let nonce = self.nonce_of(id);
-        admission_mac(key, &nonce, role, room).unwrap()
+        let challenge = AdmissionChallenge {
+            nonce: &nonce,
+            role,
+            room_id: room,
+        };
+        admission_mac(key, &challenge).unwrap()
     }
 
     pub(super) fn nonce_of(&self, id: ConnId) -> String {

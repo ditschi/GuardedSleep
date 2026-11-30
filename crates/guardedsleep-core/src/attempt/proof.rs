@@ -2,7 +2,7 @@
 //! as verified.
 
 use super::{Attempt, AttemptEvent};
-use crate::pairing::{Fingerprint, macs_equal, pair_proof_mac_v3};
+use crate::pairing::{Fingerprint, PairProofBinding, macs_equal, pair_proof_mac_v3};
 use crate::protocol::{DataMessage, Role, encode_data_message};
 
 /// Both proofs of an attempt and the fingerprints they were computed over.
@@ -66,8 +66,24 @@ impl Attempt {
         };
         let room = self.cfg.room.as_str();
         let (local_hex, remote_hex) = (local_fp.to_hex(), remote_fp.to_hex());
-        let own = pair_proof_mac_v3(psk, self.cfg.role, room, &local_hex, &remote_hex);
-        let expected = pair_proof_mac_v3(psk, peer_role, room, &remote_hex, &local_hex);
+        let own = pair_proof_mac_v3(
+            psk,
+            &PairProofBinding {
+                sender_role: self.cfg.role,
+                room_id: room,
+                fp_sender: &local_hex,
+                fp_receiver: &remote_hex,
+            },
+        );
+        let expected = pair_proof_mac_v3(
+            psk,
+            &PairProofBinding {
+                sender_role: peer_role,
+                room_id: room,
+                fp_sender: &remote_hex,
+                fp_receiver: &local_hex,
+            },
+        );
         match (own, expected) {
             (Some(own), Some(expected)) => Pairing::Ready(Proofs {
                 own,

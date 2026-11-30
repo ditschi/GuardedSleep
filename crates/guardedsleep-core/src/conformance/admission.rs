@@ -4,8 +4,9 @@ use serde_json::Value;
 
 use super::Handler;
 use super::case::{Case, to_value};
-use crate::pairing::{AdmissionKey, admission_mac, derive_admission_key, verify_admission};
-use crate::protocol::Role;
+use crate::pairing::{
+    AdmissionChallenge, AdmissionKey, admission_mac, derive_admission_key, verify_admission,
+};
 
 pub(super) const KINDS: &[(&str, Handler)] = &[
     ("admission_key", admission_key),
@@ -17,29 +18,25 @@ fn admission_key(case: &Case) -> Result<Value, String> {
     to_value(derive_admission_key(&case.psk()?).to_b64url())
 }
 
-/// The key and role both admission cases start from.
-fn key_and_role(case: &Case) -> Result<(AdmissionKey, Role), String> {
+/// The key and the challenge both admission cases start from.
+fn key_and_challenge<'a>(
+    case: &'a Case<'a>,
+) -> Result<(AdmissionKey, AdmissionChallenge<'a>), String> {
     let key = AdmissionKey::from_b64url(case.str("key_b64url")?).ok_or("bad key")?;
-    Ok((key, case.role("role")?))
+    let challenge = AdmissionChallenge {
+        nonce: case.str("nonce")?,
+        role: case.role("role")?,
+        room_id: case.str("room")?,
+    };
+    Ok((key, challenge))
 }
 
 fn admission_mac_case(case: &Case) -> Result<Value, String> {
-    let (key, role) = key_and_role(case)?;
-    to_value(admission_mac(
-        &key,
-        case.str("nonce")?,
-        role,
-        case.str("room")?,
-    ))
+    let (key, challenge) = key_and_challenge(case)?;
+    to_value(admission_mac(&key, &challenge))
 }
 
 fn admission_verify(case: &Case) -> Result<Value, String> {
-    let (key, role) = key_and_role(case)?;
-    to_value(verify_admission(
-        &key,
-        case.str("nonce")?,
-        role,
-        case.str("room")?,
-        case.str("mac")?,
-    ))
+    let (key, challenge) = key_and_challenge(case)?;
+    to_value(verify_admission(&key, &challenge, case.str("mac")?))
 }

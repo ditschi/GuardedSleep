@@ -1,7 +1,8 @@
 //! The relay admission key and MAC.
 
 use crate::pairing::{
-    AdmissionKey, admission_mac, derive_admission_key, encode_psk, verify_admission,
+    AdmissionChallenge, AdmissionKey, admission_mac, derive_admission_key, encode_psk,
+    verify_admission,
 };
 use crate::protocol::Role;
 
@@ -20,29 +21,41 @@ fn admission_key_is_stable_and_not_the_psk() {
     assert_eq!(format!("{key:?}"), "AdmissionKey(..)");
 }
 
+fn challenge<'a>(nonce: &'a str, role: Role, room_id: &'a str) -> AdmissionChallenge<'a> {
+    AdmissionChallenge {
+        nonce,
+        role,
+        room_id,
+    }
+}
+
 #[test]
 fn admission_mac_binds_nonce_role_and_room() {
     let key = derive_admission_key(&[1u8; 32]);
     let n1 = "AAAAAAAAAAAAAAAAAAAAAA";
     let n2 = "BBBBBBBBBBBBBBBBBBBBBB";
-    let mac = admission_mac(&key, n1, Role::Parent, "room").unwrap();
+    let mac = admission_mac(&key, &challenge(n1, Role::Parent, "room")).unwrap();
     assert_eq!(mac.len(), 64);
-    assert!(verify_admission(&key, n1, Role::Parent, "room", &mac));
+    assert!(verify_admission(
+        &key,
+        &challenge(n1, Role::Parent, "room"),
+        &mac
+    ));
     assert!(
-        !verify_admission(&key, n2, Role::Parent, "room", &mac),
+        !verify_admission(&key, &challenge(n2, Role::Parent, "room"), &mac),
         "replayed nonce"
     );
     assert!(
-        !verify_admission(&key, n1, Role::Baby, "room", &mac),
+        !verify_admission(&key, &challenge(n1, Role::Baby, "room"), &mac),
         "other direction"
     );
     assert!(
-        !verify_admission(&key, n1, Role::Parent, "other", &mac),
+        !verify_admission(&key, &challenge(n1, Role::Parent, "other"), &mac),
         "other room"
     );
     let other = derive_admission_key(&[2u8; 32]);
     assert!(
-        !verify_admission(&other, n1, Role::Parent, "room", &mac),
+        !verify_admission(&other, &challenge(n1, Role::Parent, "room"), &mac),
         "other key"
     );
 }
