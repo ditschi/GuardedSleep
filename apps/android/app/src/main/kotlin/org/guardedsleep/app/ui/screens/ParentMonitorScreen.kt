@@ -89,6 +89,7 @@ import org.guardedsleep.app.ui.model.BannerKind
 import org.guardedsleep.app.ui.model.LevelHistory
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
+import org.guardedsleep.app.ui.model.LocalInstant
 import org.guardedsleep.app.ui.model.LoudnessWords
 import org.guardedsleep.app.ui.model.MissedEventsUi
 import org.guardedsleep.app.ui.model.NightMode
@@ -385,8 +386,7 @@ fun ParentMonitorScreen(
                             controller.updateSettings {
                                 NightSchedule.toggled(
                                     it,
-                                    nowWall,
-                                    env.zone.getOffset(nowWall).toLong(),
+                                    LocalInstant(nowWall, env.zone.getOffset(nowWall).toLong()),
                                 )
                             }
                         },

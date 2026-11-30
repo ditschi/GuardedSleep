@@ -7,9 +7,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.transformLatest
+import org.guardedsleep.app.ui.model.LocalInstant
 import org.guardedsleep.app.ui.model.NightMode
 import org.guardedsleep.app.ui.model.NightSchedule
 import org.guardedsleep.app.ui.model.SettingsState
+import org.guardedsleep.app.ui.model.nightWindow
 
 /**
  * Resolves the night mode setting against the device clock for the UI (`ui-appearance` "Automatic
@@ -35,15 +37,10 @@ object NightClock {
                 while (true) {
                     val now = wallMs()
                     val offset = offsetMs(now)
-                    emit(NightSchedule.isActive(s, now, offset))
+                    val at = LocalInstant(now, offset)
+                    emit(NightSchedule.isActive(s, at))
                     if (s.nightMode != NightMode.AUTO) awaitCancellation()
-                    val boundary =
-                        NightSchedule.nextBoundaryWallMs(
-                            s.nightFromMinute,
-                            s.nightToMinute,
-                            now,
-                            offset,
-                        )
+                    val boundary = NightSchedule.nextBoundaryWallMs(s.nightWindow, at)
                     val held = s.nightOverride?.untilWallMs?.takeIf { it > now }
                     val wake = listOfNotNull(boundary, held).minOrNull()
                     delay(((wake ?: Long.MAX_VALUE) - now).coerceIn(1L, RECHECK_MS))

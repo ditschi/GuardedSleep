@@ -14,6 +14,7 @@ import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.ListenMode
+import org.guardedsleep.app.ui.model.LocalInstant
 import org.guardedsleep.app.ui.model.NightSchedule
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.PairingState
@@ -328,7 +329,7 @@ class FakeAppController(
     var nightNowWallMs: Long = WALL
 
     override val nightActive: Flow<Boolean>
-        get() = settingsFlow.map { NightSchedule.isActive(it, nightNowWallMs, 0L) }
+        get() = settingsFlow.map { NightSchedule.isActive(it, LocalInstant(nightNowWallMs, 0L)) }
 
     val playbackFlow = MutableStateFlow<AlarmTonePlayback>(AlarmTonePlayback.Idle)
 

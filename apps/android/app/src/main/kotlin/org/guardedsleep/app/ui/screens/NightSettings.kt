@@ -36,9 +36,12 @@ import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.common.rememberWallNow
 import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.LocalInstant
 import org.guardedsleep.app.ui.model.NightMode
 import org.guardedsleep.app.ui.model.NightSchedule
+import org.guardedsleep.app.ui.model.NightWindow
 import org.guardedsleep.app.ui.model.SettingsState
+import org.guardedsleep.app.ui.model.nightWindow
 import org.guardedsleep.app.ui.theme.LocalAppColors
 
 /**
@@ -90,7 +93,7 @@ internal fun NightSection(controller: AppController, s: SettingsState) {
                     "settings_night_from",
                 ) { m ->
                     controller.updateSettings { st ->
-                        NightSchedule.withWindow(st, m, st.nightToMinute)
+                        NightSchedule.withWindow(st, NightWindow(m, st.nightToMinute))
                     }
                 }
                 // A drawn dash: a literal "–" in UI code would bypass the catalogue.
@@ -104,7 +107,7 @@ internal fun NightSection(controller: AppController, s: SettingsState) {
                     "settings_night_to",
                 ) { m ->
                     controller.updateSettings { st ->
-                        NightSchedule.withWindow(st, st.nightFromMinute, m)
+                        NightSchedule.withWindow(st, NightWindow(st.nightFromMinute, m))
                     }
                 }
             }
@@ -127,10 +130,10 @@ internal fun nightModeLabel(mode: NightMode): String =
 /** "Now off · turns on at 21:00": the state and, with Automatic, the next change. */
 @Composable
 private fun nightStatus(s: SettingsState, wall: Long, offsetMs: Long): String {
-    val active = NightSchedule.isActive(s, wall, offsetMs)
+    val at = LocalInstant(wall, offsetMs)
+    val active = NightSchedule.isActive(s, at)
     val next =
-        if (s.nightMode == NightMode.AUTO)
-            NightSchedule.nextBoundaryWallMs(s.nightFromMinute, s.nightToMinute, wall, offsetMs)
+        if (s.nightMode == NightMode.AUTO) NightSchedule.nextBoundaryWallMs(s.nightWindow, at)
         else null
     return when {
         next == null ->
