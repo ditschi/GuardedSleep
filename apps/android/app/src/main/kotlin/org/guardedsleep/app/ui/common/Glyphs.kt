@@ -130,11 +130,14 @@ private class GlyphPen(scope: DrawScope, private val c: Color) : DrawScope by sc
 
     private fun dot(radius: Float, at: Offset) = drawCircle(c, radius * u, at * u)
 
-    /** A path from an SVG path string in grid units. */
-    private fun svg(d: String): Path =
-        PathParser().parsePathString(d).toPath().apply { transform(Matrix().apply { scale(u, u) }) }
-
-    private fun outline(d: String, style: DrawStyle) = drawPath(svg(d), c, style = style)
+    /** An SVG path string in grid units, drawn with [style]. */
+    private fun outline(d: String, style: DrawStyle) {
+        val path =
+            PathParser().parsePathString(d).toPath().apply {
+                transform(Matrix().apply { scale(u, u) })
+            }
+        drawPath(path, c, style = style)
+    }
 
     /** Eight rays around the centre, as the sun and the gear draw them. */
     private fun rays(width: Float) {
@@ -181,7 +184,7 @@ private class GlyphPen(scope: DrawScope, private val c: Color) : DrawScope by sc
     fun gear() = rays(3f)
 
     fun bell() {
-        drawPath(svg("M6 17 L6 11 C6 6 18 6 18 11 L18 17 Z"), c, style = st)
+        outline("M6 17 L6 11 C6 6 18 6 18 11 L18 17 Z", st)
         line(Offset(4f, 17f), Offset(20f, 17f))
         arc(0f..180f, Offset(9.5f, 17.5f), Size(5f, 4f))
     }
@@ -249,5 +252,5 @@ private class GlyphPen(scope: DrawScope, private val c: Color) : DrawScope by sc
 
     fun stop() = round(Offset(5f, 5f), Size(14f, 14f), 2.5f)
 
-    fun zz() = drawPath(svg("M4 5 L12 5 L4 13 L12 13 M13 14 L20 14 L13 21 L20 21"), c, style = st)
+    fun zz() = outline("M4 5 L12 5 L4 13 L12 13 M13 14 L20 14 L13 21 L20 21", st)
 }
