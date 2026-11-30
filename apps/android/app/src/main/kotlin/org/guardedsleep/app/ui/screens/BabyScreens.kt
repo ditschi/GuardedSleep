@@ -62,7 +62,6 @@ import org.guardedsleep.app.ui.common.AppCard
 import org.guardedsleep.app.ui.common.BabyQuiet
 import org.guardedsleep.app.ui.common.BatteryReading
 import org.guardedsleep.app.ui.common.Body
-import org.guardedsleep.app.ui.common.ConfirmDialog
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphIcon
 import org.guardedsleep.app.ui.common.KioskAttention
@@ -322,14 +321,7 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
                 )
             }
             if (confirmStop) {
-                ConfirmDialog(
-                    tag = "dialog_stop",
-                    title = stringResource(R.string.native_ui_stop_title),
-                    body = stringResource(R.string.native_ui_stop_baby_body),
-                    confirmText = stringResource(R.string.native_ui_stop_confirm),
-                    cancelText = stringResource(R.string.native_ui_stop_cancel),
-                    confirmTag = "dialog_stop_confirm",
-                    cancelTag = "dialog_stop_cancel",
+                StopBabyDialog(
                     onConfirm = {
                         confirmStop = false
                         controller.stopMonitoring()
@@ -725,20 +717,12 @@ fun BabyKioskScreen(controller: AppController) {
                 }
             }
             if (confirmUnlock) {
-                ConfirmDialog(
-                    tag = "dialog_unlock",
-                    title = stringResource(R.string.native_ui_kiosk_unlock_confirm_title),
-                    body = stringResource(R.string.native_ui_kiosk_unlock_confirm_body),
-                    confirmText = stringResource(R.string.native_ui_kiosk_unlock_confirm),
-                    cancelText = stringResource(R.string.native_ui_kiosk_unlock_cancel),
-                    confirmTag = "dialog_unlock_confirm",
-                    cancelTag = "dialog_unlock_cancel",
+                UnlockBabyDialog(
                     onConfirm = {
                         confirmUnlock = false
                         onUnlock.value()
                     },
                     onDismiss = { confirmUnlock = false },
-                    destructive = false,
                 )
             }
         }

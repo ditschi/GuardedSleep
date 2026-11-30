@@ -49,6 +49,7 @@ import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.common.SoundMeter
 import org.guardedsleep.app.ui.common.StatusBar
 import org.guardedsleep.app.ui.common.StatusKind
+import org.guardedsleep.app.ui.common.StopDialogKind
 import org.guardedsleep.app.ui.common.StopMonitoringDialog
 import org.guardedsleep.app.ui.common.SystemSettings
 import org.guardedsleep.app.ui.common.alertStageOf
@@ -552,9 +553,7 @@ private fun ConnectionAlert(
         if (confirmWrong) {
             StopMonitoringDialog(
                 name = name,
-                tag = "dialog_choose_other",
-                confirmTag = "dialog_choose_other_confirm",
-                cancelTag = "dialog_choose_other_cancel",
+                kind = StopDialogKind.CHOOSE_OTHER,
                 onConfirm = {
                     confirmWrong = false
                     controller.chooseAnotherConnection()

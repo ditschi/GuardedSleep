@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.AppCard
 import org.guardedsleep.app.ui.common.Body
-import org.guardedsleep.app.ui.common.ConfirmDialog
 import org.guardedsleep.app.ui.common.Dot
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphButton
@@ -184,20 +183,12 @@ fun SettingsScreen(
             }
         }
         if (confirmAdvanced) {
-            ConfirmDialog(
-                tag = "dialog_advanced",
-                title = stringResource(R.string.native_ui_settings_advanced_warning_title),
-                body = stringResource(R.string.native_ui_settings_advanced_warning_body),
-                confirmText = stringResource(R.string.native_ui_settings_advanced_confirm),
-                cancelText = stringResource(R.string.native_ui_settings_advanced_cancel),
-                confirmTag = "dialog_advanced_confirm",
-                cancelTag = "dialog_advanced_cancel",
+            AdvancedWarningDialog(
                 onConfirm = {
                     confirmAdvanced = false
                     controller.updateSettings { st -> st.copy(advancedEnabled = true) }
                 },
                 onDismiss = { confirmAdvanced = false },
-                destructive = false,
             )
         }
         renaming?.let { ref ->
@@ -211,18 +202,12 @@ fun SettingsScreen(
         forgetting?.let { ref ->
             val list = app.connectionsOf(ref.role)
             val c = list.firstOrNull { it.id == ref.id }
-            ConfirmDialog(
-                tag = "dialog_forget",
+            ForgetConnectionDialog(
                 title =
                     stringResource(
                         R.string.native_ui_forget_title,
                         c?.let { connectionLabel(it, list, ref.role) }.orEmpty(),
                     ),
-                body = stringResource(R.string.native_ui_forget_body),
-                confirmText = stringResource(R.string.native_ui_forget_confirm),
-                cancelText = stringResource(R.string.native_ui_common_cancel),
-                confirmTag = "dialog_forget_confirm",
-                cancelTag = "dialog_forget_cancel",
                 onConfirm = {
                     forgetting = null
                     controller.forgetConnection(ref.role, ref.id)

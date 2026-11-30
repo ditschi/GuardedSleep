@@ -65,6 +65,7 @@ import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.common.SheetOverlay
 import org.guardedsleep.app.ui.common.SoundStrip
 import org.guardedsleep.app.ui.common.StatusBar
+import org.guardedsleep.app.ui.common.StopDialogKind
 import org.guardedsleep.app.ui.common.StopMonitoringDialog
 import org.guardedsleep.app.ui.common.StripState
 import org.guardedsleep.app.ui.common.SystemSettings
@@ -487,9 +488,7 @@ fun ParentMonitorScreen(
                     ParentSheet.CHOOSE_OTHER ->
                         StopMonitoringDialog(
                             name = name,
-                            tag = "dialog_choose_other",
-                            confirmTag = "dialog_choose_other_confirm",
-                            cancelTag = "dialog_choose_other_cancel",
+                            kind = StopDialogKind.CHOOSE_OTHER,
                             onConfirm = {
                                 sheet = null
                                 chooseOther()
