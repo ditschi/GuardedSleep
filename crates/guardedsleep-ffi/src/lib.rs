@@ -1,6 +1,7 @@
 //! UniFFI surface for Kotlin (Android) and Swift (iOS) over `guardedsleep-core` (ADR-015, ADR-020).
 //! Wrapper objects only: all safety logic stays in the sans-IO core.
 
+// aihealth: disable=primitive_obsession -- UniFFI facade: its parameters are the Kotlin boundary types (String, Vec<u8>, integers)
 // The UniFFI macros expand to `unsafe` FFI glue. This is the one place besides the wasm facade
 // where it is allowed; the workspace lint denies it everywhere else and the core forbids it.
 #![allow(unsafe_code)]

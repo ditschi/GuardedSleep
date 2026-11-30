@@ -8,7 +8,6 @@ mod emit;
 mod lists;
 mod stun_scan;
 
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -39,12 +38,7 @@ fn today(argv: &[String]) -> Result<Date, String> {
     match arg(argv, "--today") {
         Some(text) => Date::parse(&text.to_string_lossy())
             .ok_or_else(|| format!("--today {} is not YYYY-MM-DD", text.display())),
-        None => {
-            let secs = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(0, |d| d.as_secs());
-            Ok(Date::from_unix_seconds(secs))
-        }
+        None => Ok(Date::from(std::time::SystemTime::now())),
     }
 }
 
@@ -89,9 +83,11 @@ fn run(argv: &[String]) -> Result<(), ExitCode> {
                 return Err(ExitCode::from(1));
             }
             let lists = load_checked(&data, argv)?;
-            let mut allowed: BTreeSet<String> =
-                lists.active_stun().map(|s| s.host.to_lowercase()).collect();
-            allowed.insert(lists.project.host.to_lowercase());
+            let allowed: stun_scan::Allowlist = lists
+                .active_stun()
+                .map(|s| s.host.to_lowercase())
+                .chain([lists.project.host.to_lowercase()])
+                .collect();
             let scan_root = arg(argv, "--root").unwrap_or(root);
             let findings = stun_scan::scan_tree(&scan_root, &allowed);
             if findings.is_empty() {

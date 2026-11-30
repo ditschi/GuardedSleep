@@ -12,8 +12,8 @@ impl World {
                 self.flush_after_up(actor, true);
             }
             ActorEv::Restart { actor } => self.restart_actor(actor),
-            ActorEv::RawTick { actor } => self.raw_tick(actor.index()),
-            ActorEv::RawAct { actor } => self.raw_act(actor.index()),
+            ActorEv::RawTick { actor } => self.raw_tick(actor),
+            ActorEv::RawAct { actor } => self.raw_act(actor),
         }
     }
 

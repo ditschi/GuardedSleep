@@ -20,6 +20,17 @@ pub struct Pattern {
 }
 
 impl Pattern {
+    /// A pattern that is empty, a bare `*` or holds a space is a typo, not a selector.
+    fn validate(&self) -> Result<(), String> {
+        if matches!(self.pattern.as_str(), "" | "*") || self.pattern.contains(' ') {
+            return Err(format!("invalid pattern \"{}\"", self.pattern));
+        }
+        if self.budget == 0 {
+            return Err(format!("pattern \"{}\" has a budget of 0", self.pattern));
+        }
+        Ok(())
+    }
+
     pub fn matches(&self, key: &str) -> bool {
         match self.pattern.strip_suffix(".*") {
             Some(prefix) => key
@@ -39,14 +50,7 @@ pub struct Critical {
 impl Critical {
     pub fn parse(json: &str) -> Result<Self, String> {
         let c: Critical = serde_json::from_str(json).map_err(|e| e.to_string())?;
-        for p in &c.patterns {
-            if p.pattern.is_empty() || p.pattern == "*" || p.pattern.contains(' ') {
-                return Err(format!("invalid pattern \"{}\"", p.pattern));
-            }
-            if p.budget == 0 {
-                return Err(format!("pattern \"{}\" has a budget of 0", p.pattern));
-            }
-        }
+        c.patterns.iter().try_for_each(Pattern::validate)?;
         Ok(c)
     }
 

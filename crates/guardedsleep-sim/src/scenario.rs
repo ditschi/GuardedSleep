@@ -1,6 +1,7 @@
 //! `gs-scenario/1` (docs/technical/test-schemas.md section 2): peers, relay settings, a timeline of
 //! fault verbs and assertions. Unknown fields are errors so typos cannot silently disable a check.
 
+use crate::rng::Seed;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::protocol::Role;
 use serde::Deserialize;
@@ -19,8 +20,8 @@ pub struct Scenario {
     /// `scripts/lib/spec-check.mjs`; the simulation ignores it.
     #[serde(default)]
     pub spec: Option<String>,
-    #[serde(default = "one")]
-    pub seed: u64,
+    #[serde(default = "first_seed")]
+    pub seed: Seed,
     /// Upper bound on the seeds the suite runs for this scenario (default: all). For scenarios of
     /// many simulated hours, whose run time grows with the simulated time and not with the seed.
     #[serde(default)]
@@ -47,8 +48,8 @@ pub struct Scenario {
     pub export_traces: Vec<TraceExport>,
 }
 
-fn one() -> u64 {
-    1
+fn first_seed() -> Seed {
+    Seed(1)
 }
 
 #[derive(Debug, Clone, Deserialize)]

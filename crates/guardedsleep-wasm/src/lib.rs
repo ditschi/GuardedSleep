@@ -3,6 +3,7 @@
 //! definitions of those shapes are derived from the core types (tsify) and land in the generated
 //! `.d.ts`.
 
+// aihealth: disable=primitive_obsession -- wasm-bindgen facade: its parameters are the JS boundary types (JSON strings, byte slices, integers)
 // wasm-bindgen expands to `unsafe` glue. This is the one place besides the UniFFI facade where
 // it is allowed; the workspace lint denies it everywhere else and the core forbids it.
 #![allow(unsafe_code)]

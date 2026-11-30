@@ -1,11 +1,26 @@
 //! Seeded PRNG (splitmix64). The only source of randomness in a simulation run, so a seed fully
 //! determines latencies, jitter and fault timing.
 
+use std::fmt;
+
+use serde::Deserialize;
+
+/// The seed of a run: with the scenario it fully determines the run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(transparent)]
+pub struct Seed(pub u64);
+
+impl fmt::Display for Seed {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
 pub struct Rng(u64);
 
 impl Rng {
-    pub fn new(seed: u64) -> Self {
-        Self(seed.wrapping_mul(0x2545_F491_4F6C_DD1D) ^ 0x5851_F42D_4C95_7F2D)
+    pub fn new(seed: Seed) -> Self {
+        Self(seed.0.wrapping_mul(0x2545_F491_4F6C_DD1D) ^ 0x5851_F42D_4C95_7F2D)
     }
 
     pub fn next_u64(&mut self) -> u64 {

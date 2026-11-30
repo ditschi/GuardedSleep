@@ -14,12 +14,13 @@ pub mod trace;
 pub mod world;
 
 use check::Check;
+use rng::Seed;
 use scenario::Scenario;
 use world::World;
 
 pub struct RunResult {
     pub scenario: String,
-    pub seed: u64,
+    pub seed: Seed,
     pub world: World,
     pub checks: Vec<Check>,
 }
@@ -64,7 +65,7 @@ impl RunResult {
     }
 }
 
-pub fn run_scenario(sc: &Scenario, seed: u64, record: bool) -> Result<RunResult, String> {
+pub fn run_scenario(sc: &Scenario, seed: Seed, record: bool) -> Result<RunResult, String> {
     let mut world = World::new(sc, seed, record)?;
     world.run();
     let checks = check::evaluate(&world, sc);
@@ -78,7 +79,7 @@ pub fn run_scenario(sc: &Scenario, seed: u64, record: bool) -> Result<RunResult,
 
 /// Like [`run_scenario`] with the log canary on: a leak of a secret into anything a platform
 /// could log is a violation of the run.
-pub fn run_scenario_with_canary(sc: &Scenario, seed: u64) -> Result<RunResult, String> {
+pub fn run_scenario_with_canary(sc: &Scenario, seed: Seed) -> Result<RunResult, String> {
     let mut world = World::new(sc, seed, false)?;
     world.enable_log_canary();
     world.run();
@@ -99,15 +100,20 @@ pub fn traces_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../guardedsleep-core/vectors/traces")
 }
 
-pub fn load_scenarios() -> Result<Vec<Scenario>, String> {
-    let mut paths: Vec<_> = std::fs::read_dir(scenarios_dir())
+/// The `*.json` files directly in `dir`, sorted by path.
+pub fn json_files(dir: &std::path::Path) -> Result<Vec<std::path::PathBuf>, String> {
+    let mut paths: Vec<_> = std::fs::read_dir(dir)
         .map_err(|e| e.to_string())?
         .filter_map(Result::ok)
         .map(|e| e.path())
         .filter(|p| p.extension().is_some_and(|x| x == "json"))
         .collect();
     paths.sort();
-    paths
+    Ok(paths)
+}
+
+pub fn load_scenarios() -> Result<Vec<Scenario>, String> {
+    json_files(&scenarios_dir())?
         .iter()
         .map(|p| {
             let text = std::fs::read_to_string(p).map_err(|e| e.to_string())?;

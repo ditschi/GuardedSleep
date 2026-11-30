@@ -2,6 +2,7 @@
 
 use super::driver::is_tick_input;
 use super::*;
+use crate::canary::Scope;
 
 /// State of the log canary of one run: the known values plus the ones the run draws.
 pub(super) struct CanaryRun {
@@ -122,7 +123,8 @@ impl World {
         };
         c.lines += 1;
         let place = format!("sim log of {name} at t={now} ({kind})");
-        let hits = c.set.scan(&place, text.as_bytes(), wire);
+        let scope = if wire { Scope::Wire } else { Scope::Log };
+        let hits = c.set.scan(&place, text.as_bytes(), scope);
         for h in hits {
             let key = (h.canary.clone(), h.encoding.clone(), kind.to_owned());
             if c.reported.insert(key) {

@@ -35,8 +35,13 @@ impl World {
             return;
         }
         let ac = &self.actors[a];
-        self.recs
-            .push(TraceRec::new(&ac.name, ac.instance, ac.cfg.clone()));
+        self.recs.push(TraceRec::new(
+            RecId {
+                actor: &ac.name,
+                instance: ac.instance,
+            },
+            ac.cfg.clone(),
+        ));
         self.actors[a].rec = Some(self.recs.len() - 1);
     }
 
@@ -47,7 +52,13 @@ impl World {
 
     fn record_step(&mut self, a: ActorIx, input: Option<LinkInput>, actions: &[LinkAction]) {
         if let (Some(r), Some(input)) = (self.actors[a].rec, input) {
-            self.recs[r].push(self.now, input, actions);
+            self.recs[r].push(
+                RecordedStep {
+                    now: self.now,
+                    input,
+                },
+                actions,
+            );
         }
     }
 

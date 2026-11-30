@@ -26,7 +26,7 @@ impl World {
             return;
         }
         if self.actors[a].raw.is_some() {
-            self.raw_on_data(a.index(), to.handle.raw(), &text);
+            self.raw_on_data(a, to.handle, &text);
             return;
         }
         let text = self.mitm_adjust(to, text);
@@ -85,7 +85,7 @@ impl World {
     fn announce_open(&mut self, end: PcRef) {
         let (a, attempt) = (end.actor, end.handle.raw());
         if self.actors[a].raw.is_some() {
-            self.raw_on_open(a.index(), attempt);
+            self.raw_on_open(a, end.handle);
             return;
         }
         let state = "connected".into();
