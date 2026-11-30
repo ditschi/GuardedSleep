@@ -143,13 +143,7 @@ interface RawInviteResult {
 function toParseInviteResult(out: unknown): ParseInviteResult {
   const o = out as RawInviteResult | null;
   if (o?.type === "error" && isInviteErrorKey(o.error)) return { ok: false, error: o.error };
-  if (
-    o?.type === "ok" &&
-    typeof o.psk_b64url === "string" &&
-    Array.isArray(o.mailboxes) &&
-    o.mailboxes.every(isInviteMailbox) &&
-    typeof o.expires_at_epoch_s === "number"
-  ) {
+  if (isOkInvite(o)) {
     return {
       ok: true,
       invite: {
@@ -160,6 +154,21 @@ function toParseInviteResult(out: unknown): ParseInviteResult {
     };
   }
   throw new Error("core returned an unknown invite result shape");
+}
+
+interface OkInvite {
+  type: "ok";
+  psk_b64url: string;
+  mailboxes: InviteMailbox[];
+  expires_at_epoch_s: number;
+}
+
+/** The core's success shape, checked field by field before the result is trusted. */
+function isOkInvite(o: RawInviteResult | null): o is OkInvite {
+  if (o?.type !== "ok") return false;
+  if (typeof o.psk_b64url !== "string") return false;
+  if (typeof o.expires_at_epoch_s !== "number") return false;
+  return Array.isArray(o.mailboxes) && o.mailboxes.every(isInviteMailbox);
 }
 
 function isInviteMailbox(v: unknown): v is InviteMailbox {
