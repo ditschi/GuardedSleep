@@ -23,10 +23,20 @@ impl SdpType {
 }
 
 /// A session description as the platform or the signaling hands it over.
-#[derive(Debug, Clone, Copy)]
+#[derive(Clone, Copy)]
 pub(crate) struct Description<'a> {
     pub(crate) kind: SdpType,
     pub(crate) sdp: &'a str,
+}
+
+// The SDP carries the DTLS fingerprint and candidate addresses: Debug prints only its type and length.
+impl std::fmt::Debug for Description<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Description")
+            .field("kind", &self.kind.as_str())
+            .field("sdp_len", &self.sdp.len())
+            .finish()
+    }
 }
 
 impl<'a> Description<'a> {
