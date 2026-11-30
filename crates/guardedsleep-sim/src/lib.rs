@@ -99,15 +99,20 @@ pub fn traces_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../guardedsleep-core/vectors/traces")
 }
 
-pub fn load_scenarios() -> Result<Vec<Scenario>, String> {
-    let mut paths: Vec<_> = std::fs::read_dir(scenarios_dir())
+/// The `*.json` files directly in `dir`, sorted by path.
+pub fn json_files(dir: &std::path::Path) -> Result<Vec<std::path::PathBuf>, String> {
+    let mut paths: Vec<_> = std::fs::read_dir(dir)
         .map_err(|e| e.to_string())?
         .filter_map(Result::ok)
         .map(|e| e.path())
         .filter(|p| p.extension().is_some_and(|x| x == "json"))
         .collect();
     paths.sort();
-    paths
+    Ok(paths)
+}
+
+pub fn load_scenarios() -> Result<Vec<Scenario>, String> {
+    json_files(&scenarios_dir())?
         .iter()
         .map(|p| {
             let text = std::fs::read_to_string(p).map_err(|e| e.to_string())?;

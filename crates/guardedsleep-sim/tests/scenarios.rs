@@ -2,6 +2,9 @@
 //! still fail, lints the committed traces and checks determinism.
 
 use guardedsleep_sim::lint::lint_trace;
+use guardedsleep_sim::scenario::Scenario;
+use guardedsleep_sim::trace::TraceOrigin;
+use guardedsleep_sim::world::World;
 use guardedsleep_sim::{
     Verdict, load_scenarios, run_scenario, run_scenario_with_canary, traces_dir,
 };
@@ -39,9 +42,14 @@ fn a_seed_fully_determines_the_run() {
         .unwrap();
     let a = run_scenario(&sc, 7, true).unwrap();
     let b = run_scenario(&sc, 7, true).unwrap();
+    let origin = TraceOrigin {
+        id: "t",
+        seed: 7,
+        scenario: "s",
+    };
     assert_eq!(a.world.recs.len(), b.world.recs.len());
     for (x, y) in a.world.recs.iter().zip(&b.world.recs) {
-        assert_eq!(x.to_json("t", 7, "s"), y.to_json("t", 7, "s"));
+        assert_eq!(x.to_json(&origin), y.to_json(&origin));
     }
 }
 
@@ -67,13 +75,26 @@ fn recorded_traces_of_every_exported_scenario_are_lint_clean() {
         }
         let res = run_scenario(&sc, sc.seed, true).unwrap();
         for rec in &res.world.recs {
-            let errs = lint_trace(&rec.to_json("x", sc.seed, &sc.id));
+            let errs = lint_trace(&rec.to_json(&TraceOrigin {
+                id: "x",
+                seed: sc.seed,
+                scenario: &sc.id,
+            }));
             assert!(errs.is_empty(), "{} {}: {errs:?}", sc.id, rec.actor);
         }
     }
 }
 
-fn scenario(id: &str) -> guardedsleep_sim::scenario::Scenario {
+/// A world with the log canary on that has run to its end without a violation.
+fn canary_world_after_run(sc: &Scenario) -> World {
+    let mut world = World::new(sc, 1, false).unwrap();
+    world.enable_log_canary();
+    world.run();
+    assert!(world.violations.is_empty(), "{:?}", world.violations);
+    world
+}
+
+fn scenario(id: &str) -> Scenario {
     load_scenarios()
         .unwrap()
         .into_iter()
@@ -140,10 +161,7 @@ fn a_planted_leak_fails_the_run_and_the_message_hides_the_value() {
     ];
     // One world for every plant: the run-time parent secret is known after the run, and each
     // plant is a distinct (canary, encoding, kind) so none hides behind another.
-    let mut world = guardedsleep_sim::world::World::new(&sc, 1, false).unwrap();
-    world.enable_log_canary();
-    world.run();
-    assert!(world.violations.is_empty(), "{:?}", world.violations);
+    let mut world = canary_world_after_run(&sc);
     for (n, (name, text)) in planted.into_iter().enumerate() {
         let before = world.violations.len();
         world.log_line(
@@ -164,7 +182,7 @@ fn a_planted_leak_fails_the_run_and_the_message_hides_the_value() {
 #[test]
 fn a_leak_in_a_wire_payload_is_caught_for_secrets_but_not_for_room_ids() {
     let sc = scenario("happy-path");
-    let mut world = guardedsleep_sim::world::World::new(&sc, 1, false).unwrap();
+    let mut world = World::new(&sc, 1, false).unwrap();
     world.enable_log_canary();
     let room =
         guardedsleep_core::pairing::derive_room_id(&guardedsleep_sim::world::synthetic_psk("A"));
@@ -186,10 +204,7 @@ fn issued_turn_credentials_are_canaries_and_the_wire_exemption_does_not_cover_th
         set.names()
     );
     // What an unredacted Debug of the frame would print, as wire text and as log text.
-    let mut world = guardedsleep_sim::world::World::new(&sc, 1, false).unwrap();
-    world.enable_log_canary();
-    world.run();
-    assert!(world.violations.is_empty(), "{:?}", world.violations);
+    let mut world = canary_world_after_run(&sc);
     let leak = r#"MailboxFrame { id: 0, bytes: "{\"type\":\"ice_servers\",\"credential\":\"simcred1\"}" }"#;
     world.log_line(0, "planted", leak, true);
     assert!(

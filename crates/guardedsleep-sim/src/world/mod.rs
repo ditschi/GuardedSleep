@@ -48,7 +48,8 @@ mod synth;
 mod timejump;
 
 use self::events::{ActorEv, Ev, PeerEv, RelayEv, SdpKind};
-use self::ids::{ActorIx, PcHandle, PcRef, SockIx};
+pub(crate) use self::ids::{ActorIx, PcHandle};
+use self::ids::{PcRef, SockIx};
 pub use self::model::{Actor, EvRec, ToClient, Via};
 use self::model::{
     Conn, Delivery, Fault, FaultKind, Flow, Frame, RoomKey, Seat, Server, SockOwner,
