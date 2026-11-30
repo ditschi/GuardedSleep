@@ -19,7 +19,11 @@ fn an_empty_stun_list_fails() {
 #[test]
 fn one_stun_server_is_enough_since_the_third_party_entries_went() {
     let mut l = good();
-    l.stun = vec![stun("gs.example.net", 3478, "Project")];
+    l.stun = vec![Stun {
+        host: "gs.example.net".into(),
+        operator: "Project".into(),
+        ..stun()
+    }];
     assert_eq!(validate(&l, today()), Report::default());
 }
 

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use super::rules::{is_allowed_country, plain_text, valid_host, valid_path, valid_policy};
+use super::rules::Rule;
 use super::{Date, Lists, ProjectServer, STALE_AFTER_MONTHS};
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -29,16 +29,19 @@ struct Common<'a> {
 impl Common<'_> {
     fn check(&self, today: Date, report: &mut Report) {
         let what = self.what;
-        if !plain_text(self.operator) {
+        if !Rule::PlainText.accepts(self.operator) {
             report.error(format!("{what}: operator must be plain printable text"));
         }
-        if !is_allowed_country(self.country) {
+        if !Rule::Country.accepts(self.country) {
             report.error(format!(
                 "{what}: country {:?} is not an EU, EEA or CH ISO 3166-1 alpha-2 code",
                 self.country
             ));
         }
-        if self.policy.is_some_and(|link| !valid_policy(link)) {
+        if self
+            .policy
+            .is_some_and(|link| !Rule::HttpsLink.accepts(link))
+        {
             report.error(format!("{what}: privacy_policy must be an https:// link"));
         }
         self.check_vetted(today, report);
@@ -55,7 +58,7 @@ impl Common<'_> {
                     "{what}: last_vetted {last_vetted} is in the future"
                 ));
             }
-            Some(d) if d.older_than_months(STALE_AFTER_MONTHS, today) => {
+            Some(d) if d.is_stale(today) => {
                 report.warnings.push(format!(
                     "{what}: last vetted {last_vetted} is more than {STALE_AFTER_MONTHS} months ago, re-vet it"
                 ));
@@ -71,7 +74,7 @@ pub fn validate(lists: &Lists, today: Date) -> Report {
     let mut endpoints = BTreeSet::new();
     for s in &lists.stun {
         let what = format!("stun {}:{}", s.host, s.port);
-        if !valid_host(&s.host) {
+        if !Rule::Host.accepts(&s.host) {
             report.error(format!("{what}: host must be a lower-case DNS name"));
         }
         if s.port == 0 {
@@ -102,7 +105,7 @@ const PROJECT: &str = "project server";
 /// can land before the owner has the pages; `live` needs both as https:// links.
 fn validate_project(p: &ProjectServer, today: Date, report: &mut Report) {
     check_project_address(p, report);
-    if !plain_text(&p.hoster) {
+    if !Rule::PlainText.accepts(&p.hoster) {
         report.error(format!("{PROJECT}: hoster must be plain printable text"));
     }
     check_project_links(p, report);
@@ -117,10 +120,10 @@ fn validate_project(p: &ProjectServer, today: Date, report: &mut Report) {
 }
 
 fn check_project_address(p: &ProjectServer, report: &mut Report) {
-    if !valid_host(&p.host) {
+    if !Rule::Host.accepts(&p.host) {
         report.error(format!("{PROJECT}: host must be a lower-case DNS name"));
     }
-    if !valid_path(&p.path) {
+    if !Rule::WsPath.accepts(&p.path) {
         report.error(format!(
             "{PROJECT}: path must start with / and use only letters, digits and /-_."
         ));
@@ -129,7 +132,10 @@ fn check_project_address(p: &ProjectServer, report: &mut Report) {
 
 /// The imprint must be an https:// link if present; a live server needs both pages.
 fn check_project_links(p: &ProjectServer, report: &mut Report) {
-    if p.imprint.as_deref().is_some_and(|link| !valid_policy(link)) {
+    if p.imprint
+        .as_deref()
+        .is_some_and(|link| !Rule::HttpsLink.accepts(link))
+    {
         report.error(format!("{PROJECT}: imprint must be an https:// link"));
     }
     if !p.is_live() {

@@ -6,11 +6,12 @@ mod validate;
 
 use super::validate::Report;
 
-pub fn stun(host: &str, port: u16, operator: &str) -> Stun {
+/// A valid entry; tests override the fields they care about with struct update syntax.
+pub fn stun() -> Stun {
     Stun {
-        host: host.into(),
-        port,
-        operator: operator.into(),
+        host: "a.example.net".into(),
+        port: 3478,
+        operator: "A".into(),
         country: "DE".into(),
         privacy_policy: None,
         last_vetted: "2026-10-23".into(),
@@ -42,10 +43,21 @@ pub fn good() -> Lists {
     Lists {
         project: project(),
         stun: vec![
-            stun("a.example.net", 3478, "A"),
-            stun("a.example.net", 443, "A"),
-            stun("b.example.net", 3478, "B"),
-            stun("c.example.net", 3478, "C"),
+            stun(),
+            Stun {
+                port: 443,
+                ..stun()
+            },
+            Stun {
+                host: "b.example.net".into(),
+                operator: "B".into(),
+                ..stun()
+            },
+            Stun {
+                host: "c.example.net".into(),
+                operator: "C".into(),
+                ..stun()
+            },
         ],
     }
 }

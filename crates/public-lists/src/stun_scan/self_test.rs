@@ -1,8 +1,6 @@
 //! The check proves itself before it is trusted.
 
-use std::collections::BTreeSet;
-
-use super::scan_text;
+use super::{Allowlist, SourceFile, scan_text};
 
 /// One self-test case: a text scanned at a path, and what the scan must find.
 struct Case<'a> {
@@ -13,8 +11,12 @@ struct Case<'a> {
     failure: &'a str,
 }
 
-fn run(case: &Case, allowed: &BTreeSet<String>) -> Result<(), String> {
-    let found = scan_text(case.path, case.text, allowed);
+fn run(case: &Case, allowed: &Allowlist) -> Result<(), String> {
+    let file = SourceFile {
+        path: case.path,
+        text: case.text,
+    };
+    let found = scan_text(&file, allowed);
     if found.len() == case.expect {
         return Ok(());
     }
@@ -24,7 +26,7 @@ fn run(case: &Case, allowed: &BTreeSet<String>) -> Result<(), String> {
 /// The Google STUN host must be caught and a listed host must pass. Returns an error text when
 /// the scanner is broken.
 pub fn self_test() -> Result<(), String> {
-    let allowed: BTreeSet<String> = ["stun.nextcloud.com".to_owned()].into();
+    let allowed: Allowlist = ["stun.nextcloud.com".to_owned()].into_iter().collect();
     let cases = [
         Case {
             path: "self-test",

@@ -1,9 +1,8 @@
 //! The files below the repository root that the lint reads.
 
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use super::scan_text;
+use super::{Allowlist, SourceFile, scan_text};
 
 /// Directories scanned below the repository root: the clients, the server defaults, the images and
 /// the scripts. Documentation and OpenSpec text are covered by `scripts/lib/no-google-stun.sh`.
@@ -58,7 +57,7 @@ fn walk(dir: &Path, root: &Path, files: &mut Vec<PathBuf>) {
 }
 
 /// Scans the client, server, image and script trees below `root`.
-pub fn scan_tree(root: &Path, allowed: &BTreeSet<String>) -> Vec<String> {
+pub fn scan_tree(root: &Path, allowed: &Allowlist) -> Vec<String> {
     let mut files = Vec::new();
     for r in ROOTS {
         walk(&root.join(r), root, &mut files);
@@ -73,7 +72,11 @@ pub fn scan_tree(root: &Path, allowed: &BTreeSet<String>) -> Vec<String> {
             continue; // binary
         };
         let rel = file.strip_prefix(root).unwrap_or(&file).to_string_lossy();
-        findings.extend(scan_text(&rel, &text, allowed));
+        let source = SourceFile {
+            path: &rel,
+            text: &text,
+        };
+        findings.extend(scan_text(&source, allowed));
     }
     findings
 }

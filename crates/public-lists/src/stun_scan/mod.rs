@@ -10,47 +10,55 @@
 //! built-in STUN of a configured relay), reserved documentation and test names, loopback and
 //! private literals are fine: they are not a public service.
 
-use std::collections::BTreeSet;
-
-mod exempt;
+mod host;
 mod hosts;
 mod self_test;
 mod syntax;
 mod tree;
 
+pub use host::Allowlist;
 pub use self_test::self_test;
 pub use tree::scan_tree;
 
-use exempt::exempt;
-use hosts::{Sighting, stun_hosts_in, turn_hosts_in};
+use hosts::{Keyword, Sighting};
 
 /// Paths where `turn:` / `turns:` URLs may name any host (test fixtures and the gate stack).
 const TURN_TEST_PATHS: &[&str] = &["apps/e2e/", "docker/", "scripts/poc/"];
 
+/// A text and the path it was read from.
+pub struct SourceFile<'a> {
+    pub path: &'a str,
+    pub text: &'a str,
+}
+
 /// Findings in one text: each is `"<path>:<line>: <host>"`.
 /// `allowed` holds the `data/stun-servers.json` hosts and the project server host.
-pub fn scan_text(path: &str, text: &str, allowed: &BTreeSet<String>) -> Vec<String> {
-    let unlisted = |sighting: &Sighting| {
-        let h = sighting.host.to_ascii_lowercase();
-        !allowed.contains(&h) && !exempt(&h)
-    };
-    let mut out: Vec<String> = stun_hosts_in(text)
+pub fn scan_text(file: &SourceFile, allowed: &Allowlist) -> Vec<String> {
+    let path = file.path;
+    let unlisted = |sighting: &Sighting| !allowed.permits(&sighting.host);
+    let mut out: Vec<String> = file
+        .hosts_named(Keyword::Stun)
         .iter()
         .filter(|s| unlisted(s))
         .map(|s| {
             format!(
                 "{path}:{}: STUN host {} is not in data/stun-servers.json",
-                s.line, s.host
+                s.line, s.host.0
             )
         })
         .collect();
     if !TURN_TEST_PATHS.iter().any(|p| path.starts_with(p)) {
-        out.extend(turn_hosts_in(text).iter().filter(|s| unlisted(s)).map(|s| {
-            format!(
-                "{path}:{}: TURN host {} is not the project server or in data/stun-servers.json",
-                s.line, s.host
-            )
-        }));
+        out.extend(
+            file.hosts_named(Keyword::Turn)
+                .iter()
+                .filter(|s| unlisted(s))
+                .map(|s| {
+                    format!(
+                        "{path}:{}: TURN host {} is not the project server or in data/stun-servers.json",
+                        s.line, s.host.0
+                    )
+                }),
+        );
     }
     out
 }
