@@ -23,6 +23,8 @@
     )
 )]
 
+use serde::{Deserialize, Serialize};
+
 mod admission;
 mod client_encode;
 mod client_message;
@@ -40,6 +42,17 @@ mod words;
 #[cfg(test)]
 mod tests;
 
+// The two device roles of a pairing. Defined here, not in a submodule, so the type keeps its
+// path `protocol::Role` in the API snapshots of the bindings (and gets no doc line in the
+// generated TypeScript).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum Role {
+    Baby,
+    Parent,
+}
+
 /// Wire protocol version (ADR-017 §1). v2 and v3 peers never mix.
 pub const PROTOCOL_VERSION: u32 = 3;
 /// Only used by the v2 characterization parser and the `pair_mac` v2 vectors.
@@ -56,7 +69,6 @@ pub use device_status::{
     DeviceStatus, Dnd, MAX_NEXT_ALARM_MIN, MAX_UNIT_WARNINGS, NEXT_ALARM_STEP_MIN, Ringer,
     UnitWarning,
 };
-pub use role::Role;
 pub use server_message::{IceServersFrame, Member, ServerMessage, parse_server_message};
 pub use signal::{
     IceCandidate, MAX_BUNDLED_CANDIDATES, SignalPayload, parse_signal_payload, signal_payload_json,

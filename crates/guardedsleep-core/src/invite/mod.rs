@@ -37,6 +37,10 @@
     )
 )]
 
+use serde::{Deserialize, Serialize};
+
+use crate::mailbox::MailboxKind;
+
 mod address;
 mod build;
 mod error;
@@ -59,8 +63,30 @@ pub const MAX_INVITE_BYTES: usize = 300;
 
 pub(crate) use address::is_hostname;
 pub use build::build_invite;
-pub use error::InviteError;
 pub use filter::filter_only_local;
 pub use grammar::validate_mailboxes;
-pub use model::{Invite, InviteMailbox};
+pub use model::Invite;
 pub use parse::parse_invite;
+
+// The two types below live here, not in submodules, so they keep their paths
+// `invite::InviteError` and `invite::InviteMailbox` in the API snapshots of the bindings.
+
+/// Why a text is not an acceptable invite. The platform maps each variant to its own copy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InviteError {
+    /// Not a v4 GuardedSleep invite (foreign text, wrong version, bad key, bad mailbox, too long, no
+    /// expiry).
+    NotOurCode,
+    /// Empty text, or JSON-looking text that is not complete JSON (most likely cut off in a copy).
+    IncompletePaste,
+    /// A valid invite whose expiry has passed.
+    Expired,
+}
+
+/// One mailbox of an invite: its kind and the URL the platform opens (`wss://host[:port][/path]` for a relay, `ws://ip:port` for a LAN mailbox).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub struct InviteMailbox {
+    pub kind: MailboxKind,
+    pub url: String,
+}

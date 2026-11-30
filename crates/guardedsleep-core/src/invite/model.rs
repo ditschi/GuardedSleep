@@ -1,18 +1,8 @@
 //! What an invite carries.
 
-use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
-use super::PSK_LEN;
-use crate::mailbox::MailboxKind;
-
-/// One mailbox of an invite: its kind and the URL the platform opens (`wss://host[:port][/path]` for a relay, `ws://ip:port` for a LAN mailbox).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
-pub struct InviteMailbox {
-    pub kind: MailboxKind,
-    pub url: String,
-}
+use super::{InviteMailbox, PSK_LEN};
 
 /// A parsed invite. The PSK is wiped on drop and never printed (`Debug` is redacted).
 #[derive(Clone)]

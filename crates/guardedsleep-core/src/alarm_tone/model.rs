@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::AlarmTone;
+
 /// One sine component of a segment.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
@@ -32,17 +34,6 @@ impl ToneSegment {
     pub fn peak(&self) -> f64 {
         self.partials.iter().map(|p| p.amplitude).sum()
     }
-}
-
-/// A tone: a soft reminder (level 2, every 10 s, and a baby device stopped on purpose) and one
-/// cycle of the looping alarm (level 3). The alarm cycle includes its trailing pause.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
-pub struct AlarmTone {
-    /// One of the stable ids (`AlarmToneId::as_str`).
-    pub id: String,
-    pub soft: Vec<ToneSegment>,
-    pub alarm: Vec<ToneSegment>,
 }
 
 impl AlarmTone {

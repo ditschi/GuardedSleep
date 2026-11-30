@@ -21,8 +21,11 @@
     )
 )]
 
+use serde::{Deserialize, Serialize};
+
 use crate::attempt::Attempt;
 use crate::noise::NoiseGate;
+use crate::protocol::{IceCandidate, Role};
 
 mod attempt_events;
 mod audio;
@@ -30,7 +33,6 @@ mod build;
 mod config;
 mod error;
 mod handle;
-mod input;
 mod lifecycle;
 mod output;
 mod signaling;
@@ -38,10 +40,93 @@ mod signaling;
 #[cfg(test)]
 mod tests;
 
-pub use config::SessionConfig;
-pub use error::ConfigError;
-pub use input::Input;
-pub use output::{Action, SessionEvent, SessionState};
+pub use output::{SessionEvent, SessionState};
+
+// The public types of the session stay in this file: they keep the paths `session::Input`,
+// `session::Action`, `session::SessionConfig` and `session::ConfigError` in the API snapshots of
+// the bindings. Their impls live in the submodules.
+
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub struct SessionConfig {
+    pub role: Role,
+    pub room_id: String,
+    /// QR pairing PSK (base64url). `None` disables `pair_proof` (dev only).
+    pub psk_b64url: Option<String>,
+    pub heartbeat_interval_ms: u64,
+    /// The session ends (parent: with `LinkLost`) when the verified peer sent no DataChannel
+    /// message for this long.
+    pub heartbeat_stale_ms: u64,
+    pub pairing_timeout_ms: u64,
+    pub noise_threshold: f64,
+    pub noise_hold_ms: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ConfigError {
+    InvalidRoomId,
+    InvalidPsk,
+    InvalidTiming,
+    InvalidSeed,
+    InvalidParentSecret,
+    InvalidProjectHost,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum Input {
+    SignalingOpen,
+    SignalingMessage {
+        text: String,
+    },
+    SignalingClosed,
+    /// After the platform applied its own offer/answer via `setLocalDescription`.
+    LocalDescription {
+        sdp_type: String,
+        sdp: String,
+    },
+    LocalIceCandidate {
+        candidate: IceCandidate,
+    },
+    DataChannelOpen,
+    DataChannelMessage {
+        text: String,
+    },
+    DataChannelClosed,
+    /// `RTCPeerConnectionState` as lowercase string (`connected`, `failed`, …).
+    PeerConnectionState {
+        state: String,
+    },
+    /// Baby: microphone RMS 0..1, sampled ~10 Hz.
+    AudioLevel {
+        rms: f64,
+    },
+    /// Parent: ask the baby unit to stream audio continuously.
+    SetListen {
+        enabled: bool,
+    },
+    /// Parent: ask the baby unit for one synthetic alert.
+    RequestProbe,
+    /// Timer tick; platforms call this at least every 500 ms.
+    Tick,
+    Close,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum Action {
+    SendSignaling { text: String },
+    CreateOffer,
+    SetRemoteDescription { sdp_type: String, sdp: String },
+    CreateAnswer,
+    AddIceCandidate { candidate: IceCandidate },
+    SendData { text: String },
+    SetMicEnabled { enabled: bool },
+    Emit { event: SessionEvent },
+    CloseTransport,
+}
 
 /// What the microphone is enabled for: the parent listening, or the baby's noise gate.
 struct Mic {

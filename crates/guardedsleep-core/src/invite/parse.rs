@@ -5,8 +5,9 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde_json::{Map, Value};
 use zeroize::Zeroizing;
 
+use super::InviteMailbox;
 use super::grammar::parse_entry;
-use super::model::{Invite, InviteMailbox};
+use super::model::Invite;
 use super::{INVITE_VERSION, InviteError, MAX_INVITE_BYTES, MAX_MAILBOXES, PSK_LEN};
 
 /// Parses a scanned QR text or a pasted code. Surrounding whitespace is ignored. `now_epoch_s` is

@@ -4,8 +4,8 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde_json::json;
 
+use super::InviteMailbox;
 use super::grammar::{entry_text, parse_entry};
-use super::model::InviteMailbox;
 use super::{INVITE_VERSION, InviteError, MAX_INVITE_BYTES, MAX_MAILBOXES, PSK_LEN};
 use crate::mailbox::MailboxKind;
 

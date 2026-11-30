@@ -3,7 +3,7 @@
 use serde_json::{Map, Value, json};
 
 use super::PROTOCOL_VERSION;
-use super::role::Role;
+use super::Role;
 
 const MAX_ID_LEN: usize = 128;
 

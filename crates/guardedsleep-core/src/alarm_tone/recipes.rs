@@ -1,7 +1,8 @@
 //! The recipe of every tone, and the resolution of a stored id.
 
+use super::AlarmTone;
 use super::id::AlarmToneId;
-use super::model::{AlarmTone, TonePartial, ToneSegment};
+use super::model::{TonePartial, ToneSegment};
 use super::segments::{gap, note, note_with_overtone};
 
 fn tone(id: AlarmToneId, soft: Vec<ToneSegment>, alarm: Vec<ToneSegment>) -> AlarmTone {

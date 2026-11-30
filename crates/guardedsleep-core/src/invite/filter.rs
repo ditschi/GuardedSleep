@@ -1,6 +1,6 @@
 //! The "only same Wi-Fi or my own server" rule.
 
-use super::model::InviteMailbox;
+use super::InviteMailbox;
 use crate::mailbox::MailboxKind;
 
 /// "Only same Wi-Fi or my own server": the set without every `relay` entry whose host is

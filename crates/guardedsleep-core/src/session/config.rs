@@ -1,24 +1,7 @@
 //! The settings of a session.
 
-use serde::{Deserialize, Serialize};
-
+use super::SessionConfig;
 use crate::protocol::Role;
-
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
-pub struct SessionConfig {
-    pub role: Role,
-    pub room_id: String,
-    /// QR pairing PSK (base64url). `None` disables `pair_proof` (dev only).
-    pub psk_b64url: Option<String>,
-    pub heartbeat_interval_ms: u64,
-    /// The session ends (parent: with `LinkLost`) when the verified peer sent no DataChannel
-    /// message for this long.
-    pub heartbeat_stale_ms: u64,
-    pub pairing_timeout_ms: u64,
-    pub noise_threshold: f64,
-    pub noise_hold_ms: u64,
-}
 
 // Hand-written so the PSK can never reach a log through `{:?}`.
 impl std::fmt::Debug for SessionConfig {

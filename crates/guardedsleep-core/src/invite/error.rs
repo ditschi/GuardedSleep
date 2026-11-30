@@ -1,16 +1,6 @@
 //! Why a text is not an acceptable invite.
 
-/// Why a text is not an acceptable invite. The platform maps each variant to its own copy.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum InviteError {
-    /// Not a v4 GuardedSleep invite (foreign text, wrong version, bad key, bad mailbox, too long, no
-    /// expiry).
-    NotOurCode,
-    /// Empty text, or JSON-looking text that is not complete JSON (most likely cut off in a copy).
-    IncompletePaste,
-    /// A valid invite whose expiry has passed.
-    Expired,
-}
+use super::InviteError;
 
 impl InviteError {
     /// Stable snake_case key, used in conformance vectors and at the WASM boundary.

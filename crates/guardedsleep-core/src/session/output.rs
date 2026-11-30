@@ -2,22 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::protocol::IceCandidate;
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
-pub enum Action {
-    SendSignaling { text: String },
-    CreateOffer,
-    SetRemoteDescription { sdp_type: String, sdp: String },
-    CreateAnswer,
-    AddIceCandidate { candidate: IceCandidate },
-    SendData { text: String },
-    SetMicEnabled { enabled: bool },
-    Emit { event: SessionEvent },
-    CloseTransport,
-}
+use super::Action;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

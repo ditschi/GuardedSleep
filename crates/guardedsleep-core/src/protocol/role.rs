@@ -1,15 +1,8 @@
 //! The two device roles of a pairing.
 
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
-pub enum Role {
-    Baby,
-    Parent,
-}
+use super::Role;
 
 impl Role {
     pub fn as_str(self) -> &'static str {

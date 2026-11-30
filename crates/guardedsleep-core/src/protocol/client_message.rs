@@ -3,9 +3,9 @@
 use serde::Serialize;
 use serde_json::{Map, Value};
 
+use super::Role;
 use super::client_encode::valid_room_id;
 use super::fields::object;
-use super::role::Role;
 
 /// A message from a client to the signaling relay. Mirrors `parseClientMessage` of the TypeScript
 /// package, plus the admission `admit`.

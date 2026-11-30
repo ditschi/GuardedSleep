@@ -1,8 +1,8 @@
 //! The compact mailbox entry (`<kind>:<address>`) and the checks of a mailbox set.
 
+use super::InviteMailbox;
 use super::MAX_MAILBOXES;
 use super::address::{is_relay_address, lan_authority};
-use super::model::InviteMailbox;
 use crate::mailbox::MailboxKind;
 
 /// The compact entry for a mailbox URL, or `None` when the scheme does not match the kind. The
