@@ -49,7 +49,8 @@ impl World {
         if let Some(original) = nonce_of(&payload).filter(|_| recompute) {
             nonce = original;
         }
-        let rewritten = rewrite_message(psk, &payload, nonce, confuse);
+        let rewritten =
+            seal_key(psk).and_then(|key| rewrite_message(&key, &payload, nonce, confuse));
         rewritten.unwrap_or(payload)
     }
 

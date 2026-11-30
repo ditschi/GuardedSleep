@@ -1,6 +1,7 @@
 //! Challenges: expiry, reuse and reply limits.
 
 use super::common::{Forged, Pair, sid};
+use crate::envelope::units::{Challenge, Seq};
 use crate::envelope::{
     CHALLENGE_MIN_INTERVAL_MS, CHALLENGE_VALID_MS, MessageClass, NO_CHALLENGE, OpenError,
     REPLY_BUDGET, REPLY_BUDGET_WINDOW_MS, SessionId,
@@ -19,7 +20,9 @@ fn an_old_here_makes_one_challenge_reply_and_never_confirms() {
     assert_ne!(r.challenge, NO_CHALLENGE);
     assert!(!o.confirmed);
     // The same session again within the challenge's life: no second reply.
-    let again = Forged::here(Role::Parent, old_parent, 41).seq(1).seal(&p.k);
+    let again = Forged::here(Role::Parent, old_parent, 41)
+        .seq(Seq(1))
+        .seal(&p.k);
     p.t += 10_000;
     assert!(p.baby_opens(&again).unwrap().reply.is_none());
     assert_eq!(p.baby.peer_session(), Some(p.parent.own_session()));
@@ -33,7 +36,7 @@ fn a_dead_candidates_challenge_expires_and_may_be_asked_again() {
     let first = p.parent_intro(ghost, 50);
     assert!(p.baby_opens(&first).unwrap().reply.is_some());
     p.t += CHALLENGE_VALID_MS + 1;
-    let second = Forged::here(Role::Parent, ghost, 51).seq(1).seal(&p.k);
+    let second = Forged::here(Role::Parent, ghost, 51).seq(Seq(1)).seal(&p.k);
     assert!(p.baby_opens(&second).unwrap().reply.is_some());
 }
 
@@ -49,7 +52,7 @@ fn answered_after(
     p.t += 20_000;
     let r = p.baby_opens(&intro).unwrap().reply.unwrap();
     p.t += delay_ms;
-    let answer = p.ghost_echo(ghost, r.challenge, nonces.1);
+    let answer = p.ghost_echo(ghost, Challenge(r.challenge), nonces.1);
     (p, answer)
 }
 
@@ -79,30 +82,30 @@ fn a_reused_or_foreign_challenge_is_refused() {
     p.t += 6_000;
     let rb_ = p.baby_opens(&p.parent_intro(b, 71)).unwrap().reply.unwrap();
     // B echoes A's challenge: not open for B.
-    let foreign = p.ghost_echo(b, ra.challenge, 72);
+    let foreign = p.ghost_echo(b, Challenge(ra.challenge), 72);
     assert_eq!(p.baby_opens(&foreign), Err(OpenError::BadChallenge));
     // A uses its own challenge: promotes.
-    let own = p.ghost_echo(a, ra.challenge, 73);
+    let own = p.ghost_echo(a, Challenge(ra.challenge), 73);
     assert!(p.baby_opens(&own).unwrap().confirmed);
     // The consumed challenge presented by another session is refused.
     let consumed = Forged::here(Role::Parent, b, 75)
         .to(p.baby.own_session())
-        .seq(3)
-        .echo(ra.challenge)
+        .seq(Seq(3))
+        .echo(Challenge(ra.challenge))
         .seal(&p.k);
     assert_eq!(p.baby_opens(&consumed), Err(OpenError::BadChallenge));
     // B's own challenge still works once, and then B is the confirmed session.
     let b_own = Forged::here(Role::Parent, b, 76)
         .to(p.baby.own_session())
-        .seq(4)
-        .echo(rb_.challenge)
+        .seq(Seq(4))
+        .echo(Challenge(rb_.challenge))
         .seal(&p.k);
     assert!(p.baby_opens(&b_own).unwrap().confirmed);
     assert!(p.baby.is_retired(&a));
     // An echo from a session never seen has no challenge to answer.
     let unseen = Forged::here(Role::Parent, sid(0x83), 78)
         .to(p.baby.own_session())
-        .echo(rb_.challenge)
+        .echo(Challenge(rb_.challenge))
         .seal(&p.k);
     assert_eq!(p.baby_opens(&unseen), Err(OpenError::BadChallenge));
 }
@@ -111,8 +114,8 @@ fn a_reused_or_foreign_challenge_is_refused() {
 fn non_here_messages_must_not_carry_challenge_fields() {
     let mut p = Pair::confirmed();
     let s = p
-        .baby_forges(MessageClass::Control, 50, 80)
-        .challenge([1; 16])
+        .baby_forges(MessageClass::Control, Seq(50), 80)
+        .challenge(Challenge([1; 16]))
         .seal(&p.k);
     assert_eq!(p.parent_opens(&s), Err(OpenError::Malformed));
 }

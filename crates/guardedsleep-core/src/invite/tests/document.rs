@@ -16,7 +16,11 @@ fn size_limit_is_300_bytes_trimmed() {
     };
     let make = |len: usize| {
         let host = format!("{}.example", pad(len));
-        payload("4", &good_key(), &format!(r#"["r:{host}"]"#), "4000000000")
+        Document {
+            mailboxes: format!(r#"["r:{host}"]"#),
+            ..Document::valid()
+        }
+        .text()
     };
     let base = make(1).len();
     let at_limit = make(1 + MAX_INVITE_BYTES - base);
@@ -30,28 +34,49 @@ fn size_limit_is_300_bytes_trimmed() {
 
 #[test]
 fn surrounding_whitespace_is_ignored() {
-    assert!(parse(&format!("  \n{}\n ", good(NOW + 5))).is_ok());
+    assert!(parse(&format!("  \n{}\n ", Document::expiring_at(NOW + 5).text())).is_ok());
 }
 
 #[test]
 fn expiry_boundary() {
-    assert!(parse(&good(NOW + 1)).is_ok());
-    assert_eq!(parse(&good(NOW)), Err(InviteError::Expired));
-    assert_eq!(parse(&good(NOW - 1)), Err(InviteError::Expired));
+    assert!(parse(&Document::expiring_at(NOW + 1).text()).is_ok());
+    assert_eq!(
+        parse(&Document::expiring_at(NOW).text()),
+        Err(InviteError::Expired)
+    );
+    assert_eq!(
+        parse(&Document::expiring_at(NOW - 1).text()),
+        Err(InviteError::Expired)
+    );
 }
 
 #[test]
 fn rejects_other_versions_including_v3() {
-    let t = payload("2", &good_key(), r#"["r:h.example"]"#, "4000000000");
+    let t = Document {
+        version: "2".into(),
+        mailboxes: r#"["r:h.example"]"#.into(),
+        ..Document::valid()
+    }
+    .text();
     assert_eq!(parse(&t), Err(InviteError::NotOurCode));
-    let t = payload(r#""4""#, &good_key(), r#"["r:h.example"]"#, "4000000000");
+    let t = Document {
+        version: r#""4""#.into(),
+        mailboxes: r#"["r:h.example"]"#.into(),
+        ..Document::valid()
+    }
+    .text();
     assert_eq!(parse(&t), Err(InviteError::NotOurCode));
     let v3 = format!(
         r#"{{"v":3,"k":"{}","s":["wss://h.example"],"x":4000000000}}"#,
         good_key()
     );
     assert_eq!(parse(&v3), Err(InviteError::NotOurCode));
-    let v3_with_m = payload("3", &good_key(), r#"["r:h.example"]"#, "4000000000");
+    let v3_with_m = Document {
+        version: "3".into(),
+        mailboxes: r#"["r:h.example"]"#.into(),
+        ..Document::valid()
+    }
+    .text();
     assert_eq!(parse(&v3_with_m), Err(InviteError::NotOurCode));
 }
 
@@ -61,7 +86,12 @@ fn rejects_bad_key() {
     let long = URL_SAFE_NO_PAD.encode([0u8; 33]);
     let padded = format!("{}=", good_key());
     for k in [short, long, padded, "not base64!".into(), String::new()] {
-        let t = payload("4", &k, r#"["r:h.example"]"#, "4000000000");
+        let t = Document {
+            key: k.clone(),
+            mailboxes: r#"["r:h.example"]"#.into(),
+            ..Document::valid()
+        }
+        .text();
         assert_eq!(parse(&t), Err(InviteError::NotOurCode), "{k}");
     }
 }
@@ -69,7 +99,12 @@ fn rejects_bad_key() {
 #[test]
 fn rejects_missing_or_bad_expiry() {
     for x in ["0", "-5", "1.5", r#""4000000000""#, "null"] {
-        let t = payload("4", &good_key(), r#"["r:h.example"]"#, x);
+        let t = Document {
+            mailboxes: r#"["r:h.example"]"#.into(),
+            expiry: x.into(),
+            ..Document::valid()
+        }
+        .text();
         assert_eq!(parse(&t), Err(InviteError::NotOurCode), "{x}");
     }
     let no_x = format!(r#"{{"v":4,"k":"{}","m":["r:h.example"]}}"#, good_key());
@@ -78,7 +113,7 @@ fn rejects_missing_or_bad_expiry() {
 
 #[test]
 fn cut_off_json_is_incomplete() {
-    let t = good(NOW + 5);
+    let t = Document::expiring_at(NOW + 5).text();
     assert_eq!(parse(&t[..t.len() - 10]), Err(InviteError::IncompletePaste));
     assert_eq!(parse("   "), Err(InviteError::IncompletePaste));
     assert_eq!(parse(""), Err(InviteError::IncompletePaste));
@@ -100,7 +135,7 @@ fn other_text_is_not_our_code() {
 
 #[test]
 fn debug_does_not_reveal_the_key() {
-    let inv = parse(&good(NOW + 5)).unwrap();
+    let inv = parse(&Document::expiring_at(NOW + 5).text()).unwrap();
     let dbg = format!("{inv:?}");
     assert!(!dbg.contains(&good_key()));
     assert!(!dbg.contains("[0, 1, 2"));

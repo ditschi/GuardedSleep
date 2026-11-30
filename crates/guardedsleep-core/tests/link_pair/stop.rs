@@ -68,7 +68,9 @@ fn stop_envelope(w: &mut World, node: usize) -> Value {
     let stops: Vec<_> = signals_in(&acts)
         .into_iter()
         .filter(|(_, p)| {
-            decode_message(&psk_of(w, node), p).is_some_and(|m| m["type"] == "stop_notice")
+            seal_key(&psk_of(w, node))
+                .and_then(|k| decode_message(&k, p))
+                .is_some_and(|m| m["type"] == "stop_notice")
         })
         .collect();
     assert_eq!(stops.len(), 1, "exactly one stop on the relay");

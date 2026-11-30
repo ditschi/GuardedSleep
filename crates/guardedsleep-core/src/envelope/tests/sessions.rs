@@ -1,7 +1,7 @@
 //! Session rules: recipients, senders, retired and candidate sessions.
 
 use super::common::{Forged, Pair, sid};
-use crate::envelope::units::Nonce;
+use crate::envelope::units::{Nonce, Seq};
 use crate::envelope::{MessageClass, OpenError, Outbound, SessionId};
 use crate::protocol::Role;
 
@@ -10,7 +10,7 @@ fn a_resealed_copy_with_a_new_id_but_an_old_seq_is_rejected() {
     let mut p = Pair::confirmed();
     let a = p.baby_sends(MessageClass::Control, b"x");
     let seq = p.parent_opens(&a).unwrap().seq;
-    let again = p.baby_forges(MessageClass::Control, seq, 9).seal(&p.k);
+    let again = p.baby_forges(MessageClass::Control, Seq(seq), 9).seal(&p.k);
     assert_eq!(p.parent_opens(&again), Err(OpenError::ReplayedSeq));
 }
 
@@ -28,7 +28,7 @@ fn a_here_from_the_confirmed_session_is_checked_for_seq_too() {
     assert!(p.parent_opens(&h).is_ok());
     let seq = p.baby.next_seq.unwrap() - 1;
     let stale = Forged::here(Role::Baby, p.baby.own_session(), 10)
-        .seq(seq)
+        .seq(Seq(seq))
         .seal(&p.k);
     assert_eq!(p.parent_opens(&stale), Err(OpenError::ReplayedSeq));
 }
@@ -79,7 +79,7 @@ fn a_stored_stop_from_a_retired_sender_session_is_rejected() {
     p.restart_baby();
     let stored = Forged::new(Role::Baby, MessageClass::Control, old_baby, 3)
         .to(p.parent.own_session())
-        .seq(7)
+        .seq(Seq(7))
         .seal(&p.k);
     assert_eq!(p.parent_opens(&stored), Err(OpenError::RetiredSender));
     let old_here = Forged::here(Role::Baby, old_baby, 4).seal(&p.k);
@@ -97,7 +97,7 @@ fn a_stored_candidate_stop_never_promotes() {
     // Its stored stop names our session, but only a challenge can promote.
     let stop = Forged::new(Role::Baby, MessageClass::Control, ghost, 21)
         .to(p.parent.own_session())
-        .seq(1)
+        .seq(Seq(1))
         .seal(&p.k);
     assert_eq!(p.parent_opens(&stop), Err(OpenError::WrongSender));
     assert_eq!(p.parent.peer_session(), Some(p.baby.own_session()));
@@ -123,7 +123,7 @@ fn a_delayed_here_from_a_superseded_session_does_not_displace_the_newer_one() {
     // The relay now delivers the first session's last `here`, naming our current session.
     let delayed = Forged::here(Role::Baby, old, 30)
         .to(p.parent.own_session())
-        .seq(99)
+        .seq(Seq(99))
         .seal(&p.k);
     assert_eq!(p.parent_opens(&delayed), Err(OpenError::RetiredSender));
     assert_eq!(p.parent.peer_session(), Some(newer));
@@ -140,7 +140,7 @@ fn seventeen_restarts_then_a_replayed_first_here_does_not_promote() {
     assert!(p.parent.is_retired(&first));
     let replay = Forged::here(Role::Baby, first, 31)
         .to(p.parent.own_session())
-        .seq(5)
+        .seq(Seq(5))
         .seal(&p.k);
     assert_eq!(p.parent_opens(&replay), Err(OpenError::RetiredSender));
     assert_eq!(p.parent.peer_session(), Some(current));

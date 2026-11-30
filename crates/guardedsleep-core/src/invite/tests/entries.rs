@@ -31,7 +31,11 @@ fn the_removed_nostr_kind_is_not_our_code() {
         "n:localhost:7778",
         "n:192.168.1.5:80",
     ] {
-        let text = payload("4", &good_key(), &format!(r#"["{entry}"]"#), "4000000000");
+        let text = Document {
+            mailboxes: format!(r#"["{entry}"]"#),
+            ..Document::valid()
+        }
+        .text();
         assert_eq!(
             parse_invite(&text, NOW, false),
             Err(InviteError::NotOurCode)
@@ -42,23 +46,21 @@ fn the_removed_nostr_kind_is_not_our_code() {
 
 #[test]
 fn one_nostr_entry_spoils_an_otherwise_valid_invite() {
-    let mixed = payload(
-        "4",
-        &good_key(),
-        r#"["r:a.example","n:relay.example.org"]"#,
-        "4000000000",
-    );
+    let mixed = Document {
+        mailboxes: r#"["r:a.example","n:relay.example.org"]"#.into(),
+        ..Document::valid()
+    }
+    .text();
     assert_eq!(parse(&mixed), Err(InviteError::NotOurCode));
 }
 
 #[test]
 fn dev_loopback_is_opt_in() {
-    let text = payload(
-        "4",
-        &good_key(),
-        r#"["l:127.0.0.1:8787","l:[::1]:8787","l:localhost:8787"]"#,
-        "4000000000",
-    );
+    let text = Document {
+        mailboxes: r#"["l:127.0.0.1:8787","l:[::1]:8787","l:localhost:8787"]"#.into(),
+        ..Document::valid()
+    }
+    .text();
     assert_eq!(parse(&text), Err(InviteError::NotOurCode));
     let inv = parse_invite(&text, NOW, true).unwrap();
     assert_eq!(
@@ -74,7 +76,11 @@ fn dev_loopback_is_opt_in() {
 #[test]
 fn public_and_link_local_stay_refused_in_development() {
     for bad in ["l:8.8.8.8:80", "l:[fe80::1]:80"] {
-        let t = payload("4", &good_key(), &format!(r#"["{bad}"]"#), "4000000000");
+        let t = Document {
+            mailboxes: format!(r#"["{bad}"]"#),
+            ..Document::valid()
+        }
+        .text();
         assert_eq!(parse_invite(&t, NOW, true), Err(InviteError::NotOurCode));
     }
 }

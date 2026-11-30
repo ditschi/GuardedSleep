@@ -1,6 +1,7 @@
 //! The DTLS fingerprint report: the second half of verification when it is required.
 
 use super::common::*;
+use crate::attempt::audio_scan::Dir;
 use crate::attempt::{Attempt, AttemptEvent};
 use crate::pairing::pair_proof_mac_v3;
 use crate::protocol::Role;
@@ -61,7 +62,7 @@ fn a_matching_report_before_the_proof_completes_verification() {
 /// A baby with a DTLS report already in and its own offer made, before the answer.
 fn baby_with_early_report(report: &str) -> Attempt {
     let mut baby = Attempt::new(dtls_cfg(Role::Baby), at(0));
-    baby.on_local_description(at(1), desc("offer", &offer_sdp(&fpc(0xaa))));
+    baby.on_local_description(at(1), desc(SdpType::Offer, &offer_sdp(&fpc(0xaa))));
     assert!(baby.on_dtls_fingerprint(at(2), report).is_empty());
     baby.on_data_open(at(3));
     baby
@@ -71,7 +72,7 @@ fn baby_with_early_report(report: &str) -> Attempt {
 fn a_report_before_the_sdps_are_complete_is_kept() {
     let ps = answer_sdp(&fpc(0xcc));
     let mut baby = baby_with_early_report(&fpc(0xcc));
-    baby.on_remote_description(at(4), peer(PARENT_AID, "answer", &ps))
+    baby.on_remote_description(at(4), peer(PARENT_AID, SdpType::Answer, &ps))
         .unwrap();
     let good = pair_proof_mac_v3(&PSK, Role::Parent, "room", &fph(0xcc), &fph(0xaa)).unwrap();
     assert!(
@@ -83,9 +84,7 @@ fn a_report_before_the_sdps_are_complete_is_kept() {
 #[test]
 fn a_kept_report_that_is_wrong_fails_the_attempt_as_soon_as_the_remote_sdp_is_known() {
     let mut baby = baby_with_early_report(&fpc(0x11));
-    let ev = baby
-        .on_remote_description(at(4), peer(PARENT_AID, "answer", &answer_sdp(&fpc(0xcc))))
-        .unwrap();
+    let ev = takes_standard_answer(&mut baby, at(4)).unwrap();
     assert!(ev.contains(&AttemptEvent::DtlsMismatch));
     assert!(!ev.contains(&AttemptEvent::Verified));
     assert!(baby.is_finished());
@@ -94,7 +93,7 @@ fn a_kept_report_that_is_wrong_fails_the_attempt_as_soon_as_the_remote_sdp_is_kn
 #[test]
 fn dtls_fingerprint_mismatch_never_verifies_even_with_a_matching_proof() {
     for report in [
-        fpc(0x11),
+        fpc(0x11).to_string(),
         "AA:BB".to_owned(),
         String::new(),
         "zz".repeat(32),
@@ -144,7 +143,7 @@ fn a_report_that_is_not_required_is_still_checked() {
         mut parent,
         baby_proof,
         ..
-    } = open_pair(&PSK, &PSK);
+    } = open_pair();
     assert_eq!(
         parent.on_dtls_fingerprint(at(5), &fpc(0x11)),
         vec![AttemptEvent::DtlsMismatch]
@@ -154,11 +153,12 @@ fn a_report_that_is_not_required_is_still_checked() {
 }
 
 /// An SDP whose real fingerprint is hidden in `s=` while the relay's own sits on the real line.
-fn hidden_fingerprint_sdp(real: &str, monitor: &str, talk: &str) -> String {
+fn hidden_fingerprint_sdp(real: &SdpFingerprint, monitor: Dir, talk: Dir) -> Sdp {
     let mitm = fpc(0x77);
-    format!(
+    let (monitor, talk) = (attribute(monitor), attribute(talk));
+    Sdp(format!(
         "v=0\r\ns=a=fingerprint:sha-256 {real}\r\nm=audio 9 X 1\r\na={monitor}\r\nm=audio 9 X 1\r\na={talk}\r\na=fingerprint:sha-256 {mitm}\r\n"
-    )
+    ))
 }
 
 #[test]
@@ -169,14 +169,14 @@ fn fingerprint_confusion_in_the_sdp_never_verifies() {
     let mut baby = Attempt::new(dtls_cfg(Role::Baby), at(0));
     let mut parent = Attempt::new(dtls_cfg(Role::Parent), at(0));
     let ps = answer_sdp(&fpc(0xcc));
-    baby.on_local_description(at(1), desc("offer", &offer_sdp(&fpc(0xaa))));
-    let offer = hidden_fingerprint_sdp(&fpc(0xaa), "sendonly", "recvonly");
+    baby.on_local_description(at(1), desc(SdpType::Offer, &offer_sdp(&fpc(0xaa))));
+    let offer = hidden_fingerprint_sdp(&fpc(0xaa), Dir::SendOnly, Dir::RecvOnly);
     parent
-        .on_remote_description(at(2), peer(BABY_AID, "offer", &offer))
+        .on_remote_description(at(2), peer(BABY_AID, SdpType::Offer, &offer))
         .unwrap();
-    parent.on_local_description(at(3), desc("answer", &ps));
-    let answer = hidden_fingerprint_sdp(&fpc(0xcc), "recvonly", "sendonly");
-    baby.on_remote_description(at(4), peer(PARENT_AID, "answer", &answer))
+    parent.on_local_description(at(3), desc(SdpType::Answer, &ps));
+    let answer = hidden_fingerprint_sdp(&fpc(0xcc), Dir::RecvOnly, Dir::SendOnly);
+    baby.on_remote_description(at(4), peer(PARENT_AID, SdpType::Answer, &answer))
         .unwrap();
     let bp = texts(&baby.on_data_open(at(5))).pop().unwrap();
     let pp = texts(&parent.on_data_open(at(5))).pop().unwrap();

@@ -4,7 +4,7 @@
 use guardedsleep_core::link::LinkInput;
 use guardedsleep_core::pairing::decode_psk;
 use guardedsleep_core::protocol::Role;
-use guardedsleep_core::testing::decode_message;
+use guardedsleep_core::testing::{decode_message, seal_key};
 use serde_json::{Value, json};
 
 use super::{Conn, World};
@@ -185,7 +185,7 @@ impl World {
     /// What the test sees of a node's sealed signals: the decrypted message next to the payload.
     fn record_sent(&mut self, n: usize, payload: &Value) {
         let psk = decode_psk(&self.nodes[n].cfg.psk_b64url).expect("psk");
-        let Some(message) = decode_message(&psk, payload) else {
+        let Some(message) = seal_key(&psk).and_then(|k| decode_message(&k, payload)) else {
             return;
         };
         if let Some(t) = message["type"].as_str() {

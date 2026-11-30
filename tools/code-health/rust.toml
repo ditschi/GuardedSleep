@@ -26,16 +26,18 @@ tolerance = 0.0
 # select paths, not modules (owner decision 2026-11-24). ai-health leaves them out by default.
 score_test_modules = true
 
-# Primitive Obsession is off in test code (owner decision 2026-11-24): fakes and fixtures take plain values.
-# Patterns match any path suffix, so the file names are spelled out; checked against the scanned file list
-# (docs/contributing/code-health.md, "What is measured"). `testing.rs` is `cfg(test | feature = "testing")`,
-# the relay test files are `#[cfg(test)] mod` files.
+# Primitive Obsession is off in the crates' integration tests (`crates/<crate>/tests/`), the owner rule for
+# test code (2026-11-24). Test code under `src/` keeps the check, inline `#[cfg(test)]` modules and
+# `src/<module>/tests/*.rs` files alike (owner decision 2026-11-30). ai-health matches every path suffix,
+# so `*/tests/*` would also catch `src/<module>/tests/`; the crate names are spelled out instead (one entry
+# per crate with integration tests; add a line when a crate gains a `tests/` folder).
 [[overrides]]
 paths = [
-  "*/tests/*",
+  "guardedsleep-core/tests/*",
+  "guardedsleep-relay/tests/*",
+  "guardedsleep-server/tests/*",
+  "guardedsleep-sim/tests/*",
+  "public-lists/tests/*",
   "*.test.mjs",
-  "guardedsleep-core/src/testing.rs",
-  "guardedsleep-relay/src/relay/tests.rs",
-  "guardedsleep-relay/src/relay/turn_tests.rs",
 ]
 weights = { primitive_obsession = 0 }

@@ -43,6 +43,8 @@ mod transport;
 mod tests;
 
 pub(crate) use config::{AttemptConfig, DEFAULT_ATTEMPT_TIMEOUT_MS};
+#[cfg(test)]
+pub(crate) use description::SdpType;
 pub(crate) use description::{Description, PeerDescription};
 pub use event::AttemptEvent;
 pub use sdp::check_local_audio_lines;

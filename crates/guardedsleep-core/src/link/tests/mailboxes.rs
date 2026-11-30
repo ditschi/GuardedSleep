@@ -13,7 +13,7 @@ fn wrong_room_in_welcome_is_ignored() {
     l.handle(1, LinkInput::MailboxOpened { id: 0 });
     frame(
         &mut l,
-        2,
+        at(2),
         0,
         json!({"type":"welcome","clientId":"x","roomId":"other"}),
     );
@@ -38,7 +38,7 @@ fn one_relay_failing_leaves_the_other_mailbox_alone() {
     let (mut l, _) = two_relays(Role::Baby);
     l.handle(1, LinkInput::MailboxOpened { id: 0 });
     l.handle(1, LinkInput::MailboxOpened { id: 1 });
-    welcome(&mut l, 2, 1);
+    welcome(&mut l, at(2), 1);
     assert_eq!(l.mb.relays[1].state, MailboxState::Joined);
     let out = l.handle(
         3,
@@ -74,7 +74,7 @@ fn events_of_an_unknown_mailbox_are_ignored() {
             reason: "x".into(),
         },
     );
-    welcome(&mut l, 4, 7);
+    welcome(&mut l, at(4), 7);
     assert_eq!(
         l.mb.relays[0].state,
         MailboxState::Open,

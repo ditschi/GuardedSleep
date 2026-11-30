@@ -122,12 +122,16 @@ impl SealedPeer {
     }
 }
 
-/// The message inside a wire payload under `psk`, if it is an envelope of that key. This is what a
+/// The sealing key of `psk`: what a PSK holder in a mailbox reads envelopes with.
+pub fn seal_key(psk: &[u8]) -> Option<SecretKey> {
+    derive_key(psk, Purpose::Seal)
+}
+
+/// The message inside a wire payload under `key`, if it is an envelope of that key. This is what a
 /// PSK holder in a mailbox reads; the tests use it to see what a device sent.
-pub fn decode_message(psk: &[u8], payload: &Value) -> Option<Value> {
-    let key = derive_key(psk, Purpose::Seal)?;
+pub fn decode_message(key: &SecretKey, payload: &Value) -> Option<Value> {
     let bytes = URL_SAFE_NO_PAD.decode(payload["env"].as_str()?).ok()?;
-    serde_json::from_slice(&peek(&key, &bytes)?.message).ok()
+    serde_json::from_slice(&peek(key, &bytes)?.message).ok()
 }
 
 /// The nonce (envelope id) of a wire payload, read from the clear header: what a relay that wants to
@@ -141,17 +145,16 @@ pub fn nonce_of(payload: &Value) -> Option<[u8; NONCE_LEN]> {
 /// A PSK-holding intermediary: decrypts `payload`, lets `edit` change the message and seals it
 /// again into the same frame (same role, class, sessions and sequence number) with `nonce`.
 pub fn rewrite_message(
-    psk: &[u8],
+    key: &SecretKey,
     payload: &Value,
     nonce: [u8; NONCE_LEN],
     edit: impl FnOnce(&mut Value),
 ) -> Option<Value> {
-    let key = derive_key(psk, Purpose::Seal)?;
     let bytes = URL_SAFE_NO_PAD.decode(payload["env"].as_str()?).ok()?;
-    let peeked = peek(&key, &bytes)?;
+    let peeked = peek(key, &bytes)?;
     let mut message: Value = serde_json::from_slice(&peeked.message).ok()?;
     edit(&mut message);
-    let sealed = reseal(&key, &peeked, message.to_string().as_bytes(), nonce).ok()?;
+    let sealed = reseal(key, &peeked, message.to_string().as_bytes(), nonce).ok()?;
     Some(wrap(&sealed))
 }
 
@@ -190,13 +193,14 @@ pub fn handshake(
     peer: &mut SealedPeer,
     peer_id: &str,
 ) -> Vec<LinkAction> {
+    let delivery = Delivery { now, peer_id };
     let mut all = Vec::new();
     let mut pending = vec![peer.here()];
     for _ in 0..8 {
         let mut next = Vec::new();
         for payload in pending.drain(..) {
             let acts = link.handle(now, signal_frame(peer_id, &payload));
-            next.extend(replies_of(peer, now, peer_id, &acts));
+            next.extend(replies_of(peer, &delivery, &acts));
             all.extend(acts);
         }
         if next.is_empty() {
@@ -207,12 +211,18 @@ pub fn handshake(
     all
 }
 
+/// When and under which relay client id the frames of a peer are delivered.
+struct Delivery<'a> {
+    now: u64,
+    peer_id: &'a str,
+}
+
 /// What `peer` answers to the signals `acts` addressed to it.
-fn replies_of(peer: &mut SealedPeer, now: u64, peer_id: &str, acts: &[LinkAction]) -> Vec<Value> {
+fn replies_of(peer: &mut SealedPeer, delivery: &Delivery<'_>, acts: &[LinkAction]) -> Vec<Value> {
     signals_in(acts)
         .into_iter()
-        .filter(|(to, _)| to == peer_id)
-        .filter_map(|(_, payload)| peer.accept(now, &payload).ok()?.1)
+        .filter(|(to, _)| to == delivery.peer_id)
+        .filter_map(|(_, payload)| peer.accept(delivery.now, &payload).ok()?.1)
         .collect()
 }
 

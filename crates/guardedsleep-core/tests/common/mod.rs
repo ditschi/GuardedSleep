@@ -16,7 +16,8 @@ use guardedsleep_core::protocol::{DeviceStatus, Role};
 pub use events::*;
 #[allow(unused_imports)]
 pub use guardedsleep_core::testing::{
-    HERE, SealedPeer, colon_fingerprint, decode_message, handshake, signal_frame, signals_in,
+    HERE, SealedPeer, colon_fingerprint, decode_message, handshake, seal_key, signal_frame,
+    signals_in,
 };
 #[allow(unused_imports)]
 pub use scenario::{loud, noise_alerts, quiet, snooze_for};

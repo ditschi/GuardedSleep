@@ -88,7 +88,9 @@ impl World {
     /// A hostile relay keeps the last `stop_notice` for `replay_stop`.
     fn record_stop_notice(&mut self, route: &Route, payload: &Value, psk: Option<&[u8]>) {
         let message = match psk {
-            Some(psk) if payload.get("env").is_some() => decode_message(psk, payload),
+            Some(psk) if payload.get("env").is_some() => {
+                seal_key(psk).and_then(|k| decode_message(&k, payload))
+            }
             _ => Some(payload.clone()),
         };
         let is_stop = message.as_ref().and_then(|m| m["type"].as_str()) == Some("stop_notice");
