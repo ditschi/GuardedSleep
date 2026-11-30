@@ -136,7 +136,11 @@ impl Link {
                     text,
                 }),
                 AttemptEvent::Message(msg) => self.on_peer_message(msg, out),
-                verdict => self.on_attempt_verdict(verdict, out),
+                verdict @ (AttemptEvent::Verified
+                | AttemptEvent::Mismatch
+                | AttemptEvent::DtlsMismatch
+                | AttemptEvent::LivenessLost
+                | AttemptEvent::Failed(_)) => self.on_attempt_verdict(verdict, out),
             }
         }
     }
@@ -156,7 +160,8 @@ impl Link {
             AttemptEvent::DtlsMismatch => self.on_mismatch("dtls_fingerprint_mismatch", out),
             AttemptEvent::LivenessLost => self.on_attempt_ended("liveness_lost", out),
             AttemptEvent::Failed(reason) => self.on_attempt_ended(&reason, out),
-            _ => {}
+            // Routed by `process`, which never hands them over.
+            AttemptEvent::Signal(_) | AttemptEvent::SendData(_) | AttemptEvent::Message(_) => {}
         }
     }
 
