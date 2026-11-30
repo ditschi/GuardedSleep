@@ -17,8 +17,8 @@
 //! `localhost` (`just dev` and the browser E2E run the signaling server on loopback). Release builds
 //! of the platforms pass `false`.
 
-//! One module per concern: the [`error`], the [`model`] types, the entry [`grammar`] with its
-//! [`address`] rules, [`build`], [`parse`] and the [`filter`] for "only local".
+//! One module per concern: the `error`, the `model` types, the entry `grammar` with its
+//! `address` rules, `build`, `parse` and the `filter` for "only local".
 
 // Untrusted input is parsed here: return errors instead of panicking (AGENTS.md §5.3).
 #![deny(

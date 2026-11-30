@@ -95,7 +95,7 @@ pub enum LinkEvent {
         window_until_s: Option<u64>,
     },
     /// Baby: the parent device that is now trusted for this attempt, by the name it sent over the
-    /// verified DataChannel ("Connected to <name>"). Empty if the parent sent none.
+    /// verified DataChannel ("Connected to `<name>`"). Empty if the parent sent none.
     ParentConnected {
         name: String,
     },

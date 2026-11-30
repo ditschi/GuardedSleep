@@ -4,7 +4,7 @@
 pub(super) const HINT_CLOCK_SKEW: &str = "clock_skew";
 pub(super) const HINT_RECOVERY: &str = "recovery_path_unavailable";
 
-/// Every UI key the core can put into a [`LinkStatus`] (`key`, `cause`) or a `security_warning`
+/// Every UI key the core can put into a `LinkStatus` (`key`, `cause`) or a `security_warning`
 /// event. The i18n check verifies that each one exists in `locales/en.json`.
 pub fn message_keys() -> &'static [&'static str] {
     &[

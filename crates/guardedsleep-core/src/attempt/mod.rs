@@ -1,11 +1,11 @@
 //! One peer-connection lifetime (ADR-017 §2): DataChannel pairing proof, heartbeats and liveness.
-//! An [`Attempt`] knows nothing about signaling membership and never retries; the owner (`Link`
+//! An `Attempt` knows nothing about signaling membership and never retries; the owner (`Link`
 //! or the legacy `Session`) creates a new attempt after this one is finished.
 //!
 //! The state lives here; the behaviour is split by what drives it: the descriptions
-//! ([`description`]), [`proof`] (the pairing proof
-//! and the DTLS check), the DataChannel ([`transport`], [`messages`], [`heartbeat`]) and the
-//! audio-direction rule ([`sdp`], [`audio_scan`]).
+//! (`description`), `proof` (the pairing proof
+//! and the DTLS check), the DataChannel (`transport`, `messages`, `heartbeat`) and the
+//! audio-direction rule (`sdp`, `audio_scan`).
 
 // Peer-supplied messages flow through here: return errors instead of panicking (AGENTS.md §5.3).
 #![deny(

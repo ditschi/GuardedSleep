@@ -1,10 +1,10 @@
 //! Wire format shared with the web client (TypeScript types are generated from this module). Parsers mirror the retired TS validators
 //! so both implementations accept and reject the same inputs (see `vectors/conformance.json`).
 //!
-//! One module per message family: the relay messages ([`server_message`], [`client_message`],
-//! [`admission`]), the sealed signaling payloads ([`signal`]), the DataChannel messages ([`data`])
-//! with their status and talk vocabulary, and the field readers they share ([`fields`],
-//! [`scalars`], [`words`]).
+//! One module per message family: the relay messages (`server_message`, `client_message`,
+//! `admission`), the sealed signaling payloads (`signal`), the DataChannel messages (`data`)
+//! with their status and talk vocabulary, and the field readers they share (`fields`,
+//! `scalars`, `words`).
 
 // Untrusted input is parsed here: return errors instead of panicking (AGENTS.md §5.3).
 #![deny(

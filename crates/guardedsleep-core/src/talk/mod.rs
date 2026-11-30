@@ -3,11 +3,11 @@
 //! arbitration (one talker, rate, cooldown, budget, the noise pause) and the playback check.
 //!
 //! Sans-IO like the rest of the core: time only comes in as arguments, nothing here sends or plays
-//! anything. The arbitration lives in [`TalkArbiter`], one value that belongs to the noise gate,
+//! anything. The arbitration lives in `TalkArbiter`, one value that belongs to the noise gate,
 //! so `multi-parent-pairings` can lift it from the single `Link` into the hub unchanged.
 
-//! The vocabulary ([`TalkLevel`], [`TalkEndReason`], [`TalkState`]) is in [`vocabulary`], the
-//! arbitration in [`arbiter`] with its [`budget`] ledger, the playback check in [`playback_check`].
+//! The vocabulary (`TalkLevel`, `TalkEndReason`, `TalkState`) is in `vocabulary`, the
+//! arbitration in `arbiter` with its `budget` ledger, the playback check in `playback_check`.
 
 // Time and levels flow through here: return values instead of panicking (AGENTS.md section 5.3).
 #![deny(

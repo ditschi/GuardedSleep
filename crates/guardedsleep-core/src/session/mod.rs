@@ -1,4 +1,4 @@
-//! Single-shot session: one signaling join plus exactly one peer-connection [`Attempt`]. It is the
+//! Single-shot session: one signaling join plus exactly one peer-connection `Attempt`. It is the
 //! thin legacy wrapper kept for the Android PoC and the characterization vectors; recovery,
 //! supervision and escalation live in [`crate::link::Link`]. The platform owns sockets, timers,
 //! WebRTC and audio; it feeds [`Input`]s (with a monotonic millisecond timestamp) into
