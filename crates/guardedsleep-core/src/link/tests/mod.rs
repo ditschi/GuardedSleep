@@ -9,4 +9,5 @@ mod mailboxes;
 mod only_local;
 mod redaction;
 mod roles;
+mod routing;
 mod surface;

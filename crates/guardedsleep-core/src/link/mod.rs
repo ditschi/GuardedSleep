@@ -63,6 +63,7 @@ mod reachability;
 mod redact;
 mod retry;
 mod rng;
+mod routing_probe;
 mod secret;
 mod signaling;
 mod state;
