@@ -7,11 +7,9 @@ import org.guardedsleep.app.link.ElapsedMs
 import org.guardedsleep.app.media.AlarmVolume
 import org.guardedsleep.app.media.AttemptId
 import org.guardedsleep.app.media.ChimeSynth
-import org.guardedsleep.app.media.StreamVolume
 import org.guardedsleep.app.media.TalkLease
 import org.guardedsleep.app.media.TalkPlayout
 import org.guardedsleep.app.media.TalkSpeaker
-import org.guardedsleep.app.media.VolumeMemory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -24,57 +22,60 @@ private fun lvl(pct: Int) = TalkLevel(pct.toUByte())
 private fun talkLease(attempt: Int, level: TalkLevel, fadeInMs: Long, untilMs: Long) =
     TalkLease(AttemptId(attempt.toUInt()), level, fadeInMs.milliseconds, ElapsedMs(untilMs))
 
-private class FakeStream(override val max: Int = 15, var value: Int = 3) : StreamVolume {
-    override var fixed = false
-    var refuse = false
-    override var index: Int
-        get() = value
-        set(v) {
-            if (refuse) throw SecurityException("dnd")
-            value = v
-        }
-}
-
-private class FakeMemory : VolumeMemory {
-    var saved: Pair<Int, Int>? = null
-
-    override fun save(previous: Int, set: Int) {
-        saved = previous to set
-    }
-
-    override fun load() = saved
-
-    override fun clear() {
-        saved = null
-    }
-}
-
+/** A speaker that logs what it was told; the properties read the state that log adds up to. */
 private class FakeSpeaker : TalkSpeaker {
-    val enabled = HashSet<AttemptId>()
-    var muted = true
-    var gain = 0.0
-    var chimes = 0
-    var chimeDone: (() -> Unit)? = null
+    private sealed interface Call {
+        data class Receiver(val attempt: AttemptId, val enabled: Boolean) : Call
+
+        data class Gain(val gain: Double) : Call
+
+        data class Muted(val muted: Boolean) : Call
+
+        data class Chime(val onDone: () -> Unit) : Call
+
+        data object ChimeStopped : Call
+    }
+
+    private val log = mutableListOf<Call>()
+
+    val enabled: Set<AttemptId>
+        get() =
+            log.filterIsInstance<Call.Receiver>().fold(setOf()) { on, c ->
+                if (c.enabled) on + c.attempt else on - c.attempt
+            }
+
+    val muted: Boolean
+        get() = log.filterIsInstance<Call.Muted>().lastOrNull()?.muted ?: true
+
+    val gain: Double
+        get() = log.filterIsInstance<Call.Gain>().lastOrNull()?.gain ?: 0.0
+
+    val chimes: Int
+        get() = log.count { it is Call.Chime }
+
+    val chimeDone: (() -> Unit)?
+        get() =
+            log.lastOrNull { it is Call.Chime || it is Call.ChimeStopped }
+                .let { (it as? Call.Chime)?.onDone }
 
     override fun setReceiverEnabled(attempt: AttemptId, enabled: Boolean) {
-        if (enabled) this.enabled += attempt else this.enabled -= attempt
+        log += Call.Receiver(attempt, enabled)
     }
 
     override fun setReceiverGain(attempt: AttemptId, gain: Double) {
-        this.gain = gain
+        log += Call.Gain(gain)
     }
 
     override fun setSpeakerMuted(muted: Boolean) {
-        this.muted = muted
+        log += Call.Muted(muted)
     }
 
     override fun playChime(gain: Double, onDone: () -> Unit) {
-        chimes++
-        chimeDone = onDone
+        log += Call.Chime(onDone)
     }
 
     override fun stopChime() {
-        chimeDone = null
+        log += Call.ChimeStopped
     }
 }
 
@@ -235,20 +236,10 @@ class TalkPlayoutTest {
 
     @Test
     fun theStreamIsSetToTheStepNearestThePercentAndRestoredOnlyIfUnchanged() {
-        stream.value = 1
+        val rig = VolumeRig(stream, memory, volume)
         // 10 % of 15 is 1.5, the nearest step is 2; the residual gain makes up the difference.
-        assertEquals(0.1 / (2.0 / 15.0), volume.prepare(lvl(10))!!, 1e-9)
-        assertEquals(2, stream.value)
-        assertEquals(1 to 2, memory.saved)
-        volume.restore()
-        assertEquals(1, stream.value)
-        assertNull(memory.saved)
-
-        stream.value = 1
-        volume.prepare(lvl(10))
-        stream.value = 9 // the user changed it meanwhile
-        volume.restore()
-        assertEquals(9, stream.value)
+        assertEquals(0.1 / (2.0 / 15.0), rig.assertLoweredAndRestored(lvl(10), 1, 2), 1e-9)
+        rig.assertRestoreSkippedWhenUserChanged(lvl(10), startAt = 1, step = 2)
     }
 
     @Test
