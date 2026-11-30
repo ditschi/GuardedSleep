@@ -34,23 +34,23 @@ import uniffi.guardedsleep_core.TalkState
 
 /** Called on the `gs-core` thread. */
 interface LinkListener {
-    fun onStatus(status: LinkStatus, nowMs: Long)
+    fun onStatus(status: LinkStatus, at: ElapsedMs)
 
-    fun onEvent(event: LinkEvent, nowMs: Long)
+    fun onEvent(event: LinkEvent, at: ElapsedMs)
 
-    fun onTick(nowMs: Long)
+    fun onTick(at: ElapsedMs)
 
     /** Baby: microphone level for the meter, ~10 Hz. */
-    fun onMicLevel(rms: Double, nowMs: Long)
+    fun onMicLevel(rms: Double, at: ElapsedMs)
 
     /** Parent: level of the received audio, ~10 Hz while audio flows. */
-    fun onRemoteLevel(rms: Double, nowMs: Long)
+    fun onRemoteLevel(rms: Double, at: ElapsedMs)
 
     /** Parent: level of its own microphone while a talk has it attached, ~2 Hz. */
-    fun onTalkMicLevel(rms: Double, nowMs: Long)
+    fun onTalkMicLevel(rms: Double, at: ElapsedMs)
 
     /** Parent: inbound audio counters every few seconds. */
-    fun onInboundStats(stats: InboundAudioStats, nowMs: Long)
+    fun onInboundStats(stats: InboundAudioStats, at: ElapsedMs)
 
     /** The run is fully torn down. */
     fun onTornDown()
@@ -134,7 +134,7 @@ class LinkRunner(
             val now = clock.elapsedMs()
             dispatch(LinkInput.Tick)
             reportWallClock()
-            listener.onTick(now)
+            listener.onTick(ElapsedMs(now))
         }
         every(AppDefaults.AUDIO_LEVEL_MS) { sampleAudio() }
         if (isBaby) every(AppDefaults.DEVICE_STATUS_CHECK_MS) { sendDeviceStatus(force = false) }
@@ -236,11 +236,11 @@ class LinkRunner(
         if (isBaby) {
             val rms = m.drainMicRms() ?: InjectedAudio.level()
             if (rms != null) {
-                listener.onMicLevel(rms, now)
+                listener.onMicLevel(rms, ElapsedMs(now))
                 dispatch(LinkInput.AudioLevel(rms))
             }
         } else {
-            m.drainRemoteRms()?.let { listener.onRemoteLevel(it, now) }
+            m.drainRemoteRms()?.let { listener.onRemoteLevel(it, ElapsedMs(now)) }
             pollTalkMic(now)
         }
     }
@@ -251,7 +251,7 @@ class LinkRunner(
         if (now - lastTalkMicPollAt < TALK_MIC_POLL_MS) return
         lastTalkMicPollAt = now
         attempts[attempt]?.talkMicLevel { level ->
-            if (level != null) post { listener.onTalkMicLevel(level, clock.elapsedMs()) }
+            if (level != null) post { listener.onTalkMicLevel(level, ElapsedMs(clock.elapsedMs())) }
         }
         pocTalkOut(attempt)
     }
@@ -300,7 +300,7 @@ class LinkRunner(
     private fun pollStats() {
         val attempt = liveAttempt?.let { attempts[it] } ?: return
         attempt.inboundAudioStats { stats ->
-            if (stats != null) post { listener.onInboundStats(stats, clock.elapsedMs()) }
+            if (stats != null) post { listener.onInboundStats(stats, ElapsedMs(clock.elapsedMs())) }
         }
     }
 
@@ -391,7 +391,7 @@ class LinkRunner(
                     lastShape = shape
                     lastState = s.state
                 }
-                listener.onStatus(s, now)
+                listener.onStatus(s, ElapsedMs(now))
             }
             is LinkEvent.NoiseAlert ->
                 if (!event.snoozed)
@@ -411,7 +411,7 @@ class LinkRunner(
         }
         if (event !is LinkEvent.Status) {
             try {
-                listener.onEvent(event, now)
+                listener.onEvent(event, ElapsedMs(now))
             } catch (e: Exception) {
                 if (event is LinkEvent.ParentPinned) throw PinNotPersisted() else throw e
             }

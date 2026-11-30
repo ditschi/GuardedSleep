@@ -17,3 +17,6 @@ object SystemClockSource : Clock {
 
     override fun wallMs(): Long = System.currentTimeMillis()
 }
+
+/** An instant on the monotonic clock ([Clock.elapsedMs]), so it is never mixed with wall time. */
+@JvmInline value class ElapsedMs(val value: Long)
