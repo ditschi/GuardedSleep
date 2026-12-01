@@ -109,6 +109,25 @@ Scenarios name how a frame arrives: no mailbox is open while verified (D2, D3), 
 
 Core (`link_pair.rs`), sim for E1 if it can deliver. Does not catch: a platform that keeps a mailbox open while verified.
 
+## Rule: Offer direction (R4) — only the baby offers, only without a live verified attempt and only to a parent whose confirmed session last spoke from a client id that is a member right now
+
+### Examples
+
+- confirmed: "Parent session not confirmed yet" (failure) — parent `p` answers `here` with a challenge, but its confirming echo is lost; no `create_attempt` while the baby has not seen the confirmation; the baby repeats after 5 s, and with the echo that then arrives the attempt starts within 1 s. A member that never answers gets no attempt for 400 s, only `here` at 5 s, 15 s, 60 s, then every 5 minutes. (existing: `link_pair.rs` `a_lost_confirming_echo_is_repaired_by_repeating_the_pending_challenge`, add the no-attempt asserts; `a_member_that_never_answers_gets_presence_on_a_backoff_and_no_attempt`)
+- confirmed: "Parent client left the room" (failure) — the parent's session is confirmed from client id `p`; then the members list shows only another parent `p2` without a confirmed session; the baby creates no offer; once `p2` confirms the session with `here`, the baby offers within 1 s. (new core test)
+- confirmed: "Only an unverified baby offers" — over 300 random runs the parent never emits `create_offer`, and a baby with a verified attempt never emits `create_offer`. (new invariant in `link_proptest.rs`, no named example)
+
+### Questions
+
+- [x] Q26 E1 values; the echo test gets the missing asserts. Owner: yes.
+- [x] Q27 E2 values. Owner: yes.
+- [x] Q28 E3 as a proptest invariant without its own example. Owner: yes.
+- [x] Q29 "Before pinning, any parent" gets no scenario here (pinning is R26, the `pairing` audit follows). Owner: yes.
+
+### Seam
+
+Core (`link_pair.rs`, `link_proptest.rs`).
+
 ## Divergences (spec vs code, owner decided 2026-11-30)
 
 - [x] D1 R5 unasked offer: the parent builds an attempt for an offer without a matching `re` (fresh `aid`) and keeps its request open (`link.rs` offer handling). Owner: spec follows code; "adopt" only means an offer with a matching `re` gets the request id; add the failure scenario "request lost, baby offers after 2.5 s". Mapped in rule R5.
