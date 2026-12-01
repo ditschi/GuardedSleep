@@ -191,6 +191,74 @@ Core.
 
 Core and sim.
 
+## Rule: Loss detection (R10) — a verified attempt is lost on `failed`/`closed`, DataChannel close, or no DataChannel message for `liveness_ms`; `disconnected` alone, room absence and closed mailboxes are not loss
+
+### Examples
+
+- confirmed: "Peer goes silent" (failure, D8a) — last message at T; at T + 25 000 ms still `connected`; at T + 25 001 ms `close_attempt`, `reconnecting`, level 1; on both devices. (new boundary test; existing `link_pair.rs` outage tests, `sim/drop-data-baby.json`)
+- confirmed: "Disconnected alone is not loss" (failure) — the peer connection reports `disconnected` for 20 s while heartbeats keep arriving: `connected`, no `close_attempt`; `disconnected` followed by silence is lost only at 25 001 ms. (new link test; unit: `attempt.rs` `data_channel_close_and_pc_failure_finish_the_attempt`)
+- confirmed: "Peer connection fails or DataChannel closes" (failure) — `failed`, `closed` or a closed DataChannel give `close_attempt` and `reconnecting` in the same input. (new link test)
+- confirmed: "Signaling server restarts while connected" — see D3.
+
+### Questions
+
+- [x] Q34 E1–E3 as core link tests. Owner: yes.
+
+### Seam
+
+Core and sim.
+
+## Rule: Configuration invariants (R11) — reject interval outside 5–15 s, `liveness_ms > alarm_after_ms − 20 s`, or `alarm_after_ms` not below 180 s
+
+### Examples
+
+- confirmed: "Alarm at the level-3 threshold" (failure) — `alarm_after_ms` = 180 000 is rejected, 179 999 is valid. (existing: `link.rs` `config_validation_enforces_interval_and_liveness_invariants`)
+- confirmed: "Alarm too close to liveness" (failure) — interval 5 s (liveness 15 s): `alarm_after_ms` = 34 999 is rejected, 35 000 is valid. (same test)
+
+### Questions
+
+- [x] Q35 Both with these values; markers only. Owner: yes.
+
+### Seam
+
+Core.
+
+## Rule: Attempt scheduling (R12) — delays 0, 1, 2, 4, 8, then 15 s; 30 s after 10 minutes; reset on verify, `network_available`, mailbox reopen and new peer session; an attempt not verified within 20 s is abandoned
+
+### Examples
+
+- confirmed: "Wi-Fi returns" — during a 15 s backoff wait the platform reports `network_available`; `create_attempt` comes in the same input, after 0 ms. (existing `link_pair.rs` `network_available_retries_immediately_and_resets_backoff`, sharpened from "within 3 s")
+- confirmed: "Backoff schedule" (failure) — unanswered attempts abandoned after 20 s are followed by gaps of 0, 1, 2, 4, 8, 15, 15 s. (existing: `backoff_between_failed_attempts_follows_the_schedule`)
+- confirmed: "Long outage cap" (failure) — after 10 minutes without success the gaps are 30 s; a verified attempt resets them to 0. (new core test)
+- confirmed: "Unverified attempt is abandoned" (failure) — 19 999 ms after `create_attempt` the attempt is open; at 20 000 ms `close_attempt`. (new core test)
+- confirmed: "Other reset triggers" — during a 15 s wait (a) a mailbox reopens or (b) the peer confirms a new session; a new attempt starts immediately in both cases. (new core test)
+
+### Questions
+
+- [x] Q36 E1–E5. Owner: yes. (The 15 s mismatch hold is mapped in R14.)
+
+### Seam
+
+Core.
+
+## Rule: Error classification (R13) — `BABY_TAKEN`, `PARENT_CAP`, `NOT_JOINED`, `SIGNAL_TARGET_REQUIRED` are retryable; `UNSUPPORTED_PROTOCOL` is terminal only as the `hello` reply of a never-verified link that every relay refuses
+
+### Examples
+
+- confirmed: "Stale baby socket" (failure) — the baby gets `BABY_TAKEN`, retries and joins once the old socket is gone. (existing: `link_pair.rs` `baby_taken_is_retried_until_the_stale_socket_is_gone`, `sim/stale-baby-socket-rejoin.json`)
+- confirmed: "Outdated own relay while the project server works" (failure, D10) — the own relay answers `hello` with `UNSUPPORTED_PROTOCOL`; only that mailbox closes, no `update_required` hint, the link becomes `connected` over the project server, the relay is retried every 30 s. (new two-mailbox core test)
+- confirmed: "Every relay refuses at first pairing" (failure) — `failed_needs_user{update_required}`. (existing: `unsupported_protocol_as_the_reply_to_hello_is_terminal`; after loss see D4)
+- confirmed: "Signal target required" — on `SIGNAL_TARGET_REQUIRED` the mailbox stays open and the message is delivered again on the next send, no state change. (new test; checked against the code in the slice, divergences go back to the owner)
+
+### Questions
+
+- [x] Q37 D10 option A. Owner: yes.
+- [x] Q38 E1–E4. Owner: yes.
+
+### Seam
+
+Core and sim.
+
 ## Divergences (spec vs code, owner decided 2026-11-30)
 
 - [x] D1 R5 unasked offer: the parent builds an attempt for an offer without a matching `re` (fresh `aid`) and keeps its request open (`link.rs` offer handling). Owner: spec follows code; "adopt" only means an offer with a matching `re` gets the request id; add the failure scenario "request lost, baby offers after 2.5 s". Mapped in rule R5.
@@ -202,3 +270,5 @@ Core and sim.
 - [x] D7 values: spec values stay, tests follow: short outage DSL test 25 s -> 20 s; noise tests 60 s / 20 s / 150 s -> 2 min / 30 s / 10 min; wall clock 1 day on an unverified link -> new test, 1 h on a verified link, no mailbox reopened.
 - [x] D8 unstated behaviour. Owner: new link-supervision scenarios for (a) liveness boundary 25 000 ms alive / 25 001 ms lost, (b) `link_lost` once per outage, (c) acknowledge ignored below level 2, parent only, cleared on recovery, (d) terminal state accepts only `stop`, (e) no attempts toward a `peer_stopped` peer, (f) missed events complete only without an audio-sample gap over 2 s, (g) minimum noise escalation delay 1 s. Exact examples are mapped in the round of their requirement. No action: 30-minute probe, 6 s resend and 20 s abandon (`signaling-mailboxes`). Later audits: parent-proof wait 10 s and unknown-parent warnings (`pairing`), Android vibration every 10 s (`parent-alerts`).
 - [x] D9 R2 late signaling of a failed attempt: the parent replaces an unverified attempt with a late offer that carries the `aid` of the baby's failed attempt (`link.rs` offer handling); an answer carries no `re`, so the baby binds the first answer to its live attempt, a late answer for attempt 1 binds to attempt 2, the real answer is dropped and the attempt times out after 20 s (`attempt.rs` `on_remote_description`). Never a wrong pairing (proof and fingerprint binding), but up to one lost attempt. Owner (Q18, Q19): option A, code follows spec: both sides remember the `aid`s of their last 8 closed attempts and drop signaling for them; answers carry `re` set to the offer's `aid`, and the baby drops an answer without a matching `re` (no fallback for older clients, alpha). Protocol change: Critical Reviewer mandatory for that slice. Discarded: B (write today's behaviour down, one lost attempt per late message), C (parent side only, the baby gap stays).
+
+- [x] D10 R13 outdated own relay: the spec sets the sticky `update_required` hint when one relay refuses while the project server works; the code sets it only when every relay refuses (`link.rs` `on_unsupported_protocol`), because one relay says nothing about the app version. Owner (Q37): option A, spec follows code; a separate "own relay outdated" hint goes to the backlog as `IDEA`. Discarded: B (hint on one relay, may advise the wrong update).
