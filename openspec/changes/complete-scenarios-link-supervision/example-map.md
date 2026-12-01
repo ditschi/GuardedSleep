@@ -65,6 +65,25 @@ core (`link_pair.rs`); E1 also sim. Does not catch: real network reordering.
 
 E1 core; E2 DSL (`Acceptance.kt` over `TestPhones`); E3 sim. Does not catch: real Android connectivity callbacks (gate).
 
+## Rule: Recovery is a new attempt, at most one live (R2) — every recovery is a fresh `Attempt`; at most one is live; `close_attempt` comes before `create_attempt`; inputs for closed handles are dropped
+
+### Examples
+
+- confirmed: "Late callback from a closed attempt" — the baby loses its network for 60 s after connecting; then a DataChannel message and the peer-connection state `connected` arrive for the old handle; both are dropped: no `SendData`, no event, state unchanged. (existing: `link_pair.rs` `late_callbacks_for_a_closed_attempt_are_dropped`)
+- confirmed: "Replacing a failed attempt" (failure) — the live attempt of either device fails (liveness, 25 001 ms after the last message); the next action list holds `close_attempt` for the old handle before `create_attempt` with a new, never used handle; two attempts are never live at once. (new named core test; `link_proptest.rs` keeps the invariant for random input)
+- confirmed: "A failed attempt is never resumed" (failure) — after attempt 1 fails, attempt 2 has its own `aid` and its own pairing proof; signaling that arrives later with attempt 1's `aid` (offer, answer or ICE) neither restarts attempt 1 nor replaces or binds to attempt 2. (needs D9; new core test)
+
+### Questions
+
+- [x] Q14 E1 values (60 s outage, DataChannel message and `connected`). Owner: yes.
+- [x] Q15 E2 as a new scenario with a named core test; the proptest stays as the safety net. Owner: yes.
+- [x] Q16 E3 as a new scenario; the fact check found divergence D9. Owner: yes.
+- [x] Q17 "new DTLS certificates per attempt" stays requirement text without a scenario (the platform makes certificates; gate territory). Owner: yes.
+
+### Seam
+
+Core (`link_pair.rs`, `link_proptest.rs`). Does not catch: certificate freshness on real platforms.
+
 ## Divergences (spec vs code, owner decided 2026-11-30)
 
 - [x] D1 R5 unasked offer: the parent builds an attempt for an offer without a matching `re` (fresh `aid`) and keeps its request open (`link.rs` offer handling). Owner: spec follows code; "adopt" only means an offer with a matching `re` gets the request id; add the failure scenario "request lost, baby offers after 2.5 s". Mapped in rule R5.
@@ -75,3 +94,4 @@ E1 core; E2 DSL (`Acceptance.kt` over `TestPhones`); E3 sim. Does not catch: rea
 - [x] D6 R17.S3 grey zone cannot fail. Owner: replace with "45 s outage: level 1, no `link_lost`, `link_restored` after recovery" (existing: `link_pair.rs` 45 s test); the real-device tolerance (30–60 s) stays a sentence in the requirement.
 - [x] D7 values: spec values stay, tests follow: short outage DSL test 25 s -> 20 s; noise tests 60 s / 20 s / 150 s -> 2 min / 30 s / 10 min; wall clock 1 day on an unverified link -> new test, 1 h on a verified link, no mailbox reopened.
 - [x] D8 unstated behaviour. Owner: new link-supervision scenarios for (a) liveness boundary 25 000 ms alive / 25 001 ms lost, (b) `link_lost` once per outage, (c) acknowledge ignored below level 2, parent only, cleared on recovery, (d) terminal state accepts only `stop`, (e) no attempts toward a `peer_stopped` peer, (f) missed events complete only without an audio-sample gap over 2 s, (g) minimum noise escalation delay 1 s. Exact examples are mapped in the round of their requirement. No action: 30-minute probe, 6 s resend and 20 s abandon (`signaling-mailboxes`). Later audits: parent-proof wait 10 s and unknown-parent warnings (`pairing`), Android vibration every 10 s (`parent-alerts`).
+- [x] D9 R2 late signaling of a failed attempt: the parent replaces an unverified attempt with a late offer that carries the `aid` of the baby's failed attempt (`link.rs` offer handling); an answer carries no `re`, so the baby binds the first answer to its live attempt, a late answer for attempt 1 binds to attempt 2, the real answer is dropped and the attempt times out after 20 s (`attempt.rs` `on_remote_description`). Never a wrong pairing (proof and fingerprint binding), but up to one lost attempt. Owner (Q18, Q19): option A, code follows spec: both sides remember the `aid`s of their last 8 closed attempts and drop signaling for them; answers carry `re` set to the offer's `aid`, and the baby drops an answer without a matching `re` (no fallback for older clients, alpha). Protocol change: Critical Reviewer mandatory for that slice. Discarded: B (write today's behaviour down, one lost attempt per late message), C (parent side only, the baby gap stays).
