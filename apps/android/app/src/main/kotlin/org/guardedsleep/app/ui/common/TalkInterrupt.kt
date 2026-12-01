@@ -51,17 +51,17 @@ fun TalkInterruptEffect(onInterrupt: () -> Unit) {
 @androidx.annotation.RequiresApi(31)
 private fun watchCalls(ctx: android.content.Context, onCall: () -> Unit): () -> Unit {
     val am = ctx.getSystemService(android.media.AudioManager::class.java) ?: return {}
+    // Inside the API 31 function: MODE_CALL_SCREENING needs API 30, a top-level set fails Lint.
+    val callModes =
+        setOf(
+            android.media.AudioManager.MODE_IN_CALL,
+            android.media.AudioManager.MODE_RINGTONE,
+            android.media.AudioManager.MODE_CALL_SCREENING,
+        )
     val listener =
         android.media.AudioManager.OnModeChangedListener { m ->
-            if (m in CallModes) onCall()
+            if (m in callModes) onCall()
         }
     am.addOnModeChangedListener(androidx.core.content.ContextCompat.getMainExecutor(ctx), listener)
     return { am.removeOnModeChangedListener(listener) }
 }
-
-private val CallModes =
-    setOf(
-        android.media.AudioManager.MODE_IN_CALL,
-        android.media.AudioManager.MODE_RINGTONE,
-        android.media.AudioManager.MODE_CALL_SCREENING,
-    )

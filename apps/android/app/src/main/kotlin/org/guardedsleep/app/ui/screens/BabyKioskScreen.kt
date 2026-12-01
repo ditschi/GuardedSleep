@@ -269,14 +269,13 @@ private fun BoxScope.KioskIdleLine(frame: KioskFrame, reduceMotion: Boolean) {
         KioskLine(
             linkGlyph(b.link),
             kioskStatusText(b.link, frame.connection),
-            Modifier.testTag("baby_kiosk_link_icon"),
             "baby_status",
+            iconTag = "baby_kiosk_link_icon",
         )
         if (frame.attention != null && frame.battery != null) {
             KioskLine(
                 Glyph.BATTERY,
                 kioskAttentionText(frame.attention, frame.battery),
-                Modifier,
                 "baby_kiosk_attention",
             )
         }
@@ -291,7 +290,8 @@ private fun BoxScope.KioskIdleLine(frame: KioskFrame, reduceMotion: Boolean) {
 
 /** An icon and a line of the idle status, in the dim kiosk text colour. */
 @Composable
-private fun KioskLine(glyph: Glyph, text: String, iconModifier: Modifier, tag: String) {
+private fun KioskLine(glyph: Glyph, text: String, tag: String, iconTag: String? = null) {
+    val iconModifier = iconTag?.let { Modifier.testTag(it) } ?: Modifier
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,

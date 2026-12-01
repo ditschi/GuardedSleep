@@ -129,13 +129,13 @@ private fun talkLook(talk: TalkUi, clocks: Clocks): TalkLook {
  * A filled ring while the microphone is open (static: no pulse to reduce), a thin one for a status.
  */
 @Composable
-private fun talkBorder(talk: TalkUi, status: Boolean): Modifier {
+private fun Modifier.talkBorder(talk: TalkUi, status: Boolean): Modifier {
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(22.dp)
     return when {
-        talk is TalkUi.Talking -> Modifier.border(BorderStroke(4.dp, scheme.onTertiary), shape)
-        status -> Modifier.border(BorderStroke(1.5.dp, scheme.outline), shape)
-        else -> Modifier
+        talk is TalkUi.Talking -> border(BorderStroke(4.dp, scheme.onTertiary), shape)
+        status -> border(BorderStroke(1.5.dp, scheme.outline), shape)
+        else -> this
     }
 }
 
@@ -183,7 +183,7 @@ fun TalkTile(
         modifier
             .heightIn(min = 72.dp)
             .background(look.container, RoundedCornerShape(22.dp))
-            .then(talkBorder(talk, look.status))
+            .talkBorder(talk, look.status)
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 // Constant while talking: a changing description would be announced.
