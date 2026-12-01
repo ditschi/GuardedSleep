@@ -22,21 +22,18 @@ import org.json.JSONObject
 import uniffi.guardedsleep_core.DeviceStatus
 import uniffi.guardedsleep_core.IceCandidate
 
-/**
- * Ids, tokens and fingerprints are counted or seeded, so a failing run replays the same way. One
- * counter feeds all three, so a fingerprint depends on how many draws came before it.
- */
-class FakeIds(private val seed: Long) {
+/** Ids, tokens and fingerprints are counted or seeded, so a failing run replays the same way. */
+class FakeIds(seed: Long) {
     private val counter = AtomicInteger()
+    private val random = java.util.Random(seed)
 
     fun nextClientId(): String = "c%07d".format(counter.incrementAndGet())
 
     fun nextToken(): String = "t${counter.incrementAndGet()}"
 
-    fun nextFingerprint(): String {
-        val random = java.util.Random(seed + counter.incrementAndGet())
-        return (0 until 32).joinToString(":") { "%02X".format(random.nextInt(256)) }
-    }
+    @Synchronized
+    fun nextFingerprint(): String =
+        (0 until 32).joinToString(":") { "%02X".format(random.nextInt(256)) }
 }
 
 /** The in-memory signaling relay (the v3 server protocol): rooms of members, delivered in order. */

@@ -7,11 +7,18 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 
-/** The address the core named in `open_mailbox` (a `ws://` or `wss://` URL). */
-@JvmInline value class SignalingUrl(val raw: String)
+/** The address the core named in `open_mailbox` (a `ws://` or `wss://` URL); it never prints. */
+@JvmInline
+value class SignalingUrl(val raw: String) {
+    // A user-entered relay address is PII (AGENTS.md §7.6): keep it out of logs and failures.
+    override fun toString(): String = "SignalingUrl(<redacted>)"
+}
 
-/** One text frame of the mailbox protocol; the core validates and caps it. */
-@JvmInline value class SignalingFrame(val text: String)
+/** One text frame of the mailbox protocol; the core validates and caps it. It prints its length. */
+@JvmInline
+value class SignalingFrame(val text: String) {
+    override fun toString(): String = "SignalingFrame(${text.length} chars)"
+}
 
 /** Counts the opens of one transport, so callbacks of a replaced socket can be told apart. */
 @JvmInline
