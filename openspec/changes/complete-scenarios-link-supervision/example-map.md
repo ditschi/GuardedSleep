@@ -259,6 +259,73 @@ Core.
 
 Core and sim.
 
+## Rule: Never give up while monitoring (R15) — keep retrying; from level 2 show a troubleshooter with cause `server_unreachable`, `peer_absent` or `media_blocked`
+
+### Examples
+
+- confirmed: "Peer never arrives" (failure) — the parent starts alone, its mailbox is open, no `here` arrives; level 2 with cause `peer_absent` at 60 s after start, level 3 at 180 s; up to 10 minutes `here` keeps going at 5 s, 15 s, 60 s, then every 5 minutes; never `failed_needs_user`. (existing `link_pair.rs` `peer_absent_and_server_unreachable_cause_hints`, sharpened)
+- confirmed: "Project server unreachable" (failure) — the project server is the only mailbox and unreachable; cause `server_unreachable` from level 2; open attempts follow the normal backoff, at most 15 s apart. (same test, sharpened)
+- confirmed: "Media blocked" (failure) — offer and answer complete, media blocked; after 3 unverified attempts and from level 2 the cause is `media_blocked`. (existing: `media_blocked_cause_after_three_failed_attempts`)
+
+### Questions
+
+- [x] Q39 D11 option A. Owner: yes.
+- [x] Q40 E1–E3. Owner: yes.
+
+### Seam
+
+Core.
+
+## Rule: Link states (R16) — exactly `connecting`, `connected`, `reconnecting`, `peer_stopped`, `failed_needs_user{key}`, `stopped`, plus `last_alive_ms`
+
+Spec text gains: before the first verification escalation counts from the start (no `last_alive` yet).
+
+### Examples
+
+- confirmed: "First start" — 70 s without a peer: `connecting`, never `reconnecting`; `last_alive_ms` empty; level 2 at 60 s after start. (existing `link_pair.rs` first-start tests, sharpened)
+- confirmed: "Last contact during an outage" — last message at T, then 90 s outage: `reconnecting`, `last_alive_ms` = T, unchanged for the whole outage. (existing `last_alive_ms` test)
+- confirmed: "Terminal state accepts only stop" (failure, D8d) — in `failed_needs_user`, `network_available`, mailbox frames, attempt callbacks and ticks for 10 minutes produce no action and the state stays; `stop` gives `stopped`. (new link test; unit tests in `link.rs`)
+
+### Questions
+
+- [x] Q41 E1–E3 and the spec sentence about escalation before the first verification. Owner: yes.
+
+### Seam
+
+Core.
+
+## Rule: Escalation levels (R17) — levels from `now − last_alive`: 0 from 0 s, 1 from 20 s, 2 from `alarm_after_ms` (60 s) with `link_lost`, 3 from 180 s
+
+### Examples
+
+- confirmed: "Short outage" (D7) — baby Wi-Fi off for 20 s: at most level 1, no `link_lost`. (existing `sim/wifi-baby-20s.json`, Android acceptance test changed from 25 s to 20 s, gate)
+- confirmed: "Long outage" (failure) — off for 90 s: level 2 at the latest at `last_alive` + 62 s, one `link_lost`, `link_restored` after recovery. (existing `link_pair.rs` 90 s test, `sim/wifi-baby-90s.json`, gate)
+- confirmed: "45 s outage" (D6) — level 1, no `link_lost`, `link_restored`. (existing: `level_1_between_20_and_60_seconds_and_no_link_lost`) The real-device tolerance of 30–60 s stays a sentence in the requirement.
+- confirmed: "Level thresholds" — 19 999 ms level 0, 20 000 level 1, 59 999 level 1, 60 000 level 2, 179 999 level 2, 180 000 level 3. (existing: `link.rs` `escalation_levels_follow_last_alive_thresholds`)
+- confirmed: "One alarm per outage" (D8b) — a 10-minute outage gives exactly one `link_lost` and exactly one `link_restored`. (new core test)
+
+### Questions
+
+- [x] Q42 E1–E5. Owner: yes.
+
+### Seam
+
+Core, sim, Android acceptance DSL, gate.
+
+## Rule: Escalation feedback per device (R18) — colours come from `connection-status` (D5); the baby never uses sound or vibration
+
+### Examples
+
+- confirmed: "Baby side during a long outage" — the baby reaches level 3 and shows only the dim red pulse; the platform plays no sound and starts no vibration. (existing `KioskTests.kt`, gets a marker; vibrator and audio as fakes)
+
+### Questions
+
+- [x] Q43 E1; parent details (vibration every 10 s, tone, DND) go to the `parent-alerts` audit. Owner: yes.
+
+### Seam
+
+Android Robolectric.
+
 ## Divergences (spec vs code, owner decided 2026-11-30)
 
 - [x] D1 R5 unasked offer: the parent builds an attempt for an offer without a matching `re` (fresh `aid`) and keeps its request open (`link.rs` offer handling). Owner: spec follows code; "adopt" only means an offer with a matching `re` gets the request id; add the failure scenario "request lost, baby offers after 2.5 s". Mapped in rule R5.
@@ -272,3 +339,5 @@ Core and sim.
 - [x] D9 R2 late signaling of a failed attempt: the parent replaces an unverified attempt with a late offer that carries the `aid` of the baby's failed attempt (`link.rs` offer handling); an answer carries no `re`, so the baby binds the first answer to its live attempt, a late answer for attempt 1 binds to attempt 2, the real answer is dropped and the attempt times out after 20 s (`attempt.rs` `on_remote_description`). Never a wrong pairing (proof and fingerprint binding), but up to one lost attempt. Owner (Q18, Q19): option A, code follows spec: both sides remember the `aid`s of their last 8 closed attempts and drop signaling for them; answers carry `re` set to the offer's `aid`, and the baby drops an answer without a matching `re` (no fallback for older clients, alpha). Protocol change: Critical Reviewer mandatory for that slice. Discarded: B (write today's behaviour down, one lost attempt per late message), C (parent side only, the baby gap stays).
 
 - [x] D10 R13 outdated own relay: the spec sets the sticky `update_required` hint when one relay refuses while the project server works; the code sets it only when every relay refuses (`link.rs` `on_unsupported_protocol`), because one relay says nothing about the app version. Owner (Q37): option A, spec follows code; a separate "own relay outdated" hint goes to the backlog as `IDEA`. Discarded: B (hint on one relay, may advise the wrong update).
+
+- [x] D11 R15 "Try now": the spec says "Try now" resets the backoff; there is no core input, no Android or web button (`CauseCard.kt`, `CauseCard.svelte`); `signaling-relay` also names "Try again" in its `media_blocked` scenario. Owner (Q39): option A, spec follows code: remove "Try now" from link-supervision and "Try again" from the `signaling-relay` scenario; a button goes to the backlog as `IDEA`. Discarded: B (core `retry_now` plus buttons and copy on both clients; at most 30 s gained, `network_available` already resets the backoff).
