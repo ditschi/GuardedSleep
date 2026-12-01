@@ -13,6 +13,7 @@ import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.RowState
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.Theme
+import org.guardedsleep.app.ui.screens.PermissionActions
 import org.guardedsleep.app.ui.screens.PermissionRow
 import org.guardedsleep.app.ui.screens.PermissionsContent
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
@@ -48,10 +49,7 @@ class PermissionsTests : ShotBase() {
                         allRows,
                         allRows.associateWith { RowState.TODO },
                         emptySet(),
-                        {},
-                        {},
-                        {},
-                        {},
+                        PermissionActions({}, {}, {}, {}),
                     )
                 }
             }
@@ -77,10 +75,7 @@ class PermissionsTests : ShotBase() {
                             if (it == PermissionRow.CAMERA) RowState.DONE else RowState.TODO
                         },
                         emptySet(),
-                        {},
-                        { allowed += it },
-                        { later += it },
-                        {},
+                        PermissionActions({}, { allowed += it }, { later += it }, {}),
                     )
                 }
             }
@@ -102,10 +97,7 @@ class PermissionsTests : ShotBase() {
                         allRows,
                         allRows.associateWith { RowState.DONE },
                         emptySet(),
-                        {},
-                        {},
-                        {},
-                        { continued = true },
+                        PermissionActions({}, {}, {}, { continued = true }),
                     )
                 }
             }

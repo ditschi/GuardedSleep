@@ -73,9 +73,7 @@ class MappingTest {
                 status(
                     uniffi.guardedsleep_core.LinkState.RECONNECTING,
                     level = 1,
-                    lastAlive = 1_000,
-                    downSince = 1_000,
-                    nextLevelAt = 61_000,
+                    times = OutageTimes(lastAlive = 1_000, downSince = 1_000, nextLevelAt = 61_000),
                 ),
                 LinkQuality.UNKNOWN,
             )
@@ -214,7 +212,7 @@ class MappingTest {
                     uniffi.guardedsleep_core.LinkState.RECONNECTING,
                     1,
                     cause = "update_required",
-                    lastAlive = 4_200,
+                    times = OutageTimes(lastAlive = 4_200),
                 ),
                 LinkQuality.UNKNOWN,
             )

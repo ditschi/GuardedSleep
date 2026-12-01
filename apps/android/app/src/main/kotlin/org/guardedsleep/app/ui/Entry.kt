@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +31,9 @@ import org.guardedsleep.app.ui.common.customPeerName
 import org.guardedsleep.app.ui.common.findActivity
 import org.guardedsleep.app.ui.common.systemReduceMotion
 import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.AppState
+import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.PairingState
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.AlarmTonePickerScreen
@@ -45,6 +49,7 @@ import org.guardedsleep.app.ui.screens.ParentMonitorScreen
 import org.guardedsleep.app.ui.screens.ParentSheet
 import org.guardedsleep.app.ui.screens.PermissionsScreen
 import org.guardedsleep.app.ui.screens.RoleScreen
+import org.guardedsleep.app.ui.screens.SettingsCallbacks
 import org.guardedsleep.app.ui.screens.SettingsPage
 import org.guardedsleep.app.ui.screens.SettingsScreen
 import org.guardedsleep.app.ui.screens.SetupScreen
@@ -84,6 +89,72 @@ private enum class Overlay {
 }
 
 /**
+ * The local overlays and what they remember: the Settings page survives the alarm tone picker and
+ * the set-up check, which replace it, and a test alert asked for in Settings opens the monitor's
+ * test sheet once.
+ */
+private class Navigation(
+    overlayState: MutableState<Overlay>,
+    pageState: MutableState<SettingsPage>,
+    probeState: MutableState<Boolean>,
+) {
+    var overlay by overlayState
+    var settingsPage by pageState
+    var openProbe by probeState
+
+    fun openSettings() {
+        overlay = Overlay.SETTINGS
+    }
+
+    fun closeSettings() {
+        settingsPage = SettingsPage.ROOT
+        overlay = Overlay.NONE
+    }
+
+    fun testAlert() {
+        openProbe = true
+        closeSettings()
+    }
+
+    fun openAtStartSettings() {
+        settingsPage = SettingsPage.OPEN_AT_START
+        overlay = Overlay.SETTINGS
+    }
+}
+
+@Composable
+private fun rememberNavigation(): Navigation {
+    val overlay = rememberSaveable { mutableStateOf(Overlay.NONE) }
+    val page = rememberSaveable { mutableStateOf(SettingsPage.ROOT) }
+    val probe = remember { mutableStateOf(false) }
+    return remember { Navigation(overlay, page, probe) }
+}
+
+/** Screens that come before everything else: permissions, the role choice, the locked kiosk. */
+private enum class Gate {
+    PERMISSIONS,
+    ROLE,
+    KIOSK,
+}
+
+private fun gateOf(app: AppState, baby: BabyMonitorState): Gate? {
+    // The first start: no pairing in either role and no role chosen yet.
+    val firstStart =
+        app.role == null && app.parentConnections.isEmpty() && app.babyConnections.isEmpty()
+    return when {
+        // One permission screen before anything else, once (`device-setup` "Permissions on first
+        // start"); the role choice and the pairing follow without another checklist.
+        !app.permissionsIntroDone -> Gate.PERMISSIONS
+        firstStart -> Gate.ROLE
+        isLockedKiosk(app, baby) -> Gate.KIOSK
+        else -> null
+    }
+}
+
+private fun isLockedKiosk(app: AppState, baby: BabyMonitorState) =
+    app.role == Role.BABY && app.monitoring && baby.kioskLocked
+
+/**
  * Screen choice is a pure function of [AppState]/pairing so process restarts and the platform layer
  * (which owns `monitoring`) can never disagree with the UI. Only settings/setup are local overlays.
  */
@@ -92,105 +163,118 @@ private fun AppNavigator(controller: AppController) {
     val app by controller.app.collectAsState()
     val pairing by controller.pairing.collectAsState()
     val baby by controller.baby.collectAsState()
-    var overlay by rememberSaveable { mutableStateOf(Overlay.NONE) }
-    // The Settings page survives the alarm tone picker and the set-up check, which replace it.
-    var settingsPage by rememberSaveable { mutableStateOf(SettingsPage.ROOT) }
-    var openProbe by remember { mutableStateOf(false) }
-    val role = app.role
-    // The first start: no pairing in either role and no role chosen yet.
-    val firstStart =
-        role == null && app.parentConnections.isEmpty() && app.babyConnections.isEmpty()
+    val nav = rememberNavigation()
     // Lives above the home so a cancelled auto-scan does not reopen; a new role or a saved
     // connection starts a fresh entry.
-    var autoScanned by
-        rememberSaveable(role, app.parentConnections.isEmpty()) { mutableStateOf(false) }
-    // The baby unit's first start goes straight to its invite once, as the old post-role checklist
-    // did; cancelling lands on Home, which never reopens it for this entry.
-    var babyInviteOpened by
-        rememberSaveable(role, app.babyConnections.isEmpty()) { mutableStateOf(false) }
-    LaunchedEffect(role, app.babyConnections.isEmpty(), app.permissionsIntroDone) {
-        if (
-            role == Role.BABY &&
-                app.permissionsIntroDone &&
-                app.babyConnections.isEmpty() &&
-                !app.monitoring &&
-                pairing == null &&
-                !babyInviteOpened
-        ) {
-            babyInviteOpened = true
-            controller.startPairing()
-        }
-    }
-    // Any open scan screen (the auto-scan itself or the home button) counts as this entry's scan,
-    // so cancelling it does not rescan.
-    LaunchedEffect(pairing != null) { if (pairing != null) autoScanned = true }
-
+    val autoScanned = rememberAutoScanned(app, pairing)
+    BabyInviteEffect(controller, app, pairing)
+    val gate = gateOf(app, baby)
     when {
-        // One permission screen before anything else, once (`device-setup` "Permissions on first
-        // start"); the role choice and the pairing follow without another checklist.
-        !app.permissionsIntroDone -> PermissionsScreen(controller)
-        firstStart -> RoleScreen(controller)
-        role == Role.BABY && app.monitoring && baby.kioskLocked -> BabyKioskScreen(controller)
-        overlay == Overlay.SETUP ->
-            WithStatusBar(controller) {
-                SetupScreen(controller, app.viewRole, onBack = { overlay = Overlay.SETTINGS })
-            }
-        overlay == Overlay.ALARM_TONE ->
-            WithStatusBar(controller) {
-                AlarmTonePickerScreen(controller, onBack = { overlay = Overlay.SETTINGS })
-            }
-        overlay == Overlay.SETTINGS ->
-            WithStatusBar(controller) {
-                SettingsScreen(
-                    controller,
-                    onOpenAlarmTone = { overlay = Overlay.ALARM_TONE },
-                    onBack = {
-                        settingsPage = SettingsPage.ROOT
-                        overlay = Overlay.NONE
-                    },
-                    onOpenSetup = { overlay = Overlay.SETUP },
-                    onTestAlert = {
-                        openProbe = true
-                        settingsPage = SettingsPage.ROOT
-                        overlay = Overlay.NONE
-                    },
-                    initialPage = settingsPage,
-                    onPageChange = { settingsPage = it },
-                    buildInfo =
-                        BuildInfo(
-                            BuildConfig.VERSION_NAME,
-                            BuildConfig.GIT_COMMIT,
-                            BuildConfig.GIT_COMMIT_TIME,
-                        ),
-                )
-            }
-        app.monitoring && role == Role.PARENT -> {
-            val sheet = if (openProbe) ParentSheet.PROBE else null
-            LaunchedEffect(openProbe) { if (openProbe) openProbe = false }
-            MonitorBackHandler()
-            ParentMonitorScreen(
-                controller,
-                onSettings = { overlay = Overlay.SETTINGS },
-                initialSheet = sheet,
-            )
-        }
-        app.monitoring -> {
-            MonitorBackHandler()
-            BabyMonitorScreen(controller, onSettings = { overlay = Overlay.SETTINGS })
-        }
+        gate != null -> GateScreen(gate, controller)
+        nav.overlay != Overlay.NONE -> OverlayScreen(controller, nav, app.viewRole)
+        app.monitoring -> MonitoringScreen(controller, nav, app.role)
         pairing != null ->
-            if (role == Role.BABY) PairBabyScreen(controller) else PairParentScreen(controller)
+            if (app.role == Role.BABY) PairBabyScreen(controller) else PairParentScreen(controller)
         else ->
             HomeScreen(
                 controller,
-                onSettings = { overlay = Overlay.SETTINGS },
-                onOpenAtStart = {
-                    settingsPage = SettingsPage.OPEN_AT_START
-                    overlay = Overlay.SETTINGS
-                },
-                autoScanned = autoScanned,
-                onAutoScanned = { autoScanned = true },
+                onSettings = nav::openSettings,
+                onOpenAtStart = nav::openAtStartSettings,
+                autoScanned = autoScanned.value,
+                onAutoScanned = { autoScanned.value = true },
             )
+    }
+}
+
+/**
+ * Any open scan screen (the auto-scan itself or the home button) counts as this entry's scan, so
+ * cancelling it does not rescan.
+ */
+@Composable
+private fun rememberAutoScanned(app: AppState, pairing: PairingState?): MutableState<Boolean> {
+    val autoScanned =
+        rememberSaveable(app.role, app.parentConnections.isEmpty()) { mutableStateOf(false) }
+    LaunchedEffect(pairing != null) { if (pairing != null) autoScanned.value = true }
+    return autoScanned
+}
+
+private fun AppState.awaitsBabyInvite(pairing: PairingState?, opened: Boolean) =
+    role == Role.BABY &&
+        permissionsIntroDone &&
+        babyConnections.isEmpty() &&
+        !monitoring &&
+        pairing == null &&
+        !opened
+
+/**
+ * The baby unit's first start goes straight to its invite once, as the old post-role checklist did;
+ * cancelling lands on Home, which never reopens it for this entry.
+ */
+@Composable
+private fun BabyInviteEffect(controller: AppController, app: AppState, pairing: PairingState?) {
+    var opened by
+        rememberSaveable(app.role, app.babyConnections.isEmpty()) { mutableStateOf(false) }
+    LaunchedEffect(app.role, app.babyConnections.isEmpty(), app.permissionsIntroDone) {
+        if (app.awaitsBabyInvite(pairing, opened)) {
+            opened = true
+            controller.startPairing()
+        }
+    }
+}
+
+@Composable
+private fun GateScreen(gate: Gate, controller: AppController) {
+    when (gate) {
+        Gate.PERMISSIONS -> PermissionsScreen(controller)
+        Gate.ROLE -> RoleScreen(controller)
+        Gate.KIOSK -> BabyKioskScreen(controller)
+    }
+}
+
+/** Settings, the alarm tone picker and the set-up check, each under the parent's status bar. */
+@Composable
+private fun OverlayScreen(controller: AppController, nav: Navigation, viewRole: Role) {
+    WithStatusBar(controller) {
+        when (nav.overlay) {
+            Overlay.SETUP ->
+                SetupScreen(controller, viewRole, onBack = { nav.overlay = Overlay.SETTINGS })
+            Overlay.ALARM_TONE ->
+                AlarmTonePickerScreen(controller, onBack = { nav.overlay = Overlay.SETTINGS })
+            else -> SettingsOverlay(controller, nav)
+        }
+    }
+}
+
+@Composable
+private fun SettingsOverlay(controller: AppController, nav: Navigation) {
+    SettingsScreen(
+        controller,
+        SettingsCallbacks(
+            nav::closeSettings,
+            { nav.overlay = Overlay.SETUP },
+            nav::testAlert,
+            onOpenAlarmTone = { nav.overlay = Overlay.ALARM_TONE },
+        ),
+        buildInfo =
+            BuildInfo(
+                BuildConfig.VERSION_NAME,
+                BuildConfig.GIT_COMMIT,
+                BuildConfig.GIT_COMMIT_TIME,
+            ),
+        initialPage = nav.settingsPage,
+        onPageChange = { nav.settingsPage = it },
+    )
+}
+
+@Composable
+private fun MonitoringScreen(controller: AppController, nav: Navigation, role: Role?) {
+    MonitorBackHandler()
+    if (role == Role.PARENT) {
+        val sheet = if (nav.openProbe) ParentSheet.PROBE else null
+        LaunchedEffect(nav.openProbe) { if (nav.openProbe) nav.openProbe = false }
+        ParentMonitorScreen(controller, onSettings = nav::openSettings, initialSheet = sheet)
+    } else {
+        BabyMonitorScreen(controller, onSettings = nav::openSettings)
     }
 }
 

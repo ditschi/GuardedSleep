@@ -1,5 +1,6 @@
 package org.guardedsleep.app.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,9 +29,11 @@ import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.AppCard
 import org.guardedsleep.app.ui.common.BabyPermissionCards
 import org.guardedsleep.app.ui.common.Body
+import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphButton
 import org.guardedsleep.app.ui.common.GlyphIcon
+import org.guardedsleep.app.ui.common.GlyphLabel
 import org.guardedsleep.app.ui.common.QuietButton
 import org.guardedsleep.app.ui.common.ScreenRoot
 import org.guardedsleep.app.ui.common.ScrollColumn
@@ -40,6 +43,7 @@ import org.guardedsleep.app.ui.common.connectionLabel
 import org.guardedsleep.app.ui.common.rememberMicrophoneGranted
 import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.theme.LocalAppColors
@@ -54,18 +58,22 @@ fun RoleScreen(controller: AppController) {
         ScrollColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Title(stringResource(R.string.native_ui_role_title), "role_title")
             RoleCard(
-                "role_baby",
-                Glyph.MIC,
-                R.string.native_ui_role_baby_title,
-                R.string.native_ui_role_baby_hint,
+                RoleCardSpec(
+                    "role_baby",
+                    Glyph.MIC,
+                    R.string.native_ui_role_baby_title,
+                    R.string.native_ui_role_baby_hint,
+                )
             ) {
                 controller.chooseRole(Role.BABY)
             }
             RoleCard(
-                "role_parent",
-                Glyph.BELL,
-                R.string.native_ui_role_parent_title,
-                R.string.native_ui_role_parent_hint,
+                RoleCardSpec(
+                    "role_parent",
+                    Glyph.BELL,
+                    R.string.native_ui_role_parent_title,
+                    R.string.native_ui_role_parent_hint,
+                )
             ) {
                 controller.chooseRole(Role.PARENT)
             }
@@ -88,27 +96,38 @@ internal fun PrivacyLine(tag: String) {
     }
 }
 
+/** What a role card shows: the test tag, the glyph, the title and the hint. */
+private class RoleCardSpec(
+    val tag: String,
+    val glyph: Glyph,
+    @StringRes val title: Int,
+    @StringRes val hint: Int,
+)
+
 @Composable
-private fun RoleCard(tag: String, glyph: Glyph, title: Int, hint: Int, onClick: () -> Unit) {
-    AppCard(Modifier.testTag(tag).heightIn(min = 120.dp), onClick = onClick) {
+private fun RoleCard(spec: RoleCardSpec, onClick: () -> Unit) {
+    AppCard(Modifier.testTag(spec.tag).heightIn(min = 120.dp), onClick = onClick) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 88.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlyphIcon(glyph, MaterialTheme.colorScheme.primary, size = 40.dp)
+            GlyphIcon(spec.glyph, MaterialTheme.colorScheme.primary, size = 40.dp)
             Column(Modifier.weight(1f)) {
                 Text(
-                    stringResource(title),
+                    stringResource(spec.title),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Body(stringResource(hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Body(stringResource(spec.hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
 }
+
+private fun AppState.entersParentScan(autoScanned: Boolean) =
+    role == Role.PARENT && parentConnections.isEmpty() && canAddParentPairing && !autoScanned
 
 /**
  * S06: one Home with both roles (`device-setup` "Role choice"). Each role has its saved connections
@@ -131,12 +150,7 @@ fun HomeScreen(
     // straight to the scan screen, once. Cancelling lands here again; the flag keeps it from
     // reopening.
     LaunchedEffect(app.role, app.parentConnections.isEmpty(), autoScanned) {
-        if (
-            app.role == Role.PARENT &&
-                app.parentConnections.isEmpty() &&
-                app.canAddParentPairing &&
-                !autoScanned
-        ) {
+        if (app.entersParentScan(autoScanned)) {
             onAutoScanned()
             controller.startPairing()
         }
@@ -151,30 +165,36 @@ fun HomeScreen(
                     Modifier.weight(1f),
                 )
                 // The gear sits in the header; the whole 48 dp square is the target.
-                GlyphButton(Glyph.GEAR, settingsLabel, onSettings, "home_settings")
+                GlyphButton(GlyphLabel(Glyph.GEAR, settingsLabel, "home_settings"), onSettings)
             }
             HomeRole(
                 controller,
-                Role.PARENT,
-                app.parentConnections,
-                canAdd = app.canAddParentPairing,
-                vibrateOnly = settings.alertStyle == AlertStyle.DISCREET,
+                HomeRoleSpec(
+                    Role.PARENT,
+                    app.parentConnections,
+                    canAdd = app.canAddParentPairing,
+                    vibrateOnly = settings.alertStyle == AlertStyle.DISCREET,
+                ),
             )
             HomeRole(
                 controller,
-                Role.BABY,
-                app.babyConnections,
-                canAdd = true,
-                micNeeded = app.microphoneNeeded,
+                HomeRoleSpec(
+                    Role.BABY,
+                    app.babyConnections,
+                    canAdd = true,
+                    micNeeded = app.microphoneNeeded,
+                ),
             )
             QuietButton(
-                stringResource(
-                    R.string.native_ui_home_open_at_start,
-                    startModeLabel(app.defaultRole),
+                ControlLabel(
+                    stringResource(
+                        R.string.native_ui_home_open_at_start,
+                        startModeLabel(app.defaultRole),
+                    ),
+                    "home_open_at_start",
                 ),
                 onOpenAtStart,
-                "home_open_at_start",
-                Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(),
             )
             PrivacyLine("home_privacy")
         }
@@ -192,19 +212,49 @@ internal fun startModeLabel(mode: Role?): String =
         }
     )
 
+/** What a role's section shows: its role and connections and which extras apply. */
+private class HomeRoleSpec(
+    val role: Role,
+    val connections: List<ConnectionUi>,
+    val canAdd: Boolean,
+    /** `parent-alerts` "Vibrate-only reminder at start": a line under the connections. */
+    val vibrateOnly: Boolean = false,
+    /** The baby unit has no microphone permission: show the warning, not the start rows. */
+    val micNeeded: Boolean = false,
+)
+
 /** A role as a section header, its connections on one card, then its "Set up new devices". */
 @Composable
-private fun HomeRole(
-    controller: AppController,
-    role: Role,
-    connections: List<ConnectionUi>,
-    canAdd: Boolean,
-    /** `parent-alerts` "Vibrate-only reminder at start": a line under the connections. */
-    vibrateOnly: Boolean = false,
-    /** The baby unit has no microphone permission: show the warning, not the start rows. */
-    micNeeded: Boolean = false,
-) {
+private fun HomeRole(controller: AppController, spec: HomeRoleSpec) {
+    val role = spec.role
     val key = role.name.lowercase()
+    val isParent = role == Role.PARENT
+    RoleHeader(role, key)
+    // The baby unit's permission cards before it starts: the microphone one blocks the start rows.
+    val micBlocked = !isParent && spec.micNeeded && !rememberMicrophoneGranted()
+    if (!isParent) BabyPermissionCards(tag = "home_baby_gate")
+    RoleConnections(controller, spec, micBlocked)
+    if (spec.vibrateOnly && spec.connections.isNotEmpty()) {
+        Body(
+            stringResource(R.string.native_ui_home_vibrate_only),
+            tag = "home_vibrate_only",
+            color = LocalAppColors.current.warn,
+        )
+    }
+    if (spec.canAdd) {
+        SecondaryButton(
+            ControlLabel(
+                stringResource(R.string.native_ui_home_new_pairing),
+                "home_new_pairing_$key",
+            ),
+            { controller.setUpNewDevices(role) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun RoleHeader(role: Role, key: String) {
     val isParent = role == Role.PARENT
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
@@ -224,9 +274,13 @@ private fun HomeRole(
             )
         )
     }
-    // The baby unit's permission cards before it starts: the microphone one blocks the start rows.
-    val micBlocked = !isParent && micNeeded && !rememberMicrophoneGranted()
-    if (!isParent) BabyPermissionCards(tag = "home_baby_gate")
+}
+
+@Composable
+private fun RoleConnections(controller: AppController, spec: HomeRoleSpec, micBlocked: Boolean) {
+    val role = spec.role
+    val key = role.name.lowercase()
+    val connections = spec.connections
     if (connections.isEmpty()) {
         Body(stringResource(R.string.native_ui_home_empty), tag = "home_empty_$key")
     } else if (!micBlocked) {
@@ -237,21 +291,6 @@ private fun HomeRole(
                 }
             }
         }
-    }
-    if (vibrateOnly && connections.isNotEmpty()) {
-        Body(
-            stringResource(R.string.native_ui_home_vibrate_only),
-            tag = "home_vibrate_only",
-            color = LocalAppColors.current.warn,
-        )
-    }
-    if (canAdd) {
-        SecondaryButton(
-            stringResource(R.string.native_ui_home_new_pairing),
-            { controller.setUpNewDevices(role) },
-            "home_new_pairing_$key",
-            Modifier.fillMaxWidth(),
-        )
     }
 }
 

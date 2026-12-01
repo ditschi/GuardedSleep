@@ -156,14 +156,19 @@ class ParentModelTest {
         assertEquals(reconnect, model.state.value.quietSinceWallMs)
     }
 
-    @Test
-    fun restoredCardStaysUntilOkAndAnOutageReplacesIt() {
+    /** A 90 s outage at level 2 that ended: the restored card shows its length. */
+    private fun restoredAfterAnOutage() {
         connected()
         st(LinkState.RECONNECTING, 2)
         clock.advance(90_000)
         model.onEvent(LinkEvent.LinkRestored(90_000u), clock.now)
         st(LinkState.CONNECTED)
         assertEquals(90_000L, model.state.value.restoredAfterMs)
+    }
+
+    @Test
+    fun restoredCardStaysUntilOkAndAnOutageReplacesIt() {
+        restoredAfterAnOutage()
         assertTrue(sink.notices.any { it is Notice.LinkRestored })
         // The card never dismisses itself, however long the parent takes.
         clock.advance(10 * 60_000L)
@@ -175,12 +180,7 @@ class ParentModelTest {
 
     @Test
     fun aNewDropWhileTheRestoredCardIsShownReplacesIt() {
-        connected()
-        st(LinkState.RECONNECTING, 2)
-        clock.advance(90_000)
-        model.onEvent(LinkEvent.LinkRestored(90_000u), clock.now)
-        st(LinkState.CONNECTED)
-        assertEquals(90_000L, model.state.value.restoredAfterMs)
+        restoredAfterAnOutage()
         st(LinkState.RECONNECTING)
         assertNull(model.state.value.restoredAfterMs)
         assertNull(model.state.value.missed)

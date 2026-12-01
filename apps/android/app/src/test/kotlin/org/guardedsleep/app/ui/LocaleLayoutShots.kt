@@ -16,9 +16,13 @@ import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.screens.BabyMonitorScreen
 import org.guardedsleep.app.ui.screens.PairBabyScreen
+import org.guardedsleep.app.ui.screens.PairParentActions
+import org.guardedsleep.app.ui.screens.PairParentView
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
 import org.guardedsleep.app.ui.screens.ParentPairContent
+import org.guardedsleep.app.ui.screens.PasteField
 import org.guardedsleep.app.ui.screens.RoleScreen
+import org.guardedsleep.app.ui.screens.SettingsCallbacks
 import org.guardedsleep.app.ui.screens.SettingsPage
 import org.guardedsleep.app.ui.screens.SettingsScreen
 import org.junit.Test
@@ -94,17 +98,9 @@ class LocaleLayoutShots : ShotBase() {
         shot("locale_layout/pair_parent", locale) {
             val focus = remember { FocusRequester() }
             ParentPairContent(
-                PairingPhase.SCANNING,
-                null,
-                true,
-                "",
-                {},
-                focus,
-                {},
-                {},
-                {},
-                {},
-                {},
+                PairParentView(PairingPhase.SCANNING, null, true),
+                PasteField("", {}, focus),
+                PairParentActions({}, {}, {}, {}, {}),
             )
         }
         shot("locale_layout/baby_monitor", locale, Role.BABY) {
@@ -129,17 +125,13 @@ class LocaleLayoutShots : ShotBase() {
                     app = parentApp,
                     settings = SettingsState(advancedEnabled = true),
                 ),
-                {},
-                {},
-                {},
+                SettingsCallbacks({}, {}, {}),
             )
         }
         shot("locale_layout/settings_alerts", locale) {
             SettingsScreen(
                 FakeAppController(app = parentApp),
-                {},
-                {},
-                {},
+                SettingsCallbacks({}, {}, {}),
                 initialPage = SettingsPage.ALERTS,
             )
         }

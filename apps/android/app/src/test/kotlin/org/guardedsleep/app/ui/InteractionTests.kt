@@ -37,6 +37,7 @@ import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.BabyKioskScreen
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
+import org.guardedsleep.app.ui.screens.SettingsCallbacks
 import org.guardedsleep.app.ui.screens.SettingsPage
 import org.guardedsleep.app.ui.screens.SettingsScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
@@ -113,23 +114,24 @@ class InteractionTests : ShotBase() {
 
     @Test
     fun listenIsDisabledWhileDisconnected() = runComposeUiTest {
-        val c =
-            FakeAppController(
-                app = monitoring,
-                parent = ParentMonitorState(link = link(LinkPhase.RECONNECTING, 1, 30_000)),
-            )
+        val c = disconnectedParent(monitoring)
         show { ParentMonitorScreen(c, {}) }
         onNodeWithTag("parent_listen").assertIsNotEnabled()
     }
 
-    @Test
-    fun holdAndSlideUnlocksKiosk() = runComposeUiTest {
+    private fun ComposeUiTest.showLockedKiosk(): FakeAppController {
         val c =
             FakeAppController(
                 app = monitoring.copy(role = Role.BABY),
                 baby = BabyMonitorState(link = Connected, kioskLocked = true),
             )
         show { BabyKioskScreen(c) }
+        return c
+    }
+
+    @Test
+    fun holdAndSlideUnlocksKiosk() = runComposeUiTest {
+        val c = showLockedKiosk()
         onNodeWithTag("baby_kiosk").performTouchInput { down(Offset(center.x, height - 100f)) }
         mainClock.advanceTimeBy(700)
         onNodeWithTag("baby_kiosk").performTouchInput { moveBy(Offset(0f, -600f)) }
@@ -140,12 +142,7 @@ class InteractionTests : ShotBase() {
 
     @Test
     fun quickSwipeDoesNotUnlockKiosk() = runComposeUiTest {
-        val c =
-            FakeAppController(
-                app = monitoring.copy(role = Role.BABY),
-                baby = BabyMonitorState(link = Connected, kioskLocked = true),
-            )
-        show { BabyKioskScreen(c) }
+        val c = showLockedKiosk()
         onNodeWithTag("baby_kiosk").performTouchInput { swipeUp() }
         waitForIdle()
         assertFalse(c.calls.contains("setKioskLocked:false"))
@@ -294,7 +291,7 @@ class InteractionTests : ShotBase() {
                 app = monitoring,
                 settings = SettingsState(alertStyle = AlertStyle.DISCREET),
             )
-        show { SettingsScreen(c, {}, {}, {}, initialPage = SettingsPage.ALERTS) }
+        show { SettingsScreen(c, SettingsCallbacks({}, {}, {}), initialPage = SettingsPage.ALERTS) }
         onNodeWithTag("discreet_escalation_2m").performScrollTo().assertIsDisplayed()
         onNodeWithTag("discreet_escalation_off_warning").assertDoesNotExist()
         onNodeWithTag("discreet_escalation_5m").performScrollTo().performClick()
@@ -309,7 +306,7 @@ class InteractionTests : ShotBase() {
     @Test
     fun noEscalationChoicesInSoundStyle() = runComposeUiTest {
         val c = FakeAppController(app = monitoring)
-        show { SettingsScreen(c, {}, {}, {}, initialPage = SettingsPage.ALERTS) }
+        show { SettingsScreen(c, SettingsCallbacks({}, {}, {}), initialPage = SettingsPage.ALERTS) }
         onNodeWithTag("alert_style_sound").performScrollTo().assertIsDisplayed()
         onNodeWithTag("discreet_escalation_2m").assertDoesNotExist()
     }
@@ -365,7 +362,9 @@ class InteractionTests : ShotBase() {
     @Test
     fun turnCredentialsErrorIsShownForUserNameWithoutPassword() = runComposeUiTest {
         val c = advancedSettings()
-        show { SettingsScreen(c, {}, {}, {}, initialPage = SettingsPage.ADVANCED) }
+        show {
+            SettingsScreen(c, SettingsCallbacks({}, {}, {}), initialPage = SettingsPage.ADVANCED)
+        }
         onNodeWithTag("settings_turn").performScrollTo().performTextInput("turn:h:3478")
         onNodeWithTag("settings_turn_user").performScrollTo().performTextInput("user")
         onNodeWithTag("settings_turn_save").performScrollTo().performClick()
@@ -377,7 +376,9 @@ class InteractionTests : ShotBase() {
     @Test
     fun savedPasswordLeavesTheFieldEmptyWithAHint() = runComposeUiTest {
         val c = advancedSettings()
-        show { SettingsScreen(c, {}, {}, {}, initialPage = SettingsPage.ADVANCED) }
+        show {
+            SettingsScreen(c, SettingsCallbacks({}, {}, {}), initialPage = SettingsPage.ADVANCED)
+        }
         onNodeWithTag("settings_turn_remove").assertDoesNotExist()
         onNodeWithTag("settings_turn").performScrollTo().performTextInput("turn:h:3478")
         onNodeWithTag("settings_turn_user").performScrollTo().performTextInput("user")

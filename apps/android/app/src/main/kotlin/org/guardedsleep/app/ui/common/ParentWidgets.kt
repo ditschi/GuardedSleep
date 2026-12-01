@@ -1,10 +1,5 @@
 package org.guardedsleep.app.ui.common
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,13 +17,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -43,30 +38,16 @@ import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.Sensitivity
 import org.guardedsleep.app.ui.theme.LocalAppColors
 
-/** Slow alpha pulse; static when the user (or a test) asks for reduced motion. */
-@Composable
-fun pulseAlpha(from: Float, to: Float, periodMs: Int): Float {
-    if (LocalUiEnv.current.reduceMotion) return to
-    val t = rememberInfiniteTransition()
-    val v by
-        t.animateFloat(
-            from,
-            to,
-            infiniteRepeatable(
-                tween(periodMs / 2, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-                RepeatMode.Reverse,
-            ),
-        )
-    return v
-}
+/** One meter reading: the sound level (0..1) against the alert threshold. */
+data class SoundReading(val level: Float, val threshold: Float)
 
 /** Level label for the screen reader and the legend: never raw numbers (§6.1). */
 @Composable
-fun levelLabel(level: Float, threshold: Float): String =
+fun levelLabel(reading: SoundReading): String =
     stringResource(
         when {
-            level < threshold * 0.5f -> R.string.native_ui_parent_level_quiet
-            level < threshold -> R.string.native_ui_parent_level_some
+            reading.level < reading.threshold * 0.5f -> R.string.native_ui_parent_level_quiet
+            reading.level < reading.threshold -> R.string.native_ui_parent_level_some
             else -> R.string.native_ui_parent_level_loud
         }
     )
@@ -74,19 +55,23 @@ fun levelLabel(level: Float, threshold: Float): String =
 /** Bar meter (7 bars, >= 120 dp) with a dashed threshold line; flat when [live] is false. */
 @Composable
 fun SoundMeter(
-    level: Float,
-    threshold: Float,
+    reading: SoundReading,
     live: Boolean,
     modifier: Modifier = Modifier,
     tag: String = "parent_meter",
     alarm: Boolean = false,
     height: androidx.compose.ui.unit.Dp = 120.dp,
 ) {
-    val shown = if (live) level.coerceIn(0f, 1f) else 0f
+    val threshold = reading.threshold
+    val shown = if (live) reading.level.coerceIn(0f, 1f) else 0f
     // Bars and tick share the slider's decibel scale (`Sensitivity.meterFraction`).
     val shownFraction = Sensitivity.meterFraction(shown)
     val tick = Sensitivity.meterFraction(threshold)
-    val desc = stringResource(R.string.native_ui_parent_meter_a11y, levelLabel(shown, threshold))
+    val desc =
+        stringResource(
+            R.string.native_ui_parent_meter_a11y,
+            levelLabel(SoundReading(shown, threshold)),
+        )
     val colors = LocalAppColors.current
     val weights = remember { floatArrayOf(0.6f, 0.8f, 1.0f, 0.9f, 1.0f, 0.8f, 0.6f) }
     val track = MaterialTheme.colorScheme.surfaceVariant
@@ -123,6 +108,65 @@ fun SoundMeter(
     }
 }
 
+/** What the listen button needs to know: the mode and whether the baby is reachable. */
+data class ListenUi(val mode: ListenMode, val connected: Boolean) {
+    val on = connected && mode == ListenMode.ON
+}
+
+private enum class ListenView {
+    UNAVAILABLE,
+    ON,
+    IDLE;
+
+    companion object {
+        fun of(listen: ListenUi) =
+            when {
+                !listen.connected -> UNAVAILABLE
+                listen.on -> ON
+                else -> IDLE
+            }
+    }
+}
+
+private class ListenTexts(val label: Int, val sub: Int)
+
+private val ListenWords =
+    mapOf(
+        ListenView.UNAVAILABLE to
+            ListenTexts(R.string.native_ui_listen_disabled, R.string.native_ui_listen_disabled_sub),
+        ListenView.ON to
+            ListenTexts(R.string.native_ui_listen_on, R.string.native_ui_listen_on_sub),
+        ListenView.IDLE to
+            ListenTexts(R.string.native_ui_listen_idle, R.string.native_ui_listen_idle_sub),
+    )
+
+/** Button, label and knob colours of one [ListenView]. */
+private class ListenPalette(
+    val container: Color,
+    val content: Color,
+    val knobBg: Color,
+    val knobFg: Color,
+)
+
+@Composable
+private fun listenPalette(view: ListenView): ListenPalette {
+    val scheme = MaterialTheme.colorScheme
+    val muted = LocalAppColors.current.secondaryText
+    return when (view) {
+        ListenView.UNAVAILABLE ->
+            ListenPalette(scheme.surfaceVariant, muted, scheme.surfaceContainerHighest, muted)
+        ListenView.ON ->
+            ListenPalette(scheme.primary, scheme.onPrimary, scheme.onPrimary, scheme.primary)
+        ListenView.IDLE ->
+            ListenPalette(
+                scheme.primaryContainer,
+                scheme.onPrimaryContainer,
+                scheme.primary,
+                scheme.onPrimary,
+            )
+    }
+}
+
 /**
  * Listen as a tap toggle (`audio-monitoring` "Listen mode", design section 7): one tap starts, the
  * whole bar fills and reads "Listening · tap to stop" with a stop square, another tap stops. There
@@ -132,63 +176,27 @@ fun SoundMeter(
  */
 @Composable
 fun ListenButton(
-    mode: ListenMode,
-    connected: Boolean,
+    listen: ListenUi,
     onMode: (ListenMode) -> Unit,
     modifier: Modifier = Modifier,
     tag: String = "parent_listen",
     compact: Boolean = false,
 ) {
-    val colors = LocalAppColors.current
-    val on = connected && mode == ListenMode.ON
-    val label =
-        stringResource(
-            when {
-                !connected -> R.string.native_ui_listen_disabled
-                on -> R.string.native_ui_listen_on
-                else -> R.string.native_ui_listen_idle
-            }
-        )
-    val sub =
-        stringResource(
-            when {
-                !connected -> R.string.native_ui_listen_disabled_sub
-                on -> R.string.native_ui_listen_on_sub
-                else -> R.string.native_ui_listen_idle_sub
-            }
-        )
+    val view = ListenView.of(listen)
+    val words = ListenWords.getValue(view)
+    val palette = listenPalette(view)
     val state =
         stringResource(
-            if (on) R.string.native_ui_listen_state_on else R.string.native_ui_listen_state_off
+            if (listen.on) R.string.native_ui_listen_state_on
+            else R.string.native_ui_listen_state_off
         )
-    val scheme = MaterialTheme.colorScheme
-    val container =
-        when {
-            !connected -> scheme.surfaceVariant
-            on -> scheme.primary
-            else -> scheme.primaryContainer
-        }
-    val content =
-        when {
-            !connected -> colors.secondaryText
-            on -> scheme.onPrimary
-            else -> scheme.onPrimaryContainer
-        }
-    val knobBg =
-        if (on) scheme.onPrimary
-        else if (connected) scheme.primary else scheme.surfaceContainerHighest
-    val knobFg =
-        if (on) scheme.primary else if (connected) scheme.onPrimary else colors.secondaryText
+    val next = if (listen.mode == ListenMode.OFF) ListenMode.ON else ListenMode.OFF
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = if (compact) PrimaryHeight else 80.dp)
-            .background(container, RoundedCornerShape(28.dp))
-            .clickable(
-                enabled = connected,
-                role = Role.Button,
-                onClick = { onMode(if (mode == ListenMode.OFF) ListenMode.ON else ListenMode.OFF) },
-            )
+            .background(palette.container, RoundedCornerShape(28.dp))
+            .clickable(enabled = listen.connected, role = Role.Button, onClick = { onMode(next) })
             .semantics(mergeDescendants = true) { stateDescription = state }
             .padding(horizontal = 20.dp, vertical = 10.dp)
             .testTag(tag),
@@ -197,18 +205,24 @@ fun ListenButton(
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                label,
+                stringResource(words.label),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = content,
+                color = palette.content,
             )
-            if (!compact) Text(sub, style = MaterialTheme.typography.bodyMedium, color = content)
+            if (!compact) {
+                Text(
+                    stringResource(words.sub),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.content,
+                )
+            }
         }
         Box(
-            Modifier.size(52.dp).background(knobBg, CircleShape),
+            Modifier.size(52.dp).background(palette.knobBg, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            GlyphIcon(if (on) Glyph.STOP else Glyph.HEADPHONES, knobFg, size = 28.dp)
+            GlyphIcon(if (listen.on) Glyph.STOP else Glyph.HEADPHONES, palette.knobFg, size = 28.dp)
         }
     }
 }

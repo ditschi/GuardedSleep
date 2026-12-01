@@ -28,6 +28,7 @@ import org.guardedsleep.app.ui.model.TalkUnavailable
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.BabyKioskScreen
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
+import org.guardedsleep.app.ui.screens.SettingsCallbacks
 import org.guardedsleep.app.ui.screens.SettingsPage
 import org.guardedsleep.app.ui.screens.SettingsScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
@@ -194,7 +195,7 @@ class TalkTests : ShotBase() {
             FakeAppController(
                 app = AppState(role = Role.BABY, onboardingDone = true, paired = true)
             )
-        show(dark = true) { SettingsScreen(c, {}, {}, {}) }
+        show(dark = true) { SettingsScreen(c, SettingsCallbacks({}, {}, {})) }
         onNodeWithTag("settings_nav_talk").performScrollTo().assertIsDisplayed()
         assertTrue("talkSettingsOpened" !in c.calls)
         onNodeWithTag("settings_nav_talk").performClick()
@@ -209,7 +210,9 @@ class TalkTests : ShotBase() {
                 app = AppState(role = Role.BABY, onboardingDone = true, paired = true),
                 settings = SettingsState(talkVolumePct = 30),
             )
-        show(dark = true) { SettingsScreen(c, {}, {}, {}, initialPage = SettingsPage.TALK) }
+        show(dark = true) {
+            SettingsScreen(c, SettingsCallbacks({}, {}, {}), initialPage = SettingsPage.TALK)
+        }
         onNodeWithTag("baby_talk_toggle").performScrollTo().assertIsDisplayed()
         onNodeWithTag("baby_talk_volume").performScrollTo().assertIsDisplayed()
         onNodeWithTag("baby_talk_play_chime").performScrollTo().performClick()

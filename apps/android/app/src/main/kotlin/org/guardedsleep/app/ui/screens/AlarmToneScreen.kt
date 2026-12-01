@@ -27,8 +27,10 @@ import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.AppCard
 import org.guardedsleep.app.ui.common.Body
+import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphButton
+import org.guardedsleep.app.ui.common.GlyphLabel
 import org.guardedsleep.app.ui.common.ScreenRoot
 import org.guardedsleep.app.ui.common.ScrollColumn
 import org.guardedsleep.app.ui.common.SecondaryButton
@@ -97,10 +99,12 @@ fun AlarmTonePickerScreen(controller: AppController, onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 GlyphButton(
-                    Glyph.BACK,
-                    stringResource(R.string.native_ui_common_back),
+                    GlyphLabel(
+                        Glyph.BACK,
+                        stringResource(R.string.native_ui_common_back),
+                        "alarm_tone_back",
+                    ),
                     onBack,
-                    "alarm_tone_back",
                 )
                 Text(
                     stringResource(R.string.native_ui_settings_alarm_tone_label),
@@ -131,15 +135,17 @@ fun AlarmTonePickerScreen(controller: AppController, onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 SecondaryButton(
-                    stringResource(
-                        if (testing) R.string.native_ui_settings_alarm_tone_stop
-                        else R.string.native_ui_settings_alarm_tone_test
+                    ControlLabel(
+                        stringResource(
+                            if (testing) R.string.native_ui_settings_alarm_tone_stop
+                            else R.string.native_ui_settings_alarm_tone_test
+                        ),
+                        if (testing) "alarm_tone_test_stop" else "alarm_tone_test",
                     ),
                     {
                         if (testing) controller.stopAlarmTone()
                         else controller.testAlarmTone(settings.connectionAlarmTone)
                     },
-                    if (testing) "alarm_tone_test_stop" else "alarm_tone_test",
                 )
             }
         }
@@ -197,13 +203,15 @@ private fun AlarmToneRows(
                 }
                 val play = stringResource(R.string.native_ui_settings_alarm_tone_play_named, name)
                 SecondaryButton(
-                    stringResource(
-                        if (playing) R.string.native_ui_settings_alarm_tone_stop
-                        else R.string.native_ui_settings_alarm_tone_play
+                    ControlLabel(
+                        stringResource(
+                            if (playing) R.string.native_ui_settings_alarm_tone_stop
+                            else R.string.native_ui_settings_alarm_tone_play
+                        ),
+                        "alarm_tone_preview_$id",
                     ),
                     { if (playing) onStop() else onPlay(id) },
-                    "alarm_tone_preview_$id",
-                    Modifier.semantics { if (!playing) contentDescription = play },
+                    modifier = Modifier.semantics { if (!playing) contentDescription = play },
                 )
             }
             if (id == AlarmTones.HARD_OF_HEARING) {

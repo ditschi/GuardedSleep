@@ -1,0 +1,253 @@
+package org.guardedsleep.app.ui.screens
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import org.guardedsleep.app.contract.R
+import org.guardedsleep.app.ui.common.Body
+import org.guardedsleep.app.ui.common.ControlLabel
+import org.guardedsleep.app.ui.common.SecondaryButton
+import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.SettingsState
+import org.guardedsleep.app.ui.model.TurnSaveResult
+import org.guardedsleep.app.ui.model.TurnServerEntry
+
+/** The label, test tag and optional error text of a settings text field. */
+private class FieldSpec(
+    @StringRes val label: Int,
+    val tag: String,
+    @StringRes val error: Int? = null,
+)
+
+@Composable
+private fun SettingsTextField(value: String, onChange: (String) -> Unit, spec: FieldSpec) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(stringResource(spec.label)) },
+        isError = spec.error != null,
+        supportingText = spec.error?.let { { Text(stringResource(it)) } },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().testTag(spec.tag),
+    )
+}
+
+/** Advanced: the signaling servers, the own TURN server and the heartbeat. */
+@Composable
+internal fun AdvancedFields(controller: AppController, s: SettingsState) {
+    SignalingUrlsEditor(controller, s.signalingUrls)
+    TurnEditor(controller, s)
+    HeartbeatSlider(controller, s.heartbeatSeconds)
+}
+
+@Composable
+private fun SignalingUrlsEditor(controller: AppController, urls: List<String>) {
+    var newUrl by remember { mutableStateOf("") }
+    var urlError by remember { mutableStateOf(false) }
+    Body(
+        stringResource(R.string.native_ui_settings_urls_label),
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    urls.withIndex().forEach { UrlRow(controller, it) }
+    SettingsTextField(
+        newUrl,
+        {
+            newUrl = it
+            urlError = false
+        },
+        FieldSpec(
+            R.string.native_ui_settings_url_new,
+            "settings_url_new",
+            error = R.string.native_ui_settings_url_invalid.takeIf { urlError },
+        ),
+    )
+    SecondaryButton(
+        ControlLabel(stringResource(R.string.native_ui_common_add), "settings_url_add"),
+        {
+            val v = newUrl.trim()
+            if (Regex("^wss?://\\S+$").matches(v)) {
+                controller.updateSettings { st -> st.copy(signalingUrls = st.signalingUrls + v) }
+                newUrl = ""
+            } else urlError = true
+        },
+    )
+}
+
+@Composable
+private fun UrlRow(controller: AppController, entry: IndexedValue<String>) {
+    val (index, url) = entry
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            url,
+            Modifier.weight(1f).testTag("settings_url_$index"),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        SecondaryButton(
+            ControlLabel(
+                stringResource(R.string.native_ui_common_remove),
+                "settings_url_remove_$index",
+            ),
+            {
+                controller.updateSettings { st ->
+                    st.copy(signalingUrls = st.signalingUrls.filterIndexed { j, _ -> j != index })
+                }
+            },
+        )
+    }
+}
+
+/**
+ * The remembered states behind the TURN form, each with its own lifetime (see [rememberTurnForm]).
+ */
+private class TurnFields(
+    val address: MutableState<String>,
+    val username: MutableState<String>,
+    val password: MutableState<String>,
+    val result: MutableState<TurnSaveResult?>,
+)
+
+/**
+ * The address follows the saved URL and the user name the saved user name, each on its own; the
+ * password and the result never reset on a settings change. The password is plain state: it must
+ * not reach saved UI state.
+ */
+@Composable
+private fun rememberTurnForm(s: SettingsState): TurnForm {
+    val address = remember(s.turnUrl) { mutableStateOf(s.turnUrl.orEmpty()) }
+    val user = remember(s.turnUsername) { mutableStateOf(s.turnUsername.orEmpty()) }
+    val password = remember { mutableStateOf("") }
+    val result = remember { mutableStateOf<TurnSaveResult?>(null) }
+    return TurnForm(TurnFields(address, user, password, result))
+}
+
+private class TurnForm(fields: TurnFields) {
+    var address by fields.address
+    var username by fields.username
+    var password by fields.password
+    var result by fields.result
+
+    fun save(controller: AppController) {
+        val r = controller.setTurnServer(TurnServerEntry(address, username, password))
+        result = r.takeIf { it != TurnSaveResult.SAVED && it != TurnSaveResult.CLEARED }
+        if (result == null) password = ""
+    }
+
+    fun clear(controller: AppController) {
+        controller.clearTurnServer()
+        password = ""
+        result = null
+    }
+}
+
+@Composable
+private fun TurnEditor(controller: AppController, s: SettingsState) {
+    val form = rememberTurnForm(s)
+    SettingsTextField(
+        form.address,
+        {
+            form.address = it
+            form.result = null
+        },
+        FieldSpec(
+            R.string.native_ui_settings_turn_label,
+            "settings_turn",
+            error =
+                R.string.native_ui_settings_turn_invalid.takeIf {
+                    form.result == TurnSaveResult.INVALID_ADDRESS
+                },
+        ),
+    )
+    SettingsTextField(
+        form.username,
+        {
+            form.username = it
+            form.result = null
+        },
+        FieldSpec(R.string.native_ui_settings_turn_username, "settings_turn_user"),
+    )
+    TurnPasswordField(form, s.turnPasswordSaved)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SecondaryButton(
+            ControlLabel(stringResource(R.string.native_ui_common_save), "settings_turn_save"),
+            { form.save(controller) },
+        )
+        if (s.turnUrl != null) {
+            SecondaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_common_remove),
+                    "settings_turn_remove",
+                ),
+                { form.clear(controller) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TurnPasswordField(form: TurnForm, passwordSaved: Boolean) {
+    val credentialsError = form.result == TurnSaveResult.INVALID_CREDENTIALS
+    val hint =
+        when {
+            credentialsError -> R.string.native_ui_settings_turn_credentials_invalid
+            passwordSaved -> R.string.native_ui_settings_turn_password_saved
+            else -> null
+        }
+    OutlinedTextField(
+        value = form.password,
+        onValueChange = {
+            form.password = it
+            form.result = null
+        },
+        label = { Text(stringResource(R.string.native_ui_settings_turn_password)) },
+        isError = credentialsError,
+        supportingText = hint?.let { { Text(stringResource(it)) } },
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().testTag("settings_turn_pass"),
+    )
+}
+
+@Composable
+private fun HeartbeatSlider(controller: AppController, heartbeat: Int) {
+    var hb by remember(heartbeat) { mutableFloatStateOf(heartbeat.toFloat()) }
+    Body(
+        stringResource(R.string.native_ui_settings_heartbeat, hb.toInt().toString()),
+        tag = "settings_heartbeat_label",
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    Slider(
+        value = hb,
+        onValueChange = { hb = it },
+        onValueChangeFinished = {
+            controller.updateSettings { st -> st.copy(heartbeatSeconds = hb.toInt()) }
+        },
+        valueRange = 5f..15f,
+        steps = 9,
+        modifier = Modifier.testTag("settings_heartbeat"),
+    )
+}

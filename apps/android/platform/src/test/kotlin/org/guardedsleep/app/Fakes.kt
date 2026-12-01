@@ -4,10 +4,16 @@ import org.guardedsleep.app.fixtures.FakeCipher
 import org.guardedsleep.app.link.Clock
 import org.guardedsleep.app.link.ElapsedMs
 import org.guardedsleep.app.link.ParentEffects
+import org.guardedsleep.app.media.AlarmVolume
+import org.guardedsleep.app.media.StreamVolume
+import org.guardedsleep.app.media.VolumeMemory
 import org.guardedsleep.app.pairing.PairingCipher
 import org.guardedsleep.app.wiring.EntryPoints
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
+import uniffi.guardedsleep_core.TalkLevel
 
 /** Entry points for notification tests: the classes are only named in intents, never started. */
 object FakeEntryPoints : EntryPoints {
@@ -48,28 +54,55 @@ class FlakyCipher(var failures: Int, private val error: () -> Exception) : Pairi
     override fun deleteKey() = inner.deleteKey()
 }
 
+/** The effects the parent model asked for, in order; the counters below read this one log. */
 class RecordingEffects : ParentEffects {
-    val muted = mutableListOf<Boolean>()
-    var listenStopped = 0
-    var tests = 0
-    var snoozeEnded = 0
+    private sealed interface Effect {
+        data class Muted(val muted: Boolean) : Effect
+
+        data object ListenStopped : Effect
+
+        data object TestAlert : Effect
+
+        data object SnoozeEnded : Effect
+    }
+
+    private val log = mutableListOf<Effect>()
+
+    val muted: List<Boolean>
+        get() = log.filterIsInstance<Effect.Muted>().map { it.muted }
+
+    val listenStopped: Int
+        get() = log.count { it == Effect.ListenStopped }
+
+    val tests: Int
+        get() = log.count { it == Effect.TestAlert }
+
+    val snoozeEnded: Int
+        get() = log.count { it == Effect.SnoozeEnded }
 
     override fun muteRemote(muted: Boolean) {
-        this.muted += muted
+        log += Effect.Muted(muted)
     }
 
     override fun listenStopped() {
-        listenStopped++
+        log += Effect.ListenStopped
     }
 
     override fun testAlertArrived(wallMs: Long) {
-        tests++
+        log += Effect.TestAlert
     }
 
     override fun snoozeEnded() {
-        snoozeEnded++
+        log += Effect.SnoozeEnded
     }
 }
+
+/** The outage timestamps of a link status, on the core clock in milliseconds. */
+class OutageTimes(
+    val lastAlive: Long? = null,
+    val downSince: Long? = null,
+    val nextLevelAt: Long? = null,
+)
 
 fun status(
     state: LinkState,
@@ -77,9 +110,7 @@ fun status(
     key: String? = null,
     cause: String? = null,
     ack: Long? = null,
-    lastAlive: Long? = null,
-    downSince: Long? = null,
-    nextLevelAt: Long? = null,
+    times: OutageTimes = OutageTimes(),
 ) =
     LinkStatus(
         state,
@@ -87,7 +118,57 @@ fun status(
         key,
         cause,
         ack?.toULong(),
-        lastAlive?.toULong(),
-        downSince?.toULong(),
-        nextLevelAt?.toULong(),
+        times.lastAlive?.toULong(),
+        times.downSince?.toULong(),
+        times.nextLevelAt?.toULong(),
     )
+
+class FakeStream(override val max: Int = 15, var value: Int = 3) : StreamVolume {
+    override var fixed = false
+    var refuse = false
+    override var index: Int
+        get() = value
+        set(v) {
+            if (refuse) throw SecurityException("dnd")
+            value = v
+        }
+}
+
+class FakeMemory : VolumeMemory {
+    var saved: Pair<Int, Int>? = null
+
+    override fun save(previous: Int, set: Int) {
+        saved = previous to set
+    }
+
+    override fun load() = saved
+
+    override fun clear() {
+        saved = null
+    }
+}
+
+/** A talk volume over its fake stream and memory, with the two checks every volume test makes. */
+class VolumeRig(val stream: FakeStream, val memory: FakeMemory, val volume: AlarmVolume) {
+    /** Lowered or raised to [step] on prepare, put back on restore; returns the residual gain. */
+    fun assertLoweredAndRestored(level: TalkLevel, startAt: Int, step: Int): Double {
+        stream.value = startAt
+        val gain = checkNotNull(volume.prepare(level))
+        assertEquals(step, stream.value)
+        assertEquals(startAt to step, memory.saved)
+        volume.restore()
+        assertEquals(startAt, stream.value)
+        assertNull(memory.saved)
+        return gain
+    }
+
+    /** The user turns the stream after prepare: restore leaves it alone. */
+    fun assertRestoreSkippedWhenUserChanged(level: TalkLevel, startAt: Int, step: Int) {
+        stream.value = startAt
+        volume.prepare(level)
+        assertEquals(step, stream.value)
+        stream.value = 9
+        volume.restore()
+        assertEquals(9, stream.value)
+    }
+}
