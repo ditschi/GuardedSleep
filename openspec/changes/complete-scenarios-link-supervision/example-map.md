@@ -84,6 +84,31 @@ E1 core; E2 DSL (`Acceptance.kt` over `TestPhones`); E3 sim. Does not catch: rea
 
 Core (`link_pair.rs`, `link_proptest.rs`). Does not catch: certificate freshness on real platforms.
 
+## Rule: A verified attempt is closed only by its own failure (R3) — only peer-connection `failed`/`closed`, DataChannel close, liveness or an authenticated stop close a verified attempt; nothing from signaling does; remote ICE is ignored once verified
+
+Scenarios name how a frame arrives: no mailbox is open while verified (D2, D3), so a signaling frame reaches the device only during the 30-minute probe or through a platform that ignored `close_mailbox`.
+
+### Examples
+
+- confirmed: "Forged offer against a verified attempt" (failure) — a signaling frame reaches the verified parent: offers with a new `aid` from the baby's client id `b` and from `stranger`; `request_offer` reaches the verified baby from `stranger` and from the parent id `p`; 500 ms after each: same handle, `connected`, no `failed`. (existing: `link_pair.rs` `forged_new_aid_offer_does_not_close_a_verified_attempt`; `sim/attack-forged-offer.json` is checked in the slice: if it delivers nothing it is triggered during a probe or deleted)
+- confirmed: "Parent restarts while the baby is verified" — see D2.
+- confirmed: "Room membership changes" (failure) — during a verified connection a `members` list without the peer arrives, then one with a new baby id `b2`; the verified attempt stays open, `connected`, no event, no new attempt. (new core test)
+- confirmed: "Unauthenticated stop" (failure) — a `stop_notice` arrives from `stranger` and from the real peer id without a valid PSK seal; no `peer_stopped`, the attempt stays, `connected`. (existing: `link_pair.rs` `a_stranger_stop_notice_never_counts`, extended)
+- confirmed: "Late ICE after verification" — the real peer sends an ICE candidate with exactly the verified attempt's `aid`; no `AddIceCandidate`. (new core test next to `stranger_ice_and_answers_are_ignored`)
+
+### Questions
+
+- [x] Q20 Scenarios name the arrival path ("a signaling frame reaches the device while verified, for example during the probe"). Owner: yes.
+- [x] Q21 E1 values; the forged-offer sim is checked in the slice. Owner: yes.
+- [x] Q22 E3 values. Owner: yes.
+- [x] Q23 E4 including the real peer id without a seal. Owner: yes.
+- [x] Q24 E5 as a new test next to the existing ICE test. Owner: yes.
+- [x] Q25 The closing triggers get no scenarios here; R10, R17 and R19 cover them. Owner: yes.
+
+### Seam
+
+Core (`link_pair.rs`), sim for E1 if it can deliver. Does not catch: a platform that keeps a mailbox open while verified.
+
 ## Divergences (spec vs code, owner decided 2026-11-30)
 
 - [x] D1 R5 unasked offer: the parent builds an attempt for an offer without a matching `re` (fresh `aid`) and keeps its request open (`link.rs` offer handling). Owner: spec follows code; "adopt" only means an offer with a matching `re` gets the request id; add the failure scenario "request lost, baby offers after 2.5 s". Mapped in rule R5.
