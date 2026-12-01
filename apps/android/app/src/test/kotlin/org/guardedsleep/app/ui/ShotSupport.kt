@@ -45,20 +45,19 @@ private val placeholderScanner: @Composable (onCode: (String) -> Unit, modifier:
         Box(m.background(Color(0xFF1E2A38)))
     }
 
-/**
- * Sets [content] with the test environment and captures it to src/test/screenshots/<name>.png.
- * [locale] is a qualifier fragment such as "de" or "en-rXA" (pseudo-locale).
- */
+/** How a screenshot is rendered; [locale] is a qualifier fragment such as "de" or "en-rXA". */
+data class ShotLook(
+    val locale: String = "en",
+    val role: Role? = Role.PARENT,
+    val theme: Theme = Theme.DARK,
+    val fontScale: Float = 1f,
+    val scheme: AppScheme? = null,
+)
+
+/** Sets [content] with the test environment and captures it to src/test/screenshots/<name>.png. */
 @OptIn(ExperimentalTestApi::class)
-fun shot(
-    name: String,
-    locale: String = "en",
-    role: Role? = Role.PARENT,
-    theme: Theme = Theme.DARK,
-    fontScale: Float = 1f,
-    scheme: AppScheme? = null,
-    content: @Composable () -> Unit,
-) {
+fun shot(name: String, look: ShotLook = ShotLook(), content: @Composable () -> Unit) {
+    val (locale, role, theme, fontScale, scheme) = look
     TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
     RuntimeEnvironment.setQualifiers("+$locale")
     RuntimeEnvironment.setFontScale(fontScale)

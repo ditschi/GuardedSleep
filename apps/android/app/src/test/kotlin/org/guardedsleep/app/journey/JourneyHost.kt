@@ -151,13 +151,18 @@ abstract class JourneyHost {
                     )
                 }
             phoneView(
-                { babyController?.let { PhoneRoot(Device.BABY, it, env, null) {} } },
+                { babyController?.let { PhoneRoot(Device.BABY, it, env, PhoneAlert(null) {}) } },
                 Gravity.START,
             )
             phoneView(
                 {
                     parentController?.let {
-                        PhoneRoot(Device.PARENT, it, env, parentAlert) { parentAlert = null }
+                        PhoneRoot(
+                            Device.PARENT,
+                            it,
+                            env,
+                            PhoneAlert(parentAlert) { parentAlert = null },
+                        )
                     }
                 },
                 Gravity.END,
@@ -355,14 +360,11 @@ abstract class JourneyHost {
     }
 }
 
+/** The alert overlaid on one phone, if any, and how its screen closes. */
+private class PhoneAlert(val kind: AlertKind?, val onClose: () -> Unit)
+
 @Composable
-private fun PhoneRoot(
-    device: Device,
-    controller: AppController,
-    env: UiEnv,
-    alert: AlertKind?,
-    onCloseAlert: () -> Unit,
-) {
+private fun PhoneRoot(device: Device, controller: AppController, env: UiEnv, alert: PhoneAlert) {
     CompositionLocalProvider(
         LocalUiEnv provides env,
         // The camera is out of scope; the pairing code is pasted (QrScanTest covers the decoder).
@@ -372,11 +374,11 @@ private fun PhoneRoot(
         key(controller) {
             Box(Modifier.testTag(device.tag)) {
                 GuardedSleepRoot(controller)
-                when (alert) {
+                when (alert.kind) {
                     AlertKind.NOISE ->
-                        Box(Modifier.fillMaxSize()) { NoiseAlertScreen(controller, onCloseAlert) }
+                        Box(Modifier.fillMaxSize()) { NoiseAlertScreen(controller, alert.onClose) }
                     AlertKind.LINK ->
-                        Box(Modifier.fillMaxSize()) { LinkAlarmScreen(controller, onCloseAlert) }
+                        Box(Modifier.fillMaxSize()) { LinkAlarmScreen(controller, alert.onClose) }
                     null -> Unit
                 }
             }

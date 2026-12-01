@@ -65,13 +65,13 @@ class BabyShots : ShotBase() {
         )
 
     private fun monitor(name: String, b: BabyMonitorState, locale: String = "en") =
-        shot("baby_monitor/$name", locale, Role.BABY) {
+        shot("baby_monitor/$name", ShotLook(locale = locale, role = Role.BABY)) {
             BabyMonitorScreen(FakeAppController(app = BabyApp, baby = b), onSettings = {})
         }
 
     @Test
     fun noBackgroundService() =
-        shot("baby_monitor/no_background", "en", Role.BABY) {
+        shot("baby_monitor/no_background", ShotLook(locale = "en", role = Role.BABY)) {
             BabyMonitorScreen(
                 FakeAppController(app = BabyApp.copy(backgroundProtection = false), baby = calm),
                 onSettings = {},
@@ -84,7 +84,10 @@ class BabyShots : ShotBase() {
         env: UiEnv = TestEnv,
         app: AppState = BabyApp,
         locale: String = "en",
-    ) = shot("baby_kiosk/$name", locale, Role.BABY) { KioskPreview(b, env, app) }
+    ) =
+        shot("baby_kiosk/$name", ShotLook(locale = locale, role = Role.BABY)) {
+            KioskPreview(b, env, app)
+        }
 
     @androidx.compose.runtime.Composable
     private fun KioskPreview(b: BabyMonitorState, env: UiEnv, app: AppState) =
@@ -159,7 +162,7 @@ class BabyShots : ShotBase() {
 
 class PairShots : ShotBase() {
     private fun baby(name: String, p: PairingState?, locale: String = "en") =
-        shot("pair_baby/$name", locale, Role.BABY) {
+        shot("pair_baby/$name", ShotLook(locale = locale, role = Role.BABY)) {
             PairBabyScreen(FakeAppController(app = BabyApp.copy(monitoring = false), pairing = p))
         }
 
@@ -182,7 +185,7 @@ class PairShots : ShotBase() {
         granted: Boolean = true,
         locale: String = "en",
     ) =
-        shot("pair_parent/$name", locale) {
+        shot("pair_parent/$name", ShotLook(locale = locale)) {
             val focus = remember { FocusRequester() }
             ParentPairContent(
                 PairParentView(phase, err, granted),
@@ -212,7 +215,7 @@ class SetupShots : ShotBase() {
         check: DeviceCheck = DeviceCheck.OK,
         locale: String = "en",
     ) =
-        shot("setup/$name", locale, role) {
+        shot("setup/$name", ShotLook(locale = locale, role = role)) {
             SetupContent(role, SetupChecks(states), SetupActions({}, {}), DeviceCheckUi(check))
         }
 
@@ -229,7 +232,7 @@ class SetupShots : ShotBase() {
                 SetupRow.BACKGROUND to RowState.DONE,
                 SetupRow.SILENCE to RowState.DONE,
             )
-        shot("setup/$name", "en", Role.BABY) {
+        shot("setup/$name", ShotLook(locale = "en", role = Role.BABY)) {
             SetupContent(
                 Role.BABY,
                 SetupChecks(states),
@@ -267,7 +270,7 @@ class SetupShots : ShotBase() {
     fun permissionsScreen() {
         val rows = org.guardedsleep.app.ui.screens.permissionRows(35)
         for (locale in listOf("en", "de")) {
-            shot("permissions/fresh", locale, null) {
+            shot("permissions/fresh", ShotLook(locale = locale, role = null)) {
                 org.guardedsleep.app.ui.screens.PermissionsContent(
                     rows,
                     rows.associateWith {
@@ -284,8 +287,12 @@ class SetupShots : ShotBase() {
 
     @Test
     fun roleScreen() {
-        shot("role/role", "en", null) { RoleScreen(FakeAppController(app = AppState())) }
-        shot("role/role", "de", null) { RoleScreen(FakeAppController(app = AppState())) }
+        shot("role/role", ShotLook(locale = "en", role = null)) {
+            RoleScreen(FakeAppController(app = AppState()))
+        }
+        shot("role/role", ShotLook(locale = "de", role = null)) {
+            RoleScreen(FakeAppController(app = AppState()))
+        }
     }
 
     @Test
@@ -350,14 +357,18 @@ class AlertShots : ShotBase() {
         )
 
     private fun noise(name: String, p: ParentMonitorState, locale: String = "en") =
-        shot("alert/$name", locale) { NoiseAlertScreen(FakeAppController(parent = p), {}) }
+        shot("alert/$name", ShotLook(locale = locale)) {
+            NoiseAlertScreen(FakeAppController(parent = p), {})
+        }
 
     private fun alarm(name: String, p: ParentMonitorState, locale: String = "en") =
-        shot("alarm/$name", locale) { LinkAlarmScreen(FakeAppController(parent = p), {}) }
+        shot("alarm/$name", ShotLook(locale = locale)) {
+            LinkAlarmScreen(FakeAppController(parent = p), {})
+        }
 
     @Test
     fun noBackgroundAlarm() {
-        shot("alarm/no_background", "en") {
+        shot("alarm/no_background", ShotLook(locale = "en")) {
             LinkAlarmScreen(
                 FakeAppController(
                     app =
@@ -373,7 +384,7 @@ class AlertShots : ShotBase() {
                 {},
             )
         }
-        shot("alarm/stale_pairing_hint", "de") {
+        shot("alarm/stale_pairing_hint", ShotLook(locale = "de")) {
             LinkAlarmScreen(
                 FakeAppController(
                     parent =
@@ -397,7 +408,7 @@ class AlertShots : ShotBase() {
     fun noise() {
         noise("sounding", base)
         noise("test", base.copy(noiseIsTest = true, noiseAlertActive = false))
-        shot("alert/test_discreet", "en") {
+        shot("alert/test_discreet", ShotLook(locale = "en")) {
             NoiseAlertScreen(
                 FakeAppController(
                     parent = base.copy(noiseIsTest = true, noiseAlertActive = false),
@@ -407,7 +418,7 @@ class AlertShots : ShotBase() {
             )
         }
         noise("ended", base.copy(noiseAlertActive = false, level = 0.02f))
-        shot("alert/escalated", "en") {
+        shot("alert/escalated", ShotLook(locale = "en")) {
             NoiseAlertScreen(
                 FakeAppController(
                     parent = base.copy(noiseEscalatedAfterMin = 2),
@@ -416,7 +427,7 @@ class AlertShots : ShotBase() {
                 {},
             )
         }
-        shot("alert/discreet", "en") {
+        shot("alert/discreet", ShotLook(locale = "en")) {
             NoiseAlertScreen(
                 FakeAppController(
                     parent = base,
@@ -489,7 +500,7 @@ class AlertShots : ShotBase() {
             ),
         )
         // Frame 46: the same alert at font scale 2.0, the action pinned and fully visible.
-        shot("alarm/level2_fontscale2", "en", fontScale = 2.0f) {
+        shot("alarm/level2_fontscale2", ShotLook(locale = "en", fontScale = 2.0f)) {
             LinkAlarmScreen(
                 FakeAppController(
                     parent =
@@ -530,7 +541,7 @@ class StatusBarShots : ShotBase() {
         l: org.guardedsleep.app.ui.model.LinkUi,
         theme: Theme = Theme.DARK,
     ) =
-        shot("status_bar/$name", theme = theme) {
+        shot("status_bar/$name", ShotLook(theme = theme)) {
             org.guardedsleep.app.ui.common.StatusBar(l, "Nursery")
         }
 

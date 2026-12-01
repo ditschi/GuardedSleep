@@ -1,0 +1,75 @@
+@file:OptIn(ExperimentalTestApi::class)
+
+package org.guardedsleep.app.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.runComposeUiTest
+import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.screens.HomeScreen
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** The connection rows on the parent and baby home (`device-setup` scenarios). */
+class ConnectionHomeTests : ShotBase() {
+    @Test
+    fun withOneSavedPairingTheHomeShowsItsRowAndSetUpNewDevices() = runComposeUiTest {
+        show { HomeScreen(FakeAppController(app = oneConnectionApp), {}) }
+        onNodeWithTag("home_connection_parent_1").assertIsDisplayed()
+        onNodeWithTag("home_new_pairing_parent").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun withTwoBothRowsStartTheirOwnConnectionAndTheCapHidesSetUp() = runComposeUiTest {
+        val c = FakeAppController(app = twoConnectionsApp)
+        show { HomeScreen(c, {}) }
+        onNodeWithTag("home_connection_name_parent_1", useUnmergedTree = true)
+            .assertTextContains("Home")
+        onNodeWithTag("home_connection_name_parent_2", useUnmergedTree = true)
+            .assertTextContains("Travel")
+        onNodeWithTag("home_connection_parent_2").performClick()
+        assertEquals(listOf("startConnection:PARENT:2"), c.calls)
+        // At the cap no further parent pairing is offered.
+        onNodeWithTag("home_new_pairing_parent").assertDoesNotExist()
+        onNodeWithTag("home_new_pairing_baby").assertExists()
+    }
+
+    @Test
+    fun aSavedConnectionDoesNotScanOnEntry() = runComposeUiTest {
+        val c = FakeAppController(app = oneConnectionApp)
+        show { HomeScreen(c, {}, autoScanned = false) }
+        waitForIdle()
+        assertEquals(emptyList<String>(), c.calls)
+    }
+
+    @Test
+    fun theBabyHomeDoesNotScanOnEntry() = runComposeUiTest {
+        val baby = FakeAppController(app = noConnectionsApp.copy(role = Role.BABY))
+        show { HomeScreen(baby, {}, autoScanned = false) }
+        waitForIdle()
+        assertEquals(emptyList<String>(), baby.calls)
+    }
+
+    @Test
+    fun homeHasNoDefaultOrAutoConnectControlsOnlyAnOpenAtStartLink() = runComposeUiTest {
+        var opened = false
+        show {
+            HomeScreen(
+                FakeAppController(app = twoConnectionsApp),
+                {},
+                onOpenAtStart = { opened = true },
+            )
+        }
+        onNodeWithTag("home_auto_connect").assertDoesNotExist()
+        onNodeWithTag("role_default_toggle").assertDoesNotExist()
+        onNodeWithTag("switch_mode").assertDoesNotExist()
+        onNodeWithTag("home_open_at_start").performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(true, opened)
+    }
+}

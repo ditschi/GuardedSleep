@@ -86,8 +86,10 @@ class LocaleLayoutShots : ShotBase() {
         )
 
     private fun screens(locale: String) {
-        shot("locale_layout/role", locale, null) { RoleScreen(FakeAppController(app = AppState())) }
-        shot("locale_layout/pair_baby", locale, Role.BABY) {
+        shot("locale_layout/role", ShotLook(locale = locale, role = null)) {
+            RoleScreen(FakeAppController(app = AppState()))
+        }
+        shot("locale_layout/pair_baby", ShotLook(locale = locale, role = Role.BABY)) {
             PairBabyScreen(
                 FakeAppController(
                     app = babyApp.copy(monitoring = false),
@@ -95,7 +97,7 @@ class LocaleLayoutShots : ShotBase() {
                 )
             )
         }
-        shot("locale_layout/pair_parent", locale) {
+        shot("locale_layout/pair_parent", ShotLook(locale = locale)) {
             val focus = remember { FocusRequester() }
             ParentPairContent(
                 PairParentView(PairingPhase.SCANNING, null, true),
@@ -103,23 +105,23 @@ class LocaleLayoutShots : ShotBase() {
                 PairParentActions({}, {}, {}, {}, {}),
             )
         }
-        shot("locale_layout/baby_monitor", locale, Role.BABY) {
+        shot("locale_layout/baby_monitor", ShotLook(locale = locale, role = Role.BABY)) {
             BabyMonitorScreen(FakeAppController(app = babyApp, baby = calm), onSettings = {})
         }
-        shot("locale_layout/parent_monitor", locale) {
+        shot("locale_layout/parent_monitor", ShotLook(locale = locale)) {
             ParentMonitorScreen(
                 FakeAppController(app = parentApp, parent = quiet),
                 onSettings = {},
                 initialSheet = null,
             )
         }
-        shot("locale_layout/noise_alert", locale) {
+        shot("locale_layout/noise_alert", ShotLook(locale = locale)) {
             NoiseAlertScreen(FakeAppController(parent = loud), {})
         }
-        shot("locale_layout/link_alarm", locale) {
+        shot("locale_layout/link_alarm", ShotLook(locale = locale)) {
             LinkAlarmScreen(FakeAppController(parent = lost), {})
         }
-        shot("locale_layout/settings", locale) {
+        shot("locale_layout/settings", ShotLook(locale = locale)) {
             SettingsScreen(
                 FakeAppController(
                     app = parentApp,
@@ -128,7 +130,7 @@ class LocaleLayoutShots : ShotBase() {
                 SettingsCallbacks({}, {}, {}),
             )
         }
-        shot("locale_layout/settings_alerts", locale) {
+        shot("locale_layout/settings_alerts", ShotLook(locale = locale)) {
             SettingsScreen(
                 FakeAppController(app = parentApp),
                 SettingsCallbacks({}, {}, {}),

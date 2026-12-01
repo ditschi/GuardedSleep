@@ -45,11 +45,13 @@ class HomeSettingsShots : ShotBase() {
                 canAddParentPairing = false,
             )
         shot("home/returning") { HomeScreen(FakeAppController(app = returning), {}) }
-        shot("home/returning", "de") { HomeScreen(FakeAppController(app = returning), {}) }
-        shot("home/returning_day", theme = Theme.LIGHT) {
+        shot("home/returning", ShotLook(locale = "de")) {
             HomeScreen(FakeAppController(app = returning), {})
         }
-        shot("home/returning_font2", fontScale = 2f) {
+        shot("home/returning_day", ShotLook(theme = Theme.LIGHT)) {
+            HomeScreen(FakeAppController(app = returning), {})
+        }
+        shot("home/returning_font2", ShotLook(fontScale = 2f)) {
             HomeScreen(FakeAppController(app = returning), {})
         }
         shot("home/returning_vibrate_only") {
@@ -149,7 +151,7 @@ class HomeSettingsShots : ShotBase() {
                 initialPage = SettingsPage.ADVANCED,
             )
         }
-        shot("settings/baby_basic", "en", Role.BABY) {
+        shot("settings/baby_basic", ShotLook(locale = "en", role = Role.BABY)) {
             SettingsScreen(
                 FakeAppController(
                     app = BabyApp,
@@ -168,10 +170,10 @@ class HomeSettingsShots : ShotBase() {
     }
 
     private fun settingsPages() {
-        shot("settings/parent_basic", "de") {
+        shot("settings/parent_basic", ShotLook(locale = "de")) {
             SettingsScreen(FakeAppController(app = parentApp), SettingsCallbacks({}, {}, {}))
         }
-        shot("settings/parent_advanced", "de") {
+        shot("settings/parent_advanced", ShotLook(locale = "de")) {
             SettingsScreen(
                 FakeAppController(
                     app = parentApp,
@@ -211,19 +213,19 @@ class HomeSettingsShots : ShotBase() {
     }
 
     private fun settingsDayAndLargeText() {
-        shot("settings/parent_basic_day", theme = Theme.LIGHT) {
+        shot("settings/parent_basic_day", ShotLook(theme = Theme.LIGHT)) {
             SettingsScreen(
                 FakeAppController(app = twoConnections(parentApp)),
                 SettingsCallbacks({}, {}, {}),
             )
         }
-        shot("settings/parent_monitoring_day", theme = Theme.LIGHT) {
+        shot("settings/parent_monitoring_day", ShotLook(theme = Theme.LIGHT)) {
             SettingsScreen(
                 FakeAppController(app = twoConnections(parentApp).copy(monitoring = true)),
                 SettingsCallbacks({}, {}, {}),
             )
         }
-        shot("settings/parent_basic_font2", fontScale = 2f) {
+        shot("settings/parent_basic_font2", ShotLook(fontScale = 2f)) {
             SettingsScreen(FakeAppController(app = parentApp), SettingsCallbacks({}, {}, {}))
         }
     }

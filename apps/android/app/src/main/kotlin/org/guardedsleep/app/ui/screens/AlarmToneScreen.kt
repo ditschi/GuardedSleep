@@ -121,11 +121,14 @@ fun AlarmTonePickerScreen(controller: AppController, onBack: () -> Unit) {
             AlarmToneRows(
                 selected = settings.connectionAlarmTone,
                 playback = playback,
-                onSelect = { id ->
-                    controller.updateSettings { st -> st.copy(connectionAlarmTone = id) }
-                },
-                onPlay = controller::previewAlarmTone,
-                onStop = controller::stopAlarmTone,
+                actions =
+                    ToneActions(
+                        onSelect = { id ->
+                            controller.updateSettings { st -> st.copy(connectionAlarmTone = id) }
+                        },
+                        onPlay = controller::previewAlarmTone,
+                        onStop = controller::stopAlarmTone,
+                    ),
             )
             val testing = playback is AlarmTonePlayback.Test
             AppCard {
@@ -152,13 +155,18 @@ fun AlarmTonePickerScreen(controller: AppController, onBack: () -> Unit) {
     }
 }
 
+/** What the tone rows can ask for; keeps the composable's parameter list short. */
+private class ToneActions(
+    val onSelect: (AlarmToneId) -> Unit,
+    val onPlay: (AlarmToneId) -> Unit,
+    val onStop: () -> Unit,
+)
+
 @Composable
 private fun AlarmToneRows(
     selected: AlarmToneId,
     playback: AlarmTonePlayback,
-    onSelect: (AlarmToneId) -> Unit,
-    onPlay: (AlarmToneId) -> Unit,
-    onStop: () -> Unit,
+    actions: ToneActions,
 ) {
     AppCard {
         AlarmTones.IDS.forEach { id ->
@@ -172,7 +180,9 @@ private fun AlarmToneRows(
                 Row(
                     Modifier.weight(1f)
                         .heightIn(min = 56.dp)
-                        .selectable(selected == id, role = SemRole.RadioButton) { onSelect(id) }
+                        .selectable(selected == id, role = SemRole.RadioButton) {
+                            actions.onSelect(id)
+                        }
                         .testTag("alarm_tone_$id"),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -210,7 +220,7 @@ private fun AlarmToneRows(
                         ),
                         "alarm_tone_preview_$id",
                     ),
-                    { if (playing) onStop() else onPlay(id) },
+                    { if (playing) actions.onStop() else actions.onPlay(id) },
                     modifier = Modifier.semantics { if (!playing) contentDescription = play },
                 )
             }
