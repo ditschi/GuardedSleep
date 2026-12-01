@@ -356,7 +356,7 @@ class NightModeTests : ShotBase() {
 
     @Test
     fun emberShots() {
-        shot("home/returning_ember", scheme = AppScheme.EMBER) {
+        shot("home/returning_ember", ShotLook(scheme = AppScheme.EMBER)) {
             HomeScreen(
                 FakeAppController(
                     app =
@@ -371,7 +371,7 @@ class NightModeTests : ShotBase() {
                 {},
             )
         }
-        shot("settings/display_ember", scheme = AppScheme.EMBER) {
+        shot("settings/display_ember", ShotLook(scheme = AppScheme.EMBER)) {
             SettingsScreen(
                 FakeAppController(
                     app = parentApp,
@@ -381,13 +381,13 @@ class NightModeTests : ShotBase() {
                 initialPage = SettingsPage.DISPLAY,
             )
         }
-        shot("status_bar/cant_reach_ember", scheme = AppScheme.EMBER) {
+        shot("status_bar/cant_reach_ember", ShotLook(scheme = AppScheme.EMBER)) {
             StatusBar(bar(LinkPhase.RECONNECTING, 1, 25_000), "Nursery")
         }
-        shot("status_bar/stopped_ember", scheme = AppScheme.EMBER) {
+        shot("status_bar/stopped_ember", ShotLook(scheme = AppScheme.EMBER)) {
             StatusBar(link(LinkPhase.PEER_STOPPED, 0, 3_000), "Nursery")
         }
-        shot("parent_monitor/connected_ember", scheme = AppScheme.EMBER) {
+        shot("parent_monitor/connected_ember", ShotLook(scheme = AppScheme.EMBER)) {
             ParentMonitorScreen(
                 monitor(
                     SettingsState(nightMode = NightMode.ON),
@@ -396,7 +396,7 @@ class NightModeTests : ShotBase() {
                 {},
             )
         }
-        shot("parent_monitor/banner_ember", scheme = AppScheme.EMBER) {
+        shot("parent_monitor/banner_ember", ShotLook(scheme = AppScheme.EMBER)) {
             ParentMonitorScreen(
                 monitor(
                     SettingsState(nightMode = NightMode.ON),

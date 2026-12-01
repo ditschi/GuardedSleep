@@ -36,11 +36,10 @@ class ParentMonitorShots : ShotBase() {
     private fun shoot(
         name: String,
         state: ParentMonitorState,
-        locale: String = "en",
+        look: ShotLook = ShotLook(),
         sheet: ParentSheet? = null,
         app: AppState? = null,
         settings: SettingsState = SettingsState(),
-        fontScale: Float = 1f,
     ) {
         val c =
             FakeAppController(
@@ -56,7 +55,7 @@ class ParentMonitorShots : ShotBase() {
                 parent = state,
                 settings = settings,
             )
-        shot("parent_monitor/$name", locale, fontScale = fontScale) {
+        shot("parent_monitor/$name", look) {
             ParentMonitorScreen(c, onSettings = {}, initialSheet = sheet)
         }
     }
@@ -111,7 +110,12 @@ class ParentMonitorShots : ShotBase() {
             base.copy(talkPermission = TalkPermission.NEEDED),
             settings = s,
         )
-        shoot("talk_de", base.copy(talk = TalkUi.Requesting), "de", settings = s)
+        shoot(
+            "talk_de",
+            base.copy(talk = TalkUi.Requesting),
+            settings = s,
+            look = ShotLook(locale = "de"),
+        )
     }
 
     @Test
@@ -123,9 +127,14 @@ class ParentMonitorShots : ShotBase() {
             "calm_monitor_2x",
             base.copy(monitoringSinceElapsedMs = since),
             settings = s,
-            fontScale = 2f,
+            look = ShotLook(fontScale = 2f),
         )
-        shoot("calm_monitor_de", base.copy(monitoringSinceElapsedMs = since), "de", settings = s)
+        shoot(
+            "calm_monitor_de",
+            base.copy(monitoringSinceElapsedMs = since),
+            settings = s,
+            look = ShotLook(locale = "de"),
+        )
         shoot(
             "mic_silent",
             base.copy(peer = base.peer.copy(micSilent = true), quietSinceWallMs = quietSince),
@@ -226,7 +235,7 @@ class ParentMonitorShots : ShotBase() {
                 backgroundProtection = false,
             )
         shoot("no_background", base, app = off)
-        shoot("no_background_de", base, locale = "de", app = off)
+        shoot("no_background_de", base, app = off, look = ShotLook(locale = "de"))
     }
 
     @Test
@@ -243,7 +252,7 @@ class ParentMonitorShots : ShotBase() {
                         .copy(stalePairingHint = true)
             )
         shoot("stale_pairing_hint", absent)
-        shoot("stale_pairing_hint_de", absent, locale = "de")
+        shoot("stale_pairing_hint_de", absent, look = ShotLook(locale = "de"))
     }
 
     @Test
@@ -415,7 +424,7 @@ class ParentMonitorShots : ShotBase() {
                     )
             )
         shoot("unit_warnings", web)
-        shoot("unit_warnings_de", web, "de")
+        shoot("unit_warnings_de", web, look = ShotLook(locale = "de"))
         val named =
             AppState(
                 role = Role.PARENT,
@@ -440,7 +449,7 @@ class ParentMonitorShots : ShotBase() {
         shoot(
             "stale_chips_l1",
             ParentMonitorState(link = link(LinkPhase.RECONNECTING, 1, 35_000), peer = base.peer),
-            "de",
+            look = ShotLook(locale = "de"),
         )
         shoot("baby_threshold_line", base.copy(level = 0.3f, babyThreshold = 0.35f))
         shoot(
@@ -449,24 +458,23 @@ class ParentMonitorShots : ShotBase() {
                 link = link(LinkPhase.RECONNECTING, 2, 95_000, ack = true),
                 peer = base.peer,
             ),
-            "de",
+            look = ShotLook(locale = "de"),
         )
-        shoot("font200", base, "de", fontScale = 2f)
+        shoot("font200", base, look = ShotLook(locale = "de", fontScale = 2f))
         shoot(
             "font200_l2",
             ParentMonitorState(link = link(LinkPhase.RECONNECTING, 2, 95_000), peer = base.peer),
-            "de",
-            fontScale = 2f,
+            look = ShotLook(locale = "de", fontScale = 2f),
         )
     }
 
     @Test
     fun localesDe() {
-        shoot("connected_quiet", base, "de")
+        shoot("connected_quiet", base, look = ShotLook(locale = "de"))
         shoot(
             "reconnecting_l2",
             ParentMonitorState(link = link(LinkPhase.RECONNECTING, 2, 95_000), peer = base.peer),
-            "de",
+            look = ShotLook(locale = "de"),
         )
         shoot(
             "connected_noise",
@@ -476,7 +484,7 @@ class ParentMonitorShots : ShotBase() {
                 noiseSinceWallMs = WALL - 20_000,
                 quietSinceWallMs = null,
             ),
-            "de",
+            look = ShotLook(locale = "de"),
         )
         shoot(
             "silence_screen_may_light",
@@ -484,14 +492,14 @@ class ParentMonitorShots : ShotBase() {
                 peer = base.peer.copy(silence = SilenceStatus.SCREEN_MAY_LIGHT),
                 readiness = listOf(ReadinessIssue.DND_BYPASS_MISSING),
             ),
-            "de",
+            look = ShotLook(locale = "de"),
         )
         shoot(
             "missed_some",
             base.copy(missed = MissedEventsUi(300_000, 3, true, endWallMs = WALL, loudest = 0.7f)),
-            "de",
+            look = ShotLook(locale = "de"),
         )
-        shoot("sheet_snooze", base, "de", ParentSheet.SNOOZE)
+        shoot("sheet_snooze", base, sheet = ParentSheet.SNOOZE, look = ShotLook(locale = "de"))
     }
 
     @Test
@@ -500,7 +508,7 @@ class ParentMonitorShots : ShotBase() {
             shoot(
                 "connected_quiet",
                 base.copy(readiness = listOf(ReadinessIssue.DND_BYPASS_MISSING)),
-                l,
+                ShotLook(locale = l),
             )
             shoot(
                 "reconnecting_l1",
@@ -508,7 +516,7 @@ class ParentMonitorShots : ShotBase() {
                     link = link(LinkPhase.RECONNECTING, 1, 35_000),
                     peer = base.peer,
                 ),
-                l,
+                ShotLook(locale = l),
             )
         }
     }
