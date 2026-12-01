@@ -68,7 +68,7 @@ internal class PairingRecorder(
             pending.peerDeviceName = name
             return
         }
-        pairings.nameIfUnset(r.role, r.slot.value, name)
+        pairings.nameIfUnset(r.role, r.slot, name)
         onNamed()
     }
 

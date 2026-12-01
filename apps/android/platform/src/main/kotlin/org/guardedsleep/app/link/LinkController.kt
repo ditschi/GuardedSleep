@@ -253,7 +253,7 @@ class LinkController(
         stopMonitoring()
         cancelPairing()
         babySilence.deactivate()
-        pairings.forget(role, id.value)
+        pairings.forget(role, id)
         settingsRepo.update {
             it.copy(peerName = null, snoozeUntilWallMs = null, pairingId = null)
         }
@@ -272,13 +272,13 @@ class LinkController(
 
     override fun renameConnection(role: Role, id: ConnectionId, name: String): Boolean {
         if (!connections.isSaved(role, id)) return false
-        val ok = pairings.rename(role, id.value, name)
+        val ok = pairings.rename(role, id, name)
         refreshApp()
         return ok
     }
 
     override fun setDefaultConnection(role: Role, id: ConnectionId) {
-        if (pairings.setDefault(role, id.value)) refreshApp()
+        if (pairings.setDefault(role, id)) refreshApp()
     }
 
     override fun chooseAnotherConnection() {
@@ -298,7 +298,7 @@ class LinkController(
             forgetPairing(role, id)
             return
         }
-        pairings.forget(role, id.value)
+        pairings.forget(role, id)
         refreshApp()
     }
 
@@ -345,7 +345,7 @@ class LinkController(
         if (!p.onboardingDone || p.monitoringActive) return false
         if (_pairing.value != null) return false
         val id = pairings.markedDefaultId(Role.PARENT) ?: return false
-        selectConnection(ConnectionId(id))
+        selectConnection(id)
         autoStarted = true
         startMonitoring()
         return true
@@ -559,7 +559,7 @@ class LinkController(
         }
         val role = settingsRepo.current.role ?: return EnsureRun.NO_PAIRING
         val slot = connections.activeId(role)
-        return when (val r = pairings.store(role, slot.value).loadResult()) {
+        return when (val r = pairings.store(role, slot).loadResult()) {
             PairingLoad.Absent -> EnsureRun.NO_PAIRING
             PairingLoad.Unreadable -> EnsureRun.UNREADABLE
             is PairingLoad.Loaded -> {

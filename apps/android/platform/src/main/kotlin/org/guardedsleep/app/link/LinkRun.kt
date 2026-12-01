@@ -94,7 +94,7 @@ internal class Run(
     private val pairings: RolePairings,
 ) {
     val store: PairingStore
-        get() = pairings.store(role, slot.value)
+        get() = pairings.store(role, slot)
 
     lateinit var runner: LinkRunner
     var autoListenDone = false

@@ -77,7 +77,7 @@ class TestPhones private constructor(dir: File) {
                     turnStore = TurnStore(File(dir, "turn.bin"), FakeCipher()),
                     signaling =
                         SignalingFactory { url, l ->
-                            net.openedUrls += url
+                            net.openedUrls += url.raw
                             FakeTransport(net, l)
                         },
                     mediaFactory = { r, _ ->
@@ -250,7 +250,7 @@ class TestPhones private constructor(dir: File) {
      * that has not verified its peer yet) until it is set back to false.
      */
     fun relayRejectsProtocol(rejects: Boolean) {
-        net.rejectProtocol = rejects
+        net.relay.rejectProtocol = rejects
     }
 
     /**

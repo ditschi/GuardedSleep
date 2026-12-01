@@ -150,7 +150,7 @@ abstract class LinkHarness {
                 turnStore = turnStore,
                 signaling =
                     SignalingFactory { url, l ->
-                        net.openedUrls += url
+                        net.openedUrls += url.raw
                         FakeTransport(net, l)
                     },
                 mediaFactory = { r, _ -> FakeMedia(net, r == Role.BABY) },

@@ -139,7 +139,7 @@ class LinkControllerTest : LinkHarness() {
 
     @Test
     fun theAttemptsIceListReachesTheMediaEngineUnchanged() {
-        net.iceFrame =
+        net.relay.iceFrame =
             """{"type":"ice_servers","urls":["turn:fake.example:3478?transport=udp"],""" +
                 """"username":"1999999999:abc","credential":"turn-cred-test-only","ttl":600}"""
         pair()

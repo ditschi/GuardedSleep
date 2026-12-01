@@ -2,6 +2,7 @@ package org.guardedsleep.app.fixtures
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,48 +39,99 @@ class FakeCipher : PairingCipher {
     }
 }
 
+/** Everything an [AlertSink] was told, in the order it happened. */
+sealed interface SinkEvent {
+    data class LinkState(val snapshot: LinkSnapshot) : SinkEvent
+
+    data class LinkLost(val downMs: Long) : SinkEvent
+
+    data class NoiseAlert(
+        val kind: NoiseKind,
+        val probe: Boolean,
+        val snoozed: Boolean,
+        val discreet: Boolean,
+    ) : SinkEvent
+
+    data object NoiseEnded : SinkEvent
+
+    data object SoundStopped : SinkEvent
+
+    data class NoticeShown(val notice: Notice) : SinkEvent
+
+    data class BackgroundProtection(val lost: Boolean) : SinkEvent
+
+    data object Cleared : SinkEvent
+}
+
+/** Records every sink call into one event log; the per-kind views below are read from it. */
 class RecordingSink : AlertSink {
-    val snapshots = mutableListOf<LinkSnapshot>()
-    val lost = mutableListOf<Long>()
-    val noise = mutableListOf<Triple<NoiseKind, Boolean, Boolean>>()
-    val noiseDiscreet = mutableListOf<Boolean>()
-    val notices = mutableListOf<Notice>()
-    val fgsLost = mutableListOf<Boolean>()
-    var ended = 0
-    var soundStopped = 0
-    var cleared = 0
+    private val log = CopyOnWriteArrayList<SinkEvent>()
+
+    val events: List<SinkEvent>
+        get() = log.toList()
+
+    val snapshots: List<LinkSnapshot>
+        get() = of<SinkEvent.LinkState>().map { it.snapshot }
+
+    val lost: List<Long>
+        get() = of<SinkEvent.LinkLost>().map { it.downMs }
+
+    /** (kind, probe, snoozed) of each noise alert. */
+    val noise: List<Triple<NoiseKind, Boolean, Boolean>>
+        get() = of<SinkEvent.NoiseAlert>().map { Triple(it.kind, it.probe, it.snoozed) }
+
+    val noiseDiscreet: List<Boolean>
+        get() = of<SinkEvent.NoiseAlert>().map { it.discreet }
+
+    val notices: List<Notice>
+        get() = of<SinkEvent.NoticeShown>().map { it.notice }
+
+    val fgsLost: List<Boolean>
+        get() = of<SinkEvent.BackgroundProtection>().map { it.lost }
+
+    val ended: Int
+        get() = count(SinkEvent.NoiseEnded)
+
+    val soundStopped: Int
+        get() = count(SinkEvent.SoundStopped)
+
+    val cleared: Int
+        get() = count(SinkEvent.Cleared)
+
+    private inline fun <reified E : SinkEvent> of(): List<E> = log.filterIsInstance<E>()
+
+    private fun count(event: SinkEvent) = log.count { it == event }
 
     override fun linkState(snapshot: LinkSnapshot) {
-        snapshots += snapshot
+        log += SinkEvent.LinkState(snapshot)
     }
 
     override fun linkLost(downMs: Long) {
-        lost += downMs
+        log += SinkEvent.LinkLost(downMs)
     }
 
     override fun noiseAlert(kind: NoiseKind, probe: Boolean, snoozed: Boolean, discreet: Boolean) {
-        noise += Triple(kind, probe, snoozed)
-        noiseDiscreet += discreet
+        log += SinkEvent.NoiseAlert(kind, probe, snoozed, discreet)
     }
 
     override fun noiseEnded() {
-        ended++
+        log += SinkEvent.NoiseEnded
     }
 
     override fun stopNoiseSound() {
-        soundStopped++
+        log += SinkEvent.SoundStopped
     }
 
     override fun notice(notice: Notice) {
-        notices += notice
+        log += SinkEvent.NoticeShown(notice)
     }
 
     override fun backgroundProtection(lost: Boolean) {
-        fgsLost += lost
+        log += SinkEvent.BackgroundProtection(lost)
     }
 
     override fun clear() {
-        cleared++
+        log += SinkEvent.Cleared
     }
 }
 

@@ -1,6 +1,7 @@
 package org.guardedsleep.app.pairing
 
 import java.io.File
+import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.Role
 import org.json.JSONArray
@@ -247,17 +248,17 @@ class PairingStore(file: File, cipher: PairingCipher) {
  * (a busy Keystore must never change which pairing a start uses).
  */
 interface DefaultPairingMarker {
-    fun get(role: Role): String?
+    fun get(role: Role): ConnectionId?
 
-    fun set(role: Role, id: String?)
+    fun set(role: Role, id: ConnectionId?)
 
     /** Kept in memory only (tests). */
     class InMemory : DefaultPairingMarker {
-        private val ids = mutableMapOf<Role, String>()
+        private val ids = mutableMapOf<Role, ConnectionId>()
 
-        override fun get(role: Role): String? = ids[role]
+        override fun get(role: Role): ConnectionId? = ids[role]
 
-        override fun set(role: Role, id: String?) {
+        override fun set(role: Role, id: ConnectionId?) {
             if (id == null) ids.remove(role) else ids[role] = id
         }
     }
@@ -266,14 +267,15 @@ interface DefaultPairingMarker {
     class Files(private val dir: File) : DefaultPairingMarker {
         private fun file(role: Role) = File(dir, "pairing-default-${role.name.lowercase()}")
 
-        override fun get(role: Role): String? = runCatching {
+        override fun get(role: Role): ConnectionId? = runCatching {
             file(role).takeIf { it.exists() }?.readText()?.trim()
         }
             .getOrNull()
             ?.ifEmpty { null }
+            ?.let(::ConnectionId)
 
-        override fun set(role: Role, id: String?) {
-            runCatching { if (id == null) file(role).delete() else file(role).writeText(id) }
+        override fun set(role: Role, id: ConnectionId?) {
+            runCatching { if (id == null) file(role).delete() else file(role).writeText(id.value) }
         }
     }
 }
@@ -281,7 +283,7 @@ interface DefaultPairingMarker {
 /** One saved pairing of a role as the lists show it. The name is never part of [toString]. */
 class SavedPairing(
     /** The stable local id: the slot the record lives in. */
-    val id: String,
+    val id: ConnectionId,
     /** The connection name, null while there is none (the UI shows a numbered default). */
     val name: String?,
     val isDefault: Boolean,
@@ -309,21 +311,22 @@ class RolePairings(
     operator fun get(role: Role): PairingStore = store(role, defaultId(role) ?: ids(role).first())
 
     /** The ids of all slots of [role], in slot order. */
-    fun ids(role: Role): List<String> = slotsOf(role).indices.map { (it + 1).toString() }
+    fun ids(role: Role): List<ConnectionId> =
+        slotsOf(role).indices.map { ConnectionId((it + 1).toString()) }
 
-    fun store(role: Role, id: String): PairingStore {
+    fun store(role: Role, id: ConnectionId): PairingStore {
         val list = slotsOf(role)
-        val index = id.toIntOrNull()?.minus(1)
-        return requireNotNull(index?.let { list.getOrNull(it) }) { "no pairing slot $id" }
+        val index = id.value.toIntOrNull()?.minus(1)
+        return requireNotNull(index?.let { list.getOrNull(it) }) { "no pairing slot ${id.value}" }
     }
 
     /** The ids of the slots that hold a pairing (readable or not), in slot order. */
     @Synchronized
-    fun savedIds(role: Role): List<String> = ids(role).filter { store(role, it).exists() }
+    fun savedIds(role: Role): List<ConnectionId> = ids(role).filter { store(role, it).exists() }
 
     /** The first free slot, null at the cap. */
     @Synchronized
-    fun freeId(role: Role): String? = ids(role).firstOrNull { !store(role, it).exists() }
+    fun freeId(role: Role): ConnectionId? = ids(role).firstOrNull { !store(role, it).exists() }
 
     /** The pairings of [role] that are saved, with their names (null while unreadable or unset). */
     @Synchronized
@@ -341,7 +344,7 @@ class RolePairings(
      * first saved one. Null when there is no pairing. Reads no sealed record.
      */
     @Synchronized
-    fun defaultId(role: Role): String? {
+    fun defaultId(role: Role): ConnectionId? {
         val saved = savedIds(role)
         return defaults.get(role)?.takeIf { it in saved } ?: saved.firstOrNull()
     }
@@ -351,7 +354,8 @@ class RolePairings(
      * automatic start and the "default" flag of the lists use this one, never the implied default.
      */
     @Synchronized
-    fun markedDefaultId(role: Role): String? = defaults.get(role)?.takeIf { it in savedIds(role) }
+    fun markedDefaultId(role: Role): ConnectionId? =
+        defaults.get(role)?.takeIf { it in savedIds(role) }
 
     /** Removes the default mark of [role]; the baby keeps falling back to its first pairing. */
     @Synchronized
@@ -361,7 +365,7 @@ class RolePairings(
 
     /** Makes [id] the default of [role]; false when nothing is saved there. */
     @Synchronized
-    fun setDefault(role: Role, id: String): Boolean {
+    fun setDefault(role: Role, id: ConnectionId): Boolean {
         if (id !in savedIds(role)) return false
         defaults.set(role, id)
         return true
@@ -369,14 +373,14 @@ class RolePairings(
 
     /** Renames a connection; false when [name] breaks [ConnectionName] or the pairing is gone. */
     @Synchronized
-    fun rename(role: Role, id: String, name: String): Boolean {
+    fun rename(role: Role, id: ConnectionId, name: String): Boolean {
         val normalized = ConnectionName.normalize(name) ?: return false
         return store(role, id).update { it.copy(connectionName = normalized) }
     }
 
     /** Sets the name only while there is none (the peer's device name as the default). */
     @Synchronized
-    fun nameIfUnset(role: Role, id: String, name: String) {
+    fun nameIfUnset(role: Role, id: ConnectionId, name: String) {
         val device = ConnectionName.fromPeerDevice(name) ?: return
         store(role, id).update {
             if (it.connectionName == null) it.copy(connectionName = device) else null
@@ -385,7 +389,7 @@ class RolePairings(
 
     /** Deletes exactly one pairing with its file and Keystore key. */
     @Synchronized
-    fun forget(role: Role, id: String) {
+    fun forget(role: Role, id: ConnectionId) {
         store(role, id).clear()
         if (defaults.get(role) == id) defaults.set(role, null)
     }

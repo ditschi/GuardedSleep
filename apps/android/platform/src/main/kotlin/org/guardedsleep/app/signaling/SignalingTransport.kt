@@ -7,11 +7,30 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 
+/** The address the core named in `open_mailbox` (a `ws://` or `wss://` URL); it never prints. */
+@JvmInline
+value class SignalingUrl(val raw: String) {
+    // A user-entered relay address is PII (AGENTS.md §7.6): keep it out of logs and failures.
+    override fun toString(): String = "SignalingUrl(<redacted>)"
+}
+
+/** One text frame of the mailbox protocol; the core validates and caps it. It prints its length. */
+@JvmInline
+value class SignalingFrame(val text: String) {
+    override fun toString(): String = "SignalingFrame(${text.length} chars)"
+}
+
+/** Counts the opens of one transport, so callbacks of a replaced socket can be told apart. */
+@JvmInline
+private value class Generation(val raw: Int) {
+    fun next() = Generation(raw + 1)
+}
+
 /** What the transport reports; callbacks arrive on network threads. */
 interface SignalingListener {
     fun onOpened()
 
-    fun onMessage(text: String)
+    fun onMessage(frame: SignalingFrame)
 
     /**
      * The socket failed or the server closed it. Not called after our own
@@ -24,13 +43,13 @@ interface SignalingListener {
 interface SignalingTransport {
     fun open()
 
-    fun send(text: String): Boolean
+    fun send(frame: SignalingFrame): Boolean
 
     fun close()
 }
 
 fun interface SignalingFactory {
-    fun create(url: String, listener: SignalingListener): SignalingTransport
+    fun create(url: SignalingUrl, listener: SignalingListener): SignalingTransport
 }
 
 class OkHttpSignalingFactory(
@@ -40,7 +59,7 @@ class OkHttpSignalingFactory(
             .readTimeout(0, TimeUnit.SECONDS)
             .build()
 ) : SignalingFactory {
-    override fun create(url: String, listener: SignalingListener): SignalingTransport =
+    override fun create(url: SignalingUrl, listener: SignalingListener): SignalingTransport =
         OkHttpSignalingTransport(client, url, listener)
 }
 
@@ -51,30 +70,35 @@ class OkHttpSignalingFactory(
  */
 class OkHttpSignalingTransport(
     private val client: OkHttpClient,
-    private val url: String,
+    private val url: SignalingUrl,
     private val listener: SignalingListener,
 ) : SignalingTransport {
     @Volatile private var socket: WebSocket? = null
     @Volatile private var closedByUs = false
     private val lock = Any()
-    private var generation = 0
+    private var generation = Generation(0)
 
     override fun open() {
-        connect(synchronized(lock) { ++generation })
+        connect(
+            synchronized(lock) {
+                generation = generation.next()
+                generation
+            }
+        )
     }
 
-    override fun send(text: String): Boolean = socket?.send(text) ?: false
+    override fun send(frame: SignalingFrame): Boolean = socket?.send(frame.text) ?: false
 
     override fun close() {
         closedByUs = true
-        synchronized(lock) { generation++ }
-        socket?.close(1000, null)
+        synchronized(lock) { generation = generation.next() }
+        socket?.close(NORMAL_CLOSURE, null)
         socket = null
     }
 
-    private fun connect(gen: Int) {
+    private fun connect(gen: Generation) {
         if (closedByUs) return
-        val request = runCatching { Request.Builder().url(url).build() }.getOrNull()
+        val request = runCatching { Request.Builder().url(url.raw).build() }.getOrNull()
         if (request == null) return ended(gen)
         socket =
             client.newWebSocket(
@@ -86,11 +110,11 @@ class OkHttpSignalingTransport(
                     }
 
                     override fun onMessage(webSocket: WebSocket, text: String) {
-                        if (current(gen)) listener.onMessage(text)
+                        if (current(gen)) listener.onMessage(SignalingFrame(text))
                     }
 
                     override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-                        webSocket.close(1000, null)
+                        webSocket.close(NORMAL_CLOSURE, null)
                     }
 
                     override fun onClosed(webSocket: WebSocket, code: Int, reason: String) =
@@ -105,9 +129,14 @@ class OkHttpSignalingTransport(
             )
     }
 
-    private fun ended(gen: Int) {
+    private fun ended(gen: Generation) {
         if (current(gen)) listener.onClosed()
     }
 
-    private fun current(gen: Int) = !closedByUs && synchronized(lock) { generation == gen }
+    private fun current(gen: Generation) = !closedByUs && synchronized(lock) { generation == gen }
+
+    private companion object {
+        /** RFC 6455 status 1000. */
+        const val NORMAL_CLOSURE = 1000
+    }
 }
