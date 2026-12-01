@@ -25,29 +25,29 @@ import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 
 // Shared by the Connection*Tests classes (`device-setup` scenarios).
 
-fun ComposeUiTest.show(content: @Composable () -> Unit) = setContent {
+internal fun ComposeUiTest.show(content: @Composable () -> Unit) = setContent {
     CompositionLocalProvider(LocalUiEnv provides TestEnv) {
         GuardedSleepTheme(Theme.DARK, content = content)
     }
 }
 
-fun ComposeUiTest.showSettings(
+internal fun ComposeUiTest.showSettings(
     controller: FakeAppController,
     page: SettingsPage = SettingsPage.ROOT,
 ) = show { SettingsScreen(controller, SettingsCallbacks({}, {}, {}), initialPage = page) }
 
-fun ComposeUiTest.renameConnection(rowTag: String, input: String) {
+internal fun ComposeUiTest.renameConnection(rowTag: String, input: String) {
     onNodeWithTag(rowTag).performScrollTo().performClick()
     onNodeWithTag("rename_connection_field").performTextInput(input)
     onNodeWithTag("rename_connection_save").performClick()
 }
 
-fun ComposeUiTest.forgetConnection(rowTag: String) {
+internal fun ComposeUiTest.forgetConnection(rowTag: String) {
     onNodeWithTag(rowTag).performScrollTo().performClick()
     onNodeWithTag("dialog_forget_confirm").performClick()
 }
 
-val oneConnection =
+internal val oneConnectionApp =
     AppState(
         role = Role.PARENT,
         onboardingDone = true,
@@ -57,8 +57,8 @@ val oneConnection =
         parentConnections = listOf(ConnectionUi("1", null, isDefault = true, selected = true)),
     )
 
-val twoConnections =
-    oneConnection.copy(
+internal val twoConnectionsApp =
+    oneConnectionApp.copy(
         peerName = "Home",
         connections =
             listOf(
@@ -73,9 +73,10 @@ val twoConnections =
         canAddParentPairing = false,
     )
 
-val noConnections = AppState(role = Role.PARENT, onboardingDone = true, permissionsIntroDone = true)
+internal val noConnectionsApp =
+    AppState(role = Role.PARENT, onboardingDone = true, permissionsIntroDone = true)
 
-val bothRolesConnections =
-    twoConnections.copy(
+internal val bothRolesConnectionsApp =
+    twoConnectionsApp.copy(
         babyConnections = listOf(ConnectionUi("1", "Travel cot", isDefault = true, selected = true))
     )

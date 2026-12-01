@@ -23,7 +23,7 @@ import org.junit.Test
 class ConnectionEntryTests : ShotBase() {
     @Test
     fun theEmptyParentHomeOpensTheScanScreenOnceAndTheButtonWorks() = runComposeUiTest {
-        val c = FakeAppController(app = noConnections)
+        val c = FakeAppController(app = noConnectionsApp)
         var scanned by mutableStateOf(false)
         show { HomeScreen(c, {}, autoScanned = scanned, onAutoScanned = { scanned = true }) }
         waitForIdle()
@@ -35,7 +35,7 @@ class ConnectionEntryTests : ShotBase() {
 
     @Test
     fun theEmptyParentGoesThroughTheScanScreenAndBackWithoutRescanning() = runComposeUiTest {
-        val c = FakeAppController(app = noConnections)
+        val c = FakeAppController(app = noConnectionsApp)
         setContent {
             // Camera denied: the paste view, so no native scanner library is needed on the JVM.
             CompositionLocalProvider(LocalUiEnv provides TestEnv.copy(cameraGranted = false)) {
@@ -54,7 +54,7 @@ class ConnectionEntryTests : ShotBase() {
 
     private fun autoStartedRoot(parent: ParentMonitorState) =
         FakeAppController(
-            app = twoConnections.copy(monitoring = true, autoStarted = true),
+            app = twoConnectionsApp.copy(monitoring = true, autoStarted = true),
             parent = parent,
         )
 

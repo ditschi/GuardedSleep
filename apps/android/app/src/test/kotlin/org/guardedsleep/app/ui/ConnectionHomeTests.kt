@@ -20,14 +20,14 @@ import org.junit.Test
 class ConnectionHomeTests : ShotBase() {
     @Test
     fun withOneSavedPairingTheHomeShowsItsRowAndSetUpNewDevices() = runComposeUiTest {
-        show { HomeScreen(FakeAppController(app = oneConnection), {}) }
+        show { HomeScreen(FakeAppController(app = oneConnectionApp), {}) }
         onNodeWithTag("home_connection_parent_1").assertIsDisplayed()
         onNodeWithTag("home_new_pairing_parent").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun withTwoBothRowsStartTheirOwnConnectionAndTheCapHidesSetUp() = runComposeUiTest {
-        val c = FakeAppController(app = twoConnections)
+        val c = FakeAppController(app = twoConnectionsApp)
         show { HomeScreen(c, {}) }
         onNodeWithTag("home_connection_name_parent_1", useUnmergedTree = true)
             .assertTextContains("Home")
@@ -42,7 +42,7 @@ class ConnectionHomeTests : ShotBase() {
 
     @Test
     fun aSavedConnectionDoesNotScanOnEntry() = runComposeUiTest {
-        val c = FakeAppController(app = oneConnection)
+        val c = FakeAppController(app = oneConnectionApp)
         show { HomeScreen(c, {}, autoScanned = false) }
         waitForIdle()
         assertEquals(emptyList<String>(), c.calls)
@@ -50,7 +50,7 @@ class ConnectionHomeTests : ShotBase() {
 
     @Test
     fun theBabyHomeDoesNotScanOnEntry() = runComposeUiTest {
-        val baby = FakeAppController(app = noConnections.copy(role = Role.BABY))
+        val baby = FakeAppController(app = noConnectionsApp.copy(role = Role.BABY))
         show { HomeScreen(baby, {}, autoScanned = false) }
         waitForIdle()
         assertEquals(emptyList<String>(), baby.calls)
@@ -61,7 +61,7 @@ class ConnectionHomeTests : ShotBase() {
         var opened = false
         show {
             HomeScreen(
-                FakeAppController(app = twoConnections),
+                FakeAppController(app = twoConnectionsApp),
                 {},
                 onOpenAtStart = { opened = true },
             )

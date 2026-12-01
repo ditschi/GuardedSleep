@@ -25,7 +25,7 @@ class ConnectionBothRolesTests : ShotBase() {
     fun settingsConnectionsListsBothRolesUnderTheirHeaders() = runComposeUiTest {
         show {
             SettingsScreen(
-                FakeAppController(app = bothRolesConnections),
+                FakeAppController(app = bothRolesConnectionsApp),
                 SettingsCallbacks({}, {}, {}),
                 initialPage = SettingsPage.CONNECTIONS,
             )
@@ -40,7 +40,7 @@ class ConnectionBothRolesTests : ShotBase() {
 
     @Test
     fun renameAndForgetActOnTheRowsOwnRole() = runComposeUiTest {
-        val c = FakeAppController(app = bothRolesConnections)
+        val c = FakeAppController(app = bothRolesConnectionsApp)
         showSettings(c, SettingsPage.CONNECTIONS)
         renameConnection("settings_connection_rename_baby_1", "!")
         assertEquals("renameConnection:BABY:1", c.calls.last())
@@ -55,7 +55,7 @@ class ConnectionBothRolesTests : ShotBase() {
 
     @Test
     fun bothRolesAreReadOnlyWhileMonitoring() = runComposeUiTest {
-        val c = FakeAppController(app = bothRolesConnections.copy(monitoring = true))
+        val c = FakeAppController(app = bothRolesConnectionsApp.copy(monitoring = true))
         showSettings(c, SettingsPage.CONNECTIONS)
         onNodeWithTag("settings_connections_read_only").assertIsDisplayed()
         onNodeWithTag("settings_connection_rename_baby_1").assertDoesNotExist()
@@ -65,7 +65,7 @@ class ConnectionBothRolesTests : ShotBase() {
 
     @Test
     fun theOverviewGroupsBothRolesAndMarksOnlyTheSessionRolesConnection() = runComposeUiTest {
-        val c = FakeAppController(app = bothRolesConnections.copy(monitoring = true))
+        val c = FakeAppController(app = bothRolesConnectionsApp.copy(monitoring = true))
         showSettings(c)
         onNodeWithTag("settings_connections_role_parent", useUnmergedTree = true)
             .assertIsDisplayed()
@@ -77,7 +77,7 @@ class ConnectionBothRolesTests : ShotBase() {
 
     @Test
     fun openAtStartOffersTheBabyDefaultNextToTheParentOnes() = runComposeUiTest {
-        val c = FakeAppController(app = bothRolesConnections)
+        val c = FakeAppController(app = bothRolesConnectionsApp)
         show {
             SettingsScreen(
                 c,

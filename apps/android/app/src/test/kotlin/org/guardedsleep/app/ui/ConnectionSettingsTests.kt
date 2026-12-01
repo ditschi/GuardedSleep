@@ -23,7 +23,7 @@ import org.junit.Test
 class ConnectionSettingsTests : ShotBase() {
     @Test
     fun settingsListsEachConnectionWithRenameAndForget() = runComposeUiTest {
-        val c = FakeAppController(app = twoConnections)
+        val c = FakeAppController(app = twoConnectionsApp)
         showSettings(c, SettingsPage.CONNECTIONS)
         // The default has one home, Open at start (frame 22: no default toggle here).
         onNodeWithTag("settings_connection_default_1").assertDoesNotExist()
@@ -40,7 +40,7 @@ class ConnectionSettingsTests : ShotBase() {
 
     @Test
     fun openAtStartMarksTheAutomaticStartConnectionAndCanClearOrChangeIt() = runComposeUiTest {
-        val c = FakeAppController(app = twoConnections)
+        val c = FakeAppController(app = twoConnectionsApp)
         show {
             SettingsScreen(
                 c,
@@ -59,7 +59,7 @@ class ConnectionSettingsTests : ShotBase() {
 
     @Test
     fun settingsShowsTheConnectionsOnTheOverviewAndOpensThePageWhenIdle() = runComposeUiTest {
-        val c = FakeAppController(app = twoConnections)
+        val c = FakeAppController(app = twoConnectionsApp)
         showSettings(c)
         // The card is one button, so its rows only exist in the unmerged tree.
         onNodeWithTag("settings_connection_row_parent_1", useUnmergedTree = true)
@@ -75,7 +75,7 @@ class ConnectionSettingsTests : ShotBase() {
 
     @Test
     fun whileMonitoringTheConnectionsAreReadOnlyAndTheOneInUseIsMarked() = runComposeUiTest {
-        val c = FakeAppController(app = twoConnections.copy(monitoring = true))
+        val c = FakeAppController(app = twoConnectionsApp.copy(monitoring = true))
         showSettings(c)
         onNodeWithTag("settings_connections_read_only")
             .assertIsDisplayed()
@@ -89,7 +89,7 @@ class ConnectionSettingsTests : ShotBase() {
 
     @Test
     fun theConnectionsPageIsReadOnlyIfMonitoringStartsMeanwhile() = runComposeUiTest {
-        val c = FakeAppController(app = twoConnections.copy(monitoring = true))
+        val c = FakeAppController(app = twoConnectionsApp.copy(monitoring = true))
         showSettings(c, SettingsPage.CONNECTIONS)
         onNodeWithTag("settings_connections_read_only").assertIsDisplayed()
         onNodeWithTag("settings_connection_rename_parent_1").assertDoesNotExist()
@@ -98,7 +98,7 @@ class ConnectionSettingsTests : ShotBase() {
 
     @Test
     fun anEmptyNameIsRejectedInTheDialog() = runComposeUiTest {
-        val c = FakeAppController(app = oneConnection)
+        val c = FakeAppController(app = oneConnectionApp)
         showSettings(c, SettingsPage.CONNECTIONS)
         onNodeWithTag("settings_connection_name_parent_1").performScrollTo().assertIsDisplayed()
         onNodeWithTag("settings_connection_rename_parent_1").performScrollTo().performClick()
