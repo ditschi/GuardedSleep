@@ -128,6 +128,69 @@ Core (`link_pair.rs`), sim for E1 if it can deliver. Does not catch: a platform 
 
 Core (`link_pair.rs`, `link_proptest.rs`).
 
+## Rule: Offer grace period (R6) — a baby that sees a parent waits 2.5 s for its `request_offer` before it offers unasked
+
+### Examples
+
+- confirmed: "Clean setup builds one attempt" — baby and parent start together (a) over the project server alone, (b) over the project server and an own relay, (c) with an own relay that is down for the whole run; each core emits exactly one `create_attempt` and is `connected` within 10 s, no replaced attempt. (existing: `sim/single-attempt-setup.json`, `sim/two-relays-one-down-for-the-whole-run.json`; add a two-relay setup run if none asserts one attempt)
+
+### Questions
+
+- [x] Q30 E1 with variants a, b and c. Owner: yes. (The lost request is mapped in R5.)
+
+### Seam
+
+Sim.
+
+## Rule: Accepted signaling senders (R7) — offers and candidates only from envelopes that authenticate, carry the peer role and the current session, and after pinning a valid pin tag; the `aid` is never a trust decision
+
+### Examples
+
+- confirmed: "Stranger in the room" (failure) — a client without the pairing key sends the parent an offer through any mailbox; no `create_attempt`, no state change. (existing: `link_pair.rs` `devices_with_different_keys_never_confirm_a_session_and_start_no_attempt`, stranger part of `forged_new_aid_offer_does_not_close_a_verified_attempt`)
+- confirmed: "Envelope from an old session" (failure) — the baby confirmed a new session; a correctly sealed offer from the previous session is dropped. (existing envelope test `a_new_confirmation_replaces_and_retires_the_previous_session`; new link test)
+- confirmed: "Reflected envelope" (failure) — the device's own offer comes back with its own role and is dropped. (existing: `envelope.rs` `a_reflected_envelope_is_rejected_by_role` and its proptest, `link_pair.rs` `reflected_proof_never_verifies_and_baby_stays_unverified`)
+- confirmed: "PSK holder after pinning" (failure) — a device that knows the PSK but has no valid parent pin tag sends an offer after pinning; it is dropped. (existing: `parent_pin.rs` `a_psk_holder_cannot_confirm_a_session_or_stop_a_pinned_parent`)
+- confirmed: "Known aid from a stranger" (failure) — a stranger sends ICE with exactly the `aid` of the live unverified attempt; no `AddIceCandidate`. (new link test)
+
+### Questions
+
+- [x] Q31 E1–E5; envelope-level tests count once they carry a `spec:` marker; only E2 and E5 get new link tests. Owner: yes.
+
+### Seam
+
+Core (`envelope.rs`, `link_pair.rs`, `parent_pin.rs`).
+
+## Rule: Deterministic attempt identity (R8) — handles and `aid`s are deterministic from `start{entropy}`; crypto randomness comes from a separate 32-byte seed
+
+### Examples
+
+- confirmed: "Trace replay" — every committed trace replays with identical `aid` values, nonces and actions. (existing: `tests/traces.rs` `committed_traces_replay_identically`, `link_pair.rs` aid test)
+- confirmed: "Missing seed" (failure) — a seed of 0, 1, 31, 33 or 64 bytes gives `InvalidSeed`; a config without the field does not parse. (existing: `link.rs` `construction_needs_a_32_byte_seed`)
+
+### Questions
+
+- [x] Q32 Both stay with these values; only markers are added. Owner: yes.
+
+### Seam
+
+Core.
+
+## Rule: Bidirectional heartbeat (R9) — both sides send `heartbeat` every `heartbeat_interval_ms` (10 s, 5–15 s); `t` is opaque; `last_alive` is the last DataChannel message and drives all escalation timing
+
+### Examples
+
+- confirmed: "Baby learns whether a parent listens" (failure) — from t = 20 s the parent's heartbeats stop reaching the baby while the baby's side stays intact; the baby detects the loss at 25 001 ms after the last message, as the parent would. (existing: `sim/wifi-parent-90s.json`, add a time-window assert)
+- confirmed: "Heartbeat interval bounds" (failure) — an interval of 4 999 or 15 001 ms is a configuration error; 5 000 and 15 000 are valid and give liveness 15 s and 35 s. (existing: `link.rs` `config_validation_enforces_interval_and_liveness_invariants`, `liveness_is_twice_the_interval_plus_five_seconds`)
+- confirmed: "Opaque t" — a heartbeat with `t` = `"x"`, `-1` or a time 1 h in the future keeps `last_alive` alive like a normal one and changes neither state nor clock. (new core test)
+
+### Questions
+
+- [x] Q33 E1–E3. Owner: yes.
+
+### Seam
+
+Core and sim.
+
 ## Divergences (spec vs code, owner decided 2026-11-30)
 
 - [x] D1 R5 unasked offer: the parent builds an attempt for an offer without a matching `re` (fresh `aid`) and keeps its request open (`link.rs` offer handling). Owner: spec follows code; "adopt" only means an offer with a matching `re` gets the request id; add the failure scenario "request lost, baby offers after 2.5 s". Mapped in rule R5.
