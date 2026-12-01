@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,9 +45,11 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.AdaptiveButtonRow
 import org.guardedsleep.app.ui.common.AmbientBar
+import org.guardedsleep.app.ui.common.AmbientSpec
 import org.guardedsleep.app.ui.common.BabyPermissionCards
 import org.guardedsleep.app.ui.common.BabyQuiet
 import org.guardedsleep.app.ui.common.Body
+import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.GlyphIcon
 import org.guardedsleep.app.ui.common.PrimaryButton
@@ -63,6 +65,7 @@ import org.guardedsleep.app.ui.common.rememberElapsedNow
 import org.guardedsleep.app.ui.common.rememberMicrophoneGranted
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.PairingPhase
+import org.guardedsleep.app.ui.model.PairingState
 
 /**
  * Renders the pairing payload as a QR bitmap. Inverted by default (light modules on near-black, our
@@ -91,197 +94,257 @@ fun renderQr(payload: String, bright: Boolean): ImageBitmap? = runCatching {
 }
     .getOrNull()
 
+/** What the baby pairing screen remembers: the brighter code, the copy confirmation, the text. */
+@Stable
+private class PairBabyUi {
+    var bright by mutableStateOf(false)
+    var copied by mutableStateOf(false)
+    var showText by mutableStateOf(false)
+}
+
+/** The colours of the dark pairing screen: dim greys so the room stays dark. */
+private object PairColors {
+    val Instruction = Color(0xFFD0D0D0)
+    val Quiet = Color(0xFFB0B0B0)
+    val Countdown = Color(0xFFE0E0E0)
+    val Expired = Color(0xFFFFB4A9)
+}
+
+/** The pairing as the screen reads it: the state, the clock and what follows from them. */
+private class PairBabyView(val state: PairingState?, val now: Long) {
+    val phase = state?.phase
+    val payload = state?.codePayload
+    val expired =
+        phase == PairingPhase.EXPIRED || (state?.expiresAtElapsedMs?.let { it <= now } ?: false)
+    val dimmed = expired || phase == PairingPhase.FAILED
+    val showsCode =
+        phase != PairingPhase.NEEDS_MICROPHONE && payload != null && phase != PairingPhase.PAIRED
+}
+
 /** S04: baby phone shows the pairing code. */
 @Composable
 fun PairBabyScreen(controller: AppController) {
     val state = controller.pairing.collectAsState().value
-    val ctx = LocalContext.current
     val now by rememberElapsedNow()
-    var bright by remember { mutableStateOf(false) }
-    var copied by remember { mutableStateOf(false) }
-    var showText by remember { mutableStateOf(false) }
+    val ui = remember { PairBabyUi() }
     BackHandler { controller.cancelPairing() }
     val micGranted = rememberMicrophoneGranted()
     LaunchedEffect(micGranted, state?.phase) {
         if (micGranted && state?.phase == PairingPhase.NEEDS_MICROPHONE) controller.startPairing()
     }
-    val expired =
-        state?.phase == PairingPhase.EXPIRED ||
-            (state?.expiresAtElapsedMs?.let { it <= now } ?: false)
-    val payload = state?.codePayload
-    WindowBrightness(qrBrightness(bright))
+    val view = PairBabyView(state, now)
+    WindowBrightness(qrBrightness(ui.bright))
     BabyQuiet {
         ScreenRoot("baby_pair", background = Color(0xFF050505)) {
             ScrollColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Title(stringResource(R.string.native_ui_pair_baby_title), "baby_pair_title")
-                when (state?.phase) {
-                    PairingPhase.PAIRED ->
-                        AmbientBar(
-                            Glyph.LINK,
-                            stringResource(R.string.native_ui_baby_status_connected),
-                            Tone.OK,
-                            "baby_pair_connected",
-                        )
-                    PairingPhase.CONNECTING ->
-                        AmbientBar(
-                            Glyph.REFRESH,
-                            stringResource(R.string.native_ui_pair_baby_parent_found),
-                            Tone.INFO,
-                            "baby_pair_connecting",
-                        )
-                    PairingPhase.FAILED ->
-                        AmbientBar(
-                            Glyph.EXCLAIM,
-                            stringResource(R.string.native_ui_pair_baby_failed),
-                            Tone.BAD,
-                            "baby_pair_failed",
-                        )
-                    else -> Unit
-                }
+                PairStatusBar(view.phase)
                 // The permission cards before the code (`device-setup` "Baby unit permission
                 // gate"): no microphone, no code; the code appears here once it is granted.
                 BabyPermissionCards(tag = "baby_pair_gate")
-                if (state?.phase == PairingPhase.NEEDS_MICROPHONE) {
-                    // Nothing else: no code, no waiting line, nothing connecting.
-                } else if (payload != null && state.phase != PairingPhase.PAIRED) {
-                    val qr = remember(payload, bright) { renderQr(payload, bright) }
-                    val dimmed = expired || state.phase == PairingPhase.FAILED
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        if (qr != null) {
-                            Image(
-                                qr,
-                                contentDescription =
-                                    stringResource(R.string.native_ui_pair_baby_qr_alt),
-                                filterQuality = FilterQuality.None,
-                                modifier =
-                                    Modifier.size(280.dp)
-                                        .alpha(if (dimmed) 0.2f else 1f)
-                                        .testTag("baby_pair_qr"),
-                            )
-                        }
-                    }
-                    if (dimmed) {
-                        Body(
-                            stringResource(R.string.native_ui_pair_baby_expired),
-                            tag = "baby_pair_expired",
-                            color = Color(0xFFFFB4A9),
-                        )
-                        PrimaryButton(
-                            stringResource(R.string.native_ui_pair_baby_new_code),
-                            {
-                                copied = false
-                                controller.refreshPairingCode()
-                            },
-                            "baby_pair_new_code",
-                        )
-                    } else {
-                        Body(
-                            stringResource(R.string.native_ui_pair_baby_instruction),
-                            tag = "baby_pair_instruction",
-                            color = Color(0xFFD0D0D0),
-                        )
-                        val remaining = (state.expiresAtElapsedMs ?: now) - now
-                        Text(
-                            stringResource(
-                                R.string.native_ui_pair_baby_valid_for,
-                                formatClock(remaining),
-                            ),
-                            Modifier.testTag("baby_pair_countdown"),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color(0xFFE0E0E0),
-                        )
-                        if (state.phase == PairingPhase.SHOWING_CODE) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                GlyphIcon(Glyph.REFRESH, Color(0xFFB0B0B0), size = 20.dp)
-                                Body(
-                                    stringResource(R.string.native_ui_pair_baby_waiting),
-                                    tag = "baby_pair_waiting",
-                                    color = Color(0xFFB0B0B0),
-                                )
-                            }
-                        }
-                    }
-                    if (!dimmed) {
-                        // The text form contains the secret: only on request, never saved or
-                        // logged.
-                        if (showText) {
-                            Text(
-                                payload,
-                                Modifier.fillMaxWidth()
-                                    .background(Color(0xFF151515), RoundedCornerShape(12.dp))
-                                    .padding(12.dp)
-                                    .testTag("baby_pair_code_text"),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = Color(0xFFB0B0B0),
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        AdaptiveButtonRow {
-                            SecondaryButton(
-                                stringResource(
-                                    if (copied) R.string.native_ui_pair_baby_copied
-                                    else R.string.native_ui_pair_baby_copy
-                                ),
-                                {
-                                    copyCode(ctx, payload)
-                                    copied = true
-                                },
-                                "baby_pair_copy",
-                            )
-                            SecondaryButton(
-                                stringResource(
-                                    if (showText) R.string.native_ui_pair_baby_hide_text
-                                    else R.string.native_ui_pair_baby_show_text
-                                ),
-                                { showText = !showText },
-                                "baby_pair_show_text",
-                            )
-                            SecondaryButton(
-                                stringResource(R.string.native_ui_pair_baby_brighter),
-                                { bright = !bright },
-                                "baby_pair_brighter",
-                            )
-                        }
-                    }
-                    Body(
-                        stringResource(R.string.native_ui_pair_baby_privacy),
-                        tag = "baby_pair_privacy",
-                        color = Color(0xFFD0D0D0),
-                    )
-                } else if (state?.phase != PairingPhase.PAIRED) {
-                    Body(
-                        stringResource(R.string.native_ui_pair_baby_waiting),
-                        tag = "baby_pair_waiting",
-                        color = Color(0xFFB0B0B0),
-                    )
-                }
-                // Battery safety advice for the baby unit (`device-setup` "Battery safety copy").
-                Column(
-                    Modifier.fillMaxWidth().testTag("baby_pair_safety"),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Body(
-                        stringResource(R.string.native_ui_setup_safety_body),
-                        color = Color(0xFFB0B0B0),
-                    )
-                    Body(
-                        stringResource(R.string.native_ui_setup_charging_tip),
-                        color = Color(0xFFD0D0D0),
-                    )
-                }
+                PairCodeArea(controller, view, ui)
+                PairSafety()
                 QuietButton(
-                    stringResource(R.string.native_ui_common_cancel),
+                    ControlLabel(
+                        stringResource(R.string.native_ui_common_cancel),
+                        "baby_pair_cancel",
+                    ),
                     { controller.cancelPairing() },
-                    "baby_pair_cancel",
-                    Modifier.heightIn(min = 48.dp),
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun PairStatusBar(phase: PairingPhase?) {
+    val spec =
+        when (phase) {
+            PairingPhase.PAIRED ->
+                AmbientSpec(
+                    Glyph.LINK,
+                    stringResource(R.string.native_ui_baby_status_connected),
+                    Tone.OK,
+                    "baby_pair_connected",
+                )
+            PairingPhase.CONNECTING ->
+                AmbientSpec(
+                    Glyph.REFRESH,
+                    stringResource(R.string.native_ui_pair_baby_parent_found),
+                    Tone.INFO,
+                    "baby_pair_connecting",
+                )
+            PairingPhase.FAILED ->
+                AmbientSpec(
+                    Glyph.EXCLAIM,
+                    stringResource(R.string.native_ui_pair_baby_failed),
+                    Tone.BAD,
+                    "baby_pair_failed",
+                )
+            else -> null
+        }
+    if (spec != null) AmbientBar(spec)
+}
+
+/** The code with its notes, or the waiting line; nothing while the microphone is missing. */
+@Composable
+private fun PairCodeArea(controller: AppController, view: PairBabyView, ui: PairBabyUi) {
+    if (view.phase == PairingPhase.NEEDS_MICROPHONE) {
+        // Nothing else: no code, no waiting line, nothing connecting.
+        return
+    }
+    val payload = view.payload
+    if (payload != null && view.showsCode) {
+        PairCode(controller, view, payload, ui)
+        Body(
+            stringResource(R.string.native_ui_pair_baby_privacy),
+            tag = "baby_pair_privacy",
+            color = PairColors.Instruction,
+        )
+    } else if (view.phase != PairingPhase.PAIRED) {
+        Body(
+            stringResource(R.string.native_ui_pair_baby_waiting),
+            tag = "baby_pair_waiting",
+            color = PairColors.Quiet,
+        )
+    }
+}
+
+@Composable
+private fun PairCode(
+    controller: AppController,
+    view: PairBabyView,
+    payload: String,
+    ui: PairBabyUi,
+) {
+    val qr = remember(payload, ui.bright) { renderQr(payload, ui.bright) }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        if (qr != null) {
+            Image(
+                qr,
+                contentDescription = stringResource(R.string.native_ui_pair_baby_qr_alt),
+                filterQuality = FilterQuality.None,
+                modifier =
+                    Modifier.size(280.dp)
+                        .alpha(if (view.dimmed) 0.2f else 1f)
+                        .testTag("baby_pair_qr"),
+            )
+        }
+    }
+    if (view.dimmed) {
+        ExpiredCode(controller, ui)
+    } else {
+        CodeInstruction(view)
+        CodeTools(payload, ui)
+    }
+}
+
+@Composable
+private fun ExpiredCode(controller: AppController, ui: PairBabyUi) {
+    Body(
+        stringResource(R.string.native_ui_pair_baby_expired),
+        tag = "baby_pair_expired",
+        color = PairColors.Expired,
+    )
+    PrimaryButton(
+        ControlLabel(stringResource(R.string.native_ui_pair_baby_new_code), "baby_pair_new_code"),
+        {
+            ui.copied = false
+            controller.refreshPairingCode()
+        },
+    )
+}
+
+@Composable
+private fun CodeInstruction(view: PairBabyView) {
+    Body(
+        stringResource(R.string.native_ui_pair_baby_instruction),
+        tag = "baby_pair_instruction",
+        color = PairColors.Instruction,
+    )
+    val remaining = (view.state?.expiresAtElapsedMs ?: view.now) - view.now
+    Text(
+        stringResource(R.string.native_ui_pair_baby_valid_for, formatClock(remaining)),
+        Modifier.testTag("baby_pair_countdown"),
+        style = MaterialTheme.typography.titleLarge,
+        color = PairColors.Countdown,
+    )
+    if (view.phase == PairingPhase.SHOWING_CODE) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlyphIcon(Glyph.REFRESH, PairColors.Quiet, size = 20.dp)
+            Body(
+                stringResource(R.string.native_ui_pair_baby_waiting),
+                tag = "baby_pair_waiting",
+                color = PairColors.Quiet,
+            )
+        }
+    }
+}
+
+/** The text form contains the secret: only on request, never saved or logged. */
+@Composable
+private fun CodeTools(payload: String, ui: PairBabyUi) {
+    val ctx = LocalContext.current
+    if (ui.showText) {
+        Text(
+            payload,
+            Modifier.fillMaxWidth()
+                .background(Color(0xFF151515), RoundedCornerShape(12.dp))
+                .padding(12.dp)
+                .testTag("baby_pair_code_text"),
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+            color = PairColors.Quiet,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    AdaptiveButtonRow {
+        SecondaryButton(
+            ControlLabel(
+                stringResource(
+                    if (ui.copied) R.string.native_ui_pair_baby_copied
+                    else R.string.native_ui_pair_baby_copy
+                ),
+                "baby_pair_copy",
+            ),
+            {
+                copyCode(ctx, payload)
+                ui.copied = true
+            },
+        )
+        SecondaryButton(
+            ControlLabel(
+                stringResource(
+                    if (ui.showText) R.string.native_ui_pair_baby_hide_text
+                    else R.string.native_ui_pair_baby_show_text
+                ),
+                "baby_pair_show_text",
+            ),
+            { ui.showText = !ui.showText },
+        )
+        SecondaryButton(
+            ControlLabel(
+                stringResource(R.string.native_ui_pair_baby_brighter),
+                "baby_pair_brighter",
+            ),
+            { ui.bright = !ui.bright },
+        )
+    }
+}
+
+/** Battery safety advice for the baby unit (`device-setup` "Battery safety copy"). */
+@Composable
+private fun PairSafety() {
+    Column(
+        Modifier.fillMaxWidth().testTag("baby_pair_safety"),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Body(stringResource(R.string.native_ui_setup_safety_body), color = PairColors.Quiet)
+        Body(stringResource(R.string.native_ui_setup_charging_tip), color = PairColors.Instruction)
     }
 }
 

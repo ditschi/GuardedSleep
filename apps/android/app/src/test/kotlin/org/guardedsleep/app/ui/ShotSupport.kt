@@ -13,7 +13,11 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import java.util.TimeZone
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.UiEnv
+import org.guardedsleep.app.ui.model.AppState
+import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.LocalScannerView
 import org.guardedsleep.app.ui.theme.AppScheme
@@ -76,3 +80,31 @@ fun shot(
         onRoot().captureRoboImage("src/test/screenshots/$name$suffix.png")
     }
 }
+
+/** A monitoring parent whose link dropped half a minute ago (level 1). */
+fun disconnectedParent(app: AppState) =
+    FakeAppController(
+        app = app,
+        parent = ParentMonitorState(link = link(LinkPhase.RECONNECTING, 1, 30_000)),
+    )
+
+/** The parent monitoring "Nursery", the app state of the monitor test classes. */
+val monitoringNursery =
+    AppState(
+        role = Role.PARENT,
+        onboardingDone = true,
+        paired = true,
+        monitoring = true,
+        peerName = "Nursery",
+    )
+
+/** A connected parent monitor over [monitoringNursery]. */
+fun connectedMonitor(p: ParentMonitorState, settings: SettingsState) =
+    FakeAppController(
+        app = monitoringNursery,
+        parent = p.copy(link = Connected),
+        settings = settings,
+    )
+
+fun str(id: Int, vararg args: Any): String =
+    RuntimeEnvironment.getApplication().getString(id, *args)

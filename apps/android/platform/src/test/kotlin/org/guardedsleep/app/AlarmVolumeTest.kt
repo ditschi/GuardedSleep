@@ -1,44 +1,19 @@
 package org.guardedsleep.app
 
 import org.guardedsleep.app.media.AlarmVolume
-import org.guardedsleep.app.media.StreamVolume
-import org.guardedsleep.app.media.VolumeMemory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.guardedsleep_core.TalkLevel
 
-private class Stream(override val max: Int, var value: Int) : StreamVolume {
-    override var fixed = false
-    override var index: Int
-        get() = value
-        set(v) {
-            value = v
-        }
-}
-
-private class Memory : VolumeMemory {
-    var saved: Pair<Int, Int>? = null
-
-    override fun save(previous: Int, set: Int) {
-        saved = previous to set
-    }
-
-    override fun load() = saved
-
-    override fun clear() {
-        saved = null
-    }
-}
-
 /** The talk volume: the stream step nearest the percent, the 70 % cap, a residual track gain. */
 class AlarmVolumeTest {
     private fun lvl(pct: Int) = TalkLevel(pct.toUByte())
 
-    private fun prepared(max: Int, now: Int, pct: Int): Triple<Stream, Double, Memory> {
-        val stream = Stream(max, now)
-        val memory = Memory()
+    private fun prepared(max: Int, now: Int, pct: Int): Triple<FakeStream, Double, FakeMemory> {
+        val stream = FakeStream(max, now)
+        val memory = FakeMemory()
         val gain = AlarmVolume(stream, memory).prepare(lvl(pct))!!
         return Triple(stream, gain, memory)
     }
@@ -80,28 +55,17 @@ class AlarmVolumeTest {
 
     @Test
     fun theStreamIsLoweredOrRaisedToTheStepAndRestoredOnlyWhenUnchanged() {
-        val stream = Stream(15, 12)
-        val memory = Memory()
-        val volume = AlarmVolume(stream, memory)
-        volume.prepare(lvl(30))
-        assertEquals(5, stream.value)
-        assertEquals(12 to 5, memory.saved)
-        volume.restore()
-        assertEquals(12, stream.value)
-        assertNull(memory.saved)
-
-        stream.value = 2
-        volume.prepare(lvl(30))
-        assertEquals(5, stream.value)
-        stream.value = 9 // the user turned it meanwhile
-        volume.restore()
-        assertEquals(9, stream.value)
+        val stream = FakeStream(15, 12)
+        val memory = FakeMemory()
+        val rig = VolumeRig(stream, memory, AlarmVolume(stream, memory))
+        rig.assertLoweredAndRestored(lvl(30), startAt = 12, step = 5)
+        rig.assertRestoreSkippedWhenUserChanged(lvl(30), startAt = 2, step = 5)
     }
 
     @Test
     fun aStreamAlreadyAtTheStepIsLeftAloneButStillGetsTheResidualGain() {
-        val stream = Stream(15, 8)
-        val memory = Memory()
+        val stream = FakeStream(15, 8)
+        val memory = FakeMemory()
         val gain = AlarmVolume(stream, memory).prepare(lvl(50))!!
         assertEquals(8, stream.value)
         assertNull(memory.saved)

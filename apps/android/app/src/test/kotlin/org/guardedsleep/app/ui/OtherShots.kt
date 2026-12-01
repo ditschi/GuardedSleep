@@ -7,7 +7,6 @@ import org.guardedsleep.app.fixtures.ConnectionUi
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.RowState
 import org.guardedsleep.app.ui.common.UiEnv
-import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
@@ -28,18 +27,20 @@ import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.BabyKioskScreen
 import org.guardedsleep.app.ui.screens.BabyMonitorScreen
-import org.guardedsleep.app.ui.screens.HomeScreen
+import org.guardedsleep.app.ui.screens.DeviceCheckUi
 import org.guardedsleep.app.ui.screens.PairBabyScreen
+import org.guardedsleep.app.ui.screens.PairParentActions
+import org.guardedsleep.app.ui.screens.PairParentView
 import org.guardedsleep.app.ui.screens.ParentPairContent
+import org.guardedsleep.app.ui.screens.PasteField
 import org.guardedsleep.app.ui.screens.RoleScreen
-import org.guardedsleep.app.ui.screens.SettingsPage
-import org.guardedsleep.app.ui.screens.SettingsScreen
+import org.guardedsleep.app.ui.screens.SetupActions
 import org.guardedsleep.app.ui.screens.SetupChecks
 import org.guardedsleep.app.ui.screens.SetupContent
 import org.guardedsleep.app.ui.screens.SetupRow
 import org.junit.Test
 
-private val BabyApp =
+internal val BabyApp =
     AppState(
         role = Role.BABY,
         onboardingDone = true,
@@ -183,7 +184,11 @@ class PairShots : ShotBase() {
     ) =
         shot("pair_parent/$name", locale) {
             val focus = remember { FocusRequester() }
-            ParentPairContent(phase, err, granted, "", {}, focus, {}, {}, {}, {}, {})
+            ParentPairContent(
+                PairParentView(phase, err, granted),
+                PasteField("", {}, focus),
+                PairParentActions({}, {}, {}, {}, {}),
+            )
         }
 
     @Test
@@ -199,14 +204,17 @@ class PairShots : ShotBase() {
     }
 }
 
-class SetupHomeSettingsShots : ShotBase() {
+class SetupShots : ShotBase() {
     private fun setup(
         name: String,
         role: Role,
         states: Map<SetupRow, RowState>,
         check: DeviceCheck = DeviceCheck.OK,
         locale: String = "en",
-    ) = shot("setup/$name", locale, role) { SetupContent(role, SetupChecks(states), check, {}, {}) }
+    ) =
+        shot("setup/$name", locale, role) {
+            SetupContent(role, SetupChecks(states), SetupActions({}, {}), DeviceCheckUi(check))
+        }
 
     /** The baby's finished set-up list with a device check result and its mailbox probes. */
     private fun deviceCheckShot(
@@ -225,12 +233,8 @@ class SetupHomeSettingsShots : ShotBase() {
             SetupContent(
                 Role.BABY,
                 SetupChecks(states),
-                check,
-                {},
-                {},
-                deviceCheckReasons = reasons,
-                deviceCheckMailboxes = mailboxes,
-                onDeviceCheckAgain = {},
+                SetupActions({}, {}),
+                DeviceCheckUi(check, reasons = reasons, mailboxes = mailboxes, onAgain = {}),
             )
         }
     }
@@ -272,10 +276,7 @@ class SetupHomeSettingsShots : ShotBase() {
                         else RowState.TODO
                     },
                     setOf("dnd"),
-                    {},
-                    {},
-                    {},
-                    {},
+                    org.guardedsleep.app.ui.screens.PermissionActions({}, {}, {}, {}),
                 )
             }
         }
@@ -335,216 +336,6 @@ class SetupHomeSettingsShots : ShotBase() {
             mapOf(SetupRow.NOTIFICATIONS to RowState.BLOCKED),
             locale = "de",
         )
-    }
-
-    @Test
-    fun home() {
-        // Frame 01: a returning user with two parent connections and one baby connection.
-        val returning =
-            AppState(
-                role = null,
-                lastRole = Role.PARENT,
-                onboardingDone = true,
-                paired = true,
-                peerName = "Nursery",
-                parentConnections =
-                    listOf(
-                        ConnectionUi("1", "Nursery", isDefault = false, selected = true),
-                        ConnectionUi("2", "Grandma's flat", isDefault = false, selected = false),
-                    ),
-                babyConnections = listOf(ConnectionUi("1", "Travel cot", false, true)),
-                canAddParentPairing = false,
-            )
-        shot("home/returning") { HomeScreen(FakeAppController(app = returning), {}) }
-        shot("home/returning", "de") { HomeScreen(FakeAppController(app = returning), {}) }
-        shot("home/returning_day", theme = Theme.LIGHT) {
-            HomeScreen(FakeAppController(app = returning), {})
-        }
-        shot("home/returning_font2", fontScale = 2f) {
-            HomeScreen(FakeAppController(app = returning), {})
-        }
-        shot("home/returning_vibrate_only") {
-            HomeScreen(
-                FakeAppController(
-                    app = returning,
-                    settings = SettingsState(alertStyle = AlertStyle.DISCREET),
-                ),
-                {},
-            )
-        }
-        // One role only: the other role's header offers "Set up new devices".
-        shot("home/parent_only") {
-            HomeScreen(
-                FakeAppController(
-                    app =
-                        returning.copy(
-                            babyConnections = emptyList(),
-                            canAddParentPairing = true,
-                            defaultRole = Role.PARENT,
-                        )
-                ),
-                {},
-            )
-        }
-        // Nothing saved yet (the first-start choice was made, the pairing cancelled).
-        shot("home/empty") {
-            HomeScreen(
-                FakeAppController(
-                    app =
-                        returning.copy(
-                            role = Role.PARENT,
-                            paired = false,
-                            parentConnections = emptyList(),
-                            babyConnections = emptyList(),
-                            canAddParentPairing = true,
-                        )
-                ),
-                {},
-                autoScanned = true,
-            )
-        }
-    }
-
-    private fun twoConnections(app: AppState) =
-        app.copy(
-            peerName = "Home – old phone",
-            parentConnections =
-                listOf(
-                    ConnectionUi("1", "Home – old phone", isDefault = true, selected = true),
-                    ConnectionUi("2", null, isDefault = false, selected = false),
-                ),
-            connections =
-                listOf(
-                    ConnectionUi("1", "Home – old phone", isDefault = true, selected = true),
-                    ConnectionUi("2", null, isDefault = false, selected = false),
-                ),
-            canAddParentPairing = false,
-        )
-
-    @Test
-    fun settings() {
-        val parentApp =
-            AppState(
-                role = Role.PARENT,
-                onboardingDone = true,
-                paired = true,
-                peerName = "Lena",
-                parentConnections =
-                    listOf(ConnectionUi("1", "Lena", isDefault = false, selected = true)),
-            )
-        shot("settings/parent_basic") {
-            SettingsScreen(
-                FakeAppController(
-                    app = parentApp,
-                    settings = SettingsState(lastTestWallMs = WALL - 86_400_000L),
-                ),
-                {},
-                {},
-                {},
-            )
-        }
-        shot("settings/parent_advanced") {
-            SettingsScreen(
-                FakeAppController(
-                    app = parentApp,
-                    settings =
-                        SettingsState(
-                            advancedEnabled = true,
-                            signalingUrls =
-                                listOf(
-                                    "wss://signal.example.org/sig",
-                                    "wss://backup.example.net/sig",
-                                ),
-                            turnUrl = "turn:relay.example.org:3478",
-                            alertOutput = AlertOutput.SPEAKER_ONLY,
-                            theme = Theme.LIGHT,
-                        ),
-                ),
-                {},
-                {},
-                {},
-                initialPage = SettingsPage.ADVANCED,
-            )
-        }
-        shot("settings/baby_basic", "en", Role.BABY) {
-            SettingsScreen(
-                FakeAppController(
-                    app = BabyApp,
-                    settings = SettingsState(),
-                    baby = BabyMonitorState(link = Connected, dndAccess = true, micLevel = 0.2f),
-                ),
-                {},
-                {},
-                {},
-            )
-        }
-        shot("settings/parent_two_connections") {
-            SettingsScreen(FakeAppController(app = twoConnections(parentApp)), {}, {}, {})
-        }
-        shot("settings/parent_basic", "de") {
-            SettingsScreen(FakeAppController(app = parentApp), {}, {}, {})
-        }
-        shot("settings/parent_advanced", "de") {
-            SettingsScreen(
-                FakeAppController(
-                    app = parentApp,
-                    settings = SettingsState(advancedEnabled = true),
-                ),
-                {},
-                {},
-                {},
-                initialPage = SettingsPage.ADVANCED,
-            )
-        }
-        shot("settings/parent_alerts") {
-            SettingsScreen(
-                FakeAppController(app = parentApp),
-                {},
-                {},
-                {},
-                initialPage = SettingsPage.ALERTS,
-            )
-        }
-        shot("settings/parent_open_at_start") {
-            SettingsScreen(
-                FakeAppController(app = twoConnections(parentApp)),
-                {},
-                {},
-                {},
-                initialPage = SettingsPage.OPEN_AT_START,
-            )
-        }
-        shot("settings/parent_connections") {
-            SettingsScreen(
-                FakeAppController(app = twoConnections(parentApp)),
-                {},
-                {},
-                {},
-                initialPage = SettingsPage.CONNECTIONS,
-            )
-        }
-        shot("settings/parent_monitoring") {
-            SettingsScreen(
-                FakeAppController(app = twoConnections(parentApp).copy(monitoring = true)),
-                {},
-                {},
-                {},
-            )
-        }
-        shot("settings/parent_basic_day", theme = Theme.LIGHT) {
-            SettingsScreen(FakeAppController(app = twoConnections(parentApp)), {}, {}, {})
-        }
-        shot("settings/parent_monitoring_day", theme = Theme.LIGHT) {
-            SettingsScreen(
-                FakeAppController(app = twoConnections(parentApp).copy(monitoring = true)),
-                {},
-                {},
-                {},
-            )
-        }
-        shot("settings/parent_basic_font2", fontScale = 2f) {
-            SettingsScreen(FakeAppController(app = parentApp), {}, {}, {})
-        }
     }
 }
 
@@ -637,8 +428,14 @@ class AlertShots : ShotBase() {
         noise("sounding", base, "de")
     }
 
+    /** One test: the shots run in this order in one environment, which the baselines assume. */
     @Test
     fun linkAlarms() {
+        linkAlarmsByStage()
+        linkAlarmsFirstConnectionAndGerman()
+    }
+
+    private fun linkAlarmsByStage() {
         alarm(
             "level2",
             ParentMonitorState(
@@ -678,6 +475,9 @@ class AlertShots : ShotBase() {
                 missed = MissedEventsUi(108_000, 0, complete = true),
             ),
         )
+    }
+
+    private fun linkAlarmsFirstConnectionAndGerman() {
         // Frame 25: a first connection that never answered, from one minute.
         alarm(
             "first_connection_level2",

@@ -1,0 +1,507 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
+package org.guardedsleep.app.ui.screens
+
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import org.guardedsleep.app.contract.R
+import org.guardedsleep.app.ui.common.AdaptiveButtonRow
+import org.guardedsleep.app.ui.common.AppCard
+import org.guardedsleep.app.ui.common.Body
+import org.guardedsleep.app.ui.common.ControlLabel
+import org.guardedsleep.app.ui.common.PrimaryButton
+import org.guardedsleep.app.ui.common.QuietButton
+import org.guardedsleep.app.ui.common.SecondaryButton
+import org.guardedsleep.app.ui.common.SheetOverlay
+import org.guardedsleep.app.ui.common.StopDialogKind
+import org.guardedsleep.app.ui.common.StopMonitoringDialog
+import org.guardedsleep.app.ui.common.formatTime
+import org.guardedsleep.app.ui.model.AlertOutput
+import org.guardedsleep.app.ui.model.AlertStyle
+import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.NightMode
+import org.guardedsleep.app.ui.model.NightSchedule
+import org.guardedsleep.app.ui.model.ParentMonitorState
+import org.guardedsleep.app.ui.model.ReadinessIssue
+import org.guardedsleep.app.ui.model.SilenceRequest
+import org.guardedsleep.app.ui.model.SilenceStatus
+import org.guardedsleep.app.ui.theme.LocalAppColors
+
+/** The sheet or dialog [MonitorUi.sheet] asks for, drawn inside the box under the bars. */
+@Composable
+internal fun MonitorSheets(
+    frame: MonitorFrame,
+    controller: AppController,
+    ui: MonitorUi,
+    onSettings: () -> Unit,
+) {
+    when (val sheet = ui.sheet) {
+        null -> Unit
+        ParentSheet.MORE -> MoreSheet(frame, controller, ui, onSettings)
+        ParentSheet.STOP,
+        ParentSheet.CHOOSE_OTHER -> StopSheet(sheet, frame, controller, ui)
+        else -> InfoSheet(sheet, frame, controller, ui)
+    }
+}
+
+@Composable
+private fun InfoSheet(
+    sheet: ParentSheet,
+    frame: MonitorFrame,
+    controller: AppController,
+    ui: MonitorUi,
+) {
+    val dismiss = { ui.sheet = null }
+    when (sheet) {
+        ParentSheet.SILENCE -> SilenceSheet(frame.p, controller, dismiss)
+        ParentSheet.SNOOZE -> SnoozeSheet(frame, controller, ui)
+        ParentSheet.PROBE -> ProbeSheet(frame, controller, ui)
+        ParentSheet.READINESS ->
+            ReadinessSheet(
+                frame.p,
+                controller,
+                onProbe = { ui.sheet = ParentSheet.PROBE },
+                onDismiss = dismiss,
+            )
+        ParentSheet.HELP -> HelpSheet(dismiss)
+        ParentSheet.BANNERS -> BannerListSheet(frame.banners.folded, dismiss)
+        else -> Unit
+    }
+}
+
+/** The stop confirmation, or the one that leads back to the saved connections. */
+@Composable
+private fun StopSheet(
+    sheet: ParentSheet,
+    frame: MonitorFrame,
+    controller: AppController,
+    ui: MonitorUi,
+) {
+    val choosing = sheet == ParentSheet.CHOOSE_OTHER
+    StopMonitoringDialog(
+        name = frame.name,
+        kind = if (choosing) StopDialogKind.CHOOSE_OTHER else StopDialogKind.STOP,
+        onConfirm = {
+            ui.sheet = null
+            // Stops monitoring; Home always lists the saved connections.
+            if (choosing) controller.chooseAnotherConnection() else controller.stopMonitoring()
+        },
+        onDismiss = { ui.sheet = null },
+    )
+}
+
+/**
+ * Monitor options: the alert style, the test alert, Settings and, after an automatic start, the way
+ * back to Home. There is no connection switch while monitoring; Stop monitoring sits apart, below a
+ * gap and a rule, and always confirms.
+ */
+@Composable
+private fun MoreSheet(
+    frame: MonitorFrame,
+    controller: AppController,
+    ui: MonitorUi,
+    onSettings: () -> Unit,
+) {
+    SheetOverlay(
+        "sheet_more",
+        stringResource(R.string.native_ui_common_more),
+        { ui.sheet = null },
+    ) {
+        AlertStyleChoice(frame.settings.alertStyle) { style ->
+            controller.updateSettings { it.copy(alertStyle = style) }
+        }
+        Spacer(Modifier.height(8.dp))
+        NightChoices(frame.settings.nightMode, controller)
+        Spacer(Modifier.height(8.dp))
+        SecondaryButton(
+            ControlLabel(stringResource(R.string.native_ui_probe_button), "parent_probe"),
+            { ui.sheet = ParentSheet.PROBE },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SecondaryButton(
+            ControlLabel(stringResource(R.string.native_ui_common_settings), "parent_settings"),
+            {
+                ui.sheet = null
+                onSettings()
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (frame.app.autoStarted && frame.verified) {
+            Spacer(Modifier.height(8.dp))
+            SecondaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_connections_choose_another),
+                    "menu_choose_other_connection",
+                ),
+                { ui.sheet = ParentSheet.CHOOSE_OTHER },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(8.dp))
+        SecondaryButton(
+            ControlLabel(stringResource(R.string.native_ui_parent_stop), "parent_stop"),
+            { ui.sheet = ParentSheet.STOP },
+            modifier = Modifier.fillMaxWidth(),
+            destructive = true,
+        )
+    }
+}
+
+/** The same Off, On, Automatic choice as Settings › Display. */
+@Composable
+private fun NightChoices(current: NightMode, controller: AppController) {
+    Text(
+        stringResource(R.string.native_ui_settings_night_title),
+        Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    NightMode.entries.forEach { mode ->
+        ChoiceRow(
+            ControlLabel(nightModeLabel(mode), "more_night_" + mode.name.lowercase()),
+            current == mode,
+        ) {
+            controller.updateSettings { st -> NightSchedule.withMode(st, mode) }
+        }
+    }
+}
+
+/** The silence state as the sheet and the meta line see it: a web unit never reports one. */
+internal fun ParentMonitorState.effectiveSilence(): SilenceStatus =
+    if (peer.isWebClient) SilenceStatus.UNKNOWN else peer.silence
+
+private fun silenceTitleRes(p: ParentMonitorState): Int =
+    when (p.effectiveSilence()) {
+        SilenceStatus.SILENT -> R.string.native_ui_silence_silent
+        SilenceStatus.SCREEN_MAY_LIGHT -> R.string.native_ui_silence_screen_may_light
+        SilenceStatus.MAY_BUZZ -> R.string.native_ui_silence_may_vibrate
+        SilenceStatus.MAY_RING,
+        SilenceStatus.NO_ACCESS -> R.string.native_ui_silence_may_ring
+        SilenceStatus.UNKNOWN ->
+            if (p.peer.isWebClient) R.string.native_ui_silence_web_unknown
+            else R.string.native_ui_silence_unknown
+    }
+
+@Composable
+private fun SilenceSheet(p: ParentMonitorState, controller: AppController, onDismiss: () -> Unit) {
+    val s = p.effectiveSilence()
+    val title = stringResource(silenceTitleRes(p))
+    SheetOverlay("sheet_silence", title, onDismiss) {
+        SilenceExplanation(s, p.peer.isWebClient)
+        SilenceRequestNote(p.silenceRequest)
+        val canApply =
+            s == SilenceStatus.SCREEN_MAY_LIGHT ||
+                s == SilenceStatus.MAY_BUZZ ||
+                s == SilenceStatus.MAY_RING
+        if (canApply && p.silenceRequest != SilenceRequest.PENDING) {
+            SilenceApplyButton(s == SilenceStatus.SCREEN_MAY_LIGHT) {
+                controller.requestSilenceBaby()
+            }
+        }
+    }
+}
+
+@Composable
+private fun SilenceExplanation(status: SilenceStatus, webClient: Boolean) {
+    when (status) {
+        SilenceStatus.SILENT -> Body(stringResource(R.string.native_ui_silence_alarms_still_ring))
+        SilenceStatus.NO_ACCESS ->
+            Body(
+                stringResource(R.string.native_ui_silence_no_access),
+                tag = "sheet_silence_no_access",
+            )
+        SilenceStatus.UNKNOWN -> {
+            Body(stringResource(R.string.native_ui_silence_manual), tag = "sheet_silence_manual")
+            if (webClient) {
+                Body(
+                    stringResource(R.string.native_ui_silence_web_hint),
+                    tag = "sheet_silence_web_hint",
+                )
+            }
+        }
+        else -> Unit
+    }
+}
+
+@Composable
+private fun SilenceRequestNote(request: SilenceRequest) {
+    when (request) {
+        SilenceRequest.PENDING ->
+            Body(stringResource(R.string.native_ui_silence_pending), tag = "sheet_silence_pending")
+        SilenceRequest.FAILED -> {
+            Body(
+                stringResource(R.string.native_ui_silence_failed),
+                tag = "sheet_silence_failed",
+                color = LocalAppColors.current.bad,
+            )
+            Body(stringResource(R.string.native_ui_silence_manual))
+        }
+        else -> Unit
+    }
+}
+
+@Composable
+private fun SilenceApplyButton(full: Boolean, onApply: () -> Unit) {
+    PrimaryButton(
+        ControlLabel(
+            stringResource(
+                if (full) R.string.native_ui_silence_apply_full
+                else R.string.native_ui_silence_apply
+            ),
+            if (full) "sheet_silence_apply_full" else "sheet_silence_apply",
+        ),
+        onApply,
+    )
+}
+
+@Composable
+private fun SnoozeSheet(frame: MonitorFrame, controller: AppController, ui: MonitorUi) {
+    val dismiss = { ui.sheet = null }
+    // A pause was started; Undo is offered only when no noise event ran at its start.
+    val onStarted = { minutes: Int ->
+        ui.sheet = null
+        ui.undoMinutes = minutes.takeIf { !frame.p.noiseAlertActive }
+    }
+    SheetOverlay("sheet_snooze", stringResource(R.string.native_ui_snooze_title), dismiss) {
+        Body(stringResource(R.string.native_ui_snooze_help))
+        SnoozeChoice(10, controller, onStarted)
+        SnoozeChoice(30, controller, onStarted)
+        if (frame.snoozed) {
+            SecondaryButton(
+                ControlLabel(stringResource(R.string.native_ui_snooze_end), "sheet_snooze_end"),
+                {
+                    controller.cancelSnooze()
+                    dismiss()
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Body(
+                stringResource(
+                    R.string.native_ui_snooze_banner_title,
+                    formatTime(frame.p.snoozedUntilWallMs ?: 0L),
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun SnoozeChoice(minutes: Int, controller: AppController, onStarted: (Int) -> Unit) {
+    PrimaryButton(
+        ControlLabel(
+            stringResource(R.string.native_ui_snooze_minutes, minutes.toString()),
+            "sheet_snooze_$minutes",
+        ),
+        {
+            controller.snooze(minutes)
+            onStarted(minutes)
+        },
+    )
+}
+
+/** The test alert's three steps: explain and run, wait five seconds, ask what the parent felt. */
+private enum class ProbeStage {
+    INTRO,
+    RUNNING,
+    QUESTION,
+}
+
+@Composable
+private fun ProbeSheet(frame: MonitorFrame, controller: AppController, ui: MonitorUi) {
+    var stage by remember { mutableStateOf(ProbeStage.INTRO) }
+    LaunchedEffect(stage) {
+        if (stage == ProbeStage.RUNNING) {
+            delay(5000)
+            stage = ProbeStage.QUESTION
+        }
+    }
+    SheetOverlay(
+        "sheet_probe",
+        stringResource(R.string.native_ui_probe_title),
+        { ui.sheet = null },
+    ) {
+        when (stage) {
+            ProbeStage.INTRO ->
+                ProbeIntro(frame) {
+                    controller.requestTestAlert()
+                    stage = ProbeStage.RUNNING
+                }
+            ProbeStage.RUNNING ->
+                Body(stringResource(R.string.native_ui_probe_running), tag = "sheet_probe_running")
+            ProbeStage.QUESTION -> ProbeQuestion(controller, ui)
+        }
+    }
+}
+
+@Composable
+private fun ProbeIntro(frame: MonitorFrame, onRun: () -> Unit) {
+    val discreet = frame.settings.alertStyle == AlertStyle.DISCREET
+    Body(
+        stringResource(
+            if (discreet) R.string.native_ui_probe_body_discreet else R.string.native_ui_probe_body
+        )
+    )
+    Body(
+        stringResource(
+            if (discreet) R.string.native_ui_probe_style_discreet
+            else R.string.native_ui_probe_style_sound
+        ),
+        tag = "sheet_probe_style",
+    )
+    Body(
+        stringResource(
+            R.string.native_ui_probe_output,
+            stringResource(
+                if (frame.settings.alertOutput == AlertOutput.SPEAKER_ONLY)
+                    R.string.native_ui_settings_output_speaker
+                else R.string.native_ui_settings_output_default
+            ),
+        ),
+        tag = "sheet_probe_output",
+    )
+    if (!frame.connected) {
+        Body(
+            stringResource(R.string.native_ui_probe_local_only),
+            tag = "sheet_probe_local_only",
+            color = LocalAppColors.current.warn,
+        )
+    }
+    PrimaryButton(
+        ControlLabel(stringResource(R.string.native_ui_probe_run), "sheet_probe_run"),
+        onRun,
+    )
+}
+
+@Composable
+private fun ProbeQuestion(controller: AppController, ui: MonitorUi) {
+    Text(
+        stringResource(R.string.native_ui_probe_question),
+        Modifier.testTag("sheet_probe_question"),
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    AdaptiveButtonRow {
+        PrimaryButton(
+            ControlLabel(stringResource(R.string.native_ui_common_yes), "sheet_probe_yes"),
+            {
+                controller.reportTestResult(true)
+                ui.sheet = null
+            },
+        )
+        PrimaryButton(
+            ControlLabel(stringResource(R.string.native_ui_common_no), "sheet_probe_no"),
+            {
+                controller.reportTestResult(false)
+                ui.sheet = ParentSheet.READINESS
+            },
+        )
+    }
+}
+
+/** The readiness items with the sheet's own wording of each. */
+private val ReadinessLines =
+    mapOf(
+        ReadinessIssue.NOTIFICATIONS_BLOCKED to R.string.native_ui_readiness_notifications_off,
+        ReadinessIssue.ALARM_VOLUME_ZERO to R.string.native_ui_readiness_alarm_volume_zero,
+        ReadinessIssue.ALARM_VOLUME_LOW to R.string.native_ui_banner_ready_alarm_volume_low_title,
+        ReadinessIssue.FULL_SCREEN_BLOCKED to R.string.native_ui_readiness_lock_screen,
+        ReadinessIssue.DND_BYPASS_MISSING to R.string.native_ui_readiness_dnd,
+        ReadinessIssue.BATTERY_OPTIMIZED to R.string.native_ui_readiness_battery,
+        ReadinessIssue.HEADPHONES_CONNECTED to R.string.native_ui_readiness_headphones,
+        ReadinessIssue.PARENT_BATTERY_LOW to R.string.native_ui_battery_parent_low_generic,
+        ReadinessIssue.NEVER_TESTED to R.string.native_ui_readiness_never_tested,
+    )
+
+/** The label of each item's fix button; the parent's own low battery has none. */
+private val ReadinessFixLabels =
+    mapOf(
+        ReadinessIssue.NOTIFICATIONS_BLOCKED to R.string.native_ui_readiness_fix_notifications,
+        ReadinessIssue.ALARM_VOLUME_ZERO to R.string.native_ui_banner_fix,
+        ReadinessIssue.ALARM_VOLUME_LOW to R.string.native_ui_banner_fix,
+        ReadinessIssue.NEVER_TESTED to R.string.native_ui_probe_button,
+        ReadinessIssue.FULL_SCREEN_BLOCKED to R.string.native_ui_common_allow,
+        ReadinessIssue.DND_BYPASS_MISSING to R.string.native_ui_readiness_fix_dnd,
+        ReadinessIssue.BATTERY_OPTIMIZED to R.string.native_ui_readiness_fix_battery,
+        ReadinessIssue.HEADPHONES_CONNECTED to R.string.native_ui_common_change,
+    )
+
+@Composable
+private fun ReadinessSheet(
+    p: ParentMonitorState,
+    controller: AppController,
+    onProbe: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    SheetOverlay("sheet_readiness", stringResource(R.string.native_ui_readiness_title), onDismiss) {
+        if (p.readiness.isEmpty()) {
+            Body(
+                stringResource(R.string.native_ui_readiness_ok),
+                tag = "sheet_readiness_ok",
+                color = LocalAppColors.current.ok,
+            )
+        }
+        p.readiness.forEach { issue ->
+            ReadinessCard(issue, readinessFixAction(issue, controller, onProbe))
+        }
+    }
+}
+
+@Composable
+private fun ReadinessCard(issue: ReadinessIssue, action: (() -> Unit)?) {
+    val fixLabel = ReadinessFixLabels[issue]
+    AppCard(Modifier.testTag("sheet_readiness_" + issue.name.lowercase())) {
+        Text(
+            stringResource(ReadinessLines.getValue(issue)),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (fixLabel != null && action != null) {
+            SecondaryButton(
+                ControlLabel(
+                    stringResource(fixLabel),
+                    "sheet_readiness_fix_" + issue.name.lowercase(),
+                ),
+                action,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun HelpSheet(onDismiss: () -> Unit) {
+    SheetOverlay(
+        "sheet_help_reconnect",
+        stringResource(R.string.native_ui_help_reconnect_title),
+        onDismiss,
+    ) {
+        listOf(
+                R.string.native_ui_help_reconnect_step1,
+                R.string.native_ui_help_reconnect_step2,
+                R.string.native_ui_help_reconnect_step3,
+            )
+            .forEach { Body(stringResource(it), color = MaterialTheme.colorScheme.onSurface) }
+        QuietButton(
+            ControlLabel(stringResource(R.string.native_ui_common_ok), "sheet_help_ok"),
+            onDismiss,
+        )
+    }
+}

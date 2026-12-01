@@ -69,15 +69,19 @@ internal fun RenameConnectionDialog(
             modifier = Modifier.fillMaxWidth().testTag("rename_connection_field"),
         )
         PrimaryButton(
-            stringResource(R.string.native_ui_connections_save),
+            ControlLabel(
+                stringResource(R.string.native_ui_connections_save),
+                "rename_connection_save",
+            ),
             { if (onSave(text)) onDismiss() else invalid = true },
-            "rename_connection_save",
         )
         SecondaryButton(
-            stringResource(R.string.native_ui_common_cancel),
+            ControlLabel(
+                stringResource(R.string.native_ui_common_cancel),
+                "rename_connection_cancel",
+            ),
             onDismiss,
-            "rename_connection_cancel",
-            Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             destructive = false,
         )
     }

@@ -240,13 +240,19 @@ class KioskTests : ShotBase() {
 
     @Test
     fun theBrightnessStaysAtTheMinimumWithoutAConfirmationAndDuringATalk() = runComposeUiTest {
-        var activity: Activity? = null
         val b =
             BabyMonitorState(
                 link = Connected,
                 parentTalking = true,
                 firstContactElapsedMs = ELAPSED - 10_000,
             )
+        val activity = showKioskActivity(b)
+        assertEquals(KioskMinBrightness, activity().brightness(), 0.0001f)
+    }
+
+    /** Shows the kiosk for [b] and returns the activity whose window brightness it drives. */
+    private fun ComposeUiTest.showKioskActivity(b: BabyMonitorState): () -> Activity {
+        var activity: Activity? = null
         val c = kioskController(b)
         setContent {
             activity = LocalContext.current.findActivity()
@@ -255,12 +261,11 @@ class KioskTests : ShotBase() {
             }
         }
         waitForIdle()
-        assertEquals(KioskMinBrightness, activity!!.brightness(), 0.0001f)
+        return { checkNotNull(activity) }
     }
 
     @Test
     fun aTouchWakesTheRowsAndStaysAtTheWakeBrightness() = runComposeUiTest {
-        var activity: Activity? = null
         val b =
             BabyMonitorState(
                 link = Connected,
@@ -269,21 +274,14 @@ class KioskTests : ShotBase() {
                 ownBatteryPct = 82,
                 ownPlugged = true,
             )
-        val c = kioskController(b)
-        setContent {
-            activity = LocalContext.current.findActivity()
-            CompositionLocalProvider(LocalUiEnv provides TestEnv) {
-                GuardedSleepTheme(Theme.DARK, forceDark = true) { BabyKioskScreen(c) }
-            }
-        }
-        waitForIdle()
-        assertEquals(KioskMinBrightness, activity!!.brightness(), 0.0001f)
+        val activity = showKioskActivity(b)
+        assertEquals(KioskMinBrightness, activity().brightness(), 0.0001f)
         onNodeWithTag("baby_kiosk").performTouchInput {
             down(center)
             up()
         }
         waitForIdle()
-        assertEquals(KioskWakeBrightness, activity!!.brightness(), 0.0001f)
+        assertEquals(KioskWakeBrightness, activity().brightness(), 0.0001f)
         onNodeWithTag("baby_row_connection")
             .assertTextEquals(
                 "Connection",

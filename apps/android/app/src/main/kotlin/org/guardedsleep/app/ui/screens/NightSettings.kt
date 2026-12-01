@@ -1,6 +1,7 @@
 package org.guardedsleep.app.ui.screens
 
 import android.text.format.DateFormat
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import java.util.Calendar
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.AppCard
 import org.guardedsleep.app.ui.common.Body
+import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.common.rememberWallNow
@@ -68,52 +70,61 @@ internal fun NightSection(controller: AppController, s: SettingsState) {
         Body(stringResource(R.string.native_ui_settings_night_hint))
         NightMode.entries.forEach { mode ->
             ChoiceRow(
-                nightModeLabel(mode),
+                ControlLabel(nightModeLabel(mode), "settings_night_" + mode.name.lowercase()),
                 s.nightMode == mode,
-                "settings_night_" + mode.name.lowercase(),
             ) {
                 controller.updateSettings { st -> NightSchedule.withMode(st, mode) }
             }
         }
-        if (s.nightMode == NightMode.AUTO) {
-            Row(
-                Modifier.fillMaxWidth().testTag("settings_night_window"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    stringResource(R.string.native_ui_settings_night_between),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                TimeChip(
-                    s.nightFromMinute,
-                    R.string.native_ui_settings_night_from_a11y,
-                    "settings_night_from",
-                ) { m ->
-                    controller.updateSettings { st ->
-                        NightSchedule.withWindow(st, NightWindow(m, st.nightToMinute))
-                    }
-                }
-                // A drawn dash: a literal "–" in UI code would bypass the catalogue.
-                Box(
-                    Modifier.size(width = 8.dp, height = 1.dp)
-                        .background(MaterialTheme.colorScheme.onSurface)
-                )
-                TimeChip(
-                    s.nightToMinute,
-                    R.string.native_ui_settings_night_until_a11y,
-                    "settings_night_to",
-                ) { m ->
-                    controller.updateSettings { st ->
-                        NightSchedule.withWindow(st, NightWindow(st.nightFromMinute, m))
-                    }
-                }
+        if (s.nightMode == NightMode.AUTO) NightWindowRow(controller, s)
+        Body(
+            nightStatus(s, LocalInstant(wall, env.zone.getOffset(wall).toLong())),
+            tag = "settings_night_status",
+        )
+        Body(stringResource(R.string.native_ui_settings_night_note), tag = "settings_night_note")
+    }
+}
+
+@Composable
+private fun NightWindowRow(controller: AppController, s: SettingsState) {
+    Row(
+        Modifier.fillMaxWidth().testTag("settings_night_window"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            stringResource(R.string.native_ui_settings_night_between),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        TimeChip(
+            TimeChipSpec(
+                s.nightFromMinute,
+                R.string.native_ui_settings_night_from_a11y,
+                "settings_night_from",
+            )
+        ) { m ->
+            controller.updateSettings { st ->
+                NightSchedule.withWindow(st, NightWindow(m, st.nightToMinute))
             }
         }
-        Body(nightStatus(s, wall, env.zone.getOffset(wall).toLong()), tag = "settings_night_status")
-        Body(stringResource(R.string.native_ui_settings_night_note), tag = "settings_night_note")
+        // A drawn dash: a literal "–" in UI code would bypass the catalogue.
+        Box(
+            Modifier.size(width = 8.dp, height = 1.dp)
+                .background(MaterialTheme.colorScheme.onSurface)
+        )
+        TimeChip(
+            TimeChipSpec(
+                s.nightToMinute,
+                R.string.native_ui_settings_night_until_a11y,
+                "settings_night_to",
+            )
+        ) { m ->
+            controller.updateSettings { st ->
+                NightSchedule.withWindow(st, NightWindow(st.nightFromMinute, m))
+            }
+        }
     }
 }
 
@@ -129,8 +140,7 @@ internal fun nightModeLabel(mode: NightMode): String =
 
 /** "Now off · turns on at 21:00": the state and, with Automatic, the next change. */
 @Composable
-private fun nightStatus(s: SettingsState, wall: Long, offsetMs: Long): String {
-    val at = LocalInstant(wall, offsetMs)
+private fun nightStatus(s: SettingsState, at: LocalInstant): String {
     val active = NightSchedule.isActive(s, at)
     val next =
         if (s.nightMode == NightMode.AUTO) NightSchedule.nextBoundaryWallMs(s.nightWindow, at)
@@ -163,9 +173,13 @@ private fun formatMinuteOfDay(minute: Int): String {
     return formatTime(at)
 }
 
+/** A time of the night window: the minute of the day, its spoken label and the test tag. */
+private data class TimeChipSpec(val minute: Int, @StringRes val a11y: Int, val tag: String)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeChip(minute: Int, a11y: Int, tag: String, onPick: (Int) -> Unit) {
+private fun TimeChip(spec: TimeChipSpec, onPick: (Int) -> Unit) {
+    val (minute, a11y, tag) = spec
     var open by remember { mutableStateOf(false) }
     val shown = formatMinuteOfDay(minute)
     val label = stringResource(a11y, shown)

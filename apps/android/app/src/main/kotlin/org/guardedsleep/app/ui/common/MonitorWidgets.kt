@@ -3,17 +3,14 @@
 package org.guardedsleep.app.ui.common
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,14 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -42,18 +34,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.model.Banner
 import org.guardedsleep.app.ui.model.BannerKind
 import org.guardedsleep.app.ui.model.BannerLevel
 import org.guardedsleep.app.ui.model.NightMode
-import org.guardedsleep.app.ui.model.Sensitivity
 import org.guardedsleep.app.ui.model.bannerLevel
-import org.guardedsleep.app.ui.theme.LocalAppColors
 import org.guardedsleep.app.ui.theme.LocalSafetyColors
 
 /*
@@ -193,149 +181,6 @@ fun BannerStack(
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-        }
-    }
-}
-
-// ---- sound strip -------------------------------------------------------------------------------
-
-enum class StripState {
-    LIVE,
-    /** Not connected: flat, with "No sound coming in". */
-    OFFLINE,
-    /** `mic_silent`: hatched, with "Microphone silent". */
-    MIC_SILENT,
-}
-
-/**
- * The last minute of sound rising from a horizon line, with the dashed alert line labelled "A sound
- * above this line sends an alert" (frames 03 to 06). No text sits inside the bars, so nothing
- * collides at large text. [bars] are oldest first, 0..1.
- */
-@Composable
-fun SoundStrip(
-    bars: List<Float>,
-    threshold: Float,
-    state: StripState,
-    modifier: Modifier = Modifier,
-    tag: String = "parent_meter",
-) {
-    val scheme = MaterialTheme.colorScheme
-    val safety = LocalSafetyColors.current
-    val level = bars.lastOrNull() ?: 0f
-    val live = state == StripState.LIVE
-    val note =
-        when (state) {
-            StripState.LIVE -> null
-            StripState.OFFLINE -> stringResource(R.string.native_ui_monitor_no_sound)
-            StripState.MIC_SILENT -> stringResource(R.string.native_ui_monitor_mic_silent_strip)
-        }
-    val a11y =
-        note
-            ?: stringResource(
-                R.string.native_ui_parent_meter_a11y,
-                levelLabel(level, threshold),
-            )
-    val base = scheme.surfaceContainer
-    val hatch = scheme.surfaceContainerHigh
-    val low = scheme.onSurfaceVariant.copy(alpha = 0.45f)
-    val top = scheme.primary
-    val over = safety.warn
-    val line = scheme.onSurfaceVariant
-    val horizon = scheme.outline
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(base, RoundedCornerShape(24.dp))
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .semantics { contentDescription = a11y }
-            .testTag(tag),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(Modifier.fillMaxWidth().height(150.dp)) {
-            Canvas(Modifier.fillMaxWidth().height(150.dp)) {
-                if (state == StripState.MIC_SILENT) {
-                    // Hatched: nothing comes in, which is not the same as quiet.
-                    val step = 14.dp.toPx()
-                    var x = -size.height
-                    while (x < size.width) {
-                        drawLine(
-                            hatch,
-                            Offset(x, size.height),
-                            Offset(x + size.height, 0f),
-                            strokeWidth = 6.dp.toPx(),
-                        )
-                        x += step * 2
-                    }
-                }
-                val n = bars.size.coerceAtLeast(1)
-                val gap = 2.dp.toPx()
-                val bw = (size.width - gap * (n - 1)) / n
-                val baseY = size.height - 6.dp.toPx()
-                val maxH = baseY
-                // Bars and line share the slider's decibel scale (`Sensitivity.meterFraction`).
-                val thresholdY = baseY - maxH * Sensitivity.meterFraction(threshold)
-                bars.forEachIndexed { i, v ->
-                    val h =
-                        if (live) (maxH * Sensitivity.meterFraction(v)).coerceAtLeast(3.dp.toPx())
-                        else 3.dp.toPx()
-                    val c =
-                        when {
-                            !live -> low.copy(alpha = 0.3f)
-                            v >= threshold && v > 0f -> over
-                            i == n - 1 -> top
-                            else -> low
-                        }
-                    drawRoundRect(
-                        c,
-                        Offset(i * (bw + gap), baseY - h),
-                        Size(bw, h),
-                        CornerRadius(3.dp.toPx()),
-                    )
-                }
-                drawLine(horizon, Offset(0f, baseY), Offset(size.width, baseY), 2.dp.toPx())
-                if (live) {
-                    drawLine(
-                        line,
-                        Offset(0f, thresholdY),
-                        Offset(size.width, thresholdY),
-                        2.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f)),
-                    )
-                }
-            }
-            if (note != null) {
-                Text(
-                    note,
-                    Modifier.align(Alignment.Center)
-                        .background(base, RoundedCornerShape(8.dp))
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                        .testTag("parent_strip_note"),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onSurface,
-                )
-            }
-        }
-        if (live) {
-            Text(
-                stringResource(R.string.native_ui_monitor_alert_line),
-                Modifier.testTag("parent_strip_alert_line"),
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
-            )
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-                stringResource(R.string.native_ui_monitor_last_minute),
-                style = MaterialTheme.typography.labelMedium,
-                color = scheme.onSurfaceVariant,
-            )
-            Text(
-                stringResource(R.string.native_ui_monitor_now),
-                style = MaterialTheme.typography.labelMedium,
-                color = scheme.onSurfaceVariant,
-            )
         }
     }
 }
@@ -512,148 +357,4 @@ private fun NightButton(state: NightMode, onClick: () -> Unit, labelled: Boolean
             )
         }
     }
-}
-
-// ---- dock --------------------------------------------------------------------------------------
-
-/** A dock tile: icon above a one-line 14 sp label, at least 72 dp high. */
-@Composable
-fun DockTile(
-    glyph: Glyph,
-    label: String,
-    accessibilityLabel: String,
-    tag: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    active: Boolean = false,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val container = if (active) scheme.primaryContainer else scheme.surfaceContainerHigh
-    val content = if (active) scheme.onPrimaryContainer else scheme.onSurface
-    Column(
-        modifier
-            .heightIn(min = 72.dp)
-            .background(container, RoundedCornerShape(22.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = accessibilityLabel }
-            .padding(horizontal = 4.dp, vertical = 8.dp)
-            .testTag(tag),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        GlyphIcon(glyph, content, size = 26.dp)
-        Text(
-            label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = content,
-            textAlign = TextAlign.Center,
-            // From 1.5x text a long label may take a second line rather than be cut.
-            maxLines = if (LocalDensity.current.fontScale >= 1.5f) 2 else 1,
-            softWrap = LocalDensity.current.fontScale >= 1.5f,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-/** The three tiles under Listen: one row, or 2 + 1 from 1.5x text so no label is cut. */
-@Composable
-fun DockTiles(
-    modifier: Modifier = Modifier,
-    content: @Composable (weighted: (Float) -> Modifier) -> Unit,
-) {
-    val stacked = LocalDensity.current.fontScale >= 1.5f
-    if (stacked) {
-        FlowRow(
-            modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            maxItemsInEachRow = 2,
-        ) {
-            content { Modifier.weight(1f) }
-        }
-    } else {
-        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            content { Modifier.weight(it) }
-        }
-    }
-}
-
-// ---- pause snackbar ----------------------------------------------------------------------------
-
-/** How long the Undo of a pause is offered. */
-const val PAUSE_UNDO_MS = 8_000L
-
-/**
- * "Noise alerts paused for {minutes} min" with Undo, shown for [PAUSE_UNDO_MS] (design section 8).
- * The screen offers it only when the pause starts while no noise event runs, because in the core a
- * pause acknowledges a running event and Undo could not restore that.
- */
-@Composable
-fun PauseSnackbar(
-    minutes: Int,
-    onUndo: () -> Unit,
-    onTimeout: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    LaunchedEffect(minutes) {
-        delay(PAUSE_UNDO_MS)
-        onTimeout()
-    }
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .background(scheme.inverseSurface, RoundedCornerShape(14.dp))
-            .padding(start = 16.dp, end = 6.dp)
-            .testTag("parent_pause_snackbar"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            stringResource(R.string.native_ui_snooze_snackbar, minutes),
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = scheme.inverseOnSurface,
-        )
-        Box(
-            Modifier.heightIn(min = MinTouch)
-                .widthIn(min = MinTouch)
-                .clickable(role = Role.Button, onClick = onUndo)
-                .padding(horizontal = 14.dp)
-                .testTag("parent_pause_undo"),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                stringResource(R.string.native_ui_snooze_undo),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = scheme.inverseOnSurface,
-            )
-        }
-    }
-}
-
-/**
- * True while the pause tile is the labelled "Paused" state; kept here so the tile text is one rule.
- */
-@Composable
-fun pauseTileLabel(paused: Boolean): String =
-    stringResource(
-        if (paused) R.string.native_ui_snooze_tile_paused else R.string.native_ui_snooze_tile
-    )
-
-/** The quiet line under the strip: Quiet mode and the last test. */
-@Composable
-fun MetaLine(text: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
-    val base = modifier.fillMaxWidth().heightIn(min = 32.dp)
-    Text(
-        text,
-        (if (onClick != null) base.clickable(role = Role.Button, onClick = onClick) else base)
-            .testTag("parent_meta"),
-        style = MaterialTheme.typography.bodyMedium,
-        color = LocalAppColors.current.secondaryText,
-    )
 }

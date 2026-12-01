@@ -43,6 +43,7 @@ import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.Theme
+import org.guardedsleep.app.ui.screens.SettingsCallbacks
 import org.guardedsleep.app.ui.screens.SettingsScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.junit.Assert.assertEquals
@@ -171,7 +172,7 @@ class StatusAndAlertTests : ShotBase() {
     @Test
     fun theBarStaysOnSettingsWhileMonitoring() = runComposeUiTest {
         val c = FakeAppController(app = monitoring, parent = ParentMonitorState(link = Connected))
-        show { WithStatusBar(c) { SettingsScreen(c, {}, {}, {}) } }
+        show { WithStatusBar(c) { SettingsScreen(c, SettingsCallbacks({}, {}, {})) } }
         onNodeWithTag("status_bar").assertIsDisplayed()
         barText("Connected · Nursery").assertIsDisplayed()
     }

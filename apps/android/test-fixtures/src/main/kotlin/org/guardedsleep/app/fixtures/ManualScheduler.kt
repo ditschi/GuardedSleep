@@ -37,7 +37,7 @@ class ManualScheduler(startElapsedMs: Long = 1_000, startWallMs: Long = 1_700_00
 
     /** Runs [block] at the current time, after the tasks already due. */
     fun post(block: () -> Unit) {
-        enqueue(0, null, null, null, block)
+        enqueue(Timing(0), null, Task(runnable = block))
     }
 
     /** Runs everything due now (and whatever it adds for now), not the future. */
@@ -98,21 +98,20 @@ class ManualScheduler(startElapsedMs: Long = 1_000, startWallMs: Long = 1_700_00
         throw AssertionError("a scheduled task failed: $first", first)
     }
 
-    private fun enqueue(
-        delayMs: Long,
-        periodMs: Long?,
-        owner: View?,
-        callable: Callable<Any?>?,
-        runnable: (() -> Unit)?,
-    ): Job {
+    /** When a job first runs and, for a periodic one, how often it repeats. */
+    private class Timing(val delayMs: Long, val periodMs: Long? = null)
+
+    /** What a job runs: a callable (its value is the result) or a plain block. */
+    private class Task(val callable: Callable<Any?>? = null, val runnable: (() -> Unit)? = null)
+
+    private fun enqueue(timing: Timing, owner: View?, task: Task): Job {
         val job =
             Job(
-                nowMs + delayMs.coerceAtLeast(0),
+                nowMs + timing.delayMs.coerceAtLeast(0),
                 seq++,
-                periodMs,
+                timing.periodMs,
                 owner ?: View(),
-                callable,
-                runnable,
+                task,
             )
         queue.add(job)
         return job
@@ -123,15 +122,14 @@ class ManualScheduler(startElapsedMs: Long = 1_000, startWallMs: Long = 1_700_00
         var seq: Long,
         val periodMs: Long?,
         val owner: View,
-        private val callable: Callable<Any?>?,
-        private val runnable: (() -> Unit)?,
+        private val task: Task,
     ) : ScheduledFuture<Any?> {
         @Volatile var cancelled = false
         private var done = false
         private var result: Any? = null
 
         fun run() {
-            result = callable?.call() ?: runnable?.invoke()
+            result = task.callable?.call() ?: task.runnable?.invoke()
             if (periodMs == null) done = true
         }
 
@@ -168,12 +166,12 @@ class ManualScheduler(startElapsedMs: Long = 1_000, startWallMs: Long = 1_700_00
 
         override fun execute(command: Runnable) {
             reject()
-            enqueue(0, null, this, null) { command.run() }
+            enqueue(Timing(0), this, Task(runnable = { command.run() }))
         }
 
         override fun schedule(command: Runnable, delay: Long, unit: TimeUnit): ScheduledFuture<*> {
             reject()
-            return enqueue(unit.toMillis(delay), null, this, null) { command.run() }
+            return enqueue(Timing(unit.toMillis(delay)), this, Task(runnable = { command.run() }))
         }
 
         override fun <V : Any?> schedule(
@@ -183,7 +181,7 @@ class ManualScheduler(startElapsedMs: Long = 1_000, startWallMs: Long = 1_700_00
         ): ScheduledFuture<V> {
             reject()
             @Suppress("UNCHECKED_CAST")
-            return enqueue(unit.toMillis(delay), null, this, callable as Callable<Any?>, null)
+            return enqueue(Timing(unit.toMillis(delay)), this, Task(callable as Callable<Any?>))
                 as ScheduledFuture<V>
         }
 
@@ -201,9 +199,11 @@ class ManualScheduler(startElapsedMs: Long = 1_000, startWallMs: Long = 1_700_00
             unit: TimeUnit,
         ): ScheduledFuture<*> {
             reject()
-            return enqueue(unit.toMillis(initialDelay), unit.toMillis(delay), this, null) {
-                command.run()
-            }
+            return enqueue(
+                Timing(unit.toMillis(initialDelay), unit.toMillis(delay)),
+                this,
+                Task(runnable = { command.run() }),
+            )
         }
 
         override fun shutdown() {

@@ -36,6 +36,7 @@ import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.HomeScreen
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
 import org.guardedsleep.app.ui.screens.ParentSheet
+import org.guardedsleep.app.ui.screens.SettingsCallbacks
 import org.guardedsleep.app.ui.screens.SettingsPage
 import org.guardedsleep.app.ui.screens.SettingsScreen
 import org.guardedsleep.app.ui.theme.AppScheme
@@ -203,7 +204,7 @@ class NightModeTests : ShotBase() {
     private fun ComposeUiTest.showDisplay(c: FakeAppController) = setContent {
         CompositionLocalProvider(LocalUiEnv provides TestEnv) {
             GuardedSleepTheme(Theme.DARK) {
-                SettingsScreen(c, {}, {}, {}, initialPage = SettingsPage.DISPLAY)
+                SettingsScreen(c, SettingsCallbacks({}, {}, {}), initialPage = SettingsPage.DISPLAY)
             }
         }
     }
@@ -376,9 +377,7 @@ class NightModeTests : ShotBase() {
                     app = parentApp,
                     settings = SettingsState(nightMode = NightMode.AUTO),
                 ),
-                {},
-                {},
-                {},
+                SettingsCallbacks({}, {}, {}),
                 initialPage = SettingsPage.DISPLAY,
             )
         }

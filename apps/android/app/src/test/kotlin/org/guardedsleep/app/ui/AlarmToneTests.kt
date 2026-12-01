@@ -23,6 +23,7 @@ import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.AlarmTonePickerScreen
+import org.guardedsleep.app.ui.screens.SettingsCallbacks
 import org.guardedsleep.app.ui.screens.SettingsPage
 import org.guardedsleep.app.ui.screens.SettingsScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
@@ -50,10 +51,7 @@ class AlarmToneTests : ShotBase() {
         show {
             SettingsScreen(
                 parent(AlarmToneId("beacon")),
-                {},
-                {},
-                {},
-                onOpenAlarmTone = { opened = true },
+                SettingsCallbacks({}, {}, {}, onOpenAlarmTone = { opened = true }),
                 initialPage = SettingsPage.ALERTS,
             )
         }
@@ -69,7 +67,9 @@ class AlarmToneTests : ShotBase() {
             FakeAppController(
                 app = AppState(role = Role.BABY, onboardingDone = true, paired = true)
             )
-        show { SettingsScreen(baby, {}, {}, {}, initialPage = SettingsPage.TALK) }
+        show {
+            SettingsScreen(baby, SettingsCallbacks({}, {}, {}), initialPage = SettingsPage.TALK)
+        }
         onNodeWithTag("settings_group_talk").assertIsDisplayed()
         assertTrue(onAllNodesWithTagCount("settings_alarm_tone") == 0)
     }
