@@ -310,8 +310,6 @@ impl Link {
     }
 }
 
-/// The messages an attempt may still send while its parent is not proven: the acknowledgement of
-/// the secret and the two proofs.
 /// The fields of a baby heartbeat the parent acts on.
 struct PeerHeartbeat {
     seq: u64,
@@ -320,6 +318,8 @@ struct PeerHeartbeat {
     active: bool,
 }
 
+/// The messages an attempt may still send while its parent is not proven: the acknowledgement of
+/// the secret and the two proofs.
 fn is_proof_message(msg: &DataMessage) -> bool {
     matches!(
         msg,
