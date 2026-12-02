@@ -269,8 +269,13 @@ fn network_available_retries_immediately_and_resets_backoff() {
 
 #[test]
 fn media_blocked_cause_after_three_failed_attempts() {
+    // spec: link-supervision/media-blocked
     let mut w = World::blocked_media();
     w.advance(70_000);
+    assert!(
+        w.nodes[BABY].created.len() >= 3,
+        "three unverified attempts"
+    );
     assert_alarm_cause(&w, "media_blocked");
 }
 

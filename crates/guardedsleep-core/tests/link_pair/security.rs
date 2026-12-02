@@ -113,6 +113,7 @@ fn reflected_proof_never_verifies_and_baby_stays_unverified() {
 
 #[test]
 fn mismatching_certificates_at_first_pairing_are_terminal_after_two_mismatches_on_both_sides() {
+    // spec: link-supervision/certificate-mismatch-at-first-pairing
     // Both sides hold the PSK, but a man in the middle terminates DTLS: each reports a certificate
     // that the SDP does not commit to.
     let mut w = World::pair(&PSK_A, &PSK_A);
@@ -143,6 +144,7 @@ fn mismatching_certificates_at_first_pairing_are_terminal_after_two_mismatches_o
 
 #[test]
 fn devices_with_different_keys_never_confirm_a_session_and_start_no_attempt() {
+    // spec: link-supervision/wrong-code-at-first-pairing
     // Two devices that share a room but not the PSK (a wrongly scanned code in a relay that does not
     // separate rooms): their envelopes do not authenticate, so nothing is ever offered or proven.
     let mut w = World::pair(&PSK_A, &PSK_B);
@@ -169,6 +171,7 @@ fn devices_with_different_keys_never_confirm_a_session_and_start_no_attempt() {
 
 #[test]
 fn spoofed_mismatch_after_pairing_is_not_terminal_and_slows_retries() {
+    // spec: link-supervision/spoofed-mismatch-after-pairing
     let mut w = World::empty();
     // A baby that verified a pairing before but holds no parent secret (the first-pairing window:
     // nothing pinned yet), so any parent that holds the PSK is let through to the DTLS check.
