@@ -470,6 +470,77 @@ Fact (2026-12-02): `link.rs` `CLOCK_SKEW_S = 600`, compared with `>`.
 
 Core.
 
+## Rule: Process death (R27) — the parent service is sticky and resumes from the stored pairing; a baby that cannot restart posts a resume notification; the parent escalates meanwhile; onboarding names the parent phone as the single point of failure
+
+### Examples
+
+- confirmed: "OS kills the baby process" (failure) — baby process force-stopped: `link_lost` on the parent at most 75 s later; level 3 at 180 s, held until the baby runs again. (existing: gate AC-4; level 3 via R17)
+- confirmed: "Baby cannot restart monitoring" (failure) — baby starts without a readable pairing or with a refused foreground service: exactly one `babyResume` notification, the service ends; the parent role never posts it. (new Robolectric test)
+- confirmed: "Parent service is sticky" — parent service with a valid pairing returns `START_STICKY` and monitoring runs again; after `stop` it returns `START_NOT_STICKY`. (new Robolectric test)
+- confirmed: "Onboarding names the single point of failure" (D12) — the parent setup screen shows one catalogue sentence that alerts arrive only on this parent device; a UI test finds it by test id on Android and web. (new)
+
+### Questions
+
+- [x] Q54 E1–E3. Owner: yes.
+- [x] Q55 D12 option A (build the onboarding sentence). Owner: yes.
+
+### Seam
+
+Gate, Robolectric, Compose UI test, Playwright.
+
+## Rule: Sans-IO interface contract (R28) — serde-JSON inputs and actions; `message_keys()`; the baby's first audio m-line is `sendonly` (the talk line belongs to `talk-back`)
+
+### Examples
+
+- confirmed: "Baby SDP would receive audio" (failure) — monitoring line `sendrecv`, `recvonly` or `inactive`: the attempt ends with `baby_sdp_bad_direction`, no offer leaves the device. (existing: `link_pair.rs:447`, `attempt.rs` unit tests)
+
+### Questions
+
+- [x] Q56 E1 and the spec wording "first audio m-line". Owner: yes.
+
+### Seam
+
+Core.
+
+## Rule: Noise escalation timer (R29) — optional delay (`None` or under 1 s is off); `noise_escalated` once per event when the delay has passed since `max(event start, armed)` without acknowledgment; listen, snooze and acknowledge-noise acknowledge
+
+### Examples
+
+- confirmed: "Noise nobody reacts to" — delay 120 000 ms, alert at T, the event stays loud: nothing at T + 119 999, exactly one `noise_escalated` at T + 120 000, none after. (test changed 60 s -> 2 min, D7, plus boundary)
+- confirmed: "Parent listens in time" — listen at T + 30 000: no escalation for this event; same for snooze and acknowledge-noise. (existing: `link_pair.rs:1209`, values per D7)
+- confirmed: "Already listening" — listen on when the event starts: no escalation. (existing: `link_pair.rs:1227`)
+- confirmed: "Timer off" (failure) — delay `None`, 10 minutes of continuous noise: no escalation. (existing: `link_pair.rs:1238`, 150 s -> 10 min per D7)
+- confirmed: "Delay set during an event" — delay 120 s set at T + 60 000: escalation at T + 180 000, not at once. (existing: `link_pair.rs:1248`)
+- confirmed: "Minimum delay" (failure, D8g) — 999 ms switches the timer off, 1 000 ms on. (unit test `link.rs:4890` plus boundary)
+- confirmed: "Short noise, then quiet" (D13) — delay 120 s, one alert, then quiet: the event ends after 2 quiet minutes, no escalation. (new core test)
+
+### Questions
+
+- [x] Q57 E1–E6. Owner: yes.
+- [x] Q58 D13 option A (spec follows code). Owner: yes.
+
+### Seam
+
+Core.
+
+## Rule: Noise event lifecycle (R30) — an event is fed only by noise-gate alerts and loud heartbeats (already filtered by the hold time); it ends 120 000 ms after the last loud signal; the next alert starts a fresh event
+
+### Examples
+
+- confirmed: "New event after quiet" — escalated event, 2 quiet minutes, noise again: a new event, escalation only after the delay again. (existing: `link_pair.rs:1261`)
+- confirmed: "Quiet boundary" — last loud signal at L: an alert at L + 119 999 belongs to the same event and does not escalate again; at L + 120 000 a new event starts. (new boundary test)
+- confirmed: "Loud heartbeat extends the event" — loud baby heartbeats without a new alert keep the event open and it escalates. (existing: `link_pair.rs:1321`)
+- confirmed: "Short knocks never reach the parent" — two sounds under 1 s each, 30 s apart: no noise alert, no event (refers to `audio-monitoring` "Door slams").
+
+### Questions
+
+- [x] Q59 E1–E3. Owner: yes.
+- [x] Q60 times stay; spec wording states that a loud signal is already filtered by the hold time; the room-activity indicator (option B) becomes its own change. Owner: yes, and build B now instead of a backlog IDEA.
+
+### Seam
+
+Core.
+
 ## Divergences (spec vs code, owner decided 2026-11-30)
 
 - [x] D1 R5 unasked offer: the parent builds an attempt for an offer without a matching `re` (fresh `aid`) and keeps its request open (`link.rs` offer handling). Owner: spec follows code; "adopt" only means an offer with a matching `re` gets the request id; add the failure scenario "request lost, baby offers after 2.5 s". Mapped in rule R5.
@@ -485,3 +556,5 @@ Core.
 - [x] D10 R13 outdated own relay: the spec sets the sticky `update_required` hint when one relay refuses while the project server works; the code sets it only when every relay refuses (`link.rs` `on_unsupported_protocol`), because one relay says nothing about the app version. Owner (Q37): option A, spec follows code; a separate "own relay outdated" hint goes to the backlog as `IDEA`. Discarded: B (hint on one relay, may advise the wrong update).
 
 - [x] D11 R15 "Try now": the spec says "Try now" resets the backoff; there is no core input, no Android or web button (`CauseCard.kt`, `CauseCard.svelte`); `signaling-relay` also names "Try again" in its `media_blocked` scenario. Owner (Q39): option A, spec follows code: remove "Try now" from link-supervision and "Try again" from the `signaling-relay` scenario; a button goes to the backlog as `IDEA`. Discarded: B (core `retry_now` plus buttons and copy on both clients; at most 30 s gained, `network_available` already resets the backoff).
+- [x] D12 R27 onboarding: the spec requires a single-point-of-failure statement; no catalogue key exists. Owner: build it (option A). Mapped in R27.
+- [x] D13 R29/R30 short noise with a long delay: the event ends after 2 quiet minutes before the escalation check, so a single short cry with a 2-minute delay never escalates. Owner: spec follows code (option A). Mapped in R29.
