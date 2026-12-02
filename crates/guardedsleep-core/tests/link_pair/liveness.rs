@@ -270,6 +270,7 @@ fn clock_never_runs_backwards() {
 
 #[test]
 fn status_carries_the_monotonic_time_of_the_last_contact_only_while_disconnected() {
+    // spec: link-supervision/last-contact-during-an-outage
     let mut w = World::connected();
     assert_eq!(w.status(PARENT).last_alive_ms, None);
     w.advance(12_000);
@@ -283,12 +284,15 @@ fn status_carries_the_monotonic_time_of_the_last_contact_only_while_disconnected
         last <= 12_000 + 5_000 && last + 10_000 + 500 >= 17_000,
         "{last}"
     );
-    w.advance(20_000);
-    assert_eq!(
-        w.status(PARENT).last_alive_ms,
-        Some(last),
-        "stable during the outage"
-    );
+    for _ in 0..3 {
+        w.advance(20_000);
+        assert_eq!(w.status(PARENT).state, LinkState::Reconnecting);
+        assert_eq!(
+            w.status(PARENT).last_alive_ms,
+            Some(last),
+            "stable during the outage"
+        );
+    }
     w.set_net(BABY, true);
     w.advance(30_000);
     assert_eq!(w.state(PARENT), LinkState::Connected);
@@ -346,6 +350,7 @@ fn acknowledge_mutes_for_five_minutes_then_jumps_to_level_3() {
 
 #[test]
 fn acknowledgement_is_cleared_on_recovery() {
+    // spec: link-supervision/acknowledgment-cleared-on-recovery
     let mut w = World::connected();
     w.set_net(BABY, false);
     w.advance(75_000);
@@ -358,7 +363,12 @@ fn acknowledgement_is_cleared_on_recovery() {
     assert!(s.acknowledged_until.is_none());
     // A new outage starts without an acknowledgement.
     w.set_net(BABY, false);
-    w.advance(80_000);
+    w.advance(40_000);
+    assert!(
+        w.status(PARENT).level < 2,
+        "level 2 not before the alarm time"
+    );
+    w.advance(40_000);
     assert!(w.status(PARENT).acknowledged_until.is_none());
     assert_eq!(w.status(PARENT).level, 2);
 }

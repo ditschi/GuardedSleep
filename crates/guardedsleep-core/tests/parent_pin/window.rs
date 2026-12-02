@@ -34,12 +34,14 @@ fn start_with_clocks(w: &mut World, baby_s: u64, parent_s: u64) {
 // spec: pairing/psk-holder-poses-as-the-baby-during-an-outage
 #[test]
 fn a_psk_holder_cannot_confirm_a_session_or_stop_a_pinned_parent() {
+    // spec: link-supervision/psk-holder-after-pinning
     let mut w = named_pair("Pixel 8");
     w.connect_pair();
     // The baby goes dark; someone with the PSK takes its place in the room.
     w.set_net(BABY, false);
     w.advance(40_000); // the link is lost and the parent reopens its mailbox
     let pm = w.mark(PARENT);
+    let attempts = w.nodes[PARENT].created.len();
     let i = w.add_impostor("evil", Role::Baby, &PSK_A, 0x71);
     w.impostor_greets(i, PARENT);
     let id = w.impostors[i].id.clone();
@@ -57,6 +59,11 @@ fn a_psk_holder_cannot_confirm_a_session_or_stop_a_pinned_parent() {
     );
     // The refused `here` was not answered: the attacker never got a confirmed session.
     assert!(w.impostors[i].peer.sess.peer_session().is_none());
+    assert_eq!(
+        w.nodes[PARENT].created.len(),
+        attempts,
+        "the impostor's frames start no attempt"
+    );
     // The attacker leaves, the real baby comes back and connects.
     w.remove_impostor(i);
     w.set_net(BABY, true);

@@ -131,6 +131,40 @@ fn an_offer_waits_for_the_new_parent_client_to_confirm_its_session() {
 }
 
 #[test]
+fn an_offer_sealed_in_the_previous_session_is_dropped() {
+    // spec: link-supervision/envelope-from-an-old-session
+    let (mut link, _) = joined_link(Role::Parent, "p");
+    let mut old = SealedPeer::new(Role::Baby, &PSK_A, 21);
+    handshake(&mut link, 3, &mut old, "b");
+    // The baby restarts: its new session is confirmed and retires the old one.
+    let mut new = SealedPeer::new(Role::Baby, &PSK_A, 22);
+    // Later than the presence rate limit, so the parent answers the new session at once.
+    handshake(&mut link, 20_000, &mut new, "b");
+    assert!(link.peer_confirmed());
+    let offer = |peer: &mut SealedPeer| {
+        peer.say(
+            MessageClass::Description,
+            &json!({"type":"sdp","aid":OFFER_AID,"re":REQUEST_AID,
+                "sdp":{"type":"offer","sdp":OFFER_SDP}}),
+        )
+    };
+    let stale = offer(&mut old);
+    let acts = link.handle(21_000, signal_frame("b", &stale));
+    assert!(
+        !creates_attempt(&acts),
+        "the old session's offer is dropped"
+    );
+    assert!(link.live_attempt().is_none());
+    // Control: the same offer in the current session builds an attempt.
+    let fresh = offer(&mut new);
+    let acts = link.handle(21_100, signal_frame("b", &fresh));
+    assert!(
+        creates_attempt(&acts),
+        "the current session's offer is used"
+    );
+}
+
+#[test]
 fn a_member_that_never_answers_gets_presence_on_a_backoff_and_no_attempt() {
     // spec: link-supervision/member-that-never-answers
     let (mut link, _silent, _) = baby_with_a_parent_member();

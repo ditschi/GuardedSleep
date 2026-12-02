@@ -58,6 +58,7 @@ fn unacknowledged_noise_escalates_once_after_the_delay() {
 
 #[test]
 fn listen_stop_and_snooze_acknowledge_the_event() {
+    // spec: link-supervision/parent-listens-in-time
     for ack in 0..3 {
         let mut w = escalating(Some(120_000));
         let m = w.mark(PARENT);
@@ -77,6 +78,7 @@ fn listen_stop_and_snooze_acknowledge_the_event() {
 
 #[test]
 fn an_event_that_starts_while_listening_is_acknowledged() {
+    // spec: link-supervision/already-listening
     let mut w = escalating(Some(120_000));
     w.input(PARENT, LinkInput::SetListen { enabled: true });
     let m = w.mark(PARENT);
@@ -95,25 +97,8 @@ fn escalation_off_never_fires() {
 }
 
 #[test]
-fn a_delay_set_during_an_event_counts_from_then() {
-    let mut w = World::connected();
-    let m = w.mark(PARENT);
-    loud(&mut w, 90_000);
-    escalation_delay(&mut w, Some(120_000));
-    assert_escalations(
-        &mut w,
-        m,
-        after(110_000, 0, "armed late: no immediate switch"),
-    );
-    assert_escalations(
-        &mut w,
-        m,
-        after(20_000, 1, "the delay counted from the setting"),
-    );
-}
-
-#[test]
 fn a_new_event_after_two_quiet_minutes_restarts_the_count() {
+    // spec: link-supervision/new-event-after-quiet
     let mut w = escalating(Some(30_000));
     let m = w.mark(PARENT);
     assert_escalations(&mut w, m, after(40_000, 1, "the first event escalates"));
@@ -315,4 +300,51 @@ fn short_knocks_never_reach_the_parent() {
     quiet(&mut w, 60_000);
     assert_eq!(noise_alerts(&w), 0, "no noise alert");
     assert_eq!(escalations(&w, m), 0, "no noise event");
+}
+
+#[test]
+fn a_delay_set_during_an_event_counts_from_then() {
+    // spec: link-supervision/delay-set-during-an-event
+    let mut w = World::connected();
+    let m = w.mark(PARENT);
+    let t = first_alert_time(&mut w);
+    loud_until(&mut w, t + 60_000);
+    escalation_delay(&mut w, Some(120_000));
+    assert_eq!(escalations(&w, m), 0, "not at once");
+    assert_eq!(escalations_at(&mut w, m, t + 179_999), 0, "T + 179 999");
+    assert_eq!(escalations_at(&mut w, m, t + 180_000), 1, "T + 180 000");
+}
+
+/// Loud baby heartbeats every 10 s (the gate stays loud) until the absolute time `t`.
+fn loud_heartbeats_until(w: &mut World, t: u64, seq: &mut u64) {
+    while w.now < t {
+        *seq += 1;
+        w.inject_data(
+            PARENT,
+            &json!({"type":"heartbeat","v":3,"t":1,"seq":*seq,"rms":0.5,"loud":true}).to_string(),
+        );
+        w.advance(10_000);
+    }
+}
+
+#[test]
+fn loud_heartbeats_keep_the_event_open_until_it_escalates() {
+    // spec: link-supervision/loud-heartbeat-extends-the-event
+    let alert = json!({"type":"noise_alert","v":3,"rms":0.5,"t":1}).to_string();
+    // A delay beyond the 2 quiet minutes: only an extended event can still escalate.
+    let mut w = escalating(Some(150_000));
+    let m = w.mark(PARENT);
+    w.inject_data(PARENT, &alert);
+    let t = w.now;
+    let mut seq = 1_000;
+    loud_heartbeats_until(&mut w, t + 140_000, &mut seq);
+    assert_eq!(escalations(&w, m), 0, "before the delay");
+    loud_heartbeats_until(&mut w, t + 170_000, &mut seq);
+    assert_eq!(escalations(&w, m), 1, "the extended event escalated");
+    // Control: the same alert without loud heartbeats ends the event and never escalates.
+    let mut c = escalating(Some(150_000));
+    let mc = c.mark(PARENT);
+    c.inject_data(PARENT, &alert);
+    quiet(&mut c, 300_000);
+    assert_eq!(escalations(&c, mc), 0, "no heartbeat, the event ended");
 }

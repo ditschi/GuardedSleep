@@ -241,6 +241,29 @@ fn request_offer_after_parent_restart() {
 }
 
 #[test]
+fn a_mailbox_socket_that_dies_leaves_a_verified_link_connected() {
+    // spec: link-supervision/signaling-drops-media-continues
+    let mut w = World::connected();
+    w.advance(3_000);
+    let handles = [BABY, PARENT].map(|n| w.nodes[n].link.live_attempt());
+    for n in [BABY, PARENT] {
+        w.input(
+            n,
+            LinkInput::MailboxClosed {
+                id: 0,
+                reason: "socket died".to_owned(),
+            },
+        );
+    }
+    w.advance(10_000);
+    for n in [BABY, PARENT] {
+        assert_eq!(w.state(n), LinkState::Connected, "node {n}");
+        assert_eq!(w.nodes[n].link.live_attempt(), handles[n], "node {n}");
+        assert_eq!(w.count_events(n, 0, is_failed), 0, "node {n}");
+    }
+}
+
+#[test]
 fn baby_without_live_attempt_answers_request_offer_immediately() {
     let mut w = World::connected();
     // Both attempts die (baby offline > 30 s, pc failed); the parent keeps requesting.
