@@ -102,6 +102,12 @@ fn malformed_server_input_never_changes_state() {
     assert_eq!(l.mb.relays[0].state, MailboxState::Open);
 }
 
+/// The room of mailbox 0 as the relay lists it: ourselves (`x`, from `welcome`) and one other.
+fn room_with(l: &mut Link, now: u64, client: &str, role: &str) {
+    let peers = json!([{"clientId":"x","role":"baby"}, {"clientId":client,"role":role}]);
+    frame(l, at(now), 0, json!({"type":"members","peers":peers}));
+}
+
 #[test]
 fn a_peer_role_member_makes_the_peer_present_on_that_mailbox() {
     let (mut l, _) = started(Role::Baby);
@@ -111,24 +117,8 @@ fn a_peer_role_member_makes_the_peer_present_on_that_mailbox() {
     );
     join_all(&mut l, at(1), &[0]);
     // Ourselves and another baby are no peer.
-    frame(
-        &mut l,
-        at(2),
-        0,
-        json!({"type":"members","peers":[
-            {"clientId":"x","role":"baby"},
-            {"clientId":"b2","role":"baby"},
-        ]}),
-    );
+    room_with(&mut l, 2, "b2", "baby");
     assert!(!l.mb.relays[0].peer_present());
-    frame(
-        &mut l,
-        at(3),
-        0,
-        json!({"type":"members","peers":[
-            {"clientId":"x","role":"baby"},
-            {"clientId":"p1","role":"parent"},
-        ]}),
-    );
+    room_with(&mut l, 3, "p1", "parent");
     assert!(l.mb.relays[0].peer_present());
 }
