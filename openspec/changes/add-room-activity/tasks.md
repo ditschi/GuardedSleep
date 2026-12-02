@@ -10,15 +10,15 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: audio-m
 
 ## 2. Slice: Two knocks, 5 900 ms boundary, Room quiet again, Threshold changed, Sample gap (core)
 
-- [ ] 2.1 Red: unit tests in `noise/` for the window and a `link_pair.rs` test for the heartbeat flag: 2 × 300 ms → not active, no `active` field on the wire; 5 900 ms → not active; last loud at L → inactive by L + 60 000 at the latest (and still active just before the loud time drops under 6 000 ms); threshold raised mid-way → evaluated from the next sample, no event from the change; a 10 s gap between samples covers 1 000 ms only. Markers `two-knocks-against-the-cot`, `child-walks-around`, `room-quiet-again`, `threshold-changed`, `sample-gap-counts-as-quiet-failure`.
-- [ ] 2.2 Green: whatever the boundaries need.
-- [ ] 2.3 Commit with the test green
+- [x] 2.1 Red: unit tests in `noise/` for the window and a `link_pair.rs` test for the heartbeat flag: 2 × 300 ms → not active, no `active` field on the wire; 5 900 ms → not active; last loud at L → inactive by L + 60 000 at the latest (and still active just before the loud time drops under 6 000 ms); threshold raised mid-way → evaluated from the next sample, no event from the change; a 10 s gap between samples covers 1 000 ms only. Markers `two-knocks-against-the-cot`, `child-walks-around`, `room-quiet-again`, `threshold-changed`, `sample-gap-counts-as-quiet-failure`.
+- [x] 2.2 Green: whatever the boundaries need. (All five were guards: no code change.)
+- [x] 2.3 Commit with the test green
 
 ## 3. Slice: Activity ends with the link, Parent heartbeat ignored, Activity is no alarm (core)
 
-- [ ] 3.1 Red: `link_pair.rs`: (a) the link is lost while active → no `PeerHeartbeat{active: true}` until recovery, and the first heartbeat after recovery reflects the baby's current state; (b) a parent heartbeat with `active: true` changes nothing on the baby; (c) 10 minutes active without a noise alert, with a noise escalation delay set → no `noise_escalated`, no noise event, no alarm action, missed-events count unchanged. Markers `activity-ends-with-the-link`, `parent-heartbeat-with-active-is-ignored-failure`, `activity-is-no-alarm`. Guard tests that pass at once are reported as such, not counted as red.
-- [ ] 3.2 Green: as needed.
-- [ ] 3.3 Commit with the test green
+- [x] 3.1 Red: `link_pair.rs`: (a) the link is lost while active → no `PeerHeartbeat{active: true}` until recovery, and the first heartbeat after recovery reflects the baby's current state; (b) a parent heartbeat with `active: true` changes nothing on the baby; (c) 10 minutes active without a noise alert, with a noise escalation delay set → no `noise_escalated`, no noise event, no alarm action, missed-events count unchanged. Markers `activity-ends-with-the-link`, `parent-heartbeat-with-active-is-ignored-failure`, `activity-is-no-alarm`. Guard tests that pass at once are reported as such, not counted as red.
+- [x] 3.2 Green: as needed. (All four were guards: no code change.)
+- [x] 3.3 Commit with the test green
 
 ## 4. Slice: Parent sees room activity, Noise alert takes precedence, Baby shows nothing (Android)
 
