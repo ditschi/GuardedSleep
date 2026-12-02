@@ -71,4 +71,12 @@ Scope: D9 (protocol change) and D12 (new copy). The other decisions write built 
 
 ## ATDD alignment review (`059-design-atdd`)
 
-Pending: run before implementation starts (task 0.3).
+Run 2026-12-02 on proposal, delta specs and tasks.
+
+- Every scenario of both delta specs is named in a task (scripted check; six names fixed: two "(failure)" suffixes, the four `signaling-relay` scenarios spelled out).
+- Every task names scenarios that exist; no divergent task.
+- Missing verification for slices 2–9: fixed with one verify line per seam at the top of `tasks.md`.
+- Goals map to criteria: values (all scenarios carry numbers or observable events), failure coverage (every safety requirement has a `(failure)` scenario), divergences (D9 → "Answers name their offer", D12 → "Onboarding names the single point of failure", D11 → `signaling-relay`).
+- Residual risk, not a finding: slices 2, 4, 5 and 6 are mostly guards; a red guard needs an owner decision before green (stated in each slice).
+
+Outcome: `ready`.
