@@ -56,3 +56,7 @@ The noise gate (`noise/gate.rs`) turns loud only after a held stretch of loud sa
 - Safety: the flag feeds no escalation, alert or noise event (scenario "Activity is no alarm" guards it). No finding.
 - Protocol: an old parent ignores the unknown field (`protocol/data/parse.rs` reads fields by name and ignores others); an old baby never sends it. IMPORTANT: add a decode vector for a heartbeat with `active` and one without.
 - Scope: one new catalogue key, not critical; no setting. No finding.
+
+## ATDD alignment review (`059-design-atdd`, 2026-12-02)
+
+Traceability of the 13 scenarios to tasks: the core scenarios map to slices 1–3, the display scenarios to slices 4 (Android) and 5 (web), the carried-over "Reconnected after the baby process restarted" to 4.3. Findings before refinement: F1 `Activity is no alarm` partial (core only; no platform check for sound, vibration, notification) and F2 `Activity ends with the link` partial (the platform clearing of the line was implemented in 4.2 but not verified). Refined in 4.1 and 5.1. No divergent task, no absent criterion. Outcome after refinement: ready.
