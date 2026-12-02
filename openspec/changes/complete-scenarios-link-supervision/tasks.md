@@ -47,8 +47,8 @@ Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p gua
 
 ## 7. Slice: simulation
 
-- [ ] 7.1 `sim/path-switch-parent.json` and `path-switch-baby.json`: add `max_level 1`, `never link_lost` and the `down_ms` < 30 000 assertion (Wi-Fi to mobile data). `sim/single-attempt-setup.json`, `two-relays-one-down-for-the-whole-run.json` plus a two-relay setup run asserting one attempt per side (Clean setup builds one attempt). `sim/attack-forged-offer.json`: check that it delivers its frame; if not, trigger it during a probe or delete it. Markers in the scenario files or the runner test that loads them.
-- [ ] 7.2 Verify: `scripts/cargo.sh test -p guardedsleep-sim` (with a timeout); commit
+- [x] 7.1 `sim/path-switch-parent.json` and `path-switch-baby.json`: add `max_level 1`, `never link_lost` and the `down_ms` < 30 000 assertion (Wi-Fi to mobile data). `sim/single-attempt-setup.json`, `two-relays-one-down-for-the-whole-run.json` plus a two-relay setup run asserting one attempt per side (Clean setup builds one attempt). `sim/attack-forged-offer.json`: check that it delivers its frame; if not, trigger it during a probe or delete it. Markers in the scenario files or the runner test that loads them.
+- [x] 7.2 Verify: `scripts/cargo.sh test -p guardedsleep-sim` (with a timeout); commit
 
 ## 8. Slice: Android
 

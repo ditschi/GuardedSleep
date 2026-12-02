@@ -377,7 +377,7 @@ fn an_unsealed_stop_notice_never_stops_a_verified_link() {
 
 #[test]
 fn a_strangers_frame_with_a_fresh_aid_is_still_refused() {
-    // spec: link-supervision/answers-name-their-offer
+    // spec: link-supervision/a-failed-attempt-is-never-resumed
     // The list of closed attempts only drops frames; a fresh `aid` is no credential.
     let fresh = "9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e";
     let stranger = |payload: &Value| LinkInput::MailboxFrame {

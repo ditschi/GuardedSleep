@@ -55,7 +55,7 @@ fn parent_with_a_baby() -> (Link, SealedPeer) {
 }
 
 proptest! {
-    // spec: link-supervision/answers-name-their-offer
+    // spec: link-supervision/a-failed-attempt-is-never-resumed
     #[test]
     fn at_most_the_last_8_closed_attempts_are_remembered(
         base in 0u64..1_000_000,
