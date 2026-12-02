@@ -36,7 +36,7 @@ Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p gua
 ## 5. Slice: relay errors and mismatches (core)
 
 - [ ] 5.1 Red or guard: Outdated own relay while the project server works (two mailboxes, no hint, retry every 30 s); Relay rejects after loss (sticky hint, level 3 at 180 s, never terminal); Signal target required; One mismatch, then success; Mismatch after a restart; Peer never arrives (cadence 5 s, 15 s, 60 s, then 5 min for 10 min; level 3 at 180 s); Project server unreachable (≤ 15 s apart).
-- [ ] 5.2 Green where red, after owner confirmation.
+- [ ] 5.2 Green where red, after owner confirmation (D14: `signal_target_required` keeps the mailbox open).
 - [ ] 5.3 Commit
 
 ## 6. Slice: noise timer and lifecycle (core, D7 values)
@@ -63,7 +63,7 @@ Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p gua
 
 ## 9a. Slice: signaling-relay ICE configuration
 
-- [ ] 9a.1 Red or guard: Default install (the ICE servers of a fresh install name only the signaling hosts of the pairing: core ICE config test plus `LinkConfigFactory` and `link-config.ts`); Public STUN not chosen (no host of `data/stun-servers.json` in the ICE list unless the user picked one); No direct path between the networks (cause `media_blocked` with its hint and no "Try again" action, on Android by test tag and on web by test id). Markers `signaling-relay/<slug>`.
+- [ ] 9a.1 Red or guard: Default install (the ICE servers of a fresh install name only the signaling hosts of the pairing: core ICE config test plus `LinkConfigFactory` and `link-config.ts`); Public STUN not chosen (no host of `data/stun-servers.json` in the ICE list unless the user picked one); No direct path between the networks (cause `media_blocked` with its same-Wi-Fi hint and the "Try now" action (D15), on Android by test tag and on web by test id). Markers `signaling-relay/<slug>`.
 - [ ] 9a.2 Green where red, after owner confirmation; commit
 
 ## 10. Slice: gate
@@ -72,7 +72,7 @@ Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p gua
 
 ## 11. Backlog and close
 
-- [ ] 11.1 `docs/backlog.md`: `IDEA` "own relay outdated" hint (D10) and `IDEA` "Try now" button with a core `retry_now` (D11).
+- [ ] 11.1 `docs/backlog.md`: `IDEA` "own relay outdated" hint (D10).
 - [ ] 11.2 `just spec-check` green for this change; `just mutants` on the changed core code (zero survivors unless listed).
 - [ ] 11.3 refactor-scout in diff mode; accepted findings fixed.
 - [ ] 11.4 `just lint`, `just test`; PR (ask the owner before merging).

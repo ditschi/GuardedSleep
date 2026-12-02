@@ -16,7 +16,7 @@ The audit (2026-11-29) mapped all 30 requirements of `link-supervision` with the
 
 - Other capabilities (`pairing`, `parent-alerts`, `audio-monitoring` get their own audits).
 - New features. The room-activity indicator that came out of R30 is its own change (`add-room-activity`).
-- "Try now" and an "own relay outdated" hint (backlog `IDEA`, D10/D11).
+- An "own relay outdated" hint (backlog `IDEA`, D10).
 
 ## Decisions
 
@@ -47,7 +47,10 @@ The parent replaces an unverified attempt with a late offer that carries the `ai
 - D9 B: write today's behaviour down (one lost attempt per late message). Rejected: a known lost attempt in the recovery path.
 - D9 C: parent-side filter only. Rejected: the baby's answer gap stays.
 - D10 B: set `update_required` when one relay refuses. Rejected: one relay says nothing about the app version and may advise the wrong update.
-- D11 B: a core `retry_now` input plus buttons and copy on both clients. Rejected for now: at most 30 s gained, `network_available` already resets the backoff.
+- D11 B: a core `retry_now` input. Rejected: `network_available` already resets the backoff.
+- D11 A as first decided (remove "Try now" from the spec): superseded by D15, because both clients already show the button.
+- D14 B: write the dead-mailbox handling of `signal_target_required` into the spec. Rejected by the owner: the error names one missing target, not a dead relay.
+- D15 B: remove the "Try now" button. Rejected by the owner: it works and costs nothing.
 - D12 B: drop the sentence from the requirement. Rejected by the owner.
 - D13 B: escalate a short noise even after the event ended. Rejected: a single short cry that stops is no reason to escalate; the room-activity indicator covers "awake".
 - Removing scenarios through REMOVED and re-ADDED requirements. Rejected: renames every touched requirement only to work around the validator.
@@ -78,7 +81,7 @@ Run 2026-12-02 on proposal, delta specs and tasks.
 - Every scenario of both delta specs is named in a task (scripted check; six names fixed: two "(failure)" suffixes, the four `signaling-relay` scenarios spelled out).
 - Every task names scenarios that exist; no divergent task.
 - Missing verification for slices 2–9: fixed with one verify line per seam at the top of `tasks.md`.
-- Goals map to criteria: values (all scenarios carry numbers or observable events), failure coverage (every safety requirement has a `(failure)` scenario), divergences (D9 → "Answers name their offer", D12 → "Onboarding names the single point of failure", D11 → `signaling-relay`).
+- Goals map to criteria: values (all scenarios carry numbers or observable events), failure coverage (every safety requirement has a `(failure)` scenario), divergences (D9 → "Answers name their offer", D12 → "Onboarding names the single point of failure", D11/D15 → "Never give up while monitoring" and `signaling-relay`).
 - Residual risk, not a finding: slices 2, 4, 5 and 6 are mostly guards; a red guard needs an owner decision before green (stated in each slice).
 
 Outcome: `ready`.

@@ -22,4 +22,4 @@ Clients SHALL take STUN and TURN servers only from the relays of the pairing (th
 #### Scenario: No direct path between the networks
 
 - **WHEN** attempts fail because no candidate pair connects, not even through TURN
-- **THEN** the level-2 troubleshooter shows the `media_blocked` cause in plain words with "Put both on the same Wi-Fi", the TURN setting only under Advanced, and the alarm is not replaced
+- **THEN** the level-2 troubleshooter shows the `media_blocked` cause in plain words with "Try now" and the advice to use the same Wi-Fi on both, the TURN setting only under Advanced, and the alarm is not replaced

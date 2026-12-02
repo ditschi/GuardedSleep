@@ -13,7 +13,8 @@ It may change a core concept where the owner decides a divergence in favour of n
 - The duplicate scenario is removed from "Supervision lives only in the core Link" and kept once, rewritten, under "A verified attempt is closed only by its own failure".
 - New requirement "Answers name their offer" (D9): answers carry `re` with the offer's `aid`, and both sides drop signaling for their last 8 closed attempts. **Protocol change**: an older parent cannot connect to a newer baby (accepted for alpha, see design).
 - The parent setup screen names the single point of failure in one catalogue sentence (D12), on Android and web.
-- "Try again" leaves the scenario "No direct path between the networks" of `signaling-relay` (D11); "Try now" and an "own relay outdated" hint become backlog `IDEA`s (D10/D11).
+- "Try now" stays on both clients and is written into "Never give up while monitoring": it sends `network_available`, which resets the backoff (D15, superseding D11). The scenario "No direct path between the networks" of `signaling-relay` names "Try now" and the same-Wi-Fi advice the clients show. An "own relay outdated" hint becomes a backlog `IDEA` (D10).
+- A relay's `signal_target_required` keeps the mailbox open and changes no state (D14); today the core treats it as a dead mailbox.
 - Existing tests that already prove a scenario get `spec: link-supervision/<slug>` markers; missing tests are written at the core, simulation or DSL seam. The change sets `x-spec-check: enforce`.
 
 Tier: T0 (alpha). Out of scope: other capabilities (`pairing`, `parent-alerts`, `audio-monitoring` get their own `complete-scenarios-*` change), new features, the web client beyond markers on existing tests.
