@@ -14,7 +14,7 @@ Values and seams: `example-map.md`. Every test that proves a scenario carries `s
 ## 2. Slice: invite codec (core)
 
 - [x] 2.1 Red or guard (`crates/guardedsleep-core/src/invite` tests and conformance vectors): Relay given as an IP address (IPv4 and bracketed IPv6); Invite over the size limit (300 / 301 bytes); Loopback in a release build (dev loopback off and on); Unknown field; Expiry boundary (`x` / `x - 1`); Empty paste (`""`, whitespace).
-- [ ] 2.2 Green: reject IP literals in `r:` (P2); negative vectors through every binding; `just api-snapshot` only if the binding surface changes.
+- [x] 2.2 Green: reject IP literals in `r:` (P2); negative vectors through every binding; `just api-snapshot` only if the binding surface changes.
 - [ ] 2.3 Commit
 
 ## 3. Slice: fingerprint and proofs (core)
