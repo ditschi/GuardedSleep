@@ -212,9 +212,12 @@ fn stale_signaling_socket_is_detected_after_35_seconds_without_traffic() {
 
 #[test]
 fn request_offer_after_parent_restart() {
+    // spec: link-supervision/parent-process-restarts-while-the-baby-is-verified
     let mut w = World::connected();
     w.advance(3_000);
     let t0 = w.now;
+    w.reset_max_level(BABY);
+    w.reset_max_level(PARENT);
     w.restart(PARENT, 99);
     // The baby holds no mailbox while its attempt is verified, so the restarted parent cannot ask
     // for an offer yet: it waits in the room until the baby's liveness timeout reopens the baby's
@@ -231,6 +234,10 @@ fn request_offer_after_parent_restart() {
         baby_new - t0
     );
     assert_eq!(w.count_events(PARENT, 0, is_failed), 0);
+    // Neither side leaves level 1 and nobody raises `link_lost`.
+    assert!(w.nodes[BABY].max_level <= 1 && w.nodes[PARENT].max_level <= 1);
+    assert_eq!(w.count_events(BABY, 0, is_link_lost), 0);
+    assert_eq!(w.count_events(PARENT, 0, is_link_lost), 0);
 }
 
 #[test]
@@ -333,4 +340,182 @@ fn backoff_between_failed_attempts_follows_the_schedule() {
     for (g, e) in gaps.iter().zip(expected) {
         assert!(*g >= e && *g <= e + 600, "gaps {gaps:?}");
     }
+}
+
+fn closes_and_creates(w: &World, n: usize) -> Vec<(u64, bool, u32)> {
+    w.nodes[n]
+        .attempt_log
+        .iter()
+        .filter_map(|(t, a)| match a {
+            LinkAction::CreateAttempt { attempt, .. } => Some((*t, true, *attempt)),
+            LinkAction::CloseAttempt { attempt } => Some((*t, false, *attempt)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_liveness_failure_closes_the_old_attempt_before_a_new_handle_is_created() {
+    // spec: link-supervision/replacing-a-failed-attempt
+    for lost in [BABY, PARENT] {
+        let mut w = World::connected();
+        // Let liveness, not the peer connection, end the attempt.
+        w.pc_fail_after_ms = u64::MAX / 2;
+        w.advance(3_000);
+        let last_message = w.nodes[BABY]
+            .data_sent
+            .iter()
+            .chain(w.nodes[PARENT].data_sent.iter())
+            .map(|(t, _)| *t)
+            .max()
+            .expect("heartbeats were exchanged");
+        let first_close = w.nodes[lost].attempt_log.len();
+        w.set_net(lost, false);
+        w.advance_by(40_000, 1);
+        let log = closes_and_creates(&w, lost);
+        let closes: Vec<_> = log.iter().filter(|(_, create, _)| !create).collect();
+        assert!(
+            first_close > 0 && !closes.is_empty(),
+            "node {lost} closed its attempt"
+        );
+        // The partition starts after `last_message`, so liveness fires 25 001 ms after the last
+        // message that crossed before the cut.
+        let peer = 1 - lost;
+        let last_seen = w.nodes[peer]
+            .data_sent
+            .iter()
+            .map(|(t, _)| *t)
+            .max()
+            .unwrap_or(last_message);
+        assert_eq!(
+            closes[0].0,
+            last_seen + 25_001,
+            "node {lost}: liveness boundary"
+        );
+        // Back online the pair recovers: close before create, a handle never used before.
+        w.set_net(lost, true);
+        w.advance(60_000);
+        let log = closes_and_creates(&w, lost);
+        let mut used = Vec::new();
+        let mut live = 0usize;
+        for (_, create, handle) in &log {
+            if *create {
+                assert!(!used.contains(handle), "handle {handle} reused");
+                assert_eq!(live, 0, "create {handle} while an attempt is live");
+                used.push(*handle);
+                live += 1;
+            } else {
+                live -= 1;
+            }
+        }
+        assert!(
+            used.len() >= 2,
+            "a replacement attempt was created: {log:?}"
+        );
+        assert_eq!(w.state(BABY), LinkState::Connected);
+        assert_eq!(w.state(PARENT), LinkState::Connected);
+    }
+}
+
+fn members_frame(peers: &[(&str, &str)]) -> LinkInput {
+    let peers: Vec<_> = peers
+        .iter()
+        .map(|(id, role)| json!({"clientId":id,"role":role}))
+        .collect();
+    LinkInput::MailboxFrame {
+        id: 0,
+        bytes: json!({"type":"members","peers":peers}).to_string(),
+    }
+}
+
+#[test]
+fn membership_frames_never_touch_a_verified_attempt() {
+    // spec: link-supervision/room-membership-changes
+    // The mailbox is closed while verified, so these frames stand for ones that reach the link
+    // through a platform that ignored `close_mailbox`.
+    let mut w = World::connected();
+    for (node, own, other_role) in [(PARENT, "c2", "parent"), (BABY, "c1", "baby")] {
+        let handle = w.nodes[node].link.live_attempt().expect("verified attempt");
+        let log_len = w.nodes[node].attempt_log.len();
+        let m = w.mark(node);
+        // Without the peer, then with a new peer client id.
+        let own_role = if other_role == "parent" {
+            "parent"
+        } else {
+            "baby"
+        };
+        let peer_role = if other_role == "parent" {
+            "baby"
+        } else {
+            "parent"
+        };
+        w.input(node, members_frame(&[(own, own_role)]));
+        w.advance(500);
+        w.input(node, members_frame(&[(own, own_role), ("c99", peer_role)]));
+        w.advance(500);
+        assert_eq!(w.nodes[node].link.live_attempt(), Some(handle));
+        assert_eq!(w.state(node), LinkState::Connected);
+        assert_eq!(w.mark(node), m, "node {node}: no event at all");
+        assert_eq!(w.nodes[node].attempt_log.len(), log_len, "no new attempt");
+    }
+}
+
+fn two_nodes_start_with(fault: Option<SignalFault>) -> World {
+    let mut w = World::pair(&PSK_A, &PSK_A);
+    w.signal_faults.extend(fault);
+    w.start_both();
+    w.advance(10_000);
+    w
+}
+
+fn assert_one_verified_attempt_each(w: &World) {
+    assert_eq!(w.state(BABY), LinkState::Connected);
+    assert_eq!(w.state(PARENT), LinkState::Connected);
+    for n in [BABY, PARENT] {
+        assert_eq!(
+            w.live_attempts(n),
+            1,
+            "node {n}: exactly one attempt stays open"
+        );
+    }
+}
+
+#[test]
+fn a_baby_offer_that_crosses_the_parents_request_still_ends_with_one_attempt() {
+    // spec: link-supervision/both-sides-start-at-the-same-time
+    // The parent's request arrives at 3 s, after the baby's grace period (2.5 s) expired: the
+    // baby's offer without `re` is already on its way.
+    let w = two_nodes_start_with(Some(SignalFault {
+        from: PARENT,
+        message: "request_offer",
+        delay_ms: Some(3_000),
+    }));
+    let offers = w.sent_of(BABY, "sdp");
+    assert!(
+        offers[0].0["re"].is_null(),
+        "the baby's first offer carries no `re`"
+    );
+    assert_eq!(
+        w.nodes[BABY].create_times[0], 2_500,
+        "the baby offered after its grace"
+    );
+    assert_one_verified_attempt_each(&w);
+}
+
+#[test]
+fn a_lost_request_is_covered_by_the_babys_unasked_offer() {
+    // spec: link-supervision/request-lost-failure
+    let w = two_nodes_start_with(Some(SignalFault {
+        from: PARENT,
+        message: "request_offer",
+        delay_ms: None,
+    }));
+    assert!(!w.sent_of(PARENT, "request_offer").is_empty());
+    assert_eq!(
+        w.nodes[BABY].create_times[0], 2_500,
+        "the baby offers unasked after 2.5 s"
+    );
+    assert_one_verified_attempt_each(&w);
+    assert_eq!(w.nodes[BABY].max_level, 0);
+    assert_eq!(w.nodes[PARENT].max_level, 0);
 }

@@ -123,6 +123,9 @@ pub struct Node {
     /// The talk-back actions this node executed, with the time, in order; a `close_attempt` is
     /// logged too so tests can see what came before it.
     pub talk_actions: Vec<(u64, LinkAction)>,
+    /// Every attempt action (`create_attempt`, `close_attempt`, `create_offer`, `add_ice_candidate`
+    /// and so on) this node executed, with the time, in order.
+    pub attempt_log: Vec<(u64, LinkAction)>,
     /// The DataChannel messages this node sent that reached the peer, with the time.
     pub data_sent: Vec<(u64, Value)>,
 }
@@ -158,6 +161,7 @@ impl Node {
             drop_pin_ack: false,
             drop_parent_pin: false,
             talk_actions: Vec::new(),
+            attempt_log: Vec::new(),
             data_sent: Vec::new(),
         }
     }
@@ -215,6 +219,9 @@ pub struct World {
     pub block_media: bool,
     /// The relay answers every `hello` with `UNSUPPORTED_PROTOCOL`.
     pub reject_hello: bool,
+    /// Signals of node `from` with decrypted type `message` that the relay drops (`delay_ms`
+    /// `None`) or delivers late.
+    pub signal_faults: Vec<SignalFault>,
     next_client: u32,
     fp_seq: u32,
     pub server_signal_log: Vec<(String, Value)>,
@@ -224,6 +231,13 @@ pub struct World {
     /// `pin:<node>` for the DataChannel message that carries the secret, in execution order.
     pub order: Vec<String>,
     pub impostors: Vec<Impostor>,
+}
+
+/// What the relay does to the signals of one sender and message type.
+pub struct SignalFault {
+    pub from: usize,
+    pub message: &'static str,
+    pub delay_ms: Option<u64>,
 }
 
 /// A room member that holds the PSK but is no `Link`: scripted by the test.
@@ -250,6 +264,7 @@ impl World {
             pc_fail_after_ms: 30_000,
             block_media: false,
             reject_hello: false,
+            signal_faults: Vec::new(),
             next_client: 0,
             fp_seq: 0,
             server_signal_log: Vec::new(),

@@ -1,9 +1,11 @@
 //! Forged, reflected and mismatching proofs, keys and certificates.
 
 use crate::common::*;
+use crate::support::joined_link;
 use guardedsleep_core::envelope::MessageClass;
-use guardedsleep_core::link::{LinkAction, LinkEvent, LinkInput, LinkState};
+use guardedsleep_core::link::{Link, LinkAction, LinkEvent, LinkInput, LinkState};
 use guardedsleep_core::protocol::Role;
+use serde_json::Value;
 use serde_json::json;
 
 #[test]
@@ -263,5 +265,104 @@ fn baby_sdp_that_does_not_send_on_the_monitoring_line_fails_and_no_offer_leaves_
         assert_ne!(w.state(PARENT), LinkState::Connected);
         assert_ne!(w.state(BABY), LinkState::Connected);
         assert_ne!(w.state(BABY), LinkState::FailedNeedsUser);
+    }
+}
+
+const OFFER_AID: &str = "1f2e3d4c5b6a79880918273645546372";
+
+fn ice_for(aid: &str) -> Value {
+    json!({"type":"ice","aid":aid,"candidate":{"candidate":"c","sdpMid":"0","sdpMLineIndex":0}})
+}
+
+fn add_ice_calls(actions: &[LinkAction]) -> usize {
+    actions
+        .iter()
+        .filter(|a| matches!(a, LinkAction::AddIceCandidate { .. }))
+        .count()
+}
+
+/// A hand-driven parent whose attempt for the baby's offer (`OFFER_AID`) is live and unverified.
+fn parent_with_an_unverified_attempt() -> (Link, SealedPeer, u32) {
+    let (mut link, _) = joined_link(Role::Parent, "p");
+    let mut baby = SealedPeer::new(Role::Baby, &PSK_A, 21);
+    handshake(&mut link, 3, &mut baby, "b");
+    let offer = baby.say(
+        MessageClass::Description,
+        &json!({"type":"sdp","aid":OFFER_AID,
+            "sdp":{"type":"offer","sdp":"v=0\r\nm=audio 9 X 1\r\na=sendonly\r\na=fingerprint:sha-256 AA\r\n"}}),
+    );
+    link.handle(4, signal_frame("b", &offer));
+    let attempt = link.live_attempt().expect("parent created an attempt");
+    (link, baby, attempt)
+}
+
+#[test]
+fn ice_with_the_known_aid_is_accepted_only_from_the_real_peer() {
+    // spec: link-supervision/known-aid-from-a-stranger
+    let (mut link, mut baby, attempt) = parent_with_an_unverified_attempt();
+    // A stranger holds no seal: the same candidate, in plain form, is dropped.
+    let plain = json!({"type":"signal","from":"stranger","payload":ice_for(OFFER_AID)}).to_string();
+    let acts = link.handle(
+        10,
+        LinkInput::MailboxFrame {
+            id: 0,
+            bytes: plain,
+        },
+    );
+    assert_eq!(add_ice_calls(&acts), 0, "a stranger's candidate is dropped");
+    assert_eq!(link.live_attempt(), Some(attempt));
+    // Control: the same sealed candidate from the baby's client id is applied.
+    let genuine = baby.say(MessageClass::Candidates, &ice_for(OFFER_AID));
+    let acts = link.handle(12, signal_frame("b", &genuine));
+    assert_eq!(
+        add_ice_calls(&acts),
+        1,
+        "the real peer's candidate is applied"
+    );
+}
+
+#[test]
+fn ice_with_the_verified_aid_is_ignored_once_the_attempt_is_verified() {
+    // spec: link-supervision/late-ice-after-verification
+    // Control: while unverified, the real peer's candidate with this aid is applied.
+    let (mut link, mut baby, _) = parent_with_an_unverified_attempt();
+    let first = baby.say(MessageClass::Candidates, &ice_for(OFFER_AID));
+    assert_eq!(
+        add_ice_calls(&link.handle(10, signal_frame("b", &first))),
+        1
+    );
+    // Verified attempts of the harness: plain frames from the real client ids. The mailbox is
+    // closed while verified, so these never reach the attempt; the guard pins that.
+    let mut w = World::connected();
+    for (node, peer) in [(PARENT, "c1"), (BABY, "c2")] {
+        let handle = w.nodes[node].link.live_attempt().expect("verified attempt");
+        let before = w.nodes[node].attempt_log.len();
+        w.inject_signal(node, peer, ice_for(OFFER_AID));
+        w.advance(500);
+        let new = &w.nodes[node].attempt_log[before..];
+        assert_eq!(new.len(), 0, "node {node}: no attempt action at all");
+        assert_eq!(w.nodes[node].link.live_attempt(), Some(handle));
+        assert_eq!(w.state(node), LinkState::Connected);
+    }
+}
+
+#[test]
+fn an_unsealed_stop_notice_never_stops_a_verified_link() {
+    // spec: link-supervision/unauthenticated-stop
+    let mut w = World::connected();
+    for (node, real_peer) in [(PARENT, "c1"), (BABY, "c2")] {
+        let handle = w.nodes[node].link.live_attempt().expect("verified attempt");
+        for from in ["stranger", real_peer] {
+            let m = w.mark(node);
+            w.inject_signal(node, from, json!({"type":"stop_notice"}));
+            w.advance(500);
+            assert_eq!(
+                w.count_events(node, m, is_peer_stopped),
+                0,
+                "node {node} from {from}"
+            );
+            assert_eq!(w.nodes[node].link.live_attempt(), Some(handle));
+            assert_eq!(w.state(node), LinkState::Connected);
+        }
     }
 }

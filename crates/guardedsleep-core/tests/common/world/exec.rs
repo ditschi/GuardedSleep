@@ -47,6 +47,9 @@ impl World {
     }
 
     fn exec_attempt(&mut self, n: usize, a: LinkAction) {
+        if !matches!(a, LinkAction::SendData { .. }) {
+            self.nodes[n].attempt_log.push((self.now, a.clone()));
+        }
         match a {
             LinkAction::CreateAttempt { attempt, .. } => self.create_attempt(n, attempt),
             LinkAction::CloseAttempt { attempt } => {
