@@ -2,7 +2,7 @@
 
 Values and seams: `example-map.md` (rounds R1–R30, divergences D1–D13). Every test that proves a scenario carries `spec: link-supervision/<slug>` (or `signaling-relay/<slug>`). Tests are named in the map as of commit 4ecee423; after the core split they live under `crates/guardedsleep-core/tests/link_pair/*.rs` and `crates/guardedsleep-core/src/link/`. A guard test that passes at once is reported as a guard; a guard that fails is a new divergence and goes to the owner before any code change.
 
-Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p guardedsleep-core` plus `just spec-check`; simulation `scripts/cargo.sh test -p guardedsleep-sim`; Android `just verify-android`; web `pnpm --filter web test`; protocol changes additionally `just api-check` and the vector tests through every binding (`just test`).
+Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p guardedsleep-core` plus `just spec-check`; simulation `scripts/cargo.sh test -p guardedsleep-sim`; Android `just verify-android`; web `just test-web`; protocol changes additionally `just api-check` and the vector tests through every binding (`just test`).
 
 ## 0. Coordination
 
