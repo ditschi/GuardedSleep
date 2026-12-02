@@ -37,7 +37,7 @@ Scenarios: `link-supervision/app-killed-in-the-night-failure-guard`, `link-super
 
 ## 3. Slice: feedback before the first connection (Android, then web)
 
-Scenarios: `connection-status/dad-forgot-the-baby-device`, `connection-status/reminders-end-on-connect`, `connection-status/reminders-end-on-stop`.
+Scenarios: `connection-status/dad-forgot-the-baby-device`, `connection-status/help-before-the-first-connection`, `connection-status/reminders-end-on-connect`, `connection-status/reminders-end-on-stop`.
 
 - [ ] 3.1 Red: a DSL test.
   - Dad starts at 20:00 and the baby device never starts. Check:
@@ -46,6 +46,7 @@ Scenarios: `connection-status/dad-forgot-the-baby-device`, `connection-status/re
     - no full-screen alert, no alarm stream, no DND bypass.
   - When the baby device starts at 20:07, the notification goes away.
   - A stop at 20:09 ends the reminders.
+  - Tapping the orange state at 20:02 opens the troubleshooter with the `peer_absent` cause.
   - Verify: the planner confirms the failures.
 - [ ] 3.2 Green: map `NotConnectedReminder` to the soft tone, vibration and notification (design §2); add critical keys in all locales. Verify: 3.1 green.
 - [ ] 3.3 Web: the same mapping, with a Vitest for the reminder and the notification copy. Verify: tests green.

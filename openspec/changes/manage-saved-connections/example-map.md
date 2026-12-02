@@ -96,7 +96,7 @@ Kotlin acceptance DSL over TestPhones.
 - confirmed: the baby device is not monitoring; ⋮ on parent B → Forget → confirmation → B's pairing and key are deleted.
 - confirmed: the baby device monitors; after kiosk unlock, ⋮ on any parent device → no Forget; the sheet says "Stop monitoring to forget a parent device." Forgetting a parent device that is not connected while monitoring comes with `baby-hub-five-parents` (owner, 2026-12-02).
 - confirmed: renaming any parent device is possible at any time after kiosk unlock.
-- confirmed (failure): after B was forgotten on the baby device, the baby device never accepts B again; B escalates as a lost connection and shows the troubleshooter.
+- confirmed (failure): the baby device stopped and forgot B; B received the normal stop notice and shows that the baby device stopped. When B starts again later, the baby device never accepts it; B never shows "Connected" and warns quietly (`quiet-until-first-connection`); its troubleshooter lists the step for a forgotten connection. The baby-side forget dialog says that B is not told (round-2 review C1).
 
 ### Questions
 
@@ -115,6 +115,7 @@ Kotlin acceptance DSL over TestPhones.
 - confirmed: on the baby device, ⋮ → "Forget this parent device…" → "Forget Dad's phone? Dad's phone can no longer listen. To use it again, show a new code." with the same buttons.
 - confirmed: forgetting the default connection adds "Grandma's won't connect automatically any more."
 - confirmed: no undo after Forget.
+- confirmed (failure): the forget dialog of "Grandma's" is open, "Grandma's" starts monitoring meanwhile, and Forget is tapped → nothing is forgotten and the sheet shows the locked note (round-2 review I2).
 - confirmed: Settings › Connections shows "To stop a lost device from listening, forget it on the baby device."
 
 ### Questions
@@ -146,8 +147,8 @@ Kotlin acceptance DSL over TestPhones (store and Keystore fake).
 
 ### Examples
 
-- confirmed: parent monitors "Nursery" with "Leo's room" also saved → Home's row of "Leo's room" shows "Not monitored"; the monitor screen names "Nursery".
-- confirmed: while monitoring "Nursery", Settings › Connections shows "Leo's room" with "Not monitored" and "Nursery" with "In use now".
+- confirmed: parent monitors "Nursery" with "Leo's room" also saved → the monitor screen names "Nursery"; Settings › Connections shows "Leo's room" with "Not monitored" (Home is not shown while monitoring, so the label lives in Settings; round-2 review I3).
+- confirmed: while monitoring "Nursery", also while its link is reconnecting, Settings › Connections shows "Leo's room" with "Not monitored" and "Nursery" with "In use now".
 
 ### Questions
 

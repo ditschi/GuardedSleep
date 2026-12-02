@@ -112,7 +112,12 @@ While monitoring, Settings › Connections SHALL stay reachable. On the parent u
 
 ### Requirement: Forget confirmation
 
-Every forget SHALL be confirmed in one dialog that names the connection and shows "Keep" and "Forget" side by side with equal size, nothing pre-selected, Forget in the theme error colour and never in the safety colours. There SHALL be no undo after Forget.
+Every forget SHALL be confirmed in one dialog that names the connection, acts only on that saved connection, and shows "Keep" and "Forget" side by side with equal size, nothing pre-selected, Forget in the theme error colour and never in the safety colours. There SHALL be no undo after Forget.
+
+#### Scenario: Dialog outdated at confirm (failure)
+
+- **WHEN** the parent opened the forget dialog of "Grandma's", then started monitoring "Grandma's" from a notification, and taps Forget
+- **THEN** "Grandma's" is not forgotten and the sheet shows "In use now. Stop monitoring to forget it."
 
 #### Scenario: Forget the default connection
 
@@ -130,12 +135,12 @@ On the parent unit the forget dialog SHALL say that this device stops using the 
 
 ### Requirement: Forget confirmation text on the baby unit
 
-On the baby unit the forget dialog SHALL say that the parent device can no longer listen and that a new code must be shown to use it again.
+On the baby unit the forget dialog SHALL say that the parent device can no longer listen, that it is not told and only sees that the baby device stopped, and that a new code must be shown to use it again.
 
 #### Scenario: Forget a parent device on the baby
 
 - **WHEN** the user taps "Forget this parent device…" on "Dad's phone"
-- **THEN** the dialog "Forget Dad's phone?" says Dad's phone can no longer listen and a new code must be shown, with equal-size "Keep" and "Forget"
+- **THEN** the dialog "Forget Dad's phone?" says Dad's phone can no longer listen, is not told and only sees that the baby device stopped, and that a new code must be shown, with equal-size "Keep" and "Forget"
 
 ### Requirement: Lost device hint
 
@@ -157,7 +162,7 @@ Settings › Connections SHALL say "To stop a lost device from listening, forget
 
 ### Requirement: Forgetting a parent device on the baby unit
 
-After kiosk unlock, the baby unit SHALL allow renaming any saved parent device at any time. It SHALL allow forgetting a parent device only while it is not monitoring; while monitoring the sheet SHALL say "Stop monitoring to forget a parent device." instead of Forget.
+After kiosk unlock, the baby unit SHALL allow renaming any saved parent device at any time. It SHALL allow forgetting a parent device only while it is not monitoring, where monitoring lasts from Start until Stop, including starting, recovering and paused alerts; while monitoring the sheet SHALL say "Stop monitoring to forget a parent device." instead of Forget.
 
 #### Scenario: Forget a parent while the baby device is not monitoring
 
@@ -176,5 +181,5 @@ After kiosk unlock, the baby unit SHALL allow renaming any saved parent device a
 
 #### Scenario: Forgotten parent can no longer connect (failure)
 
-- **WHEN** parent B, forgotten on the baby device, starts monitoring again
-- **THEN** the baby device never accepts B, and B escalates as a lost connection and shows the troubleshooter
+- **WHEN** the baby device stopped, forgot parent B and monitors again with parent A, and B starts monitoring again later
+- **THEN** the baby device never accepts B, and B never shows "Connected" for it: it warns that it is not connected and its troubleshooter lists the step for a forgotten connection

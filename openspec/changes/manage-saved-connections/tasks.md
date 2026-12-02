@@ -32,45 +32,92 @@ Scenarios: `pairing/last-used-updated-by-a-verified-session`, `pairing/night-acr
 - [ ] 3.2 Green: `lastUsedDay` in the sealed record (optional when reading, clamped as in design §3), written through `PairingStore.update` on the first verified link and on a local date change; `ConnectionUi.lastUsedDay`; plural keys. Verify: 3.1 green.
 - [ ] 3.3 Commit with the tests green.
 
-## 4. Slice: a full role is explained
+## 4. Slice: forget confirmations
+
+Scenarios: `device-setup/forget-the-default-connection`, `device-setup/forget-a-baby-device-on-the-parent`, `device-setup/forget-a-parent-device-on-the-baby`, `device-setup/dialog-outdated-at-confirm-failure`, `device-setup/looking-for-how-to-cut-off-a-lost-phone`, `pairing/forget-on-the-baby-unit`, `pairing/other-role-kept`, `pairing/forget-one-parent-device`.
+
+- [ ] 4.1 Red: UI journey:
+  - both forget dialog texts (the baby side says the parent device is not told);
+  - equal-size buttons, with the same width and height at 100 % and 200 % font scale;
+  - the default note;
+  - the lost-device hint;
+  - a dialog that is open while its connection starts monitoring forgets nothing and shows the locked note;
+  - DSL: forgetting the only baby pairing restores DND; the other role is kept.
+
+  Verify: the planner confirms the failures.
+- [ ] 4.2 Green: `ForgetDialog` on the shared equal-weight button row; side-specific bodies; the dialog bound to the local id with a re-check on Forget (design §5); Forget pairing cancels snooze and restores DND only when no pairing is left in the role. Verify: 4.1 green.
+- [ ] 4.3 Commit with the tests green.
+
+## 5. Slice: managing while monitoring
+
+Scenarios: `pairing/forget-a-connection-that-is-not-in-use`, `device-setup/settings-reachable-during-the-night`, `device-setup/clean-up-during-the-night`, `device-setup/connection-in-use-is-locked`, `device-setup/stop-from-the-sheet-asks-first-failure`.
+
+- [ ] 5.1 Red:
+  - DSL test: the parent monitors "Nursery", renames and forgets "Grandma's", and the link of "Nursery" never drops.
+  - UI journey:
+    - Settings › Connections opens while monitoring;
+    - the sheet of "Nursery" shows the locked note and Stop;
+    - Stop opens the stop confirmation; monitoring stops only on confirm, and the sheet then reopens on Home.
+
+  Verify: the planner confirms the failures.
+- [ ] 5.2 Green: Settings › Connections reachable while monitoring (remove the read-only page and `readOnlyNote`); the locked sheet; the one-shot reopen-sheet state in `app`. Verify: 5.1 green.
+- [ ] 5.3 Commit with the tests green.
+
+## 6. Slice: a full role is explained
 
 Scenarios: `device-setup/four-saved`, `device-setup/five-saved`, `device-setup/make-room-for-a-new-device`, `device-setup/baby-device-full`.
 
-- [ ] 4.1 Red: UI journey: 4 saved → no count line, scan opens; 5 saved → "5 of 5 saved" and the cap sheet instead of the scan; forget "Travel cot" in the cap sheet through the confirmation, then "Set up new devices" enabled and the scan only on tap; baby with 2 saved → "2 of 2 saved", no invite, cap sheet with "show a new code". Verify: the planner confirms the failures.
-- [ ] 4.2 Green: the add button always visible (remove the `canAdd*` hiding), `home_cap_line_{role}`, `CapSheet` sorted least recently used first, the connection in use without Forget, the cap number from `AppState.connectionCap(role)`. Verify: 4.1 green.
-- [ ] 4.3 Commit with the tests green.
+- [ ] 6.1 Red: UI journey:
+  - 4 saved: no count line, and the scan opens;
+  - 5 saved: "5 of 5 saved", and the cap sheet opens instead of the scan, sorted least recently used first, with the connection in use shown without Forget;
+  - forget "Travel cot" in the cap sheet through the confirmation: "Set up new devices" is enabled, and the scan starts only on tap;
+  - baby with 2 saved: "2 of 2 saved", no invite, and a cap sheet that says "show a new code".
 
-## 5. Slice: forget confirmations and managing while monitoring
+  Verify: the planner confirms the failures.
+- [ ] 6.2 Green: the add button always visible (remove the `canAdd*` hiding), `home_cap_line_{role}`, `CapSheet`, the cap number from `AppState.connectionCap(role)`. Verify: 6.1 green.
+- [ ] 6.3 Commit with the tests green.
 
-Scenarios: `pairing/forget-a-connection-that-is-not-in-use`, `pairing/forget-on-the-baby-unit`, `pairing/other-role-kept`, `pairing/forget-one-parent-device`, `device-setup/settings-reachable-during-the-night`, `device-setup/clean-up-during-the-night`, `device-setup/connection-in-use-is-locked`, `device-setup/stop-from-the-sheet-asks-first-failure`, `device-setup/forget-the-default-connection`, `device-setup/forget-a-baby-device-on-the-parent`, `device-setup/forget-a-parent-device-on-the-baby`, `device-setup/looking-for-how-to-cut-off-a-lost-phone`.
-
-- [ ] 5.1 Red: DSL test: the parent monitors "Nursery", renames and forgets "Grandma's", and the link of "Nursery" never drops; UI journey: Settings › Connections opens while monitoring; the sheet of "Nursery" shows the locked note and Stop; Stop opens the stop confirmation, monitoring stops only on confirm and the sheet reopens on Home; both forget dialog texts and equal-size buttons (same width and height at 100 % and 200 % font scale); the default note; the lost-device hint. Verify: the planner confirms the failures.
-- [ ] 5.2 Green: Settings › Connections reachable while monitoring (remove the read-only page and `readOnlyNote`); `ForgetDialog` on the shared equal-weight button row; side-specific bodies; the one-shot reopen-sheet state in `app`; Forget pairing cancels snooze and restores DND only when no pairing is left in the role. Verify: 5.1 green.
-- [ ] 5.3 Commit with the tests green.
-
-## 6. Slice: forgetting a parent device on the baby
+## 7. Slice: forgetting a parent device on the baby
 
 Scenarios: `device-setup/forget-a-parent-while-the-baby-device-is-not-monitoring`, `device-setup/no-forget-while-monitoring`, `device-setup/rename-on-the-baby-device`, `device-setup/forgotten-parent-can-no-longer-connect-failure`.
 
-- [ ] 6.1 Red: DSL test over TestPhones: the baby is not monitoring, forget B deletes B's record and key and A stays saved; the baby monitors, the sheet of every parent shows "Stop monitoring to forget a parent device." and no Forget; renaming A while monitoring keeps A listening; B started again after being forgotten is never accepted and escalates with `peer_absent`. Verify: the planner confirms the failures.
-- [ ] 6.2 Green: the baby sheet hides Forget while monitoring and shows the note; forget on a stopped baby uses the existing `forgetConnection` path. No core change. Verify: 6.1 green.
-- [ ] 6.3 Commit with the tests green.
+- [ ] 7.1 Red: DSL test over TestPhones:
+  - the baby is not monitoring: forget B deletes B's record and key, and A stays saved;
+  - the baby monitors (including while starting, recovering and with paused alerts): the sheet of every parent shows "Stop monitoring to forget a parent device." and no Forget;
+  - renaming A while monitoring keeps A listening;
+  - the baby stops, forgets B and monitors again with A; B then starts and is never accepted, never shows "Connected", and its troubleshooter lists the step for a forgotten connection.
 
-## 7. Slice: forget all
+  Verify: the planner confirms the failures.
+- [ ] 7.2 Green: the baby sheet hides Forget while monitoring and shows the note; forget on a stopped baby uses the existing `forgetConnection` path. No core change. Verify: 7.1 green.
+- [ ] 7.3 Commit with the tests green.
+
+## 8. Slice: forget all
 
 Scenarios: `pairing/device-given-away`, `pairing/unreadable-record-deleted-too-failure`, `pairing/deletion-that-fails-is-reported-failure`, `pairing/forget-all-while-monitoring`, `device-setup/forget-all-confirmation`.
 
-- [ ] 7.1 Red: DSL test with 2 parent and 3 baby pairings: forget all deletes all record files, their `.tmp` siblings, the legacy `pairing.bin` and the Keystore aliases (fake Keystore), cancels an open invite and snooze, restores DND and keeps settings; an unreadable record is deleted with its alias; a file that cannot be deleted gives the failure message and no success; while monitoring nothing is deleted and "Stop monitoring first." is shown; UI test of the confirmation counts. Verify: the planner confirms the failures.
-- [ ] 7.2 Green: `RolePairings.forgetAll()` per design §6 (`clear()` and `deleteKey()` return whether the file and alias are gone); `settings_forget_all` at the bottom of Settings › Connections; `dialog_forget_all`. Verify: 7.1 green.
-- [ ] 7.3 Commit with the tests green.
+- [ ] 8.1 Red: DSL test with 2 parent and 3 baby pairings:
+  - forget all deletes every record file, its `.tmp` sibling, the legacy `pairing.bin` and the Keystore aliases (fake Keystore);
+  - it cancels an open invite and snooze, restores DND and keeps the settings;
+  - an unreadable record is deleted with its alias;
+  - a file that cannot be deleted gives the failure message and no success;
+  - while monitoring, nothing is deleted and "Stop monitoring first." is shown;
+  - UI test of the counts in the confirmation.
 
-## 8. Slice: status for forgotten and unmonitored connections
-
-Scenarios: `connection-status/baby-device-forgot-this-parent`, `connection-status/two-children-one-monitored`, `connection-status/not-monitored-in-settings-during-the-night-failure-guard`.
-
-- [ ] 8.1 Red: DSL test: the baby forgot this parent, the parent reaches level 2 with `peer_absent` and the troubleshooter lists the new step (web: Vitest of the troubleshooter copy); UI journey: monitoring "Nursery" with "Leo's room" saved shows `home_not_monitored_{id}` on Home and in Settings › Connections and `monitor_monitored_name` "Monitoring Nursery". Verify: the planner confirms the failures.
-- [ ] 8.2 Green: `core.peerAbsentForgottenStep` in the troubleshooter (Android and web); the "Not monitored" label on Home and in Settings; the monitored name on the monitor; critical keys in `locales/critical.json` and all 20 locales. Verify: 8.1 green.
+  Verify: the planner confirms the failures.
+- [ ] 8.2 Green: `RolePairings.forgetAll()` per design §6 (`clear()` and `deleteKey()` return whether the file and alias are gone); `settings_forget_all` at the bottom of Settings › Connections; `dialog_forget_all`. Verify: 8.1 green.
 - [ ] 8.3 Commit with the tests green.
+
+## 8a. Slice: status for forgotten and unmonitored connections
+
+Scenarios: `connection-status/baby-device-forgot-this-parent`, `connection-status/two-children-one-monitored`, `connection-status/not-monitored-while-reconnecting`, `connection-status/not-monitored-in-settings-during-the-night-failure-guard`.
+
+- [ ] 8a.1 Red:
+  - DSL test: the baby device forgot this parent; the parent, monitoring again, opens the troubleshooter with `peer_absent`, and the new step is listed (web: a Vitest of the troubleshooter copy).
+  - UI journey: monitoring "Nursery" with "Leo's room" saved shows `monitor_monitored_name` "Monitoring Nursery" and `settings_not_monitored_{id}` in Settings › Connections, both while connected and while reconnecting.
+
+  Verify: the planner confirms the failures.
+- [ ] 8a.2 Green: `core.peerAbsentForgottenStep` in the troubleshooter (Android and web); the "Not monitored" label in Settings; the monitored name on the monitor; critical keys in `locales/critical.json` and all 20 locales. Verify: 8a.1 green.
+- [ ] 8a.3 Commit with the tests green.
 
 ## 9. Docs and backlog (planner)
 

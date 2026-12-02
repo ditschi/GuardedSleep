@@ -4,22 +4,22 @@
 
 ### Requirement: Baby unit status on touch-wake
 
-When someone wakes the baby unit's screen, it SHALL show the link status in plain words: connected, waiting for the parent unit, reconnecting, parent unit not responding — still trying, or parent unit stopped monitoring. With more than one saved parent pairing it SHALL say how many of the 2 places are connected and name each connected parent device by its connection name.
+When someone wakes the baby unit's screen, it SHALL show the link status in plain words: connected, waiting for the parent unit, reconnecting, parent unit not responding — still trying, or parent unit stopped monitoring. With more than one saved parent pairing it SHALL say how many of the 2 places are connected, without names.
 
 #### Scenario: Adult checks the baby phone
 
 - **WHEN** an adult touches the baby phone while the parent unit is unreachable
 - **THEN** the screen says the parent unit is not responding and that the app is still trying
 
-#### Scenario: Who is listening
+#### Scenario: Count on touch-wake
 
 - **WHEN** mum and dad are connected and an adult touches the baby device
-- **THEN** the screen says "2 of 2 parent devices connected: Mum's phone, Dad's phone"
+- **THEN** the screen says "2 of 2 parent devices connected" and shows no names
 
 #### Scenario: One of two connected
 
 - **WHEN** an adult touches the baby phone while one parent device is connected and 3 more are saved
-- **THEN** the screen says 1 of 2 parent devices is connected and names the connected one
+- **THEN** the screen says "1 of 2 parent devices connected"
 
 ### Requirement: Other parent status
 
@@ -42,14 +42,23 @@ When the baby unit has more than one saved parent pairing, the parent monitoring
 
 ## ADDED Requirements
 
+### Requirement: Who is listening after unlock
+
+After kiosk unlock, the baby unit's connection list SHALL mark the connected parent devices by their local connection names and show the other saved parent devices with their last-used line.
+
+#### Scenario: Names after unlock
+
+- **WHEN** mum and dad are connected and the user unlocks the baby device and opens its connections
+- **THEN** "Mum's phone" and "Dad's phone" are marked as connected and the other saved parent devices show their last-used line
+
 ### Requirement: Places full notice on the parent
 
-When its session ends with "places full", the parent device SHALL show "Not listening: two other parent devices are connected to {name}." with OK, play one notification sound, and keep a notification on the lock screen until OK is tapped. It SHALL NOT show the monitoring screen or "Connected" for that baby device. OK SHALL return to Home.
+When its session ends with "places full", the parent device SHALL show "Not listening: two other parent devices are using {name}." with OK, play one notification sound without bypassing Do Not Disturb, and keep a notification on the lock screen until OK is tapped. It SHALL NOT show the monitoring screen or "Connected" for that baby device. OK SHALL return to Home.
 
 #### Scenario: Grandma is told she is not listening
 
 - **WHEN** grandma's device receives "places full" at 21:05
-- **THEN** it shows "Not listening: two other parent devices are connected to {name}." with OK and plays one notification sound
+- **THEN** it shows "Not listening: two other parent devices are using {name}." with OK and plays one notification sound
 
 #### Scenario: Screen off at the start
 
@@ -66,7 +75,11 @@ When its session ends with "places full", the parent device SHALL show "Not list
 - **WHEN** grandma's device has received "places full"
 - **THEN** it never shows the monitoring screen or "Connected" for that baby device
 
-#### Scenario: Neutral until the answer
+### Requirement: Cause line when the place is taken
 
-- **WHEN** grandma's device waits for the baby device's answer while both places are held
-- **THEN** it shows "Connecting…" and at most the quiet hint after about 20 seconds, and never the vibration stage or the alarm
+When a parent link connected since its start receives a verified "places full", its connection alarm SHALL add the cause line "Two other parent devices are using {name}." without changing the level, sound or escalation.
+
+#### Scenario: Mum learns why
+
+- **WHEN** mum's device, connected since its start, receives a verified "places full" while it escalates
+- **THEN** its connection alarm shows "Two other parent devices are using {name}." and escalates exactly as before

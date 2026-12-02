@@ -66,6 +66,7 @@ Details of the sheet:
   - on the first verified link of a session with that pairing (the parent's first `connected`, the baby hub's trusted status for that link);
   - again when the local date changes while that link is verified.
   - It always goes through `PairingStore.update` and never through `save` of an older copy, so a late write cannot recreate a forgotten record.
+  - The write runs on an I/O executor, never on the core thread, only when the stored day differs, and a failure is logged with a fixed reason and swallowed: it never interrupts monitoring (round-2 review I5).
 - **Read:** values outside [2020-01-01, today + 1] read as "Never used".
 - **Display:** relative to today: today, yesterday, N days, never.
 - **Privacy:** `toString` redacts the day. A test decodes every outgoing message of a session and checks that the day field is absent. The log canary cannot find a short number without false hits, so it is not the check here (Security Review I7).
@@ -85,7 +86,8 @@ Details of the sheet:
 ### 5. Forget confirmations
 
 - A new `ForgetDialog` uses the equal-weight button row introduced for `StopMonitoringDialog` (`alpha-field-test-feedback` 6.9). Both share one composable for that row.
-- The body depends on the side (Critical Review I5).
+- The body depends on the side (Critical Review I5). On the baby side it says that the parent device is not told and only sees that the baby device stopped (round-2 review C1).
+- The dialog holds the pairing's opaque local id, not a slot index. On Forget it re-checks: if that pairing is in use now, or no longer saved, nothing is deleted and the sheet shows the locked note (round-2 review I2).
 - `native.ui.forget.body` ("Monitoring stops …") is wrong for an idle row and is replaced.
 
 ### 6. Forget all
@@ -122,7 +124,7 @@ New keys follow `native.ui.connections.*`, `native.ui.forget.*` and `native.ui.f
 | `native.ui.monitor.monitoring` | Monitoring {name} | yes |
 | `native.ui.forget.forgetBaby` / `forgetParent` | Forget this baby device… / Forget this parent device… | |
 | `native.ui.forget.bodyParentSide` | This device stops using {name}. To use it again, scan a new code. The baby device still knows this device: forget it there too. | |
-| `native.ui.forget.bodyBabySide` | {name} can no longer listen. To use it again, show a new code. | |
+| `native.ui.forget.bodyBabySide` | {name} can no longer listen. It is not told and only sees that this baby device stopped. To use it again, show a new code. | |
 | `native.ui.forget.defaultNote` | {name} won't connect automatically any more. | |
 | `native.ui.forget.keep` | Keep | |
 | `native.ui.forgetAll.action` / `title` / `confirm` / `blocked` / `failed` | Forget all connections / Forget all connections? / Forget all / Stop monitoring first. / Not every connection could be forgotten. Try again. | |
@@ -134,7 +136,7 @@ New keys follow `native.ui.connections.*`, `native.ui.forget.*` and `native.ui.f
 ### 8. Test ids
 
 - **New:**
-  - Home rows: `home_connection_more_{role}_{id}`, `connection_last_used_{role}_{id}`, `home_not_monitored_{id}`, `monitor_monitored_name`.
+  - Home rows: `home_connection_more_{role}_{id}`, `connection_last_used_{role}_{id}`, `settings_not_monitored_{id}`, `monitor_monitored_name`.
   - Connection sheet: `connection_sheet`, `connection_sheet_rename`, `connection_sheet_auto_connect`, `connection_sheet_forget`, `connection_sheet_locked_note`, `connection_sheet_baby_monitoring_note`, `connection_sheet_stop_monitoring`, `connection_sheet_close`.
   - Cap: `home_cap_line_{role}`, `cap_sheet_{role}`, `cap_sheet_forget_{id}`, `cap_sheet_new_pairing_{role}`.
   - Settings: `settings_lost_device_hint`, `settings_forget_all`, `dialog_forget_all` / `_confirm` / `_cancel`.
@@ -205,3 +207,17 @@ The findings that concern the hub (busy outcome, places, reachability, `ForgetLi
 | Critical: missing scenarios (Settings reachable, baby rename) | Added |
 
 The examples added from these answers (date change, local day, failed deletion reported, "Not monitored" in Settings, baby cap copy) were confirmed by the owner on 2026-12-02.
+
+**Round 2 (2026-12-02):** Critical Reviewer 7.5/10, approve with changes.
+
+| Finding | Resolution |
+| --- | --- |
+| C1: a parent forgotten on a stopped baby device waits in "stopped" and never escalates | It got the normal stop notice, so it knows the baby device stopped; when started again later it is never accepted, never shows "Connected" and warns quietly (`quiet-until-first-connection`) with the troubleshooter step. The baby-side dialog says the parent device is not told (§5). A notice to the forgotten device stays a backlog IDEA |
+| I1: "Baby device full" goes stale at cap 5 | `baby-hub-five-parents` modifies "Adding a second parent device" |
+| I2: stale forget dialog, reused slot ids | Dialog bound to the local id, re-check on Forget; scenario "Dialog outdated at confirm" (§5) |
+| I3: "Not monitored" unreachable on Home while monitoring; only tested connected | The label lives in Settings › Connections while monitoring, connected or not; scenario "Not monitored while reconnecting" |
+| I4: "monitoring" undefined on the baby | Defined in "Forgetting a parent device on the baby unit" (Start until Stop, including starting, recovering, paused alerts) |
+| I5: last-used write thread and failure | I/O executor, only on change, failure swallowed (§3) |
+| Slice order: slice 4 needs the forget dialog of slice 5 | Tasks reordered: forget confirmations, then managing while monitoring, then the full role |
+
+The examples changed by these answers (the label place, the outdated dialog, the baby-side dialog copy, the forgotten parent's quiet warning) go to the owner with the round-2 summary.

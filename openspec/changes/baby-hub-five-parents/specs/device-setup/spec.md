@@ -2,6 +2,20 @@
 
 ## MODIFIED Requirements
 
+### Requirement: Adding a second parent device
+
+While not monitoring, the Android baby unit SHALL offer "Add parent device" in every state; below its cap of saved parent pairings it SHALL show a new invite, and at the cap it SHALL explain the full role instead. While monitoring it SHALL NOT be offered.
+
+#### Scenario: Add the partner's phone
+
+- **WHEN** a baby unit with one saved parent pairing selects "Add parent device"
+- **THEN** it shows a new invite, and after the second parent verified both pairings are saved
+
+#### Scenario: Baby device full
+
+- **WHEN** a baby unit with 5 saved parent pairings selects "Add parent device"
+- **THEN** it shows no invite, shows "5 of 5 saved" and opens the cap sheet for parent devices
+
 ### Requirement: Forgetting a parent device on the baby unit
 
 After kiosk unlock, the baby unit SHALL allow renaming any saved parent device at any time, and forgetting a parent device whenever that parent device is not connected, also while monitoring. For a connected parent device the sheet SHALL say "Connected now. You can forget it when it is not connected." instead of Forget.
@@ -29,4 +43,4 @@ After kiosk unlock, the baby unit SHALL allow renaming any saved parent device a
 #### Scenario: Forgotten parent can no longer connect (failure)
 
 - **WHEN** parent B, forgotten on the baby device, starts monitoring again
-- **THEN** the baby device never accepts B, and B escalates as a lost connection and shows the troubleshooter
+- **THEN** the baby device never accepts B; B escalates as a lost connection only if it was connected since its start, otherwise it warns quietly

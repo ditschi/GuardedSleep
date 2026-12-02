@@ -2,15 +2,21 @@
 
 ## Why
 
-The owner wants one baby device, for example an old phone, paired with the devices of mum, dad, grandma and grandpa. Depending on where the child sleeps and who looks after it, whoever is on duty connects while the baby device monitors (owner, 2026-12-02). The baby device therefore accepts connections from **every saved parent device**, at most **2 at the same time**, and keeps up to **5 saved parent devices** (owner, 2026-11-29).
+The owner wants one baby device, for example an old phone, paired with the devices of mum, dad, grandma and grandpa. Depending on where the child sleeps and who looks after it, whoever is on duty connects (owner, 2026-12-02). The baby device keeps up to **5 saved parent devices** (owner, 2026-11-29). Any of them may connect, but at most **2 at the same time**.
 
-`multi-parent-pairings` (built on `feat/multi-parent-pairings`, alpha scope) runs one core `Link` per saved parent pairing, but for at most 2 saved pairings. With 5 saved, three things are missing:
+`multi-parent-pairings` (built on `feat/multi-parent-pairings`, alpha scope) runs one core `Link` per saved parent pairing, for at most 2 saved pairings. With 5 saved, three things are missing:
 
-- A rule for who gets the 2 places.
-- A clear answer for a further parent device. When mum and dad are connected and grandma starts, the owner wants grandma's device to say "two other parent devices are connected" within seconds, once with a sound and without an alarm (owner, 2026-12-02).
-- A way for that answer to arrive in time. Today the hub releases links that never connected and opens them only 60 s every 10 min, so grandma's device would escalate before it could hear anything.
+- a rule for who gets the 2 places;
+- a clear answer for a further parent device;
+- an answer to when a parent device that did not join at the start may still join.
 
-This changes the **security model**: five devices can then hear the nursery, and the baby device answers a further parent device with a new message. It also changes prior decisions of `multi-parent-pairings` (at most 2 saved, the released-link cadence). The Critical Reviewer and the Security Architect therefore apply (AGENTS.md §6).
+The owner decided on 2026-12-02:
+
+- **Joining at the start, otherwise on request.** When the baby device starts, every saved parent device may join for a while (the join window of `multi-parent-pairings`). After that, a parent device that has not joined gets in only when a connected parent device or the unlocked baby device asks for it ("Let another parent device join", the rejoin of `multi-parent-pairings`). The baby device does not keep searching for parent devices that never joined.
+- **A clear answer when both places are taken.** When mum and dad are connected and grandma joins in such a window, grandma's device says that two other parent devices are using the baby device. It plays one sound, raises no alarm and does not retry.
+- **Loud alarms only after a first connection** (`quiet-until-first-connection`, which this change builds on). A parent device that never got in warns only quietly. A parent device that was connected since its start escalates as usual, also after a restart.
+
+This changes the **security model** (five devices can hear the nursery, and a new protocol message tells a parent device it is not listening). It also changes prior decisions of `multi-parent-pairings` (at most 2 saved, released links reopening by themselves). The Critical Reviewer and the Security Architect therefore apply (AGENTS.md §6).
 
 The owner split this work from `manage-saved-connections` on 2026-12-02. That change delivers the management UI and keeps the baby device at 2 saved parent devices until this change lands.
 
@@ -19,43 +25,50 @@ The owner split this work from `manage-saved-connections` on 2026-12-02. That ch
 - **Baby role cap 5:** the baby device keeps up to 5 saved parent devices; the hub runs one link per saved pairing, up to 5.
 - **Two places:**
   - At most 2 parent links are trusted at the same time.
-  - A place is held by a trusted link, and by a dropped link during its grace period (5 minutes, from `multi-parent-pairings`) while the other place is trusted.
-  - When no link is trusted, the first parent device whose pairing proof verifies gets a place.
+  - A link that dropped keeps its place for 5 minutes (grace), but only while the other place is trusted.
+  - When nobody is trusted, no place is held, and the first parent device that proves its pairing gets in.
+  - The place check applies to every trust decision, including the first one after pairing.
+- **Joining:**
+  - All saved parent devices may join in the join window at the start.
+  - After the window, links that were never trusted stay closed until a rejoin opens them for 2 minutes. The rejoin comes from a connected parent device or from the unlocked baby device.
+  - Links that were trusted in this session and dropped still reopen by themselves (60 s every 10 minutes), so the parent on duty comes back without help (owner, 2026-12-02).
 - **"Places full" outcome:**
-  - When both places are held, the baby answers a further parent device after the pairing proof with a "places full" message and releases that link.
-  - The message is authenticated like the baby's own proof, so a holder of an old or sold pairing cannot use it to silence a real parent.
+  - When both places are held, the baby answers a further parent device that proved its pairing with a "places full" message, then closes that link's window.
+  - The message is bound to the attempt and authenticated with the baby's proof for the pinned pairing. The parent accepts it only after checking that proof, so a holder of an old or sold pairing cannot silence a real parent.
   - It gets a new name, because `busy` already means something in talk-back.
 - **What the further parent device shows:**
-  - A parent device that has not been connected in this session stops monitoring.
-  - It shows "Not listening: two other parent devices are connected to {name}." with OK.
-  - It plays one notification sound, and the notification stays until OK.
-  - It raises no alarm, does not escalate and never retries by itself.
-- **No quiet stop for a parent device that was already connected tonight:** if it loses its place, it escalates as a lost connection, as today.
-- **Reachable while full:** while both places are held, the links of the other saved parent devices open every 2 minutes for 60 seconds instead of every 10 minutes, so a further parent device gets its answer within about 2 minutes, before its first alarm stage.
-- **Who is listening:** after kiosk unlock and on touch-wake, the baby device names the connected parent devices by their local connection names.
-- **LAN and TURN:**
-  - The baby device's LAN listener admits any of its up to 5 saved parent devices, checking every key without an early exit.
-  - The local PC relay's key cap in `add-offline-lan` is aligned.
-  - The project server's TURN allocation cap is derived from 2 trusted links plus 1 answering attempt.
-- **Copy:** the "places full" notice is a critical key in all locales.
+  - "Not listening: two other parent devices are using {name}." with OK.
+  - One notification sound, and a notification that stays until OK.
+  - No alarm, no retry.
+  - It stops monitoring.
+- **No quiet stop for a parent device that was connected since its start:**
+  - Such a device ignores the message and escalates as a lost connection, as today. This holds after a restart too, using the persisted flag of `quiet-until-first-connection`.
+  - Its alarm names the cause ("Two other parent devices are using {name}").
+- **Who is listening:**
+  - Touch-wake on the baby device shows the count ("2 of 2 parent devices connected").
+  - After kiosk unlock, the baby device names the connected parent devices (owner, 2026-12-02).
+- **Forget while monitoring:** after kiosk unlock, a parent device that is not connected can be forgotten while the baby device monitors. Its link is closed for good, together with its LAN admission key, its admitted sockets and its project-server room.
+- **TURN:** the project server's per-address allocation cap is derived with real arithmetic for up to 5 rooms of one baby device, and renewals never count as new allocations.
+- **LAN:** `add-offline-lan` is aligned to admit any of 5 saved parent devices per baby device. The listener is built there, not here.
+- **Copy:** the notice and the cause line are critical keys in all locales.
 
 **Out of scope:**
 
-- The management UI (sheet, cap sheet, forget, last used): `manage-saved-connections`.
-- More than 2 parent devices connected at the same time.
-- Choosing per night which saved parent devices may connect: every saved parent device may connect (owner, 2026-12-02).
-- A notice to a parent device that was forgotten on the baby device (backlog IDEA).
+- The management UI (`manage-saved-connections`).
+- Quiet escalation before a first connection (`quiet-until-first-connection`).
+- More than 2 connected parent devices.
+- A per-night choice of which saved parent devices may connect.
+- A notice to a forgotten parent device (backlog IDEA).
+- Building the LAN listener (`add-offline-lan`).
 
-**Tier:** T0 (alpha). `multi-parent-pairings` is alpha scope (owner, 2026-11-29).
+**Tier:** T0 (alpha).
 
 **Persona impact** (docs/concept/personas.md):
 
-- **B, daily home:** gains the most. One baby device serves the whole family and the babysitter without re-pairing.
-- **A, event and travel:** the baby device moves with the child to the grandparents, who connect with their own device.
-- **C, old devices:** an old phone becomes the shared baby device.
-- **Trade-off:**
-  - Five trusted devices can hear the nursery. Mitigations: the cap of 2 connected, the names of who listens on the baby device, and forgetting on the baby device (`manage-saved-connections`).
-  - The faster opening cadence while full costs some battery and relay traffic, measured in the emulator gate.
+- B (daily home) gains the most: one baby device serves the whole family and the babysitter without re-pairing.
+- A (travel) can take the baby device to the grandparents, who connect with their own device.
+- C (old devices) can turn an old phone into the shared baby device.
+- Trade-off: five trusted devices can hear the nursery. The mitigations are: at most 2 connected, joining after the start only on request, the count on touch-wake and names after unlock, and forgetting on the baby device.
 
 ## Capabilities
 
@@ -66,26 +79,42 @@ _None._
 ### Modified Capabilities
 
 - `pairing`: the baby unit's cap of saved pairings becomes 5.
-- `link-supervision`: the baby hub with up to 5 links and 2 places; the "places full" outcome and its authentication; a further parent that was not connected in the session versus one that was; the released-link cadence while full; the exception in "Never give up while monitoring".
-- `connection-status`: the baby device names who is listening; the touch-wake status and the other-parent line with up to 5 saved parent devices; the "places full" notice on the parent.
-- `device-setup`: "Add parent device" up to 5.
+- `link-supervision`:
+  - the baby hub with up to 5 links and 2 places;
+  - the join window and released links (never-trusted links stay closed until a rejoin);
+  - the "places full" outcome, its authentication and the session rule;
+  - forgetting a parent link that is not connected.
+- `connection-status`:
+  - the count on touch-wake, and the names after unlock;
+  - the other-parent line with up to 5 saved;
+  - the "places full" notice and the cause line on the parent.
+- `device-setup`: "Add parent device" up to 5; forgetting a not-connected parent while monitoring.
 
-Archive order: after `multi-parent-pairings`, `redesign-calm-ui` and `manage-saved-connections`, whose newest requirement texts the MODIFIED blocks build on.
+Archive order: after `multi-parent-pairings`, `redesign-calm-ui`, `quiet-until-first-connection` and `manage-saved-connections`, whose newest requirement texts the MODIFIED blocks build on.
 
 ## Impact
 
 - **Core (Rust):**
-  - The hub constants split into 5 saved links and 2 places.
-  - The places are computed by the hub before every link step and passed in through the shared baby state.
-  - A "places full" message in protocol v3 (additive, carrying the baby proof MAC; no new HMAC purpose).
-  - A parent link event and an idle mode for it.
-  - The released-link cadence while full.
-  - The `other_parent` status for more than 2 links.
+  - The hub constants split into 5 saved and 2 places.
+  - The places are computed from the live trusted set before every link step and passed through the shared baby state.
+  - A refusal path that runs before `mark_talk_trusted`, in `trust_parent` and `on_parent_pin`.
+  - A `places_full` message in protocol v3: additive, carrying the baby proof MAC for this attempt, with no new HMAC purpose.
+  - A parent link event and a `PlacesFull` mode.
+  - Never-trusted released links no longer reopen by themselves.
+  - `ForgetLink` with a tombstone.
+  - `other_parent` for more than 2 links.
   - Vectors, traces, sim scenarios, `ffi`/`wasm` and API snapshots.
-- **Relay and server:** a constant-time multi-key LAN admission (with `add-offline-lan`); the TURN per-address cap derived and documented.
-- **Platform (Android):** `RoleCaps(baby = 5)`; mapping of the new parent event to the notice and notification; the "who is listening" lines.
-- **Test fixtures:** `TestPhones` with N parent phones and a baby with N seeded pairings.
+- **Server:** the TURN cap arithmetic and a test with 5 rooms.
+- **Platform (Android):**
+  - `RoleCaps(baby = 5)`.
+  - Mapping of the new event to the notice and the notification.
+  - The cause line.
+  - A forget marker keyed by the pairing's local id, written synchronously.
+  - The count and the names.
+- **Test fixtures:** `TestPhones` with N parent phones; the test graph uses the cap of the slice under test.
 - **Web:** the parent notice (Vitest, Playwright by id); contract mirror.
 - **Copy:** `locales/*.json`, `locales/critical.json`.
-- **Other changes:** `multi-parent-pairings` (superseded cap and cadence texts), `add-offline-lan` (key cap and multi-key admission).
+- **Other changes:**
+  - `multi-parent-pairings`: superseded cap and released-link texts.
+  - `add-offline-lan`: key cap, multi-key admission, revocation on forget.
 - **Dependencies:** none added. **Permissions:** none added.
