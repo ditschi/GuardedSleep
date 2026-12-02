@@ -40,7 +40,7 @@ Each recovery SHALL create a fresh `Attempt` (one peer connection with new DTLS 
 
 ### Requirement: A verified attempt is closed only by its own failure
 
-A verified attempt SHALL be closed only when its peer connection reports `failed` or `closed`, its DataChannel closes, its liveness timeout expires, or an authenticated stop notice arrives. Nothing received through signaling (a new offer, a new `aid`, a membership change, unauthenticated stops) SHALL close a verified attempt. Remote ICE candidates SHALL be ignored once an attempt is verified. While verified no mailbox is open, so such frames arrive only during the probe or through a platform that ignored `close_mailbox`.
+A verified attempt SHALL be closed only when its peer connection reports `failed` or `closed`, its DataChannel closes, its liveness timeout expires, or an authenticated stop notice arrives. Nothing received through signaling (a new offer, a new `aid`, a membership change, unauthenticated stops) SHALL close a verified attempt. Remote ICE candidates SHALL be ignored once an attempt is verified.
 
 #### Scenario: Forged offer against a verified attempt
 
