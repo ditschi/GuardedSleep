@@ -61,6 +61,11 @@ Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p gua
 - [ ] 9.2 Green: catalogue key in `locales/en.json` and the 19 other locales (`machineTranslated`, not critical), rendered on Android and web; `just gen`.
 - [ ] 9.3 Commit
 
+## 9a. Slice: signaling-relay ICE configuration
+
+- [ ] 9a.1 Red or guard: Default install (the ICE servers of a fresh install name only the signaling hosts of the pairing: core ICE config test plus `LinkConfigFactory` and `link-config.ts`); Public STUN not chosen (no host of `data/stun-servers.json` in the ICE list unless the user picked one); No direct path between the networks (cause `media_blocked` with its hint and no "Try again" action, on Android by test tag and on web by test id). Markers `signaling-relay/<slug>`.
+- [ ] 9a.2 Green where red, after owner confirmation; commit
+
 ## 10. Slice: gate
 
 - [ ] 10.1 Marker for OS kills the baby process on gate AC-4 (`scripts/poc/`), with the 75 s bound asserted; check that level 3 at 180 s is covered by Long outage in the core. Run `just gate` if KVM is present, otherwise report `SKIPPED`.
