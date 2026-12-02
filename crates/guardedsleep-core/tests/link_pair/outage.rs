@@ -22,7 +22,7 @@ fn a_link_without_a_peer_stays_connecting_and_reaches_level_2_at_60_s_after_the_
         .events
         .iter()
         .filter_map(|e| match e {
-            LinkEvent::Status { status } => Some(status.state.clone()),
+            LinkEvent::Status { status } => Some(status.state),
             _ => None,
         })
         .collect();

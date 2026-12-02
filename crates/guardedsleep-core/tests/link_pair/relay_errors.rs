@@ -141,7 +141,7 @@ fn after_a_loss_a_refusing_relay_leaves_a_sticky_hint_and_level_3_at_180_s_and_i
     advance_ms_to(&mut w, last + 179_999);
     let s = w.status(PARENT);
     assert_eq!(
-        (s.state.clone(), s.level),
+        (s.state, s.level),
         (LinkState::Reconnecting, 2),
         "179 999 ms"
     );
@@ -149,7 +149,7 @@ fn after_a_loss_a_refusing_relay_leaves_a_sticky_hint_and_level_3_at_180_s_and_i
     advance_ms_to(&mut w, last + 180_000);
     let s = w.status(PARENT);
     assert_eq!(
-        (s.state.clone(), s.level),
+        (s.state, s.level),
         (LinkState::Reconnecting, 3),
         "180 000 ms"
     );

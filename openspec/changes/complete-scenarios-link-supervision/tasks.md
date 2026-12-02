@@ -73,6 +73,6 @@ Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p gua
 ## 11. Backlog and close
 
 - [x] 11.1 `docs/backlog.md`: `IDEA` "own relay outdated" hint (D10).
-- [ ] 11.2 `just spec-check` green for this change; `just mutants` on the changed core code (zero survivors unless listed).
-- [ ] 11.3 refactor-scout in diff mode; accepted findings fixed.
+- [x] 11.2 `just spec-check` green for this change; `just mutants` on the changed core code (zero survivors unless listed).
+- [x] 11.3 refactor-scout in diff mode; accepted findings fixed.
 - [ ] 11.4 `just lint`, `just test`; PR (ask the owner before merging).
