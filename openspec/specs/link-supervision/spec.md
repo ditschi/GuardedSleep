@@ -25,11 +25,6 @@ The Rust core `Link` SHALL own the state of every mailbox, attempts, liveness, e
 - **WHEN** the parent device switches from Wi-Fi to mobile data during verified monitoring
 - **THEN** the `Link` detects the loss on the DataChannel, reopens the mailboxes, and verifies a new attempt before escalation level 2 when the networks allow a direct path
 
-#### Scenario: Parent process restarts while the baby is verified
-
-- **WHEN** the parent restarts and sends `request_offer` while the baby still holds a verified attempt
-- **THEN** the baby ignores the request until its liveness timeout (25 s by default) closes the old attempt, and recovery completes below escalation level 2
-
 ### Requirement: Recovery is a new attempt, at most one live
 
 Each recovery SHALL create a fresh `Attempt` (one peer connection with new DTLS certificates and its own pairing proof); an `Attempt` SHALL never retry itself. The `Link` SHALL keep at most one live attempt, always emitting `close_attempt` before `create_attempt`, and SHALL drop inputs that carry the handle of a closed attempt.

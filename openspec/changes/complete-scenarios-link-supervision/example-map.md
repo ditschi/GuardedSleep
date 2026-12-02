@@ -558,3 +558,8 @@ Core.
 - [x] D11 R15 "Try now": the spec says "Try now" resets the backoff; there is no core input, no Android or web button (`CauseCard.kt`, `CauseCard.svelte`); `signaling-relay` also names "Try again" in its `media_blocked` scenario. Owner (Q39): option A, spec follows code: remove "Try now" from link-supervision and "Try again" from the `signaling-relay` scenario; a button goes to the backlog as `IDEA`. Discarded: B (core `retry_now` plus buttons and copy on both clients; at most 30 s gained, `network_available` already resets the backoff).
 - [x] D12 R27 onboarding: the spec requires a single-point-of-failure statement; no catalogue key exists. Owner: build it (option A). Mapped in R27.
 - [x] D13 R29/R30 short noise with a long delay: the event ends after 2 quiet minutes before the escalation check, so a single short cry with a 2-minute delay never escalates. Owner: spec follows code (option A). Mapped in R29.
+
+## Notes for the delta spec
+
+- Line references above (`link.rs:…`, `link_pair.rs:…`) point at commit 4ecee423, before the core was split into `src/link/` and `tests/link_pair/`; the tasks name tests, not lines.
+- A MODIFIED block cannot drop a scenario (`openspec validate` refuses it), so renames keep the old scenario titles with the confirmed content: "Platform loses the network" (Q11), "Parent process restarts while the baby is verified" (D2), "Wrong code at first pairing" names the different-PSK case (Q6), "Grey zone" holds the 45 s example (D6), "Half-open relay socket in a browser" (R24 E2), "Ten-minute Doze gap" (R25 E1). The R1 duplicate (Q3) is removed from the main spec by an editorial commit.
