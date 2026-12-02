@@ -13,6 +13,7 @@ fn round_trip() {
     assert_eq!(parsed.expires_at_epoch_s, NOW + 300);
 }
 
+// spec: pairing/invite-built-by-the-baby-device
 #[test]
 fn build_emits_the_documented_shape() {
     let text = build_invite(&psk(), &[relay("relay.example.org")], 42, false).unwrap();
@@ -66,6 +67,7 @@ fn more_than_six_entries_are_dropped_to_six() {
     assert_eq!(built(&list), list[..6].to_vec());
 }
 
+// spec: pairing/too-many-relays
 #[test]
 fn drops_extra_relays_last_first_but_never_lan_or_the_first_relay() {
     let long = |c: &str| relay(&format!("{}.relay.example.com", c.repeat(61)));

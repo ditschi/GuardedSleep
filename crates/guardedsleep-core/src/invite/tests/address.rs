@@ -19,6 +19,7 @@ fn lan_accepts_the_private_ranges() {
     .assert_accepted();
 }
 
+// spec: pairing/link-local-address
 #[test]
 fn lan_refuses_every_other_range_and_form() {
     EntryGroup {
@@ -98,4 +99,26 @@ fn relay_entries_are_strict_about_the_kind() {
 #[test]
 fn relay_entries_accept_a_port_and_a_conservative_path() {
     assert!(parse_m(r#"["r:host:8443","r:host/sig","r:host:1/a/b-c_d.e~f%20"]"#).is_ok());
+}
+
+// spec: pairing/relay-given-as-an-ip-address
+#[test]
+fn a_relay_given_as_a_bracketed_ipv6_address_is_not_our_code() {
+    EntryGroup {
+        prefix: "r:",
+        rests: &["[2001:db8::1]", "[2001:db8::1]:443"],
+    }
+    .assert_refused();
+}
+
+// spec: pairing/relay-given-as-an-ip-address
+// RED until task 2.2: an IPv4 literal still passes as a host name (`is_hostname`).
+#[test]
+#[ignore = "RED: IPv4 literal in `r:` is accepted today; fixed by task 2.2 of complete-scenarios-pairing"]
+fn a_relay_given_as_an_ipv4_address_is_not_our_code() {
+    EntryGroup {
+        prefix: "r:",
+        rests: &["203.0.113.7:443", "203.0.113.7"],
+    }
+    .assert_refused();
 }

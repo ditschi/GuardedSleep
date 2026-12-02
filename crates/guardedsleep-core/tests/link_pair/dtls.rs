@@ -116,6 +116,21 @@ fn failed_reason(acts: &[LinkAction]) -> Option<String> {
     })
 }
 
+// spec: pairing/only-a-hidden-fingerprint
+#[test]
+fn an_offer_whose_only_fingerprint_is_hidden_in_another_line_fails_as_fingerprint_invalid() {
+    let answer = format!(
+        "v=0\r\nm=audio 9 X 1\r\na=recvonly\r\nm=audio 9 X 1\r\na=sendonly\r\n{}\r\n",
+        fp_line(0x40)
+    );
+    let hidden_only = format!(
+        "v=0\r\ns={}\r\nm=audio 9 X 1\r\na=sendonly\r\nm=audio 9 X 1\r\na=recvonly\r\n",
+        fp_line(0x10)
+    );
+    let (_, acts) = parent_with_offer(&hidden_only, &answer);
+    assert_eq!(failed_reason(&acts).as_deref(), Some("fingerprint_invalid"));
+}
+
 #[test]
 fn ambiguous_or_hidden_sdp_fingerprints_fail_the_attempt_as_fingerprint_invalid() {
     let good_answer = format!(
@@ -157,6 +172,7 @@ fn ambiguous_or_hidden_sdp_fingerprints_fail_the_attempt_as_fingerprint_invalid(
     assert_eq!(failed_reason(&acts).as_deref(), Some("fingerprint_invalid"));
 }
 
+// spec: pairing/dtls-runs-against-another-certificate
 #[test]
 fn a_matching_proof_with_a_dtls_fingerprint_that_differs_from_the_sdp_does_not_verify() {
     // The parent sees a valid-looking offer; the platform reports another certificate.

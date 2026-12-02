@@ -3,6 +3,9 @@
 use crate::common::*;
 use crate::support::{hex, is_unknown_parent_warning, named_pair, names, pinned};
 use guardedsleep_core::link::LinkState;
+use guardedsleep_core::pairing::ParentSecret;
+use guardedsleep_core::protocol::Role;
+use guardedsleep_core::testing::SealedPeer;
 
 #[test]
 fn the_first_verification_pins_the_secret_and_shows_the_name() {
@@ -103,4 +106,69 @@ fn warnings_about_unknown_parents_are_rate_limited() {
     assert_eq!(w.count_events(BABY, m, is_unknown_parent_warning), 1);
     w.advance(200_000);
     assert!(w.count_events(BABY, m, is_unknown_parent_warning) >= 2);
+}
+
+/// Delivers an envelope without a pin tag from a PSK holder of role `from` to node `n` at each
+/// offset (ms after the first one) and tells for each whether it raised a security warning `key`.
+fn refusals_at(w: &mut World, n: usize, from: Role, key: &str, offsets: &[u64]) -> Vec<bool> {
+    let mut holder = SealedPeer::new(from, &PSK_A, 0x71);
+    let t0 = w.now;
+    offsets
+        .iter()
+        .map(|offset| {
+            if t0 + offset > w.now {
+                w.advance(t0 + offset - w.now);
+            }
+            let m = w.mark(n);
+            let here = holder.here();
+            w.inject_signal(n, "evil", here);
+            w.count_events(n, m, security_warning(key)) > 0
+        })
+        .collect()
+}
+
+/// A lone device that holds a pinned parent secret and has been running for a second.
+fn pinned_alone(role: Role) -> (World, usize) {
+    let mut w = World::empty();
+    let mut c = cfg(role, &PSK_A);
+    c.pinned_parent = Some(ParentSecret {
+        bytes: vec![0x33; 32],
+    });
+    let n = w.add_node(c);
+    w.start(n, 1);
+    w.advance(1_000);
+    (w, n)
+}
+
+// spec: pairing/warnings-are-rate-limited
+#[test]
+fn a_pinned_baby_warns_about_an_unknown_parent_once_per_300_000_ms() {
+    let (mut w, baby) = pinned_alone(Role::Baby);
+    let warned = refusals_at(
+        &mut w,
+        baby,
+        Role::Parent,
+        "unknown_parent_attempt",
+        &[0, 100_000, 299_999, 300_000],
+    );
+    assert_eq!(warned, vec![true, false, false, true]);
+    assert!(
+        w.nodes[baby].created.is_empty(),
+        "no attempt for a refused parent"
+    );
+}
+
+// spec: pairing/warnings-are-rate-limited
+#[test]
+fn a_pinned_parent_warns_about_a_foreign_baby_once_per_300_000_ms() {
+    // The window is over for a parent whose secret is acknowledged: the baby's tag is required.
+    let (mut w, parent) = pinned_alone(Role::Parent);
+    let warned = refusals_at(
+        &mut w,
+        parent,
+        Role::Baby,
+        "wrong_key_attempt",
+        &[0, 100_000, 299_999, 300_000],
+    );
+    assert_eq!(warned, vec![true, false, false, true]);
 }

@@ -4,7 +4,9 @@ use crate::common::*;
 use crate::support::{named_pair, pinned};
 use guardedsleep_core::envelope::MessageClass;
 use guardedsleep_core::link::{LinkInput, LinkState};
+use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::Role;
+use guardedsleep_core::testing::SealedPeer;
 use serde_json::json;
 
 /// Gives the nodes an invite expiry (wall-clock Unix seconds) before their first start.
@@ -30,6 +32,7 @@ fn start_with_clocks(w: &mut World, baby_s: u64, parent_s: u64) {
     w.input(PARENT, LinkInput::WallClock { unix_s: parent_s });
 }
 
+// spec: pairing/psk-holder-poses-as-the-baby-during-an-outage
 #[test]
 fn a_psk_holder_cannot_confirm_a_session_or_stop_a_pinned_parent() {
     let mut w = named_pair("Pixel 8");
@@ -62,6 +65,7 @@ fn a_psk_holder_cannot_confirm_a_session_or_stop_a_pinned_parent() {
     w.assert_both_connected();
 }
 
+// spec: pairing/secret-never-reached-the-baby
 #[test]
 fn after_the_window_the_raw_secret_is_never_sent_again_and_both_say_pair_again() {
     let mut w = windowed_pair();
@@ -101,4 +105,42 @@ fn a_baby_refuses_a_parent_pin_outside_its_invite_window() {
         "no pin after the invite expired"
     );
     assert_ne!(w.state(BABY), LinkState::Connected);
+}
+
+// spec: pairing/secret-never-reached-the-baby
+#[test]
+fn the_parent_asks_for_a_new_code_after_the_third_untagged_baby_envelope_and_not_the_second() {
+    // A parent whose secret was never acknowledged and whose invite window is over; the baby
+    // (here a PSK holder, since the real baby never pinned) answers without a pin tag.
+    let mut w = World::empty();
+    let mut parent = cfg(Role::Parent, &PSK_A);
+    parent.pinned_parent = Some(ParentSecret {
+        bytes: vec![0x33; 32],
+    });
+    parent.pin_window_until_s = Some(1_000_100);
+    let p = w.add_node(parent);
+    w.start(p, 2);
+    w.input(p, LinkInput::WallClock { unix_s: 1_000_200 });
+    w.advance(1_000);
+    let mut baby = SealedPeer::new(Role::Baby, &PSK_A, 0x71);
+    let mut untagged = |w: &mut World| {
+        let here = baby.here();
+        w.inject_signal(p, "baby", here);
+        w.status(p).cause
+    };
+    assert_ne!(
+        untagged(&mut w).as_deref(),
+        Some("baby_unrecognised"),
+        "1st"
+    );
+    assert_ne!(
+        untagged(&mut w).as_deref(),
+        Some("baby_unrecognised"),
+        "2nd"
+    );
+    assert_eq!(
+        untagged(&mut w).as_deref(),
+        Some("baby_unrecognised"),
+        "3rd"
+    );
 }

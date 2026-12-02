@@ -160,6 +160,7 @@ fn hidden_fingerprint_sdp(real: &SdpFingerprint, monitor: Dir, talk: Dir) -> Sdp
     ))
 }
 
+// spec: pairing/man-in-the-middle-after-pairing
 #[test]
 fn fingerprint_confusion_in_the_sdp_never_verifies() {
     // The relay hides the other side's real fingerprint in `s=` and presents its own on the

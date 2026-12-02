@@ -6,6 +6,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use super::common::*;
 use crate::invite::{InviteError, MAX_INVITE_BYTES};
 
+// spec: pairing/invite-over-the-size-limit
 #[test]
 fn size_limit_is_300_bytes_trimmed() {
     // Pad the host to land on the limit; labels stay at most 50 characters (valid DNS name).
@@ -37,6 +38,8 @@ fn surrounding_whitespace_is_ignored() {
     assert!(parse(&format!("  \n{}\n ", Document::expiring_at(NOW + 5).text())).is_ok());
 }
 
+// spec: pairing/expiry-boundary
+// spec: pairing/code-expires
 #[test]
 fn expiry_boundary() {
     assert!(parse(&Document::expiring_at(NOW + 1).text()).is_ok());
@@ -111,6 +114,7 @@ fn rejects_missing_or_bad_expiry() {
     assert_eq!(parse(&no_x), Err(InviteError::NotOurCode));
 }
 
+// spec: pairing/cut-off-paste
 #[test]
 fn cut_off_json_is_incomplete() {
     let t = Document::expiring_at(NOW + 5).text();
@@ -119,6 +123,7 @@ fn cut_off_json_is_incomplete() {
     assert_eq!(parse(""), Err(InviteError::IncompletePaste));
 }
 
+// spec: pairing/foreign-qr-code
 #[test]
 fn other_text_is_not_our_code() {
     for t in [
@@ -139,4 +144,25 @@ fn debug_does_not_reveal_the_key() {
     let dbg = format!("{inv:?}");
     assert!(!dbg.contains(&good_key()));
     assert!(!dbg.contains("[0, 1, 2"));
+}
+
+// spec: pairing/empty-paste
+#[test]
+fn empty_or_whitespace_only_text_is_an_incomplete_paste() {
+    for text in ["", " ", "   \n\t "] {
+        assert_eq!(parse(text), Err(InviteError::IncompletePaste), "{text:?}");
+    }
+}
+
+// spec: pairing/unknown-field
+#[test]
+fn an_unknown_field_is_ignored() {
+    let plain = Document::valid().text();
+    let with_extra = plain.replacen('{', r#"{"z":1,"#, 1);
+    assert_ne!(plain, with_extra);
+    let a = parse(&plain).unwrap();
+    let b = parse(&with_extra).unwrap();
+    assert_eq!(a.psk().as_slice(), b.psk().as_slice());
+    assert_eq!(a.mailboxes, b.mailboxes);
+    assert_eq!(a.expires_at_epoch_s, b.expires_at_epoch_s);
 }

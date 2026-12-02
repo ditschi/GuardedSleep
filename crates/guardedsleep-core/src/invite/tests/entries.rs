@@ -54,6 +54,7 @@ fn one_nostr_entry_spoils_an_otherwise_valid_invite() {
     assert_eq!(parse(&mixed), Err(InviteError::NotOurCode));
 }
 
+// spec: pairing/loopback-in-a-release-build
 #[test]
 fn dev_loopback_is_opt_in() {
     let text = Document {
