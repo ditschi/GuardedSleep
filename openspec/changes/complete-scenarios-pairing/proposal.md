@@ -11,7 +11,7 @@ The `pairing` spec is P0. An audit (2026-12-02) found 18 requirements with 25 sc
 - "One invite codec in the core": unknown fields are ignored (P4); expiry and empty-paste boundaries.
 - "Pairing persisted only after verification": "baby unit unreachable" at 20 000 ms (P5).
 - New requirement "Security warnings are rate limited": one warning per 300 000 ms (P6).
-- "Parent secret persistence": re-pair hint after 3 untagged baby attempts, baby shows `baby_needs_new_code` (P7).
+- "Parent secret persistence": `baby_unrecognised` after 3 untagged baby envelopes, the baby shows `pair_again` (P7).
 - "Encrypted storage of pairing material": a transient Keystore failure keeps the record, a lost key deletes it (P10).
 - Markers on existing tests for every other scenario, including the six requirements owned by other changes (no delta for those). "One stored pairing per role" is removed by `multi-parent-pairings`, not here (P9).
 

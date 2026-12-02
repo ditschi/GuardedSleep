@@ -2,7 +2,7 @@
 
 ### Requirement: Parent secret persistence
 
-The platform SHALL durably persist the parent secret before executing any later action that could send it, and the secret SHALL be sent only while the invite is valid. After the invite window, a parent unit whose secret the baby unit never acknowledged SHALL show that it must be paired again after 3 attempts in a row whose baby envelopes carry no pin tag.
+The platform SHALL durably persist the parent secret before executing any later action that could send it, and the secret SHALL be sent only while the invite is valid. After the invite window, a parent unit whose secret the baby unit never acknowledged SHALL show the cause `baby_unrecognised` after 3 baby envelopes or attempts in a row without a pin tag or baby proof, and the baby unit, which never pinned, SHALL show `pair_again`.
 
 #### Scenario: Acknowledgement lost before a parent restart
 
@@ -12,7 +12,7 @@ The platform SHALL durably persist the parent secret before executing any later 
 #### Scenario: Secret never reached the baby
 
 - **WHEN** the DataChannel fails right after the first verification and the parent unit restarts after the invite expired
-- **THEN** the parent unit shows that it must be paired again after the 3rd attempt without a pin tag and not after the 2nd, the baby unit shows `baby_needs_new_code`, and neither sends the secret again
+- **THEN** the parent unit shows `baby_unrecognised` after the 3rd untagged baby envelope and not after the 2nd, the baby unit shows `pair_again`, and neither sends the secret again
 
 ### Requirement: Invite rejection
 

@@ -70,11 +70,11 @@ Source: gap report of 2026-12-02 (pairing audit, base 4ecee423): 18 requirements
 
 ### Examples
 
-- confirmed: "Secret never reached the baby" (sharpened) — after the invite window, the parent counts attempts whose baby envelopes carry no pin tag; after the 3rd it shows that it must be paired again, after the 2nd not yet; the baby, which never pinned, shows `baby_needs_new_code`; the parent never sends the secret again. (core `link_pair` test)
+- confirmed: "Secret never reached the baby" (sharpened) — after the invite window, the parent counts baby envelopes without a pin tag (and attempts without a baby proof); after the 3rd its cause is `baby_unrecognised`, after the 2nd not yet; the baby, which never pinned, shows the cause `pair_again`; the parent never sends the secret again. (core `parent_pin/window.rs`)
 
 ### Questions
 
-- [x] Q9 Three untagged baby attempts after the window; baby key `baby_needs_new_code`. Owner: yes.
+- [x] Q9 Three untagged baby envelopes or proof-less attempts after the window; the baby shows that it needs a new code. Owner: yes. (Keys as built: parent `baby_unrecognised`, baby `pair_again`; the draft name `baby_needs_new_code` was a core function name, corrected 2026-12-02.)
 
 ## Rule: Encrypted storage of pairing material (P10)
 
