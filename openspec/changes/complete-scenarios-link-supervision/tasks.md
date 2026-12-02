@@ -41,9 +41,9 @@ Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p gua
 
 ## 6. Slice: noise timer and lifecycle (core, D7 values)
 
-- [ ] 6.1 Change the existing noise tests to the spec values (D7: 60 s → 120 s delay, 20 s → 30 s listen, 150 s → 10 min timer off). Red or guard: Noise nobody reacts to (119 999 / 120 000, exactly once); Timer off (failure) for 10 minutes; Minimum delay (failure) (999 / 1 000); Short noise, then quiet (D13); Quiet boundary (L + 119 999 / L + 120 000); Short knocks never reach the parent (two sounds under 1 s, 30 s apart, with the default 5 s hold).
-- [ ] 6.2 Green where red, after owner confirmation.
-- [ ] 6.3 Commit
+- [x] 6.1 Change the existing noise tests to the spec values (D7: 60 s → 120 s delay, 20 s → 30 s listen, 150 s → 10 min timer off). Red or guard: Noise nobody reacts to (119 999 / 120 000, exactly once); Timer off (failure) for 10 minutes; Minimum delay (failure) (999 / 1 000); Short noise, then quiet (D13); Quiet boundary (L + 119 999 / L + 120 000); Short knocks never reach the parent (two sounds under 1 s, 30 s apart, with the default 5 s hold).
+- [x] 6.2 Green where red, after owner confirmation. All guards: the delay is a platform input (Android default 2 min = 120 s) and `NOISE_EVENT_QUIET_MS` already is 120 000; no code change.
+- [x] 6.3 Commit
 
 ## 7. Slice: simulation
 
