@@ -1,6 +1,9 @@
 //! Forged, reflected and mismatching proofs, keys and certificates.
 
 use crate::common::*;
+use crate::handshake::{
+    answer, applies_a_description, baby_waiting_for_an_answer, creates_attempt, offer,
+};
 use crate::support::joined_link;
 use guardedsleep_core::envelope::MessageClass;
 use guardedsleep_core::link::{Link, LinkAction, LinkEvent, LinkInput, LinkState};
@@ -365,4 +368,28 @@ fn an_unsealed_stop_notice_never_stops_a_verified_link() {
             assert_eq!(w.state(node), LinkState::Connected);
         }
     }
+}
+
+#[test]
+fn a_strangers_frame_with_a_fresh_aid_is_still_refused() {
+    // spec: link-supervision/answers-name-their-offer
+    // The list of closed attempts only drops frames; a fresh `aid` is no credential.
+    let fresh = "9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e9e";
+    let stranger = |payload: &Value| LinkInput::MailboxFrame {
+        id: 0,
+        bytes: json!({"type":"signal","from":"stranger","payload":payload}).to_string(),
+    };
+    // Parent: an unsealed offer and candidate with a never seen `aid`.
+    let (mut link, _baby, attempt) = parent_with_an_unverified_attempt();
+    for payload in [offer(fresh), ice_for(fresh)] {
+        let acts = link.handle(10, stranger(&payload));
+        assert!(!creates_attempt(&acts), "{payload}");
+        assert_eq!(add_ice_calls(&acts), 0, "{payload}");
+        assert_eq!(link.live_attempt(), Some(attempt), "{payload}");
+    }
+    // Baby: an unsealed answer that names the live attempt, with a fresh `aid` of its own.
+    let (mut link, _parent, attempt, aid, t) = baby_waiting_for_an_answer();
+    let acts = link.handle(t + 10, stranger(&answer(fresh, Some(&aid))));
+    assert_eq!(applies_a_description(&acts), 0);
+    assert_eq!(link.live_attempt(), Some(attempt));
 }

@@ -76,7 +76,7 @@ fn asks_for_an_offer(link: &mut Link, peer: &mut SealedPeer, from: &str, at: u64
 
 const REQUEST_AID: &str = "0a0b0c0d0e0f10111213141516171819";
 
-fn creates_attempt(acts: &[LinkAction]) -> bool {
+pub(crate) fn creates_attempt(acts: &[LinkAction]) -> bool {
     acts.iter()
         .any(|a| matches!(a, LinkAction::CreateAttempt { .. }))
 }
@@ -238,3 +238,197 @@ fn an_offer_answering_an_older_request_gets_a_fresh_aid() {
 }
 
 const OFFER_AID: &str = "1f2e3d4c5b6a79880918273645546372";
+
+const OFFER_SDP: &str = "v=0\r\nm=audio 9 X 1\r\na=sendonly\r\nm=audio 9 X 1\r\na=recvonly\r\na=fingerprint:sha-256 AA\r\n";
+
+fn answer_sdp() -> String {
+    format!(
+        "v=0\r\nm=audio 9 X 1\r\na=recvonly\r\nm=audio 9 X 1\r\na=sendonly\r\na=fingerprint:sha-256 {}\r\n",
+        colon_fingerprint(&"ab".repeat(32))
+    )
+}
+
+/// An answer of the parent's attempt `aid`; `re` is left out of the frame when `None` (an answer
+/// as clients sent it before D9). Built by hand: the core does not name the offer yet.
+pub(crate) fn answer(aid: &str, re: Option<&str>) -> Value {
+    let mut m = json!({"type":"sdp","aid":aid,"sdp":{"type":"answer","sdp":answer_sdp()}});
+    if let Some(re) = re {
+        m["re"] = json!(re);
+    }
+    m
+}
+
+pub(crate) fn offer(aid: &str) -> Value {
+    json!({"type":"sdp","aid":aid,"sdp":{"type":"offer","sdp":OFFER_SDP}})
+}
+
+fn ice(aid: &str) -> Value {
+    json!({"type":"ice","aid":aid,"candidate":{"candidate":"c","sdpMid":"0","sdpMLineIndex":0}})
+}
+
+pub(crate) fn applies_a_description(acts: &[LinkAction]) -> usize {
+    acts.iter()
+        .filter(|a| matches!(a, LinkAction::SetRemoteDescription { .. }))
+        .count()
+}
+
+fn applies_a_candidate(acts: &[LinkAction]) -> usize {
+    acts.iter()
+        .filter(|a| matches!(a, LinkAction::AddIceCandidate { .. }))
+        .count()
+}
+
+/// The baby offers unasked at some tick; its attempt's handle and `aid` once the platform
+/// reported the local offer.
+fn baby_offers(link: &mut Link, from: u64) -> (u32, String, u64) {
+    for t in (from..from + 60_000).step_by(500) {
+        let acts = link.handle(t, LinkInput::Tick);
+        link.handle(
+            t,
+            LinkInput::MailboxFrame {
+                id: 0,
+                bytes: json!({"type":"pong"}).to_string(),
+            },
+        );
+        if creates_attempt(&acts) {
+            let attempt = link.live_attempt().expect("live attempt");
+            let acts = link.handle(
+                t,
+                LinkInput::AttemptLocalDescription {
+                    attempt,
+                    sdp_type: "offer".into(),
+                    sdp: OFFER_SDP.into(),
+                },
+            );
+            let sent = sent_messages(&acts, "p", "sdp");
+            let aid = sent[0]["aid"].as_str().expect("offer aid").to_owned();
+            return (attempt, aid, t);
+        }
+    }
+    panic!("the baby never offered");
+}
+
+/// A baby `Link` with a confirmed parent "p" and a live attempt 1 that offered and waits for its
+/// answer. Returns the link, the parent, attempt 1's handle and `aid`, and the time.
+pub(crate) fn baby_waiting_for_an_answer() -> (Link, SealedPeer, u32, String, u64) {
+    let (mut link, _) = joined_link(Role::Baby, "b");
+    let mut parent = SealedPeer::new(Role::Parent, &PSK_A, 21);
+    handshake(&mut link, 3, &mut parent, "p");
+    let (attempt, aid, t) = baby_offers(&mut link, 500);
+    (link, parent, attempt, aid, t)
+}
+
+/// Attempt 1 failed and attempt 2 offered; returns the link, the parent, attempt 2's handle and
+/// `aid`, attempt 1's `aid`, and the time.
+fn baby_with_a_replaced_attempt() -> (Link, SealedPeer, u32, String, String, u64) {
+    let (mut link, parent, first, first_aid, t) = baby_waiting_for_an_answer();
+    link.handle(
+        t + 1,
+        LinkInput::AttemptPcState {
+            attempt: first,
+            state: "failed".into(),
+        },
+    );
+    let (second, second_aid, t) = baby_offers(&mut link, t + 500);
+    assert_ne!(second, first, "a new handle");
+    assert_ne!(second_aid, first_aid, "a new aid");
+    (link, parent, second, second_aid, first_aid, t)
+}
+
+const PARENT_AID_1: &str = "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1";
+const PARENT_AID_2: &str = "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2";
+
+#[test]
+#[ignore = "red: late answer for a replaced attempt - the baby binds an answer that names another attempt"]
+fn a_late_answer_for_a_replaced_attempt_is_dropped_and_the_real_answer_binds() {
+    // spec: link-supervision/late-answer-for-a-replaced-attempt
+    let (mut link, mut parent, second, second_aid, first_aid, t) = baby_with_a_replaced_attempt();
+    let late = parent.say(
+        MessageClass::Description,
+        &answer(PARENT_AID_1, Some(&first_aid)),
+    );
+    let acts = link.handle(t + 10, signal_frame("p", &late));
+    assert_eq!(
+        applies_a_description(&acts),
+        0,
+        "the answer for attempt 1 must not bind to attempt 2"
+    );
+    let real = parent.say(
+        MessageClass::Description,
+        &answer(PARENT_AID_2, Some(&second_aid)),
+    );
+    let acts = link.handle(t + 20, signal_frame("p", &real));
+    assert_eq!(applies_a_description(&acts), 1, "the real answer binds");
+    assert_eq!(link.live_attempt(), Some(second));
+}
+
+#[test]
+#[ignore = "red: answer without re (failure) - the baby binds answers without or with a foreign re"]
+fn an_answer_without_a_matching_re_is_dropped_and_the_attempt_keeps_waiting() {
+    // spec: link-supervision/answer-without-re-failure
+    for re in [None, Some("0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f")] {
+        let (mut link, mut parent, attempt, _aid, t) = baby_waiting_for_an_answer();
+        let sent = parent.say(MessageClass::Description, &answer(PARENT_AID_1, re));
+        let acts = link.handle(t + 10, signal_frame("p", &sent));
+        assert_eq!(applies_a_description(&acts), 0, "re {re:?} must be dropped");
+        assert_eq!(link.live_attempt(), Some(attempt), "re {re:?}");
+        assert!(
+            acts.iter().all(|a| !matches!(a, LinkAction::Emit { .. })),
+            "re {re:?}: nothing is reported"
+        );
+    }
+}
+
+#[test]
+#[ignore = "red: a failed attempt is never resumed - a late answer naming attempt 1 binds to attempt 2"]
+fn signaling_of_a_failed_attempt_never_resumes_the_baby_attempt() {
+    // spec: link-supervision/a-failed-attempt-is-never-resumed
+    // Baby: attempt 1 failed, attempt 2 waits. A late offer, answer and candidate name attempt 1.
+    let (mut link, mut parent, second, _second_aid, first_aid, t) = baby_with_a_replaced_attempt();
+    for (class, late) in [
+        (MessageClass::Description, offer(&first_aid)),
+        (
+            MessageClass::Description,
+            answer(PARENT_AID_1, Some(&first_aid)),
+        ),
+        (MessageClass::Candidates, ice(&first_aid)),
+    ] {
+        let sent = parent.say(class, &late);
+        let acts = link.handle(t + 10, signal_frame("p", &sent));
+        assert_eq!(applies_a_description(&acts), 0, "baby, {late}");
+        assert_eq!(applies_a_candidate(&acts), 0, "baby, {late}");
+        assert!(!creates_attempt(&acts), "baby, {late}");
+        assert_eq!(link.live_attempt(), Some(second), "baby, {late}");
+    }
+}
+
+#[test]
+#[ignore = "red: a failed attempt is never resumed - a late offer of attempt 1 replaces the parent attempt"]
+fn signaling_of_a_failed_attempt_never_replaces_the_parent_attempt() {
+    // spec: link-supervision/a-failed-attempt-is-never-resumed
+    // The baby's attempt 1 was replaced by attempt 2; its late offer and candidate arrive after
+    // the parent adopted attempt 2.
+    let (mut link, _) = joined_link(Role::Parent, "p");
+    let mut baby = SealedPeer::new(Role::Baby, &PSK_A, 21);
+    handshake(&mut link, 3, &mut baby, "b");
+    let (first_aid, second_aid) = (OFFER_AID, "2f2e3d4c5b6a79880918273645546372");
+    let sent = baby.say(MessageClass::Description, &offer(first_aid));
+    link.handle(4, signal_frame("b", &sent));
+    let sent = baby.say(MessageClass::Description, &offer(second_aid));
+    assert!(creates_attempt(&link.handle(5, signal_frame("b", &sent))));
+    let live = link.live_attempt().expect("attempt for offer 2");
+    for (class, late) in [
+        (MessageClass::Description, offer(first_aid)),
+        (MessageClass::Candidates, ice(first_aid)),
+    ] {
+        let sent = baby.say(class, &late);
+        let acts = link.handle(6, signal_frame("b", &sent));
+        assert!(!creates_attempt(&acts), "parent, {late}");
+        assert_eq!(applies_a_candidate(&acts), 0, "parent, {late}");
+        assert_eq!(link.live_attempt(), Some(live), "parent, {late}");
+    }
+    // Control: attempt 2's own candidate is still applied.
+    let sent = baby.say(MessageClass::Candidates, &ice(second_aid));
+    let acts = link.handle(7, signal_frame("b", &sent));
+    assert_eq!(applies_a_candidate(&acts), 1);
+}
