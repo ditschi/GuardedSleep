@@ -2,6 +2,7 @@
   "schema": "gs-scenario/1",
   "id": "single-attempt-setup",
   "description": "A clean setup over one relay builds exactly one attempt per side: the baby waits briefly for the parent's request for an offer instead of offering at the same moment, so the two do not cross and nobody builds an attempt that the other side replaces.",
+  "spec": "link-supervision/clean-setup-builds-one-attempt",
   "seed": 1,
   "peers": [
     {
