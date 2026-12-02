@@ -57,7 +57,6 @@ fn parent_with_a_baby() -> (Link, SealedPeer) {
 proptest! {
     // spec: link-supervision/answers-name-their-offer
     #[test]
-    #[ignore = "red: closed attempts never resumed - the core remembers no closed aid"]
     fn at_most_the_last_8_closed_attempts_are_remembered(
         base in 0u64..1_000_000,
         n in 10u64..=14,

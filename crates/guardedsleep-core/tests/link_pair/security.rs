@@ -86,7 +86,12 @@ fn reflected_proof_never_verifies_and_baby_stays_unverified() {
         "v=0\r\nm=audio 9 X 1\r\na=recvonly\r\nm=audio 9 X 1\r\na=sendonly\r\na=fingerprint:sha-256 {}\r\n",
         colon_fingerprint(&"ab".repeat(32))
     );
-    let answer = json!({"type":"sdp","aid":"66666666666666666666666666666666","sdp":{"type":"answer","sdp":answer_sdp}});
+    let offer_aid = w
+        .sent_of(BABY, "sdp")
+        .last()
+        .and_then(|(m, _)| m["aid"].as_str().map(str::to_owned))
+        .expect("the baby's offer names its attempt");
+    let answer = json!({"type":"sdp","aid":"66666666666666666666666666666666","re":offer_aid,"sdp":{"type":"answer","sdp":answer_sdp}});
     w.impostor_says(atk, BABY, MessageClass::Description, &answer);
     let acts = w.nodes[BABY]
         .link

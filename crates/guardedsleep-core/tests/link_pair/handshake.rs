@@ -339,7 +339,6 @@ const PARENT_AID_1: &str = "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1";
 const PARENT_AID_2: &str = "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2";
 
 #[test]
-#[ignore = "red: late answer for a replaced attempt - the baby binds an answer that names another attempt"]
 fn a_late_answer_for_a_replaced_attempt_is_dropped_and_the_real_answer_binds() {
     // spec: link-supervision/late-answer-for-a-replaced-attempt
     let (mut link, mut parent, second, second_aid, first_aid, t) = baby_with_a_replaced_attempt();
@@ -363,7 +362,6 @@ fn a_late_answer_for_a_replaced_attempt_is_dropped_and_the_real_answer_binds() {
 }
 
 #[test]
-#[ignore = "red: answer without re (failure) - the baby binds answers without or with a foreign re"]
 fn an_answer_without_a_matching_re_is_dropped_and_the_attempt_keeps_waiting() {
     // spec: link-supervision/answer-without-re-failure
     for re in [None, Some("0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f")] {
@@ -380,7 +378,6 @@ fn an_answer_without_a_matching_re_is_dropped_and_the_attempt_keeps_waiting() {
 }
 
 #[test]
-#[ignore = "red: a failed attempt is never resumed - a late answer naming attempt 1 binds to attempt 2"]
 fn signaling_of_a_failed_attempt_never_resumes_the_baby_attempt() {
     // spec: link-supervision/a-failed-attempt-is-never-resumed
     // Baby: attempt 1 failed, attempt 2 waits. A late offer, answer and candidate name attempt 1.
@@ -403,7 +400,6 @@ fn signaling_of_a_failed_attempt_never_resumes_the_baby_attempt() {
 }
 
 #[test]
-#[ignore = "red: a failed attempt is never resumed - a late offer of attempt 1 replaces the parent attempt"]
 fn signaling_of_a_failed_attempt_never_replaces_the_parent_attempt() {
     // spec: link-supervision/a-failed-attempt-is-never-resumed
     // The baby's attempt 1 was replaced by attempt 2; its late offer and candidate arrive after

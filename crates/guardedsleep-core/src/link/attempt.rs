@@ -3,10 +3,10 @@
 //! `close_attempt` always comes before the `create_attempt` that replaces it.
 
 use super::LinkAction;
-use super::constants::FIRST_PAIRING_MISMATCHES;
+use super::constants::{CLOSED_ATTEMPTS_REMEMBERED, FIRST_PAIRING_MISMATCHES};
 use super::event::{LinkEvent, emit};
 use super::message_keys::HINT_RECOVERY;
-use super::state::{Link, Live, Mode};
+use super::state::{ClosedAttempt, Link, Live, Mode};
 use crate::attempt::{Attempt, AttemptConfig, AttemptEvent, DEFAULT_ATTEMPT_TIMEOUT_MS};
 use crate::protocol::{Role, SignalPayload};
 use crate::time::DurationMs;
@@ -107,6 +107,28 @@ impl Link {
         self.flow.live = Some(Live { attempt });
     }
 
+    fn remember_closed(&mut self, l: &Live) {
+        let offer = (self.cfg.role == Role::Parent)
+            .then(|| l.attempt.remote_aid().map(str::to_owned))
+            .flatten();
+        let closed = &mut self.flow.closed;
+        if closed.len() == CLOSED_ATTEMPTS_REMEMBERED {
+            closed.pop_front();
+        }
+        closed.push_back(ClosedAttempt {
+            own: l.attempt.own_aid().to_owned(),
+            offer,
+        });
+    }
+
+    /// `aid` belongs to a closed attempt. Only ever a reason to drop a frame.
+    pub(super) fn is_closed_aid(&self, aid: &str) -> bool {
+        self.flow
+            .closed
+            .iter()
+            .any(|c| c.own == aid || c.offer.as_deref() == Some(aid))
+    }
+
     pub(super) fn close_live(&mut self, out: &mut Vec<LinkAction>) {
         // Talk-back first: the speaker stops and the microphone closes on every path that drops
         // the live attempt (loss, mismatch, stop, release, re-pair, the close before a create).
@@ -115,6 +137,7 @@ impl Link {
         self.env.resend = None;
         self.ice.buf = None;
         if let Some(l) = self.flow.live.take() {
+            self.remember_closed(&l);
             out.push(LinkAction::CloseAttempt {
                 attempt: l.attempt.handle(),
             });

@@ -172,6 +172,16 @@ pub(super) struct AttemptFlow {
     /// the parent sends as soon as it hears the baby) normally comes first and one attempt serves
     /// the setup.
     pub(super) ready_since: Option<u64>,
+    /// The ids of the last [`CLOSED_ATTEMPTS_REMEMBERED`] closed attempts, newest last.
+    pub(super) closed: VecDeque<ClosedAttempt>,
+}
+
+/// The attempt ids that frames of a closed attempt can carry.
+pub(super) struct ClosedAttempt {
+    pub(super) own: String,
+    /// The offer id of the peer's attempt. Kept by the parent only: a baby's answer is already
+    /// bound by its `re`, and a request id may legitimately come back.
+    pub(super) offer: Option<String>,
 }
 
 impl Envelopes {
@@ -197,6 +207,7 @@ impl Default for AttemptFlow {
             outstanding: None,
             pending_request: None,
             ready_since: None,
+            closed: VecDeque::new(),
         }
     }
 }
