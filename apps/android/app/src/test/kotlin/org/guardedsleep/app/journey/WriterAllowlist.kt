@@ -41,8 +41,8 @@ object WriterAllowlist {
             "ParentMonitorState.afterTalkListenUntilElapsedMs" to TALK,
             "ParentMonitorState.noisePause" to TALK,
             "ParentMonitorState.roomActiveSinceWallMs" to
-                "needs the baby to hear short repeated sounds; proven by AcceptanceTest and " +
-                    "ParentModelTest (audio-monitoring room activity)",
+                "$NOT_DRIVEN; proven by AcceptanceTest and ParentModelTest " +
+                    "(audio-monitoring room activity)",
             "ParentMonitorState.talkAudibleUncertain" to TALK,
             "ParentMonitorState.talkEnd" to TALK,
             "ParentMonitorState.talkMicSilent" to TALK,

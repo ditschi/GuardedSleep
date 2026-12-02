@@ -304,7 +304,7 @@ data class ParentMonitorState(
     val noiseAlertActive: Boolean = false,
     /**
      * Start of the current room activity (`audio-monitoring` "Room activity is calm"); null while
-     * the room is not active, the link is down or it is unknown. Compile-only stub until 4.2.
+     * the room is not active, the link is down or it is unknown.
      */
     val roomActiveSinceWallMs: Long? = null,
     val listen: ListenMode = ListenMode.OFF,
