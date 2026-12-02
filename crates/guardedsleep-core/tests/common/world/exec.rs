@@ -38,11 +38,11 @@ impl World {
 
     fn exec_mailbox(&mut self, n: usize, a: LinkAction) {
         match a {
-            // Only the relay has a fake server here.
+            // Only mailbox 0 has a fake server here; the others are logged for the test.
             LinkAction::OpenMailbox { id: 0, .. } => self.open_signaling(n),
             LinkAction::CloseMailbox { id: 0 } => self.close_signaling(n),
             LinkAction::MailboxSend { id: 0, frame } => self.node_to_server(n, &frame),
-            _ => {}
+            other => self.nodes[n].other_mailbox_log.push((self.now, other)),
         }
     }
 

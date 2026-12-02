@@ -116,6 +116,11 @@ pub struct Node {
     pub parent_proof: ProofFault,
     /// The same for this node's `baby_proof` messages.
     pub baby_proof: ProofFault,
+    /// The same for this node's `pair_proof` messages (the pairing proof of an attempt).
+    pub pair_proof: ProofFault,
+    /// The actions for mailboxes other than id 0 (which has the fake relay), with the time: the
+    /// test answers them by hand.
+    pub other_mailbox_log: Vec<(u64, LinkAction)>,
     /// This node never sends its `pin_ack` (a lost acknowledgement).
     pub drop_pin_ack: bool,
     /// This node never sends its `parent_pin`: the baby stays unpinned on a verified attempt.
@@ -160,6 +165,8 @@ impl Node {
             create_times: Vec::new(),
             parent_proof: ProofFault::None,
             baby_proof: ProofFault::None,
+            pair_proof: ProofFault::None,
+            other_mailbox_log: Vec::new(),
             drop_pin_ack: false,
             drop_parent_pin: false,
             drop_heartbeats: false,
@@ -188,6 +195,7 @@ impl Node {
             ("\"heartbeat\"", withhold(self.drop_heartbeats)),
             ("\"parent_proof\"", self.parent_proof),
             ("\"baby_proof\"", self.baby_proof),
+            ("\"pair_proof\"", self.pair_proof),
         ];
         table
             .into_iter()
