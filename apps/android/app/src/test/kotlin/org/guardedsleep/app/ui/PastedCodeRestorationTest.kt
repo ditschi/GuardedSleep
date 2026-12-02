@@ -2,10 +2,10 @@ package org.guardedsleep.app.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.junit4.StateRestorationTester
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.screens.PairParentScreen
 import org.junit.Assert.assertEquals
