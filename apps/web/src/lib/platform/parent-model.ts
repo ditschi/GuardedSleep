@@ -92,6 +92,8 @@ export class ParentModel {
   private remoteLevel = 0;
   private remoteAt = Number.NEGATIVE_INFINITY;
   private heartbeatRms = 0;
+  /** Wall time the baby room's activity began; kept while heartbeats say active. */
+  private roomActiveSinceWall: number | null = null;
   private heartbeatAt = Number.NEGATIVE_INFINITY;
   private lastLoudLevelAt = Number.NEGATIVE_INFINITY;
 
@@ -133,6 +135,10 @@ export class ParentModel {
     peer_heartbeat: (e, now) => {
       this.heartbeatRms = e.rms ?? 0;
       this.heartbeatAt = now;
+      this.roomActiveSinceWall = e.active
+        ? (this.roomActiveSinceWall ?? this.clock.wallMs())
+        : null;
+      this.publish(now);
     },
     peer_status: (e, now) => this.onPeerStatus(e.status, now),
     low_battery: (e) => this.sink.notice({ type: "low_battery", pct: e.pct, critical: e.critical }),
@@ -185,6 +191,7 @@ export class ParentModel {
     this.testUntilElapsed = null;
     this.remoteLevel = 0;
     this.heartbeatRms = 0;
+    this.roomActiveSinceWall = null;
     this.heartbeatAt = Number.NEGATIVE_INFINITY;
     this.listen.mode = "off";
     this.monitoringSince = null;
@@ -240,7 +247,10 @@ export class ParentModel {
     this.peerAbsentSince = status.cause === "peer_absent" ? (this.peerAbsentSince ?? now) : null;
     if (next === "connected" && prev !== "connected") this.onConnected(prev, now);
     else if (next !== "connected" && prev === "connected") this.onDisconnected();
-    if (next !== "connected") this.quiet.clear();
+    if (next !== "connected") {
+      this.quiet.clear();
+      this.roomActiveSinceWall = null;
+    }
     if (next === "stopped") this.remoteLevel = 0;
     this.publishLink(now);
     this.publish(now);
@@ -478,6 +488,7 @@ export class ParentModel {
       babyThreshold: this.peerStatus?.noise_threshold ?? null,
       level: this.phase === "connected" ? this.meter(now) : 0,
       quietSinceWallMs: this.quiet.wall,
+      roomActiveSinceWallMs: this.roomActiveSinceWall,
       noiseAlertActive: this.tracker.active,
       listen: this.listen.mode,
       snoozedUntilWallMs: this.snoozeState.untilWall,

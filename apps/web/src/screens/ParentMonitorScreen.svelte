@@ -116,6 +116,8 @@
     switch (headline.kind) {
       case "all_quiet":
         return $t("native.ui.parent.allQuietSince", { time: clock(headline.sinceWallMs) });
+      case "room_active":
+        return $t("native.ui.parent.roomActiveSince", { time: clock(headline.sinceWallMs) });
       case "sound_since":
         return $t("native.ui.parent.soundSince", { time: clock(headline.sinceWallMs) });
       case "sound_at":
@@ -376,7 +378,12 @@
       <SoundGate onunlock={unlockSound} />
     {:else}
       <div class="gs-hero">
-        <h1 tabindex="-1" data-route-heading class="gs-headline" data-testid="parent_headline">
+        <h1
+          tabindex="-1"
+          data-route-heading
+          class="gs-headline"
+          data-testid={headline.kind === "room_active" ? "room_activity" : "parent_headline"}
+        >
           {headlineText}
         </h1>
         {#if monitoringFor !== null}

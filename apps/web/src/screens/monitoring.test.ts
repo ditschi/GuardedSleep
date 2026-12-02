@@ -12,6 +12,9 @@ import {
   parentController,
   resetScreenAfterEach,
 } from "../test/screen-fixtures";
+import { get } from "svelte/store";
+import { locale } from "../lib/i18n/store";
+import { formatClock } from "../lib/ui/format";
 import { durationOf, elapsedAt } from "../lib/time";
 
 resetScreenAfterEach();
@@ -519,9 +522,9 @@ describe("pause undo", () => {
 describe("room activity on the monitor", () => {
   const activeSince = (): number => Date.now() - 120_000;
 
-  async function openActive() {
+  async function openActive(since: number = activeSince()) {
     const c = parentController();
-    c.parent.update((p) => ({ ...p, roomActiveSinceWallMs: activeSince() }));
+    c.parent.update((p) => ({ ...p, roomActiveSinceWallMs: since }));
     open("/parent", c);
     const line = await screen.findByTestId("room_activity");
     return { c, line };
@@ -529,9 +532,11 @@ describe("room activity on the monitor", () => {
 
   // spec: audio-monitoring/parent-sees-room-activity
   it("shows the calm line instead of 'All quiet' and plays no alert sound", async () => {
-    const { c, line } = await openActive();
-    expect(line).toHaveTextContent(/Activity in the room since \d/);
-    expect(screen.queryByText(/All quiet since/)).toBeNull();
+    const since = activeSince();
+    const { c, line } = await openActive(since);
+    // Selected by id; the time is built with the formatter the screen uses, not matched as copy.
+    expect(line).toHaveTextContent(formatClock(since, get(locale)));
+    expect(screen.queryByTestId("parent_headline")).toBeNull();
     expect(c.calls.map((x) => x[0])).not.toContain("stopAlertSound");
   });
 

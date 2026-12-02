@@ -29,9 +29,9 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: audio-m
 
 ## 5. Slice: the same three scenarios on the web
 
-- [ ] 5.1 Red: Vitest in `apps/web/src/lib/platform/parent-model.test.ts` and `apps/web/src/lib/ui/parent-view.test.ts` (and a monitoring screen test by test id `room_activity`): line shown, alert precedence, no line on the baby, no alert sound while active, line gone when disconnected. Same markers plus `activity-is-no-alarm`, `activity-ends-with-the-link`.
-- [ ] 5.2 Green: `models.ts`, `parent-model.ts`, `parent-view.ts`, monitoring screen.
-- [ ] 5.3 Commit with the test green
+- [x] 5.1 Red: Vitest in `apps/web/src/lib/platform/parent-model.test.ts` and `apps/web/src/lib/ui/parent-view.test.ts` (and a monitoring screen test by test id `room_activity`): line shown, alert precedence, no line on the baby, no alert sound while active, line gone when disconnected. Same markers plus `activity-is-no-alarm`, `activity-ends-with-the-link`.
+- [x] 5.2 Green: `models.ts`, `parent-model.ts`, `parent-view.ts`, monitoring screen.
+- [x] 5.3 Commit with the test green
 
 ## 6. Close
 
