@@ -1,0 +1,32 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Forgetting a parent device on the baby unit
+
+After kiosk unlock, the baby unit SHALL allow renaming any saved parent device at any time, and forgetting a parent device whenever that parent device is not connected, also while monitoring. For a connected parent device the sheet SHALL say "Connected now. You can forget it when it is not connected." instead of Forget.
+
+#### Scenario: Forget a parent while the baby device is not monitoring
+
+- **WHEN** the baby device is not monitoring and the user forgets parent B
+- **THEN** B's pairing and key are deleted and parent A stays saved
+
+#### Scenario: Forget a parent that is not connected during the night
+
+- **WHEN** the baby device monitors with parent A connected and the user forgets parent B, which is saved but not connected, after kiosk unlock
+- **THEN** B's pairing and key are deleted and A keeps listening without interruption
+
+#### Scenario: Connected parent cannot be forgotten
+
+- **WHEN** the user opens the sheet of parent A while A is connected
+- **THEN** the sheet shows "Connected now. You can forget it when it is not connected." and no Forget
+
+#### Scenario: Rename on the baby device
+
+- **WHEN** the user renames the connected parent A after kiosk unlock
+- **THEN** the new name is shown and A keeps listening
+
+#### Scenario: Forgotten parent can no longer connect (failure)
+
+- **WHEN** parent B, forgotten on the baby device, starts monitoring again
+- **THEN** the baby device never accepts B, and B escalates as a lost connection and shows the troubleshooter
