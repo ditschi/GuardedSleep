@@ -58,16 +58,9 @@ Activity SHALL NOT start an escalation, extend a noise event, appear in the miss
 - **WHEN** the room is active for 10 minutes without a noise alert
 - **THEN** no escalation, no noise event, no sound, vibration or notification follow, and the missed-events report does not count it
 
-## MODIFIED Requirements
+### Requirement: Room activity line
 
-### Requirement: Parent monitoring screen
-
-While connected, the parent screen SHALL show a live level meter, the baby unit's battery and charging state, and "All quiet since {time}" when there was no recent noise. While the baby room is active and no noise alert runs, the screen SHALL show the calm line "Activity in the room since {time}" (test id `room_activity`) instead of "All quiet since", in normal colours, never safety colours. A running noise alert SHALL take precedence over the activity line. "All quiet" SHALL NOT be shown while disconnected, and after a recovery only when the missed-events report covers the whole outage. The baby device SHALL NOT show the activity line.
-
-#### Scenario: Reconnected after the baby process restarted
-
-- **WHEN** the link recovers and the missed-events report is incomplete
-- **THEN** the parent does not see "All quiet since" for the outage
+While connected, the baby room is active and no noise alert runs, the parent screen SHALL show the calm line "Activity in the room since {time}" (test id `room_activity`) in normal colours, never safety colours. A running noise alert SHALL take precedence over the activity line. The baby device SHALL NOT show the activity line.
 
 #### Scenario: Parent sees room activity
 
@@ -84,3 +77,14 @@ While connected, the parent screen SHALL show a live level meter, the baby unit'
 
 - **WHEN** the baby room is active
 - **THEN** the baby device shows no activity line
+
+## MODIFIED Requirements
+
+### Requirement: Parent monitoring screen
+
+While connected, the parent screen SHALL show a live level meter, the baby unit's battery and charging state, and "All quiet since {time}" when there was no recent noise and the room activity line (requirement "Room activity line") is not shown. "All quiet" SHALL NOT be shown while disconnected, and after a recovery only when the missed-events report covers the whole outage.
+
+#### Scenario: Reconnected after the baby process restarted
+
+- **WHEN** the link recovers and the missed-events report is incomplete
+- **THEN** the parent does not see "All quiet since" for the outage

@@ -20,7 +20,7 @@ None.
 
 ### Modified Capabilities
 
-- `audio-monitoring`: new requirement "Room activity"; "Parent monitoring screen" shows the activity line instead of "All quiet since".
+- `audio-monitoring`: new requirements "Room activity measure", "Room activity transport", "Room activity is calm" and "Room activity line"; "Parent monitoring screen" hides "All quiet since" while the activity line is shown.
 
 ## Impact
 

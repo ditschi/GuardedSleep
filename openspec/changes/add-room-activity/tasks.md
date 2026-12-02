@@ -35,6 +35,6 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: audio-m
 
 ## 6. Close
 
-- [ ] 6.1 `just spec-check`, `just mutants` (zero survivors in the changed core code), `059-design-atdd` review
-- [ ] 6.2 refactor-scout in diff mode, accepted findings fixed
+- [x] 6.1 `just spec-check`, `just mutants` (zero survivors in the changed core code), `059-design-atdd` review
+- [x] 6.2 refactor-scout in diff mode, accepted findings fixed
 - [ ] 6.3 `just lint`, `just test`; PR (ask the owner before merging)
