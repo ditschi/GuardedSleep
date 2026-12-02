@@ -11,6 +11,9 @@ It may change a core concept where the owner decides a divergence in favour of n
 - Every requirement of `link-supervision` gets confirmed scenarios with exact values; safety requirements get at least one failure scenario.
 - Contradictions between spec and code are decided one by one (example map, "Divergences"); by default the spec is rewritten to match the code, code changes only where the owner decides so.
 - The duplicate scenario is removed from "Supervision lives only in the core Link" and kept once, rewritten, under "A verified attempt is closed only by its own failure".
+- New requirement "Answers name their offer" (D9): answers carry `re` with the offer's `aid`, and both sides drop signaling for their last 8 closed attempts. **Protocol change**: an older parent cannot connect to a newer baby (accepted for alpha, see design).
+- The parent setup screen names the single point of failure in one catalogue sentence (D12), on Android and web.
+- "Try again" leaves the scenario "No direct path between the networks" of `signaling-relay` (D11); "Try now" and an "own relay outdated" hint become backlog `IDEA`s (D10/D11).
 - Existing tests that already prove a scenario get `spec: link-supervision/<slug>` markers; missing tests are written at the core, simulation or DSL seam. The change sets `x-spec-check: enforce`.
 
 Tier: T0 (alpha). Out of scope: other capabilities (`pairing`, `parent-alerts`, `audio-monitoring` get their own `complete-scenarios-*` change), new features, the web client beyond markers on existing tests.
@@ -25,8 +28,9 @@ None.
 
 ### Modified Capabilities
 
-- `link-supervision`: scenarios added, made concrete or rewritten to the decided behaviour; the duplicate removed.
+- `link-supervision`: scenarios added, made concrete or rewritten to the decided behaviour; the duplicate removed; requirement "Answers name their offer" added.
+- `signaling-relay`: "Client ICE configuration" no longer promises a "Try again" action.
 
 ## Impact
 
-Tests in `crates/guardedsleep-core/tests`, `crates/guardedsleep-sim/scenarios`, `apps/android/app/src/test` (acceptance DSL). Core code only where a divergence is decided in favour of new behaviour.
+Tests in `crates/guardedsleep-core/tests`, `crates/guardedsleep-sim/scenarios`, `apps/android/app/src/test` (acceptance DSL). Core protocol (`re` on answers, vectors, traces) and attempt bookkeeping for D9; `locales/*.json` plus Android and web setup screens for D12; `docs/backlog.md`. Other core code only where a divergence is decided in favour of new behaviour.
