@@ -63,8 +63,8 @@ Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p gua
 
 ## 9a. Slice: signaling-relay ICE configuration
 
-- [ ] 9a.1 Red or guard: Default install (the ICE servers of a fresh install name only the signaling hosts of the pairing: core ICE config test plus `LinkConfigFactory` and `link-config.ts`); Public STUN not chosen (no host of `data/stun-servers.json` in the ICE list unless the user picked one); No direct path between the networks (cause `media_blocked` with its same-Wi-Fi hint and the "Try now" action (D15), on Android by test tag and on web by test id). Markers `signaling-relay/<slug>`.
-- [ ] 9a.2 Green where red, after owner confirmation; commit
+- [x] 9a.1 Red or guard: Default install (the ICE servers of a fresh install name only the signaling hosts of the pairing: core ICE config test plus `LinkConfigFactory` and `link-config.ts`); Public STUN not chosen (no host of `data/stun-servers.json` in the ICE list unless the user picked one); No direct path between the networks (cause `media_blocked` with its same-Wi-Fi hint and the "Try now" action (D15), on Android by test tag and on web by test id). Markers `signaling-relay/<slug>`.
+- [x] 9a.2 Green where red, after owner confirmation; commit
 
 ## 10. Slice: gate
 
