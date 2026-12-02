@@ -1,6 +1,6 @@
 # Example map
 
-Session: owner field test feedback 2026-11-28/29 and the decisions of 2026-11-29 (cap 5 in both roles, D1, D2, D3, equal-size confirmations). Proposals come from the merged UX concept (three designers + UX expert).
+Session (all examples confirmed by the owner on 2026-12-02, after the review of the proposals): owner field test feedback 2026-11-28/29 and the decisions of 2026-11-29 (cap 5 in both roles, D1, D2, D3, equal-size confirmations). Proposals come from the merged UX concept (three designers + UX expert).
 
 ## Rule: Each role keeps up to 5 saved connections
 
@@ -25,15 +25,15 @@ Kotlin acceptance DSL over TestPhones (pairing store slots, add flow on both rol
 
 - confirmed: 5 parent devices are saved on the baby device; at 21:00 parent A and parent B connect → both are trusted and hear alerts.
 - confirmed: parent C starts at 21:05 while A and B are trusted → C shows "Not listening: two other parent devices are listening to {name}." with OK, no connection alarm and no escalation.
-- proposed: after OK, C returns to Home (monitoring stopped on C).
-- proposed: B stops at 23:00 → C, if started again, connects (a place is free).
+- confirmed: after OK, C returns to Home (monitoring stopped on C).
+- confirmed: B stops at 23:00 → C stays on Home; when the user starts C again, it connects (a place is free). C never retries by itself.
 - confirmed (failure): C never shows the normal monitoring screen or "Connected" while it is not trusted.
-- proposed (attack): a device without a valid pairing proof never receives the busy reply; it learns nothing about how many parents are connected.
+- confirmed (attack): a device without a valid pairing proof never receives the busy reply; it learns nothing about how many parents are connected.
 
 ### Questions
 
 - [x] What does a third parent device get? The first two win; the third gets a calm busy screen (owner D1, 2026-11-29).
-- [ ] Should C retry by itself when a place becomes free (e.g. every 2 minutes for 10 minutes), or only when the user starts again?
+- [x] Should C retry by itself when a place becomes free? No, only when the user starts again (owner, 2026-12-01).
 
 ### Seam
 
@@ -43,10 +43,10 @@ Core unit tests and the host simulation (`guardedsleep-sim`: hub with 5 saved, 3
 
 ### Examples
 
-- proposed: Home, parent role, 3 saved → each row shows the name, a "Last used" line, a Start pill and a 48 dp ⋮ button; tapping ⋮ on "Grandma's" opens a sheet with Rename, Connect automatically, Forget this baby device…, Close.
-- proposed: tapping the row itself (not ⋮) starts "Grandma's" as today.
-- proposed: Settings › Connections lists the same rows with the same ⋮ sheet.
-- proposed: on the baby role the sheet has Rename and Forget this parent device… (no "Connect automatically").
+- confirmed: Home, parent role, 3 saved → each row shows the name, a "Last used" line, a Start pill and a 48 dp ⋮ button; tapping ⋮ on "Grandma's" opens a sheet with Rename, Connect automatically, Forget this baby device…, Close.
+- confirmed: tapping the row itself (not ⋮) starts "Grandma's" as today.
+- confirmed: Settings › Connections lists the same rows with the same ⋮ sheet.
+- confirmed: on the baby role the sheet has Rename and Forget this parent device… (no "Connect automatically").
 
 ### Questions
 
@@ -61,13 +61,13 @@ Kotlin acceptance DSL over TestPhones (UI journey: open sheet, rename, forget) w
 
 ### Examples
 
-- proposed: 4 of 5 saved → no count line, the button works as today.
-- proposed: 5 of 5 saved → a quiet line "5 of 5 saved" under the list; tapping "Set up new devices" opens the cap sheet "This device already has 5 baby devices. Forget one to add another." with the rows sorted least recently used first and the connection in use without Forget.
-- proposed: forgetting "Travel cot" in the cap sheet → the normal confirmation; afterwards the sheet shows "Set up new devices" enabled; the scan starts only when the user taps it.
+- confirmed: 4 of 5 saved → no count line, the button works as today.
+- confirmed: 5 of 5 saved → a quiet line "5 of 5 saved" under the list; tapping "Set up new devices" opens the cap sheet "This device already has 5 baby devices. Forget one to add another." with the rows sorted least recently used first and the connection in use without Forget.
+- confirmed: forgetting "Travel cot" in the cap sheet → the normal confirmation; afterwards the sheet shows "Set up new devices" enabled; the scan starts only when the user taps it.
 
 ### Questions
 
-- [ ] Count line only when full (proposed), or from 3 saved on?
+- [x] Count line only when full, or from 3 saved on? Only when full (owner, 2026-12-01).
 
 ### Seam
 
@@ -77,13 +77,13 @@ Kotlin acceptance DSL over TestPhones.
 
 ### Examples
 
-- proposed: connected today → "Used today"; yesterday → "Used yesterday"; 12 days ago → "Last used 12 days ago"; never → "Never used".
-- proposed: "Last used" is updated when a monitoring session first verifies the link with that device, stored as a day number in the sealed record.
-- proposed (privacy failure guard): the day never appears in a log, a message to the peer or a relay; the log canary passes.
+- confirmed: connected today → "Used today"; yesterday → "Used yesterday"; 12 days ago → "Last used 12 days ago"; never → "Never used".
+- confirmed: "Last used" is updated when a monitoring session first verifies the link with that device, stored as a day number in the sealed record.
+- confirmed (privacy failure guard): the day never appears in a log, a message to the peer or a relay; the log canary passes.
 
 ### Questions
 
-- [ ] Day granularity only (proposed), or also the time of day?
+- [x] Day granularity only, or also the time of day? Day only: less metadata on a lost device (merged concept; planner decision 2026-12-01, the owner may revise it in review).
 
 ### Seam
 
@@ -93,11 +93,11 @@ Kotlin acceptance DSL over TestPhones (sealed record round trip, display) plus t
 
 ### Examples
 
-- proposed: parent monitors "Nursery"; ⋮ on "Grandma's" → Rename and Forget work; monitoring of "Nursery" continues without interruption.
-- proposed: parent monitors "Nursery"; ⋮ on "Nursery" → "In use now. Stop monitoring to forget it." with [Stop monitoring]; Stop opens the existing equal-size stop confirmation; after stopping, the same sheet reopens on Home.
-- proposed (failure): no action in the sheet stops monitoring without the stop confirmation.
-- proposed: Settings › Connections stays reachable while monitoring (today hidden).
-- proposed: "Forget all connections" while monitoring → "Stop monitoring first." and nothing is deleted.
+- confirmed: parent monitors "Nursery"; ⋮ on "Grandma's" → Rename and Forget work; monitoring of "Nursery" continues without interruption.
+- confirmed: parent monitors "Nursery"; ⋮ on "Nursery" → "In use now. Stop monitoring to forget it." with [Stop monitoring]; Stop opens the existing equal-size stop confirmation; after stopping, the same sheet reopens on Home.
+- confirmed (failure): no action in the sheet stops monitoring without the stop confirmation.
+- confirmed: Settings › Connections stays reachable while monitoring (today hidden).
+- confirmed: "Forget all connections" while monitoring → "Stop monitoring first." and nothing is deleted.
 
 ### Questions
 
@@ -111,14 +111,14 @@ Kotlin acceptance DSL over TestPhones.
 
 ### Examples
 
-- proposed: baby monitors with A and B trusted; after kiosk unlock, ⋮ on B → Forget → confirmation "Forget B? A keeps listening." → B's link closes, B's pairing and key are deleted, A is unaffected.
-- proposed: baby monitors with only A trusted; ⋮ on A → Forget → confirmation with "Keep monitoring" and "Stop and forget", equal size → Stop and forget stops monitoring and deletes A.
-- proposed (failure): after B was forgotten on the baby, B's next attempts fail the pairing proof; B escalates as a lost connection and shows the troubleshooter.
-- proposed: renaming is possible at any time after kiosk unlock.
+- confirmed: baby monitors with A and B trusted; after kiosk unlock, ⋮ on B → Forget → confirmation "Forget B? A keeps listening." → B's link closes, B's pairing and key are deleted, A is unaffected.
+- confirmed: baby monitors with only A trusted; ⋮ on A → Forget → confirmation with "Keep monitoring" and "Stop and forget", equal size → Stop and forget stops monitoring and deletes A.
+- confirmed (failure): after B was forgotten on the baby, the baby device never accepts B's next attempts (it no longer holds B's pairing); B escalates as a lost connection and shows the troubleshooter.
+- confirmed: renaming is possible at any time after kiosk unlock.
 
 ### Questions
 
-- [ ] D2 said "stop first for alpha, in place together with the hub". The hub is alpha scope, so in-place forget is proposed for alpha. Confirm?
+- [x] In-place forget of a connected parent device in the alpha? Yes (owner, 2026-12-01; the hub is alpha scope).
 
 ### Seam
 
@@ -128,10 +128,10 @@ Core unit tests and the host simulation (hub release-and-delete with two trusted
 
 ### Examples
 
-- proposed: ⋮ → "Forget this baby device…" → confirmation "Forget Grandma's? This device stops using Grandma's. To use it again, scan a new code. The baby device still knows this device: forget it there too." with [Keep] [Forget] side by side, equal size, nothing pre-selected, Forget in the theme error colour.
-- proposed: forgetting the default connection adds "Grandma's won't connect automatically any more."
-- proposed: no undo after Forget.
-- proposed: Settings › Connections shows "To stop a lost device from listening, forget it on the baby device."
+- confirmed: ⋮ → "Forget this baby device…" → confirmation "Forget Grandma's? This device stops using Grandma's. To use it again, scan a new code. The baby device still knows this device: forget it there too." with [Keep] [Forget] side by side, equal size, nothing pre-selected, Forget in the theme error colour.
+- confirmed: forgetting the default connection adds "Grandma's won't connect automatically any more."
+- confirmed: no undo after Forget.
+- confirmed: Settings › Connections shows "To stop a lost device from listening, forget it on the baby device."
 
 ### Questions
 
@@ -146,8 +146,8 @@ Kotlin acceptance DSL over TestPhones.
 ### Examples
 
 - confirmed: a device being given away has 2 parent and 3 baby connections → "Forget all connections" at the bottom of Settings › Connections → one confirmation "Forget all connections? This device forgets 3 baby devices and 2 parent devices …" → all 5 records and their Keystore keys are deleted; settings stay.
-- proposed (failure): a record that cannot be read at that moment (Keystore busy) is deleted too, and its key.
-- proposed: no hold-to-confirm; one confirmation with equal-size buttons.
+- confirmed (failure): a record that cannot be read at that moment (Keystore busy) is deleted too, and its key.
+- confirmed: no hold-to-confirm; one confirmation with equal-size buttons.
 
 ### Questions
 
@@ -161,12 +161,12 @@ Kotlin acceptance DSL over TestPhones (store and Keystore fake).
 
 ### Examples
 
-- proposed: parent monitors "Nursery" with "Leo's room" also saved → Home's row of "Leo's room" shows "Not monitored" while "Nursery" runs; the monitor screen names "Nursery".
-- proposed (failure): the baby device "Leo's room" running on its own is never shown as monitored on this parent device.
+- confirmed: parent monitors "Nursery" with "Leo's room" also saved → Home's row of "Leo's room" shows "Not monitored" while "Nursery" runs; the monitor screen names "Nursery".
+- confirmed (failure): the baby device "Leo's room" running on its own is never shown as monitored on this parent device.
 
 ### Questions
 
-- [ ] Is a label enough for the alpha, or should starting the second baby device warn on the parent ("This device monitors Nursery only")?
+- [x] Is a label enough for the alpha? Yes: "Not monitored" on the row and the monitored name on the monitor screen, no extra dialog (owner, 2026-12-01).
 
 ### Seam
 
@@ -176,7 +176,7 @@ Kotlin acceptance DSL over TestPhones.
 
 ### Examples
 
-- proposed: the baby device forgot this parent; the parent reaches level 2 with cause `peer_absent` → the troubleshooter lists "If the other device was reset or forgot this connection, forget it here too and set it up again."
+- confirmed: the baby device forgot this parent; the parent reaches level 2 with cause `peer_absent` → the troubleshooter lists "If the other device was reset or forgot this connection, forget it here too and set it up again."
 
 ### Questions
 
