@@ -1,14 +1,8 @@
 //! Outages to the millisecond: the start of a run, the terminal state, alarms and their end.
 
 use crate::common::*;
+use crate::support::{advance_ms_to, link_refused_at_hello};
 use guardedsleep_core::link::{LinkEvent, LinkInput, LinkState};
-
-/// Steps 1 ms at a time until `until`.
-fn step_to(w: &mut World, until: u64) {
-    while w.now < until {
-        w.advance_by(1, 1);
-    }
-}
 
 #[test]
 fn a_link_without_a_peer_stays_connecting_and_reaches_level_2_at_60_s_after_the_start() {
@@ -16,11 +10,11 @@ fn a_link_without_a_peer_stays_connecting_and_reaches_level_2_at_60_s_after_the_
     let mut w = World::pair(&PSK_A, &PSK_A);
     w.start(BABY, 1);
     let start = w.now;
-    step_to(&mut w, start + 59_999);
+    advance_ms_to(&mut w, start + 59_999);
     assert_eq!(w.status(BABY).level, 1, "59 999 ms after the start");
-    step_to(&mut w, start + 60_000);
+    advance_ms_to(&mut w, start + 60_000);
     assert_eq!(w.status(BABY).level, 2, "60 000 ms after the start");
-    step_to(&mut w, start + 70_000);
+    advance_ms_to(&mut w, start + 70_000);
     let s = w.status(BABY);
     assert_eq!(s.state, LinkState::Connecting, "never reconnecting");
     assert_eq!(s.last_alive_ms, None);
@@ -38,19 +32,9 @@ fn a_link_without_a_peer_stays_connecting_and_reaches_level_2_at_60_s_after_the_
 #[test]
 fn only_stop_has_an_effect_in_failed_needs_user() {
     // spec: link-supervision/terminal-state-accepts-only-stop-failure
-    use guardedsleep_core::link::{Link, LinkAction};
+    use guardedsleep_core::link::LinkAction;
     use guardedsleep_core::protocol::Role;
-    let mut link = Link::new(cfg(Role::Baby, &PSK_A)).unwrap();
-    link.handle(0, LinkInput::Start { entropy: 1 });
-    link.handle(1, LinkInput::MailboxOpened { id: 0 });
-    let refused = serde_json::json!({"type":"error","code":"UNSUPPORTED_PROTOCOL","message":"x"});
-    link.handle(
-        2,
-        LinkInput::MailboxFrame {
-            id: 0,
-            bytes: refused.to_string(),
-        },
-    );
+    let mut link = link_refused_at_hello(cfg(Role::Baby, &PSK_A));
     let before = link.status().unwrap().clone();
     assert_eq!(before.state, LinkState::FailedNeedsUser);
     let room = link.room_id().to_owned();
@@ -140,7 +124,7 @@ fn acknowledged_after(after_ms: u64) -> (World, u64) {
     w.advance(3_000);
     w.set_net(BABY, false);
     let down = w.now;
-    step_to(&mut w, down + after_ms);
+    advance_ms_to(&mut w, down + after_ms);
     w.input(PARENT, LinkInput::AcknowledgeAlarm);
     let ack = w.now;
     (w, ack)
@@ -151,7 +135,7 @@ fn an_acknowledged_alarm_holds_level_2_until_299_999_ms_and_is_level_3_at_300_00
     // spec: link-supervision/parent-is-checking
     let (mut w, ack) = acknowledged_after(80_000);
     assert_eq!(w.status(PARENT).level, 2);
-    step_to(&mut w, ack + 299_999);
+    advance_ms_to(&mut w, ack + 299_999);
     let s = w.status(PARENT);
     assert_eq!(
         (s.level, s.state),
@@ -159,7 +143,7 @@ fn an_acknowledged_alarm_holds_level_2_until_299_999_ms_and_is_level_3_at_300_00
         "silent and red"
     );
     assert_eq!(s.acknowledged_until, Some(ack + 300_000));
-    step_to(&mut w, ack + 300_000);
+    advance_ms_to(&mut w, ack + 300_000);
     assert_eq!(w.status(PARENT).level, 3);
 }
 
@@ -188,10 +172,10 @@ fn a_noise_snooze_does_not_delay_level_2_or_the_alarm() {
     w.set_net(BABY, false);
     w.advance(30_000);
     let last = w.status(PARENT).last_alive_ms.expect("last contact");
-    step_to(&mut w, last + 59_999);
+    advance_ms_to(&mut w, last + 59_999);
     assert_eq!(w.status(PARENT).level, 1);
     assert_eq!(w.count_events(PARENT, m, is_link_lost), 0);
-    step_to(&mut w, last + 60_000);
+    advance_ms_to(&mut w, last + 60_000);
     assert_eq!(w.status(PARENT).level, 2);
     assert_eq!(w.count_events(PARENT, m, is_link_lost), 1);
 }
@@ -208,7 +192,7 @@ fn recovery(back_after: u64, listening: bool) -> (Option<u64>, Vec<bool>) {
     w.set_net(BABY, false);
     w.advance(30_000);
     let last = w.status(PARENT).last_alive_ms.expect("last contact");
-    step_to(&mut w, last + back_after);
+    advance_ms_to(&mut w, last + back_after);
     w.set_net(BABY, true);
     w.advance(120_000);
     let down = w.nodes[PARENT].events.iter().find_map(|e| match e {

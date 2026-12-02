@@ -1,7 +1,8 @@
 //! The signaling server, its refusals and the recovery of attempts.
 
 use crate::common::*;
-use guardedsleep_core::link::{Link, LinkAction, LinkConfig, LinkEvent, LinkInput, LinkState};
+use crate::support::{link_refused_at_hello, relay_error};
+use guardedsleep_core::link::{LinkAction, LinkEvent, LinkInput, LinkState};
 use guardedsleep_core::protocol::Role;
 use serde_json::json;
 
@@ -76,25 +77,6 @@ fn parent_cap_is_retryable_too() {
     assert!(w.nodes[second].open_signaling_calls >= 2);
 }
 
-fn error_text(code: &str) -> LinkInput {
-    LinkInput::MailboxFrame {
-        id: 0,
-        bytes: json!({"type":"error","code":code,"message":"x",
-        })
-        .to_string(),
-    }
-}
-
-/// A link whose first `hello` is answered with `UNSUPPORTED_PROTOCOL`; the mailbox gets closed.
-fn link_refused_at_hello(c: LinkConfig) -> Link {
-    let mut link = Link::new(c).unwrap();
-    link.handle(0, LinkInput::Start { entropy: 1 });
-    link.handle(1, LinkInput::MailboxOpened { id: 0 });
-    let acts = link.handle(2, error_text("UNSUPPORTED_PROTOCOL"));
-    assert!(acts.contains(&LinkAction::CloseMailbox { id: 0 }));
-    link
-}
-
 #[test]
 fn unsupported_protocol_as_the_reply_to_hello_is_terminal() {
     // spec: link-supervision/every-relay-refuses-at-first-pairing
@@ -110,7 +92,7 @@ fn forged_unsupported_protocol_after_welcome_does_nothing_destructive() {
     let mut w = World::pair(&PSK_A, &PSK_A);
     w.start(BABY, 1);
     w.advance(500);
-    w.input(BABY, error_text("UNSUPPORTED_PROTOCOL"));
+    w.input(BABY, relay_error(0, "UNSUPPORTED_PROTOCOL"));
     assert_eq!(w.state(BABY), LinkState::Connecting);
     assert!(w.status(BABY).key.is_none());
 
@@ -119,7 +101,7 @@ fn forged_unsupported_protocol_after_welcome_does_nothing_destructive() {
     let handle = w.nodes[PARENT].link.live_attempt().unwrap();
     let opens = w.nodes[PARENT].open_signaling_calls;
     let m = w.mark(PARENT);
-    w.input(PARENT, error_text("UNSUPPORTED_PROTOCOL"));
+    w.input(PARENT, relay_error(0, "UNSUPPORTED_PROTOCOL"));
     w.advance(5_000);
     assert_eq!(w.state(PARENT), LinkState::Connected);
     assert_eq!(w.nodes[PARENT].link.live_attempt(), Some(handle));

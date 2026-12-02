@@ -3,19 +3,11 @@
 //! monitoring").
 
 use crate::common::*;
-use crate::support::{advance_ms_to, joined_link};
+use crate::support::{advance_ms_to, joined_link, relay_error};
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{LinkAction, LinkEvent, LinkInput, LinkState};
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::protocol::Role;
-use serde_json::json;
-
-fn relay_error(id: u32, code: &str) -> LinkInput {
-    LinkInput::MailboxFrame {
-        id,
-        bytes: json!({"type":"error","code":code,"message":"x"}).to_string(),
-    }
-}
 
 fn never_failed(w: &World, n: usize) -> bool {
     w.nodes[n].events.iter().all(|e| {

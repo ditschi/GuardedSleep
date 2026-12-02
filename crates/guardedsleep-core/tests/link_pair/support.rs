@@ -1,7 +1,7 @@
 //! Helpers of the hand-driven `Link` tests.
 
 use crate::common::*;
-use guardedsleep_core::link::{Link, LinkAction, LinkInput};
+use guardedsleep_core::link::{Link, LinkAction, LinkConfig, LinkInput};
 use guardedsleep_core::protocol::Role;
 use serde_json::{Value, json};
 
@@ -58,4 +58,22 @@ pub fn close_times(w: &World, n: usize) -> Vec<u64> {
         .filter(|(_, a)| matches!(a, LinkAction::CloseAttempt { .. }))
         .map(|(t, _)| *t)
         .collect()
+}
+
+/// A relay `error` frame with `code` on mailbox `id`.
+pub fn relay_error(id: u32, code: &str) -> LinkInput {
+    LinkInput::MailboxFrame {
+        id,
+        bytes: json!({"type":"error","code":code,"message":"x"}).to_string(),
+    }
+}
+
+/// A link whose first `hello` is answered with `UNSUPPORTED_PROTOCOL`; the mailbox gets closed.
+pub fn link_refused_at_hello(c: LinkConfig) -> Link {
+    let mut link = Link::new(c).unwrap();
+    link.handle(0, LinkInput::Start { entropy: 1 });
+    link.handle(1, LinkInput::MailboxOpened { id: 0 });
+    let acts = link.handle(2, relay_error(0, "UNSUPPORTED_PROTOCOL"));
+    assert!(acts.contains(&LinkAction::CloseMailbox { id: 0 }));
+    link
 }
