@@ -19,7 +19,7 @@ export const slugify = (title) =>
     .replace(/^-+|-+$/g, "");
 
 const SKIP_DIRS = new Set(["node_modules", "target", "build", ".gradle", ".git", ".worktrees"]);
-const TEXT_EXT = /\.(kt|kts|rs|ts|mjs|js|json|md|yaml|yml|svelte)$/;
+const TEXT_EXT = /\.(kt|kts|rs|ts|mjs|js|json|md|yaml|yml|svelte|sh)$/;
 const MAX_BYTES = 2_000_000;
 
 const read = (p) => readFileSync(p, "utf8");
