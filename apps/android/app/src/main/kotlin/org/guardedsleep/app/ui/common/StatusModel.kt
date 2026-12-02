@@ -137,25 +137,34 @@ fun elapsedToWall(atElapsedMs: Long, elapsedNow: Long, wallNow: Long): Long =
 
 /** What the monitor's hero line says; the screen maps it to words. */
 sealed interface Headline {
-    data class LastHeard(val atWallMs: Long) : Headline
+    /** Not connected: the last contact, none yet, or a microphone that delivers only silence. */
+    sealed interface NoContactKind : Headline
 
-    data object NoContact : Headline
+    /** A running noise event. */
+    sealed interface SoundKind : Headline
+
+    /** Connected, no running sound: room activity, quiet since, the last sound, monitoring. */
+    sealed interface CalmKind : Headline
+
+    data class LastHeard(val atWallMs: Long) : NoContactKind
+
+    data object NoContact : NoContactKind
 
     /** The baby device's microphone delivers only silence: never "All quiet". */
-    data object CantHear : Headline
+    data object CantHear : NoContactKind
 
     /** A running noise event while noise alerts are paused. */
-    data class SoundPaused(val sinceWallMs: Long) : Headline
+    data class SoundPaused(val sinceWallMs: Long) : SoundKind
 
-    data class SoundSince(val sinceWallMs: Long) : Headline
+    data class SoundSince(val sinceWallMs: Long) : SoundKind
 
-    data class RoomActive(val sinceWallMs: Long) : Headline
+    data class RoomActive(val sinceWallMs: Long) : CalmKind
 
-    data class AllQuiet(val sinceWallMs: Long) : Headline
+    data class AllQuiet(val sinceWallMs: Long) : CalmKind
 
-    data class SoundAt(val atWallMs: Long, val durationMs: Long) : Headline
+    data class SoundAt(val atWallMs: Long, val durationMs: Long) : CalmKind
 
-    data object Monitoring : Headline
+    data object Monitoring : CalmKind
 }
 
 /**

@@ -138,7 +138,6 @@ export class ParentModel {
       this.roomActiveSinceWall = e.active
         ? (this.roomActiveSinceWall ?? this.clock.wallMs())
         : null;
-      this.publish(now);
     },
     peer_status: (e, now) => this.onPeerStatus(e.status, now),
     low_battery: (e) => this.sink.notice({ type: "low_battery", pct: e.pct, critical: e.critical }),

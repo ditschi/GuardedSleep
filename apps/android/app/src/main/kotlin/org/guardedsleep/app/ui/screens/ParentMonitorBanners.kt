@@ -315,25 +315,22 @@ private fun silenceMeta(p: ParentMonitorState): String? =
 @Composable
 private fun heroText(headline: Headline): String =
     when (headline) {
-        is Headline.LastHeard,
-        Headline.NoContact,
-        Headline.CantHear -> noContactText(headline)
-        is Headline.SoundPaused,
-        is Headline.SoundSince -> soundText(headline)
-        else -> calmText(headline)
+        is Headline.NoContactKind -> noContactText(headline)
+        is Headline.SoundKind -> soundText(headline)
+        is Headline.CalmKind -> calmText(headline)
     }
 
 @Composable
-private fun noContactText(headline: Headline): String =
+private fun noContactText(headline: Headline.NoContactKind): String =
     when (headline) {
         is Headline.LastHeard ->
             stringResource(R.string.native_ui_parent_last_heard, formatTime(headline.atWallMs))
         Headline.CantHear -> stringResource(R.string.native_ui_monitor_cant_hear)
-        else -> stringResource(R.string.native_ui_parent_no_contact_yet)
+        Headline.NoContact -> stringResource(R.string.native_ui_parent_no_contact_yet)
     }
 
 @Composable
-private fun soundText(headline: Headline): String =
+private fun soundText(headline: Headline.SoundKind): String =
     when (headline) {
         is Headline.SoundPaused ->
             stringResource(
@@ -342,11 +339,10 @@ private fun soundText(headline: Headline): String =
             )
         is Headline.SoundSince ->
             stringResource(R.string.native_ui_parent_sound_since, formatTime(headline.sinceWallMs))
-        else -> stringResource(R.string.native_ui_parent_monitoring_now)
     }
 
 @Composable
-private fun calmText(headline: Headline): String =
+private fun calmText(headline: Headline.CalmKind): String =
     when (headline) {
         is Headline.RoomActive ->
             stringResource(
@@ -364,7 +360,7 @@ private fun calmText(headline: Headline): String =
                 formatTime(headline.atWallMs),
                 formatDuration(headline.durationMs),
             )
-        else -> stringResource(R.string.native_ui_parent_monitoring_now)
+        Headline.Monitoring -> stringResource(R.string.native_ui_parent_monitoring_now)
     }
 
 /**
