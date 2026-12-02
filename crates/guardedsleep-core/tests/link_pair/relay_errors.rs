@@ -175,7 +175,6 @@ fn after_a_loss_a_refusing_relay_leaves_a_sticky_hint_and_level_3_at_180_s_and_i
 }
 
 #[test]
-#[ignore = "red: link-supervision 5.1 signal-target-required"]
 fn signal_target_required_keeps_the_mailbox_open_changes_no_state_and_the_next_send_goes_out() {
     // spec: link-supervision/signal-target-required
     let (mut link, _) = joined_link(Role::Baby, "b");

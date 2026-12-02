@@ -36,8 +36,8 @@ Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p gua
 ## 5. Slice: relay errors and mismatches (core)
 
 - [ ] 5.1 Red or guard: Outdated own relay while the project server works (two mailboxes, no hint, retry every 30 s); Relay rejects after loss (sticky hint, level 3 at 180 s, never terminal); Signal target required; One mismatch, then success; Mismatch after a restart; Peer never arrives (cadence 5 s, 15 s, 60 s, then 5 min for 10 min; level 3 at 180 s); Project server unreachable (≤ 15 s apart).
-- [ ] 5.2 Green where red, after owner confirmation (D14: `signal_target_required` keeps the mailbox open).
-- [ ] 5.3 Commit
+- [x] 5.2 Green where red, after owner confirmation (D14: `signal_target_required` keeps the mailbox open).
+- [x] 5.3 Commit
 
 ## 6. Slice: noise timer and lifecycle (core, D7 values)
 
