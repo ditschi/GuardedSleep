@@ -393,12 +393,78 @@ Fact (2026-12-02): `down_ms` is measured from `last_alive` (last DataChannel mes
 - confirmed: "Listen mode after a short outage" — 30 s outage; listening resumes without a new tap, the baby's mic is on again, no `ListenChanged`. (existing: `link_pair.rs` `listen_intent_is_resent_after_a_short_outage_and_reset_after_a_long_one`)
 - confirmed: "Listen mode after a long outage" (failure) — 90 s outage; listening is off, exactly one `ListenChanged{false}`, mic off. (same test)
 - confirmed: "60-second boundary" — `down_ms` 59 999 resumes listening, 60 000 resets it. (new core test)
-- proposed: "Restored reports down time" — last DataChannel message at T, next verification at T + 97 500 ms: `link_restored{down_ms: 97 500}` and alarm output ends. (corrects the first proposal "90 s off gives 90 000–92 000", which ignored up to one heartbeat interval before the cut and the backoff after it)
+- confirmed: "Restored reports down time" — last DataChannel message at T, next verification at T + 97 500 ms: `link_restored{down_ms: 97 500}` and alarm output ends. (corrects the first proposal "90 s off gives 90 000–92 000", which ignored up to one heartbeat interval before the cut and the backoff after it)
 
 ### Questions
 
 - [x] Q48 E1–E3; boundary checked in the code: inclusive at 60 000 as proposed. Owner: yes.
-- [ ] Q49 E4 with the corrected values.
+- [x] Q49 E4 with the corrected values. Owner: yes.
+
+### Seam
+
+Core.
+
+## Rule: Missed events (R23) — after an outage the baby reports noise it heard while down; the report is complete only if samples covered the whole outage with no gap above 2 000 ms
+
+### Examples
+
+- confirmed: "Baby process restarted during the outage" (failure) — `complete = false`. (existing: `link_pair.rs:1552`)
+- confirmed: "Noise during a fully covered outage" — outage >= 30 s with continuous samples and at least one loud event: `complete = true`, count >= 1, max level >= 0.5, no audio. (existing: `link_pair.rs:1457`)
+- confirmed: "Audio gap boundary" (failure, D8f) — largest sample gap 2 000 ms: `complete = true`; 2 001 ms: `complete = false`. (new boundary test; `link_pair.rs:1522` stays)
+- confirmed: "No samples at all" (failure) — `complete = false`. (existing: `link_pair.rs:1510`)
+
+### Questions
+
+- [x] Q50 E1–E4; the parent's display of the count is audited with `parent-alerts`. Owner: yes.
+
+### Seam
+
+Core.
+
+## Rule: Signaling transport liveness (R24) — an open mailbox pings every 15 s and is closed and reopened after 35 s without any message; signaling loss never touches a verified attempt
+
+### Examples
+
+- confirmed: "Signaling drops, media continues" — the mailbox socket dies during the probe of a verified link; the link stays `connected`. (existing: `link_pair.rs:675`)
+- confirmed: "Half-open relay socket" (failure) — link down, socket silent but not closed: still open at 34 999 ms without a message, `close_mailbox` and a new open at 35 000 ms. (new core test)
+- confirmed: "Ping cadence" — an open, quiet mailbox sends exactly one `ping` every 15 000 ms. (new core test)
+
+### Questions
+
+- [x] Q51 E1–E3. Owner: yes.
+
+### Seam
+
+Core (web half-open handling in Vitest if a seam exists).
+
+## Rule: Clock and time jumps (R25) — the core runs on a monotonic clock fed by the platform; a long tick gap is handled like elapsed time, never as a backwards step
+
+### Examples
+
+- confirmed: "Ten-minute Doze gap, peer alive" — next tick 600 000 ms later, the peer's next message arrives within the liveness window: stays `connected`, no `link_lost`. (existing: `link_pair.rs:1018`)
+- confirmed: "Ten-minute Doze gap, peer gone" (failure) — same gap, no message: normal escalation, then recovery. (existing: `link_pair.rs:1043`)
+- confirmed: "Clock runs backwards" (failure) — an input carries a smaller time than the previous one: the core treats it as the previous time, no jump in level or timers; the web clamps `Date.now()`. (existing: `link_pair.rs:1065`, `apps/web` `clock.test.ts`)
+
+### Questions
+
+- [x] Q52 E1–E3. Owner: yes.
+
+### Seam
+
+Core, sim (`time-jump-*.json`), Vitest.
+
+## Rule: Wall clock input (R26) — the wall clock feeds only `here` and the `clock_skew` comparison; it never drives liveness, escalation or scheduling
+
+Fact (2026-12-02): `link.rs` `CLOCK_SKEW_S = 600`, compared with `>`.
+
+### Examples
+
+- confirmed: "Wall clock jumps by an hour" (failure, D7) — verified link, wall clock +3 600 s and −3 600 s: liveness and level unchanged, no `open_mailbox`, no event. (new test; `link.rs:4385` stays)
+- confirmed: "Clocks of the two devices disagree" — skew 601 s: `clock_skew` hint on both devices; 600 s: none; signaling and escalation unaffected. (existing: `parent_pin.rs:353`/`:366`, boundary test new)
+
+### Questions
+
+- [x] Q53 E1–E2; no own scenario for the platform reporting cadence. Owner: yes.
 
 ### Seam
 
