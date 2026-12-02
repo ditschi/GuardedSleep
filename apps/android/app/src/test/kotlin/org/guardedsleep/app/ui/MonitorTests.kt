@@ -68,6 +68,29 @@ class MonitorTests : ShotBase() {
         onNodeWithTag("parent_strip_alert_line").assertIsDisplayed()
     }
 
+    // spec: audio-monitoring/parent-sees-room-activity
+    @Test
+    fun roomActivityLineShowsWhileTheRoomIsActive() = runComposeUiTest {
+        val c = connected(ParentMonitorState(roomActiveSinceWallMs = WALL - 120_000L))
+        show { ParentMonitorScreen(c, {}) }
+        onNodeWithTag("room_activity").assertIsDisplayed()
+    }
+
+    // spec: audio-monitoring/noise-alert-takes-precedence
+    @Test
+    fun aRunningNoiseAlertHidesTheRoomActivityLine() = runComposeUiTest {
+        val c =
+            connected(
+                ParentMonitorState(
+                    noiseAlertActive = true,
+                    noiseSinceWallMs = WALL - 5_000L,
+                    roomActiveSinceWallMs = WALL - 120_000L,
+                )
+            )
+        show { ParentMonitorScreen(c, {}) }
+        onNodeWithTag("room_activity").assertDoesNotExist()
+    }
+
     @Test
     fun heroSaysHowLongTheMonitorHasBeenWatching() = runComposeUiTest {
         val c =

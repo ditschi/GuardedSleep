@@ -133,6 +133,7 @@ class ParentModelTest {
         assertEquals(0, model.state.value.missed!!.count)
     }
 
+    // spec: audio-monitoring/reconnected-after-the-baby-process-restarted
     @Test
     fun incompleteSummaryRestartsQuietAtReconnect() {
         connected()
