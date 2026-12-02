@@ -153,6 +153,33 @@ describe("headlineOf", () => {
   const head = (p: ParentMonitorState) =>
     headlineOf(p, { elapsedMs: elapsedAt(now.elapsed), wallMs: now.wall });
 
+  // spec: audio-monitoring/parent-sees-room-activity
+  it("says room activity instead of 'all quiet' while the room is active", () => {
+    const active = connected({
+      roomActiveSinceWallMs: now.wall - 120_000,
+      quietSinceWallMs: now.wall - 600_000,
+    });
+    expect(head(active)).toEqual({ kind: "room_active", sinceWallMs: now.wall - 120_000 });
+  });
+
+  // spec: audio-monitoring/noise-alert-takes-precedence
+  it("orders: not connected, microphone silent, alert, room active, all quiet", () => {
+    const active = { roomActiveSinceWallMs: now.wall - 120_000, quietSinceWallMs: now.wall - 1 };
+    const alert = { noiseAlertActive: true, noiseSinceWallMs: now.wall - 5_000 };
+    expect(head(connected({ ...active, ...alert })).kind).toBe("sound_since");
+    expect(head(connected({ ...active, peer: { ...state().peer, micSilent: true } })).kind).toBe(
+      "cant_hear",
+    );
+    const down = state({
+      ...active,
+      link: link({ phase: "reconnecting", level: 2, lastAliveElapsedMs: elapsedAt(40_000) }),
+    });
+    expect(head(down).kind).toBe("last_heard");
+    // The alert ended, the room is still active: the activity line returns.
+    expect(head(connected(active)).kind).toBe("room_active");
+    expect(head(connected({ quietSinceWallMs: now.wall - 1 })).kind).toBe("all_quiet");
+  });
+
   it("is 'all quiet since' only while connected and quiet", () => {
     expect(head(connected({ quietSinceWallMs: now.wall - 60_000 }))).toEqual({
       kind: "all_quiet",

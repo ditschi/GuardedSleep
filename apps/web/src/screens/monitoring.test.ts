@@ -515,3 +515,49 @@ describe("pause undo", () => {
     expect(screen.queryByTestId("parent_pause_snackbar")).toBeNull();
   });
 });
+
+describe("room activity on the monitor", () => {
+  const activeSince = (): number => Date.now() - 120_000;
+
+  async function openActive() {
+    const c = parentController();
+    c.parent.update((p) => ({ ...p, roomActiveSinceWallMs: activeSince() }));
+    open("/parent", c);
+    const line = await screen.findByTestId("room_activity");
+    return { c, line };
+  }
+
+  // spec: audio-monitoring/parent-sees-room-activity
+  it("shows the calm line instead of 'All quiet' and plays no alert sound", async () => {
+    const { c, line } = await openActive();
+    expect(line).toHaveTextContent(/Activity in the room since \d/);
+    expect(screen.queryByText(/All quiet since/)).toBeNull();
+    expect(c.calls.map((x) => x[0])).not.toContain("stopAlertSound");
+  });
+
+  // spec: audio-monitoring/noise-alert-takes-precedence
+  it("hides the line while a noise alert runs", async () => {
+    const { c } = await openActive();
+    c.parent.update((p) => ({ ...p, noiseAlertActive: true, noiseSinceWallMs: Date.now() }));
+    await screen.findByTestId("alert_stop_sound");
+    expect(screen.queryByTestId("room_activity")).toBeNull();
+  });
+
+  // spec: audio-monitoring/activity-ends-with-the-link
+  it("drops the line when the link is lost", async () => {
+    const { c } = await openActive();
+    c.parent.update((p) => ({
+      ...p,
+      roomActiveSinceWallMs: null,
+      link: link({ phase: "reconnecting" }),
+    }));
+    await waitFor(() => expect(screen.queryByTestId("room_activity")).toBeNull());
+  });
+
+  // spec: audio-monitoring/baby-shows-nothing
+  it("never shows the line on the baby screen", async () => {
+    open("/baby", babyController());
+    await screen.findByTestId("baby_status");
+    expect(screen.queryByTestId("room_activity")).toBeNull();
+  });
+});
