@@ -34,6 +34,6 @@ Values and seams: `example-map.md`. Every test that proves a scenario carries `s
 
 ## 6. Close
 
-- [ ] 6.1 `just spec-check` green for this change; `just mutants` on the changed core code (zero survivors unless listed).
+- [x] 6.1 `just spec-check` green for this change; `just mutants` on the changed core code (zero survivors unless listed).
 - [ ] 6.2 refactor-scout in diff mode if the diff exceeds ~50 code lines; accepted findings fixed.
 - [ ] 6.3 `just lint`, `just test`; PR (ask the owner before merging).
