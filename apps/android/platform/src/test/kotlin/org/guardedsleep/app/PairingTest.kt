@@ -2,6 +2,7 @@ package org.guardedsleep.app
 
 import java.io.File
 import org.guardedsleep.app.fixtures.FakeCipher
+import org.guardedsleep.app.pairing.PairingCipher
 import org.guardedsleep.app.pairing.PairingLoad
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.PairingPayload.Companion.Result
@@ -146,8 +147,10 @@ class PairingTest {
         )
     }
 
-    private fun store(cipher: FakeCipher = FakeCipher()) =
+    private fun <C : PairingCipher> store(cipher: C) =
         PairingStore(File(tmp.root, "pairing.bin"), cipher) to cipher
+
+    private fun store() = store(FakeCipher())
 
     @Test
     fun storeRoundTripAndFileIsNotPlain() {
@@ -242,22 +245,19 @@ class PairingTest {
     // spec: pairing/keystore-busy-at-start
     @Test
     fun aBusyKeystoreKeepsTheRecordAndTheNextLoadSucceeds() {
-        val cipher = FlakyCipher(0) { java.security.KeyStoreException("busy") }
-        val s = PairingStore(File(tmp.root, "pairing.bin"), cipher)
+        val (s, cipher) = store(FlakyCipher(0) { java.security.KeyStoreException("busy") })
         s.save(StoredPairing(PairingPayload.b64(psk), listOf("wss://keep.example"), true))
         cipher.failures = 1
         assertTrue(s.loadResult() is PairingLoad.Unreadable)
         assertTrue(File(tmp.root, "pairing.bin").exists())
-        val again = s.loadResult()
-        assertTrue(again is PairingLoad.Loaded)
-        assertEquals(PairingPayload.b64(psk), (again as PairingLoad.Loaded).pairing.pskB64url)
+        val again = s.loadResult() as PairingLoad.Loaded
+        assertEquals(PairingPayload.b64(psk), again.pairing.pskB64url)
     }
 
     // spec: pairing/key-lost
     @Test
     fun aLostKeyReadsAsNotPairedAndTheRecordIsDeleted() {
-        val cipher = FlakyCipher(0) { javax.crypto.AEADBadTagException() }
-        val s = PairingStore(File(tmp.root, "pairing.bin"), cipher)
+        val (s, cipher) = store(FlakyCipher(0) { javax.crypto.AEADBadTagException() })
         s.save(StoredPairing(PairingPayload.b64(psk), listOf("wss://keep.example"), true))
         cipher.failures = 1
         assertTrue(s.loadResult() is PairingLoad.Absent)

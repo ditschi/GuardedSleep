@@ -1,9 +1,8 @@
 //! Pinning the parent secret on the first verification and refusing unknown parents.
 
 use crate::common::*;
-use crate::support::{hex, is_unknown_parent_warning, named_pair, names, pinned};
+use crate::support::{hex, is_unknown_parent_warning, named_pair, names, pinned, pinned_cfg};
 use guardedsleep_core::link::LinkState;
-use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::Role;
 use guardedsleep_core::testing::SealedPeer;
 
@@ -135,11 +134,7 @@ fn refusals_at(w: &mut World, n: usize, offsets: &[u64]) -> Vec<bool> {
 /// A lone device that holds a pinned parent secret and has been running for a second.
 fn pinned_alone(role: Role) -> (World, usize) {
     let mut w = World::empty();
-    let mut c = cfg(role, &PSK_A);
-    c.pinned_parent = Some(ParentSecret {
-        bytes: vec![0x33; 32],
-    });
-    let n = w.add_node(c);
+    let n = w.add_node(pinned_cfg(role));
     w.start(n, 1);
     w.advance(1_000);
     (w, n)

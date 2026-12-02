@@ -359,10 +359,7 @@ class LinkControllerTest : LinkHarness() {
         val parent = unit("parent", Role.PARENT)
         baby.controller.startPairing()
         val other = JSONObject(baby.controller.pairing.value!!.codePayload!!)
-        other.put(
-            "k",
-            org.guardedsleep.app.pairing.PairingPayload.b64(ByteArray(32) { keyByte.toByte() }),
-        )
+        other.put("k", PairingPayload.b64(ByteArray(32) { keyByte.toByte() }))
         parent.controller.submitPairingCode(other.toString())
         return parent
     }
