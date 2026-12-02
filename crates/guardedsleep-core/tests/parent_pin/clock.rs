@@ -36,3 +36,22 @@ fn clocks_within_ten_minutes_raise_nothing() {
         assert_eq!(w.count_events(n, 0, is_hint), 0);
     }
 }
+
+#[test]
+fn a_difference_of_601_seconds_raises_the_hint_and_600_seconds_does_not() {
+    // spec: link-supervision/clocks-of-the-two-devices-disagree
+    let skewed = clock_pair(1_000_000, 1_000_000 + 601);
+    let level = clock_pair(1_000_000, 1_000_000 + 600);
+    for n in [BABY, PARENT] {
+        assert_eq!(
+            skewed.count_events(n, 0, hint("clock_skew", true)),
+            1,
+            "601 s on {n}"
+        );
+        assert_eq!(level.count_events(n, 0, is_hint), 0, "600 s on {n}");
+        for w in [&skewed, &level] {
+            assert_eq!(w.state(n), LinkState::Connected);
+            assert_eq!(w.status(n).level, 0);
+        }
+    }
+}

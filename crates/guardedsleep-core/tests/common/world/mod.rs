@@ -120,6 +120,8 @@ pub struct Node {
     pub drop_pin_ack: bool,
     /// This node never sends its `parent_pin`: the baby stays unpinned on a verified attempt.
     pub drop_parent_pin: bool,
+    /// This node's heartbeats never reach the peer (one direction of the DataChannel is dead).
+    pub drop_heartbeats: bool,
     /// The talk-back actions this node executed, with the time, in order; a `close_attempt` is
     /// logged too so tests can see what came before it.
     pub talk_actions: Vec<(u64, LinkAction)>,
@@ -160,6 +162,7 @@ impl Node {
             baby_proof: ProofFault::None,
             drop_pin_ack: false,
             drop_parent_pin: false,
+            drop_heartbeats: false,
             talk_actions: Vec::new(),
             attempt_log: Vec::new(),
             data_sent: Vec::new(),
@@ -182,6 +185,7 @@ impl Node {
         let table = [
             ("\"pin_ack\"", withhold(self.drop_pin_ack)),
             ("\"parent_pin\"", withhold(self.drop_parent_pin)),
+            ("\"heartbeat\"", withhold(self.drop_heartbeats)),
             ("\"parent_proof\"", self.parent_proof),
             ("\"baby_proof\"", self.baby_proof),
         ];

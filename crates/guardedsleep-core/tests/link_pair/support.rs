@@ -33,3 +33,29 @@ pub fn joined_link(role: Role, own_id: &str) -> (Link, Vec<LinkAction>) {
     let acts = link.handle(3, frame(members));
     (link, acts)
 }
+
+/// The time of the last DataChannel message from `from` that reached its peer.
+pub fn last_message_from(w: &World, from: usize) -> u64 {
+    w.nodes[from]
+        .data_sent
+        .last()
+        .map(|(t, _)| *t)
+        .expect("the node sent a DataChannel message")
+}
+
+/// Steps one millisecond at a time until `until`, so a boundary is hit to the millisecond.
+pub fn advance_ms_to(w: &mut World, until: u64) {
+    while w.now < until {
+        w.advance_by(1, 1);
+    }
+}
+
+/// When `n` executed `close_attempt`, in order.
+pub fn close_times(w: &World, n: usize) -> Vec<u64> {
+    w.nodes[n]
+        .attempt_log
+        .iter()
+        .filter(|(_, a)| matches!(a, LinkAction::CloseAttempt { .. }))
+        .map(|(t, _)| *t)
+        .collect()
+}
