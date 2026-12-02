@@ -49,6 +49,7 @@ import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Ignore
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
 
@@ -289,6 +290,20 @@ class StatusAndAlertTests : ShotBase() {
         onNodeWithTag("link_alarm_cause")
             .assertTextContains("blocked on this network", substring = true)
         onNodeWithTag("link_alarm_step").assertTextContains("mobile data", substring = true)
+    }
+
+    @Ignore("red: 9a.1 no-direct-path-between-the-networks, green is 9a.2 (D11)")
+    @Test
+    fun aBlockedPathNamesItsCauseAndOffersNoTryAgainAction() = runComposeUiTest {
+        // spec: signaling-relay/no-direct-path-between-the-networks
+        show {
+            LinkAlarmScreen(
+                alarmController(outage(LinkPhase.RECONNECTING, 2, 70_000, CauseHint.MEDIA_BLOCKED)),
+                {},
+            )
+        }
+        onNodeWithTag("link_alarm_cause").assertIsDisplayed()
+        onNodeWithTag("link_alarm_try_now").assertDoesNotExist()
     }
 
     @Test

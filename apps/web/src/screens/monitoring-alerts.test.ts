@@ -162,6 +162,14 @@ describe("S11 connection alert", () => {
     expect(screen.getByTestId("link_alarm_step")).toHaveTextContent("plugged in");
   });
 
+  // red: 9a.1 no-direct-path-between-the-networks, green is 9a.2 (D11)
+  it.skip("names a blocked path in plain words and offers no Try again action", async () => {
+    // spec: signaling-relay/no-direct-path-between-the-networks
+    await alarmRaised({ causeHint: "media_blocked" });
+    expect(screen.getByTestId("link_alarm_cause")).toHaveAttribute("data-cause", "media_blocked");
+    expect(screen.queryByTestId("link_alarm_try_now")).toBeNull();
+  });
+
   it("states the counter in words and keeps it out of every live region", async () => {
     open("/parent", c);
     lose();

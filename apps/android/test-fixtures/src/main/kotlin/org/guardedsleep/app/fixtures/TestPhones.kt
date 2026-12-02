@@ -49,6 +49,16 @@ class TestPhones private constructor(dir: File) {
         lateinit var controller: LinkController
             private set
 
+        /** The platform callback of the network watcher, and how often it was invoked. */
+        @Volatile private var onAvailable: (() -> Unit)? = null
+        val availableSignals = java.util.concurrent.atomic.AtomicInteger()
+
+        /** The platform reports a network that came back (`NetworkWatcher.onAvailable`). */
+        fun signalNetworkAvailable() {
+            availableSignals.incrementAndGet()
+            onAvailable?.invoke()
+        }
+
         lateinit var pairings: RolePairings
             private set
 
@@ -117,9 +127,13 @@ class TestPhones private constructor(dir: File) {
                         },
                     network =
                         object : NetworkWatcher {
-                            override fun start(onAvailable: () -> Unit) = Unit
+                            override fun start(onAvailable: () -> Unit) {
+                                this@Phone.onAvailable = onAvailable
+                            }
 
-                            override fun stop() = Unit
+                            override fun stop() {
+                                this@Phone.onAvailable = null
+                            }
                         },
                     clock = scheduler,
                     newExecutor = { scheduler.executor() },
@@ -265,11 +279,25 @@ class TestPhones private constructor(dir: File) {
     /** The device's network is back: the cores' next attempts connect again. */
     fun restoreDeviceNetwork(role: Role) {
         net.deviceOffline.remove(role)
+        phone(role).signalNetworkAvailable()
     }
+
+    private fun phone(role: Role) = if (role == Role.BABY) babyPhone else parentPhone
+
+    /** How often the device's network watcher reported a restored network. */
+    fun networkAvailableSignals(role: Role): Int = phone(role).availableSignals.get()
+
+    /** Attempts the device's media engine was asked to create. */
+    fun attemptsCreated(role: Role): Int = net.fakeAttempts.count { it.baby == (role == Role.BABY) }
+
+    /** Attempts of the device that are still open. */
+    fun liveAttempts(role: Role): Int =
+        net.fakeAttempts.count { it.baby == (role == Role.BABY) && !it.closed }
 
     /** The network is back: the cores' next attempts connect again. */
     fun restoreNetwork() {
         net.outage = false
+        listOf(babyPhone, parentPhone).forEach { it.signalNetworkAvailable() }
     }
 
     /**
