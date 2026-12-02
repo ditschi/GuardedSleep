@@ -13,14 +13,14 @@ When the troubleshooter shows the cause `peer_absent`, it SHALL also list the st
 
 ### Requirement: Saved baby devices that are not monitored
 
-While a parent device monitors one baby device, the Home rows of its other saved baby devices SHALL say "Not monitored", and the monitor screen SHALL name the monitored baby device. No extra dialog SHALL be shown.
+While a parent device monitors one baby device, the rows of its other saved baby devices on Home and in Settings › Connections SHALL say "Not monitored", and the monitor screen SHALL always name the monitored baby device. No extra dialog SHALL be shown.
 
 #### Scenario: Two children, one monitored
 
 - **WHEN** the parent device monitors "Nursery" and "Leo's room" is also saved
 - **THEN** the Home row of "Leo's room" says "Not monitored" and the monitor screen names "Nursery"
 
-#### Scenario: Unmonitored baby device never shown as monitored (failure)
+#### Scenario: Not monitored in Settings during the night (failure guard)
 
-- **WHEN** the baby device "Leo's room" runs on its own while this parent device monitors "Nursery"
-- **THEN** this parent device never shows "Leo's room" as monitored or connected
+- **WHEN** the parent device monitors "Nursery" and the parent opens Settings › Connections
+- **THEN** "Leo's room" says "Not monitored" and "Nursery" says "In use now", so no saved baby device looks monitored except "Nursery"

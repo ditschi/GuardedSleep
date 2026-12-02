@@ -33,7 +33,7 @@ Home and Settings › Connections SHALL list the saved connections of each role.
 
 ### Requirement: Adding a second parent device
 
-While not monitoring, the Android baby unit SHALL offer "Add parent device" in every state; with fewer than 5 saved parent pairings it SHALL show a new invite, and with 5 it SHALL explain the full role instead. While monitoring it SHALL NOT be offered.
+While not monitoring, the Android baby unit SHALL offer "Add parent device" in every state; below its cap of saved parent pairings it SHALL show a new invite, and at the cap it SHALL explain the full role instead. While monitoring it SHALL NOT be offered.
 
 #### Scenario: Add the partner's phone
 
@@ -42,8 +42,8 @@ While not monitoring, the Android baby unit SHALL offer "Add parent device" in e
 
 #### Scenario: Baby device full
 
-- **WHEN** a baby unit with 5 saved parent pairings selects "Add parent device"
-- **THEN** it shows no invite and opens the cap sheet for parent devices
+- **WHEN** a baby unit with 2 saved parent pairings selects "Add parent device"
+- **THEN** it shows no invite, shows "2 of 2 saved" and opens the cap sheet for parent devices
 
 ## REMOVED Requirements
 
@@ -65,7 +65,7 @@ Every connection row, the connection sheet and the cap sheet SHALL show when the
 
 ### Requirement: A full role is explained
 
-The add button of a role SHALL never be hidden for being full. With 5 saved connections the role SHALL show the line "5 of 5 saved" under its list, and the add button SHALL open a cap sheet instead of pairing; with fewer than 5 no count line SHALL be shown.
+The add button of a role SHALL never be hidden for being full. At the role's cap the role SHALL show the line "N of N saved" under its list, and the add button SHALL open a cap sheet instead of pairing; below the cap no count line SHALL be shown.
 
 #### Scenario: Four saved
 
@@ -79,7 +79,7 @@ The add button of a role SHALL never be hidden for being full. With 5 saved conn
 
 ### Requirement: Cap sheet
 
-The cap sheet SHALL say that the device already has 5 baby devices (or parent devices) and that one must be forgotten to add another. It SHALL list the saved connections of the role, least recently used first, with Forget on each except the connection in use. After a forget it SHALL offer the add action, which starts pairing only when tapped.
+The cap sheet SHALL say how many baby devices (or parent devices) the device already has and that one must be forgotten to add another; on the baby unit it SHALL speak of showing a new code, not of scanning. It SHALL list the saved connections of the role, least recently used first, with Forget on each except the connection in use. After a forget it SHALL offer the add action, which starts pairing only when tapped.
 
 #### Scenario: Make room for a new device
 
@@ -89,6 +89,11 @@ The cap sheet SHALL say that the device already has 5 baby devices (or parent de
 ### Requirement: Managing connections while monitoring
 
 While monitoring, Settings › Connections SHALL stay reachable. On the parent unit, connections that are not in use SHALL keep Rename, Connect automatically and Forget. The connection in use SHALL keep Rename and Connect automatically and, instead of Forget, say "In use now. Stop monitoring to forget it." with a Stop action that opens the stop confirmation. No action in the sheet SHALL stop monitoring without that confirmation.
+
+#### Scenario: Settings reachable during the night
+
+- **WHEN** the parent opens Settings while monitoring "Nursery"
+- **THEN** Settings › Connections opens and lists the saved connections with their sheets
 
 #### Scenario: Clean up during the night
 
@@ -107,17 +112,30 @@ While monitoring, Settings › Connections SHALL stay reachable. On the parent u
 
 ### Requirement: Forget confirmation
 
-Every forget SHALL be confirmed in one dialog that names the connection, says the device stops using it and needs a new code to use it again, and says the other device still knows this device. It SHALL show "Keep" and "Forget" side by side with equal size, nothing pre-selected, Forget in the theme error colour and never in the safety colours. There SHALL be no undo after Forget.
+Every forget SHALL be confirmed in one dialog that names the connection and shows "Keep" and "Forget" side by side with equal size, nothing pre-selected, Forget in the theme error colour and never in the safety colours. There SHALL be no undo after Forget.
+
+#### Scenario: Forget the default connection
+
+- **WHEN** the parent forgets "Grandma's" while it is the default connection
+- **THEN** the dialog also says "Grandma's won't connect automatically any more."
+
+### Requirement: Forget confirmation text on the parent unit
+
+On the parent unit the forget dialog SHALL say that this device stops using the baby device, that a new code must be scanned to use it again, and that the baby device still knows this device.
 
 #### Scenario: Forget a baby device on the parent
 
 - **WHEN** the parent taps "Forget this baby device…" on "Grandma's"
 - **THEN** the dialog "Forget Grandma's?" says a new code is needed and that the baby device still knows this device, with equal-size "Keep" and "Forget"
 
-#### Scenario: Forget the default connection
+### Requirement: Forget confirmation text on the baby unit
 
-- **WHEN** the parent forgets "Grandma's" while it is the default connection
-- **THEN** the dialog also says "Grandma's won't connect automatically any more."
+On the baby unit the forget dialog SHALL say that the parent device can no longer listen and that a new code must be shown to use it again.
+
+#### Scenario: Forget a parent device on the baby
+
+- **WHEN** the user taps "Forget this parent device…" on "Dad's phone"
+- **THEN** the dialog "Forget Dad's phone?" says Dad's phone can no longer listen and a new code must be shown, with equal-size "Keep" and "Forget"
 
 ### Requirement: Lost device hint
 
@@ -137,16 +155,26 @@ Settings › Connections SHALL say "To stop a lost device from listening, forget
 - **WHEN** a device with 3 saved baby devices and 2 saved parent devices taps "Forget all connections"
 - **THEN** the confirmation says this device forgets 3 baby devices and 2 parent devices, with equal-size "Keep" and "Forget all"
 
-### Requirement: Forgetting a connected parent device on the baby unit
+### Requirement: Forgetting a parent device on the baby unit
 
-After kiosk unlock, the baby unit SHALL allow renaming any time and forgetting a parent device while monitoring. When another parent device is connected, the confirmation SHALL name who keeps listening; when the forgotten parent device is the only connected one, it SHALL offer "Keep monitoring" and "Stop and forget", equal in size.
+After kiosk unlock, the baby unit SHALL allow renaming any saved parent device at any time. It SHALL allow forgetting a parent device only while that parent device is not connected; for a connected one the sheet SHALL say "Connected now. You can forget it when it is not connected." instead of Forget.
 
-#### Scenario: Cut off a lost phone at night
+#### Scenario: Forget a parent that is not connected
 
-- **WHEN** the baby device monitors with parent A and parent B connected and the user forgets B after kiosk unlock
-- **THEN** the confirmation says "Forget B? A keeps listening.", and after Forget B's pairing is deleted and A keeps monitoring
+- **WHEN** the baby device monitors with parent A connected and the user forgets parent B, which is saved but not connected, after kiosk unlock
+- **THEN** B's pairing and key are deleted and A keeps listening without interruption
 
-#### Scenario: Forget the only connected parent
+#### Scenario: Connected parent cannot be forgotten
 
-- **WHEN** the baby device monitors with only parent A connected and the user forgets A
-- **THEN** the confirmation offers "Keep monitoring" and "Stop and forget" in equal size, and "Stop and forget" stops monitoring and deletes A
+- **WHEN** the user opens the sheet of parent A while A is connected
+- **THEN** the sheet shows "Connected now. You can forget it when it is not connected." and no Forget
+
+#### Scenario: Rename on the baby device
+
+- **WHEN** the user renames the connected parent A after kiosk unlock
+- **THEN** the new name is shown and A keeps listening
+
+#### Scenario: Forgotten parent can no longer connect (failure)
+
+- **WHEN** parent B, forgotten on the baby device, starts monitoring again
+- **THEN** the baby device never accepts B, and B escalates as a lost connection and shows the troubleshooter
