@@ -108,9 +108,14 @@ fn warnings_about_unknown_parents_are_rate_limited() {
     assert!(w.count_events(BABY, m, is_unknown_parent_warning) >= 2);
 }
 
-/// Delivers an envelope without a pin tag from a PSK holder of role `from` to node `n` at each
-/// offset (ms after the first one) and tells for each whether it raised a security warning `key`.
-fn refusals_at(w: &mut World, n: usize, from: Role, key: &str, offsets: &[u64]) -> Vec<bool> {
+/// Delivers an envelope without a pin tag from a PSK holder of the other role to node `n` at each
+/// offset (ms after the first one) and tells for each whether it raised the security warning that
+/// role gets: `unknown_parent_attempt` on a baby, `wrong_key_attempt` on a parent.
+fn refusals_at(w: &mut World, n: usize, offsets: &[u64]) -> Vec<bool> {
+    let (from, key) = match w.nodes[n].cfg.role {
+        Role::Baby => (Role::Parent, "unknown_parent_attempt"),
+        Role::Parent => (Role::Baby, "wrong_key_attempt"),
+    };
     let mut holder = SealedPeer::new(from, &PSK_A, 0x71);
     let t0 = w.now;
     offsets
@@ -144,13 +149,7 @@ fn pinned_alone(role: Role) -> (World, usize) {
 #[test]
 fn a_pinned_baby_warns_about_an_unknown_parent_once_per_300_000_ms() {
     let (mut w, baby) = pinned_alone(Role::Baby);
-    let warned = refusals_at(
-        &mut w,
-        baby,
-        Role::Parent,
-        "unknown_parent_attempt",
-        &[0, 100_000, 299_999, 300_000],
-    );
+    let warned = refusals_at(&mut w, baby, &[0, 100_000, 299_999, 300_000]);
     assert_eq!(warned, vec![true, false, false, true]);
     assert!(
         w.nodes[baby].created.is_empty(),
@@ -163,12 +162,6 @@ fn a_pinned_baby_warns_about_an_unknown_parent_once_per_300_000_ms() {
 fn a_pinned_parent_warns_about_a_foreign_baby_once_per_300_000_ms() {
     // The window is over for a parent whose secret is acknowledged: the baby's tag is required.
     let (mut w, parent) = pinned_alone(Role::Parent);
-    let warned = refusals_at(
-        &mut w,
-        parent,
-        Role::Baby,
-        "wrong_key_attempt",
-        &[0, 100_000, 299_999, 300_000],
-    );
+    let warned = refusals_at(&mut w, parent, &[0, 100_000, 299_999, 300_000]);
     assert_eq!(warned, vec![true, false, false, true]);
 }
