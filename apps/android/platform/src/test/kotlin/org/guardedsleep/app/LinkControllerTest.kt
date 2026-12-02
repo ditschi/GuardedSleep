@@ -11,6 +11,7 @@ import org.guardedsleep.app.pairing.StoredMailbox
 import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.PairingError
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.TalkPermission
@@ -352,6 +353,7 @@ class LinkControllerTest : LinkHarness() {
         assertEquals(LinkPhase.IDLE, parent.controller.parent.value.link.phase)
     }
 
+    // spec: pairing/wrong-code
     @Test
     fun wrongCodeFailsPairingWithoutSaving() {
         val baby = unit("baby", Role.BABY)
@@ -364,6 +366,23 @@ class LinkControllerTest : LinkHarness() {
         scheduler.advanceBy(1500)
         assertTrue(!parent.store.exists())
         assertEquals(PairingPhase.CONNECTING, parent.controller.pairing.value?.phase)
+    }
+
+    // spec: pairing/baby-unreachable-during-pairing
+    @Test
+    fun theParentShowsUnreachableAt20000MsAndNotAt19999MsAndStoresNothing() {
+        val baby = unit("baby", Role.BABY)
+        val parent = unit("parent", Role.PARENT)
+        baby.controller.startPairing()
+        val other = JSONObject(baby.controller.pairing.value!!.codePayload!!)
+        other.put("k", org.guardedsleep.app.pairing.PairingPayload.b64(ByteArray(32) { 9 }))
+        parent.controller.submitPairingCode(other.toString())
+        scheduler.advanceBy(19_999)
+        assertEquals(null, parent.controller.pairing.value?.error)
+        assertEquals(PairingPhase.CONNECTING, parent.controller.pairing.value?.phase)
+        scheduler.advanceBy(1)
+        assertEquals(PairingError.UNREACHABLE, parent.controller.pairing.value?.error)
+        assertTrue(!parent.store.exists())
     }
 
     @Test

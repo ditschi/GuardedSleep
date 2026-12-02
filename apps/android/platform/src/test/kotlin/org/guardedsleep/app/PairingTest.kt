@@ -2,6 +2,7 @@ package org.guardedsleep.app
 
 import java.io.File
 import org.guardedsleep.app.fixtures.FakeCipher
+import org.guardedsleep.app.pairing.PairingLoad
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.PairingPayload.Companion.Result
 import org.guardedsleep.app.pairing.PairingStore
@@ -127,12 +128,15 @@ class PairingTest {
         assertEquals(PairingError.NOT_OUR_CODE, rejected(payload(m = """["x:h.example"]""")))
     }
 
+    // spec: pairing/cut-off-paste
+    // spec: pairing/empty-paste
     @Test
     fun truncatedJsonIsIncomplete() {
         assertEquals(PairingError.INCOMPLETE_PASTE, rejected(payload().dropLast(10)))
         assertEquals(PairingError.INCOMPLETE_PASTE, rejected("   "))
     }
 
+    // spec: pairing/foreign-qr-code
     @Test
     fun otherTextIsNotOurCode() {
         assertEquals(PairingError.NOT_OUR_CODE, rejected("https://example.com"))
@@ -164,6 +168,7 @@ class PairingTest {
         assertFalse(p.toString().contains(p.pskB64url))
     }
 
+    // spec: pairing/mailbox-update-stored
     @Test
     fun theParentSecretAndTheMailboxSetLiveInTheEncryptedRecord() {
         val (s, _) = store()
@@ -232,5 +237,31 @@ class PairingTest {
         File(tmp.root, "pairing.bin").writeBytes(byteArrayOf(1, 2, 3))
         assertNull(s.load())
         assertFalse(s.exists())
+    }
+
+    // spec: pairing/keystore-busy-at-start
+    @Test
+    fun aBusyKeystoreKeepsTheRecordAndTheNextLoadSucceeds() {
+        val cipher = FlakyCipher(0) { java.security.KeyStoreException("busy") }
+        val s = PairingStore(File(tmp.root, "pairing.bin"), cipher)
+        s.save(StoredPairing(PairingPayload.b64(psk), listOf("wss://keep.example"), true))
+        cipher.failures = 1
+        assertTrue(s.loadResult() is PairingLoad.Unreadable)
+        assertTrue(File(tmp.root, "pairing.bin").exists())
+        val again = s.loadResult()
+        assertTrue(again is PairingLoad.Loaded)
+        assertEquals(PairingPayload.b64(psk), (again as PairingLoad.Loaded).pairing.pskB64url)
+    }
+
+    // spec: pairing/key-lost
+    @Test
+    fun aLostKeyReadsAsNotPairedAndTheRecordIsDeleted() {
+        val cipher = FlakyCipher(0) { javax.crypto.AEADBadTagException() }
+        val s = PairingStore(File(tmp.root, "pairing.bin"), cipher)
+        s.save(StoredPairing(PairingPayload.b64(psk), listOf("wss://keep.example"), true))
+        cipher.failures = 1
+        assertTrue(s.loadResult() is PairingLoad.Absent)
+        assertFalse(File(tmp.root, "pairing.bin").exists())
+        assertTrue(s.loadResult() is PairingLoad.Absent)
     }
 }
