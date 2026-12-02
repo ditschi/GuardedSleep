@@ -20,8 +20,8 @@ struct Loud {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ActivityWindow {
     prev_at: Option<MonoMs>,
-    /// Loud samples of the last window, oldest first. Bounded; when full the oldest is dropped,
-    /// which can only make the room look quieter.
+    /// Loud samples, oldest first; once older than the window they no longer count. Bounded;
+    /// when full the oldest is dropped, which can only make the room look quieter.
     loud: VecDeque<Loud>,
 }
 
@@ -34,7 +34,6 @@ impl ActivityWindow {
             .prev_at
             .map_or(NOMINAL_SAMPLE, |p| now.since(p).min(MAX_SAMPLE_COVER));
         self.prev_at = Some(now);
-        self.prune(now);
         if rms.is_finite() && rms >= threshold {
             if self.loud.len() >= MAX_ACTIVITY_ENTRIES {
                 self.loud.pop_front();
@@ -52,16 +51,6 @@ impl ActivityWindow {
             .filter(|e| now.since(e.at) < ACTIVITY_WINDOW)
             .fold(DurationMs::ZERO, |sum, e| sum.saturating_add(e.covered));
         loud >= ACTIVITY_LOUD
-    }
-
-    fn prune(&mut self, now: MonoMs) {
-        while self
-            .loud
-            .front()
-            .is_some_and(|e| now.since(e.at) >= ACTIVITY_WINDOW)
-        {
-            self.loud.pop_front();
-        }
     }
 }
 
@@ -110,6 +99,15 @@ mod tests {
         feed(&mut w, MonoMs::new(0), MonoMs::new(5_900), 0.5);
         assert!(w.is_active(MonoMs::new(59_900)));
         assert!(!w.is_active(MonoMs::new(5_900 + 60_000)));
+    }
+
+    #[test]
+    fn a_sample_exactly_one_window_old_no_longer_counts() {
+        let mut w = ActivityWindow::default();
+        feed(&mut w, MonoMs::new(0), MonoMs::new(5_900), 0.5);
+        assert!(w.is_active(MonoMs::new(59_999)));
+        // The sample at 0 has aged out; 5 900 ms of loud time remain.
+        assert!(!w.is_active(MonoMs::new(60_000)));
     }
 
     #[test]
