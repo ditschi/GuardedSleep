@@ -98,7 +98,10 @@ class MonitorTests : ShotBase() {
     fun theBabyScreenNeverShowsRoomActivity() = runComposeUiTest {
         // The baby hears loud sound; its screen still has no room-activity line.
         val c =
-            FakeAppController(app = BabyApp, baby = BabyMonitorState(link = Connected, micLevel = 0.5f))
+            FakeAppController(
+                app = BabyApp,
+                baby = BabyMonitorState(link = Connected, micLevel = 0.5f),
+            )
         show { BabyMonitorScreen(c, onSettings = {}) }
         onNodeWithTag("room_activity").assertDoesNotExist()
     }
