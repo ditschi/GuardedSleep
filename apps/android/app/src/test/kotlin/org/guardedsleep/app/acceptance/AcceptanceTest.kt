@@ -74,15 +74,6 @@ class AcceptanceTest {
         world.parent.seesRoomActivity()
     }
 
-    // spec: audio-monitoring/baby-shows-nothing
-    @Test
-    fun theBabyShowsNoRoomActivityWhileTheParentDoes() {
-        world.baby.hearsShortSounds(60.seconds)
-        world.passes(HEARTBEAT_INTERVAL)
-        world.parent.seesRoomActivity()
-        world.baby.seesNoRoomActivity()
-    }
-
     // spec: audio-monitoring/activity-is-no-alarm
     @Test
     fun tenMinutesOfRoomActivityRaiseNoNotificationSoundOrVibration() {

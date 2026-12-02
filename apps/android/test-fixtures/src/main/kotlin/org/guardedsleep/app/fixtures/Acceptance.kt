@@ -121,9 +121,8 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
     fun seesRoomActivity() =
         check(me.parent.value.roomActiveSinceWallMs != null) { "$role sees no room activity" }
 
-    /** The parent's model carries no activity; the baby's has no such field at all. */
     fun seesNoRoomActivity() =
-        check(role == Role.BABY || me.parent.value.roomActiveSinceWallMs == null) {
+        check(me.parent.value.roomActiveSinceWallMs == null) {
             "$role sees room activity since ${me.parent.value.roomActiveSinceWallMs}"
         }
 

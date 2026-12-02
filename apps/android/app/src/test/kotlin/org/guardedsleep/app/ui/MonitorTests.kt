@@ -22,6 +22,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.LocalUiEnv
+import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PeerStatusUi
@@ -30,6 +31,7 @@ import org.guardedsleep.app.ui.model.TalkEnd
 import org.guardedsleep.app.ui.model.TalkUi
 import org.guardedsleep.app.ui.model.TalkUnavailable
 import org.guardedsleep.app.ui.model.Theme
+import org.guardedsleep.app.ui.screens.BabyMonitorScreen
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.junit.Assert.assertTrue
@@ -88,6 +90,16 @@ class MonitorTests : ShotBase() {
                 )
             )
         show { ParentMonitorScreen(c, {}) }
+        onNodeWithTag("room_activity").assertDoesNotExist()
+    }
+
+    // spec: audio-monitoring/baby-shows-nothing
+    @Test
+    fun theBabyScreenNeverShowsRoomActivity() = runComposeUiTest {
+        // The baby hears loud sound; its screen still has no room-activity line.
+        val c =
+            FakeAppController(app = BabyApp, baby = BabyMonitorState(link = Connected, micLevel = 0.5f))
+        show { BabyMonitorScreen(c, onSettings = {}) }
         onNodeWithTag("room_activity").assertDoesNotExist()
     }
 
