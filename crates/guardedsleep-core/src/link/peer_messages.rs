@@ -175,7 +175,14 @@ impl Link {
         {
             event.last_loud = now;
         }
-        emit(out, LinkEvent::PeerHeartbeat { seq, rms });
+        emit(
+            out,
+            LinkEvent::PeerHeartbeat {
+                seq,
+                rms,
+                active: false,
+            },
+        );
     }
 
     /// The baby's `loud` counts like a level at or above the threshold: its gate stays loud
