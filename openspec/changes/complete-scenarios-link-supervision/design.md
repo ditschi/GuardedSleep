@@ -69,6 +69,8 @@ Scope: D9 (protocol change) and D12 (new copy). The other decisions write built 
 4. MINOR, D12: the sentence must not promise more than the app does ("alerts arrive only on this device", no claim about reliability). Answer: wording reviewed with the catalogue entry.
 5. Privacy: no new data leaves a device; `re` is an `aid` the peer already knows. No finding.
 
+6. Diff review of 3.2 (2026-12-02): the closed list is consulted only to return early from `on_signal`, before any state changes, so it never admits a frame (finding 2 holds; the stranger test stays green). A dropped frame does not clear the pending resend: a stale frame is no sign that the peer went on. The parent also remembers the baby's offer `aid` of each closed attempt; the baby remembers only its own, because a late parent answer is already bound by `re` and a request id may come back after a resent `request_offer`. The 8-entry bound is observable on the parent only; both sides share the same FIFO code. Vector and trace diffs change only sealed ciphertext; four baby-side vectors were re-sealed with `re`. No open finding.
+
 ## ATDD alignment review (`059-design-atdd`)
 
 Run 2026-12-02 on proposal, delta specs and tasks.

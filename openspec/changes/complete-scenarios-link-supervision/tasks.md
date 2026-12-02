@@ -25,7 +25,7 @@ Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p gua
 
 - [x] 3.1 Red (`link_pair/handshake.rs`): A failed attempt is never resumed (late offer, answer and ICE with attempt 1's `aid`); Late answer for a replaced attempt; Answer without re (failure); a stranger's frame with a fresh `aid` is still refused (Critical review finding 2). Proptest: at most 8 remembered `aid`s per side.
 - [x] 3.2 Green: `re` on answers in the protocol encoder and parser with vectors (with and without `re`); the baby drops answers whose `re` is absent or does not match its live attempt; both sides keep a bounded list of the last 8 closed `aid`s and drop signaling for them; `just api-snapshot` if the binding surface changes; regenerate affected traces and review the diff by hand.
-- [ ] 3.3 Critical Reviewer on the diff before merge (design, "Critical review"); commit
+- [x] 3.3 Critical Reviewer on the diff before merge (design, "Critical review"); commit
 
 ## 4. Slice: liveness, loss and scheduling (core)
 
