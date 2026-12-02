@@ -77,7 +77,15 @@ impl Link {
                 loud,
                 active,
                 ..
-            } => self.on_peer_heartbeat(seq, rms, loud, active, out),
+            } => self.on_peer_heartbeat(
+                PeerHeartbeat {
+                    seq,
+                    rms,
+                    loud,
+                    active,
+                },
+                out,
+            ),
             DataMessage::DeviceStatus(status) => self.on_peer_status(status, out),
             DataMessage::MissedEvents {
                 count,
@@ -166,14 +174,13 @@ impl Link {
     }
 
     /// Parent: a heartbeat. A loud one keeps the noise event alive.
-    fn on_peer_heartbeat(
-        &mut self,
-        seq: u64,
-        rms: Option<f64>,
-        loud: bool,
-        active: bool,
-        out: &mut Vec<LinkAction>,
-    ) {
+    fn on_peer_heartbeat(&mut self, hb: PeerHeartbeat, out: &mut Vec<LinkAction>) {
+        let PeerHeartbeat {
+            seq,
+            rms,
+            loud,
+            active,
+        } = hb;
         let now = self.now;
         if self.heartbeat_is_loud(rms, loud)
             && let Some(event) = self.watch.event.as_mut()
@@ -305,6 +312,14 @@ impl Link {
 
 /// The messages an attempt may still send while its parent is not proven: the acknowledgement of
 /// the secret and the two proofs.
+/// The fields of a baby heartbeat the parent acts on.
+struct PeerHeartbeat {
+    seq: u64,
+    rms: Option<f64>,
+    loud: bool,
+    active: bool,
+}
+
 fn is_proof_message(msg: &DataMessage) -> bool {
     matches!(
         msg,

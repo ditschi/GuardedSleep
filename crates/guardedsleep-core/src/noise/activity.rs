@@ -71,16 +71,14 @@ mod tests {
 
     const T: f64 = 0.2;
 
-    fn at(ms: u64) -> MonoMs {
-        MonoMs::new(ms)
-    }
+    const STEP: DurationMs = DurationMs::new(100);
 
     /// Samples every 100 ms from `from` to `to`, all at `rms`.
-    fn feed(w: &mut ActivityWindow, from: u64, to: u64, rms: f64) {
+    fn feed(w: &mut ActivityWindow, from: MonoMs, to: MonoMs, rms: f64) {
         let mut t = from;
         while t <= to {
-            w.sample(at(t), rms, T);
-            t += 100;
+            w.sample(t, rms, T);
+            t = t.after(STEP);
         }
     }
 
@@ -88,62 +86,62 @@ mod tests {
     fn six_seconds_of_loud_time_make_the_room_active() {
         let mut w = ActivityWindow::default();
         // 60 loud samples of 100 ms, the first one covers the nominal interval.
-        feed(&mut w, 0, 5_900, 0.5);
-        assert!(w.is_active(at(5_900)));
+        feed(&mut w, MonoMs::new(0), MonoMs::new(5_900), 0.5);
+        assert!(w.is_active(MonoMs::new(5_900)));
     }
 
     #[test]
     fn five_thousand_nine_hundred_ms_are_not_enough() {
         let mut w = ActivityWindow::default();
-        feed(&mut w, 0, 5_800, 0.5);
-        assert!(!w.is_active(at(5_800)));
+        feed(&mut w, MonoMs::new(0), MonoMs::new(5_800), 0.5);
+        assert!(!w.is_active(MonoMs::new(5_800)));
     }
 
     #[test]
     fn quiet_samples_add_nothing() {
         let mut w = ActivityWindow::default();
-        feed(&mut w, 0, 30_000, 0.01);
-        assert!(!w.is_active(at(30_000)));
+        feed(&mut w, MonoMs::new(0), MonoMs::new(30_000), 0.01);
+        assert!(!w.is_active(MonoMs::new(30_000)));
     }
 
     #[test]
     fn loud_time_ages_out_after_the_window() {
         let mut w = ActivityWindow::default();
-        feed(&mut w, 0, 5_900, 0.5);
-        assert!(w.is_active(at(59_900)));
-        assert!(!w.is_active(at(5_900 + 60_000)));
+        feed(&mut w, MonoMs::new(0), MonoMs::new(5_900), 0.5);
+        assert!(w.is_active(MonoMs::new(59_900)));
+        assert!(!w.is_active(MonoMs::new(5_900 + 60_000)));
     }
 
     #[test]
     fn a_long_gap_counts_for_one_second_only() {
         let mut w = ActivityWindow::default();
-        w.sample(at(0), 0.5, T);
-        w.sample(at(10_000), 0.5, T);
+        w.sample(MonoMs::new(0), 0.5, T);
+        w.sample(MonoMs::new(10_000), 0.5, T);
         // 100 ms (first sample) + 1 000 ms (capped gap).
-        feed(&mut w, 10_100, 14_800, 0.5);
-        assert!(!w.is_active(at(14_800)));
-        feed(&mut w, 14_900, 14_900, 0.5);
-        assert!(w.is_active(at(14_900)));
+        feed(&mut w, MonoMs::new(10_100), MonoMs::new(14_800), 0.5);
+        assert!(!w.is_active(MonoMs::new(14_800)));
+        feed(&mut w, MonoMs::new(14_900), MonoMs::new(14_900), 0.5);
+        assert!(w.is_active(MonoMs::new(14_900)));
     }
 
     #[test]
     fn the_threshold_of_each_sample_decides() {
         let mut w = ActivityWindow::default();
         for t in (0..6_000).step_by(100) {
-            w.sample(at(t), 0.3, 0.5);
+            w.sample(MonoMs::new(t), 0.3, 0.5);
         }
-        assert!(!w.is_active(at(6_000)));
+        assert!(!w.is_active(MonoMs::new(6_000)));
         for t in (6_000..12_000).step_by(100) {
-            w.sample(at(t), 0.3, 0.25);
+            w.sample(MonoMs::new(t), 0.3, 0.25);
         }
-        assert!(w.is_active(at(12_000)));
+        assert!(w.is_active(MonoMs::new(12_000)));
     }
 
     #[test]
     fn memory_stays_bounded_for_a_fast_sampler() {
         let mut w = ActivityWindow::default();
         for t in 0..20_000 {
-            w.sample(at(t), 0.5, T);
+            w.sample(MonoMs::new(t), 0.5, T);
         }
         assert!(w.loud.len() <= MAX_ACTIVITY_ENTRIES);
     }
@@ -151,7 +149,7 @@ mod tests {
     #[test]
     fn a_non_number_is_quiet() {
         let mut w = ActivityWindow::default();
-        feed(&mut w, 0, 10_000, f64::NAN);
-        assert!(!w.is_active(at(10_000)));
+        feed(&mut w, MonoMs::new(0), MonoMs::new(10_000), f64::NAN);
+        assert!(!w.is_active(MonoMs::new(10_000)));
     }
 }
