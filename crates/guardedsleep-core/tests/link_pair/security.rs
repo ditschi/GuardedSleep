@@ -8,6 +8,7 @@ use serde_json::json;
 
 #[test]
 fn forged_new_aid_offer_does_not_close_a_verified_attempt() {
+    // spec: link-supervision/forged-offer-against-a-verified-attempt
     let mut w = World::connected();
     // No mailbox is open while the attempt is verified; the injection stands for a frame that
     // reaches the link anyway (a platform that ignored `close_mailbox`).
@@ -28,18 +29,17 @@ fn forged_new_aid_offer_does_not_close_a_verified_attempt() {
     }
     // A request_offer from the baby-side stranger must not touch the baby's verified attempt.
     let baby_handle = w.nodes[BABY].link.live_attempt().unwrap();
-    w.inject_signal(
-        BABY,
-        "stranger",
-        json!({"type":"request_offer","aid":"33333333333333333333333333333333"}),
-    );
-    w.inject_signal(
-        BABY,
-        "p",
-        json!({"type":"request_offer","aid":"44444444444444444444444444444444"}),
-    );
-    w.advance(500);
-    assert_eq!(w.nodes[BABY].link.live_attempt(), Some(baby_handle));
+    for (from, aid) in [
+        ("stranger", "33333333333333333333333333333333"),
+        ("p", "44444444444444444444444444444444"),
+    ] {
+        let m = w.mark(BABY);
+        w.inject_signal(BABY, from, json!({"type":"request_offer","aid":aid}));
+        w.advance(500);
+        assert_eq!(w.nodes[BABY].link.live_attempt(), Some(baby_handle));
+        assert_eq!(w.state(BABY), LinkState::Connected);
+        assert_eq!(w.count_events(BABY, m, is_failed), 0);
+    }
 }
 
 #[test]
@@ -248,14 +248,20 @@ fn paired_before_makes_the_first_mismatch_non_terminal() {
 
 #[test]
 fn baby_sdp_that_does_not_send_on_the_monitoring_line_fails_and_no_offer_leaves_the_device() {
-    let mut w = World::pair(&PSK_A, &PSK_A);
-    w.nodes[BABY].baby_direction = "sendrecv";
-    w.start(BABY, 1);
-    w.start(PARENT, 2);
-    w.advance(30_000);
-    assert!(w.count_events(BABY, 0, failed("baby_sdp_bad_direction")) >= 1);
-    assert!(!w.nodes[BABY].sent_signal_types.iter().any(|t| t == "sdp"));
-    assert_ne!(w.state(PARENT), LinkState::Connected);
-    assert_ne!(w.state(BABY), LinkState::Connected);
-    assert_ne!(w.state(BABY), LinkState::FailedNeedsUser);
+    // spec: link-supervision/baby-sdp-would-receive-audio
+    for direction in ["sendrecv", "recvonly", "inactive"] {
+        let mut w = World::pair(&PSK_A, &PSK_A);
+        w.nodes[BABY].baby_direction = direction;
+        w.start(BABY, 1);
+        w.start(PARENT, 2);
+        w.advance(30_000);
+        assert!(
+            w.count_events(BABY, 0, failed("baby_sdp_bad_direction")) >= 1,
+            "{direction}"
+        );
+        assert!(!w.nodes[BABY].sent_signal_types.iter().any(|t| t == "sdp"));
+        assert_ne!(w.state(PARENT), LinkState::Connected);
+        assert_ne!(w.state(BABY), LinkState::Connected);
+        assert_ne!(w.state(BABY), LinkState::FailedNeedsUser);
+    }
 }

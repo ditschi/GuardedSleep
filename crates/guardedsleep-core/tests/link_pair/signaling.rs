@@ -46,6 +46,7 @@ fn server_restart_while_disconnected_recovers() {
 
 #[test]
 fn baby_taken_is_retried_until_the_stale_socket_is_gone() {
+    // spec: link-supervision/stale-baby-socket
     let mut w = World::pair(&PSK_A, &PSK_A);
     let ghost = w.add_ghost_baby();
     w.start(BABY, 1);
@@ -96,6 +97,7 @@ fn link_refused_at_hello(c: LinkConfig) -> Link {
 
 #[test]
 fn unsupported_protocol_as_the_reply_to_hello_is_terminal() {
+    // spec: link-supervision/every-relay-refuses-at-first-pairing
     let link = link_refused_at_hello(cfg(Role::Baby, &PSK_A));
     let s = link.status().unwrap();
     assert_eq!(s.state, LinkState::FailedNeedsUser);
@@ -304,6 +306,7 @@ fn peer_absent_and_server_unreachable_cause_hints() {
 
 #[test]
 fn backoff_between_failed_attempts_follows_the_schedule() {
+    // spec: link-supervision/backoff-schedule
     // The parent confirmed its session and then hung: every offer goes unanswered and times out
     // after 20 s. (A parent that never confirms gets no offer at all.)
     let mut w = World::pair(&PSK_A, &PSK_A);
@@ -314,7 +317,7 @@ fn backoff_between_failed_attempts_follows_the_schedule() {
         w.advance_by(50, 50);
     }
     w.nodes[PARENT].alive = false;
-    w.advance_by(200_000, 100);
+    w.advance_by(260_000, 100);
     // A request that crosses the baby's own offer replaces that attempt within the same instant.
     let mut t: Vec<u64> = Vec::new();
     for c in &w.nodes[BABY].create_times {
@@ -322,10 +325,11 @@ fn backoff_between_failed_attempts_follows_the_schedule() {
             t.push(*c);
         }
     }
-    assert!(t.len() >= 6, "{t:?}");
+    assert!(t.len() >= 8, "{t:?}");
     // Each attempt lives 20 s; gaps after failure are 0, 1, 2, 4, 8, 15, 15, ...
     let gaps: Vec<u64> = t.windows(2).map(|p| p[1] - p[0] - 20_000).collect();
-    let expected = [0u64, 1_000, 2_000, 4_000, 8_000, 15_000];
+    let expected = [0u64, 1_000, 2_000, 4_000, 8_000, 15_000, 15_000];
+    assert!(gaps.len() >= expected.len(), "gaps {gaps:?}");
     for (g, e) in gaps.iter().zip(expected) {
         assert!(*g >= e && *g <= e + 600, "gaps {gaps:?}");
     }
