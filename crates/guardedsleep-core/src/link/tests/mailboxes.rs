@@ -101,3 +101,34 @@ fn malformed_server_input_never_changes_state() {
     }
     assert_eq!(l.mb.relays[0].state, MailboxState::Open);
 }
+
+#[test]
+fn a_peer_role_member_makes_the_peer_present_on_that_mailbox() {
+    let (mut l, _) = started(Role::Baby);
+    assert!(
+        !l.mb.relays[0].peer_present(),
+        "a fresh mailbox knows no peer"
+    );
+    join_all(&mut l, at(1), &[0]);
+    // Ourselves and another baby are no peer.
+    frame(
+        &mut l,
+        at(2),
+        0,
+        json!({"type":"members","peers":[
+            {"clientId":"x","role":"baby"},
+            {"clientId":"b2","role":"baby"},
+        ]}),
+    );
+    assert!(!l.mb.relays[0].peer_present());
+    frame(
+        &mut l,
+        at(3),
+        0,
+        json!({"type":"members","peers":[
+            {"clientId":"x","role":"baby"},
+            {"clientId":"p1","role":"parent"},
+        ]}),
+    );
+    assert!(l.mb.relays[0].peer_present());
+}
