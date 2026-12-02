@@ -5,7 +5,7 @@ Briefs for the `implementer` sub-agent. Every slice starts with a red acceptance
 ## 0. Prerequisites (planner)
 
 - [ ] 0.1 `multi-parent-pairings` is merged to `main` and archived, `redesign-calm-ui` is archived, and `alpha-field-test-feedback` 6.9 (equal-weight stop dialog) is merged. Rebase this branch onto `origin/main`. Verify: `openspec validate --all --strict --no-interactive` shows no "Archive would refuse" for this change.
-- [ ] 0.2 The owner confirms the examples added from the round-1 reviews (design "Review history", last line). Then the Critical Reviewer runs round 2 on the revised artifacts. Verify: answers recorded in design.md "Review history"; no open `CRITICAL`.
+- [ ] 0.2 The Critical Reviewer runs round 2 on the revised artifacts (the review additions were confirmed by the owner on 2026-12-02). Verify: answers recorded in design.md "Review history"; no open `CRITICAL`.
 
 ## 1. Slice: cap per role, no overwrite
 
@@ -50,10 +50,10 @@ Scenarios: `pairing/forget-a-connection-that-is-not-in-use`, `pairing/forget-on-
 
 ## 6. Slice: forgetting a parent device on the baby
 
-Scenarios: `device-setup/forget-a-parent-that-is-not-connected`, `device-setup/connected-parent-cannot-be-forgotten`, `device-setup/rename-on-the-baby-device`, `device-setup/forgotten-parent-can-no-longer-connect-failure`.
+Scenarios: `device-setup/forget-a-parent-while-the-baby-device-is-not-monitoring`, `device-setup/no-forget-while-monitoring`, `device-setup/rename-on-the-baby-device`, `device-setup/forgotten-parent-can-no-longer-connect-failure`.
 
-- [ ] 6.1 Red: DSL test over TestPhones with the baby monitoring, parent A connected and parent B saved (a second parent phone in the harness, or a saved-only pairing if the harness has one parent phone): forget B after kiosk unlock deletes B's record and key and A's link never drops; A's sheet shows the "Connected now …" note and no Forget; renaming A keeps A listening; B started again is never accepted and escalates with `peer_absent`. Verify: the planner confirms the failures.
-- [ ] 6.2 Green: `ConnectionUi.connected` from the hub status; the baby sheet hides Forget for a connected parent; forgetting a not-connected parent deletes the record first and then lets the hub drop that link at its next status (no new core input). Verify: 6.1 green.
+- [ ] 6.1 Red: DSL test over TestPhones: the baby is not monitoring, forget B deletes B's record and key and A stays saved; the baby monitors, the sheet of every parent shows "Stop monitoring to forget a parent device." and no Forget; renaming A while monitoring keeps A listening; B started again after being forgotten is never accepted and escalates with `peer_absent`. Verify: the planner confirms the failures.
+- [ ] 6.2 Green: the baby sheet hides Forget while monitoring and shows the note; forget on a stopped baby uses the existing `forgetConnection` path. No core change. Verify: 6.1 green.
 - [ ] 6.3 Commit with the tests green.
 
 ## 7. Slice: forget all

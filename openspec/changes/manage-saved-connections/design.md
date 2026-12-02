@@ -77,7 +77,7 @@ Details of the sheet:
 - **Parent:**
   - The sheet of the connection in use replaces Forget with the locked note and Stop.
   - Stop opens `StopMonitoringDialog`. When the stop is confirmed, Home opens with the same sheet. The "reopen sheet for id" is a one-shot UI state in `app` (saved instance state), not in `AppState` (Technical Review I10).
-- **Baby:** Forget is offered only for a parent device whose link is not connected (`ConnectionUi.connected` from the hub status). A connected one shows the "Connected now …" note (owner, 2026-12-02).
+- **Baby:** Forget is offered only while the baby device is not monitoring; while monitoring the sheet shows "Stop monitoring to forget a parent device." The running hub holds every saved parent link in memory, so dropping one while monitoring needs a core operation; that moves to `baby-hub-five-parents` (owner, 2026-12-02).
 - **Discarded:**
   - B's combined "Stop and remove": a stop as a side effect of cleanup is the missed-alarm path.
   - Forgetting a connected parent in place on the baby, with or without the device credential (owner, 2026-12-02): it needs a new hub operation, and a mistaken tap would silently cut off a parent at night.
@@ -112,7 +112,7 @@ New keys follow `native.ui.connections.*`, `native.ui.forget.*` and `native.ui.f
 | `native.ui.connections.neverUsed` | Never used | |
 | `native.ui.connections.autoConnect` | Connect automatically | |
 | `native.ui.connections.inUseLocked` | In use now. Stop monitoring to forget it. | |
-| `native.ui.connections.connectedLocked` | Connected now. You can forget it when it is not connected. | |
+| `native.ui.connections.babyMonitoringLocked` | Stop monitoring to forget a parent device. | |
 | `native.ui.connections.capLine` | {max} of {max} saved | |
 | `native.ui.connections.capTitleParent` / `capTitleBaby` | This device already has {max} baby devices / This device already has {max} parent devices | |
 | `native.ui.connections.capBodyParent` | Forget one to add another. To use it again later, scan its code again. | |
@@ -135,7 +135,7 @@ New keys follow `native.ui.connections.*`, `native.ui.forget.*` and `native.ui.f
 
 - **New:**
   - Home rows: `home_connection_more_{role}_{id}`, `connection_last_used_{role}_{id}`, `home_not_monitored_{id}`, `monitor_monitored_name`.
-  - Connection sheet: `connection_sheet`, `connection_sheet_rename`, `connection_sheet_auto_connect`, `connection_sheet_forget`, `connection_sheet_locked_note`, `connection_sheet_connected_note`, `connection_sheet_stop_monitoring`, `connection_sheet_close`.
+  - Connection sheet: `connection_sheet`, `connection_sheet_rename`, `connection_sheet_auto_connect`, `connection_sheet_forget`, `connection_sheet_locked_note`, `connection_sheet_baby_monitoring_note`, `connection_sheet_stop_monitoring`, `connection_sheet_close`.
   - Cap: `home_cap_line_{role}`, `cap_sheet_{role}`, `cap_sheet_forget_{id}`, `cap_sheet_new_pairing_{role}`.
   - Settings: `settings_lost_device_hint`, `settings_forget_all`, `dialog_forget_all` / `_confirm` / `_cancel`.
 - **Kept:** `dialog_forget` / `_confirm` / `_cancel`.
@@ -191,9 +191,9 @@ The findings that concern the hub (busy outcome, places, reachability, `ForgetLi
 
 | Finding | Resolution |
 | --- | --- |
-| Critical C2, Security I1–I4, Technical C3/I4: stop notice, order and states of an in-place forget | In-place forget dropped; the baby forgets a parent only while it is not connected (owner, 2026-12-02); `device-setup` "Forgetting a parent device on the baby unit" |
+| Critical C2, Security I1–I4, Technical C3/I4: stop notice, order and states of an in-place forget | In-place forget dropped (owner, 2026-12-02). Here the baby forgets a parent only while it is not monitoring; forgetting a not-connected parent while monitoring moves to `baby-hub-five-parents` with a core operation; `device-setup` "Forgetting a parent device on the baby unit" |
 | Critical I1: "Not monitored" invisible while monitoring | Also in Settings › Connections; the monitor always names the monitored device; critical key; tautological failure scenario replaced |
-| Critical I2: forgetting a non-connected parent can leave the baby running with no parent | Forget is only offered for a parent that is not connected, so it never changes a connected link. If no parent is connected at all, the baby keeps waiting as before the forget: nobody was listening then either, and every parent side escalates on its own. No new rule needed |
+| Critical I2: forgetting a non-connected parent can leave the baby running with no parent | On the baby, forget is only offered while it is not monitoring, so it never touches a running night |
 | Critical I4, Technical I6: cap 5 on the baby before the hub | Split; cap per role, baby stays 2 here (§2) |
 | Critical I5: confirmation text contradicts the baby side | Separate requirements per side; baby cap copy says "show a new code" |
 | Security I6, Technical I9: forget-all may report success with leftovers; legacy file | Verified deletion, legacy file, invite, snooze, DND (§6); failure scenario |
@@ -204,4 +204,4 @@ The findings that concern the hub (busy outcome, places, reachability, `ForgetLi
 | Critical M1: troubleshooter key | Critical key |
 | Critical: missing scenarios (Settings reachable, baby rename) | Added |
 
-The examples added from these answers (date change, local day, failed deletion reported, "Not monitored" in Settings, baby cap copy) are confirmed with the owner in task 0.2, before any code.
+The examples added from these answers (date change, local day, failed deletion reported, "Not monitored" in Settings, baby cap copy) were confirmed by the owner on 2026-12-02.

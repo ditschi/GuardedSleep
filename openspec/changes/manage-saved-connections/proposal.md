@@ -32,7 +32,7 @@ The concept was drafted by three independent UX designers and merged by a UX exp
 - **Managing while monitoring.**
   - Settings › Connections stays reachable while monitoring.
   - Parent device: connections that are not in use can be renamed and forgotten. The connection in use is locked ("In use now. Stop monitoring to forget it.") with Stop, which opens the existing stop confirmation.
-  - Baby device, after kiosk unlock: renaming is always possible. A parent device can be forgotten **only while it is not connected** (owner, 2026-12-02); a connected one shows "Connected now. You can forget it when it is not connected."
+  - Baby device, after kiosk unlock: renaming is always possible. A parent device can be forgotten only while the baby device is not monitoring ("Stop monitoring to forget a parent device."). Forgetting a parent device that is not connected while the baby monitors needs a core operation and comes with `baby-hub-five-parents` (owner, 2026-12-02).
 - **Forget confirmations in the owner's style.**
   - "Keep" and "Forget" sit side by side and equal in size.
   - The text depends on the side: on the parent device it says the baby device still knows this device; on the baby device it says the parent device can no longer listen.
@@ -50,7 +50,7 @@ The concept was drafted by three independent UX designers and merged by a UX exp
 **Out of scope:**
 
 - The baby role's cap of 5, the hub's places and the "already two connected" outcome: `baby-hub-five-parents`.
-- Forgetting a parent device on the baby device while it is connected (owner, 2026-12-02: only while not connected).
+- Forgetting a parent device on the baby device while the baby device monitors: `baby-hub-five-parents` (only parent devices that are not connected; owner, 2026-12-02).
 - A sealed "forgotten" notice to the other device (backlog IDEA).
 - A detail page per connection, and showing how a connection connects.
 - Monitoring several baby devices at once from one parent device (backlog IDEA, use case UC-5). This change only labels saved baby devices that are not monitored.

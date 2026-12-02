@@ -1,6 +1,6 @@
 # Example map
 
-Session: owner field test feedback 2026-11-28/29; decisions of 2026-11-29 (cap 5 per role, D1, D3, equal-size confirmations), 2026-12-01 (count line only when full, label without dialog) and 2026-12-02 (all merged-concept proposals confirmed; split into this change and `baby-hub-five-parents`; a parent device is forgotten on the baby device only while it is not connected). The baby role's examples with 5 saved parent devices and two connected moved to `baby-hub-five-parents`.
+Session (the review additions of 2026-12-02 were confirmed by the owner the same day): owner field test feedback 2026-11-28/29; decisions of 2026-11-29 (cap 5 per role, D1, D3, equal-size confirmations), 2026-12-01 (count line only when full, label without dialog) and 2026-12-02 (all merged-concept proposals confirmed; split into this change and `baby-hub-five-parents`; a parent device is forgotten on the baby device only while it is not connected). The baby role's examples with 5 saved parent devices and two connected moved to `baby-hub-five-parents`.
 
 ## Rule: A parent device keeps up to 5 saved baby devices; a new pairing never replaces one
 
@@ -89,18 +89,19 @@ Kotlin acceptance DSL over TestPhones (sealed record round trip, display, date c
 
 Kotlin acceptance DSL over TestPhones.
 
-## Rule: On the baby device, a parent device is forgotten only while it is not connected
+## Rule: On the baby device, a parent device is forgotten only while the baby device is not monitoring
 
 ### Examples
 
-- confirmed: baby monitors with parent A connected and parent B saved but not connected; after kiosk unlock, ⋮ on B → Forget → confirmation → B's pairing and key are deleted; A keeps listening without interruption.
-- confirmed: ⋮ on A while A is connected → no Forget; the sheet says "Connected now. You can forget it when it is not connected."
-- confirmed: renaming A or B is possible at any time after kiosk unlock.
+- confirmed: the baby device is not monitoring; ⋮ on parent B → Forget → confirmation → B's pairing and key are deleted.
+- confirmed: the baby device monitors; after kiosk unlock, ⋮ on any parent device → no Forget; the sheet says "Stop monitoring to forget a parent device." Forgetting a parent device that is not connected while monitoring comes with `baby-hub-five-parents` (owner, 2026-12-02).
+- confirmed: renaming any parent device is possible at any time after kiosk unlock.
 - confirmed (failure): after B was forgotten on the baby device, the baby device never accepts B again; B escalates as a lost connection and shows the troubleshooter.
 
 ### Questions
 
 - [x] Forget a connected parent device in place (with device credential)? No: only while it is not connected (owner, 2026-12-02). This replaces D2.
+- [x] Where does forgetting a not-connected parent device while monitoring go? Into `baby-hub-five-parents`, because the running hub holds every saved parent link in memory and needs a core operation to drop one (Technical Review C3; owner, 2026-12-02). Here the baby device forgets only while it is not monitoring.
 
 ### Seam
 

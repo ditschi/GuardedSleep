@@ -157,17 +157,17 @@ Settings › Connections SHALL say "To stop a lost device from listening, forget
 
 ### Requirement: Forgetting a parent device on the baby unit
 
-After kiosk unlock, the baby unit SHALL allow renaming any saved parent device at any time. It SHALL allow forgetting a parent device only while that parent device is not connected; for a connected one the sheet SHALL say "Connected now. You can forget it when it is not connected." instead of Forget.
+After kiosk unlock, the baby unit SHALL allow renaming any saved parent device at any time. It SHALL allow forgetting a parent device only while it is not monitoring; while monitoring the sheet SHALL say "Stop monitoring to forget a parent device." instead of Forget.
 
-#### Scenario: Forget a parent that is not connected
+#### Scenario: Forget a parent while the baby device is not monitoring
 
-- **WHEN** the baby device monitors with parent A connected and the user forgets parent B, which is saved but not connected, after kiosk unlock
-- **THEN** B's pairing and key are deleted and A keeps listening without interruption
+- **WHEN** the baby device is not monitoring and the user forgets parent B
+- **THEN** B's pairing and key are deleted and parent A stays saved
 
-#### Scenario: Connected parent cannot be forgotten
+#### Scenario: No forget while monitoring
 
-- **WHEN** the user opens the sheet of parent A while A is connected
-- **THEN** the sheet shows "Connected now. You can forget it when it is not connected." and no Forget
+- **WHEN** the baby device monitors and the user opens the sheet of any parent device after kiosk unlock
+- **THEN** the sheet shows "Stop monitoring to forget a parent device." and no Forget
 
 #### Scenario: Rename on the baby device
 
