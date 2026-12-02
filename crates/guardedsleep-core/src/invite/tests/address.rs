@@ -112,9 +112,7 @@ fn a_relay_given_as_a_bracketed_ipv6_address_is_not_our_code() {
 }
 
 // spec: pairing/relay-given-as-an-ip-address
-// RED until task 2.2: an IPv4 literal still passes as a host name (`is_hostname`).
 #[test]
-#[ignore = "RED: IPv4 literal in `r:` is accepted today; fixed by task 2.2 of complete-scenarios-pairing"]
 fn a_relay_given_as_an_ipv4_address_is_not_our_code() {
     EntryGroup {
         prefix: "r:",

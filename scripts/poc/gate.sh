@@ -262,7 +262,7 @@ ac12() {
 	code="$(read_baby_code)" || code=""
 	[[ "$code" == \{* ]] || fail AC-12 "the baby's code could not be read from the screen"
 	# For the host log canary only; deleted by local-gate.sh after the scan.
-	(umask 077 && mkdir -p -m 700 "$SECRET_DIR" && printf '%s' "$code" >"$SECRET_DIR/code")
+	(umask 077 && mkdir -p "$SECRET_DIR" && printf '%s' "$code" >"$SECRET_DIR/code")
 	# Owned by the repository's owner (rootful Docker runs this as root), or the host cannot read or delete it.
 	chown -R "$(stat -c '%u:%g' "$ROOT")" "$SECRET_DIR" 2>/dev/null || true
 	maestro_run "$PARENT" journey-parent-pair.yaml "CODE=$code" || {
