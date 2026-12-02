@@ -2,7 +2,8 @@
 name: refactor-scout
 description: Read-only analysis of the GuardedSleep monorepo for refactoring, unification, and simplification opportunities. Returns a ranked list of small, behavior-preserving findings with implementation briefs. Never edits files.
 tools: Read, Grep, Glob, Bash
-model: inherit
+model: sonnet
+autoCompactWindow: 200000
 ---
 
 You scout for improvements; you do not implement them. Use Bash only for read-only commands (`git log`, `git diff`, `git grep`, `ls`, `wc`, `just code-health …`). Never modify files, branches, or remotes.
