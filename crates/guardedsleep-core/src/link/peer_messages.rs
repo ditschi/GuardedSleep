@@ -71,9 +71,13 @@ impl Link {
     fn on_baby_report(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
         match msg {
             DataMessage::NoiseAlert { rms, probe, .. } => self.on_peer_noise_alert(rms, probe, out),
-            DataMessage::Heartbeat { seq, rms, loud, .. } => {
-                self.on_peer_heartbeat(seq, rms, loud, out)
-            }
+            DataMessage::Heartbeat {
+                seq,
+                rms,
+                loud,
+                active,
+                ..
+            } => self.on_peer_heartbeat(seq, rms, loud, active, out),
             DataMessage::DeviceStatus(status) => self.on_peer_status(status, out),
             DataMessage::MissedEvents {
                 count,
@@ -167,6 +171,7 @@ impl Link {
         seq: u64,
         rms: Option<f64>,
         loud: bool,
+        active: bool,
         out: &mut Vec<LinkAction>,
     ) {
         let now = self.now;
@@ -175,14 +180,7 @@ impl Link {
         {
             event.last_loud = now;
         }
-        emit(
-            out,
-            LinkEvent::PeerHeartbeat {
-                seq,
-                rms,
-                active: false,
-            },
-        );
+        emit(out, LinkEvent::PeerHeartbeat { seq, rms, active });
     }
 
     /// The baby's `loud` counts like a level at or above the threshold: its gate stays loud

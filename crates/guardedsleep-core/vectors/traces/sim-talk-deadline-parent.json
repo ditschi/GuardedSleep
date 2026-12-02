@@ -638,7 +638,12 @@
         }
       }
     ],
-    [{ "type": "emit", "event": { "type": "peer_heartbeat", "seq": 1, "rms": 0.0 } }],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 1, "rms": 0.0, "active": false }
+      }
+    ],
     [
       {
         "type": "emit",
@@ -680,7 +685,12 @@
         "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10750,\"seq\":2}"
       }
     ],
-    [{ "type": "emit", "event": { "type": "peer_heartbeat", "seq": 2, "rms": 0.0 } }],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 2, "rms": 0.0, "active": false }
+      }
+    ],
     [],
     [],
     [],
@@ -740,7 +750,12 @@
         "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":20750,\"seq\":3}"
       }
     ],
-    [{ "type": "emit", "event": { "type": "peer_heartbeat", "seq": 3, "rms": null } }],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 3, "rms": null, "active": false }
+      }
+    ],
     [],
     [],
     [],
@@ -776,7 +791,12 @@
         "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":30750,\"seq\":4}"
       }
     ],
-    [{ "type": "emit", "event": { "type": "peer_heartbeat", "seq": 4, "rms": null } }],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 4, "rms": null, "active": false }
+      }
+    ],
     [],
     [],
     [],
@@ -801,7 +821,10 @@
     [],
     [],
     [
-      { "type": "emit", "event": { "type": "peer_heartbeat", "seq": 5, "rms": null } },
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 5, "rms": null, "active": false }
+      },
       {
         "type": "send_data",
         "attempt": 1,
@@ -862,7 +885,12 @@
         }
       }
     ],
-    [{ "type": "emit", "event": { "type": "peer_heartbeat", "seq": 6, "rms": null } }],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 6, "rms": null, "active": false }
+      }
+    ],
     [
       {
         "type": "send_data",
@@ -921,7 +949,12 @@
       },
       { "type": "emit", "event": { "type": "listen_changed", "enabled": false } }
     ],
-    [{ "type": "emit", "event": { "type": "peer_heartbeat", "seq": 7, "rms": 0.05 } }],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 7, "rms": 0.05, "active": false }
+      }
+    ],
     [
       {
         "type": "send_data",

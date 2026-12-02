@@ -56,6 +56,7 @@ struct HeartbeatState {
     next_at: MonoMs,
     rms: Option<f64>,
     loud: bool,
+    active: bool,
 }
 
 /// Where the attempt is in its life.
@@ -143,6 +144,7 @@ impl Attempt {
                 next_at: MonoMs::new(0),
                 rms: None,
                 loud: false,
+                active: false,
             },
         }
     }

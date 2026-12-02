@@ -4,9 +4,9 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: audio-m
 
 ## 1. Slice: Child walks around, Activity reaches the parent (core, end to end)
 
-- [ ] 1.1 Red: `crates/guardedsleep-core/tests/link_pair.rs`: a paired, connected world; the baby is fed samples so that 6 000 ms of the last 60 000 ms are loud in short bursts (below the hold time, so no noise alert); after the next heartbeat the parent emits `PeerHeartbeat{active: true}`. Markers `child-walks-around`, `activity-reaches-the-parent`. Fails on the missing field.
-- [ ] 1.2 Green: activity window in `crates/guardedsleep-core/src/noise/` (bounded, sample cover ≤ `MAX_SAMPLE_COVER`), fed from `link/audio.rs` with the gate threshold; `DataMessage::Heartbeat.active` encoded only when true and parsed with absent = false; protocol vectors for a heartbeat with and without `active`; `LinkEvent::PeerHeartbeat.active`; regenerate the binding snapshots (`just api-snapshot`); adapt the Android and web call sites so they compile (ignore the field for now).
-- [ ] 1.3 Commit with the test green
+- [x] 1.1 Red: `crates/guardedsleep-core/tests/link_pair.rs`: a paired, connected world; the baby is fed samples so that 6 000 ms of the last 60 000 ms are loud in short bursts (below the hold time, so no noise alert); after the next heartbeat the parent emits `PeerHeartbeat{active: true}`. Markers `child-walks-around`, `activity-reaches-the-parent`. Fails on the missing field.
+- [x] 1.2 Green: activity window in `crates/guardedsleep-core/src/noise/` (bounded, sample cover ≤ `MAX_SAMPLE_COVER`), fed from `link/audio.rs` with the gate threshold; `DataMessage::Heartbeat.active` encoded only when true and parsed with absent = false; protocol vectors for a heartbeat with and without `active`; `LinkEvent::PeerHeartbeat.active`; regenerate the binding snapshots (`just api-snapshot`); adapt the Android and web call sites so they compile (ignore the field for now).
+- [x] 1.3 Commit with the test green
 
 ## 2. Slice: Two knocks, 5 900 ms boundary, Room quiet again, Threshold changed, Sample gap (core)
 

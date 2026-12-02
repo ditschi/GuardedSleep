@@ -39,6 +39,7 @@ fn heartbeat_encoding_matches_json_stringify() {
         battery: None,
         rms: Some(0.25),
         loud: false,
+        active: false,
     });
     assert_eq!(
         s,
@@ -81,6 +82,7 @@ fn monitoring_messages_round_trip() {
             battery: None,
             rms: None,
             loud: false,
+            active: false,
         },
         DataMessage::Heartbeat {
             t: 6.0,
@@ -88,6 +90,7 @@ fn monitoring_messages_round_trip() {
             battery: None,
             rms: Some(0.5),
             loud: true,
+            active: true,
         },
         DataMessage::Listen { enabled: true },
         DataMessage::NoiseAlert {
@@ -158,4 +161,33 @@ fn noise_alert_rms_is_clamped_to_the_unit_interval() {
     assert_eq!(rms("7.5"), 1.0);
     assert_eq!(rms("-3"), 0.0);
     assert_eq!(rms("0.4"), 0.4);
+}
+
+#[test]
+fn heartbeat_active_is_encoded_only_when_true_and_absent_parses_as_false() {
+    let beat = |active| DataMessage::Heartbeat {
+        t: 1.0,
+        seq: 1,
+        battery: None,
+        rms: None,
+        loud: false,
+        active,
+    };
+    assert_eq!(
+        encode_data_message(&beat(true)),
+        r#"{"type":"heartbeat","v":3,"t":1,"seq":1,"active":true}"#
+    );
+    assert_eq!(
+        encode_data_message(&beat(false)),
+        r#"{"type":"heartbeat","v":3,"t":1,"seq":1}"#
+    );
+    assert_eq!(
+        parse(r#"{"type":"heartbeat","v":3,"t":1,"seq":1}"#),
+        Some(beat(false))
+    );
+    assert_eq!(
+        parse(r#"{"type":"heartbeat","v":3,"t":1,"seq":1,"active":true}"#),
+        Some(beat(true))
+    );
+    assert!(parse(r#"{"type":"heartbeat","v":3,"t":1,"seq":1,"active":"yes"}"#).is_none());
 }

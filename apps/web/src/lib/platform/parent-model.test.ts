@@ -348,7 +348,7 @@ describe("events", () => {
 
   describe("peer_heartbeat and the meter", () => {
     it("shows the heartbeat level for 12 s and the remote level with a decay", () => {
-      t.event({ type: "peer_heartbeat", seq: 1, rms: 0.3 });
+      t.event({ type: "peer_heartbeat", seq: 1, rms: 0.3, active: false });
       expect(t.state.level).toBeCloseTo(0.3);
       t.advance(12_500);
       expect(t.state.level).toBeLessThan(0.01);

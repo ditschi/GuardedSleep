@@ -461,7 +461,12 @@
         }
       }
     ],
-    [{ "type": "emit", "event": { "type": "peer_heartbeat", "seq": 1, "rms": 0.0 } }],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 1, "rms": 0.0, "active": false }
+      }
+    ],
     [
       {
         "type": "emit",
@@ -503,7 +508,12 @@
         "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10750,\"seq\":2}"
       }
     ],
-    [{ "type": "emit", "event": { "type": "peer_heartbeat", "seq": 2, "rms": 0.0 } }],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 2, "rms": 0.0, "active": false }
+      }
+    ],
     [],
     [],
     [],
@@ -534,7 +544,12 @@
         "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":21000,\"seq\":3}"
       }
     ],
-    [{ "type": "emit", "event": { "type": "peer_heartbeat", "seq": 3, "rms": 0.0 } }],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 3, "rms": 0.0, "active": false }
+      }
+    ],
     [],
     [],
     [],
@@ -565,7 +580,12 @@
         "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":31250,\"seq\":4}"
       }
     ],
-    [{ "type": "emit", "event": { "type": "peer_heartbeat", "seq": 4, "rms": 0.0 } }],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 4, "rms": 0.0, "active": false }
+      }
+    ],
     [],
     [],
     [],

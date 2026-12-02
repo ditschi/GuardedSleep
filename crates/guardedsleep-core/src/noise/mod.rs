@@ -9,6 +9,7 @@
 
 use crate::time::DurationMs;
 
+mod activity;
 mod gate;
 mod stretch;
 mod window;
@@ -16,6 +17,7 @@ mod window;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use activity::ActivityWindow;
 pub(crate) use gate::{GateChange, GateParams, NoiseGate};
 
 /// Lowest noise threshold any message or setting may carry (about -56 dBFS). One constant for the
@@ -34,6 +36,12 @@ const NOMINAL_SAMPLE_MS: u64 = 100;
 const NOMINAL_SAMPLE: DurationMs = DurationMs::new(NOMINAL_SAMPLE_MS);
 const MAX_SAMPLE_COVER: DurationMs = DurationMs::new(MAX_SAMPLE_COVER_MS);
 const RELEASE: DurationMs = DurationMs::new(RELEASE_MS);
+/// Room activity (`add-room-activity`): the window it looks at and the loud time in it that makes
+/// the room active.
+const ACTIVITY_WINDOW: DurationMs = DurationMs::new(60_000);
+const ACTIVITY_LOUD: DurationMs = DurationMs::new(6_000);
+/// Hard bound on the activity buffer (one minute at 10 Hz is 600 entries).
+const MAX_ACTIVITY_ENTRIES: usize = 1_024;
 /// Hard bound on the window buffer (15 s at 100 ms is 150 entries).
 const MAX_WINDOW_ENTRIES: usize = 512;
 
