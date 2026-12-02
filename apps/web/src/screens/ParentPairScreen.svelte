@@ -88,6 +88,10 @@
     {$t("native.ui.pair.parent.title")}
   </h1>
 
+  <p class="gs-hint" data-testid="parent_single_point_of_failure">
+    {$t("native.ui.setup.parentSinglePointOfFailure")}
+  </p>
+
   <section class="gs-camera" data-camera={camera} data-testid="parent_pair_scanner">
     {#if showCamera}
       <!-- svelte-ignore a11y_media_has_caption -- a live camera preview has no audio track and no captions -->

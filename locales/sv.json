@@ -140,6 +140,7 @@
         "safety": {
           "body": "Låt den här enheten sitta i laddaren, på ett stabilt underlag, utom räckhåll för barnet. Använd inte en enhet med svullet eller skadat batteri."
         },
+        "parentSinglePointOfFailure": "Larm för den här bebisen kommer bara till den här enheten. Håll den laddad, i närheten och med ljudet på.",
         "chargingTip": "Tips: om den här enheten har \"väck skärmen vid laddning\", stäng av det så att skärmen förblir mörk.",
         "deviceCheck": {
           "checking": "Kontrollerar den här enheten…",

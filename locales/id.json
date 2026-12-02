@@ -140,6 +140,7 @@
         "safety": {
           "body": "Biarkan perangkat ini terus diisi daya, di permukaan yang stabil, di luar jangkauan anak. Jangan gunakan perangkat dengan baterai yang menggembung atau rusak."
         },
+        "parentSinglePointOfFailure": "Peringatan untuk bayi ini hanya masuk ke perangkat ini. Biarkan tetap terisi daya, di dekat Anda, dan dengan suara menyala.",
         "chargingTip": "Tips: jika perangkat ini punya opsi \"nyalakan layar saat dicolokkan\", matikan agar layar tetap gelap.",
         "deviceCheck": {
           "checking": "Memeriksa perangkat ini…",

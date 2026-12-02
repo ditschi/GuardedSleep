@@ -15,12 +15,10 @@ import org.guardedsleep.app.ui.screens.SetupChecks
 import org.guardedsleep.app.ui.screens.SetupContent
 import org.guardedsleep.app.ui.screens.SetupRow
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
-import org.junit.Ignore
 import org.junit.Test
 
 /** `link-supervision` "Onboarding names the single point of failure" on the parent setup. */
 class ParentSetupTest : ShotBase() {
-    @Ignore("red: 9.1 onboarding-names-the-single-point-of-failure, green is 9.2")
     @Test
     fun theParentSetupNamesTheSinglePointOfFailure() = runComposeUiTest {
         // spec: link-supervision/onboarding-names-the-single-point-of-failure

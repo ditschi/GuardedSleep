@@ -52,14 +52,14 @@ Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p gua
 
 ## 8. Slice: Android
 
-- [ ] 8.1 Red: `TestPhones` calls `onAvailable` when a network is restored; DSL test Platform loses the network (40 s, one `network_available`, attempt within 1 s, peer connections = `create_attempt` count). Change the short-outage acceptance test from 25 s to 20 s (Short outage). `KioskTests.kt`: Baby side during a long outage with fake vibrator and audio. Robolectric `MonitorService`: Baby cannot restart monitoring (failure) (one `babyResume`, baby only); Parent service is sticky (`START_STICKY`, then `START_NOT_STICKY` after stop).
-- [ ] 8.2 Green where red; commit
+- [x] 8.1 Red: `TestPhones` calls `onAvailable` when a network is restored; DSL test Platform loses the network (40 s, one `network_available`, attempt within 1 s, peer connections = `create_attempt` count). Change the short-outage acceptance test from 25 s to 20 s (Short outage). `KioskTests.kt`: Baby side during a long outage with fake vibrator and audio. Robolectric `MonitorService`: Baby cannot restart monitoring (failure) (one `babyResume`, baby only); Parent service is sticky (`START_STICKY`, then `START_NOT_STICKY` after stop).
+- [x] 8.2 Green where red; commit
 
 ## 9. Slice: D12, onboarding names the single point of failure (Android and web)
 
-- [ ] 9.1 Red: Compose test and Vitest find the sentence on the parent setup screen by test id `parent_single_point_of_failure`. Marker `onboarding-names-the-single-point-of-failure`.
-- [ ] 9.2 Green: catalogue key in `locales/en.json` and the 19 other locales (`machineTranslated`, not critical), rendered on Android and web; `just gen`.
-- [ ] 9.3 Commit
+- [x] 9.1 Red: Compose test and Vitest find the sentence on the parent setup screen by test id `parent_single_point_of_failure`. Marker `onboarding-names-the-single-point-of-failure`.
+- [x] 9.2 Green: catalogue key in `locales/en.json` and the 19 other locales (`machineTranslated`, not critical), rendered on Android and web; `just gen`.
+- [x] 9.3 Commit
 
 ## 9a. Slice: signaling-relay ICE configuration
 
