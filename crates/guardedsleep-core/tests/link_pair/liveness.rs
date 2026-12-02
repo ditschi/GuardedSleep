@@ -1,7 +1,7 @@
 //! Outages, alarm levels, time jumps, the last contact and the acknowledgement.
 
 use crate::common::*;
-use crate::support::hb;
+use crate::support::{advance_ms_to, hb};
 use guardedsleep_core::link::{LinkEvent, LinkInput, LinkState};
 
 fn outage_of(who: usize, secs: u64) -> (World, u8, u8) {
@@ -361,14 +361,19 @@ fn acknowledgement_is_cleared_on_recovery() {
     let s = w.status(PARENT);
     assert_eq!(s.state, LinkState::Connected);
     assert!(s.acknowledged_until.is_none());
-    // A new outage starts without an acknowledgement.
+    // A new outage starts without an acknowledgement: level 2 at 60 s after the last contact.
     w.set_net(BABY, false);
-    w.advance(40_000);
+    w.advance(30_000);
+    let last = w
+        .status(PARENT)
+        .last_alive_ms
+        .expect("last contact is known while disconnected");
+    advance_ms_to(&mut w, last + 59_999);
     assert!(
         w.status(PARENT).level < 2,
         "level 2 not before the alarm time"
     );
-    w.advance(40_000);
+    advance_ms_to(&mut w, last + 60_000);
     assert!(w.status(PARENT).acknowledged_until.is_none());
     assert_eq!(w.status(PARENT).level, 2);
 }
