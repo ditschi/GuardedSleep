@@ -18,8 +18,8 @@ Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p gua
 ## 2. Slice: attempts, offers and senders (core guards)
 
 - [x] 2.1 Red or guard (`link_pair/handshake.rs`, `signaling.rs`, `security.rs`, `link_proptest`): Replacing a failed attempt; Room membership changes; Unauthenticated stop (real peer id without a seal); Late ICE after verification; Parent session not confirmed yet (no-attempt asserts); Member that never answers; Parent client left the room; Only an unverified baby offers (proptest invariant, 300 runs); Both sides start at the same time (forced crossing); Request lost (failure); Offer answers an older request; Known aid from a stranger; Parent process restarts while the baby is verified (≤ 27 s, max level 1, also `sim/parent-restart.json`). Report each as red or guard.
-- [ ] 2.2 Green where red, after owner confirmation for anything not decided in the map (D1 already decides that the open request is dropped once an attempt verifies; if the code keeps it, the change gets the Critical Reviewer).
-- [ ] 2.3 Commit
+- [x] 2.2 Green where red, after owner confirmation for anything not decided in the map (D1 already decides that the open request is dropped once an attempt verifies; if the code keeps it, the change gets the Critical Reviewer). Outcome: all 13 were guards, no code change. Weak spots, to be checked by `just mutants` in 11.2: Room membership changes, Unauthenticated stop and the verified half of Late ICE after verification pass because the closed mailbox drops the frames first (the outcome holds, the inner path is not reached); Offer answers an older request cannot observe whether the older request is dropped (D1); Parent process restarts while the baby is verified asserts the 27 s bound in the core World only, not in `sim/parent-restart.json`.
+- [x] 2.3 Commit
 
 ## 3. Slice: D9, closed attempts are never resumed (protocol change)
 
