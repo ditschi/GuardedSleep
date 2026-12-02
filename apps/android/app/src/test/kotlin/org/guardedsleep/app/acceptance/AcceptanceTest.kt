@@ -58,7 +58,7 @@ class AcceptanceTest {
     // spec: audio-monitoring/parent-sees-room-activity
     @Test
     fun theParentSeesRoomActivityWhileTheBabyHearsShortRepeatedSounds() {
-        world.baby.hearsShortSounds(30.seconds)
+        world.baby.hearsShortSounds(60.seconds)
         world.passes(HEARTBEAT_INTERVAL)
         world.parent.seesRoomActivity()
         world.parent.hasNoNoiseAlert()
@@ -77,7 +77,7 @@ class AcceptanceTest {
     // spec: audio-monitoring/baby-shows-nothing
     @Test
     fun theBabyShowsNoRoomActivityWhileTheParentDoes() {
-        world.baby.hearsShortSounds(30.seconds)
+        world.baby.hearsShortSounds(60.seconds)
         world.passes(HEARTBEAT_INTERVAL)
         world.parent.seesRoomActivity()
         world.baby.seesNoRoomActivity()
@@ -96,7 +96,7 @@ class AcceptanceTest {
     // spec: audio-monitoring/activity-ends-with-the-link
     @Test
     fun theActivityLineDisappearsWhenTheLinkIsLost() {
-        world.baby.hearsShortSounds(30.seconds)
+        world.baby.hearsShortSounds(60.seconds)
         world.passes(HEARTBEAT_INTERVAL)
         world.parent.seesRoomActivity()
         world.parent.networkDown()

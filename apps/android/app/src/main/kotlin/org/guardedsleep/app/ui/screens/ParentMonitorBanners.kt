@@ -315,10 +315,26 @@ private fun silenceMeta(p: ParentMonitorState): String? =
 @Composable
 private fun heroText(headline: Headline): String =
     when (headline) {
+        is Headline.LastHeard,
+        Headline.NoContact,
+        Headline.CantHear -> noContactText(headline)
+        is Headline.SoundPaused,
+        is Headline.SoundSince -> soundText(headline)
+        else -> calmText(headline)
+    }
+
+@Composable
+private fun noContactText(headline: Headline): String =
+    when (headline) {
         is Headline.LastHeard ->
             stringResource(R.string.native_ui_parent_last_heard, formatTime(headline.atWallMs))
-        Headline.NoContact -> stringResource(R.string.native_ui_parent_no_contact_yet)
         Headline.CantHear -> stringResource(R.string.native_ui_monitor_cant_hear)
+        else -> stringResource(R.string.native_ui_parent_no_contact_yet)
+    }
+
+@Composable
+private fun soundText(headline: Headline): String =
+    when (headline) {
         is Headline.SoundPaused ->
             stringResource(
                 R.string.native_ui_parent_sound_snoozed,
@@ -326,6 +342,17 @@ private fun heroText(headline: Headline): String =
             )
         is Headline.SoundSince ->
             stringResource(R.string.native_ui_parent_sound_since, formatTime(headline.sinceWallMs))
+        else -> stringResource(R.string.native_ui_parent_monitoring_now)
+    }
+
+@Composable
+private fun calmText(headline: Headline): String =
+    when (headline) {
+        is Headline.RoomActive ->
+            stringResource(
+                R.string.native_ui_parent_room_active_since,
+                formatTime(headline.sinceWallMs),
+            )
         is Headline.AllQuiet ->
             stringResource(
                 R.string.native_ui_parent_all_quiet_since,
@@ -337,7 +364,7 @@ private fun heroText(headline: Headline): String =
                 formatTime(headline.atWallMs),
                 formatDuration(headline.durationMs),
             )
-        Headline.Monitoring -> stringResource(R.string.native_ui_parent_monitoring_now)
+        else -> stringResource(R.string.native_ui_parent_monitoring_now)
     }
 
 /**
@@ -353,7 +380,11 @@ internal fun Hero(p: ParentMonitorState, elapsed: Long, wall: Long) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
         Text(
             heroText(headline),
-            Modifier.fillMaxWidth().testTag("parent_headline").semantics { heading() },
+            Modifier.fillMaxWidth()
+                .testTag(
+                    if (headline is Headline.RoomActive) "room_activity" else "parent_headline"
+                )
+                .semantics { heading() },
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
             color =
                 if (headline is Headline.SoundSince) colors.bad

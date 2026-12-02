@@ -59,17 +59,18 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
     fun noiseStops() = driver.noise(null)
 
     /**
-     * The baby hears short repeated sounds for [duration]: [BURST_MS] loud, [BURST_MS] quiet, each
-     * burst far below any noise hold time. Time passes; the microphone is quiet afterwards.
+     * The baby hears short repeated sounds for [duration]: [LOUD_MS] loud, then [QUIET_MS] quiet,
+     * so each sound is far below the noise hold time and the gaps outlast the gate release (2 s),
+     * so they never join. Time passes; the microphone is quiet afterwards.
      */
     fun hearsShortSounds(duration: Duration) {
         var elapsed = 0L
         while (elapsed < duration.inWholeMilliseconds) {
             driver.noise(NOISE_RMS)
-            driver.advance(BURST_MS)
+            driver.advance(LOUD_MS)
             driver.noise(null)
-            driver.advance(BURST_MS)
-            elapsed += 2 * BURST_MS
+            driver.advance(QUIET_MS)
+            elapsed += LOUD_MS + QUIET_MS
         }
     }
 
@@ -113,7 +114,9 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
     fun seesNoiseAlert() = check(me.parent.value.noiseAlertActive) { "$role sees no noise alert" }
 
     fun hasNoNoiseAlert() =
-        check(driver.noiseAlerts(role) == 0) { "$role raised ${driver.noiseAlerts(role)} noise alerts" }
+        check(driver.noiseAlerts(role) == 0) {
+            "$role raised ${driver.noiseAlerts(role)} noise alerts"
+        }
 
     fun seesRoomActivity() =
         check(me.parent.value.roomActiveSinceWallMs != null) { "$role sees no room activity" }
@@ -145,7 +148,8 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
 
     private companion object {
         const val NOISE_RMS = 0.3
-        const val BURST_MS = 500L
+        const val LOUD_MS = 400L
+        const val QUIET_MS = 2_100L
     }
 }
 

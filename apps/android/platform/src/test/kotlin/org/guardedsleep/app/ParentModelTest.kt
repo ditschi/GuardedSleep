@@ -43,6 +43,37 @@ class ParentModelTest {
         st(LinkState.CONNECTED)
     }
 
+    private fun heartbeat(active: Boolean) =
+        model.onEvent(LinkEvent.PeerHeartbeat(1u, 0.01, active), clock.now)
+
+    // spec: audio-monitoring/parent-sees-room-activity
+    @Test
+    fun roomActivityStartsKeepsAndEndsWithTheHeartbeatFlag() {
+        connected()
+        assertNull(model.state.value.roomActiveSinceWallMs)
+        heartbeat(true)
+        val since = clock.wall
+        assertEquals(since, model.state.value.roomActiveSinceWallMs)
+        clock.advance(10_000)
+        heartbeat(true)
+        assertEquals(since, model.state.value.roomActiveSinceWallMs)
+        heartbeat(false)
+        assertNull(model.state.value.roomActiveSinceWallMs)
+    }
+
+    // spec: audio-monitoring/activity-ends-with-the-link
+    @Test
+    fun roomActivityEndsWithTheLinkAndTheFirstHeartbeatAfterRecoveryDecides() {
+        connected()
+        heartbeat(true)
+        st(LinkState.RECONNECTING)
+        assertNull(model.state.value.roomActiveSinceWallMs)
+        st(LinkState.CONNECTED)
+        assertNull(model.state.value.roomActiveSinceWallMs)
+        heartbeat(true)
+        assertNotNull(model.state.value.roomActiveSinceWallMs)
+    }
+
     @Test
     fun calmHintsReachTheLinkStateAndAreNotAlarms() {
         connected()

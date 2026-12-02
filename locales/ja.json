@@ -310,6 +310,7 @@
       },
       "parent": {
         "allQuietSince": "{time}からずっと静かです",
+        "roomActiveSince": "{time}から部屋で動きがあります",
         "soundSince": "音を検知 · {time}から",
         "soundAt": "{time}に音 · {duration}続きました",
         "soundSnoozed": "{time}に音 · 音のアラートは一時停止中",

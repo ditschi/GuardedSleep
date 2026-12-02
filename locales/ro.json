@@ -310,6 +310,7 @@
       },
       "parent": {
         "allQuietSince": "Liniște de la {time}",
+        "roomActiveSince": "Activitate în cameră din {time}",
         "soundSince": "Sunet detectat · de la {time}",
         "soundAt": "Sunet la {time} · a durat {duration}",
         "soundSnoozed": "Sunet la {time} · alerte de zgomot în pauză",

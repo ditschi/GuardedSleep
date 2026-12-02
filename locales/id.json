@@ -310,6 +310,7 @@
       },
       "parent": {
         "allQuietSince": "Tenang sejak {time}",
+        "roomActiveSince": "Ada aktivitas di kamar sejak {time}",
         "soundSince": "Suara terdeteksi · sejak {time}",
         "soundAt": "Suara pada {time} · berlangsung {duration}",
         "soundSnoozed": "Suara pada {time} · peringatan kebisingan dijeda",

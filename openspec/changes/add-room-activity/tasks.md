@@ -22,10 +22,10 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: audio-m
 
 ## 4. Slice: Parent sees room activity, Noise alert takes precedence, Baby shows nothing (Android)
 
-- [ ] 4.1 Red: acceptance DSL test (`apps/android/app/src/test/.../acceptance/AcceptanceTest.kt`) over `TestPhones`: new DSL action for short repeated sounds (glossary entry "room activity" in `openspec/glossary.md`) and an assertion `seesRoomActivity()` on the parent model; noise alert precedence; the baby model shows nothing; while active the parent posts no notification and raises no sound or vibration (`activity-is-no-alarm`); the line disappears when the link is lost (`activity-ends-with-the-link`). Compose test finds test id `room_activity`. Markers `parent-sees-room-activity`, `noise-alert-takes-precedence`, `baby-shows-nothing`.
-- [ ] 4.2 Green: `roomActiveSinceWallMs` in `UiContract.kt` (parent model), set and cleared in `platform/.../link/ParentModel.kt` from `PeerHeartbeat.active` and the link state; status line in `app/.../ui/common/StatusModel.kt` with precedence alert > activity > all quiet; catalogue key `roomActiveSince` ("Activity in the room since {time}") in `locales/en.json` and the 19 other locales (`machineTranslated`), not critical; normal colours.
-- [ ] 4.3 Backfill the marker `reconnected-after-the-baby-process-restarted` on the existing test that proves it (MODIFIED requirement carries it into this change), or add the test
-- [ ] 4.4 Commit with the test green
+- [x] 4.1 Red: acceptance DSL test (`apps/android/app/src/test/.../acceptance/AcceptanceTest.kt`) over `TestPhones`: new DSL action for short repeated sounds (glossary entry "room activity" in `openspec/glossary.md`) and an assertion `seesRoomActivity()` on the parent model; noise alert precedence; the baby model shows nothing; while active the parent posts no notification and raises no sound or vibration (`activity-is-no-alarm`); the line disappears when the link is lost (`activity-ends-with-the-link`). Compose test finds test id `room_activity`. Markers `parent-sees-room-activity`, `noise-alert-takes-precedence`, `baby-shows-nothing`.
+- [x] 4.2 Green: `roomActiveSinceWallMs` in `UiContract.kt` (parent model), set and cleared in `platform/.../link/ParentModel.kt` from `PeerHeartbeat.active` and the link state; status line in `app/.../ui/common/StatusModel.kt` with precedence alert > activity > all quiet; catalogue key `roomActiveSince` ("Activity in the room since {time}") in `locales/en.json` and the 19 other locales (`machineTranslated`), not critical; normal colours.
+- [x] 4.3 Backfill the marker `reconnected-after-the-baby-process-restarted` on the existing test that proves it (MODIFIED requirement carries it into this change), or add the test
+- [x] 4.4 Commit with the test green
 
 ## 5. Slice: the same three scenarios on the web
 

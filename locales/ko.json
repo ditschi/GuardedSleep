@@ -310,6 +310,7 @@
       },
       "parent": {
         "allQuietSince": "{time}부터 계속 조용해요",
+        "roomActiveSince": "{time}부터 방에서 움직임이 있어요",
         "soundSince": "소리 감지됨 · {time}부터",
         "soundAt": "{time}에 소리 · {duration} 동안 이어짐",
         "soundSnoozed": "{time}에 소리 · 소리 알림 일시 중지됨",

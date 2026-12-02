@@ -149,6 +149,8 @@ sealed interface Headline {
 
     data class SoundSince(val sinceWallMs: Long) : Headline
 
+    data class RoomActive(val sinceWallMs: Long) : Headline
+
     data class AllQuiet(val sinceWallMs: Long) : Headline
 
     data class SoundAt(val atWallMs: Long, val durationMs: Long) : Headline
@@ -158,9 +160,9 @@ sealed interface Headline {
 
 /**
  * The hero line, in this order: not connected, microphone silent, a running sound (paused or not),
- * quiet since, the last sound, plain monitoring. Never "All quiet" while disconnected, while the
- * microphone is silent or after a recovery whose report is incomplete (the model leaves
- * `quietSinceWallMs` null then). The web client's `headlineOf` has the same order.
+ * room activity, quiet since, the last sound, plain monitoring. Never "All quiet" while
+ * disconnected, while the microphone is silent or after a recovery whose report is incomplete (the
+ * model leaves `quietSinceWallMs` null then). The web client's `headlineOf` has the same order.
  */
 fun headlineOf(p: ParentMonitorState, elapsedNow: Long, wallNow: Long): Headline {
     val connected = p.link.phase == LinkPhase.CONNECTED
@@ -173,6 +175,9 @@ fun headlineOf(p: ParentMonitorState, elapsedNow: Long, wallNow: Long): Headline
         val since = p.noiseSinceWallMs ?: wallNow
         val paused = (p.snoozedUntilWallMs ?: 0L) > wallNow
         return if (paused) Headline.SoundPaused(since) else Headline.SoundSince(since)
+    }
+    p.roomActiveSinceWallMs?.let {
+        return Headline.RoomActive(it)
     }
     p.quietSinceWallMs?.let {
         return Headline.AllQuiet(it)
