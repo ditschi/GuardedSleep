@@ -326,6 +326,84 @@ Core, sim, Android acceptance DSL, gate.
 
 Android Robolectric.
 
+## Rule: Deliberate stop is not an outage (R19) — `stop` sends a stop notice; an authenticated stop gives `peer_stopped` with one non-repeating alert and no escalation; the parent may acknowledge it to stop itself
+
+Spec text gains the acknowledgement: `acknowledge_peer_stopped` on the parent in `peer_stopped` stops the parent; it is ignored when stale (a new attempt of the restarted baby is in progress or its new session is connected) and on the baby.
+
+### Examples
+
+- confirmed: "Baby is stopped on purpose" — the parent shows exactly one alert (`PeerStopped`), level 0 for 300 s, no `link_lost`, no attempt toward the stopped baby for 30 s; after the baby restarts the link is `connected` within 20 s with neither `link_lost` nor `link_restored`. (existing: `link_pair.rs` `baby_stop_is_peer_stopped_for_the_parent_not_an_outage`)
+- confirmed: "Parent is stopped on purpose" — mirrored: the baby is `peer_stopped` at level 0. (existing: `parent_stop_is_peer_stopped_for_the_baby_not_an_outage`)
+- confirmed: "Stop notice lost" (failure) — the baby is stopped while its network is already gone and the notice never reaches the parent; the parent treats it as an outage: `reconnecting`, level 2 at the latest at `last_alive` + 62 s, `link_lost`. (new core test; `a_crash_is_an_outage_not_a_stop` as the crash variant)
+- confirmed: "Parent acknowledges a deliberate stop" — in `peer_stopped` the parent taps the notice and becomes `stopped` and stays so; while a new attempt of the restarted baby is in progress, or once its new session is connected, the tap is ignored and monitoring continues; on the baby the input has no effect. (existing: `acknowledging_a_deliberate_baby_stop_stops_the_parent`, `an_acknowledgment_while_the_restarted_babys_attempt_is_in_progress_keeps_monitoring`, `a_stale_peer_stopped_acknowledgment_keeps_monitoring`)
+
+### Questions
+
+- [x] Q44 E1–E3. Owner: yes.
+- [x] Q45 The acknowledgement (E4) goes into R19 as text and scenario. Owner: yes.
+
+### Seam
+
+Core and sim (`sim/stop-baby.json`).
+
+## Rule: Authenticated signaling stop (R20) — a mailbox stop is a sealed envelope bound to the receiver's current session; failing, misaddressed, retired-sender or repeated stops are ignored
+
+### Examples
+
+- confirmed: "Relay forges a stop" (failure) — ignored; level 2 at the latest at `last_alive` + 62 s. (existing: `link_pair.rs` forged-stop test, `sim/attack-forged-stop-outage.json`)
+- confirmed: "Stored stop after a restart" (failure) — ignored; level 2 at the latest at `last_alive` + 62 s. (existing: `a_stored_stop_after_a_parent_restart_is_ignored`, `sim/stored-stop-after-parent-restart.json`)
+- confirmed: "Stored stop from a retired sender session" (failure) — ignored; level 2 at the latest at `last_alive` + 62 s. (existing: `a_stored_baby_stop_after_the_baby_restarted_is_ignored`, `a_stored_stop_is_ignored_when_the_baby_restarted_before_it_was_delivered`, `sim/stored-baby-stop-after-baby-restart.json`)
+- confirmed: "Replayed stop" (failure) — a real stop is delivered, then the same envelope id arrives again after the restart; nothing changes. (existing: `a_replayed_stop_changes_nothing`)
+- confirmed: "Stop for another session" (failure) — a real stop addressed to an earlier parent session is ignored. (new test unless the stored-stop test already isolates it; checked in the slice)
+
+### Questions
+
+- [x] Q46 E1–E5. Owner: yes.
+
+### Seam
+
+Core and sim.
+
+## Rule: Acknowledge and snooze (R21) — `acknowledge_alarm` silences levels 2 and 3 for 5 minutes, state stays red, the level holds at 2 meanwhile and jumps to 3 afterwards if still down; snooze affects noise only
+
+Spec text gains: while acknowledged the level stays 2, even past 180 s; acknowledge is ignored below level 2 and on the baby, and cleared on recovery (D8c).
+
+### Examples
+
+- confirmed: "Parent is checking" — acknowledged at level 2 after 80 s of outage; level 2, silent and red until acknowledgement + 299 999 ms; level 3 at acknowledgement + 300 000 ms. (existing: `link_pair.rs` `acknowledge_mutes_for_five_minutes_then_jumps_to_level_3`)
+- confirmed: "Acknowledge below level 2" (failure, D8c) — at 10 s of outage (level 0) the acknowledgement is ignored, no `AlarmAcknowledged`. (same test)
+- confirmed: "Acknowledge on the baby" (D8c) — no effect. (existing: `only_the_parent_can_acknowledge`)
+- confirmed: "Acknowledgement cleared on recovery" (D8c) — acknowledged, then recovered; on the next outage level 2 alarms normally at 60 s. (existing: `acknowledgement_is_cleared_on_recovery`)
+- confirmed: "Snooze never mutes escalation" (failure) — noise snooze is active for 10 minutes, then the link fails; level 2 and `link_lost` still come at 60 s. (new core test)
+
+### Questions
+
+- [x] Q47 E1–E5 and the sentence that the level holds at 2 while acknowledged. Owner: yes.
+
+### Seam
+
+Core and sim (`sim/acknowledge-then-down.json`).
+
+## Rule: Restoration (R22) — after a verified attempt following level >= 1 emit `link_restored{down_ms}` and stop alarm output; listen intent is re-sent after an outage under 60 s and reset otherwise
+
+Fact (2026-12-02): `down_ms` is measured from `last_alive` (last DataChannel message) to the new verification, and the listen decision uses the same value (`down_ms < 60 000` resumes).
+
+### Examples
+
+- confirmed: "Listen mode after a short outage" — 30 s outage; listening resumes without a new tap, the baby's mic is on again, no `ListenChanged`. (existing: `link_pair.rs` `listen_intent_is_resent_after_a_short_outage_and_reset_after_a_long_one`)
+- confirmed: "Listen mode after a long outage" (failure) — 90 s outage; listening is off, exactly one `ListenChanged{false}`, mic off. (same test)
+- confirmed: "60-second boundary" — `down_ms` 59 999 resumes listening, 60 000 resets it. (new core test)
+- proposed: "Restored reports down time" — last DataChannel message at T, next verification at T + 97 500 ms: `link_restored{down_ms: 97 500}` and alarm output ends. (corrects the first proposal "90 s off gives 90 000–92 000", which ignored up to one heartbeat interval before the cut and the backoff after it)
+
+### Questions
+
+- [x] Q48 E1–E3; boundary checked in the code: inclusive at 60 000 as proposed. Owner: yes.
+- [ ] Q49 E4 with the corrected values.
+
+### Seam
+
+Core.
+
 ## Divergences (spec vs code, owner decided 2026-11-30)
 
 - [x] D1 R5 unasked offer: the parent builds an attempt for an offer without a matching `re` (fresh `aid`) and keeps its request open (`link.rs` offer handling). Owner: spec follows code; "adopt" only means an offer with a matching `re` gets the request id; add the failure scenario "request lost, baby offers after 2.5 s". Mapped in rule R5.
