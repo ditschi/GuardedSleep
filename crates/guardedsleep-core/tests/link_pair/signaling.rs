@@ -1,10 +1,9 @@
 //! The signaling server, its refusals and the recovery of attempts.
 
 use crate::common::*;
-use crate::support::{link_refused_at_hello, relay_error};
+use crate::support::{link_refused_at_hello, members_frame, relay_error};
 use guardedsleep_core::link::{LinkAction, LinkEvent, LinkInput, LinkState};
 use guardedsleep_core::protocol::Role;
-use serde_json::json;
 
 #[test]
 fn server_restart_while_connected_changes_no_state_and_signaling_returns() {
@@ -419,17 +418,6 @@ fn a_liveness_failure_closes_the_old_attempt_before_a_new_handle_is_created() {
         );
         assert_eq!(w.state(BABY), LinkState::Connected);
         assert_eq!(w.state(PARENT), LinkState::Connected);
-    }
-}
-
-fn members_frame(peers: &[(&str, &str)]) -> LinkInput {
-    let peers: Vec<_> = peers
-        .iter()
-        .map(|(id, role)| json!({"clientId":id,"role":role}))
-        .collect();
-    LinkInput::MailboxFrame {
-        id: 0,
-        bytes: json!({"type":"members","peers":peers}).to_string(),
     }
 }
 

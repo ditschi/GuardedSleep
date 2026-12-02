@@ -4,9 +4,9 @@ use crate::common::*;
 use crate::handshake::{
     answer, applies_a_description, baby_waiting_for_an_answer, creates_attempt, offer,
 };
-use crate::support::joined_link;
+use crate::support::parent_with_an_unverified_attempt;
 use guardedsleep_core::envelope::MessageClass;
-use guardedsleep_core::link::{Link, LinkAction, LinkEvent, LinkInput, LinkState};
+use guardedsleep_core::link::{LinkAction, LinkEvent, LinkInput, LinkState};
 use guardedsleep_core::protocol::Role;
 use serde_json::Value;
 use serde_json::json;
@@ -290,25 +290,16 @@ fn add_ice_calls(actions: &[LinkAction]) -> usize {
         .count()
 }
 
-/// A hand-driven parent whose attempt for the baby's offer (`OFFER_AID`) is live and unverified.
-fn parent_with_an_unverified_attempt() -> (Link, SealedPeer, u32) {
-    let (mut link, _) = joined_link(Role::Parent, "p");
-    let mut baby = SealedPeer::new(Role::Baby, &PSK_A, 21);
-    handshake(&mut link, 3, &mut baby, "b");
-    let offer = baby.say(
-        MessageClass::Description,
-        &json!({"type":"sdp","aid":OFFER_AID,
-            "sdp":{"type":"offer","sdp":"v=0\r\nm=audio 9 X 1\r\na=sendonly\r\na=fingerprint:sha-256 AA\r\n"}}),
-    );
-    link.handle(4, signal_frame("b", &offer));
-    let attempt = link.live_attempt().expect("parent created an attempt");
-    (link, baby, attempt)
+/// The baby's offer (`OFFER_AID`) that leaves the parent's attempt unverified.
+fn unverified_offer() -> Value {
+    json!({"type":"sdp","aid":OFFER_AID,
+        "sdp":{"type":"offer","sdp":"v=0\r\nm=audio 9 X 1\r\na=sendonly\r\na=fingerprint:sha-256 AA\r\n"}})
 }
 
 #[test]
 fn ice_with_the_known_aid_is_accepted_only_from_the_real_peer() {
     // spec: link-supervision/known-aid-from-a-stranger
-    let (mut link, mut baby, attempt) = parent_with_an_unverified_attempt();
+    let (mut link, mut baby, attempt) = parent_with_an_unverified_attempt(&unverified_offer());
     // A stranger holds no seal: the same candidate, in plain form, is dropped.
     let plain = json!({"type":"signal","from":"stranger","payload":ice_for(OFFER_AID)}).to_string();
     let acts = link.handle(
@@ -334,7 +325,7 @@ fn ice_with_the_known_aid_is_accepted_only_from_the_real_peer() {
 fn ice_with_the_verified_aid_is_ignored_once_the_attempt_is_verified() {
     // spec: link-supervision/late-ice-after-verification
     // Control: while unverified, the real peer's candidate with this aid is applied.
-    let (mut link, mut baby, _) = parent_with_an_unverified_attempt();
+    let (mut link, mut baby, _) = parent_with_an_unverified_attempt(&unverified_offer());
     let first = baby.say(MessageClass::Candidates, &ice_for(OFFER_AID));
     assert_eq!(
         add_ice_calls(&link.handle(10, signal_frame("b", &first))),
@@ -386,7 +377,7 @@ fn a_strangers_frame_with_a_fresh_aid_is_still_refused() {
         bytes: json!({"type":"signal","from":"stranger","payload":payload}).to_string(),
     };
     // Parent: an unsealed offer and candidate with a never seen `aid`.
-    let (mut link, _baby, attempt) = parent_with_an_unverified_attempt();
+    let (mut link, _baby, attempt) = parent_with_an_unverified_attempt(&unverified_offer());
     for payload in [offer(fresh), ice_for(fresh)] {
         let acts = link.handle(10, stranger(&payload));
         assert!(!creates_attempt(&acts), "{payload}");

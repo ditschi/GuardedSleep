@@ -1,7 +1,7 @@
 //! The confirmation handshake and the size of the sealed descriptions.
 
 use crate::common::*;
-use crate::support::joined_link;
+use crate::support::{joined_link, members_frame, parent_with_an_unverified_attempt};
 use guardedsleep_core::envelope::MessageClass;
 use guardedsleep_core::link::{Link, LinkAction, LinkInput, LinkState};
 use guardedsleep_core::protocol::Role;
@@ -81,17 +81,6 @@ pub(crate) fn creates_attempt(acts: &[LinkAction]) -> bool {
         .any(|a| matches!(a, LinkAction::CreateAttempt { .. }))
 }
 
-fn members(peers: &[(&str, &str)]) -> LinkInput {
-    let peers: Vec<Value> = peers
-        .iter()
-        .map(|(id, role)| json!({"clientId":id,"role":role}))
-        .collect();
-    LinkInput::MailboxFrame {
-        id: 0,
-        bytes: json!({"type":"members","peers":peers}).to_string(),
-    }
-}
-
 #[test]
 fn an_offer_waits_for_the_new_parent_client_to_confirm_its_session() {
     // spec: link-supervision/parent-client-left-the-room
@@ -114,7 +103,7 @@ fn an_offer_waits_for_the_new_parent_client_to_confirm_its_session() {
         "the control baby offers unasked"
     );
     // Client `p` leaves; another parent client `p2` is in the room without a confirmed session.
-    let acts = link.handle(100, members(&[("b", "baby"), ("p2", "parent")]));
+    let acts = link.handle(100, members_frame(&[("b", "baby"), ("p2", "parent")]));
     assert!(!creates_attempt(&acts));
     for t in (500..=10_000).step_by(500) {
         let acts = link.handle(t, LinkInput::Tick);
@@ -438,12 +427,8 @@ fn signaling_of_a_failed_attempt_never_replaces_the_parent_attempt() {
     // spec: link-supervision/a-failed-attempt-is-never-resumed
     // The baby's attempt 1 was replaced by attempt 2; its late offer and candidate arrive after
     // the parent adopted attempt 2.
-    let (mut link, _) = joined_link(Role::Parent, "p");
-    let mut baby = SealedPeer::new(Role::Baby, &PSK_A, 21);
-    handshake(&mut link, 3, &mut baby, "b");
     let (first_aid, second_aid) = (OFFER_AID, "2f2e3d4c5b6a79880918273645546372");
-    let sent = baby.say(MessageClass::Description, &offer(first_aid));
-    link.handle(4, signal_frame("b", &sent));
+    let (mut link, mut baby, _) = parent_with_an_unverified_attempt(&offer(first_aid));
     let sent = baby.say(MessageClass::Description, &offer(second_aid));
     assert!(creates_attempt(&link.handle(5, signal_frame("b", &sent))));
     let live = link.live_attempt().expect("attempt for offer 2");
