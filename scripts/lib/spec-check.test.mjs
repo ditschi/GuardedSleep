@@ -33,6 +33,20 @@ test("scenario without a test", () => {
   assert.match(out, /Nobody tests this/);
 });
 
+test("proposed change not started", () => {
+  // spec: dev-toolchain/proposed-change-not-started
+  // No checked task, or no tasks.md at all: the unmarked scenario is reported, not failed.
+  for (const fixture of [
+    "proposed-change-not-started",
+    "change-without-tasks",
+    "proposal-with-coordination-done",
+  ]) {
+    const { status, out } = run(fixture);
+    assert.equal(status, 0, `${fixture}: ${out}`);
+    assert.match(out, /add-untested: 1 of 1 scenarios/, `${fixture}: the report still counts it`);
+  }
+});
+
 test("legacy change is not enforced", () => {
   // spec: dev-toolchain/legacy-change-is-not-enforced
   const { status, out } = run("legacy-change-is-not-enforced");
@@ -48,6 +62,7 @@ test("duplicate slug added", () => {
   assert.match(out, /add-dup/);
   assert.match(out, /Same name/);
   assert.match(out, /openspec\/specs\/dev-toolchain/, "names the existing main scenario too");
+  // The fixture's change has no tasks.md: the duplicate fails even before the change has started.
 });
 
 test("stale marker", () => {

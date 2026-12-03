@@ -16,7 +16,7 @@ New OpenSpec changes use the schema `spec-by-example` (`openspec/schemas/spec-by
 
 A test that proves a scenario carries `spec: <capability>/<scenario-slug>`: a comment in code, a `"spec"` field in a `gs-scenario` file. The slug is the scenario title in lowercase, every run of other characters than `a`–`z` and `0`–`9` replaced by one `-` ("Escalation off (failure)" → `escalation-off-failure`). The scan paths are listed in `openspec/config.yaml` (`test paths:`).
 
-`just spec-check` (in `just lint-text`) enforces markers for changes on the new schema and for changes with `x-spec-check: enforce` in their `.openspec.yaml`; older changes and the main specs are only counted until the audit changes (`complete-scenarios-<capability>`) backfill them. A marker that names no scenario, or a removed one, fails everywhere, and so does an open question in an active change's example map.
+`just spec-check` (in `just lint-text`) enforces markers (once a task outside section 0 of `tasks.md` is checked; before that the scenarios are only counted) for changes on the new schema and for changes with `x-spec-check: enforce` in their `.openspec.yaml`; older changes and the main specs are only counted until the audit changes (`complete-scenarios-<capability>`) backfill them. A marker that names no scenario, or a removed one, fails everywhere, and so does an open question in an active change's example map.
 
 ## Seams: where an acceptance test lives
 

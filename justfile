@@ -141,7 +141,7 @@ _mutants base:
     fi
     exit "$rust"
 
-# Scenario markers: enforced changes need a marked test per scenario, stale markers and open example-map
+# Scenario markers: enforced changes need a marked test per scenario once a task outside section 0 is checked, stale markers and open example-map
 # questions fail everywhere (scripts/lib/spec-check.mjs; runbook in docs/ci-gates.md, row text-lint).
 spec-check:
     node scripts/lib/spec-check.mjs
