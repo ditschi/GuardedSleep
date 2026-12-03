@@ -125,6 +125,8 @@ class FakeNet(private val scheduler: ManualScheduler, seed: Long = DEFAULT_SEED)
     val speakerOnlyCalls = CopyOnWriteArrayList<Pair<Boolean, Boolean>>()
     val liveAttempts = CopyOnWriteArrayList<FakeAttempt>()
     val fakeAttempts = CopyOnWriteArrayList<FakeAttempt>()
+    /** Every media engine the controllers built, in order. */
+    val medias = CopyOnWriteArrayList<FakeMedia>()
 
     /** While true no new connection is made (a long outage); see [breakAll]. */
     @Volatile var outage = false
@@ -248,6 +250,10 @@ class FakeAttempt(val net: FakeNet, val listener: AttemptListener, val baby: Boo
 
 class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
     val mic = CopyOnWriteArrayList<Boolean>()
+
+    init {
+        net.medias += this
+    }
 
     /** What the microphone hears next ([TestPhones.injectNoise] sets it); null is silence. */
     @Volatile var micRms: Double? = null

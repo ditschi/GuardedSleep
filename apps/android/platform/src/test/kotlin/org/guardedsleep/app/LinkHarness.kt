@@ -20,6 +20,7 @@ import org.guardedsleep.app.link.Clock
 import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.link.MonitorHost
 import org.guardedsleep.app.link.NetworkWatcher
+import org.guardedsleep.app.link.ReadinessProvider
 import org.guardedsleep.app.link.TalkGate
 import org.guardedsleep.app.pairing.PairingCipher
 import org.guardedsleep.app.pairing.PairingPayload
@@ -100,6 +101,7 @@ internal class UnitOptions(
     val hostStarts: java.util.concurrent.atomic.AtomicInteger? = null,
     val deviceChecker: DeviceChecker? = null,
     val clock: Clock? = null,
+    val readiness: ReadinessProvider = ReadinessProvider { emptyList() },
 )
 
 internal class Unit2(
@@ -156,7 +158,7 @@ abstract class LinkHarness {
                 mediaFactory = { r, _ -> FakeMedia(net, r == Role.BABY) },
                 silence = silence,
                 alerts = sink,
-                readiness = { emptyList() },
+                readiness = options.readiness,
                 host = host,
                 network =
                     object : NetworkWatcher {
