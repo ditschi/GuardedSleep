@@ -94,8 +94,8 @@ class AppGraph(context: Context) : PlatformServices {
     val readiness = ReadinessChecker(AndroidReadinessEnv(app), settings, SystemClockSource)
 
     init {
-        // Notification channel names follow the app language as soon as it changes, not only with
-        // the next alert.
+        // The app's alarm players (tone, chime, test alert) read the speaker preference even with
+        // no run active, so it follows the setting here and not a link or the media engine.
         SpeakerRoute.install(app.getSystemService(AudioManager::class.java))
         ioScope.launch {
             settings.flow
@@ -103,6 +103,8 @@ class AppGraph(context: Context) : PlatformServices {
                 .distinctUntilChanged()
                 .collect(SpeakerRoute::setSpeakerOnly)
         }
+        // Notification channel names follow the app language as soon as it changes, not only with
+        // the next alert.
         ioScope.launch {
             settings.flow
                 .map { it.settings.language }

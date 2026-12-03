@@ -14,6 +14,10 @@
     open: boolean;
     /** The connection name, when it has one. */
     name?: string | null;
+    /** Replaces the parent text, for the baby device. */
+    body?: string;
+    /** The parent status bar at the top of the sheet; the baby device has none. */
+    status?: boolean;
     onconfirm: () => void;
     testid?: string;
     confirmTestid?: string;
@@ -23,6 +27,8 @@
   let {
     open = $bindable(),
     name = null,
+    body,
+    status = true,
     onconfirm,
     testid = "dialog_stop",
     confirmTestid = "dialog_stop_confirm",
@@ -34,11 +40,12 @@
   bind:open
   title={name ? $t("native.ui.stop.titleNamed", { name }) : $t("native.ui.stop.title")}
   {testid}
-  status
+  {status}
   equalActions
 >
   <p>
-    {name ? $t("native.ui.stop.parentBody", { name }) : $t("native.ui.stop.parentBodyDefault")}
+    {body ??
+      (name ? $t("native.ui.stop.parentBody", { name }) : $t("native.ui.stop.parentBodyDefault"))}
   </p>
   {#snippet actions()}
     <Button variant="outline" testid={cancelTestid} onclick={() => (open = false)}>

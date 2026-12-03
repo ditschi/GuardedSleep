@@ -376,17 +376,17 @@
     justify-content: space-between;
     gap: var(--gs-space-3);
   }
-  /* Equal-weight choices: same width side by side, stacked at the same width when they do not fit (large text). */
-  .gs-dialog__actions[data-equal] {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  }
   .gs-dialog__actions {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--gs-space-2);
     margin-block-start: var(--gs-space-5);
+  }
+  /* Equal-weight choices: same width side by side, stacked at the same width when they do not fit (large text). */
+  .gs-dialog__actions[data-equal] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   }
 
   /* List row */

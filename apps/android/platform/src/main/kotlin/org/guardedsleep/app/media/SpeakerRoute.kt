@@ -21,11 +21,8 @@ object SpeakerRoute {
 
     /** The device to prefer while "Speaker only" is set; null clears the preference. */
     internal fun preferred(speakerOnly: Boolean, outputs: List<OutputDevice>): OutputDevice? =
-        outputs
-            .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
-            .takeIf {
-                speakerOnly
-            }
+        if (!speakerOnly) null
+        else outputs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
 
     /** The system service the choice reads the output list from. */
     fun install(audioManager: AudioManager?) {
@@ -40,6 +37,8 @@ object SpeakerRoute {
     internal fun apply(track: AudioTrack) {
         val devices = audio?.getDevices(AudioManager.GET_DEVICES_OUTPUTS).orEmpty()
         val choice = preferred(speakerOnly, devices.map { OutputDevice(it.id, it.type) })
-        runCatching { track.preferredDevice = choice?.let { c -> devices.first { it.id == c.id } } }
+        runCatching {
+            track.preferredDevice = choice?.let { c -> devices.firstOrNull { it.id == c.id } }
+        }
     }
 }

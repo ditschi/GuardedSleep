@@ -6,8 +6,8 @@
   import { useRouter } from "../lib/router-context";
   import Banner from "../lib/ui/Banner.svelte";
   import Button from "../lib/ui/Button.svelte";
+  import StopDialog from "../lib/ui/StopDialog.svelte";
   import Chip from "../lib/ui/Chip.svelte";
-  import Dialog from "../lib/ui/Dialog.svelte";
   import { formatClock, formatDuration, levelWordKey } from "../lib/ui/format";
   import Glyph from "../lib/ui/Glyph.svelte";
   import AwayNotice from "../lib/ui/AwayNotice.svelte";
@@ -272,14 +272,9 @@
   onsoundon={() => controller.unlockSound()}
 />
 
-<Dialog bind:open={stopOpen} title={$t("native.ui.stop.title")} testid="dialog_stop" equalActions>
-  <p>{$t("native.ui.stop.babyBody")}</p>
-  {#snippet actions()}
-    <Button variant="outline" testid="dialog_stop_cancel" onclick={() => (stopOpen = false)}>
-      {$t("native.ui.stop.cancel")}
-    </Button>
-    <Button variant="outline-danger" testid="dialog_stop_confirm" onclick={stop}>
-      {$t("native.ui.stop.confirm")}
-    </Button>
-  {/snippet}
-</Dialog>
+<StopDialog
+  bind:open={stopOpen}
+  status={false}
+  body={$t("native.ui.stop.babyBody")}
+  onconfirm={stop}
+/>
