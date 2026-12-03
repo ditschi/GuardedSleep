@@ -1,7 +1,7 @@
 //! Outages, alarm levels, time jumps, the last contact and the acknowledgement.
 
 use crate::common::*;
-use crate::support::hb;
+use crate::support::{advance_ms_to, hb};
 use guardedsleep_core::link::{LinkEvent, LinkInput, LinkState};
 
 fn outage_of(who: usize, secs: u64) -> (World, u8, u8) {
@@ -31,6 +31,7 @@ fn outage_of_20s_never_reaches_level_2_and_recovers() {
 
 #[test]
 fn outage_of_90s_raises_level_2_then_restores() {
+    // spec: link-supervision/long-outage
     for who in [BABY, PARENT] {
         let mut w = World::connected();
         w.advance(3_000);
@@ -45,6 +46,14 @@ fn outage_of_90s_raises_level_2_then_restores() {
             }
         }
         let l2 = level2_at.expect("parent reached level 2");
+        let last_alive = w
+            .status(PARENT)
+            .last_alive_ms
+            .expect("last contact is known");
+        assert!(
+            l2 <= last_alive + 62_000,
+            "level 2 at {l2}, last contact {last_alive}"
+        );
         // The parent's last sign of life is at most one heartbeat before the outage started.
         assert!(
             l2 - t_down <= 60_000 + 2_000,
@@ -77,6 +86,7 @@ fn outage_of_90s_raises_level_2_then_restores() {
 
 #[test]
 fn level_1_between_20_and_60_seconds_and_no_link_lost() {
+    // spec: link-supervision/grey-zone
     let mut w = World::connected();
     w.reset_max_level(PARENT);
     w.set_net(BABY, false);
@@ -110,6 +120,8 @@ fn level_3_is_reached_at_180s_after_last_alive() {
 
 #[test]
 fn listen_intent_is_resent_after_a_short_outage_and_reset_after_a_long_one() {
+    // spec: link-supervision/listen-mode-after-a-short-outage
+    // spec: link-supervision/listen-mode-after-a-long-outage-failure
     let listen_texts = |w: &World| w.nodes[BABY].mic_calls.iter().filter(|e| **e).count();
     // Short outage: the baby receives `listen` again and keeps the mic on.
     let mut w = World::connected();
@@ -201,6 +213,7 @@ fn the_baby_is_told_when_the_parent_listens_and_when_the_intent_is_reset() {
 
 #[test]
 fn time_jump_of_ten_minutes_without_peer_loss_keeps_the_attempt() {
+    // spec: link-supervision/ten-minute-doze-gap
     let mut w = World::connected();
     let handle = w.nodes[BABY].link.live_attempt().unwrap();
     let parent_handle = w.nodes[PARENT].link.live_attempt().unwrap();
@@ -225,6 +238,7 @@ fn time_jump_of_ten_minutes_without_peer_loss_keeps_the_attempt() {
 
 #[test]
 fn time_jump_of_ten_minutes_with_peer_loss_alarms_and_recovers() {
+    // spec: link-supervision/ten-minute-doze-gap-peer-gone-failure
     let mut w = World::connected();
     w.jump(600_000);
     let m = w.mark(PARENT);
@@ -246,6 +260,7 @@ fn time_jump_of_ten_minutes_with_peer_loss_alarms_and_recovers() {
 
 #[test]
 fn clock_never_runs_backwards() {
+    // spec: link-supervision/clock-runs-backwards-failure
     let mut w = World::connected();
     let t = w.now;
     w.now = t - 4_000;
@@ -255,6 +270,7 @@ fn clock_never_runs_backwards() {
 
 #[test]
 fn status_carries_the_monotonic_time_of_the_last_contact_only_while_disconnected() {
+    // spec: link-supervision/last-contact-during-an-outage
     let mut w = World::connected();
     assert_eq!(w.status(PARENT).last_alive_ms, None);
     w.advance(12_000);
@@ -268,12 +284,15 @@ fn status_carries_the_monotonic_time_of_the_last_contact_only_while_disconnected
         last <= 12_000 + 5_000 && last + 10_000 + 500 >= 17_000,
         "{last}"
     );
-    w.advance(20_000);
-    assert_eq!(
-        w.status(PARENT).last_alive_ms,
-        Some(last),
-        "stable during the outage"
-    );
+    for _ in 0..3 {
+        w.advance(20_000);
+        assert_eq!(w.status(PARENT).state, LinkState::Reconnecting);
+        assert_eq!(
+            w.status(PARENT).last_alive_ms,
+            Some(last),
+            "stable during the outage"
+        );
+    }
     w.set_net(BABY, true);
     w.advance(30_000);
     assert_eq!(w.state(PARENT), LinkState::Connected);
@@ -282,6 +301,7 @@ fn status_carries_the_monotonic_time_of_the_last_contact_only_while_disconnected
 
 #[test]
 fn acknowledge_mutes_for_five_minutes_then_jumps_to_level_3() {
+    // spec: link-supervision/acknowledge-below-level-2-failure
     let mut w = World::connected();
     w.set_net(BABY, false);
     w.advance(10_000);
@@ -330,6 +350,7 @@ fn acknowledge_mutes_for_five_minutes_then_jumps_to_level_3() {
 
 #[test]
 fn acknowledgement_is_cleared_on_recovery() {
+    // spec: link-supervision/acknowledgment-cleared-on-recovery
     let mut w = World::connected();
     w.set_net(BABY, false);
     w.advance(75_000);
@@ -340,15 +361,26 @@ fn acknowledgement_is_cleared_on_recovery() {
     let s = w.status(PARENT);
     assert_eq!(s.state, LinkState::Connected);
     assert!(s.acknowledged_until.is_none());
-    // A new outage starts without an acknowledgement.
+    // A new outage starts without an acknowledgement: level 2 at 60 s after the last contact.
     w.set_net(BABY, false);
-    w.advance(80_000);
+    w.advance(30_000);
+    let last = w
+        .status(PARENT)
+        .last_alive_ms
+        .expect("last contact is known while disconnected");
+    advance_ms_to(&mut w, last + 59_999);
+    assert!(
+        w.status(PARENT).level < 2,
+        "level 2 not before the alarm time"
+    );
+    advance_ms_to(&mut w, last + 60_000);
     assert!(w.status(PARENT).acknowledged_until.is_none());
     assert_eq!(w.status(PARENT).level, 2);
 }
 
 #[test]
 fn only_the_parent_can_acknowledge() {
+    // spec: link-supervision/acknowledge-on-the-baby
     let mut w = World::connected();
     w.set_net(PARENT, false);
     w.advance(80_000);

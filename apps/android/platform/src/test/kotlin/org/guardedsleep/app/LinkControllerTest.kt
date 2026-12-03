@@ -6,6 +6,7 @@ import org.guardedsleep.app.fixtures.setTurnServer
 import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.link.TalkGate
 import org.guardedsleep.app.link.buildIceConfig
+import org.guardedsleep.app.link.inviteUrls
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.StoredMailbox
 import org.guardedsleep.app.pairing.StoredPairing
@@ -14,6 +15,7 @@ import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.PairingError
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TalkPermission
 import org.guardedsleep.app.ui.model.TalkUi
 import org.guardedsleep.app.ui.model.TalkUnavailable
@@ -154,6 +156,28 @@ class LinkControllerTest : LinkHarness() {
         // The core adds the relay's built-in STUN for a mailbox that sent none; a credential never
         // belongs to a STUN entry.
         assertTrue(net.attemptIce.flatten().all { e -> e.credential != null || e.username == null })
+    }
+
+    @Test
+    fun aDefaultPairingAsksOnlyItsOwnMailboxHostForStunAndTurn() {
+        // spec: signaling-relay/default-install
+        net.relay.iceFrame =
+            """{"type":"ice_servers","urls":["stun:fake.example:3478","turn:fake.example:3478"],""" +
+                """"username":"1999999999:abc","credential":"turn-cred-test-only","ttl":600}"""
+        pair()
+        await("an attempt was created") { net.attemptIce.isNotEmpty() }
+        val hosts =
+            net.attemptIce.flatten().flatMap { e -> e.urls.map { it.split(":")[1] } }.toSet()
+        assertEquals(setOf("fake.example"), hosts)
+    }
+
+    @Test
+    fun onlyLocalWithoutAnOwnRelayHasNoMailboxAndNoIceServer() {
+        // spec: signaling-relay/public-stun-not-chosen
+        val s = SettingsState(onlyLocal = true, signalingUrls = listOf(projectUrl))
+        assertTrue(inviteUrls(s).isEmpty())
+        val ice = buildIceConfig(null, null, false)
+        assertNull(ice.turnUrl)
     }
 
     @Test

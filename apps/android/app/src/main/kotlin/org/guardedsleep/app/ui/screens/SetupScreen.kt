@@ -266,6 +266,9 @@ fun SetupContent(
                 BabyChecklist(progress, rowActions, deviceCheck, talkBack)
             } else {
                 ParentRows.forEach { CheckRow(it, progress, rowActions) }
+                AppCard(Modifier.testTag("parent_single_point_of_failure")) {
+                    Body(stringResource(R.string.native_ui_setup_parent_single_point_of_failure))
+                }
                 AppCard(Modifier.testTag("setup_limits_card")) {
                     Body(
                         stringResource(R.string.native_ui_setup_limits_body),

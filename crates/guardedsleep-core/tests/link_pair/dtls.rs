@@ -1,8 +1,7 @@
 //! The DTLS fingerprint binding of an attempt.
 
 use crate::common::*;
-use crate::support::joined_link;
-use guardedsleep_core::envelope::MessageClass;
+use crate::support::parent_with_an_unverified_attempt;
 use guardedsleep_core::link::{Link, LinkAction, LinkEvent, LinkInput, LinkState};
 use guardedsleep_core::protocol::Role;
 use serde_json::json;
@@ -70,17 +69,10 @@ fn the_dtls_requirement_can_be_switched_off_for_platforms_without_stats() {
 /// Hand-driven parent that receives `offer_sdp` from the baby and answers; returns the actions of
 /// the DataChannel open.
 fn parent_with_offer(offer_sdp: &str, answer_sdp: &str) -> (Link, Vec<LinkAction>) {
-    let (mut link, _) = joined_link(Role::Parent, "p");
     // The baby confirms its session first, as a real one would; then it offers.
-    let mut baby = SealedPeer::new(Role::Baby, &PSK_A, 21);
-    handshake(&mut link, 3, &mut baby, "b");
-    let offer = baby.say(
-        MessageClass::Description,
-        &json!({"type":"sdp","aid":"1f2e3d4c5b6a79880918273645546372",
-            "sdp":{"type":"offer","sdp":offer_sdp}}),
-    );
-    link.handle(4, signal_frame("b", &offer));
-    let attempt = link.live_attempt().expect("parent created an attempt");
+    let offer = json!({"type":"sdp","aid":"1f2e3d4c5b6a79880918273645546372",
+        "sdp":{"type":"offer","sdp":offer_sdp}});
+    let (mut link, _, attempt) = parent_with_an_unverified_attempt(&offer);
     link.handle(
         5,
         LinkInput::AttemptLocalDescription {

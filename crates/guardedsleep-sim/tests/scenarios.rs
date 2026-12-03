@@ -218,3 +218,30 @@ fn issued_turn_credentials_are_canaries_and_the_wire_exemption_does_not_cover_th
         world.violations
     );
 }
+
+/// The scenario assertions have no numeric bound on an event field, so the `down_ms` limit of the
+/// path switch is checked on the run itself.
+// spec: link-supervision/wi-fi-to-mobile-data
+#[test]
+fn a_path_switch_is_restored_with_down_ms_below_30_seconds() {
+    for id in ["path-switch-parent", "path-switch-baby"] {
+        let sc = scenario(id);
+        for n in 1..=SEEDS {
+            let res = run_scenario(&sc, Seed(n), false).unwrap();
+            for actor in &res.world.actors {
+                let downs: Vec<u64> = actor
+                    .events
+                    .iter()
+                    .filter(|e| e.ev["type"] == "link_restored")
+                    .map(|e| {
+                        e.ev["down_ms"]
+                            .as_u64()
+                            .expect("link_restored carries down_ms")
+                    })
+                    .collect();
+                assert_eq!(downs.len(), 1, "{id} seed {n} {}: {downs:?}", actor.name);
+                assert!(downs[0] < 30_000, "{id} seed {n} {}: {downs:?}", actor.name);
+            }
+        }
+    }
+}

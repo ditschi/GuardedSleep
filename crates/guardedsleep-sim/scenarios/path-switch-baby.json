@@ -2,6 +2,7 @@
   "schema": "gs-scenario/1",
   "id": "path-switch-baby",
   "description": "Wi-Fi to mobile data on the baby (new address, old socket and media path silently dead); the link recovers by itself.",
+  "spec": "link-supervision/wi-fi-to-mobile-data",
   "seed": 1,
   "peers": [
     {
@@ -67,6 +68,34 @@
           "state": "failed_needs_user"
         }
       }
+    },
+    {
+      "peer": "baby",
+      "max_level": 1
+    },
+    {
+      "peer": "baby",
+      "never": "link_lost"
+    },
+    {
+      "peer": "baby",
+      "event": "link_restored",
+      "count": 1,
+      "within_ms": [20000, 40000]
+    },
+    {
+      "peer": "parent",
+      "max_level": 1
+    },
+    {
+      "peer": "parent",
+      "never": "link_lost"
+    },
+    {
+      "peer": "parent",
+      "event": "link_restored",
+      "count": 1,
+      "within_ms": [20000, 40000]
     }
   ]
 }

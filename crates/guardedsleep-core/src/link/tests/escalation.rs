@@ -15,6 +15,7 @@ fn started_with_alarm(alarm_after_ms: u64) -> Link {
 
 #[test]
 fn escalation_levels_follow_last_alive_thresholds() {
+    // spec: link-supervision/level-thresholds
     let (mut l, _) = started(Role::Parent);
     let level = |l: &mut Link, t: u64| {
         l.handle(t, LinkInput::Tick);

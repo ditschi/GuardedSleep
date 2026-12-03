@@ -19,6 +19,7 @@ fn trace_files() -> Vec<std::path::PathBuf> {
 
 #[test]
 fn committed_traces_replay_identically() {
+    // spec: link-supervision/trace-replay
     let files = trace_files();
     assert!(files.len() >= 8, "expected the curated trace set");
     for f in files {

@@ -552,6 +552,8 @@ ac10_side b "$PARENT" "parent Wi-Fi flap"
 ac11
 
 # --- AC-4: killing the baby process raises "connection lost" ---------------------------------
+# spec: link-supervision/os-kills-the-baby-process (link_lost within ALARM_AFTER_MS + 2 s, below the
+# 75 s bound; level 3 at 180 s is proven in the core by "Long outage")
 T_KILL="$(device_now_ms "$BABY")"
 adb -s "$BABY" shell am force-stop "$PKG"
 wait_event_after "$PARENT" 'alert .*kind=link_lost' "$T_KILL" $(((ALARM_AFTER_MS + 15000) / 1000)) || fail AC-4 "no link_lost alert"

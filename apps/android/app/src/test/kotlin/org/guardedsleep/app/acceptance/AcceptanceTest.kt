@@ -46,7 +46,7 @@ class AcceptanceTest {
     // spec: link-supervision/short-outage
     @Test
     fun aBabyWifiDropShorterThanTheAlarmTimeRecoversWithoutAnAlarm() {
-        world.baby.losesNetwork(25.seconds)
+        world.baby.losesNetwork(20.seconds)
         world.parent.sees(LinkPhase.RECONNECTING)
         world.parent.hasNoAlarm()
         world.parent.eventuallySees(LinkPhase.CONNECTED, within = 60.seconds)
@@ -94,6 +94,15 @@ class AcceptanceTest {
         world.passes(25.seconds)
         world.parent.sees(LinkPhase.RECONNECTING)
         world.parent.seesNoRoomActivity()
+    }
+
+    // spec: link-supervision/platform-loses-the-network
+    @Test
+    fun aRestoredNetworkIsReportedOnceAndStartsANewAttemptAtOnce() {
+        world.parent.losesNetwork(40.seconds)
+        world.parent.seesNetworkAvailableSignals(1)
+        world.parent.startsNewAttemptWithin(1.seconds)
+        world.parent.hasOneConnectionPerAttempt()
     }
 
     // spec: dev-toolchain/new-dsl-action

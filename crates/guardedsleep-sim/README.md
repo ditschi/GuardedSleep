@@ -106,7 +106,7 @@ the scenario.
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Supervision lives only in the core Link | `wifi-baby-20s`, `wifi-parent-20s`, `path-switch-baby`, `path-switch-parent`, `parent-restart`; core `link::tests::construction_needs_a_32_byte_seed`                       |
 | Offer direction                         | `single-attempt-setup`, `two-relays-both-deliver-the-same-envelope`                                                                                                         |
-| Accepted signaling senders              | `attack-forged-offer`, `attack-forged-offer-spoofed`, `attack-stranger-parent-cap`                                                                                          |
+| Accepted signaling senders              | `attack-forged-offer-spoofed`, `attack-stranger-parent-cap`                                                                                                                 |
 | Deterministic attempt identity          | core `link::tests::fresh_attempt_ids_are_deterministic_128_bit_hex`, `traces::committed_traces_replay_identically`, `link::tests::construction_needs_a_32_byte_seed`        |
 | Attempt scheduling                      | `wifi-baby-20s`, `wifi-parent-90s`                                                                                                                                          |
 | Error classification                    | `stale-baby-socket-rejoin`, `stale-parent-socket-rejoin`, `attack-unsupported-protocol-during-outage`; the per-relay refusal rule: core `link_pair::unsupported_protocol_*` |
