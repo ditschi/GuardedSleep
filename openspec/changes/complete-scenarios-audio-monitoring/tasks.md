@@ -1,0 +1,110 @@
+# Tasks
+
+Values and seams: `example-map.md` (rules R-A, R-B1, R-B2, R-C; owner decisions 10 to 16). Every test that proves a scenario carries `spec: audio-monitoring/<slug>` (slug = scenario title in lowercase, other characters collapsed to `-`; the title is given per slice). Test names below are as of origin/main 7779e936.
+
+Verify per seam (each with a timeout, `GS_SLOT_WAIT=600 GS_RUN_TIMEOUT=480`): core `scripts/cargo.sh test -p guardedsleep-core` plus `just spec-check`; bindings `just api-check` (regenerate with `just api-snapshot` after an intended change) and the vector tests through every binding (`just test`); Android `just verify-android`; web `just test-web`; screenshot baselines only through `just build-android :app:recordRoborazziDebug` in the pinned image, never by hand. Each slice: the implementer writes the red test and stops, the planner reads the failure and confirms solid red, then the implementer makes it green and commits. A guard test that passes at once is reported as a guard, not as red.
+
+## 0. Coordination
+
+- [x] 0.1 Owner decisions 10 to 16 of 2026-12-04 recorded as confirmed in `example-map.md` (Q10 to Q16, Q8, Q9, Q17). Verify: the map has no open question.
+- [ ] 0.2 Owner confirms the `proposed` examples and the new English wording: "Noise stopped before the link comes up", "Hold time not over when the link comes up", "Snoozed parent", "Loud room on a trusted link", "Next alarm formats" (four next-alarm sentences), the parent variant of the baby line, "Rate limit across a recovery". Verify: each example reads `confirmed:`; adjust the delta spec if a value changes.
+- [ ] 0.3 Critical Reviewer on `design.md` (list under "Critical review"); the originator answers every CRITICAL and IMPORTANT finding. Blocks slice 1. Verify: findings and answers recorded in the design.
+- [ ] 0.4 `059-design-atdd` review of map, specs, design and these tasks; record the outcome in the design. Verify: outcome "ready".
+- [ ] 0.5 Before applying slices 8 to 11: `redesign-calm-ui` is archived, or the slices are rebased onto it, keeping both sides of `locales/en.json`, `UiContract.kt`, `models.ts`, the silence sheet and the baby screens. Verify: `git log` shows the base; `openspec validate --all --strict`.
+
+## 1. Slice: silence mapping in the core, Android calls it (decision 15)
+
+Scenarios: Baby phone on vibrate, Baby phone rings, Silent ringer without the rule, Own rule active, User's own Do Not Disturb, No Do Not Disturb access, Web baby, No status yet. Blocked by: 0.3.
+
+- [ ] 1.1 Red (`crates/guardedsleep-core/tests/silence_status.rs`, new): one table test per scenario over `silence_status(Option<&DeviceStatus>)` and `is_web_client(&DeviceStatus)`, with the exact inputs of the example map (including ringer silent without access staying `screen_may_light`, and a status with any one of ringer, Do Not Disturb and access present never being a web client). The functions get their real signatures and a body that returns `Unknown` / `false`; the tests fail on the assertions. Markers: `spec: audio-monitoring/baby-phone-on-vibrate` and the seven others.
+- [ ] 1.2 Green (core): `SilenceStatus` enum (with the optional `tsify` derive like `Ringer`) and the two pure functions next to `DeviceStatus` (`protocol/device_status.rs` or a sibling module), with unit tests; no binding attributes, no I/O. Layer rule: core stays sans-IO and cargo-deny clean.
+- [ ] 1.3 Green (bindings and Android): `crates/guardedsleep-ffi` exports both functions and the enum (remote type); `crates/guardedsleep-wasm` exports `silenceStatus` and `isWebClient` (the TypeScript side is slice 2); `just api-snapshot`. Kotlin: `SilenceMapping.peerStatus` calls the ffi functions and maps the binding enum to `ui-contract`'s `SilenceStatus` with one `when`; delete `SilenceMapping.silence` and `SilenceMapping.isWebClient`; move the `MappingTest.silenceMapping` and `webBabyIsUnknown` cases to the core test and keep one delegation case per binding in `MappingTest`. Verify: `scripts/cargo.sh test -p guardedsleep-core`, `just api-check`, `just verify-android`, `just spec-check`.
+- [ ] 1.4 Commit.
+
+## 2. Slice: web calls the core mapping (decision 15, web part)
+
+Scenarios: the same eight, at the Vitest seam. Blocked by: 1.
+
+- [ ] 2.1 Red (`apps/web/src/lib/platform/status-mapping.test.ts`): `peerStatusOf` uses the wasm `silenceStatus` and `isWebClient` (the test replaces the wasm module's function with one that returns `silent` for a status the old TypeScript rules map to `may_ring`, and expects `silent`); plus a table over the eight cases through the real wasm build. Markers as in slice 1.
+- [ ] 2.2 Green: `status-mapping.ts` calls the wasm exports, `silenceOf`, `isWebClient`, `ringerSilence` and the local tables are deleted; the web `SilenceStatus` type is the generated one in `packages/core-wasm`. Verify: `just test-web`, `just api-check`, `just spec-check`.
+- [ ] 2.3 Commit.
+
+## 3. Slice: the baby answers every request, core window exported (decision 14)
+
+Scenarios: Requests exactly 10 s apart, Request that is not accepted still gets an answer, Request while quiet mode is already on, Rate limit across a recovery, Request while the link is down (the dropped-without-attempt half). Blocked by: 0.3.
+
+- [ ] 3.1 Red (`crates/guardedsleep-core/tests/link_pair/noise.rs`): requests at t0, t0 + 9 999 ms, t0 + 10 000 ms (2 `ApplyQuiet`, at t0 and t0 + 10 000); a request at t0 + 5 000 ms with quiet mode on gets no `ApplyQuiet` but a status with `quiet_active` true in the same tick; the same across a recovery (new `aid`); a repeated accepted request while quiet mode is on leaves it on; no request without a verified attempt (existing test, add marker). Also a constant test: `SILENCE_REQUEST_WINDOW_MS == 11_000` (the constant gets its real definition, the answer to dropped requests stays missing). Markers: `spec: audio-monitoring/requests-exactly-10-s-apart`, `request-that-is-not-accepted-still-gets-an-answer`, `request-while-quiet-mode-is-already-on`, `rate-limit-across-a-recovery`, `request-while-the-link-is-down`.
+- [ ] 3.2 Green (core): `on_quiet_request` re-sends the current status when the request is not due (clear `last_sent_status`, `flush_status`); `pub const SILENCE_REQUEST_WINDOW_MS = QUIET_RATE_MS + 1_000`; `ffi` exports `silence_request_window_ms()`, `wasm` exports `silenceRequestWindowMs`; `just api-snapshot`. Verify: `scripts/cargo.sh test -p guardedsleep-core`, `scripts/cargo.sh test -p guardedsleep-sim` (the log-canary scenarios still pass), `just api-check`.
+- [ ] 3.3 Commit.
+
+## 4. Slice: ongoing noise at the core (decision 16)
+
+Scenarios: Baby still crying when the link comes up, Noise stopped before the link comes up, Hold time not over when the link comes up, Noise through an outage, Snoozed parent, Loud room on a trusted link. No blocker.
+
+- [ ] 4.1 Red or guard (`crates/guardedsleep-core/tests/link_pair/noise_gate.rs`): extend `noise_that_started_before_trust_is_announced_when_the_link_comes_up` with exactly one alert, `rms` 0.5, `probe` false, `snoozed` false; extend `noise_during_an_outage_is_announced_when_the_link_recovers` with `MissedEvents` before `NoiseAlert` in the same tick and `rms` 0.5; new tests for the other four. Most will be guards; report which. Markers: `spec: audio-monitoring/baby-still-crying-when-the-link-comes-up`, `noise-stopped-before-the-link-comes-up`, `hold-time-not-over-when-the-link-comes-up`, `noise-through-an-outage`, `snoozed-parent`, `loud-room-on-a-trusted-link`.
+- [ ] 4.2 Green where red, after owner confirmation of the proposed values (0.2). Verify: `scripts/cargo.sh test -p guardedsleep-core`, `just spec-check`.
+- [ ] 4.3 Commit.
+
+## 5. Slice: the parent alerts for noise from before the link (DSL)
+
+Scenario: Baby still crying when the link comes up (the "parent alerts" half), Noise through an outage (the parent shows the report and the alert, one sound). Blocked by: 4.
+
+- [ ] 5.1 Red (`apps/android/app/src/test/.../acceptance/AcceptanceTest.kt`): baby `hearsNoise` for 3 s before the parent starts, the parent `seesNoiseAlert`; baby network drop with noise through the outage, the parent sees the missed-events notice and the alert, and exactly one alarm sound is requested. Add the glossary row only if a new DSL action is needed. Markers as in slice 4.
+- [ ] 5.2 Green if red (answers Critical Review item 5); otherwise report as a guard. Verify: `just verify-android`.
+- [ ] 5.3 Commit.
+
+## 6. Slice: Android request window from the core, no access and link-down (decision 14, Android)
+
+Scenarios: No Do Not Disturb access on the baby, Request while the link is down, Request that is not accepted still gets an answer, Request while quiet mode is already on (parent half). Blocked by: 3.
+
+- [ ] 6.1 Red (DSL over `TestPhones`, new actions `requestsSilence`, `seesSilenceRequest(state)` in `Acceptance.kt` with glossary rows in `openspec/glossary.md`): the baby without Do Not Disturb access reports `quiet_active` false; the request is still pending at t0 + 10 999 ms and failed at t0 + 11 000 ms; the same for the parent network down for 30 s; a second request 5 s after an applied one ends as applied in the same tick. The `FakeSilence` fixture reports the status. Markers: `spec: audio-monitoring/no-do-not-disturb-access-on-the-baby` and the others named above.
+- [ ] 6.2 Green: `SilenceRequestState` takes the window from the ffi `silence_request_window_ms()` as a constructor argument, no literal 10 000 left (`APPLIED_VISIBLE_MS` stays a display time); `LinkController` wires it. Verify: `just verify-android`, `just spec-check`.
+- [ ] 6.3 Commit.
+
+## 7. Slice: web request window from the core (decision 14, web part)
+
+Scenarios: Request while the link is down, No Do Not Disturb access on the baby, Request that is not accepted still gets an answer (the web parent half). Blocked by: 3, 6.
+
+- [ ] 7.1 Red (`apps/web/src/lib/platform/parent-model.test.ts`, `silence-request` tests): the tracker fails at 11 000 ms and not at 10 999 ms with the wasm window; an answer with `quiet_active` true ends a pending request as applied. Markers as in slice 6.
+- [ ] 7.2 Green: `SilenceRequestTracker` takes the window from `silenceRequestWindowMs()`; the literal `SILENCE_TIMEOUT_MS` is deleted. Verify: `just test-web`, `just spec-check`.
+- [ ] 7.3 Commit.
+
+## 8. Slice: Android silence sheet, caveat and next alarm (decisions 10, 11)
+
+Scenarios: Caveat in every state, Next alarm shown, No next alarm. Blocked by: 0.5, 1.
+
+- [ ] 8.1 Red (`apps/android/app/src/test`, Compose test whose `ParentMonitorState` comes from a real `TestPhones` pair; stable ids `sheet_silence_caveat`, `sheet_silence_next_alarm`): the caveat in all six states; 90 minutes gives "Next alarm clock on it in 1 h 30 min", and 15, 120, 1440 and 0 give the other four sentences; no line without `next_alarm_min`. Markers: `spec: audio-monitoring/caveat-in-every-state`, `next-alarm-shown`, `no-next-alarm`.
+- [ ] 8.2 Green: `SilenceSheet` and `SilenceExplanation` show the caveat in every branch (not only `SILENT`); next-alarm line from `PeerStatusUi.nextAlarmMinutes`; `locales/en.json`: change `native.ui.silence.alarmsStillRing` to "Alarm clocks and emergency alerts on it can still ring.", add `nextAlarmMin`, `nextAlarmHours`, `nextAlarmHoursMin`, `nextAlarmSoon`; other locales `machineTranslated`; `just gen`; re-record the affected `silence_*` baselines in the pinned image. Verify: `just verify-android`, `just spec-check`, literal lint (`just lint`).
+- [ ] 8.3 Commit.
+
+## 9. Slice: web silence block (decisions 10, 11, web part)
+
+Scenarios: Caveat in every state, Next alarm shown, No next alarm (web parent). Blocked by: 8.
+
+- [ ] 9.1 Red (`apps/web/src/lib/ui/parent-view.test.ts`, `apps/e2e/tests`): the view helper returns the caveat key for all six states and the next-alarm key and arguments for 90, 15, 120, 1440, 0 and none; Playwright finds `parent_silence_caveat` and `parent_silence_next_alarm` with axe clean. Markers as in slice 8.
+- [ ] 9.2 Green: `ParentMonitorScreen.svelte` shows both lines under `parent_silence_state`; the web catalogue module is generated by `just gen`. Verify: `just test-web`, `just e2e`, `just spec-check`.
+- [ ] 9.3 Commit.
+
+## 10. Slice: Android baby line, quiet mode by the parent (decisions 12, 13)
+
+Scenarios: Silence lost during the night, Quiet mode switched on at the baby phone itself, Request while quiet mode is already on (baby half). Blocked by: 0.5, 6.
+
+- [ ] 10.1 Red (DSL: the baby's contract state after a request through `TestPhones` with `FakeSilence`; Compose test for the one-line rendering): after the parent's request `silenceByParent` is true and the line is the parent variant; own activation gives the plain line with `silenceByParent` false; a request while quiet mode was already on leaves `silenceByParent` false; there is no `baby_silence_everyday` node. Markers: `spec: audio-monitoring/silence-lost-during-the-night`, `quiet-mode-switched-on-at-the-baby-phone-itself`, `request-while-quiet-mode-is-already-on`.
+- [ ] 10.2 Green: `BabyMonitorState.silenceByParent` in `UiContract.kt`; `BabySilence`/`BabyModel.setSilence` set it only when an `ApplyQuiet` changed quiet mode from off to on and clear it when quiet mode ends or monitoring stops; `BabyMonitorScreen.SilenceNotes` shows one line (`baby_silence`); `locales/en.json`: `native.ui.baby.silence.on` becomes the full sentence, new `onByParent`, remove `everydayPhone`; other locales `machineTranslated`; `just gen`; re-record `baby_monitor/*` baselines (including `parent_stopped.png`) in the pinned image. Verify: `just verify-android`, `just spec-check`, `just lint`.
+- [ ] 10.3 Commit.
+
+## 11. Slice: web baby line (decisions 12, 13, web part)
+
+Scenarios: Silence lost during the night, Quiet mode switched on at the baby phone itself (web contract and view). Blocked by: 10.
+
+- [ ] 11.1 Red (Vitest on the baby view helper and `models.ts` defaults): `silenceByParent` exists with default false; with `silenceApplied` true the one line is the plain or the parent variant. Markers as in slice 10.
+- [ ] 11.2 Green: `lib/contract/models.ts` field, `BabyMonitorScreen.svelte` renders the line for `silenceApplied` true (a browser baby never reports it today). Verify: `just test-web`, `just spec-check`.
+- [ ] 11.3 Commit.
+
+## 12. Close
+
+- [ ] 12.1 `just mutants` on the diff; kill survivors in `guardedsleep-core` (boundary values 9 999, 10 000, 10 999, 11 000 first) or list them in `tools/mutants/equivalent.toml` with a proof.
+- [ ] 12.2 `just spec-check`: all 25 scenarios have a marked test.
+- [ ] 12.3 `059-design-atdd` alignment review again on the finished change; `just code-health --changed`.
+- [ ] 12.4 `just lint` and `just test` (strict where the machine allows); report every SKIPPED.
+- [ ] 12.5 `refactor-scout` in diff mode against `origin/main`, accepted findings through the implementer.
