@@ -1,6 +1,7 @@
 package org.guardedsleep.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -128,18 +129,28 @@ fun BabyMonitorScreen(controller: AppController, onSettings: () -> Unit) {
 
 @Composable
 private fun BabyHeader(b: BabyMonitorState) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        GlyphIcon(linkGlyph(b.link), LocalAppColors.current.secondaryText, size = 32.dp)
-        Text(
-            babyStatusText(b.link),
-            Modifier.weight(1f).testTag("baby_status"),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlyphIcon(linkGlyph(b.link), LocalAppColors.current.secondaryText, size = 32.dp)
+            Text(
+                babyStatusText(b.link),
+                Modifier.weight(1f).testTag("baby_status"),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+        if (b.link.phase == LinkPhase.PEER_STOPPED) {
+            Text(
+                stringResource(R.string.native_ui_baby_status_parent_stopped_waiting),
+                Modifier.testTag("baby_stopped_waiting"),
+                style = MaterialTheme.typography.bodyLarge,
+                color = LocalAppColors.current.secondaryText,
+            )
+        }
     }
 }
 

@@ -236,7 +236,8 @@
           "waiting": "正在等待家长设备…",
           "reconnecting": "正在重新连接家长设备…",
           "notResponding": "家长设备没有响应，仍在重试",
-          "parentStopped": "家长设备已停止监护"
+          "parentStopped": "家长设备已停止监护",
+          "parentStoppedWaiting": "此设备会继续监听，并等待家长设备。"
         },
         "monitoring": "监护中",
         "parentListening": "家长正在收听",

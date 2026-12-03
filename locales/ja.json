@@ -236,7 +236,8 @@
           "waiting": "保護者用端末を待っています…",
           "reconnecting": "保護者用端末に再接続しています…",
           "notResponding": "保護者用端末から応答がありません。再試行中です",
-          "parentStopped": "保護者用端末が見守りを停止しました"
+          "parentStopped": "保護者用端末が見守りを停止しました",
+          "parentStoppedWaiting": "この端末は聞き続け、保護者の端末を待っています。"
         },
         "monitoring": "見守り中",
         "parentListening": "保護者が聞いています",

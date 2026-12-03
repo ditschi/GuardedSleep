@@ -236,7 +236,8 @@
           "waiting": "Esperando al dispositivo de los padres…",
           "reconnecting": "Reconectando con el dispositivo de los padres…",
           "notResponding": "El dispositivo de los padres no responde — sigue intentándolo",
-          "parentStopped": "El dispositivo de los padres dejó de vigilar"
+          "parentStopped": "El dispositivo de los padres dejó de vigilar",
+          "parentStoppedWaiting": "Este dispositivo sigue escuchando y espera al dispositivo de los padres."
         },
         "monitoring": "Vigilando",
         "parentListening": "Los padres están escuchando",

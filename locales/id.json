@@ -236,7 +236,8 @@
           "waiting": "Menunggu perangkat orang tua…",
           "reconnecting": "Menghubungkan ulang ke perangkat orang tua…",
           "notResponding": "Perangkat orang tua tidak merespons — masih mencoba",
-          "parentStopped": "Perangkat orang tua berhenti memantau"
+          "parentStopped": "Perangkat orang tua berhenti memantau",
+          "parentStoppedWaiting": "Perangkat ini terus mendengarkan dan menunggu perangkat orang tua."
         },
         "monitoring": "Memantau",
         "parentListening": "Orang tua sedang mendengarkan",
