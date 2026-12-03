@@ -19,6 +19,7 @@ import org.guardedsleep.app.media.PcmFormat
 import org.guardedsleep.app.media.PrefsVolumeMemory
 import org.guardedsleep.app.media.ProbeTone
 import org.guardedsleep.app.media.RmsWindow
+import org.guardedsleep.app.media.SpeakerRoute
 import org.guardedsleep.app.ui.model.Role
 import org.webrtc.AudioSource
 import org.webrtc.AudioTrack
@@ -243,10 +244,10 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
         remoteTracks.forEach { it.setVolume(gain) }
     }
 
-    @Suppress("DEPRECATION")
     override fun setSpeakerOnly(speakerOnly: Boolean) {
-        // Best effort: alarm-stream playback already uses the speaker on most phones.
-        appContext.getSystemService(AudioManager::class.java)?.isSpeakerphoneOn = speakerOnly
+        // The players the app owns follow `SpeakerRoute`; the ADM track has no preferred output
+        // device in this SDK, and `isSpeakerphoneOn` does not move alarm-usage playback.
+        SpeakerRoute.setSpeakerOnly(speakerOnly)
     }
 
     override fun drainMicRms(): Double? = micWindow.drain()

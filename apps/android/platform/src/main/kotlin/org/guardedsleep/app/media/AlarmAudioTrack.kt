@@ -4,12 +4,18 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 
-/** The one-shot mono track on the alarm stream that tones and chimes play from. */
+/**
+ * The one-shot mono track on the alarm stream that tones and chimes play from, routed per
+ * [SpeakerRoute].
+ */
 internal object AlarmAudioTrack {
     /**
      * A static-mode track for [sampleCount] 16-bit samples at [rate] Hz; the caller writes them.
      */
     fun staticMono(sampleCount: Int, rate: Int): AudioTrack =
+        build(sampleCount, rate).also(SpeakerRoute::apply)
+
+    private fun build(sampleCount: Int, rate: Int): AudioTrack =
         AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
