@@ -155,8 +155,8 @@ function loadChanges(root) {
     changes.push({
       name: d.name,
       enforced,
-      // A proposal is not held to markers until its first task is checked.
-      started: existsSync(tasksFile) && /^\s*-\s*\[[xX]\]/m.test(read(tasksFile)),
+      // Section 0 (coordination, `0.x`) is done while proposing, so only a checked task outside it starts the change.
+      started: existsSync(tasksFile) && /^\s*-\s*\[[xX]\]\s+(?!0\.)/m.test(read(tasksFile)),
       specs,
       exampleMap: existsSync(mapFile) ? read(mapFile) : null,
     });
