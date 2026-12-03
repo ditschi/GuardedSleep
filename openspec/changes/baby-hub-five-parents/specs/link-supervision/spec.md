@@ -52,7 +52,7 @@ The join window SHALL open when the baby unit starts monitoring and close at the
 
 ### Requirement: Rejoin limits
 
-The hub SHALL open a rejoin only while no rejoin window is open. A rejoin requested by a parent link SHALL be accepted at most 6 times per session; further parent requests SHALL be ignored. A rejoin from the unlocked baby unit SHALL NOT count towards this limit.
+The hub SHALL open a rejoin only while no rejoin window is open. A rejoin requested by a parent link SHALL be accepted at most 6 times per session; further parent requests SHALL be ignored. A rejoin from the unlocked baby unit SHALL NOT count towards this limit. An ignored request SHALL show nothing on the parent device.
 
 #### Scenario: Rejoin all night (attack)
 
@@ -155,7 +155,7 @@ When 2 places are held, the hub SHALL answer a further parent link whose pairing
 
 ### Requirement: Places full ends only a session that never connected
 
-A parent link SHALL treat "places full" as the end of its session only when it has not been connected since the user started monitoring, counting a resumed run as connected; it SHALL then stop without escalation, clear its resume state and SHALL NOT retry by itself, also after a process restart, as an exception to "Never give up while monitoring". A parent link connected since its start SHALL keep retrying and escalating as usual.
+A parent link SHALL treat "places full" as the end of its session only when it has not been connected since the user started monitoring, counting a run that resumes with that flag set; it SHALL then stop without escalation, clear its resume state and SHALL NOT retry by itself, also after a process restart, as an exception to "Never give up while monitoring". A parent link connected since its start SHALL keep retrying and escalating as usual.
 
 #### Scenario: Grandma stays on Home
 

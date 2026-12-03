@@ -37,7 +37,7 @@ Scenarios: `link-supervision/app-killed-in-the-night-failure-guard`, `link-super
   - Mum connects, the process dies and resumes, and the baby device is unreachable. The link reaches level 3.
   - Stop at 07:00 and start at 20:00. The new run is quiet until it connects.
   - Kill the process one second after "Connected". The resumed run escalates fully.
-  - A failing sealed write is retried and "Connected" is still shown.
+  - A failing sealed write is retried at most 3 times within 10 s, writes one fixed-string log line, and "Connected" is still shown.
   - Web (Vitest): after a page load the flag is `false`; nothing is written to any browser storage.
   - Verify: the planner confirms the failures.
 - [ ] 2.2 Green: execute `PersistConnected` off the core thread into the sealed pairing record, show "Connected" after the write, clear the flag on stop and on forget, pass it to `LinkConfig` on resume and `false` on a user start; the web keeps it in memory (design §1, §2). Verify: 2.1 green.

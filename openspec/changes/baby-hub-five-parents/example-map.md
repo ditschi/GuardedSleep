@@ -42,6 +42,7 @@ Core unit tests and the host simulation (`guardedsleep-sim`: hub with 5 saved), 
 - confirmed (round 3): mum and dad were connected since 19:01; the system kills the baby app at 03:00 and it resumes → mum and dad reconnect by themselves; grandma's link is not opened.
 - confirmed (round 3): a trusted parent device asks for a rejoin every 2 minutes all night → 6 windows open, later requests from parent devices are ignored; the unlocked baby device can always open one.
 - confirmed (round 3): grandma starts at 21:00 after the window and taps "Not connected yet" → the troubleshooter also says to ask a connected parent device, or the baby device, to let her join.
+- confirmed (round 4): the baby device is restarted by hand at 22:00, dad joins at once, mum's device is out of range until 22:05 → mum escalates loudly as before, and her alarm's troubleshooter lists the same join hint.
 
 ### Questions
 
@@ -62,10 +63,10 @@ Core unit tests and the host simulation (join window, rejoin, released openings 
 - confirmed: after OK, grandma's device shows Home and is not monitoring.
 - confirmed: dad stops at 23:00 → grandma's device stays on Home; it never retries by itself.
 - confirmed (failure): grandma's device never shows the monitoring screen or "Connected" while it has no place.
-- confirmed: grandma started with the screen off → the notification stays on the lock screen until she taps OK; on the lock screen it says "the baby device" instead of the connection name (round 3, owner 2026-12-03).
+- confirmed: grandma started with the screen off → the notification stays on the lock screen until she taps OK; the notification never names the connection, also when unlocked; the name is on Home after OK (round 3, owner 2026-12-03; round 4: one name-free text).
 - confirmed (round 3, failure): the system kills grandma's app while the notice is shown → the app does not resume monitoring by itself.
 - confirmed (failure): mum's device was connected at 21:00, the app was killed at 01:00 and resumed by itself, and in the meantime grandma took the free place → mum's device ignores "places full" and escalates as a lost connection (as today), not with the quiet notice.
-- confirmed: mum's alarm in that case says "Two other parent devices are using {name}." as its cause line, without changing the level, sound or escalation.
+- confirmed: mum's alarm in that case says "Two other parent devices are using the baby device." as its cause line, without the connection name because the alarm shows over the lock screen (round 4), and without changing the level, sound or escalation.
 - confirmed: grandma's notice does not bypass Do Not Disturb, like every warning before a first connection (`quiet-until-first-connection`); the notification stays visible.
 
 ### Questions

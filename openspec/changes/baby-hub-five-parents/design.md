@@ -86,9 +86,13 @@ See proposal.md, Why. The behaviour is in the specs; the examples are in example
   - Links trusted in this session and released after grace keep `RELEASED_PROBE_OPEN_MS` every `RELEASED_PROBE_EVERY_MS` (owner, 2026-12-02).
   - The hub keeps a per-link `trusted_in_session` bit for this.
 - **Total outage** (owner 2026-12-03): while no link is trusted, only released links with `trusted_in_session` reopen at once. Never-trusted links stay closed, so a parent who never joined cannot take a place during a baby Wi-Fi blip. A new join window opens only for the first trusted link of a session.
-- **Baby restart** (Critical round 3 I1): `trusted_in_session` is persisted per pairing with the existing non-secret resume flags of `multi-parent-pairings` and seeded into `HubConfig` on resume; a user start clears it. A released probe never consumes a place and never resets `REJOIN_OPEN_MS`.
+- **Baby restart** (Critical round 3 I1, round 4 I1):
+  - `trusted_in_session` is a separate non-secret bit per pairing, stored next to the resume flags of `multi-parent-pairings` but not the same bit: the resume flag means "trusted now or in grace" and `release()` clears it. `trusted_in_session` is cleared only by a user start, a user stop or a forget.
+  - It is seeded into `HubConfig` on resume. In `start()` with a seeded resume, a link with the resume flag starts as today; a link with only `trusted_in_session` starts `Released` with its probe due at once; a never-trusted link starts `Released` with no `next_probe_at` and no join window. The base puts every non-resumed link into `Joining`, which would let grandma in during a total outage.
+  - `reopen_released_when_alone` (base: unreleases every released link) is limited to the `trusted_in_session` subset.
+  - A released probe never consumes a place and never resets `REJOIN_OPEN_MS`.
 - **Rejoin:** the existing `reopen_join` (from a trusted parent link or the unlocked baby UI) opens every released link for 2 minutes, never-trusted ones included. `places_full` can be answered in that window.
-  - **Limits** (Security round 3 I6): a request while a rejoin window is open is ignored (`REJOIN_MIN_INTERVAL_MS` is replaced by "no overlap"); parent requests are accepted at most `MAX_PARENT_REJOINS = 6` times per session; the unlocked baby UI is not limited.
+  - **Limits** (Security round 3 I6): a request while a rejoin window is open is ignored (`REJOIN_MIN_INTERVAL_MS` is replaced by "no overlap"); parent requests are accepted at most `MAX_PARENT_REJOINS = 6` times per session; the unlocked baby UI is not limited. An ignored request shows nothing on the parent (owner kept the counter, 2026-12-03 round 4).
 - **Answer limit:** after a `places_full`, that link's window ends (`end_window`), so a retrying parent costs one handshake per window, not one per backoff step (Technical round 2 I5, Security M2).
 - **Discarded:**
   - The faster cadence while full (60 s every 90 s, first draft of this change): it searches all night for parents who may never come and shows the relay when both places are held (Security round 2 I3). The owner chose window plus request (2026-12-02).
@@ -100,9 +104,12 @@ See proposal.md, Why. The behaviour is in the specs; the examples are in example
   - stops monitoring;
   - shows the notice screen;
   - clears the resume state, so a process restart never resumes this run (Critical round 3 I4);
-  - posts one notification with the soft stage-1 tone on a normal channel (no Do Not Disturb bypass, owner 2026-12-02), kept until OK, with `VISIBILITY_PRIVATE` and a public version without the connection name (owner 2026-12-03, Security round 3 I5);
+  - posts one notification with the soft stage-1 tone on a normal channel (no Do Not Disturb bypass, owner 2026-12-02), kept until OK, with one text that never names the connection (owner 2026-12-03, Security round 3 I5; one string instead of a private and a public version, owner round 4);
+  - ends the reminder timer and the "Not monitoring" notification of `quiet-until-first-connection` (round 4 M6);
+  - stores the pin: a verified `places_full` while `parent_unacked` runs the same path as `on_pin_ack` (`pin_unacked = false`, `LinkEvent::ParentPinned { secret }`, which the platform persists), so a restart never resends the raw pin secret (round 4 M7);
   - clears it on OK and returns to Home.
-- **Cause line:** a parent connected since its start that received a verified `places_full` shows "Two other parent devices are using {name}." in its connection alarm. Level, sound and escalation are unchanged.
+- **Cause line:** a parent connected since its start that received a verified `places_full` shows "Two other parent devices are using the baby device." in its connection alarm. The alarm shows over the lock screen (`parent-alerts`), so the line carries no name (round 4 I2). Level, sound and escalation are unchanged.
+- **Join hint after a loss** (round 4 I3): the troubleshooter of a connection alarm also lists `askToJoin`, because a parent connected since its start can miss the window after a manual baby restart while the other place is taken.
 - **Copy:** says "are using", because during grace one of the two may be briefly away (owner, 2026-12-02).
 
 ### 5. Forgetting a parent link that is not connected
@@ -112,8 +119,8 @@ See proposal.md, Why. The behaviour is in the specs; the examples are in example
   - It emits `LinkForgotten { link }` or `ForgetRefused { link }`.
   - The member gets the tombstone `Phase::Forgotten`. `evaluate`, `sync_links`, `rejoin`, `run_openings` and the status `total` skip it, and ids stay stable.
 - **Key material** (Security round 3 I3): the member's `link` becomes `Option<Link>`; on forget the hub takes and drops it. `Link` gets a `Drop` that zeroizes `psk` and the seal key, and `psk_b64url` becomes `Zeroizing<String>`. `drive_all` and `shared_input` skip a forgotten member too. A unit test asserts that a forgotten member holds no `Link`.
-- **LAN admission** (Security round 3 I4): in the same `handle` call the hub emits `AdmissionKeys { keys }`, the authoritative set of links whose window is open or that are trusted, never a tombstone. The relay replaces its key set from it instead of patching it, and closes admitted sockets whose key left the set.
-- **Pairing id** (Technical round 3 I4): every sealed pairing record gets a random 16-byte `pairing_id` at pairing time. The slot index can be reused by `RolePairings.freeId`, so it is never a key.
+- **LAN admission** (Security round 3 I4, owner round 4): here the forget only drops the link's admission key with its key material. The authoritative `AdmissionKeys` set and socket revocation move to `add-offline-lan`, which builds the listener.
+- **Pairing id** (Technical round 3 I4): every sealed pairing record gets a random 16-byte `pairing_id` at pairing time; a record without one gets it at the first start (the app is not released). The slot index can be reused by `RolePairings.freeId`, so it is never a key.
 - **Platform order** (Security round 2 I6, Technical round 2 M1, Critical round 3 I7):
   1. Send `ForgetLink`. On `ForgetRefused` the sheet shows the "Connected now …" note and nothing is written.
   2. On `LinkForgotten`, write the marker "forgetting <pairing_id>" synchronously, before any other action of that call.
@@ -125,7 +132,7 @@ See proposal.md, Why. The behaviour is in the specs; the examples are in example
 
 - Touch-wake shows only the count ("2 of 2 parent devices connected"), because it is the unauthenticated surface (Security round 2 M1; owner, 2026-12-02).
 - After kiosk unlock, the connection list maps hub link ids to local connection names and marks the connected ones.
-- Names never appear on the lock screen, in a log line or in a `toString`; the private version of the "places full" notification, shown after unlock, may carry it.
+- Names never appear on the lock screen, in a notification, in the connection alarm's cause line, in a log line or in a `toString`; the notice screen after unlock and Home show it.
 - The other-parent line on the parent uses `n >= 2`.
 
 ### 7. TURN and LAN
@@ -140,16 +147,15 @@ See proposal.md, Why. The behaviour is in the specs; the examples are in example
 
 ### 8. Copy (English master)
 
-| Key                                             | English                                                                                                                | Critical |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------- |
-| `native.ui.parent.placesFull`                   | Not listening: two other parent devices are using {name}.                                                              | yes      |
-| `native.ui.parent.placesFullNotification`       | Not listening to {name}: two other parent devices are using it.                                                        | yes      |
-| `native.ui.parent.placesFullNotificationPublic` | Not listening: two other parent devices are using the baby device.                                                     | yes      |
-| `native.ui.troubleshoot.askToJoin`              | If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join. | yes      |
-| `native.ui.parent.placesTakenCause`             | Two other parent devices are using {name}.                                                                             | yes      |
-| `native.ui.baby.status.listeningCount`          | {connected} of 2 parent devices connected                                                                              | yes      |
-| `native.ui.connections.connectedLocked`         | Connected now. You can forget it when it is not connected.                                                             |          |
-| `native.ui.connections.letAnotherJoin`          | Let another parent device join                                                                                         |          |
+| Key                                       | English                                                                                                                | Critical |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------- |
+| `native.ui.parent.placesFull`             | Not listening: two other parent devices are using {name}.                                                              | yes      |
+| `native.ui.parent.placesFullNotification` | Not listening: two other parent devices are using the baby device.                                                     | yes      |
+| `native.ui.troubleshoot.askToJoin`        | If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join. | yes      |
+| `native.ui.parent.placesTakenCause`       | Two other parent devices are using the baby device.                                                                    | yes      |
+| `native.ui.baby.status.listeningCount`    | {connected} of 2 parent devices connected                                                                              | yes      |
+| `native.ui.connections.connectedLocked`   | Connected now. You can forget it when it is not connected.                                                             |          |
+| `native.ui.connections.letAnotherJoin`    | Let another parent device join                                                                                         |          |
 
 `native.ui.connections.babyMonitoringLocked` from `manage-saved-connections` is removed: forgetting a parent that is not connected is allowed while monitoring. The "Let another parent device join" action exists in `multi-parent-pairings`; the key is listed only if that change named it differently.
 
@@ -188,7 +194,8 @@ Effect on the §7 guardrails:
 ## Risks / Trade-offs
 
 - [Five devices can hear the nursery; a stale or stolen phone can take a place] → at most 2 connected, joining after the start only on request, the count on touch-wake, names after unlock, forgetting a not-connected parent at any time. Remote revocation stays `DEFERRED`. A backlog IDEA tracks "baby device shows an unfamiliar or long-unused parent taking a place".
-- [A parent who did not join at the start must ask a connected parent or the baby device] → the troubleshooter before the first connection says so (connection-status "Join hint before the first connection"); the owner accepts that the family agrees who joins at the start.
+- [A parent who did not join at the start must ask a connected parent or the baby device] → the troubleshooter before the first connection and of a connection alarm says so (connection-status "Join hint before the first connection"); the owner accepts that the family agrees who joins at the start.
+- [Dad's grace ends and a parent who never joined takes his place in a rejoin window before dad's next probe (up to 10 minutes)] → first come, first served; dad escalates with the cause line and can ask for a rejoin once a place is free (round 4 M9).
 - [A parent who never joined stays out during a total outage, even if mum and dad do not come back] → it can still join through a rejoin from the unlocked baby device; owner decision 2026-12-03.
 - [An older parent app ignores `places_full`] → it warns quietly or escalates, never silently.
 - [Overlapping changes] → archive after `multi-parent-pairings`, `redesign-calm-ui`, `quiet-until-first-connection` and `manage-saved-connections`.
@@ -233,6 +240,22 @@ The app is not released. The baby cap rises from 2 to 5 in task 5, after the hub
 | Technical I7: refusal signal, `mark_talk_trusted` order                | `LinkEvent::RefusedPlacesFull`; the check runs before `mark_talk_trusted` (§1)                                                                                                                   |
 | Technical I8: LAN listener not built                                   | Task 7 aligns `add-offline-lan` only                                                                                                                                                             |
 | Technical M2: copy false during grace                                  | "are using" (owner)                                                                                                                                                                              |
+
+**Round 4 (2026-12-03):** Critical Reviewer 8/10, approve with changes, no CRITICAL. Owner decisions the same day: a failing write of `connected_since_start` is an accepted risk (`quiet-until-first-connection`); `AdmissionKeys` moves to `add-offline-lan`; the rejoin counter stays; one name-free "places full" notification.
+
+| Finding                                                | Resolution                                                                                                                   |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| I1: resume path opens never-joined links               | Separate `trusted_in_session` bit; `start()` with a seeded resume; `reopen_released_when_alone` limited (§3); tasks 3.1, 3.2 |
+| I2: name in the cause line over the lock screen        | Cause line without name (§4, §8)                                                                                             |
+| I3: mum locked out after a manual baby restart         | Join hint also in the alarm's troubleshooter; scenario "Mum missed the window after a baby restart"                          |
+| I4: write failure then kill                            | Accepted risk in `quiet-until-first-connection` (owner)                                                                      |
+| M5: "resumed run" inexact                              | Reworded                                                                                                                     |
+| M6: reminders after places full                        | Notice ends them (§4, spec)                                                                                                  |
+| M7: pin ack not persisted                              | Same path as `on_pin_ack`, `ParentPinned` (§4); task 4.1                                                                     |
+| M8: silent ignored rejoin                              | Spec says the parent shows nothing                                                                                           |
+| M9: dad's place after grace                            | Risks                                                                                                                        |
+| M10: `pairing_id` for old records                      | Assigned at first start (§5)                                                                                                 |
+| KISS: `AdmissionKeys`, counter, two notification texts | Moved to `add-offline-lan`; counter kept; one text (owner)                                                                   |
 
 **Round 3 (2026-12-03):**
 

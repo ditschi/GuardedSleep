@@ -32,7 +32,7 @@ See proposal.md, Why. The examples are in example-map.md.
 - **Write path** (Technical round 3 I3, Critical round 3 M9, Security round 3 I7):
   - At that moment the core emits `LinkAction::PersistConnected` before the `connected` state.
   - The platform writes the flag into the sealed pairing record off the core thread and shows "Connected" when the write has finished (a few milliseconds).
-  - If the write fails, the platform retries while monitoring and shows "Connected" anyway: in this run the core already escalates fully, and only a later restart would be quiet. A fixed-string log line records the failure.
+  - If the write fails, the platform retries at most 3 times within 10 s and shows "Connected" anyway: in this run the core already escalates fully, and only a later restart would be quiet. A fixed-string log line records the failure. A RAM-only marker does not help, because it dies with the process (round 4 I4).
 - The flag is cleared on a user stop, on forget and when a run ends with "places full" (`baby-hub-five-parents`).
 - A resume passes it in; a user start passes `false`. Vectors cover a resume with the flag set and unset (Technical round 3 I6).
 - **Option: derive it from `ever_verified` (`paired_before`).** Pros: no new storage. Cons: true for every parent that ever connected, so the quiet phase would never apply after the first night. Discarded.
@@ -60,10 +60,13 @@ The rule (suppression, reminder cadence) lives in the core. The platform holds t
 
 - [A parent starts, puts the device away, and the baby device never connects] → reminders at 1 minute and every 5 minutes with tone and vibration, plus a persistent notification; but no loud alarm. The owner accepted this on 2026-12-02 after the analysis.
 - [A jammer, a relay that drops messages or a baby app that crashed at the start keeps the first connection from ever forming] → the same quiet feedback without a time limit. Accepted risk (owner, 2026-12-03, after the Security review): the parent never saw "Connected", and the orange state plus notification say that it is not monitoring.
+- [The sealed write fails after all retries and the system then kills the app] → the resumed run is quiet while the baby device is unreachable: the one remaining way a parent connected tonight can go quiet. Accepted risk (owner, 2026-12-03, round 4): a failing write of the encrypted record means a broken device, and the log line records it.
 - [Do Not Disturb silences the reminder] → the notification and the orange state stay visible. The readiness check already warns when DND access is missing.
 - [Overlapping changes] → archive after `redesign-calm-ui` and `add-connection-alarm-tone`; `baby-hub-five-parents` builds on this change.
 
 ## Review history
+
+**Round 4 (2026-12-03),** Critical Reviewer with `baby-hub-five-parents` (8/10, no CRITICAL): I4, a failed write followed by a kill, is an accepted risk with bounded retries (owner); M6, the "places full" notice ends the reminders, lives in the hub change.
 
 **Round 3 (2026-12-03),** reviewed together with `baby-hub-five-parents`: Critical Reviewer, Technical Architect and Security Architect (the persisted flag).
 

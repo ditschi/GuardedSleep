@@ -58,17 +58,17 @@ After kiosk unlock, the baby unit's connection list SHALL mark the connected par
 
 ### Requirement: Places full notice on the parent
 
-When its session ends with "places full", the parent device SHALL show "Not listening: two other parent devices are using {name}." with OK, play one notification sound without bypassing Do Not Disturb, and keep a notification on the lock screen until OK is tapped; its lock-screen version SHALL NOT contain the connection name. It SHALL NOT show the monitoring screen or "Connected" for that baby device. OK SHALL return to Home.
+When its session ends with "places full", the parent device SHALL show "Not listening: two other parent devices are using {name}." with OK, play one notification sound without bypassing Do Not Disturb, and keep a notification without the connection name until OK is tapped. It SHALL end the reminders and the "Not monitoring" notification of the run. It SHALL NOT show the monitoring screen or "Connected" for that baby device. OK SHALL return to Home.
 
 #### Scenario: Grandma is told she is not listening
 
 - **WHEN** grandma's device receives "places full" at 21:05
-- **THEN** it shows "Not listening: two other parent devices are using {name}." with OK and plays one notification sound
+- **THEN** it shows "Not listening: two other parent devices are using {name}." with OK, plays one notification sound and the reminders end
 
 #### Scenario: Screen off at the start
 
 - **WHEN** grandma started monitoring with the screen off and "places full" arrives
-- **THEN** the notification stays on the lock screen without the connection name until grandma taps OK
+- **THEN** the notification stays on the lock screen, without the connection name, until grandma taps OK
 
 #### Scenario: After OK
 
@@ -82,18 +82,23 @@ When its session ends with "places full", the parent device SHALL show "Not list
 
 ### Requirement: Cause line when the place is taken
 
-When a parent link connected since its start receives a verified "places full", its connection alarm SHALL add the cause line "Two other parent devices are using {name}." without changing the level, sound or escalation.
+When a parent link connected since its start receives a verified "places full", its connection alarm SHALL add the cause line "Two other parent devices are using the baby device.", without the connection name, without changing the level, sound or escalation.
 
 #### Scenario: Mum learns why
 
 - **WHEN** mum's device, connected since its start, receives a verified "places full" while it escalates
-- **THEN** its connection alarm shows "Two other parent devices are using {name}." and escalates exactly as before
+- **THEN** its connection alarm shows "Two other parent devices are using the baby device." and escalates exactly as before
 
 ### Requirement: Join hint before the first connection
 
-When the troubleshooter is opened before the first connection of a run, it SHALL also list the step "If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join." on Android and in the web client.
+When the troubleshooter is opened before the first connection of a run, or from a connection alarm while other parent devices of the baby device may be connected, it SHALL also list the step "If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join." on Android and in the web client.
 
 #### Scenario: Grandma missed the start
 
 - **WHEN** grandma starts at 21:00 after the join window closed and taps the orange "Not connected yet"
 - **THEN** the troubleshooter lists "If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join."
+
+#### Scenario: Mum missed the window after a baby restart
+
+- **WHEN** the baby device was restarted by hand at 22:00, dad joined at once, mum's device was out of range until 22:05 and her connection alarm escalates
+- **THEN** the troubleshooter of her alarm lists "If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join."
