@@ -142,10 +142,14 @@ while read -r p age args; do
 done < <(ps -eo pid=,etimes=,args=)
 
 # Docker prints container times as RFC 3339 but network times in Go's time.String()
-# form ("2026-12-02 21:41:09.95 +0100 CET"); GNU date rejects the trailing zone name.
+# form ("2026-12-02 21:41:09.95 +0100 CET"); GNU date rejects the trailing zone abbreviation
+# (CET, +03, ...), so only date, time and numeric offset are passed on. LC_ALL=C keeps the
+# parse independent of the user's locale. Prints nothing and fails when the time is unparsable.
 age_of() {
-  local epoch
-  epoch="$(date -d "${1% [A-Z]*}" +%s 2>/dev/null)" || return 1
+  local d t z epoch
+  read -r d t z _ <<<"$1"
+  epoch="$(LC_ALL=C date -d "$d${t:+ $t}${z:+ $z}" +%s 2>/dev/null)" || return 1
+  [[ "$epoch" =~ ^[0-9]+$ ]] || return 1
   echo $((now - epoch))
 }
 
@@ -156,7 +160,10 @@ if command -v docker >/dev/null 2>&1; then
     [[ "$name" =~ $docker_re ]] || [[ "$image" == *guardedsleep* ]] || continue
     created="$(docker inspect -f '{{.Created}}' "$id" 2>/dev/null || true)"
     [ -n "$created" ] || continue
-    age="$(age_of "$created")" || continue
+    if ! age="$(age_of "$created")"; then
+      echo "container $id ($name, $image, unknown age; skipped)"
+      continue
+    fi
     if [ "$age" -gt 7200 ]; then
       echo "container $id ($name, $image, ${age}s)"
       found_containers+=("$id")
@@ -168,7 +175,10 @@ if command -v docker >/dev/null 2>&1; then
     [[ "$name" =~ $docker_re ]] || continue
     created="$(docker network inspect -f '{{.Created}}' "$id" 2>/dev/null || true)"
     [ -n "$created" ] || continue
-    age="$(age_of "$created")" || continue
+    if ! age="$(age_of "$created")"; then
+      echo "network $id ($name, unknown age; skipped)"
+      continue
+    fi
     if [ "$age" -gt 7200 ]; then
       echo "network $id ($name, ${age}s)"
       found_networks+=("$id|$name")

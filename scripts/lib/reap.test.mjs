@@ -11,14 +11,24 @@ const script = join(root, "scripts", "lib", "reap.sh");
 
 // Fake docker: fixtures come from FAKE_PS / FAKE_NETS ("id|name|image|old|young" lines), calls that
 // change state are appended to FAKE_DOCKER_LOG. Fake ps prints nothing so no real process is listed.
+// Containers report RFC 3339 times, networks Go's time.String() form with a zone abbreviation
+// ("2026-12-02 22:04:10.262785165 +0100 CET"), as real docker does.
 const fakeDocker = `#!/usr/bin/env bash
-created() { # $1 = id; ids starting with "y" are young
-  case "$1" in y*) date -u --iso-8601=seconds ;; *) date -u -d '-3 hours' --iso-8601=seconds ;; esac
+created() { # $1 = id; ids starting with "y" are young, "g" unparsable
+  case "$1" in y*) date -u --iso-8601=seconds ;; g*) echo garbage ;; *) date -u -d '-3 hours' --iso-8601=seconds ;; esac
+}
+net_created() {
+  case "$1" in
+    y*) TZ=Europe/Berlin date '+%Y-%m-%d %H:%M:%S.%N %z %Z' ;;
+    g*) echo 'not a time CET' ;;
+    z*) TZ=Asia/Riyadh date -d '-3 hours' '+%Y-%m-%d %H:%M:%S.%N %z %Z' ;;
+    *) TZ=Europe/Berlin date -d '-3 hours' '+%Y-%m-%d %H:%M:%S.%N %z %Z' ;;
+  esac
 }
 case "$1 $2" in
   "ps --format") printf '%b' "$FAKE_PS" ;;
   "network ls") printf '%b' "$FAKE_NETS" ;;
-  "network inspect") created "\${@: -1}" ;;
+  "network inspect") net_created "\${@: -1}" ;;
   "network rm") echo "network rm $3" >>"$FAKE_DOCKER_LOG"; [ "$3" != "nfail" ] ;;
   "inspect -f") created "\${@: -1}" ;;
   "stop "*|"stop") shift; echo "stop $*" >>"$FAKE_DOCKER_LOG" ;;
@@ -47,6 +57,8 @@ const run = (ps, nets, args = []) => {
     timeout: 60000,
     env: {
       ...process.env,
+      // A German locale broke the date parse once; the script must not depend on it.
+      LC_ALL: "de_DE.UTF-8",
       PATH: `${bin}:${process.env.PATH}`,
       FAKE_PS: lines(ps),
       FAKE_NETS: lines(nets),
@@ -127,4 +139,25 @@ test("nothing matching prints nothing to reap", () => {
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "nothing to reap\n");
   assert.equal(r.log, "");
+});
+
+test("unparsable times print unknown age and are not reaped", () => {
+  const r = run(
+    [
+      ["gbad", "gs-gate-baby", "img:1"],
+      ["obaby", "gs-gate-baby", "img:1"],
+    ],
+    [
+      ["gnet", "gs-gate-net"],
+      ["znet", "gs-gate-riyadh"],
+    ],
+    ["--stop"],
+  );
+  assert.equal(r.status, 0);
+  assert.doesNotMatch(r.stderr, /syntax|Syntax|invalid date/);
+  assert.match(r.stdout, /^container gbad \(gs-gate-baby, img:1, unknown age; skipped\)$/m);
+  assert.match(r.stdout, /^network gnet \(gs-gate-net, unknown age; skipped\)$/m);
+  assert.match(r.stdout, /^network znet \(gs-gate-riyadh, 108\d\ds\)$/m);
+  const calls = r.log.split("\n").filter(Boolean);
+  assert.deepEqual(calls, ["stop obaby", "network rm znet"]);
 });
