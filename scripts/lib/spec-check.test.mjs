@@ -39,7 +39,7 @@ test("proposed change not started", () => {
   for (const fixture of ["proposed-change-not-started", "change-without-tasks"]) {
     const { status, out } = run(fixture);
     assert.equal(status, 0, `${fixture}: ${out}`);
-    assert.match(out, /Nobody tests this/, `${fixture}: the report still counts it`);
+    assert.match(out, /add-untested: 1 of 1 scenarios/, `${fixture}: the report still counts it`);
   }
 });
 

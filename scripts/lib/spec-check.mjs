@@ -151,9 +151,12 @@ function loadChanges(root) {
       if (existsSync(file)) specs.set(c.name, parseSpec(read(file)));
     }
     const mapFile = join(base, "example-map.md");
+    const tasksFile = join(base, "tasks.md");
     changes.push({
       name: d.name,
       enforced,
+      // A proposal is not held to markers until its first task is checked.
+      started: existsSync(tasksFile) && /^\s*-\s*\[[xX]\]/m.test(read(tasksFile)),
       specs,
       exampleMap: existsSync(mapFile) ? read(mapFile) : null,
     });
@@ -257,7 +260,7 @@ function openQuestionFailures(changes) {
   );
 }
 
-/** Enforced changes fail on untested and duplicate scenarios; every change gets a report line. */
+/** Enforced changes fail on duplicate scenarios, and on untested ones once started; every change gets a report line. */
 function changeFindings(main, changes, tested) {
   const failures = [];
   const report = [];
@@ -277,7 +280,7 @@ function changeFindings(main, changes, tested) {
           const key = `${cap}/${s.slug}`;
           if (!tested.has(key)) {
             unmarked++;
-            if (ch.enforced) {
+            if (ch.enforced && ch.started) {
               failures.push(
                 `untested scenario: change ${ch.name}, capability ${cap}, scenario "${s.title}" (marker: spec: ${key})`,
               );
