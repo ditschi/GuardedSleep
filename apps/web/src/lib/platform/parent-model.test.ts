@@ -348,7 +348,7 @@ describe("events", () => {
 
   describe("peer_heartbeat and the meter", () => {
     it("shows the heartbeat level for 12 s and the remote level with a decay", () => {
-      t.event({ type: "peer_heartbeat", seq: 1, rms: 0.3 });
+      t.event({ type: "peer_heartbeat", seq: 1, rms: 0.3, active: false });
       expect(t.state.level).toBeCloseTo(0.3);
       t.advance(12_500);
       expect(t.state.level).toBeLessThan(0.01);
@@ -433,6 +433,56 @@ describe("events", () => {
       t.model.requestSilence(elapsedAt(t.time.now));
       t.advance(10_500);
       expect(t.state.silenceRequest).toBe("failed");
+    });
+  });
+
+  describe("room activity", () => {
+    const heartbeat = (active: boolean): void =>
+      t.event({ type: "peer_heartbeat", seq: 1, rms: 0.01, active });
+
+    // spec: audio-monitoring/parent-sees-room-activity
+    it("starts with the heartbeat flag, is kept while it stays true and ends with false", () => {
+      expect(t.state.roomActiveSinceWallMs).toBeNull();
+      heartbeat(true);
+      const since = t.time.wallMs();
+      expect(t.state.roomActiveSinceWallMs).toBe(since);
+      t.advance(10_000);
+      heartbeat(true);
+      expect(t.state.roomActiveSinceWallMs).toBe(since);
+      heartbeat(false);
+      expect(t.state.roomActiveSinceWallMs).toBeNull();
+    });
+
+    // spec: audio-monitoring/activity-ends-with-the-link
+    it("ends with the link and the first heartbeat after recovery decides again", () => {
+      heartbeat(true);
+      t.model.onStatus(status("reconnecting", { level: 1 }), elapsedAt(t.time.now));
+      expect(t.state.roomActiveSinceWallMs).toBeNull();
+      t.model.onStatus(status("connected"), elapsedAt(t.time.now));
+      expect(t.state.roomActiveSinceWallMs).toBeNull();
+      heartbeat(true);
+      expect(t.state.roomActiveSinceWallMs).not.toBeNull();
+    });
+
+    // spec: audio-monitoring/activity-ends-with-the-link
+    it("is cleared by any non-connected state, a stop included", () => {
+      heartbeat(true);
+      t.model.onStatus(status("stopped"), elapsedAt(t.time.now));
+      expect(t.state.roomActiveSinceWallMs).toBeNull();
+    });
+
+    // spec: audio-monitoring/activity-is-no-alarm
+    it("ten minutes of activity raise no alert, sound or notice", () => {
+      for (let i = 0; i < 60; i++) {
+        heartbeat(true);
+        t.advance(10_000);
+      }
+      expect(t.state.roomActiveSinceWallMs).not.toBeNull();
+      expect(t.state.noiseAlertActive).toBe(false);
+      expect(t.sink.noise).toEqual([]);
+      expect(t.sink.notices).toEqual([]);
+      expect(t.sink.log).not.toContain("noiseAlert");
+      expect(t.sink.log).not.toContain("stopNoiseSound");
     });
   });
 

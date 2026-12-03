@@ -310,6 +310,7 @@
       },
       "parent": {
         "allQuietSince": "Stille siden {time}",
+        "roomActiveSince": "Aktivitet i rummet siden {time}",
         "soundSince": "Lyd registreret · siden {time}",
         "soundAt": "Lyd kl. {time} · varede {duration}",
         "soundSnoozed": "Lyd kl. {time} · lydalarmer på pause",

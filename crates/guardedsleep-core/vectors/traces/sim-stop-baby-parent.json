@@ -791,7 +791,12 @@
         }
       }
     ],
-    [{ "type": "emit", "event": { "type": "peer_heartbeat", "seq": 1, "rms": 0.0 } }],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 1, "rms": 0.0, "active": false }
+      }
+    ],
     [
       {
         "type": "emit",
@@ -833,7 +838,12 @@
         "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10750,\"seq\":2}"
       }
     ],
-    [{ "type": "emit", "event": { "type": "peer_heartbeat", "seq": 2, "rms": 0.0 } }],
+    [
+      {
+        "type": "emit",
+        "event": { "type": "peer_heartbeat", "seq": 2, "rms": 0.0, "active": false }
+      }
+    ],
     [],
     [],
     [],

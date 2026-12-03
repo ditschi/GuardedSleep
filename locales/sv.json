@@ -310,6 +310,7 @@
       },
       "parent": {
         "allQuietSince": "Tyst sedan {time}",
+        "roomActiveSince": "Aktivitet i rummet sedan {time}",
         "soundSince": "Ljud upptäckt · sedan {time}",
         "soundAt": "Ljud kl. {time} · varade i {duration}",
         "soundSnoozed": "Ljud kl. {time} · ljudlarm pausade",

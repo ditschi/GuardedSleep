@@ -1,6 +1,7 @@
 package org.guardedsleep.app.acceptance
 
 import java.io.File
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.fixtures.Acceptance
 import org.guardedsleep.app.fixtures.AcceptanceDevice
@@ -54,6 +55,47 @@ class AcceptanceTest {
         world.parent.seesLinkRestored()
     }
 
+    // spec: audio-monitoring/parent-sees-room-activity
+    @Test
+    fun theParentSeesRoomActivityWhileTheBabyHearsShortRepeatedSounds() {
+        world.baby.hearsShortSounds(60.seconds)
+        world.passes(HEARTBEAT_INTERVAL)
+        world.parent.seesRoomActivity()
+        world.parent.hasNoNoiseAlert()
+    }
+
+    // spec: audio-monitoring/noise-alert-takes-precedence
+    @Test
+    fun aRunningNoiseAlertAndRoomActivityAreBothInTheParentModel() {
+        // The precedence itself (alert over activity) is the status model's; see MonitorTests.
+        world.baby.hearsNoise()
+        world.passes(30.seconds)
+        world.parent.seesNoiseAlert()
+        world.parent.seesRoomActivity()
+    }
+
+    // spec: audio-monitoring/activity-is-no-alarm
+    @Test
+    fun tenMinutesOfRoomActivityRaiseNoNotificationSoundOrVibration() {
+        world.baby.hearsShortSounds(10.minutes)
+        world.passes(HEARTBEAT_INTERVAL)
+        world.parent.seesRoomActivity()
+        world.parent.hasNoNoiseAlert()
+        world.parent.hasNoAlarm()
+    }
+
+    // spec: audio-monitoring/activity-ends-with-the-link
+    @Test
+    fun theActivityLineDisappearsWhenTheLinkIsLost() {
+        world.baby.hearsShortSounds(60.seconds)
+        world.passes(HEARTBEAT_INTERVAL)
+        world.parent.seesRoomActivity()
+        world.parent.networkDown()
+        world.passes(25.seconds)
+        world.parent.sees(LinkPhase.RECONNECTING)
+        world.parent.seesNoRoomActivity()
+    }
+
     // spec: dev-toolchain/new-dsl-action
     @Test
     fun everyPublicDslActionIsDefinedInTheGlossary() {
@@ -91,6 +133,11 @@ class AcceptanceTest {
         override fun advanceUntil(what: String, timeoutMs: Long, cond: () -> Boolean) = Unit
 
         override fun linkLostAlarms(role: Role) = 0
+    }
+
+    private companion object {
+        /** The baby heartbeat interval; activity reaches the parent within one. */
+        val HEARTBEAT_INTERVAL = 10.seconds
     }
 
     private fun repoRoot(): File {

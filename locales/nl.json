@@ -310,6 +310,7 @@
       },
       "parent": {
         "allQuietSince": "Alles rustig sinds {time}",
+        "roomActiveSince": "Activiteit in de kamer sinds {time}",
         "soundSince": "Geluid gehoord · sinds {time}",
         "soundAt": "Geluid om {time} · duurde {duration}",
         "soundSnoozed": "Geluid om {time} · geluidsmeldingen gepauzeerd",

@@ -79,6 +79,7 @@ fn monitoring_fields(m: &DataMessage) -> Option<Map<String, Value>> {
             battery,
             rms,
             loud,
+            active,
         } => Some(message_with(
             "heartbeat",
             [
@@ -87,6 +88,7 @@ fn monitoring_fields(m: &DataMessage) -> Option<Map<String, Value>> {
                 ("battery", battery.map(json_number)),
                 ("rms", rms.map(json_number)),
                 ("loud", loud.then_some(Value::Bool(true))),
+                ("active", active.then_some(Value::Bool(true))),
             ],
         )),
         DataMessage::Listen { enabled } => Some(message_with(

@@ -310,6 +310,7 @@
       },
       "parent": {
         "allQuietSince": "Cisza od {time}",
+        "roomActiveSince": "Aktywność w pokoju od {time}",
         "soundSince": "Wykryto dźwięk · od {time}",
         "soundAt": "Dźwięk o {time} · trwał {duration}",
         "soundSnoozed": "Dźwięk o {time} · alerty o hałasie wstrzymane",

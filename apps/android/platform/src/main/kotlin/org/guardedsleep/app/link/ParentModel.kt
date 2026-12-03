@@ -67,6 +67,9 @@ class ParentModel(
     private var statsPrev: InboundAudioStats? = null
 
     private val quiet = QuietState()
+
+    /** Start of the baby room's current activity, from the heartbeat flag; null when not active. */
+    private var roomActiveSinceWall: Long? = null
     private val snooze = SnoozeState()
     private val talk = TalkTracker()
     private val silenceRequest = SilenceRequestState()
@@ -148,6 +151,7 @@ class ParentModel(
         quality = LinkQuality.UNKNOWN
         statsPrev = null
         quiet.reset()
+        roomActiveSinceWall = null
         everConnected = false
         peerAbsentSince = null
         tracker.reset()
@@ -221,7 +225,10 @@ class ParentModel(
         if (next == LinkPhase.CONNECTED) everConnected = true
         peerAbsentSince = if (status.cause == "peer_absent") peerAbsentSince ?: now else null
         onPhaseChange(prev, next, now, clock.wallMs())
-        if (next != LinkPhase.CONNECTED) quiet.sinceWall = null
+        if (next != LinkPhase.CONNECTED) {
+            quiet.sinceWall = null
+            roomActiveSinceWall = null
+        }
         if (next == LinkPhase.STOPPED) remoteLevel = 0.0
         publishLink(now)
         publish(now)
@@ -262,6 +269,7 @@ class ParentModel(
     private fun onHeartbeat(e: LinkEvent.PeerHeartbeat, now: ElapsedMs) {
         heartbeatRms = e.rms ?: 0.0
         heartbeatAt = now
+        roomActiveSinceWall = if (e.active) roomActiveSinceWall ?: clock.wallMs() else null
     }
 
     /** The core starts a 10 s listen after a talk; its end arrives as `false`. */
@@ -581,6 +589,7 @@ class ParentModel(
                 babyThreshold = peerStatus?.noiseThreshold?.toFloat(),
                 level = if (connected) meter(now) else 0f,
                 quietSinceWallMs = quiet.sinceWall,
+                roomActiveSinceWallMs = roomActiveSinceWall,
                 noiseAlertActive = tracker.active,
                 listen = listen,
                 monitoringSinceElapsedMs = monitoringSince?.value,

@@ -180,6 +180,7 @@ export function missedResultOf(m: MissedEventsUi | null): MissedResult {
 
 export type Headline =
   | { kind: "all_quiet"; sinceWallMs: number }
+  | { kind: "room_active"; sinceWallMs: number }
   | { kind: "sound_since"; sinceWallMs: number }
   | { kind: "sound_at"; atWallMs: number; durationMs: DurationMs }
   | { kind: "sound_snoozed"; atWallMs: number }
@@ -187,6 +188,15 @@ export type Headline =
   | { kind: "cant_hear" }
   | { kind: "no_contact" }
   | { kind: "monitoring" };
+
+/** A running noise event: "sound since", or the paused variant while it is snoozed. */
+function alertHeadline(p: ParentMonitorState, now: Instant): Headline {
+  const since = p.noiseSinceWallMs ?? now.wallMs;
+  const paused = p.snoozedUntilWallMs !== null && p.snoozedUntilWallMs > now.wallMs;
+  return paused
+    ? { kind: "sound_snoozed", atWallMs: since }
+    : { kind: "sound_since", sinceWallMs: since };
+}
 
 /**
  * Never "All quiet" while the link is not connected (alpha-ux-flows.md section 5, row 2), and never
@@ -204,12 +214,9 @@ export function headlineOf(p: ParentMonitorState, now: Instant): Headline {
   // The order of Android's `headlineOf` (StatusModel.kt): a dead microphone beats a running event,
   // because the parent must not read "sound" as proof that the room is heard.
   if (p.peer.micSilent === true) return { kind: "cant_hear" };
-  if (p.noiseAlertActive) {
-    const since = p.noiseSinceWallMs ?? now.wallMs;
-    const paused = p.snoozedUntilWallMs !== null && p.snoozedUntilWallMs > now.wallMs;
-    return paused
-      ? { kind: "sound_snoozed", atWallMs: since }
-      : { kind: "sound_since", sinceWallMs: since };
+  if (p.noiseAlertActive) return alertHeadline(p, now);
+  if (p.roomActiveSinceWallMs !== null) {
+    return { kind: "room_active", sinceWallMs: p.roomActiveSinceWallMs };
   }
   if (p.quietSinceWallMs !== null) return { kind: "all_quiet", sinceWallMs: p.quietSinceWallMs };
   if (p.lastSound !== null) {

@@ -14,7 +14,7 @@ use super::talk_flow::TalkCore;
 use crate::attempt::Attempt;
 use crate::envelope::{Reply, Sealed, SecretKey, SessionState};
 use crate::mailbox::{MailboxId, MailboxSet};
-use crate::noise::NoiseGate;
+use crate::noise::{ActivityWindow, NoiseGate};
 use crate::protocol::{DeviceStatus, IceCandidate, Role};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -238,6 +238,8 @@ pub(super) struct ParentWatch {
 /// The baby's microphone, noise gate and status.
 pub(super) struct BabyAudio {
     pub(super) gate: NoiseGate,
+    /// Loud time of the last minute, for the heartbeat's `active` flag. No alarm depends on it.
+    pub(super) activity: ActivityWindow,
     pub(super) parent_listen: bool,
     pub(super) noise_streaming: bool,
     pub(super) probe_until: Option<u64>,
@@ -259,6 +261,7 @@ impl BabyAudio {
     pub(super) fn new(gate: NoiseGate) -> Self {
         Self {
             gate,
+            activity: ActivityWindow::default(),
             parent_listen: false,
             noise_streaming: false,
             probe_until: None,

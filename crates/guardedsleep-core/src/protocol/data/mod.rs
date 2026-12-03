@@ -25,6 +25,9 @@ pub enum DataMessage {
         /// The baby's noise gate is in its loud state; absent on the wire means false. The parent
         /// keeps a noise event alive on it, because the gate stays loud through short pauses.
         loud: bool,
+        /// The baby's room is active (a minute with much loud time); absent on the wire means
+        /// false. Only the baby sets it, the baby ignores it from a parent.
+        active: bool,
     },
     Listen {
         enabled: bool,

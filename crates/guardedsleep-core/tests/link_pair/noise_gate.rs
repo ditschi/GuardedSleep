@@ -119,3 +119,37 @@ fn a_gate_change_during_a_loud_state_does_not_alert_twice() {
     loud(&mut w, 3_000);
     assert_eq!(noise_alerts(&w), 1);
 }
+
+#[test]
+fn a_child_walking_around_makes_the_room_active_without_a_noise_alert() {
+    // spec: audio-monitoring/child-walks-around
+    // spec: audio-monitoring/activity-reaches-the-parent
+    let mut w = World::connected();
+    // The default hold time (the test world shortens it to 300 ms).
+    w.input(
+        BABY,
+        LinkInput::SetNoiseGate {
+            threshold: 0.2,
+            hold_ms: 5_000,
+        },
+    );
+    // Four 1 500 ms bursts (6 000 ms loud) in 40 s, each far below the gate's hold time.
+    for _ in 0..4 {
+        loud(&mut w, 1_500);
+        quiet(&mut w, 8_500);
+    }
+    // One more heartbeat interval so the baby states the flag while the window still holds it.
+    quiet(&mut w, 12_000);
+    assert_eq!(
+        noise_alerts(&w),
+        0,
+        "bursts below the hold time are no noise alert"
+    );
+    assert!(
+        w.nodes[PARENT]
+            .events
+            .iter()
+            .any(|e| matches!(e, LinkEvent::PeerHeartbeat { active: true, .. })),
+        "the parent must be told that the room is active"
+    );
+}

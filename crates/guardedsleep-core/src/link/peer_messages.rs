@@ -71,9 +71,21 @@ impl Link {
     fn on_baby_report(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
         match msg {
             DataMessage::NoiseAlert { rms, probe, .. } => self.on_peer_noise_alert(rms, probe, out),
-            DataMessage::Heartbeat { seq, rms, loud, .. } => {
-                self.on_peer_heartbeat(seq, rms, loud, out)
-            }
+            DataMessage::Heartbeat {
+                seq,
+                rms,
+                loud,
+                active,
+                ..
+            } => self.on_peer_heartbeat(
+                PeerHeartbeat {
+                    seq,
+                    rms,
+                    loud,
+                    active,
+                },
+                out,
+            ),
             DataMessage::DeviceStatus(status) => self.on_peer_status(status, out),
             DataMessage::MissedEvents {
                 count,
@@ -162,20 +174,20 @@ impl Link {
     }
 
     /// Parent: a heartbeat. A loud one keeps the noise event alive.
-    fn on_peer_heartbeat(
-        &mut self,
-        seq: u64,
-        rms: Option<f64>,
-        loud: bool,
-        out: &mut Vec<LinkAction>,
-    ) {
+    fn on_peer_heartbeat(&mut self, hb: PeerHeartbeat, out: &mut Vec<LinkAction>) {
+        let PeerHeartbeat {
+            seq,
+            rms,
+            loud,
+            active,
+        } = hb;
         let now = self.now;
         if self.heartbeat_is_loud(rms, loud)
             && let Some(event) = self.watch.event.as_mut()
         {
             event.last_loud = now;
         }
-        emit(out, LinkEvent::PeerHeartbeat { seq, rms });
+        emit(out, LinkEvent::PeerHeartbeat { seq, rms, active });
     }
 
     /// The baby's `loud` counts like a level at or above the threshold: its gate stays loud
@@ -296,6 +308,14 @@ impl Link {
             });
         }
     }
+}
+
+/// The fields of a baby heartbeat the parent acts on.
+struct PeerHeartbeat {
+    seq: u64,
+    rms: Option<f64>,
+    loud: bool,
+    active: bool,
 }
 
 /// The messages an attempt may still send while its parent is not proven: the acknowledgement of

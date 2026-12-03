@@ -310,6 +310,7 @@
       },
       "parent": {
         "allQuietSince": "Alles ruhig seit {time}",
+        "roomActiveSince": "Bewegung im Zimmer seit {time}",
         "soundSince": "Geräusch erkannt · seit {time}",
         "soundAt": "Geräusch um {time} · dauerte {duration}",
         "soundSnoozed": "Geräusch um {time} · Geräusch-Alarme pausiert",

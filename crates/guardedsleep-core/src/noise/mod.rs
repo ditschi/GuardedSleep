@@ -6,9 +6,13 @@
 //! [`RELEASE_MS`] without one. The gate turns loud on a sample at or above the threshold when the
 //! stretch lasted at least the hold time and the loud samples cover at least half of the last hold
 //! time; only that last hold time counts, whatever came before.
+//!
+//! The module also holds the room-activity measure (`activity.rs`), which shares the sample cover
+//! and raises no alert.
 
 use crate::time::DurationMs;
 
+mod activity;
 mod gate;
 mod stretch;
 mod window;
@@ -16,6 +20,7 @@ mod window;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use activity::ActivityWindow;
 pub(crate) use gate::{GateChange, GateParams, NoiseGate};
 
 /// Lowest noise threshold any message or setting may carry (about -56 dBFS). One constant for the
@@ -39,3 +44,10 @@ const MAX_WINDOW_ENTRIES: usize = 512;
 
 // The release must outlast a full sample cover, or one sparse sample would end a stretch.
 const _: () = assert!(RELEASE_MS >= MAX_SAMPLE_COVER_MS);
+
+// Room activity (activity.rs)
+/// The window room activity looks at and the loud time in it that makes the room active.
+const ACTIVITY_WINDOW: DurationMs = DurationMs::new(60_000);
+const ACTIVITY_LOUD: DurationMs = DurationMs::new(6_000);
+/// Hard bound on the activity buffer (one minute at 10 Hz is 600 entries).
+const MAX_ACTIVITY_ENTRIES: usize = 1_024;

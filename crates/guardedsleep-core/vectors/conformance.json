@@ -125,7 +125,36 @@
       "seq": 4,
       "battery": null,
       "rms": 0.25,
-      "loud": false
+      "loud": false,
+      "active": false
+    }
+  },
+  {
+    "name": "data: heartbeat with active",
+    "kind": "parse_data",
+    "raw": "{\"type\":\"heartbeat\",\"v\":2,\"t\":1700000000000,\"seq\":5,\"active\":true}",
+    "expect": {
+      "type": "heartbeat",
+      "t": 1700000000000.0,
+      "seq": 5,
+      "battery": null,
+      "rms": null,
+      "loud": false,
+      "active": true
+    }
+  },
+  {
+    "name": "data: heartbeat without active",
+    "kind": "parse_data",
+    "raw": "{\"type\":\"heartbeat\",\"v\":2,\"t\":1700000000000,\"seq\":6}",
+    "expect": {
+      "type": "heartbeat",
+      "t": 1700000000000.0,
+      "seq": 6,
+      "battery": null,
+      "rms": null,
+      "loud": false,
+      "active": false
     }
   },
   {
@@ -1136,7 +1165,8 @@
           "event": {
             "type": "peer_heartbeat",
             "seq": 1,
-            "rms": 0.01
+            "rms": 0.01,
+            "active": false
           }
         }
       ],
@@ -1488,7 +1518,8 @@
           "event": {
             "type": "peer_heartbeat",
             "seq": 1,
-            "rms": 0.01
+            "rms": 0.01,
+            "active": false
           }
         }
       ],
@@ -1787,7 +1818,8 @@
           "event": {
             "type": "peer_heartbeat",
             "seq": 1,
-            "rms": 0.01
+            "rms": 0.01,
+            "active": false
           }
         }
       ],
@@ -1845,7 +1877,8 @@
       "seq": 2,
       "battery": null,
       "rms": null,
-      "loud": false
+      "loud": false,
+      "active": false
     }
   },
   {
@@ -1858,7 +1891,8 @@
       "seq": 2,
       "battery": null,
       "rms": 0.01,
-      "loud": true
+      "loud": true,
+      "active": false
     }
   },
   {

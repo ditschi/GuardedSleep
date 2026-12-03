@@ -15,6 +15,7 @@ An action the driver does not support fails as "unsupported action: <name>" and 
 | talk         | `talks`             | The parent presses push-to-talk. Not supported by the JVM driver yet.                     |
 | noise level  | `hearsNoise`        | The baby's microphone hears noise at a given level.                                       |
 | noise stops  | `noiseStops`        | The baby's microphone hears the quiet room again.                                         |
+| short sounds | `hearsShortSounds`  | The baby hears short repeated sounds for a duration, each far below any noise hold time.  |
 | network down | `networkDown`       | One device loses its network; every live connection fails and none is made.               |
 | network up   | `networkUp`         | The device's network is back; the cores' next attempts connect.                           |
 | network drop | `losesNetwork`      | The device's network is off for a duration (time passes), then back.                      |
@@ -34,6 +35,9 @@ An action the driver does not support fails as "unsupported action: <name>" and 
 | no alarm           | `hasNoAlarm`          | The parent raised no link-lost alarm.                                             |
 | link restored      | `seesLinkRestored`    | The parent shows that the link is back and how long it was down.                  |
 | noise alert        | `seesNoiseAlert`      | The parent shows a noise alert.                                                   |
+| no noise alert     | `hasNoNoiseAlert`     | The parent raised no noise alert: no notification, sound or vibration.            |
+| room activity      | `seesRoomActivity`    | The parent shows that the baby room is active ("Activity in the room since ..."). |
+| no room activity   | `seesNoRoomActivity`  | The device shows no room activity (the baby never does).                          |
 | pairing verified   | `seesPairingVerified` | The device has a verified link to its paired peer.                                |
 | failure or warning | `seesWarning`         | The device shows a terminal failure or a security warning.                        |
 | talk state         | `seesTalk`            | The parent's talk button is in the given state.                                   |

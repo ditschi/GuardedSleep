@@ -13,6 +13,7 @@ mod missed_events;
 mod noise;
 mod noise_gate;
 mod parent_events;
+mod room_activity;
 mod security;
 mod signaling;
 mod stop;

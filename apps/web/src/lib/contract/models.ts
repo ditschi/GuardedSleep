@@ -133,6 +133,8 @@ export interface ParentMonitorState {
   level: number;
   /** Start of the current quiet period; null while disconnected or unknown (never "All quiet"). */
   quietSinceWallMs: number | null;
+  /** Start of the baby room's current activity; null when not active or the link is down. */
+  roomActiveSinceWallMs: number | null;
   noiseAlertActive: boolean;
   listen: ListenMode;
   snoozedUntilWallMs: number | null;
@@ -561,6 +563,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     peer: defaultPeerStatus(),
     level: 0,
     quietSinceWallMs: null,
+    roomActiveSinceWallMs: null,
     noiseAlertActive: false,
     listen: "off",
     snoozedUntilWallMs: null,

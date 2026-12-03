@@ -547,6 +547,7 @@ pub enum LinkEvent {
     PeerHeartbeat {
         seq: u64,
         rms: Option<f64>,
+        active: bool,
     },
     PeerStatus {
         status: DeviceStatus,

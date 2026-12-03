@@ -40,6 +40,9 @@ object WriterAllowlist {
             "BabyMonitorState.parentTalking" to TALK,
             "ParentMonitorState.afterTalkListenUntilElapsedMs" to TALK,
             "ParentMonitorState.noisePause" to TALK,
+            "ParentMonitorState.roomActiveSinceWallMs" to
+                "$NOT_DRIVEN; proven by AcceptanceTest and ParentModelTest " +
+                    "(audio-monitoring room activity)",
             "ParentMonitorState.talkAudibleUncertain" to TALK,
             "ParentMonitorState.talkEnd" to TALK,
             "ParentMonitorState.talkMicSilent" to TALK,

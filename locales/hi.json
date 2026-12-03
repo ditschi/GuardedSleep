@@ -310,6 +310,7 @@
       },
       "parent": {
         "allQuietSince": "{time} से सब शांत है",
+        "roomActiveSince": "{time} से कमरे में हलचल है",
         "soundSince": "आवाज़ सुनाई दी · {time} से",
         "soundAt": "{time} पर आवाज़ · {duration} तक रही",
         "soundSnoozed": "{time} पर आवाज़ · आवाज़ की सूचनाएँ रुकी हैं",

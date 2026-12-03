@@ -315,10 +315,23 @@ private fun silenceMeta(p: ParentMonitorState): String? =
 @Composable
 private fun heroText(headline: Headline): String =
     when (headline) {
+        is Headline.NoContactKind -> noContactText(headline)
+        is Headline.SoundKind -> soundText(headline)
+        is Headline.CalmKind -> calmText(headline)
+    }
+
+@Composable
+private fun noContactText(headline: Headline.NoContactKind): String =
+    when (headline) {
         is Headline.LastHeard ->
             stringResource(R.string.native_ui_parent_last_heard, formatTime(headline.atWallMs))
-        Headline.NoContact -> stringResource(R.string.native_ui_parent_no_contact_yet)
         Headline.CantHear -> stringResource(R.string.native_ui_monitor_cant_hear)
+        Headline.NoContact -> stringResource(R.string.native_ui_parent_no_contact_yet)
+    }
+
+@Composable
+private fun soundText(headline: Headline.SoundKind): String =
+    when (headline) {
         is Headline.SoundPaused ->
             stringResource(
                 R.string.native_ui_parent_sound_snoozed,
@@ -326,6 +339,16 @@ private fun heroText(headline: Headline): String =
             )
         is Headline.SoundSince ->
             stringResource(R.string.native_ui_parent_sound_since, formatTime(headline.sinceWallMs))
+    }
+
+@Composable
+private fun calmText(headline: Headline.CalmKind): String =
+    when (headline) {
+        is Headline.RoomActive ->
+            stringResource(
+                R.string.native_ui_parent_room_active_since,
+                formatTime(headline.sinceWallMs),
+            )
         is Headline.AllQuiet ->
             stringResource(
                 R.string.native_ui_parent_all_quiet_since,
@@ -353,7 +376,11 @@ internal fun Hero(p: ParentMonitorState, elapsed: Long, wall: Long) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
         Text(
             heroText(headline),
-            Modifier.fillMaxWidth().testTag("parent_headline").semantics { heading() },
+            Modifier.fillMaxWidth()
+                .testTag(
+                    if (headline is Headline.RoomActive) "room_activity" else "parent_headline"
+                )
+                .semantics { heading() },
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
             color =
                 if (headline is Headline.SoundSince) colors.bad

@@ -310,6 +310,7 @@
       },
       "parent": {
         "allQuietSince": "Tudo calmo desde {time}",
+        "roomActiveSince": "Atividade no quarto desde {time}",
         "soundSince": "Som detectado · desde {time}",
         "soundAt": "Som às {time} · durou {duration}",
         "soundSnoozed": "Som às {time} · alertas de ruído em pausa",
