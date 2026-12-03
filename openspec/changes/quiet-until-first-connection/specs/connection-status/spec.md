@@ -4,7 +4,7 @@
 
 ### Requirement: Feedback before the first connection
 
-Before the first connection of a run, the parent SHALL show orange "Not connected yet" from level 1, play one soft tone with a short vibration on each reminder, and keep a notification "Not monitoring: no connection to the baby device" until the link connects or monitoring stops. Tapping the orange state SHALL open the troubleshooter with the core's cause hint and its steps. It SHALL NOT show a full-screen alert, play the loud alarm or bypass Do Not Disturb.
+Before the first connection of a run, the parent SHALL show orange "Not connected yet" from level 1, play one soft tone with a short vibration on each reminder, and keep the notification "Not monitoring: no connection to the baby device" until it connects or stops. Tapping the orange state SHALL open the troubleshooter with the core's cause hint, also before level 2. It SHALL NOT show a full-screen alert, play the loud alarm or bypass Do Not Disturb.
 
 #### Scenario: Dad forgot the baby device
 

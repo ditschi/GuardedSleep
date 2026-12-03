@@ -4,7 +4,7 @@
 
 ### Requirement: Baby unit status on touch-wake
 
-When someone wakes the baby unit's screen, it SHALL show the link status in plain words: connected, waiting for the parent unit, reconnecting, parent unit not responding — still trying, or parent unit stopped monitoring. With more than one saved parent pairing it SHALL say how many of the 2 places are connected, without names.
+When someone wakes the baby unit's screen, it SHALL show the link status in plain words: connected, waiting for the parent unit, reconnecting, parent unit not responding — still trying, or parent unit stopped monitoring. With more than one saved parent pairing it SHALL say how many of the 2 places are connected, counting only connected parent devices and not one in its grace period, without names.
 
 #### Scenario: Adult checks the baby phone
 
@@ -19,6 +19,11 @@ When someone wakes the baby unit's screen, it SHALL show the link status in plai
 #### Scenario: One of two connected
 
 - **WHEN** an adult touches the baby phone while one parent device is connected and 3 more are saved
+- **THEN** the screen says "1 of 2 parent devices connected"
+
+#### Scenario: Dad in grace
+
+- **WHEN** mum is connected, dad's network dropped 2 minutes ago and an adult touches the baby phone
 - **THEN** the screen says "1 of 2 parent devices connected"
 
 ### Requirement: Other parent status
@@ -53,7 +58,7 @@ After kiosk unlock, the baby unit's connection list SHALL mark the connected par
 
 ### Requirement: Places full notice on the parent
 
-When its session ends with "places full", the parent device SHALL show "Not listening: two other parent devices are using {name}." with OK, play one notification sound without bypassing Do Not Disturb, and keep a notification on the lock screen until OK is tapped. It SHALL NOT show the monitoring screen or "Connected" for that baby device. OK SHALL return to Home.
+When its session ends with "places full", the parent device SHALL show "Not listening: two other parent devices are using {name}." with OK, play one notification sound without bypassing Do Not Disturb, and keep a notification on the lock screen until OK is tapped; its lock-screen version SHALL NOT contain the connection name. It SHALL NOT show the monitoring screen or "Connected" for that baby device. OK SHALL return to Home.
 
 #### Scenario: Grandma is told she is not listening
 
@@ -63,7 +68,7 @@ When its session ends with "places full", the parent device SHALL show "Not list
 #### Scenario: Screen off at the start
 
 - **WHEN** grandma started monitoring with the screen off and "places full" arrives
-- **THEN** the notification stays on the lock screen until grandma taps OK
+- **THEN** the notification stays on the lock screen without the connection name until grandma taps OK
 
 #### Scenario: After OK
 
@@ -83,3 +88,12 @@ When a parent link connected since its start receives a verified "places full", 
 
 - **WHEN** mum's device, connected since its start, receives a verified "places full" while it escalates
 - **THEN** its connection alarm shows "Two other parent devices are using {name}." and escalates exactly as before
+
+### Requirement: Join hint before the first connection
+
+When the troubleshooter is opened before the first connection of a run, it SHALL also list the step "If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join." on Android and in the web client.
+
+#### Scenario: Grandma missed the start
+
+- **WHEN** grandma starts at 21:00 after the join window closed and taps the orange "Not connected yet"
+- **THEN** the troubleshooter lists "If the baby device is on and other parent devices are connected, ask one of them, or the baby device, to let you join."

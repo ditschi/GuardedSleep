@@ -18,7 +18,8 @@ These are briefs for the `implementer` sub-agent.
 ## 0. Prerequisites (planner)
 
 - [ ] 0.1 Merge and archive `multi-parent-pairings`, `quiet-until-first-connection` and `manage-saved-connections`, and archive `redesign-calm-ui`. Rebase onto `origin/main`. Verify: `openspec validate --all --strict --no-interactive` shows no "Archive would refuse" for this change.
-- [ ] 0.2 Round-3 reviews: Security Architect, Technical Architect and Critical Reviewer. The originator answers every `CRITICAL`/`IMPORTANT` finding in the artifacts. Verify: the answers are in design.md "Review history".
+- [x] 0.2 Round-3 reviews: Security Architect, Technical Architect and Critical Reviewer. The originator answers every `CRITICAL`/`IMPORTANT` finding in the artifacts. Verify: the answers are in design.md "Review history".
+- [ ] 0.3 Round-4 check by the Critical Reviewer on the round-3 answers, and the owner's sign-off on the examples marked "round 3" in example-map.md. Verify: recorded in design.md "Review history".
 
 ## 1. Fixture: several parent phones and caps per test graph
 
@@ -28,11 +29,13 @@ These are briefs for the `implementer` sub-agent.
   - a test graph whose role caps can be set per test, so the Android tests of slices 2–4 can run with 5 saved before task 5 changes the production cap.
 
   Existing two-phone tests keep passing unchanged. Verify: a smoke test with three parent phones pairs all three; `just test-affected`.
+
+- [ ] 1.1a Extend the `guardedsleep-sim` fixtures to N parent devices per baby device (own seeds, rooms, resume flags). Verify: a sim smoke scenario with 5 parents; the log canary passes.
 - [ ] 1.2 Commit with the tests green.
 
 ## 2. Slice: five links, two places
 
-Scenarios: `link-supervision/two-saved-parents`, `link-supervision/grandma-alone`, `link-supervision/mum-and-dad-connect`, `link-supervision/one-parent-s-phone-leaves`, `link-supervision/back-within-the-grace-period`, `link-supervision/last-parent-drops`, `link-supervision/grace-keeps-dad-s-place`, `link-supervision/nobody-listening-first-one-wins-failure-guard`.
+Scenarios: `link-supervision/two-saved-parents`, `link-supervision/grandma-alone`, `link-supervision/mum-and-dad-connect`, `link-supervision/one-parent-s-phone-leaves`, `link-supervision/back-within-the-grace-period`, `link-supervision/grace-keeps-dad-s-place`, `link-supervision/nobody-listening-first-one-wins-failure-guard`. (`last-parent-drops` moves to slice 3, because it needs `trusted_in_session`.)
 
 - [ ] 2.1 Red: core unit tests and `guardedsleep-sim` scenarios (`crates/guardedsleep-sim/scenarios/`):
   - a hub with 5 links;
@@ -40,59 +43,73 @@ Scenarios: `link-supervision/two-saved-parents`, `link-supervision/grandma-alone
   - mum and dad trusted at 21:00;
   - the grace timeline at 22:00, 22:02 and 22:06;
   - both parents down at 22:00, with grandma at 22:01, mum at 22:03 and dad at 22:04;
-  - three links proven in one `drive_all` pass never yield three trusted;
-  - a refused link never gets talk rights.
+  - three links proven in one `drive_all` pass never yield three trusted (unit only, no scenario);
+  - a refused link never gets talk rights (unit only);
+  - proptest over the pure `places` function: never more than 2 trusted, a grace claim only while another link is trusted.
 
   Verify: the planner confirms the failures.
+
 - [ ] 2.2 Green:
   - split the constants;
-  - the place rule from the live trusted set in `BabyShared`;
-  - `refuse_places_full` in `trust_parent` and `on_parent_pin`, before `mark_talk_trusted`. In this slice the refused link is released with `ReleaseReason::PlacesFull`; the message itself comes in slice 4;
-  - `other_parent` for `n >= 2` (design §1).
+  - the pure `places` function, fed from the live trusted set in `BabyShared`;
+  - `refuse_places_full` in `trust_parent` and `on_parent_pin`, before `mark_talk_trusted`, with `Phase::Refusing` and then `ReleaseReason::PlacesFull`; the message itself comes in slice 4;
+  - `other_parent` as a set over all members (design §1).
 
   Verify: 2.1 green; the log canary passes.
+
 - [ ] 2.3 Commit with the tests green.
 
 ## 3. Slice: joining at the start, then on request
 
-Scenarios: `link-supervision/second-parent-stays-away`, `link-supervision/nobody-connects`, `link-supervision/grandma-after-the-window`, `link-supervision/mum-lets-grandma-join`, `link-supervision/join-from-the-baby-device`, `link-supervision/release-sends-no-stop-notice`, `link-supervision/parent-returns-by-itself`, `link-supervision/no-search-for-parents-who-never-joined-failure`.
+Scenarios: `link-supervision/second-parent-stays-away`, `link-supervision/nobody-connects`, `link-supervision/grandma-after-the-window`, `link-supervision/mum-lets-grandma-join`, `link-supervision/join-from-the-baby-device`, `link-supervision/rejoin-all-night-attack`, `link-supervision/request-during-an-open-window`, `link-supervision/release-sends-no-stop-notice`, `link-supervision/parent-returns-by-itself`, `link-supervision/no-search-for-parents-who-never-joined-failure`, `link-supervision/baby-device-wi-fi-blip`, `link-supervision/baby-app-killed-at-03-00-failure-guard`, `link-supervision/last-parent-drops`.
 
 - [ ] 3.1 Red: sim scenarios:
   - after the window, a never-trusted link stays closed (no mailbox opening over 8 hours);
   - a rejoin from mum or from the baby UI opens it for 2 minutes;
-  - dad, trusted at 19:01 and released after his grace, reopens 60 s every 10 minutes.
+  - dad, trusted at 19:01 and released after his grace, reopens 60 s every 10 minutes; a probe never consumes a place or resets the rejoin window;
+  - with nobody trusted, only trusted-tonight links reopen; grandma stays closed during a 1-minute baby Wi-Fi blip;
+  - a baby resume at 03:00 seeded with `trusted_in_session` reopens mum and dad, not grandma;
+  - a request during an open window is ignored; the seventh parent rejoin is ignored; the baby UI can still open one.
 
   Verify: the planner confirms the failures.
-- [ ] 3.2 Green: a `trusted_in_session` bit per member; no `next_probe_at` for never-trusted released links; rejoin unchanged (design §3). Verify: 3.1 green.
+
+- [ ] 3.2 Green: a `trusted_in_session` bit per member, seeded from `HubConfig` and persisted by the platform with the resume flags (Android; the web baby keeps it in memory); no `next_probe_at` for never-trusted released links; the total-outage rule and the rejoin limits (design §3); `just api-snapshot`. Verify: 3.1 green; `just api-check`; a DSL test kills and resumes the baby process.
 - [ ] 3.3 Commit with the tests green.
 
 ## 4. Slice: "places full" (core, then Android, then web)
 
-Scenarios: `link-supervision/grandma-joins-while-mum-and-dad-listen`, `link-supervision/new-parent-paired-a-minute-ago-failure`, `link-supervision/forged-places-full-from-an-old-pairing-attack`, `link-supervision/replayed-places-full-attack`, `link-supervision/stranger-probes-a-full-baby-device-attack`, `link-supervision/grandma-stays-on-home`, `link-supervision/mum-after-a-restart-failure-guard`, `connection-status/grandma-is-told-she-is-not-listening`, `connection-status/screen-off-at-the-start`, `connection-status/after-ok`, `connection-status/never-looks-monitored-failure`, `connection-status/mum-learns-why`.
+Scenarios: `link-supervision/grandma-joins-while-mum-and-dad-listen`, `link-supervision/new-parent-paired-a-minute-ago-failure`, `link-supervision/forged-places-full-from-an-old-pairing-attack`, `link-supervision/replayed-places-full-attack`, `link-supervision/stranger-probes-a-full-baby-device-attack`, `link-supervision/grandma-stays-on-home`, `link-supervision/mum-after-a-restart-failure-guard`, `link-supervision/grandma-s-app-killed-on-the-notice-failure-guard`, `connection-status/grandma-is-told-she-is-not-listening`, `connection-status/screen-off-at-the-start`, `connection-status/after-ok`, `connection-status/never-looks-monitored-failure`, `connection-status/mum-learns-why`, `connection-status/grandma-missed-the-start`.
 
 - [ ] 4.1 Red (core):
-  - Protocol vectors: round-trip and negative vectors for `places_full { mac }`, including the vector that an unknown type before the proof is ignored without closing.
+  - Protocol vectors: round-trip and negative vectors for `places_full { mac }`, including the vector that an unknown type before the proof is ignored without closing and without resetting the proof timer; a vector for `ReleaseReason::PlacesFull`.
+  - Pin vectors for `PinPurpose::PlacesFull` (`gs-places-full/1`), golden and negative, through every binding.
   - Sim scenarios:
     - grandma gets it in a rejoin window and enters `Mode::PlacesFull` without escalation;
-    - a first-pin parent is refused;
+    - a first-pin parent is refused, the baby keeps the pin, the parent accepts `places_full` while `parent_unacked`, never sends the raw secret again and connects in a later window without a new code;
+    - a first-pin parent shows no `connected` and writes no `connected_since_start` before `PinAck`;
     - a forged message from a PSK-only holder and a replayed message are both ignored;
     - a stranger gets nothing;
     - mum, resumed with `connected_since_start`, ignores it, escalates and records the cause;
-    - a fresh DTLS certificate per attempt is asserted;
-    - the attempt lingers up to 2 s after sending.
+    - the attempt lingers up to 2 s in `Phase::Refusing` after sending, and no probe or rejoin reopens it then;
+    - the log canary runs over accepted and refused `places_full`.
 
   Verify: the planner confirms the failures.
-- [ ] 4.2 Green (core): the message, the parent processing order and the linger (design §2); `end_window` after the answer; `LinkEvent::PlacesFull` and the cause. All through `ffi`/`wasm`; `just api-snapshot`. Verify: 4.1 green; `just api-check`.
+
+- [ ] 4.2 Green (core): the pin purpose, the message, the first-pin flow, the parent processing order and the linger (design §1, §2); `end_window` after the answer; `LinkEvent::PlacesFull`, `LinkAction::ClearResume` and the cause. All through `ffi`/`wasm`; `just api-snapshot`. Verify: 4.1 green; `just api-check`.
 - [ ] 4.3 Commit with the core tests green.
 - [ ] 4.4 Red (Android): DSL test with three parent phones:
   - grandma's device shows `parent_places_full_screen` with the critical copy;
-  - one notification with the soft tone, kept until OK and not bypassing DND (screen-off case included);
+  - one notification with the soft tone, kept until OK and not bypassing DND (screen-off case included), whose public version has no connection name;
+  - killing the process on the notice does not resume monitoring;
+  - the troubleshooter opened from "Not connected yet" lists the join hint;
+  - an adapter test asserts a fresh DTLS certificate per attempt;
   - OK returns to Home, and the monitoring screen never appears;
   - mum's alarm shows the cause line, with level and sound unchanged.
 
   Verify: the planner confirms the failures.
+
 - [ ] 4.5 Green (Android): `ParentState.PLACES_FULL` and the cause in `ui-contract`; mapping in `LinkMapping`; the notice, the notification and the cause line (design §4); critical keys in all locales. Verify: 4.4 green.
-- [ ] 4.6 Web: the notice and the cause line in the web client, with a Vitest of the mapping, a Playwright check by id and the contract mirror. Verify: tests green.
+- [ ] 4.6 Web: the notice, the cause line and the join hint in the web client, with a Vitest of the mapping, a fresh-certificate adapter test, a Playwright check by id and the contract mirror. A web parent as one of five receives `places_full` in a Playwright run. Verify: tests green.
 - [ ] 4.7 Commit with the tests green.
 
 ## 5. Slice: baby cap 5
@@ -107,6 +124,7 @@ The other scenarios of the MODIFIED requirement "Saved pairings and connection n
   - the Kotlin baby cap equals the core's `MAX_SAVED_PARENT_LINKS`.
 
   Verify: the planner confirms the failures.
+
 - [ ] 5.2 Green: `RoleCaps(baby = 5)`. Verify: 5.1 green.
 - [ ] 5.3 Commit with the tests green.
 
@@ -120,39 +138,47 @@ Scenarios: `link-supervision/forget-b-while-a-keeps-listening`, `link-supervisio
     - `ForgetLink` on a trusted link is refused;
     - "forget B while B talks" is refused, because B is trusted;
     - a forgotten parent is never accepted again;
-    - the canary checks that the PSK and parent secret are gone.
+    - a unit test asserts that a forgotten member holds no `Link` and that `drive_all` and `shared_input` skip it;
+    - `AdmissionKeys` after a forget never contains the forgotten link;
+    - the canary runs over the forget scenarios.
   - DSL:
     - the baby sheet shows Forget for B and the "Connected now …" note for A;
     - kill the process between the marker and the deletion, and check that the next start completes the forget before the hub runs;
-    - after that crash, a new pairing in the same slot is not touched.
+    - after that crash, a new pairing in the same slot, with another `pairing_id`, is not touched;
+    - a refused forget writes no marker.
 
   Verify: the planner confirms the failures.
-- [ ] 6.2 Green: the hub input, the tombstone and the events (design §5), through the bindings; the platform marker keyed by local id, the order and the completion at start; the baby sheet rules; remove `babyMonitoringLocked`; `just api-snapshot`. Verify: 6.1 green; `just api-check`.
+
+- [ ] 6.2 Green: the hub input, the tombstone with `Option<Link>`, the zeroizing `Drop`, `AdmissionKeys` and the events (design §5), through the bindings; `pairing_id` in the sealed record; the platform marker after `LinkForgotten`, the order and the completion at start; the baby sheet rules; remove `babyMonitoringLocked`; `just api-snapshot`. Verify: 6.1 green; `just api-check`.
 - [ ] 6.3 Commit with the tests green.
 
 ## 7. Slice: who is listening; TURN cap; LAN alignment
 
-Scenarios: `connection-status/count-on-touch-wake`, `connection-status/one-of-two-connected`, `connection-status/adult-checks-the-baby-phone`, `connection-status/names-after-unlock`, `connection-status/five-saved-two-connected`, `connection-status/other-parent-leaves`, `connection-status/own-link-down`.
+Scenarios: `connection-status/count-on-touch-wake`, `connection-status/one-of-two-connected`, `connection-status/dad-in-grace`, `connection-status/adult-checks-the-baby-phone`, `connection-status/names-after-unlock`, `connection-status/five-saved-two-connected`, `connection-status/other-parent-leaves`, `connection-status/own-link-down`.
 
 - [ ] 7.1 Red:
-  - DSL: touch-wake with mum and dad shows "2 of 2 parent devices connected" and no names;
+  - DSL: touch-wake with mum and dad shows "2 of 2 parent devices connected" and no names; with dad in grace it shows "1 of 2";
   - DSL: after unlock the connection list names them;
   - DSL: mum's screen shows the other-parent line with 5 saved;
-  - server test: 5 rooms of one baby device, and the two trusted links can always renew.
+  - server test: 5 rooms of one baby device, and the two trusted links can always renew;
+  - server test: two households behind one address stay within the cap.
 
   Verify: the planner confirms the failures.
-- [ ] 7.2 Green: the count and the names (design §6); the TURN cap of 8 with renewals not counted (design §7), documented with the arithmetic and a doc link. Verify: 7.1 green; `just smoke`.
+
+- [ ] 7.2 Green: the count and the names (design §6); the TURN cap of 16 with renewals not counted (design §7), documented with the arithmetic and a doc link in `turn.rs` and the public-server template. Verify: 7.1 green; `just smoke`.
 - [ ] 7.3 Planner: align `openspec/changes/add-offline-lan` (design and tasks):
   - 5 admission keys per baby device, with no early exit;
-  - admission only for open or trusted links;
-  - revocation on forget.
+  - the relay replaces its key set from the hub's `AdmissionKeys` and closes sockets whose key left it;
+  - revocation on forget;
+  - drop the "at most 4 keys" and "one pairing" lines.
 
   Verify: `openspec validate --all --strict --no-interactive`.
+
 - [ ] 7.4 Commit with the tests green.
 
 ## 8. Docs (planner)
 
-- [ ] 8.1 AGENTS.md §9 multi-parent row: up to 5 saved parent devices per baby device, at most 2 connected; joining at the start and on request; a further one gets "places full".
+- [ ] 8.1 AGENTS.md §9 multi-parent row: up to 5 saved parent devices per baby device, at most 2 connected; joining at the start and on request; a further one gets "places full". AGENTS.md §7.3: name the `places_full` pin tag (`gs-places-full/1`).
 - [ ] 8.2 `docs/backlog.md`: add the IDEA "notice to a forgotten parent device" if `manage-saved-connections` has not added it, and an IDEA "baby device flags an unfamiliar or long-unused parent taking a place". Verify: `just lint-text` green.
 
 ## 9. Final checks
@@ -160,9 +186,10 @@ Scenarios: `connection-status/count-on-touch-wake`, `connection-status/one-of-tw
 - [ ] 9.1 Run `just spec-check`, then `just mutants` (zero survivors in core and relay unless listed in `tools/mutants/equivalent.toml`), then `GS_SLOT_WAIT=60 GS_RUN_TIMEOUT=480 just lint` and `just test`. Report every SKIPPED task.
 - [ ] 9.2 `just gate` with a baby device holding 5 saved parent pairings and 2 connected for 30 minutes:
   - record battery and bytes against thresholds the planner writes down before the run;
-  - a third parent joins in a rejoin window, receives `places_full` and shows the notice on the emulator.
+  - a third parent joins in a rejoin window, receives `places_full` over a real DataChannel within the 2 s linger and shows the notice on the emulator.
 
   Verify: gate log and recorded numbers.
+
 - [ ] 9.3 Run `refactor-scout` in diff mode against `origin/main`; hand accepted findings to the implementer; re-run 9.1.
 
 ## Workflow follow-up

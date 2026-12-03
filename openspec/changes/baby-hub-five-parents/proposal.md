@@ -31,16 +31,19 @@ The owner split this work from `manage-saved-connections` on 2026-12-02. That ch
 - **Joining:**
   - All saved parent devices may join in the join window at the start.
   - After the window, links that were never trusted stay closed until a rejoin opens them for 2 minutes. The rejoin comes from a connected parent device or from the unlocked baby device.
-  - Links that were trusted in this session and dropped still reopen by themselves (60 s every 10 minutes), so the parent on duty comes back without help (owner, 2026-12-02).
+  - Links that were trusted in this session and dropped still reopen by themselves (60 s every 10 minutes, at once while nobody is trusted, also after a baby restart), so the parent on duty comes back without help (owner, 2026-12-02 and 2026-12-03).
+  - Rejoins are limited: none while a window is open, at most 6 per session from parent devices.
 - **"Places full" outcome:**
   - When both places are held, the baby answers a further parent device that proved its pairing with a "places full" message, then closes that link's window.
-  - The message is bound to the attempt and authenticated with the baby's proof for the pinned pairing. The parent accepts it only after checking that proof, so a holder of an old or sold pairing cannot silence a real parent.
+  - The message is bound to the attempt and authenticated with a MAC under the parent's pinned secret. The parent accepts it only after checking that MAC, so a holder of an old or sold pairing cannot silence a real parent.
+  - A parent device paired a moment ago while both places are taken keeps its pairing on both sides and connects later without a new code (owner, 2026-12-03).
   - It gets a new name, because `busy` already means something in talk-back.
 - **What the further parent device shows:**
   - "Not listening: two other parent devices are using {name}." with OK.
   - One notification sound, and a notification that stays until OK.
   - No alarm, no retry.
-  - It stops monitoring.
+  - It stops monitoring and clears its resume state, so it does not retry after a restart.
+  - The lock-screen notification does not name the connection (owner, 2026-12-03).
 - **No quiet stop for a parent device that was connected since its start:**
   - Such a device ignores the message and escalates as a lost connection, as today. This holds after a restart too, using the persisted flag of `quiet-until-first-connection`.
   - Its alarm names the cause ("Two other parent devices are using {name}").
@@ -48,7 +51,7 @@ The owner split this work from `manage-saved-connections` on 2026-12-02. That ch
   - Touch-wake on the baby device shows the count ("2 of 2 parent devices connected").
   - After kiosk unlock, the baby device names the connected parent devices (owner, 2026-12-02).
 - **Forget while monitoring:** after kiosk unlock, a parent device that is not connected can be forgotten while the baby device monitors. Its link is closed for good, together with its LAN admission key, its admitted sockets and its project-server room.
-- **TURN:** the project server's per-address allocation cap is derived with real arithmetic for up to 5 rooms of one baby device, and renewals never count as new allocations.
+- **TURN:** the project server's per-address allocation cap is derived with real arithmetic for up to 5 rooms of one baby device (worst case 14, cap 16), and renewals never count as new allocations.
 - **LAN:** `add-offline-lan` is aligned to admit any of 5 saved parent devices per baby device. The listener is built there, not here.
 - **Copy:** the notice and the cause line are critical keys in all locales.
 
@@ -98,13 +101,14 @@ Archive order: after `multi-parent-pairings`, `redesign-calm-ui`, `quiet-until-f
   - The hub constants split into 5 saved and 2 places.
   - The places are computed from the live trusted set before every link step and passed through the shared baby state.
   - A refusal path that runs before `mark_talk_trusted`, in `trust_parent` and `on_parent_pin`.
-  - A `places_full` message in protocol v3: additive, carrying the baby proof MAC for this attempt, with no new HMAC purpose.
+  - A `places_full` message in protocol v3: additive, with a MAC under the pinned parent secret for this attempt (new pin purpose `gs-places-full/1`).
   - A parent link event and a `PlacesFull` mode.
-  - Never-trusted released links no longer reopen by themselves.
+  - Never-trusted released links no longer reopen by themselves; rejoin limits; `trusted_in_session` persisted across a baby restart.
+  - Link key material zeroized on forget.
   - `ForgetLink` with a tombstone.
   - `other_parent` for more than 2 links.
   - Vectors, traces, sim scenarios, `ffi`/`wasm` and API snapshots.
-- **Server:** the TURN cap arithmetic and a test with 5 rooms.
+- **Server:** the TURN cap arithmetic (default 6 → 16) and a test with 5 rooms behind one address.
 - **Platform (Android):**
   - `RoleCaps(baby = 5)`.
   - Mapping of the new event to the notice and the notification.

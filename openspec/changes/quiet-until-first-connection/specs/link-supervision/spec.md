@@ -4,7 +4,7 @@
 
 ### Requirement: Escalation levels
 
-While not connected, the core SHALL emit an escalation level from `now − last_alive`: level 0 from 0 s, level 1 from 20 s, level 2 from `alarm_after_ms` (default 60 s) with the `link_lost` alarm, and level 3 from 180 s. Before the link has been connected once since monitoring started, it SHALL emit level 1 at most and a reminder at 60 s and every 5 minutes instead. Platforms SHALL only map the emitted level to feedback.
+While not connected, the core SHALL emit an escalation level from `now − last_alive`: level 0 from 0 s, level 1 from 20 s, level 2 from `alarm_after_ms` (default 60 s) with the `link_lost` alarm, and level 3 from 180 s. Before the link has been connected once since monitoring started, it SHALL emit level 1 at most and, as a separate event that does not raise the level, a reminder at `alarm_after_ms` and every 5 minutes. Platforms SHALL only map the emitted level to feedback.
 
 #### Scenario: Short outage
 
@@ -40,7 +40,7 @@ While not connected, the core SHALL emit an escalation level from `now − last_
 
 ### Requirement: Connected since this start survives a restart
 
-The platform SHALL store per pairing that the link has been connected since the user started monitoring, set at the first connection and cleared when the user stops. A run that resumes monitoring after a process restart SHALL start with this flag, so the core escalates fully.
+The platform SHALL store per pairing that the link has been connected since the user started monitoring, set when the pairing is first proven and alive and before "Connected" is shown, and cleared when the user stops. A run that resumes after a process restart SHALL start with this flag, so the core escalates fully. The web client keeps it in memory only.
 
 #### Scenario: App killed in the night (failure guard)
 
@@ -51,3 +51,13 @@ The platform SHALL store per pairing that the link has been connected since the 
 
 - **WHEN** mum stops monitoring at 07:00 and starts again at 20:00
 - **THEN** the new run is quiet until its first connection
+
+#### Scenario: Killed right after connecting (failure guard)
+
+- **WHEN** mum's link connects at 21:00:00, the monitor shows "Connected" and the system kills the app at 21:00:01
+- **THEN** the resumed run escalates fully when the baby device is unreachable
+
+#### Scenario: Web page reloaded
+
+- **WHEN** a web parent connected at 21:00 and the page is reloaded at 22:00
+- **THEN** monitoring has stopped as before, and a new start is quiet until its first connection

@@ -23,7 +23,7 @@ While monitoring, the baby unit SHALL run one core `Link` per saved parent pairi
 
 ### Requirement: Join window
 
-The join window SHALL open when the baby unit starts monitoring and close at the later of 2 minutes after the start and 2 minutes after the first parent link became trusted. When it closes, every link that has not been trusted in this session SHALL be released and stay closed until a rejoin. While no parent link is trusted, no link SHALL be released, released links SHALL reopen, and the next trusted link SHALL start a new join window.
+The join window SHALL open when the baby unit starts monitoring and close at the later of 2 minutes after the start and 2 minutes after the first parent link became trusted. When it closes, every link that has not been trusted in this session SHALL be released and stay closed until a rejoin. Until the first parent link of the session is trusted, no link SHALL be released.
 
 #### Scenario: Second parent stays away
 
@@ -50,9 +50,23 @@ The join window SHALL open when the baby unit starts monitoring and close at the
 - **WHEN** the user asks the unlocked baby unit to let another parent device join
 - **THEN** every link that has not joined opens for 2 minutes
 
+### Requirement: Rejoin limits
+
+The hub SHALL open a rejoin only while no rejoin window is open. A rejoin requested by a parent link SHALL be accepted at most 6 times per session; further parent requests SHALL be ignored. A rejoin from the unlocked baby unit SHALL NOT count towards this limit.
+
+#### Scenario: Rejoin all night (attack)
+
+- **WHEN** a trusted parent device asks for a rejoin every 2 minutes all night
+- **THEN** the baby unit opens 6 rejoin windows and ignores every later request from parent devices
+
+#### Scenario: Request during an open window
+
+- **WHEN** mum asks for a rejoin at 21:01 and dad asks again at 21:02
+- **THEN** the window of 21:01 stays as it is and closes at 21:03
+
 ### Requirement: Released link
 
-The hub SHALL release a link by closing its attempt and mailboxes without a stop notice, so the parent treats it as an outage on its own phone. A released link that was trusted in this session SHALL open its mailboxes for 60 seconds every 10 minutes, so its parent can reconnect without help; a released link that was never trusted in this session SHALL stay closed until a rejoin.
+The hub SHALL release a link by closing its attempt and mailboxes without a stop notice, so the parent treats it as an outage on its own phone. A released link that was trusted in this session SHALL open its mailboxes for 60 seconds every 10 minutes, and at once while no parent link is trusted, so its parent can reconnect without help; a released link that was never trusted in this session SHALL stay closed until a rejoin. Which links were trusted in this session SHALL survive a restart of the baby unit's process.
 
 #### Scenario: Release sends no stop notice
 
@@ -68,6 +82,16 @@ The hub SHALL release a link by closing its attempt and mailboxes without a stop
 
 - **WHEN** mum is connected all night and grandma, grandpa and the babysitter never joined
 - **THEN** the baby unit never opens their links by itself after the join window
+
+#### Scenario: Baby device Wi-Fi blip
+
+- **WHEN** mum and dad are connected, grandma, who never joined, is monitoring, and the baby device's Wi-Fi drops for 1 minute at 23:00
+- **THEN** mum and dad reconnect and grandma's link stays closed
+
+#### Scenario: Baby app killed at 03:00 (failure guard)
+
+- **WHEN** mum and dad were connected since 19:01, the system kills the baby app at 03:00 and it resumes by itself
+- **THEN** mum and dad reconnect without help and grandma, who never joined, is not opened
 
 ### Requirement: Parent grace period
 
@@ -85,24 +109,24 @@ When a trusted parent link goes down while another parent link is trusted, the h
 
 #### Scenario: Last parent drops
 
-- **WHEN** parent A is the only connected parent and loses the network
-- **THEN** the baby unit keeps retrying A's link, and B's link reopens
+- **WHEN** parent A is the only connected parent and loses the network, parent B was connected earlier tonight and grandma never joined
+- **THEN** the baby unit keeps retrying A's link, B's link reopens, and grandma's link stays closed
 
 #### Scenario: Grace keeps dad's place
 
-- **WHEN** mum and dad are trusted, dad's network drops at 22:00, and grandma connects in a rejoin window at 22:02 and again at 22:06
+- **WHEN** mum and dad are trusted, dad's network drops at 22:00, grandma starts monitoring in a rejoin window at 22:02, and starts again in another rejoin window at 22:06
 - **THEN** grandma receives "places full" at 22:02 and connects at 22:06
 
 #### Scenario: Nobody listening, first one wins (failure guard)
 
-- **WHEN** mum and dad both lose the network at 22:00, grandma connects in a rejoin window at 22:01, mum returns at 22:03 and dad at 22:04
+- **WHEN** mum and dad both lose the network at 22:00, grandma starts monitoring in a rejoin window opened on the baby device at 22:01, mum returns at 22:03 and dad at 22:04
 - **THEN** grandma connects at once, mum takes the second place, and dad receives "places full"
 
 ## ADDED Requirements
 
 ### Requirement: Places full
 
-When 2 places are held, the hub SHALL answer a further parent link whose pairing proof verified, including the first connection after pairing, with a "places full" outcome bound to that attempt and carrying the proof the baby unit gives for its pinned pairing, and SHALL then close that link's window. A parent SHALL accept it only after verifying that proof for the current attempt. An attempt without a valid pairing proof SHALL receive no "places full".
+When 2 places are held, the hub SHALL answer a further parent link whose pairing proof verified with a "places full" outcome bound to that attempt and authenticated with the parent's pinned secret, and SHALL then close that link's window. At a first connection after pairing, the baby unit SHALL keep the pin and answer "places full" instead of confirming it. A parent SHALL accept it only after verifying it for the current attempt. Any other attempt SHALL receive no "places full".
 
 #### Scenario: Grandma joins while mum and dad listen
 
@@ -112,7 +136,7 @@ When 2 places are held, the hub SHALL answer a further parent link whose pairing
 #### Scenario: New parent paired a minute ago (failure)
 
 - **WHEN** two parents hold both places and a parent device paired a minute ago makes its first connection
-- **THEN** it receives "places full" and is not trusted
+- **THEN** it receives "places full" and is not trusted, both devices keep the pairing, and it connects in a later open window without a new code
 
 #### Scenario: Forged places full from an old pairing (attack)
 
@@ -131,7 +155,7 @@ When 2 places are held, the hub SHALL answer a further parent link whose pairing
 
 ### Requirement: Places full ends only a session that never connected
 
-A parent link SHALL treat "places full" as the end of its session only when it has not been connected since the user started monitoring, counting a resumed run as connected; it SHALL then stop without escalation and SHALL NOT retry by itself, as an exception to "Never give up while monitoring". A parent link connected since its start SHALL keep retrying and escalating as usual.
+A parent link SHALL treat "places full" as the end of its session only when it has not been connected since the user started monitoring, counting a resumed run as connected; it SHALL then stop without escalation, clear its resume state and SHALL NOT retry by itself, also after a process restart, as an exception to "Never give up while monitoring". A parent link connected since its start SHALL keep retrying and escalating as usual.
 
 #### Scenario: Grandma stays on Home
 
@@ -143,9 +167,14 @@ A parent link SHALL treat "places full" as the end of its session only when it h
 - **WHEN** mum's device was connected at 21:00, the app was killed at 01:00 and resumed by itself, and grandma took the free place in the meantime
 - **THEN** mum's device ignores "places full" and escalates as a lost connection
 
+#### Scenario: Grandma's app killed on the notice (failure guard)
+
+- **WHEN** grandma's device shows the "places full" notice and the system kills the app
+- **THEN** the app does not resume monitoring by itself
+
 ### Requirement: Forgetting a parent link that is not connected
 
-While monitoring, the hub SHALL drop a parent link that is not trusted when its pairing is forgotten: it SHALL close that link's attempt, mailboxes, project-server room and LAN admission for good and SHALL never accept that parent again, while every other link stays unchanged. A trusted link SHALL NOT be dropped this way.
+While monitoring, the hub SHALL drop a parent link that is not trusted when its pairing is forgotten: it SHALL close that link's attempt, mailboxes, project-server room and LAN admission for good, drop the link's key material, and SHALL never accept that parent again, while every other link stays unchanged. A trusted link SHALL NOT be dropped this way.
 
 #### Scenario: Forget B while A keeps listening
 

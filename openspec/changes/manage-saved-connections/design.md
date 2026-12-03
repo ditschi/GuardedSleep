@@ -106,30 +106,30 @@ App settings, including the TURN entry, are kept. One confirmation, no press-and
 
 New keys follow `native.ui.connections.*`, `native.ui.forget.*` and `native.ui.forgetAll.*`. User copy says "device", never "phone" (project context). Keys marked critical go into `locales/critical.json`.
 
-| Key | English | Critical |
-| --- | --- | --- |
-| `native.ui.connections.more` | More for {name} | |
-| `native.ui.connections.usedToday` / `usedYesterday` | Used today / Used yesterday | |
-| `native.ui.connections.usedDaysAgo` (plural) | Last used {n} day ago / Last used {n} days ago | |
-| `native.ui.connections.neverUsed` | Never used | |
-| `native.ui.connections.autoConnect` | Connect automatically | |
-| `native.ui.connections.inUseLocked` | In use now. Stop monitoring to forget it. | |
-| `native.ui.connections.babyMonitoringLocked` | Stop monitoring to forget a parent device. | |
-| `native.ui.connections.capLine` | {max} of {max} saved | |
-| `native.ui.connections.capTitleParent` / `capTitleBaby` | This device already has {max} baby devices / This device already has {max} parent devices | |
-| `native.ui.connections.capBodyParent` | Forget one to add another. To use it again later, scan its code again. | |
-| `native.ui.connections.capBodyBaby` | Forget one to add another. To use it again later, show a new code. | |
-| `native.ui.connections.lostDeviceHint` | To stop a lost device from listening, forget it on the baby device. | |
-| `native.ui.connections.notMonitored` | Not monitored | yes |
-| `native.ui.monitor.monitoring` | Monitoring {name} | yes |
-| `native.ui.forget.forgetBaby` / `forgetParent` | Forget this baby device… / Forget this parent device… | |
-| `native.ui.forget.bodyParentSide` | This device stops using {name}. To use it again, scan a new code. The baby device still knows this device: forget it there too. | |
-| `native.ui.forget.bodyBabySide` | {name} can no longer listen. It is not told and only sees that this baby device stopped. To use it again, show a new code. | |
-| `native.ui.forget.defaultNote` | {name} won't connect automatically any more. | |
-| `native.ui.forget.keep` | Keep | |
-| `native.ui.forgetAll.action` / `title` / `confirm` / `blocked` / `failed` | Forget all connections / Forget all connections? / Forget all / Stop monitoring first. / Not every connection could be forgotten. Try again. | |
-| `native.ui.forgetAll.body` (plurals) | This device forgets {babies} and {parents}. To connect again, scan new codes. The other devices still remember this device. | |
-| `core.peerAbsentForgottenStep` | If the other device was reset or forgot this connection, forget it here too and set it up again. | yes |
+| Key                                                                       | English                                                                                                                                      | Critical |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `native.ui.connections.more`                                              | More for {name}                                                                                                                              |          |
+| `native.ui.connections.usedToday` / `usedYesterday`                       | Used today / Used yesterday                                                                                                                  |          |
+| `native.ui.connections.usedDaysAgo` (plural)                              | Last used {n} day ago / Last used {n} days ago                                                                                               |          |
+| `native.ui.connections.neverUsed`                                         | Never used                                                                                                                                   |          |
+| `native.ui.connections.autoConnect`                                       | Connect automatically                                                                                                                        |          |
+| `native.ui.connections.inUseLocked`                                       | In use now. Stop monitoring to forget it.                                                                                                    |          |
+| `native.ui.connections.babyMonitoringLocked`                              | Stop monitoring to forget a parent device.                                                                                                   |          |
+| `native.ui.connections.capLine`                                           | {max} of {max} saved                                                                                                                         |          |
+| `native.ui.connections.capTitleParent` / `capTitleBaby`                   | This device already has {max} baby devices / This device already has {max} parent devices                                                    |          |
+| `native.ui.connections.capBodyParent`                                     | Forget one to add another. To use it again later, scan its code again.                                                                       |          |
+| `native.ui.connections.capBodyBaby`                                       | Forget one to add another. To use it again later, show a new code.                                                                           |          |
+| `native.ui.connections.lostDeviceHint`                                    | To stop a lost device from listening, forget it on the baby device.                                                                          |          |
+| `native.ui.connections.notMonitored`                                      | Not monitored                                                                                                                                | yes      |
+| `native.ui.monitor.monitoring`                                            | Monitoring {name}                                                                                                                            | yes      |
+| `native.ui.forget.forgetBaby` / `forgetParent`                            | Forget this baby device… / Forget this parent device…                                                                                        |          |
+| `native.ui.forget.bodyParentSide`                                         | This device stops using {name}. To use it again, scan a new code. The baby device still knows this device: forget it there too.              |          |
+| `native.ui.forget.bodyBabySide`                                           | {name} can no longer listen. It is not told and only sees that this baby device stopped. To use it again, show a new code.                   |          |
+| `native.ui.forget.defaultNote`                                            | {name} won't connect automatically any more.                                                                                                 |          |
+| `native.ui.forget.keep`                                                   | Keep                                                                                                                                         |          |
+| `native.ui.forgetAll.action` / `title` / `confirm` / `blocked` / `failed` | Forget all connections / Forget all connections? / Forget all / Stop monitoring first. / Not every connection could be forgotten. Try again. |          |
+| `native.ui.forgetAll.body` (plurals)                                      | This device forgets {babies} and {parents}. To connect again, scan new codes. The other devices still remember this device.                  |          |
+| `core.peerAbsentForgottenStep`                                            | If the other device was reset or forgot this connection, forget it here too and set it up again.                                             | yes      |
 
 `native.ui.connections.readOnlyNote` is removed.
 
@@ -145,10 +145,10 @@ New keys follow `native.ui.connections.*`, `native.ui.forget.*` and `native.ui.f
 
 ### Privacy and layers
 
-| Part | Layer |
-| --- | --- |
+| Part                                                                   | Layer                                       |
+| ---------------------------------------------------------------------- | ------------------------------------------- |
 | Slots and cap per role, last-used write, forget-all, Keystore deletion | Platform (`PairingStore`, `LinkController`) |
-| Sheet, cap sheet, confirmations, labels, reopen-sheet state | UI (`app`) on `ui-contract` models |
+| Sheet, cap sheet, confirmations, labels, reopen-sheet state            | UI (`app`) on `ui-contract` models          |
 
 Effect on the §7 guardrails:
 
@@ -191,33 +191,33 @@ The app is not released. Existing installs keep their slots and gain empty ones 
 
 The findings that concern the hub (busy outcome, places, reachability, `ForgetLink`, LAN and TURN) moved with that part to `baby-hub-five-parents`, which answers them. Here:
 
-| Finding | Resolution |
-| --- | --- |
+| Finding                                                                                           | Resolution                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Critical C2, Security I1–I4, Technical C3/I4: stop notice, order and states of an in-place forget | In-place forget dropped (owner, 2026-12-02). Here the baby forgets a parent only while it is not monitoring; forgetting a not-connected parent while monitoring moves to `baby-hub-five-parents` with a core operation; `device-setup` "Forgetting a parent device on the baby unit" |
-| Critical I1: "Not monitored" invisible while monitoring | Also in Settings › Connections; the monitor always names the monitored device; critical key; tautological failure scenario replaced |
-| Critical I2: forgetting a non-connected parent can leave the baby running with no parent | On the baby, forget is only offered while it is not monitoring, so it never touches a running night |
-| Critical I4, Technical I6: cap 5 on the baby before the hub | Split; cap per role, baby stays 2 here (§2) |
-| Critical I5: confirmation text contradicts the baby side | Separate requirements per side; baby cap copy says "show a new code" |
-| Security I6, Technical I9: forget-all may report success with leftovers; legacy file | Verified deletion, legacy file, invite, snooze, DND (§6); failure scenario |
-| Security I7: canary cannot cover a day number | `toString` redaction and decoded-message test (§3) |
-| Technical I7: two slots hard-coded in fixtures | Task 1.1 derives them from the cap |
-| Technical I8: UTC day, long sessions | Local day, written again on a date change (§3); scenario "Night across midnight" |
-| Technical I10: reopen-sheet state in `AppState` | One-shot UI state in `app` (§4) |
-| Critical M1: troubleshooter key | Critical key |
-| Critical: missing scenarios (Settings reachable, baby rename) | Added |
+| Critical I1: "Not monitored" invisible while monitoring                                           | Also in Settings › Connections; the monitor always names the monitored device; critical key; tautological failure scenario replaced                                                                                                                                                  |
+| Critical I2: forgetting a non-connected parent can leave the baby running with no parent          | On the baby, forget is only offered while it is not monitoring, so it never touches a running night                                                                                                                                                                                  |
+| Critical I4, Technical I6: cap 5 on the baby before the hub                                       | Split; cap per role, baby stays 2 here (§2)                                                                                                                                                                                                                                          |
+| Critical I5: confirmation text contradicts the baby side                                          | Separate requirements per side; baby cap copy says "show a new code"                                                                                                                                                                                                                 |
+| Security I6, Technical I9: forget-all may report success with leftovers; legacy file              | Verified deletion, legacy file, invite, snooze, DND (§6); failure scenario                                                                                                                                                                                                           |
+| Security I7: canary cannot cover a day number                                                     | `toString` redaction and decoded-message test (§3)                                                                                                                                                                                                                                   |
+| Technical I7: two slots hard-coded in fixtures                                                    | Task 1.1 derives them from the cap                                                                                                                                                                                                                                                   |
+| Technical I8: UTC day, long sessions                                                              | Local day, written again on a date change (§3); scenario "Night across midnight"                                                                                                                                                                                                     |
+| Technical I10: reopen-sheet state in `AppState`                                                   | One-shot UI state in `app` (§4)                                                                                                                                                                                                                                                      |
+| Critical M1: troubleshooter key                                                                   | Critical key                                                                                                                                                                                                                                                                         |
+| Critical: missing scenarios (Settings reachable, baby rename)                                     | Added                                                                                                                                                                                                                                                                                |
 
 The examples added from these answers (date change, local day, failed deletion reported, "Not monitored" in Settings, baby cap copy) were confirmed by the owner on 2026-12-02.
 
 **Round 2 (2026-12-02):** Critical Reviewer 7.5/10, approve with changes.
 
-| Finding | Resolution |
-| --- | --- |
+| Finding                                                                                | Resolution                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | C1: a parent forgotten on a stopped baby device waits in "stopped" and never escalates | It got the normal stop notice, so it knows the baby device stopped; when started again later it is never accepted, never shows "Connected" and warns quietly (`quiet-until-first-connection`) with the troubleshooter step. The baby-side dialog says the parent device is not told (§5). A notice to the forgotten device stays a backlog IDEA |
-| I1: "Baby device full" goes stale at cap 5 | `baby-hub-five-parents` modifies "Adding a second parent device" |
-| I2: stale forget dialog, reused slot ids | Dialog bound to the local id, re-check on Forget; scenario "Dialog outdated at confirm" (§5) |
-| I3: "Not monitored" unreachable on Home while monitoring; only tested connected | The label lives in Settings › Connections while monitoring, connected or not; scenario "Not monitored while reconnecting" |
-| I4: "monitoring" undefined on the baby | Defined in "Forgetting a parent device on the baby unit" (Start until Stop, including starting, recovering, paused alerts) |
-| I5: last-used write thread and failure | I/O executor, only on change, failure swallowed (§3) |
-| Slice order: slice 4 needs the forget dialog of slice 5 | Tasks reordered: forget confirmations, then managing while monitoring, then the full role |
+| I1: "Baby device full" goes stale at cap 5                                             | `baby-hub-five-parents` modifies "Adding a second parent device"                                                                                                                                                                                                                                                                                |
+| I2: stale forget dialog, reused slot ids                                               | Dialog bound to the local id, re-check on Forget; scenario "Dialog outdated at confirm" (§5)                                                                                                                                                                                                                                                    |
+| I3: "Not monitored" unreachable on Home while monitoring; only tested connected        | The label lives in Settings › Connections while monitoring, connected or not; scenario "Not monitored while reconnecting"                                                                                                                                                                                                                       |
+| I4: "monitoring" undefined on the baby                                                 | Defined in "Forgetting a parent device on the baby unit" (Start until Stop, including starting, recovering, paused alerts)                                                                                                                                                                                                                      |
+| I5: last-used write thread and failure                                                 | I/O executor, only on change, failure swallowed (§3)                                                                                                                                                                                                                                                                                            |
+| Slice order: slice 4 needs the forget dialog of slice 5                                | Tasks reordered: forget confirmations, then managing while monitoring, then the full role                                                                                                                                                                                                                                                       |
 
 The examples changed by these answers (the label place, the outdated dialog, the baby-side dialog copy, the forgotten parent's quiet warning) go to the owner with the round-2 summary.

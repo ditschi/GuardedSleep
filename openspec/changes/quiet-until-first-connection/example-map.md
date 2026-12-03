@@ -13,7 +13,7 @@ Session: owner decisions of 2026-12-02 ("loud only after the parent device was c
 
 ### Questions
 
-- [x] Loud alarm when the first connection never comes? No: quiet, repeated reminder (owner, 2026-12-02).
+- [x] Loud alarm when the first connection never comes? No: quiet, repeated reminder (owner, 2026-12-02). Asked again after the Security review (a jammer, a blocking server or a baby app that crashed at the start): stays quiet without a time limit, recorded as an accepted risk (owner, 2026-12-03).
 
 ### Seam
 
@@ -26,6 +26,8 @@ Core unit tests and the host simulation (escalation clock of a never-verified li
 - confirmed: mum's device connected at 21:00 and loses the connection at 23:00 → orange at 23:00:20, vibration and full-screen at 23:01:00, loud alarm at 23:03:00, as today.
 - confirmed (failure): mum's device connected at 21:00; at 02:00 the system kills the app and it resumes by itself; the baby device is unreachable → the resumed session escalates to the loud alarm as today, not with the quiet reminder.
 - confirmed: mum stops at 07:00 and starts again at 20:00 → the new session starts quiet until its first connection.
+- confirmed (round 3, failure): mum's link connects at 21:00:00, the monitor shows "Connected" and the app is killed one second later → the resumed session still escalates fully; the flag is stored before "Connected" is shown.
+- confirmed (round 3): a web parent connected at 21:00 reloads the page at 22:00 → monitoring has stopped as before; a new start is quiet until its first connection (the web stores nothing).
 
 ### Questions
 
