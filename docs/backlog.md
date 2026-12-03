@@ -145,6 +145,7 @@ Concept and goals of ADR-013 are decided. The UX review of the ambient bar, the 
 
 - `IDEA` Recovery by ICE restart on the existing peer connection, to save the DTLS handshake; measure new-attempt recovery over TURN on hardware first (ADR-017 Option A).
 - `IDEA` Per-peer rate limit for `request_offer`: a ghost room member can keep replacing the baby's unverified attempt (verified attempts are unaffected) (ADR-017 §3a, open).
+- `IDEA` An "own relay outdated" hint when the user's own relay refuses the protocol while the project server works; today the core retries every 30 s without a hint, because one relay says nothing about the app version (`complete-scenarios-link-supervision`, D10).
 
 ### offline-lan
 

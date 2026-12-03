@@ -140,6 +140,7 @@
         "safety": {
           "body": "Nechte toto zařízení na nabíječce, na stabilním místě, mimo dosah dítěte. Nepoužívejte zařízení s vyboulenou nebo poškozenou baterií."
         },
+        "parentSinglePointOfFailure": "Upozornění na toto dítě přicházejí jen do tohoto zařízení. Mějte ho nabité, nablízku a se zapnutým zvukem.",
         "chargingTip": "Tip: pokud má toto zařízení volbu „probudit displej při nabíjení“, vypněte ji, aby displej zůstal tmavý.",
         "deviceCheck": {
           "checking": "Kontrola tohoto zařízení…",

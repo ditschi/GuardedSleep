@@ -292,6 +292,19 @@ class StatusAndAlertTests : ShotBase() {
     }
 
     @Test
+    fun aBlockedPathNamesItsCauseAndKeepsTryNowWithoutReplacingTheAlarm() = runComposeUiTest {
+        // spec: signaling-relay/no-direct-path-between-the-networks
+        val c = alarmController(outage(LinkPhase.RECONNECTING, 2, 70_000, CauseHint.MEDIA_BLOCKED))
+        show { LinkAlarmScreen(c, {}) }
+        onNodeWithTag("link_alarm_title").assertIsDisplayed()
+        onNodeWithTag("link_alarm_cause").assertIsDisplayed()
+        // The TURN setting lives under Advanced in Settings, never on the troubleshooter card.
+        onNodeWithTag("settings_turn_pass").assertDoesNotExist()
+        onNodeWithTag("link_alarm_try_now").performClick()
+        assertEquals(listOf("tryReconnectNow"), c.calls)
+    }
+
+    @Test
     fun confirmationOverARunningAlarmSilencesAndAcknowledgesNothing() = runComposeUiTest {
         val c = alarmController(outage(LinkPhase.RECONNECTING, 3, 200_000))
         show { LinkAlarmScreen(c, {}) }

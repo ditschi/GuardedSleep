@@ -199,6 +199,12 @@ class UiJourneyTest : JourneyHost() {
         stepUntil("the link alarm escalates", timeoutMs = 120_000, stepMs = 500) {
             phones.parent.parent.value.link.level >= 2
         }
+        // From level 2 both devices name a cause; wait for it before the network returns, because
+        // a restored network reconnects at once.
+        stepUntil("both devices name a cause", timeoutMs = 120_000, stepMs = 500) {
+            phones.parent.parent.value.link.causeHint != null &&
+                phones.baby.baby.value.link.causeHint != null
+        }
         assertTrue(phones.parentLinkLostAlarms > 0)
         showAlert(AlertKind.LINK)
         awaitShown(Device.PARENT, "link_alarm_ack")

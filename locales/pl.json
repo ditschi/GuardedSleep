@@ -140,6 +140,7 @@
         "safety": {
           "body": "Trzymaj to urządzenie na ładowarce, na stabilnej powierzchni, poza zasięgiem dziecka. Nie używaj urządzenia z spuchniętą lub uszkodzoną baterią."
         },
+        "parentSinglePointOfFailure": "Alerty dotyczące tego dziecka docierają tylko na to urządzenie. Trzymaj je naładowane, w pobliżu i z włączonym dźwiękiem.",
         "chargingTip": "Wskazówka: jeśli to urządzenie ma opcję „wybudź ekran po podłączeniu do ładowania”, wyłącz ją, aby ekran pozostał ciemny.",
         "deviceCheck": {
           "checking": "Sprawdzanie tego urządzenia…",

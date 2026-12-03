@@ -56,10 +56,12 @@ fn a_started_link_ignores_a_second_start_and_inputs_for_unknown_handles() {
 
 #[test]
 fn late_callbacks_for_a_closed_attempt_are_dropped() {
+    // spec: link-supervision/late-callback-from-a-closed-attempt
     let mut w = World::connected();
     w.set_net(BABY, false);
     w.advance(60_000);
     let old = w.nodes[BABY].created[0];
+    let state = w.status(BABY).state;
     let acts = w.nodes[BABY].link.handle(
         w.now,
         LinkInput::AttemptDataMessage {
@@ -72,6 +74,7 @@ fn late_callbacks_for_a_closed_attempt_are_dropped() {
             .iter()
             .any(|a| matches!(a, LinkAction::SendData { attempt, .. } if *attempt == old))
     );
+    assert!(acts.iter().all(|a| !matches!(a, LinkAction::Emit { .. })));
     let acts = w.nodes[BABY].link.handle(
         w.now,
         LinkInput::AttemptPcState {
@@ -80,6 +83,7 @@ fn late_callbacks_for_a_closed_attempt_are_dropped() {
         },
     );
     assert!(acts.iter().all(|a| !matches!(a, LinkAction::Emit { .. })));
+    assert_eq!(w.status(BABY).state, state, "the state is unchanged");
 }
 
 #[test]

@@ -116,13 +116,23 @@ pub struct Node {
     pub parent_proof: ProofFault,
     /// The same for this node's `baby_proof` messages.
     pub baby_proof: ProofFault,
+    /// The same for this node's `pair_proof` messages (the pairing proof of an attempt).
+    pub pair_proof: ProofFault,
+    /// The actions for mailboxes other than id 0 (which has the fake relay), with the time: the
+    /// test answers them by hand.
+    pub other_mailbox_log: Vec<(u64, LinkAction)>,
     /// This node never sends its `pin_ack` (a lost acknowledgement).
     pub drop_pin_ack: bool,
     /// This node never sends its `parent_pin`: the baby stays unpinned on a verified attempt.
     pub drop_parent_pin: bool,
+    /// This node's heartbeats never reach the peer (one direction of the DataChannel is dead).
+    pub drop_heartbeats: bool,
     /// The talk-back actions this node executed, with the time, in order; a `close_attempt` is
     /// logged too so tests can see what came before it.
     pub talk_actions: Vec<(u64, LinkAction)>,
+    /// Every attempt action (`create_attempt`, `close_attempt`, `create_offer`, `add_ice_candidate`
+    /// and so on) this node executed, with the time, in order.
+    pub attempt_log: Vec<(u64, LinkAction)>,
     /// The DataChannel messages this node sent that reached the peer, with the time.
     pub data_sent: Vec<(u64, Value)>,
 }
@@ -155,9 +165,13 @@ impl Node {
             create_times: Vec::new(),
             parent_proof: ProofFault::None,
             baby_proof: ProofFault::None,
+            pair_proof: ProofFault::None,
+            other_mailbox_log: Vec::new(),
             drop_pin_ack: false,
             drop_parent_pin: false,
+            drop_heartbeats: false,
             talk_actions: Vec::new(),
+            attempt_log: Vec::new(),
             data_sent: Vec::new(),
         }
     }
@@ -178,8 +192,10 @@ impl Node {
         let table = [
             ("\"pin_ack\"", withhold(self.drop_pin_ack)),
             ("\"parent_pin\"", withhold(self.drop_parent_pin)),
+            ("\"heartbeat\"", withhold(self.drop_heartbeats)),
             ("\"parent_proof\"", self.parent_proof),
             ("\"baby_proof\"", self.baby_proof),
+            ("\"pair_proof\"", self.pair_proof),
         ];
         table
             .into_iter()
@@ -215,6 +231,9 @@ pub struct World {
     pub block_media: bool,
     /// The relay answers every `hello` with `UNSUPPORTED_PROTOCOL`.
     pub reject_hello: bool,
+    /// Signals of node `from` with decrypted type `message` that the relay drops (`delay_ms`
+    /// `None`) or delivers late.
+    pub signal_faults: Vec<SignalFault>,
     next_client: u32,
     fp_seq: u32,
     pub server_signal_log: Vec<(String, Value)>,
@@ -224,6 +243,13 @@ pub struct World {
     /// `pin:<node>` for the DataChannel message that carries the secret, in execution order.
     pub order: Vec<String>,
     pub impostors: Vec<Impostor>,
+}
+
+/// What the relay does to the signals of one sender and message type.
+pub struct SignalFault {
+    pub from: usize,
+    pub message: &'static str,
+    pub delay_ms: Option<u64>,
 }
 
 /// A room member that holds the PSK but is no `Link`: scripted by the test.
@@ -250,6 +276,7 @@ impl World {
             pc_fail_after_ms: 30_000,
             block_media: false,
             reject_hello: false,
+            signal_faults: Vec::new(),
             next_client: 0,
             fp_seq: 0,
             server_signal_log: Vec::new(),

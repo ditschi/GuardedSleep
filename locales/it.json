@@ -140,6 +140,7 @@
         "safety": {
           "body": "Tieni questo dispositivo in carica, su una superficie stabile, fuori dalla portata del bambino. Non usare un dispositivo con la batteria gonfia o danneggiata."
         },
+        "parentSinglePointOfFailure": "Gli avvisi per questo bambino arrivano solo su questo dispositivo. Tienilo carico, vicino e con l'audio attivo.",
         "chargingTip": "Suggerimento: se questo dispositivo ha \"attiva schermo in carica\", disattivalo così lo schermo resta buio.",
         "deviceCheck": {
           "checking": "Controllo di questo dispositivo…",

@@ -3,6 +3,7 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+mod closed_aids;
 mod fingerprint;
 mod frames;
 mod hostile;

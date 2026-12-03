@@ -15,6 +15,7 @@ fn scan(file: &SourceFile) -> Vec<String> {
 
 #[test]
 fn google_stun_is_caught_in_every_shape() {
+    // spec: signaling-relay/google-stun-in-the-code
     for text in [
         "iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]",
         "stuns://stun.l.google.com",

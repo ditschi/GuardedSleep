@@ -140,6 +140,7 @@
         "safety": {
           "body": "Ține acest dispozitiv la încărcat, pe o suprafață stabilă, departe de copil. Nu folosi un dispozitiv cu bateria umflată sau deteriorată."
         },
+        "parentSinglePointOfFailure": "Alertele pentru acest bebeluș ajung doar pe acest dispozitiv. Țineți-l încărcat, aproape și cu sunetul pornit.",
         "chargingTip": "Sfat: dacă acest dispozitiv are „trezește ecranul la conectarea încărcătorului”, dezactivează opțiunea ca ecranul să rămână întunecat.",
         "deviceCheck": {
           "checking": "Se verifică acest dispozitiv…",

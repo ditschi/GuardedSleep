@@ -2,6 +2,7 @@
   "schema": "gs-scenario/1",
   "id": "two-relays-both-deliver-the-same-envelope",
   "description": "Both relays are up and deliver every envelope. The receiver processes the first copy and drops the second after authentication, so the setup builds exactly one attempt per side and nothing is acted on twice.",
+  "spec": "link-supervision/clean-setup-builds-one-attempt",
   "seed": 1,
   "relay_count": 2,
   "peers": [
