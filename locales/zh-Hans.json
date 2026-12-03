@@ -140,6 +140,7 @@
         "safety": {
           "body": "请让此设备保持充电，放在平稳的地方，并远离孩子够得到的范围。请勿使用电池鼓包或损坏的设备。"
         },
+        "parentSinglePointOfFailure": "这个宝宝的提醒只会发送到这台设备。请保持它有电、在身边并开启声音。",
         "chargingTip": "提示：如果此设备有“插电时唤醒屏幕”，请将其关闭，让屏幕保持黑暗。",
         "deviceCheck": {
           "checking": "正在检查此设备…",
@@ -310,6 +311,7 @@
       },
       "parent": {
         "allQuietSince": "自 {time} 起一直安静",
+        "roomActiveSince": "房间内自 {time} 起有动静",
         "soundSince": "听到声音 · 自 {time} 起",
         "soundAt": "{time} 有声音 · 持续 {duration}",
         "soundSnoozed": "{time} 有声音 · 噪声提醒已暂停",

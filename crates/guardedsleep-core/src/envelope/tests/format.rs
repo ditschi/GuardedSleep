@@ -141,6 +141,7 @@ fn a_changed_header_fails_the_tag() {
 
 #[test]
 fn a_reflected_envelope_is_rejected_by_role() {
+    // spec: link-supervision/reflected-envelope
     let mut p = Pair::confirmed();
     let s = p.baby_sends(MessageClass::Control, b"x");
     assert_eq!(p.baby_opens(&s), Err(OpenError::OwnRole));

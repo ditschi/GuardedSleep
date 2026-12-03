@@ -14,7 +14,7 @@ use super::talk_flow::TalkCore;
 use crate::attempt::Attempt;
 use crate::envelope::{Reply, Sealed, SecretKey, SessionState};
 use crate::mailbox::{MailboxId, MailboxSet};
-use crate::noise::NoiseGate;
+use crate::noise::{ActivityWindow, NoiseGate};
 use crate::protocol::{DeviceStatus, IceCandidate, Role};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -172,6 +172,16 @@ pub(super) struct AttemptFlow {
     /// the parent sends as soon as it hears the baby) normally comes first and one attempt serves
     /// the setup.
     pub(super) ready_since: Option<u64>,
+    /// The ids of the last [`CLOSED_ATTEMPTS_REMEMBERED`] closed attempts, newest last.
+    pub(super) closed: VecDeque<ClosedAttempt>,
+}
+
+/// The attempt ids that frames of a closed attempt can carry.
+pub(super) struct ClosedAttempt {
+    pub(super) own: String,
+    /// The offer id of the peer's attempt. Kept by the parent only: a baby's answer is already
+    /// bound by its `re`, and a request id may legitimately come back.
+    pub(super) offer: Option<String>,
 }
 
 impl Envelopes {
@@ -197,6 +207,7 @@ impl Default for AttemptFlow {
             outstanding: None,
             pending_request: None,
             ready_since: None,
+            closed: VecDeque::new(),
         }
     }
 }
@@ -238,6 +249,8 @@ pub(super) struct ParentWatch {
 /// The baby's microphone, noise gate and status.
 pub(super) struct BabyAudio {
     pub(super) gate: NoiseGate,
+    /// Loud time of the last minute, for the heartbeat's `active` flag. No alarm depends on it.
+    pub(super) activity: ActivityWindow,
     pub(super) parent_listen: bool,
     pub(super) noise_streaming: bool,
     pub(super) probe_until: Option<u64>,
@@ -259,6 +272,7 @@ impl BabyAudio {
     pub(super) fn new(gate: NoiseGate) -> Self {
         Self {
             gate,
+            activity: ActivityWindow::default(),
             parent_listen: false,
             noise_streaming: false,
             probe_until: None,

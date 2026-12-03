@@ -24,7 +24,8 @@ blockExoticSubdeps: true
 # https://pnpm.io/settings/dependency-resolution#overrides
 overrides:
   # Dev/build-time chains (vite-plugin-pwa -> workbox-build, vite -> tsx) whose parents pin old
-  # ranges. Each selector stays inside the major version of the vulnerable range.
+  # ranges. Each selector stays inside the major version of the vulnerable range, except glob and
+  # minimatch below.
   # @babel/core: GHSA-4x5r-pxfx-6jf8
   "@babel/core@<7.29.6": "^7.29.6"
   # @babel/plugin-transform-modules-systemjs: GHSA-fv7c-fp4j-7gwp
@@ -43,3 +44,15 @@ overrides:
   # GHSA-qw65-cvwx-89v3, GHSA-q3j6-qgpj-74h6, GHSA-v39h-62p7-jpjc, GHSA-v2hh-gcrm-f6hx,
   # GHSA-hrr3-gc8f-f4qj
   "fast-uri@>=3 <3.1.8": "^3.1.8"
+  # glob and minimatch cross a major: workbox-build 7.4.1 (latest) pins glob ^11, and no fix exists
+  # inside glob 11 / minimatch 10. workbox-build only calls globSync(pattern, { cwd, follow,
+  # ignore }), which glob 14 keeps; the PWA precache manifest was compared before and after.
+  # glob 14 also drops foreground-child, and with it cross-spawn (GHSA-ghv9-86vm-4v8m).
+  # glob: GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c
+  "glob@>=9 <14.0.6": "^14.0.6"
+  # minimatch: GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4
+  "minimatch@>=7.4.0 <11.0.8": "^11.0.8"
+  # terser: GHSA-6jpm-p5cq-9q44
+  "terser@>=5 <5.51.3": "^5.51.3"
+  # ws (via vitest -> jsdom): GHSA-37g9-w4hg-h9qr
+  "ws@>=8 <8.23.0": "^8.23.0"

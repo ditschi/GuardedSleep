@@ -74,6 +74,7 @@ fn requires_22_base64url_chars_for_v3_room_ids() {
     assert_eq!(h.first(ConnId(2))["code"], "INVALID_MESSAGE");
 }
 
+// spec: pairing/second-parent-in-the-room
 #[test]
 fn defaults_to_one_parent_per_room() {
     second_of_a_role_is_refused(Role::Parent, "r-cap", "PARENT_CAP", CloseReason::ParentCap);

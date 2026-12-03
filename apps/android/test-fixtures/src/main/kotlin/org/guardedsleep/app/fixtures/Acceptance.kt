@@ -58,9 +58,28 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
 
     fun noiseStops() = driver.noise(null)
 
+    /**
+     * The baby hears short repeated sounds for [duration]: [LOUD_MS] loud, then [QUIET_MS] quiet,
+     * so each sound is far below the noise hold time and the gaps outlast the gate release (2 s),
+     * so they never join. Time passes; the microphone is quiet afterwards.
+     */
+    fun hearsShortSounds(duration: Duration) {
+        var elapsed = 0L
+        while (elapsed < duration.inWholeMilliseconds) {
+            driver.noise(NOISE_RMS)
+            driver.advance(LOUD_MS)
+            driver.noise(null)
+            driver.advance(QUIET_MS)
+            elapsed += LOUD_MS + QUIET_MS
+        }
+    }
+
     fun networkDown() = driver.networkDown(role)
 
-    fun networkUp() = driver.networkUp(role)
+    fun networkUp() {
+        attemptsAtRestore = driver.attemptsCreated(role)
+        driver.networkUp(role)
+    }
 
     /** The device's network is off for [duration] (time passes), then back. */
     fun losesNetwork(duration: Duration) {
@@ -97,6 +116,19 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
 
     fun seesNoiseAlert() = check(me.parent.value.noiseAlertActive) { "$role sees no noise alert" }
 
+    fun hasNoNoiseAlert() =
+        check(driver.noiseAlerts(role) == 0) {
+            "$role raised ${driver.noiseAlerts(role)} noise alerts"
+        }
+
+    fun seesRoomActivity() =
+        check(me.parent.value.roomActiveSinceWallMs != null) { "$role sees no room activity" }
+
+    fun seesNoRoomActivity() =
+        check(me.parent.value.roomActiveSinceWallMs == null) {
+            "$role sees room activity since ${me.parent.value.roomActiveSinceWallMs}"
+        }
+
     fun seesPairingVerified() =
         check(link.phase == LinkPhase.CONNECTED) { "$role has no verified pairing: ${link.phase}" }
 
@@ -116,8 +148,36 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
 
     fun seesPeerStopped() = sees(LinkPhase.PEER_STOPPED)
 
+    fun seesNetworkAvailableSignals(times: Int) =
+        check(driver.networkAvailableSignals(role) == times) {
+            "$role got ${driver.networkAvailableSignals(role)} network-available signals, not $times"
+        }
+
+    /** A new attempt starts within [within] of the network coming back. */
+    fun startsNewAttemptWithin(within: Duration) {
+        var waited = 0L
+        while (driver.attemptsCreated(role) <= attemptsAtRestore) {
+            check(waited < within.inWholeMilliseconds) {
+                "$role made no new attempt within $within"
+            }
+            driver.advance(POLL_MS)
+            waited += POLL_MS
+        }
+    }
+
+    /** No attempt of the device is left open next to the live one. */
+    fun hasOneConnectionPerAttempt() =
+        check(driver.liveAttempts(role) <= 1) {
+            "$role has ${driver.liveAttempts(role)} open connections"
+        }
+
+    private var attemptsAtRestore = 0
+
     private companion object {
+        const val POLL_MS = 100L
         const val NOISE_RMS = 0.3
+        const val LOUD_MS = 400L
+        const val QUIET_MS = 2_100L
     }
 }
 
@@ -139,6 +199,8 @@ interface AcceptanceDriver {
 
     fun linkLostAlarms(role: Role): Int
 
+    fun noiseAlerts(role: Role): Int = unsupported("hasNoNoiseAlert")
+
     fun close() = Unit
 
     fun noise(rms: Double?): Unit = unsupported("hearsNoise")
@@ -146,6 +208,13 @@ interface AcceptanceDriver {
     fun networkDown(role: Role): Unit = unsupported("networkDown")
 
     fun networkUp(role: Role): Unit = unsupported("networkUp")
+
+    fun networkAvailableSignals(role: Role): Int = unsupported("seesNetworkAvailableSignals")
+
+    fun attemptsCreated(role: Role): Int =
+        0 // a baseline; only the observation verbs need a real count
+
+    fun liveAttempts(role: Role): Int = unsupported("hasOneConnectionPerAttempt")
 
     fun talk(role: Role, pressed: Boolean): Unit = unsupported("talks")
 
@@ -174,6 +243,11 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
         return phones.parentLinkLostAlarms
     }
 
+    override fun noiseAlerts(role: Role): Int {
+        check(role == Role.PARENT) { "only the parent raises alerts" }
+        return phones.parentNoiseAlerts
+    }
+
     override fun close() = phones.close()
 
     override fun noise(rms: Double?) =
@@ -182,6 +256,12 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     override fun networkDown(role: Role) = phones.dropDeviceNetwork(role)
 
     override fun networkUp(role: Role) = phones.restoreDeviceNetwork(role)
+
+    override fun networkAvailableSignals(role: Role) = phones.networkAvailableSignals(role)
+
+    override fun attemptsCreated(role: Role) = phones.attemptsCreated(role)
+
+    override fun liveAttempts(role: Role) = phones.liveAttempts(role)
 
     override fun restart(role: Role) =
         if (role == Role.BABY) phones.restartBaby() else phones.restartParent()

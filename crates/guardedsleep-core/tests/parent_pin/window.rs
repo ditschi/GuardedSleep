@@ -1,10 +1,11 @@
 //! Tags both ways and the first-pairing window.
 
 use crate::common::*;
-use crate::support::{named_pair, pinned};
+use crate::support::{named_pair, pinned, pinned_cfg};
 use guardedsleep_core::envelope::MessageClass;
 use guardedsleep_core::link::{LinkInput, LinkState};
 use guardedsleep_core::protocol::Role;
+use guardedsleep_core::testing::SealedPeer;
 use serde_json::json;
 
 /// Gives the nodes an invite expiry (wall-clock Unix seconds) before their first start.
@@ -30,14 +31,17 @@ fn start_with_clocks(w: &mut World, baby_s: u64, parent_s: u64) {
     w.input(PARENT, LinkInput::WallClock { unix_s: parent_s });
 }
 
+// spec: pairing/psk-holder-poses-as-the-baby-during-an-outage
 #[test]
 fn a_psk_holder_cannot_confirm_a_session_or_stop_a_pinned_parent() {
+    // spec: link-supervision/psk-holder-after-pinning
     let mut w = named_pair("Pixel 8");
     w.connect_pair();
     // The baby goes dark; someone with the PSK takes its place in the room.
     w.set_net(BABY, false);
     w.advance(40_000); // the link is lost and the parent reopens its mailbox
     let pm = w.mark(PARENT);
+    let attempts = w.nodes[PARENT].created.len();
     let i = w.add_impostor("evil", Role::Baby, &PSK_A, 0x71);
     w.impostor_greets(i, PARENT);
     let id = w.impostors[i].id.clone();
@@ -55,6 +59,11 @@ fn a_psk_holder_cannot_confirm_a_session_or_stop_a_pinned_parent() {
     );
     // The refused `here` was not answered: the attacker never got a confirmed session.
     assert!(w.impostors[i].peer.sess.peer_session().is_none());
+    assert_eq!(
+        w.nodes[PARENT].created.len(),
+        attempts,
+        "the impostor's frames start no attempt"
+    );
     // The attacker leaves, the real baby comes back and connects.
     w.remove_impostor(i);
     w.set_net(BABY, true);
@@ -62,6 +71,7 @@ fn a_psk_holder_cannot_confirm_a_session_or_stop_a_pinned_parent() {
     w.assert_both_connected();
 }
 
+// spec: pairing/secret-never-reached-the-baby
 #[test]
 fn after_the_window_the_raw_secret_is_never_sent_again_and_both_say_pair_again() {
     let mut w = windowed_pair();
@@ -101,4 +111,26 @@ fn a_baby_refuses_a_parent_pin_outside_its_invite_window() {
         "no pin after the invite expired"
     );
     assert_ne!(w.state(BABY), LinkState::Connected);
+}
+
+// spec: pairing/secret-never-reached-the-baby
+#[test]
+fn the_parent_asks_for_a_new_code_after_the_third_untagged_baby_envelope_and_not_the_second() {
+    // A parent whose secret was never acknowledged and whose invite window is over; the baby
+    // (here a PSK holder, since the real baby never pinned) answers without a pin tag.
+    let mut w = World::empty();
+    let mut parent = pinned_cfg(Role::Parent);
+    parent.pin_window_until_s = Some(1_000_100);
+    let p = w.add_node(parent);
+    w.start(p, 2);
+    w.input(p, LinkInput::WallClock { unix_s: 1_000_200 });
+    w.advance(1_000);
+    let mut baby = SealedPeer::new(Role::Baby, &PSK_A, 0x71);
+    let mut untagged = |w: &mut World| {
+        let here = baby.here();
+        w.inject_signal(p, "baby", here);
+        w.status(p).cause.as_deref() == Some("baby_unrecognised")
+    };
+    let flagged: Vec<bool> = (0..3).map(|_| untagged(&mut w)).collect();
+    assert_eq!(flagged, vec![false, false, true]);
 }

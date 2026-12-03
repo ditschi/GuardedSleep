@@ -29,6 +29,11 @@ pub(super) const PROBE_TONE_MS: u64 = 2_000;
 pub(super) const MEDIA_BLOCKED_AFTER: u32 = 3;
 pub(super) const FIRST_PAIRING_MISMATCHES: u32 = 2;
 pub(super) const ALERT_LOG_CAP: usize = 128;
+/// How many closed attempts each side remembers (`link-supervision`, "Answers name their offer"):
+/// signaling that names one of them is dropped, so a late frame of a failed attempt cannot
+/// replace or bind to the live one. Oldest first out; the list only drops frames, it never
+/// admits one.
+pub(super) const CLOSED_ATTEMPTS_REMEMBERED: usize = 8;
 /// The presence message (`here`): its content is only a tag; role, session and challenge travel in
 /// the authenticated envelope fields.
 pub(super) const HERE_MESSAGE: &str = r#"{"type":"here"}"#;

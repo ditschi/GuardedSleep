@@ -27,6 +27,7 @@ fn a_pinned_parent_trusts_the_attempt_only_after_the_baby_proof() {
     assert_eq!(w.count_events(PARENT, pm, is_connected), 1);
 }
 
+// spec: pairing/man-in-the-middle-keeps-cycling-the-parent
 #[test]
 fn a_tampered_baby_proof_is_no_contact_for_the_pinned_parent() {
     let (mut w, bm, pm) = restart_with_faulty_baby_proof(ProofFault::Corrupt);

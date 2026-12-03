@@ -22,6 +22,8 @@ impl Link {
         }
         // A level of exactly zero, or no number at all, is the microphone path giving nothing.
         self.track_mic_silence(!rms.is_finite() || rms == 0.0, out);
+        let threshold = self.audio.gate.params().threshold;
+        self.audio.activity.sample(self.clock(), rms, threshold);
         if let Some(change) = self.audio.gate.sample(self.clock(), rms) {
             self.on_gate_change(change, out);
         }

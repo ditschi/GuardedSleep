@@ -6,13 +6,16 @@ import org.guardedsleep.app.fixtures.setTurnServer
 import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.link.TalkGate
 import org.guardedsleep.app.link.buildIceConfig
+import org.guardedsleep.app.link.inviteUrls
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.StoredMailbox
 import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.PairingError
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TalkPermission
 import org.guardedsleep.app.ui.model.TalkUi
 import org.guardedsleep.app.ui.model.TalkUnavailable
@@ -153,6 +156,28 @@ class LinkControllerTest : LinkHarness() {
         // The core adds the relay's built-in STUN for a mailbox that sent none; a credential never
         // belongs to a STUN entry.
         assertTrue(net.attemptIce.flatten().all { e -> e.credential != null || e.username == null })
+    }
+
+    @Test
+    fun aDefaultPairingAsksOnlyItsOwnMailboxHostForStunAndTurn() {
+        // spec: signaling-relay/default-install
+        net.relay.iceFrame =
+            """{"type":"ice_servers","urls":["stun:fake.example:3478","turn:fake.example:3478"],""" +
+                """"username":"1999999999:abc","credential":"turn-cred-test-only","ttl":600}"""
+        pair()
+        await("an attempt was created") { net.attemptIce.isNotEmpty() }
+        val hosts =
+            net.attemptIce.flatten().flatMap { e -> e.urls.map { it.split(":")[1] } }.toSet()
+        assertEquals(setOf("fake.example"), hosts)
+    }
+
+    @Test
+    fun onlyLocalWithoutAnOwnRelayHasNoMailboxAndNoIceServer() {
+        // spec: signaling-relay/public-stun-not-chosen
+        val s = SettingsState(onlyLocal = true, signalingUrls = listOf(projectUrl))
+        assertTrue(inviteUrls(s).isEmpty())
+        val ice = buildIceConfig(null, null, false)
+        assertNull(ice.turnUrl)
     }
 
     @Test
@@ -352,18 +377,37 @@ class LinkControllerTest : LinkHarness() {
         assertEquals(LinkPhase.IDLE, parent.controller.parent.value.link.phase)
     }
 
-    @Test
-    fun wrongCodeFailsPairingWithoutSaving() {
+    /** A parent that submitted the baby's code with another key: a different room, so no peer. */
+    private fun parentWithAnotherCode(keyByte: Int): Unit2 {
         val baby = unit("baby", Role.BABY)
         val parent = unit("parent", Role.PARENT)
         baby.controller.startPairing()
         val other = JSONObject(baby.controller.pairing.value!!.codePayload!!)
-        other.put("k", org.guardedsleep.app.pairing.PairingPayload.b64(ByteArray(32) { 7 }))
+        other.put("k", PairingPayload.b64(ByteArray(32) { keyByte.toByte() }))
         parent.controller.submitPairingCode(other.toString())
+        return parent
+    }
+
+    // spec: pairing/wrong-code
+    @Test
+    fun wrongCodeFailsPairingWithoutSaving() {
+        val parent = parentWithAnotherCode(7)
         // Different PSK means a different room: nobody to talk to, nothing saved, nothing verified.
         scheduler.advanceBy(1500)
         assertTrue(!parent.store.exists())
         assertEquals(PairingPhase.CONNECTING, parent.controller.pairing.value?.phase)
+    }
+
+    // spec: pairing/baby-unreachable-during-pairing
+    @Test
+    fun theParentShowsUnreachableAt20000MsAndNotAt19999MsAndStoresNothing() {
+        val parent = parentWithAnotherCode(9)
+        scheduler.advanceBy(19_999)
+        assertEquals(null, parent.controller.pairing.value?.error)
+        assertEquals(PairingPhase.CONNECTING, parent.controller.pairing.value?.phase)
+        scheduler.advanceBy(1)
+        assertEquals(PairingError.UNREACHABLE, parent.controller.pairing.value?.error)
+        assertTrue(!parent.store.exists())
     }
 
     @Test

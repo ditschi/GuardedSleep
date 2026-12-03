@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 #[test]
 fn baby_stop_is_peer_stopped_for_the_parent_not_an_outage() {
+    // spec: link-supervision/baby-is-stopped-on-purpose
     let mut w = World::connected();
     w.advance(3_000);
     let m = w.mark(PARENT);
@@ -35,6 +36,7 @@ fn baby_stop_is_peer_stopped_for_the_parent_not_an_outage() {
 
 #[test]
 fn parent_stop_is_peer_stopped_for_the_baby_not_an_outage() {
+    // spec: link-supervision/parent-is-stopped-on-purpose
     let mut w = World::connected();
     w.advance(3_000);
     let m = w.mark(BABY);
@@ -214,6 +216,16 @@ fn a_stale_peer_stopped_acknowledgment_keeps_monitoring() {
 /// After 60 s the parent is at alarm level and has reported exactly one link loss since mark `m`
 /// (it does not check for `PeerStopped`).
 fn assert_escalation_continues(w: &mut World, m: usize) {
+    // Level 2 comes at the latest 62 s after the last contact.
+    let deadline = w
+        .status(PARENT)
+        .last_alive_ms
+        .expect("last contact is known")
+        + 62_000;
+    if deadline > w.now {
+        w.advance(deadline - w.now);
+    }
+    assert!(w.status(PARENT).level >= 2, "level 2 by last_alive + 62 s");
     w.advance(60_000);
     assert!(w.status(PARENT).level >= 2);
     assert_eq!(w.count_events(PARENT, m, is_link_lost), 1);
@@ -240,6 +252,8 @@ fn settle_connected(w: &mut World) {
 
 #[test]
 fn a_stored_stop_after_a_parent_restart_is_ignored() {
+    // spec: link-supervision/stored-stop-after-a-restart
+    // spec: link-supervision/stop-for-another-session
     // The baby stopped on purpose once; a relay kept the notice. The parent has restarted since,
     // so the notice names a session that no longer exists.
     let mut w = pair_with_open_mailboxes();
@@ -253,6 +267,7 @@ fn a_stored_stop_after_a_parent_restart_is_ignored() {
 
 #[test]
 fn a_stored_baby_stop_after_the_baby_restarted_is_ignored() {
+    // spec: link-supervision/stored-stop-from-a-retired-sender-session
     // The stop is delivered once and honoured; the baby starts again with a new session and the
     // pair verifies. When the link is lost later, the relay replays the old notice to the
     // unchanged parent: it names a retired baby session.
@@ -281,6 +296,7 @@ fn a_stored_stop_is_ignored_when_the_baby_restarted_before_it_was_delivered() {
 
 #[test]
 fn a_replayed_stop_changes_nothing() {
+    // spec: link-supervision/replayed-stop
     let mut w = parent_without_attempt();
     // New attempts cannot verify, so the baby's mailbox stays open for the stop.
     w.block_media = true;
@@ -303,6 +319,7 @@ fn a_replayed_stop_changes_nothing() {
 
 #[test]
 fn forged_stops_are_ignored_and_escalation_continues() {
+    // spec: link-supervision/relay-forges-a-stop
     let mut w = parent_without_attempt();
     let good = {
         // A genuine stop of the baby's current session, kept back.

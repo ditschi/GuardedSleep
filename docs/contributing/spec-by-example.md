@@ -16,7 +16,7 @@ New OpenSpec changes use the schema `spec-by-example` (`openspec/schemas/spec-by
 
 A test that proves a scenario carries `spec: <capability>/<scenario-slug>`: a comment in code, a `"spec"` field in a `gs-scenario` file. The slug is the scenario title in lowercase, every run of other characters than `a`–`z` and `0`–`9` replaced by one `-` ("Escalation off (failure)" → `escalation-off-failure`). The scan paths are listed in `openspec/config.yaml` (`test paths:`).
 
-`just spec-check` (in `just lint-text`) enforces markers for changes on the new schema and for changes with `x-spec-check: enforce` in their `.openspec.yaml`; older changes and the main specs are only counted until the audit changes (`complete-scenarios-<capability>`) backfill them. A marker that names no scenario, or a removed one, fails everywhere, and so does an open question in an active change's example map.
+`just spec-check` (in `just lint-text`) enforces markers (once a task outside section 0 of `tasks.md` is checked; before that the scenarios are only counted) for changes on the new schema and for changes with `x-spec-check: enforce` in their `.openspec.yaml`; older changes and the main specs are only counted until the audit changes (`complete-scenarios-<capability>`) backfill them. A marker that names no scenario, or a removed one, fails everywhere, and so does an open question in an active change's example map.
 
 ## Seams: where an acceptance test lives
 
@@ -34,6 +34,8 @@ The Kotlin DSL speaks the vocabulary of [`openspec/glossary.md`](../../openspec/
 ## Mutation testing (`just mutants [base]`)
 
 Run it locally at the end of a change; it is not part of `just test` or CI.
+
+The unmutated baseline runs without a time limit (only `GS_RUN_TIMEOUT` bounds the recipe), so a slow but passing baseline never aborts the run; each mutant then gets max(120 s, 3 × the baseline test time) before it counts as a timeout.
 
 - **Rust:** cargo-mutants on the functions changed since the merge base. A survivor in changed `guardedsleep-core` or `guardedsleep-relay` code fails the gate until a test kills it (boundary values first) or it is listed in `tools/mutants/equivalent.toml` with a proof that no input tells it apart, at least 10 characters. "Surely equivalent" is not a proof. Survivors elsewhere are reported.
 - **Kotlin:** PIT on the changed classes of `:platform` with the plain JUnit tests, report only; `SKIPPED: kotlin mutants needs <reason>` when it cannot run.

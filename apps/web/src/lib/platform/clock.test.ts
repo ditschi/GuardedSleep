@@ -14,6 +14,7 @@ describe("createClock", () => {
   });
 
   it("gives the same value when the wall clock jumps backwards, then follows it again", () => {
+    // spec: link-supervision/clock-runs-backwards-failure
     const { t, clock } = fake(1_700_000_005_000);
     expect(clock.elapsedMs()).toBe(1_700_000_005_000);
     t.wall -= 3_000;

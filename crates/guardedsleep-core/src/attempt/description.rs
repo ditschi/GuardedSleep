@@ -140,7 +140,8 @@ impl Attempt {
             sdp: description.sdp.to_owned(),
             re: match description.kind {
                 SdpType::Offer => self.cfg.reply_to.clone(),
-                SdpType::Answer => None,
+                // The answer names the offer it answers.
+                SdpType::Answer => self.sdp.remote_aid.clone(),
             },
         }
     }
@@ -158,6 +159,10 @@ impl Attempt {
     /// Whether both SDPs were exchanged (offer and answer set).
     pub(crate) fn sdp_exchanged(&self) -> bool {
         self.sdp.local.is_some() && self.sdp.remote.is_some()
+    }
+
+    pub(crate) fn own_aid(&self) -> &str {
+        &self.cfg.own_aid
     }
 
     pub(crate) fn remote_aid(&self) -> Option<&str> {

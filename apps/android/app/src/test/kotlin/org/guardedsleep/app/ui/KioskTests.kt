@@ -3,6 +3,8 @@
 package org.guardedsleep.app.ui
 
 import android.app.Activity
+import android.media.AudioManager
+import android.os.Vibrator
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,8 +36,11 @@ import org.guardedsleep.app.ui.screens.BabyKioskScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 /** The baby kiosk of `redesign-calm-ui` slice 5: marks, status line, confirmation, wake rows. */
 class KioskTests : ShotBase() {
@@ -102,6 +107,19 @@ class KioskTests : ShotBase() {
         show(c = kioskController(BabyMonitorState(link = link(LinkPhase.RECONNECTING, 3, 200_000))))
         assertEquals(listOf("frame"), marks())
         onNodeWithTag("baby_status").assertIsDisplayed()
+    }
+
+    @Test
+    fun aLongOutageShowsOnlyTheDimRedFrameWithoutSoundOrVibration() = runComposeUiTest {
+        // spec: link-supervision/baby-side-during-a-long-outage
+        val app = RuntimeEnvironment.getApplication()
+        val vibrator = shadowOf(app.getSystemService(Vibrator::class.java))
+        show(c = kioskController(BabyMonitorState(link = link(LinkPhase.RECONNECTING, 3, 900_000))))
+        assertEquals(listOf("frame"), marks())
+        assertFalse("no vibration", vibrator.isVibrating)
+        // A played alarm would take audio focus first.
+        val audio = shadowOf(app.getSystemService(AudioManager::class.java))
+        assertNull("no sound is played", audio.lastAudioFocusRequest)
     }
 
     @Test

@@ -163,7 +163,13 @@ impl World {
             .clone();
         let payload = msg["payload"].clone();
         self.server_signal_log.push((from.clone(), payload.clone()));
-        self.record_sent(n, &payload);
+        let ty = self.record_sent(n, &payload);
+        let rule = ty.as_deref().and_then(|t| {
+            self.signal_faults
+                .iter()
+                .find(|f| f.from == n && f.message == t)
+                .map(|f| f.delay_ms)
+        });
         let to = msg["to"].as_str().unwrap_or("").to_owned();
         if let Some(i) = self.impostors.iter().position(|im| im.id == to) {
             self.impostors[i].inbox.push(payload);
@@ -174,24 +180,34 @@ impl World {
                 .as_ref()
                 .is_some_and(|c| c.client_id == to && *s != sock)
         });
-        if let Some(t) = target {
-            self.server_to_node(
-                t,
-                json!({ "type": "signal", "from": from, "payload": payload }),
-            );
+        let Some(t) = target else { return };
+        let frame = json!({ "type": "signal", "from": from, "payload": payload });
+        match rule {
+            // Lost on the way.
+            Some(None) => {}
+            // Late: delivered to the same socket after `ms`, unless its owner left it by then.
+            Some(Some(ms)) => {
+                let input = LinkInput::MailboxFrame {
+                    id: 0,
+                    bytes: frame.to_string(),
+                };
+                let to_node = self.conns[t].as_ref().map_or(n, |c| c.node);
+                self.delayed.push((self.now + ms, to_node, t, input));
+            }
+            None => self.server_to_node(t, frame),
         }
     }
 
     /// What the test sees of a node's sealed signals: the decrypted message next to the payload.
-    fn record_sent(&mut self, n: usize, payload: &Value) {
+    fn record_sent(&mut self, n: usize, payload: &Value) -> Option<String> {
         let psk = decode_psk(&self.nodes[n].cfg.psk_b64url).expect("psk");
-        let Some(message) = seal_key(&psk).and_then(|k| decode_message(&k, payload)) else {
-            return;
-        };
-        if let Some(t) = message["type"].as_str() {
-            self.nodes[n].sent_signal_types.push(t.to_owned());
+        let message = seal_key(&psk).and_then(|k| decode_message(&k, payload))?;
+        let ty = message["type"].as_str().map(str::to_owned);
+        if let Some(t) = &ty {
+            self.nodes[n].sent_signal_types.push(t.clone());
         }
         self.nodes[n].sent.push((message, payload.clone()));
+        ty
     }
 
     fn members_of(&self, role: Role) -> usize {

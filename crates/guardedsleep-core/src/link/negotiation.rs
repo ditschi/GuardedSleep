@@ -21,6 +21,10 @@ impl Link {
         payload: SignalPayload,
         out: &mut Vec<LinkAction>,
     ) {
+        // Signaling of a closed attempt is dropped, silently, before it touches any state.
+        if self.names_a_closed_attempt(&payload) {
+            return;
+        }
         if !matches!(payload, SignalPayload::StopNotice) {
             // The peer answered (or went on): nothing to resend.
             self.env.resend = None;
@@ -38,6 +42,15 @@ impl Link {
             SignalPayload::IceBundle { aid, candidates } => {
                 self.add_remote_candidates(aid, candidates, out)
             }
+        }
+    }
+
+    fn names_a_closed_attempt(&self, payload: &SignalPayload) -> bool {
+        match payload {
+            SignalPayload::Sdp { aid, .. }
+            | SignalPayload::Ice { aid, .. }
+            | SignalPayload::IceBundle { aid, .. } => self.is_closed_aid(aid),
+            SignalPayload::RequestOffer { .. } | SignalPayload::StopNotice => false,
         }
     }
 
@@ -174,7 +187,9 @@ impl Link {
             if !self.adopt_offer(origin, aid, re.as_deref(), out) {
                 return;
             }
-        } else if !is_baby_answer(self.cfg.role, sdp_type) {
+        } else if !is_baby_answer(self.cfg.role, sdp_type)
+            || !self.answers_live_offer(re.as_deref())
+        {
             return;
         }
         self.apply_remote_description(aid, sdp_type, sdp, out);
@@ -198,6 +213,13 @@ impl Link {
         let own = self.attempt_id_for_offer(re);
         self.create_attempt(AttemptIds { own, remote: None }, false, out);
         true
+    }
+
+    /// Baby: the answer names the offer of the live attempt. No fallback for an answer without
+    /// `re` (`link-supervision`, "Answers name their offer").
+    fn answers_live_offer(&self, re: Option<&str>) -> bool {
+        let live = self.flow.live.as_ref();
+        matches!((live, re), (Some(l), Some(re)) if l.attempt.own_aid() == re)
     }
 
     fn is_from_baby(&self, origin: &Origin) -> bool {

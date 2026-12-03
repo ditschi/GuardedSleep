@@ -1,8 +1,7 @@
 //! The DTLS fingerprint binding of an attempt.
 
 use crate::common::*;
-use crate::support::joined_link;
-use guardedsleep_core::envelope::MessageClass;
+use crate::support::parent_with_an_unverified_attempt;
 use guardedsleep_core::link::{Link, LinkAction, LinkEvent, LinkInput, LinkState};
 use guardedsleep_core::protocol::Role;
 use serde_json::json;
@@ -70,17 +69,10 @@ fn the_dtls_requirement_can_be_switched_off_for_platforms_without_stats() {
 /// Hand-driven parent that receives `offer_sdp` from the baby and answers; returns the actions of
 /// the DataChannel open.
 fn parent_with_offer(offer_sdp: &str, answer_sdp: &str) -> (Link, Vec<LinkAction>) {
-    let (mut link, _) = joined_link(Role::Parent, "p");
     // The baby confirms its session first, as a real one would; then it offers.
-    let mut baby = SealedPeer::new(Role::Baby, &PSK_A, 21);
-    handshake(&mut link, 3, &mut baby, "b");
-    let offer = baby.say(
-        MessageClass::Description,
-        &json!({"type":"sdp","aid":"1f2e3d4c5b6a79880918273645546372",
-            "sdp":{"type":"offer","sdp":offer_sdp}}),
-    );
-    link.handle(4, signal_frame("b", &offer));
-    let attempt = link.live_attempt().expect("parent created an attempt");
+    let offer = json!({"type":"sdp","aid":"1f2e3d4c5b6a79880918273645546372",
+        "sdp":{"type":"offer","sdp":offer_sdp}});
+    let (mut link, _, attempt) = parent_with_an_unverified_attempt(&offer);
     link.handle(
         5,
         LinkInput::AttemptLocalDescription {
@@ -114,6 +106,21 @@ fn failed_reason(acts: &[LinkAction]) -> Option<String> {
         } => Some(reason.clone()),
         _ => None,
     })
+}
+
+// spec: pairing/only-a-hidden-fingerprint
+#[test]
+fn an_offer_whose_only_fingerprint_is_hidden_in_another_line_fails_as_fingerprint_invalid() {
+    let answer = format!(
+        "v=0\r\nm=audio 9 X 1\r\na=recvonly\r\nm=audio 9 X 1\r\na=sendonly\r\n{}\r\n",
+        fp_line(0x40)
+    );
+    let hidden_only = format!(
+        "v=0\r\ns={}\r\nm=audio 9 X 1\r\na=sendonly\r\nm=audio 9 X 1\r\na=recvonly\r\n",
+        fp_line(0x10)
+    );
+    let (_, acts) = parent_with_offer(&hidden_only, &answer);
+    assert_eq!(failed_reason(&acts).as_deref(), Some("fingerprint_invalid"));
 }
 
 #[test]
@@ -157,6 +164,7 @@ fn ambiguous_or_hidden_sdp_fingerprints_fail_the_attempt_as_fingerprint_invalid(
     assert_eq!(failed_reason(&acts).as_deref(), Some("fingerprint_invalid"));
 }
 
+// spec: pairing/dtls-runs-against-another-certificate
 #[test]
 fn a_matching_proof_with_a_dtls_fingerprint_that_differs_from_the_sdp_does_not_verify() {
     // The parent sees a valid-looking offer; the platform reports another certificate.

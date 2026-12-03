@@ -140,6 +140,7 @@
         "safety": {
           "body": "Mantenga este dispositivo en el cargador, sobre una superficie estable y fuera del alcance del niño. No use un dispositivo con la batería hinchada o dañada."
         },
+        "parentSinglePointOfFailure": "Las alertas de este bebé llegan solo a este dispositivo. Manténgalo cargado, cerca y con el sonido activado.",
         "chargingTip": "Consejo: si este dispositivo tiene la opción \"activar la pantalla al conectar el cargador\", desactívela para que la pantalla siga apagada.",
         "deviceCheck": {
           "checking": "Comprobando este dispositivo…",
@@ -310,6 +311,7 @@
       },
       "parent": {
         "allQuietSince": "Todo tranquilo desde las {time}",
+        "roomActiveSince": "Actividad en la habitación desde {time}",
         "soundSince": "Sonido detectado · desde las {time}",
         "soundAt": "Sonido a las {time} · duró {duration}",
         "soundSnoozed": "Sonido a las {time} · alertas de ruido en pausa",

@@ -22,6 +22,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.LocalUiEnv
+import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PeerStatusUi
@@ -30,6 +31,7 @@ import org.guardedsleep.app.ui.model.TalkEnd
 import org.guardedsleep.app.ui.model.TalkUi
 import org.guardedsleep.app.ui.model.TalkUnavailable
 import org.guardedsleep.app.ui.model.Theme
+import org.guardedsleep.app.ui.screens.BabyMonitorScreen
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.junit.Assert.assertTrue
@@ -66,6 +68,42 @@ class MonitorTests : ShotBase() {
         show { ParentMonitorScreen(c, {}) }
         headline(str(R.string.native_ui_parent_all_quiet_since, "").trim())
         onNodeWithTag("parent_strip_alert_line").assertIsDisplayed()
+    }
+
+    // spec: audio-monitoring/parent-sees-room-activity
+    @Test
+    fun roomActivityLineShowsWhileTheRoomIsActive() = runComposeUiTest {
+        val c = connected(ParentMonitorState(roomActiveSinceWallMs = WALL - 120_000L))
+        show { ParentMonitorScreen(c, {}) }
+        onNodeWithTag("room_activity").assertIsDisplayed()
+    }
+
+    // spec: audio-monitoring/noise-alert-takes-precedence
+    @Test
+    fun aRunningNoiseAlertHidesTheRoomActivityLine() = runComposeUiTest {
+        val c =
+            connected(
+                ParentMonitorState(
+                    noiseAlertActive = true,
+                    noiseSinceWallMs = WALL - 5_000L,
+                    roomActiveSinceWallMs = WALL - 120_000L,
+                )
+            )
+        show { ParentMonitorScreen(c, {}) }
+        onNodeWithTag("room_activity").assertDoesNotExist()
+    }
+
+    // spec: audio-monitoring/baby-shows-nothing
+    @Test
+    fun theBabyScreenNeverShowsRoomActivity() = runComposeUiTest {
+        // The baby hears loud sound; its screen still has no room-activity line.
+        val c =
+            FakeAppController(
+                app = BabyApp,
+                baby = BabyMonitorState(link = Connected, micLevel = 0.5f),
+            )
+        show { BabyMonitorScreen(c, onSettings = {}) }
+        onNodeWithTag("room_activity").assertDoesNotExist()
     }
 
     @Test

@@ -100,3 +100,32 @@ fn a_set_survives_a_reconnect_and_ice_servers_before_the_welcome_are_ignored() {
             .is_some()
     );
 }
+
+#[test]
+fn default_install_asks_only_the_project_server_for_stun_and_turn() {
+    // spec: signaling-relay/default-install
+    let mut c = cfg(Role::Baby);
+    c.mailboxes = vec![relay("wss://gs.project.test/signaling")];
+    c.project_host = Some("gs.project.test".into());
+    let mut l = Link::new(c).unwrap();
+    l.handle(0, LinkInput::Start { entropy: 42 });
+    join_all(&mut l, at(1_000), &[0]);
+    frame(&mut l, at(1_000), 0, turn("gs.project.test", "100:a", 600));
+    let list = clocked(&mut l, at(2_000)).ice_servers();
+    assert!(!list.is_empty());
+    for url in list.iter().flat_map(|s| s.urls.iter()) {
+        let host = url.split(':').nth(1).unwrap();
+        assert_eq!(host, "gs.project.test", "{url}");
+    }
+}
+
+#[test]
+fn only_local_without_an_own_relay_offers_no_stun_or_turn() {
+    // spec: signaling-relay/public-stun-not-chosen
+    let mut c = only_local_cfg(Role::Baby);
+    c.mailboxes = vec![relay("wss://gs.project.test/signaling")];
+    let mut l = Link::new(c).unwrap();
+    let a = l.handle(0, LinkInput::Start { entropy: 42 });
+    assert!(opened(&a).is_empty(), "{:?}", opened(&a));
+    assert!(clocked(&mut l, at(1_000)).ice_servers().is_empty());
+}

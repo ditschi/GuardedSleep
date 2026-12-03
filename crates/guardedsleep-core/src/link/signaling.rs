@@ -279,11 +279,13 @@ impl Link {
     }
 
     fn on_server_error(&mut self, id: MailboxId, code: &str, out: &mut Vec<LinkAction>) {
-        if code == "UNSUPPORTED_PROTOCOL" {
-            self.on_unsupported_protocol(id, out);
-        } else {
+        match code {
+            "UNSUPPORTED_PROTOCOL" => self.on_unsupported_protocol(id, out),
+            // The relay refused one send for want of a target; the mailbox is healthy and the
+            // next send goes out, so nothing closes and no state changes.
+            "SIGNAL_TARGET_REQUIRED" => {}
             // Retryable at the signaling layer (BABY_TAKEN, PARENT_CAP, rate limits, ...).
-            self.signaling_down(id, true, out);
+            _ => self.signaling_down(id, true, out),
         }
     }
 

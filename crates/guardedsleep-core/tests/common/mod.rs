@@ -22,7 +22,7 @@ pub use guardedsleep_core::testing::{
 #[allow(unused_imports)]
 pub use scenario::{loud, noise_alerts, quiet, snooze_for};
 #[allow(unused_imports)]
-pub use world::{Dtls, Impostor, Node, ProofFault, World};
+pub use world::{Dtls, Impostor, Node, ProofFault, SignalFault, World};
 
 pub const PSK_A: [u8; 32] = [7; 32];
 pub const PSK_B: [u8; 32] = [9; 32];

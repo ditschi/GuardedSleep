@@ -15,6 +15,15 @@ pub fn named_pair(name: &str) -> World {
     w
 }
 
+/// The config of a device that holds a pinned parent secret.
+pub fn pinned_cfg(role: Role) -> LinkConfig {
+    let mut c = cfg(role, &PSK_A);
+    c.pinned_parent = Some(ParentSecret {
+        bytes: vec![0x33; 32],
+    });
+    c
+}
+
 /// The distinct secrets a node was told to persist. `ParentPinned` repeats with every resend
 /// while unacknowledged and once more on the acknowledgement; the secret is the same each time.
 pub fn pinned(w: &World, n: usize) -> Vec<ParentSecret> {

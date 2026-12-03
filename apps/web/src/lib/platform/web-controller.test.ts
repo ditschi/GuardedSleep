@@ -146,7 +146,11 @@ describe("WebController: pairing", () => {
   const rejected: Array<[string, string]> = [
     ["not json at all", "not_our_code"],
     ['{"v":3,"k":"AAAA', "incomplete_paste"],
+    ["   ", "incomplete_paste"],
   ];
+  // spec: pairing/cut-off-paste
+  // spec: pairing/empty-paste
+  // spec: pairing/foreign-qr-code
   it.each(rejected)("parent: %s is rejected as %s", (text, error) => {
     const t = setup();
     t.controller.chooseRole("parent");
@@ -165,6 +169,7 @@ describe("WebController: pairing", () => {
     expect(get(t.controller.pairing)).toMatchObject({ phase: "failed", error: "expired" });
   });
 
+  // spec: pairing/baby-unreachable-during-pairing
   it("parent: connects with the invite's relay and shows 'unreachable' after 20 s", async () => {
     const t = setup();
     t.controller.chooseRole("parent");
@@ -179,9 +184,9 @@ describe("WebController: pairing", () => {
     await flush();
     expect(t.media.requests[0]).toEqual({ role: "parent", ice: [] });
     expect(t.core.configs[0]?.mailboxes).toEqual([{ kind: "relay", url: "wss://other.example" }]);
-    t.time.advance(19_000);
+    t.time.advance(19_999);
     expect(get(t.controller.pairing)?.error).toBeNull();
-    t.time.advance(2_000);
+    t.time.advance(1);
     expect(get(t.controller.pairing)).toMatchObject({ phase: "connecting", error: "unreachable" });
   });
 

@@ -93,6 +93,7 @@ fn parse_heartbeat(o: &Map<String, Value>) -> Option<DataMessage> {
         battery: opt_number_in(o, "battery", UNIT_INTERVAL)?,
         rms: opt_number_in(o, "rms", UNIT_INTERVAL)?,
         loud: opt_bool(o, "loud")?.unwrap_or(false),
+        active: opt_bool(o, "active")?.unwrap_or(false),
     })
 }
 

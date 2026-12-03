@@ -262,7 +262,7 @@ ac12() {
 	code="$(read_baby_code)" || code=""
 	[[ "$code" == \{* ]] || fail AC-12 "the baby's code could not be read from the screen"
 	# For the host log canary only; deleted by local-gate.sh after the scan.
-	(umask 077 && mkdir -p -m 700 "$SECRET_DIR" && printf '%s' "$code" >"$SECRET_DIR/code")
+	(umask 077 && mkdir -p "$SECRET_DIR" && printf '%s' "$code" >"$SECRET_DIR/code")
 	# Owned by the repository's owner (rootful Docker runs this as root), or the host cannot read or delete it.
 	chown -R "$(stat -c '%u:%g' "$ROOT")" "$SECRET_DIR" 2>/dev/null || true
 	maestro_run "$PARENT" journey-parent-pair.yaml "CODE=$code" || {
@@ -552,6 +552,8 @@ ac10_side b "$PARENT" "parent Wi-Fi flap"
 ac11
 
 # --- AC-4: killing the baby process raises "connection lost" ---------------------------------
+# spec: link-supervision/os-kills-the-baby-process (link_lost within ALARM_AFTER_MS + 2 s, below the
+# 75 s bound; level 3 at 180 s is proven in the core by "Long outage")
 T_KILL="$(device_now_ms "$BABY")"
 adb -s "$BABY" shell am force-stop "$PKG"
 wait_event_after "$PARENT" 'alert .*kind=link_lost' "$T_KILL" $(((ALARM_AFTER_MS + 15000) / 1000)) || fail AC-4 "no link_lost alert"

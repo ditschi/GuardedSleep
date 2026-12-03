@@ -15,6 +15,11 @@ impl Attempt {
         self.heartbeat.loud = loud;
     }
 
+    /// Baby: whether the room is active, for outgoing heartbeats.
+    pub fn set_heartbeat_active(&mut self, active: bool) {
+        self.heartbeat.active = active;
+    }
+
     pub fn tick(&mut self, now: MonoMs) -> Vec<AttemptEvent> {
         self.life.now = now;
         let mut out = Vec::new();
@@ -56,6 +61,7 @@ impl Attempt {
                 battery: None,
                 rms: self.heartbeat.rms,
                 loud: self.heartbeat.loud,
+                active: self.heartbeat.active,
             },
         )));
     }

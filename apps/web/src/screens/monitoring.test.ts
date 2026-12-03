@@ -12,6 +12,9 @@ import {
   parentController,
   resetScreenAfterEach,
 } from "../test/screen-fixtures";
+import { get } from "svelte/store";
+import { locale } from "../lib/i18n/store";
+import { formatClock } from "../lib/ui/format";
 import { durationOf, elapsedAt } from "../lib/time";
 
 resetScreenAfterEach();
@@ -513,5 +516,53 @@ describe("pause undo", () => {
     await fireEvent.click(await screen.findByTestId("alert_snooze_10"));
     await screen.findByTestId("parent_headline");
     expect(screen.queryByTestId("parent_pause_snackbar")).toBeNull();
+  });
+});
+
+describe("room activity on the monitor", () => {
+  const activeSince = (): number => Date.now() - 120_000;
+
+  async function openActive(since: number = activeSince()) {
+    const c = parentController();
+    c.parent.update((p) => ({ ...p, roomActiveSinceWallMs: since }));
+    open("/parent", c);
+    const line = await screen.findByTestId("room_activity");
+    return { c, line };
+  }
+
+  // spec: audio-monitoring/parent-sees-room-activity
+  it("shows the calm line instead of 'All quiet' and plays no alert sound", async () => {
+    const since = activeSince();
+    const { c, line } = await openActive(since);
+    // Selected by id; the time is built with the formatter the screen uses, not matched as copy.
+    expect(line).toHaveTextContent(formatClock(since, get(locale)));
+    expect(screen.queryByTestId("parent_headline")).toBeNull();
+    expect(c.calls.map((x) => x[0])).not.toContain("stopAlertSound");
+  });
+
+  // spec: audio-monitoring/noise-alert-takes-precedence
+  it("hides the line while a noise alert runs", async () => {
+    const { c } = await openActive();
+    c.parent.update((p) => ({ ...p, noiseAlertActive: true, noiseSinceWallMs: Date.now() }));
+    await screen.findByTestId("alert_stop_sound");
+    expect(screen.queryByTestId("room_activity")).toBeNull();
+  });
+
+  // spec: audio-monitoring/activity-ends-with-the-link
+  it("drops the line when the link is lost", async () => {
+    const { c } = await openActive();
+    c.parent.update((p) => ({
+      ...p,
+      roomActiveSinceWallMs: null,
+      link: link({ phase: "reconnecting" }),
+    }));
+    await waitFor(() => expect(screen.queryByTestId("room_activity")).toBeNull());
+  });
+
+  // spec: audio-monitoring/baby-shows-nothing
+  it("never shows the line on the baby screen", async () => {
+    open("/baby", babyController());
+    await screen.findByTestId("baby_status");
+    expect(screen.queryByTestId("room_activity")).toBeNull();
   });
 });

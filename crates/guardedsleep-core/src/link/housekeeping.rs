@@ -49,7 +49,9 @@ impl Link {
         let shown = self.sound_level_visible();
         let rms = shown.then(|| round4(self.audio.gate.last_rms()));
         let loud = shown && self.audio.gate.is_loud();
+        let active = shown && self.audio.activity.is_active(self.clock());
         if let Some(l) = self.flow.live.as_mut() {
+            l.attempt.set_heartbeat_active(active);
             l.attempt.set_heartbeat_rms(rms);
             l.attempt.set_heartbeat_loud(loud);
         }

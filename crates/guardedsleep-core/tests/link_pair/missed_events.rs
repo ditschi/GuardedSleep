@@ -5,6 +5,7 @@ use guardedsleep_core::link::{LinkEvent, LinkInput};
 
 #[test]
 fn missed_events_after_an_outage_cover_the_whole_gap() {
+    // spec: link-supervision/noise-during-a-fully-covered-outage
     let mut w = World::connected();
     w.advance(3_000);
     w.set_net(BABY, false);
@@ -61,6 +62,7 @@ fn missed_events_report_zero_complete_for_a_quiet_outage_with_continuous_samples
 
 #[test]
 fn missed_events_without_any_samples_during_the_outage_are_incomplete() {
+    // spec: link-supervision/no-samples-at-all-failure
     let mut w = World::connected();
     quiet(&mut w, 2_000);
     w.outage(BABY, 40_000, 30_000);
@@ -93,6 +95,7 @@ fn missed_events_gap_is_reset_per_outage() {
 
 #[test]
 fn missed_events_after_a_baby_restart_are_incomplete() {
+    // spec: link-supervision/baby-process-restarted-during-the-outage
     let mut w = World::connected();
     w.nodes[PARENT].events.clear();
     w.set_net(PARENT, false);

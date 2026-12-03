@@ -137,30 +137,41 @@ fun elapsedToWall(atElapsedMs: Long, elapsedNow: Long, wallNow: Long): Long =
 
 /** What the monitor's hero line says; the screen maps it to words. */
 sealed interface Headline {
-    data class LastHeard(val atWallMs: Long) : Headline
+    /** Not connected: the last contact, none yet, or a microphone that delivers only silence. */
+    sealed interface NoContactKind : Headline
 
-    data object NoContact : Headline
+    /** A running noise event. */
+    sealed interface SoundKind : Headline
+
+    /** Connected, no running sound: room activity, quiet since, the last sound, monitoring. */
+    sealed interface CalmKind : Headline
+
+    data class LastHeard(val atWallMs: Long) : NoContactKind
+
+    data object NoContact : NoContactKind
 
     /** The baby device's microphone delivers only silence: never "All quiet". */
-    data object CantHear : Headline
+    data object CantHear : NoContactKind
 
     /** A running noise event while noise alerts are paused. */
-    data class SoundPaused(val sinceWallMs: Long) : Headline
+    data class SoundPaused(val sinceWallMs: Long) : SoundKind
 
-    data class SoundSince(val sinceWallMs: Long) : Headline
+    data class SoundSince(val sinceWallMs: Long) : SoundKind
 
-    data class AllQuiet(val sinceWallMs: Long) : Headline
+    data class RoomActive(val sinceWallMs: Long) : CalmKind
 
-    data class SoundAt(val atWallMs: Long, val durationMs: Long) : Headline
+    data class AllQuiet(val sinceWallMs: Long) : CalmKind
 
-    data object Monitoring : Headline
+    data class SoundAt(val atWallMs: Long, val durationMs: Long) : CalmKind
+
+    data object Monitoring : CalmKind
 }
 
 /**
  * The hero line, in this order: not connected, microphone silent, a running sound (paused or not),
- * quiet since, the last sound, plain monitoring. Never "All quiet" while disconnected, while the
- * microphone is silent or after a recovery whose report is incomplete (the model leaves
- * `quietSinceWallMs` null then). The web client's `headlineOf` has the same order.
+ * room activity, quiet since, the last sound, plain monitoring. Never "All quiet" while
+ * disconnected, while the microphone is silent or after a recovery whose report is incomplete (the
+ * model leaves `quietSinceWallMs` null then). The web client's `headlineOf` has the same order.
  */
 fun headlineOf(p: ParentMonitorState, elapsedNow: Long, wallNow: Long): Headline {
     val connected = p.link.phase == LinkPhase.CONNECTED
@@ -173,6 +184,9 @@ fun headlineOf(p: ParentMonitorState, elapsedNow: Long, wallNow: Long): Headline
         val since = p.noiseSinceWallMs ?: wallNow
         val paused = (p.snoozedUntilWallMs ?: 0L) > wallNow
         return if (paused) Headline.SoundPaused(since) else Headline.SoundSince(since)
+    }
+    p.roomActiveSinceWallMs?.let {
+        return Headline.RoomActive(it)
     }
     p.quietSinceWallMs?.let {
         return Headline.AllQuiet(it)

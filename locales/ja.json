@@ -140,6 +140,7 @@
         "safety": {
           "body": "この端末は充電器につないだまま、安定した場所に、お子さんの手が届かないように置いてください。バッテリーが膨らんだり傷んだりした端末は使わないでください。"
         },
+        "parentSinglePointOfFailure": "この赤ちゃんの通知は、この端末にだけ届きます。充電したまま、近くに置き、音をオンにしておいてください。",
         "chargingTip": "ヒント：この端末に「充電時に画面を点灯」の設定がある場合は、画面が暗いままになるようオフにしてください。",
         "deviceCheck": {
           "checking": "この端末を確認しています…",
@@ -310,6 +311,7 @@
       },
       "parent": {
         "allQuietSince": "{time}からずっと静かです",
+        "roomActiveSince": "{time}から部屋で動きがあります",
         "soundSince": "音を検知 · {time}から",
         "soundAt": "{time}に音 · {duration}続きました",
         "soundSnoozed": "{time}に音 · 音のアラートは一時停止中",

@@ -110,8 +110,13 @@ _mutants base:
       rm -rf "$out/mutants.out"
       # One workspace run: --in-diff limits it to the changed functions of every affected package.
       # Exit 0: all caught or nothing to test, 2: survivors, 3: timeouts; the gate decides on 2 and 3.
+      # No --timeout: it would also bound the unmutated baseline, and a slow but passing baseline (the
+      # sim seed sweep on a loaded machine) aborts the whole run with exit 4. Without it the baseline is
+      # unbounded (GS_RUN_TIMEOUT bounds the recipe) and each mutant gets max(120 s, 3 x baseline).
+      # https://mutants.rs/timeouts.html and
+      # https://github.com/sourcefrog/cargo-mutants/blob/v27.1.0/src/timeouts.rs
       status=0
-      cargo mutants --workspace --in-diff <(git diff "$mb") --timeout 120 --output "$out" "${excludes[@]}" || status=$?
+      cargo mutants --workspace --in-diff <(git diff "$mb") --minimum-test-timeout 120 --timeout-multiplier 3 --output "$out" "${excludes[@]}" || status=$?
       case "$status" in 0|2|3) ;; *) echo "FAILED: cargo mutants exited with $status" >&2; exit 1 ;; esac
       if [ -f "$out/mutants.out/outcomes.json" ]; then outcomes=(--outcomes "$out/mutants.out/outcomes.json"); fi
     fi
@@ -136,7 +141,7 @@ _mutants base:
     fi
     exit "$rust"
 
-# Scenario markers: enforced changes need a marked test per scenario, stale markers and open example-map
+# Scenario markers: enforced changes need a marked test per scenario once a task outside section 0 is checked, stale markers and open example-map
 # questions fail everywhere (scripts/lib/spec-check.mjs; runbook in docs/ci-gates.md, row text-lint).
 spec-check:
     node scripts/lib/spec-check.mjs
@@ -198,11 +203,17 @@ _code-health-setup:
     set -euo pipefail
     source scripts/lib/require.sh
     command -v uv >/dev/null 2>&1 || gs_unmet code-health uv
-    py=target/code-health/venv/bin/python
-    [ -x "$py" ] || uv venv --python 3.12 target/code-health/venv
+    venv=target/code-health/venv
+    py=$venv/bin/python
+    # A venv restored from the CI target cache can keep bin/python without pyvenv.cfg; uv then
+    # resolves the system interpreter (/usr, externally managed) and refuses to install.
+    if ! { [ -x "$py" ] && [ -f "$venv/pyvenv.cfg" ]; }; then
+      rm -rf "$venv"
+      uv venv --python 3.12 "$venv"
+    fi
     # `pip sync` removes ai-health again (it is not in the lock), so both steps run only when a pin changed.
-    stamp=target/code-health/venv/pins.sha256
-    if ! { [ -x target/code-health/venv/bin/aihealth ] && sha256sum --quiet -c "$stamp" 2>/dev/null; }; then
+    stamp=$venv/pins.sha256
+    if ! { [ -x "$venv/bin/aihealth" ] && sha256sum --quiet -c "$stamp" 2>/dev/null; }; then
       uv pip sync --python "$py" --require-hashes tools/code-health/aihealth.lock.txt
       uv pip install --python "$py" --no-deps -r tools/code-health/aihealth.in
       sha256sum tools/code-health/aihealth.lock.txt tools/code-health/aihealth.in > "$stamp"

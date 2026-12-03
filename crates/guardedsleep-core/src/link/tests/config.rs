@@ -32,6 +32,10 @@ fn a_project_host_must_be_a_lower_case_dns_name() {
 
 #[test]
 fn config_validation_enforces_interval_and_liveness_invariants() {
+    // spec: link-supervision/link-without-a-psk
+    // spec: link-supervision/heartbeat-interval-bounds
+    // spec: link-supervision/alarm-at-the-level-3-threshold
+    // spec: link-supervision/alarm-too-close-to-liveness
     let ok = |interval: u64, alarm: u64| {
         let mut c = cfg(Role::Baby);
         c.heartbeat_interval_ms = interval;
@@ -93,6 +97,7 @@ fn liveness_is_twice_the_interval_plus_five_seconds() {
 
 #[test]
 fn construction_needs_a_32_byte_seed() {
+    // spec: link-supervision/missing-seed
     for bad in [0usize, 1, 31, 33, 64] {
         let c = LinkConfig::with_defaults(Role::Baby, encode_psk(&[3u8; 32]), &vec![1u8; bad]);
         assert_eq!(Link::new(c).err(), Some(ConfigError::InvalidSeed), "{bad}");

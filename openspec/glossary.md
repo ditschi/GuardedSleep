@@ -15,6 +15,7 @@ An action the driver does not support fails as "unsupported action: <name>" and 
 | talk         | `talks`             | The parent presses push-to-talk. Not supported by the JVM driver yet.                     |
 | noise level  | `hearsNoise`        | The baby's microphone hears noise at a given level.                                       |
 | noise stops  | `noiseStops`        | The baby's microphone hears the quiet room again.                                         |
+| short sounds | `hearsShortSounds`  | The baby hears short repeated sounds for a duration, each far below any noise hold time.  |
 | network down | `networkDown`       | One device loses its network; every live connection fails and none is made.               |
 | network up   | `networkUp`         | The device's network is back; the cores' next attempts connect.                           |
 | network drop | `losesNetwork`      | The device's network is off for a duration (time passes), then back.                      |
@@ -25,16 +26,22 @@ An action the driver does not support fails as "unsupported action: <name>" and 
 
 ## Observations
 
-| Term               | DSL                   | Meaning                                                                           |
-| ------------------ | --------------------- | --------------------------------------------------------------------------------- |
-| link phase         | `sees`                | The device shows the given link phase (connecting, reconnecting, connected, ...). |
-| link phase, later  | `eventuallySees`      | The device shows the given phase within a time limit.                             |
-| link level         | `seesLevel`           | The device shows the given escalation level (0 to 3).                             |
-| link-lost alarm    | `hasLinkLostAlarm`    | The parent raised the link-lost alarm.                                            |
-| no alarm           | `hasNoAlarm`          | The parent raised no link-lost alarm.                                             |
-| link restored      | `seesLinkRestored`    | The parent shows that the link is back and how long it was down.                  |
-| noise alert        | `seesNoiseAlert`      | The parent shows a noise alert.                                                   |
-| pairing verified   | `seesPairingVerified` | The device has a verified link to its paired peer.                                |
-| failure or warning | `seesWarning`         | The device shows a terminal failure or a security warning.                        |
-| talk state         | `seesTalk`            | The parent's talk button is in the given state.                                   |
-| peer stopped       | `seesPeerStopped`     | The device shows that the peer stopped on purpose, not that the link was lost.    |
+| Term               | DSL                           | Meaning                                                                           |
+| ------------------ | ----------------------------- | --------------------------------------------------------------------------------- |
+| link phase         | `sees`                        | The device shows the given link phase (connecting, reconnecting, connected, ...). |
+| link phase, later  | `eventuallySees`              | The device shows the given phase within a time limit.                             |
+| link level         | `seesLevel`                   | The device shows the given escalation level (0 to 3).                             |
+| link-lost alarm    | `hasLinkLostAlarm`            | The parent raised the link-lost alarm.                                            |
+| no alarm           | `hasNoAlarm`                  | The parent raised no link-lost alarm.                                             |
+| link restored      | `seesLinkRestored`            | The parent shows that the link is back and how long it was down.                  |
+| network signals    | `seesNetworkAvailableSignals` | The device's platform reported a restored network this many times.                |
+| new attempt        | `startsNewAttemptWithin`      | A new attempt starts within a duration of the network coming back.                |
+| one connection     | `hasOneConnectionPerAttempt`  | No attempt of the device is left open next to the live one.                       |
+| noise alert        | `seesNoiseAlert`              | The parent shows a noise alert.                                                   |
+| no noise alert     | `hasNoNoiseAlert`             | The parent raised no noise alert: no notification, sound or vibration.            |
+| room activity      | `seesRoomActivity`            | The parent shows that the baby room is active ("Activity in the room since ..."). |
+| no room activity   | `seesNoRoomActivity`          | The device shows no room activity (the baby never does).                          |
+| pairing verified   | `seesPairingVerified`         | The device has a verified link to its paired peer.                                |
+| failure or warning | `seesWarning`                 | The device shows a terminal failure or a security warning.                        |
+| talk state         | `seesTalk`                    | The parent's talk button is in the given state.                                   |
+| peer stopped       | `seesPeerStopped`             | The device shows that the peer stopped on purpose, not that the link was lost.    |

@@ -37,7 +37,10 @@ impl World {
     /// A signal from the baby: an offer is answered with a connection of its own and a proof.
     pub(super) fn raw_on_signal(&mut self, a: ActorIx, from: &str, payload: SignalPayload) {
         let SignalPayload::Sdp {
-            sdp_type, sdp, re, ..
+            aid: offer_aid,
+            sdp_type,
+            sdp,
+            re,
         } = payload
         else {
             return;
@@ -74,7 +77,8 @@ impl World {
                 aid: answer_aid,
                 sdp_type: "answer".into(),
                 sdp: answer_sdp,
-                re: None,
+                // The answer names the offer it answers (D9).
+                re: Some(offer_aid),
             },
         );
         self.maybe_connect(a, handle);

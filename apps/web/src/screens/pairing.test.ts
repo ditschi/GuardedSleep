@@ -208,6 +208,12 @@ describe("S05 parent pair screen", () => {
     );
   });
 
+  it("names the single point of failure in one sentence", async () => {
+    // spec: link-supervision/onboarding-names-the-single-point-of-failure
+    open("/parent/pair", controller, scanner);
+    expect(await screen.findByTestId("parent_single_point_of_failure")).toBeVisible();
+  });
+
   it("scans a code after 'Allow camera' and hands it to the controller", async () => {
     open("/parent/pair", controller, scanner);
     await fireEvent.click(await screen.findByTestId("parent_pair_allow_camera"));

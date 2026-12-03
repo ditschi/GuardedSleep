@@ -11,10 +11,21 @@ fn is_dns_label(label: &str) -> bool {
     !label.is_empty() && label.len() <= 63 && inner_hyphens_only && allowed
 }
 
-/// An ASCII DNS name: dot-separated labels of letters, digits and inner hyphens (an IPv4 literal
-/// passes as such a name, which is fine for a public host).
+/// An ASCII DNS name: dot-separated labels of letters, digits and inner hyphens. An IPv4 literal
+/// passes as such a name; callers that must name a host, not an address, use [`is_relay_host`].
 pub(crate) fn is_hostname(host: &str) -> bool {
     !host.is_empty() && host.len() <= 253 && host.split('.').all(is_dns_label)
+}
+
+/// The host of a relay entry: a DNS name, never an IP address. A relay is named, so its certificate
+/// can be checked; an IPv4 literal (or any name whose last label is numeric, which no public
+/// top-level domain is) is refused. IPv6 literals never pass `is_hostname`.
+fn is_relay_host(host: &str) -> bool {
+    let last_label_numeric = host
+        .rsplit('.')
+        .next()
+        .is_some_and(|l| l.bytes().all(|b| b.is_ascii_digit()));
+    is_hostname(host) && !last_label_numeric
 }
 
 /// A port as canonical decimal text: 1..=65535, no sign, no leading zero.
@@ -32,8 +43,8 @@ pub(super) fn is_relay_address(rest: &str) -> bool {
         None => (rest, ""),
     };
     let host_ok = match authority.split_once(':') {
-        Some((host, port)) => is_hostname(host) && is_port(port),
-        None => is_hostname(authority),
+        Some((host, port)) => is_relay_host(host) && is_port(port),
+        None => is_relay_host(authority),
     };
     host_ok
         && path.bytes().all(|b| {

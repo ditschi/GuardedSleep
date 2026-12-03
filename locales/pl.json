@@ -140,6 +140,7 @@
         "safety": {
           "body": "Trzymaj to urządzenie na ładowarce, na stabilnej powierzchni, poza zasięgiem dziecka. Nie używaj urządzenia z spuchniętą lub uszkodzoną baterią."
         },
+        "parentSinglePointOfFailure": "Alerty dotyczące tego dziecka docierają tylko na to urządzenie. Trzymaj je naładowane, w pobliżu i z włączonym dźwiękiem.",
         "chargingTip": "Wskazówka: jeśli to urządzenie ma opcję „wybudź ekran po podłączeniu do ładowania”, wyłącz ją, aby ekran pozostał ciemny.",
         "deviceCheck": {
           "checking": "Sprawdzanie tego urządzenia…",
@@ -310,6 +311,7 @@
       },
       "parent": {
         "allQuietSince": "Cisza od {time}",
+        "roomActiveSince": "Aktywność w pokoju od {time}",
         "soundSince": "Wykryto dźwięk · od {time}",
         "soundAt": "Dźwięk o {time} · trwał {duration}",
         "soundSnoozed": "Dźwięk o {time} · alerty o hałasie wstrzymane",

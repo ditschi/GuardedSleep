@@ -48,6 +48,8 @@ pub enum LinkEvent {
     PeerHeartbeat {
         seq: u64,
         rms: Option<f64>,
+        /// Baby: the room is active (`add-room-activity`).
+        active: bool,
     },
     PeerStatus {
         status: DeviceStatus,

@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use crate::frames::*;
-use guardedsleep_core::link::{Link, LinkAction, LinkConfig, LinkInput};
+use guardedsleep_core::link::{Link, LinkAction, LinkConfig, LinkInput, LinkState};
 use guardedsleep_core::pairing::encode_psk;
 use guardedsleep_core::protocol::{DeviceStatus, IceCandidate, Role};
 use proptest::prelude::*;
@@ -178,6 +178,7 @@ impl LiveAttempts {
     }
 }
 
+/// Also the invariant of "only an unverified baby offers" (see the two tests below).
 fn run(role: Role, steps: Vec<(u64, LinkInput)>) {
     let mut link = Link::new(LinkConfig::with_defaults(
         role,
@@ -189,7 +190,22 @@ fn run(role: Role, steps: Vec<(u64, LinkInput)>) {
     let mut now = 0u64;
     for (dt, input) in steps {
         now = now.saturating_add(dt);
+        let was_connected = link
+            .status()
+            .is_some_and(|status| status.state == LinkState::Connected);
+        let mut closed_in_step = false;
         for a in link.handle(now, input) {
+            match &a {
+                LinkAction::CloseAttempt { .. } => closed_in_step = true,
+                LinkAction::CreateOffer { attempt } => {
+                    assert_eq!(role, Role::Baby, "a parent emitted create_offer {attempt}");
+                    assert!(
+                        !was_connected || closed_in_step,
+                        "a baby with a verified attempt emitted create_offer {attempt}"
+                    );
+                }
+                _ => {}
+            }
             live.apply(a);
         }
         assert!(live.0.len() <= 1);
@@ -204,6 +220,7 @@ proptest! {
     fn baby_never_panics_and_never_has_two_live_attempts(
         steps in prop::collection::vec((0u64..40_000, input()), 0..80)
     ) {
+        // spec: link-supervision/only-an-unverified-baby-offers
         run(Role::Baby, steps);
     }
 
