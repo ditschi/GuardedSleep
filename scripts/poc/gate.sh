@@ -121,6 +121,14 @@ save_full_logcats() {
 	done
 }
 
+# The flow's report says Maestro lost its driver or the adb transport, not that an assertion failed: "Unknown error"
+# (CI run 19b7d692 and 7e282d82: the driver was force-stopped 1 s in, the 10 s wait never ran) or "Device server died"
+# (run 47203854616: the driver's gRPC stream broke while the just-booted emulator applied DeviceConfig updates).
+maestro_lost_driver() {
+	local serial=$1 flow=$2
+	grep -qE "Unknown error|Device server died" "$OUT/maestro-$(basename "$flow" .yaml)-$serial.xml" 2>/dev/null
+}
+
 maestro_assert() {
 	local serial=$1 flow=$2
 	if [[ "$HAVE_MAESTRO" != 1 ]]; then
@@ -129,16 +137,15 @@ maestro_assert() {
 	fi
 	maestro_run "$serial" "$flow" && return 0
 	save_full_logcats "$(basename "$flow" .yaml)-attempt1"
-	# A flow that dies with "Unknown error" lost its driver or the adb transport (CI run 19b7d692 and 7e282d82:
-	# the driver was force-stopped 1 s in, the 10 s wait never ran). That says nothing about the screen, so run it
-	# once more. A real failed assertion reports "Assertion is false", fails here at once and never retries.
-	if grep -q "Unknown error" "$OUT/maestro-$(basename "$flow" .yaml)-$serial.xml" 2>/dev/null; then
-		log "maestro lost its driver in $flow (Unknown error); running it once more"
+	# A lost driver says nothing about the screen, so run the flow once more. A real failed assertion reports
+	# "Assertion is false", fails here at once and never retries.
+	if maestro_lost_driver "$serial" "$flow"; then
+		log "maestro lost its driver in $flow; running it once more"
 		sleep 10
 		maestro_run "$serial" "$flow" && return 0
 		save_full_logcats "$(basename "$flow" .yaml)-attempt2"
 		# A fresh emulator can lose the driver twice in a row while it settles: a last try after a pause.
-		grep -q "Unknown error" "$OUT/maestro-$(basename "$flow" .yaml)-$serial.xml" 2>/dev/null || return 1
+		maestro_lost_driver "$serial" "$flow" || return 1
 		log "maestro lost its driver in $flow again; last try after a pause"
 		sleep 30
 		maestro_run "$serial" "$flow" && return 0
