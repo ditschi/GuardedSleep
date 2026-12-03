@@ -35,6 +35,8 @@ The Kotlin DSL speaks the vocabulary of [`openspec/glossary.md`](../../openspec/
 
 Run it locally at the end of a change; it is not part of `just test` or CI.
 
+The unmutated baseline runs without a time limit (only `GS_RUN_TIMEOUT` bounds the recipe), so a slow but passing baseline never aborts the run; each mutant then gets max(120 s, 3 × the baseline test time) before it counts as a timeout.
+
 - **Rust:** cargo-mutants on the functions changed since the merge base. A survivor in changed `guardedsleep-core` or `guardedsleep-relay` code fails the gate until a test kills it (boundary values first) or it is listed in `tools/mutants/equivalent.toml` with a proof that no input tells it apart, at least 10 characters. "Surely equivalent" is not a proof. Survivors elsewhere are reported.
 - **Kotlin:** PIT on the changed classes of `:platform` with the plain JUnit tests, report only; `SKIPPED: kotlin mutants needs <reason>` when it cannot run.
 

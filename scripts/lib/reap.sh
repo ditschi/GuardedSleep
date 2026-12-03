@@ -141,6 +141,14 @@ while read -r p age args; do
   fi
 done < <(ps -eo pid=,etimes=,args=)
 
+# Docker prints container times as RFC 3339 but network times in Go's time.String()
+# form ("2026-12-02 21:41:09.95 +0100 CET"); GNU date rejects the trailing zone name.
+age_of() {
+  local epoch
+  epoch="$(date -d "${1% [A-Z]*}" +%s 2>/dev/null)" || return 1
+  echo $((now - epoch))
+}
+
 if command -v docker >/dev/null 2>&1; then
   now="$(date +%s)"
   while IFS=$'\t' read -r id name image; do
@@ -148,7 +156,7 @@ if command -v docker >/dev/null 2>&1; then
     [[ "$name" =~ $docker_re ]] || [[ "$image" == *guardedsleep* ]] || continue
     created="$(docker inspect -f '{{.Created}}' "$id" 2>/dev/null || true)"
     [ -n "$created" ] || continue
-    age=$((now - $(date -d "$created" +%s)))
+    age="$(age_of "$created")" || continue
     if [ "$age" -gt 7200 ]; then
       echo "container $id ($name, $image, ${age}s)"
       found_containers+=("$id")
@@ -160,7 +168,7 @@ if command -v docker >/dev/null 2>&1; then
     [[ "$name" =~ $docker_re ]] || continue
     created="$(docker network inspect -f '{{.Created}}' "$id" 2>/dev/null || true)"
     [ -n "$created" ] || continue
-    age=$((now - $(date -d "$created" +%s)))
+    age="$(age_of "$created")" || continue
     if [ "$age" -gt 7200 ]; then
       echo "network $id ($name, ${age}s)"
       found_networks+=("$id|$name")

@@ -110,8 +110,13 @@ _mutants base:
       rm -rf "$out/mutants.out"
       # One workspace run: --in-diff limits it to the changed functions of every affected package.
       # Exit 0: all caught or nothing to test, 2: survivors, 3: timeouts; the gate decides on 2 and 3.
+      # No --timeout: it would also bound the unmutated baseline, and a slow but passing baseline (the
+      # sim seed sweep on a loaded machine) aborts the whole run with exit 4. Without it the baseline is
+      # unbounded (GS_RUN_TIMEOUT bounds the recipe) and each mutant gets max(120 s, 3 x baseline).
+      # https://mutants.rs/timeouts.html and
+      # https://github.com/sourcefrog/cargo-mutants/blob/v27.1.0/src/timeouts.rs
       status=0
-      cargo mutants --workspace --in-diff <(git diff "$mb") --timeout 120 --output "$out" "${excludes[@]}" || status=$?
+      cargo mutants --workspace --in-diff <(git diff "$mb") --minimum-test-timeout 120 --timeout-multiplier 3 --output "$out" "${excludes[@]}" || status=$?
       case "$status" in 0|2|3) ;; *) echo "FAILED: cargo mutants exited with $status" >&2; exit 1 ;; esac
       if [ -f "$out/mutants.out/outcomes.json" ]; then outcomes=(--outcomes "$out/mutants.out/outcomes.json"); fi
     fi
