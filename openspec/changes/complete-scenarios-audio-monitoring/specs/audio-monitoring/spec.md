@@ -95,7 +95,7 @@ The baby unit SHALL report its ringer mode (vibrate counts as not silent), Do No
 
 ### Requirement: Remote silence request
 
-The parent SHALL be able to request silencing on the baby unit, but never to turn it off. The baby unit SHALL accept a request only on a verified attempt and at most once every 10 seconds, and SHALL answer every request on a verified attempt with its current state. The parent SHALL show the request as failed when quiet mode is not reported within the core's 11 second window. While quiet mode is on, the baby screen SHALL show one line saying so, naming the parent when the parent turned it on.
+The parent SHALL be able to request silencing, but never to turn it off. The baby SHALL accept a request only on a verified attempt, at most every 10 seconds, and once its platform has reported a status SHALL answer each request with its current state, at most once per tick. The parent SHALL show it as failed when quiet mode is not reported within the core's 11 second window. While quiet mode is on, the baby screen SHALL show one line saying so, naming the parent when it turned it on.
 
 #### Scenario: Silence lost during the night
 
@@ -136,3 +136,18 @@ The parent SHALL be able to request silencing on the baby unit, but never to tur
 
 - **WHEN** a request is accepted at t0 on one attempt, the link recovers on a new attempt and another request arrives at t0 + 5 000 ms
 - **THEN** the baby unit does not apply it and answers with its current state, because the rate limit belongs to the link and not to the attempt
+
+#### Scenario: Request before the first platform status
+
+- **WHEN** a verified parent requests silencing before the baby's platform has reported its first status
+- **THEN** the baby unit sends no status answer, so the parent is not told that the baby is a web client, and the request fails at 11 000 ms like any unanswered one
+
+#### Scenario: Two requests in one tick
+
+- **WHEN** two requests reach the baby unit in the same tick, for instance after a recovery
+- **THEN** the baby unit sends at most one status answer in that tick
+
+#### Scenario: Failed request, answer, and a wait for the window
+
+- **WHEN** the first request failed because the baby has no Do Not Disturb access, and the baby answers a later request with quiet mode off
+- **THEN** the parent keeps showing the request as pending until the 11 000 ms window ends, and does not show it as applied

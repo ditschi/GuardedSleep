@@ -28,7 +28,7 @@ The audit of 2026-12-04 covered the three requirements of `audio-monitoring` tha
 
 ### D15 Silence mapping in the core
 
-The core gets `enum SilenceStatus { Silent, ScreenMayLight, MayBuzz, MayRing, NoAccess, Unknown }` (snake_case on the wire of the TS types, like `Ringer` and `Dnd`, with the optional `tsify` derive) and two pure functions over `DeviceStatus`: `silence_status(Option<&DeviceStatus>) -> SilenceStatus` and `is_web_client(&DeviceStatus) -> bool`, with the rules of today's copies (own rule wins; web client is `unknown`; the user's Do Not Disturb or a silent ringer gives `screen_may_light`; vibrate gives `may_buzz`; normal gives `may_ring`; either of those without access gives `no_access`). `ffi` exports them (UniFFI, enum as a remote type next to `Ringer` in `remote_types.rs`), `wasm` exports them (`silenceStatus`, JSON in and out like the existing exports). Kotlin `SilenceMapping.peerStatus` and TypeScript `peerStatusOf` call them; `SilenceMapping.silence`, `SilenceMapping.isWebClient`, `silenceOf` and `isWebClient` are deleted. The core emits an enum, never prose; the clients map it to catalogue keys.
+The core gets `enum SilenceStatus { Silent, ScreenMayLight, MayBuzz, MayRing, NoAccess, Unknown }` (snake_case on the wire of the TS types, like `Ringer` and `Dnd`, with the optional `tsify` derive) and two pure core-internal functions over `DeviceStatus`: `silence_status(Option<&DeviceStatus>) -> SilenceStatus` and `is_web_client(&DeviceStatus) -> bool`, with the rules of today's copies (own rule wins; web client is `unknown`; the user's Do Not Disturb or a silent ringer gives `screen_may_light`; vibrate gives `may_buzz`; normal gives `may_ring`; either of those without access gives `no_access`). Both façades export ONE function, `peer_silence(Option<&DeviceStatus>) -> PeerSilence { status: SilenceStatus, web_client: bool }` (UniFFI: record and enum next to `Ringer` in `remote_types.rs`; wasm: `peerSilence`, JSON in and out like the existing exports), so the binding surface grows by one function; the two core-internal functions keep their table tests. Kotlin `SilenceMapping.peerStatus` and TypeScript `peerStatusOf` call it; `SilenceMapping.silence`, `SilenceMapping.isWebClient`, `silenceOf` and `isWebClient` are deleted. The core emits an enum, never prose; the clients map it to catalogue keys.
 
 - A: pure functions in the core, exported through `ffi` and `wasm` (owner decision 15).
   - Pros: one copy of a safety rule; table test in Rust runs through every binding; the Kotlin `MappingTest` cases move, nothing is lost; no protocol change.
@@ -38,13 +38,13 @@ The core gets `enum SilenceStatus { Silent, ScreenMayLight, MayBuzz, MayRing, No
   - Cons: changes an event that appears in traces and simulation output (regenerate, review by hand); a larger diff for the same effect. Discarded; see below.
 - Recommendation: A.
 
-Layering: the function lives in `guardedsleep-core` (sans-IO, no clocks, no binding attributes except the optional `tsify` feature), the bindings are façades, `platform` calls ffi and fills `PeerStatusUi`, the UI reads `PeerStatusUi.silence` as before. `ui-contract` keeps its own `SilenceStatus` (it depends on nothing); a single `when` in `platform` maps the binding enum to it, and TypeScript uses the generated type. Privacy: no new data leaves a device.
+Layering: the function lives in `guardedsleep-core` (sans-IO, no clocks, no binding attributes except the optional `tsify` feature), the bindings are façades, `platform` calls ffi and fills `PeerStatusUi`, the UI reads `PeerStatusUi.silence` as before. `ui-contract` keeps its own `SilenceStatus` (it depends on nothing); a single exhaustive `when` in `platform` maps the binding enum to it. The web likewise keeps the contract `SilenceStatus` type in `lib/contract` (the UI never imports WASM types, AGENTS.md section 5.1) and adds a compile-time exhaustiveness check that its members equal the generated wasm type, so a new core value breaks the build. Privacy: no new data leaves a device.
 
 Migration is expand, then contract inside slices 1 and 2: the core function and exports first (red: core table test), the clients switch to it, the copies are deleted in the same slice so no second copy survives.
 
 ### D14 The baby answers every request; the window comes from the core
 
-`on_quiet_request` today pushes `ApplyQuiet` only when due and stays silent otherwise. New: when not due, the baby re-sends its current status (the same path `baby_trusted` uses: clear `last_sent_status`, `flush_status`), so the parent sees `quiet_active` and the request ends at once instead of looking unanswered. If the platform has never reported a status there is nothing to send and the parent's window runs out, which is the right result. The core exports one constant, `SILENCE_REQUEST_WINDOW_MS = QUIET_RATE_MS + 1_000` (11 000 ms; the second tap after a failure lands after the baby's `>=` check, which removes the race D-AM-10), through `ffi` (`silence_request_window_ms()`) and `wasm` (`silenceRequestWindowMs`) like `min_noise_threshold`. `SilenceRequestState` (Kotlin) and `SilenceRequestTracker` (TypeScript) take it as a constructor argument; no literal 10 000 stays.
+`on_quiet_request` today pushes `ApplyQuiet` only when due and stays silent otherwise. New: when not due, the baby re-sends its current status (the same path `baby_trusted` uses: clear `last_sent_status`, `flush_status`), so the parent sees `quiet_active` and the request ends at once instead of looking unanswered. Two guards (review I1, I5): the baby answers only after its platform reported a first status (a new flag `platform_status_seen` in the core state), because a native baby answering earlier would send ringer, Do Not Disturb and access absent and the core would call it a web client; and it answers at most once per tick (the core remembers the tick of the last answer). Without a first status there is nothing to send and the parent's window runs out, which is the right result. The core exports one constant, `SILENCE_REQUEST_WINDOW_MS = QUIET_RATE_MS + 1_000` (11 000 ms; the second tap after a failure lands after the baby's `>=` check, which removes the race D-AM-10), through `ffi` (`silence_request_window_ms()`) and `wasm` (`silenceRequestWindowMs`) like `min_noise_threshold`. `SilenceRequestState` (Kotlin) and `SilenceRequestTracker` (TypeScript) take it as a constructor argument; no literal 10 000 stays. The window now only decides how fast a failure shows: an answer ends an accepted request at once, and the window is the fallback when no answer comes (no access, no status yet, link down). A later `false` answer does not turn a failed no-access request into an applied one (example "Failed request, answer, and a wait for the window").
 
 - A: export the constant (owner decision 14).
   - Pros: smallest change that removes the duplicate number; same pattern as `min_noise_threshold`.
@@ -56,11 +56,11 @@ Migration is expand, then contract inside slices 1 and 2: the core function and 
 
 ### D12 and D13 The baby line
 
-`BabyMonitorState` gets `silenceByParent: Boolean` (Kotlin) and `silenceByParent: boolean` (TypeScript `BabyMonitorState`). The baby platform sets it only when a request from the parent changed quiet mode from off to on (the `ApplyQuiet` action, previous state off); it clears when quiet mode ends or monitoring stops. The screen shows one line with the id `baby_silence`: `native.ui.baby.silence.on` (now the full sentence "Quiet mode is on. Calls and messages on this device stay silent until you stop monitoring.") or the new `native.ui.baby.silence.onByParent` ("The parent device turned on Quiet mode. Calls and messages on this device stay silent until you stop monitoring."); `native.ui.baby.silence.everydayPhone` and the id `baby_silence_everyday` are removed. The web baby gets the field and the line for contract parity (UI renders contract models only, web stores mirror the Android shape), although a browser baby never reports quiet mode today, so the line cannot appear there yet.
+`BabyMonitorState` gets `silenceByParent: Boolean` (Kotlin) and `silenceByParent: boolean` (TypeScript `BabyMonitorState`). The baby platform sets it only when a request from the parent changed quiet mode from off to on (the `ApplyQuiet` action, previous state off); it clears when quiet mode ends or monitoring stops. Edge cases: the flag lives in platform memory only, so it is lost when the baby process restarts (the line then reads the plain variant while quiet mode is still on); a manual re-enable after the rule ended gives the plain line, because no request changed it. The screen shows one line with the id `baby_silence`: `native.ui.baby.silence.on` (now the full sentence "Quiet mode is on. Calls and messages on this device stay silent until you stop monitoring.") or the new `native.ui.baby.silence.onByParent` ("The parent device turned on Quiet mode. Calls and messages on this device stay silent until you stop monitoring."); `native.ui.baby.silence.everydayPhone` and the id `baby_silence_everyday` are removed. The web baby gets the field and the line for contract parity (UI renders contract models only, web stores mirror the Android shape), although a browser baby never reports quiet mode today, so the line cannot appear there yet.
 
 - A: contract-only field, set by the platform from the `ApplyQuiet` action.
   - Pros: no protocol change; the baby is the only place that needs the fact.
-  - Cons: "who turned it on" is decided in the platform, not the core; acceptable because it is presentation, not a safety decision.
+  - Cons: "who turned it on" is decided in the platform, not the core; acceptable because it is presentation, not a safety decision. Tested at the DSL seam (the baby's contract state after a request through `TestPhones`).
 - B: add `quiet_by_parent` to `device_status` on the wire.
   - Pros: the parent could show it too.
   - Cons: protocol change, vectors and traces, no reader. Discarded.
@@ -92,9 +92,13 @@ No code change: `baby_trusted` already sends the missed-events report and then t
 - Two separate baby lines (status plus everyday phone): the duplicated text is the defect that decision 13 removes.
 - Dropping the next-alarm field from the spec (audit Q4): the owner wants it shown.
 
+## Left out
+
+- The `baby_trusted` hole: when a link becomes trusted the baby sends its status before the platform has reported one, so a native baby can briefly look like a web client to the parent. The answer guard does not close that path; a separate change decides it.
+
 ## Risks / Trade-offs
 
-- **Open changes touch the same files.** `redesign-calm-ui` rewrites the parent monitor, silence banner and baby screens (43 of 48 tasks done); `add-talk-back` and `alpha-field-test-feedback` add fields to `device_status.rs`, `UiContract.kt` and `models.ts`; `locales/en.json` is a merge hotspot. Slices 1 to 7 (core, bindings, mapping, request, noise) do not depend on those screens; slices 8 to 11 (sheet, baby line) are applied after `redesign-calm-ui` is archived, or rebased onto it, keeping both sides. No requirement of this change is modified by another open change (checked against every `openspec/changes/*/specs/audio-monitoring/spec.md` on 2026-12-04).
+- **Open changes touch the same files.** `redesign-calm-ui` is almost done and its open tasks do not touch the silence sheet or the baby silence lines; `add-talk-back` and `alpha-field-test-feedback` add fields to `device_status.rs`, `UiContract.kt` and `models.ts`; `locales/en.json` is a merge hotspot. Slices 1 to 7 (core, bindings, mapping, request, noise) do not depend on those screens; slices 8 to 11 (sheet, baby line) wait only for slices 1 and 6 and a rebase on main; merge hotspots are `locales/en.json`, `UiContract.kt` and `models.ts` (keep both sides). No requirement of this change is modified by another open change (checked against every `openspec/changes/*/specs/audio-monitoring/spec.md` on 2026-12-04).
 - **Binding surface.** `ffi/api.txt`, `wasm/api.txt` and `core.d.ts` change; CI generates twice and compares hashes. Renovate's UniFFI pin is untouched.
 - **Screenshots.** The baby screen and silence sheet baselines change (one line instead of two, new lines); re-record only in the pinned image.
 - **Machine translation of 19 locales** for the changed and new keys (`machineTranslated`); `just gen` validates placeholders. The critical-key rule is not affected (none of these keys is tagged `critical`).
@@ -102,14 +106,14 @@ No code change: `baby_trusted` already sends the missed-events report and then t
 
 ## Critical review (Critical Reviewer perspective)
 
-Pending. Findings to answer before slice 1 starts:
+Done 2026-12-04; the answers are folded into the decisions above.
 
-1. Layering of D15: is the enum in `guardedsleep-core::protocol` plus remote-type export in `ffi` the right home, and is a second, contract-owned `SilenceStatus` in `ui-contract` acceptable, or should the contract use a generated one?
-2. Seam of D10 and D11: a Compose test over real `TestPhones` state against the P0 rule (core, simulation or DSL); accept, or choose option B?
-3. Web half of decision 12: a browser baby never reports quiet mode, so the web change is contract parity and a view test. Is that what the owner means?
-4. Decision 14 when the baby never reported a status: no answer, parent fails at 11 s. Acceptable?
-5. Decision 16: confirm in slice 5 that the missed-events notice is a notice and not a second alarm sound, so "double alert" means two items, not two sounds.
-6. Removing `native.ui.baby.silence.everydayPhone` and changing `native.ui.baby.silence.on` changes copy in 19 machine-translated locales; any locale review needed?
+1. D15 layering: the enum lives in `guardedsleep-core::protocol`; the façades export one `peer_silence` record function; the contract keeps its own `SilenceStatus` on both platforms (one-to-one map on Android, compile-time exhaustiveness check on the web); the UI never imports binding types.
+2. Seam of D10 and D11: option A kept (Compose and Vitest over real `TestPhones` state); `silenceByParent` is tested at the DSL seam.
+3. Web half of decision 12: contract parity and a view test; the line cannot appear on a browser baby yet.
+4. Decision 14 without a first platform status: no answer (flag `platform_status_seen`), the parent fails at 11 s; at most one answer per tick.
+5. Decision 16: slice 5 is DSL only and counts sound starts in `RecordingSink`, so "double alert" is two items and one sound.
+6. Locales: 19 `machineTranslated` locales, no review needed.
 
 ## ATDD alignment review (`059-design-atdd`)
 
