@@ -9,6 +9,11 @@ While a noise event is not stopped, the parent SHALL repeat the noise vibration 
 - **WHEN** the baby is quiet for 1 minute after an event and then cries again
 - **THEN** the same event continues with audio and one short vibration, without a new full-screen alert
 
+#### Scenario: A loud heartbeat extends the event
+
+- **WHEN** the last loud report was at t = 0, the baby's heartbeat reports loud at t = 100 s, and noise is reported at t = 200 s
+- **THEN** the event is still the same event (100 s since the last loud heartbeat) and continues with one short vibration and no full-screen alert
+
 #### Scenario: Noise just before the event ends
 
 - **WHEN** the last loud report was at t = 0 and the next noise is reported at t = 119 999 ms
@@ -79,17 +84,17 @@ Starting a snooze SHALL stop the sound, the vibration and the full-screen alert 
 
 ### Requirement: Snooze end
 
-A snooze SHALL end at its end time or when the parent ends it early. When it ends while the last loud report is at most 3 seconds plus one heartbeat interval old (13 seconds at the default heartbeat interval of 10 seconds), the full alert SHALL start within that window; when the noise stopped earlier, no alert SHALL start.
+A snooze SHALL end at its end time or when the parent ends it early. When it ends while the last loud report is at most 13 seconds old (3 seconds plus one heartbeat interval of 10 seconds), the full alert SHALL start at once; when the noise stopped earlier, no alert SHALL start.
 
 #### Scenario: Snooze runs out
 
-- **WHEN** a 30-minute snooze starts at t = 0 and loud noise is reported at t = 29 min 59 s
+- **WHEN** a 30-minute snooze starts at t = 0 and loud noise is reported at t = 29 min 40 s
 - **THEN** that noise is snoozed without sound, vibration or full-screen alert, and at t = 30 min the snooze ends and the monitor shows no snooze
 
 #### Scenario: Parent ends the snooze during crying
 
 - **WHEN** a 30-minute snooze runs, the last loud report was 13 000 ms ago, and the parent ends the snooze
-- **THEN** the full alert starts within 13 s
+- **THEN** the full alert starts at once (start time 0)
 
 #### Scenario: Parent ends the snooze after the crying stopped
 

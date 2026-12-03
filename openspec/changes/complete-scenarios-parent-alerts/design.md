@@ -44,7 +44,20 @@ Open question for the Critical Reviewer: does the core get a **join window** (a 
   - Cons: a second duration next to the 2-minute quiet rule; a noise 3 minutes after the last loud report would continue silently, i.e. no full alert for noise the parent has not heard for 3 minutes; the escalation count and the platform's "continued" disagree unless the core also keeps the escalation state through the window.
   - Recommendation: reject unless the reviewer sees a night-time argument for it.
 
-A reviewer decision for B rewrites the examples of rule 2 and the spec text before slice 3 starts.
+A reviewer decision for B rewrites the examples of rule 2 and the spec text before slice 4 starts.
+
+**Critical review verdict (coordinator, 2026-12-04): join window A (none) is confirmed.** The core already ends an event after 120 000 ms of quiet (`noise_event.rs` `on_noise_alert` and `noise_housekeeping`, `peer_messages.rs` `on_peer_heartbeat`), so no second duration is needed.
+
+Core API sketch (D1-A, complete):
+
+- `LinkEvent::NoiseAlert { continued: bool, .. }`: `continued == false` implies the previous event has ended (the 120 000 ms case: the alert at exactly 120 000 ms is a new event even if housekeeping has not run yet).
+- `LinkEvent::NoiseEnded { last_loud_ms }`: emitted when housekeeping ends a quiet event and when a restart finds the noise quiet. `ParentModel` computes `quiet.sinceWall` from `last_loud_ms`.
+- `LinkEvent::NoiseRestarted`: emitted when a snooze ends (or is cleared) while the last loud report is at most 13 000 ms old; the full alert starts at once.
+- `restart_snoozed_noise_event` takes `out` (it must push these events) and emits `NoiseEnded` when the event is quiet.
+- The flag and the two events change the binding surface once, in slice 4.
+- The platform keeps one `eventActive` flag set from these events and from the local paths `onTest`, `onEscalated`, `playsBackToSound` and `restartsQuietAfterTalk`; the probe path stays outside it.
+
+Hidden shift: until now the platform ended events from remote audio levels against `threshold()`. The core ends them from the heartbeat's `loud` flag (every 10 s) and ignores heartbeats while a talk's noise pause is active (`heartbeat_is_loud`). A loud heartbeat therefore extends the event, and the end can come up to one heartbeat interval later than before. The example "A loud heartbeat extends the event" and a core test pin it.
 
 ### D2 Stop sound is an event flag the next alert cannot clear (decision 1)
 
@@ -77,7 +90,7 @@ The spec text says "the system alarm volume stays the ceiling" while `LibWebRtcM
 ## Risks / Trade-offs
 
 - **`redesign-calm-ui` renames "Snooze" to "Pause noise alerts"** and ADDs "Pause scope" and "Pause end time and expiry" (one scenario "Pause survives a restart"). This change ADDs separate requirements ("Snooze stops a running alert", "Snooze end", "Snooze survives a restart") in the old vocabulary. Whichever change archives second renames or merges them; task 0.3 names the check. "Pause survives a restart" and "Remaining snooze after a restart" must stay consistent.
-- **`alpha-field-test-feedback` ADDs the scenario "Headphones connected with "Speaker only""** under "Speaker only reaches the speaker", while the main spec keeps the same title under "Alert output and gain" (kept here by the MODIFIED rule). After both archive the title exists twice; the second archiver removes it from one requirement (task 0.3).
+- **`alpha-field-test-feedback` ADDs the scenario "Headphones connected with "Speaker only""** under "Speaker only reaches the speaker", while the main spec keeps the same title under "Alert output and gain". `openspec validate` refuses a MODIFIED block that drops a scenario, so this change keeps it, takes no marker for it (#138 has merged that code), and task 0.3 asks `alpha-field-test-feedback` to rename its scenario to "Alert tones on the speaker with headphones", so the title exists once.
 - **Mixed versions after D1-A.** The new core events change the binding surface; Android and web ship together with the core, so no old-client case exists.
 - **More full alerts at night (D1)**: the persona trade-off above. Mitigation: the escalation count and snooze are unchanged.
 - **Guard tests that pass at once.** Several new tests pin built behaviour (DND channels, gain range, markers). They are reported as guards, not as red; a guard that fails is a new divergence and goes to the owner before any code change.
@@ -93,7 +106,7 @@ The spec text says "the system alarm volume stays the ceiling" while `LibWebRtcM
 
 ## Critical review
 
-Mandatory (AGENTS.md section 6: the change alters a core concept, the end-of-event rule). Pending: the Critical Reviewer answers D1 (flag events, join window) and the two interpretations under "Left out" before slice 3 starts. Findings and answers are recorded here.
+Mandatory (AGENTS.md section 6: the change alters a core concept, the end-of-event rule). Answered: D1 join window A confirmed; core API completed and the hidden shift named (D1). Waiting for the owner: the readings under "Left out" and the remaining findings. Slice 4 starts after that. Findings and answers are recorded here.
 
 ## ATDD alignment review (`059-design-atdd`)
 

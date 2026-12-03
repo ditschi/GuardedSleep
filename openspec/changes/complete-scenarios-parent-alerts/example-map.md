@@ -31,6 +31,7 @@ Owner decision 3 (2026-12-04): one end-of-event rule lives in the Rust core; dro
 
 - confirmed: "Noise just before the event ends" — last loud report at t = 0, nothing loud until a report at t = 119 999 ms: the event continues; audio resumes (unless stopped), exactly one short vibration, no full-screen alert. (core: the alert is flagged as continuing; K-plat: the feedback plan)
 - confirmed: "Noise after the event ended (failure)" — last loud report at t = 0; the core ends the event at t = 120 000 ms. Noise at t = 120 000 ms and, in a second case, at t = 239 000 ms: both start a new event with a full-screen alert, audio and the repeating vibration (today the second case continued silently). (core + DSL)
+- proposed: "A loud heartbeat extends the event" (surfaced by the Critical Review) — last loud report at t = 0, the baby's heartbeat says loud at t = 100 s (every 10 s; not while a talk's noise pause is active), noise at t = 200 s: still one event, because only 100 s passed since the last loud heartbeat. Today the platform ended events from remote audio levels against its threshold; the core ends them from heartbeat `loud`, so the end can move later. (core test)
 - confirmed: "Baby fusses again after a minute" (existing scenario) — quiet for 60 s, then noise at t = 60 s: the same event continues, one short vibration, no new full-screen alert. Marker only.
 
 ### Questions
@@ -64,8 +65,8 @@ Owner decision 6 (2026-12-04): "at once" means within 3 s plus one heartbeat int
 
 ### Examples
 
-- confirmed: "Snooze runs out" — a 30-minute snooze starts at t = 0; a loud report at t = 29 min 59 s is snoozed (no sound, vibration or full-screen alert); at t = 30 min the snooze ends and the monitor shows no snooze. (new test, fake clock)
-- confirmed: "Parent ends the snooze during crying" — a 30-minute snooze, the last loud report at t = 5 min − 2 s, the parent ends the snooze at t = 5 min: the full alert starts within 13 s (at the latest t = 5 min + 13 s, and exactly 13 000 ms after the last loud report counts as crying). (new test)
+- confirmed: "Snooze runs out" — a 30-minute snooze starts at t = 0; a loud report at t = 29 min 40 s (more than 13 s before the end, so the end starts no alert) is snoozed (no sound, vibration or full-screen alert); at t = 30 min the snooze ends and the monitor shows no snooze. (new test, fake clock)
+- confirmed: "Parent ends the snooze during crying" — a 30-minute snooze, the last loud report at t = 5 min − 2 s, the parent ends the snooze at t = 5 min: the full alert starts at once (start time 0; a last loud report exactly 13 000 ms old still counts as crying). (new test)
 - confirmed: "Parent ends the snooze after the crying stopped" (edge) — the last loud report is 13 001 ms before the parent ends the snooze: no alert, the event is over. (new test)
 
 ### Questions
