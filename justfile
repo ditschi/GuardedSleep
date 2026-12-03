@@ -203,11 +203,17 @@ _code-health-setup:
     set -euo pipefail
     source scripts/lib/require.sh
     command -v uv >/dev/null 2>&1 || gs_unmet code-health uv
-    py=target/code-health/venv/bin/python
-    [ -x "$py" ] || uv venv --python 3.12 target/code-health/venv
+    venv=target/code-health/venv
+    py=$venv/bin/python
+    # A venv restored from the CI target cache can keep bin/python without pyvenv.cfg; uv then
+    # resolves the system interpreter (/usr, externally managed) and refuses to install.
+    if ! { [ -x "$py" ] && [ -f "$venv/pyvenv.cfg" ]; }; then
+      rm -rf "$venv"
+      uv venv --python 3.12 "$venv"
+    fi
     # `pip sync` removes ai-health again (it is not in the lock), so both steps run only when a pin changed.
-    stamp=target/code-health/venv/pins.sha256
-    if ! { [ -x target/code-health/venv/bin/aihealth ] && sha256sum --quiet -c "$stamp" 2>/dev/null; }; then
+    stamp=$venv/pins.sha256
+    if ! { [ -x "$venv/bin/aihealth" ] && sha256sum --quiet -c "$stamp" 2>/dev/null; }; then
       uv pip sync --python "$py" --require-hashes tools/code-health/aihealth.lock.txt
       uv pip install --python "$py" --no-deps -r tools/code-health/aihealth.in
       sha256sum tools/code-health/aihealth.lock.txt tools/code-health/aihealth.in > "$stamp"
