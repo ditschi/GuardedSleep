@@ -19,7 +19,7 @@ These are briefs for the `implementer` sub-agent.
 
 - [ ] 0.1 Merge and archive `multi-parent-pairings`, `quiet-until-first-connection` and `manage-saved-connections`, and archive `redesign-calm-ui`. Rebase onto `origin/main`. Verify: `openspec validate --all --strict --no-interactive` shows no "Archive would refuse" for this change.
 - [x] 0.2 Round-3 reviews: Security Architect, Technical Architect and Critical Reviewer. The originator answers every `CRITICAL`/`IMPORTANT` finding in the artifacts. Verify: the answers are in design.md "Review history".
-- [ ] 0.3 Round-4 check by the Critical Reviewer on the round-3 answers, and the owner's sign-off on the examples marked "round 3" in example-map.md. Verify: recorded in design.md "Review history".
+- [ ] 0.3 Round-4 check by the Critical Reviewer on the round-3 answers (owner signed off the examples marked "round 3" in example-map.md on 2026-12-03). Verify: recorded in design.md "Review history".
 
 ## 1. Fixture: several parent phones and caps per test graph
 

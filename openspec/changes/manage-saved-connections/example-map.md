@@ -1,6 +1,6 @@
 # Example map
 
-Session (the review additions of 2026-12-02 were confirmed by the owner the same day): owner field test feedback 2026-11-28/29; decisions of 2026-11-29 (cap 5 per role, D1, D3, equal-size confirmations), 2026-12-01 (count line only when full, label without dialog) and 2026-12-02 (all merged-concept proposals confirmed; split into this change and `baby-hub-five-parents`; a parent device is forgotten on the baby device only while it is not connected). The baby role's examples with 5 saved parent devices and two connected moved to `baby-hub-five-parents`.
+Session (the review additions of 2026-12-02 were confirmed by the owner the same day): owner field test feedback 2026-11-28/29; decisions of 2026-11-29 (cap 5 per role, D1, D3, equal-size confirmations), 2026-12-01 (count line only when full, label without dialog) and 2026-12-02 (all merged-concept proposals confirmed; split into this change and `baby-hub-five-parents`; a parent device is forgotten on the baby device only while it is not connected) and 2026-12-03 (owner sign-off on the round-2 points: "Not monitored" in Settings, the baby-side dialog saying the parent is not told, a stale forget dialog forgets nothing, the orange state opens the troubleshooter). The baby role's examples with 5 saved parent devices and two connected moved to `baby-hub-five-parents`.
 
 ## Rule: A parent device keeps up to 5 saved baby devices; a new pairing never replaces one
 

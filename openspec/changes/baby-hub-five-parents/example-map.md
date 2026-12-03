@@ -10,7 +10,7 @@ Session: owner decisions of 2026-11-29 (5 saved per role) and 2026-12-02:
 - Touch-wake shows the count, and the names appear after unlock.
 - Loud alarms come only after a first connection (`quiet-until-first-connection`).
 
-The round-1 and round-2 reviews of 2026-12-02 fed the remaining examples; the owner confirmed them the same day. Round 3 (2026-12-03) added the examples marked "round 3": the owner decided the first pairing while full, the total outage and the lock-screen text; the others follow from those decisions and await the owner's sign-off on the PR.
+The round-1 and round-2 reviews of 2026-12-02 fed the remaining examples; the owner confirmed them the same day. Round 3 (2026-12-03) added the examples marked "round 3": the owner decided the first pairing while full, the total outage and the lock-screen text; the others follow from those decisions; the owner signed them off on 2026-12-03.
 
 ## Rule: A baby device keeps up to 5 saved parent devices and accepts each of them
 

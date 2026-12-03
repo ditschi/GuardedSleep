@@ -11,7 +11,7 @@ Layer rules:
 ## 0. Prerequisites (planner)
 
 - [x] 0.1 Run the Critical Reviewer, Technical Architect and Security Architect reviews on this change and answer every `CRITICAL`/`IMPORTANT` finding in design.md "Review history". Verify: answers recorded.
-- [ ] 0.2 Archive `redesign-calm-ui` and `add-connection-alarm-tone`, or rebase on their newest texts; the owner signs off the examples marked "round 3". Verify: `openspec validate --all --strict --no-interactive`.
+- [ ] 0.2 Archive `redesign-calm-ui` and `add-connection-alarm-tone`, or rebase on their newest texts; the owner signed off the examples marked "round 3" on 2026-12-03. Verify: `openspec validate --all --strict --no-interactive`.
 
 ## 1. Slice: quiet until the first connection (core)
 
