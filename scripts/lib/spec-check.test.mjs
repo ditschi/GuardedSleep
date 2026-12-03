@@ -36,7 +36,11 @@ test("scenario without a test", () => {
 test("proposed change not started", () => {
   // spec: dev-toolchain/proposed-change-not-started
   // No checked task, or no tasks.md at all: the unmarked scenario is reported, not failed.
-  for (const fixture of ["proposed-change-not-started", "change-without-tasks"]) {
+  for (const fixture of [
+    "proposed-change-not-started",
+    "change-without-tasks",
+    "proposal-with-coordination-done",
+  ]) {
     const { status, out } = run(fixture);
     assert.equal(status, 0, `${fixture}: ${out}`);
     assert.match(out, /add-untested: 1 of 1 scenarios/, `${fixture}: the report still counts it`);
