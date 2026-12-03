@@ -17,6 +17,8 @@
     onclose?: () => void;
     children: Snippet;
     actions?: Snippet;
+    /** Two equal-weight action buttons of the same width (side by side or stacked). */
+    equalActions?: boolean;
   };
 
   let {
@@ -27,6 +29,7 @@
     onclose,
     children,
     actions,
+    equalActions = false,
   }: Props = $props();
 
   let dialog: HTMLDialogElement | undefined = $state();
@@ -75,5 +78,7 @@
     {/if}
   </div>
   <div>{@render children()}</div>
-  {#if actions}<div class="gs-dialog__actions">{@render actions()}</div>{/if}
+  {#if actions}<div class="gs-dialog__actions" data-equal={equalActions || undefined}>
+      {@render actions()}
+    </div>{/if}
 </dialog>

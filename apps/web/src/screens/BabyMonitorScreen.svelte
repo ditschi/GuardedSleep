@@ -153,6 +153,11 @@
         {$t(status.key)}
       </h1>
     </div>
+    {#if $baby.link.phase === "peer_stopped"}
+      <p class="gs-muted" data-testid="baby_parent_stopped_waiting">
+        {$t("native.ui.baby.status.parentStoppedWaiting")}
+      </p>
+    {/if}
     <p class="gs-muted" data-testid="baby_monitoring_line">{$t("native.ui.baby.monitoring")}</p>
     {#if $baby.parentListening}
       <p class="gs-muted" data-testid="baby_listening">{$t("native.ui.baby.parentListening")}</p>
@@ -267,13 +272,13 @@
   onsoundon={() => controller.unlockSound()}
 />
 
-<Dialog bind:open={stopOpen} title={$t("native.ui.stop.title")} testid="dialog_stop">
+<Dialog bind:open={stopOpen} title={$t("native.ui.stop.title")} testid="dialog_stop" equalActions>
   <p>{$t("native.ui.stop.babyBody")}</p>
   {#snippet actions()}
-    <Button variant="text" testid="dialog_stop_cancel" onclick={() => (stopOpen = false)}>
+    <Button variant="outline" testid="dialog_stop_cancel" onclick={() => (stopOpen = false)}>
       {$t("native.ui.stop.cancel")}
     </Button>
-    <Button variant="danger" testid="dialog_stop_confirm" onclick={stop}>
+    <Button variant="outline-danger" testid="dialog_stop_confirm" onclick={stop}>
       {$t("native.ui.stop.confirm")}
     </Button>
   {/snippet}

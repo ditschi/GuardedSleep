@@ -2,7 +2,15 @@
   import type { Snippet } from "svelte";
 
   type Props = {
-    variant?: "primary" | "tonal" | "outline" | "text" | "danger" | "alert" | "alert-outline";
+    variant?:
+      | "primary"
+      | "tonal"
+      | "outline"
+      | "text"
+      | "danger"
+      | "alert"
+      | "alert-outline"
+      | "outline-danger";
     /** `large` is the 72 dp primary action (Listen, Allow camera). */
     size?: "normal" | "large";
     block?: boolean;

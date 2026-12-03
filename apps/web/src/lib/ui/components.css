@@ -44,6 +44,12 @@
     color: var(--gs-primary);
     border-color: var(--gs-outline);
   }
+  /* A destructive choice of equal weight to its neighbour (stop dialog): outlined, theme error colour. */
+  .gs-btn[data-variant="outline-danger"] {
+    background: transparent;
+    color: var(--gs-error);
+    border-color: var(--gs-error);
+  }
   .gs-btn[data-variant="text"] {
     background: transparent;
     color: var(--gs-primary);
@@ -369,6 +375,11 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--gs-space-3);
+  }
+  /* Equal-weight choices: same width side by side, stacked at the same width when they do not fit (large text). */
+  .gs-dialog__actions[data-equal] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   }
   .gs-dialog__actions {
     display: flex;
