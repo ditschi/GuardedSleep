@@ -195,3 +195,17 @@ The one exception to the confirmation is the notice that the baby unit stopped o
 
 - **WHEN** the parent sees the notice that the baby unit stopped on purpose
 - **THEN** its primary button says that it also stops monitoring on this device and stops it without a second confirmation
+
+### Requirement: Equal-weight stop confirmation
+
+The parent's stop confirmation SHALL show "Keep monitoring" and "Stop monitoring" side by side with equal size, or stacked with equal size when the text does not fit; neither SHALL be the filled default, and "Stop monitoring" SHALL use the theme's error colour, never the safety colours.
+
+#### Scenario: Parent means to stop
+
+- **WHEN** the parent opens the stop confirmation
+- **THEN** "Keep monitoring" and "Stop monitoring" are the same size and neither is pre-selected as the default
+
+#### Scenario: Large text (failure guard)
+
+- **WHEN** the font scale is 200 % and the buttons no longer fit side by side
+- **THEN** they are stacked at equal width and both stay fully readable

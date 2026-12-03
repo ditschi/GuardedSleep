@@ -16,11 +16,20 @@ The owner's first field test on two real phones (feedback of 2026-11-20) found p
   - "OK" on the parent's "baby device stopped monitoring" notice leaves the parent monitoring a stopped baby.
   - The QR screen forces 40 % brightness, which is brighter than auto brightness in a dark room and dazzles.
 
+A second feedback round (owner, 2026-11-28/29) added:
+
+- **"Alerts will play in your headphones" cannot be fixed.** Its fix button switches the alert output to "Speaker only", but the readiness check ignores that setting, so the warning stays. "Speaker only" itself sets `isSpeakerphoneOn`, which does not move `USAGE_ALARM` playback.
+- **The stop confirmation pushes too hard towards "Keep monitoring".** The confirmation already protects against an accidental tap. A parent who reaches it usually wants to stop, so both choices should carry the same weight.
+- **What the baby device does after the parent stops on purpose** was never stated. Owner decision: it keeps waiting with the microphone on, so the parent can resume with one tap, and it says so.
+
+Managing saved connections (the cap, forgetting, the baby's add flow) came up in the same round. It is a separate change (`manage-saved-connections`), not part of this one.
+
 This change alters prior decisions:
 
 - The "permissions only when needed" rule (`device-setup`, `pairing`, `add-talk-back`).
 - The noise gate's quiet rule (`audio-monitoring`).
 - The talk-back volume model (`add-talk-back` "Talk-back settings": low/medium/high).
+- The stop confirmation layout (`redesign-calm-ui`: "Keep monitoring" as the filled default in the thumb position).
 
 The Critical Reviewer applies (AGENTS.md §6).
 
@@ -42,6 +51,9 @@ The Critical Reviewer applies (AGENTS.md §6).
 - **The primary button on "baby device stopped monitoring" also stops monitoring on the parent**, through a core input that acts only while the link is still in the "stopped" state. The unplanned case (link loss, empty battery, crash) is unchanged: there is no stop notice, the "No connection" alarm runs and "I'm checking" stays.
 - **QR screen never brightens the display:** it may dim to at most 50 % but never raises the brightness above the current level; "Make code brighter" stays.
 - **Copy:** drop "New:" from the talk-back hint; new and changed keys in all 20 locales (`machineTranslated`).
+- **Headphones (second round):** "Speaker only" really plays alert sounds on the built-in speaker; the readiness check reports headphones only while the output is "System default" and re-checks at once when that setting changes, so its fix shows its effect.
+- **Stop confirmation (second round):** "Keep monitoring" and "Stop monitoring" side by side and equal in size; neither is the filled default.
+- **Baby after a parent stop (second round):** the baby device keeps waiting with the microphone on, never stops itself on a timer, and says in plain words that the parent stopped and that it waits for the parent device.
 
 **Out of scope:**
 
@@ -50,6 +62,7 @@ The Critical Reviewer applies (AGENTS.md §6).
 - The rest of `quiet-link-no-rtp`.
 - Talk-back behaviour beyond routing, volume and the cap.
 - Any change to escalation timing.
+- Managing saved connections: the cap of 5 per role, the ⋮ sheet, "Forget all" and the fix of the baby's add flow that replaces its paired parent (`manage-saved-connections`).
 
 **Tier:** T0 (alpha).
 
@@ -67,11 +80,11 @@ _None._
 
 ### Modified Capabilities
 
-- `device-setup`: first-start permission screen before the role choice; the checklist no longer requests on demand; plain device-check copy; acknowledging a baby-stopped notice ends parent monitoring.
+- `device-setup`: first-start permission screen before the role choice; the checklist no longer requests on demand; plain device-check copy; acknowledging a baby-stopped notice ends parent monitoring; equal-weight stop confirmation.
 - `pairing`: camera permission comes from the first-start screen; the QR code never raises screen brightness.
 - `audio-monitoring`: gate tolerates short pauses and turns quiet after a release time; raw capture; decibel slider with a wider range.
-- `parent-alerts`: test alert presented as a confirmation, not a sound; battery shown as one indicator; the unplug notice only after real charging.
-- `link-supervision`: the heartbeat states whether the gate is loud and counts for the parent's noise event; a guarded acknowledgment of a deliberate baby stop.
+- `parent-alerts`: test alert presented as a confirmation, not a sound; battery shown as one indicator; the unplug notice only after real charging; "Speaker only" routes alert sound to the speaker; the headphones readiness item respects the output setting.
+- `link-supervision`: the heartbeat states whether the gate is loud and counts for the parent's noise event; a guarded acknowledgment of a deliberate baby stop; the baby keeps waiting after a deliberate parent stop.
 - `talk-back` (still in `add-talk-back`): microphone permission from the first-start screen; loudspeaker routing; volume slider; the loudness cap measures pre-gain. Archive order: after `alpha-connection-model`, `redesign-calm-ui` and `add-talk-back`, whose newest texts the deltas build on.
 
 ## Impact

@@ -48,6 +48,25 @@ The core SHALL report a low-battery warning once when the baby unit falls below 
 - **WHEN** the baby unit falls below 15 % without ever charging
 - **THEN** the low-battery warning appears as usual
 
+### Requirement: Readiness check
+
+The parent unit SHALL check at start, on resume, every 5 minutes and at once when a setting the check depends on changes, in this order of severity: notifications allowed, full-screen alerts allowed, alarm volume above zero, Do Not Disturb bypass granted, battery optimisation off, its own battery at least 20 % or charging, no headphones connected while the alert output is "System default", a test alert within the last 30 days. The worst failing item SHALL be shown with one way to fix it.
+
+#### Scenario: Alarm volume at zero
+
+- **WHEN** the parent's alarm volume is set to zero
+- **THEN** the parent sees a readiness warning with a fix within 5 minutes
+
+#### Scenario: Two items fail
+
+- **WHEN** notifications are off and the parent's battery is at 15 %
+- **THEN** the readiness banner names the notifications first, with the fix that opens the notification setting
+
+#### Scenario: Headphones item fixed
+
+- **WHEN** headphones are connected and the parent taps the fix on "Alerts will play in your headphones"
+- **THEN** the alert output switches to "Speaker only" and the item disappears at once
+
 ## ADDED Requirements
 
 ### Requirement: Test alert chain
@@ -85,3 +104,17 @@ The parent SHALL show the baby unit's battery as one indicator (the level, with 
 
 - **WHEN** the baby unit charges
 - **THEN** the parent shows one battery indicator with a charging mark only while it charges, and no separate permanent "not charging" notice
+
+### Requirement: Speaker only reaches the speaker
+
+With the alert output "Speaker only", the platform SHALL play the alert sounds it plays itself (alert tones, the connection alarm, the test alert) on the phone's built-in speaker while headphones are connected, and SHALL route the room sound of a noise alert there as far as the platform allows.
+
+#### Scenario: Headphones connected with "Speaker only"
+
+- **WHEN** headphones are connected and the output is "Speaker only"
+- **THEN** the alert tones play on the phone speaker
+
+#### Scenario: Bluetooth headphones left connected at night (failure guard)
+
+- **WHEN** Bluetooth headphones are still connected to the parent phone, the output is "Speaker only" and the connection alarm starts
+- **THEN** the alarm is heard from the phone's speaker in the room

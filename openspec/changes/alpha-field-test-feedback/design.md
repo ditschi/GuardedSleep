@@ -159,6 +159,21 @@ The provisional default is −36 dBFS (0.016). White-noise machines and fans oft
 - **QR:** `WindowBrightness(if (bright) 0.9f else null)`. By default, no override, so the system or auto brightness applies; the dim grey modules stay.
 - **Coach copy:** `native.ui.talk.coach` and `webScreens.talk.coach` become "Hold to talk to your child." in all locales.
 
+### 7. Second feedback round (owner, 2026-11-28/29)
+
+- **Headphones.** Findings in the code:
+  - The readiness fix sets `alertOutput = SPEAKER_ONLY` (`ParentMonitorScreen.kt` `readinessFixAction`), but `ReadinessChecker.check()` adds `HEADPHONES_CONNECTED` whatever the setting, and only re-checks every 5 minutes. The warning therefore never goes away.
+  - `LibWebRtcMediaEngine.setSpeakerOnly` sets `isSpeakerphoneOn`, which does not move `USAGE_ALARM` playback (the same finding as review I6 for talk-back).
+  - Android normally plays alarm-usage sound on the speaker as well while wired or A2DP headphones are connected, but OEMs differ. Task 7.4 measures it.
+  - Fix:
+    - The check reports headphones only while the output is "System default".
+    - `LinkController` re-runs the check when `alertOutput` changes.
+    - The players the app owns (`TonePlayer`, `ChimePlayer`, the probe) call `AudioTrack`/`MediaPlayer.setPreferredDevice(built-in speaker)` while "Speaker only" is set.
+    - The libwebrtc ADM track (the room sound) gets the same preferred device if the pinned SDK exposes the track; otherwise the room sound follows system routing, and that is recorded with the 7.4 result.
+    - `setSpeakerOnly` stops touching `isSpeakerphoneOn`.
+- **Stop confirmation.** `StopMonitoringDialog` gets its own button row: two equal-weight buttons side by side (`Modifier.weight(1f)`), stacked at equal width when the text does not fit. "Keep monitoring" is an outlined neutral button and "Stop monitoring" an outlined button in the theme error colour; nothing is focused at first. The test ids stay. `ConfirmDialog` for other confirmations is unchanged in this change; `manage-saved-connections` takes the same style for its forget confirmations. Web `StopDialog` mirrors it.
+- **Baby after a parent stop.** The core already keeps the baby link in `peer_stopped` with its mailboxes open, and the microphone runs, so this is copy and a test: the touch-wake and unlocked baby screens add one line under "Parent device stopped monitoring" saying that the device keeps listening and waits for the parent device (new key, not critical). A JVM test checks that `peer_stopped` on the baby neither stops capture nor starts a stop timer.
+
 ### Privacy and layers
 
 There is no effect on the §7 guardrails: no new host, permission, storage or log content (the diagnostics carry levels and device types only).
@@ -174,6 +189,9 @@ There is no effect on the §7 guardrails: no new host, permission, storage or lo
 - **Startup calibration or an adaptive noise floor:** the owner suspected one existed; it does not, and the field problem is explained without it. A floor measured in a loud room would make the baby device _less_ sensitive, which is the failure the owner feared.
 - **Raising the window brightness to 1.0 for scanning:** dazzles in a dark nursery; scanners read the dim inverted code, and "Make code brighter" stays for hard cases.
 - **Removing the unplug signal entirely:** the core requirement to tell the parent once when the charger is pulled is a safety warning; only the permanent banner goes.
+- **Headphones: only a warning that tells the user to turn Bluetooth off:** pushes the fix onto a tired parent and leaves "Speaker only" broken.
+- **"Keep monitoring" as the filled, larger default in the stop confirmation** (`redesign-calm-ui`): the confirmation itself already guards against a slip; a dominant safe button makes a deliberate stop feel like a mistake (owner, 2026-11-29).
+- **The baby device stops itself some time after a parent stop:** the baby device is unattended, and a quick resume by the parent is a core use; the parent's deliberate stop already ends the alerts on purpose (owner, 2026-11-29).
 - **Keeping low/medium/high and raising the default to medium:** "medium" was a fraction of the stream maximum further reduced by attenuation, so the owner could not tell what it meant. A percent slider is what phone users know.
 
 ## Risks / Trade-offs
@@ -194,6 +212,8 @@ The app was never released, so stored settings are reset or clamped. Archive ord
 
 - The final default threshold (task 7.1).
 - Whether the speaker re-route is needed on real devices (task 7.2).
+- Whether the parent phone already plays alarm sounds on the speaker as well while headphones are connected (task 7.4). If it does on the reference phones, the headphones item may become a hint without a fix.
+- From the first feedback round, still open: what the parent monitor shows after "Keep monitoring" on the baby-stopped notice, and whether a baby restart is announced to the parent ("baby device is monitoring again").
 
 ## Review history
 
@@ -218,3 +238,5 @@ The app was never released, so stored settings are reset or clamped. Archive ord
 **Round 2 (2026-11-20): 8/10, go once N1 is fixed.** N1 (continuous sound fired after half the hold time) fixed with the stretch condition in §1, the spec and task 2.1. N2 (the talk pause keeps `loud`) is in task 2.2. N3 (leftover text) is fixed.
 
 The round-1 minor findings are folded in: limit value 0.0015, `Loud` rms ≥ threshold, `restart_hold` sets `last_loud`, residual gain between volume steps, a critical-key check in all locales, the QR wording, and the AGC trade-off.
+
+**Critical Review, round 2: pending (task 8.3).** The second feedback round changes a prior decision (the stop confirmation layout of `redesign-calm-ui`) and adds two requirements; it needs a review before archiving.
