@@ -294,8 +294,7 @@ class StatusAndAlertTests : ShotBase() {
     @Test
     fun aBlockedPathNamesItsCauseAndKeepsTryNowWithoutReplacingTheAlarm() = runComposeUiTest {
         // spec: signaling-relay/no-direct-path-between-the-networks
-        val c =
-            alarmController(outage(LinkPhase.RECONNECTING, 2, 70_000, CauseHint.MEDIA_BLOCKED))
+        val c = alarmController(outage(LinkPhase.RECONNECTING, 2, 70_000, CauseHint.MEDIA_BLOCKED))
         show { LinkAlarmScreen(c, {}) }
         onNodeWithTag("link_alarm_title").assertIsDisplayed()
         onNodeWithTag("link_alarm_cause").assertIsDisplayed()
