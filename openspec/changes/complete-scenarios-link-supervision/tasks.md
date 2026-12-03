@@ -35,7 +35,7 @@ Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p gua
 
 ## 5. Slice: relay errors and mismatches (core)
 
-- [ ] 5.1 Red or guard: Outdated own relay while the project server works (two mailboxes, no hint, retry every 30 s); Relay rejects after loss (sticky hint, level 3 at 180 s, never terminal); Signal target required; One mismatch, then success; Mismatch after a restart; Peer never arrives (cadence 5 s, 15 s, 60 s, then 5 min for 10 min; level 3 at 180 s); Project server unreachable (≤ 15 s apart).
+- [x] 5.1 Red or guard: Outdated own relay while the project server works (two mailboxes, no hint, retry every 30 s); Relay rejects after loss (sticky hint, level 3 at 180 s, never terminal); Signal target required; One mismatch, then success; Mismatch after a restart; Peer never arrives (cadence 5 s, 15 s, 60 s, then 5 min for 10 min; level 3 at 180 s); Project server unreachable (≤ 15 s apart).
 - [x] 5.2 Green where red, after owner confirmation (D14: `signal_target_required` keeps the mailbox open).
 - [x] 5.3 Commit
 
@@ -68,11 +68,11 @@ Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p gua
 
 ## 10. Slice: gate
 
-- [ ] 10.1 Marker for OS kills the baby process on gate AC-4 (`scripts/poc/`), with the 75 s bound asserted; check that level 3 at 180 s is covered by Long outage in the core. Run `just gate` if KVM is present, otherwise report `SKIPPED`.
+- [x] 10.1 Marker for OS kills the baby process on gate AC-4 (`scripts/poc/`), with the 75 s bound asserted; check that level 3 at 180 s is covered by Long outage in the core. Run `just gate` if KVM is present, otherwise report `SKIPPED`.
 
 ## 11. Backlog and close
 
 - [x] 11.1 `docs/backlog.md`: `IDEA` "own relay outdated" hint (D10).
 - [x] 11.2 `just spec-check` green for this change; `just mutants` on the changed core code (zero survivors unless listed).
 - [x] 11.3 refactor-scout in diff mode; accepted findings fixed.
-- [ ] 11.4 `just lint`, `just test`; PR (ask the owner before merging).
+- [x] 11.4 `just lint`, `just test`; PR (ask the owner before merging).
