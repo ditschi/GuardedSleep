@@ -4220,6 +4220,15 @@
     "allow_dev_loopback": true
   },
   {
+    "name": "invite parse: relay given as an IPv4 address is not our code",
+    "kind": "parse_invite",
+    "text": "{\"v\":4,\"k\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\",\"m\":[\"r:203.0.113.7:443\"],\"x\":1700000300}",
+    "now_epoch_s": 1700000000,
+    "expect": {
+      "error": "not_our_code"
+    }
+  },
+  {
     "name": "invite parse: own relay with port and path",
     "kind": "parse_invite",
     "text": "{\"v\":4,\"k\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\",\"m\":[\"r:gs.example.com:8443/sig\"],\"x\":1700000300}",

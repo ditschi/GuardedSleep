@@ -23,8 +23,9 @@ fn lf_only_upper_case_algorithm_and_both_levels_with_the_same_value_are_fine() {
     assert_eq!(extract_sha256_fingerprint(&lf), Some(fp_hex(1)));
 }
 
+// spec: pairing/fingerprint-hidden-in-another-line
 #[test]
-fn fingerprint_inside_another_line_is_invalid() {
+fn a_fingerprint_hidden_in_another_line_is_ignored() {
     // The v2 extractor read the value inside `s=`, while DTLS authenticates the real line.
     let sdp = format!(
         "v=0\r\ns=a=fingerprint:sha-256 {}\r\nm=audio 9 X 1\r\na=fingerprint:sha-256 {}\r\n",
@@ -39,6 +40,7 @@ fn fingerprint_inside_another_line_is_invalid() {
     );
 }
 
+// spec: pairing/only-a-hidden-fingerprint
 #[test]
 fn a_hidden_or_indented_fingerprint_alone_is_invalid() {
     let only_hidden = format!("v=0\r\ns=x a=fingerprint:sha-256 {}\r\n", fp_colon(1));

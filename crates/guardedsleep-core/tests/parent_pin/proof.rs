@@ -15,6 +15,7 @@ fn restart_with_faulty_proof(fault: ProofFault) -> (World, usize) {
     (w, m)
 }
 
+// spec: pairing/attacker-holds-the-psk-and-every-relayed-envelope
 #[test]
 fn a_tampered_proof_gets_no_microphone_path_and_no_data() {
     let (mut w, m) = restart_with_faulty_proof(ProofFault::Corrupt);

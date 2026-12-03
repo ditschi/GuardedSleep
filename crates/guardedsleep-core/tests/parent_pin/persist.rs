@@ -21,6 +21,7 @@ fn the_secret_is_emitted_before_the_message_that_carries_it() {
     );
 }
 
+// spec: pairing/acknowledgement-lost-before-a-parent-restart
 #[test]
 fn a_lost_acknowledgement_and_a_parent_restart_reconnect_without_forgetting() {
     let mut w = named_pair("Pixel 8");

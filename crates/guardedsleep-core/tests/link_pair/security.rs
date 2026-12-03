@@ -59,6 +59,7 @@ fn stranger_ice_and_answers_are_ignored() {
     assert_eq!(w.nodes[BABY].link.live_attempt(), Some(handle));
 }
 
+// spec: pairing/reflected-proof
 #[test]
 fn reflected_proof_never_verifies_and_baby_stays_unverified() {
     // A parent-side attacker that holds the PSK (so its envelopes authenticate) answers the baby's

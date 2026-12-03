@@ -11,6 +11,7 @@ import org.guardedsleep.app.pairing.StoredMailbox
 import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.PairingError
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.TalkPermission
@@ -352,18 +353,37 @@ class LinkControllerTest : LinkHarness() {
         assertEquals(LinkPhase.IDLE, parent.controller.parent.value.link.phase)
     }
 
-    @Test
-    fun wrongCodeFailsPairingWithoutSaving() {
+    /** A parent that submitted the baby's code with another key: a different room, so no peer. */
+    private fun parentWithAnotherCode(keyByte: Int): Unit2 {
         val baby = unit("baby", Role.BABY)
         val parent = unit("parent", Role.PARENT)
         baby.controller.startPairing()
         val other = JSONObject(baby.controller.pairing.value!!.codePayload!!)
-        other.put("k", org.guardedsleep.app.pairing.PairingPayload.b64(ByteArray(32) { 7 }))
+        other.put("k", PairingPayload.b64(ByteArray(32) { keyByte.toByte() }))
         parent.controller.submitPairingCode(other.toString())
+        return parent
+    }
+
+    // spec: pairing/wrong-code
+    @Test
+    fun wrongCodeFailsPairingWithoutSaving() {
+        val parent = parentWithAnotherCode(7)
         // Different PSK means a different room: nobody to talk to, nothing saved, nothing verified.
         scheduler.advanceBy(1500)
         assertTrue(!parent.store.exists())
         assertEquals(PairingPhase.CONNECTING, parent.controller.pairing.value?.phase)
+    }
+
+    // spec: pairing/baby-unreachable-during-pairing
+    @Test
+    fun theParentShowsUnreachableAt20000MsAndNotAt19999MsAndStoresNothing() {
+        val parent = parentWithAnotherCode(9)
+        scheduler.advanceBy(19_999)
+        assertEquals(null, parent.controller.pairing.value?.error)
+        assertEquals(PairingPhase.CONNECTING, parent.controller.pairing.value?.phase)
+        scheduler.advanceBy(1)
+        assertEquals(PairingError.UNREACHABLE, parent.controller.pairing.value?.error)
+        assertTrue(!parent.store.exists())
     }
 
     @Test

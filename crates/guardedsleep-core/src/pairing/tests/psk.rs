@@ -2,6 +2,7 @@
 
 use crate::pairing::{decode_psk, derive_room_id, encode_psk};
 
+// spec: pairing/room-id-from-a-known-psk
 #[test]
 fn room_id_matches_independent_hkdf_computation() {
     // Expected value computed with Python hmac/hashlib (HKDF extract with a zero salt, one
