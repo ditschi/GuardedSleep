@@ -236,7 +236,8 @@
           "waiting": "Warten auf das Elterngerät …",
           "reconnecting": "Verbindung zum Elterngerät wird neu aufgebaut …",
           "notResponding": "Elterngerät antwortet nicht — es wird weiter versucht",
-          "parentStopped": "Elterngerät hat die Überwachung beendet"
+          "parentStopped": "Elterngerät hat die Überwachung beendet",
+          "parentStoppedWaiting": "Dieses Gerät hört weiter zu und wartet auf das Elterngerät."
         },
         "monitoring": "Überwachung läuft",
         "parentListening": "Elternteil hört zu",

@@ -236,7 +236,8 @@
           "waiting": "Ebeveyn cihazı bekleniyor…",
           "reconnecting": "Ebeveyn cihazına yeniden bağlanılıyor…",
           "notResponding": "Ebeveyn cihazı yanıt vermiyor — denemeye devam ediliyor",
-          "parentStopped": "Ebeveyn cihazı izlemeyi durdurdu"
+          "parentStopped": "Ebeveyn cihazı izlemeyi durdurdu",
+          "parentStoppedWaiting": "Bu cihaz dinlemeye devam eder ve ebeveyn cihazını bekler."
         },
         "monitoring": "İzleniyor",
         "parentListening": "Ebeveyn dinliyor",

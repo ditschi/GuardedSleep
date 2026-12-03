@@ -236,7 +236,8 @@
           "waiting": "Väntar på föräldraenheten…",
           "reconnecting": "Ansluter till föräldraenheten igen…",
           "notResponding": "Föräldraenheten svarar inte, försöker fortfarande",
-          "parentStopped": "Föräldraenheten slutade övervaka"
+          "parentStopped": "Föräldraenheten slutade övervaka",
+          "parentStoppedWaiting": "Den här enheten lyssnar vidare och väntar på förälderns enhet."
         },
         "monitoring": "Övervakar",
         "parentListening": "Föräldern lyssnar",

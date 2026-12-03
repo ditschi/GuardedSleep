@@ -243,10 +243,10 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
         remoteTracks.forEach { it.setVolume(gain) }
     }
 
-    @Suppress("DEPRECATION")
     override fun setSpeakerOnly(speakerOnly: Boolean) {
-        // Best effort: alarm-stream playback already uses the speaker on most phones.
-        appContext.getSystemService(AudioManager::class.java)?.isSpeakerphoneOn = speakerOnly
+        // Deliberately empty: the ADM has no preferred output device in this SDK and
+        // `isSpeakerphoneOn` does not move alarm-usage playback. `SpeakerRoute` is fed from the
+        // settings in `AppGraph`, the only writer.
     }
 
     override fun drainMicRms(): Double? = micWindow.drain()

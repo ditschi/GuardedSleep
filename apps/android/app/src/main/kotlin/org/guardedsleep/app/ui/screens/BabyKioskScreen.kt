@@ -346,6 +346,13 @@ private fun KioskHeadline(frame: KioskFrame, connected: Boolean) {
             else -> stringResource(R.string.native_ui_kiosk_connected_to_default)
         }
     KioskText(text, "baby_kiosk_headline", MaterialTheme.typography.headlineSmall, bold = true)
+    if (b.link.phase == LinkPhase.PEER_STOPPED) {
+        KioskText(
+            stringResource(R.string.native_ui_baby_status_parent_stopped_waiting),
+            "baby_kiosk_stopped_waiting",
+            MaterialTheme.typography.titleMedium,
+        )
+    }
     if (connected) {
         KioskText(
             kioskStatusText(b.link, frame.connection),

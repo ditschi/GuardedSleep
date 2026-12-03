@@ -236,7 +236,8 @@
           "waiting": "Čekání na zařízení rodiče…",
           "reconnecting": "Opětovné připojování k zařízení rodiče…",
           "notResponding": "Zařízení rodiče neodpovídá, zkouším dál",
-          "parentStopped": "Zařízení rodiče přestalo sledovat"
+          "parentStopped": "Zařízení rodiče přestalo sledovat",
+          "parentStoppedWaiting": "Toto zařízení dál poslouchá a čeká na rodičovské zařízení."
         },
         "monitoring": "Sledování",
         "parentListening": "Rodič poslouchá",

@@ -236,7 +236,8 @@
           "waiting": "Se așteaptă dispozitivul părintelui…",
           "reconnecting": "Se reconectează la dispozitivul părintelui…",
           "notResponding": "Dispozitivul părintelui nu răspunde, încerc în continuare",
-          "parentStopped": "Dispozitivul părintelui a oprit monitorizarea"
+          "parentStopped": "Dispozitivul părintelui a oprit monitorizarea",
+          "parentStoppedWaiting": "Acest dispozitiv continuă să asculte și așteaptă dispozitivul părintelui."
         },
         "monitoring": "Monitorizare",
         "parentListening": "Părintele ascultă",

@@ -206,6 +206,8 @@ class LinkController(
         babyModel.setSettings(after.threshold, after.holdSeconds)
         if (after.connectionAlarmTone != before.connectionAlarmTone) alerts.alarmToneChanged()
         if (after.alertStyle != before.alertStyle) parentModel.onAlertStyleChanged()
+        // The headphones item depends on the output setting: re-check now, not in five minutes.
+        if (after.alertOutput != before.alertOutput) refreshReadiness()
         if (after.escalationChangedFrom(before)) {
             run?.takeIf { it.role == Role.PARENT }
                 ?.let { settingsSync.sendEscalation(it.runner, after) }

@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.os.Build
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import java.io.File
@@ -20,6 +21,7 @@ import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.link.SystemClockSource
 import org.guardedsleep.app.link.TalkGate
 import org.guardedsleep.app.media.AndroidTalkChimePreview
+import org.guardedsleep.app.media.SpeakerRoute
 import org.guardedsleep.app.media.libwebrtc.LibWebRtcMediaEngine
 import org.guardedsleep.app.pairing.DefaultPairingMarker
 import org.guardedsleep.app.pairing.KeystorePairingCipher
@@ -35,6 +37,7 @@ import org.guardedsleep.app.service.ServiceLauncher
 import org.guardedsleep.app.settings.SettingsRepository
 import org.guardedsleep.app.signaling.OkHttpSignalingFactory
 import org.guardedsleep.app.silence.SilenceController
+import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.wiring.EntryPoints
 import org.guardedsleep.app.wiring.PlatformServices
@@ -91,6 +94,15 @@ class AppGraph(context: Context) : PlatformServices {
     val readiness = ReadinessChecker(AndroidReadinessEnv(app), settings, SystemClockSource)
 
     init {
+        // The app's alarm players (tone, chime, test alert) read the speaker preference even with
+        // no run active, so it follows the setting here and not a link or the media engine.
+        SpeakerRoute.install(app.getSystemService(AudioManager::class.java))
+        ioScope.launch {
+            settings.flow
+                .map { it.settings.alertOutput == AlertOutput.SPEAKER_ONLY }
+                .distinctUntilChanged()
+                .collect(SpeakerRoute::setSpeakerOnly)
+        }
         // Notification channel names follow the app language as soon as it changes, not only with
         // the next alert.
         ioScope.launch {

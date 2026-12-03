@@ -235,7 +235,8 @@
           "waiting": "Waiting for parent device…",
           "reconnecting": "Reconnecting to parent device…",
           "notResponding": "Parent device not responding — still trying",
-          "parentStopped": "Parent device stopped monitoring"
+          "parentStopped": "Parent device stopped monitoring",
+          "parentStoppedWaiting": "This device keeps listening and waits for the parent device."
         },
         "monitoring": "Monitoring",
         "parentListening": "Parent is listening",

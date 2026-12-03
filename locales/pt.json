@@ -236,7 +236,8 @@
           "waiting": "Aguardando o dispositivo dos pais…",
           "reconnecting": "Reconectando ao dispositivo dos pais…",
           "notResponding": "Dispositivo dos pais não responde, tentando de novo",
-          "parentStopped": "Dispositivo dos pais parou de monitorar"
+          "parentStopped": "Dispositivo dos pais parou de monitorar",
+          "parentStoppedWaiting": "Este dispositivo continua a ouvir e aguarda o dispositivo dos pais."
         },
         "monitoring": "Monitorando",
         "parentListening": "Os pais estão escutando",

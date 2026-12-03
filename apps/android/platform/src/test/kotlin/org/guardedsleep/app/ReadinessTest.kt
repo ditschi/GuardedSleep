@@ -3,6 +3,7 @@ package org.guardedsleep.app
 import org.guardedsleep.app.fixtures.testSettings
 import org.guardedsleep.app.readiness.ReadinessChecker
 import org.guardedsleep.app.readiness.ReadinessEnv
+import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -136,5 +137,20 @@ class ReadinessTest {
             listOf(ReadinessIssue.ALARM_VOLUME_ZERO),
             ReadinessChecker(env, settings, FakeClock()).check(),
         )
+    }
+
+    @Test
+    fun headphonesAreReportedOnlyWhileTheOutputIsTheSystemDefault() {
+        val env = Env().apply { headphones = true }
+        val settings = testSettings(tmp.root)
+        settings.update { it.copy(lastTestWallMs = Long.MAX_VALUE / 2) }
+        val checker = ReadinessChecker(env, settings, FakeClock())
+        assertEquals(listOf(ReadinessIssue.HEADPHONES_CONNECTED), checker.check())
+        settings.update {
+            it.copy(settings = it.settings.copy(alertOutput = AlertOutput.SPEAKER_ONLY))
+        }
+        assertEquals(emptyList<ReadinessIssue>(), checker.check())
+        settings.update { it.copy(settings = it.settings.copy(alertOutput = AlertOutput.DEFAULT)) }
+        assertEquals(listOf(ReadinessIssue.HEADPHONES_CONNECTED), checker.check())
     }
 }

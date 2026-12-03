@@ -236,7 +236,8 @@
           "waiting": "부모 기기를 기다리는 중…",
           "reconnecting": "부모 기기에 다시 연결하는 중…",
           "notResponding": "부모 기기가 응답하지 않아요. 계속 시도 중이에요",
-          "parentStopped": "부모 기기가 지켜보기를 멈췄어요"
+          "parentStopped": "부모 기기가 지켜보기를 멈췄어요",
+          "parentStoppedWaiting": "이 기기는 계속 듣고 있으며 부모 기기를 기다립니다."
         },
         "monitoring": "지켜보는 중",
         "parentListening": "부모가 듣고 있어요",

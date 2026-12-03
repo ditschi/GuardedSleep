@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
@@ -32,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 
@@ -181,7 +183,9 @@ enum class StopDialogKind(val tag: String, val confirmTag: String, val cancelTag
  * The stop confirmation of `device-setup` "Stopping monitoring on the parent": one dialog for the
  * More sheet, the quiet Stop button and "Wrong connection?" of the alert screens. Opening or
  * cancelling it does nothing else: it silences and acknowledges no alert, so a running alarm keeps
- * sounding underneath. "Keep monitoring" is the filled default in the thumb position.
+ * sounding underneath. Two equal-weight outlined buttons, "Keep monitoring" neutral and "Stop
+ * monitoring" in the theme error colour, side by side or stacked at equal width; nothing is focused
+ * at first.
  */
 @Composable
 fun StopMonitoringDialog(
@@ -190,29 +194,48 @@ fun StopMonitoringDialog(
     onDismiss: () -> Unit,
     kind: StopDialogKind = StopDialogKind.STOP,
 ) {
-    ConfirmDialog(
-        ConfirmSpec(
-            tag = kind.tag,
-            title =
-                if (name != null)
-                    stringResource(
-                        R.string.native_ui_stop_title_named,
-                        name,
-                    )
-                else stringResource(R.string.native_ui_stop_title),
-            body =
-                if (name != null)
-                    stringResource(
-                        R.string.native_ui_stop_parent_body,
-                        name,
-                    )
-                else stringResource(R.string.native_ui_stop_parent_body_default),
-            confirmText = stringResource(R.string.native_ui_stop_confirm),
-            cancelText = stringResource(R.string.native_ui_stop_cancel),
-            confirmTag = kind.confirmTag,
-            cancelTag = kind.cancelTag,
-        ),
-        onConfirm = onConfirm,
-        onDismiss = onDismiss,
-    )
+    val title =
+        if (name != null) stringResource(R.string.native_ui_stop_title_named, name)
+        else stringResource(R.string.native_ui_stop_title)
+    val body =
+        if (name != null) stringResource(R.string.native_ui_stop_parent_body, name)
+        else stringResource(R.string.native_ui_stop_parent_body_default)
+    DialogFrame(kind.tag, title, onDismiss) {
+        Body(body)
+        EqualButtons {
+            SecondaryButton(
+                ControlLabel(stringResource(R.string.native_ui_stop_cancel), kind.cancelTag),
+                onDismiss,
+            )
+            SecondaryButton(
+                ControlLabel(stringResource(R.string.native_ui_stop_confirm), kind.confirmTag),
+                onConfirm,
+                destructive = true,
+            )
+        }
+    }
+}
+
+/**
+ * Two buttons of the same width and height: side by side when each one-line label fits in half the
+ * row, else stacked at full width (large font scales).
+ */
+@Composable
+private fun EqualButtons(content: @Composable () -> Unit) {
+    Layout(content, Modifier.fillMaxWidth()) { measurables, constraints ->
+        val gap = 12.dp.roundToPx()
+        val width = constraints.maxWidth
+        val half = (width - gap) / 2
+        val sideBySide = measurables.all { it.maxIntrinsicWidth(Constraints.Infinity) <= half }
+        val each = if (sideBySide) half else width
+        // Intrinsics, not a first measure(): a Measurable may be measured once per pass.
+        val height = measurables.maxOf { it.minIntrinsicHeight(each) }
+        val placed = measurables.map { it.measure(Constraints.fixed(each, height)) }
+        val total = if (sideBySide) height else height * placed.size + gap * (placed.size - 1)
+        layout(width, total) {
+            placed.forEachIndexed { i, p ->
+                if (sideBySide) p.place(i * (each + gap), 0) else p.place(0, i * (height + gap))
+            }
+        }
+    }
 }

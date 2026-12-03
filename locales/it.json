@@ -236,7 +236,8 @@
           "waiting": "In attesa del dispositivo del genitore…",
           "reconnecting": "Riconnessione al dispositivo del genitore…",
           "notResponding": "Il dispositivo del genitore non risponde: riprovo",
-          "parentStopped": "Il dispositivo del genitore ha interrotto il monitoraggio"
+          "parentStopped": "Il dispositivo del genitore ha interrotto il monitoraggio",
+          "parentStoppedWaiting": "Questo dispositivo continua ad ascoltare e attende il dispositivo del genitore."
         },
         "monitoring": "Monitoraggio",
         "parentListening": "Il genitore sta ascoltando",

@@ -236,7 +236,8 @@
           "waiting": "Czekam na urządzenie rodzica…",
           "reconnecting": "Ponowne łączenie z urządzeniem rodzica…",
           "notResponding": "Urządzenie rodzica nie odpowiada, próbuję dalej",
-          "parentStopped": "Urządzenie rodzica przestało monitorować"
+          "parentStopped": "Urządzenie rodzica przestało monitorować",
+          "parentStoppedWaiting": "To urządzenie nadal nasłuchuje i czeka na urządzenie rodzica."
         },
         "monitoring": "Monitorowanie",
         "parentListening": "Rodzic słucha",

@@ -4,6 +4,7 @@ import org.guardedsleep.app.link.Clock
 import org.guardedsleep.app.link.OwnBattery
 import org.guardedsleep.app.link.ReadinessProvider
 import org.guardedsleep.app.settings.SettingsRepository
+import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.ReadinessIssue
 
 /** Facts about the parent phone, separated from the rules so the rules are testable on the JVM. */
@@ -66,11 +67,17 @@ class ReadinessChecker(
             ReadinessIssue.DND_BYPASS_MISSING.takeIf { !env.dndBypassAllowed() },
             ReadinessIssue.BATTERY_OPTIMIZED.takeIf { !env.batteryOptimizationIgnored() },
             ReadinessIssue.PARENT_BATTERY_LOW.takeIf { batteryLow() },
-            ReadinessIssue.HEADPHONES_CONNECTED.takeIf { env.headphonesConnected() },
+            ReadinessIssue.HEADPHONES_CONNECTED.takeIf { headphonesAudible() },
             ReadinessIssue.NEVER_TESTED.takeIf { neverTested() },
             ReadinessIssue.ALARM_VOLUME_LOW.takeIf { volumeLow(volume) },
         )
     }
+
+    /**
+     * Headphones matter only while the alert follows the system routing ("Speaker only" fixes it).
+     */
+    private fun headphonesAudible(): Boolean =
+        settings.current.settings.alertOutput == AlertOutput.DEFAULT && env.headphonesConnected()
 
     private fun batteryLow(): Boolean {
         val pct = env.ownBatteryPct() ?: return false

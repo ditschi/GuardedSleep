@@ -236,7 +236,8 @@
           "waiting": "Wachten op ouderapparaat…",
           "reconnecting": "Opnieuw verbinden met ouderapparaat…",
           "notResponding": "Ouderapparaat reageert niet, we blijven proberen",
-          "parentStopped": "Ouderapparaat is gestopt met bewaken"
+          "parentStopped": "Ouderapparaat is gestopt met bewaken",
+          "parentStoppedWaiting": "Dit apparaat blijft luisteren en wacht op het ouderapparaat."
         },
         "monitoring": "Bewaken",
         "parentListening": "Ouder luistert mee",
