@@ -1,108 +1,128 @@
 # Example map
 
-Session with the owner, started 2026-12-05. Already decided by the owner on 2026-12-05 (chat): raw audio is collected only in the dev build, off by default, stored only on the device, deleted automatically, exported by `adb pull` or copying to a computer; nothing is reported automatically. The values below are proposals until the owner confirms them.
+Session with the owner on 2026-12-05 (chat, two rounds). Every example below uses values the owner gave or accepted; where the owner changed a proposal, the question says so.
 
-Terms: **dev build** is the debug build `org.guardedsleep.app.dev`; **collection** is storing snippets; **snippet** is the audio of one noisy stretch on the baby device; **shadow scores** are a model's class scores for a snippet, stored but never used for an alert.
+Terms: **dev build** is the debug build `org.guardedsleep.app.dev`; **developer settings** is a section of Settings that only the dev build shows; **loud period** is the time from the noise gate turning loud to it turning quiet; **report entry** is the metadata and model scores of one loud period, without audio; **snippet** is the audio of one loud period; **zero-shot groups** are group scores summed from the model's own AudioSet classes; **head groups** are the scores of the classification head trained for this spike.
 
-## Rule: Collection is off until the developer switches it on, and only the developer can switch it.
-
-### Examples
-
-- proposed: A fresh dev install pairs and monitors; the gate turns loud three times in one night. Next morning the snippet store holds 0 snippets.
-- proposed: The developer runs `adb shell am broadcast -a org.guardedsleep.app.alpha.debug.SOUND_COLLECT --ez enabled true -n org.guardedsleep.app.dev/…` on the baby device; the next loud gate stores 1 snippet.
-- proposed (failure): Another app on the phone sends the same broadcast without the adb shell's DUMP permission; collection stays off.
-- proposed: The app restarts after collection was switched on; collection is still on.
-
-### Questions
-
-- [ ] Q1 Switch by adb broadcast only (no screen, no copy keys), as for the existing debug hooks? Recommended: yes.
-- [ ] Q2 Does collection stay on across app restarts until switched off? Recommended: yes, with Q3 as the reminder.
-- [ ] Q3 Visible reminder while collection is on: one extra line in the baby device's monitoring notification ("Dev: recording noise snippets"), dev build only, English only? Recommended: yes.
-
-### Seam
-
-Kotlin JVM tests of the dev store in the debug source set (switch state, restart). The DUMP permission is checked in the debug manifest test; the JVM seam does not catch a manifest misconfiguration on a real device.
-
-## Rule: A snippet is stored only when the noise gate turns loud, and covers that noisy stretch with a short lead-in.
+## Rule: Both switches are off until the developer turns them on in the developer settings of the dev build.
 
 ### Examples
 
-- proposed: Hold time 5 s. The child cries from 02:10:00 to 02:12:30. The gate turns loud at 02:10:05. One snippet from 02:09:58 (2 s lead-in) to 02:10:28 (30 s cap) is stored.
-- proposed: A door slams at 23:00:00 (0.5 s loud). The gate stays quiet; no snippet.
-- proposed: Adults talk in the hallway from 22:00:00 to 22:00:12, the gate turns loud at 22:00:05 and quiet at 22:00:14. One snippet from 21:59:58 to 22:00:14 (16 s).
-- proposed: The gate turns loud twice, at 03:00:05 and again at 03:00:40 after turning quiet in between. Two snippets.
+- confirmed: A fresh dev install pairs and monitors; the gate turns loud three times in one night. Next morning the store holds 0 report entries and 0 snippets.
+- confirmed: The developer turns on "Classify noise (report only)" in the developer settings of the baby device; the next loud period adds 1 report entry and 0 snippets.
+- confirmed: With "Classify noise" on, the developer also turns on "Keep audio snippets"; the next loud period adds 1 report entry and 1 snippet.
+- confirmed: The app restarts after both switches were turned on; both are still on.
+- confirmed (failure): The alpha build shows no developer settings; there is nothing to turn on.
+- confirmed: While either switch is on, the baby device's monitoring notification shows the extra line "Dev: classifying noise" (dev build only, English only).
 
 ### Questions
 
-- [ ] Q4 Lead-in 2 s before the noisy stretch starts, cap 30 s per snippet, one snippet per loud period? Recommended: yes.
-- [ ] Q5 Audio format: 16 kHz mono 16-bit (what the models take; about 1 MB per 30 s)? Recommended: yes.
+- [x] Q1 Switch by adb broadcast only? No (owner): a switch in developer settings inside the app, visible only in the dev build.
+- [x] Q2 Do the switches stay on across app restarts until turned off? Yes.
+- [x] Q3 A reminder line in the monitoring notification while collecting? Yes.
+- [x] Q4b One switch or two? Two (owner, round 2): "Classify noise (report only)" and "Keep audio snippets"; both off by default. This replaces round 1's single collection switch.
 
 ### Seam
 
-Kotlin JVM tests over the dev store with a scripted gate (the acceptance DSL actions `hearsNoise`, `noiseStops`, `passes`).
+Kotlin JVM tests of the dev settings state and the dev store (debug source set). The JVM seam does not catch whether a real device shows the section; the release-APK rule covers its absence in alpha and release.
 
-## Rule: Snippets stay on the baby device, encrypted, and are deleted automatically.
+## Rule: A report entry, and with audio on a snippet, is made only for a loud period of the noise gate.
 
 ### Examples
 
-- proposed: A snippet stored on 1 December is deleted on 15 December (14 days).
-- proposed: The store reaches 300 MB; storing the next snippet deletes the oldest ones first.
-- proposed (failure): The developer copies the app's files with `adb shell run-as`; the snippet files are ciphertext only, the key stays in the Android Keystore.
-- proposed: The developer switches collection off; stored snippets stay until their 14 days end. A separate command `SOUND_WIPE` deletes all of them at once.
+- confirmed: Hold time 5 s. The child cries from 02:10:00 to 02:12:30; the gate turns loud at 02:10:05. With audio on, one snippet from 02:09:58 (2 s lead-in before the noisy stretch) to 02:10:28 (30 s cap) is stored, plus one report entry for it.
+- confirmed: A door slams at 23:00:00 (0.5 s loud). The gate stays quiet; no report entry, no snippet.
+- confirmed: Adults talk in the hallway from 22:00:00 to 22:00:12; the gate is loud from 22:00:05 to 22:00:14. One snippet from 21:59:58 to 22:00:14 (16 s) and one report entry.
+- confirmed: The gate turns loud at 03:00:05, quiet at 03:00:20 and loud again at 03:00:40. Two report entries, two snippets.
+- confirmed: Snippets are mono 16-bit PCM at 32 kHz (about 2 MB per 30 s), so that every candidate model (EfficientAT takes 32 kHz) can be evaluated on them later.
 
 ### Questions
 
-- [ ] Q6 Retention 14 days and a 300 MB cap, oldest first? Recommended: yes.
-- [ ] Q7 Encrypt with a key from the Android Keystore (as for pairing material)? Recommended: yes.
-- [ ] Q8 Switching off keeps the snippets until retention ends; wiping is a separate command? Recommended: yes.
+- [x] Q4 Lead-in 2 s, cap 30 s, one snippet per loud period? Yes.
+- [x] Q5 Audio format 16 kHz? Changed (owner, round 2): 32 kHz mono 16-bit.
 
 ### Seam
 
-Kotlin JVM tests of the dev store (retention with a fake clock, cap, wipe); encryption round trip in a Robolectric test. Keystore hardware backing needs a real device and is not covered.
+Kotlin JVM tests over the dev store with a scripted gate and sample source (acceptance vocabulary `hearsNoise`, `noiseStops`, `passes`).
+
+## Rule: A report entry holds only the fields needed to judge the classifier, and never identifying data.
+
+### Examples
+
+- confirmed: A report entry holds: start time, duration, peak level, noise threshold and hold time, whether a noise event was sent to the parent, model id and version, top 10 classes with scores, zero-shot groups (baby/child, adult speech, music/TV, door/knocks, other), head groups when a head ships, inference time in ms, memory use, device model, Android version, app version, and the snippet's file name when audio is kept.
+- confirmed (failure): A report entry never holds a pairing id, a room id, a device or peer name, an IP address or any network data, a location, or audio outside a loud period.
+
+### Questions
+
+- [x] Q4c Which fields? The list above (owner, round 2).
+
+### Seam
+
+Kotlin JVM test that serialises a report entry and checks its field set against the allowed list (a new field fails the test until the list is changed on purpose).
+
+## Rule: Collected data stays on the baby device, encrypted, and is deleted automatically.
+
+### Examples
+
+- confirmed: A report entry and snippet stored on 1 December are deleted on 31 December (30 days).
+- confirmed: The store reaches 1 GB; storing the next snippet deletes the oldest data first.
+- confirmed (failure): The developer copies the app's files with `adb shell run-as`; the snippet and report files are ciphertext, the key stays in the Android Keystore.
+- confirmed: The developer turns both switches off; stored data stays until its 30 days end. "Delete collected data" in the developer settings deletes all of it at once.
+
+### Questions
+
+- [x] Q6 Retention and cap? Changed (owner): 30 days, then 1 GB (round 2), oldest first.
+- [x] Q7 Encrypt with a key from the Android Keystore? Yes.
+- [x] Q8 Turning off keeps the data; deleting is a separate action? Yes.
+
+### Seam
+
+Kotlin JVM tests of the dev store (retention with a fake clock, cap, delete); encryption round trip in a Robolectric test. Keystore hardware backing needs a real device and is not covered.
 
 ## Rule: The developer exports by adb or by copying, and nothing leaves the device by itself.
 
 ### Examples
 
-- proposed: The developer runs `SOUND_EXPORT`; the app writes decrypted snippets plus one `scores.jsonl` to the app's own external folder (`Android/data/org.guardedsleep.app.dev/files/sound-export/`); `adb pull` or a USB copy fetches it.
-- proposed: 24 h after the export the export folder is deleted automatically; the encrypted store is unchanged.
-- proposed (failure): Collection is on for a week with network access; no request carries snippet data or scores (no network code in the dev store).
+- confirmed: The developer taps "Export" in the developer settings; the app writes the decrypted snippets and one `report.jsonl` to `Android/data/org.guardedsleep.app.dev/files/sound-export/`; `adb pull` or a USB copy fetches it.
+- confirmed: 24 h after the export the export folder is deleted automatically; the encrypted store is unchanged.
+- confirmed (failure): Collection runs for a week with network access; no request carries report or snippet data (the dev store has no network code).
 
 ### Questions
 
-- [ ] Q9 Export by command into the app's external folder, deleted after 24 h? Recommended: yes.
+- [x] Q9 Export into the app's external folder, deleted after 24 h? Yes.
 
 ### Seam
 
-Kotlin JVM tests (export contents, 24 h deletion); the "no network" example by a dependency/lint check that the dev store module has no network access.
+Kotlin JVM tests (export contents, 24 h deletion); a source check that the dev store code uses no network API.
 
-## Rule: The shadow model scores each snippet and never changes an alert.
+## Rule: The classifier scores each loud period and never changes an alert.
 
 ### Examples
 
-- proposed: A snippet is stored; the model writes, next to it: model id and version, the top 10 class scores, inference time in ms and peak memory.
-- proposed (failure): The child cries; the shadow model scores "Music" 0.99 and "Baby cry" 0.02. The parent shows the noise alert at the same moment as with the shadow model off.
-- proposed: With collection off, no model runs.
+- confirmed (failure): The child cries; the model scores "Music" 0.99 and "Baby cry, infant cry" 0.02. The parent shows the noise alert at the same moment as with both switches off.
+- confirmed: With both switches off, no model runs and no audio is buffered for the classifier.
+- confirmed: One model ships in the dev build, the winner of the host comparison; a head ships with it only if it beats the zero-shot groups on the host test set.
 
 ### Questions
 
-- [ ] Q10 Scores only for stored snippets (the model runs only while collection is on)? Recommended: yes.
-- [ ] Q11 One model in the dev build at a time, chosen by the host comparison; several only if the host results are too close? Recommended: yes.
+- [x] Q10 The model runs only while collecting? Yes (round 2: while "Classify noise" is on).
+- [x] Q11 One model at a time, chosen on the host? Yes.
+- [x] Q13 Train a classification head on public data before the app? Yes (owner, round 2): trained per model on licence-cleared data split by source; shipped only if it beats the zero-shot groups on the never-tuned test set; the report carries both.
 
 ### Seam
 
-Kotlin acceptance DSL over TestPhones: the same noise script with the shadow model on and off gives `seesNoiseAlert` at the same time. The model scores themselves are covered by golden vectors in the Rust crate.
+Kotlin acceptance DSL over TestPhones: the same noise script with the switches on and off gives `seesNoiseAlert` at the same time. Model scores are covered by golden vectors in the Rust crate.
 
-## Rule: Alpha and release builds contain no collection, no model and no switch.
+## Rule: Alpha and release builds contain no classifier, no model, no collection and no developer settings.
 
 ### Examples
 
-- proposed: The alpha APK contains no model file and no `SOUND_COLLECT` receiver; the release-APK assertion fails if either appears.
-- proposed: Sending `SOUND_COLLECT` to the alpha app does nothing.
+- confirmed: The alpha APK contains no model file and no `libguardedsleep_sound.so`; the release-APK assertion fails if either appears.
+- confirmed: A later product version would classify and discard audio at once without storing it; that is a separate change, not this one.
 
 ### Questions
 
-- [ ] Q12 Extend the existing release-APK assertion for this? Recommended: yes.
+- [x] Q12 Extend the release-APK assertion? Yes (owner): the evaluation tooling is never part of a release build.
 
 ### Seam
 
