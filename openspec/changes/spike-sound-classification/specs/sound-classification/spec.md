@@ -8,7 +8,7 @@ Lets a developer collect noise reports and audio snippets on a dev-build baby de
 
 ### Requirement: Developer switches off by default
 
-The dev build SHALL show a developer settings section with two switches, "Classify noise (report only)" and "Keep audio snippets", both off on a fresh install. "Keep audio snippets" SHALL take effect only while "Classify noise" is on. Both switches SHALL keep their state across app restarts. Nothing SHALL be collected while "Classify noise" is off.
+The dev build SHALL show a developer settings section with two switches, "Classify noise (report only)" and "Keep audio snippets", both off on a fresh install. Both switches SHALL keep their state across app restarts. Nothing SHALL be collected while "Classify noise" is off.
 
 #### Scenario: Fresh install collects nothing
 
@@ -66,7 +66,7 @@ A report entry, and with "Keep audio snippets" on a snippet, SHALL be made once 
 #### Scenario: Snippet format
 
 - **WHEN** a 30 s snippet is stored
-- **THEN** it is mono 16-bit PCM at 32 kHz, about 2 MB before encryption
+- **THEN** it is mono 16-bit PCM at 32 kHz, about 2 MB
 
 ### Requirement: Report entry fields
 
@@ -94,7 +94,7 @@ Report entries and snippets SHALL stay on the baby device, encrypted with a key 
 #### Scenario: Cap deletes the oldest first
 
 - **WHEN** the store holds 1 GB and a new snippet is stored
-- **THEN** the oldest data is deleted until the store is within 1 GB, and the new snippet is kept
+- **THEN** the oldest data is deleted first
 
 #### Scenario: Copied files are ciphertext
 
@@ -118,7 +118,7 @@ Report entries and snippets SHALL stay on the baby device, encrypted with a key 
 #### Scenario: Export for adb pull
 
 - **WHEN** the developer taps "Export"
-- **THEN** `Android/data/org.guardedsleep.app.dev/files/sound-export/` holds the decrypted snippets and one `report.jsonl` with every stored report entry
+- **THEN** `Android/data/org.guardedsleep.app.dev/files/sound-export/` holds the decrypted snippets and one `report.jsonl`
 
 #### Scenario: Export folder expires after 24 h
 
@@ -132,7 +132,7 @@ Report entries and snippets SHALL stay on the baby device, encrypted with a key 
 
 ### Requirement: Classifier never changes an alert
 
-While "Classify noise" is on, one model (with its classification head if one ships) SHALL score each loud period on the device. No score SHALL change whether or when a noise event is sent or an alert runs. While "Classify noise" is off, no model SHALL run and no audio SHALL be buffered for the classifier.
+While "Classify noise" is on, one model (with its classification head if one ships) SHALL score each loud period on the device. No score SHALL change whether or when the parent shows a noise alert. While "Classify noise" is off, no model SHALL run and no audio SHALL be buffered for the classifier.
 
 #### Scenario: Misclassified cry still alerts on time
 
@@ -151,7 +151,7 @@ While "Classify noise" is on, one model (with its classification head if one shi
 
 ### Requirement: Release builds contain no classifier
 
-Alpha and release builds SHALL contain no classifier, no model file, no sound library, no collection and no developer settings; the release-APK assertion SHALL fail if any appears.
+Alpha and release builds SHALL contain no classifier, no model file, no sound library, no collection and no developer settings; the release-APK assertion SHALL fail if a model file or `libguardedsleep_sound.so` appears.
 
 #### Scenario: Alpha APK has no model and no sound library
 

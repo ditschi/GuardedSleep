@@ -31,8 +31,8 @@ Kotlin JVM tests of the dev settings state and the dev store (debug source set).
 ### Examples
 
 - confirmed: Hold time 5 s. The child cries from 02:10:00 to 02:12:30; the gate turns loud at 02:10:05. With audio on, one snippet from 02:09:58 (2 s lead-in before the noisy stretch) to 02:10:28 (30 s cap) is stored, plus one report entry for it.
-- confirmed: A door slams at 23:00:00 (0.5 s loud). The gate stays quiet; no report entry, no snippet.
-- confirmed: Adults talk in the hallway from 22:00:00 to 22:00:12; the gate is loud from 22:00:05 to 22:00:14. One snippet from 21:59:58 to 22:00:14 (16 s) and one report entry.
+- confirmed: Hold time 5 s. A door slams at 23:00:00 (0.5 s loud). The gate stays quiet; no report entry, no snippet.
+- confirmed: Hold time 5 s. Adults talk in the hallway from 22:00:00 to 22:00:12; the gate is loud from 22:00:05 to 22:00:14. One snippet from 21:59:58 to 22:00:14 (16 s) and one report entry.
 - confirmed: The gate turns loud at 03:00:05, quiet at 03:00:20 and loud again at 03:00:40. Two report entries, two snippets.
 - confirmed: Snippets are mono 16-bit PCM at 32 kHz (about 2 MB per 30 s), so that every candidate model (EfficientAT takes 32 kHz) can be evaluated on them later.
 
