@@ -38,6 +38,10 @@ Trust the baby unit because the fundamentals keep working, not because of a hard
 
 Design as an OpenSpec change touching `audio-monitoring` and `parent-alerts`.
 
+### Detection quality at the baby unit
+
+`PLANNED` — target: after [`rework-noise-alerting`](../openspec/changes/rework-noise-alerting/proposal.md) (owner, 2026-12-04). Sensitivity correction (a higher or adaptive threshold for loud rooms) and filtering of steady background noise (a fan, a TV), so that an alert means that the baby is awake as reliably as possible. The app still detects loudness only and never names a cause. Constant loud noise is a detection problem, not an alert-display problem; it is therefore not solved in the alert screen. Separate OpenSpec change touching `audio-monitoring`.
+
 ### Alert audio routing UX
 
 `PLANNED` — target: after wave 3 (owner, 2026-10-21; ADR-011).
@@ -119,6 +123,9 @@ Concept and goals of ADR-013 are decided. The UX review of the ambient bar, the 
 - `IDEA` Louder reminders while the connection alert is at the "Your phone is vibrating" stage (from 1 min), for parents who are hard of hearing or sleep deeply; today that stage repeats vibration and a soft tone every 10 s until the loud alarm at 3 min. Left out of `redesign-calm-ui` (owner, 2026-11-14) because it changes alert behaviour, not presentation.
 - `IDEA` "Turn sound back on now" on the acknowledged connection alert: end an "I'm checking" acknowledgment early. Needs a new core input next to `acknowledge_alarm`; left out of `redesign-calm-ui` (mockup frame 26).
 - `IDEA` From the `redesign-calm-ui` reviews (2026-11-14), not in the specs: a 1-hour option for pausing noise alerts, and resetting "Vibrate only" to "Sound" the next morning.
+- `IDEA` Pre-warning before a pause ends (a short buzz or a banner line about 30 s before the end), from the `rework-noise-alerting` reviews (2026-12-04); owner to decide.
+- `IDEA` Named custom alert profiles (for example "Party", "Home") with a quick switch between them; left out of `rework-noise-alerting`, which ships five presets and one "Custom" setting (owner, 2026-12-04).
+- `IDEA` Touching the alert screen ducks the live audio, as feedback when the parent walks into the nursery (the speaker would otherwise howl); from the `rework-noise-alerting` persona walk-through (2026-12-04).
 - `IDEA` Noise event tracking (2-minute quiet rule, snooze-end restart) once in the core and reported to the platforms; today the core keeps its own copy for the escalation timer (`add-discreet-alert-profile` design.md).
 - `IDEA` What the test alert answer does: "Yes" counts the test as passed; "No" leads to the readiness checks (alarm volume, Do Not Disturb, headphones). Today `LinkController.reportTestResult` is an explicit no-op (found by `ui-journey-tests`, 2026-11-14); owner to decide.
 - `IDEA` Settings → "Test alert" while not monitoring: show "Connect to the baby device first" instead of doing nothing (today the probe sheet appears later, when monitoring starts; found by `ui-journey-tests`, 2026-11-14); owner to decide.

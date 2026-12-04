@@ -2,22 +2,26 @@
 
 ## Context
 
-The owner's decision record of 2026-12-04 (`example-map.md` is its worked form) replaces the alert style, the discreet escalation and the stop actions with a baby-monitor-like sequence, per-channel delays, named profiles, one Pause control and a soft re-arm. Today the core already owns a noise event for the escalation timer (`crates/guardedsleep-core/src/link/noise_event.rs`: `NoiseEvent`, `SetSnooze`, `SetNoiseEscalation`, `LinkEvent::NoiseEscalated`), while the Android platform decides what to play (`apps/android/platform/.../alerts/FeedbackPlan.kt` `NoiseFeedbackPlan`, `EscalationPolicy.kt`, `link/SnoozeState.kt`, `AlertController.kt`) and the web client mirrors the models (`apps/web/src/lib/contract`, `lib/ui/parent-view.ts`). The platforms therefore hold some of the timing; this change moves every alert decision into the core (AGENTS.md section 5.1: safety logic once, in the core; platform timers for safety logic are bugs).
+The owner's decision record of 2026-12-04, including its revision after the critical, UX and persona reviews (`example-map.md` is its worked form), replaces the alert style, the discreet escalation and the stop actions with a baby-monitor-like sequence, five presets plus one "Custom" setting, one Pause control with a breakthrough rule, and a soft alert window. Today the core already owns a noise event for the escalation timer (`crates/guardedsleep-core/src/link/noise_event.rs`: `NoiseEvent`, `SetSnooze`, `SetNoiseEscalation`, `LinkEvent::NoiseEscalated`), while the Android platform decides what to play (`apps/android/platform/.../alerts/FeedbackPlan.kt` `NoiseFeedbackPlan`, `EscalationPolicy.kt`, `link/SnoozeState.kt`, `AlertController.kt`) and the web client mirrors the models (`apps/web/src/lib/contract`, `lib/ui/parent-view.ts`). The platforms therefore hold some of the timing; this change moves every alert decision into the core (AGENTS.md section 5.1: safety logic once, in the core; platform timers for safety logic are bugs).
+
+The reviews (critical: needs rework; UX: approved with concerns; persona walk-through) drove the revision: a bound on the time to full volume, a breakthrough during a pause, "no data is not quiet", cumulative loud time for the soft phase, a never-folded risky chip, a session-scoped quick switch, and fewer settings.
 
 ## Goals / Non-Goals
 
 **Goals:**
 
-- One core state machine decides channel start times, the volume step index, pause state and end, and the soft re-arm window; platforms render events and play.
-- Parents can build, name, save and switch profiles; risky ones warn.
-- Pause is one tap and ends sensibly.
+- One core state machine decides channel start times, tone repeats, the volume step index, pause state and end, breakthrough and the soft window; platforms render events and play.
+- The parent picks a preset or one simple custom setting and sees its effect in words.
+- Pause is one tap, ends sensibly and cannot hide a real or worsening noise.
+- A noise that nobody reacts to always reaches full volume at the latest 90 s after the sound starts, whatever the setting that has sound on.
 
 **Non-Goals:**
 
 - Adapting the start volume to the surroundings (`adapt-alert-volume-to-surroundings`).
-- A higher threshold for loud surroundings at the baby unit (backlog `PLANNED`, separate change).
-- An alert during a pause on much louder noise; a pre-warning before a pause ends (backlog `IDEA`).
-- Any change to connection alarms, readiness, battery warnings or pairing.
+- Detection quality at the baby unit (sensitivity correction, filtering steady background noise): backlog `PLANNED`, separate change.
+- Named custom profiles, a pre-warning before a pause ends, touch-to-duck the live audio: backlog `IDEA`.
+- Any dimming of the alert screen. The screen stays on at normal brightness; constant loud noise is a detection problem.
+- Any change to connection alarms, readiness rules beyond the four new checks, or pairing.
 
 ## Decisions
 
@@ -25,8 +29,8 @@ The owner's decision record of 2026-12-04 (`example-map.md` is its worked form) 
 
 - A: platform computes timers and steps from core noise events.
   - Pros: little core change.
-  - Cons: two clients repeat the timing; a platform timer is the thing AGENTS.md calls a bug; the 13 s rule and the quiet rule would exist twice.
-- B: the core owns the alert state machine and emits channel and step events.
+  - Cons: two clients repeat the timing; a platform timer is what AGENTS.md calls a bug; the 13 s rule, the quiet rule and the 90 s bound would exist twice.
+- B: the core owns the alert state machine and emits channel, tone and step events.
   - Pros: one implementation for Android and web; testable with a fake clock and mutation testing; the core already owns the noise event.
   - Cons: larger core and binding change (`api.txt`, vectors).
   - Recommendation: B.
@@ -35,134 +39,153 @@ The owner's decision record of 2026-12-04 (`example-map.md` is its worked form) 
 
 - A: one timer per channel started at the event start.
   - Pros: obvious.
-  - Cons: a profile switch during an event must cancel and recreate timers.
-- B: store only the event start and the profile; at every poll compute which channels are due (`start + delay`), start each once, and gate each on the "still loud" window.
-  - Pros: a profile switch just changes the inputs; no timers to leak; sans-IO friendly.
+  - Cons: a setting switch during an event must cancel and recreate timers.
+- B: store only the event start and the setting; at every poll compute which channels are due (`start + delay`), start each once, and gate each on the "still loud" window.
+  - Pros: a switch just changes the inputs; no timers to leak; sans-IO friendly.
   - Cons: the core must be polled at least once per second (it already is for escalation).
   - Recommendation: B.
 
-### D3 Volume steps
+### D3 Volume steps and the 90 s bound
 
 - A: the platform ramps gain continuously.
   - Pros: smooth.
-  - Cons: timing in the platform; harder to test.
-- B: the core emits `AlertVolumeStep { index }` (0 to 4); the platform maps an index to a gain (Q2: 30 / 45 / 60 / 80 / 100 % of the alert playback gain).
-  - Pros: testable boundary values; start level adaptation (`adapt-alert-volume-to-surroundings`) only changes the platform table.
-  - Cons: audible jumps between steps (30 s apart, acceptable).
+  - Cons: timing in the platform; the bound is hard to test.
+- B: the core emits `AlertVolumeStep { index }` (0 to 4) every 20 s and a tone at each step; the platform maps an index to a gain (Q4: 30 / 45 / 60 / 80 / 100 % of the alert playback gain). Step 4 comes 82 s after the tone start, inside the owner's 90 s bound.
+  - Pros: testable boundary values; a start-level adaptation only changes the platform table; the tone repeat keeps a deep sleeper's chance up.
+  - Cons: audible jumps between steps (20 s apart, acceptable).
   - Recommendation: B.
 
-### D4 Pause state
+### D4 Settings model: presets and Custom
 
-- A: keep `SetSnooze { until_ms }` and add quiet-ending in the platform.
+- A: free per-channel delays with up to five named profiles (the first draft).
+  - Pros: maximal freedom.
+  - Cons: the critical review found it too complex for alpha; all-delayed combinations are possible; stored profiles bring migration, limits and naming UI.
+- B: five presets plus "Custom" with two controls (Vibration and Sound: Off / Now / after 30 s / after 1 minute), display always on, at least one channel Now, no delay above 1 minute.
+  - Pros: every state is easy to name in one sentence; all-delayed is impossible; one risk rule (no sound).
+  - Cons: no named profiles (backlog `IDEA`).
+  - Recommendation: B (owner decision).
+
+### D5 Pause state
+
+- A: keep `SetSnooze { until_ms }` and add quiet ending in the platform.
   - Pros: smaller diff.
-  - Cons: the quiet rule and the 13 s rule would live in the platform.
-- B: the core owns a pause with an end time, "noise seen during pause" and a reason on end; platforms persist the end time and restore it with `RestorePause`.
-  - Pros: quiet end, duration end and alert-at-once in one place; reasons feed the soft re-arm.
+  - Cons: the quiet rule, the 13 s rule, the breakthrough and "no data is not quiet" would live in the platform.
+- B: the core owns a pause with an end time, "noise seen during the pause", a loud run for the breakthrough and a reason on end; platforms persist the end time and restore it with `RestorePause`.
+  - Pros: quiet end, duration end, breakthrough and link loss in one place; reasons feed the soft window.
   - Cons: a persisted end time is replayed after restart (as today).
   - Recommendation: B.
 
-### D5 Risk test and profile storage
+### D6 Risk rule and storage
 
 - A: the risk function in each client.
   - Pros: no core change.
-  - Cons: two copies that can disagree on what is risky.
-- B: a pure function `AlertProfile::risks()` in the core, exposed through both bindings; profiles themselves are stored by the platform on the parent device only (Android `SettingsRepository`, web memory plus the existing settings store; never in pairing material).
+  - Cons: two copies that can disagree.
+- B: a pure function `AlertSetting::risks()` in the core (risky means no sound), exposed through both bindings. The parent device stores the default setting, the custom setting, the acknowledged warnings and the soft alert setting in its own settings (Android `SettingsRepository`; web: the existing settings store without any pairing material); the quick switch is held in memory for the session only.
   - Pros: one definition; guardrail 2 untouched.
   - Cons: small binding addition.
   - Recommendation: B.
 
-### D6 Migration of stored settings
+### D7 Migration of stored settings
 
 - A: drop the old style and escalation delay.
   - Pros: simple.
-  - Cons: a parent who chose "Vibrate only" silently gets sound.
-- B: stored "Sound" becomes "Default"; stored "Vibrate only" becomes "Default" as default plus a saved profile "Vibrate only"; the old escalation delay is dropped (Q14).
-  - Pros: nothing lost, and the safer profile is the default.
-  - Cons: one more saved profile for some parents.
+  - Cons: a parent who chose "Vibrate only" silently gets sound, or the reverse.
+- B: stored "Sound" becomes "Sound and vibration"; stored "Vibrate only" becomes the preset "Vibrate only" and stays the default (the parent chose it), with the risky warning shown once (Q12); the old escalation delay is dropped.
+  - Pros: nothing is silently changed.
+  - Cons: a parent keeps a risky default until they change it; the chip and the Home line stay visible.
   - Recommendation: B.
 
 ## Core API sketch (`guardedsleep-core`, `link/`)
 
-Constants (`constants.rs`): `ALERT_TONE_MS = 2000`, `VOLUME_STEPS = 5`, `VOLUME_STEP_MS = 30000`, `STILL_LOUD_MS = 13000` (= `NOISE_RECENT_MS` 3000 + one heartbeat interval of 10000, the existing "still loud" window), `SOFT_REARM_WINDOW_MS = 300000`, `PAUSE_DEFAULT_MS = 600000`, `PAUSE_UNDO_MS = 8000`; `NOISE_EVENT_QUIET_MS = 120000` stays.
+Constants (`constants.rs`): `ALERT_TONE_MS = 2000`, `VOLUME_STEPS = 5`, `VOLUME_STEP_MS = 20000`, `FULL_VOLUME_BOUND_MS = 90000` (a compile-time check that the last step starts within it), `STILL_LOUD_MS = 13000` (3000 ms noise-recent window plus the 10 s heartbeat interval), `PAUSE_DEFAULT_MS = 600000`, `PAUSE_UNDO_MS = 8000`, `PAUSE_UNDO_A11Y_MS = 30000`, `BREAKTHROUGH_MS = 60000`, `SOFT_LOUD_MS = 20000` within `SOFT_LOUD_SPAN_MS = 60000`, `SOFT_WINDOW_MS = 600000`, `TEST_COMPRESS_MS = 3000`; `NOISE_EVENT_QUIET_MS = 120000` stays.
 
-Inputs (`LinkInput`, parent): `SetAlertProfile { display, vibration, sound }` with `ChannelPlan { on, delay_ms }`; `SetSoftRearm { enabled, listen_after_ms }`; `StartPause { duration_ms }` (from alert or monitor), `ChangePause { duration_ms }`, `EndPause`, `UndoPause`; `RestorePause { until_ms, noise_seen }` and `RestoreSoftRearm { until_ms }` after a restart. Kept: `SetListen`, `AcknowledgeNoise`, the poll with the platform clock. Removed: `SetSnooze`, `SetNoiseEscalation`.
+Inputs (`LinkInput`, parent): `SetAlertSetting { vibration: ChannelPlan, sound: ChannelPlan }` where `ChannelPlan { on, delay_ms }` exists only for vibration and sound (the display is always on and has no plan); `SetSoftAlert { enabled, window_ms }`; `StartPause { duration_ms }` (from the alert or the monitor), `ChangePause { duration_ms }`, `EndPause`, `UndoPause`; `RestorePause { until_ms, noise_seen }` and `RestoreSoftWindow { until_ms }` after a restart; `Listen` (acknowledges); `AcknowledgeNoise` from Pause. Only Pause and Listen are reactions. Removed: `SetSnooze`, `SetNoiseEscalation`. A test event is an ordinary event with the compressed constants.
 
-Events (`LinkEvent`): `NoiseAlertStarted { event_id, soft }`, `AlertChannelDue { event_id, channel }` (once per channel and event; `Sound` means the warning tone starts), `AlertChannelStopped { event_id, channel }` (profile switch or reaction), `AlertVolumeStep { event_id, index }` (index 0 at tone end), `NoiseAlertEnded { event_id }`, `PauseStarted { until_ms, undo_until_ms }`, `PauseChanged { until_ms }`, `PauseEnded { reason: Quiet | Duration | Manual | Undo }` (a `Duration` end with a loud report within `STILL_LOUD_MS` is followed at once by `NoiseAlertStarted`), `SoftRearmArmed { until_ms }`. Removed: `NoiseEscalated`, the `snoozed` flag of `NoiseAlert`. `AlertProfile::risks()` is a pure function returning the risk kinds (`DisplayOnly`, `AllDelayed`, `SoundOff`).
+Events (`LinkEvent`): `NoiseAlertStarted { event_id, soft }`, `AlertChannelDue { event_id, channel }` (vibration, sound; once per channel and event), `AlertToneDue { event_id, index }` (every volume step until a reaction), `AlertChannelStopped { event_id, channel }`, `AlertVolumeStep { event_id, index }`, `NoiseAlertEnded { event_id, reacted }` (a missing reaction drives the missed alert notification), `PauseStarted { until_ms, undo_until_ms }`, `PauseChanged { until_ms }`, `PauseEnded { reason: Quiet | Duration | Manual | Undo | Breakthrough | LinkLoss }` (Duration with a loud report within `STILL_LOUD_MS`, and Breakthrough, are followed at once by `NoiseAlertStarted { soft: true }`), `SoftWindowOpened { until_ms }`. Removed: `NoiseEscalated`, the `snoozed` flag of `NoiseAlert`. `AlertSetting::risks()` is a pure function (risky when the sound plan is off).
 
-State (`state.rs`): `NoiseEvent` gains `channels_started`, `audio_started_at`, `step`; `watch` gains `profile`, `pause { until, undoable_until, noise_seen }`, `soft_rearm { enabled, listen_after_ms, until }`. `noise_housekeeping` becomes the one tick that ends quiet events, ends pauses, starts due channels and advances steps. Layers: the core stays sans-IO (no clocks of its own); `ffi` and `wasm` expose the new inputs and events (`just api-snapshot`); platforms render.
+Rules: a channel starts only while the last loud report is at most `STILL_LOUD_MS` old; a report gap never counts as quiet (the quiet end and the breakthrough need reports, and a link level of 1 or more ends the pause); soft alerts start tone and audio when `SOFT_LOUD_MS` of loud time have accumulated within `SOFT_LOUD_SPAN_MS`, never earlier than the setting's own sound delay (the longer applies, delays never add); the breakthrough counts 60 s of loud reports in a row with no gap above `STILL_LOUD_MS`.
+
+State (`state.rs`): `NoiseEvent` gains `channels_started`, `sound_started_at`, `step`, `loud_accumulator`; `watch` gains `setting`, `pause { until, undoable_until, noise_seen, loud_run }`, `soft_window { enabled, window_ms, until }`. `noise_housekeeping` becomes the one tick that ends quiet events, ends pauses, starts due channels, repeats tones and advances steps. Layers: the core stays sans-IO (no clocks of its own); `ffi` and `wasm` expose the new inputs and events (`just api-snapshot`); platforms render and play.
+
+Platform scope (no safety logic): the output route and the fallback to the phone speaker (Android `AudioManager` route callbacks), the screen-on flag and wake lock, the flash, the notifications, and the readiness facts (silent mode, Do Not Disturb, alarm volume, Bluetooth).
 
 ## Reconciliation with `redesign-calm-ui` (active, mostly built)
 
-`redesign-calm-ui` renames and restyles the old model; this change replaces the model. When `redesign-calm-ui` is archived first (recommended, see tasks 0.1), its main-spec text is the base of this change's deltas, and this change then replaces:
+`redesign-calm-ui` renames and restyles the old model; this change replaces the model. When `redesign-calm-ui` is archived first (recommended, tasks 0.1), its main-spec text is the base of this change's deltas, and this change then replaces:
 
-| `redesign-calm-ui` item                                                                                                                    | Replaced by                                                                                     |
-| ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| MODIFIED "Noise alert chain" (alert style "Sound" wording)                                                                                 | MODIFIED here (profile wording)                                                                 |
-| MODIFIED "Test alert" and its scenario "Test in discreet style" ("Vibrate only")                                                           | MODIFIED here (profile, same scenario title kept)                                               |
-| MODIFIED "Pause noise alerts" (10 or 30 minutes), scenarios "Snooze ends during crying", "Paused by mistake", "Pause from a running alert" | MODIFIED here (one control, 10 min per tap, banner 5/10/30, quiet end); the Undo scenarios stay |
-| MODIFIED "Alert style" with "Switching to discreet before an event" and "Indicator folded"                                                 | REMOVED here                                                                                    |
-| RENAMED/"Vibrate-only noise alert" (3 scenarios), "Vibrate-only escalation to sound", "Escalation off warning"                             | REMOVED here                                                                                    |
-| MODIFIED "Alert style affects noise alerts only" (scenario "Connection lost while discreet")                                               | REMOVED here; "Fault alerts stay on" carries the failure scenarios                              |
-| ADDED "Vibrate-only reminder at start", "Vibrate-only indicator"                                                                           | REMOVED here; hint and Home line replace them                                                   |
-| ADDED "Banner priority on the monitor" (last slot "Vibrate only")                                                                          | MODIFIED here (last slot "risky alert profile")                                                 |
-| ADDED "Pause end time and expiry"                                                                                                          | MODIFIED here (quiet end, 13 s rule)                                                            |
-| ADDED "Pause scope", "Full-screen alert template", "Readiness on the monitor"                                                              | unchanged                                                                                       |
-| `ui-appearance` "Night mode never hides safety signals"                                                                                    | unchanged; the risky hint is a warning banner under it                                          |
-| `audio-monitoring` "Listen mode" (tap toggle, 60 minutes)                                                                                  | unchanged; Listen during a pause is a new requirement here                                      |
-| Pending task 0.3 (MODIFIED "Escalation acknowledgment")                                                                                    | dropped; the requirement is REMOVED here                                                        |
+| `redesign-calm-ui` item                                                                                                                   | Replaced by                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| MODIFIED "Noise alert chain" (alert style "Sound" wording)                                                                                | MODIFIED here (setting wording)                                                                  |
+| MODIFIED "Test alert" and its scenario "Test in discreet style" ("Vibrate only")                                                          | MODIFIED here (compressed test of the active setting, same scenario title kept)                  |
+| MODIFIED "Pause noise alerts" (10 or 30 minutes), scenarios "Snooze ends during noise", "Paused by mistake", "Pause from a running alert" | MODIFIED here (one control, 10 min per tap, banner 5/10/30, quiet end); the Undo scenarios stay  |
+| MODIFIED "Alert style" with "Switching to discreet before an event" and "Indicator folded"                                                | REMOVED here                                                                                     |
+| "Vibrate-only noise alert" (3 scenarios), "Vibrate-only escalation to sound", "Escalation off warning"                                    | REMOVED here                                                                                     |
+| MODIFIED "Alert style affects noise alerts only" (scenario "Connection lost while discreet")                                              | REMOVED here; "Fault alerts stay on" carries the failure scenarios                               |
+| ADDED "Vibrate-only reminder at start", "Vibrate-only indicator"                                                                          | REMOVED here; the risky chip, the state line and the warning on the default setting replace them |
+| ADDED "Banner priority on the monitor" (last slot "Vibrate only")                                                                         | MODIFIED here (last slot "noise alerts paused"; the risky chip is not a banner)                  |
+| ADDED "Pause end time and expiry"                                                                                                         | MODIFIED here (quiet end, 13 s rule, soft alert)                                                 |
+| ADDED "Pause scope", "Full-screen alert template", "Readiness on the monitor"                                                             | unchanged                                                                                        |
+| `ui-appearance` "Night mode never hides safety signals"                                                                                   | unchanged; the risky chip is shown under it                                                      |
+| `audio-monitoring` "Listen mode" (tap toggle, 60 minutes)                                                                                 | unchanged; Listen during a pause is a new requirement here                                       |
+| Pending task 0.3 (MODIFIED "Escalation acknowledgment")                                                                                   | dropped; the requirement is REMOVED here                                                         |
 
-Other active changes: `add-talk-back` ("Noise pause is bounded and shown") pauses detection during a talk, a different mechanism from the alert pause; the talk banner must not be confused with the pause banner (task 0.3). `multi-parent-pairings` ("Shared noise acknowledgment") must treat Pause as the acknowledgment.
+Other active changes: `add-talk-back` ("Noise pause is bounded and shown") pauses detection during a talk, a different mechanism from the alert pause; the talk banner must not be confused with the pause banner (task 0.3). `multi-parent-pairings` ("Shared noise acknowledgment") must treat Pause and Listen as the only acknowledgments.
 
 ## Copy and test ids
 
-New keys in `locales/en.json` under `native.ui` (and the web mirror), 38 in all, 13 tagged `critical` (marked with an asterisk): `alertProfile.chip`, `.sheetTitle`, `.builtInName`, `.newButton`, `.editTitle`, `.nameLabel`, `.channelDisplay`, `.channelVibration`, `.channelSound`, `.delayLabel`, `.delayNow`, `.delaySeconds`, `.makeDefault`, `.delete`, `.save`, `.riskyDisplayOnly*`, `.riskyAllDelayed*`, `.riskySoundOff*`, `.hintTitle*`, `.hintBody*`, `.hintSwitch*`, `.homeRiskyLine`; `pause.button*`, `.bannerTitle*`, `.bannerBody*`, `.duration`, `.end`, `.undo`, `.snackbar`, `.endedQuiet*`, `.endedTime*`, `.noiseIndicator`; `native.notif.actionPause*`; `softRearm.title`, `.description`, `.switch`, `.listenAfter`, `.alertLabel*`. Removed: `native.ui.parent.discreet.*`, `native.ui.settings.alertStyle.*`, `native.ui.settings.discreetEscalation.*`, `native.ui.probe.styleDiscreet`, `native.ui.probe.bodyDiscreet`, `native.ui.alert.discreetHint`, `native.ui.home.vibrateOnly`, `native.ui.parent.soundSnoozed`, `native.notif.actionStopSound`, and `native.ui.snooze.*` (renamed to `pause.*`). No copy names a cause of the noise; German keeps the formal address and "Pausieren" with a full accessibility label.
+New keys in `locales/en.json` under `native.ui` and `native.notif` (and the web mirror), 44 in all, 19 tagged `critical` (marked with an asterisk):
 
-Stable test ids (snake_case, shared by Android and web, 28): `alert_profile_chip`, `alert_profile_sheet`, `alert_profile_item`, `alert_profile_new`, `alert_profile_editor`, `alert_profile_name_field`, `alert_channel_display_switch`, `alert_channel_display_delay`, `alert_channel_vibration_switch`, `alert_channel_vibration_delay`, `alert_channel_sound_switch`, `alert_channel_sound_delay`, `alert_profile_default_switch`, `alert_profile_save`, `alert_profile_delete`, `alert_risky_warning`, `alert_risky_hint`, `alert_risky_switch_button`, `alert_pause_button`, `pause_banner`, `pause_duration_5`, `pause_duration_10`, `pause_duration_30`, `pause_end_button`, `pause_undo_button`, `soft_rearm_switch`, `soft_rearm_listen_after`, `soft_rearm_explainer`.
+- Alert setting: `alertSetting.title`, `.presetSoundVibration`, `.presetVibrateFirst`, `.presetScreenSound`, `.presetVibrateOnly`, `.presetScreenOnly`, `.presetCustom`, `.customVibration`, `.customSound`, `.delayOff`, `.delayNow`, `.delayAfter30`, `.delayAfter60`, `.customNeedsNow*`, `.defaultLabel`, `.defaultConfirm*`, `.riskyTitle*`, `.riskyBody*`, `.stateLine*`, `.stateLineDelayed*`, `.chipSwitch*`, `.chipTitle` (22).
+- Pause: `pause.button*`, `.bannerUntil*`, `.bannerGentle*`, `.duration`, `.end`, `.undo`, `.announce*`, `.noiseIndicator`, `native.notif.actionPause*` (9).
+- Soft alert: `softAlert.title`, `.description`, `.switch`, `.window` (4).
+- Output and readiness: `output.line*`, `.fallback*`, `readiness.silentMode*`, `.dnd*`, `.alarmLow*`, `.bluetooth*` (6).
+- Missed alert and flash: `native.notif.missed*`, `flash.title`, `flash.description` (3).
+
+Removed: `native.ui.parent.discreet.*`, `native.ui.settings.alertStyle.*`, `native.ui.settings.discreetEscalation.*`, `native.ui.probe.styleDiscreet`, `native.ui.probe.bodyDiscreet`, `native.ui.alert.discreetHint`, `native.ui.home.vibrateOnly`, `native.ui.parent.soundSnoozed`, `native.notif.actionStopSound`, and `native.ui.snooze.*` (renamed to `pause.*`). No copy names a cause of the noise; German keeps the formal address and "Pausieren" with a full accessibility label. The state line is a sentence, not a name: "Alerts: screen, vibration, sound".
+
+Stable test ids (snake_case, shared by Android and web, 29): `alert_setting_chip`, `alert_setting_sheet`, `alert_setting_option`, `alert_setting_default_picker`, `alert_setting_default_confirm`, `alert_custom_vibration`, `alert_custom_sound`, `alert_risky_warning`, `alert_risky_chip`, `alert_risky_switch_button`, `alert_state_line`, `alert_pause_button`, `pause_banner`, `pause_duration_5`, `pause_duration_10`, `pause_duration_30`, `pause_end_button`, `pause_undo_button`, `soft_alert_switch`, `soft_alert_window`, `soft_alert_explainer`, `alert_flash_switch`, `alert_output_line`, `alert_output_fallback_hint`, `readiness_alarm_low`, `readiness_silent_mode`, `readiness_dnd`, `readiness_bluetooth`, `missed_alert_notification`.
 
 ## Privacy and security effect
 
-No change to the guardrails of AGENTS.md section 7: profiles, the pause end time and the soft re-arm setting stay on the parent device; nothing about them goes into pairing material, the invite, the relay or the baby unit (scenario "Profiles never leave the device"). No telemetry. Fault alerts stay outside profiles and pause, so a badly set profile cannot silence a lost connection or a dying baby battery. A risky profile is allowed because the owner decided so; the warning, the monitor hint and the Home line are the mitigation. The relevant failure model entry is a missed alarm: the 13 s "still loud" gate and the pause-end rule exist to avoid both a silent miss and a blast into a quiet room.
+No change to the guardrails of AGENTS.md section 7: the settings, the pause end time and the soft alert setting stay on the parent device; nothing about them goes into pairing material, the invite, the relay or the baby unit (the quick switch is memory only). No telemetry. Fault alerts stay outside settings and pause and use all channels, so a badly set setting cannot silence a lost connection or a dying baby battery. A risky setting is allowed because the owner decided so; the once-per-setting warning, the confirmation for a risky default, the never-folded chip and the Home line are the mitigation. The failure model entry is a missed alarm: the 13 s "still loud" gate and the pause-end rule avoid both a silent miss and a blast into a quiet room; the 90 s bound, the repeating tone, the breakthrough and "no data is not quiet" bound the miss.
 
 ## Risks / Trade-offs
 
-- A parent builds a profile with every channel delayed and sleeps through the noise: accepted by the owner, mitigated by the warning and the hint.
-- Soft re-arm delays tone and audio by 20 s after a nap pause: a real noise event is heard 20 s later than normal for 5 minutes; display and vibration start at once.
-- Moving decisions into the core changes the binding surface and the vectors; a staged expand, migrate, contract refactor keeps every step green (tasks, slice 9).
+- A parent chooses a setting without sound and sleeps through the noise: accepted by the owner, mitigated by the warning, the confirmation for a default, and the chip.
+- The soft alert delays tone and audio by about 20 s for the window after a nap: display and vibration start at once.
+- A pause can hide a quiet but worsening noise until the 60 s breakthrough; that is the owner's bound.
+- Moving decisions into the core changes the binding surface and the vectors; an expand, migrate, contract refactor keeps every step green (tasks 1.4).
+- Output routing and Bluetooth behave differently on every device; the core knows nothing about routing, and real-device behaviour is for the hardware tests.
 
 ## Open questions for the owner
 
-Each question is also in `example-map.md` under its rule. Recommended answers accept the planner's values; "yes" accepts them. See "Lint form" below the list for how the map marks them.
+Each question is also in `example-map.md` under its rule (the decided questions of the first draft are removed). Recommended answers follow.
 
-1. Q1 Warning tone exactly 2000 ms. Recommended: yes.
-2. Q2 Five volume steps at 30 / 45 / 60 / 80 / 100 % of the alert playback gain. Recommended: yes.
-3. Q3 Step interval 30 s; ramp restarts per event; a continued event keeps its step. Recommended: yes.
-4. Q4 Listen ends the ramp (listen level, counts as a reaction). Recommended: yes.
-5. Q5 Delay choices 0, 15, 30, 60, 120, 300 s. Recommended: yes.
-6. Q6 A channel starts only while a loud report is at most 13 s old. Recommended: yes.
-7. Q7 Display off still posts the notification with the Pause action. Recommended: yes.
-8. Q8 Delays count from the event start. Recommended: yes.
-9. Q9 "Sound off" is a risky profile. Recommended: yes.
-10. Q10 The hint switches to the default profile if not risky, else built-in "Default". Recommended: yes.
-11. Q11 Home shows a one-line reminder while the default profile is risky. Recommended: yes.
-12. Q12 At most 5 profiles, 20 characters, "Default" not deletable. Recommended: yes.
-13. Q13 A switch lasts until monitoring stops and applies to the running event at once; Start uses the default. Recommended: yes.
-14. Q14 Migration of "Sound" and "Vibrate only"; escalation delay dropped. Recommended: yes.
-15. Q15 Undo available up to and including 8 s. Recommended: yes.
-16. Q16 Pause from the notification needs no unlock. Recommended: yes.
-17. Q17 A duration chosen in the banner counts from the tap. Recommended: yes.
-18. Q18 Only a quiet end arms soft re-arm (End, Undo and duration end do not). Recommended: yes, as decided.
-19. Q19 "Noise lasts 20 s": event at least 20 s old and a loud report at most 13 s old; sound start is the later of profile delay and soft delay. Recommended: yes.
-20. Q20 Soft re-arm window fixed at 5 minutes; the 20 s setting offers 10, 20, 30, 60 s. Recommended: yes.
-21. Q21 Listen during a pause neither ends the pause nor resets the quiet timer. Recommended: yes.
+1. Q1 Loud time that starts tone and audio in the soft phase: 20 s or 15 s within 60 s. Recommended: 20 s (the owner asked to reconsider; 15 s fires on common short fusses).
+2. Q2 Output proposal: system route, state line names a non-phone output, fallback to the phone speaker with a hint, readiness covers silent mode, Do Not Disturb, low alarm volume and Bluetooth. Recommended: yes.
+3. Q3 "Speaker only" stays as an explicit parent choice. Recommended: yes.
+4. Q4 Five steps at 30 / 45 / 60 / 80 / 100 %, every 20 s (full at 82 s after the tone start). Recommended: yes.
+5. Q5 Breakthrough means 60 s of loud noise in a row (no gap above 13 s). Recommended: in a row.
+6. Q6 Soft window choices 5, 10 (default), 20 and 30 minutes. Recommended: yes.
+7. Q7 A link loss at connection level 1 already ends the pause. Recommended: level 1.
+8. Q8 Undo offered for at least 30 s with a screen reader. Recommended: 30 s.
+9. Q9 Low alarm volume means at or below 30 %. Recommended: yes.
+10. Q10 A pause that ends by duration with noise, or by breakthrough, starts that alert soft but does not open the window. Recommended: yes.
+11. Q11 The test compresses every delay and step interval to 3 s. Recommended: yes.
+12. Q12 A stored "Vibrate only" stays the default after migration, with the warning shown once. Recommended: yes.
 
 Lint form: `just spec-check` fails an active change while its example map has `- [ ]` lines under a Questions heading. While the owner has not answered, the map therefore writes each question as `- OPEN Qn ...` (not matched by the lint). When the owner answers, rewrite the line as `- [x] Qn ... Answer: ...` and fold the answer into the example or requirement. Task 0.5 holds this step; no `OPEN` line may remain at archive time.
 
 ## Discarded alternatives
 
 - **Stop-for-event choice dialog** ("Stop sound", "Stop vibration", "Stop for this event" with warning and confirmation): rejected by the owner. Pros: precise control. Cons: three stop concepts at 3 AM, a dialog on an alarm, a stop that outlives the event. One Pause control replaces it.
-- **Fixed-time pause only (10 / 30 minutes, no quiet end)**: rejected. Pros: simple, predictable. Cons: a parent who settles the child in 3 minutes stays unalerted for 7 more; a long pause hides a real event. The pause now ends at the first of quiet or the chosen duration, and the duration end checks for noise.
+- **Fixed-time pause only (10 / 30 minutes, no quiet end and no breakthrough)**: rejected. Pros: simple, predictable. Cons: a parent who settles the child in 3 minutes stays unalerted for 7 more; a long pause hides a real event. The pause now ends at the first of quiet or the chosen duration, and a 60 s loud run breaks through.
 - **Proximity detection with the parent's microphone** (silence the alert when the parent is near the child): rejected. Pros: no taps. Cons: opens a second microphone on the parent device, fragile in a noisy home, a privacy and trust cost against the "no surprise recording" promise.
-- **Automatic escalation from vibration to sound** (the old discreet escalation after 1, 2 or 5 minutes): replaced by per-channel start delays that the parent sets knowingly, plus warnings for risky combinations. Pros of the old way: protects a forgotten vibrate-only style. Cons: one hidden timer the parent must understand, an extra "Off" setting with its own warning.
+- **Automatic escalation from vibration to sound** (the old discreet escalation after 1, 2 or 5 minutes): replaced by the delay in "Vibrate first" and "Custom", which the parent sets knowingly, and by the warning for settings without sound. Pros of the old way: protects a forgotten vibrate-only style. Cons: a hidden timer the parent must understand, an extra "Off" setting with its own warning.
+- **Free per-channel delays and up to five named profiles** (the first draft): rejected by the owner after the reviews as too complex for alpha; named custom profiles are a backlog `IDEA`.
+- **Dimming the alert screen after a minute** (reviews): rejected by the owner. The screen stays on at normal brightness; a fan or TV that keeps the alert running is a detection problem (backlog `PLANNED`).
+- **Forcing the phone speaker**: rejected by the owner. A parent may deliberately use headphones so that only they hear the nursery.
 - **Ramp starting at zero**: rejected by the owner; the first step must be audible in a quiet bedroom.
 - **Continuous gain ramp in the platform**: see D3 option A.
-- **Soft re-arm for every pause end**: rejected by the owner; only a quiet end means the parent is likely still next to the child.
+- **Soft window for every pause end**: rejected by the owner; only a quiet end means the parent is likely still next to the child.
+- **Only two settings, Normal and Quiet, sound never off** (critical review): not taken; the owner keeps settings without sound and relies on the warnings.

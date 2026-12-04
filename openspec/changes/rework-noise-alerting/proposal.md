@@ -2,33 +2,34 @@
 
 ## Why
 
-The owner (product owner, 2026-12-04, after two UX expert reviews and a persona walk-through) decided that noise alerting works like a classic baby monitor: when the threshold is crossed the screen stays on, one short warning tone sounds, and the live audio from the nursery follows and gets louder in steps. The transmitted audio is the alarm. The alert style "Sound" / "Vibrate only" (formerly "Discreet"), the escalation from vibration to sound after 1, 2 or 5 minutes, the "Stop sound" / "Stop vibration" actions and the 10/30 minute pause no longer fit that model. Parents need to build their own profile (which channels, how long delayed), switch profiles quickly (a party at home, a hotel, the normal night), and pause alerts with one tap while they settle the child.
+The owner (product owner, 2026-12-04, after two UX reviews, a critical review and a persona walk-through) decided that noise alerting works like a classic baby monitor: when the threshold is crossed the screen stays on, one short warning tone sounds, and the live audio from the nursery follows and gets louder in steps. The transmitted audio is the alarm. The alert style "Sound" / "Vibrate only", the escalation from vibration to sound, the "Stop sound" / "Stop vibration" actions and the 10/30 minute pause no longer fit that model. Parents need five simple presets plus one custom setting, a quick switch for the evening, and one Pause control for settling the child.
 
-This change alters a core concept (the alert model, the per-event stop concept, the discreet escalation) and several prior decisions (ADR-005, ADR-011, `add-discreet-alert-profile`, parts of the active `redesign-calm-ui`), so the Critical Reviewer role applies (AGENTS.md section 6). The owner's decision record is the source for every rule; values the owner did not state are marked `proposed` in `example-map.md` and listed as questions in `design.md`.
+This change alters a core concept (the alert model, the per-event stop concept, the discreet escalation) and several prior decisions (ADR-005, ADR-011, `add-discreet-alert-profile`, parts of the active `redesign-calm-ui`), so the Critical Reviewer role applies (AGENTS.md section 6); its findings are in the owner's revised decision record. Values the owner did not state are marked `proposed` in `example-map.md` and listed as questions Q1 to Q12 in `design.md`.
 
-Wording rule from the owner: the app detects noise (loudness) only, never what it is. No copy, spec or example says "crying"; it says "noise" or "sound from the nursery".
+Wording rule from the owner: the app detects noise (loudness) only, never what it is. No copy, spec or example names a cause; it says "noise" or "sound from the nursery".
 
 ## What Changes
 
-- **Alert sequence:** screen on for the whole alert, one warning tone of about 2 s, then the live audio. The audio starts at an audible minimum step and rises in steps up to the maximum. **Behaviour change** for the sound alert (today the audio plays at the gain at once).
-- **Channels and delays:** three channels (display, vibration, sound), each on or off with a start delay after the alert begins; default all three immediately. Replaces the alert style and the escalation to sound (**BREAKING** for the stored `alert_style` and escalation settings; migrated on first start, see design).
-- **Risky profiles:** a warning when a profile is configured that may not wake the parent (display only, everything delayed, sound off) and a hint with a one-tap switch to a normal profile while monitoring.
-- **Named profiles:** save profiles with a name on the parent device, one default at start, switch during monitoring in 2 taps. Never part of pairing material.
-- **Pause:** one control on the alert screen and in the notification, one tap is 10 minutes; the pause banner offers 5 / 10 / 30 minutes and End. A pause turns the alert and the automatic listening off, counts as a reaction, and ends at the first of 2 minutes of quiet or its duration (an alert starts at once if noise is still present). Manual Listen stays available during a pause.
-- **Soft re-arm:** for 5 minutes after a pause ended through quiet, a new alert is display and vibration only; tone and audio follow only if the noise lasts 20 s (setting, can be switched off).
-- **Always on:** connection loss, baby unit stopped and battery warnings sit outside profiles, pause and soft re-arm.
-- **Removed:** alert style, "Vibrate only" escalation, "Stop sound" / "Stop vibration", the stop-for-event choice dialog and its warning, the per-event stop concept.
-- **Core (Rust):** alert decisions (channel start times, volume step index, pause state and end, soft re-arm window) live in `guardedsleep-core`; platforms render and play. Input and event names are in `design.md`.
-- **Copy:** 38 new keys in 20 locales (13 `critical`), 28 stable test ids shared by Android and web, obsolete discreet / snooze keys removed.
+- **Alert sequence:** the screen stays on at normal brightness for the whole alert (the wake lock is released at its end; no dimming), one warning tone of about 2 s, then the live audio. Audio rises in 5 steps, one every 20 s, and the tone repeats at every step. **Safety net:** full volume at the latest 90 s after the sound starts. Only Pause or Listen counts as a reaction; opening the app does not. **Behaviour change** for the sound alert.
+- **Settings:** five presets (Sound and vibration, default; Vibrate first; Screen and sound; Vibrate only; Screen only) plus "Custom" with two controls, Vibration and Sound, each Off / Now / 30 s / 1 min, at least one Now. The display is always on with no delay. A setting is risky when it has no sound. The parent picks the default in Settings (a risky default needs confirmation); the quick switch lasts for the session only. Replaces the alert style and the escalation to sound (**BREAKING** for the stored `alert_style` and escalation settings; migrated on first start, design D7).
+- **Risky settings:** a one-time warning when saving, a state line naming the effect, a never-folded chip with a one-tap switch.
+- **Pause:** one control on the alert screen and in the notification, 10 minutes per tap; the banner shows one sentence with a clock time and offers 5 / 10 / 30 minutes and End; Undo (longer with a screen reader). The pause ends at the first of 2 minutes of quiet or its duration. 60 s of loud noise in a row is a **breakthrough**: the pause ends and a soft alert starts. A duration end with noise present also starts soft. Missing reports never count as quiet; link loss ends the pause. Manual Listen stays available.
+- **Soft window:** after a pause ended in quiet, for 10 minutes (5 / 10 / 20 / 30, can be switched off) a new alert is display and vibration at once; tone and audio start after 20 s of loud time within 60 s (Q1); delays never add up.
+- **Output:** never force the phone speaker; output follows the system route, the state line names a non-phone output, headphones that disconnect fall back to the phone speaker with a hint; readiness covers silent mode, Do Not Disturb, low alarm volume and Bluetooth (`proposed`, Q2).
+- **Direct fixes:** a missed-alert notification, a test alert compressed to 3 s, pause and soft window end times kept across restarts, a screen flash option with a one-time risky warning for hearing-impaired parents, and connection, baby-unit and battery alerts on all channels.
+- **Removed:** alert style, "Vibrate only" escalation, "Stop sound" / "Stop vibration", the stop-for-event dialog, free per-channel delays and named profiles (the latter now a backlog `IDEA`).
+- **Core (Rust):** alert decisions (channel starts, tone repeats, volume step index, pause state and end, breakthrough, soft window) live in `guardedsleep-core`; platforms render and play. Names are in `design.md`.
+- **Copy:** 44 new keys in 20 locales (19 `critical`), 29 stable test ids shared by Android and web, obsolete discreet / snooze keys removed.
+- **Spec size:** 37 requirements (7 modified, 22 added, 8 removed) with 77 scenarios in `parent-alerts`.
 
 **Tier:** T0 (alpha).
 
-**Out of scope:** adapting the start volume to the parent device's surroundings (`adapt-alert-volume-to-surroundings`, separate change); a higher noise threshold for loud surroundings at the baby unit (wanted by the owner, separate change after these, backlog `PLANNED`); an alert during a pause on much louder noise and a pre-warning before a pause ends (backlog `IDEA`); a smartwatch; changes to connection alarms, readiness or battery warnings.
+**Out of scope:** adapting the start volume to the surroundings (`adapt-alert-volume-to-surroundings`); detection quality at the baby unit (backlog `PLANNED` "Detection quality at the baby unit"); named custom profiles, a pre-warning before a pause ends and touch-to-duck the live audio (backlog `IDEA`); screen dimming (rejected); a smartwatch; changes to connection alarms or battery thresholds.
 
 **Persona impact** (`docs/concept/personas.md`):
 
-- **B (daily home)** is served first: the default profile keeps everything immediate, the sequence matches what parents know from hardware monitors, and one-tap Pause with soft re-arm covers falling asleep next to the child. Trade-off: pause and soft re-arm add states a parent must understand; the pause banner and the explained setting carry that.
-- **A (event)** is served by named profiles ("Party": vibration only or delayed sound) with a 2-tap switch and the warning plus hint that protect against forgetting the profile at home. Trade-off: more freedom to build a profile that does not wake the parent; the warnings mitigate it, the owner accepted it.
+- **B (daily home)** is served first: the default preset keeps everything immediate, the sequence matches hardware monitors, and one-tap Pause with the soft window covers falling asleep next to the child. Trade-off: pause and soft window add states a parent must understand; the banner sentence and the explained setting carry that.
+- **A (event)** is served by "Vibrate only" or "Vibrate first" with the quick switch and the warning plus chip that protect against forgetting it at home. Trade-off: a setting without sound may not wake the parent; the owner accepted it.
 - **C (hardware recycler)** is not affected: all alert decisions run on the parent device; the baby unit keeps its noise gate and threshold.
 
 ## Capabilities
@@ -39,7 +40,7 @@ None.
 
 ### Modified Capabilities
 
-- `parent-alerts`: noise alert chain, lifecycle, volume steps, channels, profiles, pause and soft re-arm; alert style, discreet escalation and stop actions removed.
+- `parent-alerts`: noise alert chain, lifecycle, volume steps and safety net, presets and Custom, pause with breakthrough, soft window, output routing and readiness, missed-alert notification, screen flash; alert style, discreet escalation and stop actions removed.
 
 ## Impact
 
@@ -47,5 +48,5 @@ None.
 - **Android:** `platform` (`alerts/FeedbackPlan.kt`, `AlertController.kt`, `EscalationPolicy.kt`, `link/SnoozeState.kt`, `link/ParentModel.kt`, `settings/SettingsRepository.kt`, notifications), `ui-contract` models, `app` UI (alert screen, monitor, settings).
 - **Web:** `apps/web/src/lib/contract`, `apps/web/src/lib/ui/parent-view.ts`, Svelte components for the same screens.
 - **Locales:** `locales/*.json` (en master, 20 locales, `critical.json`), generated output.
-- **Docs:** `docs/backlog.md` (PLANNED threshold item, two IDEAs), `redesign-calm-ui` adjusted (tasks 0.x).
-- **Privacy:** profiles and the pause end time stay on the parent device; nothing new on the wire to the baby unit or the relay; no telemetry.
+- **Docs:** `docs/backlog.md` (PLANNED detection quality, three IDEAs; already edited), `redesign-calm-ui` adjusted (tasks 0.x).
+- **Privacy:** settings, the pause end time and the soft window stay on the parent device; nothing new on the wire to the baby unit or the relay; no telemetry.

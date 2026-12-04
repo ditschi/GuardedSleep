@@ -1,189 +1,299 @@
 # Example map
 
-Source: owner decision record of 2026-12-04 (product owner; binding). `confirmed` marks an example the owner stated with those values; where only the rule is the owner's and the clock times are the planner's, the example is `proposed`. Every example or value that the planner added is `proposed`: the planner takes the open questions to the owner before the specs are final. Questions are numbered Q1 to Q21 and repeated in `design.md` ("Open questions for the owner"). Times are seconds from the start of the alert (the moment the threshold is crossed) unless a clock time is given. Wording: the app hears noise only; examples say "noise", never what causes it.
+Source: owner decision record of 2026-12-04 including the section "Revision after the critical, UX and persona reviews" (product owner; binding; the revision supersedes the first decisions where they differ). `confirmed` marks an example the owner stated with those values; where only the rule is the owner's and the clock times or counts are the planner's, the example is `proposed`. Every example or value that the planner added is `proposed`. Open questions are numbered Q1 to Q12 and repeated in `design.md` ("Open questions for the owner"); they are written as `- OPEN Qn` lines (see "Lint form" in `design.md`). Times are seconds from the start of the alert (the moment the threshold is crossed) unless a clock time is given. Wording: the app hears noise only; examples say "noise", never what causes it.
 
 Seams: core = Rust unit tests in `crates/guardedsleep-core/src/link` and `gs-scenario` simulation files (`crates/guardedsleep-sim/scenarios`); DSL = the Kotlin acceptance DSL over `TestPhones`; store = Android `SettingsRepository` JVM tests and web Vitest; UI = Robolectric/Compose and Vitest/Playwright as extra evidence only.
 
-## Rule: Alert sequence — a noise alert shows the screen for as long as it lasts, plays one short warning tone, and then the live audio from the baby device is the alarm
+## Rule: Alert sequence — the screen stays on at normal brightness for the whole alert, one short warning tone plays, then the live audio is the alarm
 
 ### Examples
 
-- confirmed: "Tone, then the nursery" — default profile, threshold crossed at 0 s, no pause: the screen is on and shows the alert at 0 s; one warning tone plays for about 2 s; right after the tone the live audio starts. (the 2 s value is "about 2 s" in the decision; exact `2000 ms` is Q1)
-- confirmed: "Screen stays on for the whole alert" — the alert screen stays on and visible until the event ends or the parent pauses; it does not time out while noise continues.
-- proposed: tone length `2000 ms`, audio starts at 2 s at volume step 0 (see the volume rule); there is no separate alarm ringtone.
+- confirmed: "Tone, then the nursery" — "Sound and vibration", threshold crossed at 0 s, no pause: the screen shows the alert at 0 s; one warning tone plays for about 2 s; right after the tone the live audio starts (exact tone length `2000 ms` is the planner's value).
+- confirmed: "Screen stays on for the whole alert" — noise for 5 minutes: the alert screen stays on at normal brightness; there is no dimming.
+- confirmed: "Wake lock released at the alert end" — when the alert ends or the parent pauses, the wake lock is released.
 
 ### Questions
 
-- OPEN Q1 Exact tone length: 2000 ms? Recommendation: yes, a core constant, so the audio start time (2 s) is testable.
+None.
 
 ### Seam
 
-core (`AlertChannelDue`, `AlertVolumeStep` at 2000 ms); DSL for what the parent device does. Not caught: that the tone is audible on a real device (emulator gate, later).
+core (`AlertChannelDue`, `AlertVolumeStep` at 2000 ms) and DSL for the screen and wake lock. Not caught: that the tone is audible on a real device (emulator gate, later).
 
-## Rule: Volume steps — the audio never starts at zero, starts at an audible minimum and rises in steps up to the maximum
+## Rule: Volume steps and safety net — the audio never starts at zero, rises in steps, reaches full volume at the latest 90 s after the sound starts, and the tone repeats at every step until a reaction
 
 ### Examples
 
-- confirmed: "Never silent at the start" (failure) — step 0 is greater than zero and audible in a quiet bedroom at night; an alert never starts with the audio muted.
-- proposed: "Volume rises every 30 s" — default profile, alert at 0 s: audio at 2 s step 0, 32 s step 1, 62 s step 2, 92 s step 3, 122 s step 4 (maximum), then it stays at step 4. (owner left the timing open; planner proposal is 30 s per step up to the maximum)
-- proposed: "Continued event resumes at its step" — noise stops at 70 s (step 2 reached), returns at 130 s (within 2 minutes of quiet): the same event continues, the audio resumes at step 2 with one short vibration and no new full-screen alert.
+- confirmed: "Never silent at the start" (failure) — step 0 is greater than zero and audible in a quiet bedroom.
+- confirmed: "Full volume within 90 s of the sound" — the sound starts after 1 minute (at 60 s): full volume at the latest 90 s later.
+- proposed: "Volume rises every 20 s" — sound at 0 s: audio at 2 s step 0, 22 s step 1, 42 s step 2, 62 s step 3, 82 s step 4 (maximum), then it stays at 4 (planner values; the 90 s bound is the owner's).
+- proposed: "Warning tone repeats at every step" — tone at 0, 22, 42, 62 and 82 s, 2000 ms each, until a reaction.
+- proposed: "Continued event resumes at its step" — noise stops at 50 s (step 2 reached), returns at 110 s: the same event continues, the audio resumes at step 2 with one short vibration and no new full-screen alert.
 
 ### Questions
 
-- OPEN Q2 Number of steps and their levels. Recommendation: 5 steps, 30 / 45 / 60 / 80 / 100 % of the parent's alert playback gain (the system alarm volume stays the ceiling); the core knows only the index 0 to 4, the platform maps it. How the start level adapts to the surroundings is `adapt-alert-volume-to-surroundings`.
-- OPEN Q3 Step interval 30 s, measured from the previous step; the ramp restarts per event and a continued event keeps its step. Recommendation: yes.
-- OPEN Q4 Does Listen (manual) end the ramp? Recommendation: yes, Listen plays at the parent's normal listen level and is a reaction (see "Listen").
+- OPEN Q4 Step levels and interval: 5 steps at 30 / 45 / 60 / 80 / 100 % of the alert playback gain (the system alarm volume stays the ceiling), every 20 s so step 4 comes 82 s after the tone start. The core knows only the index 0 to 4. Recommendation: yes. (How the start level adapts to the surroundings is `adapt-alert-volume-to-surroundings`.)
 
 ### Seam
 
-core (the step index at each time, unit test with a fake clock); DSL for the gain applied on the platform. Not caught: the real loudness of step 0 on a device.
+core (the step index and tone repeats at each time, unit test with a fake clock); DSL for the gain applied on the platform. Not caught: the real loudness of step 0 on a device.
 
-## Rule: Channels and delays — display, vibration and sound each have an on/off switch and a start delay after the alert begins; the default is all three immediately
+## Rule: Reaction — only Pause or Listen counts as a reaction
 
 ### Examples
 
-- confirmed: "Default profile starts everything at once" — all three channels on, delay 0: at 0 s the screen is on with the alert, the phone vibrates, the warning tone plays; audio at 2 s.
-- confirmed: "Vibration only" — sound off: at 0 s screen and vibration, no tone and no audio at any time.
-- confirmed: "Display only" — vibration and sound off: at 0 s the screen shows the alert; nothing vibrates, nothing plays.
-- confirmed: "Vibration now, sound after 60 s" — display 0 s, vibration 0 s, sound 60 s: vibration and screen at 0 s, tone at 60 s, audio at 62 s step 0.
-- proposed: "Delayed channel skipped after the noise stopped" (failure) — sound after 60 s, the noise stops at 20 s: at 60 s the last loud report is 40 s old, so the tone does not play and the audio does not start.
-- proposed: delay choices 0, 15, 30, 60, 120 and 300 s per channel.
-- proposed: with the display channel off, the app still posts the alert notification (it carries the Pause action) but does not turn the screen on or show full screen.
+- confirmed: "Opening the app is no reaction" (failure) — the parent unlocks the phone and opens the app during an alert without tapping Pause or Listen: steps and repeating tone continue.
 
 ### Questions
 
-- OPEN Q5 Delay choices: 0, 15, 30, 60, 120, 300 s. Recommendation: yes (a picker, not free input).
-- OPEN Q6 A delayed channel starts only if a loud report is at most 13 s old when it is due (the same "still loud" window as the pause end). Recommendation: yes, otherwise a delayed sound blasts into a quiet room.
-- OPEN Q7 Display off: keep the notification with the Pause action. Recommendation: yes (the foreground service rules and the Pause control need it).
-- OPEN Q8 Delays count from the start of the event, not from the end of the previous channel's delay. Recommendation: yes (simple, matches "when it starts after the alert begins").
+None.
 
 ### Seam
 
-core (channel start times and skipped channels, `gs-scenario` with fake clock); DSL for what each channel does on the parent device.
+core (acknowledgment only through Pause and Listen inputs) and DSL.
 
-## Rule: Risky profile warnings — a profile that may not wake the parent warns when it is configured and hints during monitoring
+## Rule: Presets and Custom — five presets and one Custom setting; the display is always on with no delay
 
 ### Examples
 
-- confirmed: "Display only warns when saved" — vibration and sound off: the editor shows the warning that the parent must be awake to notice; saving is still possible.
-- confirmed: "Everything delayed warns" — display, vibration and sound each start after 60 s: warning shown, saving possible.
-- confirmed: "Hint on the monitor, one tap to switch" — a risky profile is active while monitoring: the monitor shows the hint; one tap on "Switch to {name}" makes a normal profile with sound or vibration immediately active, and the hint disappears.
-- proposed: "Sound off warns" — vibration immediate, sound off: warning shown (planner addition).
-- proposed: "Safe profile shows nothing" — the default profile (all immediate) shows no warning and no hint.
+- confirmed: "Sound and vibration starts everything at once" — built-in default: at 0 s screen, vibration and tone; audio at 2 s.
+- confirmed: "Vibrate first, sound after 1 minute" — screen and vibration at 0 s, tone at 60 s, audio at 62 s step 0.
+- confirmed: "Screen and sound without vibration" — tone at 0 s, audio at 2 s, no vibration (like a classic monitor with level LEDs).
+- confirmed: "Vibrate only" — no tone and no audio at any time.
+- confirmed: "Screen only" — nothing vibrates or plays.
+- confirmed: "Custom sound after 30 s" — vibration Now, sound after 30 s: tone at 30 s, audio at 32 s.
+- confirmed: "Both delayed is refused" (failure) — vibration after 30 s and sound after 1 minute cannot be saved; one must be Now.
+- confirmed: "No delay beyond 1 minute" — the Sound choices are Off, Now, after 30 s, after 1 minute.
+- proposed: "Delayed channel skipped after the noise stopped" (failure) — sound after 1 minute, noise stops at 20 s: at 60 s the last loud report is 40 s old (over 13 s), so no tone and no audio.
 
 ### Questions
 
-- OPEN Q9 Is "sound off" risky (warning and hint)? Recommendation: yes; it is the typical forgotten party profile and the owner's hint exists for exactly that case.
-- OPEN Q10 Which "normal profile" does the hint switch to: the default profile if it is not risky, else the built-in "Default". Recommendation: yes.
-- OPEN Q11 A one-line reminder on Home next to Start while the default profile is risky (as `redesign-calm-ui` has for "Vibrate only"). Recommendation: yes, no confirmation and no blocking.
+None.
 
 ### Seam
 
-store (the risk test is a pure function, Rust or Kotlin plus mirror test; recommendation: in the core so both clients agree) and UI for the text. Not caught: whether a parent reads it.
+core (channel start times and skipped channels, `gs-scenario` with fake clock); DSL for what each channel does on the parent device; store for the saved choice.
 
-## Rule: Named profiles and quick switch — each parent device saves named profiles, one is the default at start, the active one is switched during monitoring in at most 2 taps, and profiles never leave the device
+## Rule: Default setting and risky settings — the parent picks the default in Settings; a setting without sound is risky and warns once; a risky default needs confirmation
 
 ### Examples
 
-- confirmed: "Profile saved, default chosen" — the parent saves "Party" (vibration only) and "Home" (default settings) and marks "Home" as default; after an app restart a new monitoring start uses "Home".
-- confirmed: "Two taps to Party" — monitoring with "Home": tap the alert chip (1), tap "Party" (2): "Party" is active.
-- confirmed: "Profiles never leave the device" (failure) — saving, switching or forgetting a pairing never writes a profile into the invite or pairing material; the invite and the stored pairing carry no profile field.
-- proposed: "Back to normal during an event" — "Party" active, event at 0 s, the parent switches to "Home" at 40 s: the tone plays at once and audio starts at 42 s at step 0 (the new profile applies to the running event, delays counted from 0 s).
-- proposed: limits: at most 5 profiles, names up to 20 characters, the built-in "Default" cannot be deleted; deleting the default profile makes "Default" the default.
-- proposed: migration: a stored style "Sound" becomes the default profile "Default"; a stored "Vibrate only" becomes "Default" as default plus a saved profile "Vibrate only" that is not the default.
+- confirmed: "Default chosen in Settings" — "Screen and sound" is chosen; the next start uses it.
+- confirmed: "Risky default needs confirmation" — choosing "Vibrate only" as default asks for the confirmation "I understand that the phone will not make a sound"; without it the previous default stays.
+- confirmed: "Vibrate only warns" — the first choice shows the warning that the parent is assumed to be awake.
+- confirmed: "Custom with sound off warns".
+- confirmed: "Warning not repeated at the start" (failure) — the parent who saw the warning for "Screen only" starts monitoring with no dialog.
+- confirmed: "Sound on shows nothing" — "Vibrate first" shows no warning.
+- proposed: migration — stored style "Sound" becomes "Sound and vibration"; stored "Vibrate only" becomes the preset "Vibrate only" and stays the default, with the warning once.
 
 ### Questions
 
-- OPEN Q12 Profile limits 5 profiles, 20 characters, built-in "Default" not deletable. Recommendation: yes.
-- OPEN Q13 A switch during monitoring lasts until monitoring stops (including a restart of the service by the system); a new Start uses the default profile. Recommendation: yes. And a switch applies to the running event at once. Recommendation: yes (safer direction: louder profile acts immediately).
-- OPEN Q14 Migration of the old stored style and escalation delay as above; the old escalation delay is dropped. Recommendation: yes.
+- OPEN Q12 Migration: a stored "Vibrate only" stays the default (the parent chose it) with the warning once, and is not reset to a sound setting. Recommendation: yes.
 
 ### Seam
 
-store (`SettingsRepository` JVM test, web Vitest, pairing material test) and core (running-event switch); DSL for the two taps.
+store (`SettingsRepository` JVM test, web Vitest); `AlertSetting::risks()` is a pure function in the core so both clients agree.
+
+## Rule: State line, risky chip and quick switch — the monitor names the effect in words, a risky setting shows a never-folded chip, and a switch in 2 taps lasts for the session
+
+### Examples
+
+- confirmed: "State line names the effect" — "Vibrate first" shows "Alerts: screen, vibration, sound after 1 min".
+- confirmed: "Hint on the monitor, one tap to switch" — "Vibrate only" active: the chip "Switch to Sound and vibration" makes it active at once and the chip goes.
+- confirmed: "Chip is never folded" (failure) — a risky setting and three banners: the chip stays visible, outside "+N more".
+- confirmed: "Two taps to Vibrate only" — state chip, then the preset.
+- confirmed: "Switch lasts for the session" (failure) — after stopping and starting again the default applies.
+- proposed: "Back to normal during an event" — "Vibrate only" active, event at 0 s, the parent switches to "Sound and vibration" at 40 s: the tone plays at once and the audio starts at 42 s at step 0 (the new setting applies to the running event; delays counted from 0 s).
+
+### Questions
+
+None.
+
+### Seam
+
+store (session scope, pairing material test: no setting field) and core (running-event switch); DSL for the two taps.
 
 ## Rule: Pause — one tap pauses for 10 minutes from the alert screen or the notification, turns alert and automatic listening off, and counts as a reaction
 
 ### Examples
 
-- confirmed: "One tap, 10 minutes" — noise alert running, the parent taps Pause at 00:00: audio and vibration stop, the alert screen closes into the monitor, the pause runs until 10:00.
-- confirmed: "Pause from the notification" — the same from the notification action, with the phone locked.
-- confirmed: "Pause counts as a reaction" — sound after 60 s, Pause tapped at 20 s: the sound channel never starts for that event.
-- confirmed: "Paused by mistake" — no event runs, the parent taps Pause on the monitor, then Undo at 8 s: the pause ends and alerts are active again; at 9 s no Undo is offered. (8 s from the decision; the boundary second is Q15)
-- confirmed: "Pause from a running alert" — no Undo is offered, because the pause acknowledged the event.
+- confirmed: "One tap pauses for 10 minutes" — alert running, Pause at 00:00: audio and vibration stop, the alert closes into the monitor, the pause runs until 10:00.
+- confirmed: "Pause from the notification" — the same from the notification with the phone locked, no unlock.
+- confirmed: "Pause counts as a reaction" — sound after 1 minute, Pause at 20 s: the sound channel never starts.
+- confirmed: "Paused by mistake" — no event, Pause on the monitor, Undo 8 s after the start works; at 9 s no Undo.
+- confirmed: "Pause from a running alert" — no Undo (the pause acknowledged the event).
+- confirmed: "Undo stays longer with a screen reader" — with a screen reader active, Undo is still offered at 29 s (value: Q8).
 - confirmed: removed: "Stop sound", "Stop vibration", the choice dialog, "Stop for this event" with warning and confirmation.
 
 ### Questions
 
-- OPEN Q15 Undo is available up to and including 8 s after the pause started; at 9 s it is gone. Recommendation: yes.
-- OPEN Q16 Pause from the notification while the phone is locked needs no unlock. Recommendation: yes.
+- OPEN Q8 Undo stays offered for at least 30 s while a screen reader is active (the system accessibility timeout may make it longer). Recommendation: 30 s.
 
 ### Seam
 
 core (pause start, acknowledgment, no further channel starts) and DSL; the notification action: JVM test of the intent plus emulator gate later.
 
-## Rule: Pause banner and monitor during a pause — the banner offers 5 / 10 / 30 minutes and End; the monitor shows status, a quiet noise indicator and the banners
+## Rule: Pause banner — one sentence with a clock time, 5 / 10 / 30 minutes and End
 
 ### Examples
 
-- confirmed: "Monitor view during a pause" — after the pause the monitor shows the status, a quiet noise indicator with the level, the pause banner and the profile hint if the active profile is risky.
-- proposed: "Banner ends the pause" — End in the banner ends the pause at once and alerts are active.
-- proposed: "Banner changes the duration" — 10-minute pause started at 00:00, the parent picks 30 at 04:00: the pause now ends at 34:00 (counted from the tap).
+- confirmed: "Monitor view during a pause" — status, a quiet noise indicator with the level, the pause banner.
+- confirmed: "Banner sentence names the time" — paused at 03:30 for 10 minutes: "Paused until 03:40, or after 2 min of quiet"; in the soft phase "Gentle alerts until 03:50".
+- proposed: "Banner changes the duration" — 10-minute pause at 00:00, 30 picked at 04:00: the pause ends at 34:00 (counted from the tap).
+- proposed: "Banner ends the pause" — End ends it at once.
 
 ### Questions
 
-- OPEN Q17 A duration chosen in the banner counts from the tap, not from the original start. Recommendation: yes (what "change the duration" means to a parent).
+None.
 
 ### Seam
 
-core (`ChangePause`, `PauseEnded` reasons) and UI (banner, test ids).
+core (`ChangePause`, `PauseEnded` reasons, the clock times in the events) and UI (banner, test ids).
 
-## Rule: Pause end — a pause ends at the first of 2 minutes of quiet or its duration; if noise is still present at the end of the duration the alert starts at once
+## Rule: Pause end — the first of 2 minutes of quiet or the duration; at the end of the duration with noise present a soft alert starts; the end is stored
 
 ### Examples
 
-- proposed: "Pause ends after 2 minutes of quiet" — pause at 00:00 during an event, the last loud report at 01:00: the pause ends at 03:00 through quiet, alerts are active, soft re-arm starts.
-- confirmed: "Pause ends while noise continues" (failure) — 10-minute pause, the last loud report at 09:47, 13 s before the end: the full alert starts at once at 10:00.
-- proposed: "Noise stopped 14 s before the pause ends" — last loud report at 09:46: no alert at 10:00, the pause just ends (14 s is over the 13 s window; 13 s = 3 s still-loud window + 10 s heartbeat interval).
-- proposed: "Quiet rule waits for noise" — pause started from the monitor at 00:00 with no event, 5 minutes of silence: the pause is not ended by quiet; noise at 02:00 to 03:00, then quiet: it ends through quiet at 05:00.
-- proposed: "Duration ends in quiet" — 10-minute pause, no noise: it ends at 10:00 with no alert.
-- confirmed: "Pause survives a restart" — the pause end time is stored; a restart during the pause keeps the end time.
+- confirmed: "Pause ends while noise continues" — 10-minute pause, last loud report 13 s before the end: a soft alert starts at once (screen and vibration only).
+- proposed: "Noise stopped 14 s before the pause ends" — last loud report at 09:46: no alert, the pause just ends (13 s = 3 s still-loud window plus the 10 s heartbeat interval).
+- proposed: "Pause ends after 2 minutes of quiet" — pause during an event at 00:00, last loud report at 01:00: the pause ends at 03:00, soft window opens.
+- proposed: "Quiet rule waits for noise" — pause from the monitor, no event, 5 minutes of silence: not ended by quiet; noise 02:00 to 03:00, then quiet: ends at 05:00.
+- proposed: "Duration ends in quiet" — ends at 10:00 with no alert and no window.
+- confirmed: "Pause survives a restart" — the end time is stored and kept.
 
 ### Questions
 
-- OPEN Q18 Is a pause that ended by End, Undo or by duration without noise a soft re-arm start? (Owner: only after quiet.) Recommendation: no, exactly as decided.
+- OPEN Q10 After a pause ended by its duration with noise present, or by a breakthrough, does the soft window also stay open for later bursts? Recommendation: no; only that alert starts soft, only a quiet end opens the window (as decided for the window).
 
 ### Seam
 
 core (fake clock; boundary 13 s and 14 s; the quiet rule only after noise during the pause). Not caught: process restart persistence on a device (JVM store test).
 
-## Rule: Soft re-arm — for 5 minutes after a pause ended through quiet, a new alert is display and vibration only; tone and audio start only if the noise lasts 20 s
+## Rule: Pause breakthrough — 60 s of loud noise ends the pause and starts a soft alert
 
 ### Examples
 
-- proposed: "Leaving the room after a nap" — the pause ended through quiet at 00:00, noise starts at 02:00 and continues: screen and vibration at 02:00, tone at 02:20, audio at 02:22 at step 0 (with the default profile).
-- proposed: "Short noise stays gentle" — noise lasts 15 s: screen and vibration only; no tone and no audio at any time.
-- proposed: "Window over" — noise starts at 05:01: normal sequence, tone at once.
-- proposed: "Only a quiet end arms it" — the pause ended by duration or End: a new alert is the normal sequence.
-- proposed: "Switched off" — the setting is off: after a pause ended through quiet a new alert is the normal sequence.
-- proposed: "Listen after delay changed" — the setting is 30 s: tone at 30 s into the noise, audio at 32 s.
+- confirmed: "Loud for 60 s ends the pause" — the noise stays loud from 02:00 to 03:00: the pause ends at 03:00, a soft alert starts.
+- proposed: "Short noise keeps the pause" — 40 s of noise: nothing changes.
 
 ### Questions
 
-- OPEN Q19 "Noise lasts 20 s" means: the event is at least 20 s old and a loud report is at most 13 s old at that moment. The sound channel start becomes the later of its profile delay and the soft delay. Recommendation: yes.
-- OPEN Q20 The 5-minute window is fixed; the 20 s is a setting with the choices 10, 20, 30, 60 s; the setting and the switch say clearly what soft re-arm does. Recommendation: yes.
+- OPEN Q5 "60 s of loud noise" means in a row: no quiet gap above 13 s (a burst pattern of 8 s bursts is the soft window's cumulative rule instead). Recommendation: in a row, simpler to explain and test.
 
 ### Seam
 
-core (window and 20 s boundary, fake clock, `SoftRearmWindow`) and store (setting). Not caught: whether the explanation text is understood.
+core (fake clock, 60 s boundary and 13 s gaps).
 
-## Rule: Fault alerts stay on — connection loss, baby unit stopped and battery warnings ignore profiles, pause and soft re-arm
+## Rule: Missing data is not quiet — silence from the link never ends a pause through quiet; link loss ends the pause
 
 ### Examples
 
-- confirmed: "Connection lost during a pause" (failure) — a pause is running and the connection reaches level 3: the alarm sounds as without a pause.
-- confirmed: "Connection lost with a display-only profile" (failure) — the active profile is display only and the connection reaches level 3: the audible alarm with Do Not Disturb bypass starts.
-- confirmed: "Baby unit battery critical during a pause" (failure) — a pause is running and the baby battery falls below 5 %: the battery alert shows and sounds.
+- confirmed: "No reports are not quiet" (failure) — after a noise event the baby unit sends nothing for 3 minutes: the pause is not ended through quiet.
+- confirmed: "Link loss ends the pause" (failure) — the connection reaches a loss level: the pause ends and the connection alert applies.
+
+### Questions
+
+- OPEN Q7 The pause ends at connection level 1 (the first sign, "still trying"), not only at level 2 or 3. Recommendation: level 1; a short glitch merely ends the pause early, which is the safe direction.
+
+### Seam
+
+core (reports with gaps; link level input) and DSL (`TestPhones` link loss).
+
+## Rule: Listen — manual Listen stays available during a pause and acknowledges a running event
+
+### Examples
+
+- proposed: "Listening while paused" — pause from 00:00, Listen at 02:00: audio at the listen level, the pause banner stays, the pause still ends at 10:00 or through quiet.
+- proposed: "Listen before the delayed sound" — sound after 1 minute, Listen at 30 s: no tone at 60 s; the audio plays at the listen level.
+
+### Questions
+
+None.
+
+### Seam
+
+core (pause unaffected, acknowledgment) and DSL (`listens`).
+
+## Rule: Soft alert window — after a pause ended through quiet, a new alert is soft: display and vibration at once, tone and audio after loud time accumulated
+
+### Examples
+
+- proposed: "Leaving the room after a nap" — the pause ended through quiet at 00:00, noise from 02:00 on: screen and vibration at 02:00, tone at 02:20, audio at 02:22 at step 0 (with 20 s; Q1).
+- proposed: "Short noise stays gentle" — 15 s of noise: no tone and no audio.
+- proposed: "Bursts count together" — bursts of 8 s at 02:00, 02:20 and 02:40: the tone plays at 02:44 (20 s loud within 60 s).
+- confirmed: "Delays never add up" — sound after 30 s inside the window: tone at 02:30, not at 02:50 (the longer of the two applies).
+- proposed: "Window over" — default window 10 minutes: noise at 10:01 is a normal alert.
+- confirmed: "Only a quiet end opens the window" — a pause ended by End, Undo or the duration in quiet: the next alert is normal.
+- proposed: "Window survives a restart" — the window end is stored.
+- confirmed: "Switched off" — with the soft alert off a new alert is normal.
+- proposed: "Window set to 5 minutes".
+
+### Questions
+
+- OPEN Q1 The loud time that starts tone and audio: 20 s within 60 s (planner recommendation) or 15 s (the owner asked to reconsider; final value to confirm). Recommendation: 20 s; a 15 s value fires on common short fusses and wakes the child more often, while 20 s still bounds the gentle phase to under half a minute.
+- OPEN Q6 Window choices 5, 10 (default), 20 and 30 minutes. Recommendation: yes.
+
+### Seam
+
+core (window, the cumulative loud time, fake clock, `SoftWindow` events) and store (setting). Not caught: whether the explanation text is understood.
+
+## Rule: Output and readiness — output follows the system route, the state line names a non-phone output, the fallback is the phone speaker, readiness covers the alert path
+
+### Examples
+
+- proposed: "Headphones are the output" — Bluetooth headphones connected, output "System default": the audio plays on them and the state line says "Alerts on: {headphones}". (The owner wants no forced speaker; the rest is the planner's proposal.)
+- proposed: "Headphones disconnect" — the audio falls back to the phone speaker and a hint appears.
+- proposed: "Low alarm volume" — alarm volume 20 %: readiness names it and offers to raise it.
+- proposed: "Silent mode and Do Not Disturb" — both listed by readiness.
+
+### Questions
+
+- OPEN Q2 Confirm the output proposal: system route, the state line names a non-phone output, fallback to the phone speaker with a hint, readiness covers silent mode, Do Not Disturb, low alarm volume and Bluetooth. Recommendation: yes.
+- OPEN Q3 "Speaker only" stays as an explicit parent choice (the app never forces it by itself). Recommendation: yes.
+- OPEN Q9 "Low alarm volume" means at or below 30 %. Recommendation: yes.
+
+### Seam
+
+DSL (`TestPhones` route and volume fakes) and store; the core knows nothing about routing. Not caught: real Bluetooth behaviour (hardware tests).
+
+## Rule: Missed alert notification and test alert — an unreacted event leaves a notification; the test compresses the delays
+
+### Examples
+
+- confirmed: "Unreacted event leaves a notification" — an event at 03:02 ends without Pause or Listen: "Noise 03:02, no reaction".
+- confirmed: "Reacted event leaves none".
+- confirmed: "Test compresses the delays" — "Vibrate first" tests with the tone 3 s after the start and ends within 30 s (value: Q11).
+- confirmed: "Test in discreet style" — "Vibrate only" test names the setting, vibrates, no tone, no audio.
+
+### Questions
+
+- OPEN Q11 The test compresses every delay and step interval to 3 s. Recommendation: yes.
+
+### Seam
+
+core (event end without reaction; the test as a normal event with compressed constants) and DSL.
+
+## Rule: Screen flash — an optional flash accompanies alerts and fault alerts
+
+### Examples
+
+- confirmed: "Flash on an alert" — flash on, a noise alert starts: the screen flashes while the alert runs.
+
+### Questions
+
+None.
+
+### Seam
+
+DSL and UI (the flash is presentation; the core only sends the same events).
+
+## Rule: Fault alerts stay on — connection loss, baby unit stopped and battery warnings ignore settings, pause and the soft window, and use all channels
+
+### Examples
+
+- confirmed: "Connection lost during a pause" (failure) — a pause runs and the connection reaches level 3: the alarm sounds as without a pause.
+- confirmed: "Connection lost with a screen-only setting" (failure) — "Screen only" and level 3: the audible alarm with Do Not Disturb bypass starts, and the phone vibrates.
+- confirmed: "Baby battery critical during a pause" (failure) — below 5 %: the battery alert shows and sounds.
 
 ### Questions
 
@@ -192,18 +302,3 @@ None.
 ### Seam
 
 DSL (link loss and battery on `TestPhones`) with the core for the pause scope. Not caught: Do Not Disturb bypass on a real device (emulator gate).
-
-## Rule: Listen during a pause — manual Listen stays available with one tap
-
-### Examples
-
-- proposed: "Listening while paused" — pause from 00:00, the parent taps Listen at 02:00: the audio plays at the listen level, the pause banner stays and the pause still ends at 10:00 or through quiet; listening itself is not noise.
-- proposed: "Listen acknowledges a running event" — sound after 60 s, Listen tapped at 30 s: the tone at 60 s does not play; the audio already plays at the listen level.
-
-### Questions
-
-- OPEN Q21 Does Listen during a pause end the quiet timer or the pause? Recommendation: no, neither (decision: "manual Listen stays available").
-
-### Seam
-
-core (pause unaffected, acknowledgment) and DSL (`listens`).
