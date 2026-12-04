@@ -1,0 +1,15 @@
+[package]
+name = "guardedsleep-sound"
+version = "0.0.1"
+description = "Sans-IO noise classification for the dev build: log-mel front end, resampler, tract model runner, loud-period collector (spike-sound-classification)"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+guardedsleep-core = { path = "../guardedsleep-core" }
+rustfft = "6.4.1"
+tract-onnx = "0.23.11"
+
+[lints]
+workspace = true

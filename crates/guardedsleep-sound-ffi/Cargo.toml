@@ -1,0 +1,19 @@
+[package]
+name = "guardedsleep-sound-ffi"
+version = "0.0.1"
+description = "UniFFI facade over guardedsleep-sound; packaged by the dev APK only (spike-sound-classification)"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# `cdylib` is libguardedsleep_sound.so; `lib` lets clippy and tests see the crate.
+[lib]
+name = "guardedsleep_sound"
+crate-type = ["lib", "cdylib"]
+
+[dependencies]
+guardedsleep-sound = { path = "../guardedsleep-sound" }
+uniffi = { version = "=0.32.2" }
+
+[lints]
+workspace = true

@@ -1,0 +1,13 @@
+[package]
+name = "sound-lab"
+version = "0.0.1"
+description = "Host tool of spike-sound-classification: data prep, model comparison, training, bench. Not shipped."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+guardedsleep-sound = { path = "../../crates/guardedsleep-sound" }
+
+[lints]
+workspace = true
