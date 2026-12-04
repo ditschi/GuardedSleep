@@ -8,7 +8,7 @@ This change touches the security model and a core concept: the parent unit has n
 
 ## Dependency
 
-This change builds on `rework-noise-alerting` (warning tone, then transmitted audio, volume steps from a minimum level). It does not redefine anything from it: it only chooses the **start step** of the volume steps. It is applied after `rework-noise-alerting` (tasks.md 0.1). Wherever this change says "step", "minimum step" or "maximum step", it means the steps of that change.
+This change builds on `rework-noise-alerting` (warning tone, then transmitted audio, volume steps from a minimum level). It does not redefine anything from it (its presets and Custom, the safety net of full volume at the latest 90 s after the sound starts, the repeating warning tone): it only chooses the **start step** of the volume steps. It is applied after `rework-noise-alerting` (tasks.md 0.1). Wherever this change says "step", "minimum step" or "maximum step", it means the steps of that change.
 
 ## What Changes
 
@@ -16,6 +16,7 @@ This change builds on `rework-noise-alerting` (warning tone, then transmitted au
 - The measurement can only raise the start step above the minimum, never lower it.
 - If the measurement is off, not allowed, silenced by the system, late or invalid, the alert starts at a fixed start level from the settings (default: the minimum step). No alert waits for a measurement longer than 1 500 ms.
 - Privacy: the measured value is one number held in memory; no audio is recorded, stored or sent; the value never appears in a message, log or notification. A setting, off by default, with a plain disclosure, switches the feature on; the microphone permission is asked only when the setting is turned on, never during an alert.
+- The measurement is requested when the sound channel is due (at once with "Sound and vibration", at 60 s with "Vibrate first", never with sound off); with a headphone or Bluetooth route the start is the minimum step without measuring. The adapted start step is the initial step of the sibling's schedule and never delays its 90 s bound.
 - The test alert measures too and names the start volume it chose, so the parent can check it before relying on it.
 - The web parent does the same with a short microphone stream that is closed at once.
 - The mapping from level to start step lives once in the Rust core as a pure function with vectors; the platforms only measure.

@@ -11,13 +11,13 @@
 
 **Goals:** a start step that fits the room (party, quiet bedroom); no change in a quiet room; no loss of safety when the measurement fails; nothing recorded or sent; a plain off switch.
 
-**Non-Goals:** the steps, their timing, the tone, channel delays and profiles (`rework-noise-alerting`); continuous sampling; anything at the baby unit; per-place learning; time-of-day rules; calibrated sound pressure.
+**Non-Goals:** the steps, their timing, the tone, presets, Custom, the quick switch and the safety net (`rework-noise-alerting`); continuous sampling; anything at the baby unit; per-place learning; time-of-day rules; calibrated sound pressure.
 
 ## Decisions
 
 ### 1. How to measure
 
-**Option A: one measurement of about 1 000 ms at alert start (recommended).**
+**Option A: one measurement of about 1 000 ms when the sound channel starts (recommended).**
 
 - Pros: the microphone is open about one second per alert and not otherwise; no standing indicator; no battery cost between alerts; the value is fresh; simple to explain ("listens briefly when an alert starts").
 - Cons: the warning tone starts up to 1.5 s later (about 1.1 s typically); capturing from a locked phone in the background depends on the foreground-service type and the Android version; the system microphone indicator flashes for a second during an alert.
@@ -84,12 +84,22 @@ The test alert measures and names the band in words. Pros: parents can check at 
 
 ### 7. Where the setting lives
 
-**Option A: one device setting, not part of named profiles (recommended).** Pros: simple; a "Party" profile of `rework-noise-alerting` is about channels and delays. Cons: a party profile cannot carry a different fixed level.
-**Option B: part of each profile.** Pros: "Party" could set a fixed higher level without a microphone. Cons: profile model grows; the sibling is not built yet. Revisit after both ship.
+**Option A: one device setting, independent of the presets, Custom and the quick switch (recommended).** Pros: simple; the presets are about channels and delays, and the quick switch lasts for the session only, so a setting that needs a permission does not belong in it. Cons: a "party" preset cannot carry its own fixed level.
+**Option B: part of each preset.** Pros: a party preset could set a higher fixed level without a microphone. Cons: the preset model grows; the presets are a closed list and named profiles do not exist (backlog IDEA). Revisit if named profiles come.
 
 ### 8. Calibration
 
 Phone microphones differ by device and gain, so the bands are coarse and the mapping lives in one core function that can be retuned by vectors. Before the alpha ships the numbers are checked on at least two real phones (quiet bedroom, kitchen with a running tap, a loud room). Marked in the open questions.
+
+### 9. Interaction with the safety net of `rework-noise-alerting`
+
+The sibling's steps and its safety net stay as they are: full volume at the latest 90 s after the sound channel starts, and the short warning tone repeats at every step until a reaction (Pause or Listen only). The adapted start step is only the initial index of that schedule. With steps 0 to 4 every 30 s: from the minimum step the steps alone would reach full volume at 120 s, so the 90 s bound applies; from step 2 full volume comes at 60 s, from step 3 at 30 s. So an adapted start is never later than the minimum start, and the cap (maximum step minus one) leaves one step to rise. The warning tone plays at the level of the step it belongs to (it may grow with the steps) and is not measured again at its repeats, because the parent's own speaker would be measured.
+
+### 10. Presets, delayed sound, output route
+
+- The measurement is requested when the sound channel is due, not when the alert starts: with "Vibrate first" at 60 s, never with sound off ("Vibrate only", "Screen only", Custom with sound off). The 1 500 ms timeout counts from the request.
+- Output follows the system route (owner decision, 2026-12-04: no forced phone speaker; a parent may deliberately use wired or Bluetooth headphones). With such a route there is no measurement and the start is the minimum step. This matches that decision and adds only the ear-safety rule.
+- Soft starts (soft re-arm, breakthrough after 60 s of loud noise, a pause ending by duration with noise present): recommended to start at the minimum step without measuring, see Q15.
 
 ## Risks / Trade-offs
 
@@ -123,15 +133,20 @@ Needs a Security Architect review before apply:
 
 ## Open questions for the owner
 
-Each has a recommended answer; the example map carries them in the accepted form, "pending owner".
+Same lines as in `example-map.md`. The form `- OPEN Qn` is deliberate: a ticked box would claim a decision that does not exist, and `just spec-check` ignores it (the sibling change uses it too). Each line carries a recommendation. When the owner decides, the line becomes `- [x] Qn ... Owner: <answer>` in the example map.
 
-1. Can the measurement only raise the start step, never lower it below the minimum step? Recommended: yes.
-2. Is the cap "maximum step minus one" and 4 bands (offsets 0 to 3, edges 0.01, 0.05, 0.15) right as the starting point? Recommended: yes, tuned later on real phones.
-3. Is it acceptable that the warning tone starts up to 1.5 s later (about 1.1 s typically) so the room is measured before the phone makes a sound? Recommended: yes.
-4. Default off, switched on in the settings or on the test alert sheet, so Persona B is never asked for the microphone? Recommended: yes.
-5. With headphones or a Bluetooth output, start at the minimum step and do not measure (ear safety)? Recommended: yes.
-6. Is the parent service allowed to run with the foreground-service type `microphone` while the setting is on (needed for a locked phone)? Recommended: yes, after the Security Architect review.
-7. One device setting, not part of the named profiles? Recommended: yes.
-8. Name the level in words on the test alert, not in numbers? Recommended: yes.
-9. Web: accept the browser's persistent microphone grant when the browser offers only that, ask only at the switch? Recommended: yes.
-10. Is a hardware check on two real phones before alpha a condition for shipping the bands? Recommended: yes.
+- OPEN Q1 Is the measurement allowed to lower the start step below the minimum step? Recommendation: no, only raise (the minimum is the audible-in-bed level).
+- OPEN Q2 Are bands of 4 offsets (0 to 3) with the edges above right, and is the cap "maximum step minus one" right? Recommendation: yes, tuned later on real phones (design "Calibration").
+- OPEN Q3 Is the 20th percentile of 10 frames over 1 000 ms right? Recommendation: yes.
+- OPEN Q4 Is 1 500 ms the longest the warning tone may be held back for the measurement (window 1 000 ms plus 500 ms)? Recommendation: yes, and typically the tone is late by about 1.1 s.
+- OPEN Q5 Fixed start level: a setting with the minimum step as default? Recommendation: yes.
+- OPEN Q6 Is a capture of only exact zeros "silenced"? Recommendation: yes, a real microphone always has a noise floor above 0.0.
+- OPEN Q7 Is it right to let the vibration run during the 1 000 ms window although its motor can add to the level (a bias towards louder, the safe side)? Recommendation: yes, the alert must not be delayed on all channels.
+- OPEN Q8 With a headphone or Bluetooth route, start at the minimum step and never measure (ear safety; the phone microphone says nothing about the ears, and it matches the owner decision that output follows the system route)? Recommendation: yes.
+- OPEN Q14 Does the warning tone play at the level of the start step, and louder with each step (`rework-noise-alerting` may let it grow with the steps)? Recommendation: yes, the tone uses the level of the step it belongs to, with no extra rule here.
+- OPEN Q15 After a soft start (soft re-arm after a pause ended through quiet, breakthrough after 60 s of loud noise, a pause that ends by duration with noise present): start at the minimum step without measuring, or measure like a normal alert? Recommendation: minimum step, no measurement (the soft phase is meant to be gentle, the parent is likely close to the child, and no microphone opens in a gentle phase); the 90 s bound still applies.
+- OPEN Q9 Is the log-canary extension (a known level must not appear anywhere) an acceptable proof? Recommendation: yes.
+- OPEN Q10 Default off, offered in the settings and on the test alert sheet? Recommendation: yes (Persona B pays nothing).
+- OPEN Q11 One setting for the device, not part of the presets, Custom or the quick switch? Recommendation: yes.
+- OPEN Q12 Name the level in words ("quiet", "normal", "loud", "very loud") rather than a number? Recommendation: yes (plain status copy).
+- OPEN Q13 Is a persistent browser microphone grant acceptable for the web parent (talk-back S5 prefers one-time)? Recommendation: ask for it only at the switch, accept what the browser gives, fall back otherwise.

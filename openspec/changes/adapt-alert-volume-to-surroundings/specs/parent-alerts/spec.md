@@ -4,7 +4,7 @@
 
 ### Requirement: Alert start step follows the surroundings
 
-When a new full noise alert starts on the built-in speaker with the setting "Adapt start volume to surroundings" on, the parent core SHALL derive an ambient level from one measurement and start the alert audio at a step from it: the minimum step for a quiet room, higher steps for louder surroundings, never below the minimum step and never at the maximum step. Escalation SHALL continue from that step.
+When the sound channel of a new full noise alert starts on the phone speaker with the setting "Adapt start volume to surroundings" on, the parent core SHALL derive an ambient level from one measurement and start the alert audio at a step from it: the minimum step for a quiet room, higher steps for louder surroundings, never below the minimum step and never at the maximum step. Escalation SHALL continue from that step.
 
 #### Scenario: Silent bedroom
 
@@ -62,12 +62,22 @@ When the measurement is off, not allowed, silenced, invalid or not answered with
 
 ### Requirement: Measure before the parent's own sound
 
-The parent core SHALL request the measurement before the warning tone and the audio of a new alert, so the parent's own speaker is not measured, and SHALL NOT measure when parent audio is already playing, when the alert output is not the built-in speaker, or when an event continues under the 2-minute quiet rule. Vibration and the screen SHALL NOT wait for the measurement.
+The parent core SHALL request the measurement when the sound channel of a new alert is due, before the warning tone and the audio, so the parent's own speaker is not measured. It SHALL NOT measure when sound is off, when parent audio is already playing, when the output route is not the phone speaker, or when an event continues under the 2-minute quiet rule. Vibration and the screen SHALL NOT wait for it.
 
 #### Scenario: Measure before the tone
 
 - **WHEN** an alert starts with the setting on
 - **THEN** the measurement is requested first, the warning tone and the audio follow its answer or the timeout, and vibration and the screen start at once
+
+#### Scenario: Sound after a delay
+
+- **WHEN** the preset is "Vibrate first" and an alert starts
+- **THEN** screen and vibration start at once without a measurement, and the measurement is requested at 60 s when the sound is due
+
+#### Scenario: Sound is off
+
+- **WHEN** sound is off and an alert starts
+- **THEN** the microphone is not opened
 
 #### Scenario: Already listening
 
@@ -76,13 +86,27 @@ The parent core SHALL request the measurement before the warning tone and the au
 
 #### Scenario: Headphones connected
 
-- **WHEN** an alert starts while the alert output is not the built-in speaker
+- **WHEN** the sound of an alert starts while the output route is headphones or Bluetooth
 - **THEN** no measurement is requested and the alert audio starts at the minimum step
 
 #### Scenario: Event continues
 
 - **WHEN** noise returns within 2 minutes after an event ended
 - **THEN** the same event continues and no new measurement is requested
+
+### Requirement: Adapted start keeps the safety net
+
+An adapted start step SHALL NOT delay the safety net: full volume SHALL still be reached at the latest 90 s after the sound channel starts, a higher start step SHALL reach full volume no later than the minimum step would, and the warning tone SHALL repeat at every step until a reaction without a new measurement.
+
+#### Scenario: Adapted start reaches full volume sooner
+
+- **WHEN** the alert audio starts at step 2 with steps 0 to 4 every 30 s
+- **THEN** step 3 follows at 30 s and full volume at 60 s, and from the minimum step full volume would still come at 90 s
+
+#### Scenario: Tone repeats at the step level
+
+- **WHEN** the step rises while the parent has not reacted
+- **THEN** the warning tone repeats at the level of that step and no measurement is requested
 
 ### Requirement: Measured loudness stays local
 
@@ -100,7 +124,7 @@ The ambient level SHALL be held only in memory until the alert event ends. No au
 
 ### Requirement: Adaptation setting and disclosure
 
-The setting "Adapt start volume to surroundings" SHALL be off by default and stored on the parent device only, never in pairing material or a named profile. Turning it on SHALL show a disclosure that the phone briefly listens to the room when an alert starts, measures the loudness and keeps no sound, and SHALL request the microphone permission then, never during an alert.
+The setting "Adapt start volume to surroundings" SHALL be off by default and stored on the parent device only, never in pairing material, a preset, Custom or the session-only quick switch. Turning it on SHALL show a disclosure that the phone briefly listens to the room when an alert starts, measures the loudness and keeps no sound, and SHALL request the microphone permission then, never during an alert.
 
 #### Scenario: Turn on without permission
 
