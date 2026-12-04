@@ -6,7 +6,7 @@
 - [ ] 0.3 Check `add-talk-back` ("Noise pause is bounded and shown") and `multi-parent-pairings` ("Shared noise acknowledgment") against the pause wording; add a note to each so the talk banner is not mistaken for the pause banner and only Pause and Listen acknowledge.
 - [ ] 0.4 Backlog edits in `docs/backlog.md` (PLANNED "Detection quality at the baby unit", IDEAs for the pre-warning, named custom profiles and touch-to-duck) are already done in this change; verify them at archive time and link `adapt-alert-volume-to-surroundings` for the start volume.
 - [x] 0.5 Owner answers Q1 to Q12 recorded as `- [x]` in `example-map.md` (2026-12-04).
-- [ ] 0.6 Owner answers Q13 (expired pause, wall clock); rewrite `- OPEN Q13` as `- [x]` and confirm its two examples.
+- [x] 0.6 Owner answers Q13 (expired pause, wall clock); rewrite `- OPEN Q13` as `- [x]` and confirm its two examples.
 
 ## 1. Core: sequence, volume steps and the 90 s safety net
 

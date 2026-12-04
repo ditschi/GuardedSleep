@@ -1,6 +1,6 @@
 # Example map
 
-Source: owner decision record of 2026-12-04 including the section "Revision after the critical, UX and persona reviews" (product owner; binding; the revision supersedes the first decisions where they differ). `confirmed` marks an example the owner stated with those values; where only the rule is the owner's and the clock times or counts are the planner's, the example is `proposed`. The owner then confirmed every proposed value and answered Q1 to Q12 (2026-12-04, "as recommended"); all examples are now `confirmed` and the questions are recorded as `- [x]` lines. Q13 (moved in from `complete-scenarios-parent-alerts`) is still open and written as `- OPEN Q13` (the `- [ ]` form fails `just spec-check` while a change is active). Times are seconds from the start of the alert (the moment the threshold is crossed) unless a clock time is given. Wording: the app hears noise only; examples say "noise", never what causes it.
+Source: owner decision record of 2026-12-04 including the section "Revision after the critical, UX and persona reviews" (product owner; binding; the revision supersedes the first decisions where they differ). `confirmed` marks an example the owner stated with those values; where only the rule is the owner's and the clock times or counts are the planner's, the example is `proposed`. The owner then confirmed every proposed value and answered Q1 to Q12 (2026-12-04, "as recommended"); all examples are now `confirmed` and the questions are recorded as `- [x]` lines. Q13 (moved in from `complete-scenarios-parent-alerts`) was already decided there as owner decision 5. Times are seconds from the start of the alert (the moment the threshold is crossed) unless a clock time is given. Wording: the app hears noise only; examples say "noise", never what causes it.
 
 Seams: core = Rust unit tests in `crates/guardedsleep-core/src/link` and `gs-scenario` simulation files (`crates/guardedsleep-sim/scenarios`); DSL = the Kotlin acceptance DSL over `TestPhones`; store = Android `SettingsRepository` JVM tests and web Vitest; UI = Robolectric/Compose and Vitest/Playwright as extra evidence only.
 
@@ -160,13 +160,13 @@ core (`ChangePause`, `PauseEnded` reasons, the clock times in the events) and UI
 - confirmed: "Quiet rule waits for noise" — pause from the monitor, no event, 5 minutes of silence: not ended by quiet; noise 02:00 to 03:00, then quiet: ends at 05:00.
 - confirmed: "Duration ends in quiet" — ends at 10:00 with no alert and no window.
 - confirmed: "Pause survives a restart" — the end time is stored and kept.
-- proposed: "Expired pause after a restart (failure)" — the stored end time has passed: no pause is restored, the next noise starts the normal alert sequence.
-- proposed: "Wall clock changes during a pause" — a 10 minute pause, the phone clock set back by 1 hour: the pause still ends after 10 minutes (the core counts the duration on its own clock; the platform restores the remaining time).
+- confirmed: "Expired pause after a restart (failure)" — the stored end time has passed: no pause is restored, the next noise starts the normal alert sequence.
+- confirmed: "Wall clock changes during a pause" — a 10 minute pause, the phone clock set back by 1 hour: the pause still ends after 10 minutes (the core counts the duration on its own clock; the platform restores the remaining time).
 
 ### Questions
 
 - [x] Q10 After a pause ended by its duration with noise present, or by a breakthrough, does the soft window also stay open for later bursts? Owner (2026-12-04): only a quiet end opens the soft window.
-- OPEN Q13 Expired pause after a restart and the wall clock change (moved from `complete-scenarios-parent-alerts`, owner decision 5 there): an expired stored pause is dropped and a clock change never moves a running pause. Recommendation: yes.
+- [x] Q13 Expired pause after a restart and the wall clock change (moved from `complete-scenarios-parent-alerts`): an expired stored pause is dropped and a clock change never moves a running pause. Owner decision 5 (2026-12-04, confirmed in `complete-scenarios-parent-alerts`): yes; the elapsed clock runs the pause while the app lives, wall time only carries the end over a restart.
 
 ### Seam
 

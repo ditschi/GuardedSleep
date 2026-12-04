@@ -189,7 +189,7 @@ Q1 to Q12 were answered by the owner on 2026-12-04 and are recorded in `example-
 10. Q10 Only a quiet end opens the soft window.
 11. Q11 The compressed test alert uses 3 s per step or delay.
 12. Q12 A stored "Vibrate only" stays the default; the warning is shown once.
-13. Q13 (open, moved in from `complete-scenarios-parent-alerts`) An expired stored pause is dropped after a restart and a wall clock change never moves a running pause. Recommended: yes.
+13. Q13 (moved in from `complete-scenarios-parent-alerts`) An expired stored pause is dropped after a restart and a wall clock change never moves a running pause. Owner decision 5 (2026-12-04): yes.
 
 ## Discarded alternatives
 
