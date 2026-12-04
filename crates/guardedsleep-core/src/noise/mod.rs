@@ -14,6 +14,7 @@ use crate::time::DurationMs;
 
 mod activity;
 mod gate;
+mod observer;
 mod stretch;
 mod window;
 
@@ -22,6 +23,7 @@ mod tests;
 
 pub(crate) use activity::ActivityWindow;
 pub(crate) use gate::{GateChange, GateParams, NoiseGate};
+pub use observer::{GateObserver, ObservedChange};
 
 /// Lowest noise threshold any message or setting may carry (about -56 dBFS). One constant for the
 /// `DeviceStatus` parser, the link config clamp, the vectors and the clients (through the
