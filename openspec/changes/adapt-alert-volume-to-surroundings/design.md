@@ -34,7 +34,7 @@
 
 **Recommendation: A.** The one-second delay is paid once per alert and bounded by 1 500 ms; the warning tone is a signal, not the alarm, and vibration and screen start at once.
 
-**Android capture.** `AudioRecord` with the `UNPROCESSED` source (fallback `MIC`), 16 kHz mono, ten frames of 100 ms, RMS per frame, buffers dropped after each frame; the platform never keeps more than the ten numbers. From the background this works only while the parent service is a foreground service of type `microphone`, which Android 14 and later allow only when `RECORD_AUDIO` is granted at the start of the service. So while the setting is on and the permission is granted the parent service starts with the `microphone` type; otherwise it does not. This reverses talk-back's S15 for this one case and needs the Security Architect (Review, item 1). If the system delivers silence anyway, the core sees exact zeros and falls back (Decision 4).
+**Android capture.** The platform opens nothing outside a measure request and checks the audio route first, so a Bluetooth headset is not switched to the call profile (SCO). `AudioRecord` with the `UNPROCESSED` source (fallback `MIC`), 16 kHz mono, ten frames of 100 ms, RMS per frame, buffers dropped after each frame; the platform never keeps more than the ten numbers. From the background this works only while the parent service is a foreground service of type `microphone`, which Android 14 and later allow only when `RECORD_AUDIO` is granted at the start of the service. The type is evaluated at every start: only if the setting is on and `RECORD_AUDIO` is granted at that moment the service starts with `microphone`; otherwise it starts without the type and the fixed start level applies (Android 14 and later throw a `SecurityException` for the type without the permission). A later grant restarts the service; turning the setting off restarts it without the type. The declared type shows no indicator by itself, only a running capture does. This reverses talk-back's S15 for this one case and needs the Security Architect (Review, item 1). If the system delivers silence anyway, the core sees exact zeros and falls back (Decision 4).
 
 **Web capture.** `getUserMedia` with echo cancellation, noise suppression and auto gain control off (otherwise the level is flattened), an `AudioContext` and an analyser for ten frames, then every track is stopped. The permission prompt needs a user gesture, so it is requested when the parent turns the setting on, never during an alert. A tab in the background may throttle timers and suspend the context: then no answer arrives and the 1 500 ms timeout falls back. The alert audio itself still needs the autoplay unlock the web parent already has (`web-client`).
 
@@ -70,7 +70,7 @@
 
 ### 4. Failure behaviour
 
-Any of: setting off, permission missing, capture error, an answer with exact zeros, fewer than 5 frames or an invalid value, no answer within 1 500 ms of the alert start: the core starts the audio at the fixed start level (never below the minimum step). It never retries during an alert and ignores a late answer. The failure key is not user-visible except in the setting ("microphone not allowed").
+Any of: setting off, permission missing, capture error, silent capture (all frames below 1e-6, or frame variance 0; vectors for 0.0, 1e-7 and a constant value), fewer than 5 frames or an invalid value, no answer within 1 500 ms of the alert start: the core starts the audio at the fixed start level (never below the minimum step). It never retries during an alert and ignores a late answer. The failure key is not user-visible except in the setting ("microphone not allowed").
 
 ### 5. Where the logic lives (layers, AGENTS.md section 5.1)
 
@@ -100,6 +100,17 @@ The sibling's steps and its safety net stay as they are: full volume at the late
 - The measurement is requested when the sound channel is due, not when the alert starts: with "Vibrate first" at 60 s, never with sound off ("Vibrate only", "Screen only", Custom with sound off). The 1 500 ms timeout counts from the request.
 - Output follows the system route (owner decision, 2026-12-04: no forced phone speaker; a parent may deliberately use wired or Bluetooth headphones). With such a route there is no measurement and the start is the minimum step. This matches that decision and adds only the ear-safety rule.
 - Soft starts (soft re-arm, breakthrough after 60 s of loud noise, a pause ending by duration with noise present): recommended to start at the minimum step without measuring, see Q15.
+
+### 11. Abuse, limits and leak proof (Security review)
+
+- The core emits `measure_ambient` at most once per alert event and at most once per 60 s, never for a duplicate noise message and never for a soft start. Replay protection that exists today: the replay state of `signaling-mailboxes` "Replay state per run" (envelope ids and sequence numbers over the whole `Link` run, across mailboxes). A negative vector replays a noise message and expects no event and no request. A paired but misbehaving baby unit can still send new events, which is why the 60 s limit exists.
+- The platform accepts a request only while the core's alert-in-flight state is set, uses a fixed 1 000 ms window and ignores `window_ms`, drops a second request while one is open, and its measurer is the sole `AudioRecord` user (JVM test and lint).
+- No external IPC path: no exported component, intent or service reaches the measurer; frame values are never logged, so bugreports hold none.
+- The acknowledgement of a noise message is sent on receipt, so the measurement adds no timing side channel. Neither level nor band enters a message to the baby.
+- The canary covers the raw frame values as well as the level. A JVM test and a lint check that the measurer has no Log, file or MediaRecorder use and holds ten floats. The band reaches the contract model only for the test alert sheet, never saved state, cleared when the sheet closes.
+- Web: strict content security policy without third-party scripts; every track stopped; no MediaRecorder or ScriptProcessor; no buffer retained; no level stored; after a refusal never ask again; the copy says the browser remembers the grant and where to revoke it; the web microphone grant is a named asset of the threat model.
+- Disclosure (M1): the indicator shows for about 1 s and the privacy dashboard logs the access; "Don't ask again" turns the setting off with a note and a link to the system settings; the offer comes once and never nags (Q10).
+- The measurement of a test alert starts only from the local user's action; a test event from the baby unit never measures.
 
 ## Risks / Trade-offs
 
@@ -131,6 +142,23 @@ Needs a Security Architect review before apply:
 4. Silence-detection by exact zeros as the only signal that capture was blocked.
 5. The microphone indicator flash during every alert, and the wording of the disclosure.
 
+## Security review (2026-12-04)
+
+Verdict: approved with concerns, no CRITICAL finding. Each finding and its resolution:
+
+| Finding                                 | Resolution                                                                                                                                                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| I1 abuse and rate limit                 | Decision 11; requirements "Measurement requests are limited" and "Platform accepts only a bounded measure request"; negative vector for a replayed noise message; soft starts never measure (Q15); tasks: slices 5 and 7. |
+| I2 foreground-service type              | Decision 1 (Android capture); requirement "Service type follows setting and permission"; Play foreground-service declaration and data-safety answer in task 11.3.                                                         |
+| I3 leak proof beyond the canary         | Decision 11; requirements "Measured loudness stays local" and "The measurer holds nothing"; canary covers raw frames; JVM test and lint (slices 6 and 7).                                                                 |
+| I4 silence detection                    | Decision 4; requirement "Fixed start level without a usable measurement"; vectors 0.0, 1e-7, constant; test alert says "not working"; Q6 updated.                                                                         |
+| M1 disclosure and revoke path           | Requirement "Adaptation setting and disclosure" (indicator for 1 s, privacy dashboard, "Don't ask again").                                                                                                                |
+| M2 web                                  | Requirements "Web parent measures the surroundings briefly" and "Web microphone permission is asked once, at the switch"; threat-model asset in task 10.3.                                                                |
+| M3 route before microphone              | Requirement "Platform accepts only a bounded measure request" (scenario "Route checked first").                                                                                                                           |
+| M4 no external IPC, frames never logged | Requirement "The measurer holds nothing".                                                                                                                                                                                 |
+| M5 local user only for the test alert   | Requirement "Local user only for the test alert measurement".                                                                                                                                                             |
+| Q10 offer once                          | Q10 and scenario "Offered once".                                                                                                                                                                                          |
+
 ## Open questions for the owner
 
 Same lines as in `example-map.md`. The form `- OPEN Qn` is deliberate: a ticked box would claim a decision that does not exist, and `just spec-check` ignores it (the sibling change uses it too). Each line carries a recommendation. When the owner decides, the line becomes `- [x] Qn ... Owner: <answer>` in the example map.
@@ -140,13 +168,14 @@ Same lines as in `example-map.md`. The form `- OPEN Qn` is deliberate: a ticked 
 - OPEN Q3 Is the 20th percentile of 10 frames over 1 000 ms right? Recommendation: yes.
 - OPEN Q4 Is 1 500 ms the longest the warning tone may be held back for the measurement (window 1 000 ms plus 500 ms)? Recommendation: yes, and typically the tone is late by about 1.1 s.
 - OPEN Q5 Fixed start level: a setting with the minimum step as default? Recommendation: yes.
-- OPEN Q6 Is a capture of only exact zeros "silenced"? Recommendation: yes, a real microphone always has a noise floor above 0.0.
+- OPEN Q6 Is capture "silent" when all frames are below 1e-6 or the frame variance is 0 (a real microphone has a noise floor and some variance)? Recommendation: yes, a real microphone always has a noise floor above 0.0.
 - OPEN Q7 Is it right to let the vibration run during the 1 000 ms window although its motor can add to the level (a bias towards louder, the safe side)? Recommendation: yes, the alert must not be delayed on all channels.
 - OPEN Q8 With a headphone or Bluetooth route, start at the minimum step and never measure (ear safety; the phone microphone says nothing about the ears, and it matches the owner decision that output follows the system route)? Recommendation: yes.
 - OPEN Q14 Does the warning tone play at the level of the start step, and louder with each step (`rework-noise-alerting` may let it grow with the steps)? Recommendation: yes, the tone uses the level of the step it belongs to, with no extra rule here.
 - OPEN Q15 After a soft start (soft re-arm after a pause ended through quiet, breakthrough after 60 s of loud noise, a pause that ends by duration with noise present): start at the minimum step without measuring, or measure like a normal alert? Recommendation: minimum step, no measurement (the soft phase is meant to be gentle, the parent is likely close to the child, and no microphone opens in a gentle phase); the 90 s bound still applies.
 - OPEN Q9 Is the log-canary extension (a known level must not appear anywhere) an acceptable proof? Recommendation: yes.
-- OPEN Q10 Default off, offered in the settings and on the test alert sheet? Recommendation: yes (Persona B pays nothing).
+- OPEN Q10 Default off, offered once (settings and test alert sheet), never nagging? Recommendation: yes (Persona B pays nothing).
 - OPEN Q11 One setting for the device, not part of the presets, Custom or the quick switch? Recommendation: yes.
 - OPEN Q12 Name the level in words ("quiet", "normal", "loud", "very loud") rather than a number? Recommendation: yes (plain status copy).
 - OPEN Q13 Is a persistent browser microphone grant acceptable for the web parent (talk-back S5 prefers one-time)? Recommendation: ask for it only at the switch, accept what the browser gives, fall back otherwise.
+- OPEN Q16 Does a test alert count against the 60 s limit between requests? Recommendation: yes, so repeated tests cannot be used to hold the microphone open.

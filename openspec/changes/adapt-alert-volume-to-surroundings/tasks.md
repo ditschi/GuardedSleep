@@ -15,10 +15,10 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 - [ ] 1.2 Green: `start_step` in a new module of `guardedsleep-core` (validation, 20th percentile of 10 frames, bands, floor, cap), input `ambient_frames`, action `measure_ambient`, setting input `adapt_start_volume`; vectors; `just api-snapshot`; compile the Android and web call sites (ignore the action for now).
 - [ ] 1.3 Commit with the test green
 
-## 2. Slice: Fixed start level without a usable measurement (core)
+## 2. Slice: Fixed start level without a usable measurement, silence detection (core)
 
-- [ ] 2.1 Red: tests with the timer: permission denied input gives an immediate start at the fixed level; ten exact zeros; frames with NaN, a negative, above 1.0, and 4 frames; an answer at 1 499 ms counts, an alert with no answer at 1 500 ms starts at the fixed level and an answer at 1 501 ms changes nothing; fixed level step 2. Markers `microphone-permission-denied-failure`, `capture-silenced-by-the-system-failure`, `measurement-too-late-failure`, `invalid-frames-failure`, `manual-start-level`.
-- [ ] 2.2 Green: `ambient_unavailable`, the 1 500 ms timer, `fixed_start_level` setting (clamped to at least the minimum step), mutation-ready boundaries (1 499 / 1 500 / 1 501, 9 / 10 frames, 0.0 and 1.0).
+- [ ] 2.1 Red: tests with the timer: permission denied input gives an immediate start at the fixed level; ten frames of 0.0, of 1e-7 and of one constant value (silent: all below 1e-6 or variance 0), nine frames at 1e-6 plus one at 2e-6 (valid); frames with NaN, a negative, above 1.0, and 4 frames; an answer at 1 499 ms counts, an alert with no answer at 1 500 ms starts at the fixed level and an answer at 1 501 ms changes nothing; fixed level step 2. Markers `microphone-permission-denied-failure`, `capture-silenced-by-the-system-failure`, `constant-frames-failure`, `quiet-room-is-not-silence`, `measurement-too-late-failure`, `invalid-frames-failure`, `manual-start-level`.
+- [ ] 2.2 Green: `ambient_unavailable`, the 1 500 ms timer, `fixed_start_level` setting (clamped to at least the minimum step), mutation-ready boundaries (1 499 / 1 500 / 1 501, 9 / 10 frames, 0.0 and 1.0, 1e-6 and a variance of 0).
 - [ ] 2.3 Commit with the test green
 
 ## 3. Slice: Measure before the tone, Sound after a delay, Sound is off, Already listening, Headphones connected, Event continues (core, simulation)
@@ -33,39 +33,53 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 - [ ] 4.2 Green: the start step enters the sibling's step schedule as its initial index; the 90 s bound and the tone repeat stay in that schedule.
 - [ ] 4.3 Commit with the test green
 
-## 5. Slice: Level never leaves the device, Level is dropped with the event (core, simulation)
+## 5. Slice: One request per event, Sixty seconds between requests, Replayed noise message, Soft start never measures (core, simulation)
 
-- [ ] 5.1 Red: extend the log canary in `crates/guardedsleep-sim/src/canary.rs` with a known ambient level (several encodings) across a whole scenario, plus a test that the value is gone when the event ends and the next alert asks again. Markers `level-never-leaves-the-device-failure`, `level-is-dropped-with-the-event`.
-- [ ] 5.2 Green: no level or band in any log, message or event except the test alert band output; the core clears the value at event end.
+- [ ] 5.1 Red: core and simulation tests: a second noise message of the same event emits no second `measure_ambient`; a new event at 59 s emits none, at 60 s one (a test alert counts); a captured noise message resent in the run (replay state of `signaling-mailboxes` "Replay state per run") starts no event and emits no request, as a negative vector in `crates/guardedsleep-core/tests/vectors`; soft re-arm, breakthrough and a pause ending with noise start at the minimum step with no request. Markers `one-request-per-event`, `sixty-seconds-between-requests`, `replayed-noise-message-failure`, `soft-start-never-measures`. Depends on the sibling's soft phases.
+- [ ] 5.2 Green: per-event flag and a 60 s limiter in the core (boundaries 59 999 / 60 000 ms); soft starts bypass the request.
 - [ ] 5.3 Commit with the test green
 
-## 6. Slice: Setting, disclosure and permission on Android (Turn on without permission, Turn off, Permission revoked later)
+## 6. Slice: Level never leaves the device, Level is dropped with the event, Acknowledgement not delayed by the measurement (core, simulation)
 
-- [ ] 6.1 Red: acceptance DSL test over `TestPhones` (`apps/android/app/src/test/.../acceptance/AcceptanceTest.kt`): turning the setting on without the permission shows the disclosure and requests it, a refusal leaves it off; with the setting off no capture starts for an alert; a revoked permission gives the fixed level and the setting shows "microphone not allowed". New DSL actions get glossary entries. Markers `turn-on-without-permission`, `turn-off`, `permission-revoked-later-failure`.
-- [ ] 6.2 Green: `platform` measurer (`AudioRecord`, `UNPROCESSED` then `MIC`, 16 kHz mono, ten 100 ms frames, buffers dropped), permission flow in `app`, `MonitorService` foreground-service type `microphone` only while the setting is on and the permission granted (after task 0.3), settings and disclosure in the catalogue (`locales/en.json` and the other locales, `machineTranslated`, not critical), setting stored on the device only, never in pairing material, a preset, Custom or the quick switch; JVM test that no stored file or notification holds a level.
+- [ ] 6.1 Red: extend the log canary in `crates/guardedsleep-sim/src/canary.rs` with a known ambient level and known raw frame values (several encodings) across a whole scenario, none going to the baby; a test that the value is gone when the event ends and the next alert asks again; the acknowledgement leaves at receipt, with the same timing as without the setting. Markers `level-never-leaves-the-device-failure`, `level-is-dropped-with-the-event`, `acknowledgement-not-delayed-by-the-measurement`.
+- [ ] 6.2 Green: no level, frame value or band in any log, message or event except the test alert band output; the core clears the value at event end; the acknowledgement is sent before the request is emitted.
 - [ ] 6.3 Commit with the test green
 
-## 7. Slice: Test alert names the start volume (Android)
+## 7. Slice: Platform measurer limits and leak proof (Android: Request without an alert, Second request while one is open, Window is fixed, Route checked first, Measurer holds ten values, Test alert from outside)
 
-- [ ] 7.1 Red: acceptance DSL test: with the setting on and an ambient level of 0.08 the test sheet says "loud"; with the setting off it says the start volume is fixed. Markers `test-shows-the-start-volume`, `test-with-the-setting-off`.
-- [ ] 7.2 Green: core band name output for the test alert, contract model field, sheet line, catalogue keys.
+- [ ] 7.1 Red: JVM tests in `apps/android/platform/src/test`: no capture without alert-in-flight; a second request during a measurement is dropped; `window_ms` of 60 000 captures 1 000 ms; a Bluetooth route opens no capture; a source and manifest check (lint script, wired into `just lint-code`) that the measurer is the only `AudioRecord` user, has no Log, file or MediaRecorder use, holds ten floats and no exported component can start it; frame values are never logged; a test event from the baby unit never measures, only the local test action does. Markers `request-without-an-alert-failure`, `second-request-while-one-is-open-failure`, `window-is-fixed`, `route-checked-first`, `measurer-holds-ten-values`, `test-alert-from-outside-failure`.
+- [ ] 7.2 Green: `platform` measurer (`AudioRecord`, `UNPROCESSED` then `MIC`, 16 kHz mono, ten 100 ms frames, buffers dropped after each frame), route check before opening, fixed window, request gate on the core's alert-in-flight state.
 - [ ] 7.3 Commit with the test green
 
-## 8. Slice: The web parent (Web parent measures, Web permission refused, Permission asked at the switch)
+## 8. Slice: Setting, disclosure, permission and service type on Android (Turn on without permission, Do not ask again, Offered once, Turn off, Permission revoked later, Service type follows setting and permission, Permission granted later, Setting turned off while running)
 
-- [ ] 8.1 Red: Vitest on the browser link driver with a fake stream (tracks stopped, processing flags off, frames to the core) and a Playwright test with a fake media device for the prompt at the switch and none at an alert. Markers `web-client/web-parent-measures`, `web-permission-refused-failure`, `permission-asked-at-the-switch`.
-- [ ] 8.2 Green: measurer in `apps/web/src/lib/platform/`, setting and disclosure in the web settings, store mirroring the contract; memory-only for any state (no storage of the setting's permission result).
+- [ ] 8.1 Red: acceptance DSL test over `TestPhones` (`apps/android/app/src/test/.../acceptance/AcceptanceTest.kt`) and a JVM test of the service start: turning the setting on without the permission shows the disclosure (indicator for about 1 s, privacy dashboard) and requests it; "Don't ask again" leaves it off with a note and a link to the system settings; the offer on the test sheet comes once; with the setting off no capture starts; a revoked permission gives the fixed level and the setting shows "microphone not allowed"; the service has type `microphone` only with setting and permission at the start, starts without it and without a `SecurityException` otherwise, restarts after a grant and after the setting is turned off. New DSL actions get glossary entries. Markers `turn-on-without-permission`, `do-not-ask-again`, `offered-once`, `turn-off`, `permission-revoked-later-failure`, `service-type-follows-setting-and-permission`, `permission-granted-later`, `setting-turned-off-while-running`.
+- [ ] 8.2 Green: permission flow in `app`, `MonitorService` re-evaluates the type at every start and restarts on a grant or when the setting changes (after task 0.3), settings and disclosure in the catalogue (`locales/en.json` and the other locales, `machineTranslated`, not critical), setting stored on the device only, never in pairing material, a preset, Custom or the quick switch; JVM test that no stored file or notification holds a level.
 - [ ] 8.3 Commit with the test green
 
-## 9. Hardware and gate check
+## 9. Slice: Test alert names the start volume (Android: Test shows the start volume, Test shows capture not working, Test with the setting off, Band cleared with the sheet)
 
-- [ ] 9.1 Emulator gate: a locked parent with the setting on, an alert arrives, the measurement either answers or falls back within 1 500 ms and the alert audio plays (`just gate`; records the result in design.md). The silenced-capture case on real Android 14 and 15 phones is checked by hand.
-- [ ] 9.2 Calibration on at least two real phones (quiet bedroom, running tap, loud room); adjust the band edges in the core vectors if needed and record the values in design.md "Calibration".
+- [ ] 9.1 Red: acceptance DSL test: with the setting on and an ambient level of 0.08 the test sheet says "loud"; with all frames 1e-7 it says the microphone is not working, not "quiet"; with the setting off it says the start volume is fixed; closing or rotating the sheet leaves the band in no saved state (not in `rememberSaveable`). Markers `test-shows-the-start-volume`, `test-shows-capture-not-working-failure`, `test-with-the-setting-off`, `band-cleared-with-the-sheet`.
+- [ ] 9.2 Green: core band name output (and a "not working" result) for the test alert, contract model field cleared when the sheet closes, sheet line, catalogue keys.
+- [ ] 9.3 Commit with the test green
 
-## 10. Close
+## 10. Slice: The web parent (Web parent measures, Web keeps nothing, Web permission refused, Permission asked at the switch, Refusal is final, Grant is disclosed)
 
-- [ ] 10.1 `just spec-check`
-- [ ] 10.2 `just mutants` (zero survivors in changed core code: boundaries 1 499 / 1 500 / 1 501, 9 / 10 frames, band edges)
-- [ ] 10.3 `059-design-atdd` alignment review
-- [ ] 10.4 `just lint`
-- [ ] 10.5 `just test`
+- [ ] 10.1 Red: Vitest on the browser link driver with a fake stream (tracks stopped, processing flags off, no MediaRecorder or ScriptProcessor, no retained buffer, no storage write of a level, frames to the core) and a Playwright test with a fake media device for the prompt at the switch, none at an alert, none after a refusal, the disclosure text, and a strict content security policy check. Markers `web-client/web-parent-measures`, `web-keeps-nothing`, `web-permission-refused-failure`, `permission-asked-at-the-switch`, `refusal-is-final`, `grant-is-disclosed`.
+- [ ] 10.2 Green: measurer in `apps/web/src/lib/platform/`, setting and disclosure in the web settings, store mirroring the contract; memory-only for any state (no storage of the setting's permission result); strict CSP without third-party scripts.
+- [ ] 10.3 Name "web parent microphone grant" as an asset in the threat model (`docs/technical/analysis.md`) with its revoke path.
+- [ ] 10.4 Commit with the test green
+
+## 11. Hardware, gate and release checklist
+
+- [ ] 11.1 Emulator gate: a locked parent with the setting on, an alert arrives, the measurement either answers or falls back within 1 500 ms and the alert audio plays (`just gate`; records the result in design.md). The silenced-capture case on real Android 14 and 15 phones is checked by hand.
+- [ ] 11.2 Calibration on at least two real phones (quiet bedroom, running tap, loud room); adjust the band edges in the core vectors if needed and record the values in design.md "Calibration".
+- [ ] 11.3 Release checklist: the Play foreground-service declaration for type `microphone` (purpose: measuring the room for about 1 s at an alert start) and the Data Safety answer (the microphone is accessed, nothing is collected, shared or stored) are added to `docs/contributing/manual-release-testing.md` and `docs/legal/privacy-policy.md`.
+
+## 12. Close
+
+- [ ] 12.1 `just spec-check`
+- [ ] 12.2 `just mutants` (zero survivors in changed core code: boundaries 1 499 / 1 500 / 1 501, 59 999 / 60 000 ms, 9 / 10 frames, 1e-6, band edges)
+- [ ] 12.3 `059-design-atdd` alignment review
+- [ ] 12.4 `just lint`
+- [ ] 12.5 `just test`

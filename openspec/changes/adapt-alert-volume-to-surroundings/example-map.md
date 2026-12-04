@@ -31,7 +31,9 @@ Core: Rust unit tests and vectors for the pure function; the host simulation for
 ### Examples
 
 - proposed: "Microphone permission denied" (failure) — the setting is on but the system permission is not granted: no measurement is attempted, the alert starts at once at the fixed start level (default: the minimum step).
-- proposed: "Capture silenced by the system" (failure) — all 10 frames are exactly 0.0 (a capture the system silenced, for example from the background): treated as unavailable, fixed start level.
+- proposed: "Capture silenced by the system" (failure) — all 10 frames are 0.0, or all below 1e-6 (for example 1e-7): a capture the system silenced, for example from the background; unavailable, fixed start level.
+- proposed: "Constant frames" (failure) — all 10 frames equal (0.01): variance 0, unavailable (vectors: 0.0, 1e-7, a constant).
+- proposed: "Quiet room is not silence" — nine frames at 1e-6 and one at 2e-6: valid, ambient level 1e-6, minimum step.
 - proposed: "Measurement too late" (failure) — the platform answers at 1 499 ms: the value counts; in another alert nothing has arrived at 1 500 ms: the core gives up and the audio starts at the fixed start level, and an answer at 1 501 ms is ignored.
 - proposed: "Invalid frames" (failure) — frames that are NaN, negative, above 1.0 or fewer than 5: unavailable, fixed start level.
 - proposed: "Manual start level" — the parent set the fixed start level to step 2: with the measurement off or failed the alert starts at step 2, never below the minimum step.
@@ -40,7 +42,7 @@ Core: Rust unit tests and vectors for the pure function; the host simulation for
 
 - OPEN Q4 Is 1 500 ms the longest the warning tone may be held back for the measurement (window 1 000 ms plus 500 ms)? Recommendation: yes, and typically the tone is late by about 1.1 s.
 - OPEN Q5 Fixed start level: a setting with the minimum step as default? Recommendation: yes.
-- OPEN Q6 Is a capture of only exact zeros "silenced"? Recommendation: yes, a real microphone always has a noise floor above 0.0.
+- OPEN Q6 Is capture "silent" when all frames are below 1e-6 or the frame variance is 0 (a real microphone has a noise floor and some variance)? Recommendation: yes, a real microphone always has a noise floor above 0.0.
 
 ### Seam
 
@@ -86,8 +88,11 @@ Core (simulation with the step timer).
 
 ### Examples
 
-- proposed: "Level never leaves the device" (safety) — in a simulation with a known ambient level, no outgoing message, log line, notification text or stored file contains the value in any encoding (log canary).
+- proposed: "Level never leaves the device" (safety) — in a simulation with a known ambient level, no outgoing message (none goes to the baby), log line, notification text or stored file contains the level or a raw frame value in any encoding (log canary).
 - proposed: "Level is dropped with the event" — the value is held until the event ends, and is gone after it; a new alert measures again.
+- proposed: "Acknowledgement not delayed by the measurement" — the acknowledgement of a noise message leaves on receipt, not after the measurement (no timing side channel).
+- proposed: "Measurer holds ten values" — the measurer holds ten floats and uses no log, file, MediaRecorder or second `AudioRecord`, and no exported component can start it; the band reaches the contract model only for the test alert sheet, is never in saved state and is cleared when the sheet closes (JVM test and lint).
+- proposed: "Band cleared with the sheet" — closing or rotating the sheet leaves the band in no saved state.
 - proposed: "No audio is stored" — the platform measurer keeps at most the 10 frame values; no sample buffer outlives the measurement.
 
 ### Questions
@@ -103,13 +108,16 @@ Core and host simulation (canary); Android JVM test for the stored files and the
 ### Examples
 
 - proposed: "Turn on without permission" — the parent turns the setting on: the disclosure is shown and the microphone permission is requested; allowed: setting on; refused: setting stays off with a note.
+- proposed: "Do not ask again" — refusing with "Don't ask again": the setting is off and shows a note with a link to the system settings; no more asking. The disclosure says the indicator shows for about 1 s and the privacy dashboard logs the access.
+- proposed: "Offered once" — the offer on the test alert sheet is dismissed once and never comes back.
+- proposed: "Service type follows setting and permission" — setting on and permission granted: the parent service starts with type `microphone`; permission missing: it starts without the type (no SecurityException on Android 14+) at the fixed level; "Permission granted later": restart with the type; "Setting turned off while running": restart without. The declared type shows no indicator until a capture runs.
 - proposed: "Turn off" — the setting is off: the microphone is never opened for an alert.
 - proposed: "Permission revoked later" (failure) — setting on, permission revoked in the system settings: the next alert starts at the fixed start level and the setting shows that the microphone is not allowed.
 - proposed: "Not part of pairing" — the setting and the fixed start level are stored on the parent device only, never in pairing material, a message, a preset or Custom.
 
 ### Questions
 
-- OPEN Q10 Default off, offered in the settings and on the test alert sheet? Recommendation: yes (Persona B pays nothing).
+- OPEN Q10 Default off, offered once (settings and test alert sheet), never nagging? Recommendation: yes (Persona B pays nothing).
 - OPEN Q11 One setting for the device, not part of the presets, Custom or the quick switch? Recommendation: yes.
 
 ### Seam
@@ -121,6 +129,7 @@ Android acceptance DSL over `TestPhones` (settings, permission), Compose test as
 ### Examples
 
 - proposed: "Test shows the start volume" — a test alert with the setting on and a measurement of 0.08: the test sheet says the alert would start at the loud-surroundings level (offset 2) and names it in words, not a number of dB.
+- proposed: "Test shows capture not working" (failure) — all frames 1e-7 in a test alert: the sheet says the microphone is not working, never "quiet".
 - proposed: "Test with the setting off" — the sheet says the start volume is fixed.
 
 ### Questions
@@ -137,6 +146,9 @@ Android acceptance DSL; core unit test for the band name.
 
 - proposed: "Web parent measures" — the web parent with the setting on opens a microphone stream with echo cancellation, noise suppression and gain control off at the alert start, reads about 1 000 ms, stops every track, and the core gets the frames.
 - proposed: "Web permission refused" (failure) — the browser refuses or has no stream: fixed start level.
+- proposed: "Web keeps nothing" — no MediaRecorder or ScriptProcessor, no buffer retained, no level in any storage; every track stopped; strict content security policy, no third-party scripts.
+- proposed: "Refusal is final" (failure) — after a refusal the web parent never asks again and shows how to allow it in the browser.
+- proposed: "Grant is disclosed" — the copy says the browser remembers the grant and where to revoke it; the web microphone grant is a named asset of the threat model.
 - proposed: "Permission asked at the switch" — the browser permission prompt appears only when the parent turns the setting on (a user gesture), never when an alert arrives.
 
 ### Questions
@@ -146,3 +158,25 @@ Android acceptance DSL; core unit test for the band name.
 ### Seam
 
 Vitest (driver with a fake stream), Playwright with a fake media device. Does not catch: autoplay and background-tab throttling in real browsers.
+
+## Rule 8: Measurement requests are limited and bounded on both sides (abuse of the microphone)
+
+### Examples
+
+- proposed: "One request per event" — an event that had its measurement gets no second request while noise messages keep arriving.
+- proposed: "Sixty seconds between requests" — a request at t, a new event at t + 59 s: fixed start level without request; at t + 60 s: a request. A test alert counts too.
+- proposed: "Replayed noise message" (failure) — a captured noise message resent within the run is dropped by the replay state (`signaling-mailboxes` "Replay state per run", envelope ids and sequence numbers per `Link` run) and starts nothing; negative vector.
+- proposed: "Soft start never measures" — a soft start (soft re-arm, breakthrough, pause ending with noise) starts at the minimum step and emits no request (Q15).
+- proposed: "Request without an alert" (failure) — the platform opens no microphone when no alert is in flight.
+- proposed: "Second request while one is open" (failure) — dropped.
+- proposed: "Window is fixed" — a request with `window_ms` of 60 000 captures 1 000 ms.
+- proposed: "Route checked first" — a Bluetooth route is seen before any capture, so no switch to the call profile.
+- proposed: "Test alert from outside" (failure) — a test event injected by the baby unit never measures; only the local user's action does.
+
+### Questions
+
+- OPEN Q16 Does a test alert count against the 60 s limit between requests? Recommendation: yes, so repeated tests cannot be used to hold the microphone open.
+
+### Seam
+
+Core (simulation, negative vector) for the limits and the replay; Android JVM test for the platform rules, the manifest and the source check; lint for `AudioRecord`, Log, file and MediaRecorder use.
