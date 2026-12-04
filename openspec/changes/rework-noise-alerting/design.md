@@ -50,7 +50,7 @@ The reviews (critical: needs rework; UX: approved with concerns; persona walk-th
 - A: the platform ramps gain continuously.
   - Pros: smooth.
   - Cons: timing in the platform; the bound is hard to test.
-- B: the core emits `AlertVolumeStep { index }` (0 to 4) every 20 s and a tone at each step; the platform maps an index to a gain (Q4: 30 / 45 / 60 / 80 / 100 % of the alert playback gain). Step 4 comes 82 s after the tone start, inside the owner's 90 s bound.
+- B: the core emits `AlertVolumeStep { index }` (0 to 4) every 20 s and a tone at each step; the platform maps an index to a gain (Q4: 30 / 45 / 60 / 80 / 100 % of the alert playback gain). Step 4 comes 80 s after the audio starts (82 s after the tone start), inside the owner's 90 s bound.
   - Pros: testable boundary values; a start-level adaptation only changes the platform table; the tone repeat keeps a deep sleeper's chance up.
   - Cons: audible jumps between steps (20 s apart, acceptable).
   - Recommendation: B.
@@ -70,7 +70,7 @@ The reviews (critical: needs rework; UX: approved with concerns; persona walk-th
 - A: keep `SetSnooze { until_ms }` and add quiet ending in the platform.
   - Pros: smaller diff.
   - Cons: the quiet rule, the 13 s rule, the breakthrough and "no data is not quiet" would live in the platform.
-- B: the core owns a pause with an end time, "noise seen during the pause", a loud run for the breakthrough and a reason on end; platforms persist the end time and restore it with `RestorePause`.
+- B: the core owns a pause with an end time, "noise seen during the pause", accumulated loud time for the breakthrough and a reason on end; platforms persist the end time and restore it with `RestorePause`.
   - Pros: quiet end, duration end, breakthrough and link loss in one place; reasons feed the soft window.
   - Cons: a persisted end time is replayed after restart (as today).
   - Recommendation: B.
@@ -97,13 +97,13 @@ The reviews (critical: needs rework; UX: approved with concerns; persona walk-th
 
 ## Core API sketch (`guardedsleep-core`, `link/`)
 
-Constants (`constants.rs`): `ALERT_TONE_MS = 2000`, `VOLUME_STEPS = 5`, `VOLUME_STEP_MS = 20000`, `FULL_VOLUME_BOUND_MS = 90000` (a compile-time check that the last step starts within it), `STILL_LOUD_MS = 13000` (3000 ms noise-recent window plus the 10 s heartbeat interval), `PAUSE_DEFAULT_MS = 600000`, `PAUSE_UNDO_MS = 8000`, `PAUSE_UNDO_A11Y_MS = 30000`, `BREAKTHROUGH_MS = 60000`, `SOFT_LOUD_MS = 20000` within `SOFT_LOUD_SPAN_MS = 60000`, `SOFT_WINDOW_MS = 600000`, `TEST_COMPRESS_MS = 3000`; `NOISE_EVENT_QUIET_MS = 120000` stays.
+Constants (`constants.rs`): `ALERT_TONE_MS = 2000`, `VOLUME_STEPS = 5`, `VOLUME_STEP_MS = 20000`, `FULL_VOLUME_BOUND_MS = 90000` (a compile-time check that the last step starts within it), `STILL_LOUD_MS = 13000` (3000 ms noise-recent window plus the 10 s heartbeat interval), `PAUSE_DEFAULT_MS = 600000`, `PAUSE_UNDO_MS = 8000`, `PAUSE_UNDO_A11Y_MS = 30000`, `BREAKTHROUGH_LOUD_MS = 60000` within `BREAKTHROUGH_SPAN_MS = 120000`, `SOFT_LOUD_MS = 20000` within `SOFT_LOUD_SPAN_MS = 60000`, `SOFT_WINDOW_MS = 600000`, `TEST_COMPRESS_MS = 3000`; `NOISE_EVENT_QUIET_MS = 120000` stays.
 
 Inputs (`LinkInput`, parent): `SetAlertSetting { vibration: ChannelPlan, sound: ChannelPlan }` where `ChannelPlan { on, delay_ms }` exists only for vibration and sound (the display is always on and has no plan); `SetSoftAlert { enabled, window_ms }`; `StartPause { duration_ms }` (from the alert or the monitor), `ChangePause { duration_ms }`, `EndPause`, `UndoPause`; `RestorePause { until_ms, noise_seen }` and `RestoreSoftWindow { until_ms }` after a restart; `Listen` (acknowledges); `AcknowledgeNoise` from Pause. Only Pause and Listen are reactions. Removed: `SetSnooze`, `SetNoiseEscalation`. A test event is an ordinary event with the compressed constants.
 
 Events (`LinkEvent`): `NoiseAlertStarted { event_id, soft }`, `AlertChannelDue { event_id, channel }` (vibration, sound; once per channel and event), `AlertToneDue { event_id, index }` (every volume step until a reaction), `AlertChannelStopped { event_id, channel }`, `AlertVolumeStep { event_id, index }`, `NoiseAlertEnded { event_id, reacted }` (a missing reaction drives the missed alert notification), `PauseStarted { until_ms, undo_until_ms }`, `PauseChanged { until_ms }`, `PauseEnded { reason: Quiet | Duration | Manual | Undo | Breakthrough | LinkLoss }` (Duration with a loud report within `STILL_LOUD_MS`, and Breakthrough, are followed at once by `NoiseAlertStarted { soft: true }`), `SoftWindowOpened { until_ms }`. Removed: `NoiseEscalated`, the `snoozed` flag of `NoiseAlert`. `AlertSetting::risks()` is a pure function (risky when the sound plan is off).
 
-Rules: a channel starts only while the last loud report is at most `STILL_LOUD_MS` old; a report gap never counts as quiet (the quiet end and the breakthrough need reports, and a link level of 1 or more ends the pause); soft alerts start tone and audio when `SOFT_LOUD_MS` of loud time have accumulated within `SOFT_LOUD_SPAN_MS`, never earlier than the setting's own sound delay (the longer applies, delays never add); the breakthrough counts 60 s of loud reports in a row with no gap above `STILL_LOUD_MS`.
+Rules: a channel starts only while the last loud report is at most `STILL_LOUD_MS` old; a report gap never counts as quiet (the quiet end and the breakthrough need reports, and a link level of 1 or more ends the pause); soft alerts start tone and audio when `SOFT_LOUD_MS` of loud time have accumulated within `SOFT_LOUD_SPAN_MS`, never earlier than the setting's own sound delay (the longer applies, delays never add); the breakthrough counts 60 s of loud time within 2 minutes, with the same accumulator as the soft window.
 
 State (`state.rs`): `NoiseEvent` gains `channels_started`, `sound_started_at`, `step`, `loud_accumulator`; `watch` gains `setting`, `pause { until, undoable_until, noise_seen, loud_run }`, `soft_window { enabled, window_ms, until }`. `noise_housekeeping` becomes the one tick that ends quiet events, ends pauses, starts due channels, repeats tones and advances steps. Layers: the core stays sans-IO (no clocks of its own); `ffi` and `wasm` expose the new inputs and events (`just api-snapshot`); platforms render and play.
 
@@ -157,24 +157,22 @@ No change to the guardrails of AGENTS.md section 7: the settings, the pause end 
 - Moving decisions into the core changes the binding surface and the vectors; an expand, migrate, contract refactor keeps every step green (tasks 1.4).
 - Output routing and Bluetooth behave differently on every device; the core knows nothing about routing, and real-device behaviour is for the hardware tests.
 
-## Open questions for the owner
+## Owner answers
 
-Each question is also in `example-map.md` under its rule (the decided questions of the first draft are removed). Recommended answers follow.
+All twelve questions were answered by the owner on 2026-12-04 and are recorded in `example-map.md` as `- [x]`:
 
-1. Q1 Loud time that starts tone and audio in the soft phase: 20 s or 15 s within 60 s. Recommended: 20 s (the owner asked to reconsider; 15 s fires on common short fusses).
-2. Q2 decided by the owner (2026-12-04): output proposal confirmed, route wording per type, Bluetooth never called headphones.
-3. Q3 "Speaker only" stays as an explicit parent choice. Recommended: yes.
-4. Q4 Five steps at 30 / 45 / 60 / 80 / 100 %, every 20 s (full at 82 s after the tone start). Recommended: yes.
-5. Q5 Breakthrough means 60 s of loud noise in a row (no gap above 13 s). Recommended: in a row.
-6. Q6 Soft window choices 5, 10 (default), 20 and 30 minutes. Recommended: yes.
-7. Q7 A link loss at connection level 1 already ends the pause. Recommended: level 1.
-8. Q8 Undo offered for at least 30 s with a screen reader. Recommended: 30 s.
-9. Q9 Low alarm volume means at or below 30 %. Recommended: yes.
-10. Q10 A pause that ends by duration with noise, or by breakthrough, starts that alert soft but does not open the window. Recommended: yes.
-11. Q11 The test compresses every delay and step interval to 3 s. Recommended: yes.
-12. Q12 A stored "Vibrate only" stays the default after migration, with the warning shown once. Recommended: yes.
-
-Lint form: `just spec-check` fails an active change while its example map has `- [ ]` lines under a Questions heading. While the owner has not answered, the map therefore writes each question as `- OPEN Qn ...` (not matched by the lint). When the owner answers, rewrite the line as `- [x] Qn ... Answer: ...` and fold the answer into the example or requirement. Task 0.5 holds this step; no `OPEN` line may remain at archive time.
+1. Q1 The soft phase needs 20 s of loud time accumulated within 60 s.
+2. Q2 The output proposal is confirmed. Wired headset or headphones types are called "headphones" ("Alerts on headphones"); USB is "USB audio"; Bluetooth is "Bluetooth: <name>" and never headphones; the web shows no route claim.
+3. Q3 The setting stays, named "Always on the phone speaker".
+4. Q4 Steps of 30 / 45 / 60 / 80 / 100 %, one every 20 s; full volume after 80 s.
+5. Q5 The breakthrough is 60 s of loud time accumulated within 2 minutes, not in a row, with the same accumulator as the soft window.
+6. Q6 Window choices 5 / 10 (default) / 20 / 30 minutes.
+7. Q7 Link loss ends the pause at connection level 1.
+8. Q8 Undo stays at least 30 s with a screen reader.
+9. Q9 A low alarm volume is at or below 30 %.
+10. Q10 Only a quiet end opens the soft window.
+11. Q11 The compressed test alert uses 3 s per step or delay.
+12. Q12 A stored "Vibrate only" stays the default; the warning is shown once.
 
 ## Discarded alternatives
 

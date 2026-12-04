@@ -22,11 +22,11 @@ While a noise event runs, the vibration channel SHALL repeat the noise vibration
 
 ### Requirement: Alert output and gain
 
-The parent SHALL choose the alert output: "System default" (follows system routing, e.g. headphones; the default) or "Speaker only". The alert playback gain SHALL set the loudness of the highest volume step after decoding; the lower steps are fixed fractions of it, and the system alarm volume stays the ceiling.
+The parent SHALL choose the alert output: "System default" (follows system routing, e.g. headphones; the default) or "Always on the phone speaker". The alert playback gain SHALL set the loudness of the highest volume step after decoding; the lower steps are fixed fractions of it, and the system alarm volume stays the ceiling.
 
 #### Scenario: Headphones connected with "Speaker only"
 
-- **WHEN** headphones are connected and the output is "Speaker only"
+- **WHEN** headphones are connected and the output is "Always on the phone speaker"
 - **THEN** alert audio plays on the phone speaker
 
 ### Requirement: Test alert
@@ -338,12 +338,17 @@ For a pause started with no running event, the 2-minute quiet rule SHALL apply o
 
 ### Requirement: Pause breakthrough
 
-While a pause runs, 60 s of loud noise in a row, with no quiet gap above 13 s, SHALL end the pause and start a soft alert. Noise below that SHALL leave the pause as it is.
+While a pause runs, 60 s of loud time accumulated within 2 minutes SHALL end the pause and start a soft alert. Less SHALL leave the pause as it is.
 
 #### Scenario: Loud for 60 s ends the pause
 
 - **WHEN** a pause runs and the noise stays loud from 02:00 to 03:00
 - **THEN** the pause ends at 03:00 and a soft alert starts
+
+#### Scenario: Intermittent noise breaks through
+
+- **WHEN** a pause runs and noise bursts of 20 s occur at 02:00, 02:40 and 03:20
+- **THEN** the pause ends at 03:40 when 60 s of loud time have accumulated within 2 minutes and a soft alert starts
 
 #### Scenario: Short noise keeps the pause
 
@@ -437,12 +442,12 @@ The parent SHALL be able to switch the soft alert off and choose the window from
 
 ### Requirement: Alert output follows the system route
 
-The alert SHALL NOT force the phone speaker. On Android the state line SHALL name a non-phone output by its route type: wired headphones, USB audio, or Bluetooth with the system device name. The app SHALL NOT call a Bluetooth output headphones. The device name SHALL appear on screen only. When the output disconnects, the audio SHALL fall back to the phone speaker and a hint SHALL name the type.
+The alert SHALL NOT force the phone speaker. On Android the state line SHALL name a non-phone output by its route type: headphones (wired headset or headphones type only), USB audio, or Bluetooth with the system device name. The app SHALL NOT call a Bluetooth output headphones. The device name SHALL appear on screen only. When the output disconnects, the audio SHALL fall back to the phone speaker and a hint SHALL name the type.
 
-#### Scenario: Wired headphones are the output
+#### Scenario: Headphones are the output
 
-- **WHEN** wired headphones are connected and the output is "System default"
-- **THEN** the alert audio plays on them and the state line says "Alerts on wired headphones"
+- **WHEN** headphones are connected and the output is "System default"
+- **THEN** the alert audio plays on them and the state line says "Alerts on headphones"
 
 #### Scenario: Bluetooth speaker is named, not called headphones
 
@@ -454,10 +459,10 @@ The alert SHALL NOT force the phone speaker. On Android the state line SHALL nam
 - **WHEN** a USB audio device is connected and the output is "System default"
 - **THEN** the state line says "Alerts on USB audio"
 
-#### Scenario: Wired headphones disconnect
+#### Scenario: Headphones disconnect
 
-- **WHEN** the wired headphones disconnect while monitoring
-- **THEN** the alert audio plays on the phone speaker and a hint says "Wired headphones disconnected, alerts now on the phone speaker"
+- **WHEN** the headphones disconnect while monitoring
+- **THEN** the alert audio plays on the phone speaker and a hint says "Headphones disconnected, alerts now on the phone speaker"
 
 #### Scenario: Bluetooth disconnects
 

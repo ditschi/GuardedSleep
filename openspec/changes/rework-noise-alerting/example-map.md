@@ -1,6 +1,6 @@
 # Example map
 
-Source: owner decision record of 2026-12-04 including the section "Revision after the critical, UX and persona reviews" (product owner; binding; the revision supersedes the first decisions where they differ). `confirmed` marks an example the owner stated with those values; where only the rule is the owner's and the clock times or counts are the planner's, the example is `proposed`. Every example or value that the planner added is `proposed`. Open questions are numbered Q1 to Q12 and repeated in `design.md` ("Open questions for the owner"); they are written as `- OPEN Qn` lines (see "Lint form" in `design.md`). Times are seconds from the start of the alert (the moment the threshold is crossed) unless a clock time is given. Wording: the app hears noise only; examples say "noise", never what causes it.
+Source: owner decision record of 2026-12-04 including the section "Revision after the critical, UX and persona reviews" (product owner; binding; the revision supersedes the first decisions where they differ). `confirmed` marks an example the owner stated with those values; where only the rule is the owner's and the clock times or counts are the planner's, the example is `proposed`. The owner then confirmed every proposed value and answered Q1 to Q12 (2026-12-04, "as recommended"); all examples are now `confirmed` and the questions are recorded as `- [x]` lines. Times are seconds from the start of the alert (the moment the threshold is crossed) unless a clock time is given. Wording: the app hears noise only; examples say "noise", never what causes it.
 
 Seams: core = Rust unit tests in `crates/guardedsleep-core/src/link` and `gs-scenario` simulation files (`crates/guardedsleep-sim/scenarios`); DSL = the Kotlin acceptance DSL over `TestPhones`; store = Android `SettingsRepository` JVM tests and web Vitest; UI = Robolectric/Compose and Vitest/Playwright as extra evidence only.
 
@@ -26,13 +26,13 @@ core (`AlertChannelDue`, `AlertVolumeStep` at 2000 ms) and DSL for the screen an
 
 - confirmed: "Never silent at the start" (failure) — step 0 is greater than zero and audible in a quiet bedroom.
 - confirmed: "Full volume within 90 s of the sound" — the sound starts after 1 minute (at 60 s): full volume at the latest 90 s later.
-- proposed: "Volume rises every 20 s" — sound at 0 s: audio at 2 s step 0, 22 s step 1, 42 s step 2, 62 s step 3, 82 s step 4 (maximum), then it stays at 4 (planner values; the 90 s bound is the owner's).
-- proposed: "Warning tone repeats at every step" — tone at 0, 22, 42, 62 and 82 s, 2000 ms each, until a reaction.
-- proposed: "Continued event resumes at its step" — noise stops at 50 s (step 2 reached), returns at 110 s: the same event continues, the audio resumes at step 2 with one short vibration and no new full-screen alert.
+- confirmed: "Volume rises every 20 s" — sound at 0 s: audio at 2 s step 0, 22 s step 1, 42 s step 2, 62 s step 3, 82 s step 4 (maximum), then it stays at 4 (planner values; the 90 s bound is the owner's).
+- confirmed: "Warning tone repeats at every step" — tone at 0, 22, 42, 62 and 82 s, 2000 ms each, until a reaction.
+- confirmed: "Continued event resumes at its step" — noise stops at 50 s (step 2 reached), returns at 110 s: the same event continues, the audio resumes at step 2 with one short vibration and no new full-screen alert.
 
 ### Questions
 
-- OPEN Q4 Step levels and interval: 5 steps at 30 / 45 / 60 / 80 / 100 % of the alert playback gain (the system alarm volume stays the ceiling), every 20 s so step 4 comes 82 s after the tone start. The core knows only the index 0 to 4. Recommendation: yes. (How the start level adapts to the surroundings is `adapt-alert-volume-to-surroundings`.)
+- [x] Q4 Step levels and interval: 5 steps at 30 / 45 / 60 / 80 / 100 % of the alert playback gain (the system alarm volume stays the ceiling), every 20 s so step 4 comes 82 s after the tone start. The core knows only the index 0 to 4. Owner (2026-12-04): 30 / 45 / 60 / 80 / 100 %, one step every 20 s, full volume after 80 s.
 
 ### Seam
 
@@ -64,7 +64,7 @@ core (acknowledgment only through Pause and Listen inputs) and DSL.
 - confirmed: "Custom sound after 30 s" — vibration Now, sound after 30 s: tone at 30 s, audio at 32 s.
 - confirmed: "Both delayed is refused" (failure) — vibration after 30 s and sound after 1 minute cannot be saved; one must be Now.
 - confirmed: "No delay beyond 1 minute" — the Sound choices are Off, Now, after 30 s, after 1 minute.
-- proposed: "Delayed channel skipped after the noise stopped" (failure) — sound after 1 minute, noise stops at 20 s: at 60 s the last loud report is 40 s old (over 13 s), so no tone and no audio.
+- confirmed: "Delayed channel skipped after the noise stopped" (failure) — sound after 1 minute, noise stops at 20 s: at 60 s the last loud report is 40 s old (over 13 s), so no tone and no audio.
 
 ### Questions
 
@@ -84,11 +84,11 @@ core (channel start times and skipped channels, `gs-scenario` with fake clock); 
 - confirmed: "Custom with sound off warns".
 - confirmed: "Warning not repeated at the start" (failure) — the parent who saw the warning for "Screen only" starts monitoring with no dialog.
 - confirmed: "Sound on shows nothing" — "Vibrate first" shows no warning.
-- proposed: migration — stored style "Sound" becomes "Sound and vibration"; stored "Vibrate only" becomes the preset "Vibrate only" and stays the default, with the warning once.
+- confirmed: migration — stored style "Sound" becomes "Sound and vibration"; stored "Vibrate only" becomes the preset "Vibrate only" and stays the default, with the warning once.
 
 ### Questions
 
-- OPEN Q12 Migration: a stored "Vibrate only" stays the default (the parent chose it) with the warning once, and is not reset to a sound setting. Recommendation: yes.
+- [x] Q12 Migration: a stored "Vibrate only" stays the default (the parent chose it) with the warning once, and is not reset to a sound setting. Owner (2026-12-04): stays the default, the warning is shown once.
 
 ### Seam
 
@@ -103,7 +103,7 @@ store (`SettingsRepository` JVM test, web Vitest); `AlertSetting::risks()` is a 
 - confirmed: "Chip is never folded" (failure) — a risky setting and three banners: the chip stays visible, outside "+N more".
 - confirmed: "Two taps to Vibrate only" — state chip, then the preset.
 - confirmed: "Switch lasts for the session" (failure) — after stopping and starting again the default applies.
-- proposed: "Back to normal during an event" — "Vibrate only" active, event at 0 s, the parent switches to "Sound and vibration" at 40 s: the tone plays at once and the audio starts at 42 s at step 0 (the new setting applies to the running event; delays counted from 0 s).
+- confirmed: "Back to normal during an event" — "Vibrate only" active, event at 0 s, the parent switches to "Sound and vibration" at 40 s: the tone plays at once and the audio starts at 42 s at step 0 (the new setting applies to the running event; delays counted from 0 s).
 
 ### Questions
 
@@ -127,7 +127,7 @@ store (session scope, pairing material test: no setting field) and core (running
 
 ### Questions
 
-- OPEN Q8 Undo stays offered for at least 30 s while a screen reader is active (the system accessibility timeout may make it longer). Recommendation: 30 s.
+- [x] Q8 Undo stays offered for at least 30 s while a screen reader is active (the system accessibility timeout may make it longer). Owner (2026-12-04): at least 30 s.
 
 ### Seam
 
@@ -139,8 +139,8 @@ core (pause start, acknowledgment, no further channel starts) and DSL; the notif
 
 - confirmed: "Monitor view during a pause" — status, a quiet noise indicator with the level, the pause banner.
 - confirmed: "Banner sentence names the time" — paused at 03:30 for 10 minutes: "Paused until 03:40, or after 2 min of quiet"; in the soft phase "Gentle alerts until 03:50".
-- proposed: "Banner changes the duration" — 10-minute pause at 00:00, 30 picked at 04:00: the pause ends at 34:00 (counted from the tap).
-- proposed: "Banner ends the pause" — End ends it at once.
+- confirmed: "Banner changes the duration" — 10-minute pause at 00:00, 30 picked at 04:00: the pause ends at 34:00 (counted from the tap).
+- confirmed: "Banner ends the pause" — End ends it at once.
 
 ### Questions
 
@@ -155,34 +155,35 @@ core (`ChangePause`, `PauseEnded` reasons, the clock times in the events) and UI
 ### Examples
 
 - confirmed: "Pause ends while noise continues" — 10-minute pause, last loud report 13 s before the end: a soft alert starts at once (screen and vibration only).
-- proposed: "Noise stopped 14 s before the pause ends" — last loud report at 09:46: no alert, the pause just ends (13 s = 3 s still-loud window plus the 10 s heartbeat interval).
-- proposed: "Pause ends after 2 minutes of quiet" — pause during an event at 00:00, last loud report at 01:00: the pause ends at 03:00, soft window opens.
-- proposed: "Quiet rule waits for noise" — pause from the monitor, no event, 5 minutes of silence: not ended by quiet; noise 02:00 to 03:00, then quiet: ends at 05:00.
-- proposed: "Duration ends in quiet" — ends at 10:00 with no alert and no window.
+- confirmed: "Noise stopped 14 s before the pause ends" — last loud report at 09:46: no alert, the pause just ends (13 s = 3 s still-loud window plus the 10 s heartbeat interval).
+- confirmed: "Pause ends after 2 minutes of quiet" — pause during an event at 00:00, last loud report at 01:00: the pause ends at 03:00, soft window opens.
+- confirmed: "Quiet rule waits for noise" — pause from the monitor, no event, 5 minutes of silence: not ended by quiet; noise 02:00 to 03:00, then quiet: ends at 05:00.
+- confirmed: "Duration ends in quiet" — ends at 10:00 with no alert and no window.
 - confirmed: "Pause survives a restart" — the end time is stored and kept.
 
 ### Questions
 
-- OPEN Q10 After a pause ended by its duration with noise present, or by a breakthrough, does the soft window also stay open for later bursts? Recommendation: no; only that alert starts soft, only a quiet end opens the window (as decided for the window).
+- [x] Q10 After a pause ended by its duration with noise present, or by a breakthrough, does the soft window also stay open for later bursts? Owner (2026-12-04): only a quiet end opens the soft window.
 
 ### Seam
 
 core (fake clock; boundary 13 s and 14 s; the quiet rule only after noise during the pause). Not caught: process restart persistence on a device (JVM store test).
 
-## Rule: Pause breakthrough — 60 s of loud noise ends the pause and starts a soft alert
+## Rule: Pause breakthrough — 60 s of loud time within 2 minutes ends the pause and starts a soft alert
 
 ### Examples
 
 - confirmed: "Loud for 60 s ends the pause" — the noise stays loud from 02:00 to 03:00: the pause ends at 03:00, a soft alert starts.
-- proposed: "Short noise keeps the pause" — 40 s of noise: nothing changes.
+- confirmed: "Intermittent noise breaks through" — bursts of 20 s at 02:00, 02:40 and 03:20: the pause ends at 03:40 (60 s of loud time within 2 minutes), a soft alert starts.
+- confirmed: "Short noise keeps the pause" — 40 s of noise: nothing changes.
 
 ### Questions
 
-- OPEN Q5 "60 s of loud noise" means in a row: no quiet gap above 13 s (a burst pattern of 8 s bursts is the soft window's cumulative rule instead). Recommendation: in a row, simpler to explain and test.
+- [x] Q5 Breakthrough counts 60 s of loud time accumulated within 2 minutes, not in a row. Owner (2026-12-04): as recommended, the same accumulated logic as the soft window.
 
 ### Seam
 
-core (fake clock, 60 s boundary and 13 s gaps).
+core (fake clock, 60 s boundary within the 2 minute span, the same accumulation as the soft window).
 
 ## Rule: Missing data is not quiet — silence from the link never ends a pause through quiet; link loss ends the pause
 
@@ -193,7 +194,7 @@ core (fake clock, 60 s boundary and 13 s gaps).
 
 ### Questions
 
-- OPEN Q7 The pause ends at connection level 1 (the first sign, "still trying"), not only at level 2 or 3. Recommendation: level 1; a short glitch merely ends the pause early, which is the safe direction.
+- [x] Q7 The pause ends at connection level 1 (the first sign, "still trying"), not only at level 2 or 3. Owner (2026-12-04): level 1.
 
 ### Seam
 
@@ -203,8 +204,8 @@ core (reports with gaps; link level input) and DSL (`TestPhones` link loss).
 
 ### Examples
 
-- proposed: "Listening while paused" — pause from 00:00, Listen at 02:00: audio at the listen level, the pause banner stays, the pause still ends at 10:00 or through quiet.
-- proposed: "Listen before the delayed sound" — sound after 1 minute, Listen at 30 s: no tone at 60 s; the audio plays at the listen level.
+- confirmed: "Listening while paused" — pause from 00:00, Listen at 02:00: audio at the listen level, the pause banner stays, the pause still ends at 10:00 or through quiet.
+- confirmed: "Listen before the delayed sound" — sound after 1 minute, Listen at 30 s: no tone at 60 s; the audio plays at the listen level.
 
 ### Questions
 
@@ -218,20 +219,20 @@ core (pause unaffected, acknowledgment) and DSL (`listens`).
 
 ### Examples
 
-- proposed: "Leaving the room after a nap" — the pause ended through quiet at 00:00, noise from 02:00 on: screen and vibration at 02:00, tone at 02:20, audio at 02:22 at step 0 (with 20 s; Q1).
-- proposed: "Short noise stays gentle" — 15 s of noise: no tone and no audio.
-- proposed: "Bursts count together" — bursts of 8 s at 02:00, 02:20 and 02:40: the tone plays at 02:44 (20 s loud within 60 s).
+- confirmed: "Leaving the room after a nap" — the pause ended through quiet at 00:00, noise from 02:00 on: screen and vibration at 02:00, tone at 02:20, audio at 02:22 at step 0 (with 20 s; Q1).
+- confirmed: "Short noise stays gentle" — 15 s of noise: no tone and no audio.
+- confirmed: "Bursts count together" — bursts of 8 s at 02:00, 02:20 and 02:40: the tone plays at 02:44 (20 s loud within 60 s).
 - confirmed: "Delays never add up" — sound after 30 s inside the window: tone at 02:30, not at 02:50 (the longer of the two applies).
-- proposed: "Window over" — default window 10 minutes: noise at 10:01 is a normal alert.
+- confirmed: "Window over" — default window 10 minutes: noise at 10:01 is a normal alert.
 - confirmed: "Only a quiet end opens the window" — a pause ended by End, Undo or the duration in quiet: the next alert is normal.
-- proposed: "Window survives a restart" — the window end is stored.
+- confirmed: "Window survives a restart" — the window end is stored.
 - confirmed: "Switched off" — with the soft alert off a new alert is normal.
-- proposed: "Window set to 5 minutes".
+- confirmed: "Window set to 5 minutes".
 
 ### Questions
 
-- OPEN Q1 The loud time that starts tone and audio: 20 s within 60 s (planner recommendation) or 15 s (the owner asked to reconsider; final value to confirm). Recommendation: 20 s; a 15 s value fires on common short fusses and wakes the child more often, while 20 s still bounds the gentle phase to under half a minute.
-- OPEN Q6 Window choices 5, 10 (default), 20 and 30 minutes. Recommendation: yes.
+- [x] Q1 The loud time that starts tone and audio: 20 s within 60 s (planner recommendation) or 15 s (the owner asked to reconsider; final value to confirm). Owner (2026-12-04): 20 s of loud time accumulated within 60 s.
+- [x] Q6 Window choices 5, 10 (default), 20 and 30 minutes. Owner (2026-12-04): 5 / 10 (default) / 20 / 30 minutes.
 
 ### Seam
 
@@ -241,21 +242,21 @@ core (window, the cumulative loud time, fake clock, `SoftWindow` events) and sto
 
 ### Examples
 
-- confirmed: "Wired headphones are the output" — wired headset connected, output "System default": state line "Alerts on wired headphones".
+- confirmed: "Headphones are the output" — wired headset connected, output "System default": state line "Alerts on headphones".
 - confirmed: "Bluetooth speaker is named, not called headphones" — "Alerts on Bluetooth: {device name}"; Bluetooth cannot be told apart from a speaker, so the device class is never used. The name is shown on screen only, never logged or sent.
 - confirmed: "USB audio is the output" — "Alerts on USB audio".
-- confirmed: "Wired headphones disconnect" — fallback to the phone speaker, hint "Wired headphones disconnected, alerts now on the phone speaker".
+- confirmed: "Headphones disconnect" — fallback to the phone speaker, hint "Headphones disconnected, alerts now on the phone speaker".
 - confirmed: "Bluetooth disconnects" — hint "Bluetooth disconnected, alerts now on the phone speaker".
 - confirmed: "Device name stays out of logs and messages" (AGENTS section 7.6; canary scan extended).
 - confirmed: "Web makes no route claim" — the browser does not expose the route reliably.
-- proposed: "Low alarm volume" — alarm volume 20 %: readiness names it and offers to raise it.
-- proposed: "Silent mode and Do Not Disturb" — both listed by readiness.
+- confirmed: "Low alarm volume" — alarm volume 20 %: readiness names it and offers to raise it.
+- confirmed: "Silent mode and Do Not Disturb" — both listed by readiness.
 
 ### Questions
 
 - [x] Q2 Confirm the output proposal. Owner (2026-12-04): confirmed; route wording per type, Bluetooth never called headphones.
-- OPEN Q3 "Speaker only" stays as an explicit parent choice (the app never forces it by itself). Recommendation: yes.
-- OPEN Q9 "Low alarm volume" means at or below 30 %. Recommendation: yes.
+- [x] Q3 "Speaker only" stays as an explicit parent choice (the app never forces it by itself). Owner (2026-12-04): yes, the setting stays, named "Always on the phone speaker".
+- [x] Q9 "Low alarm volume" means at or below 30 %. Owner (2026-12-04): at or below 30 %.
 
 ### Seam
 
@@ -272,7 +273,7 @@ DSL (`TestPhones` route and volume fakes) and store; the core knows nothing abou
 
 ### Questions
 
-- OPEN Q11 The test compresses every delay and step interval to 3 s. Recommendation: yes.
+- [x] Q11 The test compresses every delay and step interval to 3 s. Owner (2026-12-04): 3 s per step or delay.
 
 ### Seam
 
