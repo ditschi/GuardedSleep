@@ -86,7 +86,7 @@ The baby unit SHALL report its ringer mode (vibrate counts as not silent), Do No
 #### Scenario: Next alarm shown
 
 - **WHEN** the baby reports 90 minutes to the next alarm clock
-- **THEN** the parent's silence sheet shows "Next alarm clock on it in 1 h 30 min", and for 15, 120, 1440 and 0 minutes "in 15 min", "in 2 h", "in 24 h" and "in under 15 min"
+- **THEN** the parent's silence sheet shows "Next alarm clock on it in 1 h 30 min", and for 15, 120, 1440 and 0 minutes the same sentence with "15 min", "2 h", "24 h" and "0 min", the time written by the platform's locale-aware duration formatter
 
 #### Scenario: No next alarm
 
@@ -100,7 +100,7 @@ The parent SHALL be able to request silencing, but never to turn it off. The bab
 #### Scenario: Silence lost during the night
 
 - **WHEN** the baby unit lost its silence rule and the parent requests silencing
-- **THEN** the baby unit re-applies the rule in the same tick, the parent shows "Turning on Quiet mode…" and then the silent state within 2 s, and the baby screen shows one line, "The parent device turned on Quiet mode. Calls and messages on this device stay silent until you stop monitoring."
+- **THEN** the baby unit re-applies the rule in the same tick, the parent shows "Turning on Quiet mode…" and then the silent state within 2 s, and the baby screen shows one line, "Quiet mode turned on by the parent device. Calls and messages stay silent until monitoring stops."
 
 #### Scenario: Quiet mode switched on at the baby phone itself
 

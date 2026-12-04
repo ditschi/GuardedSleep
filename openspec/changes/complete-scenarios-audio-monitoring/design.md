@@ -6,7 +6,7 @@ The audit of 2026-12-04 covered the three requirements of `audio-monitoring` tha
 
 - **Decision 15** moves the silence mapping into the Rust core. Today `apps/android/platform/.../silence/SilenceMapping.kt` and `apps/web/src/lib/platform/status-mapping.ts` (`silenceOf`, `isWebClient`) hold the same rules, hand-kept; "this phone may ring" is a safety signal and AGENTS.md section 5.1 puts safety logic once in the core.
 - **Decision 14** makes the baby answer every silence request and takes the parent's timeout from the core (`QUIET_RATE_MS` 10 000 ms plus 1 000 ms). Today a request dropped by the rate limit gets no answer (`peer_messages.rs` `on_quiet_request`), and Kotlin (`SilenceRequestState.TIMEOUT_MS`) and TypeScript (`SILENCE_TIMEOUT_MS`) each hold 10 000.
-- **Decisions 10, 11, 12, 13** are UI and copy: caveat always, next-alarm line, a `silenceByParent` contract field, one baby line instead of two.
+- **Decisions 10, 11, 12, 13** are UI and copy: caveat always, next-alarm line, a `silenceByParent` contract field (Android), one baby line instead of two.
 - **Decision 16** only pins existing behaviour.
 
 ## Goals / Non-Goals
@@ -22,7 +22,7 @@ The audit of 2026-12-04 covered the three requirements of `audio-monitoring` tha
 - Requirements that other open changes modify (see proposal); their scenarios follow after they are archived.
 - A fast-failure path for silence requests (the timeout stays).
 - Moving the request state machine (pending, applied, failed) into the core (discarded below).
-- A web baby that can apply quiet mode: a browser cannot read or set Do Not Disturb.
+- A web baby that can apply quiet mode: a browser cannot read or set Do Not Disturb. A web baby line for quiet mode turned on by the parent (see "Left out").
 
 ## Decisions
 
@@ -56,7 +56,7 @@ Migration is expand, then contract inside slices 1 and 2: the core function and 
 
 ### D12 and D13 The baby line
 
-`BabyMonitorState` gets `silenceByParent: Boolean` (Kotlin) and `silenceByParent: boolean` (TypeScript `BabyMonitorState`). The baby platform sets it only when a request from the parent changed quiet mode from off to on (the `ApplyQuiet` action, previous state off); it clears when quiet mode ends or monitoring stops. Edge cases: the flag lives in platform memory only, so it is lost when the baby process restarts (the line then reads the plain variant while quiet mode is still on); a manual re-enable after the rule ended gives the plain line, because no request changed it. The screen shows one line with the id `baby_silence`: `native.ui.baby.silence.on` (now the full sentence "Quiet mode is on. Calls and messages on this device stay silent until you stop monitoring.") or the new `native.ui.baby.silence.onByParent` ("The parent device turned on Quiet mode. Calls and messages on this device stay silent until you stop monitoring."); `native.ui.baby.silence.everydayPhone` and the id `baby_silence_everyday` are removed. The web baby gets the field and the line for contract parity (UI renders contract models only, web stores mirror the Android shape), although a browser baby never reports quiet mode today, so the line cannot appear there yet.
+`BabyMonitorState` gets `silenceByParent: Boolean` (Kotlin only; the web contract does not change). The baby platform sets it only when a request from the parent changed quiet mode from off to on (the `ApplyQuiet` action, previous state off); it clears when quiet mode ends or monitoring stops. Edge cases: the flag lives in platform memory only, so it is lost when the baby process restarts (the line then reads the plain variant while quiet mode is still on); a manual re-enable after the rule ended gives the plain line, because no request changed it. The screen shows one line with the id `baby_silence`: `native.ui.baby.silence.on` (now the full sentence "Quiet mode is on. Calls and messages on this device stay silent until you stop monitoring.") or the new `native.ui.baby.silence.onByParent` ("Quiet mode turned on by the parent device. Calls and messages stay silent until monitoring stops."); `native.ui.baby.silence.everydayPhone` and the id `baby_silence_everyday` are removed. The web baby gets neither field nor line (owner answer H, 2026-12-04): a browser baby never reports quiet mode, so the line could not appear there.
 
 - A: contract-only field, set by the platform from the `ApplyQuiet` action.
   - Pros: no protocol change; the baby is the only place that needs the fact.
@@ -68,7 +68,7 @@ Migration is expand, then contract inside slices 1 and 2: the core function and 
 
 ### D10 and D11 Caveat and next alarm
 
-The caveat and the next-alarm line are rendering rules over `PeerStatusUi` (`nextAlarmMinutes`, already filled). Android shows them in `SilenceSheet` (`ParentMonitorSheets.kt`), the web parent under `parent_silence_state` (`ParentMonitorScreen.svelte`). Next-alarm copy has four keys because the English sentence changes shape (`nextAlarmMin`, `nextAlarmHours`, `nextAlarmHoursMin`, `nextAlarmSoon` for the coarsened 0); the core already rounds to 15 minutes and caps at 1440, so no exact alarm time is disclosed.
+The caveat and the next-alarm line are rendering rules over `PeerStatusUi` (`nextAlarmMinutes`, already filled). Android shows them in `SilenceSheet` (`ParentMonitorSheets.kt`), the web parent under `parent_silence_state` (`ParentMonitorScreen.svelte`). Next-alarm copy is one key, `native.ui.silence.nextAlarm` ("Next alarm clock on it in {time}", owner answer I, 2026-12-04), and `{time}` is filled by a platform duration formatter (Android: locale-aware duration formatting such as `android.icu.text.MeasureFormat`; web: `Intl.DurationFormat` or the `Intl.NumberFormat` unit style), so units and word order follow the locale and no minutes-to-words logic is written by hand; 0 minutes (the coarsened under-8-minute case) reads "0 min". The core already rounds to 15 minutes and caps at 1440, so no exact alarm time is disclosed.
 
 - A: Compose and Vitest tests over the real state of a `TestPhones` pair (no faked model).
   - Pros: no new contract surface; the tests still exercise the real chain up to the screen.
@@ -94,11 +94,12 @@ No code change: `baby_trusted` already sends the missed-events report and then t
 
 ## Left out
 
+- The web baby line for quiet mode turned on by the parent (former slice 11, owner answer H, 2026-12-04): a browser baby never reports quiet mode, so there is nothing to show and no web `silenceByParent`.
 - The `baby_trusted` hole: when a link becomes trusted the baby sends its status before the platform has reported one, so a native baby can briefly look like a web client to the parent. The answer guard does not close that path; a separate change decides it.
 
 ## Risks / Trade-offs
 
-- **Open changes touch the same files.** `redesign-calm-ui` is almost done and its open tasks do not touch the silence sheet or the baby silence lines; `add-talk-back` and `alpha-field-test-feedback` add fields to `device_status.rs`, `UiContract.kt` and `models.ts`; `locales/en.json` is a merge hotspot. Slices 1 to 7 (core, bindings, mapping, request, noise) do not depend on those screens; slices 8 to 11 (sheet, baby line) wait only for slices 1 and 6 and a rebase on main; merge hotspots are `locales/en.json`, `UiContract.kt` and `models.ts` (keep both sides). No requirement of this change is modified by another open change (checked against every `openspec/changes/*/specs/audio-monitoring/spec.md` on 2026-12-04).
+- **Open changes touch the same files.** `redesign-calm-ui` is almost done and its open tasks do not touch the silence sheet or the baby silence lines; `add-talk-back` and `alpha-field-test-feedback` add fields to `device_status.rs`, `UiContract.kt` and `models.ts`; `locales/en.json` is a merge hotspot. Slices 1 to 7 (core, bindings, mapping, request, noise) do not depend on those screens; slices 8 to 10 (sheet, web block, baby line) wait only for slices 1 and 6 and a rebase on main; merge hotspots are `locales/en.json`, `UiContract.kt` and `models.ts` (keep both sides). No requirement of this change is modified by another open change (checked against every `openspec/changes/*/specs/audio-monitoring/spec.md` on 2026-12-04).
 - **Binding surface.** `ffi/api.txt`, `wasm/api.txt` and `core.d.ts` change; CI generates twice and compares hashes. Renovate's UniFFI pin is untouched.
 - **Screenshots.** The baby screen and silence sheet baselines change (one line instead of two, new lines); re-record only in the pinned image.
 - **Machine translation of 19 locales** for the changed and new keys (`machineTranslated`); `just gen` validates placeholders. The critical-key rule is not affected (none of these keys is tagged `critical`).
@@ -110,10 +111,10 @@ Done 2026-12-04; the answers are folded into the decisions above.
 
 1. D15 layering: the enum lives in `guardedsleep-core::protocol`; the façades export one `peer_silence` record function; the contract keeps its own `SilenceStatus` on both platforms (one-to-one map on Android, compile-time exhaustiveness check on the web); the UI never imports binding types.
 2. Seam of D10 and D11: option A kept (Compose and Vitest over real `TestPhones` state); `silenceByParent` is tested at the DSL seam.
-3. Web half of decision 12: contract parity and a view test; the line cannot appear on a browser baby yet.
+3. Web half of decision 12: dropped by the owner (answer H); the web baby gets no field and no line.
 4. Decision 14 without a first platform status: no answer (flag `platform_status_seen`), the parent fails at 11 s; at most one answer per tick.
 5. Decision 16: slice 5 is DSL only and counts sound starts in `RecordingSink`, so "double alert" is two items and one sound.
-6. Locales: 19 `machineTranslated` locales, no review needed.
+6. Locales: 19 `machineTranslated` locales, no review needed; the next-alarm sentence is one key with a `{time}` placeholder, so the 19 translations carry no number words.
 
 ## ATDD alignment review (`059-design-atdd`)
 

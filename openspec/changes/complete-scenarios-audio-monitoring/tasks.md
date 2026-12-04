@@ -1,16 +1,16 @@
 # Tasks
 
-Values and seams: `example-map.md` (rules R-A, R-B1, R-B2, R-C; owner decisions 10 to 16). Every test that proves a scenario carries `spec: audio-monitoring/<slug>` (slug = scenario title in lowercase, other characters collapsed to `-`; the title is given per slice). Test names below are as of origin/main 07bd3cac.
+Values and seams: `example-map.md` (rules R-A, R-B1, R-B2, R-C; owner decisions 10 to 16 and answers H, I, J1 to J8, L of 2026-12-04). Every test that proves a scenario carries `spec: audio-monitoring/<slug>` (slug = scenario title in lowercase, other characters collapsed to `-`; the title is given per slice). Test names below are as of origin/main 07bd3cac.
 
 Verify per seam (each with a timeout, `GS_SLOT_WAIT=600 GS_RUN_TIMEOUT=480`): core `scripts/cargo.sh test -p guardedsleep-core` plus `just spec-check`; bindings `just api-check` (regenerate with `just api-snapshot` after an intended change) and the vector tests through every binding (`just test`); Android `just verify-android`; web `just test-web`; screenshot baselines only through `just build-android :app:recordRoborazziDebug` in the pinned image, never by hand. Each slice: the implementer writes the red test and stops, the planner reads the failure and confirms solid red, then the implementer makes it green and commits. A guard test that passes at once is reported as a guard, not as red.
 
 ## 0. Coordination
 
 - [x] 0.1 Owner decisions 10 to 16 of 2026-12-04 recorded as confirmed in `example-map.md` (Q10 to Q16, Q8, Q9, Q17). Verify: the map has no open question.
-- [ ] 0.2 Owner confirms the `proposed` examples and the new English wording: "Noise stopped before the link comes up", "Hold time not over when the link comes up", "Snoozed parent", "Loud room on a trusted link", "Next alarm formats" (four next-alarm sentences), the parent variant of the baby line, "Rate limit across a recovery", "Request before the first platform status", "Two requests in one tick", "Failed request, answer, and a wait for the window". Blocks slices 4, 8 and 10. Verify: each example reads `confirmed:`; adjust the delta spec if a value changes.
+- [x] 0.2 Owner confirmed the `proposed` examples and the new English wording on 2026-12-04 (answers H, I, J1 to J8, L): "Noise stopped before the link comes up", "Hold time not over when the link comes up", "Snoozed parent", "Loud room on a trusted link", "Next alarm formats" (one key with a `{time}` placeholder), the parent variant of the baby line, "Rate limit across a recovery", "Request before the first platform status", "Two requests in one tick", "Failed request, answer, and a wait for the window"; the web baby line (former slice 11) was dropped. Slices 4, 8 and 10 are unblocked. Verify: no example in the map reads `proposed`.
 - [ ] 0.3 Critical Reviewer on `design.md` (list under "Critical review"); the originator answers every CRITICAL and IMPORTANT finding. Blocks slice 1. Verify: findings and answers recorded in the design.
 - [ ] 0.4 `059-design-atdd` review of map, specs, design and these tasks; record the outcome in the design. Verify: outcome "ready".
-- [ ] 0.5 Rebase on main before slices 8 to 11. Merge hotspots: `locales/en.json`, `UiContract.kt`, `models.ts` (keep both sides). `redesign-calm-ui`'s open tasks do not touch the silence sheet or the baby silence lines. Verify: `git log` shows the base; `openspec validate --all --strict`.
+- [ ] 0.5 Rebase on main before slices 8 to 10. Merge hotspots: `locales/en.json`, `UiContract.kt` (keep both sides). `redesign-calm-ui`'s open tasks do not touch the silence sheet or the baby silence lines. Verify: `git log` shows the base; `openspec validate --all --strict`.
 
 ## 1. Slice: silence mapping in the core, Android calls it (decision 15)
 
@@ -39,10 +39,10 @@ Scenarios: Requests exactly 10 s apart, Request that is not accepted still gets 
 
 ## 4. Slice: ongoing noise at the core (decision 16)
 
-Scenarios: Baby still crying when the link comes up, Noise stopped before the link comes up, Hold time not over when the link comes up, Noise through an outage, Snoozed parent, Loud room on a trusted link. Blocked by: 0.2.
+Scenarios: Baby still crying when the link comes up, Noise stopped before the link comes up, Hold time not over when the link comes up, Noise through an outage, Snoozed parent, Loud room on a trusted link. Blocked by: nothing open (0.2 closed).
 
 - [ ] 4.1 Red or guard (`crates/guardedsleep-core/tests/link_pair/noise_gate.rs`; the loud state is the gate's `is_loud()`, driven with the `noise.rs` helpers, no assumed timings): extend `noise_that_started_before_trust_is_announced_when_the_link_comes_up` with exactly one alert, `rms` 0.5, `probe` false, `snoozed` false; extend `noise_during_an_outage_is_announced_when_the_link_recovers` with `MissedEvents` before `NoiseAlert` in the same tick and `rms` 0.5; new tests for the other four. Most will be guards; report which. Markers: `spec: audio-monitoring/baby-still-crying-when-the-link-comes-up`, `noise-stopped-before-the-link-comes-up`, `hold-time-not-over-when-the-link-comes-up`, `noise-through-an-outage`, `snoozed-parent`, `loud-room-on-a-trusted-link`.
-- [ ] 4.2 Green where red, after owner confirmation of the proposed values (0.2). Verify: `scripts/cargo.sh test -p guardedsleep-core`, `just spec-check`.
+- [ ] 4.2 Green where red (values confirmed by the owner, 0.2). Verify: `scripts/cargo.sh test -p guardedsleep-core`, `just spec-check`.
 - [ ] 4.3 Commit.
 
 ## 5. Slice: the parent alerts for noise from before the link (DSL)
@@ -71,40 +71,32 @@ Scenarios: Request while the link is down, No Do Not Disturb access on the baby,
 
 ## 8. Slice: Android silence sheet, caveat and next alarm (decisions 10, 11)
 
-Scenarios: Caveat in every state, Next alarm shown, No next alarm. Blocked by: 0.2, 0.5, 1, 6.
+Scenarios: Caveat in every state, Next alarm shown, No next alarm. Blocked by: 0.5, 1, 6.
 
-- [ ] 8.1 Red (`apps/android/app/src/test`, Compose test whose `ParentMonitorState` comes from a real `TestPhones` pair; stable ids `sheet_silence_caveat`, `sheet_silence_next_alarm`): the caveat in all six states; 90 minutes gives "Next alarm clock on it in 1 h 30 min", and 15, 120, 1440 and 0 give the other four sentences; no line without `next_alarm_min`. Markers: `spec: audio-monitoring/caveat-in-every-state`, `next-alarm-shown`, `no-next-alarm`.
-- [ ] 8.2 Green: `SilenceSheet` and `SilenceExplanation` show the caveat in every branch (not only `SILENT`); next-alarm line from `PeerStatusUi.nextAlarmMinutes`; `locales/en.json`: change `native.ui.silence.alarmsStillRing` to "Alarm clocks and emergency alerts on it can still ring.", add `nextAlarmMin`, `nextAlarmHours`, `nextAlarmHoursMin`, `nextAlarmSoon`; other locales `machineTranslated`; `just gen`; re-record the affected `silence_*` baselines in the pinned image. Verify: `just verify-android`, `just spec-check`, literal lint (`just lint`).
+- [ ] 8.1 Red (`apps/android/app/src/test`, Compose test whose `ParentMonitorState` comes from a real `TestPhones` pair; stable ids `sheet_silence_caveat`, `sheet_silence_next_alarm`): the caveat in all six states; 90 minutes gives "Next alarm clock on it in 1 h 30 min", and 15, 120, 1440 and 0 give the same sentence with "15 min", "2 h", "24 h" and "0 min" (English locale); no line without `next_alarm_min`. Markers: `spec: audio-monitoring/caveat-in-every-state`, `next-alarm-shown`, `no-next-alarm`.
+- [ ] 8.2 Green: `SilenceSheet` and `SilenceExplanation` show the caveat in every branch (not only `SILENT`); next-alarm line from `PeerStatusUi.nextAlarmMinutes`, with `{time}` written by Android's locale-aware duration formatter (for example `android.icu.text.MeasureFormat`; no hand-written unit text); `locales/en.json`: change `native.ui.silence.alarmsStillRing` to "Alarm clocks and emergency alerts on it can still ring.", add the one key `native.ui.silence.nextAlarm` = "Next alarm clock on it in {time}" (20 locales, the other 19 `machineTranslated`, not tagged `critical`; the four earlier keys `nextAlarmMin`, `nextAlarmHours`, `nextAlarmHoursMin`, `nextAlarmSoon` are not created); `just gen`; re-record the affected `silence_*` baselines in the pinned image. Verify: `just verify-android`, `just spec-check`, literal lint (`just lint`).
 - [ ] 8.3 Commit.
 
 ## 9. Slice: web silence block (decisions 10, 11, web part)
 
-Scenarios: Caveat in every state, Next alarm shown, No next alarm (web parent). Blocked by: 0.2, 1, 6.
+Scenarios: Caveat in every state, Next alarm shown, No next alarm (web parent). Blocked by: 1, 6.
 
-- [ ] 9.1 Red (`apps/web/src/lib/ui/parent-view.test.ts`, `apps/e2e/tests`): the view helper returns the caveat key for all six states and the next-alarm key and arguments for 90, 15, 120, 1440, 0 and none; Playwright finds `parent_silence_caveat` and `parent_silence_next_alarm` with axe clean. Markers as in slice 8.
-- [ ] 9.2 Green: `ParentMonitorScreen.svelte` shows both lines under `parent_silence_state`; the web catalogue module is generated by `just gen`. Verify: `just test-web`, `just e2e`, `just spec-check`.
+- [ ] 9.1 Red (`apps/web/src/lib/ui/parent-view.test.ts`, `apps/e2e/tests`): the view helper returns the caveat key for all six states and the next-alarm key with the formatted `{time}` for 90, 15, 120, 1440 and 0, and no line for none; Playwright finds `parent_silence_caveat` and `parent_silence_next_alarm` with axe clean. Markers as in slice 8.
+- [ ] 9.2 Green: `ParentMonitorScreen.svelte` shows both lines under `parent_silence_state`, with `{time}` written by the browser's locale-aware duration formatter (`Intl.DurationFormat`, or `Intl.NumberFormat` with the unit style where it is missing; no hand-written unit text); the web catalogue module is generated by `just gen`. Verify: `just test-web`, `just e2e`, `just spec-check`.
 - [ ] 9.3 Commit.
 
 ## 10. Slice: Android baby line, quiet mode by the parent (decisions 12, 13)
 
-Scenarios: Silence lost during the night, Quiet mode switched on at the baby phone itself, Request while quiet mode is already on (baby half). Blocked by: 0.2, 0.5, 1, 6.
+Scenarios: Silence lost during the night, Quiet mode switched on at the baby phone itself, Request while quiet mode is already on (baby half). Android only (the web baby line was dropped, owner answer H). Blocked by: 0.5, 1, 6.
 
-- [ ] 10.1 Red (DSL: the baby's contract state after a request through `TestPhones` with `FakeSilence`; Compose test for the one-line rendering): after the parent's request `silenceByParent` is true and the line is the parent variant; own activation gives the plain line with `silenceByParent` false; a request while quiet mode was already on leaves `silenceByParent` false; there is no `baby_silence_everyday` node; `silenceByParent` is platform memory only (lost on a baby process restart; a manual re-enable after the rule ended gives the plain line). Markers: `spec: audio-monitoring/silence-lost-during-the-night`, `quiet-mode-switched-on-at-the-baby-phone-itself`, `request-while-quiet-mode-is-already-on`.
-- [ ] 10.2 Green: `BabyMonitorState.silenceByParent` in `UiContract.kt`; `BabySilence`/`BabyModel.setSilence` set it only when an `ApplyQuiet` changed quiet mode from off to on and clear it when quiet mode ends or monitoring stops; `BabyMonitorScreen.SilenceNotes` shows one line (`baby_silence`); `locales/en.json`: `native.ui.baby.silence.on` becomes the full sentence, new `onByParent`, remove `everydayPhone`; other locales `machineTranslated`; `just gen`; re-record `baby_monitor/*` baselines (including `parent_stopped.png`) in the pinned image. Verify: `just verify-android`, `just spec-check`, `just lint`.
+- [ ] 10.1 Red (DSL: the baby's contract state after a request through `TestPhones` with `FakeSilence`; Compose test for the one-line rendering): after the parent's request `silenceByParent` is true and the line is the parent variant ("Quiet mode turned on by the parent device. Calls and messages stay silent until monitoring stops."); own activation gives the plain line with `silenceByParent` false; a request while quiet mode was already on leaves `silenceByParent` false; there is no `baby_silence_everyday` node; `silenceByParent` is platform memory only (lost on a baby process restart; a manual re-enable after the rule ended gives the plain line). Markers: `spec: audio-monitoring/silence-lost-during-the-night`, `quiet-mode-switched-on-at-the-baby-phone-itself`, `request-while-quiet-mode-is-already-on`.
+- [ ] 10.2 Green: `BabyMonitorState.silenceByParent` in `UiContract.kt`; `BabySilence`/`BabyModel.setSilence` set it only when an `ApplyQuiet` changed quiet mode from off to on and clear it when quiet mode ends or monitoring stops; `BabyMonitorScreen.SilenceNotes` shows one line (`baby_silence`); `locales/en.json`: `native.ui.baby.silence.on` becomes the full sentence, new `onByParent` = "Quiet mode turned on by the parent device. Calls and messages stay silent until monitoring stops.", remove `everydayPhone`; other locales `machineTranslated`; `just gen`; re-record `baby_monitor/*` baselines (including `parent_stopped.png`) in the pinned image. Verify: `just verify-android`, `just spec-check`, `just lint`.
 - [ ] 10.3 Commit.
 
-## 11. Slice: web baby line (decisions 12, 13, web part)
+## 11. Close
 
-Scenarios: Silence lost during the night, Quiet mode switched on at the baby phone itself (web contract and view). Blocked by: 10.
-
-- [ ] 11.1 Red (Vitest on the baby view helper and `models.ts` defaults): `silenceByParent` exists with default false; with `silenceApplied` true the one line is the plain or the parent variant. Markers as in slice 10.
-- [ ] 11.2 Green: `lib/contract/models.ts` field, `BabyMonitorScreen.svelte` renders the line for `silenceApplied` true (a browser baby never reports it today). Verify: `just test-web`, `just spec-check`.
-- [ ] 11.3 Commit.
-
-## 12. Close
-
-- [ ] 12.1 `just mutants` on the diff; kill survivors in `guardedsleep-core` (boundary values 9 999, 10 000, 10 999, 11 000 first) or list them in `tools/mutants/equivalent.toml` with a proof.
-- [ ] 12.2 `just spec-check`: all 28 scenarios have a marked test.
-- [ ] 12.3 `059-design-atdd` alignment review again on the finished change; `just code-health --changed`.
-- [ ] 12.4 `just lint` and `just test` (strict where the machine allows); report every SKIPPED.
-- [ ] 12.5 `refactor-scout` in diff mode against `origin/main`, accepted findings through the implementer.
+- [ ] 11.1 `just mutants` on the diff; kill survivors in `guardedsleep-core` (boundary values 9 999, 10 000, 10 999, 11 000 first) or list them in `tools/mutants/equivalent.toml` with a proof.
+- [ ] 11.2 `just spec-check`: all 28 scenarios have a marked test.
+- [ ] 11.3 `059-design-atdd` alignment review again on the finished change; `just code-health --changed`.
+- [ ] 11.4 `just lint` and `just test` (strict where the machine allows); report every SKIPPED.
+- [ ] 11.5 `refactor-scout` in diff mode against `origin/main`, accepted findings through the implementer.
