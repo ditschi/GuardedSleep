@@ -98,7 +98,7 @@ The sibling's steps and its safety net stay as they are: full volume at the late
 ### 10. Presets, delayed sound, output route
 
 - The measurement is requested when the sound channel is due, not when the alert starts: with "Vibrate first" at 60 s, never with sound off ("Vibrate only", "Screen only", Custom with sound off). The 1 500 ms timeout counts from the request.
-- Output follows the system route (owner decision, 2026-12-04: no forced phone speaker; a parent may deliberately use wired or Bluetooth headphones). With such a route there is no measurement and the start is the minimum step. This matches that decision and adds only the ear-safety rule.
+- Output follows the system route (owner decision, 2026-12-04: no forced phone speaker; a parent may deliberately use a wired route, named "headphones", or a Bluetooth route, named "Bluetooth: <name>", as in the sibling change). With either route there is no measurement and the start is the minimum step. This matches that decision and adds only the ear-safety rule.
 - Soft starts (soft re-arm, breakthrough after 60 s of loud noise, a pause ending by duration with noise present): recommended to start at the minimum step without measuring, see Q15.
 
 ### 11. Abuse, limits and leak proof (Security review)
@@ -161,21 +161,21 @@ Verdict: approved with concerns, no CRITICAL finding. Each finding and its resol
 
 ## Open questions for the owner
 
-Same lines as in `example-map.md`. The form `- OPEN Qn` is deliberate: a ticked box would claim a decision that does not exist, and `just spec-check` ignores it (the sibling change uses it too). Each line carries a recommendation. When the owner decides, the line becomes `- [x] Qn ... Owner: <answer>` in the example map.
+Same lines as in `example-map.md`. The owner accepted every recommendation on 2026-12-04; each line is now `- [x] Qn ... Owner (2026-12-04): <answer>`.
 
-- OPEN Q1 Is the measurement allowed to lower the start step below the minimum step? Recommendation: no, only raise (the minimum is the audible-in-bed level).
-- OPEN Q2 Are bands of 4 offsets (0 to 3) with the edges above right, and is the cap "maximum step minus one" right? Recommendation: yes, tuned later on real phones (design "Calibration").
-- OPEN Q3 Is the 20th percentile of 10 frames over 1 000 ms right? Recommendation: yes.
-- OPEN Q4 Is 1 500 ms the longest the warning tone may be held back for the measurement (window 1 000 ms plus 500 ms)? Recommendation: yes, and typically the tone is late by about 1.1 s.
-- OPEN Q5 Fixed start level: a setting with the minimum step as default? Recommendation: yes.
-- OPEN Q6 Is capture "silent" when all frames are below 1e-6 or the frame variance is 0 (a real microphone has a noise floor and some variance)? Recommendation: yes, a real microphone always has a noise floor above 0.0.
-- OPEN Q7 Is it right to let the vibration run during the 1 000 ms window although its motor can add to the level (a bias towards louder, the safe side)? Recommendation: yes, the alert must not be delayed on all channels.
-- OPEN Q8 With a headphone or Bluetooth route, start at the minimum step and never measure (ear safety; the phone microphone says nothing about the ears, and it matches the owner decision that output follows the system route)? Recommendation: yes.
-- OPEN Q14 Does the warning tone play at the level of the start step, and louder with each step (`rework-noise-alerting` may let it grow with the steps)? Recommendation: yes, the tone uses the level of the step it belongs to, with no extra rule here.
-- OPEN Q15 After a soft start (soft re-arm after a pause ended through quiet, breakthrough after 60 s of loud noise, a pause that ends by duration with noise present): start at the minimum step without measuring, or measure like a normal alert? Recommendation: minimum step, no measurement (the soft phase is meant to be gentle, the parent is likely close to the child, and no microphone opens in a gentle phase); the 90 s bound still applies.
-- OPEN Q9 Is the log-canary extension (a known level must not appear anywhere) an acceptable proof? Recommendation: yes.
-- OPEN Q10 Default off, offered once (settings and test alert sheet), never nagging? Recommendation: yes (Persona B pays nothing).
-- OPEN Q11 One setting for the device, not part of the presets, Custom or the quick switch? Recommendation: yes.
-- OPEN Q12 Name the level in words ("quiet", "normal", "loud", "very loud") rather than a number? Recommendation: yes (plain status copy).
-- OPEN Q13 Is a persistent browser microphone grant acceptable for the web parent (talk-back S5 prefers one-time)? Recommendation: ask for it only at the switch, accept what the browser gives, fall back otherwise.
-- OPEN Q16 Does a test alert count against the 60 s limit between requests? Recommendation: yes, so repeated tests cannot be used to hold the microphone open.
+- [x] Q1 Is the measurement allowed to lower the start step below the minimum step? Owner (2026-12-04): no, only raise (the minimum is the audible-in-bed level).
+- [x] Q2 Are bands of 4 offsets (0 to 3) with the edges above right, and is the cap "maximum step minus one" right? Owner (2026-12-04): yes, tuned later on real phones (design "Calibration").
+- [x] Q3 Is the 20th percentile of 10 frames over 1 000 ms right? Owner (2026-12-04): yes.
+- [x] Q4 Is 1 500 ms the longest the warning tone may be held back for the measurement (window 1 000 ms plus 500 ms)? Owner (2026-12-04): yes, and typically the tone is late by about 1.1 s.
+- [x] Q5 Fixed start level: a setting with the minimum step as default? Owner (2026-12-04): yes.
+- [x] Q6 Is capture "silent" when all frames are below 1e-6 or the frame variance is 0 (a real microphone has a noise floor and some variance)? Owner (2026-12-04): yes, a real microphone always has a noise floor above 0.0.
+- [x] Q7 Is it right to let the vibration run during the 1 000 ms window although its motor can add to the level (a bias towards louder, the safe side)? Owner (2026-12-04): yes, the alert must not be delayed on all channels.
+- [x] Q8 With a headphone or Bluetooth route, start at the minimum step and never measure (ear safety; the phone microphone says nothing about the ears, and it matches the owner decision that output follows the system route)? Owner (2026-12-04): yes.
+- [x] Q14 Does the warning tone play at the level of the start step, and louder with each step (`rework-noise-alerting` may let it grow with the steps)? Owner (2026-12-04): yes, the tone uses the level of the step it belongs to, with no extra rule here.
+- [x] Q15 After a soft start (soft re-arm after a pause ended through quiet, breakthrough after 60 s of loud noise, a pause that ends by duration with noise present): start at the minimum step without measuring, or measure like a normal alert? Owner (2026-12-04): minimum step, no measurement (the soft phase is meant to be gentle, the parent is likely close to the child, and no microphone opens in a gentle phase); the 90 s bound still applies.
+- [x] Q9 Is the log-canary extension (a known level must not appear anywhere) an acceptable proof? Owner (2026-12-04): yes.
+- [x] Q10 Default off, offered once (settings and test alert sheet), never nagging? Owner (2026-12-04): yes (Persona B pays nothing).
+- [x] Q11 One setting for the device, not part of the presets, Custom or the quick switch? Owner (2026-12-04): yes.
+- [x] Q12 Name the level in words ("quiet", "normal", "loud", "very loud") rather than a number? Owner (2026-12-04): yes (plain status copy).
+- [x] Q13 Is a persistent browser microphone grant acceptable for the web parent (talk-back S5 prefers one-time)? Owner (2026-12-04): yes; ask only when the setting is switched on, and accept the persistent browser grant with the disclosure.
+- [x] Q16 Does a test alert count against the 60 s limit between requests? Owner (2026-12-04): yes, so repeated tests cannot be used to hold the microphone open.

@@ -5,7 +5,7 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 ## 0. Coordination
 
 - [ ] 0.1 Apply after `rework-noise-alerting` (this change builds on its presets and Custom, safety net, warning tone, transmitted audio and volume steps; "step", "minimum step" and "maximum step" are its terms). Rebase on it first and adapt the task text to the names it built.
-- [ ] 0.2 The owner confirms the proposed examples and numbers of `example-map.md` (design "Open questions for the owner", including Q15 on soft starts); no slice starts before the examples of its rule are confirmed.
+- [x] 0.2 The owner confirmed (2026-12-04, all as recommended) the proposed examples and numbers of `example-map.md` (design "Open questions for the owner", including Q15 on soft starts); no slice starts before the examples of its rule are confirmed.
 - [ ] 0.3 Security Architect review of design "Review" items 1 to 5; Critical Review Gate answers recorded in design.md.
 - [ ] 0.4 Glossary entries "ambient level" and "start step" in `openspec/glossary.md`.
 

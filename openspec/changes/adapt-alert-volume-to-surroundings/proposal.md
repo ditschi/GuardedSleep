@@ -16,7 +16,7 @@ This change builds on `rework-noise-alerting` (warning tone, then transmitted au
 - The measurement can only raise the start step above the minimum, never lower it.
 - If the measurement is off, not allowed, silenced by the system, late or invalid, the alert starts at a fixed start level from the settings (default: the minimum step). No alert waits for a measurement longer than 1 500 ms.
 - Privacy: the measured value is one number held in memory; no audio is recorded, stored or sent; the value never appears in a message, log or notification. A setting, off by default, with a plain disclosure, switches the feature on; the microphone permission is asked only when the setting is turned on, never during an alert.
-- The measurement is requested when the sound channel is due (at once with "Sound and vibration", at 60 s with "Vibrate first", never with sound off); with a headphone or Bluetooth route the start is the minimum step without measuring. The adapted start step is the initial step of the sibling's schedule and never delays its 90 s bound.
+- The measurement is requested when the sound channel is due (at once with "Sound and vibration", at 60 s with "Vibrate first", never with sound off); with a wired (headphones) or Bluetooth route the start is the minimum step without measuring. The adapted start step is the initial step of the sibling's schedule and never delays its 90 s bound.
 - Security review (2026-12-04) folded in: at most one measurement per event and per 60 s, a bounded platform request, silence detection beyond zeros, the service type only with setting and permission, and a leak proof beyond the canary (design "Security review").
 - The test alert measures too and names the start volume it chose, so the parent can check it before relying on it.
 - The web parent does the same with a short microphone stream that is closed at once.
@@ -42,6 +42,6 @@ Tier: T0 (alpha). Out of scope: continuous ambient sampling, adapting at the bab
 
 ## Persona impact
 
-- **A (event)**: the main beneficiary. At a party or a restaurant the first seconds of audio are heard. Cost: one permission and one switch, to be set before leaving home. With headphones or a Bluetooth output the start level stays at the minimum (ear safety), so A is not surprised by a loud alert in the ears.
+- **A (event)**: the main beneficiary. At a party or a restaurant the first seconds of audio are heard. Cost: one permission and one switch, to be set before leaving home. With a wired (headphones) or Bluetooth route the start level stays at the minimum (ear safety), so A is not surprised by a loud alert in the ears.
 - **B (daily home, default)**: the bedroom is quiet, so the start step equals the minimum and nothing changes. B pays no microphone cost because the setting is off by default and the permission is never asked unless B turns it on.
 - **C (hardware recycler)**: not affected; the baby unit measures nothing new.

@@ -96,7 +96,7 @@ The parent core SHALL request the measurement when the sound channel of a new al
 
 #### Scenario: Headphones connected
 
-- **WHEN** the sound of an alert starts while the output route is headphones or Bluetooth
+- **WHEN** the sound of an alert starts while the output route is headphones (wired) or Bluetooth
 - **THEN** no measurement is requested and the alert audio starts at the minimum step
 
 #### Scenario: Event continues
