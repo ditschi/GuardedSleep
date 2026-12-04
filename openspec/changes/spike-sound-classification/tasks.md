@@ -1,11 +1,11 @@
 # Tasks
 
-Briefs for the `implementer` sub-agent. Layer rules for every slice: the core stays sans-IO and gains no dependency; only `platform/src/debug` calls the sound bindings; `app` never imports bindings; release source sets hold no-op stubs only; no network API in any debug sound code; no literals in UI code (dev strings are en-only non-critical keys in `locales/en.json`). Tests carry `spec: sound-classification/<slug>` markers. Run targeted checks per step (`just test-affected`, `scripts/cargo.sh test -p <crate>`); medium recipes through the slots with `GS_RUN_TIMEOUT`.
+Briefs for the `implementer` sub-agent. Layer rules for every slice: the core stays sans-IO and gains no dependency; only `platform/src/debug` calls the sound bindings; `app` never imports bindings; release source sets hold no-op stubs only; no network API in any debug sound code; no literals in UI code (dev strings are en-only non-critical keys in `locales/en.json`). Tests carry `spec: sound-classification/<slug>` markers. Slices 2–8 do not depend on slice 1: they use a fake scorer, and slice 1 may end as "reported, no winner". If tract fails on a target, stop that part and report it; never substitute another runtime (owner's stop rule). JVM tests never load `libguardedsleep_sound`. Run targeted checks per step (`just test-affected`, `scripts/cargo.sh test -p <crate>`); medium recipes through the slots with `GS_RUN_TIMEOUT`.
 
 ## 0. Setup (scaffolding, no behaviour)
 
 - [ ] 0.1 Add `crates/guardedsleep-sound` (lib, `forbid(unsafe_code)`), `crates/guardedsleep-sound-ffi` (cdylib, UniFFI at the workspace's exact pin) and `tools/sound-lab` (bin) to the workspace; dependencies `tract-onnx` 0.23.11 and `rustfft` (latest stable from crates.io) in the sound crate only; verify `scripts/cargo.sh check -p guardedsleep-sound -p guardedsleep-sound-ffi -p sound-lab` and `just deny` pass, and that `guardedsleep-core`'s graph is unchanged (`cargo tree -p guardedsleep-core` diff empty)
-- [ ] 0.2 Make `noise::{NoiseGate, GateParams, GateChange}` and their `new`, `sample`, `set_params`, `restart_hold`, `is_loud` `pub` (visibility only, D1); verify `scripts/cargo.sh test -p guardedsleep-core` passes unchanged and `just api-check` shows no façade diff
+- [ ] 0.2 Add the public `noise::GateObserver` (design decision 2, D1) with a core parity test against `NoiseGate` and a stretch-start test; verify `scripts/cargo.sh test -p guardedsleep-core` passes, no existing test changed, and `just api-check` shows no façade diff
 - [ ] 0.3 `scripts/sound-model.sh <yamnet|ced-tiny|ced-mini>`: download the pinned URL into `apps/android/app/src/debug/assets/sound/` (git-ignored) and `~/.cache/guardedsleep/sound-lab/models`, verify SHA-256, fail on mismatch; verify a second run with a wrong hash fails
 - [ ] 0.4 `openspec/config.yaml` test paths gain `apps/android/**/src/testDebug` and `scripts/poc/release-check.sh` (D8); verify `just spec-check` still passes
 
@@ -19,25 +19,25 @@ Briefs for the `implementer` sub-agent. Layer rules for every slice: the core st
 
 ## 2. Slice: loud periods (Crying child gives a capped snippet, Door slam stores nothing, Hallway talk gives a short snippet, Two loud periods give two entries)
 
-- [ ] 2.1 Red: Rust tests of `Collector` with scripted RMS at 10 Hz and hold 5 s: periods (start incl. 2 s lead-in, end, cap 30 s) exactly as the four scenarios; pauses (`NoisePaused`) feed nothing and restart the hold
+- [ ] 2.1 Red: Rust tests of `Collector` with scripted RMS at 10 Hz and hold 5 s: periods (start = stretch start − 2 s, end, cap 30 s) exactly as the four scenarios; a gate that fires well after the hold still starts 2 s before the stretch; the exact 30 s cap boundary; pauses (`NoisePaused`) feed nothing and restart the hold
 - [ ] 2.2 Green: `Collector` in the sound crate over the core `NoiseGate`; FFI exposure `collector_new/sample/set_params/pause`; tests pass
 - [ ] 2.3 Commit with the tests green
 
 ## 3. Slice: switches and entries (Fresh install collects nothing, Classify only stores a report entry, Classify with audio stores entry and snippet, Switches survive a restart, Entry holds the allowed fields, Entry never holds identifying data, Snippet format, Switches off run no model)
 
-- [ ] 3.1 Red: Kotlin JVM tests in `platform/src/testDebug` over `DevSound` with a fake PCM source, a fake scorer and a fake clock: the scenario counts; the serialised entry's key set equals the allowed list; no key or value contains the PSK-derived room id, peer name or an IP pattern; a 30 s snippet is a 32 kHz mono 16-bit WAV of 1 920 044 bytes; with both switches off the scorer and the ring buffer are never created
-- [ ] 3.2 Green: `CaptureTap` optional sink (after RMS, before probe mix; `null` keeps today's behaviour); `RunListener.onMicLevel` and the baby's `NoiseGateChanged`/`NoisePaused` handling forward to an optional `DevSound` hook; `DevSound` (debug) with ring buffer, collector, scorer on a background dispatcher, entry writer; release stub returns `null`; tests pass
+- [ ] 3.1 Red: Kotlin JVM tests in `platform/src/testDebug` over `DevSound` with a fake PCM source, a fake scorer and a fake clock: the scenario counts; the serialised entry's key set equals the allowed list; no key or value contains the PSK-derived room id, peer name or an IP pattern; a 30 s snippet is a 32 kHz mono 16-bit WAV of 1 920 044 bytes; with both switches off the scorer and the ring buffer are never created; turning Classify off mid-period clears the ring and stores nothing; Keep audio cannot be on while Classify is off (D10); a throwing sink leaves `CaptureTap.onBuffer`'s return value and RMS unchanged and is disabled; more than 2 queued periods are dropped; backup rules still exclude the `file` and `external` domains
+- [ ] 3.2 Green: `CaptureTap` optional sink (after RMS, before probe mix; `null` keeps today's behaviour; preallocated ring, no allocation or lock, `catch (Throwable)`); `RunListener.onMicLevel` (after `babyModel`) and the baby's `NoiseGateChanged`/`NoisePaused` handling post to an optional `DevSound` hook on a background thread; `DevSound` (debug) with ring buffer, collector, scorer on a background dispatcher, entry writer; release stub returns `null`; tests pass
 - [ ] 3.3 Commit with the tests green
 
 ## 4. Slice: encrypted store (Data expires after 30 days, Cap deletes the oldest first, Copied files are ciphertext, Turning off keeps the data, Delete collected data)
 
-- [ ] 4.1 Red: JVM tests with a fake clock and a fake cipher for retention, 1 GB cap (scaled by an injected cap in the test), off keeps, delete all; a Robolectric test that a stored file does not contain the plaintext WAV header `RIFF` and decrypts back
-- [ ] 4.2 Green: `DevSoundStore` in `filesDir/devsound/`, AES-256-GCM with a Keystore key `gs_devsound_v1` (pattern of `KeystorePairingCipher`), sweeps per design §6; tests pass
+- [ ] 4.1 Red: JVM tests with a fake clock and a fake cipher for retention, 1 GB cap (scaled by an injected cap in the test), off keeps, delete all; a Robolectric test that a stored file does not contain the plaintext WAV header `RIFF` and decrypts back; a lost key deletes the unreadable store without a crash; an entry with a stored-at time over a day in the future is deleted; the sweep runs at process start
+- [ ] 4.2 Green: `DevSoundStore` in `filesDir/devsound/`, AES-256-GCM with a non-exportable Keystore key `gs_devsound_v1` (pattern of `KeystorePairingCipher`, random 96-bit IV per file), sweeps per design §6; tests pass
 - [ ] 4.3 Commit with the tests green
 
 ## 5. Slice: export (Export for adb pull, Export folder expires after 24 h, Nothing is sent over the network)
 
-- [ ] 5.1 Red: JVM tests: export writes decrypted WAVs plus one `report.jsonl` to `<externalFiles>/sound-export/`; after 24 h on the fake clock the folder is gone and the store unchanged; a source test fails if any file under `platform/src/debug/**/devsound` imports `java.net`, `okhttp`, `HttpURLConnection` or a socket class
+- [ ] 5.1 Red: JVM tests: export writes decrypted WAVs plus one `report.jsonl` to `<externalFiles>/sound-export/`; after 24 h on the fake clock the folder is gone and the store unchanged (also when the sweep first runs at process start); export writes no temp or cache file; a source test fails if any file under `platform/src/debug/**/devsound` imports `java.net`, `okhttp`, `HttpURLConnection` or a socket class
 - [ ] 5.2 Green; tests pass
 - [ ] 5.3 Commit with the tests green
 
@@ -49,13 +49,13 @@ Briefs for the `implementer` sub-agent. Layer rules for every slice: the core st
 
 ## 7. Slice: alerts unchanged (Misclassified cry still alerts on time)
 
-- [ ] 7.1 Red: acceptance test over `TestPhones` (`apps/android/test-fixtures`): the same cry script gives `seesNoiseAlert` at the same virtual time with `DevSound` absent and with a `DevSound` whose scorer returns Music 0.99 / Baby cry 0.02
+- [ ] 7.1 Red: acceptance test over `TestPhones` (`apps/android/test-fixtures`): the same cry script gives `seesNoiseAlert` at the same virtual time with `DevSound` absent, with a `DevSound` whose scorer returns Music 0.99 / Baby cry 0.02, with a hook that throws, and with a scorer that blocks for 10 s
 - [ ] 7.2 Green (expected to pass once the hook exists; if it is green at 7.1 already, record that the test guards a regression); commit
 
 ## 8. Slice: release exclusion (Alpha APK has no model and no sound library, One model ships)
 
-- [ ] 8.1 Red: extend `scripts/poc/release-check.sh` with the rules of design §7 and a self-test that feeds it a copy of the release APK with an injected `lib/arm64-v8a/libguardedsleep_sound.so` and an `assets/x.onnx` (expects failure); a debug-APK check that it holds exactly one `*.onnx` when the model was fetched
-- [ ] 8.2 Green: `scripts/core-build.sh` also builds `guardedsleep-sound-ffi` for the debug ABIs and generates its Kotlin bindings into the debug source set (git-ignored); `just build-android` passes with the release check
+- [ ] 8.1 Red: extend `scripts/poc/release-check.sh` with the listing rules of design §7 (`unzip -Z1`) and a self-test that feeds it a copy of the release APK with an injected `lib/arm64-v8a/libguardedsleep_sound.so` and an `assets/x.onnx` (expects failure); a debug-APK check that it holds exactly one `*.onnx` when the model was fetched
+- [ ] 8.2 Green: with `GS_SOUND=1`, `scripts/core-build.sh` also builds `guardedsleep-sound-ffi` for the Android ABIs into `platform/src/debug/jniLibs` and generates its Kotlin bindings plus the `SoundEngine` adapter into a git-ignored folder that the platform debug source set includes when it exists (D4); without it nothing changes; `just build-android` passes with and without `GS_SOUND=1`
 - [ ] 8.3 Commit with the tests green
 
 ## 9. Phone bench and dev APK
@@ -72,15 +72,19 @@ Briefs for the `implementer` sub-agent. Layer rules for every slice: the core st
 
 ## Handoff
 
-Status: planned. Readiness probe and role reviews: pending.
+Status: planned. Role review (Critical Reviewer, Security/Privacy, Technical Architect) ran 2026-12-05: 22 findings, all taken into design and tasks (D1 reshaped to `GateObserver`, D4 opt-in build, D9–D12). Readiness probe: pending.
 
 Decisions (two-way unless marked):
 
 - D1 [two-way] Which signal drives collection? Chose a shadow `NoiseGate` in the sound crate (core gate types made `pub`, no behaviour change); alternatives: new core `LinkEvent` (touches alert path and binding surfaces), Kotlin re-implementation; why: no change to the alert path or façades, one gate implementation.
 - D2 [two-way] Zero-shot group score: chose the maximum of the member class scores; alternative: sum (map wording); why: stays in 0..1, no double counting of correlated classes.
 - D3 [two-way] Dev UI wiring: chose a small `DevSettings` interface in `ui-contract` with debug and release implementations in `app`; alternative: debug-only screen reached by a hidden gesture; why: keeps `app` away from bindings and lets release render nothing.
-- D4 [two-way] Builds without the model (CI dev builds): "Classify noise" disabled with a note, the sound library still packaged; alternative: build the library only with the model; why: one build path, and published dev builds cannot collect.
+- D4 [two-way] CI dev builds: the sound library, bindings and model are built only with `GS_SOUND=1` (local); without them "Classify noise" is disabled with a note; alternative: always package the library; why: CI time and published dev APKs unchanged, and published builds cannot collect.
 - D5 [two-way] Deletion timing: checks at start, per period and hourly while monitoring; alternative: WorkManager; why: no new dependency, deletion latency ≤ 1 h is fine for a dev build.
 - D6 [two-way] EfficientAT not compared tonight (needs a torch export); YAMNet, CED-tiny, CED-mini instead.
 - D7 [two-way] Donate-a-Cry and ESC-50 are test data only (provenance and NC licence).
+- D9 [two-way] "Noise event sent" in the report is the shadow gate's loud edge while the link was verified, not a core signal; the export README says so; alternative: core event (design option B, stop rule).
+- D10 [two-way] "Keep audio snippets" is enabled only while "Classify noise" is on; turning Classify off clears the ring buffer; alternative: Keep audio alone stores nothing silently; why: no switch state without effect.
+- D11 [two-way] The 24 h export and 30 day expiry are best effort (checked at process start, monitoring start, export, per period, hourly while monitoring); a phone left off deletes late.
+- D12 [two-way] The scorer runs on one background-priority thread with a queue of 2; further periods in a burst are dropped (no report entry).
 - D8 [two-way] `openspec/config.yaml` test paths gain `src/testDebug` and `release-check.sh` so spec-check sees those tests.

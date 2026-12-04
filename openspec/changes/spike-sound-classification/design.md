@@ -44,7 +44,7 @@ See proposal.md (Why) and the delta spec `sound-classification`. Facts that shap
   - the tract model runner;
   - zero-shot group mapping;
   - linear head inference;
-  - a `Collector` state machine that turns RMS samples into loud periods using the core's own `NoiseGate`.
+  - a `Collector` state machine that turns RMS samples into loud periods using the core's `GateObserver` (decision 2).
 - `crates/guardedsleep-sound-ffi`: the UniFFI façade, built as `libguardedsleep_sound.so`. Only the dev APK packages it.
 - `tools/sound-lab`: the host binary (`prep`, `eval`, `train`, `bench`). It is not shipped. Tool-only dependencies (`hound`, `serde_json`, `clap` where already in the lockfile) are allowed here.
 - Layers:
@@ -56,25 +56,38 @@ Privacy: no I/O in the sound crate; files and keys live in the platform.
 
 ### 2. Which gate drives collection
 
-| Option                                                                                                                                                                                                         | Pros                                                                                                                      | Cons                                                                                                                                                                                                              |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A. Shadow gate:** make `NoiseGate`, `GateParams` and `GateChange` `pub`; the sound `Collector` runs its own instance fed with the same RMS samples, settings (`NoiseGateChanged`) and pauses (`NoisePaused`) | Core runtime, link, events and binding surfaces unchanged; reuses the one gate implementation; no duplicated safety logic | A second instance can diverge from the real gate during a talk (the core then feeds only the playback check) or if a sample is missed; "noise event sent" is inferred                                             |
-| B. New core `LinkEvent::NoiseGate { loud }` emitted in `on_gate_change`                                                                                                                                        | Exact parity with the real gate                                                                                           | Touches the alert-path function, the core API, both binding snapshots and every exhaustive `LinkEvent` match in Kotlin and TypeScript; under the stop rule this counts as a module-boundary and alert-path change |
-| C. Re-implement the gate in Kotlin                                                                                                                                                                             | No Rust change                                                                                                            | Duplicates safety logic (AGENTS.md §5.1 calls that a bug)                                                                                                                                                         |
+| Option                                                                                                                                                                                                                                                                                                        | Pros                                                                                                                                                                        | Cons                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. Shadow gate:** one additive public type in core, `noise::GateObserver`, wraps a private `NoiseGate` with plain `u64` ms and `f64`, and reports `Loud { rms, stretch_start_ms }` / `Quiet`; the sound `Collector` feeds it the same RMS samples, settings (`NoiseGateChanged`) and pauses (`NoisePaused`) | Core runtime, link, events and binding surfaces unchanged; reuses the one gate implementation; gives the true stretch start for the 2 s lead-in; no duplicated safety logic | One new public core type; a second instance can diverge from the real gate if a sample is missed; "noise event sent" is inferred                                                                                  |
+| B. New core `LinkEvent::NoiseGate { loud }` emitted in `on_gate_change`                                                                                                                                                                                                                                       | Exact parity with the real gate                                                                                                                                             | Touches the alert-path function, the core API, both binding snapshots and every exhaustive `LinkEvent` match in Kotlin and TypeScript; under the stop rule this counts as a module-boundary and alert-path change |
+| C. Re-implement the gate in Kotlin                                                                                                                                                                                                                                                                            | No Rust change                                                                                                                                                              | Duplicates safety logic (AGENTS.md §5.1 calls that a bug)                                                                                                                                                         |
+| D. Make `NoiseGate`, `GateParams`, `GateChange`, `MonoMs`, `DurationMs` and their fields `pub`                                                                                                                                                                                                                | No new type                                                                                                                                                                 | Widens the core API by five types and their fields; still no stretch start                                                                                                                                        |
 
 **Recommendation: A.**
 
-- It is a visibility-only core change with no behaviour change.
-- Parity: the collector gets no samples while `NoisePaused` is on and calls `restart_hold` when it ends, as the core does. Residual divergence (a dropped sample) only shifts a dev report, never an alert.
-- Logged as D1; option B stays available for a product version.
+- It adds one public type and no behaviour.
+- A core test proves that it gives the same transitions as `NoiseGate` for the same inputs.
+- Parity:
+  - the collector gets no samples while `NoisePaused` is on;
+  - it calls `restart_hold` when the pause ends, as the core does.
+- Residual divergence (a dropped sample) only shifts a dev report, never an alert.
+- The report field "noise event sent" is the shadow gate's loud edge while the link was verified. It is inferred, and the export README says so (D9).
+- Logged as D1. Option B stays available for a product version.
 
 **Discarded alternatives:**
 
 - C: duplicates safety logic.
+- D: a wider API with less information.
 - Using `SetMicEnabled` as the trigger: wrong signal (see Context).
 
 ### 3. Audio buffering and the FFI shape
 
+- Audio-thread rules for the sink:
+  - a preallocated ring (`ShortArray`) of raw capture PCM;
+  - a plain copy with no allocation, no lock shared with the scorer and no I/O;
+  - the call wrapped in `try/catch (Throwable)`; the first failure disables the sink.
+- The `RunListener.onMicLevel` hook runs after `babyModel.onMicLevel` and only posts to a single background thread at background priority. That thread's queue holds at most 2 finished periods; further ones are dropped.
+- Turning "Classify" off releases and clears the ring. "Keep audio" can only be switched on while "Classify" is on (D10).
 - Kotlin keeps a ring buffer of raw capture PCM: max hold (`MAX_NOISE_HOLD_MS`) + 2 s lead-in + 30 s, about 4 MB at 48 kHz. It exists only while "Classify noise" is on.
 - `CaptureTap` gets one optional sink, called after the RMS measurement and before the probe-tone mix, so the sink sees the same audio the gate measured. Without a sink it does exactly what it does today.
 - The 10 Hz RMS samples go to the `Collector` through the sound bindings (cheap scalar calls).
@@ -110,23 +123,38 @@ Alternative: ring buffer in Rust. That puts an FFI call on the audio thread 100 
 | Sound bindings and `libguardedsleep_sound.so`                                                                                | Generated into the debug source set, git-ignored                                                                       |
 | Model file                                                                                                                   | `app/src/debug/assets/sound/` (git-ignored), fetched by `scripts/sound-model.sh` with a pinned URL and SHA-256         |
 
-- When the model file is missing (CI dev builds), "Classify noise" is disabled with a note. Builds published by CI can therefore collect nothing (D4).
+- All of this stays inside the existing modules: a new `debug`/`release` source set in `platform`, no new Gradle module.
+- When the engine or the model is missing (CI dev builds, which run without `GS_SOUND`), "Classify noise" is disabled with a note. Builds published by CI hold no sound library or model and can collect nothing; CI build time is unchanged (D4).
 - Privacy:
-  - Files live in `filesDir/devsound/`, AES-GCM per file, so `run-as` copies are ciphertext.
+  - Files live in `filesDir/devsound/`, encrypted per file with AES-256-GCM, so `run-as` copies are ciphertext. The key is a non-exportable Keystore key without user authentication, and each file gets a fresh random 96-bit IV. If the key is lost, the store is unreadable: it is deleted, without a crash.
+  - `backup_rules.xml` and `data_extraction_rules.xml` already exclude the `file` and `external` domains; a test pins that.
+  - Logs never carry scores, file names or entry contents.
+  - Decryption for export writes only to the export folder; no temp or cache files.
+  - Snippets hold the voices in the room, the child's and adults'. The switch labels say that audio is stored.
   - Export goes to `getExternalFilesDir(null)/sound-export/`.
   - The debug code has no network API; a JVM test greps for one.
 
 ### 6. Deletion timing
 
-Retention (30 days, 1 GB) and the 24 h export expiry are checked at app start, at monitoring start, after each stored period, and once an hour while monitoring (a coroutine in the monitoring service scope). No WorkManager (D5).
+Retention (30 days, 1 GB) and the 24 h export expiry are checked:
+
+- at process start;
+- at monitoring start;
+- on each Export;
+- after each stored period;
+- once an hour while monitoring (a coroutine in the monitoring service scope).
+
+The checks are best effort: a phone that is off, or an app that is never opened, deletes late. An entry is also deleted when its stored-at time lies more than a day in the future, because the clock went back. No WorkManager (D5).
 
 ### 7. Release exclusion
 
-`scripts/poc/release-check.sh` fails if the release APK contains:
+`scripts/poc/release-check.sh` lists the release APK (`unzip -Z1`) and fails on any of these entries:
 
 - `lib/*/libguardedsleep_sound.so`;
-- any `*.onnx`;
-- the class names `DevSound` or `DevSettingsSection`.
+- `*.onnx`;
+- `assets/sound/`.
+
+Class names prove nothing after R8, so the check does not look for them.
 
 The release source sets hold only no-op stubs. R8 strips the en-only dev strings (they are referenced only from debug code).
 
