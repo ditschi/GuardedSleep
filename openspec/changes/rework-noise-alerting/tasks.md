@@ -4,7 +4,7 @@
 - [ ] 0.2 Adjust `redesign-calm-ui`: drop its task 0.3 (MODIFIED "Escalation acknowledgment") and note in its tasks that the items in design.md "Reconciliation with `redesign-calm-ui`" are replaced by this change.
 - [ ] 0.3 Check `add-talk-back` ("Noise pause is bounded and shown") and `multi-parent-pairings` ("Shared noise acknowledgment") against the pause wording; add a note to each so the talk banner is not mistaken for the pause banner and only Pause and Listen acknowledge.
 - [ ] 0.4 Backlog edits in `docs/backlog.md` (PLANNED "Detection quality at the baby unit", IDEAs for the pre-warning, named custom profiles and touch-to-duck) are already done in this change; verify them at archive time and link `adapt-alert-volume-to-surroundings` for the start volume.
-- [ ] 0.5 Owner answers Q1 to Q12 (design.md); rewrite each `- OPEN Qn` line in `example-map.md` as `- [x]` with the answer; turn `proposed` examples the owner accepts into `confirmed`.
+- [ ] 0.5 Owner answers Q1 to Q12 (Q2 is answered) (design.md); rewrite each `- OPEN Qn` line in `example-map.md` as `- [x]` with the answer; turn `proposed` examples the owner accepts into `confirmed`.
 
 ## 1. Core: sequence, volume steps and the 90 s safety net
 
@@ -37,7 +37,7 @@
 
 - [ ] 5.1 Red then green: `spec: parent-alerts/monitor-view-during-a-pause`, `spec: parent-alerts/banner-sentence-names-the-time`, `spec: parent-alerts/pause-from-the-notification`, `spec: parent-alerts/four-notices-at-once`, `spec: parent-alerts/listening-while-paused`, `spec: parent-alerts/undo-stays-longer-with-a-screen-reader`. The platform renders core events; no timers for safety logic. Commit.
 - [ ] 5.2 Red then green: tone then live audio at the step gain; the screen stays on and the wake lock is released at the end; `spec: parent-alerts/screen-stays-on-for-the-whole-alert`, `spec: parent-alerts/wake-lock-released-at-the-alert-end`. Commit.
-- [ ] 5.3 Red then green: output routing and readiness; `spec: parent-alerts/headphones-are-the-output`, `spec: parent-alerts/headphones-disconnect`, `spec: parent-alerts/low-alarm-volume`, `spec: parent-alerts/silent-mode-and-do-not-disturb`. Commit.
+- [ ] 5.3 Red then green: output routing and readiness; `spec: parent-alerts/wired-headphones-are-the-output`, `spec: parent-alerts/bluetooth-speaker-is-named-not-called-headphones`, `spec: parent-alerts/usb-audio-is-the-output`, `spec: parent-alerts/wired-headphones-disconnect`, `spec: parent-alerts/bluetooth-disconnects`, `spec: parent-alerts/device-name-stays-out-of-logs-and-messages`, `spec: parent-alerts/web-makes-no-route-claim`, `spec: parent-alerts/low-alarm-volume`, `spec: parent-alerts/silent-mode-and-do-not-disturb`. Commit.
 - [ ] 5.4 Red then green: `spec: parent-alerts/unreacted-event-leaves-a-notification`, `spec: parent-alerts/reacted-event-leaves-none`, `spec: parent-alerts/flash-on-an-alert`. Commit.
 - [ ] 5.5 Test alert with the active setting: `spec: parent-alerts/test-before-going-to-bed`, `spec: parent-alerts/test-in-discreet-style`, `spec: parent-alerts/test-compresses-the-delays`. Commit.
 - [ ] 5.6 Remove the old style, discreet, stop-sound code and keys (list in design.md); the literal lint must stay green. Commit.
@@ -48,7 +48,7 @@
 
 ## 7. Copy
 
-- [ ] 7.1 Add the 44 keys to `locales/en.json`, 19 tagged `critical`, with the 19 other locales (machineTranslated) and `critical.json`; remove the old keys; `just gen`; no cause of the noise named. Commit.
+- [ ] 7.1 Add the 47 keys to `locales/en.json`, 21 tagged `critical`, with the 19 other locales, the two output fallback hints being `critical` (machineTranslated) and `critical.json`; remove the old keys; `just gen`; no cause of the noise named. Commit.
 
 ## 8. Close
 

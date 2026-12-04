@@ -4,7 +4,7 @@
 
 The owner (product owner, 2026-12-04, after two UX reviews, a critical review and a persona walk-through) decided that noise alerting works like a classic baby monitor: when the threshold is crossed the screen stays on, one short warning tone sounds, and the live audio from the nursery follows and gets louder in steps. The transmitted audio is the alarm. The alert style "Sound" / "Vibrate only", the escalation from vibration to sound, the "Stop sound" / "Stop vibration" actions and the 10/30 minute pause no longer fit that model. Parents need five simple presets plus one custom setting, a quick switch for the evening, and one Pause control for settling the child.
 
-This change alters a core concept (the alert model, the per-event stop concept, the discreet escalation) and several prior decisions (ADR-005, ADR-011, `add-discreet-alert-profile`, parts of the active `redesign-calm-ui`), so the Critical Reviewer role applies (AGENTS.md section 6); its findings are in the owner's revised decision record. Values the owner did not state are marked `proposed` in `example-map.md` and listed as questions Q1 to Q12 in `design.md`.
+This change alters a core concept (the alert model, the per-event stop concept, the discreet escalation) and several prior decisions (ADR-005, ADR-011, `add-discreet-alert-profile`, parts of the active `redesign-calm-ui`), so the Critical Reviewer role applies (AGENTS.md section 6); its findings are in the owner's revised decision record. Values the owner did not state are marked `proposed` in `example-map.md` and listed as questions Q1 to Q12 in `design.md` (Q2 answered).
 
 Wording rule from the owner: the app detects noise (loudness) only, never what it is. No copy, spec or example names a cause; it says "noise" or "sound from the nursery".
 
@@ -15,12 +15,12 @@ Wording rule from the owner: the app detects noise (loudness) only, never what i
 - **Risky settings:** a one-time warning when saving, a state line naming the effect, a never-folded chip with a one-tap switch.
 - **Pause:** one control on the alert screen and in the notification, 10 minutes per tap; the banner shows one sentence with a clock time and offers 5 / 10 / 30 minutes and End; Undo (longer with a screen reader). The pause ends at the first of 2 minutes of quiet or its duration. 60 s of loud noise in a row is a **breakthrough**: the pause ends and a soft alert starts. A duration end with noise present also starts soft. Missing reports never count as quiet; link loss ends the pause. Manual Listen stays available.
 - **Soft window:** after a pause ended in quiet, for 10 minutes (5 / 10 / 20 / 30, can be switched off) a new alert is display and vibration at once; tone and audio start after 20 s of loud time within 60 s (Q1); delays never add up.
-- **Output:** never force the phone speaker; output follows the system route, the state line names a non-phone output, headphones that disconnect fall back to the phone speaker with a hint; readiness covers silent mode, Do Not Disturb, low alarm volume and Bluetooth (`proposed`, Q2).
+- **Output:** never force the phone speaker; output follows the system route, the state line names a non-phone output by route type (wired headphones, USB audio, or Bluetooth with the device name, never "headphones" for Bluetooth; no claim on the web); a disconnected output falls back to the phone speaker with a hint naming the type; readiness covers silent mode, Do Not Disturb, low alarm volume and Bluetooth (owner-confirmed).
 - **Direct fixes:** a missed-alert notification, a test alert compressed to 3 s, pause and soft window end times kept across restarts, a screen flash option with a one-time risky warning for hearing-impaired parents, and connection, baby-unit and battery alerts on all channels.
 - **Removed:** alert style, "Vibrate only" escalation, "Stop sound" / "Stop vibration", the stop-for-event dialog, free per-channel delays and named profiles (the latter now a backlog `IDEA`).
 - **Core (Rust):** alert decisions (channel starts, tone repeats, volume step index, pause state and end, breakthrough, soft window) live in `guardedsleep-core`; platforms render and play. Names are in `design.md`.
-- **Copy:** 44 new keys in 20 locales (19 `critical`), 29 stable test ids shared by Android and web, obsolete discreet / snooze keys removed.
-- **Spec size:** 37 requirements (7 modified, 22 added, 8 removed) with 77 scenarios in `parent-alerts`.
+- **Copy:** 47 new keys in 20 locales (21 `critical`), 29 stable test ids shared by Android and web, obsolete discreet / snooze keys removed.
+- **Spec size:** 37 requirements (7 modified, 22 added, 8 removed) with 82 scenarios in `parent-alerts`.
 
 **Tier:** T0 (alpha).
 

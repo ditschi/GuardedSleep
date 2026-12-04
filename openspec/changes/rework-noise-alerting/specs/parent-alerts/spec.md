@@ -437,17 +437,42 @@ The parent SHALL be able to switch the soft alert off and choose the window from
 
 ### Requirement: Alert output follows the system route
 
-The alert SHALL NOT force the phone speaker. The state line SHALL name an output that is not the phone ("Alerts on: {output}"). When that output disconnects during monitoring, the audio SHALL fall back to the phone speaker and a hint SHALL appear.
+The alert SHALL NOT force the phone speaker. On Android the state line SHALL name a non-phone output by its route type: wired headphones, USB audio, or Bluetooth with the system device name. The app SHALL NOT call a Bluetooth output headphones. The device name SHALL appear on screen only. When the output disconnects, the audio SHALL fall back to the phone speaker and a hint SHALL name the type.
 
-#### Scenario: Headphones are the output
+#### Scenario: Wired headphones are the output
 
-- **WHEN** Bluetooth headphones are connected and the output is "System default"
-- **THEN** the alert audio plays on them and the state line names them
+- **WHEN** wired headphones are connected and the output is "System default"
+- **THEN** the alert audio plays on them and the state line says "Alerts on wired headphones"
 
-#### Scenario: Headphones disconnect
+#### Scenario: Bluetooth speaker is named, not called headphones
 
-- **WHEN** the headphones disconnect while monitoring
-- **THEN** the alert audio plays on the phone speaker and a hint says so
+- **WHEN** a Bluetooth speaker named "Kitchen Box" is connected and the output is "System default"
+- **THEN** the state line says "Alerts on Bluetooth: Kitchen Box" and no text says headphones
+
+#### Scenario: USB audio is the output
+
+- **WHEN** a USB audio device is connected and the output is "System default"
+- **THEN** the state line says "Alerts on USB audio"
+
+#### Scenario: Wired headphones disconnect
+
+- **WHEN** the wired headphones disconnect while monitoring
+- **THEN** the alert audio plays on the phone speaker and a hint says "Wired headphones disconnected, alerts now on the phone speaker"
+
+#### Scenario: Bluetooth disconnects
+
+- **WHEN** the Bluetooth output disconnects while monitoring
+- **THEN** the alert audio plays on the phone speaker and a hint says "Bluetooth disconnected, alerts now on the phone speaker"
+
+#### Scenario: Device name stays out of logs and messages
+
+- **WHEN** a simulation or gate run monitors with a Bluetooth device named "Kitchen Box"
+- **THEN** the name appears in no log and in no message sent to the other device, and the canary scan passes
+
+#### Scenario: Web makes no route claim
+
+- **WHEN** the web client plays an alert
+- **THEN** the state line names no output route
 
 ### Requirement: Readiness covers the alert path
 

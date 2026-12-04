@@ -107,7 +107,7 @@ Rules: a channel starts only while the last loud report is at most `STILL_LOUD_M
 
 State (`state.rs`): `NoiseEvent` gains `channels_started`, `sound_started_at`, `step`, `loud_accumulator`; `watch` gains `setting`, `pause { until, undoable_until, noise_seen, loud_run }`, `soft_window { enabled, window_ms, until }`. `noise_housekeeping` becomes the one tick that ends quiet events, ends pauses, starts due channels, repeats tones and advances steps. Layers: the core stays sans-IO (no clocks of its own); `ffi` and `wasm` expose the new inputs and events (`just api-snapshot`); platforms render and play.
 
-Platform scope (no safety logic): the output route and the fallback to the phone speaker (Android `AudioManager` route callbacks), the screen-on flag and wake lock, the flash, the notifications, and the readiness facts (silent mode, Do Not Disturb, alarm volume, Bluetooth).
+Platform scope (no safety logic): the output route (named from the Android `AudioDeviceInfo` type only: wired, USB or Bluetooth; never guessed from a device class; the Bluetooth device name is shown on screen and never logged or sent, AGENTS section 7.6; the web client shows no route claim) and the fallback to the phone speaker (Android `AudioManager` route callbacks), the screen-on flag and wake lock, the flash, the notifications, and the readiness facts (silent mode, Do Not Disturb, alarm volume, Bluetooth).
 
 ## Reconciliation with `redesign-calm-ui` (active, mostly built)
 
@@ -133,12 +133,12 @@ Other active changes: `add-talk-back` ("Noise pause is bounded and shown") pause
 
 ## Copy and test ids
 
-New keys in `locales/en.json` under `native.ui` and `native.notif` (and the web mirror), 44 in all, 19 tagged `critical` (marked with an asterisk):
+New keys in `locales/en.json` under `native.ui` and `native.notif` (and the web mirror), 47 in all, 21 tagged `critical` (marked with an asterisk):
 
 - Alert setting: `alertSetting.title`, `.presetSoundVibration`, `.presetVibrateFirst`, `.presetScreenSound`, `.presetVibrateOnly`, `.presetScreenOnly`, `.presetCustom`, `.customVibration`, `.customSound`, `.delayOff`, `.delayNow`, `.delayAfter30`, `.delayAfter60`, `.customNeedsNow*`, `.defaultLabel`, `.defaultConfirm*`, `.riskyTitle*`, `.riskyBody*`, `.stateLine*`, `.stateLineDelayed*`, `.chipSwitch*`, `.chipTitle` (22).
 - Pause: `pause.button*`, `.bannerUntil*`, `.bannerGentle*`, `.duration`, `.end`, `.undo`, `.announce*`, `.noiseIndicator`, `native.notif.actionPause*` (9).
 - Soft alert: `softAlert.title`, `.description`, `.switch`, `.window` (4).
-- Output and readiness: `output.line*`, `.fallback*`, `readiness.silentMode*`, `.dnd*`, `.alarmLow*`, `.bluetooth*` (6).
+- Output and readiness: `output.lineWired`, `.lineUsb`, `.lineBluetooth` (with the device name placeholder), `.fallbackWired*`, `.fallbackBluetooth*` (the two fallback hints are `critical`), `readiness.silentMode*`, `.dnd*`, `.alarmLow*`, `.bluetooth*` (9).
 - Missed alert and flash: `native.notif.missed*`, `flash.title`, `flash.description` (3).
 
 Removed: `native.ui.parent.discreet.*`, `native.ui.settings.alertStyle.*`, `native.ui.settings.discreetEscalation.*`, `native.ui.probe.styleDiscreet`, `native.ui.probe.bodyDiscreet`, `native.ui.alert.discreetHint`, `native.ui.home.vibrateOnly`, `native.ui.parent.soundSnoozed`, `native.notif.actionStopSound`, and `native.ui.snooze.*` (renamed to `pause.*`). No copy names a cause of the noise; German keeps the formal address and "Pausieren" with a full accessibility label. The state line is a sentence, not a name: "Alerts: screen, vibration, sound".
@@ -162,7 +162,7 @@ No change to the guardrails of AGENTS.md section 7: the settings, the pause end 
 Each question is also in `example-map.md` under its rule (the decided questions of the first draft are removed). Recommended answers follow.
 
 1. Q1 Loud time that starts tone and audio in the soft phase: 20 s or 15 s within 60 s. Recommended: 20 s (the owner asked to reconsider; 15 s fires on common short fusses).
-2. Q2 Output proposal: system route, state line names a non-phone output, fallback to the phone speaker with a hint, readiness covers silent mode, Do Not Disturb, low alarm volume and Bluetooth. Recommended: yes.
+2. Q2 decided by the owner (2026-12-04): output proposal confirmed, route wording per type, Bluetooth never called headphones.
 3. Q3 "Speaker only" stays as an explicit parent choice. Recommended: yes.
 4. Q4 Five steps at 30 / 45 / 60 / 80 / 100 %, every 20 s (full at 82 s after the tone start). Recommended: yes.
 5. Q5 Breakthrough means 60 s of loud noise in a row (no gap above 13 s). Recommended: in a row.
@@ -184,7 +184,7 @@ Lint form: `just spec-check` fails an active change while its example map has `-
 - **Automatic escalation from vibration to sound** (the old discreet escalation after 1, 2 or 5 minutes): replaced by the delay in "Vibrate first" and "Custom", which the parent sets knowingly, and by the warning for settings without sound. Pros of the old way: protects a forgotten vibrate-only style. Cons: a hidden timer the parent must understand, an extra "Off" setting with its own warning.
 - **Free per-channel delays and up to five named profiles** (the first draft): rejected by the owner after the reviews as too complex for alpha; named custom profiles are a backlog `IDEA`.
 - **Dimming the alert screen after a minute** (reviews): rejected by the owner. The screen stays on at normal brightness; a fan or TV that keeps the alert running is a detection problem (backlog `PLANNED`).
-- **Forcing the phone speaker**: rejected by the owner. A parent may deliberately use headphones so that only they hear the nursery.
+- **Forcing the phone speaker**: rejected by the owner. A parent may deliberately use wired or Bluetooth output so that only they hear the nursery.
 - **Ramp starting at zero**: rejected by the owner; the first step must be audible in a quiet bedroom.
 - **Continuous gain ramp in the platform**: see D3 option A.
 - **Soft window for every pause end**: rejected by the owner; only a quiet end means the parent is likely still next to the child.

@@ -241,20 +241,25 @@ core (window, the cumulative loud time, fake clock, `SoftWindow` events) and sto
 
 ### Examples
 
-- proposed: "Headphones are the output" — Bluetooth headphones connected, output "System default": the audio plays on them and the state line says "Alerts on: {headphones}". (The owner wants no forced speaker; the rest is the planner's proposal.)
-- proposed: "Headphones disconnect" — the audio falls back to the phone speaker and a hint appears.
+- confirmed: "Wired headphones are the output" — wired headset connected, output "System default": state line "Alerts on wired headphones".
+- confirmed: "Bluetooth speaker is named, not called headphones" — "Alerts on Bluetooth: {device name}"; Bluetooth cannot be told apart from a speaker, so the device class is never used. The name is shown on screen only, never logged or sent.
+- confirmed: "USB audio is the output" — "Alerts on USB audio".
+- confirmed: "Wired headphones disconnect" — fallback to the phone speaker, hint "Wired headphones disconnected, alerts now on the phone speaker".
+- confirmed: "Bluetooth disconnects" — hint "Bluetooth disconnected, alerts now on the phone speaker".
+- confirmed: "Device name stays out of logs and messages" (AGENTS section 7.6; canary scan extended).
+- confirmed: "Web makes no route claim" — the browser does not expose the route reliably.
 - proposed: "Low alarm volume" — alarm volume 20 %: readiness names it and offers to raise it.
 - proposed: "Silent mode and Do Not Disturb" — both listed by readiness.
 
 ### Questions
 
-- OPEN Q2 Confirm the output proposal: system route, the state line names a non-phone output, fallback to the phone speaker with a hint, readiness covers silent mode, Do Not Disturb, low alarm volume and Bluetooth. Recommendation: yes.
+- [x] Q2 Confirm the output proposal. Owner (2026-12-04): confirmed; route wording per type, Bluetooth never called headphones.
 - OPEN Q3 "Speaker only" stays as an explicit parent choice (the app never forces it by itself). Recommendation: yes.
 - OPEN Q9 "Low alarm volume" means at or below 30 %. Recommendation: yes.
 
 ### Seam
 
-DSL (`TestPhones` route and volume fakes) and store; the core knows nothing about routing. Not caught: real Bluetooth behaviour (hardware tests).
+DSL (`TestPhones` route and volume fakes) and store; the core knows nothing about routing. Not caught: real Bluetooth behaviour (hardware tests). A reliable web route signal was not found; if one appears, ask the owner before specifying it.
 
 ## Rule: Missed alert notification and test alert — an unreacted event leaves a notification; the test compresses the delays
 
