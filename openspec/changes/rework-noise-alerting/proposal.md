@@ -20,7 +20,7 @@ Wording rule from the owner: the app detects noise (loudness) only, never what i
 - **Removed:** alert style, "Vibrate only" escalation, "Stop sound" / "Stop vibration", the stop-for-event dialog, free per-channel delays and named profiles (the latter now a backlog `IDEA`).
 - **Core (Rust):** alert decisions (channel starts, tone repeats, volume step index, pause state and end, breakthrough, soft window) live in `guardedsleep-core`; platforms render and play. Names are in `design.md`.
 - **Copy:** 47 new keys in 20 locales (21 `critical`), 29 stable test ids shared by Android and web, obsolete discreet / snooze keys removed.
-- **Spec size:** 37 requirements (7 modified, 22 added, 8 removed) with 83 scenarios in `parent-alerts`.
+- **Spec size:** 37 requirements (7 modified, 22 added, 8 removed) with 85 scenarios in `parent-alerts`.
 
 **Tier:** T0 (alpha).
 

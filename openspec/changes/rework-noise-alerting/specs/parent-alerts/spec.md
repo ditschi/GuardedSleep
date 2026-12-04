@@ -22,7 +22,7 @@ While a noise event runs, the vibration channel SHALL repeat the noise vibration
 
 ### Requirement: Alert output and gain
 
-The parent SHALL choose the alert output: "System default" (follows system routing, e.g. headphones; the default) or "Always on the phone speaker". The alert playback gain SHALL set the loudness of the highest volume step after decoding; the lower steps are fixed fractions of it, and the system alarm volume stays the ceiling.
+The parent SHALL choose the alert output: "System default" (follows system routing, e.g. headphones; the default) or "Always on the phone speaker". Alert audio SHALL use the system alarm volume as its base level; an alert playback gain of 0 to 200 % (default 100 %) SHALL scale the highest volume step after decoding, the lower steps being fixed fractions of it; a value outside the range SHALL be limited to it.
 
 #### Scenario: Headphones connected with "Speaker only"
 
@@ -90,6 +90,16 @@ A pause SHALL be stored as an end time that survives reconnects and app restarts
 
 - **WHEN** the parent restarts the app during a pause
 - **THEN** the pause still ends at its stored end time
+
+#### Scenario: Expired pause after a restart (failure)
+
+- **WHEN** the app restarts after the stored end time of a pause has passed
+- **THEN** no pause is restored and the next noise starts the normal alert sequence
+
+#### Scenario: Wall clock changes during a pause
+
+- **WHEN** the phone clock is set back by 1 hour during a 10 minute pause
+- **THEN** the pause still ends 10 minutes after it started
 
 #### Scenario: Pause ends while noise continues
 

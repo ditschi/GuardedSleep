@@ -131,6 +131,22 @@ Platform scope (no safety logic): the output route (named from the Android `Audi
 
 Other active changes: `add-talk-back` ("Noise pause is bounded and shown") pauses detection during a talk, a different mechanism from the alert pause; the talk banner must not be confused with the pause banner (task 0.3). `multi-parent-pairings` ("Shared noise acknowledgment") must treat Pause and Listen as the only acknowledgments.
 
+## Coordination with `complete-scenarios-parent-alerts` (merged into main as an active change)
+
+That change keeps the uncontested scenario completion and moved the following "Left out" items here. Apply and archive order: `complete-scenarios-parent-alerts` first (its core slice 2 adds `NoiseEnded` and the `continued` flag in `noise_event.rs`, which this change builds on), then `redesign-calm-ui`, then this change last. At archive time the MODIFIED blocks "Noise event lifecycle", "Alert output and gain" and the others are rebased on the archived text so that the earlier changes' scenarios (for example "A loud heartbeat extends the event", "Noise just before the event ends", "Gain zero", "Gain outside the range") stay, keeping both sides. The lifecycle text here has no "Stop sound" sentence, and "Alert output and gain" carries its gain wording (system alarm volume as the base level, gain 0 to 200 %), so no "Stop sound" or "ceiling" text remains after both archives. The speaker-only setting is renamed "Always on the phone speaker" (label only; the scenario title "Headphones connected with "Speaker only"" stays).
+
+| Item moved here from "Left out"                                                                              | Where it lands                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stop sound / Stop vibration choice, cancelling it, the web dialog                                            | Dropped: one Pause control replaces them (Discarded alternatives); no dialog exists                                                                                                                                     |
+| "Stop for this event", warning and confirmation, `stop_noise_event`, `stopped` flag, stop after escalation   | Dropped with the stop concept; REMOVED requirements here; no core stop input                                                                                                                                            |
+| Pause stops a running alert, lengths 5/10/30, pause during an event or after an escalation, `snooze_for`     | "Pause from a running alert", "One tap pauses for 10 minutes", "Banner changes the duration"; `StartPause` replaces `snooze_for`; escalation no longer exists                                                           |
+| Pause end with the 13 s rule, "Pause runs out", `NoiseRestarted`, platform `STILL_LOUD_MS`                   | "Pause ends while noise continues", "Noise stopped 14 s before the pause ends", "Duration ends in quiet"; `PauseEnded` plus a soft `NoiseAlertStarted` replace `NoiseRestarted`; task 5.1 deletes the platform constant |
+| Stored pause after a restart, "Expired pause after a restart (failure)", "Wall clock changes during a pause" | "Pause survives a restart", "Expired pause after a restart (failure)", "Wall clock changes during a pause" (Q13)                                                                                                        |
+| MODIFIED "Snooze" and its scenarios                                                                          | "Pause noise alerts" and the pause requirements here (via `redesign-calm-ui`'s rename)                                                                                                                                  |
+| Escalated sound at the Sound style's volume, alert style, discreet, escalation requirements                  | REMOVED here; the volume steps replace them                                                                                                                                                                             |
+| Escalation acknowledgment by a completed stop or pause choice                                                | REMOVED "Escalation acknowledgment"; only Pause or Listen acknowledges ("Reaction to an alert")                                                                                                                         |
+| Locale keys `alert.stopChoice.*`, `alert.stopEvent.*` and ids `stop_choice_*`, `stop_event_*`                | Never created; the copy list here has none, and the existing stop keys are removed (task 5.6)                                                                                                                           |
+
 ## Copy and test ids
 
 New keys in `locales/en.json` under `native.ui` and `native.notif` (and the web mirror), 47 in all, 21 tagged `critical` (marked with an asterisk):
@@ -159,7 +175,7 @@ No change to the guardrails of AGENTS.md section 7: the settings, the pause end 
 
 ## Owner answers
 
-All twelve questions were answered by the owner on 2026-12-04 and are recorded in `example-map.md` as `- [x]`:
+Q1 to Q12 were answered by the owner on 2026-12-04 and are recorded in `example-map.md` as `- [x]`:
 
 1. Q1 The soft phase needs 20 s of loud time accumulated within 60 s.
 2. Q2 The output proposal is confirmed. Wired headset or headphones types are called "headphones" ("Alerts on headphones"); USB is "USB audio"; Bluetooth is "Bluetooth: <name>" and never headphones; the web shows no route claim.
@@ -173,6 +189,7 @@ All twelve questions were answered by the owner on 2026-12-04 and are recorded i
 10. Q10 Only a quiet end opens the soft window.
 11. Q11 The compressed test alert uses 3 s per step or delay.
 12. Q12 A stored "Vibrate only" stays the default; the warning is shown once.
+13. Q13 (open, moved in from `complete-scenarios-parent-alerts`) An expired stored pause is dropped after a restart and a wall clock change never moves a running pause. Recommended: yes.
 
 ## Discarded alternatives
 

@@ -1,10 +1,12 @@
 ## 0. Coordination
 
 - [ ] 0.1 Archive `redesign-calm-ui` first (recommended), then rebase the MODIFIED blocks of `specs/parent-alerts/spec.md` on the archived main-spec text and re-run `openspec validate --all --strict`.
+- [ ] 0.1a Order: apply and archive `complete-scenarios-parent-alerts` first (its core slice 2 adds `NoiseEnded` and `continued`), then `redesign-calm-ui`, then this change. Before archiving, rebase this change's MODIFIED blocks ("Noise event lifecycle", "Alert output and gain", "Silent mode" untouched) on the archived text, keeping the earlier scenarios, and re-run `openspec validate --all --strict`. Verify: after all archives no "Stop sound" sentence remains in `openspec/specs/parent-alerts/spec.md`.
 - [ ] 0.2 Adjust `redesign-calm-ui`: drop its task 0.3 (MODIFIED "Escalation acknowledgment") and note in its tasks that the items in design.md "Reconciliation with `redesign-calm-ui`" are replaced by this change.
 - [ ] 0.3 Check `add-talk-back` ("Noise pause is bounded and shown") and `multi-parent-pairings` ("Shared noise acknowledgment") against the pause wording; add a note to each so the talk banner is not mistaken for the pause banner and only Pause and Listen acknowledge.
 - [ ] 0.4 Backlog edits in `docs/backlog.md` (PLANNED "Detection quality at the baby unit", IDEAs for the pre-warning, named custom profiles and touch-to-duck) are already done in this change; verify them at archive time and link `adapt-alert-volume-to-surroundings` for the start volume.
-- [x] 0.5 Owner answers Q1 to Q12 recorded as `- [x]` in `example-map.md` (2026-12-04); all examples are `confirmed`.
+- [x] 0.5 Owner answers Q1 to Q12 recorded as `- [x]` in `example-map.md` (2026-12-04).
+- [ ] 0.6 Owner answers Q13 (expired pause, wall clock); rewrite `- OPEN Q13` as `- [x]` and confirm its two examples.
 
 ## 1. Core: sequence, volume steps and the 90 s safety net
 
@@ -22,7 +24,7 @@
 ## 3. Core: pause, breakthrough, soft window
 
 - [ ] 3.1 Red then green: `StartPause`, `ChangePause`, `EndPause`, `UndoPause`, `PauseStarted`, `PauseEnded`; `spec: parent-alerts/one-tap-pauses-for-10-minutes`, `spec: parent-alerts/pause-counts-as-a-reaction`, `spec: parent-alerts/pause-from-a-running-alert`, `spec: parent-alerts/paused-by-mistake`, `spec: parent-alerts/banner-changes-the-duration`, `spec: parent-alerts/banner-ends-the-pause`. Commit.
-- [ ] 3.2 Red then green: end rules and restore; `spec: parent-alerts/pause-survives-a-restart`, `spec: parent-alerts/pause-ends-while-noise-continues`, `spec: parent-alerts/noise-stopped-14-s-before-the-pause-ends`, `spec: parent-alerts/pause-ends-after-2-minutes-of-quiet`, `spec: parent-alerts/duration-ends-in-quiet`, `spec: parent-alerts/quiet-rule-waits-for-noise`. Commit.
+- [ ] 3.2 Red then green: end rules and restore; `spec: parent-alerts/pause-survives-a-restart`, `spec: parent-alerts/expired-pause-after-a-restart-failure`, `spec: parent-alerts/wall-clock-changes-during-a-pause`, `spec: parent-alerts/pause-ends-while-noise-continues`, `spec: parent-alerts/noise-stopped-14-s-before-the-pause-ends`, `spec: parent-alerts/pause-ends-after-2-minutes-of-quiet`, `spec: parent-alerts/duration-ends-in-quiet`, `spec: parent-alerts/quiet-rule-waits-for-noise`. Commit.
 - [ ] 3.3 Red then green: breakthrough and missing data; `spec: parent-alerts/loud-for-60-s-ends-the-pause`, `spec: parent-alerts/intermittent-noise-breaks-through`, `spec: parent-alerts/short-noise-keeps-the-pause`, `spec: parent-alerts/no-reports-are-not-quiet-failure`, `spec: parent-alerts/link-loss-ends-the-pause-failure`. Commit.
 - [ ] 3.4 Red then green: soft window (`SetSoftAlert`, `SoftWindowOpened`, `RestoreSoftWindow`); `spec: parent-alerts/leaving-the-room-after-a-nap`, `spec: parent-alerts/short-noise-stays-gentle`, `spec: parent-alerts/bursts-count-together`, `spec: parent-alerts/window-over`, `spec: parent-alerts/only-a-quiet-end-opens-the-window`, `spec: parent-alerts/delays-never-add-up`, `spec: parent-alerts/window-survives-a-restart`, `spec: parent-alerts/switched-off`, `spec: parent-alerts/window-set-to-5-minutes`. Commit.
 - [ ] 3.5 Red then green: fault alerts unaffected by setting and pause; `spec: parent-alerts/connection-lost-during-a-pause-failure`, `spec: parent-alerts/connection-lost-with-a-screen-only-setting-failure`, `spec: parent-alerts/baby-battery-critical-during-a-pause-failure`. Commit.
@@ -35,7 +37,7 @@
 
 ## 5. Android: pause, sequence, output, notifications
 
-- [ ] 5.1 Red then green: `spec: parent-alerts/monitor-view-during-a-pause`, `spec: parent-alerts/banner-sentence-names-the-time`, `spec: parent-alerts/pause-from-the-notification`, `spec: parent-alerts/four-notices-at-once`, `spec: parent-alerts/listening-while-paused`, `spec: parent-alerts/undo-stays-longer-with-a-screen-reader`. The platform renders core events; no timers for safety logic. Commit.
+- [ ] 5.1 Red then green: `spec: parent-alerts/monitor-view-during-a-pause`, `spec: parent-alerts/banner-sentence-names-the-time`, `spec: parent-alerts/pause-from-the-notification`, `spec: parent-alerts/four-notices-at-once`, `spec: parent-alerts/listening-while-paused`, `spec: parent-alerts/undo-stays-longer-with-a-screen-reader`. The platform renders core events; no timers for safety logic; delete the platform `STILL_LOUD_MS`. Commit.
 - [ ] 5.2 Red then green: tone then live audio at the step gain; the screen stays on and the wake lock is released at the end; `spec: parent-alerts/screen-stays-on-for-the-whole-alert`, `spec: parent-alerts/wake-lock-released-at-the-alert-end`. Commit.
 - [ ] 5.3 Red then green: output routing and readiness; `spec: parent-alerts/headphones-are-the-output`, `spec: parent-alerts/bluetooth-speaker-is-named-not-called-headphones`, `spec: parent-alerts/usb-audio-is-the-output`, `spec: parent-alerts/headphones-disconnect`, `spec: parent-alerts/bluetooth-disconnects`, `spec: parent-alerts/device-name-stays-out-of-logs-and-messages`, `spec: parent-alerts/web-makes-no-route-claim`, `spec: parent-alerts/low-alarm-volume`, `spec: parent-alerts/silent-mode-and-do-not-disturb`. Commit.
 - [ ] 5.4 Red then green: `spec: parent-alerts/unreacted-event-leaves-a-notification`, `spec: parent-alerts/reacted-event-leaves-none`, `spec: parent-alerts/flash-on-an-alert`. Commit.
