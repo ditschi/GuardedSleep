@@ -146,7 +146,7 @@ While "Classify noise" is on, one model (with its classification head if one shi
 
 #### Scenario: One model ships
 
-- **WHEN** the dev build is built
+- **WHEN** the dev build is built with the sound engine and the model fetched
 - **THEN** it contains one model, the winner of the host comparison, and a classification head only if that head beat the zero-shot groups on the host test set
 
 ### Requirement: Release builds contain no classifier

@@ -38,7 +38,7 @@ See proposal.md (Why) and the delta spec `sound-classification`. Facts that shap
 
 ### 1. Crates and layers
 
-- `crates/guardedsleep-sound` (library, `forbid(unsafe_code)`, sans-IO). It holds:
+- `crates/guardedsleep-sound` (library, `forbid(unsafe_code)`, no I/O of its own; tract pulls rayon and getrandom, so the sans-IO bans of `deny.core.toml` stay on core and relay only). It holds:
   - the log-mel front end (rustfft);
   - the rational resampler;
   - the tract model runner;
@@ -46,7 +46,7 @@ See proposal.md (Why) and the delta spec `sound-classification`. Facts that shap
   - linear head inference;
   - a `Collector` state machine that turns RMS samples into loud periods using the core's `GateObserver` (decision 2).
 - `crates/guardedsleep-sound-ffi`: the UniFFI façade, built as `libguardedsleep_sound.so`. Only the dev APK packages it.
-- `tools/sound-lab`: the host binary (`prep`, `eval`, `train`, `bench`). It is not shipped. Tool-only dependencies (`hound`, `serde_json`, `clap` where already in the lockfile) are allowed here.
+- `tools/sound-lab`: the host binary (`eval`, `train`, `bench`) plus `prep.sh` (curl and unzip, fetching only the listed classes per file from the HF mirror, at most 400 clips per class, about 2 GB in `~/.cache/guardedsleep/sound-lab`). It is not shipped. Tool-only dependencies: `hound` (new, WAV reading), `serde_json` and `clap` (already in the lockfile).
 - Layers:
   - Core stays sans-IO and gains no dependency.
   - The sound crate depends on core; core never depends on it.
@@ -91,7 +91,7 @@ Privacy: no I/O in the sound crate; files and keys live in the platform.
 - Kotlin keeps a ring buffer of raw capture PCM: max hold (`MAX_NOISE_HOLD_MS`) + 2 s lead-in + 30 s, about 4 MB at 48 kHz. It exists only while "Classify noise" is on.
 - `CaptureTap` gets one optional sink, called after the RMS measurement and before the probe-tone mix, so the sink sees the same audio the gate measured. Without a sink it does exactly what it does today.
 - The 10 Hz RMS samples go to the `Collector` through the sound bindings (cheap scalar calls).
-- When the collector reports a finished loud period (quiet, or the 30 s cap), Kotlin copies the period's PCM, starting at loud time − hold − 2 s, and makes one FFI call on a background thread. Rust returns:
+- When the collector reports a finished loud period (quiet, or the 30 s cap), Kotlin copies the period's PCM, starting at the stretch start − 2 s (from `GateObserver`), and makes one FFI call on a background thread. Rust returns:
   - the 32 kHz PCM for the snippet;
   - the scores: top 10, groups, head groups, and inference ms.
 - No FFI call ever runs on the audio thread.
@@ -110,7 +110,18 @@ Alternative: ring buffer in Rust. That puts an FFI call on the audio thread 100 
 - **Metric:** choose the baby/child threshold on validation for a recall ≥ 0.98. On test, report the child recall and the share of non-child loud clips held back. The winner is the best held-back share on test whose child recall stays ≥ 0.98. Ties go to lower phone latency.
 - A head ships only if it beats its own model's zero-shot groups on test.
 - **Zero-shot groups** take the **maximum** of their AudioSet class scores. A sum can exceed 1 and counts correlated classes twice (D2).
+- If no model reaches child recall ≥ 0.98 on test, the winner is the model with the highest child recall, and the report says so (D14). The dev APK is for collecting either way. The test child set must hold at least 100 clips; otherwise the report marks the numbers as indicative.
+- After a cap, the snippet and the scores cover the first 30 s. The entry is written at the quiet edge with the duration of the whole loud period. No second period opens before quiet (D13).
 - Only the winner (model file plus an optional head JSON) goes into the dev APK.
+- Pinned model files (fetched by `scripts/sound-model.sh`, host-tested 2026-12-05):
+
+  | Model    | URL                                                                                                   | SHA-256                                                            |
+  | -------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+  | ced-tiny | `https://huggingface.co/k2-fsa/sherpa-onnx-ced-tiny-audio-tagging-2024-04-19/resolve/main/model.onnx` | `afe72c1243ec84157d12231e4ea15152a7b438273f6eb06d260fac3e4dd2a4df` |
+  | ced-mini | `https://huggingface.co/k2-fsa/sherpa-onnx-ced-mini-audio-tagging-2024-04-19/resolve/main/model.onnx` | `d420f8b05b7850d9b5cdbffd944d5fff6dad5c9942c6be232a3230db42d757b8` |
+  | yamnet   | `https://huggingface.co/jafet21/yamnetonnx/resolve/main/yamnet.onnx`                                  | `04e27fca08e7a3aea2630d1a63a51e6b437c803e0ff6e26399f80870ac251dda` |
+
+  The label CSVs sit next to the models and are pinned by the script the same way.
 
 ### 5. Android placement
 
