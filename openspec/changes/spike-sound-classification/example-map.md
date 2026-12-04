@@ -2,7 +2,7 @@
 
 Session with the owner on 2026-12-05 (chat, two rounds). Every example below uses values the owner gave or accepted; where the owner changed a proposal, the question says so.
 
-Terms: **dev build** is the debug build `org.guardedsleep.app.dev`; **developer settings** is a section of Settings that only the dev build shows; **loud period** is the time from the noise gate turning loud to it turning quiet; **report entry** is the metadata and model scores of one loud period, without audio; **snippet** is the audio of one loud period; **zero-shot groups** are group scores summed from the model's own AudioSet classes; **head groups** are the scores of the classification head trained for this spike.
+Terms: **dev build** is the debug build `org.guardedsleep.app.dev`; **developer settings** is a section of Settings that only the dev build shows; **loud period** is the time from the noise gate turning loud to it turning quiet; **report entry** is the metadata and model scores of one loud period, without audio; **snippet** is the audio of one loud period; **zero-shot groups** are group scores taken as the maximum of the model's own AudioSet class scores in each group (D2 in tasks.md); **head groups** are the scores of the classification head trained for this spike.
 
 ## Rule: Both switches are off until the developer turns them on in the developer settings of the dev build.
 
