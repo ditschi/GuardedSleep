@@ -17,7 +17,8 @@ enum class Preset(val slug: String, val setting: AlertSettingUi) {
     SOUND_AND_VIBRATION("sound_and_vibration", plans(vibration = NOW, sound = NOW)),
     VIBRATE_FIRST("vibrate_first", plans(vibration = NOW, sound = after(60_000))),
     SCREEN_AND_SOUND("screen_and_sound", plans(vibration = OFF, sound = NOW)),
-    VIBRATE_ONLY("vibrate_only", plans(vibration = NOW, sound = OFF));
+    VIBRATE_ONLY("vibrate_only", plans(vibration = NOW, sound = OFF)),
+    SCREEN_ONLY("screen_only", plans(vibration = OFF, sound = OFF));
 
     val optionTag: String
         get() = "alert_setting_option_$slug"
@@ -25,6 +26,22 @@ enum class Preset(val slug: String, val setting: AlertSettingUi) {
     /** A setting without sound is risky (`parent-alerts` "Risky setting warning"). */
     val risky: Boolean
         get() = !setting.sound.on
+}
+
+/** A choice of a Custom control; the id is `alert_custom_<channel>_<slug>` (design.md). */
+enum class CustomChoice(val slug: String, val plan: ChannelPlanUi) {
+    OFF("off", ChannelPlanUi(on = false, delayMs = 0)),
+    NOW("now", ChannelPlanUi(on = true, delayMs = 0)),
+    AFTER_30("after_30", ChannelPlanUi(on = true, delayMs = 30_000)),
+    AFTER_60("after_60", ChannelPlanUi(on = true, delayMs = 60_000)),
+}
+
+/** The two Custom controls. */
+enum class CustomChannel(val slug: String) {
+    VIBRATION("vibration"),
+    SOUND("sound");
+
+    fun choiceTag(choice: CustomChoice) = "alert_custom_${slug}_${choice.slug}"
 }
 
 private val NOW = ChannelPlanUi(on = true, delayMs = 0)
@@ -71,6 +88,26 @@ fun JourneyHost.parentChoosesTheDefault(preset: Preset) {
     parentPicksTheDefault(preset)
     if (preset.risky) parentConfirmsTheRiskyDefault()
     parentLeavesTheSettings()
+}
+
+/** The parent opens Custom in the default picker of Settings > Alerts (the two controls show). */
+fun JourneyHost.parentOpensCustomInTheDefaultPicker() {
+    parentOpensTheAlertSettings()
+    awaitShown(Device.PARENT, "alert_setting_option_custom")
+    tap(Device.PARENT, "alert_setting_option_custom")
+    awaitShown(Device.PARENT, "alert_custom_sound")
+}
+
+/** The parent sets one Custom control to [choice]. */
+fun JourneyHost.parentSets(channel: CustomChannel, choice: CustomChoice) {
+    awaitShown(Device.PARENT, channel.choiceTag(choice))
+    tap(Device.PARENT, channel.choiceTag(choice))
+}
+
+/** The parent saves the Custom setting (`alert_custom_save`). */
+fun JourneyHost.parentSavesTheCustomSetting() {
+    awaitShown(Device.PARENT, "alert_custom_save")
+    tap(Device.PARENT, "alert_custom_save")
 }
 
 // ---- Given / When: the monitor ------------------------------------------------------------------
@@ -141,3 +178,22 @@ fun JourneyHost.parentSeesStateLine(): String {
     awaitShown(Device.PARENT, "alert_state_line")
     return text(Device.PARENT, "alert_state_line")
 }
+
+/** The tags of the choices a Custom control offers, in no order. */
+fun JourneyHost.customChoicesOf(channel: CustomChannel): Set<String> =
+    tagsOn(Device.PARENT).filter { it.startsWith("alert_custom_${channel.slug}_") }.toSet()
+
+/** The default stored on the parent phone is [setting] (for a Custom setting). */
+fun JourneyHost.storedDefaultIsSetting(setting: AlertSettingUi) =
+    org.junit.Assert.assertEquals(
+        "the default stored on the parent phone",
+        setting,
+        phones.parent.settings.value.defaultAlertSetting,
+    )
+
+/** The warning of [preset] is stored as seen on the parent phone. */
+fun JourneyHost.warningIsAcknowledged(preset: Preset) =
+    org.junit.Assert.assertTrue(
+        "the warning of ${preset.slug} is stored as seen",
+        preset.setting in phones.parent.settings.value.acknowledgedRiskyWarnings,
+    )

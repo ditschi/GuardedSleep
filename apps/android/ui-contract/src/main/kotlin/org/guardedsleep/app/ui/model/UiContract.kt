@@ -503,6 +503,11 @@ data class SettingsState(
      * alert setting"). Stays on this device. Sound and vibration is the built-in default.
      */
     val defaultAlertSetting: AlertSettingUi = AlertSettingUi.SOUND_AND_VIBRATION,
+    /**
+     * Parent: the risky settings whose warning the parent has seen (`parent-alerts` "Risky setting
+     * warning": once per setting, not at every start). Stays on this device.
+     */
+    val acknowledgedRiskyWarnings: Set<AlertSettingUi> = emptySet(),
     val discreetEscalation: DiscreetEscalation = DiscreetEscalation.TWO_MINUTES,
     val alertGainPct: Int = 100,
     val silenceWhileMonitoring: Boolean = true,

@@ -1,6 +1,8 @@
 package org.guardedsleep.app.journey
 
+import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -126,6 +128,90 @@ class AlertSettingJourneyTest : JourneyHost() {
         coreRunsTheSetting(Preset.SOUND_AND_VIBRATION)
         assertEquals(1, phones.parentFullNoiseAlerts)
         assertTrue(phones.parent.parent.value.noiseAlertActive)
+    }
+
+    // spec: parent-alerts/no-delay-beyond-1-minute
+    @Test
+    fun theSoundControlOfCustomOffersOffNowAfter30AndAfter1Minute() {
+        firstRunAndPair()
+        stopMonitoring(Device.PARENT)
+
+        parentOpensCustomInTheDefaultPicker()
+
+        assertEquals(
+            "the choices of the Sound control",
+            CustomChoice.entries.map { CustomChannel.SOUND.choiceTag(it) }.toSet(),
+            customChoicesOf(CustomChannel.SOUND),
+        )
+    }
+
+    // spec: parent-alerts/both-delayed-is-refused-failure
+    @Test
+    fun aCustomSettingWithBothChannelsDelayedCannotBeSaved() {
+        firstRunAndPair()
+        stopMonitoring(Device.PARENT)
+        parentOpensCustomInTheDefaultPicker()
+
+        parentSets(CustomChannel.VIBRATION, CustomChoice.AFTER_30)
+        parentSets(CustomChannel.SOUND, CustomChoice.AFTER_60)
+
+        awaitShown(Device.PARENT, "alert_custom_save")
+        assertFalse("the save is disabled", isEnabled(Device.PARENT, "alert_custom_save"))
+        storedDefaultIs(Preset.SOUND_AND_VIBRATION)
+
+        // One channel Now makes the setting valid and it is saved as set.
+        parentSets(CustomChannel.SOUND, CustomChoice.NOW)
+        assertTrue("the save is enabled", isEnabled(Device.PARENT, "alert_custom_save"))
+        parentSavesTheCustomSetting()
+        storedDefaultIsSetting(
+            AlertSettingUi(CustomChoice.AFTER_30.plan, CustomChoice.NOW.plan)
+        )
+    }
+
+    // spec: parent-alerts/custom-with-sound-off-warns
+    @Test
+    fun settingSoundToOffInCustomShowsTheRiskyWarning() {
+        firstRunAndPair()
+        stopMonitoring(Device.PARENT)
+        parentOpensCustomInTheDefaultPicker()
+        assertNotShown(Device.PARENT, "alert_risky_warning")
+
+        parentSets(CustomChannel.VIBRATION, CustomChoice.NOW)
+        parentSets(CustomChannel.SOUND, CustomChoice.OFF)
+
+        awaitShown(Device.PARENT, "alert_risky_warning")
+    }
+
+    // spec: parent-alerts/vibrate-only-warns
+    @Test
+    fun choosingVibrateOnlyForTheFirstTimeShowsTheWarningAndTheChoiceStands() {
+        firstRunAndPair()
+
+        parentSwitchesInTwoTaps(Preset.VIBRATE_ONLY)
+
+        awaitShown(Device.PARENT, "alert_risky_warning")
+        // The warning does not block: the choice is made.
+        coreRunsTheSetting(Preset.VIBRATE_ONLY)
+    }
+
+    // spec: parent-alerts/warning-not-repeated-at-the-start-failure
+    @Test
+    fun aWarningThatWasSeenIsNotShownAgainAtTheStart() {
+        firstRunAndPair()
+        stopMonitoring(Device.PARENT)
+        parentChoosesTheDefault(Preset.SCREEN_ONLY) // the warning is shown and confirmed
+        warningIsAcknowledged(Preset.SCREEN_ONLY)
+
+        parentStartsMonitoringNextDay()
+        awaitConnected()
+
+        coreRunsTheSetting(Preset.SCREEN_ONLY)
+        assertNotShown(Device.PARENT, "alert_risky_warning")
+        // Once per setting: the quick switch to the same setting does not warn again either.
+        parentSwitchesInTwoTaps(Preset.SOUND_AND_VIBRATION)
+        parentSwitchesInTwoTaps(Preset.SCREEN_ONLY)
+        coreRunsTheSetting(Preset.SCREEN_ONLY)
+        assertNotShown(Device.PARENT, "alert_risky_warning")
     }
 
     private fun assertFalse_riskyChipShown() =
