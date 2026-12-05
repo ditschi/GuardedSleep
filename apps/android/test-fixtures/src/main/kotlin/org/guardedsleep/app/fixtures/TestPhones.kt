@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.link.MonitorHost
 import org.guardedsleep.app.link.NetworkWatcher
@@ -32,7 +33,7 @@ import org.guardedsleep.app.ui.model.Role
  *
  * Nothing moves until the test thread calls [advance].
  */
-class TestPhones private constructor(dir: File) {
+class TestPhones private constructor(dir: File, private val babyDevSound: DevSoundHook?) {
     private val scheduler = ManualScheduler()
     private val net = FakeNet(scheduler)
     private val babyMedia = CopyOnWriteArrayList<FakeMedia>()
@@ -116,6 +117,7 @@ class TestPhones private constructor(dir: File) {
                                     plugged = role != Role.BABY || babyPlugged,
                                 )
                         },
+                    devSound = babyDevSound.takeIf { role == Role.BABY },
                     deviceName = { "Test ${role.name.lowercase()} phone" },
                     host =
                         object : MonitorHost {
@@ -315,7 +317,12 @@ class TestPhones private constructor(dir: File) {
     }
 
     companion object {
-        fun create(dir: File): TestPhones = TestPhones(dir)
+        /**
+         * [babyDevSound]: the dev-only sound collector hook of the baby (null: none, as in
+         * release).
+         */
+        fun create(dir: File, babyDevSound: DevSoundHook? = null): TestPhones =
+            TestPhones(dir, babyDevSound)
 
         private const val PSK_BYTES = 32
         private const val BABY_SEED = 0x6275_6279L

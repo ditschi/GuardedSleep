@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const script = join(root, "scripts", "poc", "release-check.sh");
+
+// spec: sound-classification/alpha-apk-has-no-model-and-no-sound-library
+// Builds a fake APK (a zip) with the given entries; the check only looks at the listing here
+// (RELEASE_CHECK_LISTING_ONLY), so the entries are empty files.
+function fakeApk(entries, contents = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "release-check-"));
+  const stage = join(dir, "stage");
+  for (const e of entries) {
+    mkdirSync(dirname(join(stage, e)), { recursive: true });
+    writeFileSync(join(stage, e), contents[e] ?? "x");
+  }
+  const apk = join(dir, "fake.apk");
+  const zipped = spawnSync("python3", [
+    "-c",
+    "import sys,zipfile,os\nz=zipfile.ZipFile(sys.argv[1],'w')\nfor d,_,fs in os.walk(sys.argv[2]):\n for f in fs:\n  p=os.path.join(d,f); z.write(p,os.path.relpath(p,sys.argv[2]))\nz.close()",
+    apk,
+    stage,
+  ]);
+  assert.equal(zipped.status, 0, String(zipped.stderr));
+  return apk;
+}
+
+function check(entries, contents = {}, listingOnly = "1") {
+  return spawnSync("bash", [script], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      RELEASE_APK: fakeApk(entries, contents),
+      RELEASE_CHECK_LISTING_ONLY: listingOnly,
+    },
+  });
+}
+
+test("a clean listing passes", () => {
+  const r = check(["classes.dex", "lib/arm64-v8a/libjnidispatch.so", "assets/fonts/a.ttf"]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+});
+
+test("the sound library fails the check", () => {
+  const r = check(["classes.dex", "lib/arm64-v8a/libguardedsleep_sound.so"]);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stdout, /libguardedsleep_sound\.so/);
+});
+
+test("a model file fails the check", () => {
+  const r = check(["classes.dex", "assets/x.onnx"]);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stdout, /x\.onnx/);
+});
+
+test("the sound assets folder fails the check", () => {
+  const r = check(["classes.dex", "assets/sound/head.json"]);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stdout, /assets\/sound\//);
+});
+
+test("any file under assets/sound fails the check, whatever the extension", () => {
+  const r = check(["classes.dex", "assets/sound/head.bin"]);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stdout, /assets\/sound\/head\.bin/);
+});
+
+// Full run (dex scan): the listing-only switch is off.
+const dex = (cls) => `dex\n035\0L${cls};\0`;
+// The script reads permissions as UTF-16LE strings from the binary manifest; one allowed name keeps the scan non-empty.
+const manifest = Buffer.from("android.permission.ACCESS_NETWORK_STATE\0", "utf16le");
+
+for (const cls of ["DevSound", "NativeSoundEngine", "DevSoundStore"]) {
+  test(`the ${cls} class in the dex fails the check`, () => {
+    const r = check(
+      ["classes.dex", "AndroidManifest.xml"],
+      {
+        "classes.dex": dex(`org/guardedsleep/app/devsound/${cls}`),
+        "AndroidManifest.xml": manifest,
+      },
+      "",
+    );
+    assert.notEqual(r.status, 0);
+    assert.match(r.stdout, new RegExp(`Lorg/guardedsleep/app/devsound/${cls};`));
+  });
+}
+
+test("the shared DevSoundHook interface in the dex is allowed", () => {
+  const r = check(
+    ["classes.dex", "AndroidManifest.xml"],
+    {
+      "classes.dex": dex("org/guardedsleep/app/devsound/DevSoundHook"),
+      "AndroidManifest.xml": manifest,
+    },
+    "",
+  );
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+});

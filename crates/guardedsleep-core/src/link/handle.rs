@@ -192,7 +192,9 @@ impl Link {
             LinkInput::SetSnooze { until_ms } => self.on_set_snooze(until_ms),
             LinkInput::SetNoiseEscalation { after_ms } => self.on_set_noise_escalation(after_ms),
             LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
-            LinkInput::RequestQuiet => self.send_app(&DataMessage::QuietRequest, out),
+            LinkInput::RequestQuiet => {
+                self.send_app(&DataMessage::QuietRequest, out);
+            }
             _ => probe::ignored(Group::Parent),
         }
     }

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import org.guardedsleep.app.alerts.AlertSink
 import org.guardedsleep.app.config.DebugOptions
 import org.guardedsleep.app.config.PairingPolicy
+import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.MediaEngine
@@ -34,6 +35,7 @@ import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.ConnectionId
+import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.PairingError
 import org.guardedsleep.app.ui.model.PairingPhase
@@ -89,7 +91,13 @@ class LinkController(
     private val turnIo: ExecutorService = Executors.newSingleThreadExecutor { r ->
         Thread(r, "gs-turn-io").apply { isDaemon = true }
     },
+    /** Dev builds: the sound collector (`spike-sound-classification`); null in release builds. */
+    private val devSound: DevSoundHook? = null,
 ) : AppController {
+    private val devSoundRelay = DevSoundRelay(devSound)
+
+    override val devSettings: DevSettings? = devSoundRelay.settings
+
     private val _app = MutableStateFlow(AppState())
 
     // Declared before `init`, which already publishes the app state.
@@ -617,6 +625,7 @@ class LinkController(
         val s = _settings.value
         val config =
             buildLinkConfig(spec, s, if (role == Role.PARENT) deviceName() else "", newSeed())
+        devSoundRelay.runStarting(role, config)
         val r =
             Run(
                 ++runCounter,
@@ -772,6 +781,8 @@ class LinkController(
 
             override val babyModel: BabyModel
                 get() = this@LinkController.babyModel
+
+            override val devSound = devSoundRelay
 
             override fun isCurrent(r: Run) = run === r
 

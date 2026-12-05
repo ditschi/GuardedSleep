@@ -40,6 +40,8 @@ WORKDIR /app
 FROM chef AS planner
 COPY Cargo.toml Cargo.lock ./
 COPY crates crates
+# A workspace member outside crates/; cargo reads every member manifest (spike-sound-classification D45).
+COPY tools/sound-lab tools/sound-lab
 RUN cargo chef prepare --recipe-path recipe.json
 
 # --- builder: dependencies first (cached layer), then the server ---
@@ -48,6 +50,8 @@ COPY --from=planner /app/recipe.json recipe.json
 RUN cargo chef cook --release --locked --recipe-path recipe.json -p guardedsleep-server
 COPY Cargo.toml Cargo.lock ./
 COPY crates crates
+# A workspace member outside crates/; cargo reads every member manifest (spike-sound-classification D45).
+COPY tools/sound-lab tools/sound-lab
 RUN cargo build --release --locked -p guardedsleep-server
 
 # --- runtime: no shell, no package manager, non-root (uid 65532) ---

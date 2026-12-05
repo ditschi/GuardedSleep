@@ -86,6 +86,8 @@ gate:
   - "scripts/lib/**"
   - "scripts/poc/**"
   - "scripts/dev-fdroid-repo.sh"
+  - "scripts/sound-model.sh"
+  - "tools/sound-notice/**"
   - "tools/fdroid/**"
   - "tools/poc-images.env"
   - "docker/android-native-build/**"

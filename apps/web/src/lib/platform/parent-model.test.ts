@@ -259,6 +259,7 @@ describe("events", () => {
   it("noise_gate_changed, status and failed leave the parent state alone", () => {
     const before = t.state;
     t.event({ type: "noise_gate_changed", threshold: 0.3, hold_ms: 2000 });
+    t.event({ type: "noise_alert_sent", rms: 0.2 });
     t.event({ type: "failed", reason: "x" });
     t.event({ type: "status", status: status("connected") });
     expect(t.state).toEqual(before);

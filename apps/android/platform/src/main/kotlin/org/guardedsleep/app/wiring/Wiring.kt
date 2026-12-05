@@ -3,6 +3,7 @@ package org.guardedsleep.app.wiring
 import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
+import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.settings.SettingsRepository
 
@@ -33,6 +34,10 @@ interface PlatformServices {
     val settings: SettingsRepository
     val controller: LinkController
     val entryPoints: EntryPoints
+
+    /** Dev builds only (`spike-sound-classification`); null in alpha and release builds. */
+    val devSound: DevSoundHook?
+        get() = null
 }
 
 /** Implemented by the `Application` class of the `app` module. */

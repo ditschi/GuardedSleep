@@ -156,6 +156,8 @@ export class ParentModel {
     // core's escalation event never comes; the browser always plays the child's audio.
     noise_escalated: () => {},
     noise_gate_changed: () => {},
+    // Baby-side notice that the core sent a noise event; the parent has its own noise_alert.
+    noise_alert_sent: () => {},
     status: () => {},
     failed: () => {},
     parent_pinned: () => {},

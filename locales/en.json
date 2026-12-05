@@ -23,6 +23,17 @@
   "native": {
     "appName": "GuardedSleep",
     "appNameDev": "GuardedSleep Dev",
+    "dev": {
+      "title": "Developer: sound classification",
+      "classify": "Classify noise (report only)",
+      "keepAudio": "Keep audio snippets",
+      "export": "Export",
+      "delete": "Delete collected data",
+      "modelMissing": "This build has no sound model: classifying is unavailable.",
+      "counts": "Stored: {entries} reports, {snippets} snippets",
+      "exported": "Exported to the app's files folder (deleted after 24 h).",
+      "notifLine": "Dev: classifying noise"
+    },
     "notif": {
       "appTitle": "GuardedSleep",
       "silenceRuleName": "GuardedSleep",

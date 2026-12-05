@@ -1,0 +1,21 @@
+[package]
+name = "guardedsleep-sound-ffi"
+version = "0.0.1"
+description = "UniFFI facade over guardedsleep-sound; packaged by the dev APK only (spike-sound-classification)"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# `cdylib` is libguardedsleep_sound.so; `lib` lets clippy and tests see the crate.
+[lib]
+name = "guardedsleep_sound"
+crate-type = ["lib", "cdylib"]
+# The lib shares its name with the crate it wraps (the .so name), so the dependency is renamed to
+# `sound` below; otherwise rustdoc (`cargo test --doc`) sees two `guardedsleep_sound` candidates.
+
+[dependencies]
+sound = { package = "guardedsleep-sound", path = "../guardedsleep-sound" }
+uniffi = { version = "=0.32.2" }
+
+[lints]
+workspace = true

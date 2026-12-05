@@ -293,11 +293,12 @@ impl Link {
         }
     }
 
-    /// Sends one application message over the live attempt's DataChannel.
-    pub(super) fn send_app(&self, msg: &DataMessage, out: &mut Vec<LinkAction>) {
+    /// Sends one application message over the live attempt's DataChannel. True if it was handed
+    /// to the attempt, false if it was dropped.
+    pub(super) fn send_app(&self, msg: &DataMessage, out: &mut Vec<LinkAction>) -> bool {
         // Nothing but the acknowledgement goes to an attempt whose parent is not proven yet.
         if self.trust.proof_due.is_some() && !is_proof_message(msg) {
-            return;
+            return false;
         }
         if let Some(live) = self.flow.live.as_ref()
             && live.attempt.encode_app_message(msg).is_some()
@@ -306,6 +307,21 @@ impl Link {
                 attempt: live.attempt.handle(),
                 text: encode_data_message(msg),
             });
+            return true;
+        }
+        false
+    }
+
+    /// Baby: sends a live (not probe) noise alert and, only if it was handed to a trusted attempt,
+    /// tells the platform with `NoiseAlertSent`.
+    pub(super) fn send_noise_alert(&self, rms: f64, out: &mut Vec<LinkAction>) {
+        let msg = DataMessage::NoiseAlert {
+            rms,
+            t: self.now as f64,
+            probe: false,
+        };
+        if self.send_app(&msg, out) {
+            emit(out, LinkEvent::NoiseAlertSent { rms });
         }
     }
 }

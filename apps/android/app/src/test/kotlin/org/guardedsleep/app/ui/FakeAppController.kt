@@ -13,6 +13,7 @@ import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
+import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.LocalInstant
 import org.guardedsleep.app.ui.model.NightSchedule
@@ -42,6 +43,8 @@ class FakeAppController(
     val babyFlow = MutableStateFlow(baby)
     val pairingFlow = MutableStateFlow(pairing)
     val calls = mutableListOf<String>()
+
+    override val devSettings: DevSettings? = null
 
     override val app: StateFlow<AppState>
         get() = appFlow
