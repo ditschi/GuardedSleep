@@ -4,7 +4,7 @@
 
 ### Requirement: The browser connection row
 
-After a pairing is verified, the web client SHALL show its one in-memory connection in the same row as Android, with a Rename (pencil) and a Forget (trash) button of at least 48 × 48 dp that name the connection, the same dialogs, and no "Connect automatically" menu. The trash of the connection in use SHALL open the "In use now. Stop monitoring to forget it." dialog. While monitoring, the monitor's More entry "Rename this connection" SHALL rename it. Names SHALL stay in memory only.
+After a pairing is verified, the web client SHALL show its one in-memory connection in the same row as Android, with a Rename (pencil) and a Forget (trash) button of at least 48 × 48 dp that name the connection, the same dialogs, and no "Connect automatically" menu. The role screen with the row is shown only while not monitoring. While monitoring, the monitor's More entry "Rename this connection" SHALL rename it. Names SHALL stay in memory only.
 
 #### Scenario: Rename in the browser
 
@@ -20,11 +20,6 @@ After a pairing is verified, the web client SHALL show its one in-memory connect
 
 - **WHEN** a paired parent web client that is not monitoring taps the trash
 - **THEN** the confirmation opens, and after Forget the pairing is gone and the role screen offers a new connection
-
-#### Scenario: Forget while monitoring in the browser
-
-- **WHEN** a parent web client monitors its connection and taps the trash
-- **THEN** the dialog "In use now. Stop monitoring to forget it." opens and nothing is forgotten
 
 ### Requirement: Name of this device in the browser
 

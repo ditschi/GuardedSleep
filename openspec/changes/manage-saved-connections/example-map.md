@@ -1,6 +1,6 @@
 # Example map
 
-Session (the review additions of 2026-12-02 were confirmed by the owner the same day): owner field test feedback 2026-11-28/29; decisions of 2026-11-29 (cap 5 per role, D1, D3, equal-size confirmations), 2026-12-01 (count line only when full, label without dialog) and 2026-12-02 (all merged-concept proposals confirmed; split into this change and `baby-hub-five-parents`; a parent device is forgotten on the baby device only while it is not connected) and 2026-12-05 (icons in the row, default names, "Name of this device", button labels, web client; the examples marked "owner, 2026-12-05" below) and 2026-12-03 (owner sign-off on the round-2 points: "Not monitored" in Settings, the baby-side dialog saying the parent is not told, a stale forget dialog forgets nothing, the orange state opens the troubleshooter). Owner answers of 2026-12-06 (Settings › Connections removed, nothing manages a non-active connection at night, the baby name outside the MAC, both messages carry the name) are marked "confirmed (owner, 2026-12-06)". Owner answers of 2026-12-05 (M1 to M8: Settings is read-only, rename of the connection in use from the monitor's More sheet, the name step and the setting on both roles, the baby sends its device name, defaults) are marked "confirmed (owner, 2026-12-05)". The baby role's examples with 5 saved parent devices and two connected moved to `baby-hub-five-parents`.
+Session (the review additions of 2026-12-02 were confirmed by the owner the same day): owner field test feedback 2026-11-28/29; decisions of 2026-11-29 (cap 5 per role, D1, D3, equal-size confirmations), 2026-12-01 (count line only when full, label without dialog) and 2026-12-02 (all merged-concept proposals confirmed; split into this change and `baby-hub-five-parents`; a parent device is forgotten on the baby device only while it is not connected) and 2026-12-05 (icons in the row, default names, "Name of this device", button labels, web client; the examples marked "owner, 2026-12-05" below) and 2026-12-03 (owner sign-off on the round-2 points: "Not monitored" in Settings, the baby-side dialog saying the parent is not told, a stale forget dialog forgets nothing, the orange state opens the troubleshooter). Owner answers of 2026-12-06 (Settings › Connections removed, nothing manages a non-active connection at night, the baby name outside the MAC, both messages carry the name) are marked "confirmed (owner, 2026-12-06)"; planner inferences are marked "planner statement". Owner answers of 2026-12-05 (M1 to M8: Settings is read-only, rename of the connection in use from the monitor's More sheet, the name step and the setting on both roles, the baby sends its device name, defaults) are marked "confirmed (owner, 2026-12-05)". The baby role's examples with 5 saved parent devices and two connected moved to `baby-hub-five-parents`.
 
 ## Rule: A parent device keeps up to 5 saved baby devices; a new pairing never replaces one
 
@@ -29,7 +29,8 @@ Revised 2026-12-05 (owner E1, E2, 28.1): the first version's ⋮ sheet (Rename, 
 - confirmed (owner, 2026-12-05): tapping the trash on "Grandma's" opens the forget confirmation; it never forgets on that tap.
 - confirmed (owner, 2026-12-05): the ⋮ on a parent row opens a menu with only "Connect automatically"; the baby device's rows have no ⋮.
 - confirmed: tapping the row itself (not a button) starts "Grandma's" as today.
-- confirmed (owner, 2026-12-06, Q1): there is no Settings › Connections page. The Home list ends with the lost-device hint and "Forget all connections"; Home rows show the last-used line and, while monitoring, "In use now" or "Not monitored". Rename and forget do not belong in Settings.
+- confirmed (owner, 2026-12-06, Q1): there is no Settings › Connections page. The Home list ends with the lost-device hint and "Forget all connections". Rename and forget do not belong in Settings.
+- planner statement, not an owner decision: Home is shown only while not monitoring (`Entry.kt:175`), so it has no "In use now" or "Not monitored" state.
 - confirmed (owner, 2026-12-05, M2): while monitoring, the monitor's More sheet has "Rename this connection" for the connection in use only (a session action); no forget is offered anywhere in the monitor.
 - confirmed (owner, 2026-12-05, M2): on the baby device a parent is renamed in its unlocked parent list (`baby-hub-five-parents`); the kiosk screen gets no menu.
 - proposed (design review, owner to confirm): at 360 dp width and 200 % font scale the name wraps, the buttons sit in a strip below the text, and nothing is clipped.
@@ -75,7 +76,7 @@ Kotlin acceptance DSL over TestPhones (sealed record round trip, names after for
 ### Examples
 
 - confirmed (owner, 2026-12-05): a phone never sends its model name (`Build.MODEL`) as device name.
-- confirmed (owner, 2026-12-05, M4, M5): Settings › This device has "Name of this device" on both roles; empty (the default) sends nothing.
+- confirmed (owner, 2026-12-05, M4, M5): a Settings row "Name of this device" on both roles; empty (the default) sends nothing.
 - confirmed (owner, 2026-12-05, M5b): the baby device also sends its own device name to the parent, inside the sealed pairing/verification message like the parent name today; empty means no name, never the model name. This is a protocol change: the core is the source of truth, so the conformance vectors are blessed (design §1b, core slice).
 - confirmed (owner, 2026-12-05, M5b): a baby device named "Nursery" pairs → the parent device saves it as "Nursery".
 - confirmed (owner, 2026-12-05, M5b): a baby device with an empty name, or an old baby device without the field → the parent accepts it and saves "Baby device".
@@ -153,12 +154,8 @@ Kotlin acceptance DSL over TestPhones (sealed record round trip, display, date c
 ### Examples
 
 - confirmed (owner, 2026-12-05, M2): parent monitors "Nursery"; the More sheet offers "Rename this connection" (current connection only); renaming keeps monitoring running. No screen offers to rename or forget another connection during the night (Settings has no Connections page).
-- confirmed (owner, 2026-12-05, "keep the locked behaviour", M2): parent monitors "Nursery"; its trash on the Home row or in the cap sheet opens "In use now. Stop monitoring to forget it." with [Stop monitoring] and [Close] instead of the forget confirmation; Stop opens the existing equal-size stop confirmation; after stopping, the forget confirmation of "Nursery" opens on Home.
-- proposed (design review, owner to confirm): the trash of the connection in use stays enabled and looks like the others; a greyed icon would give no reason.
-- confirmed (failure): no action in the locked dialog stops monitoring without the stop confirmation.
-- confirmed (owner, 2026-12-06, Q1): Home stays reachable while monitoring; its rows show "In use now" and "Not monitored" and the trash of the connection in use opens the locked dialog.
+- planner statement: Home exists only while not monitoring, so the trash of any connection on it opens the forget confirmation; if a session is active when Forget is tapped (dialog opened before), the controller refuses and nothing is deleted (guard).
 - confirmed (owner, 2026-12-05, M2): the monitor offers no forget for the active connection anywhere.
-- confirmed: "Forget all connections" while monitoring → "Stop monitoring first." and nothing is deleted.
 
 ### Questions
 
@@ -195,7 +192,7 @@ Kotlin acceptance DSL over TestPhones.
 - confirmed: on the baby device, trash → "Forget Dad's phone? Dad's phone can no longer listen. To use it again, show a new code." with the same buttons.
 - confirmed: forgetting the default connection adds "Grandma's won't connect automatically any more."
 - confirmed: no undo after Forget.
-- confirmed (failure): the forget dialog of "Grandma's" is open, "Grandma's" starts monitoring meanwhile, and Forget is tapped → nothing is forgotten and the locked dialog opens (round-2 review I2).
+- confirmed (failure): the forget dialog of "Grandma's" is open, "Grandma's" starts monitoring meanwhile, and Forget is tapped → nothing is forgotten the controller refuses and the dialog closes (round-2 review I2).
 - confirmed (owner, 2026-12-06, Q1): the end of the Home connection list shows "To stop a lost device from listening, forget it on the baby device."
 
 ### Questions
@@ -227,12 +224,12 @@ Kotlin acceptance DSL over TestPhones (store and Keystore fake).
 
 ### Examples
 
-- confirmed: parent monitors "Nursery" with "Leo's room" also saved → the monitor screen names "Nursery"; the Home row of "Leo's room" shows "Not monitored" (confirmed, owner, 2026-12-06, Q1: the label lives on the Home row; round-2 review I3).
-- confirmed: while monitoring "Nursery", also while its link is reconnecting, the Home list shows "Leo's room" with "Not monitored" and "Nursery" with "In use now".
+- confirmed: parent monitors "Nursery" with "Leo's room" also saved → the monitor screen names "Nursery" (Home is not shown, so there is no label on the other row).
+- confirmed: while monitoring "Nursery", also while its link is reconnecting, the monitor screen still names "Nursery".
 
 ### Questions
 
-- [x] Is a label enough for the alpha? Yes: "Not monitored" on the rows and the monitored name on the monitor screen, no extra dialog (owner, 2026-12-01).
+- [x] Is a label enough for the alpha? Yes: the monitored name on the monitor screen, no extra dialog (owner, 2026-12-01; the "Not monitored" row label is dropped because Home is not shown while monitoring).
 
 ### Seam
 
@@ -251,5 +248,3 @@ Kotlin acceptance DSL over TestPhones.
 ### Seam
 
 Kotlin acceptance DSL over TestPhones; web: Vitest.
-
-- confirmed (owner, 2026-12-06, Q1): while monitoring, "Forget all connections" at the end of the Home list opens the locked "In use now. Stop monitoring to forget all connections." dialog and deletes nothing.

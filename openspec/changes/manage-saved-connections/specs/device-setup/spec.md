@@ -94,7 +94,7 @@ While not monitoring, the Android baby unit SHALL offer "Set up new connection t
 ### Requirement: Connections read-only while monitoring
 
 **Reason**: Superseded by "Managing connections while monitoring": connections that are not in use can be managed during a night, and only the connection in use is locked (owner, 2026-12-02).
-**Migration**: Settings › Connections is removed; Home stays reachable while monitoring and its row of the connection in use shows "In use now". The monitor still offers no way to switch the connection and none to forget one.
+**Migration**: Settings › Connections is removed. Home is shown only while not monitoring; the monitor offers no way to switch the connection and none to forget one.
 
 ## ADDED Requirements
 
@@ -141,27 +141,17 @@ The cap sheet SHALL say how many baby devices (or parent devices) the device alr
 
 ### Requirement: Managing connections while monitoring
 
-While monitoring, Home SHALL stay reachable and its rows SHALL show "In use now" or "Not monitored". The monitor SHALL offer no way to forget any connection, including the connection in use. Where the trash of the connection in use or "Forget all connections" can be reached (the Home list and the cap sheet), it SHALL open the "In use now. Stop monitoring to forget it." dialog instead of the forget confirmation, and no action in that dialog SHALL stop monitoring without the stop confirmation.
-
-#### Scenario: Home reachable during the night
-
-- **WHEN** the parent opens Home while monitoring "Nursery"
-- **THEN** Home lists the saved connections with their labels and "In use now" on "Nursery"
+While monitoring, the monitor SHALL offer no way to forget any connection; its More sheet SHALL offer only "Rename this connection" for the connection in use. Forgetting a connection means ending monitoring first. The controller SHALL refuse to forget the pairing of an active session.
 
 #### Scenario: No forget offered in the monitor
 
 - **WHEN** the parent opens the More sheet while monitoring "Nursery"
-- **THEN** it has no Forget entry, and "Forget all connections" says "Stop monitoring first." and deletes nothing
+- **THEN** it has no Forget entry
 
-#### Scenario: Connection in use is locked
+#### Scenario: Controller refuses to forget the connection in use (failure guard)
 
-- **WHEN** the parent monitors "Nursery" and taps the trash on "Nursery" in its Home row
-- **THEN** no forget confirmation opens; the dialog "In use now. Stop monitoring to forget it." offers "Stop monitoring" and "Close", and "Nursery" is not forgotten
-
-#### Scenario: Stop from the dialog asks first (failure)
-
-- **WHEN** the parent taps "Stop monitoring" in the dialog of the connection in use
-- **THEN** the stop confirmation opens; monitoring stops only after it is confirmed, and then the forget confirmation of that connection opens on Home
+- **WHEN** a forget of "Nursery" reaches the controller while the parent device monitors "Nursery"
+- **THEN** nothing is deleted and "Nursery" still connects without a scan
 
 ### Requirement: Forget confirmation
 
@@ -170,7 +160,7 @@ Tapping the Forget (trash) button of a connection that may be forgotten SHALL op
 #### Scenario: Dialog outdated at confirm (failure)
 
 - **WHEN** the parent opened the forget dialog of "Grandma's", then started monitoring "Grandma's" from a notification, and taps Forget
-- **THEN** "Grandma's" is not forgotten and the dialog "In use now. Stop monitoring to forget it." opens
+- **THEN** the controller refuses, "Grandma's" is not forgotten and the dialog closes
 
 #### Scenario: Trash never forgets on the first tap
 
@@ -211,7 +201,7 @@ The end of the Home connection list of each role SHALL say "To stop a lost devic
 
 ### Requirement: Forget all at the end of the Home list
 
-"Forget all connections" SHALL be at the end of the Home connection list only, under the lost-device hint, and while monitoring it SHALL open the locked "In use now" dialog instead of the confirmation. One confirmation SHALL name how many baby devices and parent devices are forgotten and say that the other devices still remember this device, with "Keep" and "Forget all" side by side and equal in size, without a press-and-hold step.
+"Forget all connections" SHALL be at the end of the Home connection list only, under the lost-device hint. One confirmation SHALL name how many baby devices and parent devices are forgotten and say that the other devices still remember this device, with "Keep" and "Forget all" side by side and equal in size, without a press-and-hold step.
 
 #### Scenario: Forget all confirmation
 
@@ -244,7 +234,7 @@ After kiosk unlock, the baby unit SHALL allow renaming any saved parent device a
 
 ### Requirement: Name of this device
 
-The Settings › This device of both roles SHALL have a setting "Name of this device" that holds the device name sent to the peer, empty by default. The app SHALL NOT use the phone model or any other system name as the device name. With an empty name nothing SHALL be sent. The setting SHALL say that the name is shown on the other device when a new connection is set up.
+The Settings of both roles SHALL have a row "Name of this device" that holds the device name sent to the peer, empty by default. The app SHALL NOT use the phone model or any other system name as the device name. With an empty name nothing SHALL be sent. The setting SHALL say that the name is shown on the other device when a new connection is set up.
 
 #### Scenario: Phone model is never sent
 
@@ -268,5 +258,5 @@ The Settings › This device of both roles SHALL have a setting "Name of this de
 
 #### Scenario: Both roles have the setting
 
-- **WHEN** a baby unit opens Settings › This device
+- **WHEN** a baby unit opens Settings
 - **THEN** the row "Name of this device" is shown, empty by default

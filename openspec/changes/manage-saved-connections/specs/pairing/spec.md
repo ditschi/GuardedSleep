@@ -151,7 +151,7 @@ Each saved pairing SHALL record the local calendar day on which a monitoring ses
 
 ### Requirement: Forget all connections
 
-The device SHALL offer to forget all saved connections of both roles at once. It SHALL delete every pairing record and its key, including records that cannot be read at that moment, cancel an open invite and snooze, restore Do Not Disturb as a single forget does, and keep the app settings. It SHALL report success only when every record and key is gone. It SHALL NOT run while monitoring.
+The device SHALL offer to forget all saved connections of both roles at once. It SHALL delete every pairing record and its key, including records that cannot be read at that moment, cancel an open invite and snooze, restore Do Not Disturb as a single forget does, and keep the app settings. It SHALL report success only when every record and key is gone. The controller SHALL refuse it while a session is active.
 
 #### Scenario: Device given away
 
@@ -167,8 +167,3 @@ The device SHALL offer to forget all saved connections of both roles at once. It
 
 - **WHEN** one pairing file cannot be deleted while the user forgets all connections
 - **THEN** the device says that not every connection could be forgotten and does not report success
-
-#### Scenario: Forget all while monitoring
-
-- **WHEN** the user tries to forget all connections while monitoring
-- **THEN** the locked "In use now" dialog opens, saying to stop monitoring first, and nothing is deleted

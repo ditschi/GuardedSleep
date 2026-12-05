@@ -7,7 +7,7 @@ Briefs for the `implementer` sub-agent. Every slice starts with a red acceptance
 - [ ] 0.1 `multi-parent-pairings` is merged to `main` and archived, `redesign-calm-ui` is archived, and `alpha-field-test-feedback` 6.9 (equal-weight stop dialog) is merged. Rebase this branch onto `origin/main`. Verify: `openspec validate --all --strict --no-interactive` shows no "Archive would refuse" for this change.
 - [ ] 0.2 The Critical Reviewer runs round 2 on the revised artifacts (the review additions were confirmed by the owner on 2026-12-02). Verify: answers recorded in design.md "Review history"; no open `CRITICAL`.
 - [x] 0.3 The owner answered the open questions of round 5 on 2026-12-05 (M1 to M8); the examples are confirmed in the example map. Verify: no `proposed` example about Settings, names or the device name remains; the questions marked "default taken" in design "Owner decisions pending" are still open for the owner.
-- [ ] 0.4 Coordinate with `simplify-navigation` (branch `docs/simplify-navigation`): it removed the Connections page, and its More sheet holds end, test alarm and rename this connection ("Rename this connection" is its third entry). Verify: both changes name the entry in their overlap tables, with the test id `monitor_more_rename`.
+- [ ] 0.4 Coordinate with `simplify-navigation` (branch `docs/simplify-navigation`): it removed the Connections page, and its More sheet holds end, test alarm and rename this connection ("Rename this connection" is its third entry); its Settings list also gets the row "Name of this device" on both roles. Verify: both changes name the entry in their overlap tables, with the test id `monitor_more_rename`.
 - [ ] 0.5 `rework-noise-alerting` (PR #152) owns `ParentMonitorSheets.kt` (the More sheet) and `simplify-navigation` edits it too. Slice 5 starts only after both are merged: rebase onto `origin/main` first and re-read `ParentMonitorSheets.kt`. Verify: `git log origin/main -- apps/android/app/src/main/kotlin/org/guardedsleep/app/ui/screens/ParentMonitorSheets.kt` shows the PR #152 commit before work on 5.2 begins.
 
 ## 1. Slice: cap per role, no overwrite
@@ -45,7 +45,7 @@ Scenarios: `device-setup/trash-never-forgets-on-the-first-tap`, `device-setup/fo
   - equal-size buttons, with the same width and height at 100 % and 200 % font scale;
   - the default note;
   - the lost-device hint;
-  - a dialog that is open while its connection starts monitoring forgets nothing and opens the locked dialog;
+  - a dialog that is open while its connection starts monitoring forgets nothing (the controller refuses; `device-setup/dialog-outdated-at-confirm-failure`);
   - DSL: forgetting the only baby pairing restores DND; the other role is kept.
 
   Verify: the planner confirms the failures.
@@ -57,19 +57,17 @@ Scenarios: `device-setup/trash-never-forgets-on-the-first-tap`, `device-setup/fo
 
 Starts after task 0.5 (rebase onto the merged More sheet changes).
 
-Scenarios: `pairing/forgetting-one-connection-leaves-the-others`, `device-setup/home-reachable-during-the-night`, `device-setup/no-forget-offered-in-the-monitor`, `device-setup/rename-entry-is-only-for-the-connection-in-use`, `device-setup/connection-in-use-is-locked`, `device-setup/stop-from-the-dialog-asks-first-failure`.
+Scenarios: `pairing/forgetting-one-connection-leaves-the-others`, `device-setup/no-forget-offered-in-the-monitor`, `device-setup/rename-entry-is-only-for-the-connection-in-use`, `device-setup/controller-refuses-to-forget-the-connection-in-use-failure-guard`.
 
 - [ ] 5.1 Red:
   - DSL test: a parent with "Nursery" and "Grandma's" stops monitoring and forgets "Grandma's", and "Nursery" still connects without a scan.
   - UI journey:
-    - Home opens while monitoring and shows "In use now" on "Nursery" (`device-setup/home-reachable-during-the-night`) and no forget is offered for it;
     - the monitor's More sheet shows `monitor_more_rename` for "Nursery" and no forget entry, and the rename keeps the link up;
-    - the trash of "Nursery" on its Home row opens the locked dialog with "Stop monitoring" and "Close" and no forget confirmation;
-    - "Stop monitoring" opens the stop confirmation; monitoring stops only on confirm, and the forget confirmation of "Nursery" then opens on Home.
+    - controller test: a forget of "Nursery" while its session runs deletes nothing and the pairing still connects without a scan.
 
   Verify: the planner confirms the failures.
 
-- [ ] 5.2 Green: Home reachable while monitoring with the row labels (remove `readOnlyNote`); "Rename this connection" in `ParentMonitorSheets.kt` MoreSheet (`monitor_more_rename`, `native.ui.monitor.renameThis`) opening the shared `RenameDialog`, with `ui-contract` carrying the rename action; the locked dialog (`connection_in_use_dialog`); the one-shot reopen state in `app` for the forget confirmation. Verify: 5.1 green.
+- [ ] 5.2 Green: "Rename this connection" in `ParentMonitorSheets.kt` MoreSheet (`monitor_more_rename`, `native.ui.monitor.renameThis`) opening the shared `RenameDialog`, with `ui-contract` carrying the rename action; the controller guard that refuses to forget the pairing of an active session. Verify: 5.1 green.
 - [ ] 5.3 Commit with the tests green.
 
 ## 6. Slice: a full role is explained
@@ -79,7 +77,7 @@ Scenarios: `device-setup/button-labels`, `device-setup/four-saved`, `device-setu
 - [ ] 6.1 Red: UI journey:
   - the add buttons read "Connect to a new baby device" (parent) and "Set up new connection to parent" (baby);
   - 4 saved: no count line, and the scan opens;
-  - 5 saved: "5 of 5 saved", and the cap sheet opens instead of the scan, sorted least recently used first, with each row's trash and the connection in use opening the locked dialog;
+  - 5 saved: "5 of 5 saved", and the cap sheet opens instead of the scan, sorted least recently used first, with each row's trash opening the forget confirmation;
   - forget "Travel cot" in the cap sheet through the confirmation: "Set up new devices" is enabled, and the scan starts only on tap;
   - baby with 2 saved: "2 of 2 saved", no invite, and a cap sheet that says "show a new code".
 
@@ -105,7 +103,7 @@ Scenarios: `device-setup/forget-a-parent-while-the-baby-device-is-not-monitoring
 
 ## 8. Slice: forget all
 
-Scenarios: `pairing/device-given-away`, `pairing/unreadable-record-deleted-too-failure`, `pairing/deletion-that-fails-is-reported-failure`, `pairing/forget-all-while-monitoring`, `device-setup/forget-all-confirmation`.
+Scenarios: `pairing/device-given-away`, `pairing/unreadable-record-deleted-too-failure`, `pairing/deletion-that-fails-is-reported-failure`, `device-setup/forget-all-confirmation`.
 
 - [ ] 8.1 Red: DSL test with 2 parent and 3 baby pairings:
   - forget all deletes every record file, its `.tmp` sibling, the legacy `pairing.bin` and the Keystore aliases (fake Keystore);
@@ -117,20 +115,20 @@ Scenarios: `pairing/device-given-away`, `pairing/unreadable-record-deleted-too-f
 
   Verify: the planner confirms the failures.
 
-- [ ] 8.2 Green: `RolePairings.forgetAll()` per design §6 (`clear()` and `deleteKey()` return whether the file and alias are gone); `home_forget_all_{role}` at the end of the Home list, opening the locked dialog while monitoring; `dialog_forget_all`. Verify: 8.1 green.
+- [ ] 8.2 Green: `RolePairings.forgetAll()` per design §6 (`clear()` and `deleteKey()` return whether the file and alias are gone); `home_forget_all_{role}` at the end of the Home list, refused by the controller while a session is active; `dialog_forget_all`. Verify: 8.1 green.
 - [ ] 8.3 Commit with the tests green.
 
 ## 8a. Slice: status for forgotten and unmonitored connections
 
-Scenarios: `connection-status/baby-device-forgot-this-parent`, `connection-status/two-children-one-monitored`, `connection-status/not-monitored-while-reconnecting`, `connection-status/not-monitored-on-home-during-the-night-failure-guard`.
+Scenarios: `connection-status/baby-device-forgot-this-parent`, `connection-status/two-children-one-monitored`, `connection-status/monitor-names-the-device-while-reconnecting`.
 
 - [ ] 8a.1 Red:
   - DSL test: the baby device forgot this parent; the parent, monitoring again, opens the troubleshooter with `peer_absent`, and the new step is listed (web: a Vitest of the troubleshooter copy).
-  - UI journey: monitoring "Nursery" with "Leo's room" saved shows `monitor_monitored_name` "Monitoring Nursery" and `home_not_monitored_{id}` on the Home list, both while connected and while reconnecting.
+  - UI journey: monitoring "Nursery" with "Leo's room" saved shows `monitor_monitored_name` "Monitoring Nursery", both while connected and while reconnecting.
 
   Verify: the planner confirms the failures.
 
-- [ ] 8a.2 Green: `core.peerAbsentForgottenStep` in the troubleshooter (Android and web); the "Not monitored" label on Home rows; the monitored name on the monitor; critical keys in `locales/critical.json` and all 20 locales. Verify: 8a.1 green.
+- [ ] 8a.2 Green: `core.peerAbsentForgottenStep` in the troubleshooter (Android and web); the monitored name on the monitor; critical keys in `locales/critical.json` and all 20 locales. Verify: 8a.1 green.
 - [ ] 8a.3 Commit with the tests green.
 
 ## 8b0. Slice: the baby device name in the core (protocol change)
@@ -166,9 +164,9 @@ Scenarios: `pairing/default-name-on-the-parent-unit`, `pairing/default-name-from
 
 ## 8c. Slice: the same row in the browser
 
-Scenarios: `web-client/rename-in-the-browser`, `web-client/rename-while-monitoring-in-the-browser`, `web-client/forget-in-the-browser`, `web-client/forget-while-monitoring-in-the-browser`, `web-client/browser-parent-without-a-name`.
+Scenarios: `web-client/rename-in-the-browser`, `web-client/rename-while-monitoring-in-the-browser`, `web-client/forget-in-the-browser`, `web-client/browser-parent-without-a-name`.
 
-- [ ] 8c.1 Red: Vitest on the web controller and views plus a Playwright journey (`apps/e2e`), selecting by the same ids as Android: pencil renames, trash confirms and forgets, the monitored connection opens the locked dialog, the monitor's More entry renames it, the name setting is empty by default on both roles and the first verification carries an empty name; the storage test (`web-controller.test.ts`, `21-web-pairing-storage.spec.ts`) finds no name in any browser storage. Verify: the planner confirms the failures.
+- [ ] 8c.1 Red: Vitest on the web controller and views plus a Playwright journey (`apps/e2e`), selecting by the same ids as Android: pencil renames, trash confirms and forgets, the monitor's More entry renames it, the name setting is empty by default on both roles and the first verification carries an empty name; the storage test (`web-controller.test.ts`, `21-web-pairing-storage.spec.ts`) finds no name in any browser storage. Verify: the planner confirms the failures.
 - [ ] 8c.2 Green: `renameConnection` and `forgetConnection` in `web-controller.ts` stop being no-ops for the one in-memory pairing; a Svelte connection row, rename dialog and forget dialog on the shared contract models (`models.ts` mirror), cap 1; the in-memory "Name of this device" on both roles. Verify: 8c.1 green, `just test-affected`.
 - [ ] 8c.3 Commit with the tests green.
 
