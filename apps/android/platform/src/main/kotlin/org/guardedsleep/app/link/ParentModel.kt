@@ -47,6 +47,12 @@ interface ParentEffects {
 
     /** The pause changed: its wall-clock end for the restart restore, null when it is over. */
     fun pauseChanged(untilWallMs: Long?)
+
+    /** The warning tone of the alert sequence is due (index 0 at the start, then every step). */
+    fun alertTone(index: Int) = Unit
+
+    /** The live audio of the alert plays at [pct] percent gain (the core's step, mapped). */
+    fun alertGain(pct: Int) = Unit
 }
 
 /**

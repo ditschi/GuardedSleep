@@ -64,9 +64,23 @@ class RecordingEffects : ParentEffects {
         data object TestAlert : Effect
 
         data class PauseChanged(val untilWallMs: Long?) : Effect
+
+        data class AlertTone(val index: Int) : Effect
+
+        data class AlertGain(val pct: Int) : Effect
     }
 
     private val log = mutableListOf<Effect>()
+
+    /** The alert sequence in order: `tone:<index>` and `gain:<pct>`. */
+    val alertPlayed: List<String>
+        get() = log.mapNotNull {
+            when (it) {
+                is Effect.AlertTone -> "tone:${it.index}"
+                is Effect.AlertGain -> "gain:${it.pct}"
+                else -> null
+            }
+        }
 
     val muted: List<Boolean>
         get() = log.filterIsInstance<Effect.Muted>().map { it.muted }
@@ -94,6 +108,14 @@ class RecordingEffects : ParentEffects {
 
     override fun pauseChanged(untilWallMs: Long?) {
         log += Effect.PauseChanged(untilWallMs)
+    }
+
+    override fun alertTone(index: Int) {
+        log += Effect.AlertTone(index)
+    }
+
+    override fun alertGain(pct: Int) {
+        log += Effect.AlertGain(pct)
     }
 }
 
