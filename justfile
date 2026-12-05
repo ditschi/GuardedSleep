@@ -115,8 +115,12 @@ _mutants base:
       # unbounded (GS_RUN_TIMEOUT bounds the recipe) and each mutant gets max(120 s, 3 x baseline).
       # https://mutants.rs/timeouts.html and
       # https://github.com/sourcefrog/cargo-mutants/blob/v27.1.0/src/timeouts.rs
+      # --gitignore true: skip git-ignored paths when copying the tree to the build dir, above all agent
+      # worktrees under .worktrees/ with their own target/ (tens of GB; the copy hit the disk quota in
+      # /tmp). cargo-mutants defaults to false since 25.0.2 and excludes only the top-level target/
+      # (--copy-target false is the default). https://mutants.rs/build-dirs.html
       status=0
-      cargo mutants --workspace --in-diff <(git diff "$mb") --minimum-test-timeout 120 --timeout-multiplier 3 --output "$out" "${excludes[@]}" || status=$?
+      cargo mutants --workspace --in-diff <(git diff "$mb") --gitignore true --minimum-test-timeout 120 --timeout-multiplier 3 --output "$out" "${excludes[@]}" || status=$?
       case "$status" in 0|2|3) ;; *) echo "FAILED: cargo mutants exited with $status" >&2; exit 1 ;; esac
       if [ -f "$out/mutants.out/outcomes.json" ]; then outcomes=(--outcomes "$out/mutants.out/outcomes.json"); fi
     fi
