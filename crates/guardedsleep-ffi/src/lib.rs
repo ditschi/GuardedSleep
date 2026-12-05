@@ -153,6 +153,13 @@ pub fn custom_alert_setting(
     })
 }
 
+/// Whether a setting is risky: no sound, so the parent is assumed to be awake. The platform shows
+/// the warning once per setting.
+#[uniffi::export]
+pub fn alert_setting_risks(setting: guardedsleep_core::link::AlertSetting) -> bool {
+    setting.risks()
+}
+
 /// The delays (milliseconds) a custom channel offers besides Off.
 #[uniffi::export]
 pub fn alert_delays_ms() -> Vec<u64> {

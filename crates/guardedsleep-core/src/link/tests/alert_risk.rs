@@ -34,7 +34,6 @@ fn a_custom_setting_with_sound_off_is_risky_whatever_vibration_does() {
 }
 
 #[test]
-// spec: parent-alerts/warning-not-repeated-at-the-start-failure
 fn the_risk_is_a_pure_function_of_the_setting_so_the_platform_can_remember_the_warning() {
     // Core part only: the answer does not depend on history or on how often it is asked. The
     // "shown once per setting" storage and "no dialog at the start" are platform (D6).

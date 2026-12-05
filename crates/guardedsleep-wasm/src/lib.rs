@@ -93,6 +93,14 @@ pub fn custom_alert_setting(vibration: &str, sound: &str) -> Result<String, JsEr
     serde_json::to_string(&setting).map_err(|_| JsError::new("not_our_code"))
 }
 
+/// Whether the `AlertSetting` JSON is risky (no sound). Throws `not_our_code` for malformed JSON.
+#[wasm_bindgen(js_name = alertSettingRisks)]
+pub fn alert_setting_risks(setting: &str) -> Result<bool, JsError> {
+    serde_json::from_str::<guardedsleep_core::link::AlertSetting>(setting)
+        .map(|s| s.risks())
+        .map_err(|_| JsError::new("not_our_code"))
+}
+
 /// JSON array of the delays (milliseconds) a custom channel offers besides Off.
 #[wasm_bindgen(js_name = alertDelaysMs)]
 pub fn alert_delays_ms() -> String {

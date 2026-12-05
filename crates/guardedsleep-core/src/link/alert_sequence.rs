@@ -75,8 +75,7 @@ impl AlertSetting {
     /// A setting without sound is risky: the parent is assumed to be awake. The platform shows
     /// the warning once per setting (design D6).
     pub fn risks(self) -> bool {
-        // Red stub (task 2.2): nothing is risky.
-        false
+        !self.sound.on
     }
 }
 

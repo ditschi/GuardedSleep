@@ -435,6 +435,11 @@ export function alertDelaysMs(): string;
 export function alertPresetSetting(preset: string): string;
 
 /**
+ * Whether the `AlertSetting` JSON is risky (no sound). Throws `not_our_code` for malformed JSON.
+ */
+export function alertSettingRisks(setting: string): boolean;
+
+/**
  * Builds the v4 invite text from a JSON array of `{"kind","url"}` mailboxes (the
  * `packages/core-wasm` wrapper passes typed values). Throws the snake_case error key if the inputs
  * are not a valid invite or the protected entries alone exceed the size budget.
@@ -492,6 +497,7 @@ export interface InitOutput {
     readonly alarmTones: (a: number) => void;
     readonly alertDelaysMs: (a: number) => void;
     readonly alertPresetSetting: (a: number, b: number, c: number) => void;
+    readonly alertSettingRisks: (a: number, b: number, c: number) => void;
     readonly buildInvite: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly conformanceEval: (a: number, b: number, c: number) => void;
     readonly customAlertSetting: (a: number, b: number, c: number, d: number, e: number) => void;
