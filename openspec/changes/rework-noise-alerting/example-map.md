@@ -26,13 +26,13 @@ core (`AlertChannelDue`, `AlertVolumeStep` at 2000 ms) and DSL for the screen an
 
 - confirmed: "Never silent at the start" (failure) — step 0 is greater than zero and audible in a quiet bedroom.
 - confirmed: "Full volume within 90 s of the sound" — the sound starts after 1 minute (at 60 s): full volume at the latest 90 s later.
-- confirmed: "Volume rises every 20 s" — sound at 0 s: audio at 2 s step 0, 22 s step 1, 42 s step 2, 62 s step 3, 82 s step 4 (maximum), then it stays at 4 (planner values; the 90 s bound is the owner's).
-- confirmed: "Warning tone repeats at every step" — tone at 0, 22, 42, 62 and 82 s, 2000 ms each, until a reaction.
+- confirmed: "Volume rises every 20 s" — sound at 0 s: audio at 2 s step 0 (after the first tone), 20 s step 1, 40 s step 2, 60 s step 3, 80 s step 4 (maximum), then it stays at 4 (owner, 2026-12-05: round 20 s marks counted from the sound start; tone and step start together, the tone plays first).
+- confirmed: "Warning tone repeats at every step" — tone at 0, 20, 40, 60 and 80 s, 2000 ms each, until a reaction; after each tone the audio continues at the new step.
 - confirmed: "Continued event resumes at its step" — noise stops at 50 s (step 2 reached), returns at 110 s: the same event continues, the audio resumes at step 2 with one short vibration and no new full-screen alert.
 
 ### Questions
 
-- [x] Q4 Step levels and interval: 5 steps at 30 / 45 / 60 / 80 / 100 % of the alert playback gain (the system alarm volume stays the ceiling), every 20 s so step 4 comes 82 s after the tone start. The core knows only the index 0 to 4. Owner (2026-12-04): 30 / 45 / 60 / 80 / 100 %, one step every 20 s, full volume after 80 s.
+- [x] Q4 Step levels and interval: 5 steps at 30 / 45 / 60 / 80 / 100 % of the alert playback gain (the system alarm volume stays the ceiling), steps at 20 s marks counted from the sound start, so step 4 comes 80 s after the sound starts (owner, 2026-12-05, replacing the earlier 2 s offset). The core knows only the index 0 to 4. Owner (2026-12-04): 30 / 45 / 60 / 80 / 100 %, one step every 20 s, full volume after 80 s.
 
 ### Seam
 

@@ -50,7 +50,7 @@ The reviews (critical: needs rework; UX: approved with concerns; persona walk-th
 - A: the platform ramps gain continuously.
   - Pros: smooth.
   - Cons: timing in the platform; the bound is hard to test.
-- B: the core emits `AlertVolumeStep { index }` (0 to 4) every 20 s and a tone at each step; the platform maps an index to a gain (Q4: 30 / 45 / 60 / 80 / 100 % of the alert playback gain). Step 4 comes 80 s after the audio starts (82 s after the tone start), inside the owner's 90 s bound.
+- B: the core emits `AlertVolumeStep { index }` (0 to 4) every 20 s and a tone at each step; the platform maps an index to a gain (Q4: 30 / 45 / 60 / 80 / 100 % of the alert playback gain). Step 0 starts after the first 2000 ms tone; step i and tone i (i ≥ 1) start together at i × 20 s from the sound channel start, the tone plays first and the audio continues at the new step. Step 4 comes 80 s after the sound starts, inside the owner's 90 s bound (owner, 2026-12-05: round 20 s marks instead of 22 / 42 / 62 / 82 s).
   - Pros: testable boundary values; a start-level adaptation only changes the platform table; the tone repeat keeps a deep sleeper's chance up.
   - Cons: audible jumps between steps (20 s apart, acceptable).
   - Recommendation: B.

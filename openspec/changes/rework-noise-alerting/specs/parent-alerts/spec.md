@@ -188,7 +188,7 @@ The child's audio in an alert SHALL start at volume step 0, which is greater tha
 #### Scenario: Volume rises every 20 s
 
 - **WHEN** the sound channel starts at 0 s with "Sound and vibration"
-- **THEN** the audio steps are 0 at 2 s, 1 at 22 s, 2 at 42 s, 3 at 62 s and 4 at 82 s, and it stays at 4
+- **THEN** the audio steps are 0 at 2 s (after the first tone), 1 at 20 s, 2 at 40 s, 3 at 60 s and 4 at 80 s, and it stays at 4
 
 #### Scenario: Never silent at the start (failure)
 
@@ -198,12 +198,12 @@ The child's audio in an alert SHALL start at volume step 0, which is greater tha
 #### Scenario: Full volume within 90 s of the sound
 
 - **WHEN** the setting starts sound after 1 minute
-- **THEN** step 4 is reached at 142 s, which is 82 s after the sound started
+- **THEN** step 4 is reached at 140 s, which is 80 s after the sound started
 
 #### Scenario: Warning tone repeats at every step
 
 - **WHEN** no reaction follows and the sound channel started at 0 s
-- **THEN** the warning tone plays at 0 s, 22 s, 42 s, 62 s and 82 s, each for 2000 ms before the audio continues at the new step
+- **THEN** the warning tone plays at 0 s, 20 s, 40 s, 60 s and 80 s, each for 2000 ms, and after each tone the audio continues at the step that started with it
 
 ### Requirement: Reaction to an alert
 
