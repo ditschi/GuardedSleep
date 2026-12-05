@@ -26,6 +26,7 @@ class FakeSoundEngine(
     var scored = 0
     val params = mutableListOf<GateParams>()
     val pauses = mutableListOf<Pair<Boolean, ElapsedMs>>()
+    val resampled = mutableListOf<Int>()
     private val script = ArrayDeque<Pair<ElapsedMs, SoundPeriod>>()
 
     fun script(trigger: ElapsedMs, period: SoundPeriod) = script.addLast(trigger to period)
@@ -42,6 +43,15 @@ class FakeSoundEngine(
         val next = script.firstOrNull() ?: return null
         if (at < next.first) return null
         return script.removeFirst().second
+    }
+
+    /** Nearest sample: the tests encode the sample index in the value; the filter is Rust's. */
+    override fun toSnippetRate(pcm: ShortArray, fromHz: Int): ShortArray {
+        resampled += fromHz
+        val toHz = 32_000
+        return ShortArray((pcm.size.toLong() * toHz / fromHz).toInt()) {
+            pcm[(it.toLong() * fromHz / toHz).toInt()]
+        }
     }
 
     override fun score(pcm: ShortArray, len: Int): SoundResult {
@@ -152,10 +162,10 @@ class DevSoundRig(
     /**
      * The collector reports a period [fromS]..[toS] (seconds from the start) once [toS] is reached.
      */
-    fun period(fromS: Double, toS: Double, capped: Boolean = false) =
+    fun period(fromS: Double, toS: Double, segmentIndex: Int = 0) =
         engine.script(
             at(toS),
-            SoundPeriod(at(fromS), at(toS), peakRms = 0.5, capped = capped),
+            SoundPeriod(at(fromS), at(toS), peakRms = 0.5, segmentIndex = segmentIndex),
         )
 
     /** 10 s quiet, 15 s loud, 6 s quiet; the collector reports 8.1 s..27 s. */

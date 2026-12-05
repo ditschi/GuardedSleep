@@ -64,12 +64,12 @@ fn quiet_before(t0: u64) -> Seg {
     seg(t0 - 1_000, t0 - STEP, QUIET)
 }
 
-fn period(start_ms: u64, end_ms: u64, peak_rms: f64, capped: bool) -> Period {
+fn period(start_ms: u64, end_ms: u64, peak_rms: f64, index: u32) -> Period {
     Period {
         start_ms,
         end_ms,
         peak_rms,
-        capped,
+        index,
     }
 }
 
@@ -120,6 +120,9 @@ fn long_crying_gives_consecutive_segments() {
     for ((emitted, _), (_, end)) in finished.iter().zip(&spans) {
         assert_eq!(emitted, end);
     }
+    // Indexes count the segments of the period; only index 0 has the lead-in.
+    let indexes: Vec<u32> = finished.iter().map(|(_, p)| p.index).collect();
+    assert_eq!(indexes, vec![0, 1, 2, 3, 4, 5]);
     // The peak of the first segment includes the loud sample at 02:10:10.
     assert!((finished[0].1.peak_rms - 0.8).abs() < 1e-12);
 }
@@ -142,7 +145,7 @@ fn hallway_talk_gives_a_short_snippet() {
         seg(at(22, 0, 0), at(22, 0, 12), LOUD),
         seg(at(22, 0, 12) + STEP, at(22, 0, 40), QUIET),
     ];
-    let expected = period(at(21, 59, 58), at(22, 0, 14), LOUD, false);
+    let expected = period(at(21, 59, 58), at(22, 0, 14), LOUD, 0);
     assert_one_period(&script, at(22, 0, 14), expected);
 }
 
@@ -156,15 +159,15 @@ fn two_loud_periods_give_two_entries() {
         seg(at(3, 0, 35), at(3, 0, 50), LOUD),
         seg(at(3, 0, 50) + STEP, at(3, 1, 20), QUIET),
     ]);
-    let periods: Vec<(u64, u64, bool)> = finished
+    let periods: Vec<(u64, u64, u32)> = finished
         .iter()
-        .map(|(_, p)| (p.start_ms, p.end_ms, p.capped))
+        .map(|(_, p)| (p.start_ms, p.end_ms, p.index))
         .collect();
     assert_eq!(
         periods,
         vec![
-            (at(2, 59, 58), at(3, 0, 20), false),
-            (at(3, 0, 33), at(3, 0, 52), false),
+            (at(2, 59, 58), at(3, 0, 20), 0),
+            (at(3, 0, 33), at(3, 0, 52), 0),
         ]
     );
 }
@@ -208,7 +211,7 @@ fn snippet_starts_before_the_stretch_when_the_gate_fires_late() {
 
     assert_eq!(
         run_script(&script),
-        vec![(t0 + 14_000, period(t0 - LEAD_IN, t0 + 14_000, LOUD, false))]
+        vec![(t0 + 14_000, period(t0 - LEAD_IN, t0 + 14_000, LOUD, 0))]
     );
 }
 
@@ -234,14 +237,14 @@ fn run_ending_at(t0: u64, last_loud: u64) -> Vec<(u64, Period)> {
 }
 
 #[test]
-fn gate_quiet_exactly_at_the_cap_is_not_capped() {
+fn gate_quiet_exactly_at_the_cap_ends_the_first_segment() {
     let t0 = at(4, 0, 0);
     let start = t0 - LEAD_IN;
     // The gate turns quiet 2 s after the last loud sample: exactly start + 30 s.
     let finished = run_ending_at(t0, start + CAP - 2_000);
     assert_eq!(
         finished,
-        vec![(start + CAP, period(start, start + CAP, LOUD, false))]
+        vec![(start + CAP, period(start, start + CAP, LOUD, 0))]
     );
 }
 
@@ -267,7 +270,7 @@ fn gate_quiet_one_sample_before_the_cap_ends_there() {
     let finished = run_ending_at(t0, start + CAP - 2_000 - STEP);
     assert_eq!(finished.len(), 1);
     assert_eq!(finished[0].1.end_ms, start + CAP - STEP);
-    assert!(!finished[0].1.capped);
+    assert_eq!(finished[0].1.index, 0);
 }
 
 #[test]
@@ -348,7 +351,7 @@ fn a_period_open_across_a_pause_is_released_two_seconds_after_the_pause_ends() {
     let finished = feed(&mut c, t0 + 20_000, t0 + 30_000, QUIET);
     assert_eq!(
         finished,
-        vec![(t0 + 22_000, period(t0 - LEAD_IN, t0 + 22_000, LOUD, false))]
+        vec![(t0 + 22_000, period(t0 - LEAD_IN, t0 + 22_000, LOUD, 0))]
     );
 }
 
@@ -401,7 +404,7 @@ fn peak_ignores_samples_older_than_the_keep_window() {
         done.extend(c.sample(t, rms).map(|p| (t, p)));
     }
     let [(at, p)] = done[..] else {
-        panic!("one capped period expected: {done:?}")
+        panic!("one segment expected: {done:?}")
     };
     assert_eq!(at, 135_000);
     assert_eq!(p.start_ms, 8_000);
@@ -429,9 +432,52 @@ fn a_long_loud_stretch_is_cut_exactly_at_the_cap() {
     let mut c = collector(500);
     let done = feed(&mut c, 10_000, 60_000, LOUD);
     let [(at, p)] = done[..] else {
-        panic!("one capped period, then silence until quiet: {done:?}")
+        panic!("one cut at the cap, the next segment still open: {done:?}")
     };
     // The gate fires at 10.5 s; the snippet starts 2 s before the stretch (8 s), ends 30 s later.
-    assert_eq!((p.start_ms, p.end_ms, p.capped), (8_000, 8_000 + CAP, true));
+    assert_eq!((p.start_ms, p.end_ms, p.index), (8_000, 8_000 + CAP, 0));
     assert_eq!(at, 8_000 + CAP, "emitted at the cap, not before or after");
+}
+
+/// Hold 125 s: with 0.3 samples every second the gate fires at 135 s, when the segments up to
+/// 128 s are all due. Loud until `loud_to`, quiet after; the segments with the sample time.
+fn late_fire_run(loud_to: u64, until: u64) -> Vec<(u64, u64, u64, u32)> {
+    let mut c = collector(125_000);
+    (10_000..=until)
+        .step_by(1_000)
+        .filter_map(|t| {
+            let rms = if t <= loud_to { 0.3 } else { 0.0 };
+            c.sample(t, rms).map(|p| (t, p.start_ms, p.end_ms, p.index))
+        })
+        .collect()
+}
+
+#[test]
+fn a_late_firing_gate_delivers_the_due_segments_one_per_sample() {
+    assert_eq!(
+        late_fire_run(140_000, 140_000),
+        vec![
+            (135_000, 8_000, 38_000, 0),
+            (136_000, 38_000, 68_000, 1),
+            (137_000, 68_000, 98_000, 2),
+            (138_000, 98_000, 128_000, 3),
+        ]
+    );
+}
+
+#[test]
+fn a_gate_that_turns_quiet_while_segments_are_due_still_cuts_at_the_cap() {
+    // Quiet from 136 s: the gate turns quiet 2 s later, while the cuts are still being delivered.
+    let done = late_fire_run(135_000, 150_000);
+    let longest = done.iter().map(|&(_, s, e, _)| e - s).max();
+    assert_eq!(
+        longest,
+        Some(CAP),
+        "no segment is longer than the cap: {done:?}"
+    );
+    assert!(
+        done.windows(2).all(|w| w[0].2 == w[1].1),
+        "contiguous: {done:?}"
+    );
+    assert_eq!(done.last().map(|&(_, _, _, i)| i), Some(4), "{done:?}");
 }

@@ -168,8 +168,10 @@ class DevSoundNeverDelaysAlertTest {
             val start = stretchStart ?: return null
             if (at - lastLoud < 2_000) return null
             stretchStart = null
-            return SoundPeriod(start + -SoundPeriod.LEAD_IN_MS, lastLoud, 0.3, capped = false)
+            return SoundPeriod(start + -SoundPeriod.LEAD_IN_MS, lastLoud, 0.3, segmentIndex = 0)
         }
+
+        override fun toSnippetRate(pcm: ShortArray, fromHz: Int) = pcm
 
         override fun score(pcm: ShortArray, len: Int): SoundResult {
             onScore()

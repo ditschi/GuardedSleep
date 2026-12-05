@@ -100,8 +100,8 @@ class DevSoundCollectTest {
         classify()
         keepAudio()
         period(8.1, 38.1)
-        period(38.1, 68.1)
-        period(68.1, 80.0)
+        period(38.1, 68.1, segmentIndex = 1)
+        period(68.1, 80.0, segmentIndex = 2)
         feed(10.0, loud = false)
         if (noticeAtS != null) {
             feed(noticeAtS - 10.0, loud = true)
@@ -132,6 +132,21 @@ class DevSoundCollectTest {
         // Contiguous: the second segment starts at the sample after the first one's last.
         assertEquals(r.valueAt(38.1), wavSample(wav, 0))
         assertEquals(r.valueAt(8.1), wavSample(items[0].wav!!, 0))
+    }
+
+    // spec: sound-classification/long-crying-gives-consecutive-segments
+    @Test
+    fun aTailUnderHalfASecondIsSkippedAndDoesNotEndTheCollection() {
+        val r = rig()
+        r.classify()
+        r.keepAudio()
+        r.period(8.1, 38.1)
+        r.period(38.1, 38.3, segmentIndex = 1)
+        r.feed(10.0, loud = false)
+        r.feed(28.5, loud = true)
+        r.feed(6.0, loud = false)
+        assertEquals(StoreCounts(1, 1), r.counts())
+        assertTrue(r.dev.active)
     }
 
     // spec: sound-classification/long-crying-gives-consecutive-segments
@@ -219,6 +234,8 @@ class DevSoundCollectTest {
         val wav = r.store.readAll().single().wav!!
         assertEquals(32_000, ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN).getInt(24))
         assertEquals(18.9, (wav.size - 44) / 2 / 32_000.0, 0.2)
+        // D47: the core's resampler does the rate change, not a sample picker in Kotlin.
+        assertEquals(listOf(48_000), r.engine.resampled)
     }
 
     // spec: sound-classification/entry-holds-the-allowed-fields

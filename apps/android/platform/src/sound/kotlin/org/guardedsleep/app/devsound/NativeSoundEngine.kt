@@ -8,6 +8,7 @@ import uniffi.guardedsleep_sound.Scores
 import uniffi.guardedsleep_sound.SoundCollector
 import uniffi.guardedsleep_sound.SoundModelKind
 import uniffi.guardedsleep_sound.SoundScorer
+import uniffi.guardedsleep_sound.resamplePcm
 
 /**
  * The Rust sound engine over UniFFI (`guardedsleep-sound-ffi`). This file is compiled only into
@@ -45,9 +46,12 @@ class NativeSoundEngine(context: Context) : SoundEngine {
                 start = ElapsedMs(it.startMs.toLong()),
                 end = ElapsedMs(it.endMs.toLong()),
                 peakRms = it.peakRms,
-                capped = it.capped,
+                segmentIndex = it.index.toInt(),
             )
         }
+
+    override fun toSnippetRate(pcm: ShortArray, fromHz: Int): ShortArray =
+        resamplePcm(pcm.asList(), fromHz.toUInt(), SNIPPET_HZ.toUInt()).toShortArray()
 
     override fun score(pcm: ShortArray, len: Int): SoundResult =
         scorer.score(pcm.asList().subList(0, len)).toResult()
@@ -77,5 +81,6 @@ class NativeSoundEngine(context: Context) : SoundEngine {
         const val DEFAULT_THRESHOLD = 0.1
         const val DEFAULT_HOLD_MS = 5_000UL
         const val BYTES_PER_KB = 1024L
+        const val SNIPPET_HZ = 32_000
     }
 }

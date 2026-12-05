@@ -49,7 +49,8 @@ pub struct Period {
     pub start_ms: u64,
     pub end_ms: u64,
     pub peak_rms: f64,
-    pub capped: bool,
+    /// Position of the segment in its loud period: 0 for the first, then 1, 2, ...
+    pub index: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -99,16 +100,27 @@ impl SoundCollector {
         }
     }
 
-    /// Returns a period once it is finished (gate quiet or the 30 s cap).
+    /// Returns a segment once it is finished (gate quiet or the 30 s cap).
     pub fn sample(&self, now_ms: u64, rms: f64) -> Option<Period> {
         let p = self.inner.lock().ok()?.sample(now_ms, rms)?;
         Some(Period {
             start_ms: p.start_ms,
             end_ms: p.end_ms,
             peak_rms: p.peak_rms,
-            capped: p.capped,
+            index: p.index,
         })
     }
+}
+
+/// Mono 16-bit PCM from `from_hz` to `to_hz` with the core's low-pass resampler (no aliasing),
+/// for the debug snippets (capture rate to 32 kHz).
+#[uniffi::export]
+pub fn resample_pcm(pcm: Vec<i16>, from_hz: u32, to_hz: u32) -> Vec<i16> {
+    let floats: Vec<f32> = pcm.iter().map(|s| f32::from(*s) / 32768.0).collect();
+    resample(&floats, from_hz, to_hz)
+        .into_iter()
+        .map(|v| (v * 32768.0).round().clamp(-32768.0, 32767.0) as i16)
+        .collect()
 }
 
 #[derive(uniffi::Object)]
@@ -245,7 +257,44 @@ mod tests {
             got = got.or(c.sample(i * 100, rms));
         }
         let p = got.expect("one period");
-        assert!(p.start_ms <= 8_000 && p.end_ms > p.start_ms && !p.capped);
+        assert!(p.start_ms <= 8_000 && p.end_ms > p.start_ms && p.index == 0);
+    }
+
+    /// A sine of `hz` at `rate`, one second, at 0.5 full scale.
+    fn tone(hz: f64, rate: u32) -> Vec<i16> {
+        (0..rate)
+            .map(|n| {
+                let t = f64::from(n) / f64::from(rate);
+                (16_384.0 * (std::f64::consts::TAU * hz * t).sin()) as i16
+            })
+            .collect()
+    }
+
+    /// RMS of the middle of `pcm`, away from the filter edges.
+    fn mid_rms(pcm: &[i16]) -> f64 {
+        let mid = &pcm[pcm.len() / 4..pcm.len() * 3 / 4];
+        (mid.iter().map(|s| f64::from(*s).powi(2)).sum::<f64>() / mid.len() as f64).sqrt()
+    }
+
+    #[test]
+    fn resample_pcm_does_not_alias_a_tone_above_the_new_nyquist_rate() {
+        // 20 kHz is above 16 kHz (half of 32 kHz); nearest-sample picking would fold it to 12 kHz.
+        let out = resample_pcm(tone(20_000.0, 48_000), 48_000, 32_000);
+        assert_eq!(out.len(), 32_000);
+        let passed = mid_rms(&resample_pcm(tone(1_000.0, 48_000), 48_000, 32_000));
+        // 1 kHz keeps its level (0.5 full scale sine: 11585 RMS), 20 kHz falls below -40 dB.
+        assert!((passed - 11_585.0).abs() < 600.0, "pass band rms {passed}");
+        assert!(
+            mid_rms(&out) < passed / 100.0,
+            "stop band rms {}",
+            mid_rms(&out)
+        );
+    }
+
+    #[test]
+    fn resample_pcm_of_nothing_is_nothing() {
+        assert!(resample_pcm(Vec::new(), 48_000, 32_000).is_empty());
+        assert!(resample_pcm(vec![1, 2], 0, 32_000).is_empty());
     }
 
     #[test]

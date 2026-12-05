@@ -4,18 +4,19 @@ import android.content.Context
 import org.guardedsleep.app.link.ElapsedMs
 
 /**
- * A finished loud period, as the Rust collector reports it. [start] is the snippet start (2 s
- * before the noisy stretch that made the gate loud), [end] the quiet edge or the 30 s cap.
+ * A finished segment of a loud period, as the Rust collector reports it. [start] is the snippet
+ * start: for [segmentIndex] 0, 2 s before the noisy stretch that made the gate loud; for a follow-on
+ * segment, the end of the previous one. [end] is the quiet edge or the 30 s cap.
  */
 data class SoundPeriod(
     val start: ElapsedMs,
     val end: ElapsedMs,
     val peakRms: Double,
-    val capped: Boolean,
+    val segmentIndex: Int,
 ) {
-    /** The noisy stretch itself, without the 2 s lead-in. */
+    /** The noisy stretch itself: without the 2 s lead-in, which only segment 0 has. */
     val stretchStart: ElapsedMs
-        get() = start + LEAD_IN_MS
+        get() = if (segmentIndex == 0) start + LEAD_IN_MS else start
 
     companion object {
         const val LEAD_IN_MS = 2_000L
@@ -55,6 +56,12 @@ interface SoundEngine {
 
     /** One level sample; a period once it is finished. */
     fun sample(at: ElapsedMs, rms: Double): SoundPeriod?
+
+    /**
+     * Mono 16-bit [pcm] captured at [fromHz] as 32 kHz (the snippet and scorer rate) through the
+     * core's low-pass resampler (D47); the output length follows the rates.
+     */
+    fun toSnippetRate(pcm: ShortArray, fromHz: Int): ShortArray
 
     /** Scores [len] mono 16-bit samples at 32 kHz. */
     fun score(pcm: ShortArray, len: Int): SoundResult

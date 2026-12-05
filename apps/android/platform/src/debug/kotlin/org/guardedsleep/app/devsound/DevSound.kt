@@ -265,16 +265,20 @@ class DevSound(
                 noiseEventSent = noticeTimes.any { it >= p.stretchStart && it <= p.end },
             )
         val cut = cutOf(p, at)
+        val segmentIndex = p.segmentIndex
         val startWall = clock.wallMs() - (at - p.stretchStart)
         submit {
             if (engine !== e) return@submit
             // A period the ring has overwritten is dropped, not trimmed: a partial cut would be
             // scored as if whole.
-            val snap = snapshot(cut)
+            val snap = snapshot(e, cut)
             if (snap == null) {
                 dropped.incrementAndGet()
                 return@submit
             }
+            // The scorer refuses under 0.5 s; a follow-on segment can be that short (D51), and an
+            // error there would end the collection. Such a tail is skipped, not stored.
+            if (snap.len < MIN_SCORE_SAMPLES) return@submit
             val result = e.score(snap.pcm, snap.len)
             val entry =
                 ReportEntry(
@@ -284,6 +288,7 @@ class DevSound(
                     noiseThreshold = capture.gate.threshold,
                     holdMs = capture.gate.holdMs,
                     noiseEventSent = capture.noiseEventSent,
+                    segmentIndex = segmentIndex,
                     modelId = result.modelId,
                     modelVersion = result.modelVersion,
                     result = result,
@@ -322,17 +327,18 @@ class DevSound(
     }
 
     /** The audio of [cut] as mono 32 kHz, or null when the ring has overwritten any of it. */
-    private fun snapshot(cut: Cut?): Snap? {
+    private fun snapshot(e: SoundEngine, cut: Cut?): Snap? {
         if (cut == null) return Snap(ShortArray(0), 0)
         val r = cut.ring
         val cap = r.data.size
-        val n = maxOf(0L, cut.endPos - cut.startPos)
-        val m = (n * Wav.RATE / cut.rate).toInt()
-        val out = ShortArray(m)
-        for (i in 0 until m) out[i] =
-            r.data[((cut.startPos + i.toLong() * cut.rate / Wav.RATE) % cap).toInt()]
+        val n = maxOf(0L, cut.endPos - cut.startPos).toInt()
+        val raw = ShortArray(n)
+        for (i in 0 until n) raw[i] = r.data[((cut.startPos + i) % cap).toInt()]
         // Read after the copy: the writer may have lapped the start while it ran.
-        return if (r.written - cut.startPos > cap) null else Snap(out, m)
+        if (r.written - cut.startPos > cap) return null
+        // D47: the core's resampler filters before it drops samples; no aliasing.
+        val out = if (cut.rate == Wav.RATE) raw else e.toSnippetRate(raw, cut.rate)
+        return Snap(out, out.size)
     }
 
     // ---- housekeeping ------------------------------------------------------------------------
@@ -404,6 +410,9 @@ class DevSound(
 
     private companion object {
         const val MAX_RATE = 48_000
+
+        /** The Rust scorer refuses less than 0.5 s of 32 kHz audio. */
+        const val MIN_SCORE_SAMPLES = 16_000
 
         /** How long a notice time is kept, well beyond a 30 s period plus its closing delay. */
         const val NOTICE_KEEP_MS = 120_000L

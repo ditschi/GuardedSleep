@@ -7,7 +7,7 @@ import org.json.JSONObject
 data class DeviceInfo(val model: String, val androidVersion: String, val appVersion: String)
 
 /**
- * One loud period. Exactly the fields the spec allows: no pairing or room id, no device or peer
+ * One segment (at most 30 s) of a loud period. Exactly the fields the spec allows: no pairing or room id, no device or peer
  * name, no address, no location. "Noise event sent" is inferred from the link state (D9).
  */
 data class ReportEntry(
@@ -17,6 +17,7 @@ data class ReportEntry(
     val noiseThreshold: Double,
     val holdMs: Long,
     val noiseEventSent: Boolean,
+    val segmentIndex: Int,
     val modelId: String,
     val modelVersion: String,
     val result: SoundResult,
@@ -30,6 +31,7 @@ data class ReportEntry(
             .put("noiseThreshold", noiseThreshold)
             .put("holdMs", holdMs)
             .put("noiseEventSent", noiseEventSent)
+            .put("segmentIndex", segmentIndex)
             .put("modelId", modelId)
             .put("modelVersion", modelVersion)
             .put(
