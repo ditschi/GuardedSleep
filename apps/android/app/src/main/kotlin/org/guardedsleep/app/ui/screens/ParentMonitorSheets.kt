@@ -82,6 +82,8 @@ private fun InfoSheet(
             )
         ParentSheet.HELP -> HelpSheet(dismiss)
         ParentSheet.BANNERS -> BannerListSheet(frame.banners.folded, dismiss)
+        ParentSheet.ALERT_SETTING ->
+            AlertSettingSheet(controller, frame.runningAlertSetting, dismiss)
         else -> Unit
     }
 }

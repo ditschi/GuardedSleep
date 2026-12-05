@@ -838,6 +838,29 @@
           "title": "Acceso a No molestar",
           "why": "Permite que las alertas lleguen al dispositivo de los padres y mantiene en silencio el del bebé por la noche."
         }
+      },
+      "alertSetting": {
+        "title": "Ajuste de alertas",
+        "presetSoundVibration": "Sonido y vibración",
+        "presetVibrateFirst": "Primero vibración, sonido tras 1 minuto",
+        "presetScreenSound": "Pantalla y sonido",
+        "presetVibrateOnly": "Solo vibración",
+        "presetScreenOnly": "Solo pantalla",
+        "defaultLabel": "Valor predeterminado en cada inicio",
+        "defaultConfirm": "Usar este valor predeterminado",
+        "defaultKeep": "Mantener el valor anterior",
+        "riskyTitle": "Sin sonido: podrías no oírlo",
+        "riskyBody": "Este teléfono no sonará con el ruido. Úsalo solo mientras estés despierto.",
+        "stateLine": "Alertas: {effects}",
+        "stateLineDelayed": "{channel} tras {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "pantalla",
+        "channelVibration": "vibración",
+        "channelSound": "sonido",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Cambiar a sonido y vibración",
+        "chipTitle": "Cambiar el ajuste de alertas"
       }
     }
   },

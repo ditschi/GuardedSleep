@@ -834,6 +834,29 @@
           "title": "Acesso a Não incomodar",
           "why": "Permite que os alertas cheguem ao aparelho dos pais e mantém o do bebê em silêncio à noite."
         }
+      },
+      "alertSetting": {
+        "title": "Definição dos alertas",
+        "presetSoundVibration": "Som e vibração",
+        "presetVibrateFirst": "Primeiro vibração, som após 1 minuto",
+        "presetScreenSound": "Ecrã e som",
+        "presetVibrateOnly": "Só vibração",
+        "presetScreenOnly": "Só ecrã",
+        "defaultLabel": "Predefinição em cada início",
+        "defaultConfirm": "Usar esta predefinição",
+        "defaultKeep": "Manter a predefinição anterior",
+        "riskyTitle": "Sem som: pode não ouvir",
+        "riskyBody": "Este telefone não fará som com o ruído. Use-o apenas enquanto estiver acordado.",
+        "stateLine": "Alertas: {effects}",
+        "stateLineDelayed": "{channel} após {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "ecrã",
+        "channelVibration": "vibração",
+        "channelSound": "som",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Mudar para som e vibração",
+        "chipTitle": "Alterar a definição dos alertas"
       }
     }
   },

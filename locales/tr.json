@@ -834,6 +834,29 @@
           "title": "Rahatsız Etme erişimi",
           "why": "Uyarıların ebeveyn cihazına ulaşmasını sağlar ve bebek cihazını geceleri sessiz tutar."
         }
+      },
+      "alertSetting": {
+        "title": "Uyarı ayarı",
+        "presetSoundVibration": "Ses ve titreşim",
+        "presetVibrateFirst": "Önce titreşim, 1 dakika sonra ses",
+        "presetScreenSound": "Ekran ve ses",
+        "presetVibrateOnly": "Yalnızca titreşim",
+        "presetScreenOnly": "Yalnızca ekran",
+        "defaultLabel": "Her başlangıçta varsayılan",
+        "defaultConfirm": "Bu varsayılanı kullan",
+        "defaultKeep": "Eski varsayılanı koru",
+        "riskyTitle": "Ses yok: duymayabilirsiniz",
+        "riskyBody": "Bu telefon gürültüde ses çıkarmaz. Yalnızca uyanıkken kullanın.",
+        "stateLine": "Uyarılar: {effects}",
+        "stateLineDelayed": "{delay} sonra {channel}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "ekran",
+        "channelVibration": "titreşim",
+        "channelSound": "ses",
+        "delay30": "30 sn",
+        "delay60": "1 dk",
+        "chipSwitch": "Ses ve titreşime geç",
+        "chipTitle": "Uyarı ayarını değiştir"
       }
     }
   },

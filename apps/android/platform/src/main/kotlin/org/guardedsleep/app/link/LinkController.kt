@@ -19,7 +19,6 @@ import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.TurnStore
-import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.readiness.DeviceCheckRequest
 import org.guardedsleep.app.readiness.DeviceChecker
 import org.guardedsleep.app.readiness.ReadinessChecker
@@ -30,6 +29,8 @@ import org.guardedsleep.app.silence.SilenceGateway
 import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
 import org.guardedsleep.app.ui.model.AlertOutput
+import org.guardedsleep.app.ui.model.AlertPresetUi
+import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
@@ -373,23 +374,6 @@ class LinkController(
 
     // ---- device check ------------------------------------------------------------------------
 
-    /**
-     * The relay mailboxes the check probes: the active pairing's stored set, else the set a new
-     * invite would carry. LAN mailboxes are not probed (they exist only while a session runs).
-     */
-    private fun deviceCheckMailboxUrls(): List<String> {
-        val store = connections.activeStoreOrNull()
-        val stored = store?.load()
-        val set =
-            when {
-                stored != null -> stored.mailboxes
-                // A saved record that cannot be read now has a set we cannot know: probe nothing.
-                store?.exists() == true -> emptyList()
-                else -> storedMailboxesFor(inviteUrls(_settings.value))
-            }
-        return set.filter { it.kind == "relay" }.map { it.url }
-    }
-
     /** Drops a running check and its result (role, pairing or run changed). */
     private fun invalidateDeviceCheck() = deviceCheck.invalidate()
 
@@ -402,7 +386,7 @@ class LinkController(
         if (settingsRepo.current.role != Role.BABY) return
         runner.run(force) {
             DeviceCheckRequest(
-                mailboxUrls = deviceCheckMailboxUrls(),
+                mailboxUrls = deviceCheckMailboxUrls(connections, _settings.value),
                 sampleMic = run == null,
                 threshold = _settings.value.threshold.toDouble(),
             )
@@ -613,6 +597,15 @@ class LinkController(
             )
         )
 
+    override fun alertPreset(preset: AlertPresetUi): AlertSettingUi =
+        AlertSettingSync.preset(preset)
+
+    override fun alertSettingRisky(setting: AlertSettingUi): Boolean =
+        AlertSettingSync.risky(setting)
+
+    override fun switchSessionAlertSetting(setting: AlertSettingUi) =
+        parentIntents.sendAlertSetting(setting)
+
     private fun startRun(spec: RunSpec) {
         val role = spec.role
         val pending = spec.pending
@@ -664,6 +657,7 @@ class LinkController(
             }
             parentIntents.restorePause(runner)
             settingsSync.sendEscalation(runner, s)
+            parentIntents.sendAlertSetting(s.defaultAlertSetting, runner)
             refreshReadiness()
         } else {
             settingsSync.sendTalkBack(runner, s)

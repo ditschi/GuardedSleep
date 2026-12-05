@@ -3,6 +3,7 @@ package org.guardedsleep.app.link
 import org.guardedsleep.app.alerts.AlertSink
 import org.guardedsleep.app.alerts.NoiseKind
 import org.guardedsleep.app.settings.SettingsRepository
+import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.Role
@@ -20,6 +21,13 @@ internal class ParentIntents(
     private val isDiscreet: () -> Boolean,
 ) {
     private fun parentRun(): Run? = currentRun()?.takeIf { it.role == Role.PARENT }
+
+    /** Hands the alert setting of the session to the core and shows it; parent runs only. */
+    fun sendAlertSetting(setting: AlertSettingUi, runner: LinkRunner? = parentRun()?.runner) {
+        runner ?: return
+        AlertSettingSync.send(runner, setting)
+        parentModel.setAlertSetting(setting)
+    }
 
     fun setListen(mode: ListenMode) {
         val r = currentRun() ?: return

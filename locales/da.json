@@ -834,6 +834,29 @@
           "title": "Adgang til Forstyr ikke",
           "why": "Lader alarmer nå forældreenheden og holder babyenheden stille om natten."
         }
+      },
+      "alertSetting": {
+        "title": "Alarmindstilling",
+        "presetSoundVibration": "Lyd og vibration",
+        "presetVibrateFirst": "Først vibration, lyd efter 1 minut",
+        "presetScreenSound": "Skærm og lyd",
+        "presetVibrateOnly": "Kun vibration",
+        "presetScreenOnly": "Kun skærm",
+        "defaultLabel": "Standard ved hver start",
+        "defaultConfirm": "Brug som standard",
+        "defaultKeep": "Behold den gamle standard",
+        "riskyTitle": "Ingen lyd: du kan sove igennem",
+        "riskyBody": "Denne telefon giver ikke lyd ved støj. Brug det kun, mens du er vågen.",
+        "stateLine": "Alarmer: {effects}",
+        "stateLineDelayed": "{channel} efter {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "skærm",
+        "channelVibration": "vibration",
+        "channelSound": "lyd",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Skift til lyd og vibration",
+        "chipTitle": "Ændr alarmindstilling"
       }
     }
   },

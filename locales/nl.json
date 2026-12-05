@@ -834,6 +834,29 @@
           "title": "Toegang tot Niet storen",
           "why": "Zodat meldingen op het ouderapparaat doorkomen en het babyapparaat 's nachts stil blijft."
         }
+      },
+      "alertSetting": {
+        "title": "Meldingsinstelling",
+        "presetSoundVibration": "Geluid en trillen",
+        "presetVibrateFirst": "Eerst trillen, geluid na 1 minuut",
+        "presetScreenSound": "Scherm en geluid",
+        "presetVibrateOnly": "Alleen trillen",
+        "presetScreenOnly": "Alleen scherm",
+        "defaultLabel": "Standaard bij elke start",
+        "defaultConfirm": "Deze standaard gebruiken",
+        "defaultKeep": "Oude standaard houden",
+        "riskyTitle": "Geen geluid: u hoort het misschien niet",
+        "riskyBody": "Deze telefoon maakt geen geluid bij lawaai. Gebruik dit alleen als u wakker bent.",
+        "stateLine": "Meldingen: {effects}",
+        "stateLineDelayed": "{channel} na {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "scherm",
+        "channelVibration": "trillen",
+        "channelSound": "geluid",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Overschakelen naar geluid en trillen",
+        "chipTitle": "Meldingsinstelling wijzigen"
       }
     }
   },

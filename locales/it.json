@@ -834,6 +834,29 @@
           "title": "Accesso a Non disturbare",
           "why": "Fa arrivare gli avvisi sul dispositivo del genitore e tiene silenzioso quello del bambino di notte."
         }
+      },
+      "alertSetting": {
+        "title": "Impostazione degli avvisi",
+        "presetSoundVibration": "Suono e vibrazione",
+        "presetVibrateFirst": "Prima vibrazione, suono dopo 1 minuto",
+        "presetScreenSound": "Schermo e suono",
+        "presetVibrateOnly": "Solo vibrazione",
+        "presetScreenOnly": "Solo schermo",
+        "defaultLabel": "Predefinito a ogni avvio",
+        "defaultConfirm": "Usa questo predefinito",
+        "defaultKeep": "Mantieni il predefinito precedente",
+        "riskyTitle": "Nessun suono: potresti non sentire",
+        "riskyBody": "Questo telefono non emetterà suoni in caso di rumore. Usalo solo mentre sei sveglio.",
+        "stateLine": "Avvisi: {effects}",
+        "stateLineDelayed": "{channel} dopo {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "schermo",
+        "channelVibration": "vibrazione",
+        "channelSound": "suono",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Passa a suono e vibrazione",
+        "chipTitle": "Cambia l'impostazione degli avvisi"
       }
     }
   },

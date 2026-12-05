@@ -83,11 +83,17 @@ fun JourneyHost.parentStopsAndStartsMonitoringAgain() {
 
 /** The next day: the app starts again over the saved settings and monitoring starts from Home. */
 fun JourneyHost.parentStartsMonitoringNextDay() {
-    stopMonitoring(Device.PARENT)
+    // The caller may have stopped monitoring already (Settings is only reachable from Home).
+    if (!isShown(Device.PARENT, "home")) stopMonitoring(Device.PARENT)
     restart(Device.PARENT)
     awaitShown(Device.PARENT, "home")
+    // The restarted controller loads its saved state in the background; a tap before that lands on
+    // the previous frame.
+    step(RESTART_SETTLE_MS)
     startFromHome(Device.PARENT)
 }
+
+private const val RESTART_SETTLE_MS = 2_000L
 
 /**
  * The quick switch: the state chip, then a preset, and nothing in between (two taps,

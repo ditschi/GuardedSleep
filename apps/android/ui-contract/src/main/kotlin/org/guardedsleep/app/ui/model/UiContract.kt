@@ -303,6 +303,11 @@ data class ParentMonitorState(
     val quietSinceWallMs: Long? = null,
     val noiseAlertActive: Boolean = false,
     /**
+     * The alert setting of this monitoring run as the parent platform last handed it to the core;
+     * null before the run sends one. The quick switch changes it, never the stored default.
+     */
+    val alertSetting: AlertSettingUi? = null,
+    /**
      * Start of the current room activity (`audio-monitoring` "Room activity is calm"); null while
      * the room is not active, the link is down or it is unknown.
      */
@@ -792,6 +797,18 @@ interface AppController {
     fun forgetConnection(role: Role, id: ConnectionId)
 
     fun updateSettings(transform: (SettingsState) -> SettingsState)
+
+    /** The core's setting for [preset] (the UI never rebuilds the presets). */
+    fun alertPreset(preset: AlertPresetUi): AlertSettingUi
+
+    /** Whether the core counts [setting] as risky (a late or missing sound or vibration). */
+    fun alertSettingRisky(setting: AlertSettingUi): Boolean
+
+    /**
+     * Parent: switches the running session to [setting] now. It is not stored; the next start uses
+     * [SettingsState.defaultAlertSetting] again.
+     */
+    fun switchSessionAlertSetting(setting: AlertSettingUi)
 
     /**
      * Saves the one TURN server of this device. An empty [url] removes it. An empty [password]

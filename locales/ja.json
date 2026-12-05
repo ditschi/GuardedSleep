@@ -834,6 +834,29 @@
           "title": "サイレントモードへのアクセス",
           "why": "保護者側の端末に通知が届き、赤ちゃん側の端末が夜間に静かでいられるようにします。"
         }
+      },
+      "alertSetting": {
+        "title": "通知の設定",
+        "presetSoundVibration": "音とバイブレーション",
+        "presetVibrateFirst": "最初にバイブレーション、1分後に音",
+        "presetScreenSound": "画面と音",
+        "presetVibrateOnly": "バイブレーションのみ",
+        "presetScreenOnly": "画面のみ",
+        "defaultLabel": "起動のたびの既定",
+        "defaultConfirm": "この既定を使う",
+        "defaultKeep": "以前の既定を維持",
+        "riskyTitle": "音なし：気づかない可能性があります",
+        "riskyBody": "物音がしてもこの端末は音を鳴らしません。起きている間だけ使ってください。",
+        "stateLine": "通知：{effects}",
+        "stateLineDelayed": "{delay}後に{channel}",
+        "stateLineSeparator": "、",
+        "channelScreen": "画面",
+        "channelVibration": "バイブレーション",
+        "channelSound": "音",
+        "delay30": "30秒",
+        "delay60": "1分",
+        "chipSwitch": "音とバイブレーションに切り替え",
+        "chipTitle": "通知の設定を変更"
       }
     }
   },

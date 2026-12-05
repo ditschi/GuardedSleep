@@ -223,11 +223,11 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
 
     /**
      * The alert setting the parent platform last sent to the core of its current run
-     * (`LinkInput.SetAlertSetting`), or null while it sent none in this run. STUB (task 4.1): the
-     * observation is not wired yet, task 4.2 records the input here.
+     * (`LinkInput.SetAlertSetting`), or null while it sent none in this run. The platform records
+     * what it sends in the parent state at the moment of the call.
      */
     val parentAlertSettingAtCore: AlertSettingUi?
-        get() = null
+        get() = parentPhone.controller.parent.value.alertSetting
 
     /** Times the parent phone's alert sound was stopped. */
     val parentSoundStops: Int

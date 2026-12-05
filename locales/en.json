@@ -848,6 +848,29 @@
           "title": "Do Not Disturb access",
           "why": "Lets alerts get through on the parent device, and keeps the baby device quiet at night."
         }
+      },
+      "alertSetting": {
+        "title": "Alert setting",
+        "presetSoundVibration": "Sound and vibration",
+        "presetVibrateFirst": "Vibrate first, sound after 1 minute",
+        "presetScreenSound": "Screen and sound",
+        "presetVibrateOnly": "Vibrate only",
+        "presetScreenOnly": "Screen only",
+        "defaultLabel": "Default for each start",
+        "defaultConfirm": "Use this default",
+        "defaultKeep": "Keep the old default",
+        "riskyTitle": "No sound: you may sleep through it",
+        "riskyBody": "This phone will not make a sound for noise. Use it only while you are awake.",
+        "stateLine": "Alerts: {effects}",
+        "stateLineDelayed": "{channel} after {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "screen",
+        "channelVibration": "vibration",
+        "channelSound": "sound",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Switch to sound and vibration",
+        "chipTitle": "Change alert setting"
       }
     }
   },

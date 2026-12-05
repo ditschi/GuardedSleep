@@ -8,9 +8,12 @@ import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.pairing.TurnServerInput
 import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
+import org.guardedsleep.app.ui.model.AlertPresetUi
+import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.ChannelPlanUi
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.DevSettings
@@ -60,6 +63,27 @@ class FakeAppController(
 
     override val pairing: StateFlow<PairingState?>
         get() = pairingFlow
+
+    override fun alertPreset(preset: AlertPresetUi): AlertSettingUi =
+        when (preset) {
+            AlertPresetUi.SOUND_AND_VIBRATION -> AlertSettingUi.SOUND_AND_VIBRATION
+            AlertPresetUi.VIBRATE_FIRST ->
+                AlertSettingUi(ChannelPlanUi(true, 0), ChannelPlanUi(true, 60_000))
+            AlertPresetUi.SCREEN_AND_SOUND ->
+                AlertSettingUi(ChannelPlanUi(false, 0), ChannelPlanUi(true, 0))
+            AlertPresetUi.VIBRATE_ONLY ->
+                AlertSettingUi(ChannelPlanUi(true, 0), ChannelPlanUi(false, 0))
+            AlertPresetUi.SCREEN_ONLY ->
+                AlertSettingUi(ChannelPlanUi(false, 0), ChannelPlanUi(false, 0))
+        }
+
+    // The core's rule, for the double: a setting without sound is risky.
+    override fun alertSettingRisky(setting: AlertSettingUi): Boolean = !setting.sound.on
+
+    override fun switchSessionAlertSetting(setting: AlertSettingUi) {
+        calls += "switchSessionAlertSetting:$setting"
+        parentFlow.value = parentFlow.value.copy(alertSetting = setting)
+    }
 
     override fun chooseRole(role: Role) {
         calls += "chooseRole:$role"

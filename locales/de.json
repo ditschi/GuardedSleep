@@ -838,6 +838,29 @@
           "title": "Zugriff auf „Nicht stören“",
           "why": "Damit Alarme am Elterngerät durchkommen und das Babygerät nachts still bleibt."
         }
+      },
+      "alertSetting": {
+        "title": "Alarmeinstellung",
+        "presetSoundVibration": "Ton und Vibration",
+        "presetVibrateFirst": "Erst Vibration, Ton nach 1 Minute",
+        "presetScreenSound": "Bildschirm und Ton",
+        "presetVibrateOnly": "Nur Vibration",
+        "presetScreenOnly": "Nur Bildschirm",
+        "defaultLabel": "Standard für jeden Start",
+        "defaultConfirm": "Diesen Standard verwenden",
+        "defaultKeep": "Alten Standard behalten",
+        "riskyTitle": "Kein Ton: Sie könnten es verschlafen",
+        "riskyBody": "Dieses Telefon macht bei Geräuschen keinen Ton. Nutzen Sie das nur, solange Sie wach sind.",
+        "stateLine": "Alarme: {effects}",
+        "stateLineDelayed": "{channel} nach {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "Bildschirm",
+        "channelVibration": "Vibration",
+        "channelSound": "Ton",
+        "delay30": "30 s",
+        "delay60": "1 Min.",
+        "chipSwitch": "Auf Ton und Vibration umstellen",
+        "chipTitle": "Alarmeinstellung ändern"
       }
     }
   },

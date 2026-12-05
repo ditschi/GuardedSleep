@@ -834,6 +834,29 @@
           "title": "डू नॉट डिस्टर्ब की अनुमति",
           "why": "पैरेंट डिवाइस पर अलर्ट पहुँचते हैं और बच्चे का डिवाइस रात में शांत रहता है।"
         }
+      },
+      "alertSetting": {
+        "title": "अलर्ट सेटिंग",
+        "presetSoundVibration": "आवाज़ और कंपन",
+        "presetVibrateFirst": "पहले कंपन, 1 मिनट बाद आवाज़",
+        "presetScreenSound": "स्क्रीन और आवाज़",
+        "presetVibrateOnly": "सिर्फ़ कंपन",
+        "presetScreenOnly": "सिर्फ़ स्क्रीन",
+        "defaultLabel": "हर शुरुआत पर डिफ़ॉल्ट",
+        "defaultConfirm": "इस डिफ़ॉल्ट का उपयोग करें",
+        "defaultKeep": "पुराना डिफ़ॉल्ट रखें",
+        "riskyTitle": "कोई आवाज़ नहीं: आप सोते रह सकते हैं",
+        "riskyBody": "शोर होने पर यह फ़ोन आवाज़ नहीं करेगा। इसे तभी इस्तेमाल करें जब आप जाग रहे हों।",
+        "stateLine": "अलर्ट: {effects}",
+        "stateLineDelayed": "{delay} बाद {channel}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "स्क्रीन",
+        "channelVibration": "कंपन",
+        "channelSound": "आवाज़",
+        "delay30": "30 सेकंड",
+        "delay60": "1 मिनट",
+        "chipSwitch": "आवाज़ और कंपन पर स्विच करें",
+        "chipTitle": "अलर्ट सेटिंग बदलें"
       }
     }
   },

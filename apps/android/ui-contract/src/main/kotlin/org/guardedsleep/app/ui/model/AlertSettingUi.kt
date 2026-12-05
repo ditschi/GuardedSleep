@@ -14,3 +14,12 @@ data class AlertSettingUi(val vibration: ChannelPlanUi, val sound: ChannelPlanUi
             AlertSettingUi(ChannelPlanUi(on = true, delayMs = 0), ChannelPlanUi(true, 0))
     }
 }
+
+/** The presets the picker offers, in order (`rework-noise-alerting`; the core defines them). */
+enum class AlertPresetUi {
+    SOUND_AND_VIBRATION,
+    VIBRATE_FIRST,
+    SCREEN_AND_SOUND,
+    VIBRATE_ONLY,
+    SCREEN_ONLY,
+}

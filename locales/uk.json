@@ -834,6 +834,29 @@
           "title": "Доступ до режиму «Не турбувати»",
           "why": "Сповіщення доходять до батьківського пристрою, а дитячий пристрій уночі мовчить."
         }
+      },
+      "alertSetting": {
+        "title": "Налаштування сповіщень",
+        "presetSoundVibration": "Звук і вібрація",
+        "presetVibrateFirst": "Спершу вібрація, звук через 1 хвилину",
+        "presetScreenSound": "Екран і звук",
+        "presetVibrateOnly": "Лише вібрація",
+        "presetScreenOnly": "Лише екран",
+        "defaultLabel": "Типове значення при кожному запуску",
+        "defaultConfirm": "Використати як типове",
+        "defaultKeep": "Залишити старе типове",
+        "riskyTitle": "Без звуку: можна проспати",
+        "riskyBody": "Цей телефон не подасть звуку при шумі. Користуйтеся цим, лише поки не спите.",
+        "stateLine": "Сповіщення: {effects}",
+        "stateLineDelayed": "{channel} через {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "екран",
+        "channelVibration": "вібрація",
+        "channelSound": "звук",
+        "delay30": "30 с",
+        "delay60": "1 хв",
+        "chipSwitch": "Перемкнути на звук і вібрацію",
+        "chipTitle": "Змінити налаштування сповіщень"
       }
     }
   },

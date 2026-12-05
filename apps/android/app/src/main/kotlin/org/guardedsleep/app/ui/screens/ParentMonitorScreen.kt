@@ -66,6 +66,7 @@ enum class ParentSheet {
     STOP,
     CHOOSE_OTHER,
     BANNERS,
+    ALERT_SETTING,
 }
 
 /** Bars of the last minute in the sound strip: one per second. */
@@ -93,6 +94,9 @@ internal class MonitorFrame(
     val banners: BannerSpecs,
 ) {
     val connected = p.link.phase == LinkPhase.CONNECTED
+
+    /** The session's setting; the stored default until the platform has sent one. */
+    val runningAlertSetting = p.alertSetting ?: settings.defaultAlertSetting
     val clocks = Clocks(elapsed, wall)
     val snoozed = ((p.snoozedUntilWallMs ?: 0L) - wall) > 0
     val acknowledged = (p.link.acknowledgedUntilElapsedMs ?: 0L) > elapsed

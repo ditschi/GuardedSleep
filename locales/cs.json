@@ -834,6 +834,29 @@
           "title": "Přístup k režimu Nerušit",
           "why": "Upozornění se dostanou na rodičovské zařízení a dětské zařízení v noci mlčí."
         }
+      },
+      "alertSetting": {
+        "title": "Nastavení upozornění",
+        "presetSoundVibration": "Zvuk a vibrace",
+        "presetVibrateFirst": "Nejdřív vibrace, zvuk po 1 minutě",
+        "presetScreenSound": "Displej a zvuk",
+        "presetVibrateOnly": "Jen vibrace",
+        "presetScreenOnly": "Jen displej",
+        "defaultLabel": "Výchozí při každém spuštění",
+        "defaultConfirm": "Použít jako výchozí",
+        "defaultKeep": "Ponechat původní výchozí",
+        "riskyTitle": "Bez zvuku: můžete to přespat",
+        "riskyBody": "Tento telefon při hluku nevydá zvuk. Používejte to jen, dokud jste vzhůru.",
+        "stateLine": "Upozornění: {effects}",
+        "stateLineDelayed": "{channel} po {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "displej",
+        "channelVibration": "vibrace",
+        "channelSound": "zvuk",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Přepnout na zvuk a vibrace",
+        "chipTitle": "Změnit nastavení upozornění"
       }
     }
   },

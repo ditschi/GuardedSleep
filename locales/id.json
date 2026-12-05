@@ -834,6 +834,29 @@
           "title": "Akses Jangan Ganggu",
           "why": "Membuat peringatan sampai ke perangkat orang tua dan menjaga perangkat bayi tetap senyap di malam hari."
         }
+      },
+      "alertSetting": {
+        "title": "Pengaturan peringatan",
+        "presetSoundVibration": "Suara dan getar",
+        "presetVibrateFirst": "Getar dulu, suara setelah 1 menit",
+        "presetScreenSound": "Layar dan suara",
+        "presetVibrateOnly": "Hanya getar",
+        "presetScreenOnly": "Hanya layar",
+        "defaultLabel": "Default setiap kali mulai",
+        "defaultConfirm": "Gunakan default ini",
+        "defaultKeep": "Pertahankan default lama",
+        "riskyTitle": "Tanpa suara: Anda bisa tidak terbangun",
+        "riskyBody": "Ponsel ini tidak berbunyi saat ada bising. Gunakan hanya saat Anda terjaga.",
+        "stateLine": "Peringatan: {effects}",
+        "stateLineDelayed": "{channel} setelah {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "layar",
+        "channelVibration": "getar",
+        "channelSound": "suara",
+        "delay30": "30 dtk",
+        "delay60": "1 mnt",
+        "chipSwitch": "Beralih ke suara dan getar",
+        "chipTitle": "Ubah pengaturan peringatan"
       }
     }
   },

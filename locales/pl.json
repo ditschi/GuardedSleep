@@ -834,6 +834,29 @@
           "title": "Dostęp do trybu Nie przeszkadzać",
           "why": "Dzięki temu alerty docierają na urządzenie rodzica, a urządzenie dziecka milczy w nocy."
         }
+      },
+      "alertSetting": {
+        "title": "Ustawienie alertów",
+        "presetSoundVibration": "Dźwięk i wibracje",
+        "presetVibrateFirst": "Najpierw wibracje, dźwięk po 1 minucie",
+        "presetScreenSound": "Ekran i dźwięk",
+        "presetVibrateOnly": "Tylko wibracje",
+        "presetScreenOnly": "Tylko ekran",
+        "defaultLabel": "Domyślne przy każdym starcie",
+        "defaultConfirm": "Użyj tego ustawienia domyślnego",
+        "defaultKeep": "Zachowaj dotychczasowe",
+        "riskyTitle": "Bez dźwięku: możesz nie usłyszeć",
+        "riskyBody": "Ten telefon nie wyda dźwięku przy hałasie. Używaj tego, tylko gdy nie śpisz.",
+        "stateLine": "Alerty: {effects}",
+        "stateLineDelayed": "{channel} po {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "ekran",
+        "channelVibration": "wibracje",
+        "channelSound": "dźwięk",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Przełącz na dźwięk i wibracje",
+        "chipTitle": "Zmień ustawienie alertów"
       }
     }
   },

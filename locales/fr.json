@@ -838,6 +838,29 @@
           "title": "Accès à « Ne pas déranger »",
           "why": "Permet aux alertes d'arriver sur l'appareil parent et garde l'appareil du bébé silencieux la nuit."
         }
+      },
+      "alertSetting": {
+        "title": "Réglage des alertes",
+        "presetSoundVibration": "Son et vibration",
+        "presetVibrateFirst": "Vibration d'abord, son après 1 minute",
+        "presetScreenSound": "Écran et son",
+        "presetVibrateOnly": "Vibration seule",
+        "presetScreenOnly": "Écran seul",
+        "defaultLabel": "Réglage par défaut à chaque démarrage",
+        "defaultConfirm": "Utiliser ce réglage par défaut",
+        "defaultKeep": "Garder l'ancien réglage",
+        "riskyTitle": "Pas de son : vous pourriez ne rien entendre",
+        "riskyBody": "Ce téléphone ne fera aucun son en cas de bruit. Ne l'utilisez que si vous êtes éveillé.",
+        "stateLine": "Alertes : {effects}",
+        "stateLineDelayed": "{channel} après {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "écran",
+        "channelVibration": "vibration",
+        "channelSound": "son",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Passer à son et vibration",
+        "chipTitle": "Modifier le réglage des alertes"
       }
     }
   },

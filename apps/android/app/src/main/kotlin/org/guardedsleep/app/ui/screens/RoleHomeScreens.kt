@@ -174,6 +174,7 @@ fun HomeScreen(
                     app.parentConnections,
                     canAdd = app.canAddParentPairing,
                     vibrateOnly = settings.alertStyle == AlertStyle.DISCREET,
+                    riskyDefault = controller.alertSettingRisky(settings.defaultAlertSetting),
                 ),
             )
             HomeRole(
@@ -219,6 +220,8 @@ private class HomeRoleSpec(
     val canAdd: Boolean,
     /** `parent-alerts` "Vibrate-only reminder at start": a line under the connections. */
     val vibrateOnly: Boolean = false,
+    /** The stored default alert setting has no sound (`rework-noise-alerting` Home line). */
+    val riskyDefault: Boolean = false,
     /** The baby unit has no microphone permission: show the warning, not the start rows. */
     val micNeeded: Boolean = false,
 )
@@ -238,6 +241,13 @@ private fun HomeRole(controller: AppController, spec: HomeRoleSpec) {
         Body(
             stringResource(R.string.native_ui_home_vibrate_only),
             tag = "home_vibrate_only",
+            color = LocalAppColors.current.warn,
+        )
+    }
+    if (spec.riskyDefault && spec.connections.isNotEmpty()) {
+        Body(
+            stringResource(R.string.native_ui_alert_setting_risky_title),
+            tag = "home_alert_risky",
             color = LocalAppColors.current.warn,
         )
     }

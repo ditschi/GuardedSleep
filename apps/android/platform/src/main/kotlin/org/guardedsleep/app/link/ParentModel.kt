@@ -10,6 +10,7 @@ import org.guardedsleep.app.alerts.Notice
 import org.guardedsleep.app.config.AlertPolicy
 import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.silence.SilenceMapping
+import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
@@ -101,6 +102,7 @@ class ParentModel(
     private var peerStatus: DeviceStatus? = null
     private var peerStatusAt = ElapsedMs.ZERO
 
+    private var alertSetting: AlertSettingUi? = null
     private var security = false
     private var hints: Set<LinkHint> = emptySet()
     private var readiness: List<ReadinessIssue> = emptyList()
@@ -180,6 +182,7 @@ class ParentModel(
         peerStatus = null
         talk.reset()
         silenceRequest.reset()
+        alertSetting = null
         security = false
         hints = emptySet()
         lastSnapshot = null
@@ -191,6 +194,15 @@ class ParentModel(
     fun runStarted(now: ElapsedMs) {
         monitoringSince = now
         publish(now)
+    }
+
+    /**
+     * The setting this run handed to the core (reset with the run, so a quick switch is not kept).
+     */
+    @Synchronized
+    fun setAlertSetting(setting: AlertSettingUi) {
+        alertSetting = setting
+        publish(ElapsedMs(clock.elapsedMs()))
     }
 
     @Synchronized
@@ -602,6 +614,7 @@ class ParentModel(
                 quietSinceWallMs = quiet.sinceWall,
                 roomActiveSinceWallMs = roomActiveSinceWall,
                 noiseAlertActive = eventActive,
+                alertSetting = alertSetting,
                 listen = listen,
                 monitoringSinceElapsedMs = monitoringSince?.value,
                 snoozedUntilWallMs = snooze.untilWall,

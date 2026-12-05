@@ -25,6 +25,9 @@ object WriterAllowlist {
 
     val entries: Map<String, String> =
         mapOf(
+            "ParentMonitorState.alertSetting.vibration.delayMs" to
+                "no preset the journeys use delays the vibration; the core's delay sequence is proven " +
+                    "by the Rust scenarios, the mapping by AlertSettingCodecTest",
             "AppState.backgroundProtection" to
                 "false only after the foreground service was refused or lost; Robolectric cannot " +
                     "model service start rules (emulator gate)",
@@ -40,9 +43,6 @@ object WriterAllowlist {
             "BabyMonitorState.parentTalking" to TALK,
             "ParentMonitorState.afterTalkListenUntilElapsedMs" to TALK,
             "ParentMonitorState.noisePause" to TALK,
-            "ParentMonitorState.roomActiveSinceWallMs" to
-                "$NOT_DRIVEN; proven by AcceptanceTest and ParentModelTest " +
-                    "(audio-monitoring room activity)",
             "ParentMonitorState.talkAudibleUncertain" to TALK,
             "ParentMonitorState.talkEnd" to TALK,
             "ParentMonitorState.talkMicSilent" to TALK,

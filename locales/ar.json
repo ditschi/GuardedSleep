@@ -834,6 +834,29 @@
           "title": "الوصول إلى «عدم الإزعاج»",
           "why": "يسمح بوصول التنبيهات إلى جهاز الوالدين ويُبقي جهاز الطفل هادئًا ليلًا."
         }
+      },
+      "alertSetting": {
+        "title": "إعداد التنبيه",
+        "presetSoundVibration": "صوت واهتزاز",
+        "presetVibrateFirst": "اهتزاز أولًا ثم صوت بعد دقيقة",
+        "presetScreenSound": "الشاشة والصوت",
+        "presetVibrateOnly": "اهتزاز فقط",
+        "presetScreenOnly": "الشاشة فقط",
+        "defaultLabel": "الإعداد الافتراضي عند كل بدء",
+        "defaultConfirm": "استخدام هذا الإعداد الافتراضي",
+        "defaultKeep": "الإبقاء على الإعداد القديم",
+        "riskyTitle": "بلا صوت: قد لا تستيقظ",
+        "riskyBody": "لن يُصدر هذا الهاتف صوتًا عند وجود ضجيج. استخدمه فقط وأنت مستيقظ.",
+        "stateLine": "التنبيهات: {effects}",
+        "stateLineDelayed": "{channel} بعد {delay}",
+        "stateLineSeparator": "، ",
+        "channelScreen": "الشاشة",
+        "channelVibration": "الاهتزاز",
+        "channelSound": "الصوت",
+        "delay30": "30 ثانية",
+        "delay60": "دقيقة",
+        "chipSwitch": "التبديل إلى صوت واهتزاز",
+        "chipTitle": "تغيير إعداد التنبيه"
       }
     }
   },

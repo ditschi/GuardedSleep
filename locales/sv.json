@@ -834,6 +834,29 @@
           "title": "Åtkomst till Stör ej",
           "why": "Låter larm nå föräldraenheten och håller barnenheten tyst på natten."
         }
+      },
+      "alertSetting": {
+        "title": "Larminställning",
+        "presetSoundVibration": "Ljud och vibration",
+        "presetVibrateFirst": "Först vibration, ljud efter 1 minut",
+        "presetScreenSound": "Skärm och ljud",
+        "presetVibrateOnly": "Bara vibration",
+        "presetScreenOnly": "Bara skärm",
+        "defaultLabel": "Standard vid varje start",
+        "defaultConfirm": "Använd som standard",
+        "defaultKeep": "Behåll den gamla standarden",
+        "riskyTitle": "Inget ljud: du kan missa det",
+        "riskyBody": "Den här telefonen låter inte vid oljud. Använd det bara medan du är vaken.",
+        "stateLine": "Larm: {effects}",
+        "stateLineDelayed": "{channel} efter {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "skärm",
+        "channelVibration": "vibration",
+        "channelSound": "ljud",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Byt till ljud och vibration",
+        "chipTitle": "Ändra larminställning"
       }
     }
   },

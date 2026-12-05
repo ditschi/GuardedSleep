@@ -834,6 +834,29 @@
           "title": "Acces la Nu deranja",
           "why": "Lasă alertele să ajungă la dispozitivul părintelui și ține dispozitivul copilului liniștit noaptea."
         }
+      },
+      "alertSetting": {
+        "title": "Setarea alertelor",
+        "presetSoundVibration": "Sunet și vibrație",
+        "presetVibrateFirst": "Mai întâi vibrație, sunet după 1 minut",
+        "presetScreenSound": "Ecran și sunet",
+        "presetVibrateOnly": "Doar vibrație",
+        "presetScreenOnly": "Doar ecran",
+        "defaultLabel": "Implicit la fiecare pornire",
+        "defaultConfirm": "Folosește această setare implicită",
+        "defaultKeep": "Păstrează setarea veche",
+        "riskyTitle": "Fără sunet: ați putea dormi netulburat",
+        "riskyBody": "Acest telefon nu va suna la zgomot. Folosiți-l doar cât timp sunteți treaz.",
+        "stateLine": "Alerte: {effects}",
+        "stateLineDelayed": "{channel} după {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "ecran",
+        "channelVibration": "vibrație",
+        "channelSound": "sunet",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Treceți la sunet și vibrație",
+        "chipTitle": "Schimbă setarea alertelor"
       }
     }
   },

@@ -834,6 +834,29 @@
           "title": "방해 금지 모드 접근",
           "why": "부모 기기에 알림이 전달되고, 아기 기기는 밤에 조용히 유지됩니다."
         }
+      },
+      "alertSetting": {
+        "title": "알림 설정",
+        "presetSoundVibration": "소리와 진동",
+        "presetVibrateFirst": "먼저 진동, 1분 후 소리",
+        "presetScreenSound": "화면과 소리",
+        "presetVibrateOnly": "진동만",
+        "presetScreenOnly": "화면만",
+        "defaultLabel": "시작할 때마다 기본값",
+        "defaultConfirm": "이 기본값 사용",
+        "defaultKeep": "이전 기본값 유지",
+        "riskyTitle": "소리 없음: 알아채지 못할 수 있습니다",
+        "riskyBody": "소음이 나도 이 휴대폰은 소리를 내지 않습니다. 깨어 있을 때만 사용하세요.",
+        "stateLine": "알림: {effects}",
+        "stateLineDelayed": "{delay} 후 {channel}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "화면",
+        "channelVibration": "진동",
+        "channelSound": "소리",
+        "delay30": "30초",
+        "delay60": "1분",
+        "chipSwitch": "소리와 진동으로 전환",
+        "chipTitle": "알림 설정 변경"
       }
     }
   },
