@@ -77,3 +77,74 @@ fn restart_hold_and_set_params_follow_the_gate() {
     assert_eq!(o.sample(700, 0.1), None);
     assert_eq!(o.sample(2_600, 0.1), Some(ObservedChange::Quiet));
 }
+
+/// Feeds `rms` every 100 ms from `from` to `to` (inclusive) and returns the first change.
+fn feed(o: &mut GateObserver, from: u64, to: u64, rms: f64) -> Option<(u64, ObservedChange)> {
+    (from..=to)
+        .step_by(100)
+        .find_map(|t| o.sample(t, rms).map(|c| (t, c)))
+}
+
+#[test]
+fn set_params_threshold_decides_which_samples_are_loud() {
+    let mut o = GateObserver::new(0.9, 500);
+    assert_eq!(feed(&mut o, 0, 1_500, 0.5), None);
+    o.set_params(T, 500);
+    let (at, change) = feed(&mut o, 1_600, 3_000, 0.5).expect("loud under the lowered threshold");
+    assert_eq!(at, 2_100, "a full hold after the stretch began at 1_600");
+    assert_eq!(
+        change,
+        ObservedChange::Loud {
+            rms: 0.5,
+            stretch_start_ms: 1_600
+        }
+    );
+}
+
+#[test]
+fn set_params_hold_decides_when_loud_fires() {
+    let mut o = GateObserver::new(T, 5_000);
+    assert_eq!(feed(&mut o, 0, 1_000, 0.5), None);
+    o.set_params(T, 500);
+    let (at, change) = feed(&mut o, 1_100, 2_000, 0.5).expect("loud under the shortened hold");
+    assert_eq!(at, 1_100);
+    assert!(matches!(
+        change,
+        ObservedChange::Loud {
+            stretch_start_ms: 0,
+            ..
+        }
+    ));
+}
+
+#[test]
+fn restart_hold_makes_the_stretch_start_over() {
+    let mut o = GateObserver::new(T, 500);
+    assert_eq!(feed(&mut o, 0, 400, 0.5), None);
+    o.restart_hold(450);
+    // Without the restart the gate would fire at 500; now a full hold from 500 is needed.
+    assert_eq!(feed(&mut o, 500, 900, 0.5), None);
+    let (at, change) = feed(&mut o, 1_000, 1_500, 0.5).expect("loud after a full hold");
+    assert_eq!(at, 1_000);
+    assert_eq!(
+        change,
+        ObservedChange::Loud {
+            rms: 0.5,
+            stretch_start_ms: 500
+        }
+    );
+}
+
+#[test]
+fn is_loud_follows_the_reported_changes() {
+    let mut o = GateObserver::new(T, 300);
+    assert!(!o.is_loud(), "quiet at the start");
+    assert_eq!(o.sample(0, 0.01), None);
+    assert!(!o.is_loud(), "quiet after a quiet sample");
+    let (_, change) = feed(&mut o, 100, 1_000, 0.5).expect("loud");
+    assert!(matches!(change, ObservedChange::Loud { .. }));
+    assert!(o.is_loud());
+    let (_, change) = feed(&mut o, 1_100, 5_000, 0.01).expect("quiet");
+    assert_eq!(change, ObservedChange::Quiet);
+    assert!(!o.is_loud(), "quiet after the release");
+}
