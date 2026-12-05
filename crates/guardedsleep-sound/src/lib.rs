@@ -3,3 +3,6 @@
 #![forbid(unsafe_code)]
 
 pub mod collector;
+pub mod frontend;
+pub mod model;
+pub mod resample;

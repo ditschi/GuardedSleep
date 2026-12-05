@@ -880,6 +880,7 @@ version = "0.0.1"
 dependencies = [
  "guardedsleep-core",
  "rustfft",
+ "serde_json",
  "tract-onnx",
 ]
 
