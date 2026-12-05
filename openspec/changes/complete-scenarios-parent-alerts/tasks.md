@@ -10,7 +10,7 @@ Verify per seam (each with a timeout): core `scripts/cargo.sh test -p guardedsle
 - [x] 0.2 Owner answers of 2026-12-04 folded in: rule 8's two examples confirmed (G), loud heartbeat (K). Still open for the owner, recorded as a planner assumption: the decision 7 reading (service restart with the notification). Verify: example map shows rule 8 `confirmed`.
 - [ ] 0.3 Before archiving: reconcile with `alpha-field-test-feedback` (it should rename its scenario "Headphones connected with "Speaker only"" to "Alert tones on the speaker with headphones"; this change must keep the title because MODIFIED cannot drop a scenario) and with `rework-noise-alerting` (it takes the stop, pause, alert style and escalation requirements that this change left out). Rebase the block of whichever change archives second on the archived text, keeping both sides. Verify: `openspec validate --all --strict`.
 - [x] 0.4 Critical Reviewer on design D1 (event flag, join window) and the open interpretations; answers recorded in design "Critical review". Verify: the section lists each finding with its answer. Blocks slice 2.
-- [ ] 0.5 `059-design-atdd` review of map, specs, design and these tasks; outcome in design. Verify: outcome "ready".
+- [x] 0.5 `059-design-atdd` review of map, specs, design and these tasks; outcome in design. Verify: outcome "ready".
 
 ## 1. Slice: markers on existing tests
 
@@ -47,6 +47,6 @@ Blocked by 0.4 (design D1). Runs before slices 3 and 4.
 
 ## 7. Close
 
-- [ ] 7.1 `just spec-check` green for this change; `just mutants` on the changed core code (zero survivors unless listed in `tools/mutants/equivalent.toml` with a proof).
-- [ ] 7.2 refactor-scout in diff mode if the diff exceeds ~50 code lines; accepted findings fixed.
-- [ ] 7.3 `just lint`, `just test`; PR (ask the owner before merging).
+- [x] 7.1 `just spec-check` green for this change; `just mutants` on the changed core code (zero survivors unless listed in `tools/mutants/equivalent.toml` with a proof).
+- [x] 7.2 refactor-scout in diff mode if the diff exceeds ~50 code lines; accepted findings fixed.
+- [x] 7.3 `just lint`, `just test`; PR (ask the owner before merging).

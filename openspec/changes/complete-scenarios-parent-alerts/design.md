@@ -121,6 +121,8 @@ Run on 2026-12-05 after slice 6: changes requested. Each finding and the planner
 - "A loud heartbeat during a talk does not extend the event" was a guard: the talk noise pause already existed in the core.
 - Slice 1 verify list and the speaker-only marker: the marker on `SpeakerRouteTest` is the known risk of 0.3; the rename in `alpha-field-test-feedback` moves the slug.
 
+Re-run on 2026-12-05 at the cleanup commit: ready.
+
 ## Discarded alternatives
 
 - D1 B (keep the trackers, delete the join window only): rejected, two end rules remain.
