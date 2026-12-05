@@ -253,7 +253,7 @@ class ParentModelTest {
         assertEquals(NoiseKind.NEW, sink.noise.last().first)
         assertNull(model.state.value.quietSinceWallMs)
         clock.advance(60_000)
-        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false, 1UL, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false, 1UL, true), clock.now)
         assertEquals(NoiseKind.CONTINUE, sink.noise.last().first)
         assertEquals(eventStart, model.state.value.noiseSinceWallMs)
 
@@ -265,12 +265,14 @@ class ParentModelTest {
     }
 
     @Test
-    fun noiseEndsAfterTwoQuietMinutes() {
+    fun noiseEndsWhenTheCoreSaysSo() {
         val since = connected()
         model.onEvent(LinkEvent.NoiseAlert(0.4, false, false, 1UL, false), clock.now)
         assertTrue(model.state.value.noiseAlertActive)
-        clock.advance(AlertPolicy.NOISE_QUIET_AFTER_MS)
+        clock.advance(120_000)
         model.onTick(clock.now)
+        assertTrue("the platform has no end rule of its own", model.state.value.noiseAlertActive)
+        model.onEvent(LinkEvent.NoiseEnded(1UL, 1_000UL, 121_000UL, false), clock.now)
         assertFalse(model.state.value.noiseAlertActive)
         assertEquals(1, sink.ended)
         assertTrue(model.state.value.quietSinceWallMs!! >= since)

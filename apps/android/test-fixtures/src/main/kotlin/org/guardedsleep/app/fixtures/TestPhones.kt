@@ -247,7 +247,9 @@ class TestPhones private constructor(dir: File) {
     }
 
     fun stopNoise() {
-        babyMedia.forEach { it.micRms = null }
+        // A real microphone keeps reporting the quiet room; with no frames the noise gate would stay
+        // loud and the core would never end the event.
+        babyMedia.forEach { it.micRms = QUIET_RMS }
         parentMedia.forEach { it.remoteRms = null }
         noiseRms = null
     }
@@ -326,6 +328,7 @@ class TestPhones private constructor(dir: File) {
         private const val SEEDED_PSK = 0x7365_6564L
         private const val PARENT_SEED = 0x7061_7265L
         private const val NOISE_RMS = 0.3
+        private const val QUIET_RMS = 0.002
         private const val OWN_BATTERY_PCT = 57
     }
 }

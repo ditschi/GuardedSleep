@@ -6,7 +6,6 @@ import org.guardedsleep.app.alerts.NotifyLevel
 import org.guardedsleep.app.config.AlertPolicy
 import org.guardedsleep.app.link.ElapsedMs
 import org.guardedsleep.app.link.LinkMapping
-import org.guardedsleep.app.link.NoiseTracker
 import org.guardedsleep.app.silence.SilenceMapping
 import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
@@ -146,21 +145,6 @@ class MappingTest {
         assertFalse(cont.fullScreen)
         assertTrue(cont.shortHaptic)
         assertFalse(FeedbackPlans.forNoise(NoiseKind.NEW, true).notify)
-    }
-
-    @Test
-    fun noiseEventLifecycle() {
-        val t = NoiseTracker()
-        assertEquals(NoiseKind.NEW, t.onAlert(ElapsedMs(0)))
-        assertEquals(NoiseKind.CONTINUE, t.onAlert(ElapsedMs(10_000)))
-        t.onLevel(ElapsedMs(20_000), 0.5, 0.12)
-        assertFalse(t.tick(ElapsedMs(20_000 + AlertPolicy.NOISE_QUIET_AFTER_MS - 1)))
-        assertTrue(t.tick(ElapsedMs(20_000 + AlertPolicy.NOISE_QUIET_AFTER_MS)))
-        val ended = ElapsedMs(20_000 + AlertPolicy.NOISE_QUIET_AFTER_MS)
-        assertEquals(NoiseKind.CONTINUE, t.onAlert(ended + 60_000))
-        assertTrue(t.tick(ended + 60_000 + AlertPolicy.NOISE_QUIET_AFTER_MS))
-        val ended2 = ended + 60_000 + AlertPolicy.NOISE_QUIET_AFTER_MS
-        assertEquals(NoiseKind.NEW, t.onAlert(ended2 + AlertPolicy.NOISE_EVENT_JOIN_MS))
     }
 
     @Test

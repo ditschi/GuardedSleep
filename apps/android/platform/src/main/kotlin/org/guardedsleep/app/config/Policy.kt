@@ -25,12 +25,6 @@ object AlertPolicy {
     /** Noise alert: repeating vibration while the event is not stopped. */
     const val NOISE_HAPTIC_INTERVAL_MS = 4_000L
 
-    /** A new noise within this time after an event ended continues it (alpha-ux-flows §3.7). */
-    const val NOISE_EVENT_JOIN_MS = 120_000L
-
-    /** The meter must stay below the threshold this long before the event counts as quiet. */
-    const val NOISE_QUIET_AFTER_MS = 120_000L
-
     /** Locked listening stops by itself (alpha-ux-flows §3.8). */
     const val LISTEN_MAX_MS = 60L * 60_000L
 

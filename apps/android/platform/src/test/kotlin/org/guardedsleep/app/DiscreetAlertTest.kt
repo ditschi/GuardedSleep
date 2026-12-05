@@ -3,7 +3,6 @@ package org.guardedsleep.app
 import org.guardedsleep.app.alerts.EscalationPolicy
 import org.guardedsleep.app.alerts.FeedbackPlans
 import org.guardedsleep.app.alerts.NoiseKind
-import org.guardedsleep.app.config.AlertPolicy
 import org.guardedsleep.app.fixtures.RecordingSink
 import org.guardedsleep.app.link.ParentModel
 import org.guardedsleep.app.ui.model.AlertStyle
@@ -33,8 +32,8 @@ class DiscreetAlertTest {
         model.onStatus(status(LinkState.CONNECTED), clock.now)
     }
 
-    private fun noise(snoozed: Boolean = false, probe: Boolean = false) =
-        model.onEvent(LinkEvent.NoiseAlert(0.4, probe, snoozed, 1UL, false), clock.now)
+    private fun noise(snoozed: Boolean = false, probe: Boolean = false, continued: Boolean = false) =
+        model.onEvent(LinkEvent.NoiseAlert(0.4, probe, snoozed, 1UL, continued), clock.now)
 
     @Test
     fun planKeepsVibrationAndScreenButWithholdsAudio() {
@@ -63,7 +62,7 @@ class DiscreetAlertTest {
         assertEquals(false, effects.muted.last())
         // A continuing event while listening stays audible.
         clock.advance(10_000)
-        noise()
+        noise(continued = true)
         assertEquals(false, effects.muted.last())
         // Ending Listen during the running event mutes again.
         assertTrue(model.setListen(ListenMode.OFF, clock.now))
@@ -134,8 +133,8 @@ class DiscreetAlertTest {
     fun noiseEndsAfterTheQuietRuleInDiscreet() {
         connect()
         noise()
-        clock.advance(AlertPolicy.NOISE_QUIET_AFTER_MS)
-        model.onTick(clock.now)
+        clock.advance(120_000)
+        model.onEvent(LinkEvent.NoiseEnded(1UL, 0UL, 120_000UL, false), clock.now)
         assertFalse(model.state.value.noiseAlertActive)
         assertEquals(1, sink.ended)
     }
@@ -177,13 +176,12 @@ class DiscreetAlertTest {
         assertEquals(2, model.state.value.noiseEscalatedAfterMin)
         // Further noise of the same event stays audible.
         clock.advance(10_000)
-        noise()
+        noise(continued = true)
         assertEquals(false, effects.muted.last())
         // After the quiet rule a new event is discreet again.
-        clock.advance(AlertPolicy.NOISE_QUIET_AFTER_MS)
-        model.onTick(clock.now)
+        clock.advance(120_000)
+        model.onEvent(LinkEvent.NoiseEnded(1UL, 0UL, 120_000UL, false), clock.now)
         assertEquals(null, model.state.value.noiseEscalatedAfterMin)
-        clock.advance(AlertPolicy.NOISE_EVENT_JOIN_MS)
         noise()
         assertEquals(true, effects.muted.last())
     }
@@ -248,7 +246,7 @@ class DiscreetAlertTest {
         assertEquals(true, sink.noiseDiscreet.last())
         model.onEvent(LinkEvent.NoiseEscalated(120_000UL), clock.now)
         clock.advance(10_000)
-        noise()
+        noise(continued = true)
         assertEquals(false, sink.noiseDiscreet.last())
     }
 

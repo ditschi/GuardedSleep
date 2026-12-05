@@ -27,8 +27,8 @@ Blocked by 0.4 (design D1). Runs before slices 3 and 4.
 
 ## 3. Slice: Android follows the core
 
-- [ ] 3.1 Red (DSL over `TestPhones`, `ParentModelTest`): Noise after the event ended (failure) on the phone (noise at 120 s and 239 s: full-screen alert, audio, repeating vibration; today the second continues); Noise just before the event ends (one short vibration, no full-screen alert); platform restart mid-event (flag clear, first alert `continued == true`: the flag is set, the alert continues); the quiet start computed from `NoiseEnded` (`ended_ms - last_loud_ms`). New DSL verbs need `openspec/glossary.md` entries.
-- [ ] 3.2 Green: replace `NoiseTracker` (delete it, `NOISE_EVENT_JOIN_MS` and `NOISE_QUIET_AFTER_MS`) by an event-driven `eventActive` flag that `ParentModel` sets from `continued == false`, `onTest`, `onEscalated`, `playsBackToSound` and `restartsQuietAfterTalk` and clears on `NoiseEnded`; the probe path stays out of it. Verify: `just test-affected`; commit.
+- [x] 3.1 Red (DSL over `TestPhones`, `ParentModelTest`): Noise after the event ended (failure) on the phone (noise at 120 s and 239 s: full-screen alert, audio, repeating vibration; today the second continues); Noise just before the event ends (one short vibration, no full-screen alert); platform restart mid-event (flag clear, first alert `continued == true`: the flag is set, the alert continues); the quiet start computed from `NoiseEnded` (`ended_ms - last_loud_ms`). New DSL verbs need `openspec/glossary.md` entries.
+- [x] 3.2 Green: replace `NoiseTracker` (delete it, `NOISE_EVENT_JOIN_MS` and `NOISE_QUIET_AFTER_MS`) by an event-driven `eventActive` flag that `ParentModel` sets from `continued == false`, `onTest`, `onEscalated`, `playsBackToSound` and `restartsQuietAfterTalk` and clears on `NoiseEnded`; the probe path stays out of it. Verify: `just test-affected`; commit.
 
 ## 4. Slice: web follows the core
 
