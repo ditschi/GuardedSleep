@@ -276,10 +276,10 @@ class DevSound(
                 dropped.incrementAndGet()
                 return@submit
             }
-            // The scorer refuses under 0.5 s; a follow-on segment can be that short (D51), and an
-            // error there would end the collection. Such a tail is skipped, not stored.
-            if (snap.len < MIN_SCORE_SAMPLES) return@submit
-            val result = e.score(snap.pcm, snap.len)
+            // The scorer refuses under 0.5 s and a follow-on segment can be that short (D51): the
+            // scoring input is zero-padded to the minimum, the stored snippet stays as it was cut.
+            val scoreLen = maxOf(snap.len, MIN_SCORE_SAMPLES)
+            val result = e.score(snap.pcm.copyOf(scoreLen), scoreLen)
             val entry =
                 ReportEntry(
                     startMs = startWall,

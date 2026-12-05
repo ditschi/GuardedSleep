@@ -24,6 +24,7 @@ class FakeSoundEngine(
 ) : SoundEngine {
     var closed = false
     var scored = 0
+    val scoredLens = mutableListOf<Int>()
     val params = mutableListOf<GateParams>()
     val pauses = mutableListOf<Pair<Boolean, ElapsedMs>>()
     val resampled = mutableListOf<Int>()
@@ -56,6 +57,7 @@ class FakeSoundEngine(
 
     override fun score(pcm: ShortArray, len: Int): SoundResult {
         scored++
+        scoredLens += len
         onScore()
         return result
     }

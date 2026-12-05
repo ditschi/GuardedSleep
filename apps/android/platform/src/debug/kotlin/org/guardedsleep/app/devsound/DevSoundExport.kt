@@ -45,9 +45,11 @@ class DevSoundExport(val dir: File, private val store: DevSoundStore, private va
     companion object {
         const val EXPIRY_MS = 24L * 3_600_000
         private const val README =
-            "GuardedSleep developer sound export. Each report.jsonl line is one loud period; " +
-                "its WAV (mono 16-bit, 32 kHz) is named in snippetFile. noiseEventSent is " +
-                "inferred from the link state when the period began: a lost connection or a " +
-                "paused gate may make it differ from what the parent device received.\n"
+            "GuardedSleep developer sound export. Each report.jsonl line is one segment (at most 30 s) " +
+                "of a loud period; segmentIndex counts them from 0. Its WAV (mono 16-bit, 32 kHz) " +
+                "is named in snippetFile. noiseEventSent is true when the core's notice that a " +
+                "noise event was sent fell inside the segment's window; it is evaluated per " +
+                "segment, and a lost connection may make it differ from what the parent device " +
+                "received.\n"
     }
 }

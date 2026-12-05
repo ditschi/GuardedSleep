@@ -136,7 +136,7 @@ class DevSoundCollectTest {
 
     // spec: sound-classification/long-crying-gives-consecutive-segments
     @Test
-    fun aTailUnderHalfASecondIsSkippedAndDoesNotEndTheCollection() {
+    fun aTailUnderHalfASecondGivesAnEntryScoredPaddedAndDoesNotEndTheCollection() {
         val r = rig()
         r.classify()
         r.keepAudio()
@@ -145,8 +145,13 @@ class DevSoundCollectTest {
         r.feed(10.0, loud = false)
         r.feed(28.5, loud = true)
         r.feed(6.0, loud = false)
-        assertEquals(StoreCounts(1, 1), r.counts())
+        assertEquals(StoreCounts(2, 2), r.counts())
         assertTrue(r.dev.active)
+        // The scorer got the 0.5 s minimum (zero padded); entry and snippet keep the real 200 ms.
+        assertEquals(listOf(16_000), r.engine.scoredLens.filter { it < 100_000 })
+        val tail = r.store.readAll().maxByOrNull { it.entry.getLong("startMs") }!!
+        assertEquals(200L, tail.entry.getLong("durationMs"))
+        assertEquals(6_400 * 2 + 44, tail.wav!!.size)
     }
 
     // spec: sound-classification/long-crying-gives-consecutive-segments
