@@ -5,6 +5,7 @@ mod alert_sequence;
 mod common;
 mod config;
 mod escalation;
+mod fault_alerts;
 mod ice;
 mod lifecycle;
 mod mailboxes;

@@ -54,13 +54,13 @@ fn quiet_end(r: &mut Run) -> u64 {
     ended[0].0
 }
 
-fn a_run(settings: &[(ChannelPlan, ChannelPlan)]) -> (Run, u64) {
+pub(super) fn a_run(settings: &[(ChannelPlan, ChannelPlan)]) -> (Run, u64) {
     let mut r = Run::quiet(settings);
     let ended = quiet_end(&mut r);
     (r, ended)
 }
 
-fn soft_windows(r: &Run) -> Vec<(u64, u64)> {
+pub(super) fn soft_windows(r: &Run) -> Vec<(u64, u64)> {
     r.timeline
         .iter()
         .filter_map(|(t, e)| match e {
