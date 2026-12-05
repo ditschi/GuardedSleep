@@ -6,6 +6,7 @@ Briefs for the `implementer` sub-agent. Every slice starts with a red acceptance
 
 - [ ] 0.1 `multi-parent-pairings` is merged to `main` and archived, `redesign-calm-ui` is archived, and `alpha-field-test-feedback` 6.9 (equal-weight stop dialog) is merged. Rebase this branch onto `origin/main`. Verify: `openspec validate --all --strict --no-interactive` shows no "Archive would refuse" for this change.
 - [ ] 0.2 The Critical Reviewer runs round 2 on the revised artifacts (the review additions were confirmed by the owner on 2026-12-02). Verify: answers recorded in design.md "Review history"; no open `CRITICAL`.
+- [ ] 0.3 The owner answers the open questions of round 5 (design "Review history"; the "proposed" examples in the example map become "confirmed"). Verify: every `proposed` example in example-map.md is confirmed or changed; the questions marked "default taken" are answered.
 
 ## 1. Slice: cap per role, no overwrite
 
@@ -16,12 +17,12 @@ Scenarios: `pairing/third-baby-device-on-a-parent-device`, `pairing/new-pairing-
 - [ ] 1.3 Green: `RoleCaps(parent = 5, baby = 2)` in `PairingStore` (missing slots created empty, existing slots kept); `AppState.connectionCap(role)` through `ui-contract` (web contract mirror in `apps/web/src/lib/contract/models.ts`); `RolePairingsTest` updated, not deleted. Verify: 1.2 green, `just test-affected`.
 - [ ] 1.4 Commit with the tests green.
 
-## 2. Slice: the connection sheet
+## 2. Slice: the connection row
 
-Scenarios: `device-setup/travelling`, `pairing/default-name-on-the-parent-unit`, `pairing/renamed-connection`, `device-setup/managing-a-connection-from-home`, `device-setup/row-starts-the-connection`, `device-setup/same-sheet-in-settings`, `device-setup/sheet-on-the-baby-device`.
+Scenarios: `device-setup/travelling`, `device-setup/rename-and-forget-are-visible-in-the-row`, `device-setup/row-starts-the-connection`, `device-setup/same-row-in-settings`, `device-setup/menu-holds-only-the-automatic-start`, `device-setup/row-on-the-baby-device`, `device-setup/row-fits-a-narrow-screen`, `device-setup/rename-from-the-row`, `device-setup/empty-name-refused`, `device-setup/rename-the-connection-in-use`, `pairing/renamed-connection`.
 
-- [ ] 2.1 Red: Robolectric UI journey (`apps/android/app/src/test/.../journey/`): 3 saved parent connections; ⋮ on "Grandma's" opens the sheet with Rename, Connect automatically, "Forget this baby device…", Close and starts nothing; the row starts it; the same sheet from Settings › Connections; no "Connect automatically" on the baby role. Verify: the planner confirms it fails because there is no ⋮.
-- [ ] 2.2 Green: a `ConnectionSheet` composable used by `RoleHomeScreens.kt` and `SettingsScreen.kt` `ConnectionsPage`; the ⋮ button and focus rules of design §1; "Connect automatically" wraps the existing set/clear default; testTags of design §8; copy keys in all locales; Maestro flows (`apps/android/maestro`) updated by id. Verify: 2.1 green; Roborazzi shots re-recorded in the pinned image only.
+- [ ] 2.1 Red: Robolectric UI journey (`apps/android/app/src/test/.../journey/`): 3 saved parent connections; each row shows pencil, trash and ⋮ and the Start pill, and a tap on any of them starts nothing; the row starts it; the ⋮ menu holds only "Connect automatically"; the pencil opens the rename dialog (empty name: Save disabled; "Grandma's house" saved); the same row in Settings › Connections; baby rows have no ⋮; at 360 dp and 200 % font the name wraps and every button is at least 48 dp and unclipped. Verify: the planner confirms it fails because there are no icons.
+- [ ] 2.2 Green: one `ConnectionRow` composable (name, last-used line, Start pill, pencil, trash, ⋮ for the parent) with a `RenameDialog` and the ⋮ `DropdownMenu`, used by `RoleHomeScreens.kt` and `SettingsScreen.kt` `ConnectionsPage`; the labels, custom TalkBack actions and focus rules of design §1; testTags of design §8; copy keys in all locales; Maestro flows (`apps/android/maestro`) updated by id. Verify: 2.1 green; Roborazzi shots re-recorded in the pinned image only.
 - [ ] 2.3 Commit with the tests green.
 
 ## 3. Slice: last used
@@ -34,14 +35,15 @@ Scenarios: `pairing/last-used-updated-by-a-verified-session`, `pairing/night-acr
 
 ## 4. Slice: forget confirmations
 
-Scenarios: `device-setup/forget-the-default-connection`, `device-setup/forget-a-baby-device-on-the-parent`, `device-setup/forget-a-parent-device-on-the-baby`, `device-setup/dialog-outdated-at-confirm-failure`, `device-setup/looking-for-how-to-cut-off-a-lost-phone`, `pairing/forget-on-the-baby-unit`, `pairing/other-role-kept`, `pairing/forget-one-parent-device`.
+Scenarios: `device-setup/trash-never-forgets-on-the-first-tap`, `device-setup/forget-the-default-connection`, `device-setup/forget-a-baby-device-on-the-parent`, `device-setup/forget-a-parent-device-on-the-baby`, `device-setup/dialog-outdated-at-confirm-failure`, `device-setup/looking-for-how-to-cut-off-a-lost-phone`, `pairing/forget-on-the-baby-unit`, `pairing/other-role-kept`, `pairing/forget-one-parent-device`.
 
 - [ ] 4.1 Red: UI journey:
+  - the trash opens the confirmation and forgets nothing by itself;
   - both forget dialog texts (the baby side says the parent device is not told);
   - equal-size buttons, with the same width and height at 100 % and 200 % font scale;
   - the default note;
   - the lost-device hint;
-  - a dialog that is open while its connection starts monitoring forgets nothing and shows the locked note;
+  - a dialog that is open while its connection starts monitoring forgets nothing and opens the locked dialog;
   - DSL: forgetting the only baby pairing restores DND; the other role is kept.
 
   Verify: the planner confirms the failures.
@@ -51,33 +53,34 @@ Scenarios: `device-setup/forget-the-default-connection`, `device-setup/forget-a-
 
 ## 5. Slice: managing while monitoring
 
-Scenarios: `pairing/forget-a-connection-that-is-not-in-use`, `device-setup/settings-reachable-during-the-night`, `device-setup/clean-up-during-the-night`, `device-setup/connection-in-use-is-locked`, `device-setup/stop-from-the-sheet-asks-first-failure`.
+Scenarios: `pairing/forget-a-connection-that-is-not-in-use`, `device-setup/settings-reachable-during-the-night`, `device-setup/clean-up-during-the-night`, `device-setup/connection-in-use-is-locked`, `device-setup/stop-from-the-dialog-asks-first-failure`.
 
 - [ ] 5.1 Red:
   - DSL test: the parent monitors "Nursery", renames and forgets "Grandma's", and the link of "Nursery" never drops.
   - UI journey:
     - Settings › Connections opens while monitoring;
-    - the sheet of "Nursery" shows the locked note and Stop;
-    - Stop opens the stop confirmation; monitoring stops only on confirm, and the sheet then reopens on Home.
+    - the trash of "Nursery" opens the locked dialog with "Stop monitoring" and "Close" and no forget confirmation, while its pencil still works;
+    - "Stop monitoring" opens the stop confirmation; monitoring stops only on confirm, and the forget confirmation of "Nursery" then opens on Home.
 
   Verify: the planner confirms the failures.
 
-- [ ] 5.2 Green: Settings › Connections reachable while monitoring (remove the read-only page and `readOnlyNote`); the locked sheet; the one-shot reopen-sheet state in `app`. Verify: 5.1 green.
+- [ ] 5.2 Green: Settings › Connections reachable while monitoring (remove the read-only page and `readOnlyNote`); the locked dialog (`connection_in_use_dialog`); the one-shot reopen state in `app` for the forget confirmation. Verify: 5.1 green.
 - [ ] 5.3 Commit with the tests green.
 
 ## 6. Slice: a full role is explained
 
-Scenarios: `device-setup/four-saved`, `device-setup/five-saved`, `device-setup/make-room-for-a-new-device`, `device-setup/baby-device-full`.
+Scenarios: `device-setup/button-labels`, `device-setup/four-saved`, `device-setup/five-saved`, `device-setup/make-room-for-a-new-device`, `device-setup/baby-device-full`.
 
 - [ ] 6.1 Red: UI journey:
+  - the add buttons read "Connect to a new baby device" (parent) and "Set up new connection to parent" (baby);
   - 4 saved: no count line, and the scan opens;
-  - 5 saved: "5 of 5 saved", and the cap sheet opens instead of the scan, sorted least recently used first, with the connection in use shown without Forget;
+  - 5 saved: "5 of 5 saved", and the cap sheet opens instead of the scan, sorted least recently used first, with each row's trash and the connection in use opening the locked dialog;
   - forget "Travel cot" in the cap sheet through the confirmation: "Set up new devices" is enabled, and the scan starts only on tap;
   - baby with 2 saved: "2 of 2 saved", no invite, and a cap sheet that says "show a new code".
 
   Verify: the planner confirms the failures.
 
-- [ ] 6.2 Green: the add button always visible (remove the `canAdd*` hiding), `home_cap_line_{role}`, `CapSheet`, the cap number from `AppState.connectionCap(role)`. Verify: 6.1 green.
+- [ ] 6.2 Green: the add button always visible (remove the `canAdd*` hiding), the new labels (`newBaby`, `newParent`), `home_cap_line_{role}`, `CapSheet`, the cap number from `AppState.connectionCap(role)`. Verify: 6.1 green.
 - [ ] 6.3 Commit with the tests green.
 
 ## 7. Slice: forgetting a parent device on the baby
@@ -86,13 +89,13 @@ Scenarios: `device-setup/forget-a-parent-while-the-baby-device-is-not-monitoring
 
 - [ ] 7.1 Red: DSL test over TestPhones:
   - the baby is not monitoring: forget B deletes B's record and key, and A stays saved;
-  - the baby monitors (including while starting, recovering and with paused alerts): the sheet of every parent shows "Stop monitoring to forget a parent device." and no Forget;
+  - the baby monitors (including while starting, recovering and with paused alerts): the trash of every parent opens "Stop monitoring to forget a parent device." with Close and forgets nothing;
   - renaming A while monitoring keeps A listening;
   - the baby stops, forgets B and monitors again with A; B then starts and is never accepted, never shows "Connected", and its troubleshooter lists the step for a forgotten connection.
 
   Verify: the planner confirms the failures.
 
-- [ ] 7.2 Green: the baby sheet hides Forget while monitoring and shows the note; forget on a stopped baby uses the existing `forgetConnection` path. No core change. Verify: 7.1 green.
+- [ ] 7.2 Green: the baby trash opens the note dialog while monitoring (`connection_baby_monitoring_dialog`); forget on a stopped baby uses the existing `forgetConnection` path. No core change. Verify: 7.1 green.
 - [ ] 7.3 Commit with the tests green.
 
 ## 8. Slice: forget all
@@ -125,9 +128,34 @@ Scenarios: `connection-status/baby-device-forgot-this-parent`, `connection-statu
 - [ ] 8a.2 Green: `core.peerAbsentForgottenStep` in the troubleshooter (Android and web); the "Not monitored" label in Settings; the monitored name on the monitor; critical keys in `locales/critical.json` and all 20 locales. Verify: 8a.1 green.
 - [ ] 8a.3 Commit with the tests green.
 
+## 8b. Slice: default names and the name of this phone
+
+Scenarios: `pairing/default-name-on-the-parent-unit`, `pairing/default-name-does-not-follow-the-list`, `pairing/default-name-on-the-baby-unit`, `pairing/peer-name-already-used`, `pairing/connection-names-stay-off-the-lock-screen-failure-guard`, `pairing/parent-without-a-device-name`, `device-setup/name-at-the-end-of-pairing`, `device-setup/phone-model-is-never-sent`, `device-setup/name-set-by-the-user`, `device-setup/changing-the-name-later`, `device-setup/baby-unit-shows-no-name-row`.
+
+- [ ] 8b.1 Red:
+  - DSL test over TestPhones: parent pairs twice and gets "Baby device" and "Baby device 2"; after forgetting the first, the next pairing is "Baby device" and the second keeps its name; a baby saves "Dad's phone", then "Parent device" and "Parent device 2", and a duplicate peer name falls back to the numbered default;
+  - a parent with an empty "Name of this phone" completes the first verification, the baby accepts the empty name and the pairing works (this proves the protocol needs no change); a JVM test that `Build.MODEL` is not read;
+  - a parent that set "Mum" is saved as "Mum" on the baby, and a later change to "Anna" does not rename it;
+  - a capture of log lines, notifications and `toString` of a session with a connection "Nursery" while locked finds no name;
+  - UI journey: the "Name this device" step after pairing with the stored name, Done keeps it and leaving also keeps it; the baby's Settings has no `settings_phone_name`.
+
+  Verify: the planner confirms the failures.
+
+- [ ] 8b.2 Green: the default-name chooser in `PairingStore` (name written in the same save as the pairing), the peer-name fallback, `AppGraph.kt` takes `deviceName` from the new setting (empty default, never `Build.MODEL`), the setting row `settings_phone_name` for the parent role with its help text, the name step (`pairing_name_*`), copy keys in all locales. Verify: 8b.1 green.
+- [ ] 8b.3 Commit with the tests green.
+- [ ] 8b.4 If 8b.1 shows that the wire, the core or the baby cannot handle an empty name, stop and give the planner a separate note (this change must not edit the protocol or the core). Verify: either "empty name accepted" is in the test output, or the note exists.
+
+## 8c. Slice: the same row in the browser
+
+Scenarios: `web-client/rename-in-the-browser`, `web-client/forget-in-the-browser`, `web-client/forget-while-monitoring-in-the-browser`, `web-client/browser-parent-without-a-name`.
+
+- [ ] 8c.1 Red: Vitest on the web controller and views plus a Playwright journey (`apps/e2e`), selecting by the same ids as Android: pencil renames, trash confirms and forgets, the monitored connection opens the locked dialog, the name setting is empty by default and the first verification carries an empty name; the storage test (`web-controller.test.ts`, `21-web-pairing-storage.spec.ts`) finds no name in any browser storage. Verify: the planner confirms the failures.
+- [ ] 8c.2 Green: `renameConnection` and `forgetConnection` in `web-controller.ts` stop being no-ops for the one in-memory pairing; a Svelte connection row, rename dialog and forget dialog on the shared contract models (`models.ts` mirror), cap 1; the in-memory "Name of this phone". Verify: 8c.1 green, `just test-affected`.
+- [ ] 8c.3 Commit with the tests green.
+
 ## 9. Docs and backlog (planner)
 
-- [ ] 9.1 `docs/backlog.md`: delete the IDEA "Saved connections as a list … panic button" (picked up); add `REJECTED` swipe-to-delete and 90-day auto-delete with the reasons from design "Discarded alternatives"; add IDEAs: sealed "forgotten" notice (baby forgets automatically, parent only marks), connection detail page, "Not used since" hint; link the multi-baby IDEA (UC-5) to the "Not monitored" label. AGENTS.md §9 multi-parent row: up to 5 saved baby devices per parent device; the baby side follows `baby-hub-five-parents`. Verify: `just lint-text` green.
+- [ ] 9.1 `docs/backlog.md`: delete the IDEA "Saved connections as a list … panic button" (picked up); add `REJECTED` swipe-to-delete and 90-day auto-delete with the reasons from design "Discarded alternatives"; add IDEAs: sealed "forgotten" notice (baby forgets automatically, parent only marks), connection detail page, a star toggle for "Connect automatically", "Not used since" hint; link the multi-baby IDEA (UC-5) to the "Not monitored" label. AGENTS.md §9 multi-parent row: up to 5 saved baby devices per parent device; the baby side follows `baby-hub-five-parents`. Verify: `just lint-text` green.
 
 ## 10. Final checks
 

@@ -1,13 +1,13 @@
 # Example map
 
-Session (the review additions of 2026-12-02 were confirmed by the owner the same day): owner field test feedback 2026-11-28/29; decisions of 2026-11-29 (cap 5 per role, D1, D3, equal-size confirmations), 2026-12-01 (count line only when full, label without dialog) and 2026-12-02 (all merged-concept proposals confirmed; split into this change and `baby-hub-five-parents`; a parent device is forgotten on the baby device only while it is not connected) and 2026-12-03 (owner sign-off on the round-2 points: "Not monitored" in Settings, the baby-side dialog saying the parent is not told, a stale forget dialog forgets nothing, the orange state opens the troubleshooter). The baby role's examples with 5 saved parent devices and two connected moved to `baby-hub-five-parents`.
+Session (the review additions of 2026-12-02 were confirmed by the owner the same day): owner field test feedback 2026-11-28/29; decisions of 2026-11-29 (cap 5 per role, D1, D3, equal-size confirmations), 2026-12-01 (count line only when full, label without dialog) and 2026-12-02 (all merged-concept proposals confirmed; split into this change and `baby-hub-five-parents`; a parent device is forgotten on the baby device only while it is not connected) and 2026-12-05 (icons in the row, default names, "Name of this phone", button labels, web client; the examples marked "owner, 2026-12-05" below) and 2026-12-03 (owner sign-off on the round-2 points: "Not monitored" in Settings, the baby-side dialog saying the parent is not told, a stale forget dialog forgets nothing, the orange state opens the troubleshooter). The baby role's examples with 5 saved parent devices and two connected moved to `baby-hub-five-parents`.
 
 ## Rule: A parent device keeps up to 5 saved baby devices; a new pairing never replaces one
 
 ### Examples
 
-- confirmed: a parent device with 2 saved baby devices taps "Set up new devices" → the scan screen opens and a third baby device is saved next to the first two.
-- confirmed: a parent device with 5 saved baby devices taps "Set up new devices" → no scan screen; the cap sheet opens (rule "The add button never disappears").
+- confirmed: a parent device with 2 saved baby devices taps "Connect to a new baby device" → the scan screen opens and a third baby device is saved next to the first two.
+- confirmed: a parent device with 5 saved baby devices taps "Connect to a new baby device" → no scan screen; the cap sheet opens (rule "The add button never disappears").
 - confirmed (failure): a baby device with 2 saved parent devices (its cap in this change) is asked to add a parent device → it shows no code and keeps both pairings until one is forgotten.
 
 ### Questions
@@ -20,30 +20,99 @@ Kotlin acceptance DSL over TestPhones (pairing store slots, add flow on both rol
 
 ## Rule: Every saved connection can be managed from its row
 
+Revised 2026-12-05 (owner E1, E2, 28.1): the first version's ⋮ sheet (Rename, Connect automatically, Forget, Close) is replaced by icons in the row; see design "Discarded alternatives".
+
 ### Examples
 
-- confirmed: Home, parent role, 3 saved → each row shows the name, a "Last used" line, a Start pill and a 48 dp ⋮ button; tapping ⋮ on "Grandma's" opens a sheet with Rename, Connect automatically, Forget this baby device…, Close.
-- confirmed: tapping the row itself (not ⋮) starts "Grandma's" as today.
-- confirmed: Settings › Connections lists the same rows with the same ⋮ sheet.
-- confirmed: on the baby role the sheet has Rename and Forget this parent device… (no "Connect automatically").
+- confirmed (owner, 2026-12-05): Home, parent role, 3 saved → each row shows the name, a "Last used" line, a Start pill, a pencil, a trash and a ⋮ button, each 48 dp; nothing is hidden in a menu except "Connect automatically".
+- confirmed (owner, 2026-12-05): tapping the pencil on "Grandma's" opens a rename dialog with the name; saving "Grandma's house" shows the new name in the row; nothing starts.
+- confirmed (owner, 2026-12-05): tapping the trash on "Grandma's" opens the forget confirmation; it never forgets on that tap.
+- confirmed (owner, 2026-12-05): the ⋮ on a parent row opens a menu with only "Connect automatically"; the baby device's rows have no ⋮.
+- confirmed: tapping the row itself (not a button) starts "Grandma's" as today.
+- confirmed: Settings › Connections lists the same rows with the same buttons (it stays reachable while monitoring, when Home is not shown).
+- proposed (design review, owner to confirm): at 360 dp width and 200 % font scale the name wraps, the buttons sit in a strip below the text, and nothing is clipped.
+- proposed (design review, owner to confirm): the pencil and trash have the TalkBack labels "Rename Grandma's" and "Forget Grandma's".
+- proposed (design review, owner to confirm): the rename dialog refuses an empty name and a name longer than 30 characters, and has "Cancel" and "Save" at equal size.
 
 ### Questions
 
-- [x] Detail page per connection? No; one sheet (merged concept, owner 2026-12-02).
+- [x] Detail page per connection? No (merged concept, owner 2026-12-02).
 - [x] Swipe or long press? No (merged concept; accessibility and accidental use).
+- [x] Rename and forget in a ⋮ menu or sheet? No: visible icons in the row (owner, 2026-12-05).
+- [x] What stays in the ⋮? Only "Connect automatically", parent only (owner, 28.1, 2026-12-05).
+- [x] (default taken, owner may overturn) Keep the ⋮ menu with one item, or a direct star toggle for "Connect automatically"? Proposed: keep the ⋮ as decided; a star is the alternative.
+- [x] (default taken, owner may overturn) Does Settings › Connections keep the pencil and trash in its rows? Proposed: yes, because Home is not shown while monitoring.
 
 ### Seam
 
-Kotlin acceptance DSL over TestPhones (UI journey: open sheet, rename, forget) with stable testTags.
+Kotlin acceptance DSL over TestPhones (UI journey: rename and forget from the row) with stable testTags; web: Vitest and Playwright on the same ids.
+
+## Rule: A new connection gets a stored default name and can be named when pairing ends
+
+### Examples
+
+- confirmed (owner, 2026-12-05): a parent device pairs its first baby device → the connection is saved as "Baby device"; pairing a second → "Baby device 2". The name is stored, not derived from the list position.
+- confirmed (owner, 2026-12-05): at the end of pairing the parent device offers to rename the new connection; the same default is offered on the baby device.
+- proposed (owner to confirm): "Baby device" is forgotten and "Baby device 2" remains; a new pairing is named "Baby device" (the first free name), not "Baby device 3".
+- proposed (owner to confirm): the end of pairing shows "Name this device" with the stored name in the field and [Done]; leaving the screen without Done keeps the default and loses nothing.
+- proposed (owner to confirm): the baby device saves a parent that sent "Dad's phone" as "Dad's phone"; a parent that sent no name as "Parent device", the next as "Parent device 2"; a parent whose name is already used gets the numbered default.
+
+### Questions
+
+- [x] Are default names derived from the list index? No: stored at pairing (owner, 2026-12-05).
+- [x] (default taken, owner may overturn) Is the name step shown on the baby device too, before kiosk lock? Proposed: yes.
+
+### Seam
+
+Kotlin acceptance DSL over TestPhones (sealed record round trip, names after forgetting) plus a UI journey for the name step.
+
+## Rule: The device name the peer sees is the user's choice
+
+### Examples
+
+- confirmed (owner, 2026-12-05): a parent phone never sends its model name (`Build.MODEL`) as device name.
+- confirmed (owner, 2026-12-05): Settings › This device has "Name of this phone"; empty (the default) sends nothing.
+- proposed (owner to confirm): the parent sets "Mum" and pairs a new baby device → the baby device saves the parent as "Mum".
+- proposed (owner to confirm): the parent leaves the name empty → the baby device saves the parent as "Parent device" and the pairing works exactly as before.
+- proposed (owner to confirm): the parent changes "Mum" to "Anna" after pairing → the baby device still shows "Mum" until its user renames it (the name is sent once, at the first verification); the setting's help text says so.
+- proposed (owner to confirm): the baby device has no "Name of this phone" row, because it sends no name.
+- confirmed (failure guard, owner 2026-12-03 for names in general): the device name appears in no log, notification, `toString` or message to a relay.
+
+### Questions
+
+- [x] Stop sending the phone model? Yes (owner, 2026-12-05).
+- [x] (default taken, owner may overturn) Is the label "Name of this phone" kept, although user copy says "device"? Proposed: keep the owner's label.
+- [x] (default taken, owner may overturn) Is the setting shown on the parent role only? Proposed: yes.
+
+### Seam
+
+Kotlin acceptance DSL over TestPhones (parent with a name, parent with none, baby saved names); a JVM test that `Build.MODEL` is not read; web: Vitest with the in-memory setting.
+
+## Rule: Names are PII and stay off the lock screen
+
+### Examples
+
+- confirmed (owner, 2026-12-03, `baby-hub-five-parents`; applied here 2026-12-05): a connection name or device name never appears on the lock screen, in a notification, in a log line or in a `toString`.
+- confirmed: renaming and forgetting need the unlocked app; the row, dialogs and name step show names only there.
+- confirmed (failure guard): the foreground-service notification of "Monitoring Nursery" says nothing about "Nursery".
+
+### Questions
+
+- [x] May a name appear on the lock screen? No (owner, 2026-12-03).
+
+### Seam
+
+Kotlin acceptance DSL over TestPhones (decoded notifications and log capture) plus the existing log canary style of check for `toString`.
 
 ## Rule: The add button never disappears; a full role is explained
 
 ### Examples
 
 - confirmed: 4 of 5 saved on the parent device → no count line, the button works as today.
-- confirmed: 5 of 5 saved → a quiet line "5 of 5 saved" under the list; tapping "Set up new devices" opens the cap sheet "This device already has 5 baby devices. Forget one to add another." with the rows sorted least recently used first and the connection in use without Forget.
-- confirmed: forgetting "Travel cot" in the cap sheet → the normal confirmation; afterwards the sheet shows "Set up new devices" enabled; the scan starts only when the user taps it.
-- confirmed: a baby device with 2 of 2 saved taps "Add parent device" → "2 of 2 saved" and the cap sheet for parent devices, whose copy says to show a new code (not to scan).
+- confirmed: 5 of 5 saved → a quiet line "5 of 5 saved" under the list; tapping "Connect to a new baby device" opens the cap sheet "This device already has 5 baby devices. Forget one to add another." with the rows sorted least recently used first, each with its trash (the connection in use shows the locked dialog instead of a confirmation).
+- confirmed: forgetting "Travel cot" in the cap sheet → the normal confirmation; afterwards the sheet shows "Connect to a new baby device" enabled; the scan starts only when the user taps it.
+- confirmed: a baby device with 2 of 2 saved taps "Set up new connection to parent" → "2 of 2 saved" and the cap sheet for parent devices, whose copy says to show a new code (not to scan).
+- confirmed (owner, 2026-12-05): the buttons read "Connect to a new baby device" on the parent device and "Set up new connection to parent" on the baby device.
 
 ### Questions
 
@@ -75,9 +144,10 @@ Kotlin acceptance DSL over TestPhones (sealed record round trip, display, date c
 
 ### Examples
 
-- confirmed: parent monitors "Nursery"; ⋮ on "Grandma's" → Rename and Forget work; monitoring of "Nursery" continues without interruption.
-- confirmed: parent monitors "Nursery"; ⋮ on "Nursery" → "In use now. Stop monitoring to forget it." with [Stop monitoring]; Stop opens the existing equal-size stop confirmation; after stopping, the same sheet reopens on Home.
-- confirmed (failure): no action in the sheet stops monitoring without the stop confirmation.
+- confirmed: parent monitors "Nursery"; pencil and trash on "Grandma's" work; monitoring of "Nursery" continues without interruption.
+- confirmed (owner, 2026-12-05, "keep the locked behaviour"): parent monitors "Nursery"; the pencil on "Nursery" works; its trash opens "In use now. Stop monitoring to forget it." with [Stop monitoring] and [Close] instead of the forget confirmation; Stop opens the existing equal-size stop confirmation; after stopping, the forget confirmation of "Nursery" opens on Home.
+- proposed (design review, owner to confirm): the trash of the connection in use stays enabled and looks like the others; a greyed icon would give no reason.
+- confirmed (failure): no action in the locked dialog stops monitoring without the stop confirmation.
 - confirmed: Settings › Connections stays reachable while monitoring (today hidden).
 - confirmed: "Forget all connections" while monitoring → "Stop monitoring first." and nothing is deleted.
 
@@ -93,8 +163,8 @@ Kotlin acceptance DSL over TestPhones.
 
 ### Examples
 
-- confirmed: the baby device is not monitoring; ⋮ on parent B → Forget → confirmation → B's pairing and key are deleted.
-- confirmed: the baby device monitors; after kiosk unlock, ⋮ on any parent device → no Forget; the sheet says "Stop monitoring to forget a parent device." Forgetting a parent device that is not connected while monitoring comes with `baby-hub-five-parents` (owner, 2026-12-02).
+- confirmed: the baby device is not monitoring; trash on parent B → confirmation → B's pairing and key are deleted.
+- confirmed: the baby device monitors; after kiosk unlock, the trash on any parent device opens "Stop monitoring to forget a parent device." with [Close] and forgets nothing. Forgetting a parent device that is not connected while monitoring comes with `baby-hub-five-parents` (owner, 2026-12-02).
 - confirmed: renaming any parent device is possible at any time after kiosk unlock.
 - confirmed (failure): the baby device stopped and forgot B; B received the normal stop notice and shows that the baby device stopped. When B starts again later, the baby device never accepts it; B never shows "Connected" and warns quietly (`quiet-until-first-connection`); its troubleshooter lists the step for a forgotten connection. The baby-side forget dialog says that B is not told (round-2 review C1).
 
@@ -111,11 +181,11 @@ Kotlin acceptance DSL over TestPhones.
 
 ### Examples
 
-- confirmed: on the parent device, ⋮ → "Forget this baby device…" → "Forget Grandma's? This device stops using Grandma's. To use it again, scan a new code. The baby device still knows this device: forget it there too." with [Keep] [Forget] side by side, equal size, nothing pre-selected, Forget in the theme error colour.
-- confirmed: on the baby device, ⋮ → "Forget this parent device…" → "Forget Dad's phone? Dad's phone can no longer listen. To use it again, show a new code." with the same buttons.
+- confirmed: on the parent device, trash → "Forget Grandma's? This device stops using Grandma's. To use it again, scan a new code. The baby device still knows this device: forget it there too." with [Keep] [Forget] side by side, equal size, nothing pre-selected, Forget in the theme error colour.
+- confirmed: on the baby device, trash → "Forget Dad's phone? Dad's phone can no longer listen. To use it again, show a new code." with the same buttons.
 - confirmed: forgetting the default connection adds "Grandma's won't connect automatically any more."
 - confirmed: no undo after Forget.
-- confirmed (failure): the forget dialog of "Grandma's" is open, "Grandma's" starts monitoring meanwhile, and Forget is tapped → nothing is forgotten and the sheet shows the locked note (round-2 review I2).
+- confirmed (failure): the forget dialog of "Grandma's" is open, "Grandma's" starts monitoring meanwhile, and Forget is tapped → nothing is forgotten and the locked dialog opens (round-2 review I2).
 - confirmed: Settings › Connections shows "To stop a lost device from listening, forget it on the baby device."
 
 ### Questions

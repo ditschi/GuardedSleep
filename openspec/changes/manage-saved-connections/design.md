@@ -23,32 +23,53 @@ See proposal.md, Why. The behaviour is in the specs; the examples are in example
 
 **Goals:**
 
-- One management surface (the connection sheet), reused on Home, in Settings and in the cap sheet.
+- One management row (name, pencil, trash, ⋮ for the parent), reused on Home, in Settings and in the cap sheet.
 - A cap that is one constant per role, passed to the UI, never repeated as a literal; `baby-hub-five-parents` changes only the baby value.
 
 **Non-Goals:**
 
 - No core, relay or protocol change. The baby hub, its places and the "already two connected" outcome belong to `baby-hub-five-parents`.
 - No new storage outside the sealed pairing record.
-- No web list: the web client keeps its single in-memory pairing.
+- No web list: the web client keeps its single in-memory pairing, shown in the same row (owner, 2026-12-05).
 
 ## Decisions
 
-### 1. Where a connection is managed
+### 1. Where a connection is managed (revised 2026-12-05)
 
-- **Option A: a ⋮ sheet per row (recommended).**
-  - Pros: one visible entry point, one level deep; the same component on Home, in Settings and in the cap sheet; TalkBack reaches it as its own button.
-  - Cons: one more control per row; the sheet must not offer Start, so the row and the sheet stay distinct.
-- **Option B: a detail page per connection.**
-  - Pros: room for more facts (set-up date, how it connects).
-  - Cons: a second level; "how it connects" invites technical terms; more screens to test and translate.
-- **Recommendation:** A. B goes to the backlog as an IDEA.
+- **Option C: icons in the row (recommended, owner, 2026-12-05).**
+  - Pros: the two common actions are one tap away and visible without opening anything; no extra level; the same row on Home, in Settings and in the cap sheet; each icon is its own TalkBack button.
+  - Cons: up to four controls per row (pencil, trash, ⋮, plus the Start pill) on a narrow screen; a delete icon next to a rename icon invites wrong taps, which the always-present confirmation absorbs.
+- **Option A: a ⋮ sheet per row (first version).** Kept under "Discarded alternatives".
+- **Option B: a detail page per connection.** Discarded (see below).
+- **Recommendation:** C. B goes to the backlog as an IDEA.
 
-Details of the sheet:
+Details of the row:
 
-- The ⋮ button is 48 × 48 dp, at least 8 dp from the Start pill, and labelled "More for {name}". The row also carries a TalkBack custom action with the same label.
-- The sheet's heading is the name, followed by the last-used line.
-- Focus returns to the ⋮ button when the sheet closes. After a forget, focus moves to the role header and TalkBack announces "{name} forgotten".
+- **Layout.** Two lines in one card. Top: the name and the last-used line; they wrap rather than truncate (the name is up to 30 characters). Bottom strip, right-aligned: the Start pill, then pencil, trash and (parent only) ⋮. The row itself, outside the buttons, starts the connection.
+  - Every button is 48 × 48 dp with at least 8 dp between buttons; the ⋮ (which opens a menu, not an action) is last, so it never sits between rename and forget.
+  - Nothing may clip at 360 dp width and 200 % font scale; a test checks it.
+- **Labels.** Pencil: "Rename {name}". Trash: "Forget {name}". ⋮: "More for {name}". The row also carries TalkBack custom actions with the same labels. Names appear in content descriptions only inside the unlocked app.
+- **Rename** opens a dialog with the name field (prefilled, 1 to 30 characters, trimmed; Save is disabled for an empty or unchanged name) and "Cancel" / "Save" at equal size, like the other dialogs. Rename is always allowed, also for the connection in use and on the baby device while monitoring (after kiosk unlock).
+- **Forget** always opens the confirmation (§5). It never forgets on the first tap.
+- **The connection in use** (owner: "keep the existing locked behaviour unless icons make it unclear"). Icons do make it unclear: a greyed trash gives no reason and TalkBack reads it as dead. Decision: the trash stays enabled and looks like the others; on the connection in use (parent) or on any parent device while the baby monitors, it opens a small dialog instead of the confirmation: "In use now. Stop monitoring to forget it." with [Stop monitoring] and [Close] (parent), or "Stop monitoring to forget a parent device." with [Close] (baby). Stop opens the existing stop confirmation; after the stop the forget confirmation of that connection opens on Home (the one-shot UI state of §4, now for the confirmation instead of a sheet). Pencil and ⋮ stay usable.
+- **⋮ menu (parent only).** A small menu with the single item "Connect automatically", a checkable item showing the current state; it wraps the existing set/clear default. The baby row has no ⋮. A one-item menu is thin, but the owner decided it (28.1); the alternative of a direct star toggle is open question 2 of the hand-over.
+- **Focus.** After a rename the focus returns to the pencil of that row. After a forget the focus moves to the role header and TalkBack announces "{name} forgotten".
+
+### 1a. Default names and the end of pairing
+
+- **Parent device:** a new pairing is saved with the first of "Baby device", "Baby device 2", "Baby device 3" … that no saved connection of the role already uses. **Baby device:** the peer's device name if it sent one, otherwise the first free of "Parent device", "Parent device 2" …. If the peer's name is already used by a saved parent, the numbered default is used, so two rows never read the same.
+- The name is written into the sealed record in the same save that stores the pairing, so it does not change when another connection is forgotten (the old index-based "Baby unit 1" is gone; this replaces the `multi-parent-pairings` default text).
+- At the end of pairing, after the first verified link and after the pairing is saved, a "Name this device" step shows the stored name in the field with [Done]. Leaving it unchanged or leaving the screen keeps the default; the pairing is never lost by skipping it. The step is offered on both roles; on the baby device it appears before kiosk lock.
+- Existing saved connections keep their stored names. Records written before this change that hold a model-derived peer name stay as they are and can be renamed with the pencil.
+
+### 1b. Name of this phone (the device name the peer sees)
+
+- **Today:** `AppGraph.kt` passes `Build.MODEL` as `deviceName`; the parent sends it to the baby device in the first verification (`specs/pairing`, "Parent pin"), where it becomes the default connection name and is shown to the user.
+- **Change:** a setting "Name of this phone" under Settings › This device (parent role; the baby device sends no name, so the row is not shown there), stored in the app settings as plain text, empty by default. The value is passed as `deviceName`; `Build.MODEL` is never read.
+- **Protocol:** unchanged. The core already accepts an empty name (`clean_device_name("")` is `""`, and `Config.device_name` defaults to empty), and the baby then uses the numbered default of §1a. So this belongs in this change and not in a pairing-protocol change. If the red test of task 8b.1 shows that the wire or the baby needs a change for the empty case, the slice stops and the planner gets a note (task 8b.4); no core code is written here.
+- **Timing:** the name is sent only at the first verification of a pairing. The helper text says so: "Shown on the other device when you set up a new connection." Changing the setting does not rename connections that already exist on other devices.
+- **Privacy:** the setting is the user's choice; it is stored with the other settings, never in a log, an Intent, a notification or a `toString`. The web client keeps it in memory only.
+- **Discarded:** a name derived from the Android device name setting (`Settings.Global.DEVICE_NAME`): it is often the owner's name ("Anna's Pixel").
 
 ### 2. Cap per role and slots
 
@@ -76,18 +97,18 @@ Details of the sheet:
 
 - **Settings › Connections** becomes reachable while monitoring.
 - **Parent:**
-  - The sheet of the connection in use replaces Forget with the locked note and Stop.
-  - Stop opens `StopMonitoringDialog`. When the stop is confirmed, Home opens with the same sheet. The "reopen sheet for id" is a one-shot UI state in `app` (saved instance state), not in `AppState` (Technical Review I10).
-- **Baby:** Forget is offered only while the baby device is not monitoring; while monitoring the sheet shows "Stop monitoring to forget a parent device." The running hub holds every saved parent link in memory, so dropping one while monitoring needs a core operation; that moves to `baby-hub-five-parents` (owner, 2026-12-02).
+  - The trash of the connection in use opens the locked dialog of §1 (note and Stop) instead of the forget confirmation.
+  - Stop opens `StopMonitoringDialog`. When the stop is confirmed, Home opens with the forget confirmation for that connection. The "reopen for id" is a one-shot UI state in `app` (saved instance state), not in `AppState` (Technical Review I10).
+- **Baby:** Forget is offered only while the baby device is not monitoring; while monitoring the trash opens a dialog saying "Stop monitoring to forget a parent device." The running hub holds every saved parent link in memory, so dropping one while monitoring needs a core operation; that moves to `baby-hub-five-parents` (owner, 2026-12-02).
 - **Discarded:**
   - B's combined "Stop and remove": a stop as a side effect of cleanup is the missed-alarm path.
   - Forgetting a connected parent in place on the baby, with or without the device credential (owner, 2026-12-02): it needs a new hub operation, and a mistaken tap would silently cut off a parent at night.
 
 ### 5. Forget confirmations
 
-- A new `ForgetDialog` uses the equal-weight button row introduced for `StopMonitoringDialog` (`alpha-field-test-feedback` 6.9). Both share one composable for that row.
+- `ForgetDialog` is opened by the trash button and uses the equal-weight button row introduced for `StopMonitoringDialog` (`alpha-field-test-feedback` 6.9). Both share one composable for that row.
 - The body depends on the side (Critical Review I5). On the baby side it says that the parent device is not told and only sees that the baby device stopped (round-2 review C1).
-- The dialog holds the pairing's opaque local id, not a slot index. On Forget it re-checks: if that pairing is in use now, or no longer saved, nothing is deleted and the sheet shows the locked note (round-2 review I2).
+- The dialog holds the pairing's opaque local id, not a slot index. On Forget it re-checks: if that pairing is in use now, or no longer saved, nothing is deleted and the locked dialog of §1 opens (round-2 review I2).
 - `native.ui.forget.body` ("Monitoring stops …") is wrong for an idle row and is replaced.
 
 ### 6. Forget all
@@ -109,6 +130,17 @@ New keys follow `native.ui.connections.*`, `native.ui.forget.*` and `native.ui.f
 | Key                                                                       | English                                                                                                                                      | Critical |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | `native.ui.connections.more`                                              | More for {name}                                                                                                                              |          |
+| `native.ui.connections.rename`                                            | Rename {name}                                                                                                                                |          |
+| `native.ui.connections.forget`                                            | Forget {name}                                                                                                                                |          |
+| `native.ui.connections.renameTitle` / `renameSave` / `renameCancel`       | Rename / Save / Cancel                                                                                                                       |          |
+| `native.ui.connections.nameLabel`                                         | Name                                                                                                                                         |          |
+| `native.ui.connections.nameStepTitle` / `nameStepDone`                    | Name this device / Done                                                                                                                      |          |
+| `native.ui.connections.defaultBaby` / `defaultBabyN`                      | Baby device / Baby device {n}                                                                                                                |          |
+| `native.ui.connections.defaultParent` / `defaultParentN`                  | Parent device / Parent device {n}                                                                                                            |          |
+| `native.ui.connections.inUseStop` / `inUseClose`                          | Stop monitoring / Close                                                                                                                      |          |
+| `native.ui.connections.newBaby`                                           | Connect to a new baby device                                                                                                                 |          |
+| `native.ui.connections.newParent`                                         | Set up new connection to parent                                                                                                              |          |
+| `native.ui.settings.phoneName` / `phoneNameHelp`                          | Name of this phone / Shown on the other device when you set up a new connection. Leave empty to send no name.                                |          |
 | `native.ui.connections.usedToday` / `usedYesterday`                       | Used today / Used yesterday                                                                                                                  |          |
 | `native.ui.connections.usedDaysAgo` (plural)                              | Last used {n} day ago / Last used {n} days ago                                                                                               |          |
 | `native.ui.connections.neverUsed`                                         | Never used                                                                                                                                   |          |
@@ -131,32 +163,42 @@ New keys follow `native.ui.connections.*`, `native.ui.forget.*` and `native.ui.f
 | `native.ui.forgetAll.body` (plurals)                                      | This device forgets {babies} and {parents}. To connect again, scan new codes. The other devices still remember this device.                  |          |
 | `core.peerAbsentForgottenStep`                                            | If the other device was reset or forgot this connection, forget it here too and set it up again.                                             | yes      |
 
-`native.ui.connections.readOnlyNote` is removed.
+`native.ui.connections.readOnlyNote` is removed. The keys behind "Set up new devices" (`newPairing`) and the baby's "Add parent device" are replaced by `newBaby` and `newParent`. User copy says "device"; the one exception is the owner's label "Name of this phone" (2026-12-05), open question 1 of the hand-over.
 
 ### 8. Test ids
 
-- **New:**
-  - Home rows: `home_connection_more_{role}_{id}`, `connection_last_used_{role}_{id}`, `settings_not_monitored_{id}`, `monitor_monitored_name`.
-  - Connection sheet: `connection_sheet`, `connection_sheet_rename`, `connection_sheet_auto_connect`, `connection_sheet_forget`, `connection_sheet_locked_note`, `connection_sheet_baby_monitoring_note`, `connection_sheet_stop_monitoring`, `connection_sheet_close`.
+- **New** (`{role}` is `parent` or `baby`, `{id}` the opaque local id):
+  - Row: `connection_row_{role}_{id}`, `connection_rename_button_{role}_{id}`, `connection_forget_button_{role}_{id}`, `connection_menu_button_{role}_{id}`, `connection_auto_connect_item`, `connection_last_used_{role}_{id}`, `settings_not_monitored_{id}`, `monitor_monitored_name`.
+  - Rename dialog: `rename_dialog`, `rename_dialog_field`, `rename_dialog_save`, `rename_dialog_cancel`. Name step at the end of pairing: `pairing_name_step`, `pairing_name_field`, `pairing_name_done`.
+  - Locked dialog: `connection_in_use_dialog`, `connection_in_use_stop`, `connection_in_use_close`, `connection_baby_monitoring_dialog`, `connection_baby_monitoring_close`.
   - Cap: `home_cap_line_{role}`, `cap_sheet_{role}`, `cap_sheet_forget_{id}`, `cap_sheet_new_pairing_{role}`.
-  - Settings: `settings_lost_device_hint`, `settings_forget_all`, `dialog_forget_all` / `_confirm` / `_cancel`.
+  - Settings: `settings_lost_device_hint`, `settings_forget_all`, `dialog_forget_all` / `_confirm` / `_cancel`, `settings_phone_name`.
 - **Kept:** `dialog_forget` / `_confirm` / `_cancel`.
-- **Moved:** the `settings_connection_rename_*` / `settings_connection_forget_*` ids move into the sheet. The Maestro flows of `gate-ui-journeys` are updated.
+- **Moved:** the `settings_connection_rename_*` / `settings_connection_forget_*` ids become the row ids above. The Maestro flows of `gate-ui-journeys` are updated by id.
+- **Removed (first version):** `connection_sheet*` and `home_connection_more_{role}_{id}`.
 
 ### Privacy and layers
 
-| Part                                                                   | Layer                                       |
-| ---------------------------------------------------------------------- | ------------------------------------------- |
-| Slots and cap per role, last-used write, forget-all, Keystore deletion | Platform (`PairingStore`, `LinkController`) |
-| Sheet, cap sheet, confirmations, labels, reopen-sheet state            | UI (`app`) on `ui-contract` models          |
+| Part                                                                          | Layer                                       |
+| ----------------------------------------------------------------------------- | ------------------------------------------- |
+| Slots and cap per role, last-used write, forget-all, Keystore deletion        | Platform (`PairingStore`, `LinkController`) |
+| Row, rename dialog, name step, cap sheet, confirmations, labels, reopen state | UI (`app`) on `ui-contract` models          |
+| Default-name choice, name in the sealed record, `deviceName` source (setting) | Platform (`PairingStore`, `AppGraph`)       |
 
 Effect on the §7 guardrails:
 
 - §7.2: the last-used day is new data in the sealed record only, never in preferences, logs, Intents or URLs. Forget-all deletes the legacy file too.
-- §7.6: `toString` redaction and a decoded-message test cover the day.
+- §7.6: `toString` redaction and a decoded-message test cover the day. Connection names and device names are PII: they never appear in a notification (the foreground-service one included), on the lock screen, in a log line or in a `toString`; they show only in the unlocked app (consistent with `baby-hub-five-parents`, 2026-12-03). The row buttons' content descriptions carry the name, which only the unlocked app exposes.
+- §7.1: the device name is sent only over the verified DataChannel, as today; with the empty default the peer learns nothing about the phone.
 - No core, relay or protocol change. No new host, permission or dependency. The relay sees one room per saved pairing that is in use, as today.
 
 ## Discarded alternatives
+
+- **A ⋮ sheet per row with Rename, Connect automatically and Forget** (first version, rounds 1 to 4; superseded by the owner on 2026-12-05, E1, E2 and 28.1). Pros: one visible control per row, one level deep, one component for all actions, little crowding on narrow screens. Cons: rename and forget, the two common actions, sit one tap deeper, and the owner wants them visible. Its text (sheet heading with the name and last-used line, a Close entry, `connection_sheet_*` ids, "reopen the same sheet after Stop") is replaced by §1.
+- **A greyed-out trash on the connection in use:** no reason shown, read as dead by TalkBack.
+- **Inline editing of the name in the row:** a keyboard inside a list row at night, easy to commit by accident; a dialog is explicit.
+- **A star toggle for "Connect automatically" instead of the one-item ⋮ menu:** clearer, but the owner kept the ⋮ (28.1); open question 2 of the hand-over.
+- **Deriving the default name from the list position** ("Baby unit 1" at display time): the name of a connection changes when another one is forgotten.
 
 - **One change for the UI and the baby hub** (first version, 2026-12-01): two risk classes and an unsafe intermediate state. Split into this change and `baby-hub-five-parents` (owner, 2026-12-02).
 - **Forgetting a connected parent in place on the baby (D2), with or without the device credential:** owner, 2026-12-02; forgetting only while not connected.
@@ -221,3 +263,25 @@ The examples added from these answers (date change, local day, failed deletion r
 | Slice order: slice 4 needs the forget dialog of slice 5                                | Tasks reordered: forget confirmations, then managing while monitoring, then the full role                                                                                                                                                                                                                                                       |
 
 The examples changed by these answers (the label place, the outdated dialog, the baby-side dialog copy, the forgotten parent's quiet warning) go to the owner with the round-2 summary.
+
+**Round 5 (2026-12-05), owner decisions E1, E2, 28.1, default names, "Name of this phone", button labels and the web client (25.1).** UX Designer and Critical Reviewer on the revision; Security Architect and Technical Architect on the device name.
+
+Owner decisions folded in: rename (pencil) and forget (trash) directly in the row, forget always with a confirmation; the ⋮ stays only for "Connect automatically"; default names stored at pairing and a rename step at the end of pairing; the phone model is no longer sent as device name, a setting "Name of this phone" with an empty default; new button labels; names stay off the lock screen; the web client behaves the same.
+
+| Finding                                                                                               | Resolution                                                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UX I1: four controls per row crowd a 360 dp screen and the name at 200 % font                         | Two-line row, the name wraps, buttons in a strip below; 48 dp targets 8 dp apart; test at 360 dp and 200 % (§1)                                                              |
+| UX I2: icon-only buttons are unlabelled for TalkBack                                                  | Labels "Rename {name}", "Forget {name}", "More for {name}" and custom actions (§1)                                                                                           |
+| Critical I1: a trash next to a pencil invites a wrong tap at night                                    | Forget always confirms with equal-size Keep and Forget, nothing pre-selected; the ⋮ is last, so nothing but the pencil sits next to the trash (§1, §5)                       |
+| Critical I2: what the trash does on the connection in use; greyed or hidden makes the icons unclear   | Enabled trash that opens the locked dialog with Stop (parent) or a note (baby); chosen over a greyed icon (§1)                                                               |
+| Critical I3: a ⋮ with one item                                                                        | Kept by owner decision 28.1; a checkable "Connect automatically" item; the star toggle is open question 2                                                                    |
+| Critical I4: the default "Baby device" repeats after a forget, or two rows read the same              | First free numbered name per role, stored at pairing; a peer name already in use falls back to the numbered default (§1a)                                                    |
+| Critical I5: pairing ends without a naming moment                                                     | "Name this device" step after the pairing is saved; skipping keeps the default (§1a)                                                                                         |
+| Security I1: names are PII and the icons put them in content descriptions and dialogs                 | Names only inside the unlocked app; never in notifications, on the lock screen, in logs or `toString`; scenario "Connection names stay off the lock screen (failure guard)"  |
+| Security I2: the device name is the only thing the peer learns about the phone                        | Empty by default; `Build.MODEL` is no longer read; sent only over the verified DataChannel (§1b)                                                                             |
+| Technical I1: does "Name of this phone" change the pairing protocol?                                  | No: an empty name is valid on the wire and the baby falls back to the numbered default. Task 8b.1 proves it; task 8b.4 hands a note to the planner if it does not hold (§1b) |
+| Technical I2: the name is sent only at the first verification, so a later setting change is invisible | The helper text says so; connections that already exist on other devices keep their name (§1b)                                                                               |
+| Technical I3: the web has no connection list and no-op `renameConnection` / `forgetConnection`        | The web gets its one in-memory row with working rename and forget and the in-memory name setting; web cap is 1 (spec `web-client`, tasks 8c)                                 |
+| Technical I4: `baby-hub-five-parents` speaks of a ⋮ sheet on the baby row                             | Noted under Impact in the proposal; its rule (forget only while not connected) applies to the trash of the baby row; its texts are aligned when that change is next revised  |
+
+The examples added or changed by these answers are in the example map as "confirmed (owner, 2026-12-05)" where the owner decided them and as "proposed" where this review derived them; the proposed ones go to the owner as open questions.
