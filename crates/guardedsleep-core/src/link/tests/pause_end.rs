@@ -10,7 +10,7 @@ use crate::link::*;
 
 const TEN_MINUTES_MS: u64 = PAUSE_DEFAULT_MS;
 
-fn start_pause() -> LinkInput {
+pub(super) fn start_pause() -> LinkInput {
     LinkInput::StartPause {
         duration_ms: PAUSE_DEFAULT_MS,
         undo_extended: false,
@@ -18,14 +18,14 @@ fn start_pause() -> LinkInput {
 }
 
 /// A parent whose monitor runs with the default setting and a 10-minute pause that starts at 0.
-fn paused_monitor() -> Run {
+pub(super) fn paused_monitor() -> Run {
     let mut r = Run::quiet(&[(NOW, NOW)]);
     r.input_at(at(0), start_pause());
     r
 }
 
 /// The reasons the pause ended with, and when (`(time, reason)`).
-fn ended_within(r: &Run, from_ms: u64, to_ms: u64) -> Vec<PauseEndReason> {
+pub(super) fn ended_within(r: &Run, from_ms: u64, to_ms: u64) -> Vec<PauseEndReason> {
     pause_ended(r)
         .into_iter()
         .filter(|(t, _)| (from_ms..=to_ms).contains(t))

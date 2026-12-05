@@ -12,6 +12,7 @@ mod noise_event_end;
 mod noise_event_guards;
 mod only_local;
 mod pause;
+mod pause_breakthrough;
 mod pause_end;
 mod redaction;
 mod roles;
