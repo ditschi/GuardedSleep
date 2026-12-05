@@ -215,7 +215,7 @@ Group 7 of tasks.md is a review pass (German review, unused keys), not a copy dr
 
 **Decided differently from the mockup:** frame 53 "never starts monitoring by itself" (built automatic start kept, §2); frame 26 "Turn sound back on now" (needs a new core input, §4).
 
-**Open question for the owner (not blocking any slice):** the mockup and concept add a timed-talk accessibility action "Talk for up to 30 s" (Android custom action, a web button) with a visible Stop. `add-talk-back` discarded "Tap to talk" (option A+) on 2026-11-11 because accidental taps make sound in the baby room, and keeps the screen reader's double-tap-and-hold as the accessible path. An accessibility action is reachable only through the screen reader's actions menu, so accidental use is unlikely, but it is a timed talk without a hold. If the owner wants it, it belongs in `add-talk-back` (or a follow-up change to `talk-back`), not here. Until then this change specifies no timed talk.
+**Open question for the owner (not blocking any slice):** the mockup and concept add a timed-talk accessibility action "Talk for up to 30 s" (Android custom action, a web button) with a visible Stop. `add-talk-back` discarded "Tap to talk" (option A+) on 2026-11-11 because accidental taps make sound in the baby room, and keeps the screen reader's double-tap-and-hold as the accessible path. An accessibility action is reachable only through the screen reader's actions menu, so accidental use is unlikely, but it is a timed talk without a hold. If the owner wants it, it belongs in `add-talk-back` (or a follow-up change to `talk-back`), not here. Until then this change specifies no timed talk. _Answer (owner, 2026-12-05)_: not in the alpha; a backlog `IDEA` under talk-back.
 
 ## Privacy and security
 
