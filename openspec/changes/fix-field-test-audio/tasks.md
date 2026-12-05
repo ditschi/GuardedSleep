@@ -25,7 +25,7 @@
 
 ## 5. Web settings navigation
 
-- [ ] 5.1 Test that monitoring ending on `/settings` goes Home; fix if red. Seam: web. spec: device-setup/web-monitoring-ends-under-settings
+- [x] 5.1 Test that monitoring ending on `/settings` goes Home; fix if red. Seam: web. spec: device-setup/web-monitoring-ends-under-settings
 
 ## 6. Gear glyph
 
