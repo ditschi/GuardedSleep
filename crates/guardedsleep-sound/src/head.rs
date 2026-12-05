@@ -45,12 +45,10 @@ impl Head {
             .collect::<Result<_, _>>()?;
         let bias = floats(&v["bias"]).ok_or_else(|| err("bias missing"))?;
         let inputs = weights.first().map_or(0, Vec::len);
-        if groups.is_empty()
-            || weights.len() != groups.len()
-            || bias.len() != groups.len()
-            || inputs == 0
-            || weights.iter().any(|r| r.len() != inputs)
-        {
+        let one_per_group = weights.len() == groups.len() && bias.len() == groups.len();
+        let rectangular = inputs > 0 && weights.iter().all(|r| r.len() == inputs);
+        let well_formed = !groups.is_empty() && one_per_group && rectangular;
+        if !well_formed {
             return Err(err("shape mismatch"));
         }
         Ok(Self {

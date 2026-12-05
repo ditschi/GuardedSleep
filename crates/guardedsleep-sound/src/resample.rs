@@ -26,7 +26,8 @@ fn blackman(t: f64) -> f64 {
 /// Resamples mono `samples` from `from_hz` to `to_hz`, keeping the frequency and amplitude of what
 /// is in the band below the lower Nyquist rate. Zero input beyond both ends.
 pub fn resample(samples: &[f32], from_hz: u32, to_hz: u32) -> Vec<f32> {
-    if samples.is_empty() || from_hz == 0 || to_hz == 0 {
+    let nothing_to_do = samples.is_empty() || from_hz == 0 || to_hz == 0;
+    if nothing_to_do {
         return Vec::new();
     }
     if from_hz == to_hz {

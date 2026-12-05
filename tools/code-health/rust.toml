@@ -37,6 +37,7 @@ paths = [
   "guardedsleep-relay/tests/*",
   "guardedsleep-server/tests/*",
   "guardedsleep-sim/tests/*",
+  "guardedsleep-sound/tests/*",
   "public-lists/tests/*",
   "*.test.mjs",
 ]

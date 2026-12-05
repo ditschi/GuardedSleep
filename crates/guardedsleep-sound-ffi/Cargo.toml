@@ -10,6 +10,8 @@ publish.workspace = true
 [lib]
 name = "guardedsleep_sound"
 crate-type = ["lib", "cdylib"]
+# The lib is named like the core crate it wraps (the .so name), so rustdoc finds two candidates.
+doctest = false
 
 [dependencies]
 guardedsleep-sound = { path = "../guardedsleep-sound" }

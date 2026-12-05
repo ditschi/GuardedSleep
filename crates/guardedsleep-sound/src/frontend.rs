@@ -31,7 +31,8 @@ fn filters() -> Vec<Vec<f64>> {
             (0..=bins)
                 .map(|i| {
                     let m = mel(bin_hz * i as f64);
-                    if i < bins && m > left && m < right {
+                    let inside_triangle = i < bins && m > left && m < right;
+                    if inside_triangle {
                         if m <= center {
                             (m - left) / (center - left)
                         } else {

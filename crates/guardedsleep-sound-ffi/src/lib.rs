@@ -1,6 +1,7 @@
 //! UniFFI surface over `guardedsleep-sound` for the dev build. Wrapper objects only; no panic
 //! crosses the boundary (errors are [`SoundError`], a poisoned lock becomes one too).
 
+// aihealth: disable=primitive_obsession -- UniFFI facade: Kotlin callers pass plain numbers; domain types live in guardedsleep-sound
 // The UniFFI macros expand to `unsafe` FFI glue; like the other facades, this crate may allow it.
 #![allow(unsafe_code)]
 
