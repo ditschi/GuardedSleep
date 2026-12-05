@@ -89,6 +89,16 @@ pub enum LinkEvent {
     PauseEnded {
         reason: PauseEndReason,
     },
+    /// Parent: a new noise event starts; `soft` alerts begin with display and vibration and
+    /// add tone and audio only after loud time accumulated.
+    NoiseAlertStarted {
+        event_id: u64,
+        soft: bool,
+    },
+    /// Parent: a pause ended through quiet and the soft alert window is open until `until_ms`.
+    SoftWindowOpened {
+        until_ms: u64,
+    },
     PeerHeartbeat {
         seq: u64,
         rms: Option<f64>,

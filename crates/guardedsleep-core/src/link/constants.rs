@@ -100,3 +100,22 @@ pub const PAUSE_UNDO_A11Y_MS: u64 = 30_000;
 /// the span (`rework-noise-alerting`, design D4).
 pub(super) const BREAKTHROUGH_LOUD_MS: u64 = 60_000;
 pub(super) const BREAKTHROUGH_SPAN_MS: u64 = 120_000;
+
+/// After a pause ended through quiet, a new alert is soft for this window (default 10 minutes);
+/// its tone and audio start when `SOFT_LOUD_MS` of loud time accumulated within
+/// `SOFT_LOUD_SPAN_MS` (`rework-noise-alerting`, "Soft alert window").
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the soft window in task 3.4 green")
+)]
+pub const SOFT_LOUD_MS: u64 = 20_000;
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the soft window in task 3.4 green")
+)]
+pub const SOFT_LOUD_SPAN_MS: u64 = 60_000;
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the soft window in task 3.4 green")
+)]
+pub const SOFT_WINDOW_MS: u64 = 600_000;

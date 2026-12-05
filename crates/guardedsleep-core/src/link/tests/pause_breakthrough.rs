@@ -5,6 +5,7 @@
 
 use super::alert_sequence::Run;
 use super::common::{at, clocked, quiet_heartbeat_message};
+use super::pause::alerts_started;
 use super::pause_end::{ended_within, paused_monitor};
 use crate::link::*;
 
@@ -41,6 +42,14 @@ fn assert_breakthrough_at(r: &mut Run, at_ms: u64) {
     assert_eq!(due.len(), 1, "{:?}", r.alert_events());
     assert_eq!(due[0].1, AlertChannel::Vibration);
     assert!((at_ms..=at_ms + ONE_TICK_MS).contains(&due[0].0));
+    let started: Vec<_> = alerts_started(r)
+        .into_iter()
+        .filter(|(t, _, _)| *t >= at_ms)
+        .collect();
+    assert!(
+        matches!(started.as_slice(), [(_, _, true)]),
+        "a soft alert starts: {started:?}"
+    );
     assert!(
         r.tones().iter().all(|(t, _)| *t < at_ms),
         "no tone right after a breakthrough: {:?}",

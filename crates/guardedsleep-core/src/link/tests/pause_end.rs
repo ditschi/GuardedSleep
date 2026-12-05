@@ -4,7 +4,7 @@
 
 use super::alert_sequence::{NOW, Run};
 use super::common::at;
-use super::pause::pause_ended;
+use super::pause::{alerts_started, pause_ended};
 use crate::link::constants::PAUSE_DEFAULT_MS;
 use crate::link::*;
 
@@ -116,6 +116,11 @@ fn the_pause_ends_with_a_vibration_only_alert_when_the_last_loud_report_is_13_s_
         vec![(TEN_MINUTES_MS, AlertChannel::Vibration)],
         "{:?}",
         r.alert_events()
+    );
+    assert_eq!(
+        alerts_started(&r),
+        vec![(TEN_MINUTES_MS, 1, true)],
+        "the alert after a duration end is soft"
     );
     assert!(
         r.tones().iter().all(|(t, _)| *t < TEN_MINUTES_MS),

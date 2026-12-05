@@ -250,6 +250,17 @@ pub enum LinkInput {
         until_ms: u64,
         noise_seen: bool,
     },
+    /// Parent: the soft alert after a pause that ended through quiet (`rework-noise-alerting`,
+    /// "Soft alert window"): whether it is on and how long the window lasts after that end.
+    SetSoftAlert {
+        enabled: bool,
+        window_ms: u64,
+    },
+    /// Parent: restore the soft window of an earlier run after a restart: it ends at `until_ms`
+    /// (the core's monotonic clock, converted by the platform from its stored wall time).
+    RestoreSoftWindow {
+        until_ms: u64,
+    },
     /// Parent: the delay after which a noise event nobody acknowledged raises `noise_escalated`;
     /// `None` (or a delay under 1 s) switches the timer off. The core does not know why the
     /// platform sets it. A delay set in the middle of an event counts from that moment.

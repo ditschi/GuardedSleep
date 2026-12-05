@@ -91,6 +91,8 @@ export const LINK_EVENT_TYPES = {
   pause_started: true,
   pause_changed: true,
   pause_ended: true,
+  noise_alert_started: true,
+  soft_window_opened: true,
   peer_heartbeat: true,
   peer_status: true,
   low_battery: true,

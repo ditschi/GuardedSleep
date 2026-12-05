@@ -13,7 +13,7 @@ use crate::time::MonoMs;
 const LOUD_EVERY_MS: u64 = 5_000;
 const TICK_MS: u64 = 500;
 
-const AFTER_30: ChannelPlan = ChannelPlan {
+pub(super) const AFTER_30: ChannelPlan = ChannelPlan {
     on: true,
     delay_ms: 30_000,
 };

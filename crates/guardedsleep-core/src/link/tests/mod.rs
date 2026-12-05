@@ -17,4 +17,5 @@ mod pause_end;
 mod redaction;
 mod roles;
 mod routing;
+mod soft_window;
 mod surface;

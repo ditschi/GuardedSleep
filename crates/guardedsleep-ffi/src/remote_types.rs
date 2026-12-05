@@ -434,6 +434,15 @@ pub enum LinkInput {
         until_ms: u64,
         noise_seen: bool,
     },
+    /// Parent: the soft alert after a pause that ended through quiet: on or off, and the window.
+    SetSoftAlert {
+        enabled: bool,
+        window_ms: u64,
+    },
+    /// Parent: restore the soft window of an earlier run after a restart.
+    RestoreSoftWindow {
+        until_ms: u64,
+    },
     /// Parent: the delay after which a noise event nobody acknowledged raises `noise_escalated`;
     /// `None` (or a delay under 1 s) switches the timer off. The core does not know why the
     /// platform sets it. A delay set in the middle of an event counts from that moment.
@@ -645,6 +654,15 @@ pub enum LinkEvent {
     /// Parent: the pause is over.
     PauseEnded {
         reason: PauseEndReason,
+    },
+    /// Parent: a new noise event starts; `soft` alerts add tone and audio only after loud time.
+    NoiseAlertStarted {
+        event_id: u64,
+        soft: bool,
+    },
+    /// Parent: a pause ended through quiet; the soft alert window is open until `until_ms`.
+    SoftWindowOpened {
+        until_ms: u64,
     },
     PeerHeartbeat {
         seq: u64,

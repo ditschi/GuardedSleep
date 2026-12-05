@@ -153,6 +153,8 @@ class ParentModel(
             onIgnored<LinkEvent.PauseStarted>()
             onIgnored<LinkEvent.PauseChanged>()
             onIgnored<LinkEvent.PauseEnded>()
+            onIgnored<LinkEvent.NoiseAlertStarted>()
+            onIgnored<LinkEvent.SoftWindowOpened>()
         }
 
     @Synchronized
