@@ -31,7 +31,7 @@ fn pause_started(r: &Run) -> Vec<(u64, u64, Option<u64>)> {
         .collect()
 }
 
-fn pause_ended(r: &Run) -> Vec<(u64, PauseEndReason)> {
+pub(super) fn pause_ended(r: &Run) -> Vec<(u64, PauseEndReason)> {
     r.timeline
         .iter()
         .filter_map(|(t, e)| match e {

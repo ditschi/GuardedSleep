@@ -242,6 +242,13 @@ pub enum LinkInput {
     EndPause,
     /// Parent: undo a pause that started with no running event, within the undo window.
     UndoPause,
+    /// Parent: restore the pause of an earlier run after a restart: it ends at `until_ms` (the
+    /// core's monotonic clock, converted by the platform from its stored wall time). A pause that
+    /// is already over is not restored. `noise_seen` is the stored "noise occurred" flag.
+    RestorePause {
+        until_ms: u64,
+        noise_seen: bool,
+    },
     /// Parent: the delay after which a noise event nobody acknowledged raises `noise_escalated`;
     /// `None` (or a delay under 1 s) switches the timer off. The core does not know why the
     /// platform sets it. A delay set in the middle of an event counts from that moment.

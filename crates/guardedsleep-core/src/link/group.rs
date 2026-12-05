@@ -48,6 +48,7 @@ pub(super) fn group_of(input: &LinkInput) -> Group {
         | LinkInput::ChangePause { .. }
         | LinkInput::EndPause
         | LinkInput::UndoPause
+        | LinkInput::RestorePause { .. }
         | LinkInput::SetNoiseEscalation { .. }
         | LinkInput::AcknowledgeNoise
         | LinkInput::RequestQuiet => Group::Parent,
