@@ -56,7 +56,7 @@ class DevSettingsSectionTest : ShotBase() {
 
     @Test
     fun bothSwitchesAreOffOnAFreshInstallAndToggleThroughTheContract() = runComposeUiTest {
-        // spec: sound-classification/developer-switches-off-by-default
+        // spec: sound-classification/fresh-install-collects-nothing
         val dev = FakeDev(DevSettingsState(engineAvailable = true))
         show(dev)
         onNodeWithTag("dev_sound_classify").assertIsOff()
