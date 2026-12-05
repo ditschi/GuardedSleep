@@ -13,7 +13,7 @@
 - [x] 1.1 Red: core tests in `crates/guardedsleep-core` plus a `gs-scenario` run, markers `spec: parent-alerts/tone-then-the-nursery`, `spec: parent-alerts/volume-rises-every-20-s`, `spec: parent-alerts/never-silent-at-the-start-failure`, `spec: parent-alerts/full-volume-within-90-s-of-the-sound`, `spec: parent-alerts/warning-tone-repeats-at-every-step`, `spec: parent-alerts/opening-the-app-is-no-reaction-failure`. Show solid red.
 - [x] 1.2 Green: `ChannelPlan`, `SetAlertSetting`, `AlertChannelDue`, `AlertToneDue`, `AlertVolumeStep`, constants (design.md core API). One tick in `noise_housekeeping` starts due channels, repeats tones and advances steps. Commit.
 - [x] 1.3 Red then green: `spec: parent-alerts/phone-locked-in-a-pocket`, `spec: parent-alerts/baby-fusses-again-after-a-minute`, `spec: parent-alerts/delayed-channel-skipped-after-the-noise-stopped-failure`, `spec: parent-alerts/headphones-connected-with-speaker-only`. Commit.
-- [ ] 1.4 Migration slice: stored alert style and escalation delay map to presets (design D7), old inputs and `NoiseEscalated` removed (expand, migrate, contract); update vectors and traces by hand-reviewed bless; `just api-snapshot`. Commit.
+- [x] 1.4 Moved to 6.2 (planner, 2026-12-05): removing `NoiseEscalated` and the old inputs before Android and web consume the new sequence events would break today's escalation; the stored-setting mapping (design D7) lands with the settings store in 4.2 and 6.1.
 
 ## 2. Core: presets, Custom, risky settings, Listen
 
@@ -47,6 +47,7 @@
 ## 6. Web client
 
 - [ ] 6.1 Mirror slices 4 and 5 in `apps/web` (stores of the same shape, Vitest for logic, Playwright with axe for the journeys, same test ids; no flash or wake-lock features the browser lacks); the web client keeps settings without any pairing material (guardrail 2). Commit.
+- [ ] 6.2 Contract slice (was 1.4): stored alert style and escalation delay map to presets (design D7) on Android and web, old inputs and `NoiseEscalated` removed from core, bindings and platforms; update vectors and traces by hand-reviewed bless; `just api-snapshot`. Commit.
 
 ## 7. Copy
 
