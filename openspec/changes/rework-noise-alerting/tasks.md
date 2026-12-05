@@ -18,8 +18,8 @@
 ## 2. Core: presets, Custom, risky settings, Listen
 
 - [x] 2.1 Red then green: presets and Custom validation; `spec: parent-alerts/sound-and-vibration-starts-everything-at-once`, `spec: parent-alerts/vibrate-first-sound-after-1-minute`, `spec: parent-alerts/screen-and-sound-without-vibration`, `spec: parent-alerts/vibrate-only`, `spec: parent-alerts/screen-only`, `spec: parent-alerts/custom-sound-after-30-s`, `spec: parent-alerts/both-delayed-is-refused-failure`, `spec: parent-alerts/no-delay-beyond-1-minute`. Commit.
-- [ ] 2.2 Red then green: `AlertSetting::risks()` (no sound); `spec: parent-alerts/vibrate-only-warns`, `spec: parent-alerts/custom-with-sound-off-warns`, `spec: parent-alerts/warning-not-repeated-at-the-start-failure`, `spec: parent-alerts/sound-on-shows-nothing`. Commit.
-- [ ] 2.3 Red then green: Listen acknowledges an event and stops the ramp; `spec: parent-alerts/listen-before-the-delayed-sound`. Commit.
+- [x] 2.2 Red then green: `AlertSetting::risks()` (no sound); `spec: parent-alerts/vibrate-only-warns`, `spec: parent-alerts/custom-with-sound-off-warns`, `spec: parent-alerts/warning-not-repeated-at-the-start-failure`, `spec: parent-alerts/sound-on-shows-nothing`. Commit.
+- [x] 2.3 Red then green: Listen acknowledges an event and stops the ramp; `spec: parent-alerts/listen-before-the-delayed-sound`. Commit.
 
 ## 3. Core: pause, breakthrough, soft window
 
