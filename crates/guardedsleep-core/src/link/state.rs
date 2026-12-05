@@ -275,6 +275,8 @@ pub(super) struct ParentWatch {
     pub(super) escalate_after: Option<u64>,
     /// The parent's alert setting (default: sound and vibration, both at once).
     pub(super) setting: super::alert_sequence::AlertSetting,
+    /// The soft alert after a pause that ended through quiet.
+    pub(super) soft: super::soft_window::SoftAlert,
     pub(super) armed_at: u64,
     pub(super) event: Option<NoiseEvent>,
     /// The id of the last event that began.

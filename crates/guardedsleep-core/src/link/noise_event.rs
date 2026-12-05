@@ -19,6 +19,12 @@ impl NoiseEvent {
         !self.escalated
     }
 
+    /// A loud report keeps the event alive and counts for a soft alert's loud time.
+    pub(super) fn note_loud(&mut self, now: u64) {
+        self.last_loud = now;
+        self.alert.soft.note_loud(now);
+    }
+
     /// The one end rule: quiet for [`NOISE_EVENT_QUIET_MS`] since the last loud report.
     pub(super) fn expired(&self, now: u64) -> bool {
         now.saturating_sub(self.last_loud) >= NOISE_EVENT_QUIET_MS
@@ -55,7 +61,7 @@ impl Link {
     pub(super) fn extend_event(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
         match self.watch.event.as_mut() {
-            Some(e) if !e.expired(now) => e.last_loud = now,
+            Some(e) if !e.expired(now) => e.note_loud(now),
             Some(_) => self.end_event(out),
             None => {}
         }
@@ -75,21 +81,27 @@ impl Link {
         }
         let started = match self.watch.event.as_mut() {
             Some(e) => {
-                e.last_loud = now;
+                e.note_loud(now);
                 e.snooze_acked |= snoozed;
                 (e.id, true)
             }
-            None => (self.start_event(snoozed), false),
+            None => (self.start_event(snoozed, out), false),
         };
         // After the event exists: a breakthrough restarts it.
         if snoozed {
             self.note_pause_loud(out);
         }
+        // The report itself may be due: a soft alert's tone, or the first channels.
+        self.alert_housekeeping(out);
         started
     }
 
-    fn start_event(&mut self, snoozed: bool) -> u64 {
+    fn start_event(&mut self, snoozed: bool, out: &mut Vec<LinkAction>) -> u64 {
         let now = self.now;
+        // A snoozed event shows no alert; it starts one when the pause ends.
+        let soft = !snoozed && self.soft_window_open();
+        let mut alert = AlertProgress::new(soft);
+        alert.soft.note_loud(now);
         self.watch.last_event_id += 1;
         let id = self.watch.last_event_id;
         self.watch.event = Some(NoiseEvent {
@@ -100,8 +112,11 @@ impl Link {
             acked: self.watch.listen_intent,
             snooze_acked: snoozed,
             escalated: false,
-            alert: Default::default(),
+            alert,
         });
+        if !snoozed {
+            emit(out, LinkEvent::NoiseAlertStarted { event_id: id, soft });
+        }
         id
     }
 
@@ -116,6 +131,9 @@ impl Link {
             return;
         }
         if now.saturating_sub(e.last_loud) <= STILL_LOUD_MS {
+            let mut alert = AlertProgress::new(soft);
+            alert.soft.note_loud(e.last_loud);
+            let event_id = e.id;
             *e = NoiseEvent {
                 id: e.id,
                 started: now,
@@ -123,8 +141,9 @@ impl Link {
                 acked: self.watch.listen_intent,
                 snooze_acked: false,
                 escalated: false,
-                alert: AlertProgress::restarted(soft),
+                alert,
             };
+            emit(out, LinkEvent::NoiseAlertStarted { event_id, soft });
         } else {
             self.end_event(out);
         }
@@ -322,6 +341,9 @@ impl Link {
             return;
         }
         emit(out, LinkEvent::PauseEnded { reason });
+        if reason == PauseEndReason::Quiet {
+            self.open_soft_window(out);
+        }
         let soft = matches!(
             reason,
             PauseEndReason::Duration | PauseEndReason::Breakthrough

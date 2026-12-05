@@ -104,18 +104,8 @@ pub(super) const BREAKTHROUGH_SPAN_MS: u64 = 120_000;
 /// After a pause ended through quiet, a new alert is soft for this window (default 10 minutes);
 /// its tone and audio start when `SOFT_LOUD_MS` of loud time accumulated within
 /// `SOFT_LOUD_SPAN_MS` (`rework-noise-alerting`, "Soft alert window").
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the soft window in task 3.4 green")
-)]
 pub const SOFT_LOUD_MS: u64 = 20_000;
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the soft window in task 3.4 green")
-)]
 pub const SOFT_LOUD_SPAN_MS: u64 = 60_000;
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the soft window in task 3.4 green")
-)]
 pub const SOFT_WINDOW_MS: u64 = 600_000;
+/// The windows the setting offers: 5, 10, 20 and 30 minutes.
+pub const SOFT_WINDOW_CHOICES_MS: [u64; 4] = [300_000, 600_000, 1_200_000, 1_800_000];

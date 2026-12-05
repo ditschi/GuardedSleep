@@ -69,6 +69,7 @@ mod rng;
 mod routing_probe;
 mod secret;
 mod signaling;
+mod soft_window;
 mod state;
 mod status;
 mod talk_flow;

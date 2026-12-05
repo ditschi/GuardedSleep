@@ -225,6 +225,10 @@ impl Link {
                 until_ms,
                 noise_seen,
             } => self.on_restore_pause(until_ms, noise_seen, out),
+            LinkInput::SetSoftAlert { enabled, window_ms } => {
+                self.on_set_soft_alert(enabled, window_ms)
+            }
+            LinkInput::RestoreSoftWindow { until_ms } => self.on_restore_soft_window(until_ms),
             _ => probe::ignored(Group::Parent),
         }
     }

@@ -5,9 +5,11 @@
 use serde::{Deserialize, Serialize};
 
 use super::constants::{
-    ALERT_DELAYS_MS, ALERT_TONE_MS, STILL_LOUD_MS, VOLUME_STEP_MS, VOLUME_STEPS,
+    ALERT_DELAYS_MS, ALERT_TONE_MS, SOFT_LOUD_MS, SOFT_LOUD_SPAN_MS, STILL_LOUD_MS, VOLUME_STEP_MS,
+    VOLUME_STEPS,
 };
 use super::event::{LinkEvent, emit};
+use super::loud_accumulator::LoudAccumulator;
 use super::state::{Link, NoiseEvent};
 use super::{AlertChannel, ChannelPlan, LinkAction};
 
@@ -143,17 +145,39 @@ impl Default for AlertSetting {
 }
 
 /// What of the sequence a noise event already emitted; each item goes out once.
-#[derive(Debug, Default, Clone, Copy)]
+#[derive(Debug, Default, Clone)]
 pub(super) struct AlertProgress {
-    /// The alert after a pause ran out while the noise went on: vibration only, whatever the
-    /// setting says.
-    pub(super) soft: bool,
+    /// A soft alert (after a pause or inside the soft window): display and vibration at once,
+    /// the sound channel waits for [`SOFT_LOUD_MS`] of loud time within [`SOFT_LOUD_SPAN_MS`].
+    pub(super) soft: SoftGate,
     vibration_started: bool,
     /// The sequence clock of the sound channel, once it started.
     sound: Option<SequenceClock>,
     /// Tones and steps emitted so far (the next index to emit).
     tones: u8,
     steps: u8,
+}
+
+/// The loud time a soft alert waits for before tone and audio; a normal alert has none.
+#[derive(Debug, Default, Clone)]
+pub(super) struct SoftGate(Option<LoudAccumulator>);
+
+impl SoftGate {
+    pub(super) fn is_soft(&self) -> bool {
+        self.0.is_some()
+    }
+
+    /// A loud report of the event.
+    pub(super) fn note_loud(&mut self, now: u64) {
+        if let Some(acc) = self.0.as_mut() {
+            acc.report(now);
+        }
+    }
+
+    /// Is there loud time enough for tone and audio? Always true for a normal alert.
+    fn loud_enough(&self, now: u64) -> bool {
+        self.0.as_ref().is_none_or(|acc| acc.reached(now))
+    }
 }
 
 /// Time since the sound started that counts only while the noise is still loud: it freezes when
@@ -209,10 +233,10 @@ struct Poll {
 }
 
 impl AlertProgress {
-    /// Nothing emitted yet; `soft` limits the alert to vibration.
-    pub(super) fn restarted(soft: bool) -> AlertProgress {
+    /// Nothing emitted yet; a `soft` alert holds back tone and audio until enough loud time.
+    pub(super) fn new(soft: bool) -> AlertProgress {
         AlertProgress {
-            soft,
+            soft: SoftGate(soft.then(|| LoudAccumulator::new(SOFT_LOUD_MS, SOFT_LOUD_SPAN_MS))),
             ..Default::default()
         }
     }
@@ -239,11 +263,22 @@ impl NoiseEvent {
         plan.on && poll.now >= self.started.saturating_add(plan.delay_ms)
     }
 
+    /// The sound has not started, its plan is due and a soft alert has loud time enough.
+    fn sound_due(&self, poll: Poll) -> bool {
+        self.alert.sound.is_none()
+            && self.plan_due(poll.setting.sound, poll)
+            && self.alert.soft.loud_enough(poll.now)
+    }
+
     /// Starts the channels whose delay is over; only while the noise is still loud.
     fn start_due_channels(&mut self, poll: Poll, out: &mut Vec<LinkAction>) {
         let Poll { now, .. } = poll;
-        let setting = if self.alert.soft {
-            AlertPreset::VibrateOnly.setting()
+        // Soft: vibration at once, whatever the setting says; the sound keeps its own delay.
+        let setting = if self.alert.soft.is_soft() {
+            AlertSetting {
+                vibration: ON_NOW,
+                ..poll.setting
+            }
         } else {
             poll.setting
         };
@@ -257,7 +292,7 @@ impl NoiseEvent {
             let channel = AlertChannel::Vibration;
             emit(out, LinkEvent::AlertChannelDue { event_id, channel });
         }
-        if self.alert.sound.is_none() && self.plan_due(setting.sound, poll) {
+        if self.sound_due(poll) {
             self.alert.sound = Some(SequenceClock::started(poll));
             let event_id = self.id;
             let channel = AlertChannel::Sound;

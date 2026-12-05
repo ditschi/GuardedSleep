@@ -261,3 +261,17 @@ fn a_window_of_5_minutes_is_over_after_5_minutes() {
     r.advance_to(start + 3_000);
     assert_normal_alert_at(&r, at(start));
 }
+
+#[test]
+fn a_window_that_is_not_offered_is_ignored() {
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    r.input_at(
+        at(0),
+        LinkInput::SetSoftAlert {
+            enabled: false,
+            window_ms: 7 * 60_000,
+        },
+    );
+    let ended = quiet_end(&mut r);
+    assert_eq!(soft_windows(&r), vec![(ended, ended + SOFT_WINDOW_MS)]);
+}

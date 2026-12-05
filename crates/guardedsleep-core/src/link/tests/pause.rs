@@ -62,14 +62,17 @@ fn a_tap_during_an_alert_pauses_for_10_minutes_and_stops_the_sequence() {
         pause_started(&r),
         vec![(START_MS, START_MS + TEN_MINUTES_MS, None)]
     );
-    // Nothing of the alert sequence after the tap (the loud reports go on).
+    // Nothing of the alert sequence between the tap and the breakthrough (the loud reports go
+    // on); the soft alert after the breakthrough may sound after 20 s of loud time.
+    let broke_through = pause_ended(&r)[0].0;
+    let before = |t: &u64| *t > START_MS && *t <= broke_through;
     assert!(
-        r.tones().iter().all(|(t, _)| *t <= START_MS),
+        r.tones().iter().map(|(t, _)| t).all(|t| !before(t)),
         "{:?}",
         r.alert_events()
     );
     assert!(
-        r.steps().iter().all(|(t, _)| *t <= START_MS),
+        r.steps().iter().map(|(t, _)| t).all(|t| !before(t)),
         "{:?}",
         r.alert_events()
     );
