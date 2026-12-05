@@ -33,7 +33,8 @@ object GearGeometry {
                     ROOT_HALF_DEG to INNER_RADIUS,
                 )) {
                 val a = (mid + offset) * PI / 180
-                points += (centre + radius * cos(a)).toFloat() to (centre + radius * sin(a)).toFloat()
+                points +=
+                    (centre + radius * cos(a)).toFloat() to (centre + radius * sin(a)).toFloat()
             }
         }
         return points

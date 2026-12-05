@@ -178,9 +178,10 @@ private class GlyphPen(scope: DrawScope, private val c: Color) : DrawScope by sc
             if (i == 0) ring.moveTo(x * u, y * u) else ring.lineTo(x * u, y * u)
         }
         ring.close()
-        val hub = Path().apply {
-            addOval(Rect(Offset(12f, 12f) * u, GearGeometry.HUB_RADIUS * u))
-        }
+        val hub =
+            Path().apply {
+                addOval(Rect(Offset(12f, 12f) * u, GearGeometry.HUB_RADIUS * u))
+            }
         drawPath(Path.combine(PathOperation.Difference, ring, hub), c)
     }
 

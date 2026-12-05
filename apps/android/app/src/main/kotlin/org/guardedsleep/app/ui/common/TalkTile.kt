@@ -87,7 +87,8 @@ private fun talkLabel(talk: TalkUi, clocks: Clocks, againAt: String?, listenUnti
     // After a release the baby is listened to for a while: the tile says so, with the seconds.
     val listenLeft =
         listenUntil?.let { secondsLeft(it, clocks) }?.takeIf { talk is TalkUi.Idle && it > 0 }
-    if (listenLeft != null) return stringResource(R.string.native_ui_talk_tile_listening, listenLeft)
+    if (listenLeft != null)
+        return stringResource(R.string.native_ui_talk_tile_listening, listenLeft)
     val res =
         when {
             againAt != null -> R.string.native_ui_talk_again
