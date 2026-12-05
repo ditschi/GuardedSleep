@@ -16,12 +16,6 @@ class DevSoundCollectTest {
     private fun rig(engineAvailable: Boolean = true, worker: Worker = InlineWorker) =
         DevSoundRig(tmp.root, engineAvailable = engineAvailable, worker = worker)
 
-    private fun DevSoundRig.nightWithOneCry() {
-        feed(20.0, loud = false)
-        feed(10.0, loud = true)
-        feed(6.0, loud = false)
-    }
-
     // spec: sound-classification/fresh-install-collects-nothing
     @Test
     fun freshInstallCollectsNothing() {
@@ -95,6 +89,8 @@ class DevSoundCollectTest {
         val r = rig()
         r.classify()
         r.keepAudio()
+        // The Rust collector closes a long cry at the 30 s cap: snippet 18.1 s..48.1 s.
+        r.period(18.1, 48.1, capped = true)
         r.feed(20.0, loud = false)
         r.feed(150.0, loud = true)
         r.feed(6.0, loud = false)
@@ -103,13 +99,12 @@ class DevSoundCollectTest {
         val wav = item.wav!!
         // 30 s of 32 kHz mono 16-bit PCM plus the 44 byte WAV header.
         assertEquals(1_920_044, wav.size)
-        // The first loud window ends 20.1 s in, so the stretch starts there and the snippet 2 s
-        // earlier.
         assertEquals(r.valueAt(18.1), wavSample(wav, 0))
-        assertTrue(item.entry.getLong("durationMs") >= 150_000)
+        // D13: the entry covers the stretch, without the 2 s lead-in, up to the cap.
+        assertEquals(28_000L, item.entry.getLong("durationMs"))
     }
 
-    // spec: sound-classification/door-slam-stores-nothing
+    // spec: sound-classification/door-slam-stores-nothing (no period reported, nothing stored)
     @Test
     fun doorSlamStoresNothing() {
         val r = rig()
@@ -128,12 +123,12 @@ class DevSoundCollectTest {
         val r = rig()
         r.classify()
         r.keepAudio()
+        r.period(8.1, 24.1)
         r.feed(10.0, loud = false)
         r.feed(12.0, loud = true)
         r.feed(6.0, loud = false)
         val wav = r.store.readAll().single().wav!!
-        // Snippet runs from 2 s before the stretch to the quiet edge 2 s after the last loud
-        // sample: 16 s, within one 100 ms step.
+        // Snippet runs from 2 s before the stretch to the quiet edge: 16 s.
         val seconds = (wav.size - 44) / 2 / 32_000.0
         assertEquals(16.0, seconds, 0.2)
         assertEquals(r.valueAt(8.1), wavSample(wav, 0))
@@ -145,6 +140,8 @@ class DevSoundCollectTest {
         val r = rig()
         r.classify()
         r.keepAudio()
+        r.period(8.1, 27.0)
+        r.period(33.0, 52.0)
         r.feed(10.0, loud = false)
         r.feed(15.0, loud = true)
         r.feed(10.0, loud = false)
@@ -159,6 +156,7 @@ class DevSoundCollectTest {
         val r = rig()
         r.classify()
         r.keepAudio()
+        r.period(8.1, 38.1, capped = true)
         r.feed(10.0, loud = false)
         r.feed(40.0, loud = true)
         r.feed(6.0, loud = false)
@@ -177,6 +175,7 @@ class DevSoundCollectTest {
         val r = rig()
         r.classify()
         r.keepAudio()
+        r.period(8.1, 27.0)
         r.feed(10.0, loud = false, rate = 48_000)
         r.feed(15.0, loud = true, rate = 48_000)
         r.feed(6.0, loud = false, rate = 48_000)
@@ -265,6 +264,7 @@ class DevSoundCollectTest {
         assertFalse(r.dev.ringAllocated)
         assertTrue(r.engine.closed)
         // A period that was open is dropped, not written.
+        r.period(2.1, 30.0)
         r.feed(30.0, loud = true)
         assertEquals(StoreCounts(0, 0), r.counts())
     }
@@ -321,6 +321,7 @@ class DevSoundCollectTest {
         try {
             r.classify()
             val started = System.nanoTime()
+            repeat(5) { r.period(8.1 + 25.0 * it, 20.0 + 25.0 * it) }
             repeat(5) {
                 r.feed(10.0, loud = false)
                 r.feed(10.0, loud = true)
@@ -336,17 +337,31 @@ class DevSoundCollectTest {
 
     // spec: sound-classification/crying-child-gives-a-capped-snippet
     @Test
-    fun noisePausedFeedsNothingAndRestartsTheHold() {
+    fun theGateAndItsPausesAreForwardedToTheCollector() {
+        val r = rig()
+        r.classify()
+        r.dev.onNoiseSettings(GateParams(threshold = 0.2, holdMs = 7_000L))
+        val before = r.clock.now
+        r.dev.onNoisePaused(true, before)
+        r.dev.onNoisePaused(false, before + 20_000L)
+        assertEquals(
+            listOf(GateParams(0.1, 5_000L), GateParams(0.2, 7_000L)),
+            r.engine.params,
+        )
+        assertEquals(listOf(true to before, false to before + 20_000L), r.engine.pauses)
+    }
+
+    // spec: sound-classification/crying-child-gives-a-capped-snippet
+    @Test
+    fun aPeriodAcrossAPauseIsStillStored() {
         val r = rig()
         r.classify()
         r.keepAudio()
+        r.period(8.1, 27.0)
         r.feed(10.0, loud = false)
-        r.dev.onNoisePaused(true, r.clock.elapsed)
-        r.feed(20.0, loud = true)
-        r.dev.onNoisePaused(false, r.clock.elapsed)
-        r.feed(2.0, loud = true)
-        // The hold restarted: 2 s of loud after the pause is shorter than the 5 s hold.
-        assertEquals(StoreCounts(0, 0), r.counts())
+        r.dev.onNoisePaused(true, r.clock.now)
+        r.feed(5.0, loud = true)
+        r.dev.onNoisePaused(false, r.clock.now)
         r.feed(10.0, loud = true)
         r.feed(6.0, loud = false)
         assertEquals(StoreCounts(1, 1), r.counts())

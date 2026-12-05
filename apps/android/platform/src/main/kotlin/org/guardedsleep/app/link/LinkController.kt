@@ -45,7 +45,6 @@ import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TurnSaveResult
 import org.guardedsleep.app.ui.model.TurnServerEntry
-import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkInput
 
 /**
@@ -95,8 +94,10 @@ class LinkController(
     /** Dev builds: the sound collector (`spike-sound-classification`); null in release builds. */
     private val devSound: DevSoundHook? = null,
 ) : AppController {
+    private val devSoundRelay = DevSoundRelay(devSound)
+
     override val devSettings: DevSettings?
-        get() = devSound?.settings
+        get() = devSoundRelay.settings
 
     private val _app = MutableStateFlow(AppState())
 
@@ -625,7 +626,7 @@ class LinkController(
         val s = _settings.value
         val config =
             buildLinkConfig(spec, s, if (role == Role.PARENT) deviceName() else "", newSeed())
-        if (role == Role.BABY) announceToDevSound(config)
+        devSoundRelay.runStarting(role, config)
         val r =
             Run(
                 ++runCounter,
@@ -772,15 +773,6 @@ class LinkController(
 
     // ---- core thread -------------------------------------------------------------------------
 
-    /** The dev collector learns the gate in effect at the start of a baby run; it only observes. */
-    private fun announceToDevSound(config: LinkConfig) {
-        val hook = devSound ?: return
-        try {
-            hook.onNoiseSettings(config.noiseThreshold, config.noiseHoldMs.toLong())
-            hook.onMonitoringStart()
-        } catch (_: Throwable) {}
-    }
-
     private val recorder = PairingRecorder(pairings, onNamed = ::refreshApp)
 
     private val runHost =
@@ -791,8 +783,8 @@ class LinkController(
             override val babyModel: BabyModel
                 get() = this@LinkController.babyModel
 
-            override val devSound: DevSoundHook?
-                get() = this@LinkController.devSound
+            override val devSound: DevSoundRelay
+                get() = devSoundRelay
 
             override fun isCurrent(r: Run) = run === r
 

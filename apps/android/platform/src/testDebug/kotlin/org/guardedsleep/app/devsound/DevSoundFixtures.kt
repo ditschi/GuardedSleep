@@ -4,67 +4,42 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import javax.crypto.spec.SecretKeySpec
+import kotlin.math.roundToLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import org.guardedsleep.app.FakeClock
+import org.guardedsleep.app.link.ElapsedMs
 
-/** The core's gate rule in Kotlin (the real [SoundEngine] gets it from the Rust `GateObserver`). */
+/**
+ * Replays scripted periods: the gate rule is the Rust collector's and is tested there, so the fake
+ * only reports each scripted [SoundPeriod] at the first sample at or after its trigger instant.
+ */
 class FakeSoundEngine(
     private val result: SoundResult = RESULT,
     private val onScore: () -> Unit = {},
 ) : SoundEngine {
-    override val modelId = "fake-model"
-    override val modelVersion = "1"
     var closed = false
     var scored = 0
-    var threshold = 0.1
-    var hold = 5_000L
-    private var stretchStart: Long? = null
-    private var lastLoud = Long.MIN_VALUE
-    private var loud = false
-    private val loudSamples = ArrayDeque<Pair<Long, Long>>()
-    private var prev: Long? = null
+    val params = mutableListOf<GateParams>()
+    val pauses = mutableListOf<Pair<Boolean, ElapsedMs>>()
+    private val script = ArrayDeque<Pair<ElapsedMs, SoundPeriod>>()
 
-    override fun gateSetParams(threshold: Double, holdMs: Long) {
-        this.threshold = threshold
-        this.hold = holdMs
+    fun script(trigger: ElapsedMs, period: SoundPeriod) = script.addLast(trigger to period)
+
+    override fun setParams(gate: GateParams) {
+        params += gate
     }
 
-    override fun gateRestartHold(nowMs: Long) {
-        loudSamples.clear()
-        stretchStart = null
-        lastLoud = nowMs
-        prev = null
+    override fun pause(paused: Boolean, at: ElapsedMs) {
+        pauses += paused to at
     }
 
-    override fun gateSample(nowMs: Long, rms: Double): GateEdge {
-        val cover = prev?.let { minOf(nowMs - it, 1_000L) } ?: 100L
-        prev = nowMs
-        if (rms >= threshold) {
-            if (stretchStart == null || nowMs - lastLoud >= 2_000) {
-                stretchStart = nowMs
-                loudSamples.clear()
-            }
-            lastLoud = nowMs
-            loudSamples.addLast(nowMs to cover)
-            while (loudSamples.first().first <= nowMs - hold) loudSamples.removeFirst()
-            val start = stretchStart ?: nowMs
-            val coverSum = loudSamples.sumOf { it.second }
-            if (!loud && nowMs - start >= hold && 2 * coverSum >= hold) {
-                loud = true
-                return GateEdge.Loud(rms, start)
-            }
-            return GateEdge.None
-        }
-        if (loud && nowMs - lastLoud >= 2_000) {
-            loud = false
-            stretchStart = null
-            return GateEdge.Quiet
-        }
-        if (!loud && stretchStart != null && nowMs - lastLoud >= 2_000) stretchStart = null
-        return GateEdge.None
+    override fun sample(at: ElapsedMs, rms: Double): SoundPeriod? {
+        val next = script.firstOrNull() ?: return null
+        if (at < next.first) return null
+        return script.removeFirst().second
     }
 
     override fun score(pcm: ShortArray, len: Int): SoundResult {
@@ -92,6 +67,8 @@ class FakeSoundEngine(
                 headGroupScores = null,
                 inferenceMs = 42,
                 memoryKb = 1234,
+                modelId = "fake-model",
+                modelVersion = "1",
             )
     }
 }
@@ -135,8 +112,11 @@ class DevSoundRig(
 
     private var sampleIndex = 0L
 
+    /** The instant the rig started; scripted periods are placed in seconds from here. */
+    private val origin = clock.now
+
     init {
-        dev.onNoiseSettings(0.1, 5_000)
+        dev.onNoiseSettings(GateParams(threshold = 0.1, holdMs = 5_000L))
         dev.onLinkVerified(true)
     }
 
@@ -162,8 +142,27 @@ class DevSoundRig(
             dev.pcmSink.onPcm(buf, 1, rate)
             // The core polls the level at the end of the window it measured.
             clock.advance(100)
-            dev.onMicLevel(if (loud) 0.5 else 0.01, clock.elapsed)
+            dev.onMicLevel(if (loud) 0.5 else 0.01, clock.now)
         }
+    }
+
+    private fun at(seconds: Double) = origin + (seconds * 1000).roundToLong()
+
+    /**
+     * The collector reports a period [fromS]..[toS] (seconds from the start) once [toS] is reached.
+     */
+    fun period(fromS: Double, toS: Double, capped: Boolean = false) =
+        engine.script(
+            at(toS),
+            SoundPeriod(at(fromS), at(toS), peakRms = 0.5, capped = capped),
+        )
+
+    /** 10 s quiet, 15 s loud, 6 s quiet; the collector reports 8.1 s..27 s. */
+    fun nightWithOneCry() {
+        period(8.1, 27.0)
+        feed(10.0, loud = false)
+        feed(15.0, loud = true)
+        feed(6.0, loud = false)
     }
 
     /** Value of the first sample [secondsFromStart] after the first fed sample. */

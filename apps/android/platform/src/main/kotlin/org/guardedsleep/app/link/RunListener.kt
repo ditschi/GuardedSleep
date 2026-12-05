@@ -1,7 +1,6 @@
 package org.guardedsleep.app.link
 
 import org.guardedsleep.app.config.DebugOptions
-import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.ui.model.ConnectionId
@@ -40,9 +39,9 @@ internal interface RunHost {
 
     fun ownBattery(): OwnBattery?
 
-    /** The dev-only sound collector; null in release builds and while it is not wired. */
-    val devSound: DevSoundHook?
-        get() = null
+    /** The dev-only sound collector's door; does nothing in release builds. */
+    val devSound: DevSoundRelay
+        get() = DevSoundRelay.NONE
 }
 
 /** Receives the core thread's callbacks of one run and routes them to the models and the record. */
@@ -57,7 +56,7 @@ internal class RunListener(
     override fun onStatus(status: LinkStatus, at: ElapsedMs) {
         if (!host.isCurrent(r)) return
         if (isParent) host.parentModel.onStatus(status, at) else host.babyModel.onStatus(status, at)
-        if (!isParent) devSound { it.onLinkVerified(status.state == LinkState.CONNECTED) }
+        if (!isParent) host.devSound.linkState(status.state)
         onPairingStatus(status)
         if (r.ackStopPending) resolveAckStop(status)
         if (shouldAutoListen(status)) {
@@ -90,27 +89,7 @@ internal class RunListener(
         if (!host.isCurrent(r)) return
         persist(event)
         if (isParent) host.parentModel.onEvent(event, at) else host.babyModel.onEvent(event, at)
-        if (!isParent) devSoundEvent(event, at)
-    }
-
-    private fun devSoundEvent(event: LinkEvent, at: ElapsedMs) {
-        when (event) {
-            is LinkEvent.NoiseGateChanged ->
-                devSound { it.onNoiseSettings(event.threshold, event.holdMs.toLong()) }
-            is LinkEvent.NoisePaused -> devSound { it.onNoisePaused(event.paused, at.value) }
-            else -> Unit
-        }
-    }
-
-    /**
-     * The collector is a pure observer: whatever it throws stays here, so it can never change a
-     * model, an alert or the link.
-     */
-    private inline fun devSound(call: (DevSoundHook) -> Unit) {
-        val hook = host.devSound ?: return
-        try {
-            call(hook)
-        } catch (_: Throwable) {}
+        if (!isParent) host.devSound.event(event, at)
     }
 
     private fun persist(event: LinkEvent) {
@@ -156,7 +135,7 @@ internal class RunListener(
     override fun onMicLevel(rms: Double, at: ElapsedMs) {
         if (!host.isCurrent(r)) return
         host.babyModel.onMicLevel(rms, at)
-        devSound { it.onMicLevel(rms, at.value) }
+        host.devSound.micLevel(rms, at)
     }
 
     override fun onRemoteLevel(rms: Double, at: ElapsedMs) {

@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.link.Clock
+import org.guardedsleep.app.link.ElapsedMs
 import org.guardedsleep.app.media.PcmSink
 import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.DevSettingsState
@@ -22,7 +23,8 @@ import org.guardedsleep.app.ui.model.DevSettingsState
  * and never changes an alert.
  *
  * Threads: [pcmSink] runs on the audio thread (copy only: no allocation, lock or I/O), the level
- * and gate calls on the core thread (short, under one lock), scoring and storing on [worker].
+ * and gate calls on the core thread (short, under one lock), scoring and storing on [worker]. The
+ * gate rule is the Rust collector's: this class only cuts audio for the periods it reports.
  * Whatever throws disables the collector for the rest of the run (D12).
  */
 class DevSound(
@@ -45,18 +47,12 @@ class DevSound(
         @Volatile var rate = 0
     }
 
-    private class Period(
-        val stretchStartMs: Long,
-        val snippetStartMs: Long,
-        var peak: Double,
-        val noiseEventSent: Boolean,
+    /** What was in effect when a period finished; it goes into the entry. */
+    private class Capture(
+        val gate: GateParams,
         val keepAudio: Boolean,
-        val threshold: Double,
-        val holdMs: Long,
-    ) {
-        var capSnap: Snap? = null
-        @Volatile var result: SoundResult? = null
-    }
+        val noiseEventSent: Boolean,
+    )
 
     private class Snap(val pcm: ShortArray, val len: Int)
 
@@ -68,14 +64,12 @@ class DevSound(
     @Volatile private var ring: Ring? = null
     @Volatile private var classify = false
     @Volatile private var keepAudio = false
-    @Volatile private var linkVerified = false
+    /** Since when the link to the parent has been connected; null while it is not. */
+    @Volatile private var verifiedSince: ElapsedMs? = null
     @Volatile private var exportedAtMs: Long? = null
 
     // Core thread only, under gateLock.
-    private var threshold = 0.1
-    private var holdMs = 5_000L
-    private var paused = false
-    private var period: Period? = null
+    private var gate = GateParams(threshold = 0.1, holdMs = 5_000L)
 
     /** False once anything failed: the collector then ignores every call. */
     @Volatile
@@ -155,10 +149,9 @@ class DevSound(
             return false
         }
         synchronized(gateLock) {
-            e.gateSetParams(threshold, holdMs)
+            e.setParams(gate)
             engine = e
             ring = Ring()
-            period = null
             classify = true
         }
         return true
@@ -172,7 +165,6 @@ class DevSound(
             keepAudio = false
             engine = null
             ring = null
-            period = null
         }
         closeEngine(e)
     }
@@ -221,41 +213,27 @@ class DevSound(
 
     // ---- core thread -------------------------------------------------------------------------
 
-    override fun onNoiseSettings(threshold: Double, holdMs: Long) {
+    override fun onNoiseSettings(gate: GateParams) {
         synchronized(gateLock) {
-            this.threshold = threshold
-            this.holdMs = holdMs
-            engine?.gateSetParams(threshold, holdMs)
+            this.gate = gate
+            guarded { engine?.setParams(gate) }
         }
     }
 
     override fun onLinkVerified(verified: Boolean) {
-        linkVerified = verified
+        if (!verified) verifiedSince = null
+        else if (verifiedSince == null) verifiedSince = ElapsedMs(clock.elapsedMs())
     }
 
-    override fun onNoisePaused(paused: Boolean, nowMs: Long) {
-        synchronized(gateLock) {
-            if (this.paused == paused) return
-            this.paused = paused
-            // A period cut by a pause is dropped; the hold starts over when detection resumes.
-            if (paused) period = null else guarded { engine?.gateRestartHold(nowMs) }
-        }
+    override fun onNoisePaused(paused: Boolean, at: ElapsedMs) {
+        synchronized(gateLock) { guarded { engine?.pause(paused, at) } }
     }
 
-    override fun onMicLevel(rms: Double, nowMs: Long) {
+    override fun onMicLevel(rms: Double, at: ElapsedMs) {
         if (!classify || !active) return
         synchronized(gateLock) {
             val e = engine ?: return
-            if (paused) return
-            guarded {
-                period?.let { it.peak = maxOf(it.peak, rms) }
-                when (val edge = e.gateSample(nowMs, rms)) {
-                    is GateEdge.Loud -> open(edge, nowMs)
-                    GateEdge.Quiet -> finishPeriod(e, nowMs)
-                    GateEdge.None -> Unit
-                }
-                capIfDue(e, nowMs)
-            }
+            guarded { e.sample(at, rms)?.let { finishPeriod(e, it, at) } }
         }
     }
 
@@ -267,53 +245,37 @@ class DevSound(
         }
     }
 
-    private fun open(edge: GateEdge.Loud, nowMs: Long) {
-        period =
-            Period(
-                stretchStartMs = edge.stretchStartMs,
-                snippetStartMs = edge.stretchStartMs - LEAD_MS,
-                peak = edge.rms,
-                noiseEventSent = linkVerified,
+    /** [at] is the sample that finished [p]; scoring and storing happen on the worker. */
+    private fun finishPeriod(e: SoundEngine, p: SoundPeriod, at: ElapsedMs) {
+        val capture =
+            Capture(
+                gate = gate,
                 keepAudio = keepAudio,
-                threshold = threshold,
-                holdMs = holdMs,
+                // D9: the noise event was sent if the link was up when the gate could first fire.
+                noiseEventSent = verifiedSince?.let { it <= p.stretchStart + gate.holdMs } == true,
             )
-        capIfDue(engine ?: return, nowMs)
-    }
-
-    /** At the 30 s cap the first 30 s are scored at once; the entry still waits for Quiet (D13). */
-    private fun capIfDue(e: SoundEngine, nowMs: Long) {
-        val p = period ?: return
-        if (p.capSnap != null || nowMs < p.snippetStartMs + SNIPPET_MAX_MS) return
-        val snap = snapshot(p.snippetStartMs, p.snippetStartMs + SNIPPET_MAX_MS, nowMs)
-        p.capSnap = snap
-        submit {
-            if (engine === e) p.result = e.score(snap.pcm, snap.len)
-        }
-    }
-
-    private fun finishPeriod(e: SoundEngine, nowMs: Long) {
-        val p = period ?: return
-        period = null
-        val snap = p.capSnap ?: snapshot(p.snippetStartMs, nowMs, nowMs)
-        val startWall = clock.wallMs() - (nowMs - p.stretchStartMs)
+        val snap = snapshot(p, at)
+        val startWall = clock.wallMs() - (at - p.stretchStart)
         submit {
             if (engine !== e) return@submit
-            val result = p.result ?: e.score(snap.pcm, snap.len)
+            val result = e.score(snap.pcm, snap.len)
             val entry =
                 ReportEntry(
                     startMs = startWall,
-                    durationMs = nowMs - p.stretchStartMs,
-                    peakLevel = p.peak,
-                    noiseThreshold = p.threshold,
-                    holdMs = p.holdMs,
-                    noiseEventSent = p.noiseEventSent,
-                    modelId = e.modelId,
-                    modelVersion = e.modelVersion,
+                    durationMs = p.end - p.stretchStart,
+                    peakLevel = p.peakRms,
+                    noiseThreshold = capture.gate.threshold,
+                    holdMs = capture.gate.holdMs,
+                    noiseEventSent = capture.noiseEventSent,
+                    modelId = result.modelId,
+                    modelVersion = result.modelVersion,
                     result = result,
                     device = device,
                 )
-            store.write(entry.toJson(), if (p.keepAudio) Wav.encode(snap.pcm, snap.len) else null)
+            store.write(
+                entry.toJson(),
+                if (capture.keepAudio) Wav.encode(snap.pcm, snap.len) else null,
+            )
             store.sweep()
             refreshCounts()
         }
@@ -331,16 +293,16 @@ class DevSound(
         if (!accepted) dropped.incrementAndGet()
     }
 
-    /** The audio of [fromMs, toMs] as mono 32 kHz, cut from the ring as of [nowMs]. */
-    private fun snapshot(fromMs: Long, toMs: Long, nowMs: Long): Snap {
+    /** The audio of [p] as mono 32 kHz, cut from the ring as of [at]. */
+    private fun snapshot(p: SoundPeriod, at: ElapsedMs): Snap {
         val r = ring ?: return Snap(ShortArray(0), 0)
         val rate = r.rate
         if (rate <= 0) return Snap(ShortArray(0), 0)
         val w = r.written
         val cap = r.data.size
         val oldest = maxOf(0L, w - cap)
-        val startPos = maxOf(oldest, w - (nowMs - fromMs) * rate / 1000)
-        val endPos = minOf(w, w - (nowMs - toMs) * rate / 1000)
+        val startPos = maxOf(oldest, w - (at - p.start) * rate / 1000)
+        val endPos = minOf(w, w - (at - p.end) * rate / 1000)
         val n = maxOf(0L, endPos - startPos)
         val m = (n * Wav.RATE / rate).toInt()
         val out = ShortArray(m)
@@ -421,7 +383,5 @@ class DevSound(
 
         /** Longest hold (15 s) + 2 s lead + 30 s snippet + 3 s slack, at the highest rate. */
         const val CAPACITY = MAX_RATE * 50
-        const val LEAD_MS = 2_000L
-        const val SNIPPET_MAX_MS = 30_000L
     }
 }

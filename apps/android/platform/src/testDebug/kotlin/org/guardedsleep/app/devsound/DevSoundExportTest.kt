@@ -15,9 +15,7 @@ class DevSoundExportTest {
         val r = DevSoundRig(tmp.root)
         r.classify()
         r.keepAudio()
-        r.feed(10.0, loud = false)
-        r.feed(15.0, loud = true)
-        r.feed(6.0, loud = false)
+        r.nightWithOneCry()
         return r
     }
 

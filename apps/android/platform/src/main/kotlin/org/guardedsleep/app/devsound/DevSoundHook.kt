@@ -2,8 +2,12 @@ package org.guardedsleep.app.devsound
 
 import android.content.Context
 import kotlinx.coroutines.flow.StateFlow
+import org.guardedsleep.app.link.ElapsedMs
 import org.guardedsleep.app.media.PcmSink
 import org.guardedsleep.app.ui.model.DevSettings
+
+/** The noise gate in effect on the baby device. */
+data class GateParams(val threshold: Double, val holdMs: Long)
 
 /**
  * What the platform tells the dev-only sound collector (`spike-sound-classification`). Main code
@@ -22,11 +26,11 @@ interface DevSoundHook {
 
     fun reminderLine(context: Context): String?
 
-    fun onMicLevel(rms: Double, nowMs: Long)
+    fun onMicLevel(rms: Double, at: ElapsedMs)
 
-    fun onNoiseSettings(threshold: Double, holdMs: Long)
+    fun onNoiseSettings(gate: GateParams)
 
-    fun onNoisePaused(paused: Boolean, nowMs: Long)
+    fun onNoisePaused(paused: Boolean, at: ElapsedMs)
 
     /** Baby: whether the link to the parent is connected (a noise event can be sent). */
     fun onLinkVerified(verified: Boolean)

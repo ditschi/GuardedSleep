@@ -17,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import org.guardedsleep.app.fixtures.TestPhones
 import org.guardedsleep.app.fixtures.TestPhonesDriver
 import org.guardedsleep.app.link.Clock
+import org.guardedsleep.app.link.ElapsedMs
 import org.guardedsleep.app.media.PcmSink
 import org.guardedsleep.app.ui.model.Role
 import org.junit.After
@@ -147,30 +148,26 @@ class DevSoundNeverDelaysAlertTest {
         override suspend fun save(value: PersistedSwitches) = Unit
     }
 
-    /** Loud from the first loud sample, quiet two seconds after the last one. */
+    /** Reports a period once the level has been quiet for two seconds after a loud stretch. */
     private class LoudEngine(private val result: SoundResult, private val onScore: () -> Unit) :
         SoundEngine {
-        override val modelId = "fake"
-        override val modelVersion = "1"
-        private var loud = false
-        private var lastLoud = 0L
+        private var stretchStart: ElapsedMs? = null
+        private var lastLoud = ElapsedMs.ZERO
 
-        override fun gateSetParams(threshold: Double, holdMs: Long) = Unit
+        override fun setParams(gate: GateParams) = Unit
 
-        override fun gateRestartHold(nowMs: Long) = Unit
+        override fun pause(paused: Boolean, at: ElapsedMs) = Unit
 
-        override fun gateSample(nowMs: Long, rms: Double): GateEdge {
+        override fun sample(at: ElapsedMs, rms: Double): SoundPeriod? {
             if (rms >= 0.1) {
-                lastLoud = nowMs
-                if (!loud) {
-                    loud = true
-                    return GateEdge.Loud(rms, nowMs)
-                }
-            } else if (loud && nowMs - lastLoud >= 2_000) {
-                loud = false
-                return GateEdge.Quiet
+                lastLoud = at
+                if (stretchStart == null) stretchStart = at
+                return null
             }
-            return GateEdge.None
+            val start = stretchStart ?: return null
+            if (at - lastLoud < 2_000) return null
+            stretchStart = null
+            return SoundPeriod(start + -SoundPeriod.LEAD_IN_MS, lastLoud, 0.3, capped = false)
         }
 
         override fun score(pcm: ShortArray, len: Int): SoundResult {
@@ -193,11 +190,11 @@ class DevSoundNeverDelaysAlertTest {
 
         override fun reminderLine(context: Context): String? = error("line")
 
-        override fun onMicLevel(rms: Double, nowMs: Long) = error("level")
+        override fun onMicLevel(rms: Double, at: ElapsedMs) = error("level")
 
-        override fun onNoiseSettings(threshold: Double, holdMs: Long) = error("settings")
+        override fun onNoiseSettings(gate: GateParams) = error("settings")
 
-        override fun onNoisePaused(paused: Boolean, nowMs: Long) = error("paused")
+        override fun onNoisePaused(paused: Boolean, at: ElapsedMs) = error("paused")
 
         override fun onLinkVerified(verified: Boolean) = error("verified")
 
@@ -219,6 +216,8 @@ class DevSoundNeverDelaysAlertTest {
                 headGroupScores = null,
                 inferenceMs = 1,
                 memoryKb = 1,
+                modelId = "fake",
+                modelVersion = "1",
             )
     }
 }
