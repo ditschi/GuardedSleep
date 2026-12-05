@@ -69,7 +69,7 @@ Briefs for the `implementer` sub-agent. Layer rules for every slice: the core st
 
 ## 10. Closing checks
 
-- [ ] 10.1 `refactor-scout` diff pass against `origin/main`, accepted findings fixed
+- [x] 10.1 `refactor-scout` diff pass against `origin/main`, accepted findings fixed
 - [ ] 10.2 `just spec-check`, `just mutants origin/main` (core and sound crates; PIT on `:platform`), `just lint`, `just test` green; SKIPPED items listed below
 
 <!-- handoff -->
@@ -111,7 +111,7 @@ Decisions (two-way unless marked):
 - D41 [two-way] Winner yamnet zero-shot (child recall 98.0 %, 48.8 % of non-child loud periods would be held back, child → music/TV 0.1 %); CED-tiny holds back more (65.1 %) at 97.4 % recall, so it misses the ≥ 98 % bar; reconsider with device data.
 - D42 [two-way] `guardedsleep-sound-ffi` has no `api.txt` snapshot (the snapshot script covers ffi/wasm only; the library is debug-only); it renames its dependency to `sound`, because its own lib name (the .so name) equals the wrapped crate's and `cargo test --doc` ignores `doctest = false`.
 - D43 [two-way] Code health: `src/testDebug` and `src/testRelease` count as Android test code, `guardedsleep-sound/tests/*` as Rust test code; one reasoned `primitive_obsession` suppression in `guardedsleep-sound-ffi` (UniFFI needs plain numbers).
-- D44 [two-way] Refactor-scout (10.1) accepted: snapshot copy moved off the core thread, status collector launched only for the parent or with a dev hook (release baby path unchanged), release check denies everything under `assets/sound` and dex classes of `devsound`, `AesGcmCipher` moved to test code, PCM rate validated. Not taken: a shared catch-all helper (three call sites, same policy stated in each), extra export-expiry triggers (D11 best effort holds).
+- D44 [two-way] Refactor-scout (10.1) accepted: the core thread only records ring positions when a period ends, and the worker cuts and resamples it; a period whose start the ring has overwritten by then is dropped whole (`droppedPeriods`), never scored in part; `onPcm` accepts rates 1..48 000 only; the status collector runs only for the parent or with a dev hook (release baby path as on main); the release check gained dex needles as type descriptors (`Lorg/guardedsleep/app/devsound/DevSound;`, `NativeSoundEngine;`, `DevSoundStore;`, so `DevSoundHook` in main does not trip them) and a test that any file under `assets/sound` fails; `AesGcmCipher` moved to `platform/src/testDebug` (the app-level alert test uses an identity cipher). Not taken: a shared catch-all helper (three call sites, same policy stated in each), extra export-expiry triggers (D11 best effort holds).
 
 Human steps after the merge: connect the Pixel and the old phone (adb authorised) for card 9.1; `just install-android`; turn the switches on; check ciphertext with `adb shell run-as`; `adb pull` the export; decide the product follow-up.
 
