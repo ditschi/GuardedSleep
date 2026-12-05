@@ -41,12 +41,12 @@ While either developer switch is on, the dev build's monitoring notification on 
 
 ### Requirement: Collection only for loud periods
 
-A report entry, and with "Keep audio snippets" on a snippet, SHALL be made once per loud period of the noise gate and never otherwise. A snippet SHALL start 2 s before the start of the noisy stretch that made the gate loud and SHALL end when the gate turns quiet, at most 30 s after its start. Snippets SHALL be mono 16-bit PCM at 32 kHz.
+A report entry, and with "Keep audio snippets" on a snippet, SHALL be made once per segment of a loud period of the noise gate and never otherwise. A loud period SHALL be cut into consecutive segments of at most 30 s: the first SHALL start 2 s before the start of the noisy stretch that made the gate loud, each further one where the previous one ended, and the last SHALL end when the gate turns quiet. Snippets SHALL be mono 16-bit PCM at 32 kHz.
 
-#### Scenario: Crying child gives a capped snippet
+#### Scenario: Long crying gives consecutive segments
 
 - **WHEN** the hold time is 5 s, the child cries from 02:10:00 to 02:12:30, the gate turns loud at 02:10:05, and audio is kept
-- **THEN** one snippet from 02:09:58 to 02:10:28 and one report entry for it are stored
+- **THEN** six snippets with one report entry each are stored: 02:09:58–02:10:28 with segment index 0, then 30 s segments with indexes 1 to 4, and 02:12:28 until the gate turns quiet with index 5
 
 #### Scenario: Door slam stores nothing
 
@@ -70,7 +70,7 @@ A report entry, and with "Keep audio snippets" on a snippet, SHALL be made once 
 
 ### Requirement: Report entry fields
 
-A report entry SHALL hold only: start time, duration, peak level, noise threshold and hold time, whether a noise event was sent to the parent, model id and version, the top 10 classes with scores, the zero-shot group scores (baby/child, adult speech, music/TV, door/knocks, other), the head group scores when a head ships, inference time, memory use, device model, Android version, app version, and the snippet file name when audio is kept.
+A report entry SHALL hold only: start time, duration, segment index (0 for the first segment of a loud period), peak level, noise threshold and hold time, whether a noise event was sent to the parent, model id and version, the top 10 classes with scores, the zero-shot group scores (baby/child, adult speech, music/TV, door/knocks, other), the head group scores when a head ships, inference time, memory use, device model, Android version, app version, and the snippet file name when audio is kept.
 
 #### Scenario: Entry holds the allowed fields
 
@@ -79,8 +79,8 @@ A report entry SHALL hold only: start time, duration, peak level, noise threshol
 
 #### Scenario: Noise event sent comes from the core notice
 
-- **WHEN** the core emitted a "noise event sent" notice between the start and the end of a loud period
-- **THEN** that period's entry says noise event sent = yes, and otherwise no
+- **WHEN** the core emitted a "noise event sent" notice between the start and the end of a segment
+- **THEN** that segment's entry says noise event sent = yes, and otherwise no
 
 #### Scenario: Entry never holds identifying data
 

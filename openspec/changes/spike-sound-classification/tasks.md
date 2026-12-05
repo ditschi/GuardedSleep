@@ -21,7 +21,7 @@ Briefs for the `implementer` sub-agent. Layer rules for every slice: the core st
 - [x] 1.4 `sound-lab eval` and `train`: zero-shot and head per model, threshold on validation, metrics on test (child recall, held-back share per non-child group, confusion child→music/TV), JSON plus a Markdown table into `openspec/changes/spike-sound-classification/results/`; verify reruns give identical numbers (fixed seed)
 - [x] 1.5 Commit with the tests green and the results table; pick the winner per design §4 (incl. the D14 fallback) and pin it in `scripts/sound-model.sh` as the default
 
-## 2. Slice: loud periods (Crying child gives a capped snippet, Door slam stores nothing, Hallway talk gives a short snippet, Two loud periods give two entries)
+## 2. Slice: loud periods (Long crying gives consecutive segments, Door slam stores nothing, Hallway talk gives a short snippet, Two loud periods give two entries)
 
 - [x] 2.1 Red: Rust tests of `Collector` with scripted RMS at 10 Hz and hold 5 s: periods (start = stretch start − 2 s, end, cap 30 s) exactly as the four scenarios; a gate that fires well after the hold still starts 2 s before the stretch; the exact 30 s cap boundary; after a cap one entry with the full loud duration and no second period before quiet (D13); the hallway case with the last loud sample at 22:00:12.0 (release 2 s later); pauses (`NoisePaused`) feed nothing and restart the hold
 - [x] 2.2 Green: `Collector` in the sound crate over the core `NoiseGate`; FFI exposure `collector_new/sample/set_params/pause`; tests pass
@@ -69,12 +69,21 @@ Briefs for the `implementer` sub-agent. Layer rules for every slice: the core st
 
 ## 11. Slice: core noise notice (Loud with a trusted link gives a notice, No trusted link gives no notice, Link coming up during noise gives a notice, Probe gives no notice, Noise event sent comes from the core notice)
 
-- [ ] 11.1 Red: core `Link` tests for the four notice scenarios (marked `spec: audio-monitoring/<slug>`) and a Kotlin JVM test for the report field; confirm solid red
-- [ ] 11.2 Core emits `LinkEvent::NoiseAlertSent { rms }` on the baby whenever a non-probe `NoiseAlert` is actually handed to a trusted attempt; ffi and wasm bindings, api snapshots (`just api-snapshot`), web and Android platform handle the new variant (no UI); `DevSound` replaces the `verifiedSince` heuristic with the notice; done: `just test-affected`, `just api-check`
+- [x] 11.1 Red: core `Link` tests for the four notice scenarios (marked `spec: audio-monitoring/<slug>`) and a Kotlin JVM test for the report field; confirm solid red
+- [x] 11.2 Core emits `LinkEvent::NoiseAlertSent { rms }` on the baby whenever a non-probe `NoiseAlert` is actually handed to a trusted attempt; ffi and wasm bindings, api snapshots (`just api-snapshot`), web and Android platform handle the new variant (no UI); `DevSound` replaces the `verifiedSince` heuristic with the notice; done: `just test-affected`, `just api-check`
 
 ## 12. Strategy measurements (host, `tools/sound-lab`)
 
 - [ ] 12.1 Per-frame scores cached per clip (whole clips, not the first 4 s); frame policies (mean, max, share, consecutive hold-back, re-check) and onset mixtures (child starting late inside long non-child noise, several SNRs) simulated on the cache; results into `results/policy.md`
+
+## 13. Slice: segments and clean resampling (Long crying gives consecutive segments; D47)
+
+- [ ] 13.1 Red: collector test for the six segments of the long-crying example (indexes 0–5, contiguous, only index 0 has the lead-in) and a Kotlin test that each segment gives one entry with `segmentIndex`; the notice window is the segment
+- [ ] 13.2 Green: `collector.rs` starts a follow-on segment at the cap instead of `capped_out`; the entry gains `segmentIndex`; the DevSound worker resamples 48k→32k through the Rust `resample` exposed by `guardedsleep-sound-ffi` instead of the Kotlin nearest-sample (D47, owner 2026-12-05); `just api-snapshot` if a façade surface changes
+
+## 14. CI dev APK with the classifier (owner 2026-12-05)
+
+- [ ] 14.1 The main-push dev APK (`android-native.yml` → `dev-apk`/`dev-repo`) is built with `GS_SOUND=1` and the model fetched by `scripts/sound-model.sh` (SHA-256 pinned); the APK carries the YAMNet Apache-2.0 notice; the alpha artifact and release builds stay model-free (`release-check.sh`); `docs/ci-gates.md` row updated
 
 ## 10. Closing checks
 
@@ -124,6 +133,7 @@ Decisions (two-way unless marked):
 - D45 [two-way] The Docker images copy only `crates/`, so the workspace member `tools/sound-lab` was missing there and the image builds and the gate failed in CI (PR 143); chose one `COPY tools/sound-lab` per Rust stage plus the server `.dockerignore` allowlist; alternatives: move it to `crates/sound-lab` (puts the host harness under the strict code-health profile, which only the owner can relax), or a separate workspace (second lockfile, no workspace clippy); why: smallest change, no gate policy touched.
 - D46 [two-way] Mutation testing (10.2) found three survivors in the core's `GateObserver` and gaps in the collector, resampler and FFI façade; tests added (core zero survivors), and they exposed a phase bug in `resample` for ratios with `down % up != 1` (44.1k→16k, 8k→12k); fixed (`frac = p / up`). The scorer's 32k→16k path was never affected. Remaining sound-crate survivors (frontend, model, head; blackman shift is equivalent) are report-only.
 - D47 [two-way, reconsider] Snippets: `DevSound` reduces the capture rate (usually 48 kHz) to 32 kHz in Kotlin by nearest-sample picks, without an anti-alias filter, so stored snippets carry some aliasing and jitter above about 8 kHz; kept for tonight (the model reads 0–8 kHz after the 32k→16k step); better: expose the Rust `resample` through the sound façade and call it in the worker.
+- D48 [two-way] The core emits the notice from one helper (`send_noise_alert`) on the result of `send_app`, which now returns whether it pushed `SendData`; the missed-event replay and probes never emit it. In `DevSound` a period says `noiseEventSent` iff a notice time lies in [stretch start, period end] (the stretch start, not the 2 s lead-in, because the gate cannot fire earlier); notice times are kept 120 s. `onLinkVerified` and the relay's `linkState` are removed (nothing else used them); the baby model and the web client ignore the variant; alternative: `Option<f64>` return from a new `LinkOutput` type (more churn).
 
 Human steps after the merge: connect the Pixel and the old phone (adb authorised) for card 9.1; `just install-android`; turn the switches on; check ciphertext with `adb shell run-as`; `adb pull` the export; decide the product follow-up.
 

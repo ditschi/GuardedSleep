@@ -2,7 +2,7 @@
 
 Session with the owner on 2026-12-05 (chat, two rounds). Every example below uses values the owner gave or accepted; where the owner changed a proposal, the question says so.
 
-Terms: **dev build** is the debug build `org.guardedsleep.app.dev`; **developer settings** is a section of Settings that only the dev build shows; **loud period** is the time from the noise gate turning loud to it turning quiet; **report entry** is the metadata and model scores of one loud period, without audio; **snippet** is the audio of one loud period; **zero-shot groups** are group scores taken as the maximum of the model's own AudioSet class scores in each group (D2 in tasks.md); **head groups** are the scores of the classification head trained for this spike.
+Terms: **dev build** is the debug build `org.guardedsleep.app.dev`; **developer settings** is a section of Settings that only the dev build shows; **loud period** is the time from the noise gate turning loud to it turning quiet; **segment** is a stretch of at most 30 s of a loud period (the first with a 2 s lead-in, Q12); **report entry** is the metadata and model scores of one segment, without audio; **snippet** is the audio of one segment; **zero-shot groups** are group scores taken as the maximum of the model's own AudioSet class scores in each group (D2 in tasks.md); **head groups** are the scores of the classification head trained for this spike.
 
 ## Rule: Both switches are off until the developer turns them on in the developer settings of the dev build.
 
@@ -30,7 +30,8 @@ Kotlin JVM tests of the dev settings state and the dev store (debug source set).
 
 ### Examples
 
-- confirmed: Hold time 5 s. The child cries from 02:10:00 to 02:12:30; the gate turns loud at 02:10:05. With audio on, one snippet from 02:09:58 (2 s lead-in before the noisy stretch) to 02:10:28 (30 s cap) is stored, plus one report entry for it.
+- changed (owner 2026-12-05, Q12): Hold time 5 s. The child cries from 02:10:00 to 02:12:30; the gate turns loud at 02:10:05. With audio on, one snippet from 02:09:58 (2 s lead-in before the noisy stretch) to 02:10:28 (30 s cap) is stored, plus one report entry for it.
+- confirmed (owner 2026-12-05, Q12): Same night. A long loud period is cut into consecutive 30 s segments, each with its own snippet and report entry carrying a segment index: 02:09:58–02:10:28 (index 0, with the 2 s lead-in), 02:10:28–02:10:58 (1), 02:10:58–02:11:28 (2), 02:11:28–02:11:58 (3), 02:11:58–02:12:28 (4) and 02:12:28 until the gate turns quiet (5). So a child who starts crying after 30 s of TV is still collected.
 - confirmed: Hold time 5 s. A door slams at 23:00:00 (0.5 s loud). The gate stays quiet; no report entry, no snippet.
 - confirmed: Hold time 5 s. Adults talk in the hallway from 22:00:00 to 22:00:12; the gate is loud from 22:00:05 to 22:00:14. One snippet from 21:59:58 to 22:00:14 (16 s) and one report entry.
 - confirmed: The gate turns loud at 03:00:05, quiet at 03:00:20 and loud again at 03:00:40. Two report entries, two snippets.
@@ -40,6 +41,7 @@ Kotlin JVM tests of the dev settings state and the dev store (debug source set).
 
 - [x] Q4 Lead-in 2 s, cap 30 s, one snippet per loud period? Yes.
 - [x] Q5 Audio format 16 kHz? Changed (owner, round 2): 32 kHz mono 16-bit.
+- [x] Q12 A loud period that hits the 30 s cap is collected no further, so a late-starting child is missed (policy review). Consecutive 30 s segments with a segment index field? Yes (owner 2026-12-05).
 
 ### Seam
 
@@ -49,7 +51,7 @@ Kotlin JVM tests over the dev store with a scripted gate and sample source (acce
 
 ### Examples
 
-- confirmed: A report entry holds: start time, duration, peak level, noise threshold and hold time, whether a noise event was sent to the parent, model id and version, top 10 classes with scores, zero-shot groups (baby/child, adult speech, music/TV, door/knocks, other), head groups when a head ships, inference time in ms, memory use, device model, Android version, app version, and the snippet's file name when audio is kept.
+- confirmed: A report entry holds: start time, duration, segment index (Q12), peak level, noise threshold and hold time, whether a noise event was sent to the parent, model id and version, top 10 classes with scores, zero-shot groups (baby/child, adult speech, music/TV, door/knocks, other), head groups when a head ships, inference time in ms, memory use, device model, Android version, app version, and the snippet's file name when audio is kept.
 - confirmed (failure): A report entry never holds a pairing id, a room id, a device or peer name, an IP address or any network data, a location, or audio outside a loud period.
 
 ### Questions
