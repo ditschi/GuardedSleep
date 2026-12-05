@@ -226,10 +226,10 @@ class CalmSettingsTests : ShotBase() {
         runAndroidComposeUiTest<ComponentActivity> {
             var away = 0
             val c = showMonitorRoot { away++ }
-            onNodeWithTag("parent_snooze").performClick()
-            onNodeWithTag("sheet_snooze").assertIsDisplayed()
+            onNodeWithTag("parent_overflow").performClick()
+            onNodeWithTag("sheet_more").assertIsDisplayed()
             activeBack()
-            onNodeWithTag("sheet_snooze").assertDoesNotExist()
+            onNodeWithTag("sheet_more").assertDoesNotExist()
             assertEquals(0, away)
         }
 
@@ -264,10 +264,10 @@ class CalmSettingsTests : ShotBase() {
     fun everySheetHasAVisibleCloseButton() = runComposeUiTest {
         val c = FakeAppController(app = monitoring, parent = ParentMonitorState(link = Connected))
         show {
-            ParentMonitorScreen(c, onSettings = {}, initialSheet = ParentSheet.SNOOZE)
+            ParentMonitorScreen(c, onSettings = {}, initialSheet = ParentSheet.MORE)
         }
         onNodeWithTag("sheet_close").assertIsDisplayed().performClick()
-        onNodeWithTag("sheet_snooze").assertDoesNotExist()
+        onNodeWithTag("sheet_more").assertDoesNotExist()
     }
 
     // ---- Home ------------------------------------------------------------------------------

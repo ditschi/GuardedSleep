@@ -149,15 +149,15 @@ class InteractionTests : ShotBase() {
     }
 
     @Test
-    fun snoozeSheetCallsController() = runComposeUiTest {
+    fun pauseTileCallsController() = runComposeUiTest {
         val c = connectedController()
         show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("sheet_snooze").assertDoesNotExist()
-        onNodeWithTag("parent_snooze").performClick()
-        onNodeWithTag("sheet_snooze").assertIsDisplayed()
-        onNodeWithTag("sheet_snooze_30").performClick()
-        assertTrue(c.calls.contains("snooze:30"))
-        onNodeWithTag("sheet_snooze").assertDoesNotExist()
+        onNodeWithTag("alert_pause_button").performClick()
+        assertTrue(c.calls.contains("startPause:10:false"))
+        onNodeWithTag("pause_duration_30").performClick()
+        assertTrue(c.calls.contains("changePause:30"))
+        onNodeWithTag("pause_end_button").performClick()
+        assertTrue(c.calls.contains("endPause"))
     }
 
     @Test
@@ -232,7 +232,7 @@ class InteractionTests : ShotBase() {
     }
 
     @Test
-    fun vibrateOnlyBannerStaysVisibleAndTheChipOpensTheChoice() = runComposeUiTest {
+    fun vibrateOnlyBannerStaysVisibleAndTheChipOpensTheAlertSetting() = runComposeUiTest {
         val c =
             FakeAppController(
                 app = monitoring,
@@ -241,11 +241,8 @@ class InteractionTests : ShotBase() {
             )
         show { ParentMonitorScreen(c, {}) }
         onNodeWithTag("parent_banner_vibrate_only").assertIsDisplayed()
-        onNodeWithTag("tool_alert_chip").performClick()
-        onNodeWithTag("alert_style_sound").performClick()
-        waitForIdle()
-        assertEquals(AlertStyle.SOUND, c.settingsFlow.value.alertStyle)
-        onNodeWithTag("parent_banner_vibrate_only").assertDoesNotExist()
+        onNodeWithTag("alert_setting_chip").performClick()
+        onNodeWithTag("alert_setting_sheet").assertIsDisplayed()
     }
 
     @Test

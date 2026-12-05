@@ -53,7 +53,7 @@
       "noiseTestTitle": "Тестове сповіщення",
       "noiseTestText": "Це тест. Пристрій дитини залишається тихим.",
       "actionStopSound": "Вимкнути звук",
-      "actionSnooze10": "Призупинити на 10 хв",
+      "actionPause": "Призупинити на 10 хв",
       "actionChecking": "Перевіряю",
       "linkLostTitle": "З’єднання втрачено",
       "linkLostText": "Немає з’єднання з пристроєм дитини. Негайно перевірте дитину.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Сповіщення про шум призупинено до {time}",
         "bannerBody": "Сповіщення про з’єднання та батарею все одно надходять",
         "snackbar": "Сповіщення про шум призупинено на {minutes} хв",
-        "undo": "Скасувати"
+        "undo": "Скасувати",
+        "bannerUntil": "Призупинено до {time} або після {minutes} хв тиші",
+        "noiseIndicatorQuiet": "Поки тихо",
+        "noiseIndicatorNoise": "Під час паузи чути було шум"
       },
       "probe": {
         "button": "Тестове сповіщення",
@@ -733,10 +736,6 @@
         "batteryShort": "{percent} %"
       },
       "alertStyle": {
-        "chipSound": "Сповіщення: звук",
-        "chipVibrate": "Сповіщення: лише вібрація",
-        "chipA11ySound": "Сповіщення про звуки: звук. Змінити",
-        "chipA11yVibrate": "Сповіщення про звуки: лише вібрація. Змінити",
         "vibrateTitle": "Лише вібрація",
         "bodyNoSound": "Сповіщення про шум не видають звуку.",
         "bodyNever": "Сповіщення про шум ніколи не видають звуку.",
@@ -786,6 +785,18 @@
           "neverTested": {
             "title": "Немає недавнього тестового сповіщення",
             "body": "Запустіть тест, щоб бути певними, що сповіщення до вас доходять."
+          },
+          "silentMode": {
+            "title": "Телефон у беззвучному режимі",
+            "body": "Увімкніть звук, щоб чути сповіщення."
+          },
+          "dndOn": {
+            "title": "Режим «Не турбувати» увімкнено",
+            "body": "Сповіщення можуть бути вимкнені. Вимкніть режим або дозвольте GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Сповіщення звучатимуть через Bluetooth",
+            "body": "Перейдіть на динамік телефона, якщо пристрій може бути вимкнений або далеко."
           }
         }
       },
@@ -834,6 +845,49 @@
           "title": "Доступ до режиму «Не турбувати»",
           "why": "Сповіщення доходять до батьківського пристрою, а дитячий пристрій уночі мовчить."
         }
+      },
+      "alertSetting": {
+        "title": "Налаштування сповіщень",
+        "presetSoundVibration": "Звук і вібрація",
+        "presetVibrateFirst": "Спершу вібрація, звук через 1 хвилину",
+        "presetScreenSound": "Екран і звук",
+        "presetVibrateOnly": "Лише вібрація",
+        "presetScreenOnly": "Лише екран",
+        "defaultLabel": "Типове значення при кожному запуску",
+        "defaultConfirm": "Використати як типове",
+        "defaultKeep": "Залишити старе типове",
+        "riskyTitle": "Без звуку: можна проспати",
+        "riskyBody": "Цей телефон не подасть звуку при шумі. Користуйтеся цим, лише поки не спите.",
+        "stateLine": "Сповіщення: {effects}",
+        "stateLineDelayed": "{channel} через {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "екран",
+        "channelVibration": "вібрація",
+        "channelSound": "звук",
+        "delay30": "30 с",
+        "delay60": "1 хв",
+        "chipSwitch": "Перемкнути на звук і вібрацію",
+        "chipTitle": "Змінити налаштування сповіщень",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Власне",
+        "customVibration": "Вібрація",
+        "customSound": "Звук",
+        "customSave": "Застосувати",
+        "customNeedsNow": "Щоб застосувати, встановіть вібрацію або звук на «Одразу».",
+        "delayOff": "Вимкнено",
+        "delayNow": "Одразу",
+        "delayAfter30": "Через 30 с",
+        "delayAfter60": "Через 1 хв",
+        "delayAfterOther": "Через {seconds} с",
+        "delaySecondsOther": "{seconds} с"
+      },
+      "output": {
+        "lineHeadphones": "Сповіщення звучать у навушниках",
+        "lineUsb": "Сповіщення звучать через USB-аудіо",
+        "lineBluetooth": "Сповіщення звучать через Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Сповіщення звучать на пристрої Bluetooth",
+        "fallbackHeadphones": "Навушники відключено, сповіщення тепер у динаміку телефона",
+        "fallbackBluetooth": "Bluetooth відключено, сповіщення тепер у динаміку телефона"
       }
     }
   },

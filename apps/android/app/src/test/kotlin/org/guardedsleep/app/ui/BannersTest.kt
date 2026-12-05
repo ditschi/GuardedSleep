@@ -10,6 +10,7 @@ import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
 import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
+import org.guardedsleep.app.ui.model.PauseUi
 import org.guardedsleep.app.ui.model.PeerStatusUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.SilenceStatus
@@ -130,14 +131,14 @@ class BannersTest {
         peer: PeerStatusUi = PeerStatusUi(),
         link: LinkUi = connected,
         readiness: List<ReadinessIssue> = emptyList(),
-        snoozedUntil: Long? = null,
+        pausedUntil: Long? = null,
         security: Boolean = false,
     ) =
         ParentMonitorState(
             link = link,
             peer = peer,
             readiness = readiness,
-            snoozedUntilWallMs = snoozedUntil,
+            pause = pausedUntil?.let { PauseUi(untilWallMs = it) },
             securityWarning = security,
         )
 
@@ -226,8 +227,8 @@ class BannersTest {
 
     @Test
     fun pauseAndVibrateOnly() {
-        assertEquals(listOf("paused"), ids(state(snoozedUntil = 5_000L), now = 1_000L))
-        assertEquals(emptyList<String>(), ids(state(snoozedUntil = 5_000L), now = 5_000L))
+        assertEquals(listOf("paused"), ids(state(pausedUntil = 5_000L), now = 1_000L))
+        assertEquals(emptyList<String>(), ids(state(pausedUntil = 5_000L), now = 5_000L))
         assertEquals(listOf("vibrate_only"), ids(state(), AlertStyle.DISCREET))
     }
 

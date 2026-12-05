@@ -59,6 +59,9 @@ interface AlertSink {
     /** "Stop sound": ends sound and vibration of the current noise event. */
     fun stopNoiseSound()
 
+    /** The core's warning tone of the alert sequence is due (the first one and every step). */
+    fun warningTone() {}
+
     fun notice(notice: Notice)
 
     /**

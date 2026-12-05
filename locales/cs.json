@@ -53,7 +53,7 @@
       "noiseTestTitle": "Zkušební výstraha",
       "noiseTestText": "Toto je zkouška. Zařízení dítěte zůstává tiché.",
       "actionStopSound": "Vypnout zvuk",
-      "actionSnooze10": "Pozastavit na 10 min",
+      "actionPause": "Pozastavit na 10 min",
       "actionChecking": "Jdu se podívat",
       "linkLostTitle": "Spojení ztraceno",
       "linkLostText": "Žádné spojení se zařízením dítěte. Jděte se hned podívat na dítě.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Zvukové výstrahy pozastaveny do {time}",
         "bannerBody": "Výstrahy o připojení a baterii stále chodí",
         "snackbar": "Zvukové výstrahy pozastaveny na {minutes} min",
-        "undo": "Zpět"
+        "undo": "Zpět",
+        "bannerUntil": "Pozastaveno do {time} nebo po {minutes} min ticha",
+        "noiseIndicatorQuiet": "Zatím ticho",
+        "noiseIndicatorNoise": "Během pauzy byl slyšet hluk"
       },
       "probe": {
         "button": "Zkušební výstraha",
@@ -733,10 +736,6 @@
         "batteryShort": "{percent} %"
       },
       "alertStyle": {
-        "chipSound": "Výstraha: zvuk",
-        "chipVibrate": "Výstraha: jen vibrace",
-        "chipA11ySound": "Výstrahy na zvuky: zvuk. Změnit",
-        "chipA11yVibrate": "Výstrahy na zvuky: jen vibrace. Změnit",
         "vibrateTitle": "Jen vibrace",
         "bodyNoSound": "Zvukové výstrahy nevydávají zvuk.",
         "bodyNever": "Zvukové výstrahy nikdy nevydávají zvuk.",
@@ -786,6 +785,18 @@
           "neverTested": {
             "title": "Žádná nedávná zkušební výstraha",
             "body": "Spusťte zkoušku, abyste měli jistotu, že výstrahy dorazí."
+          },
+          "silentMode": {
+            "title": "Telefon je ztlumený",
+            "body": "Zapněte zvuk, abyste upozornění slyšeli."
+          },
+          "dndOn": {
+            "title": "Nerušit je zapnuto",
+            "body": "Upozornění mohou být ztlumena. Vypněte to nebo povolte GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Upozornění zazní přes Bluetooth",
+            "body": "Přepněte na reproduktor telefonu, pokud může být zařízení vypnuté nebo daleko."
           }
         }
       },
@@ -834,6 +845,49 @@
           "title": "Přístup k režimu Nerušit",
           "why": "Upozornění se dostanou na rodičovské zařízení a dětské zařízení v noci mlčí."
         }
+      },
+      "alertSetting": {
+        "title": "Nastavení upozornění",
+        "presetSoundVibration": "Zvuk a vibrace",
+        "presetVibrateFirst": "Nejdřív vibrace, zvuk po 1 minutě",
+        "presetScreenSound": "Displej a zvuk",
+        "presetVibrateOnly": "Jen vibrace",
+        "presetScreenOnly": "Jen displej",
+        "defaultLabel": "Výchozí při každém spuštění",
+        "defaultConfirm": "Použít jako výchozí",
+        "defaultKeep": "Ponechat původní výchozí",
+        "riskyTitle": "Bez zvuku: můžete to přespat",
+        "riskyBody": "Tento telefon při hluku nevydá zvuk. Používejte to jen, dokud jste vzhůru.",
+        "stateLine": "Upozornění: {effects}",
+        "stateLineDelayed": "{channel} po {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "displej",
+        "channelVibration": "vibrace",
+        "channelSound": "zvuk",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Přepnout na zvuk a vibrace",
+        "chipTitle": "Změnit nastavení upozornění",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Vlastní",
+        "customVibration": "Vibrace",
+        "customSound": "Zvuk",
+        "customSave": "Použít",
+        "customNeedsNow": "Nastavte vibrace nebo zvuk na „Hned“, aby šlo nastavení použít.",
+        "delayOff": "Vypnuto",
+        "delayNow": "Hned",
+        "delayAfter30": "Po 30 s",
+        "delayAfter60": "Po 1 min",
+        "delayAfterOther": "Po {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Upozornění ve sluchátkách",
+        "lineUsb": "Upozornění přes USB audio",
+        "lineBluetooth": "Upozornění přes Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Upozornění přes zařízení Bluetooth",
+        "fallbackHeadphones": "Sluchátka odpojena, upozornění nyní v reproduktoru telefonu",
+        "fallbackBluetooth": "Bluetooth odpojen, upozornění nyní v reproduktoru telefonu"
       }
     }
   },

@@ -155,7 +155,16 @@ export class ParentModel {
     // The discreet style is not offered in the browser, so the delay is never set and the
     // core's escalation event never comes; the browser always plays the child's audio.
     noise_escalated: () => {},
+    // The web client plays the alert sequence in task 3 of rework-noise-alerting.
+    alert_channel_due: () => {},
+    alert_tone_due: () => {},
+    alert_volume_step: () => {},
     noise_ended: (e) => this.onNoiseEnded(e),
+    pause_started: () => {},
+    pause_changed: () => {},
+    pause_ended: () => {},
+    noise_alert_started: () => {},
+    soft_window_opened: () => {},
     noise_gate_changed: () => {},
     // Baby-side notice that the core sent a noise event; the parent has its own noise_alert.
     noise_alert_sent: () => {},
@@ -218,7 +227,7 @@ export class ParentModel {
     this.publish(this.clock.elapsedMs());
   }
 
-  /** Monotonic end of the active snooze, for `set_snooze`. */
+  /** Monotonic end of the active snooze, for `start_pause`. */
   snoozeUntilElapsedMs(): ElapsedMs | null {
     return this.snoozeState.untilElapsed;
   }

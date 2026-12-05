@@ -173,6 +173,7 @@ internal class AlertsActions(val onOpenAlarmTone: () -> Unit, val onTestAlert: (
 @Composable
 internal fun AlertsPage(controller: AppController, s: SettingsState, actions: AlertsActions) {
     Section(null, "settings_group_alerts") {
+        DefaultAlertSettingPicker(controller, s.defaultAlertSetting)
         AlertStyleChoice(s.alertStyle) { style ->
             controller.updateSettings { st -> st.copy(alertStyle = style) }
         }

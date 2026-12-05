@@ -53,7 +53,7 @@
       "noiseTestTitle": "Test uyarısı",
       "noiseTestText": "Bu bir testtir. Bebek cihazı sessiz kalır.",
       "actionStopSound": "Sesi durdur",
-      "actionSnooze10": "10 dk duraklat",
+      "actionPause": "10 dk duraklat",
       "actionChecking": "Bakıyorum",
       "linkLostTitle": "Bağlantı koptu",
       "linkLostText": "Bebek cihazıyla bağlantı yok. Hemen çocuğa bakın.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Ses uyarıları {time} saatine kadar duraklatıldı",
         "bannerBody": "Bağlantı ve pil uyarıları yine gelir",
         "snackbar": "Ses uyarıları {minutes} dk duraklatıldı",
-        "undo": "Geri al"
+        "undo": "Geri al",
+        "bannerUntil": "{time} saatine kadar veya {minutes} dk sessizlikten sonra duraklatıldı",
+        "noiseIndicatorQuiet": "Şimdiye kadar sessiz",
+        "noiseIndicatorNoise": "Duraklatma sırasında ses duyuldu"
       },
       "probe": {
         "button": "Test uyarısı",
@@ -733,10 +736,6 @@
         "batteryShort": "%{percent}"
       },
       "alertStyle": {
-        "chipSound": "Uyarı: ses",
-        "chipVibrate": "Uyarı: yalnızca titreşim",
-        "chipA11ySound": "Ses uyarıları: ses. Değiştir",
-        "chipA11yVibrate": "Ses uyarıları: yalnızca titreşim. Değiştir",
         "vibrateTitle": "Yalnızca titreşim",
         "bodyNoSound": "Ses uyarıları ses çıkarmaz.",
         "bodyNever": "Ses uyarıları asla ses çıkarmaz.",
@@ -786,6 +785,18 @@
           "neverTested": {
             "title": "Yakın zamanda test uyarısı yok",
             "body": "Uyarıların size ulaştığından emin olmak için test yapın."
+          },
+          "silentMode": {
+            "title": "Telefon sessizde",
+            "body": "Uyarıları duymak için sesi açın."
+          },
+          "dndOn": {
+            "title": "Rahatsız Etmeyin açık",
+            "body": "Uyarılar sessize alınabilir. Kapatın veya GuardedSleep'e izin verin."
+          },
+          "bluetooth": {
+            "title": "Uyarılar Bluetooth üzerinden çalar",
+            "body": "Cihaz kapalı veya uzakta olabilirse telefon hoparlörüne geçin."
           }
         }
       },
@@ -834,6 +845,49 @@
           "title": "Rahatsız Etme erişimi",
           "why": "Uyarıların ebeveyn cihazına ulaşmasını sağlar ve bebek cihazını geceleri sessiz tutar."
         }
+      },
+      "alertSetting": {
+        "title": "Uyarı ayarı",
+        "presetSoundVibration": "Ses ve titreşim",
+        "presetVibrateFirst": "Önce titreşim, 1 dakika sonra ses",
+        "presetScreenSound": "Ekran ve ses",
+        "presetVibrateOnly": "Yalnızca titreşim",
+        "presetScreenOnly": "Yalnızca ekran",
+        "defaultLabel": "Her başlangıçta varsayılan",
+        "defaultConfirm": "Bu varsayılanı kullan",
+        "defaultKeep": "Eski varsayılanı koru",
+        "riskyTitle": "Ses yok: duymayabilirsiniz",
+        "riskyBody": "Bu telefon gürültüde ses çıkarmaz. Yalnızca uyanıkken kullanın.",
+        "stateLine": "Uyarılar: {effects}",
+        "stateLineDelayed": "{delay} sonra {channel}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "ekran",
+        "channelVibration": "titreşim",
+        "channelSound": "ses",
+        "delay30": "30 sn",
+        "delay60": "1 dk",
+        "chipSwitch": "Ses ve titreşime geç",
+        "chipTitle": "Uyarı ayarını değiştir",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Özel",
+        "customVibration": "Titreşim",
+        "customSound": "Ses",
+        "customSave": "Uygula",
+        "customNeedsNow": "Uygulamak için titreşimi veya sesi “Hemen” olarak ayarlayın.",
+        "delayOff": "Kapalı",
+        "delayNow": "Hemen",
+        "delayAfter30": "30 sn sonra",
+        "delayAfter60": "1 dk sonra",
+        "delayAfterOther": "{seconds} sn sonra",
+        "delaySecondsOther": "{seconds} sn"
+      },
+      "output": {
+        "lineHeadphones": "Uyarılar kulaklıkta çalar",
+        "lineUsb": "Uyarılar USB ses üzerinden çalar",
+        "lineBluetooth": "Uyarılar Bluetooth üzerinden çalar: {name}",
+        "lineBluetoothUnnamed": "Uyarılar bir Bluetooth cihazında çalar",
+        "fallbackHeadphones": "Kulaklık bağlantısı kesildi, uyarılar artık telefon hoparlöründe",
+        "fallbackBluetooth": "Bluetooth bağlantısı kesildi, uyarılar artık telefon hoparlöründe"
       }
     }
   },

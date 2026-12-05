@@ -3,6 +3,7 @@ package org.guardedsleep.app.link
 import org.guardedsleep.app.alerts.AlertSink
 import org.guardedsleep.app.alerts.NoiseKind
 import org.guardedsleep.app.settings.SettingsRepository
+import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.Role
@@ -20,6 +21,13 @@ internal class ParentIntents(
     private val isDiscreet: () -> Boolean,
 ) {
     private fun parentRun(): Run? = currentRun()?.takeIf { it.role == Role.PARENT }
+
+    /** Hands the alert setting of the session to the core and shows it; parent runs only. */
+    fun sendAlertSetting(setting: AlertSettingUi, runner: LinkRunner? = parentRun()?.runner) {
+        runner ?: return
+        AlertSettingSync.send(runner, setting)
+        parentModel.setAlertSetting(setting)
+    }
 
     fun setListen(mode: ListenMode) {
         val r = currentRun() ?: return
@@ -44,19 +52,37 @@ internal class ParentIntents(
         }
     }
 
-    fun snooze(minutes: Int) {
-        val wallUntil = parentModel.snooze(minutes)
-        settingsRepo.update { it.copy(snoozeUntilWallMs = wallUntil) }
-        parentModel.snoozeUntilElapsedMs()?.let {
-            currentRun()?.runner?.input(LinkInput.SetSnooze(it.toULong()))
-        }
+    /** The core owns the end, the undo window and the breakthrough; this only asks. */
+    fun startPause(minutes: Int, undoExtended: Boolean) {
+        currentRun()?.runner?.input(LinkInput.StartPause(minutesMs(minutes), undoExtended))
     }
 
-    fun cancelSnooze() {
-        parentModel.cancelSnooze()
-        settingsRepo.update { it.copy(snoozeUntilWallMs = null) }
-        currentRun()?.runner?.input(LinkInput.SetSnooze(null))
+    fun changePause(minutes: Int) {
+        currentRun()?.runner?.input(LinkInput.ChangePause(minutesMs(minutes)))
     }
+
+    fun undoPause() {
+        currentRun()?.runner?.input(LinkInput.UndoPause)
+    }
+
+    fun endPause() {
+        currentRun()?.runner?.input(LinkInput.EndPause)
+    }
+
+    /**
+     * A stored pause continues in a new link run: the wall-clock end is converted to the core's
+     * clock (an expired one is not restored).
+     */
+    fun restorePause(runner: LinkRunner) {
+        val untilWall = settingsRepo.current.snoozeUntilWallMs ?: return
+        val remainingMs = untilWall - clock.wallMs()
+        if (remainingMs <= 0) return
+        runner.input(
+            LinkInput.RestorePause(clock.elapsedMs().toULong() + remainingMs.toULong(), false)
+        )
+    }
+
+    private fun minutesMs(minutes: Int): ULong = (minutes * 60_000L).toULong()
 
     fun acknowledgeAlarm() {
         currentRun()?.runner?.input(LinkInput.AcknowledgeAlarm)

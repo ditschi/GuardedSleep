@@ -1,0 +1,341 @@
+//! The alert sequence of a parent's noise event (`rework-noise-alerting`, design D2 and D3): the
+//! channels start from the event start and the setting, the warning tone repeats and the volume
+//! rises in steps. Everything is computed at the poll, so a changed setting needs no timers.
+
+use serde::{Deserialize, Serialize};
+
+use super::constants::{
+    ALERT_DELAYS_MS, ALERT_TONE_MS, SOFT_LOUD_MS, SOFT_LOUD_SPAN_MS, STILL_LOUD_MS, VOLUME_STEP_MS,
+    VOLUME_STEPS,
+};
+use super::event::{LinkEvent, emit};
+use super::loud_accumulator::LoudAccumulator;
+use super::state::{Link, NoiseEvent};
+use super::{AlertChannel, ChannelPlan, LinkAction};
+
+/// The parent's alert setting: when vibration and sound start. The display is always on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub struct AlertSetting {
+    pub vibration: ChannelPlan,
+    pub sound: ChannelPlan,
+}
+
+/// Why a custom setting is refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum AlertSettingError {
+    /// A channel is on, but none of the channels that are on starts Now.
+    NoChannelNow,
+    /// A delay that is not one of [`super::constants::ALERT_DELAYS_MS`], or an off channel with a delay.
+    DelayNotOffered,
+}
+
+/// The five presets; "Custom" is any [`AlertSetting::custom`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum AlertPreset {
+    SoundAndVibration,
+    VibrateFirst,
+    ScreenAndSound,
+    VibrateOnly,
+    ScreenOnly,
+}
+
+const ON_NOW: ChannelPlan = ChannelPlan {
+    on: true,
+    delay_ms: 0,
+};
+const OFF: ChannelPlan = ChannelPlan {
+    on: false,
+    delay_ms: 0,
+};
+
+impl AlertPreset {
+    /// The plans of the preset (the display is always on and has no plan).
+    pub fn setting(self) -> AlertSetting {
+        let (vibration, sound) = match self {
+            AlertPreset::SoundAndVibration => (ON_NOW, ON_NOW),
+            AlertPreset::VibrateFirst => (
+                ON_NOW,
+                ChannelPlan {
+                    on: true,
+                    delay_ms: ALERT_DELAYS_MS[2],
+                },
+            ),
+            AlertPreset::ScreenAndSound => (OFF, ON_NOW),
+            AlertPreset::VibrateOnly => (ON_NOW, OFF),
+            AlertPreset::ScreenOnly => (OFF, OFF),
+        };
+        AlertSetting { vibration, sound }
+    }
+}
+
+impl AlertSetting {
+    /// A setting without sound is risky: the parent is assumed to be awake. The platform shows
+    /// the warning once per setting (design D6).
+    pub fn risks(self) -> bool {
+        !self.sound.on
+    }
+}
+
+impl AlertSettingError {
+    /// The snake_case key of the refusal.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            AlertSettingError::NoChannelNow => "no_channel_now",
+            AlertSettingError::DelayNotOffered => "delay_not_offered",
+        }
+    }
+}
+
+impl ChannelPlan {
+    fn offered(self) -> bool {
+        if self.on {
+            ALERT_DELAYS_MS.contains(&self.delay_ms)
+        } else {
+            self.delay_ms == 0
+        }
+    }
+
+    fn starts_now(self) -> bool {
+        self.on && self.delay_ms == 0
+    }
+}
+
+impl AlertSetting {
+    /// Checks a custom setting: delays only from [`super::constants::ALERT_DELAYS_MS`], and if a
+    /// channel is on, one that is on starts Now. Both channels off is valid (display only).
+    pub fn custom(
+        vibration: ChannelPlan,
+        sound: ChannelPlan,
+    ) -> Result<AlertSetting, AlertSettingError> {
+        if !vibration.offered() || !sound.offered() {
+            return Err(AlertSettingError::DelayNotOffered);
+        }
+        let setting = AlertSetting { vibration, sound };
+        if setting.waits_for_every_channel() {
+            return Err(AlertSettingError::NoChannelNow);
+        }
+        Ok(setting)
+    }
+
+    /// A channel is on, but none that is on starts Now.
+    fn waits_for_every_channel(self) -> bool {
+        let any_on = self.vibration.on || self.sound.on;
+        let any_now = self.vibration.starts_now() || self.sound.starts_now();
+        any_on && !any_now
+    }
+}
+
+impl Default for AlertSetting {
+    /// The built-in default: "Sound and vibration", both at once.
+    fn default() -> Self {
+        let now = ChannelPlan {
+            on: true,
+            delay_ms: 0,
+        };
+        AlertSetting {
+            vibration: now,
+            sound: now,
+        }
+    }
+}
+
+/// What of the sequence a noise event already emitted; each item goes out once.
+#[derive(Debug, Default, Clone)]
+pub(super) struct AlertProgress {
+    /// A soft alert (after a pause or inside the soft window): display and vibration at once,
+    /// the sound channel waits for [`SOFT_LOUD_MS`] of loud time within [`SOFT_LOUD_SPAN_MS`].
+    pub(super) soft: SoftGate,
+    vibration_started: bool,
+    /// The sequence clock of the sound channel, once it started.
+    sound: Option<SequenceClock>,
+    /// Tones and steps emitted so far (the next index to emit).
+    tones: u8,
+    steps: u8,
+}
+
+/// The loud time a soft alert waits for before tone and audio; a normal alert has none.
+#[derive(Debug, Default, Clone)]
+pub(super) struct SoftGate(Option<LoudAccumulator>);
+
+impl SoftGate {
+    pub(super) fn is_soft(&self) -> bool {
+        self.0.is_some()
+    }
+
+    /// A loud report of the event.
+    pub(super) fn note_loud(&mut self, now: u64) {
+        if let Some(acc) = self.0.as_mut() {
+            acc.report(now);
+        }
+    }
+
+    /// Is there loud time enough for tone and audio? Always true for a normal alert.
+    fn loud_enough(&self, now: u64) -> bool {
+        self.0.as_ref().is_none_or(|acc| acc.reached(now))
+    }
+}
+
+/// Time since the sound started that counts only while the noise is still loud: it freezes when
+/// the last loud report is older than `STILL_LOUD_MS` and resumes from the frozen value when
+/// reports return, so a quiet gap neither climbs the volume nor bursts steps on resume.
+#[derive(Debug, Clone, Copy)]
+struct SequenceClock {
+    elapsed: u64,
+    /// The core clock of the last poll.
+    polled_at: u64,
+    /// The end of the still-loud window as of the last poll.
+    window_end: u64,
+}
+
+impl SequenceClock {
+    fn started(poll: Poll) -> SequenceClock {
+        SequenceClock {
+            elapsed: 0,
+            polled_at: poll.now,
+            window_end: poll.last_loud.saturating_add(STILL_LOUD_MS),
+        }
+    }
+
+    /// Counts the part of `polled_at..now` that lay inside a still-loud window: the window
+    /// known at the last poll, then the one a newer report opened (from the report on, or from
+    /// the old window's end when they overlap).
+    fn advance(&mut self, poll: Poll) {
+        let Poll { now, last_loud, .. } = poll;
+        let old_end = self.window_end;
+        let new_end = last_loud.saturating_add(STILL_LOUD_MS);
+        self.elapsed += now.min(old_end).saturating_sub(self.polled_at);
+        if new_end > old_end {
+            let from = self.polled_at.max(old_end).max(last_loud);
+            self.elapsed += now.min(new_end).saturating_sub(from);
+            self.window_end = new_end;
+        }
+        self.polled_at = now;
+    }
+}
+
+impl NoiseEvent {
+    fn reacted(&self) -> bool {
+        self.acked || self.snooze_acked
+    }
+}
+
+/// One poll of the alert sequence: the core clock, the last loud report and the setting.
+#[derive(Debug, Clone, Copy)]
+struct Poll {
+    now: u64,
+    last_loud: u64,
+    setting: AlertSetting,
+}
+
+impl AlertProgress {
+    /// Nothing emitted yet; a `soft` alert holds back tone and audio until enough loud time.
+    pub(super) fn new(soft: bool) -> AlertProgress {
+        AlertProgress {
+            soft: SoftGate(soft.then(|| LoudAccumulator::new(SOFT_LOUD_MS, SOFT_LOUD_SPAN_MS))),
+            ..Default::default()
+        }
+    }
+
+    /// Offset of the next tone from the sound start: tone 0 plays at once, the later tones with
+    /// their step.
+    fn next_tone_offset(&self) -> u64 {
+        u64::from(self.tones) * VOLUME_STEP_MS
+    }
+
+    /// The audio starts after the first tone (`ALERT_TONE_MS`); step `index` from 1 on comes
+    /// `index * VOLUME_STEP_MS` after the sound start.
+    fn next_step_offset(&self) -> u64 {
+        match self.steps {
+            0 => ALERT_TONE_MS,
+            i => u64::from(i) * VOLUME_STEP_MS,
+        }
+    }
+}
+
+impl NoiseEvent {
+    /// Is the plan on and its delay over, counted from the event start?
+    fn plan_due(&self, plan: ChannelPlan, poll: Poll) -> bool {
+        plan.on && poll.now >= self.started.saturating_add(plan.delay_ms)
+    }
+
+    /// The sound has not started, its plan is due and a soft alert has loud time enough.
+    fn sound_due(&self, poll: Poll) -> bool {
+        self.alert.sound.is_none()
+            && self.plan_due(poll.setting.sound, poll)
+            && self.alert.soft.loud_enough(poll.now)
+    }
+
+    /// Starts the channels whose delay is over; only while the noise is still loud.
+    fn start_due_channels(&mut self, poll: Poll, out: &mut Vec<LinkAction>) {
+        let Poll { now, .. } = poll;
+        // Soft: vibration at once, whatever the setting says; the sound keeps its own delay.
+        let setting = if self.alert.soft.is_soft() {
+            AlertSetting {
+                vibration: ON_NOW,
+                ..poll.setting
+            }
+        } else {
+            poll.setting
+        };
+        let poll = Poll { setting, ..poll };
+        if now.saturating_sub(poll.last_loud) > STILL_LOUD_MS {
+            return;
+        }
+        if !self.alert.vibration_started && self.plan_due(setting.vibration, poll) {
+            self.alert.vibration_started = true;
+            let event_id = self.id;
+            let channel = AlertChannel::Vibration;
+            emit(out, LinkEvent::AlertChannelDue { event_id, channel });
+        }
+        if self.sound_due(poll) {
+            self.alert.sound = Some(SequenceClock::started(poll));
+            let event_id = self.id;
+            let channel = AlertChannel::Sound;
+            emit(out, LinkEvent::AlertChannelDue { event_id, channel });
+        }
+    }
+
+    /// Emits the tones and steps that are due on the sequence clock, each once.
+    fn advance_sequence(&mut self, poll: Poll, out: &mut Vec<LinkAction>) {
+        let Some(clock) = self.alert.sound.as_mut() else {
+            return;
+        };
+        clock.advance(poll);
+        let elapsed = clock.elapsed;
+        let event_id = self.id;
+        while self.alert.tones < VOLUME_STEPS && elapsed >= self.alert.next_tone_offset() {
+            let index = self.alert.tones;
+            self.alert.tones += 1;
+            emit(out, LinkEvent::AlertToneDue { event_id, index });
+        }
+        while self.alert.steps < VOLUME_STEPS && elapsed >= self.alert.next_step_offset() {
+            let index = self.alert.steps;
+            self.alert.steps += 1;
+            emit(out, LinkEvent::AlertVolumeStep { event_id, index });
+        }
+    }
+}
+
+impl Link {
+    /// Starts due channels, repeats the tone and advances the volume step of the running event.
+    /// Channels start only while the noise is still loud; tones and steps go on until a reaction,
+    /// on a clock that counts only still-loud time.
+    pub(super) fn alert_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
+        let (now, setting) = (self.now, self.watch.setting);
+        let Some(e) = self.watch.event.as_mut().filter(|e| !e.reacted()) else {
+            return;
+        };
+        let poll = Poll {
+            now,
+            last_loud: e.last_loud,
+            setting,
+        };
+        e.start_due_channels(poll, out);
+        e.advance_sequence(poll, out);
+    }
+}

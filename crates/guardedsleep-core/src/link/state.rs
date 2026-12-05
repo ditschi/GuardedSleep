@@ -7,6 +7,8 @@ use chacha20::ChaCha20Rng;
 use zeroize::Zeroize;
 
 use super::LinkConfig;
+use super::constants::{BREAKTHROUGH_LOUD_MS, BREAKTHROUGH_SPAN_MS};
+use super::loud_accumulator::LoudAccumulator;
 use super::rng::SplitMix64;
 use super::secret::SecretBytes;
 use super::status::LinkStatus;
@@ -50,6 +52,8 @@ pub(super) struct NoiseEvent {
     /// Snoozed when it began or snoozed since; restarts when the snooze ends.
     pub(super) snooze_acked: bool,
     pub(super) escalated: bool,
+    /// What of the alert sequence was already emitted.
+    pub(super) alert: super::alert_sequence::AlertProgress,
 }
 
 /// An offer, answer or `request_offer` that waits for the peer's reply; sent once more after
@@ -235,12 +239,44 @@ pub(super) struct Outage {
     pub(super) update_required: bool,
 }
 
+/// The parent's running (or just elapsed, until the next tick) pause of noise alerts.
+#[derive(Debug, Clone)]
+pub(super) struct Pause {
+    /// Monotonic end time of the duration.
+    pub(super) until: u64,
+    /// The end of the undo window of a pause started with no running event.
+    pub(super) undo_until: Option<u64>,
+    /// The last loud report since the pause began; `None` while no noise was seen, which keeps
+    /// the quiet rule from ending it.
+    pub(super) last_loud: Option<u64>,
+    /// The loud time since the pause began, for its breakthrough.
+    pub(super) loud: LoudAccumulator,
+}
+
+impl Pause {
+    pub(super) fn new(until: u64, undo_until: Option<u64>, last_loud: Option<u64>) -> Pause {
+        Pause {
+            until,
+            undo_until,
+            last_loud,
+            loud: LoudAccumulator::new(BREAKTHROUGH_LOUD_MS, BREAKTHROUGH_SPAN_MS),
+        }
+    }
+}
+
 /// The parent's view of the baby: listen intent, snooze, the noise event and the baby's status.
 #[derive(Default)]
 pub(super) struct ParentWatch {
     pub(super) listen_intent: bool,
-    pub(super) snooze_until: Option<u64>,
+    pub(super) pause: Option<Pause>,
+    /// The last report of any kind from the baby (heartbeat or noise alert): a quiet end needs
+    /// the reports to be coming in.
+    pub(super) last_report: Option<u64>,
     pub(super) escalate_after: Option<u64>,
+    /// The parent's alert setting (default: sound and vibration, both at once).
+    pub(super) setting: super::alert_sequence::AlertSetting,
+    /// The soft alert after a pause that ended through quiet.
+    pub(super) soft: super::soft_window::SoftAlert,
     pub(super) armed_at: u64,
     pub(super) event: Option<NoiseEvent>,
     /// The id of the last event that began.

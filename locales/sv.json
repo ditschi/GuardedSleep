@@ -53,7 +53,7 @@
       "noiseTestTitle": "Testlarm",
       "noiseTestText": "Det här är ett test. Babyenheten förblir tyst.",
       "actionStopSound": "Stoppa ljudet",
-      "actionSnooze10": "Pausa 10 min",
+      "actionPause": "Pausa 10 min",
       "actionChecking": "Jag tittar",
       "linkLostTitle": "Anslutningen bröts",
       "linkLostText": "Ingen anslutning till babyenheten. Titta till barnet nu.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Ljudlarm pausade till {time}",
         "bannerBody": "Anslutnings- och batterilarm kommer fortfarande",
         "snackbar": "Ljudlarm pausade i {minutes} min",
-        "undo": "Ångra"
+        "undo": "Ångra",
+        "bannerUntil": "Pausad till {time}, eller efter {minutes} min tystnad",
+        "noiseIndicatorQuiet": "Tyst hittills",
+        "noiseIndicatorNoise": "Ljud hördes under pausen"
       },
       "probe": {
         "button": "Testlarm",
@@ -733,10 +736,6 @@
         "batteryShort": "{percent} %"
       },
       "alertStyle": {
-        "chipSound": "Larm: ljud",
-        "chipVibrate": "Larm: bara vibration",
-        "chipA11ySound": "Larm vid ljud: ljud. Ändra",
-        "chipA11yVibrate": "Larm vid ljud: bara vibration. Ändra",
         "vibrateTitle": "Bara vibration",
         "bodyNoSound": "Ljudlarm låter inte.",
         "bodyNever": "Ljudlarm låter aldrig.",
@@ -786,6 +785,18 @@
           "neverTested": {
             "title": "Inget nytt testlarm",
             "body": "Kör ett test för att vara säker på att larmen når dig."
+          },
+          "silentMode": {
+            "title": "Telefonen är tyst",
+            "body": "Slå på ljudet så att du hör larm."
+          },
+          "dndOn": {
+            "title": "Stör ej är på",
+            "body": "Larm kan tystas. Stäng av det eller tillåt GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Larm spelas via Bluetooth",
+            "body": "Byt till telefonens högtalare om enheten kan vara avstängd eller borta."
           }
         }
       },
@@ -834,6 +845,49 @@
           "title": "Åtkomst till Stör ej",
           "why": "Låter larm nå föräldraenheten och håller barnenheten tyst på natten."
         }
+      },
+      "alertSetting": {
+        "title": "Larminställning",
+        "presetSoundVibration": "Ljud och vibration",
+        "presetVibrateFirst": "Först vibration, ljud efter 1 minut",
+        "presetScreenSound": "Skärm och ljud",
+        "presetVibrateOnly": "Bara vibration",
+        "presetScreenOnly": "Bara skärm",
+        "defaultLabel": "Standard vid varje start",
+        "defaultConfirm": "Använd som standard",
+        "defaultKeep": "Behåll den gamla standarden",
+        "riskyTitle": "Inget ljud: du kan missa det",
+        "riskyBody": "Den här telefonen låter inte vid oljud. Använd det bara medan du är vaken.",
+        "stateLine": "Larm: {effects}",
+        "stateLineDelayed": "{channel} efter {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "skärm",
+        "channelVibration": "vibration",
+        "channelSound": "ljud",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Byt till ljud och vibration",
+        "chipTitle": "Ändra larminställning",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Anpassad",
+        "customVibration": "Vibration",
+        "customSound": "Ljud",
+        "customSave": "Använd",
+        "customNeedsNow": "Sätt vibration eller ljud till ”Direkt” för att använda.",
+        "delayOff": "Av",
+        "delayNow": "Direkt",
+        "delayAfter30": "Efter 30 s",
+        "delayAfter60": "Efter 1 min",
+        "delayAfterOther": "Efter {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Larm i hörlurarna",
+        "lineUsb": "Larm via USB-ljud",
+        "lineBluetooth": "Larm via Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Larm via en Bluetooth-enhet",
+        "fallbackHeadphones": "Hörlurarna är frånkopplade, larm nu i telefonens högtalare",
+        "fallbackBluetooth": "Bluetooth är frånkopplat, larm nu i telefonens högtalare"
       }
     }
   },

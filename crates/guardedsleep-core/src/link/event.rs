@@ -2,7 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::AlertChannel;
 use super::LinkAction;
+use super::PauseEndReason;
 use super::status::LinkStatus;
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
@@ -57,6 +59,45 @@ pub enum LinkEvent {
     /// (`SetNoiseEscalation`). Emitted once per event.
     NoiseEscalated {
         after_ms: u64,
+    },
+    /// Parent: a channel of the alert is due (vibration, sound); once per channel and event.
+    AlertChannelDue {
+        event_id: u64,
+        channel: AlertChannel,
+    },
+    /// Parent: the warning tone plays now (every volume step until a reaction).
+    AlertToneDue {
+        event_id: u64,
+        index: u8,
+    },
+    /// Parent: the audio continues at volume step `index` (0 to 4).
+    AlertVolumeStep {
+        event_id: u64,
+        index: u8,
+    },
+    /// Parent: noise alerts are paused until `until_ms`; `undo_until_ms` is set only when no
+    /// event was running (a pause from an alert has acknowledged it, so no Undo).
+    PauseStarted {
+        until_ms: u64,
+        undo_until_ms: Option<u64>,
+    },
+    /// Parent: the banner changed the duration; the pause now ends at `until_ms`.
+    PauseChanged {
+        until_ms: u64,
+    },
+    /// Parent: the pause is over.
+    PauseEnded {
+        reason: PauseEndReason,
+    },
+    /// Parent: a new noise event starts; `soft` alerts begin with display and vibration and
+    /// add tone and audio only after loud time accumulated.
+    NoiseAlertStarted {
+        event_id: u64,
+        soft: bool,
+    },
+    /// Parent: a pause ended through quiet and the soft alert window is open until `until_ms`.
+    SoftWindowOpened {
+        until_ms: u64,
     },
     PeerHeartbeat {
         seq: u64,

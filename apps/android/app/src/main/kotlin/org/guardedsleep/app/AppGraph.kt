@@ -23,6 +23,7 @@ import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.link.SystemClockSource
 import org.guardedsleep.app.link.TalkGate
 import org.guardedsleep.app.media.AndroidTalkChimePreview
+import org.guardedsleep.app.media.OutputWatcher
 import org.guardedsleep.app.media.SpeakerRoute
 import org.guardedsleep.app.media.libwebrtc.LibWebRtcMediaEngine
 import org.guardedsleep.app.pairing.DefaultPairingMarker
@@ -148,6 +149,12 @@ class AppGraph(context: Context) : PlatformServices {
             deviceChecker = DeviceChecker(AndroidDeviceCheckEnv(app)),
             devSound = devSound,
         )
+
+    init {
+        // The monitor names the audio route and the fallback hint; the system moves the playback.
+        OutputWatcher(app.getSystemService(AudioManager::class.java), controller::onOutputChanged)
+            .start()
+    }
 }
 
 /** The `app` components behind the platform notifications. */

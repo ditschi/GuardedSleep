@@ -254,8 +254,8 @@ describe("WebController: contract state from the core", () => {
     const inputs = t.core.inputs.filter((i) => i.type !== "tick" && i.type !== "start");
     expect(inputs).toEqual([
       { type: "set_listen", enabled: true },
-      { type: "set_snooze", until_ms: t.time.now + 600_000 },
-      { type: "set_snooze", until_ms: null },
+      { type: "start_pause", duration_ms: 600_000, undo_extended: false },
+      { type: "end_pause" },
       { type: "acknowledge_alarm" },
       { type: "request_quiet" },
       { type: "request_probe" },

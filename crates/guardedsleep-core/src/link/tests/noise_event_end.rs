@@ -90,8 +90,9 @@ fn a_snoozed_alert_carries_continued_too() {
     let mut l = parent();
     l.handle(
         0,
-        LinkInput::SetSnooze {
-            until_ms: Some(1_000_000),
+        LinkInput::StartPause {
+            duration_ms: 1_000_000,
+            undo_extended: false,
         },
     );
     assert!(!alert_of(&noise(&mut l, at(0))).1);
@@ -162,12 +163,13 @@ fn a_quiet_snoozed_event_cleared_by_the_snooze_end_emits_noise_ended() {
     let mut l = parent();
     l.handle(
         0,
-        LinkInput::SetSnooze {
-            until_ms: Some(1_000_000),
+        LinkInput::StartPause {
+            duration_ms: 1_000_000,
+            undo_extended: false,
         },
     );
     let (id, _) = alert_of(&noise(&mut l, at(0)));
-    let evs = events(l.handle(20_000, LinkInput::SetSnooze { until_ms: None }));
+    let evs = events(l.handle(20_000, LinkInput::EndPause));
     let ended = ended_of(&evs);
     assert_eq!(ended.len(), 1, "{evs:?}");
     assert_eq!((ended[0].0, ended[0].1, ended[0].3), (id, 0, true));
@@ -179,12 +181,13 @@ fn a_loud_snooze_end_keeps_the_event_running_without_noise_ended() {
     let mut l = parent();
     l.handle(
         0,
-        LinkInput::SetSnooze {
-            until_ms: Some(1_000_000),
+        LinkInput::StartPause {
+            duration_ms: 1_000_000,
+            undo_extended: false,
         },
     );
     alert_of(&noise(&mut l, at(0)));
-    let evs = events(l.handle(1_000, LinkInput::SetSnooze { until_ms: None }));
+    let evs = events(l.handle(1_000, LinkInput::EndPause));
     assert!(ended_of(&evs).is_empty(), "{evs:?}");
     assert!(l.watch.event.is_some());
 }

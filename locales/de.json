@@ -53,7 +53,7 @@
       "noiseTestTitle": "Testalarm",
       "noiseTestText": "Das ist ein Test. Das Babygerät bleibt still.",
       "actionStopSound": "Ton stoppen",
-      "actionSnooze10": "10 Min. pausieren",
+      "actionPause": "10 Min. pausieren",
       "actionChecking": "Ich schaue nach",
       "linkLostTitle": "Verbindung verloren",
       "linkLostText": "Keine Verbindung zum Babygerät. Sehen Sie jetzt nach dem Kind.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Geräusch-Alarme pausiert bis {time}",
         "bannerBody": "Verbindungs- und Akku-Alarme kommen weiterhin",
         "snackbar": "Geräusch-Alarme für {minutes} Min. pausiert",
-        "undo": "Rückgängig"
+        "undo": "Rückgängig",
+        "bannerUntil": "Pausiert bis {time} oder nach {minutes} Min. Ruhe",
+        "noiseIndicatorQuiet": "Bisher ruhig",
+        "noiseIndicatorNoise": "Während der Pause wurde Lärm gehört"
       },
       "probe": {
         "button": "Testen",
@@ -737,10 +740,6 @@
         "batteryShort": "{percent} %"
       },
       "alertStyle": {
-        "chipSound": "Alarm: Ton",
-        "chipVibrate": "Alarm: Nur Vibration",
-        "chipA11ySound": "Alarme bei Geräuschen: Ton. Ändern",
-        "chipA11yVibrate": "Alarme bei Geräuschen: Nur Vibration. Ändern",
         "vibrateTitle": "Nur Vibration",
         "bodyNoSound": "Geräusch-Alarme machen keinen Ton.",
         "bodyNever": "Geräusch-Alarme machen nie einen Ton.",
@@ -790,6 +789,18 @@
           "neverTested": {
             "title": "Kein aktueller Testalarm",
             "body": "Starten Sie einen Test, damit Alarme Sie sicher erreichen."
+          },
+          "silentMode": {
+            "title": "Das Handy ist stumm geschaltet",
+            "body": "Schalten Sie den Ton ein, damit Sie Alarme hören."
+          },
+          "dndOn": {
+            "title": "Bitte nicht stören ist an",
+            "body": "Alarme werden evtl. unterdrückt. Schalten Sie es aus oder erlauben Sie GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Alarme laufen über Bluetooth",
+            "body": "Wechseln Sie zum Handylautsprecher, falls das Gerät aus oder außer Reichweite sein kann."
           }
         }
       },
@@ -838,6 +849,49 @@
           "title": "Zugriff auf „Nicht stören“",
           "why": "Damit Alarme am Elterngerät durchkommen und das Babygerät nachts still bleibt."
         }
+      },
+      "alertSetting": {
+        "title": "Alarmeinstellung",
+        "presetSoundVibration": "Ton und Vibration",
+        "presetVibrateFirst": "Erst Vibration, Ton nach 1 Minute",
+        "presetScreenSound": "Bildschirm und Ton",
+        "presetVibrateOnly": "Nur Vibration",
+        "presetScreenOnly": "Nur Bildschirm",
+        "defaultLabel": "Standard für jeden Start",
+        "defaultConfirm": "Diesen Standard verwenden",
+        "defaultKeep": "Alten Standard behalten",
+        "riskyTitle": "Kein Ton: Sie könnten es verschlafen",
+        "riskyBody": "Dieses Telefon macht bei Geräuschen keinen Ton. Nutzen Sie das nur, solange Sie wach sind.",
+        "stateLine": "Alarme: {effects}",
+        "stateLineDelayed": "{channel} nach {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "Bildschirm",
+        "channelVibration": "Vibration",
+        "channelSound": "Ton",
+        "delay30": "30 s",
+        "delay60": "1 Min.",
+        "chipSwitch": "Auf Ton und Vibration umstellen",
+        "chipTitle": "Alarmeinstellung ändern",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Benutzerdefiniert",
+        "customVibration": "Vibration",
+        "customSound": "Ton",
+        "customSave": "Übernehmen",
+        "customNeedsNow": "Stellen Sie Vibration oder Ton auf „Sofort“, um zu übernehmen.",
+        "delayOff": "Aus",
+        "delayNow": "Sofort",
+        "delayAfter30": "Nach 30 s",
+        "delayAfter60": "Nach 1 Min.",
+        "delayAfterOther": "Nach {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Alarme über Kopfhörer",
+        "lineUsb": "Alarme über USB-Audio",
+        "lineBluetooth": "Alarme über Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Alarme über ein Bluetooth-Gerät",
+        "fallbackHeadphones": "Kopfhörer getrennt, Alarme jetzt über den Handylautsprecher",
+        "fallbackBluetooth": "Bluetooth getrennt, Alarme jetzt über den Handylautsprecher"
       }
     }
   },

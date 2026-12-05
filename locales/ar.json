@@ -53,7 +53,7 @@
       "noiseTestTitle": "تنبيه تجريبي",
       "noiseTestText": "هذا اختبار. يبقى جهاز الطفل صامتًا.",
       "actionStopSound": "إيقاف الصوت",
-      "actionSnooze10": "إيقاف مؤقت 10 د",
+      "actionPause": "إيقاف مؤقت 10 د",
       "actionChecking": "أتحقق الآن",
       "linkLostTitle": "انقطع الاتصال",
       "linkLostText": "لا اتصال بجهاز الطفل. تفقّد الطفل الآن.",
@@ -366,7 +366,10 @@
         "bannerTitle": "تنبيهات الضجيج متوقفة مؤقتًا حتى {time}",
         "bannerBody": "تنبيهات الاتصال والبطارية تصلك كالمعتاد",
         "snackbar": "أُوقفت تنبيهات الضجيج مؤقتًا لمدة {minutes} د",
-        "undo": "تراجع"
+        "undo": "تراجع",
+        "bannerUntil": "متوقف مؤقتًا حتى {time}، أو بعد {minutes} دقيقة من الهدوء",
+        "noiseIndicatorQuiet": "هادئ حتى الآن",
+        "noiseIndicatorNoise": "سُمع ضجيج أثناء الإيقاف المؤقت"
       },
       "probe": {
         "button": "تنبيه تجريبي",
@@ -733,10 +736,6 @@
         "batteryShort": "{percent}%"
       },
       "alertStyle": {
-        "chipSound": "التنبيه: صوت",
-        "chipVibrate": "التنبيه: اهتزاز فقط",
-        "chipA11ySound": "تنبيهات الأصوات: صوت. تغيير",
-        "chipA11yVibrate": "تنبيهات الأصوات: اهتزاز فقط. تغيير",
         "vibrateTitle": "اهتزاز فقط",
         "bodyNoSound": "تنبيهات الضجيج لا تُصدر صوتًا.",
         "bodyNever": "تنبيهات الضجيج لا تُصدر صوتًا أبدًا.",
@@ -786,6 +785,18 @@
           "neverTested": {
             "title": "لا يوجد تنبيه تجريبي حديث",
             "body": "شغّل اختبارًا للتأكد من وصول التنبيهات إليك."
+          },
+          "silentMode": {
+            "title": "الهاتف في الوضع الصامت",
+            "body": "شغّل الصوت لتسمع التنبيهات."
+          },
+          "dndOn": {
+            "title": "وضع عدم الإزعاج مفعّل",
+            "body": "قد تُكتم التنبيهات. أوقفه أو اسمح لـ GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "ستُشغَّل التنبيهات عبر البلوتوث",
+            "body": "بدّل إلى مكبّر صوت الهاتف إذا كان ذلك الجهاز قد يكون مطفأً أو بعيدًا."
           }
         }
       },
@@ -834,6 +845,49 @@
           "title": "الوصول إلى «عدم الإزعاج»",
           "why": "يسمح بوصول التنبيهات إلى جهاز الوالدين ويُبقي جهاز الطفل هادئًا ليلًا."
         }
+      },
+      "alertSetting": {
+        "title": "إعداد التنبيه",
+        "presetSoundVibration": "صوت واهتزاز",
+        "presetVibrateFirst": "اهتزاز أولًا ثم صوت بعد دقيقة",
+        "presetScreenSound": "الشاشة والصوت",
+        "presetVibrateOnly": "اهتزاز فقط",
+        "presetScreenOnly": "الشاشة فقط",
+        "defaultLabel": "الإعداد الافتراضي عند كل بدء",
+        "defaultConfirm": "استخدام هذا الإعداد الافتراضي",
+        "defaultKeep": "الإبقاء على الإعداد القديم",
+        "riskyTitle": "بلا صوت: قد لا تستيقظ",
+        "riskyBody": "لن يُصدر هذا الهاتف صوتًا عند وجود ضجيج. استخدمه فقط وأنت مستيقظ.",
+        "stateLine": "التنبيهات: {effects}",
+        "stateLineDelayed": "{channel} بعد {delay}",
+        "stateLineSeparator": "، ",
+        "channelScreen": "الشاشة",
+        "channelVibration": "الاهتزاز",
+        "channelSound": "الصوت",
+        "delay30": "30 ثانية",
+        "delay60": "دقيقة",
+        "chipSwitch": "التبديل إلى صوت واهتزاز",
+        "chipTitle": "تغيير إعداد التنبيه",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "مخصّص",
+        "customVibration": "الاهتزاز",
+        "customSound": "الصوت",
+        "customSave": "تطبيق",
+        "customNeedsNow": "اضبط الاهتزاز أو الصوت على «فورًا» للتطبيق.",
+        "delayOff": "إيقاف",
+        "delayNow": "فورًا",
+        "delayAfter30": "بعد 30 ثانية",
+        "delayAfter60": "بعد دقيقة",
+        "delayAfterOther": "بعد {seconds} ثانية",
+        "delaySecondsOther": "{seconds} ثانية"
+      },
+      "output": {
+        "lineHeadphones": "التنبيهات عبر سماعات الرأس",
+        "lineUsb": "التنبيهات عبر صوت USB",
+        "lineBluetooth": "التنبيهات عبر البلوتوث: {name}",
+        "lineBluetoothUnnamed": "التنبيهات عبر جهاز بلوتوث",
+        "fallbackHeadphones": "فُصلت سماعات الرأس، والتنبيهات الآن عبر مكبّر صوت الهاتف",
+        "fallbackBluetooth": "فُصل البلوتوث، والتنبيهات الآن عبر مكبّر صوت الهاتف"
       }
     }
   },

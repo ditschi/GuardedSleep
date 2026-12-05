@@ -66,11 +66,11 @@ pub fn quiet(w: &mut World, ms: u64) {
 
 /// The parent snoozes noise alerts for the next `ms`.
 pub fn snooze_for(w: &mut World, ms: u64) {
-    let until = w.now + ms;
     w.input(
         PARENT,
-        LinkInput::SetSnooze {
-            until_ms: Some(until),
+        LinkInput::StartPause {
+            duration_ms: ms,
+            undo_extended: false,
         },
     );
 }

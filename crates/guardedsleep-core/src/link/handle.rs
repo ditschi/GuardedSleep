@@ -1,8 +1,10 @@
 //! The entry point of the link: one input in, the actions out. Decides which inputs a link in
 //! its current mode takes and hands each to the step that owns it.
 
+use super::ChannelPlan;
 use super::LinkAction;
 use super::LinkInput;
+use super::alert_sequence::AlertSetting;
 use super::group::{Group, group_of};
 use super::routing_probe as probe;
 use super::state::{Link, Mode};
@@ -161,6 +163,14 @@ impl Link {
         self.process(events, out);
     }
 
+    /// A refused setting is ignored: the UI validates with `AlertSetting::custom`, this is the
+    /// second line of defence.
+    fn on_set_alert_setting(&mut self, vibration: ChannelPlan, sound: ChannelPlan) {
+        if let Ok(setting) = AlertSetting::custom(vibration, sound) {
+            self.watch.setting = setting;
+        }
+    }
+
     /// The baby's own inputs: the microphone level, the phone state and the noise gate.
     fn baby_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
         probe::reached(Group::Baby);
@@ -189,12 +199,36 @@ impl Link {
         match input {
             LinkInput::SetListen { enabled } => self.on_set_listen(enabled, out),
             LinkInput::RequestProbe => self.on_request_probe(out),
-            LinkInput::SetSnooze { until_ms } => self.on_set_snooze(until_ms, out),
+            LinkInput::SetAlertSetting { vibration, sound } => {
+                self.on_set_alert_setting(vibration, sound)
+            }
             LinkInput::SetNoiseEscalation { after_ms } => self.on_set_noise_escalation(after_ms),
             LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
             LinkInput::RequestQuiet => {
                 self.send_app(&DataMessage::QuietRequest, out);
             }
+            _ => self.parent_pause_input(input, out),
+        }
+    }
+
+    /// The pause controls (design D5); anything else reaching the parent group is ignored.
+    fn parent_pause_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        match input {
+            LinkInput::StartPause {
+                duration_ms,
+                undo_extended,
+            } => self.on_start_pause(duration_ms, undo_extended, out),
+            LinkInput::ChangePause { duration_ms } => self.on_change_pause(duration_ms, out),
+            LinkInput::EndPause => self.on_end_pause(out),
+            LinkInput::UndoPause => self.on_undo_pause(out),
+            LinkInput::RestorePause {
+                until_ms,
+                noise_seen,
+            } => self.on_restore_pause(until_ms, noise_seen, out),
+            LinkInput::SetSoftAlert { enabled, window_ms } => {
+                self.on_set_soft_alert(enabled, window_ms)
+            }
+            LinkInput::RestoreSoftWindow { until_ms } => self.on_restore_soft_window(until_ms),
             _ => probe::ignored(Group::Parent),
         }
     }

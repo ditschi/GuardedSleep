@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
-import org.guardedsleep.app.ui.common.AdaptiveButtonRow
 import org.guardedsleep.app.ui.common.AlertAction
 import org.guardedsleep.app.ui.common.AlertActionSpec
 import org.guardedsleep.app.ui.common.AlertCounter
@@ -31,6 +30,7 @@ import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.ListenButton
 import org.guardedsleep.app.ui.common.ListenUi
+import org.guardedsleep.app.ui.common.PAUSE_TAP_MINUTES
 import org.guardedsleep.app.ui.common.QuietButton
 import org.guardedsleep.app.ui.common.ScreenRoot
 import org.guardedsleep.app.ui.common.SecondaryButton
@@ -49,6 +49,7 @@ import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.theme.AlertPalette
 import org.guardedsleep.app.ui.theme.LocalSafetyColors
+import org.guardedsleep.app.wiring.ScreenReader
 
 /** Brings the app to the front, as the "open the app" and test-alert actions do. */
 internal fun openApp(ctx: Context) {
@@ -224,10 +225,7 @@ private fun NoiseQuietControls(
             tag = "alert_listen",
             compact = true,
         )
-        AdaptiveButtonRow {
-            SnoozeButton(10, controller, onClose)
-            SnoozeButton(30, controller, onClose)
-        }
+        PauseButton(controller, onClose)
         QuietButton(
             ControlLabel(stringResource(R.string.native_ui_alert_open_app), "alert_open_app"),
             {
@@ -238,15 +236,17 @@ private fun NoiseQuietControls(
     }
 }
 
+/**
+ * One tap pauses for the default time; the screen-reader flag lengthens the core's undo window. The
+ * banner then changes the duration.
+ */
 @Composable
-private fun SnoozeButton(minutes: Int, controller: AppController, onClose: () -> Unit) {
+private fun PauseButton(controller: AppController, onClose: () -> Unit) {
+    val ctx = LocalContext.current
     SecondaryButton(
-        ControlLabel(
-            stringResource(R.string.native_ui_snooze_pause_minutes, minutes.toString()),
-            "alert_snooze_$minutes",
-        ),
+        ControlLabel(stringResource(R.string.native_ui_snooze_button), "alert_pause_button"),
         {
-            controller.snooze(minutes)
+            controller.startPause(PAUSE_TAP_MINUTES, ScreenReader.active(ctx))
             onClose()
         },
     )

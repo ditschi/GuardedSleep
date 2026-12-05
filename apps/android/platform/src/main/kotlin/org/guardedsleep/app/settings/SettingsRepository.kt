@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -173,6 +174,9 @@ class SettingsRepository(
                 alertStyle = enumOrNull<AlertStyle>(p[STYLE]) ?: defaults.alertStyle,
                 discreetEscalation =
                     enumOrNull<DiscreetEscalation>(p[ESCALATION]) ?: defaults.discreetEscalation,
+                defaultAlertSetting =
+                    AlertSettingCodec.decode(p[ALERT_SETTING]) ?: defaults.defaultAlertSetting,
+                acknowledgedRiskyWarnings = AlertSettingCodec.decodeAll(p[ACKNOWLEDGED_WARNINGS]),
                 alertGainPct = p[GAIN] ?: defaults.alertGainPct,
                 silenceWhileMonitoring = p[SILENCE] ?: defaults.silenceWhileMonitoring,
                 advancedEnabled = p[ADVANCED] ?: defaults.advancedEnabled,
@@ -255,6 +259,8 @@ class SettingsRepository(
         set(OUTPUT, c.alertOutput.name)
         set(STYLE, c.alertStyle.name)
         set(ESCALATION, c.discreetEscalation.name)
+        set(ALERT_SETTING, AlertSettingCodec.encode(c.defaultAlertSetting))
+        set(ACKNOWLEDGED_WARNINGS, AlertSettingCodec.encodeAll(c.acknowledgedRiskyWarnings))
         set(GAIN, c.alertGainPct)
         set(SILENCE, c.silenceWhileMonitoring)
         set(ADVANCED, c.advancedEnabled)
@@ -303,6 +309,8 @@ class SettingsRepository(
         val OUTPUT = stringPreferencesKey("alert_output")
         val STYLE = stringPreferencesKey("alert_style")
         val ESCALATION = stringPreferencesKey("discreet_escalation")
+        val ALERT_SETTING = stringPreferencesKey("default_alert_setting")
+        val ACKNOWLEDGED_WARNINGS = stringSetPreferencesKey("acknowledged_risky_warnings")
         val GAIN = intPreferencesKey("alert_gain_pct")
         val SILENCE = booleanPreferencesKey("silence_while_monitoring")
         val ADVANCED = booleanPreferencesKey("advanced")

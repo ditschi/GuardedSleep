@@ -4,6 +4,7 @@ import org.guardedsleep.app.ui.common.Headline
 import org.guardedsleep.app.ui.common.headlineOf
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ParentMonitorState
+import org.guardedsleep.app.ui.model.PauseUi
 import org.guardedsleep.app.ui.model.PeerStatusUi
 import org.guardedsleep.app.ui.model.SoundEventUi
 import org.junit.Assert.assertEquals
@@ -54,12 +55,12 @@ class HeadlineTest {
         assertEquals(Headline.SoundSince(WALL - 5_000), head(connected(running)))
         assertEquals(
             Headline.SoundPaused(WALL - 5_000),
-            head(connected(running.copy(snoozedUntilWallMs = WALL + 60_000))),
+            head(connected(running.copy(pause = PauseUi(untilWallMs = WALL + 60_000)))),
         )
         // A pause that has ended no longer counts.
         assertEquals(
             Headline.SoundSince(WALL - 5_000),
-            head(connected(running.copy(snoozedUntilWallMs = WALL))),
+            head(connected(running.copy(pause = PauseUi(untilWallMs = WALL)))),
         )
     }
 

@@ -53,7 +53,7 @@
       "noiseTestTitle": "Avviso di prova",
       "noiseTestText": "Questa è una prova. Il dispositivo del bambino resta in silenzio.",
       "actionStopSound": "Ferma il suono",
-      "actionSnooze10": "Pausa 10 min",
+      "actionPause": "Pausa 10 min",
       "actionChecking": "Sto controllando",
       "linkLostTitle": "Connessione persa",
       "linkLostText": "Nessuna connessione al dispositivo del bambino. Controlla subito il bambino.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Avvisi sonori in pausa fino alle {time}",
         "bannerBody": "Gli avvisi di connessione e batteria arrivano comunque",
         "snackbar": "Avvisi sonori in pausa per {minutes} min",
-        "undo": "Annulla"
+        "undo": "Annulla",
+        "bannerUntil": "In pausa fino alle {time}, o dopo {minutes} min di silenzio",
+        "noiseIndicatorQuiet": "Finora tranquillo",
+        "noiseIndicatorNoise": "Rumore sentito durante la pausa"
       },
       "probe": {
         "button": "Avviso di prova",
@@ -733,10 +736,6 @@
         "batteryShort": "{percent}%"
       },
       "alertStyle": {
-        "chipSound": "Avviso: suono",
-        "chipVibrate": "Avviso: solo vibrazione",
-        "chipA11ySound": "Avvisi per i suoni: suono. Cambia",
-        "chipA11yVibrate": "Avvisi per i suoni: solo vibrazione. Cambia",
         "vibrateTitle": "Solo vibrazione",
         "bodyNoSound": "Gli avvisi sonori non emettono suono.",
         "bodyNever": "Gli avvisi sonori non emettono mai suono.",
@@ -786,6 +785,18 @@
           "neverTested": {
             "title": "Nessun avviso di prova recente",
             "body": "Fai una prova per essere sicuro che gli avvisi ti raggiungano."
+          },
+          "silentMode": {
+            "title": "Il telefono è in silenzioso",
+            "body": "Attiva l'audio per sentire gli avvisi."
+          },
+          "dndOn": {
+            "title": "Non disturbare è attivo",
+            "body": "Gli avvisi possono essere silenziati. Disattivalo o consenti GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Gli avvisi suoneranno su Bluetooth",
+            "body": "Passa all'altoparlante del telefono se quel dispositivo può essere spento o lontano."
           }
         }
       },
@@ -834,6 +845,49 @@
           "title": "Accesso a Non disturbare",
           "why": "Fa arrivare gli avvisi sul dispositivo del genitore e tiene silenzioso quello del bambino di notte."
         }
+      },
+      "alertSetting": {
+        "title": "Impostazione degli avvisi",
+        "presetSoundVibration": "Suono e vibrazione",
+        "presetVibrateFirst": "Prima vibrazione, suono dopo 1 minuto",
+        "presetScreenSound": "Schermo e suono",
+        "presetVibrateOnly": "Solo vibrazione",
+        "presetScreenOnly": "Solo schermo",
+        "defaultLabel": "Predefinito a ogni avvio",
+        "defaultConfirm": "Usa questo predefinito",
+        "defaultKeep": "Mantieni il predefinito precedente",
+        "riskyTitle": "Nessun suono: potresti non sentire",
+        "riskyBody": "Questo telefono non emetterà suoni in caso di rumore. Usalo solo mentre sei sveglio.",
+        "stateLine": "Avvisi: {effects}",
+        "stateLineDelayed": "{channel} dopo {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "schermo",
+        "channelVibration": "vibrazione",
+        "channelSound": "suono",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Passa a suono e vibrazione",
+        "chipTitle": "Cambia l'impostazione degli avvisi",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Personalizzato",
+        "customVibration": "Vibrazione",
+        "customSound": "Suono",
+        "customSave": "Applica",
+        "customNeedsNow": "Imposta vibrazione o suono su «Subito» per applicare.",
+        "delayOff": "Disattivato",
+        "delayNow": "Subito",
+        "delayAfter30": "Dopo 30 s",
+        "delayAfter60": "Dopo 1 min",
+        "delayAfterOther": "Dopo {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Avvisi sulle cuffie",
+        "lineUsb": "Avvisi sull'audio USB",
+        "lineBluetooth": "Avvisi su Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Avvisi su un dispositivo Bluetooth",
+        "fallbackHeadphones": "Cuffie scollegate, avvisi ora sull'altoparlante del telefono",
+        "fallbackBluetooth": "Bluetooth scollegato, avvisi ora sull'altoparlante del telefono"
       }
     }
   },

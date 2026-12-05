@@ -10,8 +10,12 @@ pub fn guardedsleep_wasm::WasmSession::handle(&mut self, f64, &str) -> core::res
 pub fn guardedsleep_wasm::WasmSession::new(&str) -> core::result::Result<guardedsleep_wasm::WasmSession, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::alarm_tone_demo(&str, &str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::alarm_tones() -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
+pub fn guardedsleep_wasm::alert_delays_ms() -> alloc::string::String
+pub fn guardedsleep_wasm::alert_preset_setting(&str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
+pub fn guardedsleep_wasm::alert_setting_risks(&str) -> core::result::Result<bool, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::build_invite(&[u8], &str, f64, bool) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::conformance_eval(&str) -> alloc::string::String
+pub fn guardedsleep_wasm::custom_alert_setting(&str, &str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::derive_room_id(&[u8]) -> alloc::string::String
 pub fn guardedsleep_wasm::filter_only_local(&str, &str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::message_keys() -> alloc::string::String

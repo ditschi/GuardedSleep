@@ -26,13 +26,13 @@ core (`AlertChannelDue`, `AlertVolumeStep` at 2000 ms) and DSL for the screen an
 
 - confirmed: "Never silent at the start" (failure) — step 0 is greater than zero and audible in a quiet bedroom.
 - confirmed: "Full volume within 90 s of the sound" — the sound starts after 1 minute (at 60 s): full volume at the latest 90 s later.
-- confirmed: "Volume rises every 20 s" — sound at 0 s: audio at 2 s step 0, 22 s step 1, 42 s step 2, 62 s step 3, 82 s step 4 (maximum), then it stays at 4 (planner values; the 90 s bound is the owner's).
-- confirmed: "Warning tone repeats at every step" — tone at 0, 22, 42, 62 and 82 s, 2000 ms each, until a reaction.
-- confirmed: "Continued event resumes at its step" — noise stops at 50 s (step 2 reached), returns at 110 s: the same event continues, the audio resumes at step 2 with one short vibration and no new full-screen alert.
+- confirmed: "Volume rises every 20 s" — sound at 0 s: audio at 2 s step 0 (after the first tone), 20 s step 1, 40 s step 2, 60 s step 3, 80 s step 4 (maximum), then it stays at 4 (owner, 2026-12-05: round 20 s marks counted from the sound start; tone and step start together, the tone plays first).
+- confirmed: "Warning tone repeats at every step" — tone at 0, 20, 40, 60 and 80 s, 2000 ms each, until a reaction; after each tone the audio continues at the new step.
+- confirmed: "Continued event resumes at its step" — noise stops at 45 s (step 2 reached at 40 s; the 13 s still-loud window closes at 58 s, before step 3 at 60 s), returns at 110 s: the same event continues, the audio resumes at step 2 with one short vibration and no new full-screen alert. (Owner, 2026-12-05: 50 s became 45 s after the round 20 s steps; steps advance only inside the 13 s still-loud window.)
 
 ### Questions
 
-- [x] Q4 Step levels and interval: 5 steps at 30 / 45 / 60 / 80 / 100 % of the alert playback gain (the system alarm volume stays the ceiling), every 20 s so step 4 comes 82 s after the tone start. The core knows only the index 0 to 4. Owner (2026-12-04): 30 / 45 / 60 / 80 / 100 %, one step every 20 s, full volume after 80 s.
+- [x] Q4 Step levels and interval: 5 steps at 30 / 45 / 60 / 80 / 100 % of the alert playback gain (the system alarm volume stays the ceiling), steps at 20 s marks counted from the sound start, so step 4 comes 80 s after the sound starts (owner, 2026-12-05, replacing the earlier 2 s offset). The core knows only the index 0 to 4. Owner (2026-12-04): 30 / 45 / 60 / 80 / 100 %, one step every 20 s, full volume after 80 s.
 
 ### Seam
 
@@ -154,7 +154,7 @@ core (`ChangePause`, `PauseEnded` reasons, the clock times in the events) and UI
 
 ### Examples
 
-- confirmed: "Pause ends while noise continues" — 10-minute pause, last loud report 13 s before the end: a soft alert starts at once (screen and vibration only).
+- confirmed: "Pause ends while noise continues" — 10-minute pause, last loud report 13 s before the end: a soft alert starts at once (screen and vibration; tone and audio after 20 s of loud time within 60 s, owner 2026-12-05).
 - confirmed: "Noise stopped 14 s before the pause ends" — last loud report at 09:46: no alert, the pause just ends (13 s = 3 s still-loud window plus the 10 s heartbeat interval).
 - confirmed: "Pause ends after 2 minutes of quiet" — pause during an event at 00:00, last loud report at 01:00: the pause ends at 03:00, soft window opens.
 - confirmed: "Quiet rule waits for noise" — pause from the monitor, no event, 5 minutes of silence: not ended by quiet; noise 02:00 to 03:00, then quiet: ends at 05:00.
@@ -224,7 +224,7 @@ core (pause unaffected, acknowledgment) and DSL (`listens`).
 
 - confirmed: "Leaving the room after a nap" — the pause ended through quiet at 00:00, noise from 02:00 on: screen and vibration at 02:00, tone at 02:20, audio at 02:22 at step 0 (with 20 s; Q1).
 - confirmed: "Short noise stays gentle" — 15 s of noise: no tone and no audio.
-- confirmed: "Bursts count together" — bursts of 8 s at 02:00, 02:20 and 02:40: the tone plays at 02:44 (20 s loud within 60 s).
+- confirmed: "Bursts count together" — bursts of 8 s at 02:00, 02:22 and 02:44: the tone plays at 02:48 (20 s loud within 60 s). Owner (2026-12-05): gaps of 12 s (02:00, 02:20, 02:40) count as still loud under the 13 s rule, so the example uses gaps above 13 s.
 - confirmed: "Delays never add up" — sound after 30 s inside the window: tone at 02:30, not at 02:50 (the longer of the two applies).
 - confirmed: "Window over" — default window 10 minutes: noise at 10:01 is a normal alert.
 - confirmed: "Only a quiet end opens the window" — a pause ended by End, Undo or the duration in quiet: the next alert is normal.

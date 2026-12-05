@@ -32,6 +32,7 @@
 )]
 
 mod action;
+mod alert_sequence;
 mod attempt;
 mod audio;
 mod build;
@@ -49,6 +50,7 @@ mod inbound;
 mod input;
 mod levels;
 mod lifecycle;
+mod loud_accumulator;
 mod mailbox_update;
 mod message_keys;
 mod missed_events;
@@ -67,6 +69,7 @@ mod rng;
 mod routing_probe;
 mod secret;
 mod signaling;
+mod soft_window;
 mod state;
 mod status;
 mod talk_flow;
@@ -74,8 +77,12 @@ mod talk_flow;
 mod tests;
 mod verified;
 
+pub use alert_sequence::{AlertPreset, AlertSetting, AlertSettingError};
 pub use config::SEED_LEN;
-pub use constants::{MAX_HEARTBEAT_MS, MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS, MIN_NOISE_HOLD_MS};
+pub use constants::{
+    ALERT_DELAYS_MS, ALERT_TONE_MS, MAX_HEARTBEAT_MS, MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS,
+    MIN_NOISE_HOLD_MS, PAUSE_DEFAULT_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS,
+};
 pub use event::LinkEvent;
 pub use message_keys::message_keys;
 pub use redact::{PARENT_PIN_REDACTED, carries_parent_pin};
@@ -94,6 +101,36 @@ use crate::mailbox::{MailboxId, MailboxKind};
 use crate::pairing::ParentSecret;
 use crate::protocol::{DeviceStatus, IceCandidate, Role};
 use crate::talk::TalkLevel;
+
+/// When one alert channel (vibration or sound) starts: `on` and the delay after the event start.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub struct ChannelPlan {
+    pub on: bool,
+    pub delay_ms: u64,
+}
+
+/// An alert channel that has a plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum AlertChannel {
+    Vibration,
+    Sound,
+}
+
+/// Why a pause ended (`rework-noise-alerting`, design D5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum PauseEndReason {
+    Quiet,
+    Duration,
+    Manual,
+    Undo,
+    Breakthrough,
+    LinkLoss,
+}
 
 // What the platform feeds into the link.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -186,9 +223,44 @@ pub enum LinkInput {
     },
     /// Parent: ask the baby for one synthetic alert.
     RequestProbe,
-    /// Parent: suppress noise alerts until `until_ms` (same monotonic clock); `None` clears.
-    SetSnooze {
-        until_ms: Option<u64>,
+    /// Parent: the alert setting (`rework-noise-alerting`, design "Core API sketch"). The display
+    /// is always on and has no plan.
+    SetAlertSetting {
+        vibration: ChannelPlan,
+        sound: ChannelPlan,
+    },
+    /// Parent: pause noise alerts for `duration_ms` from now (the alert or the monitor). It
+    /// acknowledges a running event. `undo_extended` asks for the longer Undo window (screen
+    /// reader); the core picks the length.
+    StartPause {
+        duration_ms: u64,
+        undo_extended: bool,
+    },
+    /// Parent: the banner picks a new duration, counted from now.
+    ChangePause {
+        duration_ms: u64,
+    },
+    /// Parent: end the pause at once (banner "End").
+    EndPause,
+    /// Parent: undo a pause that started with no running event, within the undo window.
+    UndoPause,
+    /// Parent: restore the pause of an earlier run after a restart: it ends at `until_ms` (the
+    /// core's monotonic clock, converted by the platform from its stored wall time). A pause that
+    /// is already over is not restored. `noise_seen` is the stored "noise occurred" flag.
+    RestorePause {
+        until_ms: u64,
+        noise_seen: bool,
+    },
+    /// Parent: the soft alert after a pause that ended through quiet (`rework-noise-alerting`,
+    /// "Soft alert window"): whether it is on and how long the window lasts after that end.
+    SetSoftAlert {
+        enabled: bool,
+        window_ms: u64,
+    },
+    /// Parent: restore the soft window of an earlier run after a restart: it ends at `until_ms`
+    /// (the core's monotonic clock, converted by the platform from its stored wall time).
+    RestoreSoftWindow {
+        until_ms: u64,
     },
     /// Parent: the delay after which a noise event nobody acknowledged raises `noise_escalated`;
     /// `None` (or a delay under 1 s) switches the timer off. The core does not know why the

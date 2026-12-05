@@ -53,7 +53,7 @@
       "noiseTestTitle": "Testalarm",
       "noiseTestText": "Det her er en test. Babyenheden forbliver stille.",
       "actionStopSound": "Stop lyden",
-      "actionSnooze10": "Pause i 10 min",
+      "actionPause": "Pause i 10 min",
       "actionChecking": "Jeg tjekker",
       "linkLostTitle": "Forbindelsen blev afbrudt",
       "linkLostText": "Ingen forbindelse til babyenheden. Tjek til barnet nu.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Lydalarmer på pause til kl. {time}",
         "bannerBody": "Alarmer om forbindelse og batteri kommer stadig",
         "snackbar": "Lydalarmer på pause i {minutes} min",
-        "undo": "Fortryd"
+        "undo": "Fortryd",
+        "bannerUntil": "På pause til {time}, eller efter {minutes} min ro",
+        "noiseIndicatorQuiet": "Roligt indtil nu",
+        "noiseIndicatorNoise": "Der blev hørt støj under pausen"
       },
       "probe": {
         "button": "Testalarm",
@@ -733,10 +736,6 @@
         "batteryShort": "{percent} %"
       },
       "alertStyle": {
-        "chipSound": "Alarm: lyd",
-        "chipVibrate": "Alarm: kun vibration",
-        "chipA11ySound": "Alarmer ved lyd: lyd. Skift",
-        "chipA11yVibrate": "Alarmer ved lyd: kun vibration. Skift",
         "vibrateTitle": "Kun vibration",
         "bodyNoSound": "Lydalarmer giver ingen lyd.",
         "bodyNever": "Lydalarmer giver aldrig lyd.",
@@ -786,6 +785,18 @@
           "neverTested": {
             "title": "Ingen nylig testalarm",
             "body": "Kør en test for at være sikker på, at alarmerne når dig."
+          },
+          "silentMode": {
+            "title": "Telefonen er på lydløs",
+            "body": "Slå lyden til, så du hører alarmer."
+          },
+          "dndOn": {
+            "title": "Forstyr ikke er slået til",
+            "body": "Alarmer kan blive gjort lydløse. Slå det fra, eller tillad GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Alarmer afspilles via Bluetooth",
+            "body": "Skift til telefonens højttaler, hvis enheden kan være slukket eller væk."
           }
         }
       },
@@ -834,6 +845,49 @@
           "title": "Adgang til Forstyr ikke",
           "why": "Lader alarmer nå forældreenheden og holder babyenheden stille om natten."
         }
+      },
+      "alertSetting": {
+        "title": "Alarmindstilling",
+        "presetSoundVibration": "Lyd og vibration",
+        "presetVibrateFirst": "Først vibration, lyd efter 1 minut",
+        "presetScreenSound": "Skærm og lyd",
+        "presetVibrateOnly": "Kun vibration",
+        "presetScreenOnly": "Kun skærm",
+        "defaultLabel": "Standard ved hver start",
+        "defaultConfirm": "Brug som standard",
+        "defaultKeep": "Behold den gamle standard",
+        "riskyTitle": "Ingen lyd: du kan sove igennem",
+        "riskyBody": "Denne telefon giver ikke lyd ved støj. Brug det kun, mens du er vågen.",
+        "stateLine": "Alarmer: {effects}",
+        "stateLineDelayed": "{channel} efter {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "skærm",
+        "channelVibration": "vibration",
+        "channelSound": "lyd",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Skift til lyd og vibration",
+        "chipTitle": "Ændr alarmindstilling",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Tilpasset",
+        "customVibration": "Vibration",
+        "customSound": "Lyd",
+        "customSave": "Brug",
+        "customNeedsNow": "Sæt vibration eller lyd til »Straks« for at bruge.",
+        "delayOff": "Fra",
+        "delayNow": "Straks",
+        "delayAfter30": "Efter 30 s",
+        "delayAfter60": "Efter 1 min",
+        "delayAfterOther": "Efter {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Alarmer i hovedtelefonerne",
+        "lineUsb": "Alarmer via USB-lyd",
+        "lineBluetooth": "Alarmer via Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Alarmer via en Bluetooth-enhed",
+        "fallbackHeadphones": "Hovedtelefoner afbrudt, alarmer nu i telefonens højttaler",
+        "fallbackBluetooth": "Bluetooth afbrudt, alarmer nu i telefonens højttaler"
       }
     }
   },

@@ -53,7 +53,7 @@
       "noiseTestTitle": "Testmelding",
       "noiseTestText": "Dit is een test. Het babyapparaat blijft stil.",
       "actionStopSound": "Geluid stoppen",
-      "actionSnooze10": "10 min pauzeren",
+      "actionPause": "10 min pauzeren",
       "actionChecking": "Ik kijk",
       "linkLostTitle": "Verbinding verbroken",
       "linkLostText": "Geen verbinding met het babyapparaat. Ga nu bij het kind kijken.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Geluidsmeldingen gepauzeerd tot {time}",
         "bannerBody": "Verbindings- en batterijmeldingen komen nog steeds",
         "snackbar": "Geluidsmeldingen {minutes} min gepauzeerd",
-        "undo": "Ongedaan maken"
+        "undo": "Ongedaan maken",
+        "bannerUntil": "Gepauzeerd tot {time}, of na {minutes} min stilte",
+        "noiseIndicatorQuiet": "Tot nu toe stil",
+        "noiseIndicatorNoise": "Geluid gehoord tijdens de pauze"
       },
       "probe": {
         "button": "Testmelding",
@@ -733,10 +736,6 @@
         "batteryShort": "{percent}%"
       },
       "alertStyle": {
-        "chipSound": "Melding: geluid",
-        "chipVibrate": "Melding: alleen trillen",
-        "chipA11ySound": "Meldingen bij geluid: geluid. Wijzigen",
-        "chipA11yVibrate": "Meldingen bij geluid: alleen trillen. Wijzigen",
         "vibrateTitle": "Alleen trillen",
         "bodyNoSound": "Geluidsmeldingen maken geen geluid.",
         "bodyNever": "Geluidsmeldingen maken nooit geluid.",
@@ -786,6 +785,18 @@
           "neverTested": {
             "title": "Geen recente testmelding",
             "body": "Voer een test uit om zeker te zijn dat meldingen je bereiken."
+          },
+          "silentMode": {
+            "title": "De telefoon staat op stil",
+            "body": "Zet het geluid aan om meldingen te horen."
+          },
+          "dndOn": {
+            "title": "Niet storen staat aan",
+            "body": "Meldingen kunnen worden gedempt. Zet het uit of sta GuardedSleep toe."
+          },
+          "bluetooth": {
+            "title": "Meldingen klinken via Bluetooth",
+            "body": "Schakel over naar de telefoonluidspreker als dat apparaat uit of weg kan zijn."
           }
         }
       },
@@ -834,6 +845,49 @@
           "title": "Toegang tot Niet storen",
           "why": "Zodat meldingen op het ouderapparaat doorkomen en het babyapparaat 's nachts stil blijft."
         }
+      },
+      "alertSetting": {
+        "title": "Meldingsinstelling",
+        "presetSoundVibration": "Geluid en trillen",
+        "presetVibrateFirst": "Eerst trillen, geluid na 1 minuut",
+        "presetScreenSound": "Scherm en geluid",
+        "presetVibrateOnly": "Alleen trillen",
+        "presetScreenOnly": "Alleen scherm",
+        "defaultLabel": "Standaard bij elke start",
+        "defaultConfirm": "Deze standaard gebruiken",
+        "defaultKeep": "Oude standaard houden",
+        "riskyTitle": "Geen geluid: u hoort het misschien niet",
+        "riskyBody": "Deze telefoon maakt geen geluid bij lawaai. Gebruik dit alleen als u wakker bent.",
+        "stateLine": "Meldingen: {effects}",
+        "stateLineDelayed": "{channel} na {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "scherm",
+        "channelVibration": "trillen",
+        "channelSound": "geluid",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Overschakelen naar geluid en trillen",
+        "chipTitle": "Meldingsinstelling wijzigen",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Aangepast",
+        "customVibration": "Trillen",
+        "customSound": "Geluid",
+        "customSave": "Toepassen",
+        "customNeedsNow": "Zet trillen of geluid op ‘Direct’ om toe te passen.",
+        "delayOff": "Uit",
+        "delayNow": "Direct",
+        "delayAfter30": "Na 30 s",
+        "delayAfter60": "Na 1 min",
+        "delayAfterOther": "Na {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Meldingen via de koptelefoon",
+        "lineUsb": "Meldingen via USB-audio",
+        "lineBluetooth": "Meldingen via Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Meldingen via een Bluetooth-apparaat",
+        "fallbackHeadphones": "Koptelefoon losgekoppeld, meldingen nu via de telefoonluidspreker",
+        "fallbackBluetooth": "Bluetooth losgekoppeld, meldingen nu via de telefoonluidspreker"
       }
     }
   },

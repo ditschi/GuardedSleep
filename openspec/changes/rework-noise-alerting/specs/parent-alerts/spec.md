@@ -13,11 +13,11 @@ When the baby unit reports a noise event and noise alerts are not paused, the pa
 
 ### Requirement: Noise event lifecycle
 
-While a noise event runs, the vibration channel SHALL repeat the noise vibration every 4 seconds once it has started. An event SHALL end when the level has been quiet for 2 minutes. New noise within 2 minutes after the last loud report SHALL continue that event (audio resumes at the volume step reached, one short vibration, no new full-screen alert); later noise SHALL start a new alert.
+While a noise event runs, the vibration channel SHALL repeat the noise vibration every 4 seconds once it has started. An event SHALL end when the level has been quiet for 2 minutes. New noise within 2 minutes after the last loud report SHALL continue that event (audio resumes at the volume step reached, one short vibration, no new full-screen alert; steps and tones advance only while a loud report is at most 13 s old); later noise SHALL start a new alert.
 
 #### Scenario: Baby fusses again after a minute
 
-- **WHEN** the noise stops at 50 s, the audio had reached volume step 2, and noise returns at 110 s
+- **WHEN** the noise stops at 45 s, the audio had reached volume step 2, and noise returns at 110 s
 - **THEN** the same event continues, the audio resumes at step 2 with one short vibration, and no new full-screen alert appears
 
 #### Scenario: A loud heartbeat extends the event
@@ -134,7 +134,7 @@ A pause SHALL be stored as an end time that survives reconnects and app restarts
 #### Scenario: Pause ends while noise continues
 
 - **WHEN** a 10-minute pause reaches its end and the last loud report was 13 s earlier
-- **THEN** a soft alert starts at once, with screen and vibration only
+- **THEN** a soft alert starts at once with screen and vibration, and the tone and audio follow after 20 s of loud time within 60 s
 
 #### Scenario: Noise stopped 14 s before the pause ends
 
@@ -188,7 +188,7 @@ The child's audio in an alert SHALL start at volume step 0, which is greater tha
 #### Scenario: Volume rises every 20 s
 
 - **WHEN** the sound channel starts at 0 s with "Sound and vibration"
-- **THEN** the audio steps are 0 at 2 s, 1 at 22 s, 2 at 42 s, 3 at 62 s and 4 at 82 s, and it stays at 4
+- **THEN** the audio steps are 0 at 2 s (after the first tone), 1 at 20 s, 2 at 40 s, 3 at 60 s and 4 at 80 s, and it stays at 4
 
 #### Scenario: Never silent at the start (failure)
 
@@ -198,12 +198,12 @@ The child's audio in an alert SHALL start at volume step 0, which is greater tha
 #### Scenario: Full volume within 90 s of the sound
 
 - **WHEN** the setting starts sound after 1 minute
-- **THEN** step 4 is reached at 142 s, which is 82 s after the sound started
+- **THEN** step 4 is reached at 140 s, which is 80 s after the sound started
 
 #### Scenario: Warning tone repeats at every step
 
 - **WHEN** no reaction follows and the sound channel started at 0 s
-- **THEN** the warning tone plays at 0 s, 22 s, 42 s, 62 s and 82 s, each for 2000 ms before the audio continues at the new step
+- **THEN** the warning tone plays at 0 s, 20 s, 40 s, 60 s and 80 s, each for 2000 ms, and after each tone the audio continues at the step that started with it
 
 ### Requirement: Reaction to an alert
 
@@ -443,8 +443,8 @@ For a window after a pause ended through quiet, a new noise alert SHALL be soft:
 
 #### Scenario: Bursts count together
 
-- **WHEN** inside the window noise comes in bursts of 8 s at 02:00, 02:20 and 02:40
-- **THEN** the tone plays at 02:44, when 20 s of loud time have accumulated within 60 s
+- **WHEN** inside the window noise comes in bursts of 8 s at 02:00, 02:22 and 02:44
+- **THEN** the tone plays at 02:48, when 20 s of loud time have accumulated within 60 s
 
 #### Scenario: Window over
 

@@ -125,7 +125,13 @@ fn device_cases() -> Vec<InputCase> {
         ),
         case("set_listen", LinkInput::SetListen { enabled: true }),
         case("request_probe", LinkInput::RequestProbe),
-        case("set_snooze", LinkInput::SetSnooze { until_ms: Some(5) }),
+        case(
+            "start_pause",
+            LinkInput::StartPause {
+                duration_ms: 5,
+                undo_extended: false,
+            },
+        ),
         case(
             "set_noise_escalation",
             LinkInput::SetNoiseEscalation { after_ms: None },

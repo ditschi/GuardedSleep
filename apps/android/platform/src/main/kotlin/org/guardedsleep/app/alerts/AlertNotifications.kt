@@ -88,8 +88,8 @@ internal class AlertNotifications(
                 )
                 .addAction(
                     0,
-                    context.getString(R.string.native_notif_action_snooze10),
-                    receiver(AlertIntents.ACTION_SNOOZE_10),
+                    context.getString(R.string.native_notif_action_pause),
+                    receiver(AlertIntents.ACTION_PAUSE),
                 )
         // Discreet: the child's audio is off, so the notification offers to listen (Android shows
         // at most three actions).

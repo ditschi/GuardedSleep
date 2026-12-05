@@ -53,7 +53,7 @@
       "noiseTestTitle": "테스트 알림",
       "noiseTestText": "테스트예요. 아기 기기는 조용히 있어요.",
       "actionStopSound": "소리 끄기",
-      "actionSnooze10": "10분 일시 중지",
+      "actionPause": "10분 일시 중지",
       "actionChecking": "확인하고 있어요",
       "linkLostTitle": "연결이 끊겼어요",
       "linkLostText": "아기 기기와 연결되지 않아요. 지금 바로 아이를 살펴보세요.",
@@ -366,7 +366,10 @@
         "bannerTitle": "{time}까지 소리 알림 일시 중지",
         "bannerBody": "연결과 배터리 알림은 계속 와요",
         "snackbar": "소리 알림을 {minutes}분 동안 일시 중지했어요",
-        "undo": "실행 취소"
+        "undo": "실행 취소",
+        "bannerUntil": "{time}까지 또는 {minutes}분간 조용하면 끝나는 일시정지 중",
+        "noiseIndicatorQuiet": "지금까지 조용함",
+        "noiseIndicatorNoise": "일시정지 중에 소리가 들렸습니다"
       },
       "probe": {
         "button": "테스트 알림",
@@ -733,10 +736,6 @@
         "batteryShort": "{percent}%"
       },
       "alertStyle": {
-        "chipSound": "알림: 소리",
-        "chipVibrate": "알림: 진동만",
-        "chipA11ySound": "소리 알림: 소리. 변경",
-        "chipA11yVibrate": "소리 알림: 진동만. 변경",
         "vibrateTitle": "진동만",
         "bodyNoSound": "소리 알림이 소리를 내지 않아요.",
         "bodyNever": "소리 알림이 절대 소리를 내지 않아요.",
@@ -786,6 +785,18 @@
           "neverTested": {
             "title": "최근 테스트 알림이 없어요",
             "body": "테스트를 실행해서 알림이 잘 오는지 확인하세요."
+          },
+          "silentMode": {
+            "title": "휴대전화가 무음입니다",
+            "body": "알림을 들을 수 있도록 소리를 켜세요."
+          },
+          "dndOn": {
+            "title": "방해 금지 모드가 켜져 있습니다",
+            "body": "알림이 무음 처리될 수 있습니다. 끄거나 GuardedSleep을 허용하세요."
+          },
+          "bluetooth": {
+            "title": "알림이 블루투스로 재생됩니다",
+            "body": "기기가 꺼져 있거나 멀리 있을 수 있다면 휴대전화 스피커로 전환하세요."
           }
         }
       },
@@ -834,6 +845,49 @@
           "title": "방해 금지 모드 접근",
           "why": "부모 기기에 알림이 전달되고, 아기 기기는 밤에 조용히 유지됩니다."
         }
+      },
+      "alertSetting": {
+        "title": "알림 설정",
+        "presetSoundVibration": "소리와 진동",
+        "presetVibrateFirst": "먼저 진동, 1분 후 소리",
+        "presetScreenSound": "화면과 소리",
+        "presetVibrateOnly": "진동만",
+        "presetScreenOnly": "화면만",
+        "defaultLabel": "시작할 때마다 기본값",
+        "defaultConfirm": "이 기본값 사용",
+        "defaultKeep": "이전 기본값 유지",
+        "riskyTitle": "소리 없음: 알아채지 못할 수 있습니다",
+        "riskyBody": "소음이 나도 이 휴대폰은 소리를 내지 않습니다. 깨어 있을 때만 사용하세요.",
+        "stateLine": "알림: {effects}",
+        "stateLineDelayed": "{delay} 후 {channel}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "화면",
+        "channelVibration": "진동",
+        "channelSound": "소리",
+        "delay30": "30초",
+        "delay60": "1분",
+        "chipSwitch": "소리와 진동으로 전환",
+        "chipTitle": "알림 설정 변경",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "사용자 지정",
+        "customVibration": "진동",
+        "customSound": "소리",
+        "customSave": "적용",
+        "customNeedsNow": "적용하려면 진동 또는 소리를 ‘즉시’로 설정하세요.",
+        "delayOff": "끔",
+        "delayNow": "즉시",
+        "delayAfter30": "30초 후",
+        "delayAfter60": "1분 후",
+        "delayAfterOther": "{seconds}초 후",
+        "delaySecondsOther": "{seconds}초"
+      },
+      "output": {
+        "lineHeadphones": "알림이 헤드폰으로 재생됩니다",
+        "lineUsb": "알림이 USB 오디오로 재생됩니다",
+        "lineBluetooth": "알림이 블루투스로 재생됩니다: {name}",
+        "lineBluetoothUnnamed": "알림이 블루투스 기기로 재생됩니다",
+        "fallbackHeadphones": "헤드폰 연결이 끊겼습니다. 이제 알림이 휴대전화 스피커로 재생됩니다",
+        "fallbackBluetooth": "블루투스 연결이 끊겼습니다. 이제 알림이 휴대전화 스피커로 재생됩니다"
       }
     }
   },

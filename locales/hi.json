@@ -53,7 +53,7 @@
       "noiseTestTitle": "टेस्ट सूचना",
       "noiseTestText": "यह एक टेस्ट है। बच्चे का डिवाइस शांत रहता है।",
       "actionStopSound": "आवाज़ बंद करें",
-      "actionSnooze10": "10 मिनट रोकें",
+      "actionPause": "10 मिनट रोकें",
       "actionChecking": "मैं देख रहा/रही हूँ",
       "linkLostTitle": "कनेक्शन टूट गया",
       "linkLostText": "बच्चे के डिवाइस से कनेक्शन नहीं है। अभी बच्चे को देखें।",
@@ -366,7 +366,10 @@
         "bannerTitle": "आवाज़ की सूचनाएँ {time} तक रुकी हैं",
         "bannerBody": "कनेक्शन और बैटरी की सूचनाएँ फिर भी आएँगी",
         "snackbar": "आवाज़ की सूचनाएँ {minutes} मिनट के लिए रोकी गईं",
-        "undo": "वापस करें"
+        "undo": "वापस करें",
+        "bannerUntil": "{time} तक, या {minutes} मिनट शांति के बाद तक रुका हुआ",
+        "noiseIndicatorQuiet": "अब तक शांत",
+        "noiseIndicatorNoise": "रोक के दौरान आवाज़ सुनी गई"
       },
       "probe": {
         "button": "टेस्ट सूचना",
@@ -733,10 +736,6 @@
         "batteryShort": "{percent}%"
       },
       "alertStyle": {
-        "chipSound": "सूचना: आवाज़",
-        "chipVibrate": "सूचना: सिर्फ़ कंपन",
-        "chipA11ySound": "आवाज़ों की सूचनाएँ: आवाज़। बदलें",
-        "chipA11yVibrate": "आवाज़ों की सूचनाएँ: सिर्फ़ कंपन। बदलें",
         "vibrateTitle": "सिर्फ़ कंपन",
         "bodyNoSound": "आवाज़ की सूचनाएँ कोई आवाज़ नहीं करतीं।",
         "bodyNever": "आवाज़ की सूचनाएँ कभी आवाज़ नहीं करतीं।",
@@ -786,6 +785,18 @@
           "neverTested": {
             "title": "हाल की कोई टेस्ट सूचना नहीं",
             "body": "टेस्ट चलाएँ ताकि पक्का हो कि सूचनाएँ आप तक पहुँचती हैं।"
+          },
+          "silentMode": {
+            "title": "फ़ोन साइलेंट पर है",
+            "body": "अलर्ट सुनने के लिए आवाज़ चालू करें।"
+          },
+          "dndOn": {
+            "title": "परेशान न करें चालू है",
+            "body": "अलर्ट म्यूट हो सकते हैं। इसे बंद करें या GuardedSleep को अनुमति दें।"
+          },
+          "bluetooth": {
+            "title": "अलर्ट ब्लूटूथ पर बजेंगे",
+            "body": "अगर वह डिवाइस बंद या दूर हो सकता है, तो फ़ोन के स्पीकर पर स्विच करें।"
           }
         }
       },
@@ -834,6 +845,49 @@
           "title": "डू नॉट डिस्टर्ब की अनुमति",
           "why": "पैरेंट डिवाइस पर अलर्ट पहुँचते हैं और बच्चे का डिवाइस रात में शांत रहता है।"
         }
+      },
+      "alertSetting": {
+        "title": "अलर्ट सेटिंग",
+        "presetSoundVibration": "आवाज़ और कंपन",
+        "presetVibrateFirst": "पहले कंपन, 1 मिनट बाद आवाज़",
+        "presetScreenSound": "स्क्रीन और आवाज़",
+        "presetVibrateOnly": "सिर्फ़ कंपन",
+        "presetScreenOnly": "सिर्फ़ स्क्रीन",
+        "defaultLabel": "हर शुरुआत पर डिफ़ॉल्ट",
+        "defaultConfirm": "इस डिफ़ॉल्ट का उपयोग करें",
+        "defaultKeep": "पुराना डिफ़ॉल्ट रखें",
+        "riskyTitle": "कोई आवाज़ नहीं: आप सोते रह सकते हैं",
+        "riskyBody": "शोर होने पर यह फ़ोन आवाज़ नहीं करेगा। इसे तभी इस्तेमाल करें जब आप जाग रहे हों।",
+        "stateLine": "अलर्ट: {effects}",
+        "stateLineDelayed": "{delay} बाद {channel}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "स्क्रीन",
+        "channelVibration": "कंपन",
+        "channelSound": "आवाज़",
+        "delay30": "30 सेकंड",
+        "delay60": "1 मिनट",
+        "chipSwitch": "आवाज़ और कंपन पर स्विच करें",
+        "chipTitle": "अलर्ट सेटिंग बदलें",
+        "chipA11y": "{state}। {change}",
+        "presetCustom": "कस्टम",
+        "customVibration": "कंपन",
+        "customSound": "आवाज़",
+        "customSave": "लागू करें",
+        "customNeedsNow": "लागू करने के लिए कंपन या आवाज़ को ‘तुरंत’ पर सेट करें।",
+        "delayOff": "बंद",
+        "delayNow": "तुरंत",
+        "delayAfter30": "30 सेकंड बाद",
+        "delayAfter60": "1 मिनट बाद",
+        "delayAfterOther": "{seconds} सेकंड बाद",
+        "delaySecondsOther": "{seconds} सेकंड"
+      },
+      "output": {
+        "lineHeadphones": "अलर्ट हेडफ़ोन पर बजेंगे",
+        "lineUsb": "अलर्ट USB ऑडियो पर बजेंगे",
+        "lineBluetooth": "अलर्ट ब्लूटूथ पर बजेंगे: {name}",
+        "lineBluetoothUnnamed": "अलर्ट एक ब्लूटूथ डिवाइस पर बजेंगे",
+        "fallbackHeadphones": "हेडफ़ोन डिस्कनेक्ट हो गए, अलर्ट अब फ़ोन के स्पीकर पर बजेंगे",
+        "fallbackBluetooth": "ब्लूटूथ डिस्कनेक्ट हो गया, अलर्ट अब फ़ोन के स्पीकर पर बजेंगे"
       }
     }
   },

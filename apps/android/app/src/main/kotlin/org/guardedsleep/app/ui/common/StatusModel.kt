@@ -3,6 +3,7 @@ package org.guardedsleep.app.ui.common
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
+import org.guardedsleep.app.ui.model.pausedAt
 
 /*
  * What the parent's status bar and connection alerts show, derived from the contract model.
@@ -182,7 +183,7 @@ fun headlineOf(p: ParentMonitorState, elapsedNow: Long, wallNow: Long): Headline
     if (p.peer.micSilent == true) return Headline.CantHear
     if (p.noiseAlertActive) {
         val since = p.noiseSinceWallMs ?: wallNow
-        val paused = (p.snoozedUntilWallMs ?: 0L) > wallNow
+        val paused = p.pausedAt(wallNow)
         return if (paused) Headline.SoundPaused(since) else Headline.SoundSince(since)
     }
     p.roomActiveSinceWallMs?.let {

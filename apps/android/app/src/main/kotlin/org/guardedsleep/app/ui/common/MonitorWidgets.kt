@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -31,10 +33,13 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.model.Banner
@@ -60,6 +65,8 @@ data class BannerSpec(
     val glyph: Glyph = Glyph.EXCLAIM,
     val actionLabel: String? = null,
     val onAction: (() -> Unit)? = null,
+    /** More controls under the copy (the pause banner's durations, End and noise indicator). */
+    val extra: (@Composable () -> Unit)? = null,
 )
 
 private class BannerColors(val container: Color, val content: Color)
@@ -89,7 +96,9 @@ private fun bannerColors(kind: BannerKind): BannerColors {
 fun BannerCard(spec: BannerSpec, modifier: Modifier = Modifier) {
     val colors = bannerColors(spec.banner.kind)
     val level = bannerLevel(spec.banner.kind)
-    val tag = "parent_banner_" + spec.banner.id
+    val tag =
+        if (spec.banner.kind == BannerKind.PAUSED) "pause_banner"
+        else "parent_banner_" + spec.banner.id
     Row(
         modifier
             .fillMaxWidth()
@@ -119,6 +128,7 @@ fun BannerCard(spec: BannerSpec, modifier: Modifier = Modifier) {
             )
             if (spec.body != null)
                 Text(spec.body, style = MaterialTheme.typography.bodyMedium, color = colors.content)
+            spec.extra?.invoke()
         }
         if (spec.actionLabel != null && spec.onAction != null) {
             Box(
@@ -187,11 +197,14 @@ fun BannerStack(
 
 // ---- tool row ----------------------------------------------------------------------------------
 
-/** The alert chip: opens the choice between "Sound" and "Vibrate only". */
+/**
+ * The alert setting chip: its label is the state sentence of the running session; a tap opens the
+ * choice.
+ */
 data class AlertChipSpec(
-    val vibrateOnly: Boolean,
-    /** Icon only while its "Vibrate only" banner shows; labelled again when the banner folds. */
-    val iconOnly: Boolean,
+    val label: String,
+    /** The sentence plus what a tap does, for screen readers. */
+    val a11y: String,
     val onClick: () -> Unit,
 )
 
@@ -243,9 +256,10 @@ fun ToolRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // The fixed controls are measured before the weighted chip, so the chip gives way.
-            chip(Modifier.weight(1f, fill = false))
-            Box(Modifier.weight(1f))
+            // The fixed controls are measured before the weighted chip, so the chip takes the rest
+            // and its
+            // sentence wraps instead of being cut.
+            chip(Modifier.weight(1f))
             controls()
         }
     }
@@ -254,38 +268,37 @@ fun ToolRow(
 @Composable
 private fun AlertChip(spec: AlertChipSpec, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
-    val a11y =
-        stringResource(
-            if (spec.vibrateOnly) R.string.native_ui_alert_style_chip_a11y_vibrate
-            else R.string.native_ui_alert_style_chip_a11y_sound
-        )
-    val text =
-        stringResource(
-            if (spec.vibrateOnly) R.string.native_ui_alert_style_chip_vibrate
-            else R.string.native_ui_alert_style_chip_sound
-        )
+    // Not merged: the sentence stays a node of its own (tag `alert_state_line`) while the chip
+    // carries the one spoken label.
     Row(
         modifier
             .heightIn(min = MinTouch)
             .background(scheme.surfaceContainer, RoundedCornerShape(16.dp))
-            .clickable(role = Role.Button, onClick = spec.onClick)
-            .semantics { contentDescription = a11y }
-            .padding(horizontal = 14.dp)
-            .testTag("tool_alert_chip"),
+            .semantics {
+                contentDescription = spec.a11y
+                role = Role.Button
+                onClick {
+                    spec.onClick()
+                    true
+                }
+            }
+            .pointerInput(spec.onClick) { detectTapGestures { spec.onClick() } }
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+            .testTag("alert_setting_chip"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        GlyphIcon(if (spec.vibrateOnly) Glyph.ZZ else Glyph.BELL, scheme.onSurface, size = 20.dp)
-        if (!spec.iconOnly)
-            Text(
-                text,
-                Modifier.weight(1f, fill = false),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = scheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        GlyphIcon(Glyph.BELL, scheme.onSurface, size = 20.dp)
+        Text(
+            spec.label,
+            Modifier.weight(1f, fill = false).semantics {
+                testTag = "alert_state_line"
+                hideFromAccessibility()
+            },
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = scheme.onSurface,
+        )
     }
 }
 

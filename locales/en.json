@@ -63,7 +63,7 @@
       "noiseTestTitle": "Test alert",
       "noiseTestText": "This is a test. The baby device stays silent.",
       "actionStopSound": "Stop sound",
-      "actionSnooze10": "Pause 10 min",
+      "actionPause": "Pause 10 min",
       "actionChecking": "I'm checking",
       "linkLostTitle": "Connection lost",
       "linkLostText": "No connection to the baby device. Check on the child now.",
@@ -376,7 +376,10 @@
         "bannerTitle": "Noise alerts paused until {time}",
         "bannerBody": "Connection and battery alerts still come",
         "snackbar": "Noise alerts paused for {minutes} min",
-        "undo": "Undo"
+        "undo": "Undo",
+        "bannerUntil": "Paused until {time}, or after {minutes} min of quiet",
+        "noiseIndicatorQuiet": "Quiet so far",
+        "noiseIndicatorNoise": "Noise heard during the pause"
       },
       "probe": {
         "button": "Test alert",
@@ -747,10 +750,6 @@
         "batteryShort": "{percent}%"
       },
       "alertStyle": {
-        "chipSound": "Alert: Sound",
-        "chipVibrate": "Alert: Vibrate only",
-        "chipA11ySound": "Alerts for sounds: Sound. Change",
-        "chipA11yVibrate": "Alerts for sounds: Vibrate only. Change",
         "vibrateTitle": "Vibrate only",
         "bodyNoSound": "Noise alerts make no sound.",
         "bodyNever": "Noise alerts never make a sound.",
@@ -800,6 +799,18 @@
           "neverTested": {
             "title": "No recent test alert",
             "body": "Run a test to be sure alerts reach you."
+          },
+          "silentMode": {
+            "title": "Phone is on silent",
+            "body": "Turn the sound on so you hear alerts."
+          },
+          "dndOn": {
+            "title": "Do Not Disturb is on",
+            "body": "Alerts may be silenced. Turn it off or allow GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Alerts will play on Bluetooth",
+            "body": "Switch alerts to the phone speaker if that device may be off or away."
           }
         }
       },
@@ -848,6 +859,49 @@
           "title": "Do Not Disturb access",
           "why": "Lets alerts get through on the parent device, and keeps the baby device quiet at night."
         }
+      },
+      "alertSetting": {
+        "title": "Alert setting",
+        "presetSoundVibration": "Sound and vibration",
+        "presetVibrateFirst": "Vibrate first, sound after 1 minute",
+        "presetScreenSound": "Screen and sound",
+        "presetVibrateOnly": "Vibrate only",
+        "presetScreenOnly": "Screen only",
+        "defaultLabel": "Default for each start",
+        "defaultConfirm": "Use this default",
+        "defaultKeep": "Keep the old default",
+        "riskyTitle": "No sound: you may sleep through it",
+        "riskyBody": "This phone will not make a sound for noise. Use it only while you are awake.",
+        "stateLine": "Alerts: {effects}",
+        "stateLineDelayed": "{channel} after {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "screen",
+        "channelVibration": "vibration",
+        "channelSound": "sound",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Switch to sound and vibration",
+        "chipTitle": "Change alert setting",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Custom",
+        "customVibration": "Vibration",
+        "customSound": "Sound",
+        "customSave": "Apply",
+        "customNeedsNow": "Set vibration or sound to Now to apply.",
+        "delayOff": "Off",
+        "delayNow": "Now",
+        "delayAfter30": "After 30 s",
+        "delayAfter60": "After 1 min",
+        "delayAfterOther": "After {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Alerts on headphones",
+        "lineUsb": "Alerts on USB audio",
+        "lineBluetooth": "Alerts on Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Alerts on a Bluetooth device",
+        "fallbackHeadphones": "Headphones disconnected, alerts now on the phone speaker",
+        "fallbackBluetooth": "Bluetooth disconnected, alerts now on the phone speaker"
       }
     }
   },

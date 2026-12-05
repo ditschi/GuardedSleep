@@ -6,7 +6,10 @@
     { "pattern": "native.notif.noiseTestText", "budget": 100 },
     { "pattern": "native.notif.actionStopSound", "budget": 30 },
     { "pattern": "native.notif.actionListen", "budget": 30 },
-    { "pattern": "native.notif.actionSnooze10", "budget": 30 },
+    { "pattern": "native.notif.actionPause", "budget": 30 },
+    { "pattern": "native.ui.snooze.bannerUntil", "budget": 80 },
+    { "pattern": "native.ui.snooze.noiseIndicatorQuiet", "budget": 60 },
+    { "pattern": "native.ui.snooze.noiseIndicatorNoise", "budget": 60 },
     { "pattern": "native.notif.actionChecking", "budget": 30 },
     { "pattern": "native.notif.linkLostTitle", "budget": 50 },
     { "pattern": "native.notif.linkLostText", "budget": 100 },
@@ -116,10 +119,13 @@
     { "pattern": "native.ui.monitor.micSilentStrip", "budget": 50 },
     { "pattern": "native.ui.alertStyle.*", "budget": 110 },
     { "pattern": "native.ui.banner.*", "budget": 140 },
+    { "pattern": "native.ui.output.fallbackHeadphones", "budget": 80 },
+    { "pattern": "native.ui.output.fallbackBluetooth", "budget": 80 },
     { "pattern": "native.ui.noiseAlert.*", "budget": 130 },
     { "pattern": "native.ui.batteryAlert.*", "budget": 130 },
     { "pattern": "native.ui.home.privacy", "budget": 150 },
     { "pattern": "native.ui.home.vibrateOnly", "budget": 120 },
-    { "pattern": "native.ui.connections.readOnlyNote", "budget": 100 }
+    { "pattern": "native.ui.connections.readOnlyNote", "budget": 100 },
+    { "pattern": "native.ui.alertSetting.*", "budget": 120 }
   ]
 }

@@ -53,7 +53,7 @@
       "noiseTestTitle": "Alert testowy",
       "noiseTestText": "To test. Urządzenie dziecka pozostaje ciche.",
       "actionStopSound": "Wyłącz dźwięk",
-      "actionSnooze10": "Wstrzymaj na 10 min",
+      "actionPause": "Wstrzymaj na 10 min",
       "actionChecking": "Sprawdzam",
       "linkLostTitle": "Utracono połączenie",
       "linkLostText": "Brak połączenia z urządzeniem dziecka. Sprawdź teraz, co z dzieckiem.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Alerty o hałasie wstrzymane do {time}",
         "bannerBody": "Alerty o połączeniu i baterii nadal przychodzą",
         "snackbar": "Alerty o hałasie wstrzymane na {minutes} min",
-        "undo": "Cofnij"
+        "undo": "Cofnij",
+        "bannerUntil": "Wstrzymano do {time} lub po {minutes} min ciszy",
+        "noiseIndicatorQuiet": "Dotąd cicho",
+        "noiseIndicatorNoise": "W czasie pauzy słychać było hałas"
       },
       "probe": {
         "button": "Alert testowy",
@@ -733,10 +736,6 @@
         "batteryShort": "{percent}%"
       },
       "alertStyle": {
-        "chipSound": "Alert: dźwięk",
-        "chipVibrate": "Alert: tylko wibracje",
-        "chipA11ySound": "Alerty o dźwiękach: dźwięk. Zmień",
-        "chipA11yVibrate": "Alerty o dźwiękach: tylko wibracje. Zmień",
         "vibrateTitle": "Tylko wibracje",
         "bodyNoSound": "Alerty o hałasie nie wydają dźwięku.",
         "bodyNever": "Alerty o hałasie nigdy nie wydają dźwięku.",
@@ -786,6 +785,18 @@
           "neverTested": {
             "title": "Brak niedawnego alertu testowego",
             "body": "Zrób test, aby mieć pewność, że alerty do Ciebie docierają."
+          },
+          "silentMode": {
+            "title": "Telefon jest wyciszony",
+            "body": "Włącz dźwięk, aby słyszeć alerty."
+          },
+          "dndOn": {
+            "title": "Nie przeszkadzać jest włączone",
+            "body": "Alerty mogą być wyciszone. Wyłącz tryb lub zezwól GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Alerty zabrzmią przez Bluetooth",
+            "body": "Przełącz na głośnik telefonu, jeśli to urządzenie może być wyłączone lub daleko."
           }
         }
       },
@@ -834,6 +845,49 @@
           "title": "Dostęp do trybu Nie przeszkadzać",
           "why": "Dzięki temu alerty docierają na urządzenie rodzica, a urządzenie dziecka milczy w nocy."
         }
+      },
+      "alertSetting": {
+        "title": "Ustawienie alertów",
+        "presetSoundVibration": "Dźwięk i wibracje",
+        "presetVibrateFirst": "Najpierw wibracje, dźwięk po 1 minucie",
+        "presetScreenSound": "Ekran i dźwięk",
+        "presetVibrateOnly": "Tylko wibracje",
+        "presetScreenOnly": "Tylko ekran",
+        "defaultLabel": "Domyślne przy każdym starcie",
+        "defaultConfirm": "Użyj tego ustawienia domyślnego",
+        "defaultKeep": "Zachowaj dotychczasowe",
+        "riskyTitle": "Bez dźwięku: możesz nie usłyszeć",
+        "riskyBody": "Ten telefon nie wyda dźwięku przy hałasie. Używaj tego, tylko gdy nie śpisz.",
+        "stateLine": "Alerty: {effects}",
+        "stateLineDelayed": "{channel} po {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "ekran",
+        "channelVibration": "wibracje",
+        "channelSound": "dźwięk",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Przełącz na dźwięk i wibracje",
+        "chipTitle": "Zmień ustawienie alertów",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Własne",
+        "customVibration": "Wibracje",
+        "customSound": "Dźwięk",
+        "customSave": "Zastosuj",
+        "customNeedsNow": "Ustaw wibracje lub dźwięk na „Od razu”, aby zastosować.",
+        "delayOff": "Wyłączone",
+        "delayNow": "Od razu",
+        "delayAfter30": "Po 30 s",
+        "delayAfter60": "Po 1 min",
+        "delayAfterOther": "Po {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Alerty w słuchawkach",
+        "lineUsb": "Alerty przez audio USB",
+        "lineBluetooth": "Alerty przez Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Alerty przez urządzenie Bluetooth",
+        "fallbackHeadphones": "Słuchawki odłączone, alerty teraz w głośniku telefonu",
+        "fallbackBluetooth": "Bluetooth odłączony, alerty teraz w głośniku telefonu"
       }
     }
   },
