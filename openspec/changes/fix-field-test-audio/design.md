@@ -47,7 +47,7 @@ Layer rule (AGENTS.md 5.1): safety logic lives once in the core. The staleness d
 
 A pure geometry function of tooth count (8), ring and hub radius 3 on the 24 grid, so a test asserts the gear differs from the sun. The web already has a real gear path; only a guard test is added.
 
-## Decisions for the owner
+## Owner decisions (confirmed 2026-12-05)
 
 1. 3 s for a missing level and 30 s for `mic_silent` (D1 B).
 2. The unknown look reuses the hatched no-sound strip, and "All quiet since" is hidden while unknown (D2).
@@ -55,6 +55,7 @@ A pure geometry function of tooth count (8), ring and hub radius 3 on the 24 gri
 4. Back after the Open-at-start link goes to Home (D4).
 5. The tile reads "Listening · {seconds} s" after release (D3 B).
 6. Gear: 8 teeth, hub radius 3.
+7. The unused Android sun glyph is removed; the web keeps its sun for the baby screens, distinct from the gear (owner, 2026-12-05).
 
 ## Discarded alternatives
 

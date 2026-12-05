@@ -3,7 +3,7 @@
 - [ ] 0.1 Rebase onto `rework-noise-alerting` once it merges before groups 2 and 3 (`ParentModel.kt`, `UiContract.kt`, `parent-model.ts`); edit only `onHeartbeat`, `meter` and the new `levelKnown` field.
 - [ ] 0.2 Remove "no capture buffers for `mic_silent` (30 s)" from `quiet-link-no-rtp` task 1.4 and its `audio-monitoring` delta when this change is applied (task 1.2 delivers it).
 - [ ] 0.3 Archive `add-talk-back` before this change; `talk-back` is ADDED here and only exists after that.
-- [ ] 0.4 Owner confirms the examples in `example-map.md` (replace `proposed` with `confirmed`).
+- [x] 0.4 Owner confirms the examples in `example-map.md` (replace `proposed` with `confirmed`).
 
 ## 1. Core: a stale level is never sent
 
