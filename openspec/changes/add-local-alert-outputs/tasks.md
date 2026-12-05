@@ -6,7 +6,7 @@ Every slice: the implementer writes the red acceptance test with the `spec: aler
 
 - [ ] 0.1 `rework-noise-alerting` is applied (`NoiseAlertStarted`, `AlertVolumeStep`, `NoiseAlertEnded { reacted }`, `PauseStarted` in `crates/guardedsleep-core/src/link/event.rs`). Verify with `grep` on `origin/main`.
 - [ ] 0.2 `add-offline-lan` task 2.2 is applied (permissive network security config, guarded connection factory, Kotlin address check, lint against direct construction, release-APK assertion). Verify: the factory and its lint test exist on `origin/main`.
-- [ ] 0.3 The owner confirmed the examples marked `proposed (review)` in `example-map.md`; flip them to `confirmed`. Locate the level meter's 0–100 mapping; if it lives in the platform, slice 1 moves it into the core.
+- [ ] 0.3 Locate the level meter's 0–100 mapping; if it lives in the platform, slice 1 moves it into the core.
 
 ## 1. Slice (core): Noise alert started payload, Volume step payload, Alert ended by Pause, Connection alarm stage payload, Baby battery low payload, Test event payload, Payload carries no identifying data
 

@@ -51,7 +51,7 @@ The wrist steps cannot follow `AlertToneDue`, which only exists while sound play
   - Cons: changes the meaning of a tone event other changes rely on (outputs, tone playback).
 - C: a platform timer from `NoiseAlertStarted`.
   - Cons: safety timing in the platform, which AGENTS.md calls a bug.
-- Recommendation: A. The cap of 5 matches the 5 volume steps of the phone (owner choice, see review finding 11).
+- Recommendation: A. The cap of 5 matches the 5 volume steps of the phone (owner, 2026-12-05).
 
 ### D1 Re-alert at each step
 
@@ -119,30 +119,30 @@ The connection alarm uses all channels outside any setting, so its re-alerts rea
 
 ## Role reviews
 
-UX and accessibility review (2026-12-05). Every finding is answered; examples that changed are marked `proposed (review)` in `example-map.md` until the owner confirms them.
+UX and accessibility review (2026-12-05). Every finding is answered; examples that changed are marked `confirmed (review)` in `example-map.md`; the owner confirmed them and every owner choice below on 2026-12-05.
 
 ### Review findings
 
-| #   | Level     | Finding                                                                                | Answer                                                                                                                                                         |
-| --- | --------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | CRITICAL  | Pause from the watch "with Undo" contradicts `rework-noise-alerting`                   | Fixed: a watch Pause is a Pause during an alert, acknowledges the event, offers no Undo (spec, D3). Owner choice: an Undo notification is the discarded option |
-| 2   | CRITICAL  | `AlertToneDue` does not fire for "Vibrate only" or before the sound of "Vibrate first" | Fixed: core step clock `NotificationRealertDue` (D0); scenarios for both presets. Owner choice (core change)                                                   |
-| 3   | CRITICAL  | "Always on the phone speaker" is the wrong fix for hearing-aid wearers                 | Fixed: second fix "Keep Bluetooth" per device; warning text names the risk (D5). Owner choice                                                                  |
-| 4   | IMPORTANT | The setting name suggests it affects hearing aids                                      | Fixed: "Also alert on my watch and wearables" with the help line; test id `alert_wearables_switch`. Owner choice                                               |
-| 5   | IMPORTANT | Test question needs a third answer and an order                                        | Fixed: "I have no other device", asked after the first question; test ids (D6)                                                                                 |
-| 6   | IMPORTANT | 3 s test steps differ from 20 s                                                        | Fixed: the spike measures both; the help text says what a test shows (D6)                                                                                      |
-| 7   | IMPORTANT | "About" times and undefined stages                                                     | Fixed: exact times 0, 20, 40, 60, 80 s from D0; escalation levels 2 and 3 of `link-supervision`                                                                |
-| 8   | IMPORTANT | THENs claim watch behaviour that CI cannot see                                         | Fixed: THENs assert the post (alerting, local-only, listener delivery); watch behaviour lives in `spike-results.md`                                            |
-| 9   | IMPORTANT | Minimum start step duplicates `adapt-alert-volume-to-surroundings`                     | Fixed: this change only classifies every Bluetooth type as Bluetooth; the disconnect scenario names the step that continues                                    |
-| 10  | IMPORTANT | Name source; empty names; two hearing aids                                             | Fixed: `getProductName()`, "Bluetooth device", collapsed duplicates; two scenarios                                                                             |
-| 11  | IMPORTANT | Uncapped wrist alerts wake a partner; Pause and the partner                            | Fixed: at most 5 per event (owner choice); Pause stops the alert on every device (spec)                                                                        |
-| 12  | IMPORTANT | Accessibility table misses deafblind, low vision, photosensitivity, cognitive load     | Fixed: rows added                                                                                                                                              |
-| 13  | IMPORTANT | Table mixes built, planned and assumed paths                                           | Fixed: status words per path; hearing-aid volume caveat                                                                                                        |
-| 14  | IMPORTANT | Deaf parent with "Vibrate only" and no watch                                           | Fixed: named as a gap with the risky chip as mitigation                                                                                                        |
-| 15  | IMPORTANT | The watch has no Undo                                                                  | Fixed with finding 1: no Undo anywhere for a Pause during an alert                                                                                             |
-| 16  | MINOR     | Plain help text                                                                        | Fixed: "in plain words" in the spec; slice 4 reviews the copy                                                                                                  |
-| 17  | MINOR     | Public lock-screen text as a locale key                                                | Fixed: slice 4 pins the public text key and tags it `critical`, because it is alert copy                                                                       |
-| 18  | MINOR     | `TYPE_BLE_BROADCAST`                                                                   | Decided: maps to Bluetooth so it is never called the phone speaker (D5)                                                                                        |
+| #   | Level     | Finding                                                                                | Answer                                                                                                                                                 |
+| --- | --------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | CRITICAL  | Pause from the watch "with Undo" contradicts `rework-noise-alerting`                   | Fixed: a watch Pause is a Pause during an alert, acknowledges the event, offers no Undo (spec, D3). Owner confirmed; an Undo notification is discarded |
+| 2   | CRITICAL  | `AlertToneDue` does not fire for "Vibrate only" or before the sound of "Vibrate first" | Fixed: core step clock `NotificationRealertDue` (D0); scenarios for both presets. Owner confirmed (core change)                                        |
+| 3   | CRITICAL  | "Always on the phone speaker" is the wrong fix for hearing-aid wearers                 | Fixed: second fix "Keep Bluetooth" per device; warning text names the risk (D5). Owner confirmed                                                       |
+| 4   | IMPORTANT | The setting name suggests it affects hearing aids                                      | Fixed: "Also alert on my watch and wearables" with the help line; test id `alert_wearables_switch`. Owner confirmed                                    |
+| 5   | IMPORTANT | Test question needs a third answer and an order                                        | Fixed: "I have no other device", asked after the first question; test ids (D6)                                                                         |
+| 6   | IMPORTANT | 3 s test steps differ from 20 s                                                        | Fixed: the spike measures both; the help text says what a test shows (D6)                                                                              |
+| 7   | IMPORTANT | "About" times and undefined stages                                                     | Fixed: exact times 0, 20, 40, 60, 80 s from D0; escalation levels 2 and 3 of `link-supervision`                                                        |
+| 8   | IMPORTANT | THENs claim watch behaviour that CI cannot see                                         | Fixed: THENs assert the post (alerting, local-only, listener delivery); watch behaviour lives in `spike-results.md`                                    |
+| 9   | IMPORTANT | Minimum start step duplicates `adapt-alert-volume-to-surroundings`                     | Fixed: this change only classifies every Bluetooth type as Bluetooth; the disconnect scenario names the step that continues                            |
+| 10  | IMPORTANT | Name source; empty names; two hearing aids                                             | Fixed: `getProductName()`, "Bluetooth device", collapsed duplicates; two scenarios                                                                     |
+| 11  | IMPORTANT | Uncapped wrist alerts wake a partner; Pause and the partner                            | Fixed: at most 5 per event (owner confirmed); Pause stops the alert on every device (spec)                                                             |
+| 12  | IMPORTANT | Accessibility table misses deafblind, low vision, photosensitivity, cognitive load     | Fixed: rows added                                                                                                                                      |
+| 13  | IMPORTANT | Table mixes built, planned and assumed paths                                           | Fixed: status words per path; hearing-aid volume caveat                                                                                                |
+| 14  | IMPORTANT | Deaf parent with "Vibrate only" and no watch                                           | Fixed: named as a gap with the risky chip as mitigation                                                                                                |
+| 15  | IMPORTANT | The watch has no Undo                                                                  | Fixed with finding 1: no Undo anywhere for a Pause during an alert                                                                                     |
+| 16  | MINOR     | Plain help text                                                                        | Fixed: "in plain words" in the spec; slice 4 reviews the copy                                                                                          |
+| 17  | MINOR     | Public lock-screen text as a locale key                                                | Fixed: slice 4 pins the public text key and tags it `critical`, because it is alert copy                                                               |
+| 18  | MINOR     | `TYPE_BLE_BROADCAST`                                                                   | Decided: maps to Bluetooth so it is never called the phone speaker (D5)                                                                                |
 
 ## Risks / Trade-offs
 

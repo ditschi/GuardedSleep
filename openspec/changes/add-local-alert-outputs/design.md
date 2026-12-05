@@ -113,30 +113,30 @@ The platform keeps per output, in memory, the time of the last failed alert even
 
 ## Role reviews
 
-Critical Reviewer and Security/Privacy Architect (2026-12-05); answers in "Review findings" below. Examples that the answers add are marked `proposed (review)` in `example-map.md` and wait for the owner.
+Critical Reviewer and Security/Privacy Architect (2026-12-05); answers in "Review findings" below. Examples that the answers add are marked `confirmed (review)` in `example-map.md`; the owner confirmed them on 2026-12-05.
 
 ## Review findings
 
 Critical Reviewer:
 
-| #       | Finding                                                               | Answer                                                                                                                                      |
-| ------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| C1      | Battery 14 % never reaches the parent; thresholds undefined           | Accepted: example 10 %, the core's existing warning (`LowBattery`, once per crossing) with `critical`; proposed to the owner                |
-| C2      | Event list wider than the confirmed examples                          | Accepted: `sound_started`, `pause_ended`, `baby_device_stopped`, separate `battery_critical` dropped; `test` payload proposed               |
-| C3      | No 0–100 level in the core events; `soft` not covered                 | Accepted: level from the noise event's last report through the meter mapping (Context, D1); no `soft` field                                 |
-| C4      | Connecting to a literal conflicts with TLS host names and OkHttp      | Accepted: custom `Dns`, `NO_PROXY`, TLS against the original name (D3)                                                                      |
-| I5      | Destination check in the core is costly                               | Accepted: Kotlin `AddressClass` shared with `add-offline-lan` (D2 B); event mapping stays in the core                                       |
-| I6      | Home Assistant discovery is scope creep                               | Kept, because the owner confirmed it; discovery moves to `platform`, with clearing and availability scenarios. Open for the owner           |
-| I7      | Own MQTT client too big; connect per event                            | Disagreement with the Security finding on stale state: D4 A capped (persistent connection with last will); B documented. Open for the owner |
-| I8      | "Whichever lands first" is no plan                                    | Accepted: `add-offline-lan` 2.2 first (D3, tasks 0)                                                                                         |
-| I9      | Lifecycle scenarios missing                                           | Accepted: requirement "Output lifecycle", `ts` is the event time                                                                            |
-| I10     | Unresolvable at save; https host moving to public                     | Accepted: save refuses an unresolvable name ("not reachable"); class change needs the warning again (scenario)                              |
-| I11     | Link-local and refused classes inconsistent; `.local`                 | Accepted: spec and D2 table aligned; `.local` only through the system resolver                                                              |
-| I12     | Loose wording                                                         | Accepted: ±1 s on the test clock, 150 dropped and 50 kept, canary split from the payload schema, fingerprint-over-host-name scenario        |
-| I13     | Pin key undefined                                                     | Accepted: (scheme, host, port), deleted on edit                                                                                             |
-| I14     | `parent-alerts` delta overlaps                                        | Kept: the readiness list and Settings are different surfaces; ADDED only, no MODIFIED conflict                                              |
-| I15     | §7.1 amendment incomplete                                             | Accepted: new wording, §7.8 and §9 amendments                                                                                               |
-| M16–M20 | User CA test, in-memory status, redirect, duplicates, testable backup | Accepted: config test, spec text, redirect scenario, "at least once" in spec and help text, backup scenario as an XML check                 |
+| #       | Finding                                                               | Answer                                                                                                                                                            |
+| ------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1      | Battery 14 % never reaches the parent; thresholds undefined           | Accepted: example 10 %, the core's existing warning (`LowBattery`, once per crossing) with `critical`; proposed to the owner                                      |
+| C2      | Event list wider than the confirmed examples                          | Accepted: `sound_started`, `pause_ended`, `baby_device_stopped`, separate `battery_critical` dropped; `test` payload proposed                                     |
+| C3      | No 0–100 level in the core events; `soft` not covered                 | Accepted: level from the noise event's last report through the meter mapping (Context, D1); no `soft` field                                                       |
+| C4      | Connecting to a literal conflicts with TLS host names and OkHttp      | Accepted: custom `Dns`, `NO_PROXY`, TLS against the original name (D3)                                                                                            |
+| I5      | Destination check in the core is costly                               | Accepted: Kotlin `AddressClass` shared with `add-offline-lan` (D2 B); event mapping stays in the core                                                             |
+| I6      | Home Assistant discovery is scope creep                               | Kept, because the owner confirmed it; discovery moves to `platform`, with clearing and availability scenarios. Confirmed by the owner (2026-12-05)                |
+| I7      | Own MQTT client too big; connect per event                            | Disagreement with the Security finding on stale state: D4 A capped (persistent connection with last will); B documented. D4 A confirmed by the owner (2026-12-05) |
+| I8      | "Whichever lands first" is no plan                                    | Accepted: `add-offline-lan` 2.2 first (D3, tasks 0)                                                                                                               |
+| I9      | Lifecycle scenarios missing                                           | Accepted: requirement "Output lifecycle", `ts` is the event time                                                                                                  |
+| I10     | Unresolvable at save; https host moving to public                     | Accepted: save refuses an unresolvable name ("not reachable"); class change needs the warning again (scenario)                                                    |
+| I11     | Link-local and refused classes inconsistent; `.local`                 | Accepted: spec and D2 table aligned; `.local` only through the system resolver                                                                                    |
+| I12     | Loose wording                                                         | Accepted: ±1 s on the test clock, 150 dropped and 50 kept, canary split from the payload schema, fingerprint-over-host-name scenario                              |
+| I13     | Pin key undefined                                                     | Accepted: (scheme, host, port), deleted on edit                                                                                                                   |
+| I14     | `parent-alerts` delta overlaps                                        | Kept: the readiness list and Settings are different surfaces; ADDED only, no MODIFIED conflict                                                                    |
+| I15     | §7.1 amendment incomplete                                             | Accepted: new wording, §7.8 and §9 amendments                                                                                                                     |
+| M16–M20 | User CA test, in-memory status, redirect, duplicates, testable backup | Accepted: config test, spec text, redirect scenario, "at least once" in spec and help text, backup scenario as an XML check                                       |
 
 Security/Privacy Architect:
 

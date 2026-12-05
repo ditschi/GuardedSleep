@@ -5,7 +5,6 @@ Every slice: the implementer writes the red acceptance test with the `spec: pare
 ## 0. Preconditions
 
 - [ ] 0.1 `rework-noise-alerting` and `adapt-alert-volume-to-surroundings` are applied (Pause and Listen actions, Bluetooth route naming, readiness item for a Bluetooth output, minimum start step on Bluetooth). Verify with `grep` on `origin/main`.
-- [ ] 0.2 The owner confirmed the examples marked `proposed (review)` and the open questions in `example-map.md`; flip them to `confirmed`.
 
 ## 1. Spike (one day, planner with the implementer)
 
