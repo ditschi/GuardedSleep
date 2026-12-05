@@ -1,4 +1,31 @@
 pub mod guardedsleep_ffi
+pub enum guardedsleep_ffi::AlertSettingRefused
+pub guardedsleep_ffi::AlertSettingRefused::DelayNotOffered
+pub guardedsleep_ffi::AlertSettingRefused::NoChannelNow
+impl core::fmt::Display for guardedsleep_ffi::AlertSettingRefused
+pub fn guardedsleep_ffi::AlertSettingRefused::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<UT> uniffi_core::ffi_converter_traits::ConvertError<UT> for guardedsleep_ffi::AlertSettingRefused
+pub fn guardedsleep_ffi::AlertSettingRefused::try_convert_unexpected_callback_error(uniffi_core::ffi::callbackinterface::UnexpectedUniFFICallbackError) -> anyhow::Result<Self>
+impl<UT> uniffi_core::ffi_converter_traits::Lift<UT> for guardedsleep_ffi::AlertSettingRefused
+pub type guardedsleep_ffi::AlertSettingRefused::FfiType = <guardedsleep_ffi::AlertSettingRefused as uniffi_core::ffi_converter_traits::FfiConverter<UT>>::FfiType
+pub fn guardedsleep_ffi::AlertSettingRefused::try_lift(Self::FfiType) -> anyhow::Result<Self>
+pub fn guardedsleep_ffi::AlertSettingRefused::try_read(&mut &[u8]) -> anyhow::Result<Self>
+impl<UT> uniffi_core::ffi_converter_traits::LiftRef<UT> for guardedsleep_ffi::AlertSettingRefused
+pub type guardedsleep_ffi::AlertSettingRefused::LiftType = guardedsleep_ffi::AlertSettingRefused
+impl<UT> uniffi_core::ffi_converter_traits::LiftReturn<UT> for guardedsleep_ffi::AlertSettingRefused
+pub type guardedsleep_ffi::AlertSettingRefused::ReturnType = <guardedsleep_ffi::AlertSettingRefused as uniffi_core::ffi_converter_traits::Lift<UT>>::FfiType
+pub fn guardedsleep_ffi::AlertSettingRefused::try_lift_successful_return(Self::ReturnType) -> anyhow::Result<Self>
+impl<UT> uniffi_core::ffi_converter_traits::Lower<UT> for guardedsleep_ffi::AlertSettingRefused
+pub type guardedsleep_ffi::AlertSettingRefused::FfiType = <guardedsleep_ffi::AlertSettingRefused as uniffi_core::ffi_converter_traits::FfiConverter<UT>>::FfiType
+pub fn guardedsleep_ffi::AlertSettingRefused::lower(Self) -> Self::FfiType
+pub fn guardedsleep_ffi::AlertSettingRefused::write(Self, &mut alloc::vec::Vec<u8>)
+impl<UT> uniffi_core::ffi_converter_traits::LowerError<UT> for guardedsleep_ffi::AlertSettingRefused
+pub fn guardedsleep_ffi::AlertSettingRefused::lower_error(Self) -> uniffi_core::ffi::rustbuffer::RustBuffer
+impl<UT> uniffi_core::ffi_converter_traits::LowerReturn<UT> for guardedsleep_ffi::AlertSettingRefused
+pub type guardedsleep_ffi::AlertSettingRefused::ReturnType = <guardedsleep_ffi::AlertSettingRefused as uniffi_core::ffi_converter_traits::Lower<UT>>::FfiType
+pub fn guardedsleep_ffi::AlertSettingRefused::lower_return(Self) -> anyhow::Result<Self::ReturnType, uniffi_core::ffi::rustcalls::RustCallError>
+impl<UT> uniffi_core::ffi_converter_traits::TypeId<UT> for guardedsleep_ffi::AlertSettingRefused
+pub const guardedsleep_ffi::AlertSettingRefused::TYPE_ID_META: uniffi_core::metadata::MetadataBuffer
 pub enum guardedsleep_ffi::CoreError
 pub guardedsleep_ffi::CoreError::InvalidConfig
 pub guardedsleep_ffi::CoreError::InvalidConfig::reason: alloc::string::String
@@ -113,8 +140,11 @@ impl<UT> uniffi_core::ffi_converter_traits::TypeId<UT> for guardedsleep_ffi::Par
 pub const guardedsleep_ffi::ParsedInvite::TYPE_ID_META: uniffi_core::metadata::MetadataBuffer
 pub fn guardedsleep_ffi::alarm_tone_demo(alloc::string::String, guardedsleep_core::alarm_tone::AlarmToneDemoKind) -> guardedsleep_core::alarm_tone::AlarmToneDemo
 pub fn guardedsleep_ffi::alarm_tones() -> alloc::vec::Vec<guardedsleep_core::alarm_tone::AlarmTone>
+pub fn guardedsleep_ffi::alert_delays_ms() -> alloc::vec::Vec<u64>
+pub fn guardedsleep_ffi::alert_preset_setting(guardedsleep_core::link::alert_sequence::AlertPreset) -> guardedsleep_core::link::alert_sequence::AlertSetting
 pub fn guardedsleep_ffi::build_invite(alloc::vec::Vec<u8>, alloc::vec::Vec<guardedsleep_core::invite::InviteMailbox>, u64, bool) -> core::result::Result<alloc::string::String, guardedsleep_ffi::InviteError>
 pub fn guardedsleep_ffi::conformance_eval(alloc::string::String) -> alloc::string::String
+pub fn guardedsleep_ffi::custom_alert_setting(guardedsleep_core::link::ChannelPlan, guardedsleep_core::link::ChannelPlan) -> core::result::Result<guardedsleep_core::link::alert_sequence::AlertSetting, guardedsleep_ffi::AlertSettingRefused>
 pub fn guardedsleep_ffi::default_link_config(guardedsleep_core::protocol::Role, alloc::string::String, alloc::vec::Vec<u8>) -> guardedsleep_core::link::LinkConfig
 pub fn guardedsleep_ffi::default_session_config(guardedsleep_core::protocol::Role, alloc::string::String, core::option::Option<alloc::string::String>) -> guardedsleep_core::session::SessionConfig
 pub fn guardedsleep_ffi::derive_room_id(alloc::vec::Vec<u8>) -> alloc::string::String

@@ -69,6 +69,36 @@ pub fn message_keys() -> String {
     serde_json::to_string(guardedsleep_core::link::message_keys()).unwrap_or_else(|_| "[]".into())
 }
 
+/// JSON of the `AlertSetting` of a preset (`"sound_and_vibration"`, `"vibrate_first"`,
+/// `"screen_and_sound"`, `"vibrate_only"`, `"screen_only"`). Throws `not_our_code` for any other id.
+#[wasm_bindgen(js_name = alertPresetSetting)]
+pub fn alert_preset_setting(preset: &str) -> Result<String, JsError> {
+    let preset: guardedsleep_core::link::AlertPreset =
+        serde_json::from_value(serde_json::Value::String(preset.to_owned()))
+            .map_err(|_| JsError::new("not_our_code"))?;
+    serde_json::to_string(&preset.setting()).map_err(|_| JsError::new("not_our_code"))
+}
+
+/// Validates a custom alert setting from JSON `ChannelPlan`s. Throws `no_channel_now` or
+/// `delay_not_offered` when refused, `not_our_code` for malformed JSON; otherwise returns the
+/// `AlertSetting` JSON.
+#[wasm_bindgen(js_name = customAlertSetting)]
+pub fn custom_alert_setting(vibration: &str, sound: &str) -> Result<String, JsError> {
+    let plan = |json: &str| {
+        serde_json::from_str::<guardedsleep_core::link::ChannelPlan>(json)
+            .map_err(|_| JsError::new("not_our_code"))
+    };
+    let setting = guardedsleep_core::link::AlertSetting::custom(plan(vibration)?, plan(sound)?)
+        .map_err(|e| JsError::new(e.as_str()))?;
+    serde_json::to_string(&setting).map_err(|_| JsError::new("not_our_code"))
+}
+
+/// JSON array of the delays (milliseconds) a custom channel offers besides Off.
+#[wasm_bindgen(js_name = alertDelaysMs)]
+pub fn alert_delays_ms() -> String {
+    serde_json::to_string(&guardedsleep_core::link::ALERT_DELAYS_MS).unwrap_or_else(|_| "[]".into())
+}
+
 /// Lowest noise-gate threshold any message or setting may carry (linear RMS, about -56 dBFS).
 #[wasm_bindgen(js_name = minNoiseThreshold)]
 pub fn min_noise_threshold() -> f64 {

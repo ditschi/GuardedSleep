@@ -132,6 +132,19 @@ export type TalkLevel = number;
 export type PlaybackResult = "heard" | "unconfirmed" | "unknown";
 
 /**
+ * The five presets; "Custom" is any [`AlertSetting::custom`].
+ */
+export type AlertPreset = "sound_and_vibration" | "vibrate_first" | "screen_and_sound" | "vibrate_only" | "screen_only";
+
+/**
+ * The parent's alert setting: when vibration and sound start. The display is always on.
+ */
+export interface AlertSetting {
+    vibration: ChannelPlan;
+    sound: ChannelPlan;
+}
+
+/**
  * The talk state a parent UI shows (`LinkEvent::TalkChanged`).
  */
 export type TalkState = { state: "requesting" } | { state: "talking"; until_ms: number } | { state: "ended"; reason: TalkEndReason } | { state: "denied"; reason: TalkDenyReason | null };
@@ -178,6 +191,11 @@ export type Talker = "none" | "you" | "other";
  * stable wire order.
  */
 export type UnitWarning = "page_hidden" | "wake_lock_off" | "resumed_from_sleep" | "not_charging" | "mic_permission_lost";
+
+/**
+ * Why a custom setting is refused.
+ */
+export type AlertSettingError = "no_channel_now" | "delay_not_offered";
 
 /**
  * Why a talk ended on the parent (`TalkState::Ended`).
@@ -406,6 +424,17 @@ export function alarmToneDemo(id: string, kind: string): string;
 export function alarmTones(): string;
 
 /**
+ * JSON array of the delays (milliseconds) a custom channel offers besides Off.
+ */
+export function alertDelaysMs(): string;
+
+/**
+ * JSON of the `AlertSetting` of a preset (`"sound_and_vibration"`, `"vibrate_first"`,
+ * `"screen_and_sound"`, `"vibrate_only"`, `"screen_only"`). Throws `not_our_code` for any other id.
+ */
+export function alertPresetSetting(preset: string): string;
+
+/**
  * Builds the v4 invite text from a JSON array of `{"kind","url"}` mailboxes (the
  * `packages/core-wasm` wrapper passes typed values). Throws the snake_case error key if the inputs
  * are not a valid invite or the protected entries alone exceed the size budget.
@@ -413,6 +442,13 @@ export function alarmTones(): string;
 export function buildInvite(psk: Uint8Array, mailboxes_json: string, expires_at_epoch_s: number, allow_dev_loopback: boolean): string;
 
 export function conformanceEval(case_json: string): string;
+
+/**
+ * Validates a custom alert setting from JSON `ChannelPlan`s. Throws `no_channel_now` or
+ * `delay_not_offered` when refused, `not_our_code` for malformed JSON; otherwise returns the
+ * `AlertSetting` JSON.
+ */
+export function customAlertSetting(vibration: string, sound: string): string;
 
 export function deriveRoomId(psk: Uint8Array): string;
 
@@ -454,8 +490,11 @@ export interface InitOutput {
     readonly __wbg_wasmsession_free: (a: number, b: number) => void;
     readonly alarmToneDemo: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly alarmTones: (a: number) => void;
+    readonly alertDelaysMs: (a: number) => void;
+    readonly alertPresetSetting: (a: number, b: number, c: number) => void;
     readonly buildInvite: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly conformanceEval: (a: number, b: number, c: number) => void;
+    readonly customAlertSetting: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly deriveRoomId: (a: number, b: number, c: number) => void;
     readonly filterOnlyLocal: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly messageKeys: (a: number) => void;

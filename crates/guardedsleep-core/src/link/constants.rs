@@ -88,4 +88,4 @@ const _: () =
     assert!(ALERT_TONE_MS + (VOLUME_STEPS as u64 - 1) * VOLUME_STEP_MS <= FULL_VOLUME_BOUND_MS);
 
 /// The delays a custom channel offers besides Off: Now, after 30 s, after 1 minute.
-pub const ALERT_DELAYS_MS: [u64; 3] = [0, 0, 0]; // Red stub (task 2.1).
+pub const ALERT_DELAYS_MS: [u64; 3] = [0, 30_000, 60_000];

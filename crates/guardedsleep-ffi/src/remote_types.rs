@@ -9,7 +9,8 @@ use guardedsleep_core::alarm_tone::{
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
-    AlertChannel, ChannelPlan, LinkAction, LinkConfig, LinkEvent, LinkInput, LinkState, LinkStatus,
+    AlertChannel, AlertPreset, AlertSetting, ChannelPlan, LinkAction, LinkConfig, LinkEvent,
+    LinkInput, LinkState, LinkStatus,
 };
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::pairing::ParentSecret;
@@ -24,6 +25,21 @@ use guardedsleep_core::talk::{TalkEndReason, TalkLevel, TalkState};
 pub struct ChannelPlan {
     pub on: bool,
     pub delay_ms: u64,
+}
+
+#[uniffi::remote(Record)]
+pub struct AlertSetting {
+    pub vibration: ChannelPlan,
+    pub sound: ChannelPlan,
+}
+
+#[uniffi::remote(Enum)]
+pub enum AlertPreset {
+    SoundAndVibration,
+    VibrateFirst,
+    ScreenAndSound,
+    VibrateOnly,
+    ScreenOnly,
 }
 
 #[uniffi::remote(Enum)]

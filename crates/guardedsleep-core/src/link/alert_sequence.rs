@@ -2,20 +2,27 @@
 //! channels start from the event start and the setting, the warning tone repeats and the volume
 //! rises in steps. Everything is computed at the poll, so a changed setting needs no timers.
 
-use super::constants::{ALERT_TONE_MS, STILL_LOUD_MS, VOLUME_STEP_MS, VOLUME_STEPS};
+use serde::{Deserialize, Serialize};
+
+use super::constants::{
+    ALERT_DELAYS_MS, ALERT_TONE_MS, STILL_LOUD_MS, VOLUME_STEP_MS, VOLUME_STEPS,
+};
 use super::event::{LinkEvent, emit};
 use super::state::{Link, NoiseEvent};
 use super::{AlertChannel, ChannelPlan, LinkAction};
 
 /// The parent's alert setting: when vibration and sound start. The display is always on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 pub struct AlertSetting {
     pub vibration: ChannelPlan,
     pub sound: ChannelPlan,
 }
 
 /// Why a custom setting is refused.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 pub enum AlertSettingError {
     /// A channel is on, but none of the channels that are on starts Now.
     NoChannelNow,
@@ -24,7 +31,9 @@ pub enum AlertSettingError {
 }
 
 /// The five presets; "Custom" is any [`AlertSetting::custom`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 pub enum AlertPreset {
     SoundAndVibration,
     VibrateFirst,
@@ -33,23 +42,81 @@ pub enum AlertPreset {
     ScreenOnly,
 }
 
+const ON_NOW: ChannelPlan = ChannelPlan {
+    on: true,
+    delay_ms: 0,
+};
+const OFF: ChannelPlan = ChannelPlan {
+    on: false,
+    delay_ms: 0,
+};
+
 impl AlertPreset {
     /// The plans of the preset (the display is always on and has no plan).
     pub fn setting(self) -> AlertSetting {
-        // Red stub (task 2.1): every preset is the default.
-        AlertSetting::default()
+        let (vibration, sound) = match self {
+            AlertPreset::SoundAndVibration => (ON_NOW, ON_NOW),
+            AlertPreset::VibrateFirst => (
+                ON_NOW,
+                ChannelPlan {
+                    on: true,
+                    delay_ms: ALERT_DELAYS_MS[2],
+                },
+            ),
+            AlertPreset::ScreenAndSound => (OFF, ON_NOW),
+            AlertPreset::VibrateOnly => (ON_NOW, OFF),
+            AlertPreset::ScreenOnly => (OFF, OFF),
+        };
+        AlertSetting { vibration, sound }
+    }
+}
+
+impl AlertSettingError {
+    /// The snake_case key of the refusal.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            AlertSettingError::NoChannelNow => "no_channel_now",
+            AlertSettingError::DelayNotOffered => "delay_not_offered",
+        }
+    }
+}
+
+impl ChannelPlan {
+    fn offered(self) -> bool {
+        if self.on {
+            ALERT_DELAYS_MS.contains(&self.delay_ms)
+        } else {
+            self.delay_ms == 0
+        }
+    }
+
+    fn starts_now(self) -> bool {
+        self.on && self.delay_ms == 0
     }
 }
 
 impl AlertSetting {
-    /// Checks a custom setting: delays only from [`super::constants::ALERT_DELAYS_MS`], and if a channel is on, one
-    /// that is on starts Now.
+    /// Checks a custom setting: delays only from [`super::constants::ALERT_DELAYS_MS`], and if a
+    /// channel is on, one that is on starts Now. Both channels off is valid (display only).
     pub fn custom(
         vibration: ChannelPlan,
         sound: ChannelPlan,
     ) -> Result<AlertSetting, AlertSettingError> {
-        // Red stub (task 2.1): everything is accepted.
-        Ok(AlertSetting { vibration, sound })
+        if !vibration.offered() || !sound.offered() {
+            return Err(AlertSettingError::DelayNotOffered);
+        }
+        let setting = AlertSetting { vibration, sound };
+        if setting.waits_for_every_channel() {
+            return Err(AlertSettingError::NoChannelNow);
+        }
+        Ok(setting)
+    }
+
+    /// A channel is on, but none that is on starts Now.
+    fn waits_for_every_channel(self) -> bool {
+        let any_on = self.vibration.on || self.sound.on;
+        let any_now = self.vibration.starts_now() || self.sound.starts_now();
+        any_on && !any_now
     }
 }
 

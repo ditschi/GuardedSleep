@@ -1,6 +1,7 @@
 //! The entry point of the link: one input in, the actions out. Decides which inputs a link in
 //! its current mode takes and hands each to the step that owns it.
 
+use super::ChannelPlan;
 use super::LinkAction;
 use super::LinkInput;
 use super::alert_sequence::AlertSetting;
@@ -162,6 +163,14 @@ impl Link {
         self.process(events, out);
     }
 
+    /// A refused setting is ignored: the UI validates with `AlertSetting::custom`, this is the
+    /// second line of defence.
+    fn on_set_alert_setting(&mut self, vibration: ChannelPlan, sound: ChannelPlan) {
+        if let Ok(setting) = AlertSetting::custom(vibration, sound) {
+            self.watch.setting = setting;
+        }
+    }
+
     /// The baby's own inputs: the microphone level, the phone state and the noise gate.
     fn baby_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
         probe::reached(Group::Baby);
@@ -191,7 +200,7 @@ impl Link {
             LinkInput::SetListen { enabled } => self.on_set_listen(enabled, out),
             LinkInput::RequestProbe => self.on_request_probe(out),
             LinkInput::SetAlertSetting { vibration, sound } => {
-                self.watch.setting = AlertSetting { vibration, sound }
+                self.on_set_alert_setting(vibration, sound)
             }
             LinkInput::SetSnooze { until_ms } => self.on_set_snooze(until_ms, out),
             LinkInput::SetNoiseEscalation { after_ms } => self.on_set_noise_escalation(after_ms),
