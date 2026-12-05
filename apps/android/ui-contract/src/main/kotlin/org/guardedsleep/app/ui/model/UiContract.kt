@@ -876,4 +876,38 @@ interface AppController {
 
     /** Parent: ends a running preview or test. */
     fun stopAlarmTone()
+
+    /**
+     * Dev builds only (`spike-sound-classification`): the developer sound settings, or null when
+     * this build has none (alpha and release builds).
+     */
+    val devSettings: DevSettings?
+}
+
+/** What the developer sound section shows. */
+data class DevSettingsState(
+    val classify: Boolean = false,
+    val keepAudio: Boolean = false,
+    /** False when the build ships no sound engine: Classify stays off and a note is shown. */
+    val engineAvailable: Boolean = false,
+    val entryCount: Int = 0,
+    val snippetCount: Int = 0,
+    /** True while an export folder exists (it is deleted 24 h after the export). */
+    val exported: Boolean = false,
+)
+
+/** The developer sound switches and actions (dev builds only). */
+interface DevSettings {
+    val state: StateFlow<DevSettingsState>
+
+    fun setClassify(on: Boolean)
+
+    /** Ignored while Classify is off: audio is only kept together with the classifier. */
+    fun setKeepAudio(on: Boolean)
+
+    /** Writes the decrypted snippets and report.jsonl to the app's external files folder. */
+    fun export()
+
+    /** Deletes every stored report entry and snippet. */
+    fun deleteAll()
 }

@@ -11,8 +11,28 @@ plugins {
     alias(libs.plugins.pitest)
 }
 
+// GS_SOUND=1 (Gradle property or environment) builds the dev-only sound classifier into the DEBUG
+// variant (spike-sound-classification): the generated UniFFI Kotlin, the hand-written
+// NativeSoundEngine and the Rust library per ABI, all produced by `scripts/core-build.sh`. Release
+// never sees them; scripts/poc/release-check.sh asserts it. Both folders are git-ignored output.
+val withSound =
+    (providers.gradleProperty("GS_SOUND").orNull
+            ?: providers.environmentVariable("GS_SOUND").orNull)
+        .let { it == "1" }
+// Plain Files: the Android SourceSet API rejects Providers. The folders are written before Gradle
+// runs.
+val soundOut = layout.buildDirectory.get().dir("generated/sound").asFile
+
 android {
     namespace = "org.guardedsleep.app.platform"
+
+    if (withSound) {
+        sourceSets.getByName("debug") {
+            kotlin.srcDir("src/sound/kotlin")
+            kotlin.srcDir(File(soundOut, "kotlin"))
+            jniLibs.srcDir(File(soundOut, "jniLibs"))
+        }
+    }
 
     buildFeatures { buildConfig = true }
 
@@ -35,6 +55,8 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.datastore.preferences)
     implementation(libs.coroutines.android)
+    // The generated sound bindings load their library through JNA (same artifact as core-bindings).
+    if (withSound) debugImplementation("${libs.jna.get()}@aar")
 
     testImplementation(project(":test-fixtures"))
     testImplementation(libs.junit)

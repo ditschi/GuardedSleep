@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.guardedsleep.app.alerts.AlertChannels
 import org.guardedsleep.app.alerts.AlertController
+import org.guardedsleep.app.devsound.DevSoundFactory
+import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.link.SystemClockSource
 import org.guardedsleep.app.link.TalkGate
@@ -113,13 +115,18 @@ class AppGraph(context: Context) : PlatformServices {
         }
     }
 
+    // Null in alpha and release builds: the release DevSoundFactory holds no collector.
+    override val devSound: DevSoundHook? = DevSoundFactory.create(app)
+
     override val controller =
         LinkController(
             settingsRepo = settings,
             pairings = pairings,
             turnStore = turnStore,
             signaling = OkHttpSignalingFactory(),
-            mediaFactory = { role, ice -> LibWebRtcMediaEngine(app, role, ice) },
+            mediaFactory = { role, ice ->
+                LibWebRtcMediaEngine(app, role, ice, devSound?.pcmSink)
+            },
             silence = silence,
             alerts = alerts,
             readiness = readiness,
@@ -139,6 +146,7 @@ class AppGraph(context: Context) : PlatformServices {
                 },
             chimePreview = AndroidTalkChimePreview(app),
             deviceChecker = DeviceChecker(AndroidDeviceCheckEnv(app)),
+            devSound = devSound,
         )
 }
 

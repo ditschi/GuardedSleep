@@ -90,6 +90,7 @@ export const LINK_EVENT_TYPES = {
   charger_unplugged: true,
   missed_events: true,
   noise_gate_changed: true,
+  noise_alert_sent: true,
   listen_changed: true,
   failed: true,
   parent_pinned: true,

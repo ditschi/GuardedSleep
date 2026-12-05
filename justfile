@@ -349,6 +349,8 @@ _test-android:
     require test-android android-sdk
     scripts/core-build.sh host
     scripts/gradle.sh buildLogicTest :core-bindings:testDebugUnitTest :platform:testDebugUnitTest :app:testDebugUnitTest
+    # The release stub of the developer settings renders nothing (spike-sound-classification).
+    scripts/gradle.sh :app:testReleaseUnitTest --tests '*DevSettings*'
 
 # Generate the i18n output (Android resources, web JSON) and the curated public lists (web module, CSP origins). Nothing generated is committed.
 gen:
@@ -380,6 +382,8 @@ _build-android *gradle_tasks:
     scripts/core-build.sh android
     scripts/gradle.sh {{ gradle_tasks }} :app:assembleDebug :app:assembleRelease
     scripts/poc/release-check.sh
+    # spike-sound-classification D27: the dev classifier build must carry exactly the library, one model and labels.
+    [ "${GS_SOUND:-0}" != "1" ] || scripts/poc/debug-sound-check.sh
     scripts/poc/size-check.sh
 
 # Install the local debug APK on every connected phone (USB or Wi-Fi adb) and launch it. Options: --build, --no-launch; env GS_DEVICES, GS_APK (scripts/android-install.sh).

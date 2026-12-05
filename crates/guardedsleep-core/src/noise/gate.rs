@@ -51,6 +51,11 @@ impl NoiseGate {
         self.loud
     }
 
+    /// When the noisy stretch in progress began, if one is.
+    pub(super) fn stretch_start(&self) -> Option<MonoMs> {
+        self.stretch.started_at()
+    }
+
     pub(crate) fn params(&self) -> GateParams {
         self.params
     }

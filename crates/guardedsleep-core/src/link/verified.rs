@@ -108,14 +108,7 @@ impl Link {
         // is trusted. Noise that is still going on when the link comes up (or comes back) would
         // otherwise never reach the parent, so announce it again.
         if self.audio.gate.is_loud() {
-            self.send_app(
-                &DataMessage::NoiseAlert {
-                    rms: self.audio.gate.last_rms(),
-                    t: self.now as f64,
-                    probe: false,
-                },
-                out,
-            );
+            self.send_noise_alert(self.audio.gate.last_rms(), out);
         }
         self.audio.last_sent_status = None;
         self.flush_status(out);

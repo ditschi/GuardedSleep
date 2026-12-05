@@ -137,6 +137,7 @@ class ParentModel(
             // (`ParentPinned`, `ParentConnected`, `MailboxesUpdated`) or carried by the status.
             onIgnored<LinkEvent.TalkActive>()
             onIgnored<LinkEvent.NoiseGateChanged>()
+            onIgnored<LinkEvent.NoiseAlertSent>()
             onIgnored<LinkEvent.Status>()
             onIgnored<LinkEvent.ParentPinned>()
             onIgnored<LinkEvent.ParentConnected>()

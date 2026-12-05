@@ -53,7 +53,7 @@ if [[ "${CORE_BUILD_NATIVE:-0}" != "1" ]]; then
 	gs_lock 8 "the shared Gradle home (a container Gradle run, possibly in another worktree, holds it)"
 	exec docker run --rm \
 		"${GS_DOCKER_USER_ARGS[@]}" "${GS_DOCKER_CACHE_ARGS[@]}" \
-		-e CORE_BUILD_NATIVE=1 \
+		-e CORE_BUILD_NATIVE=1 -e GS_SOUND \
 		-e GS_GIT_COMMIT -e GS_GIT_COMMIT_TIME -e GS_GIT_COMMIT_EPOCH \
 		-e CARGO_TARGET_DIR=/workspace/target/container \
 		-v "$ROOT":/workspace -w /workspace \

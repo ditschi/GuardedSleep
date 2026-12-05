@@ -62,3 +62,7 @@ If you want to contribute ideas or review proposals, start with the [Vision](doc
 ## License
 
 **GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later).** See [`LICENSE`](LICENSE). Product name and branding: [`docs/legal/trademark.md`](docs/legal/trademark.md). Decision: [ADR-014](openspec/changes/archive/2026-07-07-adr-014-open-source-license-agpl-and-trademark/design.md).
+
+### Third-party model (dev builds only)
+
+Dev builds with the sound classification spike bundle **YAMNet** by Google (Manoj Plakal, Dan Ellis), licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0); source: [tensorflow/models `research/audioset/yamnet`](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet). The bundled file is a third-party ONNX conversion ([`jafet21/yamnetonnx`](https://huggingface.co/jafet21/yamnetonnx), pinned by SHA-256 in `scripts/sound-model.sh`); it is not committed to this repository, and release and alpha builds contain no model.
