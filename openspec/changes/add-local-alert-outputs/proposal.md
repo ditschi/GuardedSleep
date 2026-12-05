@@ -1,0 +1,45 @@
+# Proposal
+
+## Why
+
+Parents want GuardedSleep alerts to reach the rest of their home: a bedroom light that flashes, a bed shaker, a Home Assistant automation (owner, 2026-12-05). Today an alert ends at the parent device's screen, speaker and vibration motor. A local output to MQTT (with Home Assistant discovery) and a generic webhook lets the parent's own automation react without GuardedSleep knowing any vendor.
+
+This change alters the **security model**: AGENTS.md §7.1 says no third party sits in the media or alert path. The owner decided (2026-12-05) that the parent device may send alert events to a destination the parent enters, freely to a local address and to an internet address only over HTTPS with a warning. That needs an amendment of §7.1, so the Critical Reviewer and the Security Architect roles are mandatory (AGENTS.md section 6). The output is a **copy** of an alert, never part of the alert chain: the parent device alerts exactly as before, whether the output works or not.
+
+## What Changes
+
+- **Sender:** only the parent device sends (owner, 2026-12-05). It knows the full alert state (preset, pause, reaction, connection alarm). The baby device sends nothing new.
+- **Two output kinds** in Settings › Advanced › "Smart home": an MQTT broker (host, port, optional user and password, optional TLS, topic prefix; Home Assistant MQTT discovery on by default) and a webhook (one URL, HTTP POST, JSON). Both are off by default; each has a "Send test event" button.
+- **Destinations:** a local address (private IPv4 per RFC 1918, IPv6 ULA, link-local, or a host name that resolves only to such addresses, for example `homeassistant.local`) may use plain HTTP or MQTT without TLS; any other destination is accepted only over HTTPS or MQTT over TLS, after a one-time warning that the event leaves the home network. The check runs again at every connection, so a host name that later resolves to a public address is refused when it is not encrypted.
+- **Events and payload** (owner, 2026-12-05: event type, time, level and step): noise alert started, sound started, volume step, noise alert ended (reacted or not), pause started and ended, connection alarm stage, baby device battery low or critical, baby device stopped, test. Each carries the event type, a time stamp, and where it applies the noise level and the volume step. No device names, no pairing id, no audio, no IP addresses, no cause of a noise (the app detects loudness only).
+- **Supplementary, never blocking:** outputs run after the local alert has started and never delay or replace it; a failed send is retried a bounded number of times and then dropped; a destination that has failed for some time shows a quiet hint in Settings and in the readiness list, never an alarm.
+- **Secrets:** the MQTT password and a webhook URL (which may carry a token) are stored encrypted with a hardware-backed key; they never appear in logs, notifications or backups.
+- **Security amendment:** AGENTS.md §7.1 and the privacy section of the vision get the parent-entered output as the one allowed exception, with the rules above.
+
+**Tier:** T0 (alpha), applied after `rework-noise-alerting` (its core events are the source).
+
+**Out of scope:** the web client (a browser cannot open MQTT over TCP and a webhook from a page meets CORS; backlog `IDEA`); sending from the baby device; inbound commands (pausing or listening from Home Assistant); a native Home Assistant integration or add-on; cloud services by name (IFTTT, ntfy, Pushover) beyond what a parent enters as an HTTPS webhook; several destinations of one kind; audio or pictures.
+
+**Persona impact** (`docs/concept/personas.md`):
+
+- **B (daily home)** is served: a home with Home Assistant or a broker gets a flashing light or a bed shaker in the bedroom. Trade-off: one more advanced setting; it is hidden under Advanced and off by default.
+- **A (event)**: little use; a local destination is not reachable away from home, an HTTPS destination is (with the warning).
+- **C (hardware recycler)**: not affected; the baby device is unchanged.
+- **Hearing-impaired parents** gain a way to drive lights and bed shakers they already own; covered in the accessibility analysis of `add-watch-and-assistive-alerts`.
+
+## Capabilities
+
+### New Capabilities
+
+- `alert-outputs`: copies of parent alert events to a parent-entered MQTT broker or webhook: settings, destination rules, event set and payload, delivery and failure handling, secret storage.
+
+### Modified Capabilities
+
+- `parent-alerts`: the readiness check gains a quiet hint for a failing output; no other alert requirement changes (outputs never change the alert chain).
+
+## Impact
+
+- Core (Rust, sans-IO): a pure function maps alert events to output events and payload fields, and a pure destination check (address class plus scheme gives allowed, allowed after warning, refused); vectors; `ffi` snapshot.
+- Android `platform`: MQTT client and HTTP sender behind one guarded connection factory (shared with the planned LAN rule of `add-offline-lan`), name resolution check, bounded retry queue, Keystore-encrypted secrets, `network_security_config` for cleartext to local addresses; settings screen under Advanced; readiness item.
+- New dependency for MQTT on Android (to be chosen in design: library or a minimal publish-only client), justified in the PR.
+- `locales/*.json` (setting, warning, hints), AGENTS.md §7.1, `docs/concept/vision.md` privacy section, `docs/backlog.md`.
