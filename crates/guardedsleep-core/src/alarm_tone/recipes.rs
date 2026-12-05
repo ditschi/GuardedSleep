@@ -131,3 +131,17 @@ pub fn alarm_tones() -> Vec<AlarmTone> {
 pub fn resolve_alarm_tone(id: &str) -> AlarmTone {
     recipe(AlarmToneId::parse(id).unwrap_or(AlarmToneId::DEFAULT))
 }
+
+/// The urgent tone of the not-connected chain at 5 minutes: fixed, never the level 3 alarm recipe.
+// red stub: quiet-until-first-connection slice 1
+#[allow(dead_code)]
+pub(crate) fn urgent_tone() -> Vec<ToneSegment> {
+    Vec::new()
+}
+
+/// The positive tone on connection: 3 rising notes, under 1 s, about half the soft tone's peak.
+// red stub: quiet-until-first-connection slice 1
+#[allow(dead_code)]
+pub(crate) fn connected_chime() -> Vec<ToneSegment> {
+    Vec::new()
+}
