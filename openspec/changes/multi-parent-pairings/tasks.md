@@ -51,3 +51,4 @@ Group 3.1 with the connection parts of 4.1 (names, list, default, Settings → C
 
 - From `redesign-calm-ui` (0.5): render the touch-wake rows (count and names of the parent devices) in the kiosk rows of frame 17 and the set-up confirmation of frame 52 with both names.
 - From `redesign-calm-ui` (0.5): "Other parent status" is a banner directly below weak connection in `parent-alerts` "Banner priority on the monitor"; "Shared noise acknowledgment" keeps the Undo rule (Undo only for pauses without a running event).
+- From `rework-noise-alerting` (0.3): "Stop sound" and "Stop vibration" are removed there; only "Pause noise alerts" and Listen acknowledge a noise event. Rebase "Shared noise acknowledgment" on that model before building it: `noise_ack` is sent when a parent pauses or listens, not when it stops a sound.

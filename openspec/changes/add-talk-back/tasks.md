@@ -53,3 +53,4 @@ Branch `feat/talk-back` from `origin/main`. Commit after each task; `just test-a
 - Archive after `quiet-link-no-rtp` (both modify "Audio only on demand"; rebase the MODIFIED block on its text at archive time).
 - From `redesign-calm-ui` (0.5): "Noise pause is bounded and shown" renders as the talk panel's status line, not as a banner.
 - From `redesign-calm-ui` (its dropped 0.3): at archive time check that the talk states here ("One moment…", "Speak now", ended and denied reasons, talk again at) match the copy of its frames 32–34, and that the baby shows only the talk indicator during a talk. The timed-talk accessibility action ("Talk for up to 30 s", `redesign-calm-ui` design §15) is a backlog `IDEA` (owner, 2026-12-05).
+- From `rework-noise-alerting` (0.3): the talk's bounded noise pause is not "Pause noise alerts"; it renders only as the talk panel's status line, never as the pause banner, and it acknowledges no noise event (only Pause and Listen do).
