@@ -1,12 +1,14 @@
 # Tasks
 
-Briefs for the `implementer` sub-agent. Every slice starts with a red acceptance test at the seam of the example map, carrying the marker `spec: <capability>/<scenario-slug>` (the scenario title in kebab case). The implementer stops after the red test; the planner confirms a solid red before the implementation starts (AGENTS.md §10). A slice ends with a commit with the test green. After each slice run `just test-affected` and `just code-health --changed`. Layer rules: `platform` executes and stores; `app` renders `ui-contract` models only and never imports binding types; no core, relay or protocol change in this change; copy only in `locales/*.json` (new keys in all locales, `machineTranslated`; critical keys also in `locales/critical.json`); stable snake_case testTags (design §8). Never hand-edit screenshot baselines.
+Briefs for the `implementer` sub-agent. Every slice starts with a red acceptance test at the seam of the example map, carrying the marker `spec: <capability>/<scenario-slug>` (the scenario title in kebab case). The implementer stops after the red test; the planner confirms a solid red before the implementation starts (AGENTS.md §10). A slice ends with a commit with the test green. After each slice run `just test-affected` and `just code-health --changed`. Layer rules: `platform` executes and stores; `app` renders `ui-contract` models only and never imports binding types; the only protocol change is the baby device name of slice 8b0 (core first, then FFI and WASM), no relay change; copy only in `locales/*.json` (new keys in all locales, `machineTranslated`; critical keys also in `locales/critical.json`); stable snake_case testTags (design §8). Never hand-edit screenshot baselines.
 
 ## 0. Prerequisites (planner)
 
 - [ ] 0.1 `multi-parent-pairings` is merged to `main` and archived, `redesign-calm-ui` is archived, and `alpha-field-test-feedback` 6.9 (equal-weight stop dialog) is merged. Rebase this branch onto `origin/main`. Verify: `openspec validate --all --strict --no-interactive` shows no "Archive would refuse" for this change.
 - [ ] 0.2 The Critical Reviewer runs round 2 on the revised artifacts (the review additions were confirmed by the owner on 2026-12-02). Verify: answers recorded in design.md "Review history"; no open `CRITICAL`.
-- [ ] 0.3 The owner answers the open questions of round 5 (design "Review history"; the "proposed" examples in the example map become "confirmed"). Verify: every `proposed` example in example-map.md is confirmed or changed; the questions marked "default taken" are answered.
+- [x] 0.3 The owner answered the open questions of round 5 on 2026-12-05 (M1 to M8); the examples are confirmed in the example map. Verify: no `proposed` example about Settings, names or the device name remains; the questions marked "default taken" in design "Owner decisions pending" are still open for the owner.
+- [ ] 0.4 Coordinate with `simplify-navigation` (branch `docs/simplify-navigation`): its More sheet is restricted to session actions with Settings and Night removed; "Rename this connection" is a session action and is added to that list. Verify: both changes name the entry in their overlap tables, with the test id `monitor_more_rename`.
+- [ ] 0.5 `rework-noise-alerting` (PR #152) owns `ParentMonitorSheets.kt` (the More sheet) and `simplify-navigation` edits it too. Slice 5 starts only after both are merged: rebase onto `origin/main` first and re-read `ParentMonitorSheets.kt`. Verify: `git log origin/main -- apps/android/app/src/main/kotlin/org/guardedsleep/app/ui/screens/ParentMonitorSheets.kt` shows the PR #152 commit before work on 5.2 begins.
 
 ## 1. Slice: cap per role, no overwrite
 
@@ -19,10 +21,10 @@ Scenarios: `pairing/third-baby-device-on-a-parent-device`, `pairing/new-pairing-
 
 ## 2. Slice: the connection row
 
-Scenarios: `device-setup/travelling`, `device-setup/rename-and-forget-are-visible-in-the-row`, `device-setup/row-starts-the-connection`, `device-setup/same-row-in-settings`, `device-setup/menu-holds-only-the-automatic-start`, `device-setup/row-on-the-baby-device`, `device-setup/row-fits-a-narrow-screen`, `device-setup/rename-from-the-row`, `device-setup/empty-name-refused`, `device-setup/rename-the-connection-in-use`, `pairing/renamed-connection`.
+Scenarios: `device-setup/travelling`, `device-setup/rename-and-forget-are-visible-in-the-row`, `device-setup/row-starts-the-connection`, `device-setup/settings-lists-connections-read-only`, `device-setup/menu-holds-only-the-automatic-start`, `device-setup/row-on-the-baby-device`, `device-setup/row-fits-a-narrow-screen`, `device-setup/rename-from-the-row`, `device-setup/empty-name-refused`, `device-setup/rename-the-connection-in-use`, `pairing/renamed-connection`.
 
-- [ ] 2.1 Red: Robolectric UI journey (`apps/android/app/src/test/.../journey/`): 3 saved parent connections; each row shows pencil, trash and ⋮ and the Start pill, and a tap on any of them starts nothing; the row starts it; the ⋮ menu holds only "Connect automatically"; the pencil opens the rename dialog (empty name: Save disabled; "Grandma's house" saved); the same row in Settings › Connections; baby rows have no ⋮; at 360 dp and 200 % font the name wraps and every button is at least 48 dp and unclipped. Verify: the planner confirms it fails because there are no icons.
-- [ ] 2.2 Green: one `ConnectionRow` composable (name, last-used line, Start pill, pencil, trash, ⋮ for the parent) with a `RenameDialog` and the ⋮ `DropdownMenu`, used by `RoleHomeScreens.kt` and `SettingsScreen.kt` `ConnectionsPage`; the labels, custom TalkBack actions and focus rules of design §1; testTags of design §8; copy keys in all locales; Maestro flows (`apps/android/maestro`) updated by id. Verify: 2.1 green; Roborazzi shots re-recorded in the pinned image only.
+- [ ] 2.1 Red: Robolectric UI journey (`apps/android/app/src/test/.../journey/`): 3 saved parent connections; each row shows pencil, trash and ⋮ and the Start pill, and a tap on any of them starts nothing; the row starts it; the ⋮ menu holds only "Connect automatically"; the pencil opens the rename dialog (empty name: Save disabled; "Grandma's house" saved); Settings › Connections lists the rows read-only (name and last-used line, no pencil, trash or ⋮); baby rows have no ⋮; at 360 dp and 200 % font the name wraps and every button is at least 48 dp and unclipped. Verify: the planner confirms it fails because there are no icons.
+- [ ] 2.2 Green: one `ConnectionRow` composable (name, last-used line, Start pill, pencil, trash, ⋮ for the parent) with a `RenameDialog` and the ⋮ `DropdownMenu`, used by `RoleHomeScreens.kt`; `SettingsScreen.kt` `ConnectionsPage` shows a read-only variant without the buttons; the labels, custom TalkBack actions and focus rules of design §1; testTags of design §8; copy keys in all locales; Maestro flows (`apps/android/maestro`) updated by id. Verify: 2.1 green; Roborazzi shots re-recorded in the pinned image only.
 - [ ] 2.3 Commit with the tests green.
 
 ## 3. Slice: last used
@@ -53,18 +55,21 @@ Scenarios: `device-setup/trash-never-forgets-on-the-first-tap`, `device-setup/fo
 
 ## 5. Slice: managing while monitoring
 
-Scenarios: `pairing/forget-a-connection-that-is-not-in-use`, `device-setup/settings-reachable-during-the-night`, `device-setup/clean-up-during-the-night`, `device-setup/connection-in-use-is-locked`, `device-setup/stop-from-the-dialog-asks-first-failure`.
+Starts after task 0.5 (rebase onto the merged More sheet changes).
+
+Scenarios: `pairing/forgetting-one-connection-leaves-the-others`, `device-setup/settings-reachable-during-the-night`, `device-setup/no-forget-offered-in-the-monitor`, `device-setup/rename-entry-is-only-for-the-connection-in-use`, `device-setup/connection-in-use-is-locked`, `device-setup/stop-from-the-dialog-asks-first-failure`.
 
 - [ ] 5.1 Red:
-  - DSL test: the parent monitors "Nursery", renames and forgets "Grandma's", and the link of "Nursery" never drops.
+  - DSL test: a parent with "Nursery" and "Grandma's" stops monitoring and forgets "Grandma's", and "Nursery" still connects without a scan.
   - UI journey:
-    - Settings › Connections opens while monitoring;
-    - the trash of "Nursery" opens the locked dialog with "Stop monitoring" and "Close" and no forget confirmation, while its pencil still works;
+    - Settings › Connections opens while monitoring and shows no pencil, trash or ⋮;
+    - the monitor's More sheet shows `monitor_more_rename` for "Nursery" and no forget entry, and the rename keeps the link up;
+    - the trash of "Nursery" on its Home row opens the locked dialog with "Stop monitoring" and "Close" and no forget confirmation;
     - "Stop monitoring" opens the stop confirmation; monitoring stops only on confirm, and the forget confirmation of "Nursery" then opens on Home.
 
   Verify: the planner confirms the failures.
 
-- [ ] 5.2 Green: Settings › Connections reachable while monitoring (remove the read-only page and `readOnlyNote`); the locked dialog (`connection_in_use_dialog`); the one-shot reopen state in `app` for the forget confirmation. Verify: 5.1 green.
+- [ ] 5.2 Green: Settings › Connections reachable while monitoring as a read-only list (remove `readOnlyNote`); "Rename this connection" in `ParentMonitorSheets.kt` MoreSheet (`monitor_more_rename`, `native.ui.monitor.renameThis`) opening the shared `RenameDialog`, with `ui-contract` carrying the rename action; the locked dialog (`connection_in_use_dialog`); the one-shot reopen state in `app` for the forget confirmation. Verify: 5.1 green.
 - [ ] 5.3 Commit with the tests green.
 
 ## 6. Slice: a full role is explained
@@ -128,29 +133,43 @@ Scenarios: `connection-status/baby-device-forgot-this-parent`, `connection-statu
 - [ ] 8a.2 Green: `core.peerAbsentForgottenStep` in the troubleshooter (Android and web); the "Not monitored" label in Settings; the monitored name on the monitor; critical keys in `locales/critical.json` and all 20 locales. Verify: 8a.1 green.
 - [ ] 8a.3 Commit with the tests green.
 
-## 8b. Slice: default names and the name of this phone
+## 8b0. Slice: the baby device name in the core (protocol change)
 
-Scenarios: `pairing/default-name-on-the-parent-unit`, `pairing/default-name-does-not-follow-the-list`, `pairing/default-name-on-the-baby-unit`, `pairing/peer-name-already-used`, `pairing/connection-names-stay-off-the-lock-screen-failure-guard`, `pairing/parent-without-a-device-name`, `device-setup/name-at-the-end-of-pairing`, `device-setup/phone-model-is-never-sent`, `device-setup/name-set-by-the-user`, `device-setup/changing-the-name-later`, `device-setup/baby-unit-shows-no-name-row`.
+Scenarios: `pairing/baby-device-with-a-name`, `pairing/baby-device-without-a-name`, `pairing/old-baby-device-without-the-field`, `pairing/baby-device-name-never-leaves-the-channel-failure-guard`.
+
+- [ ] 8b0.1 Red, in this order:
+  - a vector in `crates/guardedsleep-core/vectors/conformance.json` and a trace in `vectors/traces`: the baby sends `name` "Nursery" on the first verification, and the parent core reports it as the peer name; a negative vector for an over-long or control-character name; a vector without the field (old baby) that still pairs;
+  - a unit test in `crates/guardedsleep-core/src/protocol/tests/device_name.rs` for the optional `name` on `pin_ack` and `baby_proof` (encode, parse, clean, empty means none);
+  - a simulation scenario in `crates/guardedsleep-sim` that pairs with a canary baby name, wired into `src/canary.rs`, and a test that the `Debug` output of `Config` (`crates/guardedsleep-core/src/link/config.rs`) does not print `device_name`.
+
+  Verify: the planner confirms a solid red (the new field is unknown, the canary run fails on the missing field or the Debug output).
+
+- [ ] 8b0.2 Green: add the optional `name` to `pin_ack` and `baby_proof` in `protocol/data` (`encode.rs`, `parse.rs`, `mod.rs`) with the same cleaning as the parent name (`clean_device_name`); the baby `Config.device_name` is sent on the first verification; the parent core exposes the peer name as it does for the baby side today and ignores it after the pairing is saved; the name is not part of any MAC; redact `device_name` in the `Debug` impl. Bless the vectors and traces and review the diff by hand. Verify: 8b0.1 green with `scripts/cargo.sh test -p guardedsleep-core -p guardedsleep-sim`.
+- [ ] 8b0.3 Regenerate the bindings and the surface snapshots: `scripts/core-build.sh host`, `scripts/core-build.sh wasm`, then `just api-snapshot` and review `crates/guardedsleep-ffi/api.txt`, `crates/guardedsleep-wasm/api.txt` and `packages/core-wasm/api/core.d.ts`. Verify: `just api-check` is green.
+- [ ] 8b0.4 Commit with the tests green. Slice 8b and 8c start after this commit.
+
+## 8b. Slice: default names and the name of this device
+
+Scenarios: `pairing/default-name-on-the-parent-unit`, `pairing/default-name-from-the-baby-device`, `pairing/baby-name-already-used`, `pairing/default-name-does-not-follow-the-list`, `pairing/default-name-on-the-baby-unit`, `pairing/peer-name-already-used`, `pairing/connection-names-stay-off-the-lock-screen-failure-guard`, `pairing/parent-without-a-device-name`, `device-setup/name-at-the-end-of-pairing`, `device-setup/name-step-on-the-baby-device`, `device-setup/phone-model-is-never-sent`, `device-setup/name-set-by-the-user`, `device-setup/baby-unit-sends-its-name`, `device-setup/changing-the-name-later`, `device-setup/both-roles-have-the-setting`.
 
 - [ ] 8b.1 Red:
-  - DSL test over TestPhones: parent pairs twice and gets "Baby device" and "Baby device 2"; after forgetting the first, the next pairing is "Baby device" and the second keeps its name; a baby saves "Dad's phone", then "Parent device" and "Parent device 2", and a duplicate peer name falls back to the numbered default;
-  - a parent with an empty "Name of this phone" completes the first verification, the baby accepts the empty name and the pairing works (this proves the protocol needs no change); a JVM test that `Build.MODEL` is not read;
-  - a parent that set "Mum" is saved as "Mum" on the baby, and a later change to "Anna" does not rename it;
+  - DSL test over TestPhones: a parent pairs two baby devices that sent no name and gets "Baby device" and "Baby device 2"; a baby device that sent "Nursery" is saved as "Nursery" and a duplicate falls back to the numbered default; after forgetting the first, the next pairing is "Baby device" and the second keeps its name; a baby saves "Dad's phone", then "Parent device" and "Parent device 2";
+  - a parent or baby with an empty "Name of this device" completes the first verification and the peer accepts it; a JVM test that `Build.MODEL` is not read;
+  - a parent that set "Mum" is saved as "Mum" on the baby, a baby that set "Nursery" is saved as "Nursery" on the parent, and a later change to "Anna" does not rename either;
   - a capture of log lines, notifications and `toString` of a session with a connection "Nursery" while locked finds no name;
-  - UI journey: the "Name this device" step after pairing with the stored name, Done keeps it and leaving also keeps it; the baby's Settings has no `settings_phone_name`.
+  - UI journey: the "Name this device" step after pairing on both roles (on the baby before the kiosk lock) with the stored name, Done keeps it and leaving also keeps it; both roles' Settings have `settings_device_name`.
 
   Verify: the planner confirms the failures.
 
-- [ ] 8b.2 Green: the default-name chooser in `PairingStore` (name written in the same save as the pairing), the peer-name fallback, `AppGraph.kt` takes `deviceName` from the new setting (empty default, never `Build.MODEL`), the setting row `settings_phone_name` for the parent role with its help text, the name step (`pairing_name_*`), copy keys in all locales. Verify: 8b.1 green.
+- [ ] 8b.2 Green: the default-name chooser in `PairingStore` (name written in the same save as the pairing; the peer name comes from the core binding), the peer-name fallback on both roles, `AppGraph.kt` takes `deviceName` from the new setting for both roles (empty default, never `Build.MODEL`), the setting row `settings_device_name` with its help text, the name step (`pairing_name_*`) on both roles, copy keys in all locales. Verify: 8b.1 green.
 - [ ] 8b.3 Commit with the tests green.
-- [ ] 8b.4 If 8b.1 shows that the wire, the core or the baby cannot handle an empty name, stop and give the planner a separate note (this change must not edit the protocol or the core). Verify: either "empty name accepted" is in the test output, or the note exists.
 
 ## 8c. Slice: the same row in the browser
 
-Scenarios: `web-client/rename-in-the-browser`, `web-client/forget-in-the-browser`, `web-client/forget-while-monitoring-in-the-browser`, `web-client/browser-parent-without-a-name`.
+Scenarios: `web-client/rename-in-the-browser`, `web-client/rename-while-monitoring-in-the-browser`, `web-client/forget-in-the-browser`, `web-client/forget-while-monitoring-in-the-browser`, `web-client/browser-parent-without-a-name`.
 
-- [ ] 8c.1 Red: Vitest on the web controller and views plus a Playwright journey (`apps/e2e`), selecting by the same ids as Android: pencil renames, trash confirms and forgets, the monitored connection opens the locked dialog, the name setting is empty by default and the first verification carries an empty name; the storage test (`web-controller.test.ts`, `21-web-pairing-storage.spec.ts`) finds no name in any browser storage. Verify: the planner confirms the failures.
-- [ ] 8c.2 Green: `renameConnection` and `forgetConnection` in `web-controller.ts` stop being no-ops for the one in-memory pairing; a Svelte connection row, rename dialog and forget dialog on the shared contract models (`models.ts` mirror), cap 1; the in-memory "Name of this phone". Verify: 8c.1 green, `just test-affected`.
+- [ ] 8c.1 Red: Vitest on the web controller and views plus a Playwright journey (`apps/e2e`), selecting by the same ids as Android: pencil renames, trash confirms and forgets, the monitored connection opens the locked dialog, the monitor's More entry renames it, the name setting is empty by default on both roles and the first verification carries an empty name; the storage test (`web-controller.test.ts`, `21-web-pairing-storage.spec.ts`) finds no name in any browser storage. Verify: the planner confirms the failures.
+- [ ] 8c.2 Green: `renameConnection` and `forgetConnection` in `web-controller.ts` stop being no-ops for the one in-memory pairing; a Svelte connection row, rename dialog and forget dialog on the shared contract models (`models.ts` mirror), cap 1; the in-memory "Name of this device" on both roles. Verify: 8c.1 green, `just test-affected`.
 - [ ] 8c.3 Commit with the tests green.
 
 ## 9. Docs and backlog (planner)

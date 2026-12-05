@@ -4,16 +4,16 @@
 
 In the owner's second field test (2026-11-28/29) a parent device with two saved baby devices could not add a third, and nothing said why: "Set up new devices" disappears at the cap. Removing a saved connection also seemed impossible. "Forget" exists only under Settings › Connections, that page is hidden while monitoring, and Home has no way to it.
 
-The owner decided (2026-11-29, 2026-12-02, 2026-12-05):
+The owner decided (2026-11-29, 2026-12-02, 2026-12-05; the answers M1 to M8 of 2026-12-05 are folded in):
 
 - A device keeps up to **5 saved connections per role**.
 - Users must be able to manage and delete saved connections.
-- Rename and delete are **icon buttons directly in each row** (owner, 2026-12-05, E1 and E2), not a ⋮ sheet and not only in Settings.
+- Rename and delete are **icon buttons directly in each Home row** (owner, 2026-12-05, E1 and E2), not a ⋮ sheet. Settings › Connections does not manage connections (owner override, M2): it is read-only.
 - The work is **split in two changes**:
   - This change covers the management UI and the parent role's cap of 5.
   - `baby-hub-five-parents` covers the baby role's cap of 5. That part needs core and protocol work: places in the baby hub, a clear "two parent devices are already connected" outcome, and reachability while both places are taken.
 
-This change alters prior decisions of `multi-parent-pairings` (cap 2 per role) and `redesign-calm-ui` (connections read-only while monitoring, the confirmation style). The Critical Reviewer therefore applies (AGENTS.md §6). The security model is unchanged here: the baby device keeps at most 2 saved parent devices until `baby-hub-five-parents` lands.
+This change alters prior decisions of `multi-parent-pairings` (cap 2 per role) and `redesign-calm-ui` (connections read-only while monitoring, the confirmation style). The Critical Reviewer therefore applies (AGENTS.md §6). The security model is unchanged here apart from one more display name on the wire inside the DataChannel (design review round 6): the baby device keeps at most 2 saved parent devices until `baby-hub-five-parents` lands.
 
 The concept was drafted by three independent UX designers and merged by a UX expert. The Critical Reviewer, Security Architect and Technical Architect reviewed the first version on 2026-12-02 (design "Review history").
 
@@ -21,34 +21,35 @@ The concept was drafted by three independent UX designers and merged by a UX exp
 
 - **Cap per role:** up to **5 saved baby devices on a parent device**. The baby device stays at 2 saved parent devices in this change. The cap is one constant per role, passed to the UI, never repeated as a literal.
 - **Manage from every connection row, with icons** (owner, 2026-12-05).
-  - Every row on Home and in Settings › Connections shows a **pencil** (rename) and a **trash** (forget) button directly in the row, each at least 48 × 48 dp, with a label for TalkBack and no hidden menu.
+  - Every row on Home shows a **pencil** (rename) and a **trash** (forget) button directly in the row, each at least 48 × 48 dp, with a label for TalkBack and no hidden menu. Settings › Connections shows the same connections read-only, without these buttons.
   - Rename opens a small dialog with the name; forget always opens the confirmation dialog.
-  - Parent rows keep one **⋮ menu** that holds only "Connect automatically" (it replaces the per-connection "Open at start" wording, which collides with the start mode). Baby rows have no ⋮.
+  - Parent rows keep one **⋮ menu** that holds only "Connect automatically" (owner, M1; it replaces the per-connection "Open at start" wording, which collides with the start mode). Baby rows have no ⋮.
   - Tapping the row (outside its buttons) still starts the connection. There is no detail page, no sheet, no swipe and no long press.
   - The connection in use keeps the locked behaviour: the trash opens "In use now. Stop monitoring to forget it." with Stop (parent) instead of a confirmation.
 - **Default names are stored at pairing.**
   - A new connection is saved with a name: "Baby device", then "Baby device 2" and so on on a parent device; the peer's device name, or "Parent device", "Parent device 2" and so on, on a baby device. The name is stored in the sealed record, never derived from the list position.
-  - The user can rename at the end of pairing and at any time with the pencil.
-- **Name of this phone.**
-  - The device name a parent device sends to the baby device is no longer the phone model (`Build.MODEL`). A new setting "Name of this phone" holds it; empty (the default) sends nothing.
-  - The protocol is unchanged: an empty name is already valid on the wire. Only the source of the value changes.
+  - The user can rename at the end of pairing (on both roles, before the kiosk lock on the baby device, owner M3) and at any time with the pencil.
+- **Name of this device, on both roles** (owner, 2026-12-05, M4 and M5).
+  - The device name a device sends to its peer is no longer the phone model (`Build.MODEL`). A new setting "Name of this device" holds it on the parent and on the baby device; empty (the default) sends nothing.
+  - **Protocol change:** the baby device now also sends its device name to the parent, inside the sealed verification reply, the way the parent's name travels today. The core is the source of truth, so the vectors are blessed and the bindings regenerated (core slice 8b0). An empty name means no name, never the model name; devices that send no name keep pairing.
+  - The parent's default name for a new baby connection is the name the baby sends, else the first free "Baby device" or "Baby device 2" (owner, M6).
 - **Button labels** (owner, 2026-12-05): the parent's add button reads "Connect to a new baby device", the baby's reads "Set up new connection to parent".
 - **Names are PII.** A connection name or device name never appears on the lock screen, in a notification, in a log or in a `toString`; it is shown only inside the unlocked app (consistent with `baby-hub-five-parents`, 2026-12-03).
-- **Web client, same behaviour** (owner, 2026-12-05, 25.1): the browser shows its one in-memory connection in the same row with the same pencil, trash, dialogs and default name, and has the same "Name of this phone" setting. Nothing is stored.
+- **Web client, same behaviour** (owner, 2026-12-05, 25.1): the browser shows its one in-memory connection in the same row with the same pencil, trash, dialogs and default name, and has the same "Name of this device" setting. Nothing is stored.
 - **"Last used"** per connection.
   - It is shown on the rows and in the cap sheet ("Used today", "Used yesterday", "Last used 12 days ago", "Never used").
   - It is stored as a local calendar day inside the sealed pairing record, never sent and never logged.
 - **Cap reached.**
   - "Connect to a new baby device" (parent) and "Set up new connection to parent" (baby) never disappear. When the role is full, a quiet "5 of 5 saved" line appears (on the baby device, "2 of 2").
   - The button then opens a cap sheet. It lists the saved connections, least recently used first, each with its trash button. The user can forget one there through the normal confirmation and then add the new device.
-- **Managing while monitoring.**
-  - Settings › Connections stays reachable while monitoring.
-  - Parent device: connections that are not in use can be renamed and forgotten. The connection in use can be renamed; its trash says "In use now. Stop monitoring to forget it." with Stop, which opens the existing stop confirmation.
-  - Baby device, after kiosk unlock: renaming is always possible. A parent device can be forgotten only while the baby device is not monitoring (its trash says "Stop monitoring to forget a parent device."). Forgetting a parent device that is not connected while the baby monitors needs a core operation and comes with `baby-hub-five-parents` (owner, 2026-12-02).
+- **Managing while monitoring** (owner override, 2026-12-05, M2).
+  - Settings › Connections stays reachable while monitoring, as a read-only list: names, last used, "In use now" or "Not monitored", the lost-device hint and "Forget all connections". It has no pencil and no trash.
+  - Parent device: the running monitor's More sheet gets "Rename this connection" (a session action, current connection only). The monitor offers no forget for the active connection anywhere; its trash on Home keeps the locked dialog "In use now. Stop monitoring to forget it." with Stop, which opens the existing stop confirmation. No screen manages a connection that is not in use during a night.
+  - Baby device, after kiosk unlock: a parent device is renamed in its unlocked parent list (`baby-hub-five-parents`); no kiosk menu is added. A parent device can be forgotten only while the baby device is not monitoring (its trash says "Stop monitoring to forget a parent device."). Forgetting a parent device that is not connected while the baby monitors needs a core operation and comes with `baby-hub-five-parents` (owner, 2026-12-02).
 - **Forget confirmations in the owner's style.**
   - "Keep" and "Forget" sit side by side and equal in size.
   - The text depends on the side: on the parent device it says the baby device still knows this device; on the baby device it says the parent device can no longer listen.
-  - Settings › Connections adds a lost-device hint: "To stop a lost device from listening, forget it on the baby device."
+  - Settings › Connections shows a lost-device hint: "To stop a lost device from listening, forget it on the baby device."
 - **"Forget all connections"** (owner D3, 2026-11-29).
   - It sits at the bottom of Settings › Connections and is blocked while monitoring.
   - One confirmation names the counts.
@@ -69,7 +70,7 @@ The concept was drafted by three independent UX designers and merged by a UX exp
 - Remote revocation and key rotation (`DEFERRED`, AGENTS.md §9).
 - Automatic deletion of unused connections and swipe-to-delete. Both become `REJECTED` in the backlog.
 - A list of several saved connections in the web client. The web keeps one pairing in memory only (AGENTS.md §7.2); it gets the row, not the list.
-- A change to the pairing protocol. If the "Name of this phone" work shows that the wire needs a change, it stops and goes to the planner as its own change.
+- Any protocol change other than the optional baby device name (no new message, no change to a proof or to the relay).
 
 **Tier:** T0 (alpha).
 
@@ -88,9 +89,9 @@ _None._
 
 ### Modified Capabilities
 
-- `pairing`: the cap per role (parent 5, baby 2); default names stored at pairing; the device name sent is the user's "Name of this phone", never the phone model; names stay off the lock screen, notifications and logs; a sealed "last used" day; forgetting a connection that is not in use without stopping; "Forget all connections".
-- `device-setup`: pencil and trash buttons in every connection row on Home and in Settings, the ⋮ menu with "Connect automatically" only; rename dialog and rename at the end of pairing; the cap line and cap sheet instead of a hidden add button; the new add button labels; management rules while monitoring on both roles; equal-weight forget confirmations per side; the lost-device hint; the "Name of this phone" setting.
-- `web-client`: the one in-memory connection with the same row, dialogs and name setting.
+- `pairing`: the cap per role (parent 5, baby 2); default names stored at pairing (the peer's name first); the device name sent is the user's "Name of this device", never the phone model; the baby device sends its name to the parent (new requirement "Baby device name"); names stay off the lock screen, notifications and logs; a sealed "last used" day; forgetting one connection leaves the others; "Forget all connections".
+- `device-setup`: pencil and trash buttons in every Home connection row, the ⋮ menu with "Connect automatically" only, Settings › Connections read-only; rename dialog, "Rename this connection" in the monitor's More sheet and rename at the end of pairing on both roles; the cap line and cap sheet instead of a hidden add button; the new add button labels; management rules while monitoring on both roles; equal-weight forget confirmations per side; the lost-device hint; the "Name of this device" setting on both roles.
+- `web-client`: the one in-memory connection with the same row, dialogs, the More rename and the name setting on both roles.
 - `connection-status`: the troubleshooter step for a peer that forgot this connection; "Not monitored" on other saved baby devices, and the monitored name on the monitor.
 
 Archive order: after `multi-parent-pairings` and `redesign-calm-ui`, whose newest requirement texts the MODIFIED and REMOVED blocks build on. `baby-hub-five-parents` archives after this change.
@@ -103,14 +104,15 @@ Archive order: after `multi-parent-pairings` and `redesign-calm-ui`, whose newes
   - `forgetAll()` with verified deletion.
   - `LinkController` forget rules while monitoring.
 - **Test fixtures:** `TestPhones`, `FakeNet`, `AppGraph` and `RoleStateTest` stop hard-coding two slots.
-- **UI (Android):** `RoleHomeScreens.kt`, `SettingsScreen.kt` (ConnectionsPage), one shared connection row with pencil, trash and the ⋮ menu, a rename dialog, a name step at the end of pairing, a cap sheet, the forget confirmation on the equal-weight button row of `StopMonitoringDialog`, the monitor's name line, the "Name of this phone" setting (`AppGraph.kt` stops reading `Build.MODEL`).
+- **UI (Android):** `RoleHomeScreens.kt`, `SettingsScreen.kt` (ConnectionsPage, read-only), one shared connection row with pencil, trash and the ⋮ menu, a rename dialog, "Rename this connection" in `ParentMonitorSheets.kt` (owned by `rework-noise-alerting`, PR #152, and edited by `simplify-navigation`; rebase after both merge), a name step at the end of pairing, a cap sheet, the forget confirmation on the equal-weight button row of `StopMonitoringDialog`, the monitor's name line, the "Name of this device" setting (`AppGraph.kt` stops reading `Build.MODEL`).
 - **ui-contract:** `ConnectionUi` gains the last-used day and an in-use/connected flag; `AppState` gains the cap per role.
-- **Web:** the troubleshooter step, the connection row with the same buttons and dialogs (`renameConnection` and `forgetConnection` in `web-controller.ts` stop being no-ops), the name setting in memory (contract mirror of the new fields).
-- **Core, relay, protocol:** no change.
+- **Web:** the troubleshooter step, the connection row with the same buttons and dialogs (`renameConnection` and `forgetConnection` in `web-controller.ts` stop being no-ops), the More rename, the name setting in memory on both roles (contract mirror of the new fields).
+- **Core and protocol:** an optional device name on the baby's verification messages (`pin_ack`, `baby_proof`) in `guardedsleep-core` `protocol/data`, with vectors and traces blessed, a redacted `Debug` for the config name, and regenerated FFI and WASM bindings with their `api.txt` and `core.d.ts` snapshots. **Relay:** no change.
 - **Copy:** `locales/*.json`.
 - **Other changes:**
   - `multi-parent-pairings`: its "at most 2 saved" and "fewer than 2 saved parent pairings" texts are superseded here (parent side) and in `baby-hub-five-parents` (baby side).
-  - `redesign-calm-ui`: the read-only Settings › Connections while monitoring is superseded.
+  - `redesign-calm-ui`: the read-only Settings › Connections while monitoring is superseded: Settings stays a read-only list, reachable at night.
+  - `simplify-navigation` (branch `docs/simplify-navigation`): the More sheet is limited to session actions; "Rename this connection" is added to them (design "Overlaps").
   - `baby-hub-five-parents`: its baby-side examples and tasks speak of a ⋮ sheet on a parent row (example map "⋮ on B → Forget", "the sheet says Connected now…"). With this change the baby row has pencil and trash instead; that change's texts are aligned when it is next revised (its own rules stay: forget only while not connected).
 - **Backlog:**
   - The IDEA "Saved connections as a list … panic button" is picked up and deleted.

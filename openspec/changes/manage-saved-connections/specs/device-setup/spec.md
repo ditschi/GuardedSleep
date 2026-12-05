@@ -4,7 +4,7 @@
 
 ### Requirement: Connection choice per role
 
-Home and Settings › Connections SHALL list the saved connections of each role. Tapping a row outside its buttons SHALL start that connection. Every row SHALL show a Rename (pencil) button and a Forget (trash) button directly in the row, each a separate button of at least 48 × 48 dp with a label that names the connection; neither SHALL be hidden in a menu. On the parent role every row SHALL also have a "More" button (⋮) whose menu holds only "Connect automatically"; baby rows SHALL have no such button. These buttons SHALL NOT start monitoring. There SHALL be no sheet, swipe or long-press action on a row.
+Home SHALL list the saved connections of each role. Tapping a row outside its buttons SHALL start that connection. Every Home row SHALL show a Rename (pencil) button and a Forget (trash) button directly in the row, each a separate button of at least 48 × 48 dp with a label that names the connection; neither SHALL be hidden in a menu. On the parent role every row SHALL also have a "More" button (⋮) whose menu holds only "Connect automatically"; baby rows SHALL have no such button. These buttons SHALL NOT start monitoring. There SHALL be no sheet, swipe or long-press action on a row. Settings › Connections SHALL list the connections read-only, without Rename, Forget or ⋮.
 
 #### Scenario: Travelling
 
@@ -21,10 +21,10 @@ Home and Settings › Connections SHALL list the saved connections of each role.
 - **WHEN** the parent taps the row "Grandma's" outside its buttons
 - **THEN** monitoring of "Grandma's" starts as before
 
-#### Scenario: Same row in Settings
+#### Scenario: Settings lists connections read-only
 
 - **WHEN** the parent opens Settings › Connections
-- **THEN** the rows show the same name, pencil, trash and ⋮ buttons as on Home
+- **THEN** the rows show the name and the last-used line, and no pencil, no trash and no ⋮ button
 
 #### Scenario: Menu holds only the automatic start
 
@@ -43,7 +43,7 @@ Home and Settings › Connections SHALL list the saved connections of each role.
 
 ### Requirement: Rename a connection
 
-The Rename button SHALL open a dialog with the current name, a name of 1 to 30 characters after trimming, and "Cancel" and "Save" at equal size. Saving SHALL change only the local name of that saved connection, and Rename SHALL be available at any time, also while monitoring and for the connection in use. The pairing flow SHALL end, after the pairing is saved, with a step "Name this device" that shows the stored name and offers "Done"; leaving it unchanged SHALL keep the stored name.
+The Rename button SHALL open a dialog with the current name, a name of 1 to 30 characters after trimming, and "Cancel" and "Save" at equal size. Saving SHALL change only the local name of that saved connection. While monitoring, the monitor's More sheet SHALL offer "Rename this connection", which opens the same dialog for the connection in use. The pairing flow SHALL end, after the pairing is saved and on both roles, with a step "Name this device" that shows the stored name and offers "Done"; leaving it unchanged SHALL keep the stored name.
 
 #### Scenario: Rename from the row
 
@@ -57,13 +57,23 @@ The Rename button SHALL open a dialog with the current name, a name of 1 to 30 c
 
 #### Scenario: Rename the connection in use
 
-- **WHEN** the parent monitors "Nursery" and renames it
-- **THEN** the new name is shown and monitoring continues without interruption
+- **WHEN** the parent monitors "Nursery", opens the More sheet and taps "Rename this connection", enters "Leo's room" and taps Save
+- **THEN** the monitor shows "Leo's room" and monitoring continues without interruption
 
 #### Scenario: Name at the end of pairing
 
 - **WHEN** a pairing has just been saved with the default name "Baby device 2"
 - **THEN** the step "Name this device" shows "Baby device 2" and Done keeps it, and leaving the screen without Done also keeps it
+
+#### Scenario: Name step on the baby device
+
+- **WHEN** a baby device has just saved a parent device
+- **THEN** the step "Name this device" is shown before the kiosk lock and keeps the stored name if left unchanged
+
+#### Scenario: Rename entry is only for the connection in use
+
+- **WHEN** the parent opens the More sheet while monitoring "Nursery"
+- **THEN** it offers "Rename this connection" for "Nursery" only, and no entry to rename or forget another connection
 
 ### Requirement: Adding a second parent device
 
@@ -84,7 +94,7 @@ While not monitoring, the Android baby unit SHALL offer "Set up new connection t
 ### Requirement: Connections read-only while monitoring
 
 **Reason**: Superseded by "Managing connections while monitoring": connections that are not in use can be managed during a night, and only the connection in use is locked (owner, 2026-12-02).
-**Migration**: Settings › Connections stays reachable while monitoring; the connection in use shows "In use now. Stop monitoring to forget it." The monitor still offers no way to switch the connection.
+**Migration**: Settings › Connections stays reachable while monitoring as a read-only list; the connection in use shows "In use now". The monitor still offers no way to switch the connection and none to forget one.
 
 ## ADDED Requirements
 
@@ -131,21 +141,21 @@ The cap sheet SHALL say how many baby devices (or parent devices) the device alr
 
 ### Requirement: Managing connections while monitoring
 
-While monitoring, Settings › Connections SHALL stay reachable with the row of every connection. The trash of the connection in use SHALL open the "In use now. Stop monitoring to forget it." dialog instead of the forget confirmation, and no action in that dialog SHALL stop monitoring without the stop confirmation.
+While monitoring, Settings › Connections SHALL stay reachable as a read-only list. The monitor SHALL offer no way to forget any connection, including the connection in use. Where the trash of the connection in use can be reached (its Home row and the cap sheet), it SHALL open the "In use now. Stop monitoring to forget it." dialog instead of the forget confirmation, and no action in that dialog SHALL stop monitoring without the stop confirmation.
 
 #### Scenario: Settings reachable during the night
 
 - **WHEN** the parent opens Settings while monitoring "Nursery"
-- **THEN** Settings › Connections opens and lists the saved connections with their buttons
+- **THEN** Settings › Connections opens and lists the saved connections with their labels and no rename or forget button
 
-#### Scenario: Clean up during the night
+#### Scenario: No forget offered in the monitor
 
-- **WHEN** the parent monitors "Nursery" and renames and then forgets "Grandma's"
-- **THEN** both take effect and monitoring of "Nursery" continues without interruption
+- **WHEN** the parent opens the More sheet while monitoring "Nursery"
+- **THEN** it has no Forget entry, and "Forget all connections" says "Stop monitoring first." and deletes nothing
 
 #### Scenario: Connection in use is locked
 
-- **WHEN** the parent monitors "Nursery" and taps the trash on "Nursery"
+- **WHEN** the parent monitors "Nursery" and taps the trash on "Nursery" in its Home row
 - **THEN** no forget confirmation opens; the dialog "In use now. Stop monitoring to forget it." offers "Stop monitoring" and "Close", and "Nursery" is not forgotten
 
 #### Scenario: Stop from the dialog asks first (failure)
@@ -210,7 +220,7 @@ Settings › Connections SHALL say "To stop a lost device from listening, forget
 
 ### Requirement: Forgetting a parent device on the baby unit
 
-After kiosk unlock, the baby unit SHALL allow renaming any saved parent device at any time. It SHALL allow forgetting a parent device only while it is not monitoring, where monitoring lasts from Start until Stop, including starting, recovering and paused alerts; while monitoring its Forget button SHALL open a dialog saying "Stop monitoring to forget a parent device." with "Close" instead of the confirmation.
+After kiosk unlock, the baby unit SHALL allow renaming any saved parent device at any time through its unlocked parent list, and SHALL NOT add a menu to the kiosk screen. It SHALL allow forgetting a parent device only while it is not monitoring, where monitoring lasts from Start until Stop, including starting, recovering and paused alerts; while monitoring its Forget button SHALL open a dialog saying "Stop monitoring to forget a parent device." with "Close" instead of the confirmation.
 
 #### Scenario: Forget a parent while the baby device is not monitoring
 
@@ -224,7 +234,7 @@ After kiosk unlock, the baby unit SHALL allow renaming any saved parent device a
 
 #### Scenario: Rename on the baby device
 
-- **WHEN** the user renames the connected parent A after kiosk unlock
+- **WHEN** the user renames the connected parent A in the unlocked parent list
 - **THEN** the new name is shown and A keeps listening
 
 #### Scenario: Forgotten parent can no longer connect (failure)
@@ -232,26 +242,31 @@ After kiosk unlock, the baby unit SHALL allow renaming any saved parent device a
 - **WHEN** the baby device stopped, forgot parent B and monitors again with parent A, and B starts monitoring again later
 - **THEN** the baby device never accepts B, and B never shows "Connected" for it: it warns that it is not connected and its troubleshooter lists the step for a forgotten connection
 
-### Requirement: Name of this phone
+### Requirement: Name of this device
 
-The parent unit's Settings › This device SHALL have a setting "Name of this phone" that holds the device name sent to a baby unit, empty by default. The app SHALL NOT use the phone model or any other system name as the device name. With an empty name nothing SHALL be sent. The setting SHALL say that the name is shown on the other device when a new connection is set up, and the baby unit SHALL NOT show the row.
+The Settings › This device of both roles SHALL have a setting "Name of this device" that holds the device name sent to the peer, empty by default. The app SHALL NOT use the phone model or any other system name as the device name. With an empty name nothing SHALL be sent. The setting SHALL say that the name is shown on the other device when a new connection is set up.
 
 #### Scenario: Phone model is never sent
 
-- **WHEN** a parent unit that has never set "Name of this phone" pairs a baby device
+- **WHEN** a parent unit or baby unit that has never set "Name of this device" pairs
 - **THEN** the device name it sends is empty and the phone model appears in no message of the session
 
 #### Scenario: Name set by the user
 
-- **WHEN** the parent sets "Name of this phone" to "Mum" and pairs a new baby device
+- **WHEN** the parent sets "Name of this device" to "Mum" and pairs a new baby device
 - **THEN** the baby device offers "Mum" as the default name of the new connection
+
+#### Scenario: Baby unit sends its name
+
+- **WHEN** the baby unit sets "Name of this device" to "Nursery" and a parent device pairs it
+- **THEN** the parent device offers "Nursery" as the default name of the new connection
 
 #### Scenario: Changing the name later
 
-- **WHEN** the parent changes "Name of this phone" from "Mum" to "Anna" after pairing
+- **WHEN** the parent changes "Name of this device" from "Mum" to "Anna" after pairing
 - **THEN** the baby device keeps the connection named "Mum" until its user renames it
 
-#### Scenario: Baby unit shows no name row
+#### Scenario: Both roles have the setting
 
 - **WHEN** a baby unit opens Settings › This device
-- **THEN** there is no "Name of this phone" row
+- **THEN** the row "Name of this device" is shown, empty by default

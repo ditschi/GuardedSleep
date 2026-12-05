@@ -4,7 +4,7 @@
 
 ### Requirement: Saved pairings and connection names
 
-A device SHALL keep at most 5 saved pairings as parent unit and at most 2 as baby unit, each stored and encrypted as an independent pairing. Every saved pairing SHALL have a local connection name of 1 to 30 characters that the user can change. The name SHALL be chosen and stored with the pairing when it is saved and SHALL NOT be derived from the list position: on a parent unit it is the first of "Baby device", "Baby device 2", "Baby device 3" … not used by a saved connection of the role; on a baby unit it is the peer's device name if the peer sent a non-empty one that no saved parent uses, otherwise the first free of "Parent device", "Parent device 2" …. The name SHALL be stored encrypted with its pairing and SHALL NOT be sent to any peer or relay, and it SHALL NOT appear on the lock screen, in a notification, in a log or in a text form of the pairing. Forgetting SHALL delete exactly one saved pairing.
+A device SHALL keep at most 5 saved pairings as parent unit and at most 2 as baby unit, each stored and encrypted as an independent pairing. Every saved pairing SHALL have a local connection name of 1 to 30 characters that the user can change. The name SHALL be chosen and stored with the pairing when it is saved and SHALL NOT be derived from the list position: on either unit it is the peer's device name if the peer sent a non-empty one that no saved connection of the role uses, otherwise the first free of "Baby device", "Baby device 2" … (parent unit) or "Parent device", "Parent device 2" … (baby unit). The name SHALL be stored encrypted with its pairing and SHALL NOT be sent to any peer or relay, and it SHALL NOT appear on the lock screen, in a notification, in a log or in a text form of the pairing. Forgetting SHALL delete exactly one saved pairing.
 
 #### Scenario: Third baby device on a parent device
 
@@ -23,8 +23,18 @@ A device SHALL keep at most 5 saved pairings as parent unit and at most 2 as bab
 
 #### Scenario: Default name on the parent unit
 
-- **WHEN** a parent unit saves its first pairing, then a second one, and the protocol carries no baby device name
+- **WHEN** a parent unit saves its first pairing, then a second one, and the baby devices sent no name
 - **THEN** the connections are stored as "Baby device" and "Baby device 2" until the user renames them
+
+#### Scenario: Default name from the baby device
+
+- **WHEN** a parent unit saves a baby device that sent "Nursery", then one that sent no name
+- **THEN** the connections are stored as "Nursery" and "Baby device"
+
+#### Scenario: Baby name already used
+
+- **WHEN** a parent unit holds a baby device saved as "Nursery" and a second baby device sends "Nursery"
+- **THEN** the second connection is stored as "Baby device"
 
 #### Scenario: Default name does not follow the list
 
@@ -53,7 +63,7 @@ A device SHALL keep at most 5 saved pairings as parent unit and at most 2 as bab
 
 ### Requirement: Forget pairing
 
-"Forget" SHALL delete the stored pairing and the peer name of exactly one saved connection, cancel an open invite and, when the device has no saved pairing left in the role, cancel snooze and restore the phone's Do Not Disturb state if the app had changed it. Forgetting a connection that is not in use SHALL NOT affect monitoring. The pairings of the other role SHALL be kept.
+"Forget" SHALL delete the stored pairing and the peer name of exactly one saved connection, cancel an open invite and, when the device has no saved pairing left in the role, cancel snooze and restore the phone's Do Not Disturb state if the app had changed it. Forgetting a connection SHALL NOT affect another saved connection. The pairings of the other role SHALL be kept.
 
 #### Scenario: Forget on the baby unit
 
@@ -65,14 +75,14 @@ A device SHALL keep at most 5 saved pairings as parent unit and at most 2 as bab
 - **WHEN** the user forgets the pairing as parent unit on a phone that also has a baby pairing
 - **THEN** the baby pairing is still stored
 
-#### Scenario: Forget a connection that is not in use
+#### Scenario: Forgetting one connection leaves the others
 
-- **WHEN** the parent monitors "Nursery" and forgets the saved connection "Grandma's"
-- **THEN** "Grandma's" is deleted and monitoring of "Nursery" continues without interruption
+- **WHEN** the parent has stopped monitoring and forgets the saved connection "Grandma's"
+- **THEN** "Grandma's" is deleted and the saved connection "Nursery" still connects without a new scan
 
 ### Requirement: Parent pin
 
-At the first verification the parent unit SHALL send a random 32-byte parent secret and its device name only over the verified DTLS DataChannel, and the baby unit SHALL pin that secret. The device name SHALL be the setting "Name of this phone", never the phone model, and empty SHALL be accepted. Later the baby unit SHALL open its microphone path only for a parent that proves the secret, bound to both DTLS fingerprints, and refuse every other parent with a security warning.
+At the first verification the parent unit SHALL send a random 32-byte parent secret and its device name only over the verified DTLS DataChannel, and the baby unit SHALL pin that secret. The device name SHALL be the setting "Name of this device", never the phone model, and empty SHALL be accepted. Later the baby unit SHALL open its microphone path only for a parent that proves the secret, bound to both DTLS fingerprints, and refuse every other parent with a security warning.
 
 #### Scenario: Attacker holds the PSK and every relayed envelope
 
@@ -91,10 +101,34 @@ At the first verification the parent unit SHALL send a random 32-byte parent sec
 
 #### Scenario: Parent without a device name
 
-- **WHEN** a parent unit with an empty "Name of this phone" completes the first verification
+- **WHEN** a parent unit with an empty "Name of this device" completes the first verification
 - **THEN** the baby unit pins the parent secret, accepts the empty name, and the pairing works as with a name
 
 ## ADDED Requirements
+
+### Requirement: Baby device name
+
+At the first verification the baby unit SHALL send its device name ("Name of this device", never the phone model, empty meaning none) to the parent unit only over the verified DTLS DataChannel, like the parent's name. The name SHALL NOT be part of any proof, and the parent unit SHALL read it only at the first verification. It SHALL NOT reach a relay in the clear or appear in a log, a notification or a text form.
+
+#### Scenario: Baby device with a name
+
+- **WHEN** a baby unit with "Name of this device" set to "Nursery" completes the first verification
+- **THEN** the parent unit receives "Nursery" inside the DataChannel and offers it as the connection name
+
+#### Scenario: Baby device without a name
+
+- **WHEN** a baby unit with an empty "Name of this device" completes the first verification
+- **THEN** the parent unit accepts the empty name, stores the numbered default and the pairing works as before
+
+#### Scenario: Old baby device without the field
+
+- **WHEN** a baby unit that sends no name field completes the first verification
+- **THEN** the parent unit accepts the reply and stores the numbered default
+
+#### Scenario: Baby device name never leaves the channel (failure guard)
+
+- **WHEN** a simulation pairs with a baby device named with a known canary name and captures every log line, relay envelope and notification
+- **THEN** the canary appears in none of them in any encoding
 
 ### Requirement: Last used day
 

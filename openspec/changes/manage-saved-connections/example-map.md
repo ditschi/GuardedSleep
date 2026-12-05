@@ -1,6 +1,6 @@
 # Example map
 
-Session (the review additions of 2026-12-02 were confirmed by the owner the same day): owner field test feedback 2026-11-28/29; decisions of 2026-11-29 (cap 5 per role, D1, D3, equal-size confirmations), 2026-12-01 (count line only when full, label without dialog) and 2026-12-02 (all merged-concept proposals confirmed; split into this change and `baby-hub-five-parents`; a parent device is forgotten on the baby device only while it is not connected) and 2026-12-05 (icons in the row, default names, "Name of this phone", button labels, web client; the examples marked "owner, 2026-12-05" below) and 2026-12-03 (owner sign-off on the round-2 points: "Not monitored" in Settings, the baby-side dialog saying the parent is not told, a stale forget dialog forgets nothing, the orange state opens the troubleshooter). The baby role's examples with 5 saved parent devices and two connected moved to `baby-hub-five-parents`.
+Session (the review additions of 2026-12-02 were confirmed by the owner the same day): owner field test feedback 2026-11-28/29; decisions of 2026-11-29 (cap 5 per role, D1, D3, equal-size confirmations), 2026-12-01 (count line only when full, label without dialog) and 2026-12-02 (all merged-concept proposals confirmed; split into this change and `baby-hub-five-parents`; a parent device is forgotten on the baby device only while it is not connected) and 2026-12-05 (icons in the row, default names, "Name of this device", button labels, web client; the examples marked "owner, 2026-12-05" below) and 2026-12-03 (owner sign-off on the round-2 points: "Not monitored" in Settings, the baby-side dialog saying the parent is not told, a stale forget dialog forgets nothing, the orange state opens the troubleshooter). Owner answers of 2026-12-05 (M1 to M8: Settings is read-only, rename of the connection in use from the monitor's More sheet, the name step and the setting on both roles, the baby sends its device name, defaults) are marked "confirmed (owner, 2026-12-05)". The baby role's examples with 5 saved parent devices and two connected moved to `baby-hub-five-parents`.
 
 ## Rule: A parent device keeps up to 5 saved baby devices; a new pairing never replaces one
 
@@ -29,7 +29,9 @@ Revised 2026-12-05 (owner E1, E2, 28.1): the first version's ⋮ sheet (Rename, 
 - confirmed (owner, 2026-12-05): tapping the trash on "Grandma's" opens the forget confirmation; it never forgets on that tap.
 - confirmed (owner, 2026-12-05): the ⋮ on a parent row opens a menu with only "Connect automatically"; the baby device's rows have no ⋮.
 - confirmed: tapping the row itself (not a button) starts "Grandma's" as today.
-- confirmed: Settings › Connections lists the same rows with the same buttons (it stays reachable while monitoring, when Home is not shown).
+- confirmed (owner, 2026-12-05, M2): Settings › Connections has no pencil, no trash and no ⋮: it is a read-only list (name, last-used line, "In use now" or "Not monitored"), the lost-device hint and "Forget all connections". Rename and forget live on Home; "delete during an active connection makes no sense" and a ⋮ does not fit Settings.
+- confirmed (owner, 2026-12-05, M2): while monitoring, the monitor's More sheet has "Rename this connection" for the connection in use only (a session action); no forget is offered anywhere in the monitor.
+- confirmed (owner, 2026-12-05, M2): on the baby device a parent is renamed in its unlocked parent list (`baby-hub-five-parents`); the kiosk screen gets no menu.
 - proposed (design review, owner to confirm): at 360 dp width and 200 % font scale the name wraps, the buttons sit in a strip below the text, and nothing is clipped.
 - proposed (design review, owner to confirm): the pencil and trash have the TalkBack labels "Rename Grandma's" and "Forget Grandma's".
 - proposed (design review, owner to confirm): the rename dialog refuses an empty name and a name longer than 30 characters, and has "Cancel" and "Save" at equal size.
@@ -40,8 +42,9 @@ Revised 2026-12-05 (owner E1, E2, 28.1): the first version's ⋮ sheet (Rename, 
 - [x] Swipe or long press? No (merged concept; accessibility and accidental use).
 - [x] Rename and forget in a ⋮ menu or sheet? No: visible icons in the row (owner, 2026-12-05).
 - [x] What stays in the ⋮? Only "Connect automatically", parent only (owner, 28.1, 2026-12-05).
-- [x] (default taken, owner may overturn) Keep the ⋮ menu with one item, or a direct star toggle for "Connect automatically"? Proposed: keep the ⋮ as decided; a star is the alternative.
-- [x] (default taken, owner may overturn) Does Settings › Connections keep the pencil and trash in its rows? Proposed: yes, because Home is not shown while monitoring.
+- [x] Keep the ⋮ menu with one item, or a direct star toggle for "Connect automatically"? The ⋮ stays (owner, 2026-12-05, M1).
+- [x] Does Settings › Connections keep the pencil and trash in its rows? No (owner override, 2026-12-05, M2): read-only list.
+- [x] (default taken, owner may overturn) Is the read-only Settings › Connections page still needed? Proposed: yes, for "Not monitored", "In use now", the lost-device hint and "Forget all" (design "Owner decisions pending").
 
 ### Seam
 
@@ -51,42 +54,47 @@ Kotlin acceptance DSL over TestPhones (UI journey: rename and forget from the ro
 
 ### Examples
 
-- confirmed (owner, 2026-12-05): a parent device pairs its first baby device → the connection is saved as "Baby device"; pairing a second → "Baby device 2". The name is stored, not derived from the list position.
+- confirmed (owner, 2026-12-05): a parent device pairs its first baby device that sent no name → the connection is saved as "Baby device"; a second → "Baby device 2". The name is stored, not derived from the list position.
+- confirmed (owner, 2026-12-05, M6): the default name of a new baby connection on the parent is the name the baby device sends ("Nursery"); if it sent none, the first free "Baby device" or "Baby device 2"; a name already in use falls back to the numbered default.
 - confirmed (owner, 2026-12-05): at the end of pairing the parent device offers to rename the new connection; the same default is offered on the baby device.
-- proposed (owner to confirm): "Baby device" is forgotten and "Baby device 2" remains; a new pairing is named "Baby device" (the first free name), not "Baby device 3".
-- proposed (owner to confirm): the end of pairing shows "Name this device" with the stored name in the field and [Done]; leaving the screen without Done keeps the default and loses nothing.
-- proposed (owner to confirm): the baby device saves a parent that sent "Dad's phone" as "Dad's phone"; a parent that sent no name as "Parent device", the next as "Parent device 2"; a parent whose name is already used gets the numbered default.
+- confirmed (owner, 2026-12-05): "Baby device" is forgotten and "Baby device 2" remains; a new pairing is named "Baby device" (the first free name), not "Baby device 3".
+- confirmed (owner, 2026-12-05): the end of pairing shows "Name this device" with the stored name in the field and [Done]; leaving the screen without Done keeps the default and loses nothing.
+- confirmed (owner, 2026-12-05): the baby device saves a parent that sent "Dad's phone" as "Dad's phone"; a parent that sent no name as "Parent device", the next as "Parent device 2"; a parent whose name is already used gets the numbered default.
 
 ### Questions
 
 - [x] Are default names derived from the list index? No: stored at pairing (owner, 2026-12-05).
-- [x] (default taken, owner may overturn) Is the name step shown on the baby device too, before kiosk lock? Proposed: yes.
+- [x] Is the name step shown on the baby device too, before kiosk lock? Yes (owner, 2026-12-05, M3).
 
 ### Seam
 
 Kotlin acceptance DSL over TestPhones (sealed record round trip, names after forgetting) plus a UI journey for the name step.
 
-## Rule: The device name the peer sees is the user's choice
+## Rule: The device name the peer sees is the user's choice, on both roles
 
 ### Examples
 
-- confirmed (owner, 2026-12-05): a parent phone never sends its model name (`Build.MODEL`) as device name.
-- confirmed (owner, 2026-12-05): Settings › This device has "Name of this phone"; empty (the default) sends nothing.
-- proposed (owner to confirm): the parent sets "Mum" and pairs a new baby device → the baby device saves the parent as "Mum".
-- proposed (owner to confirm): the parent leaves the name empty → the baby device saves the parent as "Parent device" and the pairing works exactly as before.
-- proposed (owner to confirm): the parent changes "Mum" to "Anna" after pairing → the baby device still shows "Mum" until its user renames it (the name is sent once, at the first verification); the setting's help text says so.
-- proposed (owner to confirm): the baby device has no "Name of this phone" row, because it sends no name.
+- confirmed (owner, 2026-12-05): a phone never sends its model name (`Build.MODEL`) as device name.
+- confirmed (owner, 2026-12-05, M4, M5): Settings › This device has "Name of this device" on both roles; empty (the default) sends nothing.
+- confirmed (owner, 2026-12-05, M5b): the baby device also sends its own device name to the parent, inside the sealed pairing/verification message like the parent name today; empty means no name, never the model name. This is a protocol change: the core is the source of truth, so the conformance vectors are blessed (design §1b, core slice).
+- confirmed (owner, 2026-12-05, M5b): a baby device named "Nursery" pairs → the parent device saves it as "Nursery".
+- confirmed (owner, 2026-12-05, M5b): a baby device with an empty name, or an old baby device without the field → the parent accepts it and saves "Baby device".
+- confirmed (owner, 2026-12-05): the parent sets "Mum" and pairs a new baby device → the baby device saves the parent as "Mum".
+- confirmed (owner, 2026-12-05): the parent leaves the name empty → the baby device saves the parent as "Parent device" and the pairing works exactly as before.
+- confirmed (owner, 2026-12-05): the parent changes "Mum" to "Anna" after pairing → the baby device still shows "Mum" until its user renames it (the name is sent once, at the first verification); the setting's help text says so.
 - confirmed (failure guard, owner 2026-12-03 for names in general): the device name appears in no log, notification, `toString` or message to a relay.
 
 ### Questions
 
 - [x] Stop sending the phone model? Yes (owner, 2026-12-05).
-- [x] (default taken, owner may overturn) Is the label "Name of this phone" kept, although user copy says "device"? Proposed: keep the owner's label.
-- [x] (default taken, owner may overturn) Is the setting shown on the parent role only? Proposed: yes.
+- [x] Which label? "Name of this device" (owner, 2026-12-05, M4), which also fits user copy.
+- [x] Is the setting shown on the parent role only? No: both roles, and the baby sends its name too (owner, 2026-12-05, M5b).
+- [x] (default taken, owner may overturn) Is the baby name bound into the pairing proof MAC? Proposed: no, it is display data carried like the parent name (design "Owner decisions pending").
+- [x] (default taken, owner may overturn) Is the baby name sent on every proof or only at the first verification? Proposed: both messages carry it, like the parent; the platform stores it only at pairing (design "Owner decisions pending").
 
 ### Seam
 
-Kotlin acceptance DSL over TestPhones (parent with a name, parent with none, baby saved names); a JVM test that `Build.MODEL` is not read; web: Vitest with the in-memory setting.
+Kotlin acceptance DSL over TestPhones (parent with a name, parent with none, baby saved names, a baby with a name); a core vector test for the new field; a JVM test that `Build.MODEL` is not read; web: Vitest with the in-memory setting.
 
 ## Rule: Names are PII and stay off the lock screen
 
@@ -144,15 +152,17 @@ Kotlin acceptance DSL over TestPhones (sealed record round trip, display, date c
 
 ### Examples
 
-- confirmed: parent monitors "Nursery"; pencil and trash on "Grandma's" work; monitoring of "Nursery" continues without interruption.
-- confirmed (owner, 2026-12-05, "keep the locked behaviour"): parent monitors "Nursery"; the pencil on "Nursery" works; its trash opens "In use now. Stop monitoring to forget it." with [Stop monitoring] and [Close] instead of the forget confirmation; Stop opens the existing equal-size stop confirmation; after stopping, the forget confirmation of "Nursery" opens on Home.
+- confirmed (owner, 2026-12-05, M2): parent monitors "Nursery"; the More sheet offers "Rename this connection" (current connection only); renaming keeps monitoring running. No screen offers to rename or forget another connection during the night (Settings is read-only, Home is not shown).
+- confirmed (owner, 2026-12-05, "keep the locked behaviour", M2): parent monitors "Nursery"; its trash on the Home row or in the cap sheet opens "In use now. Stop monitoring to forget it." with [Stop monitoring] and [Close] instead of the forget confirmation; Stop opens the existing equal-size stop confirmation; after stopping, the forget confirmation of "Nursery" opens on Home.
 - proposed (design review, owner to confirm): the trash of the connection in use stays enabled and looks like the others; a greyed icon would give no reason.
 - confirmed (failure): no action in the locked dialog stops monitoring without the stop confirmation.
-- confirmed: Settings › Connections stays reachable while monitoring (today hidden).
+- confirmed: Settings › Connections stays reachable while monitoring, read-only (today hidden).
+- confirmed (owner, 2026-12-05, M2): the monitor offers no forget for the active connection anywhere.
 - confirmed: "Forget all connections" while monitoring → "Stop monitoring first." and nothing is deleted.
 
 ### Questions
 
+- [x] (default taken, owner may overturn) With rename and forget gone from Settings, nothing manages a non-active connection during a night. Proposed: accepted, it follows from the owner's override.
 - [x] Combined "Stop and remove" on the parent? No: a stop as a side effect of cleanup is the missed-alarm path (merged concept).
 
 ### Seam
@@ -165,7 +175,7 @@ Kotlin acceptance DSL over TestPhones.
 
 - confirmed: the baby device is not monitoring; trash on parent B → confirmation → B's pairing and key are deleted.
 - confirmed: the baby device monitors; after kiosk unlock, the trash on any parent device opens "Stop monitoring to forget a parent device." with [Close] and forgets nothing. Forgetting a parent device that is not connected while monitoring comes with `baby-hub-five-parents` (owner, 2026-12-02).
-- confirmed: renaming any parent device is possible at any time after kiosk unlock.
+- confirmed: renaming any parent device is possible at any time after kiosk unlock, in the unlocked parent list (owner, 2026-12-05, M2); no kiosk menu is invented.
 - confirmed (failure): the baby device stopped and forgot B; B received the normal stop notice and shows that the baby device stopped. When B starts again later, the baby device never accepts it; B never shows "Connected" and warns quietly (`quiet-until-first-connection`); its troubleshooter lists the step for a forgotten connection. The baby-side forget dialog says that B is not told (round-2 review C1).
 
 ### Questions
