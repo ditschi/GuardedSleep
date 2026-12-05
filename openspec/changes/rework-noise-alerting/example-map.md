@@ -224,7 +224,7 @@ core (pause unaffected, acknowledgment) and DSL (`listens`).
 
 - confirmed: "Leaving the room after a nap" — the pause ended through quiet at 00:00, noise from 02:00 on: screen and vibration at 02:00, tone at 02:20, audio at 02:22 at step 0 (with 20 s; Q1).
 - confirmed: "Short noise stays gentle" — 15 s of noise: no tone and no audio.
-- confirmed: "Bursts count together" — bursts of 8 s at 02:00, 02:20 and 02:40: the tone plays at 02:44 (20 s loud within 60 s).
+- confirmed: "Bursts count together" — bursts of 8 s at 02:00, 02:22 and 02:44: the tone plays at 02:48 (20 s loud within 60 s). Owner (2026-12-05): gaps of 12 s (02:00, 02:20, 02:40) count as still loud under the 13 s rule, so the example uses gaps above 13 s.
 - confirmed: "Delays never add up" — sound after 30 s inside the window: tone at 02:30, not at 02:50 (the longer of the two applies).
 - confirmed: "Window over" — default window 10 minutes: noise at 10:01 is a normal alert.
 - confirmed: "Only a quiet end opens the window" — a pause ended by End, Undo or the duration in quiet: the next alert is normal.

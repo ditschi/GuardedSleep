@@ -443,8 +443,8 @@ For a window after a pause ended through quiet, a new noise alert SHALL be soft:
 
 #### Scenario: Bursts count together
 
-- **WHEN** inside the window noise comes in bursts of 8 s at 02:00, 02:20 and 02:40
-- **THEN** the tone plays at 02:44, when 20 s of loud time have accumulated within 60 s
+- **WHEN** inside the window noise comes in bursts of 8 s at 02:00, 02:22 and 02:44
+- **THEN** the tone plays at 02:48, when 20 s of loud time have accumulated within 60 s
 
 #### Scenario: Window over
 
