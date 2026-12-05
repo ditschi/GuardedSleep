@@ -32,8 +32,8 @@ Blocked by 0.4 (design D1). Runs before slices 3 and 4.
 
 ## 4. Slice: web follows the core
 
-- [ ] 4.1 Red (Vitest): the two scenarios against `parent-model.ts` with the regenerated WASM types.
-- [ ] 4.2 Green: delete `noise-tracker.ts`; `just test-web`, `just api-check`; commit.
+- [x] 4.1 Red (Vitest): the two scenarios against `parent-model.ts` with the regenerated WASM types.
+- [x] 4.2 Green: delete `noise-tracker.ts`; `just test-web`, `just api-check`; commit.
 
 ## 5. Slice: gain and output
 

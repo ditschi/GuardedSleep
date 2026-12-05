@@ -14,7 +14,6 @@ import type { AlertSink, LinkSnapshot } from "./alert-sink";
 import type { Clock } from "./clock";
 import { durationOf, elapsedAt, type DurationMs, type ElapsedMs } from "../time";
 import type { InboundAudioStats } from "./media-engine";
-import { NoiseTracker } from "./noise-tracker";
 import { QuietSince } from "./quiet-since";
 import { SilenceRequestTracker } from "./silence-request";
 import { SnoozeState } from "./snooze-state";
@@ -81,12 +80,13 @@ export class ParentModel {
   private readonly quiet = new QuietSince();
   private restoredAfterMs: DurationMs | null = null;
 
-  private readonly tracker = new NoiseTracker();
+  /** A noise event runs: set by every non-probe alert, cleared by the core's `noise_ended`. */
+  private eventActive = false;
   private noiseSinceWall: number | null = null;
   private noiseLastWall: number | null = null;
   /**
    * Elapsed time until which a test alert shows. A test is not a noise event: it never enters the
-   * tracker, `lastSound` or the event times (`parent-alerts` "Test alert").
+   * event flag, `lastSound` or the event times (`parent-alerts` "Test alert").
    */
   private testUntilElapsed: ElapsedMs | null = null;
   private remoteLevel = 0;
@@ -131,7 +131,7 @@ export class ParentModel {
     },
     peer_stopped: () => this.sink.notice({ type: "peer_stopped" }),
     alarm_acknowledged: (_e, now) => this.publishLink(now),
-    noise_alert: (e, now) => this.onNoise(e.probe, e.snoozed, now),
+    noise_alert: (e, now) => this.onNoise(e.probe, e.snoozed, e.continued, now),
     peer_heartbeat: (e, now) => {
       this.heartbeatRms = e.rms ?? 0;
       this.heartbeatAt = now;
@@ -155,8 +155,7 @@ export class ParentModel {
     // The discreet style is not offered in the browser, so the delay is never set and the
     // core's escalation event never comes; the browser always plays the child's audio.
     noise_escalated: () => {},
-    // The platform's own tracker still ends events until slice 4 follows the core.
-    noise_ended: () => {},
+    noise_ended: (e) => this.onNoiseEnded(e),
     noise_gate_changed: () => {},
     status: () => {},
     failed: () => {},
@@ -186,7 +185,7 @@ export class ParentModel {
     this.everConnected = false;
     this.peerAbsentSince = null;
     this.restoredAfterMs = null;
-    this.tracker.reset();
+    this.eventActive = false;
     this.noiseSinceWall = null;
     this.noiseLastWall = null;
     this.testUntilElapsed = null;
@@ -285,7 +284,7 @@ export class ParentModel {
     const quietRestarts =
       talk === "ended" &&
       this.phase === "connected" &&
-      !this.tracker.active &&
+      !this.eventActive &&
       !this.quiet.awaitingSummary;
     if (quietRestarts) this.quiet.restart(this.clock.wallMs());
   }
@@ -293,11 +292,9 @@ export class ParentModel {
   onRemoteLevel(rms: number, now: ElapsedMs): void {
     this.remoteLevel = Math.max(rms, this.remoteLevel * DECAY);
     this.remoteAt = now;
-    const threshold = this.threshold();
-    this.tracker.onLevel(now, rms, threshold);
-    if (rms >= threshold) {
+    if (rms >= this.threshold()) {
       this.lastLoudLevelAt = now;
-      if (this.tracker.active) this.noiseLastWall = this.clock.wallMs();
+      if (this.eventActive) this.noiseLastWall = this.clock.wallMs();
     }
     this.publish(now);
   }
@@ -315,7 +312,6 @@ export class ParentModel {
 
   onTick(now: ElapsedMs): void {
     if (now - this.remoteAt > STALE_AUDIO_MS) this.remoteLevel *= DECAY;
-    this.tickNoise(now);
     this.tickTest(now);
     this.quiet.expireGrace(now);
     if (this.listen.expired(now)) {
@@ -327,12 +323,13 @@ export class ParentModel {
     this.publish(now);
   }
 
-  private tickNoise(now: ElapsedMs): void {
-    if (!this.tracker.tick(now)) return;
+  /** The core ended the event: quiet counts from its last loud report, on the core's clock. */
+  private onNoiseEnded(e: EventOf<"noise_ended">): void {
+    this.eventActive = false;
     this.quiet.endedNoise(
       this.phase === "connected",
       this.clock.wallMs(),
-      now - this.tracker.lastLoudAt,
+      e.ended_ms - e.last_loud_ms,
     );
     this.sink.noiseEnded();
   }
@@ -341,14 +338,14 @@ export class ParentModel {
     if (this.testUntilElapsed === null || now < this.testUntilElapsed) return;
     this.testUntilElapsed = null;
     // A real event that started meanwhile owns the notification.
-    if (!this.tracker.active) this.sink.noiseEnded();
+    if (!this.eventActive) this.sink.noiseEnded();
   }
 
   private tickSnooze(now: ElapsedMs): void {
     if (!this.snoozeState.endedAt(now)) return;
     this.effects.snoozeEnded();
     // Noise that is still going at the end of the snooze alerts immediately.
-    if (this.tracker.active && now - this.lastLoudLevelAt < LOUD_RECENT_MS) {
+    if (this.eventActive && now - this.lastLoudLevelAt < LOUD_RECENT_MS) {
       this.effects.muteRemote(false);
       this.sink.noiseAlert("new", false, false);
     }
@@ -398,16 +395,17 @@ export class ParentModel {
     this.testUntilElapsed = elapsedAt(now + TEST_ALERT_MS);
     this.effects.testAlertArrived(this.clock.wallMs());
     this.effects.muteRemote(snoozed && this.listen.mode === "off");
-    this.sink.noiseAlert(this.tracker.active ? "continue" : "new", true, snoozed);
+    this.sink.noiseAlert(this.eventActive ? "continue" : "new", true, snoozed);
   }
 
-  private onNoise(probe: boolean, snoozed: boolean, now: ElapsedMs): void {
+  private onNoise(probe: boolean, snoozed: boolean, continued: boolean, now: ElapsedMs): void {
     if (probe) {
       this.onTest(snoozed, now);
       return;
     }
     const wall = this.clock.wallMs();
-    const kind = this.tracker.onAlert(now);
+    const kind = continued ? "continue" : "new";
+    this.eventActive = true;
     this.lastLoudLevelAt = now;
     if (kind === "new" || this.noiseSinceWall === null) {
       this.noiseSinceWall = wall;
@@ -490,7 +488,7 @@ export class ParentModel {
       level: this.phase === "connected" ? this.meter(now) : 0,
       quietSinceWallMs: this.quiet.wall,
       roomActiveSinceWallMs: this.roomActiveSinceWall,
-      noiseAlertActive: this.tracker.active,
+      noiseAlertActive: this.eventActive,
       listen: this.listen.mode,
       snoozedUntilWallMs: this.snoozeState.untilWall,
       readiness: this.readiness,
@@ -498,10 +496,10 @@ export class ParentModel {
       missed: this.missed,
       restoredAfterMs: this.restoredAfterMs,
       securityWarning: this.security,
-      noiseSinceWallMs: this.tracker.active ? this.noiseSinceWall : null,
+      noiseSinceWallMs: this.eventActive ? this.noiseSinceWall : null,
       lastSound: this.lastSound(),
       ownBatteryPct: this.ownBatteryPct,
-      noiseIsTest: this.testUntilElapsed !== null && !this.tracker.active,
+      noiseIsTest: this.testUntilElapsed !== null && !this.eventActive,
       monitoringSinceElapsedMs: this.monitoringSince,
     };
   }
