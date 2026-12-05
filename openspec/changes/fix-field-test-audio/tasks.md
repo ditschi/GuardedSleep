@@ -20,8 +20,8 @@
 
 ## 4. Android Settings navigation
 
-- [ ] 4.1 Red then green: close the overlay on monitoring end and reset the page. Seam: UI. spec: device-setup/monitoring-ends-under-settings
-- [ ] 4.2 Red then green: Back after the Open-at-start link returns Home; Back inside Settings and from the tone picker unchanged. Seam: UI. spec: device-setup/back-after-the-open-at-start-link, spec: device-setup/back-inside-settings-is-unchanged, spec: device-setup/alarm-tone-picker-returns-to-settings
+- [x] 4.1 Red then green: close the overlay on monitoring end and reset the page. Seam: UI. spec: device-setup/monitoring-ends-under-settings
+- [x] 4.2 Red then green: Back after the Open-at-start link returns Home; Back inside Settings and from the tone picker unchanged. Seam: UI. spec: device-setup/back-after-the-open-at-start-link, spec: device-setup/back-inside-settings-is-unchanged, spec: device-setup/alarm-tone-picker-returns-to-settings
 
 ## 5. Web settings navigation
 

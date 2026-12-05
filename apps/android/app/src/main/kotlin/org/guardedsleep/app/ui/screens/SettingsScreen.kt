@@ -99,6 +99,7 @@ fun SettingsScreen(
     callbacks: SettingsCallbacks,
     buildInfo: BuildInfo = BuildInfo.Preview,
     initialPage: SettingsPage = SettingsPage.ROOT,
+    entryPage: SettingsPage = SettingsPage.ROOT,
     onPageChange: (SettingsPage) -> Unit = {},
 ) {
     var page by rememberSaveable { mutableStateOf(initialPage) }
@@ -108,7 +109,11 @@ fun SettingsScreen(
     }
     val dialogs = remember { SettingsDialogs() }
     // A page goes back to the overview, the overview back to where Settings was opened from.
-    val goBack = { if (page == SettingsPage.ROOT) callbacks.onBack() else goTo(SettingsPage.ROOT) }
+    // A page a link opened Settings on goes back to where the link was, not to the overview.
+    val goBack = {
+        if (page == SettingsPage.ROOT || page == entryPage) callbacks.onBack()
+        else goTo(SettingsPage.ROOT)
+    }
     BackHandler(onBack = goBack)
     ScreenRoot("settings") {
         ScrollColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
