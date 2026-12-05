@@ -20,9 +20,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.guardedsleep.app.alerts.StatusNotifier
+import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.link.MonitorHost
@@ -174,17 +176,15 @@ class MonitorService : Service() {
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { scope = it }
         val controller = platformServices().controller
         val nm = getSystemService(NotificationManager::class.java)
-        if (role == Role.PARENT) {
-            s.launch {
-                controller.parent
-                    .map { it.link }
-                    .distinctUntilChanged { a, b ->
-                        StatusNotifier.parentText(a) == StatusNotifier.parentText(b)
-                    }
-                    .collect { nm.notify(StatusNotifier.ID_STATUS, notifier.build(role, it)) }
+        val hook = platformServices().devSound.takeIf { role == Role.BABY }
+        val link = if (role == Role.PARENT) controller.parent.map { it.link } else flowOf(LinkUi())
+        s.launch {
+            statusUpdates(link, hook?.reminder ?: flowOf(false)).collect {
+                val line = if (it.reminder) reminderLine() else null
+                nm.notify(StatusNotifier.ID_STATUS, notifier.build(role, it.link, line))
             }
         }
-        observeDevSound(role, notifier, s, nm)
+        if (hook != null) sweepHourly(hook, s)
         s.launch {
             controller.app
                 .map { it.monitoring }
@@ -195,20 +195,8 @@ class MonitorService : Service() {
         }
     }
 
-    /** Baby, dev builds: the reminder line follows the switches; retention sweeps hourly. */
-    private fun observeDevSound(
-        role: Role,
-        notifier: StatusNotifier,
-        s: CoroutineScope,
-        nm: NotificationManager,
-    ) {
-        val hook = platformServices().devSound
-        if (role != Role.BABY || hook == null) return
-        s.launch {
-            hook.reminder.collect {
-                nm.notify(StatusNotifier.ID_STATUS, notifier.build(role, LinkUi(), reminderLine()))
-            }
-        }
+    /** Dev builds, baby: retention, cap and export expiry are swept hourly. */
+    private fun sweepHourly(hook: DevSoundHook, s: CoroutineScope) {
         s.launch(Dispatchers.IO) {
             while (true) {
                 runCatching { hook.sweep() }
