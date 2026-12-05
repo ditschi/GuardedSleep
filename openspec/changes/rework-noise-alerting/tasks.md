@@ -32,7 +32,7 @@
 
 ## 4. Android: settings, default, quick switch, chip
 
-- [ ] 4.1 Red: Kotlin acceptance DSL over `TestPhones` for `spec: parent-alerts/default-chosen-in-settings`, `spec: parent-alerts/risky-default-needs-confirmation`, `spec: parent-alerts/state-line-names-the-effect`, `spec: parent-alerts/hint-on-the-monitor-one-tap-to-switch`, `spec: parent-alerts/chip-is-never-folded-failure`, `spec: parent-alerts/two-taps-to-vibrate-only`, `spec: parent-alerts/switch-lasts-for-the-session-failure`, `spec: parent-alerts/back-to-normal-during-an-event`. Show solid red.
+- [x] 4.1 Red: Kotlin acceptance DSL over `TestPhones` for `spec: parent-alerts/default-chosen-in-settings`, `spec: parent-alerts/risky-default-needs-confirmation`, `spec: parent-alerts/state-line-names-the-effect`, `spec: parent-alerts/hint-on-the-monitor-one-tap-to-switch`, `spec: parent-alerts/chip-is-never-folded-failure`, `spec: parent-alerts/two-taps-to-vibrate-only`, `spec: parent-alerts/switch-lasts-for-the-session-failure`, `spec: parent-alerts/back-to-normal-during-an-event`. Show solid red. Red confirmed 2026-12-05 (8e021a21): 8 new tests fail on missing UI nodes, 331 others pass.
 - [ ] 4.2 Green: settings store (parent device only), sheet, chip, monitor hint, Home line; test ids from design.md; copy through new locale keys only. Commit.
 
 ## 5. Android: pause, sequence, output, notifications
