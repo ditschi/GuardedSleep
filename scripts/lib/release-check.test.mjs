@@ -12,12 +12,12 @@ const script = join(root, "scripts", "poc", "release-check.sh");
 // spec: sound-classification/alpha-apk-has-no-model-and-no-sound-library
 // Builds a fake APK (a zip) with the given entries; the check only looks at the listing here
 // (RELEASE_CHECK_LISTING_ONLY), so the entries are empty files.
-function fakeApk(entries) {
+function fakeApk(entries, contents = {}) {
   const dir = mkdtempSync(join(tmpdir(), "release-check-"));
   const stage = join(dir, "stage");
   for (const e of entries) {
     mkdirSync(dirname(join(stage, e)), { recursive: true });
-    writeFileSync(join(stage, e), "x");
+    writeFileSync(join(stage, e), contents[e] ?? "x");
   }
   const apk = join(dir, "fake.apk");
   const zipped = spawnSync("python3", [
@@ -30,10 +30,14 @@ function fakeApk(entries) {
   return apk;
 }
 
-function check(entries) {
+function check(entries, contents = {}, listingOnly = "1") {
   return spawnSync("bash", [script], {
     encoding: "utf8",
-    env: { ...process.env, RELEASE_APK: fakeApk(entries), RELEASE_CHECK_LISTING_ONLY: "1" },
+    env: {
+      ...process.env,
+      RELEASE_APK: fakeApk(entries, contents),
+      RELEASE_CHECK_LISTING_ONLY: listingOnly,
+    },
   });
 }
 
@@ -58,4 +62,42 @@ test("the sound assets folder fails the check", () => {
   const r = check(["classes.dex", "assets/sound/head.json"]);
   assert.notEqual(r.status, 0);
   assert.match(r.stdout, /assets\/sound\//);
+});
+
+test("any file under assets/sound fails the check, whatever the extension", () => {
+  const r = check(["classes.dex", "assets/sound/head.bin"]);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stdout, /assets\/sound\/head\.bin/);
+});
+
+// Full run (dex scan): the listing-only switch is off.
+const dex = (cls) => `dex\n035\0L${cls};\0`;
+// The script reads permissions as UTF-16LE strings from the binary manifest; one allowed name keeps the scan non-empty.
+const manifest = Buffer.from("android.permission.ACCESS_NETWORK_STATE\0", "utf16le");
+
+for (const cls of ["DevSound", "NativeSoundEngine", "DevSoundStore"]) {
+  test(`the ${cls} class in the dex fails the check`, () => {
+    const r = check(
+      ["classes.dex", "AndroidManifest.xml"],
+      {
+        "classes.dex": dex(`org/guardedsleep/app/devsound/${cls}`),
+        "AndroidManifest.xml": manifest,
+      },
+      "",
+    );
+    assert.notEqual(r.status, 0);
+    assert.match(r.stdout, new RegExp(`Lorg/guardedsleep/app/devsound/${cls};`));
+  });
+}
+
+test("the shared DevSoundHook interface in the dex is allowed", () => {
+  const r = check(
+    ["classes.dex", "AndroidManifest.xml"],
+    {
+      "classes.dex": dex("org/guardedsleep/app/devsound/DevSoundHook"),
+      "AndroidManifest.xml": manifest,
+    },
+    "",
+  );
+  assert.equal(r.status, 0, r.stdout + r.stderr);
 });

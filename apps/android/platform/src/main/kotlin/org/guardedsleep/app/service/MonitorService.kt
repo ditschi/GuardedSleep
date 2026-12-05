@@ -178,10 +178,13 @@ class MonitorService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         val hook = platformServices().devSound.takeIf { role == Role.BABY }
         val link = if (role == Role.PARENT) controller.parent.map { it.link } else flowOf(LinkUi())
-        s.launch {
-            statusUpdates(link, hook?.reminder ?: flowOf(false)).collect {
-                val line = if (it.reminder) reminderLine() else null
-                nm.notify(StatusNotifier.ID_STATUS, notifier.build(role, it.link, line))
+        // Release baby builds have no hook and a constant link: nothing to update, as on main.
+        if (role == Role.PARENT || hook != null) {
+            s.launch {
+                statusUpdates(link, hook?.reminder ?: flowOf(false)).collect {
+                    val line = if (it.reminder) reminderLine() else null
+                    nm.notify(StatusNotifier.ID_STATUS, notifier.build(role, it.link, line))
+                }
             }
         }
         if (hook != null) sweepHourly(hook, s)

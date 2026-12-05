@@ -8,7 +8,11 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 APK="${RELEASE_APK:-$ROOT/apps/android/app/build/outputs/apk/release/guardedsleep-release-unsigned.apk}"
-FORBIDDEN=("DebugLaunchActivity" "DebugInjectReceiver" "org.guardedsleep.app.alpha.debug.INJECT_AUDIO")
+# The devsound classes are debug-only. Descriptors end in ";" so the shared hook interface (DevSoundHook,
+# in main) does not match. R8 may rename them, so this is a second line behind the listing rule.
+FORBIDDEN=("DebugLaunchActivity" "DebugInjectReceiver" "org.guardedsleep.app.alpha.debug.INJECT_AUDIO"
+	"Lorg/guardedsleep/app/devsound/DevSound;" "Lorg/guardedsleep/app/devsound/NativeSoundEngine;"
+	"Lorg/guardedsleep/app/devsound/DevSoundStore;")
 
 [[ -f "$APK" ]] || {
 	echo "release-check: $APK not found (run :app:assembleRelease)" >&2

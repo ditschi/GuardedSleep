@@ -19,6 +19,7 @@ import org.guardedsleep.app.fixtures.TestPhonesDriver
 import org.guardedsleep.app.link.Clock
 import org.guardedsleep.app.link.ElapsedMs
 import org.guardedsleep.app.media.PcmSink
+import org.guardedsleep.app.pairing.PairingCipher
 import org.guardedsleep.app.ui.model.Role
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -118,7 +119,7 @@ class DevSoundNeverDelaysAlertTest {
 
                 override fun wallMs() = System.currentTimeMillis()
             }
-        val store = DevSoundStore(File(root, "store"), AesGcmCipher { KEY }, clock)
+        val store = DevSoundStore(File(root, "store"), PlainCipher, clock)
         val worker = QueueWorker("test-devsound")
         toClose += AutoCloseable { worker.close() }
         val dev =
@@ -208,7 +209,15 @@ class DevSoundNeverDelaysAlertTest {
         const val STEP_MS = 250L
         const val QUIET_AT_MS = 40_000L
         const val SCRIPT_MS = 60_000L
-        val KEY = javax.crypto.spec.SecretKeySpec(ByteArray(32) { (it * 7 + 1).toByte() }, "AES")
+        // Card 7 is about timing, not sealing; the AES-GCM store is covered in :platform.
+        val PlainCipher =
+            object : PairingCipher {
+                override fun encrypt(plain: ByteArray) = plain
+
+                override fun decrypt(sealed: ByteArray) = sealed
+
+                override fun deleteKey() = Unit
+            }
         val MUSIC_RESULT =
             SoundResult(
                 topClasses = listOf(ScoredClass("Music", 0.99), ScoredClass("Baby cry", 0.02)),
