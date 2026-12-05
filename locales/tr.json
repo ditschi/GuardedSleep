@@ -885,6 +885,7 @@
         "lineHeadphones": "Uyarılar kulaklıkta çalar",
         "lineUsb": "Uyarılar USB ses üzerinden çalar",
         "lineBluetooth": "Uyarılar Bluetooth üzerinden çalar: {name}",
+        "lineBluetoothUnnamed": "Uyarılar bir Bluetooth cihazında çalar",
         "fallbackHeadphones": "Kulaklık bağlantısı kesildi, uyarılar artık telefon hoparlöründe",
         "fallbackBluetooth": "Bluetooth bağlantısı kesildi, uyarılar artık telefon hoparlöründe"
       }

@@ -18,7 +18,7 @@ sealed interface OutputRoute {
     data object UsbAudio : OutputRoute
 
     /** The device name is for the screen only: it stays out of `toString`, logs and messages. */
-    class Bluetooth(val name: String) : OutputRoute {
+    class Bluetooth(val name: String?) : OutputRoute {
         override fun equals(other: Any?): Boolean = other is Bluetooth && other.name == name
 
         override fun hashCode(): Int = name.hashCode()
@@ -63,7 +63,8 @@ internal object OutputRoutes {
             when (o.type) {
                 in WIRED_TYPES -> return OutputRoute.Headphones
                 in USB_TYPES -> return OutputRoute.UsbAudio
-                in BLUETOOTH_TYPES -> return OutputRoute.Bluetooth(o.name.orEmpty())
+                in BLUETOOTH_TYPES ->
+                    return OutputRoute.Bluetooth(o.name?.takeIf { it.isNotBlank() })
             }
         }
         return OutputRoute.Phone

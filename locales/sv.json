@@ -885,6 +885,7 @@
         "lineHeadphones": "Larm i hörlurarna",
         "lineUsb": "Larm via USB-ljud",
         "lineBluetooth": "Larm via Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Larm via en Bluetooth-enhet",
         "fallbackHeadphones": "Hörlurarna är frånkopplade, larm nu i telefonens högtalare",
         "fallbackBluetooth": "Bluetooth är frånkopplat, larm nu i telefonens högtalare"
       }

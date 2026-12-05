@@ -92,4 +92,14 @@ class OutputRouteTest {
         assertFalse(RouteFallback.BLUETOOTH.name.contains("Kitchen Box"))
         assertEquals(OutputRoute.Bluetooth::class, route::class)
     }
+
+    @Test
+    fun anUnnamedBluetoothDeviceHasNoName() {
+        // No scenario: the requirement text only; the UI shows a generic label for a null name.
+        val blank = OutputRoutes.of(listOf(NamedOutput(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, "  ")))
+        val missing =
+            OutputRoutes.of(listOf(NamedOutput(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, null)))
+        assertEquals(OutputRoute.Bluetooth(null), blank)
+        assertEquals(OutputRoute.Bluetooth(null), missing)
+    }
 }

@@ -885,6 +885,7 @@
         "lineHeadphones": "アラートはヘッドホンで再生",
         "lineUsb": "アラートは USB オーディオで再生",
         "lineBluetooth": "アラートは Bluetooth で再生：{name}",
+        "lineBluetoothUnnamed": "アラートは Bluetooth 機器で再生",
         "fallbackHeadphones": "ヘッドホンが切断されました。アラートは本体スピーカーで再生します",
         "fallbackBluetooth": "Bluetooth が切断されました。アラートは本体スピーカーで再生します"
       }

@@ -889,6 +889,7 @@
         "lineHeadphones": "Alarme über Kopfhörer",
         "lineUsb": "Alarme über USB-Audio",
         "lineBluetooth": "Alarme über Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Alarme über ein Bluetooth-Gerät",
         "fallbackHeadphones": "Kopfhörer getrennt, Alarme jetzt über den Handylautsprecher",
         "fallbackBluetooth": "Bluetooth getrennt, Alarme jetzt über den Handylautsprecher"
       }

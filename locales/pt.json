@@ -885,6 +885,7 @@
         "lineHeadphones": "Alertas nos fones de ouvido",
         "lineUsb": "Alertas no áudio USB",
         "lineBluetooth": "Alertas por Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Alertas em um dispositivo Bluetooth",
         "fallbackHeadphones": "Fones desconectados, alertas agora no alto-falante do telefone",
         "fallbackBluetooth": "Bluetooth desconectado, alertas agora no alto-falante do telefone"
       }

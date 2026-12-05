@@ -14,6 +14,7 @@ import org.junit.runners.Suite
     UiJourneyTest::class,
     AlertSettingJourneyTest::class,
     PauseJourneyTest::class,
+    OutputRouteJourneyTest::class,
     WriterCheckTest::class,
 )
 class JourneySuite {

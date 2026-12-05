@@ -885,6 +885,7 @@
         "lineHeadphones": "Upozornění ve sluchátkách",
         "lineUsb": "Upozornění přes USB audio",
         "lineBluetooth": "Upozornění přes Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Upozornění přes zařízení Bluetooth",
         "fallbackHeadphones": "Sluchátka odpojena, upozornění nyní v reproduktoru telefonu",
         "fallbackBluetooth": "Bluetooth odpojen, upozornění nyní v reproduktoru telefonu"
       }

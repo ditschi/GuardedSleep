@@ -885,6 +885,7 @@
         "lineHeadphones": "Peringatan lewat headphone",
         "lineUsb": "Peringatan lewat audio USB",
         "lineBluetooth": "Peringatan lewat Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Peringatan lewat perangkat Bluetooth",
         "fallbackHeadphones": "Headphone terputus, peringatan kini lewat speaker ponsel",
         "fallbackBluetooth": "Bluetooth terputus, peringatan kini lewat speaker ponsel"
       }

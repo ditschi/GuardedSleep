@@ -56,7 +56,9 @@ private fun routeLine(route: OutputRouteUi): String? =
         OutputRouteUi.Headphones -> stringResource(R.string.native_ui_output_line_headphones)
         OutputRouteUi.UsbAudio -> stringResource(R.string.native_ui_output_line_usb)
         is OutputRouteUi.Bluetooth ->
-            stringResource(R.string.native_ui_output_line_bluetooth, route.name)
+            // A device without a name gets the generic label, never an empty name.
+            route.name?.let { stringResource(R.string.native_ui_output_line_bluetooth, it) }
+                ?: stringResource(R.string.native_ui_output_line_bluetooth_unnamed)
     }
 
 private fun fallbackRes(fallback: RouteFallbackUi): Int =

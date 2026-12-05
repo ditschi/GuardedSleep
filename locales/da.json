@@ -885,6 +885,7 @@
         "lineHeadphones": "Alarmer i hovedtelefonerne",
         "lineUsb": "Alarmer via USB-lyd",
         "lineBluetooth": "Alarmer via Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Alarmer via en Bluetooth-enhed",
         "fallbackHeadphones": "Hovedtelefoner afbrudt, alarmer nu i telefonens højttaler",
         "fallbackBluetooth": "Bluetooth afbrudt, alarmer nu i telefonens højttaler"
       }

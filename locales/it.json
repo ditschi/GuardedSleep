@@ -885,6 +885,7 @@
         "lineHeadphones": "Avvisi sulle cuffie",
         "lineUsb": "Avvisi sull'audio USB",
         "lineBluetooth": "Avvisi su Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Avvisi su un dispositivo Bluetooth",
         "fallbackHeadphones": "Cuffie scollegate, avvisi ora sull'altoparlante del telefono",
         "fallbackBluetooth": "Bluetooth scollegato, avvisi ora sull'altoparlante del telefono"
       }

@@ -885,6 +885,7 @@
         "lineHeadphones": "警报将通过耳机播放",
         "lineUsb": "警报将通过 USB 音频播放",
         "lineBluetooth": "警报将通过蓝牙播放：{name}",
+        "lineBluetoothUnnamed": "警报将通过蓝牙设备播放",
         "fallbackHeadphones": "耳机已断开，警报现在通过手机扬声器播放",
         "fallbackBluetooth": "蓝牙已断开，警报现在通过手机扬声器播放"
       }

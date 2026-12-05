@@ -899,6 +899,7 @@
         "lineHeadphones": "Alerts on headphones",
         "lineUsb": "Alerts on USB audio",
         "lineBluetooth": "Alerts on Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Alerts on a Bluetooth device",
         "fallbackHeadphones": "Headphones disconnected, alerts now on the phone speaker",
         "fallbackBluetooth": "Bluetooth disconnected, alerts now on the phone speaker"
       }

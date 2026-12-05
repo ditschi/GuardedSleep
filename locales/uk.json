@@ -885,6 +885,7 @@
         "lineHeadphones": "Сповіщення звучать у навушниках",
         "lineUsb": "Сповіщення звучать через USB-аудіо",
         "lineBluetooth": "Сповіщення звучать через Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Сповіщення звучать на пристрої Bluetooth",
         "fallbackHeadphones": "Навушники відключено, сповіщення тепер у динаміку телефона",
         "fallbackBluetooth": "Bluetooth відключено, сповіщення тепер у динаміку телефона"
       }

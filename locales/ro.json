@@ -885,6 +885,7 @@
         "lineHeadphones": "Alerte în căști",
         "lineUsb": "Alerte prin audio USB",
         "lineBluetooth": "Alerte prin Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Alerte pe un dispozitiv Bluetooth",
         "fallbackHeadphones": "Căști deconectate, alertele sunt acum pe difuzorul telefonului",
         "fallbackBluetooth": "Bluetooth deconectat, alertele sunt acum pe difuzorul telefonului"
       }

@@ -885,6 +885,7 @@
         "lineHeadphones": "Alerty w słuchawkach",
         "lineUsb": "Alerty przez audio USB",
         "lineBluetooth": "Alerty przez Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Alerty przez urządzenie Bluetooth",
         "fallbackHeadphones": "Słuchawki odłączone, alerty teraz w głośniku telefonu",
         "fallbackBluetooth": "Bluetooth odłączony, alerty teraz w głośniku telefonu"
       }

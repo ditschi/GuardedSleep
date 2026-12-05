@@ -14,7 +14,7 @@ sealed interface OutputRouteUi {
     data object UsbAudio : OutputRouteUi
 
     /** The device name is for the screen only: `toString` leaves it out, so no log can take it. */
-    class Bluetooth(val name: String) : OutputRouteUi {
+    class Bluetooth(val name: String?) : OutputRouteUi {
         override fun equals(other: Any?): Boolean = other is Bluetooth && other.name == name
 
         override fun hashCode(): Int = name.hashCode()
