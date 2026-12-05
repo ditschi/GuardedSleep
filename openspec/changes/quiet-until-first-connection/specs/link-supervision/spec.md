@@ -4,7 +4,7 @@
 
 ### Requirement: Escalation levels
 
-While not connected, the core SHALL emit an escalation level from `now − last_alive`: level 0 from 0 s, level 1 from 20 s, level 2 from `alarm_after_ms` (default 60 s) with the `link_lost` alarm, and level 3 from 180 s. Before the link has been connected once since monitoring started, it SHALL emit level 1 at most and, as a separate event that does not raise the level, a reminder at `alarm_after_ms` and every 5 minutes. Platforms SHALL only map the emitted level to feedback.
+While not connected, the core SHALL emit an escalation level from `now − last_alive`: level 0 from 0 s, level 1 from 20 s, level 2 from `alarm_after_ms` (default 60 s) with the `link_lost` alarm, and level 3 from 180 s. Before the link has been connected once since monitoring started, it SHALL emit level 1 at most and run the not-connected chain instead. Platforms SHALL only map the emitted level to feedback.
 
 #### Scenario: Short outage
 
@@ -23,13 +23,13 @@ While not connected, the core SHALL emit an escalation level from `now − last_
 
 #### Scenario: Baby device not started
 
-- **WHEN** dad starts monitoring at 20:00 and the baby device is not started
-- **THEN** the core emits level 1 at 20:00:20, a reminder at 20:01:00, 20:06:00 and 20:11:00, and never level 2 or 3
+- **WHEN** dad starts monitoring at 20:00:00 and the baby device is not started
+- **THEN** the core emits level 1 at 20:00:20, soft chain tones at 20:00:15, 20:00:30, 20:00:45, 20:01:00, 20:01:15, 20:01:30, 20:01:45 and 20:02:00, then at 20:02:30, 20:03:00, 20:03:30, 20:04:00 and 20:04:30, the urgent tone with the prompt at 20:05:00, and never level 2 or 3
 
 #### Scenario: Connected later
 
 - **WHEN** the baby device starts at 20:07 after dad started monitoring at 20:00
-- **THEN** the link connects and the reminders end
+- **THEN** the link connects and the chain ends
 
 #### Scenario: Mum loses the connection after connecting
 
@@ -37,6 +37,34 @@ While not connected, the core SHALL emit an escalation level from `now − last_
 - **THEN** level 1 follows at 23:00:20, level 2 at 23:01:00 and level 3 at 23:03:00
 
 ## ADDED Requirements
+
+### Requirement: Not-connected chain
+
+Before the link has been connected once since monitoring started, the core SHALL emit, without raising the level, soft tones every 15 s from 15 s to 120 s and every 30 s from 150 s to 270 s, and at 300 s an urgent tone with a prompt, measured from the run start or the last "Keep trying". A time jump SHALL yield one catch-up event, not a burst. "Keep trying" SHALL restart the chain and SHALL NOT touch the transport.
+
+#### Scenario: Keep trying restarts the chain
+
+- **WHEN** the prompt is shown at 20:05:00 and the user taps "Keep trying" at 20:05:20
+- **THEN** the core emits soft chain tones at 20:05:35 and 20:05:50 and the urgent tone with the prompt at 20:10:20, and the transport attempt is unchanged
+
+#### Scenario: Doze jump in the chain
+
+- **WHEN** the device sleeps from 20:00:10 to 20:30:10 with no connection
+- **THEN** the core emits one catch-up event on wake-up and the next one at the next slot after now, not one event per missed slot
+
+#### Scenario: Stale prompt after connecting
+
+- **WHEN** the link connects at 20:05:10 and the user taps "Keep trying" on the old prompt at 20:05:12
+- **THEN** the core ignores the command and the link stays connected
+
+### Requirement: Connected chime
+
+When the link becomes connected, the core SHALL emit one connected-chime event after the persist-connected action and with the connected state.
+
+#### Scenario: Chime on connection
+
+- **WHEN** the link is proven and alive at 20:07
+- **THEN** the core emits the persist-connected action, then the connected state and the connected-chime event, once
 
 ### Requirement: Connected since this start survives a restart
 
