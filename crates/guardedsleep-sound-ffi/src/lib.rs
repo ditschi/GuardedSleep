@@ -247,4 +247,93 @@ mod tests {
         let p = got.expect("one period");
         assert!(p.start_ms <= 8_000 && p.end_ms > p.start_ms && !p.capped);
     }
+
+    #[test]
+    fn fnv1a_matches_the_published_vectors() {
+        assert_eq!(fnv1a(b""), 0xcbf2_9ce4_8422_2325);
+        assert_eq!(fnv1a(b"a"), 0xaf63_dc4c_8601_ec8c);
+        assert_eq!(fnv1a(b"foobar"), 0x8594_4171_f739_67e8);
+    }
+
+    #[test]
+    fn pairs_keeps_names_scores_and_order() {
+        let got = pairs([("b".to_string(), 0.5), ("a".to_string(), 0.25)]);
+        assert_eq!(
+            got,
+            vec![
+                LabelScore {
+                    label: "b".into(),
+                    score: 0.5
+                },
+                LabelScore {
+                    label: "a".into(),
+                    score: 0.25
+                },
+            ]
+        );
+        assert!(pairs(Vec::new()).is_empty());
+    }
+
+    #[test]
+    fn errors_name_their_kind_and_reason() {
+        assert_eq!(
+            SoundError::Model { reason: "x".into() }.to_string(),
+            "model: x"
+        );
+        assert_eq!(
+            SoundError::Labels { reason: "x".into() }.to_string(),
+            "labels: x"
+        );
+        assert_eq!(
+            SoundError::Head { reason: "x".into() }.to_string(),
+            "head: x"
+        );
+        assert_eq!(
+            SoundError::Audio { reason: "x".into() }.to_string(),
+            "audio: x"
+        );
+        assert_eq!(SoundError::Internal.to_string(), "internal error");
+    }
+
+    /// Loud samples every 100 ms from `from` to `to`, then quiet ones until the gate releases;
+    /// returns the first period.
+    fn first_period(c: &SoundCollector, from: u64, to: u64) -> Option<Period> {
+        let loud = (from..=to).step_by(100).map(|t| (t, 0.5));
+        let quiet = (to + 100..=to + 4_000).step_by(100).map(|t| (t, 0.01));
+        loud.chain(quiet).find_map(|(t, rms)| c.sample(t, rms))
+    }
+
+    #[test]
+    fn set_params_reaches_the_collector() {
+        // With a 60 s hold nothing fires within 2 s of noise; the shortened hold does.
+        let c = SoundCollector::new(0.2, 60_000);
+        assert_eq!(first_period(&c, 10_000, 12_000), None);
+        let c = SoundCollector::new(0.2, 60_000);
+        c.set_params(0.2, 500);
+        let p = first_period(&c, 10_000, 12_000).expect("period under the new hold");
+        assert_eq!(p.start_ms, 8_000);
+        // A raised threshold makes the same noise quiet.
+        let c = SoundCollector::new(0.2, 500);
+        c.set_params(0.9, 500);
+        assert_eq!(first_period(&c, 10_000, 12_000), None);
+    }
+
+    #[test]
+    fn pause_reaches_the_collector() {
+        let c = SoundCollector::new(0.2, 500);
+        c.pause(true, 10_000);
+        assert_eq!(c.sample(10_100, 0.5), None);
+        assert_eq!(
+            first_period(&c, 10_100, 12_000),
+            None,
+            "paused collector gets nothing"
+        );
+        // Ending the pause restarts the hold, so the stretch begins with the first sample after.
+        let c = SoundCollector::new(0.2, 500);
+        c.sample(10_000, 0.5);
+        c.pause(true, 10_050);
+        c.pause(false, 10_060);
+        let p = first_period(&c, 10_100, 11_000).expect("period after the pause");
+        assert_eq!(p.start_ms, 8_100);
+    }
 }

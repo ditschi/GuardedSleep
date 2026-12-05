@@ -314,3 +314,87 @@ fn a_period_open_across_a_pause_is_released_two_seconds_after_the_pause_ends() {
         vec![(t0 + 22_000, period(t0 - LEAD_IN, t0 + 22_000, LOUD, false))]
     );
 }
+
+/// Continues a loud stretch to 11 s, then feeds quiet until the gate releases; the one period.
+fn finish_after(c: &mut Collector, loud_from: u64) -> Period {
+    assert!(feed(c, loud_from, 11_000, LOUD).is_empty());
+    let done = feed(c, 11_100, 15_000, QUIET);
+    assert_eq!(done.len(), 1, "exactly one period: {done:?}");
+    done[0].1
+}
+
+#[test]
+fn unpausing_a_collector_that_was_not_paused_keeps_the_hold() {
+    let mut c = collector(500);
+    assert!(feed(&mut c, 10_000, 10_400, LOUD).is_empty());
+    c.pause(false, 10_450);
+    // The stretch began at 10 s and fired at 10.5 s; the lead-in is 2 s.
+    assert_eq!(finish_after(&mut c, 10_500).start_ms, 8_000);
+}
+
+#[test]
+fn the_end_of_a_pause_restarts_the_hold() {
+    let mut c = collector(500);
+    assert!(feed(&mut c, 10_000, 10_400, LOUD).is_empty());
+    c.pause(true, 10_450);
+    assert_eq!(c.sample(10_460, 0.9), None, "paused: fed nothing");
+    c.pause(false, 10_470);
+    let p = finish_after(&mut c, 10_500);
+    // The stretch starts over with the first loud sample after the pause (10.5 s).
+    assert_eq!(p.start_ms, 8_500);
+    assert!(
+        p.peak_rms < 0.9,
+        "the sample during the pause is not counted"
+    );
+}
+
+#[test]
+fn peak_ignores_samples_older_than_the_keep_window() {
+    // Loud for over two minutes before the gate fires (hold 125 s). One sample per second keeps
+    // the core's bounded window long enough to cover the hold.
+    let mut c = collector(125_000);
+    let mut done = Vec::new();
+    for t in (10_000..=135_000u64).step_by(1_000) {
+        let rms = match t {
+            10_000 => 0.9,
+            // Exactly 120 s before the firing sample at 135 s: still counted.
+            15_000 => 0.7,
+            _ => 0.3,
+        };
+        done.extend(c.sample(t, rms).map(|p| (t, p)));
+    }
+    let [(at, p)] = done[..] else {
+        panic!("one capped period expected: {done:?}")
+    };
+    assert_eq!(at, 135_000);
+    assert_eq!(p.start_ms, 8_000);
+    // The 0.9 sample from 10 s is older than 120 s and gone; the 0.7 at the boundary stays.
+    assert!((p.peak_rms - 0.7).abs() < 1e-12, "peak {}", p.peak_rms);
+}
+
+#[test]
+fn peak_includes_recent_samples_before_the_gate_fires() {
+    let mut c = collector(5_000);
+    let mut done = Vec::new();
+    for t in (10_000..=20_000u64).step_by(100) {
+        let rms = if t == 12_000 { 0.8 } else { 0.3 };
+        done.extend(c.sample(t, rms).map(|p| (t, p)));
+    }
+    done.extend(feed(&mut c, 20_100, 24_000, QUIET));
+    let [(_, p)] = done[..] else {
+        panic!("one period expected: {done:?}")
+    };
+    assert!((p.peak_rms - 0.8).abs() < 1e-12, "peak {}", p.peak_rms);
+}
+
+#[test]
+fn a_long_loud_stretch_is_cut_exactly_at_the_cap() {
+    let mut c = collector(500);
+    let done = feed(&mut c, 10_000, 60_000, LOUD);
+    let [(at, p)] = done[..] else {
+        panic!("one capped period, then silence until quiet: {done:?}")
+    };
+    // The gate fires at 10.5 s; the snippet starts 2 s before the stretch (8 s), ends 30 s later.
+    assert_eq!((p.start_ms, p.end_ms, p.capped), (8_000, 8_000 + CAP, true));
+    assert_eq!(at, 8_000 + CAP, "emitted at the cap, not before or after");
+}

@@ -70,3 +70,38 @@ pub fn resample(samples: &[f32], from_hz: u32, to_hz: u32) -> Vec<f32> {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gcd_is_the_greatest_common_divisor() {
+        assert_eq!(gcd(48_000, 16_000), 16_000);
+        assert_eq!(gcd(44_100, 16_000), 100);
+        assert_eq!(gcd(12, 18), 6);
+        assert_eq!(gcd(18, 12), 6);
+        assert_eq!(gcd(7, 0), 7);
+        assert_eq!(gcd(0, 5), 5);
+        assert_eq!(gcd(13, 7), 1);
+    }
+
+    #[test]
+    fn sinc_has_its_zeros_at_the_integers() {
+        assert_eq!(sinc(0.0), 1.0);
+        assert!(sinc(1.0).abs() < 1e-12 && sinc(-2.0).abs() < 1e-12);
+        assert!((sinc(0.5) - 2.0 / PI).abs() < 1e-12);
+        assert!((sinc(-0.5) - sinc(0.5)).abs() < 1e-15);
+        assert!((sinc(1.5) + 2.0 / (3.0 * PI)).abs() < 1e-12);
+    }
+
+    #[test]
+    fn blackman_is_a_symmetric_bell() {
+        assert!(blackman(-1.0).abs() < 1e-12 && blackman(1.0).abs() < 1e-12);
+        assert!((blackman(0.0) - 1.0).abs() < 1e-12);
+        // 0.42 - 0.5 cos(pi/2) + 0.08 cos(pi) = 0.34
+        assert!((blackman(-0.5) - 0.34).abs() < 1e-12);
+        assert!((blackman(0.5) - blackman(-0.5)).abs() < 1e-12);
+        assert!(blackman(0.25) > blackman(0.5) && blackman(0.0) > blackman(0.25));
+    }
+}
