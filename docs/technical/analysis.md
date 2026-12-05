@@ -599,7 +599,7 @@ This requires:
 | Key rotation                        | 2     | Pairing key valid until manual re-pair                                          |
 | Multi-parent (max 4 parents / baby) | 2     | MVP is 1:1 only; Phase 2 adds parents with same QR add-device flow              |
 | Remote pairing (invite code)        | 2     | Physical QR pairing only in Phase 1                                             |
-| Video monitoring                    | 3+    | Future feature                                                                  |
+| Video monitoring                    | –     | Continuous feed `REJECTED`, video on alert `IDEA` (2026-12-05)                  |
 | Sound categorization (ML)           | 3+    | Future feature                                                                  |
 | Multi-language (i18n)               | 1     | en/de/fr/es from Phase 1 (owner decision 2026-10-19; supersedes "English only") |
 
@@ -738,7 +738,7 @@ Google Play prohibits apps from linking to external payment/donation platforms. 
 │                  Remote pairing via invite code               │
 │                  i18n, PWA desktop fallback                   │
 │                                                              │
-│  Phase 3 adds:   Video monitoring, Sound categorization (ML) │
+│  Phase 3 adds:   Sound categorization (ML)                   │
 │                  Advanced cluster management                  │
 │                                                              │
 └──────────────────────────────────────────────────────────────┘

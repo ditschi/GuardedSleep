@@ -63,6 +63,8 @@ Before building GuardedSleep, we must understand what already exists, what probl
 - Privacy concerns: always-connected cameras in children's bedrooms
 - GuardedSleep cannot compete on hardware features but can compete on privacy, cost (free), and transparency
 
+Sensor mats, wearables and radar systems, and how GuardedSleep might take in their alarms: [accessory-integration.md](accessory-integration.md).
+
 ## GuardedSleep Differentiators (USP)
 
 | Differentiator                              | vs. Commercial Apps                     | vs. OSS Projects                                  | vs. Hardware                      |

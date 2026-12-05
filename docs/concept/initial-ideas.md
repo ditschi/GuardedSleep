@@ -34,9 +34,9 @@ A mobile-friendly, cross-OS app (Android, iOS phones/tablets, optionally PC) tha
 
 ### Future Ideas
 
-- Video support with movement detection
-- High movement enables transmission of image + wakes parent screen
-- Frame rate and resolution configurable to save data
+- ~~Video support with movement detection~~ (2026-12-05: audio only for now; a continuous feed is `REJECTED`, video on alert is an `IDEA`, see [why-guardedsleep.md](why-guardedsleep.md#why-audio-only-no-video))
+- ~~High movement enables transmission of image + wakes parent screen~~
+- ~~Frame rate and resolution configurable to save data~~
 - Multiple children and multiple parents support
 - Local sound categorization (cry, cough, breathing patterns)
 

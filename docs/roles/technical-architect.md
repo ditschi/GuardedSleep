@@ -11,7 +11,7 @@ The Technical Architect evaluates whether proposed features and designs are tech
 - Assess maintainability and long-term sustainability of architecture choices
 - Identify platform-specific limitations and risks (especially iOS restrictions)
 - Estimate relative complexity and effort of different approaches
-- Ensure architecture supports future extensibility (multi-device, video, etc.)
+- Ensure architecture supports future extensibility (multi-device, offline LAN, etc.)
 - Validate that proposed solutions work within the project's constraints
 
 ## Key Questions
@@ -21,7 +21,7 @@ When reviewing any proposal, the Technical Architect asks:
 1. **Is this technically feasible across all target platforms?** Android, iOS, and optionally desktop.
 2. **What are the platform-specific limitations?** Especially iOS background execution, PWA restrictions.
 3. **How complex is this to implement and maintain?** By a small team or single developer.
-4. **Does this scale to the future vision?** Multi-device, video support, etc.
+4. **Does this scale to the future vision?** Multi-device, offline LAN, etc.
 5. **What dependencies does this introduce?** External libraries, services, infrastructure.
 6. **Can this be tested without Apple hardware?** Critical constraint for this project.
 7. **Is there a simpler approach that achieves 80% of the value?** Avoid over-engineering.

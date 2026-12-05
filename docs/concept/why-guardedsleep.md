@@ -13,27 +13,48 @@ Each benefit is tagged **built** (in a spec today), **decided** (in an active ch
 
 ## At a glance
 
-| What parents need                | Phone call               | Baby monitor (DECT/radio) | GuardedSleep                             |
-| -------------------------------- | ------------------------ | ------------------------- | ---------------------------------------- |
-| Notice noise without listening   | ✗ headset all evening    | ✓                         | ✓ vibration, screen, level meter         |
-| Know when the connection is lost | ✗ sounds like silence    | ~ beep when out of range  | ✓ escalating alarm, missed-noise report  |
-| Distance                         | unlimited                | ✗ a few rooms             | ✓ unlimited over the internet            |
-| Works without internet           | ✗                        | ✓                         | ✓ local Wi-Fi (planned for alpha)        |
-| Alerts through silent mode / DND | ✗                        | – own device              | ✓                                        |
-| Silent next to the child         | ✗ rings, two-way audio   | ✓                         | ✓ one-way, never makes a sound           |
-| Check before you leave the room  | ✗                        | ~                         | ✓ test alert, battery, mic check         |
-| Your phone stays free            | ✗ line busy              | ✓                         | ✓                                        |
-| Extra hardware                   | none                     | ✗ two devices to charge   | none, an old phone will do               |
-| Mobile data                      | continuous stream        | –                         | audio only on noise                      |
-| Setup                            | ✓ none                   | ✓ switch on               | install twice, scan a QR code            |
-| Talk back to the child           | ✓                        | often ✓                   | ✗ (Phase 2)                              |
-| Privacy                          | depends on the messenger | radio can be overheard    | end-to-end encrypted, no server hears it |
+| What parents need                | Phone call               | Baby monitor (DECT/radio) | GuardedSleep                                         |
+| -------------------------------- | ------------------------ | ------------------------- | ---------------------------------------------------- |
+| Notice noise without listening   | ✗ headset all evening    | ✓                         | ✓ vibration, screen, level meter                     |
+| Know when the connection is lost | ✗ sounds like silence    | ~ beep when out of range  | ✓ escalating alarm, missed-noise report              |
+| Distance                         | unlimited                | ✗ a few rooms             | ✓ unlimited over the internet                        |
+| Works without internet           | ✗                        | ✓                         | ✓ local Wi-Fi (planned for alpha)                    |
+| Alerts through silent mode / DND | ✗                        | – own device              | ✓                                                    |
+| Silent next to the child         | ✗ rings, two-way audio   | ✓                         | ✓ silent unless you talk back (decided)              |
+| Check before you leave the room  | ✗                        | ~                         | ✓ test alert, battery, mic check                     |
+| Your phone stays free            | ✗ line busy              | ✓                         | ✓                                                    |
+| Extra hardware                   | none                     | ✗ two devices to charge   | none, an old phone will do                           |
+| Mobile data                      | continuous stream        | –                         | audio only on noise                                  |
+| Setup                            | ✓ none                   | ✓ switch on               | install twice, scan a QR code                        |
+| See the child                    | ✗ (✓ on a video call)    | ✓ camera models           | ✗ audio only, [on purpose](#why-audio-only-no-video) |
+| Talk back to the child           | ✓                        | often ✓                   | ~ push-to-talk (decided, alpha)                      |
+| Privacy                          | depends on the messenger | radio can be overheard    | end-to-end encrypted, no server hears it             |
 
 ✓ yes · ~ partly · ✗ no · – not applicable. Details and the honest downsides follow below.
 
 ## The core difference
 
 A call is a **pipe**: it carries sound for as long as it lasts, and the parent has to listen to know anything. A dedicated monitor is a watcher, but **tied to a radio range and to extra hardware**. GuardedSleep is a watcher that runs on the phones you already carry and **reaches as far as the internet does**: the baby unit decides when something happens and tells the parent, and it also tells the parent when it can no longer watch.
+
+## Why audio only, no video
+
+> STATUS: DECIDED for the current product (owner, 2026-12-05). A continuous video feed is `REJECTED`; video as part of an alert is an `IDEA` for later ([backlog](../backlog.md)).
+
+Today GuardedSleep transmits sound and alerts, no camera picture. This is a product decision, not a missing feature.
+
+- **It is built for being out.** Its main use is the evening away from the cot: a dinner, a party, a wedding, the neighbours' garden. A parent who keeps looking at a live picture of their sleeping child is half absent, and the people they are talking to feel it. A phone that stays in the pocket until it matters lets the evening stay an evening.
+- **A picture distracts for nothing.** A video feed shows every movement, and most movements mean nothing: the child turns over, stretches, settles again. Each one catches the eye and asks "is everything all right?", so the parent never switches off. Sound that crosses a threshold is a much better signal for "you need to go now".
+- **The goal is to be needed, not to watch.** GuardedSleep should tell you when you have to act, and otherwise leave you alone. You can talk to people undisturbed and enjoy the evening, and you are still there for your child as soon as it needs you. Link supervision (A2) makes the quiet trustworthy: silence means quiet, not a lost connection.
+
+- **A phone camera does not see in the dark.** GuardedSleep runs on the phone you already own, and the child sleeps in a dark room. Video baby monitors use an infrared camera with an infrared light that gives a usable black-and-white picture in darkness. A normal phone camera usually filters infrared out and needs visible light, which is exactly what a sleeping child must not get. A video feature would therefore show a dark, noisy picture on most phones, or need extra hardware, which contradicts "no device to buy".
+
+Side effects that point the same way: no camera pointed into the child's room, much less mobile data and battery than a video stream, and a smaller attack surface. They support the decision, but they are not the reason for it.
+
+**If video comes later**, then only as an extra on an alert, never as a feed to watch: when the baby unit detects that the child is awake, the alert carries a picture next to the sound, so in a real moment of need the parent sees and hears what is happening, and the rest of the evening stays undisturbed. Whether that is worth building depends on the darkness problem above; it is an `IDEA` without a target ([backlog](../backlog.md), "platforms").
+
+Using the camera only on the baby unit, to notice a lot of movement without sending any picture, is a separate idea that still needs evaluation ([backlog](../backlog.md), "later product ideas").
+
+Parents who want to see their child sleep are better served by a camera monitor (see "Where the alternatives are still better").
 
 ## A. Compared with a phone call
 
@@ -58,7 +79,7 @@ The most important safety argument.
 ### A4. The baby phone never makes a sound
 
 - **Call:** the baby phone still rings for a second call and plays message tones, and the call is two-way: your voice, the party or the TV around you can come out of the phone next to the child.
-- **GuardedSleep:** audio flows only from baby to parent. The baby unit never plays audio, vibrates or lights up (**built**, [audio-monitoring](../../openspec/specs/audio-monitoring/spec.md)). It sets a Do Not Disturb rule while monitoring and tells the parent if it is still not silent (**built**).
+- **GuardedSleep:** audio flows only from baby to parent. The baby unit never plays audio, vibrates or lights up (**built**, [audio-monitoring](../../openspec/specs/audio-monitoring/spec.md)). It sets a Do Not Disturb rule while monitoring and tells the parent if it is still not silent (**built**). The one planned exception is talk-back: while a parent holds the talk button, the baby unit plays their voice; it can be switched off on the baby unit (**decided**, `add-talk-back`, target alpha).
 
 ### A5. You can trust the setup before you leave the room
 
@@ -119,7 +140,8 @@ Honest positioning matters for trust:
 - **Single-purpose reliability (hardware):** a dedicated monitor is not affected by phone battery-saving, OS updates, other apps or a phone you need for something else. GuardedSleep has to prove that on the emulator gate and on real hardware before families rely on it.
 - **Internet dependency at distance:** beyond the local network GuardedSleep needs mobile coverage or internet on both phones and a reachable signaling server. A radio monitor needs neither, within its range.
 - **Platform reach:** the native client is Android only; iPhones use the web client until iOS (`DEFERRED`, Phase 2).
-- **Talk-back and extras:** calls and many monitors let you speak to the child (`DEFERRED`, Phase 2); some monitors add a nightlight or a thermometer (**idea**).
+- **Talk-back and extras:** a call is full duplex; GuardedSleep plans only half-duplex push-to-talk of up to 30 s per press, which the baby unit can switch off (**decided**, `add-talk-back`, target alpha). Some monitors add a nightlight or a thermometer (**idea**).
+- **Seeing the child (camera monitors, video calls):** GuardedSleep shows no picture today, by design ([why](#why-audio-only-no-video)). If watching the child sleep is what you want, a camera monitor does that.
 - **Maturity:** GuardedSleep is alpha and not yet tested with real families.
 
 ## Message for the store listing and website (draft)
