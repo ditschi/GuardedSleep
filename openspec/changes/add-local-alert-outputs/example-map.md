@@ -5,7 +5,9 @@ internet only over HTTPS/TLS with a warning; payload = event type, time, level a
 counts as local; the parent can trust a certificate (the feature is for experienced users, who are
 expected to know what they do). All proposals in the questions were accepted by the owner on 2026-12-05 (retry 3 tries
 0/5/15 s, queue 50, level 0–100, UTC ISO 8601, random install id, steps only, whole URL secret,
-hint on the first failed alert event, warning per new host); the examples follow them. -->
+hint on the first failed alert event, warning per new host); the examples follow them.
+The Critical Reviewer and Security/Privacy Architect reviews (2026-12-05) added the examples marked
+`proposed (review)`; they await the owner's confirmation (design.md, "Review findings"). -->
 
 ## Rule: An output never delays, replaces or weakens the parent's own alert.
 
@@ -13,7 +15,8 @@ hint on the first failed alert event, warning per new host); the examples follow
 
 - confirmed: Webhook at `http://192.168.1.20:8123/api/webhook/gs` does not answer (timeout). A noise alert starts at t = 0: screen, vibration and warning tone start at t = 0 exactly as without an output; the send is given up after 3 tries (t ≈ 0, 5 s, 15 s). (owner, 2026-12-05)
 - confirmed: MQTT broker unreachable for the whole night: every alert behaves as specified in `parent-alerts`; no output failure ever raises an alarm, vibration or sound. (owner, 2026-12-05)
-- confirmed (failure): 200 events queue up while the broker is down (a long night with many steps): the queue keeps at most 50 events, drops the oldest, and the alert timing is unchanged. (owner, 2026-12-05)
+- confirmed (failure): 200 events queue up while the broker is down (a long night with many steps): the queue keeps the 50 newest events, drops the 150 oldest, and the alert timing is unchanged. (owner, 2026-12-05)
+- proposed (review): 5 events are queued for `http://192.168.1.20:8123/...` and the parent changes the URL to `http://192.168.1.30:8123/...` → the 5 queued events are dropped and never sent to either address; monitoring stop, role change and process end drop the queue too.
 
 ### Questions
 
@@ -34,11 +37,14 @@ Core: host simulation (`gs-scenario`) for the order "alert first, output event a
 - confirmed: `https://my-ha.example.org/api/webhook/gs` → allowed after the warning "Alerts will leave your home network" is confirmed once. (owner, 2026-12-05)
 - confirmed (failure): `http://my-ha.example.org/...` (public, no TLS) → refused when saving, with "Use https for addresses outside your home network". (owner, 2026-12-05)
 - confirmed (attack): `http://ha.lan` resolved to `192.168.1.20` when saved, later resolves to `203.0.113.5` → the send is refused at that connection, nothing leaves the device, Settings shows the hint. (owner, 2026-12-05)
+- proposed (review, attack): `https://ha.lan` saved as local later resolves to `203.0.113.5` → nothing is sent until the parent confirms "Alerts will leave your home network".
+- proposed (review, attack): the webhook answers with a redirect to `https://203.0.113.5/collect` → not followed; failure "rejected by the server with code 302".
 - confirmed: `http://100.101.102.103:8123/...` (Tailscale, 100.64.0.0/10) → allowed without warning, like a home address (owner, 2026-12-05).
 - confirmed: `http://ha.tail1234.ts.net:8123/...` (Tailscale MagicDNS) resolving to `100.101.102.103` → allowed without warning. (owner, 2026-12-05)
-- confirmed: `https://192.168.1.20:8123/...` with a self-signed certificate → the first connection (save or "Send test event") shows the certificate's SHA-256 fingerprint and "Trust this certificate"; after the parent confirms, the fingerprint is pinned for this destination. (owner, 2026-12-05)
-- confirmed (attack): a pinned destination later presents a different certificate → the send is refused, Settings shows "Certificate changed" with the new fingerprint to trust again; nothing is sent before the parent confirms. (owner, 2026-12-05)
-- confirmed (failure): a certificate that is valid for a public CA but whose host name does not match → refused with "Certificate error" (only an explicit trust by fingerprint overrides host name and issuer checks). (owner, 2026-12-05)
+- confirmed: `https://192.168.1.20:8123/...` with a self-signed certificate → the first connection (save or "Send test event") shows the certificate's SHA-256 fingerprint and "Trust this certificate"; proposed (review): the first connection ends after the TLS handshake and sends no request, URL or password before trust; after the parent confirms, the fingerprint is pinned for this destination. (owner, 2026-12-05)
+- confirmed (attack): a pinned destination later presents a different certificate (proposed (review): even one from a public issuer) → the send is refused, Settings shows "Certificate changed" with the new fingerprint to trust again; nothing is sent before the parent confirms. (owner, 2026-12-05)
+- confirmed (failure): a certificate that is valid for a public CA but whose host name does not match → refused with "Certificate error" (only an explicit trust by fingerprint overrides host name and issuer checks), for the webhook and for MQTT over TLS. (owner, 2026-12-05)
+- confirmed: a trusted fingerprint whose certificate names another host → sends succeed while exactly that certificate is presented (the override of the example above). (owner, 2026-12-05)
 - confirmed (failure): `http://127.0.0.1:8080/...` → refused (loopback is not a home-network device). (owner, 2026-12-05)
 
 ### Questions
@@ -59,9 +65,13 @@ Core: Rust unit tests with vectors for the pure destination check (address class
 - confirmed: volume step 2 at 03:12:47 → `{"event":"volume_step","ts":"…","step":2,"level":70}`. (owner, 2026-12-05)
 - confirmed: alert ends after Pause → `{"event":"noise_alert_ended","ts":"…","reacted":true}` followed by `{"event":"pause_started","ts":"…","until":"…"}`. (owner, 2026-12-05)
 - confirmed: connection alarm stage 3 → `{"event":"connection_alarm","ts":"…","stage":3}`. (owner, 2026-12-05)
-- confirmed: baby device battery 14 % → `{"event":"baby_battery_low","ts":"…","percent":14}`. (owner, 2026-12-05)
+- confirmed: baby device battery low → `{"event":"baby_battery_low","ts":"…","percent":…}`. (owner, 2026-12-05) Proposed (review): the example value becomes 10 %, because the baby sends its battery in steps of 5 (`device_status.rs`) and 14 % never reaches the parent; the event follows the core's existing warning (below 15 % not charging, or below 5 %; once per crossing) and carries `"critical":false|true`.
+- proposed (review): "Send test event" at 21:00:00 → `{"event":"test","ts":"2026-12-05T21:00:00Z"}`.
+- proposed (review): the event set is cut to the confirmed examples: no `sound_started`, `pause_ended` or `baby_device_stopped` events (the retained state shows pause and connection).
 - confirmed (failure): no payload ever contains a device name, the pairing or room id, an IP address, audio, or a cause word; checked by a payload schema test and the log canary. (owner, 2026-12-05)
 - confirmed: MQTT topics `guardedsleep/<random install id>/event` (JSON as above) and `…/state` (retained: idle, alert, paused, connection_alarm), with Home Assistant discovery for one binary sensor "Noise alert", one sensor "Volume step" and one sensor "Connection". (owner, 2026-12-05)
+- proposed (review): the parent device's battery runs out → the broker publishes `offline` on `…/availability` (last will) within 90 s; Home Assistant shows the sensors unavailable instead of a stale "idle".
+- proposed (review): output or discovery turned off, or the prefix changed → the old retained state, availability and discovery messages are cleared first.
 
 ### Questions
 
@@ -78,7 +88,7 @@ Core: Rust unit tests and vectors for the event → payload mapping; insta snaps
 
 ### Examples
 
-- confirmed: MQTT password and webhook URL are stored encrypted with a Keystore key; Android backup excludes them; after a restore the parent re-enters them. (owner, 2026-12-05)
+- confirmed: MQTT password and webhook URL are stored encrypted with a Keystore key; Android backup excludes them; after a restore the parent re-enters them. (owner, 2026-12-05) Proposed (review): the other output settings and the install id are excluded too, so a restored device starts with outputs off and a new install id; the check is a test on the backup and data extraction rules.
 - confirmed (failure): a debug log of a failed send shows "webhook: timeout", never the URL, its token or the password. (owner, 2026-12-05)
 
 ### Questions
