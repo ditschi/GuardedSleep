@@ -214,6 +214,10 @@ class TestPhones private constructor(dir: File) {
     val parentNoiseAlerts: Int
         get() = parentPhone.sink.noise.size
 
+    /** Noise alerts of the parent phone that started a new event (full alert). */
+    val parentFullNoiseAlerts: Int
+        get() = parentPhone.sink.fullNoiseAlerts
+
     /** Times the parent phone's alert sound was stopped. */
     val parentSoundStops: Int
         get() = parentPhone.sink.soundStopped

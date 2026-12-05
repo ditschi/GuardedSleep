@@ -121,6 +121,11 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
             "$role raised ${driver.noiseAlerts(role)} noise alerts"
         }
 
+    fun hasRaisedFullNoiseAlerts(count: Int) =
+        check(driver.fullNoiseAlerts(role) == count) {
+            "$role raised ${driver.fullNoiseAlerts(role)} full noise alerts, expected $count"
+        }
+
     fun seesRoomActivity() =
         check(me.parent.value.roomActiveSinceWallMs != null) { "$role sees no room activity" }
 
@@ -201,6 +206,8 @@ interface AcceptanceDriver {
 
     fun noiseAlerts(role: Role): Int = unsupported("hasNoNoiseAlert")
 
+    fun fullNoiseAlerts(role: Role): Int = unsupported("hasRaisedFullNoiseAlerts")
+
     fun close() = Unit
 
     fun noise(rms: Double?): Unit = unsupported("hearsNoise")
@@ -249,6 +256,11 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     }
 
     override fun close() = phones.close()
+
+    override fun fullNoiseAlerts(role: Role): Int {
+        check(role == Role.PARENT) { "only the parent raises alerts" }
+        return phones.parentFullNoiseAlerts
+    }
 
     override fun noise(rms: Double?) =
         if (rms == null) phones.stopNoise() else phones.injectNoise(rms)
