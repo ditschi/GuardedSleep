@@ -4,5 +4,7 @@
 
 pub mod collector;
 pub mod frontend;
+pub mod groups;
+pub mod head;
 pub mod model;
 pub mod resample;
