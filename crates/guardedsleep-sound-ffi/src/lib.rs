@@ -53,6 +53,17 @@ pub struct Period {
     pub index: u32,
 }
 
+impl From<sound::collector::Period> for Period {
+    fn from(p: sound::collector::Period) -> Self {
+        Self {
+            start_ms: p.start_ms,
+            end_ms: p.end_ms,
+            peak_rms: p.peak_rms,
+            index: p.index,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct LabelScore {
     pub label: String,
@@ -102,13 +113,11 @@ impl SoundCollector {
 
     /// Returns a segment once it is finished (gate quiet or the 30 s cap).
     pub fn sample(&self, now_ms: u64, rms: f64) -> Option<Period> {
-        let p = self.inner.lock().ok()?.sample(now_ms, rms)?;
-        Some(Period {
-            start_ms: p.start_ms,
-            end_ms: p.end_ms,
-            peak_rms: p.peak_rms,
-            index: p.index,
-        })
+        self.inner
+            .lock()
+            .ok()?
+            .sample(now_ms, rms)
+            .map(Period::from)
     }
 }
 
