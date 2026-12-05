@@ -252,37 +252,37 @@
     { "n": 92, "now": 29750, "input": { "type": "tick" } },
     { "n": 93, "now": 30250, "input": { "type": "tick" } },
     { "n": 94, "now": 30750, "input": { "type": "tick" } },
-    { "n": 95, "now": 31250, "input": { "type": "tick" } },
     {
-      "n": 96,
-      "now": 31299,
+      "n": 95,
+      "now": 31049,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":31250,\"seq\":4}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":31000,\"seq\":4}"
       }
     },
-    { "n": 97, "now": 31750, "input": { "type": "tick" } },
-    { "n": 98, "now": 32000, "input": { "type": "tick" } },
-    { "n": 99, "now": 32250, "input": { "type": "tick" } },
-    { "n": 100, "now": 32500, "input": { "type": "tick" } },
-    { "n": 101, "now": 32750, "input": { "type": "tick" } },
-    { "n": 102, "now": 33000, "input": { "type": "tick" } },
-    { "n": 103, "now": 33250, "input": { "type": "tick" } },
-    { "n": 104, "now": 33500, "input": { "type": "tick" } },
-    { "n": 105, "now": 34000, "input": { "type": "tick" } },
-    { "n": 106, "now": 34500, "input": { "type": "tick" } },
-    { "n": 107, "now": 35000, "input": { "type": "tick" } },
-    { "n": 108, "now": 35500, "input": { "type": "tick" } },
-    { "n": 109, "now": 36000, "input": { "type": "tick" } },
-    { "n": 110, "now": 36500, "input": { "type": "tick" } },
-    { "n": 111, "now": 37000, "input": { "type": "tick" } },
-    { "n": 112, "now": 37500, "input": { "type": "tick" } },
-    { "n": 113, "now": 38000, "input": { "type": "tick" } },
-    { "n": 114, "now": 38500, "input": { "type": "tick" } },
-    { "n": 115, "now": 39000, "input": { "type": "tick" } },
-    { "n": 116, "now": 39500, "input": { "type": "tick" } },
-    { "n": 117, "now": 40000, "input": { "type": "tick" } }
+    { "n": 96, "now": 31250, "input": { "type": "tick" } },
+    { "n": 97, "now": 31500, "input": { "type": "tick" } },
+    { "n": 98, "now": 31750, "input": { "type": "tick" } },
+    { "n": 99, "now": 32000, "input": { "type": "tick" } },
+    { "n": 100, "now": 32250, "input": { "type": "tick" } },
+    { "n": 101, "now": 32500, "input": { "type": "tick" } },
+    { "n": 102, "now": 32750, "input": { "type": "tick" } },
+    { "n": 103, "now": 33000, "input": { "type": "tick" } },
+    { "n": 104, "now": 33250, "input": { "type": "tick" } },
+    { "n": 105, "now": 33750, "input": { "type": "tick" } },
+    { "n": 106, "now": 34250, "input": { "type": "tick" } },
+    { "n": 107, "now": 34750, "input": { "type": "tick" } },
+    { "n": 108, "now": 35250, "input": { "type": "tick" } },
+    { "n": 109, "now": 35750, "input": { "type": "tick" } },
+    { "n": 110, "now": 36250, "input": { "type": "tick" } },
+    { "n": 111, "now": 36750, "input": { "type": "tick" } },
+    { "n": 112, "now": 37250, "input": { "type": "tick" } },
+    { "n": 113, "now": 37750, "input": { "type": "tick" } },
+    { "n": 114, "now": 38250, "input": { "type": "tick" } },
+    { "n": 115, "now": 38750, "input": { "type": "tick" } },
+    { "n": 116, "now": 39250, "input": { "type": "tick" } },
+    { "n": 117, "now": 39750, "input": { "type": "tick" } }
   ],
   "expect": [
     [
@@ -393,7 +393,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":652,\"seq\":1,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":652,\"seq\":1}"
       },
       {
         "type": "emit",
@@ -453,7 +453,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10750,\"seq\":2,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10750,\"seq\":2}"
       }
     ],
     [],
@@ -484,11 +484,9 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":21000,\"seq\":3,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":21000,\"seq\":3}"
       }
     ],
-    [],
-    [],
     [],
     [],
     [],
@@ -515,7 +513,15 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":31250,\"seq\":4,\"rms\":0}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":true,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
+      }
+    ],
+    [],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":31049,\"seq\":4}"
       }
     ],
     [],
