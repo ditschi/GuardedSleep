@@ -6,6 +6,8 @@ mod escalation;
 mod ice;
 mod lifecycle;
 mod mailboxes;
+mod noise_event_end;
+mod noise_event_guards;
 mod only_local;
 mod redaction;
 mod roles;
