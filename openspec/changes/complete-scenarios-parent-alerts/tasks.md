@@ -37,13 +37,13 @@ Blocked by 0.4 (design D1). Runs before slices 3 and 4.
 
 ## 5. Slice: gain and output
 
-- [ ] 5.1 Red (`MediaEngineSeamTest` with a fake track, `SettingsRepository`/pairing tests): Gain zero (factor 0.0, haptics and notification stay); Gain outside the range (250 % to 2.0, -10 % to 0.0, 100 % to 1.0); Gain changed during an event (0.5 at once, event not restarted); Output stays on the device (not in the pairing record, not sent). The web client has no gain or output setting; no web part.
-- [ ] 5.2 Green where red, after owner confirmation for any guard that fails; commit.
+- [x] 5.1 Red (`MediaEngineSeamTest` with a fake track, `SettingsRepository`/pairing tests): Gain zero (factor 0.0, haptics and notification stay); Gain outside the range (250 % to 2.0, -10 % to 0.0, 100 % to 1.0); Gain changed during an event (0.5 at once, event not restarted); Output stays on the device (not in the pairing record, not sent). The web client has no gain or output setting; no web part.
+- [x] 5.2 Green where red, after owner confirmation for any guard that fails; commit.
 
 ## 6. Slice: Do Not Disturb, ringer and process kill
 
-- [ ] 6.1 Red or guard (Robolectric, after 0.2): Phone on silent (both alarm channels and the noise playout use the alarm usage and alarm volume); Alert channels bypass Do Not Disturb (HIGH, bypass, no sound, alarm usage); Ringer mode untouched (failure) (fake AudioManager, silent stays silent through a noise event and a connection alarm); App killed by the system (`MonitorServiceTest`: a start without an intent returns `START_STICKY`, `ensureRun` resumes from the stored pairing, the notification is posted again); No start after a reboot (merged manifest has no boot receiver and no `RECEIVE_BOOT_COMPLETED`).
-- [ ] 6.2 Green where red; commit.
+- [x] 6.1 Red or guard (Robolectric, after 0.2): Phone on silent (both alarm channels and the noise playout use the alarm usage and alarm volume); Alert channels bypass Do Not Disturb (HIGH, bypass, no sound, alarm usage); Ringer mode untouched (failure) (fake AudioManager, silent stays silent through a noise event and a connection alarm); App killed by the system (`MonitorServiceTest`: a start without an intent returns `START_STICKY`, `ensureRun` resumes from the stored pairing, the notification is posted again); No start after a reboot (merged manifest has no boot receiver and no `RECEIVE_BOOT_COMPLETED`).
+- [x] 6.2 Green where red; commit.
 
 ## 7. Close
 

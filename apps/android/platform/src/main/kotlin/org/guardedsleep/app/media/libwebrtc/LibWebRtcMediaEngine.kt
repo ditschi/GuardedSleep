@@ -19,6 +19,7 @@ import org.guardedsleep.app.media.PcmFormat
 import org.guardedsleep.app.media.PrefsVolumeMemory
 import org.guardedsleep.app.media.ProbeTone
 import org.guardedsleep.app.media.RmsWindow
+import org.guardedsleep.app.media.playbackGainFactor
 import org.guardedsleep.app.ui.model.Role
 import org.webrtc.AudioSource
 import org.webrtc.AudioTrack
@@ -239,7 +240,7 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
     }
 
     override fun setPlaybackGainPct(pct: Int) {
-        gain = pct.coerceIn(0, 200) / 100.0
+        gain = playbackGainFactor(pct)
         remoteTracks.forEach { it.setVolume(gain) }
     }
 
