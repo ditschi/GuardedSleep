@@ -1,0 +1,230 @@
+# Example map
+
+Session: owner decisions of 2026-12-05 on the UX review (findings A1-A19, F1-F17, S1-S18). Only owner-confirmed examples are listed as `confirmed`; `confirmed (failure)` marks a failure-path example; `proposed` items wait for the owner (design "Open owner questions"). Numbers such as 8.1 are the owner's decision numbers. The kiosk bar size was corrected by the owner on 2026-12-05 to 160 x 22 dp (variant 16.3b; discarded 160 x 14, 160 x 18 and 160 x 28).
+
+## Rule: With nothing paired the app always shows the role choice
+
+### Examples
+
+- confirmed: first start, no pairing in either role → the two large choices "Baby device" and "Parent device".
+- confirmed: the only pairing was forgotten and the app is reopened → the role choice again, not an empty Home.
+- confirmed: the parent chooses "Parent device", opens the scan screen and cancels with nothing paired → the role choice, not Home.
+- confirmed: the role is stored only when the first pairing is saved; cancelling or abandoning setup leaves no role behind.
+
+### Questions
+
+- [x] Cancel returns to Home or the role choice? Role choice (owner 8.1).
+
+### Seam
+
+Kotlin acceptance DSL over TestPhones (start and pairing cancel); web: Vitest on the role route and Playwright.
+
+## Rule: With exactly one role paired, Home shows the other role as one line
+
+### Examples
+
+- confirmed: only a parent pairing "Nursery" exists → Home shows the parent header with "Nursery" and below it one line "Use this device as a baby device too"; tapping it starts the baby setup.
+- confirmed: only a baby pairing exists → the mirror line "Use this device as a parent device too".
+- confirmed: both roles paired → no such line; both headers show their connections.
+
+### Questions
+
+- [x] Full empty header or one line? One line (owner 9.1).
+
+### Seam
+
+Kotlin UI journey (Robolectric) over saved pairings.
+
+## Rule: The default role is a star on its role header
+
+### Examples
+
+- confirmed: both roles paired, parent is the default → the parent header has a filled star, the baby header an outline star; the app opens in the parent role.
+- confirmed: tapping the outline star on the baby header makes baby the default (filled), the parent star becomes outline; the next start opens as baby.
+- confirmed: the "Open at start - Change" link on Home no longer exists.
+- confirmed: only one role paired → that role is the default, its star is filled and not tappable.
+
+### Questions
+
+- [x] Star, link or both? Star only, link removed (owner 10.3; 10.1, 10.2, 10.4 rejected).
+- [x] Does the Settings row "Open at start" stay? Assumed yes (recommended default of owner question Q6, not yet confirmed; it shows the default role and Connect automatically).
+
+### Seam
+
+Kotlin UI journey; the stored start mode through the policy store in a DSL test.
+
+## Rule: "Ask every time" does not exist
+
+### Examples
+
+- confirmed: Settings › Open at start offers the default role (Baby unit, Parent unit) and "Connect automatically" for the parent, and no "Ask every time".
+- proposed (owner Q3): a device whose start mode was "Ask every time" starts as the role it used last; with no history, as parent.
+- confirmed: both roles paired and monitoring not active → the app opens on the default role's Home, never on a chooser.
+
+### Questions
+
+- [x] Remove "Ask every time"? Yes (owner 11.1).
+- [x] Migration target: the role used last, fallback parent (recommended default of Q3, not yet confirmed).
+
+### Seam
+
+JVM test of the start-mode migration; DSL test of the start.
+
+## Rule: The gear is the only way into Settings; More holds session actions only
+
+### Examples
+
+- confirmed: Home, parent monitor and baby monitor each show the gear top right; tapping it opens Settings.
+- confirmed: the parent More sheet lists the session actions (Stop monitoring, Black screen, Close) plus the alert items owned by `rework-noise-alerting`, and no Settings row.
+- confirmed: Home has no text link to Settings besides the gear.
+- confirmed: on the parent monitor the status bar stays on top of Settings (unchanged); Back in Settings returns to where it was opened (unchanged).
+
+### Questions
+
+- [x] More sheet content? Session actions only (owner 19.1); gear only (owner 20.1; 20.2 rejected).
+- [x] The night-mode choice leaves the More sheet and stays on the tool row and in Settings › Display (recommended default of Q7, not yet confirmed).
+
+### Seam
+
+Robolectric UI journey with testTags; Playwright for the web gear.
+
+## Rule: Settings is flat, two levels at most
+
+### Examples
+
+- confirmed: parent device Settings shows Connections, Alerts, Display, Open at start, Check setup, Language, About, Advanced (and Developer in dev builds) as one list; each opens one page; no page opens a further page.
+- confirmed: baby device Settings shows Connections, Sound detection, Quiet mode, Talk-back, Open at start, Check setup, Language, About, Advanced.
+- confirmed: About shows version and licences and no "Limits" text (it is in SetupScreen).
+- confirmed: a release build shows no Developer entry; a debug or dev build shows it as a main entry, not inside Advanced.
+- confirmed: Settings closes when monitoring ends (`fix-field-test-audio`; referenced, not repeated here).
+
+### Questions
+
+- [x] Depth? Flat, 2 levels (owner 22.1); Limits out of About (24.1); Developer main entry (E4).
+
+### Seam
+
+Robolectric UI journey (page tree walk asserting depth); Vitest for the web page list.
+
+## Rule: Advanced opens with one warning; signaling servers are a list
+
+### Examples
+
+- confirmed: opening Advanced shows one warning "Change advanced settings?" with Continue and Cancel; after Continue the page has no "Show advanced settings" switch.
+- confirmed: Cancel returns to the Settings list.
+- confirmed: signaling servers appear as rows with the server name as title, a "Default" chip on the project server and a small trash icon; the trash icon asks for confirmation and a confirmed removal deletes the row.
+- confirmed: "Restore default" puts back the project server without touching entries the user added.
+- confirmed (failure): saving an invalid URL is still rejected with an error (`device-setup` "Settings in Basic and Advanced").
+
+### Questions
+
+- [x] Warning twice or once? Once (owner 23.1).
+- [x] Big Remove button or list? List with default chip and small trash icon (owner E5).
+
+### Seam
+
+Kotlin UI journey; JVM test of the list model; Vitest on the web list.
+
+## Rule: The parent bar says "connected" with a green frame and one symbol
+
+### Examples
+
+- confirmed: link connected and verified → the bar has a green frame and a green background from the safety tokens, one symbol, and the words "Connected" with the baby device name; no extra link glyph.
+- confirmed: Dusk, Day and night mode show the same green (fixed safety colours).
+- confirmed: level 0 stays blue, level 1 orange, level 2 red (unchanged).
+- confirmed (failure): a colour-blind parent still reads the state from the symbol and the word "Connected".
+
+### Questions
+
+- [x] Neutral or green? Green frame and background, one symbol (owner 6.1). Reverses "a coloured bar always means a change": Critical Reviewer applies.
+
+### Seam
+
+Roborazzi snapshot (recorded in the pinned image only) plus a JVM token test; Vitest and Playwright for the web bar.
+
+## Rule: The baby device says whether the parent is monitoring
+
+### Examples
+
+- confirmed: a verified parent device is connected and listening → green chip "Parent is monitoring".
+- confirmed: the parent stopped monitoring on purpose → orange chip "Parent isn't monitoring" at once.
+- confirmed: no verified parent and the link at level 1 or above → orange chip "Parent isn't monitoring".
+- proposed (owner Q1): in the first 20 seconds before any verified contact no chip shows (neutral), so a normal start does not look like a fault.
+- confirmed: chip wording and colours are the same on the dimmed kiosk and at touch-wake brightness.
+- proposed (owner Q2): after unlock the baby device shows which parent device is monitoring (from `baby-hub-five-parents`); never a name in the chip.
+
+### Questions
+
+- [x] Colours and wording (owner 15.1).
+- [x] Neutral for the first 20 s and no name in the chip (recommended defaults of Q1 and Q2, not yet confirmed).
+
+### Seam
+
+Kotlin acceptance DSL over TestPhones (baby side status); Vitest and Playwright for the web kiosk.
+
+## Rule: The kiosk bar is 160 x 22 dp and orange when the parent is not monitoring
+
+### Examples
+
+- confirmed: connected with a verified parent monitoring → a green bar 160 x 22 dp in the kiosk, colour within the kiosk luminance cap, at the same brightness limit as today.
+- confirmed: level 1 → dashed top edge; level 2 → full frame with slow pulse (unchanged shapes).
+- confirmed: the parent deliberately stopped → a dimmed orange bar instead of nothing; proposed shape: split in the middle so it differs from the green bar without colour (owner Q4).
+- confirmed: the dimmed kiosk is never brighter than `KioskMinBrightness`.
+- confirmed: discarded sizes 160 x 14, 160 x 18 and 160 x 28 dp.
+
+### Questions
+
+- [x] Size: 160 x 22 dp (owner 16.3b; 16.1, 16.2, 16.4 rejected).
+- [x] Orange bar shape: split (recommended default of Q4, not yet confirmed).
+
+### Seam
+
+JVM test of the mark model (size, colour luminance, shape per state); Roborazzi in the pinned image.
+
+## Rule: A parent app that was swiped away keeps monitoring and says so
+
+### Examples
+
+- confirmed: the parent swipes the app from recents while monitoring → monitoring continues, and the persistent notification reads "Monitoring continues when you close the app" next to the connection state.
+- confirmed: the baby device keeps showing "Parent is monitoring" while the swiped-away parent stays connected.
+- confirmed: tapping the notification opens the monitor; Stop still asks the confirmation.
+
+### Questions
+
+- [x] Keep running with a hint? Yes (owner 7.1).
+
+### Seam
+
+Kotlin test of the notification text builder; DSL test that the link outlives the activity.
+
+## Rule: Quiet mode explains itself
+
+### Examples
+
+- confirmed: the baby device's Settings › Quiet mode page, the parent monitor's "Baby device is in Quiet mode" line and the baby touch-wake detail show "Calls and messages won't ring or buzz this device." when Quiet mode is on.
+- confirmed: the baby awake screen keeps its existing line (`complete-scenarios-audio-monitoring`); no duplicate line is added there.
+
+### Questions
+
+- [x] Explanation line (owner 17.1).
+- [x] The line says "device" (recommended default of Q5, not yet confirmed).
+
+### Seam
+
+JVM test of the copy key use; Robolectric UI journey.
+
+## Rule: The web client follows the same rules where it has the surface
+
+### Examples
+
+- confirmed: the web has no Home, no saved pairings and no default role, so the role screen is always `/` (nothing to change).
+- confirmed: the web Settings page has the gear as its only route.
+- confirmed: the web parent bar, baby chip, kiosk bar and signaling list behave as on Android; Quiet mode does not exist on the web (no line).
+
+### Questions
+
+- [x] Android and web in one change (owner 25.1).
+
+### Seam
+
+Vitest (logic, models) and Playwright (axe, ids) next to the Android tests.
