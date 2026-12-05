@@ -2,7 +2,9 @@
 
 <!-- Draft of 2026-12-05. Confirmed by the owner: the watch is always an extension of the parent
 device and never makes a setting safer. Every `proposed:` example still needs the owner's
-confirmation; several depend on the spike measurements. -->
+confirmation; several depend on the spike measurements. The owner has no smartwatch (2026-12-05):
+the spike measures on the Wear OS emulator paired with an Android emulator; Galaxy Watch, Garmin
+and Gadgetbridge are covered by documentation only and named untested. -->
 
 ## Rule: The watch is always an extension of the parent device; it never makes a setting safer.
 
@@ -26,28 +28,31 @@ Kotlin DSL over `TestPhones` (risk chip unchanged with the setting on).
 
 ### Questions
 
-- [ ] Re-alert at every tone step (5 times) or only at the start and when sound starts? Depends on the spike: how a watch handles repeated alerts of one notification.
-- [ ] Does the "Vibrate only" preset re-alert the wrist every 4 s with the phone's vibration repeat, or only at the steps? Proposal: steps only (about every 20 s).
+- [x] Re-alert at every tone step (owner, 2026-12-05); the spike confirms that the Wear OS emulator alerts again on each update.
+- [x] "Vibrate only" re-alerts the wrist at the steps only, about every 20 s (owner, 2026-12-05).
 
 ### Seam
 
 Kotlin DSL / Robolectric over `AlertNotifications` (notification posted with alert per tone event, `setLocalOnly` when off); real watch behaviour in the spike, not in CI.
 
-## Rule: A hearing aid is a named, safe output route.
+## Rule: A hearing aid is shown like any Bluetooth audio device, by the name the parent knows it by.
+
+The owner rejected a technical term such as "ASHA" or "hearing aid route" (2026-12-05): parents with Bluetooth headphones would not understand it, and Android cannot reliably tell LE Audio hearing aids from earbuds. `rework-noise-alerting` already names a Bluetooth output by its system device name, which hearing-aid wearers and headphone users both recognise. This rule adds no route type of its own.
 
 ### Examples
 
-- proposed: ASHA hearing aids connected, output "System default" → the state line says "Hearing aid"; the readiness check shows no headphones warning; the alert audio starts at the minimum step.
-- proposed: LE Audio hearing aid (`TYPE_BLE_HEADSET` with the hearing-aid profile) → the same.
-- proposed (failure): the hearing aid disconnects during an alert → the audio falls back to the phone speaker with the hint naming "hearing aid" (the fallback rule of `rework-noise-alerting`).
+- confirmed: hearing aids named "Phonak Audéo" connected, output "System default" → the state line says "Alerts on Bluetooth: Phonak Audéo", exactly like a speaker or earbuds; no text says "hearing aid" or "ASHA" (owner, 2026-12-05).
+- proposed: the readiness item for a connected Bluetooth output uses the same naming ("Alerts play on Bluetooth: Phonak Audéo") instead of "headphones", with the fix "Always on the phone speaker"; it stays a warning for hearing aids too, because they are often taken off at night.
+- proposed: the alert audio starts at the minimum volume step on every Bluetooth output (ear safety of `adapt-alert-volume-to-surroundings`), hearing aids included.
+- proposed (failure): the hearing aids disconnect during an alert → the audio falls back to the phone speaker and the hint names the type ("Bluetooth disconnected, alerts now on the phone speaker").
 
 ### Questions
 
-- [ ] Does Android expose LE Audio hearing aids distinctly from LE Audio earbuds? To be checked in the spike; if not, only ASHA is named.
+- [x] Name hearing aids separately? No: the device name is clear to everyone; no "hearing aid" or "ASHA" in the UI (owner, 2026-12-05).
 
 ### Seam
 
-Kotlin JVM tests over the route naming and readiness facts (`AudioDeviceInfo` type fakes).
+Kotlin JVM tests over the route naming and readiness facts (`AudioDeviceInfo` type fakes, including `TYPE_HEARING_AID` and `TYPE_BLE_HEADSET` mapped to the Bluetooth naming).
 
 ## Rule: Assistive devices that follow phone notifications can react to GuardedSleep alerts, because the alert notifications follow Android's conventions for alarms.
 
@@ -63,7 +68,7 @@ The owner has no bed shaker or light alarm (2026-12-05): we cannot test one, so 
 ### Questions
 
 - [x] Which bed shaker or light alarm do we test with? None (owner, 2026-12-05); best effort by convention.
-- [ ] Is the existing screen flash option of `rework-noise-alerting` enough, or does Android flash notifications need a hint in the settings? Proposal: one line in the help text, no setting.
+- [x] Android flash notifications get one line in the help text, no setting (owner, 2026-12-05).
 
 ### Seam
 

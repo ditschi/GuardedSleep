@@ -3,7 +3,9 @@
 <!-- Draft of 2026-12-05. Owner answers so far: sender = parent device; destinations = local free,
 internet only over HTTPS/TLS with a warning; payload = event type, time, level and step; Tailscale
 counts as local; the parent can trust a certificate (the feature is for experienced users, who are
-expected to know what they do). Every `proposed:` example still needs the owner's confirmation. -->
+expected to know what they do). All proposals in the questions were accepted by the owner on 2026-12-05 (retry 3 tries
+0/5/15 s, queue 50, level 0–100, UTC ISO 8601, random install id, steps only, whole URL secret,
+hint on the first failed alert event, warning per new host); the examples follow them. -->
 
 ## Rule: An output never delays, replaces or weakens the parent's own alert.
 
@@ -15,8 +17,8 @@ expected to know what they do). Every `proposed:` example still needs the owner'
 
 ### Questions
 
-- [ ] Retry policy: 3 tries at 0 / 5 / 15 s, then drop? Or keep "noise alert started" until delivered for up to 2 minutes?
-- [ ] Queue limit 50 events?
+- [x] Retry policy: 3 tries at 0 / 5 / 15 s, then drop? Or keep "noise alert started" until delivered for up to 2 minutes? 3 tries, then drop (owner, 2026-12-05).
+- [x] Queue limit 50 events? Accepted as proposed (owner, 2026-12-05).
 
 ### Seam
 
@@ -43,7 +45,7 @@ Core: host simulation (`gs-scenario`) for the order "alert first, output event a
 
 - [x] Is 100.64.0.0/10 (Tailscale, CGNAT) local? Yes, local (owner, 2026-12-05). Accepted side effect: a carrier CGNAT address is also treated as local; such addresses are not reachable from the internet.
 - [x] Self-signed certificates: the parent can trust a certificate (owner, 2026-12-05: the feature is for experienced users). Proposed mechanism: trust by SHA-256 fingerprint, pinned per destination (examples above); the system's user-installed CAs stay untrusted.
-- [ ] Should the warning repeat when the destination changes? Proposal: yes, once per new host.
+- [x] Should the warning repeat when the destination changes? Proposal: yes, once per new host. Accepted as proposed (owner, 2026-12-05).
 
 ### Seam
 
@@ -53,8 +55,8 @@ Core: Rust unit tests with vectors for the pure destination check (address class
 
 ### Examples
 
-- proposed: noise alert starts at 03:12:05 with level −32 dBFS → `{"event":"noise_alert_started","ts":"2026-12-05T03:12:05Z","level_dbfs":-32}`.
-- proposed: volume step 2 at 03:12:47 → `{"event":"volume_step","ts":"…","step":2,"level_dbfs":-28}`.
+- proposed: noise alert starts at 03:12:05 with level 62 on the meter's 0–100 scale → `{"event":"noise_alert_started","ts":"2026-12-05T03:12:05Z","level":62}`.
+- proposed: volume step 2 at 03:12:47 → `{"event":"volume_step","ts":"…","step":2,"level":70}`.
 - proposed: alert ends after Pause → `{"event":"noise_alert_ended","ts":"…","reacted":true}` followed by `{"event":"pause_started","ts":"…","until":"…"}`.
 - proposed: connection alarm stage 3 → `{"event":"connection_alarm","ts":"…","stage":3}`.
 - proposed: baby device battery 14 % → `{"event":"baby_battery_low","ts":"…","percent":14}`.
@@ -63,10 +65,10 @@ Core: Rust unit tests with vectors for the pure destination check (address class
 
 ### Questions
 
-- [ ] Is the level in dBFS acceptable, or a 0–100 scale as on the level meter? Proposal: the meter's 0–100 value (no audio unit leaks).
-- [ ] Time in UTC ISO 8601? Proposal: yes.
-- [ ] Is a random per-install id in the topic acceptable (several parents on one broker)? It is not derived from the pairing.
-- [ ] Does each volume step and each tone repeat get an event, or only steps? Proposal: steps only.
+- [x] Is the level in dBFS acceptable, or a 0–100 scale as on the level meter? Proposal: the meter's 0–100 value (no audio unit leaks). 0–100 accepted (owner, 2026-12-05).
+- [x] Time in UTC ISO 8601? Proposal: yes. Accepted as proposed (owner, 2026-12-05).
+- [x] Is a random per-install id in the topic acceptable (several parents on one broker)? It is not derived from the pairing. Accepted as proposed (owner, 2026-12-05).
+- [x] Does each volume step and each tone repeat get an event, or only steps? Proposal: steps only. Accepted as proposed (owner, 2026-12-05).
 
 ### Seam
 
@@ -81,7 +83,7 @@ Core: Rust unit tests and vectors for the event → payload mapping; insta snaps
 
 ### Questions
 
-- [ ] Does the whole webhook URL count as a secret (Home Assistant webhook ids are the credential)? Proposal: yes.
+- [x] Does the whole webhook URL count as a secret (Home Assistant webhook ids are the credential)? Proposal: yes. Accepted as proposed (owner, 2026-12-05).
 
 ### Seam
 
@@ -91,12 +93,12 @@ Kotlin DSL / JVM tests in `apps/android/platform/src/test` plus the log canary.
 
 ### Examples
 
-- proposed: the webhook fails for 10 minutes while monitoring → Settings › Smart home shows "Last delivery failed at 03:14"; the readiness list shows a low-priority hint; no notification, sound or vibration.
+- proposed: the first alert event after the webhook stops answering fails all 3 tries → Settings › Smart home shows "Last delivery failed at 03:14"; the readiness list shows a low-priority hint; no notification, sound or vibration.
 - proposed: "Send test event" → shows "Delivered" or the failure reason (not reachable, refused: not local and not encrypted, certificate error, rejected by the server with code 401).
 
 ### Questions
 
-- [ ] Hint after 10 minutes of failures, or after the first failed alert event?
+- [x] Hint after 10 minutes of failures, or after the first failed alert event? The first failed alert event (owner, 2026-12-05).
 
 ### Seam
 
