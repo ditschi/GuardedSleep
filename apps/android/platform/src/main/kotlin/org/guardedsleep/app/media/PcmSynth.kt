@@ -3,6 +3,7 @@ package org.guardedsleep.app.media
 import kotlin.math.PI
 import kotlin.math.sin
 import uniffi.guardedsleep_core.ToneSegment
+import uniffi.guardedsleep_core.alertToneMs
 
 /**
  * Synthesizes the tone recipes of the core (`alarm_tone`): sine partials with a short fade in and
@@ -34,10 +35,10 @@ object PcmSynth {
 
     /**
      * The warning tone: [segments] repeated with a short gap while a whole repeat fits, then silence,
-     * so the samples last exactly [WARNING_TONE_MS] (`parent-alerts` "Alert sequence").
+     * so the samples last exactly the core's `alertToneMs()` (`parent-alerts` "Alert sequence").
      */
     fun renderWarning(segments: List<ToneSegment>, sampleRate: Int): ShortArray {
-        val total = sampleRate * WARNING_TONE_MS / 1000
+        val total = (alertToneMs().toLong() * sampleRate / 1000).toInt()
         val one = render(segments, sampleRate) + ShortArray(sampleRate * REPEAT_GAP_MS / 1000)
         val out = ShortArray(total)
         if (one.isEmpty()) return out
@@ -48,9 +49,6 @@ object PcmSynth {
         }
         return out
     }
-
-    /** The core's `ALERT_TONE_MS`: the child's audio starts right after it. */
-    const val WARNING_TONE_MS = 2_000
 
     private const val REPEAT_GAP_MS = 150
 }

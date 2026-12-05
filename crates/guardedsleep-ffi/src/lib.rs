@@ -166,6 +166,13 @@ pub fn alert_delays_ms() -> Vec<u64> {
     guardedsleep_core::link::ALERT_DELAYS_MS.to_vec()
 }
 
+/// Length (milliseconds) of the warning tone that starts the alert sound; the child's audio follows
+/// it. The platform renders exactly this long instead of a second literal.
+#[uniffi::export]
+pub fn alert_tone_ms() -> u64 {
+    guardedsleep_core::link::ALERT_TONE_MS
+}
+
 /// Lowest noise-gate threshold any message or setting may carry (linear RMS, about -56 dBFS). The
 /// clients clamp their slider and stored value with it instead of a second literal.
 #[uniffi::export]

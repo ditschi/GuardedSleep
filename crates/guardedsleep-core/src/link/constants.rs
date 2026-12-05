@@ -75,7 +75,7 @@ pub const MIN_HEARTBEAT_MS: u64 = 5_000;
 pub const MAX_HEARTBEAT_MS: u64 = 15_000;
 
 /// The warning tone before the live audio and at every volume step.
-pub(super) const ALERT_TONE_MS: u64 = 2_000;
+pub const ALERT_TONE_MS: u64 = 2_000;
 pub(super) const VOLUME_STEPS: u8 = 5;
 pub(super) const VOLUME_STEP_MS: u64 = 20_000;
 /// Full volume comes at the latest this long after the sound channel starts.

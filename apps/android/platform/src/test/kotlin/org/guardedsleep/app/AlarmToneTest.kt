@@ -38,6 +38,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.guardedsleep_core.alarmTones
+import uniffi.guardedsleep_core.alertToneMs
 import uniffi.guardedsleep_core.resolveAlarmTone
 
 /** Synthesis, playback and storage of the connection alarm tones (`add-connection-alarm-tone`). */
@@ -102,7 +103,8 @@ class AlarmToneTest {
             val voices = FakeVoices()
             TonePlayer(rate, voices).playWarning(tone)
             val samples = voices.made.single().samples
-            assertEquals(tone.id, 2 * rate, samples.size)
+            assertEquals(tone.id, (alertToneMs().toLong() * rate / 1000).toInt(), samples.size)
+            assertEquals(2_000UL, alertToneMs())
             assertTrue(tone.id, samples.any { it.toInt() != 0 })
             assertFalse(tone.id, voices.made.single().loop)
         }

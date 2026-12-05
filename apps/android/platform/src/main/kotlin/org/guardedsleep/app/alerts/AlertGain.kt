@@ -6,7 +6,7 @@ package org.guardedsleep.app.alerts
  * louder, step 4 is the maximum (`parent-alerts` "Alert volume steps").
  */
 object AlertGain {
-    private val PCT = intArrayOf(20, 40, 60, 80, 100)
+    private val PCT = intArrayOf(30, 45, 60, 80, 100)
 
     fun pctForStep(step: Int): Int = PCT[step.coerceIn(0, PCT.lastIndex)]
 }
