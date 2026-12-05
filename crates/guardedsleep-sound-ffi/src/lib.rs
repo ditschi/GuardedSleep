@@ -251,13 +251,21 @@ mod tests {
     #[test]
     fn collector_wraps_the_core_collector() {
         let c = SoundCollector::new(0.2, 5_000);
-        let mut got = None;
+        let mut core = Collector::new(0.2, 5_000);
+        let (mut got, mut want) = (Vec::new(), Vec::new());
         for i in 0..400u64 {
             let rms = if (100..160).contains(&i) { 0.5 } else { 0.01 };
-            got = got.or(c.sample(i * 100, rms));
+            got.extend(c.sample(i * 100, rms));
+            want.extend(core.sample(i * 100, rms));
         }
-        let p = got.expect("one period");
-        assert!(p.start_ms <= 8_000 && p.end_ms > p.start_ms && p.index == 0);
+        assert!(!want.is_empty(), "the input makes the core emit a period");
+        assert_eq!(got.len(), want.len());
+        for (g, w) in got.iter().zip(&want) {
+            assert_eq!(g.start_ms, w.start_ms);
+            assert_eq!(g.end_ms, w.end_ms);
+            assert_eq!(g.peak_rms, w.peak_rms);
+            assert_eq!(g.index, w.index);
+        }
     }
 
     /// A sine of `hz` at `rate`, one second, at 0.5 full scale.
@@ -325,23 +333,17 @@ mod tests {
 
     #[test]
     fn errors_name_their_kind_and_reason() {
-        assert_eq!(
-            SoundError::Model { reason: "x".into() }.to_string(),
-            "model: x"
-        );
-        assert_eq!(
-            SoundError::Labels { reason: "x".into() }.to_string(),
-            "labels: x"
-        );
-        assert_eq!(
-            SoundError::Head { reason: "x".into() }.to_string(),
-            "head: x"
-        );
-        assert_eq!(
-            SoundError::Audio { reason: "x".into() }.to_string(),
-            "audio: x"
-        );
-        assert_eq!(SoundError::Internal.to_string(), "internal error");
+        let x = || "x".to_string();
+        let cases = [
+            (SoundError::Model { reason: x() }, "model: x"),
+            (SoundError::Labels { reason: x() }, "labels: x"),
+            (SoundError::Head { reason: x() }, "head: x"),
+            (SoundError::Audio { reason: x() }, "audio: x"),
+            (SoundError::Internal, "internal error"),
+        ];
+        for (err, text) in cases {
+            assert_eq!(err.to_string(), text);
+        }
     }
 
     /// Loud samples every 100 ms from `from` to `to`, then quiet ones until the gate releases;
