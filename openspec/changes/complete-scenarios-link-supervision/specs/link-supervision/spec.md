@@ -382,6 +382,11 @@ Colours per level SHALL follow `connection-status`. The parent SHALL render leve
 - **WHEN** the baby's link reaches level 3
 - **THEN** the baby shows only the dim red pulse, plays no sound and starts no vibration
 
+#### Scenario: Short drop stays calm
+
+- **WHEN** the parent's link has been down for 10 seconds
+- **THEN** the parent shows the blue reconnecting state without sound, vibration or an alert notification, and the baby shows no mark
+
 ### Requirement: Deliberate stop is not an outage
 
 `stop` SHALL send a stop notice over the DataChannel and over every open mailbox before closing. On an authenticated stop notice for the current session the peer link SHALL close the verified attempt and go to `peer_stopped`: the parent raises one non-repeating alert, the baby shows a calm grey state, and no escalation runs. The link SHALL then reopen its mailboxes, create no attempt toward the stopped peer, and wait until the peer announces a new session that confirms.

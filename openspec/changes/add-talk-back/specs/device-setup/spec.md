@@ -4,7 +4,7 @@
 
 ### Requirement: Baby kiosk
 
-While monitoring, the baby unit SHALL show a dark kiosk screen at minimum brightness that locks itself 30 seconds after the last touch. A touch SHALL wake it at low brightness (about 10 %) to show the status, and unlocking SHALL need a hold-and-slide gesture. The kiosk SHALL never use vibration or haptics, and SHALL use sound only for a granted talk (`talk-back`); a running talk SHALL show only the dim talk indicator, without waking the screen to normal brightness.
+While monitoring, the baby unit SHALL show a dark kiosk at minimum brightness that locks 30 s after the last touch; only the set-up confirmation and a touch-wake MAY raise it to low brightness (about 10 %), and the status line and marks SHALL stay within the kiosk luminance cap (`connection-status`). Unlocking SHALL need hold-and-slide. The kiosk SHALL never use vibration or haptics, and sound only for a granted talk (`talk-back`); a running talk SHALL show only the dim talk indicator, without raising the brightness.
 
 #### Scenario: Toddler taps the baby phone
 
@@ -15,6 +15,11 @@ While monitoring, the baby unit SHALL show a dark kiosk screen at minimum bright
 
 - **WHEN** a parent talks while the kiosk screen is dark
 - **THEN** the dim talk indicator appears and the screen stays at minimum brightness
+
+#### Scenario: Status line at night
+
+- **WHEN** the kiosk has been untouched for 10 minutes while connected
+- **THEN** the screen is at minimum brightness and only the dim status line and the short bar are visible
 
 ### Requirement: Setup checklist per role
 

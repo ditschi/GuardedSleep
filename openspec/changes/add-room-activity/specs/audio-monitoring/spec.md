@@ -88,3 +88,13 @@ While connected, the parent screen SHALL show a live level meter, the baby unit'
 
 - **WHEN** the link recovers and the missed-events report is incomplete
 - **THEN** the parent does not see "All quiet since" for the outage
+
+#### Scenario: Microphone hears nothing (failure)
+
+- **WHEN** the core reports `mic_silent` while the link is connected
+- **THEN** the parent screen says it can't hear the room, shows no "All quiet", and the sound strip shows that no sound comes in
+
+#### Scenario: After a talk
+
+- **WHEN** the parent's talk ends at 02:10 after a quiet night
+- **THEN** the screen shows "All quiet since 02:10", because detection was paused during the talk

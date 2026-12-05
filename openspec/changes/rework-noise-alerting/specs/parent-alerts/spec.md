@@ -107,6 +107,11 @@ The parent SHALL pause noise alerts with one control, "Pause", on the alert scre
 - **WHEN** a screen reader is active and the parent pauses on the monitor
 - **THEN** Undo is still offered 29 s after the pause started
 
+#### Scenario: Snooze ends during crying
+
+- **WHEN** a 10-minute pause ends and the last loud report was at most 13 s earlier
+- **THEN** a soft alert starts at once, with screen and vibration only (requirement "Pause end time and expiry")
+
 ### Requirement: Pause end time and expiry
 
 A pause SHALL be stored as an end time that survives reconnects and app restarts. A pause SHALL end at the first of 2 minutes of quiet after the last loud report or the end of its duration. When the duration ends while a loud report is at most 13 s old, a soft alert SHALL start at once.
