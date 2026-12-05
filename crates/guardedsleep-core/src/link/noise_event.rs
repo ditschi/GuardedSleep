@@ -15,19 +15,71 @@ impl NoiseEvent {
         }
         !self.escalated
     }
+
+    /// The one end rule: quiet for [`NOISE_EVENT_QUIET_MS`] since the last loud report.
+    pub(super) fn expired(&self, now: u64) -> bool {
+        now.saturating_sub(self.last_loud) >= NOISE_EVENT_QUIET_MS
+    }
 }
 
 impl Link {
-    /// A non-probe noise alert starts a noise event, or continues the running one.
-    pub(super) fn on_noise_alert(&mut self, snoozed: bool) {
+    /// Every end of a noise event goes through here, so the platform hears of each one.
+    pub(super) fn end_event(&mut self, out: &mut Vec<LinkAction>) {
+        if let Some(e) = self.watch.event.take() {
+            emit(
+                out,
+                LinkEvent::NoiseEnded {
+                    event_id: e.id,
+                    last_loud_ms: e.last_loud,
+                    ended_ms: self.now,
+                    reacted: e.acked || e.snooze_acked,
+                },
+            );
+        }
+    }
+
+    /// The id of the running (not expired) event, if any.
+    pub(super) fn running_event_id(&self) -> Option<u64> {
+        let now = self.now;
+        self.watch
+            .event
+            .as_ref()
+            .filter(|e| !e.expired(now))
+            .map(|e| e.id)
+    }
+
+    /// A loud heartbeat keeps the running event alive; one that finds it expired ends it.
+    pub(super) fn extend_event(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
         match self.watch.event.as_mut() {
-            Some(e) if now.saturating_sub(e.last_loud) < NOISE_EVENT_QUIET_MS => {
+            Some(e) if !e.expired(now) => e.last_loud = now,
+            Some(_) => self.end_event(out),
+            None => {}
+        }
+    }
+
+    /// A non-probe noise alert starts a noise event, or continues the running one; an expired
+    /// event ends first. Returns the event id and whether the event was continued.
+    pub(super) fn on_noise_alert(
+        &mut self,
+        snoozed: bool,
+        out: &mut Vec<LinkAction>,
+    ) -> (u64, bool) {
+        let now = self.now;
+        if self.watch.event.as_ref().is_some_and(|e| e.expired(now)) {
+            self.end_event(out);
+        }
+        match self.watch.event.as_mut() {
+            Some(e) => {
                 e.last_loud = now;
                 e.snooze_acked |= snoozed;
+                (e.id, true)
             }
-            _ => {
+            None => {
+                self.watch.last_event_id += 1;
+                let id = self.watch.last_event_id;
                 self.watch.event = Some(NoiseEvent {
+                    id,
                     started: now,
                     last_loud: now,
                     // Already listening: the parent is on it.
@@ -35,13 +87,14 @@ impl Link {
                     snooze_acked: snoozed,
                     escalated: false,
                 });
+                (id, false)
             }
         }
     }
 
     /// The snooze ended or was cleared during a noise event: a still loud event starts over
     /// unacknowledged (the full alert starts then), a quiet one is over.
-    pub(super) fn restart_snoozed_noise_event(&mut self) {
+    pub(super) fn restart_snoozed_noise_event(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
         let recent = NOISE_RECENT_MS + self.cfg.heartbeat_interval_ms;
         let Some(e) = self.watch.event.as_mut() else {
@@ -52,6 +105,7 @@ impl Link {
         }
         if now.saturating_sub(e.last_loud) <= recent {
             *e = NoiseEvent {
+                id: e.id,
                 started: now,
                 last_loud: e.last_loud,
                 acked: self.watch.listen_intent,
@@ -59,7 +113,7 @@ impl Link {
                 escalated: false,
             };
         } else {
-            self.watch.event = None;
+            self.end_event(out);
         }
     }
 
@@ -77,12 +131,12 @@ impl Link {
         let Some(event) = self.watch.event.as_ref() else {
             return;
         };
-        if self.now.saturating_sub(event.last_loud) >= NOISE_EVENT_QUIET_MS {
-            self.watch.event = None;
+        if event.expired(self.now) {
+            self.end_event(out);
             return;
         }
         if event.snooze_acked && !self.snooze_active() {
-            self.restart_snoozed_noise_event();
+            self.restart_snoozed_noise_event(out);
             return;
         }
         self.escalate_noise_event(out);
@@ -123,10 +177,10 @@ impl Link {
     }
 
     /// Parent: suppress noise alerts until `until_ms`, or clear the snooze.
-    pub(super) fn on_set_snooze(&mut self, until_ms: Option<u64>) {
+    pub(super) fn on_set_snooze(&mut self, until_ms: Option<u64>, out: &mut Vec<LinkAction>) {
         self.watch.snooze_until = until_ms;
         if until_ms.is_none() {
-            return self.restart_snoozed_noise_event();
+            return self.restart_snoozed_noise_event(out);
         }
         if let Some(e) = self.watch.event.as_mut() {
             e.snooze_acked = true;

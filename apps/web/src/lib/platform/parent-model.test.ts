@@ -268,7 +268,14 @@ describe("events", () => {
   describe("noise_alert", () => {
     it("starts an event: active, since, sink gets a new full alert, audio is not muted", () => {
       t.advance(1_000);
-      t.event({ type: "noise_alert", rms: 0.4, probe: false, snoozed: false });
+      t.event({
+        type: "noise_alert",
+        rms: 0.4,
+        probe: false,
+        snoozed: false,
+        event_id: 1,
+        continued: false,
+      });
       expect(t.state.noiseAlertActive).toBe(true);
       expect(t.state.noiseSinceWallMs).toBe(t.time.wallMs());
       expect(t.state.quietSinceWallMs).toBeNull();
@@ -278,7 +285,14 @@ describe("events", () => {
     });
 
     it("a probe is a test alert: it records the test time, not a sound event", () => {
-      t.event({ type: "noise_alert", rms: 0.5, probe: true, snoozed: false });
+      t.event({
+        type: "noise_alert",
+        rms: 0.5,
+        probe: true,
+        snoozed: false,
+        event_id: 1,
+        continued: false,
+      });
       expect(t.state.noiseIsTest).toBe(true);
       expect(t.effects.log).toContain(`test:${t.time.wallMs()}`);
       // Not a detected sound: no event, no last sound, no event start time.
@@ -294,8 +308,22 @@ describe("events", () => {
     });
 
     it("a real alert during a test still raises as usual", () => {
-      t.event({ type: "noise_alert", rms: 0.5, probe: true, snoozed: false });
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
+      t.event({
+        type: "noise_alert",
+        rms: 0.5,
+        probe: true,
+        snoozed: false,
+        event_id: 1,
+        continued: false,
+      });
+      t.event({
+        type: "noise_alert",
+        rms: 0.5,
+        probe: false,
+        snoozed: false,
+        event_id: 1,
+        continued: false,
+      });
       expect(t.state.noiseAlertActive).toBe(true);
       expect(t.state.noiseIsTest).toBe(false);
       expect(t.state.lastSound).not.toBeNull();
@@ -303,18 +331,46 @@ describe("events", () => {
     });
 
     it("snoozed noise stays visual: the playout is muted unless the parent listens", () => {
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: true });
+      t.event({
+        type: "noise_alert",
+        rms: 0.5,
+        probe: false,
+        snoozed: true,
+        event_id: 1,
+        continued: false,
+      });
       expect(t.effects.log.at(-1)).toBe("mute:true");
       expect(t.state.noiseAlertActive).toBe(true);
       t.model.setListen("on", elapsedAt(t.time.now));
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: true });
+      t.event({
+        type: "noise_alert",
+        rms: 0.5,
+        probe: false,
+        snoozed: true,
+        event_id: 1,
+        continued: false,
+      });
       expect(t.effects.log.at(-1)).toBe("mute:false");
     });
 
     it("noise within 2 minutes of the event continues it; later noise is a new event", () => {
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
+      t.event({
+        type: "noise_alert",
+        rms: 0.5,
+        probe: false,
+        snoozed: false,
+        event_id: 1,
+        continued: false,
+      });
       t.advance(30_000);
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
+      t.event({
+        type: "noise_alert",
+        rms: 0.5,
+        probe: false,
+        snoozed: false,
+        event_id: 1,
+        continued: false,
+      });
       expect(t.sink.noise.map((n) => n[0])).toEqual(["new", "continue"]);
       // The event ends 2 minutes after the last loud moment ...
       t.advance(121_000);
@@ -322,15 +378,36 @@ describe("events", () => {
       expect(t.sink.log).toContain("noiseEnded");
       expect(t.state.lastSound).not.toBeNull();
       // ... and noise right after it still continues it, noise much later starts a new one.
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
+      t.event({
+        type: "noise_alert",
+        rms: 0.5,
+        probe: false,
+        snoozed: false,
+        event_id: 1,
+        continued: false,
+      });
       expect(t.sink.noise.at(-1)?.[0]).toBe("continue");
       t.advance(121_000 + 121_000);
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
+      t.event({
+        type: "noise_alert",
+        rms: 0.5,
+        probe: false,
+        snoozed: false,
+        event_id: 1,
+        continued: false,
+      });
       expect(t.sink.noise.at(-1)?.[0]).toBe("new");
     });
 
     it("loud received audio keeps the event alive and extends its duration", () => {
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
+      t.event({
+        type: "noise_alert",
+        rms: 0.5,
+        probe: false,
+        snoozed: false,
+        event_id: 1,
+        continued: false,
+      });
       t.advance(60_000);
       t.model.onRemoteLevel(0.5, elapsedAt(t.time.now));
       t.advance(100_000);
@@ -339,7 +416,14 @@ describe("events", () => {
     });
 
     it("quiet since restarts at the last loud moment when the event ends", () => {
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
+      t.event({
+        type: "noise_alert",
+        rms: 0.5,
+        probe: false,
+        snoozed: false,
+        event_id: 1,
+        continued: false,
+      });
       const heardAt = t.time.now;
       t.advance(125_000);
       expect(t.state.quietSinceWallMs).toBe(t.time.wallMs() - (t.time.now - heardAt));
@@ -597,7 +681,14 @@ describe("events", () => {
     it("noise that is still going when the snooze ends alerts immediately", () => {
       t.model.snooze(10);
       t.advance(598_000);
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: true });
+      t.event({
+        type: "noise_alert",
+        rms: 0.5,
+        probe: false,
+        snoozed: true,
+        event_id: 1,
+        continued: false,
+      });
       t.model.onRemoteLevel(0.5, elapsedAt(t.time.now));
       t.sink.noise.length = 0;
       t.advance(3_000);
@@ -653,7 +744,14 @@ describe("events", () => {
 
     it("does not touch a running noise event", () => {
       t.connect();
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
+      t.event({
+        type: "noise_alert",
+        rms: 0.5,
+        probe: false,
+        snoozed: false,
+        event_id: 1,
+        continued: false,
+      });
       t.event(talkEnded());
       expect(t.state.quietSinceWallMs).toBeNull();
     });
@@ -684,7 +782,14 @@ describe("events", () => {
   it("reset forgets the run but keeps readiness and the snooze", () => {
     t.model.setReadiness(["never_tested"]);
     t.model.snooze(10);
-    t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
+    t.event({
+      type: "noise_alert",
+      rms: 0.5,
+      probe: false,
+      snoozed: false,
+      event_id: 1,
+      continued: false,
+    });
     t.model.reset();
     expect(t.state.noiseAlertActive).toBe(false);
     expect(t.state.link.phase).toBe("idle");

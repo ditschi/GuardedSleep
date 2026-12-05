@@ -340,7 +340,17 @@ describe("WebController: contract state from the core", () => {
     const t = setup();
     await pairedParent(t);
     t.core.script = () => [
-      { type: "emit", event: { type: "noise_alert", rms: 0.5, probe: true, snoozed: false } },
+      {
+        type: "emit",
+        event: {
+          type: "noise_alert",
+          rms: 0.5,
+          probe: true,
+          snoozed: false,
+          event_id: 1,
+          continued: false,
+        },
+      },
     ];
     t.time.advance(250);
     expect(get(t.controller.settings).lastTestWallMs).toBe(t.time.wallMs());

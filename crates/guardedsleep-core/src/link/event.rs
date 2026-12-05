@@ -39,6 +39,19 @@ pub enum LinkEvent {
         rms: f64,
         probe: bool,
         snoozed: bool,
+        /// The event this alert belongs to (0 for a probe while no event runs).
+        event_id: u64,
+        /// An event was already running: no new full alert, no new escalation count. A probe
+        /// never starts an event, so for a probe it only says that one runs.
+        continued: bool,
+    },
+    /// Parent: the noise event is over (quiet for 2 minutes, or cleared after its snooze).
+    /// `ended_ms` is the core's clock when it noticed; `reacted` is acknowledged or snoozed.
+    NoiseEnded {
+        event_id: u64,
+        last_loud_ms: u64,
+        ended_ms: u64,
+        reacted: bool,
     },
     /// Parent: the current noise event stayed unacknowledged for the configured delay
     /// (`SetNoiseEscalation`). Emitted once per event.

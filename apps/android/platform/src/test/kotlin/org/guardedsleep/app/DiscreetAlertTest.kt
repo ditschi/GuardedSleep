@@ -34,7 +34,7 @@ class DiscreetAlertTest {
     }
 
     private fun noise(snoozed: Boolean = false, probe: Boolean = false) =
-        model.onEvent(LinkEvent.NoiseAlert(0.4, probe, snoozed), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, probe, snoozed, 1UL, false), clock.now)
 
     @Test
     fun planKeepsVibrationAndScreenButWithholdsAudio() {

@@ -123,7 +123,7 @@ class ParentModelTest {
     @Test
     fun aTalkEndingDuringANoiseEventDoesNotMakeItQuiet() {
         connected()
-        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false, 1UL, false), clock.now)
         assertNull(model.state.value.quietSinceWallMs)
         model.onEvent(LinkEvent.TalkChanged(TalkState.Ended(TalkEndReason.ALERT)), clock.now)
         assertTrue(model.state.value.noiseAlertActive)
@@ -245,20 +245,20 @@ class ParentModelTest {
     fun noiseEventsAndSnooze() {
         // spec: parent-alerts/baby-fusses-again-after-a-minute
         connected()
-        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false, 1UL, false), clock.now)
         assertTrue(model.state.value.noiseAlertActive)
         assertNotNull(model.state.value.noiseSinceWallMs)
         val eventStart = model.state.value.noiseSinceWallMs
         assertEquals(NoiseKind.NEW, sink.noise.last().first)
         assertNull(model.state.value.quietSinceWallMs)
         clock.advance(60_000)
-        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false, 1UL, false), clock.now)
         assertEquals(NoiseKind.CONTINUE, sink.noise.last().first)
         assertEquals(eventStart, model.state.value.noiseSinceWallMs)
 
         model.snooze(10)
         assertNotNull(model.state.value.snoozedUntilWallMs)
-        model.onEvent(LinkEvent.NoiseAlert(0.4, false, true), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, true, 1UL, false), clock.now)
         assertEquals(true, sink.noise.last().third)
         assertEquals(true, effects.muted.last())
     }
@@ -266,7 +266,7 @@ class ParentModelTest {
     @Test
     fun noiseEndsAfterTwoQuietMinutes() {
         val since = connected()
-        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false, 1UL, false), clock.now)
         assertTrue(model.state.value.noiseAlertActive)
         clock.advance(AlertPolicy.NOISE_QUIET_AFTER_MS)
         model.onTick(clock.now)
@@ -278,7 +278,7 @@ class ParentModelTest {
     @Test
     fun aProbeLeavesTheSoundHistoryAndTheNoiseEventAlone() {
         connected()
-        model.onEvent(LinkEvent.NoiseAlert(0.4, true, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, true, false, 1UL, false), clock.now)
         val s = model.state.value
         assertTrue(s.noiseIsTest)
         assertEquals(1, effects.tests)
@@ -299,8 +299,8 @@ class ParentModelTest {
     @Test
     fun aRealAlertDuringATestRaisesAsUsual() {
         connected()
-        model.onEvent(LinkEvent.NoiseAlert(0.4, true, false), clock.now)
-        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, true, false, 1UL, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false, 1UL, false), clock.now)
         val s = model.state.value
         assertTrue(s.noiseAlertActive)
         assertFalse(s.noiseIsTest)

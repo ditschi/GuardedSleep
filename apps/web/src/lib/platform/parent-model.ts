@@ -155,6 +155,8 @@ export class ParentModel {
     // The discreet style is not offered in the browser, so the delay is never set and the
     // core's escalation event never comes; the browser always plays the child's audio.
     noise_escalated: () => {},
+    // The platform's own tracker still ends events until slice 4 follows the core.
+    noise_ended: () => {},
     noise_gate_changed: () => {},
     status: () => {},
     failed: () => {},

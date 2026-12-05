@@ -221,15 +221,25 @@ fn a_loud_snooze_end_keeps_the_event_running_without_noise_ended() {
 }
 
 #[test]
-fn a_loud_heartbeat_at_125_s_does_not_revive_an_expired_event() {
+fn a_loud_heartbeat_at_125_s_ends_an_expired_event_and_does_not_revive_it() {
     let mut l = parent();
     let (id, _) = alert_of(&noise(&mut l, at(0)));
-    loud_heartbeat(&mut l, at(125_000), true);
+    let hb = loud_heartbeat(&mut l, at(125_000), true);
+    assert_eq!(ended_of(&hb), vec![(id, 0, 125_000, false)]);
+    assert!(l.watch.event.is_none(), "a heartbeat starts no event");
     let evs = noise(&mut l, at(130_000));
-    let ended = ended_of(&evs);
-    assert_eq!(ended.len(), 1, "{evs:?}");
-    assert_eq!((ended[0].0, ended[0].1), (id, 0));
+    assert!(ended_of(&evs).is_empty(), "{evs:?}");
     assert_eq!(alert_of(&evs), (id + 1, false));
+}
+
+#[test]
+fn a_late_tick_ends_the_event_at_the_core_clock() {
+    let mut l = parent();
+    let (id, _) = alert_of(&noise(&mut l, at(0)));
+    assert_eq!(
+        ended_of(&tick(&mut l, at(150_000))),
+        vec![(id, 0, 150_000, false)]
+    );
 }
 
 #[test]

@@ -131,9 +131,20 @@ fn surface_types_round_trip_through_their_json_contract() {
             rms: 0.5,
             probe: false,
             snoozed: true,
+            event_id: 2,
+            continued: true,
         },
     };
     assert_round_trip(&a);
+    let ended = LinkAction::Emit {
+        event: LinkEvent::NoiseEnded {
+            event_id: 2,
+            last_loud_ms: 5,
+            ended_ms: 125_000,
+            reacted: true,
+        },
+    };
+    assert_round_trip(&ended);
 }
 
 fn talk_inputs() -> Vec<LinkInput> {

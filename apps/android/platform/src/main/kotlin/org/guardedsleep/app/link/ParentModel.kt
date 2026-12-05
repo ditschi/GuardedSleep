@@ -119,6 +119,8 @@ class ParentModel(
             on<LinkEvent.Hint> { e, _ -> onHint(e) }
             on<LinkEvent.NoiseAlert> { e, now -> onNoise(e, now) }
             on<LinkEvent.NoiseEscalated> { e, _ -> onEscalated(e.afterMs.toLong()) }
+            // NoiseTracker still ends events here until the platform follows the core (slice 3).
+            on<LinkEvent.NoiseEnded> { _, _ -> }
             on<LinkEvent.PeerHeartbeat> { e, now -> onHeartbeat(e, now) }
             on<LinkEvent.ListenChanged> { e, now -> onListenChanged(e.enabled, now) }
             on<LinkEvent.NoisePaused> { e, _ -> talk.noisePaused = e.paused }
