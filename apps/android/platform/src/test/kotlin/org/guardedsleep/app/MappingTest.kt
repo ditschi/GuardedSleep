@@ -139,6 +139,7 @@ class MappingTest {
 
     @Test
     fun noiseToFeedback() {
+        // spec: parent-alerts/baby-fusses-again-after-a-minute
         assertTrue(FeedbackPlans.forNoise(NoiseKind.NEW, false).fullScreen)
         assertTrue(FeedbackPlans.forNoise(NoiseKind.NEW, false).repeatingHaptic)
         val cont = FeedbackPlans.forNoise(NoiseKind.CONTINUE, false)

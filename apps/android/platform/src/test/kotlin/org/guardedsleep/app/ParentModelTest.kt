@@ -243,15 +243,18 @@ class ParentModelTest {
 
     @Test
     fun noiseEventsAndSnooze() {
+        // spec: parent-alerts/baby-fusses-again-after-a-minute
         connected()
         model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.now)
         assertTrue(model.state.value.noiseAlertActive)
         assertNotNull(model.state.value.noiseSinceWallMs)
+        val eventStart = model.state.value.noiseSinceWallMs
         assertEquals(NoiseKind.NEW, sink.noise.last().first)
         assertNull(model.state.value.quietSinceWallMs)
-        clock.advance(30_000)
+        clock.advance(60_000)
         model.onEvent(LinkEvent.NoiseAlert(0.4, false, false), clock.now)
         assertEquals(NoiseKind.CONTINUE, sink.noise.last().first)
+        assertEquals(eventStart, model.state.value.noiseSinceWallMs)
 
         model.snooze(10)
         assertNotNull(model.state.value.snoozedUntilWallMs)
