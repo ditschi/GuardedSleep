@@ -63,3 +63,21 @@ fn yamnet_top1_is_the_labelled_class() {
         ModelKind::Yamnet,
     );
 }
+
+#[test]
+fn yamnet_clip_scores_are_the_mean_of_the_frame_scores() {
+    let Some(model_path) = common::cached("yamnet/yamnet.onnx") else {
+        return;
+    };
+    let model =
+        Model::load(ModelKind::Yamnet, &std::fs::read(model_path).unwrap()).expect("load model");
+    let x = common::read_wav(&common::data("speech.wav"));
+    let frames = model.frame_scores(&x).expect("frame scores");
+    assert!(!frames.is_empty());
+    let clip = model.scores(&x).expect("clip scores");
+    assert_eq!(clip.len(), frames[0].len());
+    for (c, s) in clip.iter().enumerate() {
+        let mean = frames.iter().map(|f| f[c]).sum::<f32>() / frames.len() as f32;
+        assert!((s - mean).abs() < 1e-6, "class {c}: {s} vs {mean}");
+    }
+}

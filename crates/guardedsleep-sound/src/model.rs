@@ -73,9 +73,40 @@ impl Model {
         Ok(plan)
     }
 
-    /// Clip scores (one per class, 0..1) of `samples_16k`.
+    /// Clip scores (one per class, 0..1) of `samples_16k`: for YAMNet the mean of
+    /// [`Self::frame_scores`].
     pub fn scores(&self, samples_16k: &[f32]) -> Result<Vec<f32>, ModelError> {
-        let (len, input): (usize, Tensor) = match self.kind {
+        let frames = self.frame_scores(samples_16k)?;
+        let n = frames.len() as f32;
+        let classes = frames.first().map_or(0, Vec::len);
+        Ok((0..classes)
+            .map(|c| frames.iter().map(|f| f[c]).sum::<f32>() / n)
+            .collect())
+    }
+
+    /// One score vector per model frame. YAMNet gives one per 0.96 s frame at a 0.48 s hop; CED
+    /// scores the whole clip at once, so it gives a single frame.
+    pub fn frame_scores(&self, samples_16k: &[f32]) -> Result<Vec<Vec<f32>>, ModelError> {
+        let (len, input) = self.input(samples_16k)?;
+        if len == 0 {
+            return Err(ModelError::Run("empty audio".into()));
+        }
+        let out = self.plan(len)?.run(tvec!(input.into())).map_err(run_err)?;
+        let view = out[0].to_plain_array_view::<f32>().map_err(run_err)?;
+        let flat: Vec<f32> = view.iter().copied().collect();
+        let classes = match self.kind {
+            ModelKind::Ced => flat.len(),
+            ModelKind::Yamnet => *view.shape().last().unwrap_or(&0),
+        };
+        if classes == 0 || flat.is_empty() {
+            return Err(ModelError::Run("model returned no scores".into()));
+        }
+        Ok(flat.chunks(classes).map(<[f32]>::to_vec).collect())
+    }
+
+    /// The plan's input length and the input tensor for `samples_16k`.
+    fn input(&self, samples_16k: &[f32]) -> Result<(usize, Tensor), ModelError> {
+        Ok(match self.kind {
             ModelKind::Ced => {
                 let feats = frontend::log_mel(samples_16k);
                 let t = feats.len();
@@ -94,24 +125,6 @@ impl Model {
                 samples_16k.len(),
                 tract_ndarray::Array1::from_vec(samples_16k.to_vec()).into_tensor(),
             ),
-        };
-        if len == 0 {
-            return Err(ModelError::Run("empty audio".into()));
-        }
-        let out = self.plan(len)?.run(tvec!(input.into())).map_err(run_err)?;
-        let view = out[0].to_plain_array_view::<f32>().map_err(run_err)?;
-        Ok(match self.kind {
-            ModelKind::Ced => view.iter().copied().collect(),
-            ModelKind::Yamnet => {
-                let classes = *view.shape().last().unwrap_or(&0);
-                let frames = view.len().checked_div(classes).unwrap_or(0);
-                let flat: Vec<f32> = view.iter().copied().collect();
-                (0..classes)
-                    .map(|c| {
-                        (0..frames).map(|f| flat[f * classes + c]).sum::<f32>() / frames as f32
-                    })
-                    .collect()
-            }
         })
     }
 }
