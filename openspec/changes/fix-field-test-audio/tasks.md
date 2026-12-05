@@ -7,8 +7,8 @@
 
 ## 1. Core: a stale level is never sent
 
-- [ ] 1.1 Red then green: rms absent at 3 s without buffers, 2.9 s carries it, boundary at 3.0 s. Seam: core. spec: audio-monitoring/capture-stops-after-a-quiet-start, spec: audio-monitoring/a-gap-under-3-s-is-not-stale
-- [ ] 1.2 Red then green: `mic_silent` at 30 s without buffers (also never any buffer), cleared by a returning buffer, talk pause unaffected. Add `gs-scenario` "capture stops while quiet"; bless traces by hand. Seam: core. spec: audio-monitoring/buffers-return, spec: audio-monitoring/no-buffer-ever-arrives, spec: audio-monitoring/talk-pause-is-not-a-stale-microphone
+- [x] 1.1 Red then green: rms absent at 3 s without buffers, 2.9 s carries it, boundary at 3.0 s. Seam: core. spec: audio-monitoring/capture-stops-after-a-quiet-start, spec: audio-monitoring/a-gap-under-3-s-is-not-stale
+- [x] 1.2 Red then green: `mic_silent` at 30 s without buffers (also never any buffer), cleared by a returning buffer, talk pause unaffected. Add `gs-scenario` "capture stops while quiet"; bless traces by hand. Seam: core. spec: audio-monitoring/buffers-return, spec: audio-monitoring/no-buffer-ever-arrives, spec: audio-monitoring/talk-pause-is-not-a-stale-microphone
 
 ## 2. Android parent: unknown level
 

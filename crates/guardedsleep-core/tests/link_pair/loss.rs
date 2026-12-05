@@ -165,9 +165,12 @@ fn the_heartbeat_t_is_opaque_and_keeps_the_peer_alive() {
             close_times(&w, PARENT)
         );
         assert_eq!(
+            // A baby with no capture buffers for 30 s states `mic_silent` (`fix-field-test-audio`);
+            // that is a status, not a link change.
             w.count_events(PARENT, m, |e| !matches!(
                 e,
                 guardedsleep_core::link::LinkEvent::PeerHeartbeat { .. }
+                    | guardedsleep_core::link::LinkEvent::PeerStatus { .. }
             )),
             0,
             "t = {t}: no state change and no hint: {:?}",
