@@ -12,17 +12,20 @@ const script = join(root, "scripts", "lib", "reap.sh");
 // Fake docker: fixtures come from FAKE_PS / FAKE_NETS ("id|name|image|old|young" lines), calls that
 // change state are appended to FAKE_DOCKER_LOG. Fake ps prints nothing so no real process is listed.
 // Containers report RFC 3339 times, networks Go's time.String() form with a zone abbreviation
-// ("2026-12-02 22:04:10.262785165 +0100 CET"), as real docker does.
+// ("2026-12-02 22:04:10.262785165 +0100 CET"), as real docker does. Fixture times derive from
+// GS_REAP_NOW, the same pinned clock reap.sh reads, so printed ages are exact.
 const fakeDocker = `#!/usr/bin/env bash
+young="@$GS_REAP_NOW"
+old="@$((GS_REAP_NOW - 10800))"
 created() { # $1 = id; ids starting with "y" are young, "g" unparsable
-  case "$1" in y*) date -u --iso-8601=seconds ;; g*) echo garbage ;; *) date -u -d '-3 hours' --iso-8601=seconds ;; esac
+  case "$1" in y*) date -u -d "$young" --iso-8601=seconds ;; g*) echo garbage ;; *) date -u -d "$old" --iso-8601=seconds ;; esac
 }
 net_created() {
   case "$1" in
-    y*) TZ=Europe/Berlin date '+%Y-%m-%d %H:%M:%S.%N %z %Z' ;;
+    y*) TZ=Europe/Berlin date -d "$young" '+%Y-%m-%d %H:%M:%S.%N %z %Z' ;;
     g*) echo 'not a time CET' ;;
-    z*) TZ=Asia/Riyadh date -d '-3 hours' '+%Y-%m-%d %H:%M:%S.%N %z %Z' ;;
-    *) TZ=Europe/Berlin date -d '-3 hours' '+%Y-%m-%d %H:%M:%S.%N %z %Z' ;;
+    z*) TZ=Asia/Riyadh date -d "$old" '+%Y-%m-%d %H:%M:%S.%N %z %Z' ;;
+    *) TZ=Europe/Berlin date -d "$old" '+%Y-%m-%d %H:%M:%S.%N %z %Z' ;;
   esac
 }
 case "$1 $2" in
@@ -63,6 +66,7 @@ const run = (ps, nets, args = []) => {
       FAKE_PS: lines(ps),
       FAKE_NETS: lines(nets),
       FAKE_DOCKER_LOG: log,
+      GS_REAP_NOW: String(Math.floor(Date.now() / 1000)),
     },
   });
   return { ...r, log: existsSync(log) ? readFileSync(log, "utf8") : "" };
@@ -157,7 +161,7 @@ test("unparsable times print unknown age and are not reaped", () => {
   assert.doesNotMatch(r.stderr, /syntax|Syntax|invalid date/);
   assert.match(r.stdout, /^container gbad \(gs-gate-baby, img:1, unknown age; skipped\)$/m);
   assert.match(r.stdout, /^network gnet \(gs-gate-net, unknown age; skipped\)$/m);
-  assert.match(r.stdout, /^network znet \(gs-gate-riyadh, 108\d\ds\)$/m);
+  assert.match(r.stdout, /^network znet \(gs-gate-riyadh, 10800s\)$/m);
   const calls = r.log.split("\n").filter(Boolean);
   assert.deepEqual(calls, ["stop obaby", "network rm znet"]);
 });

@@ -154,7 +154,8 @@ age_of() {
 }
 
 if command -v docker >/dev/null 2>&1; then
-  now="$(date +%s)"
+  # GS_REAP_NOW (epoch seconds) pins the clock for tests, so ages do not drift across a second boundary.
+  now="${GS_REAP_NOW:-$(date +%s)}"
   while IFS=$'\t' read -r id name image; do
     [ -n "$id" ] || continue
     [[ "$name" =~ $docker_re ]] || [[ "$image" == *guardedsleep* ]] || continue
