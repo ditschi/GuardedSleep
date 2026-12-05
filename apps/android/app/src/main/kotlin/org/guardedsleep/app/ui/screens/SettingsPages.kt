@@ -185,6 +185,13 @@ internal fun AlertsPage(controller: AppController, s: SettingsState, actions: Al
         AlarmToneRow(s.connectionAlarmTone, actions.onOpenAlarmTone)
         AlertOutputChoice(controller, s.alertOutput)
         AlertGainSlider(controller, s.alertGainPct)
+        SwitchRow(
+            ControlLabel(stringResource(R.string.native_ui_flash_title), "alert_flash_switch"),
+            s.flashEnabled,
+        ) { on ->
+            controller.updateSettings { st -> st.copy(flashEnabled = on) }
+        }
+        Body(stringResource(R.string.native_ui_flash_description))
         SecondaryButton(
             ControlLabel(stringResource(R.string.native_ui_probe_button), "settings_test_alert"),
             actions.onTestAlert,

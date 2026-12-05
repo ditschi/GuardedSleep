@@ -4,6 +4,8 @@ import android.app.NotificationManager
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import java.text.DateFormat
+import java.util.Date
 import kotlinx.coroutines.flow.StateFlow
 import org.guardedsleep.app.config.AlertPolicy
 import org.guardedsleep.app.contract.R
@@ -37,8 +39,8 @@ class AlertController(
      * its small icon ([NotificationIcons]).
      */
     private val role: () -> Role? = { null },
-    /** The camera torch behind a seam; the flash accompanies alerts only while enabled. */
-    private val torch: Torch = Torch.None,
+    /** The screen flash behind a seam; it accompanies alerts only while [flashEnabled]. */
+    private val screenFlash: ScreenFlash = LitScreenFlash(),
     /** The stored screen-flash opt-in (`parent-alerts` "Screen flash option"); off by default. */
     private val flashEnabled: () -> Boolean = { false },
     /** The stored app language (`SettingsState.language`), read when a notification is built. */
@@ -65,6 +67,10 @@ class AlertController(
     private val haptics = Haptics(baseContext)
     private val wakeLock = AlertWakeLock(baseContext)
     private val notifications = AlertNotifications({ context }, entryPoints, nm, role)
+    private val flash = FlashDriver(screenFlash, flashEnabled, handler)
+
+    override val flashLit: StateFlow<Boolean>
+        get() = screenFlash.lit
 
     /** The core resolves the stored id; an unknown value is the default tone, never silence. */
     private fun tone(): AlarmTone = resolveAlarmTone(toneId().value)
@@ -108,6 +114,8 @@ class AlertController(
             nm.cancel(NotificationIds.LINK_ALARM)
             stopLinkLoops()
             linkPlan = plan
+            flash.link = false
+            flash.update()
             return
         }
         if (snapshot != null && isOutage(snapshot)) {
@@ -118,6 +126,8 @@ class AlertController(
         if (plan.notify == NotifyLevel.HIGH) notifyFailure(snapshot)
         applyLinkLoops(plan)
         linkPlan = plan
+        flash.link = plan.continuousAlarm
+        flash.update()
     }
 
     private fun currentLinkPlan(snapshot: LinkSnapshot?): LinkFeedbackPlan {
@@ -230,6 +240,8 @@ class AlertController(
             )
             if (plan.repeatingHaptic) startNoiseHaptics()
             else if (plan.shortHaptic) haptics.play(HapticPattern.SHORT)
+            flash.noise = true
+            flash.update()
         }
 
     override fun warningTone() = onMain { tones.playWarning(tone()) }
@@ -237,6 +249,8 @@ class AlertController(
     override fun noiseEnded() = onMain {
         wakeLock.release()
         stopNoiseHaptics()
+        flash.noise = false
+        flash.update()
         nm.cancel(NotificationIds.NOISE)
     }
 
@@ -244,6 +258,9 @@ class AlertController(
         wakeLock.release()
         stopNoiseHaptics()
         haptics.cancel()
+        // The core stops every channel on a pause, the flash with them.
+        flash.noise = false
+        flash.update()
     }
 
     override fun notice(notice: Notice) = onMain {
@@ -270,7 +287,7 @@ class AlertController(
                     ),
                 )
             is Notice.MissedEvents -> missedEvents(notice)
-            is Notice.MissedAlert -> Unit // stub: 5.4 green posts the notification
+            is Notice.MissedAlert -> missedAlert(notice)
         }
     }
 
@@ -283,6 +300,7 @@ class AlertController(
     }
 
     private fun peerStopped() {
+        flash.faultOnce()
         // One connection haptic and one soft tone, no loop (alpha-ux-flows §3.4).
         haptics.play(HapticPattern.CONNECTION)
         tones.playSoft(tone())
@@ -336,6 +354,7 @@ class AlertController(
         }
         haptics.play(HapticPattern.CONNECTION)
         tones.playSoft(tone())
+        flash.faultOnce()
         nm.notify(
             NotificationIds.BATTERY,
             notifications.plain(
@@ -347,6 +366,26 @@ class AlertController(
             ),
         )
     }
+
+    /** "Noise 03:02, no reaction": quiet, on the info channel, a tap opens the monitor. */
+    private fun missedAlert(notice: Notice.MissedAlert) {
+        val time = shortTime(notice.startedWallMs)
+        nm.notify(
+            MISSED_ALERT_TAG,
+            NotificationIds.MISSED_ALERT,
+            notifications.plain(
+                PlainNotice(
+                    AlertChannels.INFO,
+                    context.getString(R.string.native_notif_missed_alert, time),
+                    "",
+                )
+            ),
+        )
+    }
+
+    private fun shortTime(wallMs: Long): String =
+        DateFormat.getTimeInstance(DateFormat.SHORT, context.resources.configuration.locales[0])
+            .format(Date(wallMs))
 
     private fun missedEvents(notice: Notice.MissedEvents) {
         val d = durationWords(notice.downMs, context.resources.durationStrings())
@@ -374,6 +413,7 @@ class AlertController(
     }
 
     override fun clear() = onMain {
+        flash.clear()
         wakeLock.release()
         stopLinkLoops()
         stopNoiseHaptics()
@@ -392,6 +432,7 @@ class AlertController(
                 NotificationIds.FGS,
             )
             .forEach(nm::cancel)
+        nm.cancel(MISSED_ALERT_TAG, NotificationIds.MISSED_ALERT)
         linkPlan = LinkFeedbackPlan()
         lastLink = null
         fgsLost = false
@@ -464,6 +505,8 @@ class AlertController(
     // ---- notifications ------------------------------------------------------------------------
 
     private companion object {
+        /** The tag that finds the missed alert notification (`missed_alert_notification`). */
+        const val MISSED_ALERT_TAG = "missed_alert_notification"
         val CALM_PHASES = setOf(LinkPhase.CONNECTED, LinkPhase.IDLE, LinkPhase.STOPPED)
     }
 }

@@ -7,10 +7,10 @@ import java.time.Duration
 import org.guardedsleep.app.alerts.AlertController
 import org.guardedsleep.app.alerts.LinkSnapshot
 import org.guardedsleep.app.alerts.NoiseKind
+import org.guardedsleep.app.alerts.ScreenFlash
 import org.guardedsleep.app.alerts.TonePlayer
 import org.guardedsleep.app.alerts.ToneVoice
 import org.guardedsleep.app.alerts.ToneVoiceFactory
-import org.guardedsleep.app.alerts.Torch
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,16 +22,16 @@ import org.robolectric.annotation.Config
 
 /**
  * The screen flash option (`rework-noise-alerting` 5.4, `parent-alerts` "Screen flash option"): an
- * opt-in, off by default, that flashes the camera torch while a noise alert or a fault alert runs.
+ * opt-in, off by default, that flashes the screen while a noise alert or a fault alert runs.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [30])
 class ScreenFlashTest {
-    private class FakeTorch : Torch {
+    private class FakeFlash : ScreenFlash {
         val states = mutableListOf<Boolean>()
 
-        override fun set(on: Boolean) {
-            states += on
+        override fun set(lit: Boolean) {
+            states += lit
         }
     }
 
@@ -46,14 +46,14 @@ class ScreenFlashTest {
     }
 
     private val app: Application = ApplicationProvider.getApplicationContext()
-    private val torch = FakeTorch()
+    private val torch = FakeFlash()
 
     private fun controller(enabled: Boolean) =
         AlertController(
             app,
             FakeEntryPoints,
             tones = TonePlayer(16_000, SilentVoices),
-            torch = torch,
+            screenFlash = torch,
             flashEnabled = { enabled },
         )
 

@@ -385,6 +385,11 @@ class FakeAppController(
 
     val playbackFlow = MutableStateFlow<AlarmTonePlayback>(AlarmTonePlayback.Idle)
 
+    val flashFlow = MutableStateFlow(false)
+
+    override val flashLit: StateFlow<Boolean>
+        get() = flashFlow
+
     override val alarmTonePlayback: StateFlow<AlarmTonePlayback>
         get() = playbackFlow
 

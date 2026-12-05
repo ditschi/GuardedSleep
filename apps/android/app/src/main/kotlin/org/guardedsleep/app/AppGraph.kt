@@ -92,6 +92,7 @@ class AppGraph(context: Context) : PlatformServices {
             entryPoints,
             toneId = { settings.current.settings.connectionAlarmTone },
             role = { settings.current.role },
+            flashEnabled = { settings.current.settings.flashEnabled },
             language = { settings.current.settings.language },
         )
     val readiness = ReadinessChecker(AndroidReadinessEnv(app), settings, SystemClockSource)

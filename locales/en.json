@@ -75,6 +75,7 @@
       "missedCount": "Sounds while disconnected: {count} (not monitored for {duration}).",
       "missedNone": "No sounds while disconnected (not monitored for {duration}).",
       "missedUnknown": "We don't know what happened while disconnected (not monitored for {duration}).",
+      "missedAlert": "Noise {time}, no reaction",
       "batteryLowTitle": "Baby device battery low",
       "batteryLowText": "Baby device battery {percent}% — plug it in.",
       "batteryCriticalTitle": "Baby device battery almost empty",
@@ -902,6 +903,10 @@
         "lineBluetoothUnnamed": "Alerts on a Bluetooth device",
         "fallbackHeadphones": "Headphones disconnected, alerts now on the phone speaker",
         "fallbackBluetooth": "Bluetooth disconnected, alerts now on the phone speaker"
+      },
+      "flash": {
+        "title": "Flash the screen",
+        "description": "The screen flashes during alerts, also when the connection is lost"
       }
     }
   },

@@ -19,6 +19,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.guardedsleep.app.ui.LinkAlarmScreen
 import org.guardedsleep.app.ui.NoiseAlertScreen
+import org.guardedsleep.app.ui.common.ScreenFlashOverlay
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.wiring.AlertIntents
@@ -57,6 +58,7 @@ class AlertActivity : ComponentActivity() {
                 if (kind == AlertIntents.KIND_NOISE)
                     NoiseAlertScreen(controller, onClose = ::finish)
                 else LinkAlarmScreen(controller, onClose = ::finish)
+                ScreenFlashOverlay(controller)
             }
         }
     }

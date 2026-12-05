@@ -748,8 +748,9 @@ class LinkController(
 
     // ---- baby intents ------------------------------------------------------------------------
 
-    override val alarmTonePlayback: StateFlow<AlarmTonePlayback>
-        get() = alerts.alarmTonePlayback
+    override val alarmTonePlayback: StateFlow<AlarmTonePlayback> by alerts::alarmTonePlayback
+
+    override val flashLit: StateFlow<Boolean> by alerts::flashLit
 
     override val nightActive: Flow<Boolean> =
         NightClock.active(_settings, clock::wallMs, localOffsetMs)

@@ -95,6 +95,9 @@ class ParentModel(
     private var eventActive = false
     private var noiseSinceWall: Long? = null
     private var noiseLastWall: Long? = null
+
+    /** When the core started an alert of the running event; the missed alert notice carries it. */
+    private var missedStartWall: Long? = null
     /**
      * Elapsed time until which a test alert shows. A test is not a noise event: it never enters the
      * event flag, `lastSound` or the event times (`parent-alerts` "Test alert").
@@ -171,7 +174,7 @@ class ParentModel(
             on<LinkEvent.PauseStarted> { e, now -> onPauseStarted(e, now) }
             on<LinkEvent.PauseChanged> { e, now -> onPauseChanged(e, now) }
             on<LinkEvent.PauseEnded> { _, _ -> onPauseEnded() }
-            onIgnored<LinkEvent.NoiseAlertStarted>()
+            on<LinkEvent.NoiseAlertStarted> { _, _ -> missedStartWall = clock.wallMs() }
             onIgnored<LinkEvent.SoftWindowOpened>()
         }
 
@@ -188,6 +191,7 @@ class ParentModel(
         eventActive = false
         noiseSinceWall = null
         noiseLastWall = null
+        missedStartWall = null
         testUntilElapsed = null
         clearNoiseEventFlags()
         remoteLevel = 0.0
@@ -411,6 +415,9 @@ class ParentModel(
         clearNoiseEventFlags()
         effects.alertEnded()
         sink.noiseEnded()
+        // The core decides what a reaction is (`reacted`); no alert started means nothing to miss.
+        missedStartWall?.takeIf { !e.reacted }?.let { sink.notice(Notice.MissedAlert(it)) }
+        missedStartWall = null
     }
 
     private fun endTestIfDue(now: ElapsedMs) {

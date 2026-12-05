@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import org.guardedsleep.app.BuildConfig
 import org.guardedsleep.app.ui.common.LocalUiEnv
+import org.guardedsleep.app.ui.common.ScreenFlashOverlay
 import org.guardedsleep.app.ui.common.StatusBar
 import org.guardedsleep.app.ui.common.customPeerName
 import org.guardedsleep.app.ui.common.findActivity
@@ -77,6 +78,7 @@ fun GuardedSleepRoot(controller: AppController) {
             scheme = if (night && app.role != Role.BABY) AppScheme.EMBER else null,
         ) {
             AppNavigator(controller)
+            ScreenFlashOverlay(controller)
         }
     }
 }

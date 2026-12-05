@@ -188,6 +188,7 @@ class SettingsRepository(
                 talkVolumePct =
                     p[TALK_VOLUME_PCT]?.let { TalkVolumeSteps.snap(it) } ?: defaults.talkVolumePct,
                 talkChime = p[TALK_CHIME] ?: defaults.talkChime,
+                flashEnabled = p[FLASH] ?: defaults.flashEnabled,
                 talkCoachSeen = p[TALK_COACH] ?: defaults.talkCoachSeen,
                 // Unknown or missing is the default tone. No core call here: the repository is
                 // built at app start, where the JVM tests of the app module have no native
@@ -270,6 +271,7 @@ class SettingsRepository(
         set(TALK_ENABLED, c.talkBackEnabled)
         set(TALK_VOLUME_PCT, TalkVolumeSteps.snap(c.talkVolumePct))
         set(TALK_CHIME, c.talkChime)
+        set(FLASH, c.flashEnabled)
         set(TALK_COACH, c.talkCoachSeen)
         set(ALARM_TONE, AlarmTones.normalize(c.connectionAlarmTone).value)
         set(NIGHT_MODE, c.nightMode.name)
@@ -322,6 +324,7 @@ class SettingsRepository(
         // The old low/medium/high name key is dropped: the app was never released (design §4).
         val TALK_VOLUME_PCT = intPreferencesKey("talk_volume_pct")
         val TALK_CHIME = booleanPreferencesKey("talk_chime")
+        val FLASH = booleanPreferencesKey("flash_enabled")
         val TALK_COACH = booleanPreferencesKey("talk_coach_seen")
         val ALARM_TONE = stringPreferencesKey("connection_alarm_tone")
         // Night mode is a presentation preference, not secret (`ui-appearance`).

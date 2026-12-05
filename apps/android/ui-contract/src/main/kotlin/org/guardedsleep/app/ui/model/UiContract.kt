@@ -562,6 +562,11 @@ data class SettingsState(
     val talkVolumePct: Int = TalkVolumeSteps.DEFAULT_PCT,
     /** Baby: a soft chime announces a talk. */
     val talkChime: Boolean = true,
+    /**
+     * Parent: the screen flash accompanies noise alerts and fault alerts (`parent-alerts` "Screen
+     * flash option"); off unless the parent turns it on. Stays on this device.
+     */
+    val flashEnabled: Boolean = false,
     /** Parent: the one-time "hold to talk" coach mark was shown. */
     val talkCoachSeen: Boolean = false,
     /**
@@ -936,6 +941,12 @@ interface AppController {
     // Connection alarm tone (`add-connection-alarm-tone`).
     /** Parent: what the picker plays now. */
     val alarmTonePlayback: StateFlow<AlarmTonePlayback>
+
+    /**
+     * Parent: the screen flash is lit now (`parent-alerts` "Screen flash option"). The platform
+     * blinks it at 1 Hz while an alert runs; the UI draws a full-screen bright layer while true.
+     */
+    val flashLit: StateFlow<Boolean>
 
     /**
      * Whether night mode is on now (`ui-appearance` "Night mode"): the setting resolved against the

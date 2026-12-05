@@ -91,7 +91,13 @@ interface AlertSink {
     fun testAlarmTone(id: AlarmToneId) {}
 
     fun stopAlarmTone() {}
+
+    /** The screen flash is lit now; the UI draws the bright layer while true. */
+    val flashLit: StateFlow<Boolean>
+        get() = DARK_FLASH
 }
 
 private val IDLE_PLAYBACK: StateFlow<AlarmTonePlayback> =
     MutableStateFlow<AlarmTonePlayback>(AlarmTonePlayback.Idle)
+
+private val DARK_FLASH: StateFlow<Boolean> = MutableStateFlow(false)
