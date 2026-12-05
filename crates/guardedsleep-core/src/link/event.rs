@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::AlertChannel;
 use super::LinkAction;
 use super::status::LinkStatus;
 use crate::invite::InviteMailbox;
@@ -57,6 +58,22 @@ pub enum LinkEvent {
     /// (`SetNoiseEscalation`). Emitted once per event.
     NoiseEscalated {
         after_ms: u64,
+    },
+    /// Parent: a channel of the alert is due (vibration, sound); once per channel and event.
+    /// Red stub of task 1.1: never emitted until 1.2.
+    AlertChannelDue {
+        event_id: u64,
+        channel: AlertChannel,
+    },
+    /// Parent: the warning tone plays now (every volume step until a reaction). Red stub.
+    AlertToneDue {
+        event_id: u64,
+        index: u8,
+    },
+    /// Parent: the audio continues at volume step `index` (0 to 4). Red stub.
+    AlertVolumeStep {
+        event_id: u64,
+        index: u8,
     },
     PeerHeartbeat {
         seq: u64,

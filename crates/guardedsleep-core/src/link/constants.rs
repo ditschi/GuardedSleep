@@ -78,3 +78,16 @@ pub(super) const LOW_BATTERY_PCT: u8 = 15;
 pub(super) const CRITICAL_BATTERY_PCT: u8 = 5;
 pub const MIN_HEARTBEAT_MS: u64 = 5_000;
 pub const MAX_HEARTBEAT_MS: u64 = 15_000;
+
+// Red stubs of task 1.1 of `rework-noise-alerting` (design "Core API sketch"); used by the tests
+// until task 1.2 makes the housekeeping tick use them.
+/// The warning tone before the live audio and at every volume step.
+#[allow(dead_code)]
+pub(super) const ALERT_TONE_MS: u64 = 2_000;
+#[allow(dead_code)]
+pub(super) const VOLUME_STEPS: u8 = 5;
+#[allow(dead_code)]
+pub(super) const VOLUME_STEP_MS: u64 = 20_000;
+/// Full volume comes at the latest this long after the sound channel starts.
+#[allow(dead_code)]
+pub(super) const FULL_VOLUME_BOUND_MS: u64 = 90_000;

@@ -1,0 +1,102 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "alert-reaches-full-volume-within-90-s",
+  "description": "Spec parent-alerts/full-volume-within-90-s-of-the-sound and volume-rises-every-20-s: the child cries without a pause and nobody reacts. The sound starts with the alert; volume step 4 follows 82 s later, inside the 90 s bound. The window is approximate (the alert comes about 1.3 s after the loud level starts) and is tightened by task 1.2 of rework-noise-alerting.",
+  "seed": 1,
+  "expected_fail": "red until rework-noise-alerting task 1.2: the core emits no alert_volume_step yet",
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby"
+    },
+    {
+      "id": "parent",
+      "role": "parent"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 1000
+      }
+    },
+    {
+      "at": 2000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "set_alert_setting",
+        "vibration": {
+          "on": true,
+          "delay_ms": 0
+        },
+        "sound": {
+          "on": true,
+          "delay_ms": 0
+        }
+      }
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 100000
+    },
+    {
+      "at": 120000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 10000
+    },
+    {
+      "at": 130000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "never": "alert_volume_step",
+      "where": {
+        "index": 4
+      },
+      "within_ms": [
+        0,
+        101999
+      ]
+    },
+    {
+      "peer": "parent",
+      "event": "alert_volume_step",
+      "where": {
+        "index": 4
+      },
+      "within_ms": [
+        102000,
+        106000
+      ],
+      "count": 1
+    }
+  ]
+}

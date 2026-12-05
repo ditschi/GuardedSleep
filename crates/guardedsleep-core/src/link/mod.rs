@@ -95,6 +95,23 @@ use crate::pairing::ParentSecret;
 use crate::protocol::{DeviceStatus, IceCandidate, Role};
 use crate::talk::TalkLevel;
 
+/// When one alert channel (vibration or sound) starts: `on` and the delay after the event start.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub struct ChannelPlan {
+    pub on: bool,
+    pub delay_ms: u64,
+}
+
+/// An alert channel that has a plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum AlertChannel {
+    Vibration,
+    Sound,
+}
+
 // What the platform feeds into the link.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -186,6 +203,12 @@ pub enum LinkInput {
     },
     /// Parent: ask the baby for one synthetic alert.
     RequestProbe,
+    /// Parent: the alert setting (`rework-noise-alerting`, design "Core API sketch"). The display
+    /// is always on and has no plan. Red stub of task 1.1: accepted and ignored until 1.2.
+    SetAlertSetting {
+        vibration: ChannelPlan,
+        sound: ChannelPlan,
+    },
     /// Parent: suppress noise alerts until `until_ms` (same monotonic clock); `None` clears.
     SetSnooze {
         until_ms: Option<u64>,
