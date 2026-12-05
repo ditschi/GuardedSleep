@@ -493,6 +493,11 @@ data class SettingsState(
     val holdSeconds: Int = 5,
     val alertOutput: AlertOutput = AlertOutput.DEFAULT,
     val alertStyle: AlertStyle = AlertStyle.SOUND,
+    /**
+     * Parent: the default alert setting every start of monitoring uses (`parent-alerts` "Default
+     * alert setting"). Stays on this device. Sound and vibration is the built-in default.
+     */
+    val defaultAlertSetting: AlertSettingUi = AlertSettingUi.SOUND_AND_VIBRATION,
     val discreetEscalation: DiscreetEscalation = DiscreetEscalation.TWO_MINUTES,
     val alertGainPct: Int = 100,
     val silenceWhileMonitoring: Boolean = true,
