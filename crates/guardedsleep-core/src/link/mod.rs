@@ -75,8 +75,11 @@ mod talk_flow;
 mod tests;
 mod verified;
 
+pub use alert_sequence::{AlertPreset, AlertSetting, AlertSettingError};
 pub use config::SEED_LEN;
-pub use constants::{MAX_HEARTBEAT_MS, MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS, MIN_NOISE_HOLD_MS};
+pub use constants::{
+    ALERT_DELAYS_MS, MAX_HEARTBEAT_MS, MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS, MIN_NOISE_HOLD_MS,
+};
 pub use event::LinkEvent;
 pub use message_keys::message_keys;
 pub use redact::{PARENT_PIN_REDACTED, carries_parent_pin};

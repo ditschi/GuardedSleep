@@ -9,9 +9,48 @@ use super::{AlertChannel, ChannelPlan, LinkAction};
 
 /// The parent's alert setting: when vibration and sound start. The display is always on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct AlertSetting {
-    pub(super) vibration: ChannelPlan,
-    pub(super) sound: ChannelPlan,
+pub struct AlertSetting {
+    pub vibration: ChannelPlan,
+    pub sound: ChannelPlan,
+}
+
+/// Why a custom setting is refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AlertSettingError {
+    /// A channel is on, but none of the channels that are on starts Now.
+    NoChannelNow,
+    /// A delay that is not one of [`super::constants::ALERT_DELAYS_MS`], or an off channel with a delay.
+    DelayNotOffered,
+}
+
+/// The five presets; "Custom" is any [`AlertSetting::custom`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AlertPreset {
+    SoundAndVibration,
+    VibrateFirst,
+    ScreenAndSound,
+    VibrateOnly,
+    ScreenOnly,
+}
+
+impl AlertPreset {
+    /// The plans of the preset (the display is always on and has no plan).
+    pub fn setting(self) -> AlertSetting {
+        // Red stub (task 2.1): every preset is the default.
+        AlertSetting::default()
+    }
+}
+
+impl AlertSetting {
+    /// Checks a custom setting: delays only from [`super::constants::ALERT_DELAYS_MS`], and if a channel is on, one
+    /// that is on starts Now.
+    pub fn custom(
+        vibration: ChannelPlan,
+        sound: ChannelPlan,
+    ) -> Result<AlertSetting, AlertSettingError> {
+        // Red stub (task 2.1): everything is accepted.
+        Ok(AlertSetting { vibration, sound })
+    }
 }
 
 impl Default for AlertSetting {

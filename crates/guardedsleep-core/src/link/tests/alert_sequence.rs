@@ -3,21 +3,28 @@
 //! an alert"). Red until task 1.2: the stubs accept the setting and emit nothing.
 
 use super::common::*;
-use crate::link::constants::{ALERT_TONE_MS, FULL_VOLUME_BOUND_MS, VOLUME_STEP_MS, VOLUME_STEPS};
+use crate::link::constants::{
+    ALERT_DELAYS_MS, ALERT_TONE_MS, FULL_VOLUME_BOUND_MS, VOLUME_STEP_MS, VOLUME_STEPS,
+};
 use crate::link::*;
 
 /// Loud reports come this often: well inside the 13 s "still loud" window.
 const LOUD_EVERY_MS: u64 = 5_000;
 const TICK_MS: u64 = 500;
 
+const AFTER_30: ChannelPlan = ChannelPlan {
+    on: true,
+    delay_ms: 30_000,
+};
+const AFTER_60: ChannelPlan = ChannelPlan {
+    on: true,
+    delay_ms: 60_000,
+};
+
 const NOW: ChannelPlan = ChannelPlan {
     on: true,
     delay_ms: 0,
 };
-
-fn after(delay_ms: u64) -> ChannelPlan {
-    ChannelPlan { on: true, delay_ms }
-}
 
 /// A parent with the given setting and one noise event that starts at 0 and stays loud. Times
 /// in `timeline` are the core clock of the input or tick that produced the event.
@@ -32,8 +39,15 @@ struct Run {
 
 impl Run {
     fn new(vibration: ChannelPlan, sound: ChannelPlan) -> Run {
+        Run::after_settings(&[(vibration, sound)])
+    }
+
+    /// The settings are sent in order before the noise event starts.
+    fn after_settings(settings: &[(ChannelPlan, ChannelPlan)]) -> Run {
         let mut l = parent();
-        l.handle(0, LinkInput::SetAlertSetting { vibration, sound });
+        for &(vibration, sound) in settings {
+            l.handle(0, LinkInput::SetAlertSetting { vibration, sound });
+        }
         let mut run = Run {
             l,
             timeline: Vec::new(),
@@ -195,7 +209,7 @@ fn the_audio_never_starts_below_step_0() {
 #[test]
 // spec: parent-alerts/full-volume-within-90-s-of-the-sound
 fn a_delayed_sound_still_reaches_full_volume_80_seconds_after_it_started() {
-    let mut r = Run::new(NOW, after(60_000));
+    let mut r = Run::new(NOW, AFTER_60);
     r.advance_to(150_000);
     let sound_at = r
         .channels_due()
@@ -280,7 +294,7 @@ fn sound_and_vibration_start_together_with_the_alert_and_the_audio_follows_the_t
 #[test]
 // spec: parent-alerts/delayed-channel-skipped-after-the-noise-stopped-failure
 fn a_delayed_sound_is_skipped_when_the_noise_stopped_before_it_was_due() {
-    let mut r = Run::new(NOW, after(60_000));
+    let mut r = Run::new(NOW, AFTER_60);
     r.loud_until = 20_000;
     r.advance_to(130_000);
     // At 60 s the last loud report is 40 s old, over the 13 s window: no tone, no audio, ever.
@@ -347,4 +361,179 @@ fn continuous_noise_with_reports_every_10_seconds_does_not_stall_the_steps() {
         r.alert_events()
     );
     assert_eq!(r.steps().len(), 5, "{:?}", r.alert_events());
+}
+
+const OFF: ChannelPlan = ChannelPlan {
+    on: false,
+    delay_ms: 0,
+};
+
+/// What a setting makes the parent do until `until_ms`: `(time, channel)` starts, `(time, index)`
+/// tones and `(time, index)` steps. The screen alert is always there, once, at 0 s.
+struct Plays<'a> {
+    until_ms: u64,
+    channels: &'a [(u64, AlertChannel)],
+    tones: &'a [(u64, u64)],
+    steps: &'a [(u64, u64)],
+}
+
+fn assert_plays(s: AlertSetting, want: Plays) {
+    let mut r = Run::new(s.vibration, s.sound);
+    r.advance_to(want.until_ms);
+    let shown = format!("{:?}", r.alert_events());
+    let screen = r
+        .timeline
+        .iter()
+        .filter(|(t, e)| *t == 0 && matches!(e, LinkEvent::NoiseAlert { .. }));
+    assert_eq!(screen.count(), 1, "{shown}");
+    assert_eq!(r.channels_due(), want.channels, "{shown}");
+    assert_eq!(r.tones(), want.tones, "{shown}");
+    assert_eq!(r.steps(), want.steps, "{shown}");
+}
+
+const VIB: AlertChannel = AlertChannel::Vibration;
+const SND: AlertChannel = AlertChannel::Sound;
+const AT_ONCE: Plays = Plays {
+    until_ms: 3_000,
+    channels: &[(0, VIB), (0, SND)],
+    tones: &[(0, 0)],
+    steps: &[(2_000, 0)],
+};
+const AFTER_60_S: Plays = Plays {
+    until_ms: 65_000,
+    channels: &[(0, VIB), (60_000, SND)],
+    tones: &[(60_000, 0)],
+    steps: &[(62_000, 0)],
+};
+const AFTER_30_S: Plays = Plays {
+    until_ms: 35_000,
+    channels: &[(0, VIB), (30_000, SND)],
+    tones: &[(30_000, 0)],
+    steps: &[(32_000, 0)],
+};
+const NOTHING: Plays = Plays {
+    until_ms: 130_000,
+    channels: &[],
+    tones: &[],
+    steps: &[],
+};
+
+#[test]
+// spec: parent-alerts/sound-and-vibration-starts-everything-at-once
+fn sound_and_vibration_starts_screen_vibration_and_tone_at_0_and_the_audio_at_2_s() {
+    assert_plays(AlertPreset::SoundAndVibration.setting(), AT_ONCE);
+}
+
+#[test]
+// spec: parent-alerts/vibrate-first-sound-after-1-minute
+fn vibrate_first_vibrates_at_0_and_the_tone_comes_at_60_s_with_the_audio_at_62_s() {
+    assert_plays(AlertPreset::VibrateFirst.setting(), AFTER_60_S);
+}
+
+#[test]
+// spec: parent-alerts/screen-and-sound-without-vibration
+fn screen_and_sound_plays_the_tone_at_0_and_never_vibrates() {
+    let want = Plays {
+        channels: &[(0, SND)],
+        ..AT_ONCE
+    };
+    assert_plays(AlertPreset::ScreenAndSound.setting(), want);
+}
+
+#[test]
+// spec: parent-alerts/vibrate-only
+fn vibrate_only_vibrates_at_0_and_plays_nothing_at_any_time() {
+    let want = Plays {
+        channels: &[(0, VIB)],
+        ..NOTHING
+    };
+    assert_plays(AlertPreset::VibrateOnly.setting(), want);
+}
+
+#[test]
+// spec: parent-alerts/screen-only
+fn screen_only_shows_the_alert_and_starts_no_channel() {
+    assert_plays(AlertPreset::ScreenOnly.setting(), NOTHING);
+}
+
+#[test]
+// spec: parent-alerts/custom-sound-after-30-s
+fn a_custom_sound_after_30_s_plays_the_tone_at_30_s_and_the_audio_at_32_s() {
+    let s = AlertSetting::custom(NOW, AFTER_30).expect("a valid custom setting");
+    assert_plays(s, AFTER_30_S);
+}
+
+#[test]
+// spec: parent-alerts/both-delayed-is-refused-failure
+fn a_setting_with_every_channel_that_is_on_delayed_is_refused_and_changes_nothing() {
+    assert_eq!(
+        AlertSetting::custom(AFTER_30, AFTER_60),
+        Err(AlertSettingError::NoChannelNow)
+    );
+    // A delayed channel next to an off one has no channel that starts Now either.
+    assert_eq!(
+        AlertSetting::custom(AFTER_30, OFF),
+        Err(AlertSettingError::NoChannelNow)
+    );
+    assert!(AlertSetting::custom(NOW, AFTER_60).is_ok());
+    // The input refuses it silently (no event): the active setting stays, here vibration and
+    // sound at once, so both channels start at 0 s.
+    let mut r = Run::after_settings(&[(NOW, NOW), (AFTER_30, AFTER_60)]);
+    r.advance_to(1_000);
+    assert_eq!(
+        r.channels_due(),
+        vec![(0, AlertChannel::Vibration), (0, AlertChannel::Sound)],
+        "{:?}",
+        r.alert_events()
+    );
+}
+
+#[test]
+// spec: parent-alerts/no-delay-beyond-1-minute
+fn a_custom_channel_offers_off_now_30_s_and_1_minute_and_nothing_else() {
+    assert_eq!(ALERT_DELAYS_MS, [0, 30_000, 60_000]);
+    for delay in ALERT_DELAYS_MS {
+        assert!(
+            AlertSetting::custom(
+                NOW,
+                ChannelPlan {
+                    on: true,
+                    delay_ms: delay
+                }
+            )
+            .is_ok(),
+            "{delay}"
+        );
+    }
+    assert_eq!(AlertSetting::custom(NOW, OFF).map(|s| s.sound), Ok(OFF));
+    for delay in [45_000, 61_000, 90_000, 120_000] {
+        assert_eq!(
+            AlertSetting::custom(
+                NOW,
+                ChannelPlan {
+                    on: true,
+                    delay_ms: delay
+                }
+            ),
+            Err(AlertSettingError::DelayNotOffered),
+            "{delay}"
+        );
+    }
+    // Refused by the input too: the sound stays at once.
+    let mut r = Run::after_settings(&[
+        (NOW, NOW),
+        (
+            NOW,
+            ChannelPlan {
+                on: true,
+                delay_ms: 90_000,
+            },
+        ),
+    ]);
+    r.advance_to(1_000);
+    assert!(
+        r.channels_due().contains(&(0, AlertChannel::Sound)),
+        "{:?}",
+        r.alert_events()
+    );
 }
