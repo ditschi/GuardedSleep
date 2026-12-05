@@ -129,6 +129,7 @@ class StatusAndAlertTests : ShotBase() {
         barText("Connected · Nursery").assertIsDisplayed()
     }
 
+    // spec: link-supervision/short-drop-stays-calm
     @Test
     fun shortDropIsBlueAndSaysReconnectingWithoutATimer() = runComposeUiTest {
         show { StatusBar(outage(LinkPhase.RECONNECTING, 0, 10_000), "Nursery") }

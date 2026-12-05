@@ -700,6 +700,7 @@ describe("events", () => {
       state: { state: "ended", reason: "released" },
     });
 
+    // spec: audio-monitoring/after-a-talk
     it("restarts when a talk ends while connected and quiet", () => {
       t.connect();
       t.advance(10 * 60_000);

@@ -89,6 +89,7 @@ class KioskTests : ShotBase() {
         onNodeWithTag("baby_status").assertTextEquals("Listening")
     }
 
+    // spec: link-supervision/short-drop-stays-calm
     @Test
     fun levelZeroOfADropShowsNoMark() = runComposeUiTest {
         show(c = kioskController(BabyMonitorState(link = link(LinkPhase.RECONNECTING, 0, 8_000))))
