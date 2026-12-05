@@ -29,6 +29,9 @@ sealed interface Notice {
 
     /** [count] is null unless the baby's summary was complete. */
     data class MissedEvents(val count: Int?, val downMs: Long) : Notice
+
+    /** A noise event ended with no Pause and no Listen; [startedWallMs] is when it began. */
+    data class MissedAlert(val startedWallMs: Long) : Notice
 }
 
 /** What the alert layer needs to know about the link to drive levels 1-3. */

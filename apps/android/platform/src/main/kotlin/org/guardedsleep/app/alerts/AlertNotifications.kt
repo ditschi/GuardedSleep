@@ -25,6 +25,7 @@ internal object NotificationIds {
     const val CHARGER = 2007
     const val SECURITY = 2008
     const val MISSED = 2009
+    const val MISSED_ALERT = 2011
 }
 
 /** A noise alert: its texts, whether it may take the screen and whether it offers to listen. */

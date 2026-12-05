@@ -37,6 +37,10 @@ class AlertController(
      * its small icon ([NotificationIcons]).
      */
     private val role: () -> Role? = { null },
+    /** The camera torch behind a seam; the flash accompanies alerts only while enabled. */
+    private val torch: Torch = Torch.None,
+    /** The stored screen-flash opt-in (`parent-alerts` "Screen flash option"); off by default. */
+    private val flashEnabled: () -> Boolean = { false },
     /** The stored app language (`SettingsState.language`), read when a notification is built. */
     private val language: () -> String? = { null },
 ) : AlertSink {
@@ -266,6 +270,7 @@ class AlertController(
                     ),
                 )
             is Notice.MissedEvents -> missedEvents(notice)
+            is Notice.MissedAlert -> Unit // stub: 5.4 green posts the notification
         }
     }
 
