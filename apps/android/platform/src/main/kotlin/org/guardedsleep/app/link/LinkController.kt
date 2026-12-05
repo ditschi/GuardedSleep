@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import org.guardedsleep.app.alerts.AlertSink
 import org.guardedsleep.app.config.DebugOptions
 import org.guardedsleep.app.config.PairingPolicy
+import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.MediaEngine
@@ -34,6 +35,7 @@ import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.ConnectionId
+import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.PairingError
 import org.guardedsleep.app.ui.model.PairingPhase
@@ -43,6 +45,7 @@ import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TurnSaveResult
 import org.guardedsleep.app.ui.model.TurnServerEntry
+import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkInput
 
 /**
@@ -90,9 +93,9 @@ class LinkController(
         Thread(r, "gs-turn-io").apply { isDaemon = true }
     },
     /** Dev builds: the sound collector (`spike-sound-classification`); null in release builds. */
-    private val devSound: org.guardedsleep.app.devsound.DevSoundHook? = null,
+    private val devSound: DevSoundHook? = null,
 ) : AppController {
-    override val devSettings: org.guardedsleep.app.ui.model.DevSettings?
+    override val devSettings: DevSettings?
         get() = devSound?.settings
 
     private val _app = MutableStateFlow(AppState())
@@ -770,7 +773,7 @@ class LinkController(
     // ---- core thread -------------------------------------------------------------------------
 
     /** The dev collector learns the gate in effect at the start of a baby run; it only observes. */
-    private fun announceToDevSound(config: uniffi.guardedsleep_core.LinkConfig) {
+    private fun announceToDevSound(config: LinkConfig) {
         val hook = devSound ?: return
         try {
             hook.onNoiseSettings(config.noiseThreshold, config.noiseHoldMs.toLong())
@@ -788,7 +791,7 @@ class LinkController(
             override val babyModel: BabyModel
                 get() = this@LinkController.babyModel
 
-            override val devSound: org.guardedsleep.app.devsound.DevSoundHook?
+            override val devSound: DevSoundHook?
                 get() = this@LinkController.devSound
 
             override fun isCurrent(r: Run) = run === r

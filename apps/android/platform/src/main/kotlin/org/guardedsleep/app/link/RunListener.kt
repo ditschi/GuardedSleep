@@ -1,6 +1,7 @@
 package org.guardedsleep.app.link
 
 import org.guardedsleep.app.config.DebugOptions
+import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.ui.model.ConnectionId
@@ -40,7 +41,7 @@ internal interface RunHost {
     fun ownBattery(): OwnBattery?
 
     /** The dev-only sound collector; null in release builds and while it is not wired. */
-    val devSound: org.guardedsleep.app.devsound.DevSoundHook?
+    val devSound: DevSoundHook?
         get() = null
 }
 
@@ -105,7 +106,7 @@ internal class RunListener(
      * The collector is a pure observer: whatever it throws stays here, so it can never change a
      * model, an alert or the link.
      */
-    private inline fun devSound(call: (org.guardedsleep.app.devsound.DevSoundHook) -> Unit) {
+    private inline fun devSound(call: (DevSoundHook) -> Unit) {
         val hook = host.devSound ?: return
         try {
             call(hook)
