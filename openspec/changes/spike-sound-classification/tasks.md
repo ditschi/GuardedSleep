@@ -47,9 +47,9 @@ Briefs for the `implementer` sub-agent. Layer rules for every slice: the core st
 
 ## 6. Slice: UI (Reminder line while classifying, Alpha shows no developer settings)
 
-- [ ] 6.1 Red: Robolectric/Compose test in `app/src/testDebug`: the developer section (testTags `dev_sound_classify`, `dev_sound_keep_audio`, `dev_sound_export`, `dev_sound_delete`) toggles the switches; "Classify" is disabled with the model-missing note when no model asset exists (D4); `StatusNotifier` adds "Dev: classifying noise" while a switch is on; a test in `app/src/testRelease` (run by `:app:testReleaseUnitTest --tests '*DevSettings*'`, added to `just test-android`) that the release `DevSettings` stub renders nothing
-- [ ] 6.2 Green: `DevSettings` interface in `ui-contract`, debug implementation in `app/src/debug`, no-op in `app/src/release`; en-only keys in `locales/en.json`; tests pass
-- [ ] 6.3 Commit with the tests green
+- [x] 6.1 Red: Robolectric/Compose test in `app/src/testDebug`: the developer section (testTags `dev_sound_classify`, `dev_sound_keep_audio`, `dev_sound_export`, `dev_sound_delete`) toggles the switches; "Classify" is disabled with the model-missing note when no model asset exists (D4); `StatusNotifier` adds "Dev: classifying noise" while a switch is on; a test in `app/src/testRelease` (run by `:app:testReleaseUnitTest --tests '*DevSettings*'`, added to `just test-android`) that the release `DevSettings` stub renders nothing
+- [x] 6.2 Green: `DevSettings` interface in `ui-contract`, debug implementation in `app/src/debug`, no-op in `app/src/release`; en-only keys in `locales/en.json`; tests pass
+- [x] 6.3 Commit with the tests green
 
 ## 7. Slice: alerts unchanged (Misclassified cry still alerts on time)
 
@@ -108,3 +108,4 @@ Human steps after the merge: connect the Pixel and the old phone (adb authorised
 - D23 [two-way] Store files are named `<storedAtMs>-<seq>.rep|.snd`, so retention, future-date and cap checks need no decryption; a file that fails its tag (lost key or torn write) is deleted with its pair, which for a lost key empties the store; a Keystore error that is not a bad tag keeps the data.
 - D24 [two-way] The initial gate values reach the collector from the baby run's `LinkConfig` (`LinkController.announceToDevSound`), later changes from `NoiseGateChanged`; the collector sweeps at process start (init) and at every baby monitoring start.
 - D25 [two-way] The export folder carries a `README.txt` with the D9 note; its time stamp lives in the DevSound DataStore file, a folder without a stamp is deleted at the next sweep.
+- D26 [two-way] The reminder line is the notification's sub text (`setSubText`), so the monitoring text and channel stay unchanged; `MonitorService` re-notifies when the hook's `reminder` flow changes and sweeps hourly (baby, dev builds only). `PlatformServices.devSound` defaults to null. The `:app` release unit-test variant is enabled in `app/build.gradle.kts` (AGP 9 builds none by default) and its test registers `ComponentActivity` itself, because the release variant has no `ui-test-manifest`.

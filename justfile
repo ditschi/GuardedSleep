@@ -345,6 +345,8 @@ _test-android:
     require test-android android-sdk
     scripts/core-build.sh host
     scripts/gradle.sh buildLogicTest :core-bindings:testDebugUnitTest :platform:testDebugUnitTest :app:testDebugUnitTest
+    # The release stub of the developer settings renders nothing (spike-sound-classification).
+    scripts/gradle.sh :app:testReleaseUnitTest --tests '*DevSettings*'
 
 # Generate the i18n output (Android resources, web JSON) and the curated public lists (web module, CSP origins). Nothing generated is committed.
 gen:

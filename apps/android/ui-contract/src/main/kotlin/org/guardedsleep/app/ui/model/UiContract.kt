@@ -882,7 +882,6 @@ interface AppController {
      * this build has none (alpha and release builds).
      */
     val devSettings: DevSettings?
-        get() = null
 }
 
 /** What the developer sound section shows. */

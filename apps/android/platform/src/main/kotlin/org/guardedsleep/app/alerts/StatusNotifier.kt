@@ -36,7 +36,11 @@ class StatusNotifier(
         return localizedContext(baseContext, tag)
     }
 
-    fun build(role: Role, link: LinkUi): Notification {
+    /**
+     * [extraLine] is the dev-only collection reminder, shown as the notification's sub text (D26);
+     * it is null in every build that has no developer switch on.
+     */
+    fun build(role: Role, link: LinkUi, extraLine: String? = null): Notification {
         val context = localized()
         val open =
             PendingIntent.getActivity(
@@ -57,6 +61,7 @@ class StatusNotifier(
                     if (baby) R.string.native_notif_baby_monitoring else parentText(link)
                 )
             )
+            .setSubText(extraLine)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)

@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -83,7 +84,7 @@ class MonitorService : Service() {
             ServiceCompat.startForeground(
                 this,
                 StatusNotifier.ID_STATUS,
-                notifier.build(role, LinkUi()),
+                notifier.build(role, LinkUi(), reminderLine()),
                 foregroundType(role),
             )
         } catch (e: Exception) {
@@ -108,6 +109,11 @@ class MonitorService : Service() {
         if (result == LinkController.EnsureRun.RUNNING) started(role, notifier)
         else pairingUnavailable(role, notifier)
     }
+
+    /** The dev collection reminder; null in builds without the collector (D26). */
+    private fun reminderLine(): String? = runCatching {
+        platformServices().devSound?.reminderLine(this)
+    }.getOrNull()
 
     private var stopping = false
     private val retry = Handler(Looper.getMainLooper())
@@ -177,6 +183,7 @@ class MonitorService : Service() {
                     .collect { nm.notify(StatusNotifier.ID_STATUS, notifier.build(role, it)) }
             }
         }
+        observeDevSound(role, notifier, s, nm)
         s.launch {
             controller.app
                 .map { it.monitoring }
@@ -184,6 +191,28 @@ class MonitorService : Service() {
                 .collect { monitoring ->
                     if (!monitoring) stopSelf()
                 }
+        }
+    }
+
+    /** Baby, dev builds: the reminder line follows the switches; retention sweeps hourly. */
+    private fun observeDevSound(
+        role: Role,
+        notifier: StatusNotifier,
+        s: CoroutineScope,
+        nm: NotificationManager,
+    ) {
+        val hook = platformServices().devSound
+        if (role != Role.BABY || hook == null) return
+        s.launch {
+            hook.reminder.collect {
+                nm.notify(StatusNotifier.ID_STATUS, notifier.build(role, LinkUi(), reminderLine()))
+            }
+        }
+        s.launch(Dispatchers.IO) {
+            while (true) {
+                runCatching { hook.sweep() }
+                delay(SWEEP_MS)
+            }
         }
     }
 
@@ -205,6 +234,7 @@ class MonitorService : Service() {
     companion object {
         const val ACTION_STOP = "org.guardedsleep.app.STOP"
         private const val PAIRING_RETRY_MS = 5_000L
+        private const val SWEEP_MS = 3_600_000L
     }
 }
 

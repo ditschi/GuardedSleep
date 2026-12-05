@@ -79,6 +79,12 @@ android {
 // Release builds keep applicationId and version from version.properties. Doc:
 // https://developer.android.com/reference/tools/gradle-api/current/com/android/build/api/variant/ApplicationVariant
 androidComponents {
+    // The release unit tests prove that the release source set renders no developer settings
+    // (spike-sound-classification); AGP 9 builds no release unit-test variant by default. Doc:
+    // https://developer.android.com/reference/tools/gradle-api/current/com/android/build/api/variant/HasUnitTestBuilder
+    beforeVariants(selector().withBuildType("release")) { builder ->
+        (builder as? com.android.build.api.variant.HasUnitTestBuilder)?.enableUnitTest = true
+    }
     onVariants(selector().withBuildType("debug")) { variant ->
         variant.applicationId.set("org.guardedsleep.app.dev")
         val dev =
