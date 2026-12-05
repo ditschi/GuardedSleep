@@ -64,12 +64,14 @@ LABELS_FILE=$(basename "$LABELS_URL")
 fetch "$MODEL_URL" "$MODEL_SHA" "$CACHE/$MODEL_FILE"
 fetch "$LABELS_URL" "$LABELS_SHA" "$CACHE/$LABELS_FILE"
 
-rm -f "$ASSETS"/*.onnx "$ASSETS"/labels.csv "$ASSETS"/model-kind.txt "$ASSETS"/head.json
+rm -f "$ASSETS"/*.onnx "$ASSETS"/labels.csv "$ASSETS"/model-kind.txt "$ASSETS"/head.json "$ASSETS"/NOTICE.txt
 cp "$CACHE/$MODEL_FILE" "$ASSETS/model.onnx"
 cp "$CACHE/$LABELS_FILE" "$ASSETS/labels.csv"
+# The Apache-2.0 notice travels with the model into the APK (tools/sound-notice/NOTICE.txt credits YAMNet).
+cp "$ROOT/tools/sound-notice/NOTICE.txt" "$ASSETS/NOTICE.txt"
 # NativeSoundEngine picks the preprocessing from this: "ced" or "yamnet".
 case "$MODEL" in
 ced-*) echo ced >"$ASSETS/model-kind.txt" ;;
 *) echo yamnet >"$ASSETS/model-kind.txt" ;;
 esac
-echo "sound-model: $ID ready in $ASSETS (model.onnx, labels.csv, model-kind.txt)"
+echo "sound-model: $ID ready in $ASSETS (model.onnx, labels.csv, model-kind.txt, NOTICE.txt)"
