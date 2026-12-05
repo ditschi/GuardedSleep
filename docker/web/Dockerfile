@@ -11,6 +11,8 @@ COPY rust-toolchain.toml ./
 RUN rustup toolchain install
 COPY Cargo.toml Cargo.lock ./
 COPY crates crates
+# A workspace member outside crates/; cargo reads every member manifest (spike-sound-classification D45).
+COPY tools/sound-lab tools/sound-lab
 COPY locales locales
 RUN cargo run -q -p i18n-gen -- web --out /out
 
@@ -22,6 +24,8 @@ COPY rust-toolchain.toml ./
 RUN rustup toolchain install
 COPY Cargo.toml Cargo.lock ./
 COPY crates crates
+# A workspace member outside crates/; cargo reads every member manifest (spike-sound-classification D45).
+COPY tools/sound-lab tools/sound-lab
 COPY data data
 RUN cargo run -q -p public-lists -- web --web-out /out/lists
 
@@ -35,6 +39,8 @@ RUN V="$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/version = |"/,""); print;
 	&& cargo install --locked wasm-bindgen-cli --version "$V"
 COPY Cargo.toml ./
 COPY crates crates
+# A workspace member outside crates/; cargo reads every member manifest (spike-sound-classification D45).
+COPY tools/sound-lab tools/sound-lab
 RUN cargo build -p guardedsleep-wasm --release --target wasm32-unknown-unknown \
 	&& wasm-bindgen --target web --out-dir /out target/wasm32-unknown-unknown/release/guardedsleep_wasm.wasm
 
