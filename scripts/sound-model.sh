@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fetches one pinned sound-classification model (spike-sound-classification) and its label list into
 # the sound-lab cache and into the debug app's assets, verifying SHA-256. Fails on a mismatch.
-#   scripts/sound-model.sh <yamnet|ced-tiny|ced-mini>
+#   scripts/sound-model.sh [yamnet|ced-tiny|ced-mini]   (default: yamnet, the comparison winner)
 # The assets folder holds exactly one model: a fetch replaces any other one.
 # GS_SOUND_MODEL_SHA256 overrides the pinned model hash (the self-test uses it to prove a wrong
 # hash fails). GS_SOUND_CACHE overrides the cache root (default ~/.cache/guardedsleep/sound-lab).
@@ -9,7 +9,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 HF=https://huggingface.co
-case "${1:-}" in
+# The default is the winner of the host comparison (openspec/changes/spike-sound-classification/results).
+MODEL="${1:-yamnet}"
+case "$MODEL" in
 yamnet)
 	MODEL_URL=$HF/jafet21/yamnetonnx/resolve/main/yamnet.onnx
 	MODEL_SHA=04e27fca08e7a3aea2630d1a63a51e6b437c803e0ff6e26399f80870ac251dda
@@ -17,11 +19,11 @@ yamnet)
 	LABELS_SHA=cdf24d193e196d9e95912a2667051ae203e92a2ba09449218ccb40ef787c6df2
 	;;
 ced-tiny | ced-mini)
-	REPO=sherpa-onnx-${1}-audio-tagging-2024-04-19
+	REPO=sherpa-onnx-${MODEL}-audio-tagging-2024-04-19
 	MODEL_URL=$HF/k2-fsa/$REPO/resolve/main/model.onnx
 	LABELS_URL=$HF/k2-fsa/$REPO/resolve/main/class_labels_indices.csv
 	LABELS_SHA=cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429
-	if [ "$1" = ced-tiny ]; then
+	if [ "$MODEL" = ced-tiny ]; then
 		MODEL_SHA=afe72c1243ec84157d12231e4ea15152a7b438273f6eb06d260fac3e4dd2a4df
 	else
 		MODEL_SHA=d420f8b05b7850d9b5cdbffd944d5fff6dad5c9942c6be232a3230db42d757b8
@@ -34,7 +36,7 @@ ced-tiny | ced-mini)
 esac
 MODEL_SHA="${GS_SOUND_MODEL_SHA256:-$MODEL_SHA}"
 
-ID=$1
+ID=$MODEL
 CACHE="${GS_SOUND_CACHE:-$HOME/.cache/guardedsleep/sound-lab}/models/$ID"
 ASSETS="$ROOT/apps/android/app/src/debug/assets/sound"
 mkdir -p "$CACHE" "$ASSETS"

@@ -1,0 +1,312 @@
+{
+  "results": [
+    {
+      "model": "ced-tiny",
+      "variant": "zero-shot",
+      "threshold": 0.00005424022674560547,
+      "val_child": 76,
+      "test_child": 704,
+      "indicative": false,
+      "child_recall": 0.9744318181818182,
+      "child_recall_by_source": [
+        {
+          "source": "donate-a-cry",
+          "n": 457,
+          "recall": 0.9934354485776805
+        },
+        {
+          "source": "esc50",
+          "n": 40,
+          "recall": 1.0
+        },
+        {
+          "source": "fsd50k-eval",
+          "n": 207,
+          "recall": 0.927536231884058
+        }
+      ],
+      "held_back": [
+        {
+          "group": "adult_speech",
+          "n": 361,
+          "share": 0.4404432132963989
+        },
+        {
+          "group": "music_tv",
+          "n": 244,
+          "share": 0.6680327868852459
+        },
+        {
+          "group": "door_knock",
+          "n": 477,
+          "share": 0.8532494758909853
+        },
+        {
+          "group": "other",
+          "n": 1424,
+          "share": 0.6411516853932584
+        }
+      ],
+      "mean_held_back": 0.6507192903664721,
+      "child_to_music_tv": 0.014204545454545454,
+      "median_ms_per_clip": 49.104651
+    },
+    {
+      "model": "ced-tiny",
+      "variant": "head",
+      "threshold": 0.00009925130241590837,
+      "val_child": 76,
+      "test_child": 704,
+      "indicative": false,
+      "child_recall": 0.9943181818181818,
+      "child_recall_by_source": [
+        {
+          "source": "donate-a-cry",
+          "n": 457,
+          "recall": 1.0
+        },
+        {
+          "source": "esc50",
+          "n": 40,
+          "recall": 1.0
+        },
+        {
+          "source": "fsd50k-eval",
+          "n": 207,
+          "recall": 0.9806763285024155
+        }
+      ],
+      "held_back": [
+        {
+          "group": "adult_speech",
+          "n": 361,
+          "share": 0.0332409972299169
+        },
+        {
+          "group": "music_tv",
+          "n": 244,
+          "share": 0.2336065573770492
+        },
+        {
+          "group": "door_knock",
+          "n": 477,
+          "share": 0.039832285115303984
+        },
+        {
+          "group": "other",
+          "n": 1424,
+          "share": 0.021067415730337078
+        }
+      ],
+      "mean_held_back": 0.0819368138631518,
+      "child_to_music_tv": 0.024147727272727272,
+      "median_ms_per_clip": 49.104651
+    },
+    {
+      "model": "ced-mini",
+      "variant": "zero-shot",
+      "threshold": 0.000033974647521972656,
+      "val_child": 76,
+      "test_child": 704,
+      "indicative": false,
+      "child_recall": 0.9659090909090909,
+      "child_recall_by_source": [
+        {
+          "source": "donate-a-cry",
+          "n": 457,
+          "recall": 0.986870897155361
+        },
+        {
+          "source": "esc50",
+          "n": 40,
+          "recall": 1.0
+        },
+        {
+          "source": "fsd50k-eval",
+          "n": 207,
+          "recall": 0.9130434782608695
+        }
+      ],
+      "held_back": [
+        {
+          "group": "adult_speech",
+          "n": 361,
+          "share": 0.48476454293628807
+        },
+        {
+          "group": "music_tv",
+          "n": 244,
+          "share": 0.6762295081967213
+        },
+        {
+          "group": "door_knock",
+          "n": 477,
+          "share": 0.8930817610062893
+        },
+        {
+          "group": "other",
+          "n": 1424,
+          "share": 0.6860955056179775
+        }
+      ],
+      "mean_held_back": 0.6850428294393192,
+      "child_to_music_tv": 0.011363636363636364,
+      "median_ms_per_clip": 85.66947499999999
+    },
+    {
+      "model": "ced-mini",
+      "variant": "head",
+      "threshold": 8.143166456328698e-6,
+      "val_child": 76,
+      "test_child": 704,
+      "indicative": false,
+      "child_recall": 0.9928977272727273,
+      "child_recall_by_source": [
+        {
+          "source": "donate-a-cry",
+          "n": 457,
+          "recall": 1.0
+        },
+        {
+          "source": "esc50",
+          "n": 40,
+          "recall": 1.0
+        },
+        {
+          "source": "fsd50k-eval",
+          "n": 207,
+          "recall": 0.9758454106280193
+        }
+      ],
+      "held_back": [
+        {
+          "group": "adult_speech",
+          "n": 361,
+          "share": 0.038781163434903045
+        },
+        {
+          "group": "music_tv",
+          "n": 244,
+          "share": 0.13114754098360656
+        },
+        {
+          "group": "door_knock",
+          "n": 477,
+          "share": 0.023060796645702306
+        },
+        {
+          "group": "other",
+          "n": 1424,
+          "share": 0.016853932584269662
+        }
+      ],
+      "mean_held_back": 0.05246085841212039,
+      "child_to_music_tv": 0.024147727272727272,
+      "median_ms_per_clip": 85.66947499999999
+    },
+    {
+      "model": "yamnet",
+      "variant": "zero-shot",
+      "threshold": 0.00046965107321739197,
+      "val_child": 76,
+      "test_child": 704,
+      "indicative": false,
+      "child_recall": 0.9801136363636364,
+      "child_recall_by_source": [
+        {
+          "source": "donate-a-cry",
+          "n": 457,
+          "recall": 0.9912472647702407
+        },
+        {
+          "source": "esc50",
+          "n": 40,
+          "recall": 1.0
+        },
+        {
+          "source": "fsd50k-eval",
+          "n": 207,
+          "recall": 0.9516908212560387
+        }
+      ],
+      "held_back": [
+        {
+          "group": "adult_speech",
+          "n": 361,
+          "share": 0.47645429362880887
+        },
+        {
+          "group": "music_tv",
+          "n": 244,
+          "share": 0.5450819672131147
+        },
+        {
+          "group": "door_knock",
+          "n": 477,
+          "share": 0.4528301886792453
+        },
+        {
+          "group": "other",
+          "n": 1424,
+          "share": 0.476123595505618
+        }
+      ],
+      "mean_held_back": 0.48762251125669676,
+      "child_to_music_tv": 0.0014204545454545455,
+      "median_ms_per_clip": 79.480833
+    },
+    {
+      "model": "yamnet",
+      "variant": "head",
+      "threshold": 0.0007345688509699377,
+      "val_child": 76,
+      "test_child": 704,
+      "indicative": false,
+      "child_recall": 0.9928977272727273,
+      "child_recall_by_source": [
+        {
+          "source": "donate-a-cry",
+          "n": 457,
+          "recall": 0.9978118161925602
+        },
+        {
+          "source": "esc50",
+          "n": 40,
+          "recall": 1.0
+        },
+        {
+          "source": "fsd50k-eval",
+          "n": 207,
+          "recall": 0.9806763285024155
+        }
+      ],
+      "held_back": [
+        {
+          "group": "adult_speech",
+          "n": 361,
+          "share": 0.05817174515235457
+        },
+        {
+          "group": "music_tv",
+          "n": 244,
+          "share": 0.2459016393442623
+        },
+        {
+          "group": "door_knock",
+          "n": 477,
+          "share": 0.19077568134171907
+        },
+        {
+          "group": "other",
+          "n": 1424,
+          "share": 0.10463483146067416
+        }
+      ],
+      "mean_held_back": 0.14987097432475252,
+      "child_to_music_tv": 0.07102272727272728,
+      "median_ms_per_clip": 79.480833
+    }
+  ],
+  "winner": "yamnet zero-shot",
+  "note": "Best mean held-back share with child recall >= 0.98 on test."
+}
