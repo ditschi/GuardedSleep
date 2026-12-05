@@ -154,7 +154,7 @@ core (`ChangePause`, `PauseEnded` reasons, the clock times in the events) and UI
 
 ### Examples
 
-- confirmed: "Pause ends while noise continues" — 10-minute pause, last loud report 13 s before the end: a soft alert starts at once (screen and vibration only).
+- confirmed: "Pause ends while noise continues" — 10-minute pause, last loud report 13 s before the end: a soft alert starts at once (screen and vibration; tone and audio after 20 s of loud time within 60 s, owner 2026-12-05).
 - confirmed: "Noise stopped 14 s before the pause ends" — last loud report at 09:46: no alert, the pause just ends (13 s = 3 s still-loud window plus the 10 s heartbeat interval).
 - confirmed: "Pause ends after 2 minutes of quiet" — pause during an event at 00:00, last loud report at 01:00: the pause ends at 03:00, soft window opens.
 - confirmed: "Quiet rule waits for noise" — pause from the monitor, no event, 5 minutes of silence: not ended by quiet; noise 02:00 to 03:00, then quiet: ends at 05:00.

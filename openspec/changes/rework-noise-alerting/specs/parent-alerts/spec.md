@@ -134,7 +134,7 @@ A pause SHALL be stored as an end time that survives reconnects and app restarts
 #### Scenario: Pause ends while noise continues
 
 - **WHEN** a 10-minute pause reaches its end and the last loud report was 13 s earlier
-- **THEN** a soft alert starts at once, with screen and vibration only
+- **THEN** a soft alert starts at once with screen and vibration, and the tone and audio follow after 20 s of loud time within 60 s
 
 #### Scenario: Noise stopped 14 s before the pause ends
 
