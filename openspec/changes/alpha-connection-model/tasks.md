@@ -175,3 +175,4 @@ Alpha (T0). Builds on `rebuild-web-client` (archived); `add-offline-lan` follows
 - Role reviews at the end of implementation: Technical Architect, Security Architect, UX.
 - Project TURN is in the alpha (owner, 2026-11-02); the hardware round measures the relayed share and the server load for the beta sizing.
 - `mise exec -- openspec archive alpha-connection-model --yes`, then `openspec validate --all --strict`.
+- From `redesign-calm-ui` (0.5): keep the Basic/Advanced content inside the "Settings structure" groups (Connections, This device).

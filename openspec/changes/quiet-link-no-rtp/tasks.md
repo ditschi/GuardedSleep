@@ -49,3 +49,7 @@ Branch from `origin/main`. Commit after each task; `just test-affected` after ea
 ## 8. Checks
 
 - [ ] 8.1 `just lint`, `just test`, `just verify-android`. Verify: all green.
+
+## Workflow follow-up
+
+- From `redesign-calm-ui` (0.5): "Weak connection" and "Liveness line" render as banners in the order of `parent-alerts` "Banner priority on the monitor".
