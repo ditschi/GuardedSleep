@@ -81,9 +81,9 @@ Settings SHALL be one flat list with at most 2 levels: the rows of the device's 
 #### Scenario: Rows depend on the role
 
 - **WHEN** a parent device opens Settings
-- **THEN** the list shows Alerts, Display, Open at start, Check setup, Language, About and Advanced
+- **THEN** the list shows Alerts, Display, Open at start, Name of this device, Check setup, Language, About and Advanced
 - **WHEN** a baby device opens Settings
-- **THEN** the list shows Sound detection, Quiet mode, Talk-back, Open at start, Check setup, Language, About and Advanced, and no Display row because the baby device is always dark
+- **THEN** the list shows Sound detection, Quiet mode, Talk-back, Open at start, Name of this device, Check setup, Language, About and Advanced, and no Display row because the baby device is always dark
 
 #### Scenario: Finding the alarm tone
 

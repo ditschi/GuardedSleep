@@ -113,56 +113,59 @@ One line, "Calls and messages won't ring or buzz this device.", under the Quiet 
 
 ## Copy keys planned (en master, `locales/en.json`; every other locale `machineTranslated`)
 
-| Key (nested path)                   | English                                            | critical |
-| ----------------------------------- | -------------------------------------------------- | -------- |
-| `home.otherRoleBaby`                | Use this device as a baby device too               | no       |
-| `home.otherRoleParent`              | Use this device as a parent device too             | no       |
-| `home.defaultStarOn`                | Opens first                                        | no       |
-| `home.defaultStarOff`               | Open {role} first                                  | no       |
-| `settings.advanced.warning.*`       | existing text, now shown once                      | no       |
-| `settings.signaling.defaultChip`    | Default                                            | no       |
-| `settings.signaling.remove`         | Remove {server}?                                   | no       |
-| `settings.signaling.restoreDefault` | Restore default                                    | no       |
-| `settings.signaling.none`           | No server set                                      | no       |
-| `settings.developer.title`          | Developer                                          | no       |
-| `status.babyChip.monitoring`        | Parent is monitoring                               | yes      |
-| `status.babyChip.notMonitoring`     | Parent isn't monitoring                            | yes      |
-| `status.parentBar.connected`        | reuses the existing "Connected" key                | yes      |
-| `notification.parent.continues`     | Monitoring continues when you close the app        | yes      |
-| `quiet.explainer`                   | Calls and messages won't ring or buzz this device. | no       |
+| Key (nested path)                   | English                                                                 | critical |
+| ----------------------------------- | ----------------------------------------------------------------------- | -------- |
+| `home.otherRoleBaby`                | Use this device as a baby device too                                    | no       |
+| `home.otherRoleParent`              | Use this device as a parent device too                                  | no       |
+| `home.defaultStarOn`                | Opens first                                                             | no       |
+| `home.defaultStarOff`               | Open {role} first                                                       | no       |
+| `settings.advanced.warning.*`       | existing text, now shown once                                           | no       |
+| `settings.signaling.defaultChip`    | Default                                                                 | no       |
+| `settings.signaling.remove`         | Remove {server}?                                                        | no       |
+| `settings.signaling.restoreDefault` | Restore default                                                         | no       |
+| `settings.signaling.none`           | No server set                                                           | no       |
+| `settings.deviceName.title`         | Name of this device (text and page owned by `manage-saved-connections`) | no       |
+| `settings.developer.title`          | Developer                                                               | no       |
+| `status.babyChip.monitoring`        | Parent is monitoring                                                    | yes      |
+| `status.babyChip.notMonitoring`     | Parent isn't monitoring                                                 | yes      |
+| `status.parentBar.connected`        | reuses the existing "Connected" key                                     | yes      |
+| `notification.parent.continues`     | Monitoring continues when you close the app                             | yes      |
+| `quiet.explainer`                   | Calls and messages won't ring or buzz this device.                      | no       |
 
 Removed keys: `home.openAtStart` ("Open at start: {mode} · Change"), the "Ask every time" option, the second Advanced switch labels, About "Limits". Generated locale output stays uncommitted.
 
 ## Test ids (stable, snake_case, shared by Android `testTag` and web `data-testid`)
 
-| Id                                                                                                         | Where                                                                                                                                        |
-| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `role_default_star_parent`, `role_default_star_baby`                                                       | the star on each role header                                                                                                                 |
-| `role_other_line`                                                                                          | the one-line other role on Home                                                                                                              |
-| `settings_gear`                                                                                            | gear on Home and both monitors (`home_settings`, `parent_settings` and `baby_settings` are replaced)                                         |
-| `settings_row_<name>`                                                                                      | each row of the flat list (`connections`, `alerts`, `display`, `open_at_start`, `check_setup`, `language`, `about`, `advanced`, `developer`) |
-| `advanced_warning_continue`, `advanced_warning_cancel`                                                     | the single warning                                                                                                                           |
-| `signaling_row_<index>`, `signaling_default_chip`, `signaling_delete_<index>`, `signaling_restore_default` | server list (replaces `settings_url_$index`)                                                                                                 |
-| `parent_bar`                                                                                               | the status bar; its state is exposed as `connected`, `connecting`, `lost`                                                                    |
-| `baby_chip_monitoring`, `baby_chip_not_monitoring`                                                         | the baby chip                                                                                                                                |
-| `kiosk_bar_ok`, `kiosk_bar_stopped`                                                                        | the 160 x 22 bars                                                                                                                            |
-| `quiet_explainer`                                                                                          | the Quiet mode line                                                                                                                          |
+| Id                                                                                                         | Where                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `role_default_star_parent`, `role_default_star_baby`                                                       | the star on each role header                                                                                                                                |
+| `role_other_line`                                                                                          | the one-line other role on Home                                                                                                                             |
+| `settings_gear`                                                                                            | gear on Home and both monitors (`home_settings`, `parent_settings` and `baby_settings` are replaced)                                                        |
+| `settings_row_<name>`                                                                                      | each row of the flat list (`connections`, `alerts`, `display`, `open_at_start`, `device_name`, `check_setup`, `language`, `about`, `advanced`, `developer`) |
+| `settings_device_name`                                                                                     | the row "Name of this device" on both roles; behaviour and the spec text of its page belong to `manage-saved-connections`                                   |
+| `advanced_warning_continue`, `advanced_warning_cancel`                                                     | the single warning                                                                                                                                          |
+| `signaling_row_<index>`, `signaling_default_chip`, `signaling_delete_<index>`, `signaling_restore_default` | server list (replaces `settings_url_$index`)                                                                                                                |
+| `parent_bar`                                                                                               | the status bar; its state is exposed as `connected`, `connecting`, `lost`                                                                                   |
+| `baby_chip_monitoring`, `baby_chip_not_monitoring`                                                         | the baby chip                                                                                                                                               |
+| `kiosk_bar_ok`, `kiosk_bar_stopped`                                                                        | the 160 x 22 bars                                                                                                                                           |
+| `quiet_explainer`                                                                                          | the Quiet mode line                                                                                                                                         |
 
 Maestro flows and Playwright select by these ids, never by copy text.
 
 ## Overlaps with active changes
 
-| Change                                 | Overlap                                                                                                                                                                                 | Resolution                                                                                                           |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `alpha-field-test-feedback`            | its text of "Parent pairing entry" is newer than the main spec                                                                                                                          | archive it first; this delta then modifies the merged text                                                           |
-| `alpha-connection-model`               | Settings Basic/Advanced rows                                                                                                                                                            | this change supersedes the row layout; the off switch stays                                                          |
-| `manage-saved-connections`             | Home rows, ⋮ sheet, icons, labels                                                                                                                                                       | not edited here; rows keep their ids; the star sits on the header                                                    |
-| `baby-hub-five-parents`                | who listens after unlock, touch-wake count                                                                                                                                              | name shown there; chip here                                                                                          |
-| `rework-noise-alerting` (PR #152)      | More sheet alert items, `ParentModel.kt`, `ParentMonitorBanners.kt`                                                                                                                     | not touched; More loses only the Settings row and the night choice                                                   |
-| `complete-scenarios-audio-monitoring`  | `everydayPhone` awake line                                                                                                                                                              | not duplicated                                                                                                       |
-| `manage-saved-connections`, More sheet | adds the session action "Rename this connection" to the running parent More sheet; the owner removed rename and forget from Settings › Connections, so Settings has no Connections page | this change lists the action in "session actions only"; `manage-saved-connections` owns the spec text of that action |
-| `quiet-until-first-connection`         | start warning tones                                                                                                                                                                     | not touched                                                                                                          |
-| `fix-field-test-audio`                 | "Settings closes when monitoring ends", gear glyph, level freeze; its scenario "Back after the Open-at-start link"                                                                      | referenced; that scenario becomes moot when the link goes (fix it when both land)                                    |
+| Change                                  | Overlap                                                                                                                                                                                 | Resolution                                                                                                                                      |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `alpha-field-test-feedback`             | its text of "Parent pairing entry" is newer than the main spec                                                                                                                          | archive it first; this delta then modifies the merged text                                                                                      |
+| `alpha-connection-model`                | Settings Basic/Advanced rows                                                                                                                                                            | this change supersedes the row layout; the off switch stays                                                                                     |
+| `manage-saved-connections`              | Home rows, ⋮ sheet, icons, labels                                                                                                                                                       | not edited here; rows keep their ids; the star sits on the header                                                                               |
+| `baby-hub-five-parents`                 | who listens after unlock, touch-wake count                                                                                                                                              | name shown there; chip here                                                                                                                     |
+| `rework-noise-alerting` (PR #152)       | More sheet alert items, `ParentModel.kt`, `ParentMonitorBanners.kt`                                                                                                                     | not touched; More loses only the Settings row and the night choice                                                                              |
+| `complete-scenarios-audio-monitoring`   | `everydayPhone` awake line                                                                                                                                                              | not duplicated                                                                                                                                  |
+| `manage-saved-connections`, device name | adds the setting "Name of this device" on both roles (owner M4b, M5b, 2026-12-05): the name sent to the peer, empty means no name, never the phone model                                | this change lists the row next to "Open at start" in the flat list; `manage-saved-connections` owns the behaviour and the spec text of its page |
+| `manage-saved-connections`, More sheet  | adds the session action "Rename this connection" to the running parent More sheet; the owner removed rename and forget from Settings › Connections, so Settings has no Connections page | this change lists the action in "session actions only"; `manage-saved-connections` owns the spec text of that action                            |
+| `quiet-until-first-connection`          | start warning tones                                                                                                                                                                     | not touched                                                                                                                                     |
+| `fix-field-test-audio`                  | "Settings closes when monitoring ends", gear glyph, level freeze; its scenario "Back after the Open-at-start link"                                                                      | referenced; that scenario becomes moot when the link goes (fix it when both land)                                                               |
 
 ## Owner answers (2026-12-05)
 

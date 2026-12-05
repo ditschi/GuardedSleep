@@ -93,8 +93,8 @@ Robolectric UI journey with testTags; Playwright for the web gear.
 
 ### Examples
 
-- confirmed: parent device Settings shows Alerts, Display, Open at start, Check setup, Language, About, Advanced (and Developer in dev builds) as one list; each opens one page; no page opens a further page.
-- confirmed: baby device Settings shows Sound detection, Quiet mode, Talk-back, Open at start, Check setup, Language, About, Advanced.
+- confirmed: parent device Settings shows Alerts, Display, Open at start, Name of this device, Check setup, Language, About, Advanced (and Developer in dev builds) as one list; each opens one page; no page opens a further page.
+- confirmed: baby device Settings shows Sound detection, Quiet mode, Talk-back, Open at start, Name of this device, Check setup, Language, About, Advanced.
 - confirmed: About shows version and licences and no "Limits" text (it is in SetupScreen).
 - confirmed: a release build shows no Developer entry; a debug or dev build shows it as a main entry, not inside Advanced.
 - confirmed: Settings closes when monitoring ends (`fix-field-test-audio`; referenced, not repeated here).
