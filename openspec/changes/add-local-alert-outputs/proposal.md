@@ -10,9 +10,10 @@ This change alters the **security model**: AGENTS.md §7.1 says no third party s
 
 - **Sender:** only the parent device sends (owner, 2026-12-05). It knows the full alert state (preset, pause, reaction, connection alarm). The baby device sends nothing new.
 - **Two output kinds** in Settings › Advanced › "Smart home": an MQTT broker (host, port, optional user and password, optional TLS, topic prefix; Home Assistant MQTT discovery on by default) and a webhook (one URL, HTTP POST, JSON). Both are off by default; each has a "Send test event" button.
-- **Destinations:** a local address (private IPv4 per RFC 1918, IPv6 ULA, link-local, or a host name that resolves only to such addresses, for example `homeassistant.local`) may use plain HTTP or MQTT without TLS; any other destination is accepted only over HTTPS or MQTT over TLS, after a one-time warning that the event leaves the home network. The check runs again at every connection, so a host name that later resolves to a public address is refused when it is not encrypted.
-- **Events and payload** (owner, 2026-12-05: event type, time, level and step): noise alert started, sound started, volume step, noise alert ended (reacted or not), pause started and ended, connection alarm stage, baby device battery low or critical, baby device stopped, test. Each carries the event type, a time stamp, and where it applies the noise level and the volume step. No device names, no pairing id, no audio, no IP addresses, no cause of a noise (the app detects loudness only).
-- **Supplementary, never blocking:** outputs run after the local alert has started and never delay or replace it; a failed send is retried a bounded number of times and then dropped; a destination that has failed for some time shows a quiet hint in Settings and in the readiness list, never an alarm.
+- **Destinations:** a local address (private IPv4 per RFC 1918, the Tailscale range 100.64.0.0/10, IPv6 ULA, link-local, or a host name that resolves only to such addresses, for example `homeassistant.local` or a Tailscale name) may use plain HTTP or MQTT without TLS; any other destination is accepted only over HTTPS or MQTT over TLS, after a warning that the event leaves the home network (once per new host). Loopback is refused. The check runs again at every connection, so a host name that later resolves to a public address is refused when it is not encrypted.
+- **Certificates:** an encrypted destination passes the system's certificate checks, or the parent trusts its SHA-256 fingerprint once, which is then pinned for that destination (owner, 2026-12-05: the feature is for experienced users). A changed certificate is refused until the parent trusts it again; user-installed certificate authorities are not trusted.
+- **Events and payload** (owner, 2026-12-05: event type, time, level and step; UTC ISO 8601 time, level on the meter's 0–100 scale): noise alert started, sound started, volume step, noise alert ended (reacted or not), pause started and ended, connection alarm stage, baby device battery low or critical, baby device stopped, test. Each carries the event type, a time stamp, and where it applies the noise level and the volume step. No device names, no pairing id, no audio, no IP addresses, no cause of a noise (the app detects loudness only).
+- **Supplementary, never blocking:** outputs run after the local alert has started and never delay or replace it; a failed send is tried 3 times (about 0, 5 and 15 s) and then dropped, with at most 50 queued events per output; the first alert event that fails all tries shows a quiet hint in Settings and in the readiness list, never an alarm.
 - **Secrets:** the MQTT password and a webhook URL (which may carry a token) are stored encrypted with a hardware-backed key; they never appear in logs, notifications or backups.
 - **Security amendment:** AGENTS.md §7.1 and the privacy section of the vision get the parent-entered output as the one allowed exception, with the rules above.
 
@@ -35,7 +36,7 @@ This change alters the **security model**: AGENTS.md §7.1 says no third party s
 
 ### Modified Capabilities
 
-- `parent-alerts`: the readiness check gains a quiet hint for a failing output; no other alert requirement changes (outputs never change the alert chain).
+- `parent-alerts`: the readiness list gains a quiet, lowest-priority hint for a failing output; no other alert requirement changes (outputs never change the alert chain).
 
 ## Impact
 

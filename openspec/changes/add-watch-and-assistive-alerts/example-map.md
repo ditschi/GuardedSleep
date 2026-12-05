@@ -1,8 +1,8 @@
 # Example map
 
 <!-- Draft of 2026-12-05. Confirmed by the owner: the watch is always an extension of the parent
-device and never makes a setting safer. Every `proposed:` example still needs the owner's
-confirmation; several depend on the spike measurements. The owner has no smartwatch (2026-12-05):
+device and never makes a setting safer. All examples confirmed by the owner on 2026-12-05 ("go ahead");
+the wrist and flash examples are checked again by the spike. The owner has no smartwatch (2026-12-05):
 the spike measures on the Wear OS emulator paired with an Android emulator; Galaxy Watch, Garmin
 and Gadgetbridge are covered by documentation only and named untested. -->
 
@@ -11,7 +11,7 @@ and Gadgetbridge are covered by documentation only and named untested. -->
 ### Examples
 
 - confirmed: preset "Vibrate only" with a paired watch → still risky: the one-time warning, the state line and the chip appear exactly as without a watch (owner, 2026-12-05).
-- proposed: the watch is out of range during an alert → the parent device alerts exactly as specified; nothing on the phone waits for or depends on the watch.
+- confirmed: the watch is out of range during an alert → the parent device alerts exactly as specified; nothing on the phone waits for or depends on the watch. (owner, 2026-12-05)
 
 ### Seam
 
@@ -21,10 +21,10 @@ Kotlin DSL over `TestPhones` (risk chip unchanged with the setting on).
 
 ### Examples
 
-- proposed: preset "Sound and vibration", noise alert at t = 0 → the notification alerts at t = 0 (tone 0) and again at each `AlertToneDue` (t ≈ 22, 42, 62, 82 s) until Pause or Listen; after a reaction no further alert.
-- proposed: connection alarm → the notification alerts at stage 2 and again at stage 3.
-- proposed (failure): the parent pauses on the watch at t = 30 s → the pause starts on the parent device with its Undo; no further wrist alert for this event.
-- proposed (failure): the setting is off → alert notifications are local-only and never shown on the watch.
+- confirmed: preset "Sound and vibration", noise alert at t = 0 → the notification alerts at t = 0 (tone 0) and again at each `AlertToneDue` (t ≈ 22, 42, 62, 82 s) until Pause or Listen; after a reaction no further alert. (owner, 2026-12-05)
+- confirmed: connection alarm → the notification alerts at stage 2 and again at stage 3. (owner, 2026-12-05)
+- confirmed (failure): the parent pauses on the watch at t = 30 s → the pause starts on the parent device with its Undo; no further wrist alert for this event. (owner, 2026-12-05)
+- confirmed (failure): the setting is off → alert notifications are local-only and never shown on the watch. (owner, 2026-12-05)
 
 ### Questions
 
@@ -42,9 +42,9 @@ The owner rejected a technical term such as "ASHA" or "hearing aid route" (2026-
 ### Examples
 
 - confirmed: hearing aids named "Phonak Audéo" connected, output "System default" → the state line says "Alerts on Bluetooth: Phonak Audéo", exactly like a speaker or earbuds; no text says "hearing aid" or "ASHA" (owner, 2026-12-05).
-- proposed: the readiness item for a connected Bluetooth output uses the same naming ("Alerts play on Bluetooth: Phonak Audéo") instead of "headphones", with the fix "Always on the phone speaker"; it stays a warning for hearing aids too, because they are often taken off at night.
-- proposed: the alert audio starts at the minimum volume step on every Bluetooth output (ear safety of `adapt-alert-volume-to-surroundings`), hearing aids included.
-- proposed (failure): the hearing aids disconnect during an alert → the audio falls back to the phone speaker and the hint names the type ("Bluetooth disconnected, alerts now on the phone speaker").
+- confirmed: the readiness item for a connected Bluetooth output uses the same naming ("Alerts play on Bluetooth: Phonak Audéo") instead of "headphones", with the fix "Always on the phone speaker"; it stays a warning for hearing aids too, because they are often taken off at night. (owner, 2026-12-05)
+- confirmed: the alert audio starts at the minimum volume step on every Bluetooth output (ear safety of `adapt-alert-volume-to-surroundings`), hearing aids included. (owner, 2026-12-05)
+- confirmed (failure): the hearing aids disconnect during an alert → the audio falls back to the phone speaker and the hint names the type ("Bluetooth disconnected, alerts now on the phone speaker"). (owner, 2026-12-05)
 
 ### Questions
 
@@ -61,9 +61,9 @@ The owner has no bed shaker or light alarm (2026-12-05): we cannot test one, so 
 ### Examples
 
 - confirmed: no bed shaker or light alarm is tested; the help text says devices that follow phone notifications should react, without naming tested products (owner, 2026-12-05).
-- proposed: every noise and connection alarm notification is posted with category alarm, the highest importance, visible on the lock screen (public version without detail), not local-only (unless the setting is off), and alerts again at each step, which is what notification-following apps and Android flash notifications listen for.
-- proposed: Android 14+ flash notifications on → the camera flash or screen flashes at each re-alert (checked on an emulator or the owner's phone, the one assistive path we can test).
-- proposed (failure): the parent turns "Show alerts on paired devices" off → assistive apps that read notifications still see them on the phone (local-only only affects bridging to other devices); the help text says so.
+- confirmed: every noise and connection alarm notification is posted with category alarm, the highest importance, visible on the lock screen (public version without detail), not local-only (unless the setting is off), and alerts again at each step, which is what notification-following apps and Android flash notifications listen for. (owner, 2026-12-05)
+- confirmed: Android 14+ flash notifications on → the camera flash or screen flashes at each re-alert (checked on an emulator or the owner's phone, the one assistive path we can test). (owner, 2026-12-05)
+- confirmed (failure): the parent turns "Show alerts on paired devices" off → assistive apps that read notifications still see them on the phone (local-only only affects bridging to other devices); the help text says so. (owner, 2026-12-05)
 
 ### Questions
 
@@ -78,7 +78,7 @@ Robolectric over `AlertNotifications` (category, importance, visibility, re-aler
 
 ### Examples
 
-- proposed: setting on, test alert → the test sheet asks "Did your watch or other device react?" Yes / No; No shows the help text from the spike; the answer changes no setting.
+- confirmed: setting on, test alert → the test sheet asks "Did your watch or other device react?" Yes / No; No shows the help text from the spike; the answer changes no setting. (owner, 2026-12-05)
 
 ### Seam
 
