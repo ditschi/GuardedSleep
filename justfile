@@ -338,16 +338,28 @@ test-web:
     pnpm test
 
 # Android JVM unit tests (core + app) against the host build of the core, no ABI cross-compile (medium slot).
-test-android:
-    scripts/lib/slot.sh medium -- just _test-android
+# Scoped while iterating: `just test-android platform MissedAlertTest ScreenFlashTest` runs only those
+# classes of one module (`app`, `platform`, `core-bindings`, `ui-contract`); each class becomes a
+# Gradle `--tests '*<name>'` filter. No arguments runs the full suite.
+test-android module="" *classes:
+    scripts/lib/slot.sh medium -- just _test-android "{{ module }}" {{ classes }}
 
 [private]
 [script("bash")]
-_test-android:
+_test-android module="" *classes:
     set -euo pipefail
     source scripts/lib/require.sh
     require test-android android-sdk
     scripts/core-build.sh host
+    if [[ -n "{{ module }}" ]]; then
+        filters=()
+        for c in {{ classes }}; do
+            [[ "$c" == \** ]] || c="*$c"
+            filters+=(--tests "$c")
+        done
+        scripts/gradle.sh ":{{ trim_start_match(module, ':') }}:testDebugUnitTest" "${filters[@]}"
+        exit 0
+    fi
     scripts/gradle.sh buildLogicTest :core-bindings:testDebugUnitTest :platform:testDebugUnitTest :app:testDebugUnitTest
     # The release stub of the developer settings renders nothing (spike-sound-classification).
     scripts/gradle.sh :app:testReleaseUnitTest --tests '*DevSettings*'
