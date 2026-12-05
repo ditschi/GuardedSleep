@@ -18,11 +18,13 @@ import org.junit.runners.Suite
 )
 class JourneySuite {
     companion object {
+        /** The single list: the suite annotation minus the writer check. */
         val journeyClasses: List<Class<*>> =
-            listOf(
-                UiJourneyTest::class.java,
-                AlertSettingJourneyTest::class.java,
-                PauseJourneyTest::class.java,
-            )
+            JourneySuite::class
+                .java
+                .getAnnotation(Suite.SuiteClasses::class.java)
+                .value
+                .map { it.java }
+                .filter { it != WriterCheckTest::class.java }
     }
 }

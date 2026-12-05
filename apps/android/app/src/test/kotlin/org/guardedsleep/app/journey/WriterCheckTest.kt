@@ -1,14 +1,17 @@
 package org.guardedsleep.app.journey
 
+import java.io.File
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.PairingState
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.runners.Suite
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -30,6 +33,41 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w1600dp-h900dp-xxhdpi")
 class WriterCheckTest {
+    /** A journey class missing from the suite would silently never run in Gradle. */
+    @Test
+    fun everyJourneyClassIsInTheSuite() {
+        val name = WriterCheckTest::class.java.`package`.name
+        // The sandbox classloader serves the test classes directory as a resource.
+        val url =
+            checkNotNull(
+                WriterCheckTest::class.java.classLoader.getResource(name.replace('.', '/'))
+            )
+        val pkg = File(url.toURI())
+        val onDisk =
+            pkg.list()
+                .orEmpty()
+                .filter { it.endsWith("JourneyTest.class") }
+                .map {
+                    "$name.${it.removeSuffix(".class")}"
+                }
+        assertTrue("no journey classes found under $pkg", onDisk.isNotEmpty())
+        val listed = JourneySuite.journeyClasses.map { it.name }
+        val annotated =
+            JourneySuite::class.java.getAnnotation(Suite.SuiteClasses::class.java).value.map {
+                it.java.name
+            }
+        assertEquals(
+            "journey classes missing from JourneySuite.journeyClasses",
+            emptyList<String>(),
+            onDisk - listed.toSet(),
+        )
+        assertEquals(
+            "journey classes missing from @Suite.SuiteClasses",
+            emptyList<String>(),
+            onDisk - annotated.toSet(),
+        )
+    }
+
     @Test
     fun everyStateFieldIsWrittenByAJourney() {
         val journeys =
