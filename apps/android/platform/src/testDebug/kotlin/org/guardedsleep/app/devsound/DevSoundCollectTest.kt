@@ -83,11 +83,11 @@ class DevSoundCollectTest {
         }
     }
 
-    /** Quiet, then loud, then 6 s quiet, with the Rust collector capping the period at 30 s. */
-    private fun DevSoundRig.cappedCry(quietS: Double, loudS: Double, fromS: Double) = run {
+    /** Quiet, then loud, then 6 s quiet; the Rust collector reports one 30 s segment. */
+    private fun DevSoundRig.segmentCry(quietS: Double, loudS: Double, fromS: Double) = run {
         classify()
         keepAudio()
-        period(fromS, fromS + 30.0, capped = true)
+        period(fromS, fromS + 30.0)
         feed(quietS, loud = false)
         feed(loudS, loud = true)
         feed(6.0, loud = false)
@@ -95,17 +95,57 @@ class DevSoundCollectTest {
         store.readAll().single()
     }
 
-    // spec: sound-classification/crying-child-gives-a-capped-snippet
+    /** Quiet 10 s, loud 70 s, quiet 6 s; the collector reports segments 8.1-38.1, -68.1, -80.0. */
+    private fun DevSoundRig.longCry(noticeAtS: Double? = null) = run {
+        classify()
+        keepAudio()
+        period(8.1, 38.1)
+        period(38.1, 68.1)
+        period(68.1, 80.0)
+        feed(10.0, loud = false)
+        if (noticeAtS != null) {
+            feed(noticeAtS - 10.0, loud = true)
+            dev.onNoiseEventSent(clock.now)
+            feed(70.0 - (noticeAtS - 10.0), loud = true)
+        } else {
+            feed(70.0, loud = true)
+        }
+        feed(6.0, loud = false)
+        store.readAll().sortedBy { it.entry.getLong("startMs") }
+    }
+
+    // spec: sound-classification/long-crying-gives-consecutive-segments
     @Test
-    fun cryingChildGivesACappedSnippet() {
+    fun aLongLoudPeriodGivesOneEntryPerSegment() {
         val r = rig()
-        val item = r.cappedCry(quietS = 20.0, loudS = 150.0, fromS = 18.1)
-        val wav = item.wav!!
+        val items = r.longCry()
+        assertEquals(StoreCounts(3, 3), r.counts())
+        assertEquals(listOf(0, 1, 2), items.map { it.entry.optInt("segmentIndex", -1) })
+        // The first segment covers the stretch without the 2 s lead-in; follow-ons start at the cut.
+        assertEquals(
+            listOf(28_000L, 30_000L, 11_900L),
+            items.map { it.entry.getLong("durationMs") },
+        )
+        val wav = items[1].wav!!
         // 30 s of 32 kHz mono 16-bit PCM plus the 44 byte WAV header.
         assertEquals(1_920_044, wav.size)
-        assertEquals(r.valueAt(18.1), wavSample(wav, 0))
-        // D13: the entry covers the stretch, without the 2 s lead-in, up to the cap.
-        assertEquals(28_000L, item.entry.getLong("durationMs"))
+        // Contiguous: the second segment starts at the sample after the first one's last.
+        assertEquals(r.valueAt(38.1), wavSample(wav, 0))
+        assertEquals(r.valueAt(8.1), wavSample(items[0].wav!!, 0))
+    }
+
+    // spec: sound-classification/long-crying-gives-consecutive-segments
+    @Test
+    fun aNoticeInsideTheFirstSegmentMakesOnlyThatSegmentSent() {
+        val items = rig().longCry(noticeAtS = 20.0)
+        assertEquals(listOf(true, false, false), items.map { it.entry.getBoolean("noiseEventSent") })
+    }
+
+    // spec: sound-classification/long-crying-gives-consecutive-segments
+    @Test
+    fun aNoticeInsideAFollowOnSegmentMakesOnlyThatSegmentSent() {
+        val items = rig().longCry(noticeAtS = 50.0)
+        assertEquals(listOf(false, true, false), items.map { it.entry.getBoolean("noiseEventSent") })
     }
 
     // spec: sound-classification/door-slam-stores-nothing (no period reported, nothing stored)
@@ -157,7 +197,7 @@ class DevSoundCollectTest {
     // spec: sound-classification/snippet-format
     @Test
     fun snippetIsMono16BitAt32kHz() {
-        val wav = rig().cappedCry(quietS = 10.0, loudS = 40.0, fromS = 8.1).wav!!
+        val wav = rig().segmentCry(quietS = 10.0, loudS = 40.0, fromS = 8.1).wav!!
         val b = ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN)
         assertEquals("RIFF", String(wav, 0, 4))
         assertEquals(1, b.getShort(22).toInt())
@@ -202,6 +242,7 @@ class DevSoundCollectTest {
                 "noiseThreshold",
                 "holdMs",
                 "noiseEventSent",
+                "segmentIndex",
                 "modelId",
                 "modelVersion",
                 "topClasses",
@@ -336,7 +377,7 @@ class DevSoundCollectTest {
         }
     }
 
-    // spec: sound-classification/crying-child-gives-a-capped-snippet
+    // spec: sound-classification/long-crying-gives-consecutive-segments
     @Test
     fun theGateAndItsPausesAreForwardedToTheCollector() {
         val r = rig()
@@ -352,7 +393,7 @@ class DevSoundCollectTest {
         assertEquals(listOf(true to before, false to before + 20_000L), r.engine.pauses)
     }
 
-    // spec: sound-classification/crying-child-gives-a-capped-snippet
+    // spec: sound-classification/long-crying-gives-consecutive-segments
     @Test
     fun aPeriodAcrossAPauseIsStillStored() {
         val r = rig()

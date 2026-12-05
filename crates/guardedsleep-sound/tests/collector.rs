@@ -78,9 +78,9 @@ fn assert_one_period(script: &[Seg], at_ms: u64, expected: Period) {
     assert_eq!(run_script(script), vec![(at_ms, expected)]);
 }
 
-// spec: sound-classification/crying-child-gives-a-capped-snippet
+// spec: sound-classification/long-crying-gives-consecutive-segments
 #[test]
-fn crying_child_gives_a_capped_snippet() {
+fn long_crying_gives_consecutive_segments() {
     let script = [
         seg(at(2, 9, 0), at(2, 9, 59), QUIET),
         seg(at(2, 10, 0), at(2, 10, 9), LOUD),
@@ -88,8 +88,40 @@ fn crying_child_gives_a_capped_snippet() {
         seg(at(2, 10, 11), at(2, 12, 30), LOUD),
         seg(at(2, 12, 31), at(2, 13, 30), QUIET),
     ];
-    let expected = period(at(2, 9, 58), at(2, 10, 28), 0.8, true);
-    assert_one_period(&script, at(2, 10, 28), expected);
+    let finished = run_script(&script);
+    let spans: Vec<(u64, u64)> = finished
+        .iter()
+        .map(|(_, p)| (p.start_ms, p.end_ms))
+        .collect();
+    assert_eq!(spans.len(), 6, "six segments: {spans:?}");
+    // Index 0 starts 2 s before the stretch; the next four are contiguous 30 s cuts (index 1..4).
+    assert_eq!(
+        spans[..5],
+        [
+            (at(2, 9, 58), at(2, 10, 28)),
+            (at(2, 10, 28), at(2, 10, 58)),
+            (at(2, 10, 58), at(2, 11, 28)),
+            (at(2, 11, 28), at(2, 11, 58)),
+            (at(2, 11, 58), at(2, 12, 28)),
+        ]
+    );
+    // Index 5 starts at 02:12:28 (no lead-in) and ends where the gate turns quiet, after the cry.
+    let (last_start, last_end) = spans[5];
+    assert_eq!(last_start, at(2, 12, 28));
+    assert!(
+        (at(2, 12, 30)..=at(2, 12, 45)).contains(&last_end),
+        "ends at the quiet edge: {last_end}"
+    );
+    // No gap and no overlap between any two neighbours.
+    for pair in spans.windows(2) {
+        assert_eq!(pair[0].1, pair[1].0, "contiguous: {spans:?}");
+    }
+    // Each segment is emitted when it ends.
+    for ((emitted, _), (_, end)) in finished.iter().zip(&spans) {
+        assert_eq!(emitted, end);
+    }
+    // The peak of the first segment includes the loud sample at 02:10:10.
+    assert!((finished[0].1.peak_rms - 0.8).abs() < 1e-12);
 }
 
 // spec: sound-classification/door-slam-stores-nothing
@@ -214,13 +246,17 @@ fn gate_quiet_exactly_at_the_cap_is_not_capped() {
 }
 
 #[test]
-fn gate_quiet_one_sample_after_the_cap_is_capped_once() {
+fn gate_quiet_one_sample_after_the_cap_gives_a_one_sample_follow_on_segment() {
     let t0 = at(4, 0, 0);
     let start = t0 - LEAD_IN;
     let finished = run_ending_at(t0, start + CAP - 2_000 + STEP);
+    let spans: Vec<(u64, u64)> = finished
+        .iter()
+        .map(|(_, p)| (p.start_ms, p.end_ms))
+        .collect();
     assert_eq!(
-        finished,
-        vec![(start + CAP, period(start, start + CAP, LOUD, true))]
+        spans,
+        vec![(start, start + CAP), (start + CAP, start + CAP + STEP)]
     );
 }
 
@@ -235,13 +271,14 @@ fn gate_quiet_one_sample_before_the_cap_ends_there() {
 }
 
 #[test]
-fn after_a_cap_a_new_entry_needs_quiet_and_loud_again() {
+fn a_loud_run_past_two_caps_gives_a_segment_per_cap_and_a_fresh_entry_after_quiet() {
     let t0 = at(5, 0, 0);
-    // 60 s of continuous noise: one capped period, no second one while the gate stays loud.
+    let start = t0 - LEAD_IN;
+    // 60 s of continuous noise: the segment at 30 s, the next at 60 s, the third still open.
     let first = run_script(&[quiet_before(t0), seg(t0, t0 + 60_000, LOUD)]);
-    assert_eq!(first.len(), 1);
-    assert!(first[0].1.capped);
-    // Quiet releases the gate; the next noisy stretch gives a fresh entry.
+    let ends: Vec<u64> = first.iter().map(|(_, p)| p.end_ms).collect();
+    assert_eq!(ends, vec![start + CAP, start + 2 * CAP]);
+    // Quiet ends the last segment; the next noisy stretch gives a fresh period with a lead-in.
     let finished = run_script(&[
         quiet_before(t0),
         seg(t0, t0 + 60_000, LOUD),
@@ -249,9 +286,9 @@ fn after_a_cap_a_new_entry_needs_quiet_and_loud_again() {
         seg(t0 + 70_100, t0 + 80_000, LOUD),
         seg(t0 + 80_100, t0 + 90_000, QUIET),
     ]);
-    assert_eq!(finished.len(), 2);
-    assert_eq!(finished[1].1.start_ms, t0 + 70_100 - LEAD_IN);
-    assert!(!finished[1].1.capped);
+    assert_eq!(finished.len(), 4);
+    assert_eq!(finished[2].1.start_ms, start + 2 * CAP);
+    assert_eq!(finished[3].1.start_ms, t0 + 70_100 - LEAD_IN);
 }
 
 #[test]
