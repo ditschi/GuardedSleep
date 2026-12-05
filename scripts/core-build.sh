@@ -14,6 +14,9 @@
 #                               link in one environment (the image's glibc is older than most hosts'), and the
 #                               image's absolute paths and CARGO_HOME would otherwise invalidate the host's
 #                               target/ fingerprints. Determinism also gets a reproducible environment.
+# GS_SOUND=1 (dev build, spike-sound-classification) makes host and android also build guardedsleep-sound-ffi:
+# libguardedsleep_sound.so and its Kotlin bindings (package uniffi.guardedsleep_sound) go to the git-ignored
+# apps/android/platform/build/generated/sound/{kotlin,jniLibs}. Without it nothing changes.
 # CORE_BUILD_NATIVE=1 (CI, devcontainer, inside the image) runs everything natively with the current environment.
 # Only cargo outputs follow CARGO_TARGET_DIR; target/wasm-pkg (read by packages/core-wasm/scripts/copy-pkg.mjs,
 # crates/guardedsleep-core/js/conformance.test.mjs and scripts/lib/api-snapshot.sh) and target/determinism stay fixed.
@@ -46,6 +49,7 @@ if [[ "${CORE_BUILD_NATIVE:-0}" != "1" ]]; then
 		docker run --rm \
 			"${GS_DOCKER_USER_ARGS[@]}" "${GS_DOCKER_CACHE_ARGS[@]}" \
 			-e CORE_BUILD_NATIVE=1 \
+			-e GS_SOUND="${GS_SOUND:-0}" \
 			-e CARGO_TARGET_DIR="$target_dir" \
 			-v "$ROOT":/workspace -w /workspace \
 			"$GS_BUILD_IMAGE" bash scripts/core-build.sh "$cmd"
@@ -97,12 +101,23 @@ run_wasm() {
 # apps/android/{core-bindings,platform}/build.gradle.kts points at $CARGO_TARGET_DIR/debug). It is built with the
 # test-only `conformance` feature so the Kotlin conformance test can run the envelope vectors; the
 # cross-compiled release libraries (run_android) are built without it.
+SOUND_OUT=apps/android/platform/build/generated/sound
+
+# Host build of the sound facade (the JVM tests of the dev build load it) and its Kotlin bindings.
+run_sound_host() {
+	cargo build -p guardedsleep-sound-ffi
+	rm -rf "$SOUND_OUT/kotlin"
+	cargo run -q -p uniffi-bindgen -- generate --library "$TARGET/debug/libguardedsleep_sound.so" \
+		--language kotlin --out-dir "$SOUND_OUT/kotlin" --no-format
+}
+
 run_host() {
 	local gen=apps/android/core-bindings/src/main/kotlin
 	cargo build -p guardedsleep-ffi --features conformance
 	rm -rf "$gen/uniffi"
 	cargo run -q -p uniffi-bindgen -- generate --library "$TARGET/debug/libguardedsleep_ffi.so" \
 		--language kotlin --out-dir "$gen" --no-format
+	[[ "${GS_SOUND:-0}" != "1" ]] || run_sound_host
 }
 
 # Same NDK as docker/android-native-build/Dockerfile and the setup-android action (one pin:
@@ -119,6 +134,10 @@ run_android() {
 	cargo ndk -t arm64-v8a -t x86_64 -P 26 -o "$jni" build -p guardedsleep-ffi --release
 	run_host
 	ls -l "$jni"/*/libguardedsleep_ffi.so
+	if [[ "${GS_SOUND:-0}" == "1" ]]; then
+		cargo ndk -t arm64-v8a -t x86_64 -P 26 -o "$SOUND_OUT/jniLibs" build -p guardedsleep-sound-ffi --release
+		ls -l "$SOUND_OUT"/jniLibs/*/libguardedsleep_sound.so
+	fi
 }
 
 # Generate-twice check (ADR-020 section 3): the generated Kotlin bindings and the wasm package must be

@@ -72,6 +72,16 @@ fn lists() -> [&'static [&'static str]; 4] {
     [BABY_CHILD, ADULT_SPEECH, MUSIC_TV, DOOR_KNOCK]
 }
 
+/// Class display names of a label csv (`index,mid,display_name`, the name optionally quoted, one
+/// header line).
+pub fn parse_labels(csv: &str) -> Vec<String> {
+    csv.lines()
+        .skip(1)
+        .filter_map(|l| l.splitn(3, ',').nth(2))
+        .map(|n| n.trim().trim_matches('"').to_string())
+        .collect()
+}
+
 /// Which group (index into [`GROUPS`]) a class belongs to.
 pub fn group_of(label: &str) -> usize {
     lists()
@@ -100,6 +110,12 @@ pub fn top_k(scores: &[f32], k: usize) -> Vec<(usize, f32)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parse_labels_keeps_quoted_names_with_commas() {
+        let csv = "index,mid,display_name\n0,/m/09x0r,Speech\n23,/t/dd,\"Baby cry, infant cry\"\n";
+        assert_eq!(parse_labels(csv), vec!["Speech", "Baby cry, infant cry"]);
+    }
 
     #[test]
     fn group_lists_do_not_overlap() {
