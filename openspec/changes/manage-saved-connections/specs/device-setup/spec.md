@@ -4,7 +4,7 @@
 
 ### Requirement: Connection choice per role
 
-Home SHALL list the saved connections of each role. Tapping a row outside its buttons SHALL start that connection. Every Home row SHALL show a Rename (pencil) button and a Forget (trash) button directly in the row, each a separate button of at least 48 × 48 dp with a label that names the connection; neither SHALL be hidden in a menu. On the parent role every row SHALL also have a "More" button (⋮) whose menu holds only "Connect automatically"; baby rows SHALL have no such button. These buttons SHALL NOT start monitoring. There SHALL be no sheet, swipe or long-press action on a row. Settings › Connections SHALL list the connections read-only, without Rename, Forget or ⋮.
+Home SHALL list the saved connections of each role. Tapping a row outside its buttons SHALL start that connection. Every Home row SHALL show a Rename (pencil) button and a Forget (trash) button directly in the row, each a separate button of at least 48 × 48 dp with a label that names the connection; neither SHALL be hidden in a menu. On the parent role every row SHALL also have a "More" button (⋮) whose menu holds only "Connect automatically"; baby rows SHALL have no such button. These buttons SHALL NOT start monitoring. There SHALL be no sheet, swipe or long-press action on a row. Settings SHALL have no Connections page.
 
 #### Scenario: Travelling
 
@@ -21,10 +21,10 @@ Home SHALL list the saved connections of each role. Tapping a row outside its bu
 - **WHEN** the parent taps the row "Grandma's" outside its buttons
 - **THEN** monitoring of "Grandma's" starts as before
 
-#### Scenario: Settings lists connections read-only
+#### Scenario: Home list ends with the hint and Forget all
 
-- **WHEN** the parent opens Settings › Connections
-- **THEN** the rows show the name and the last-used line, and no pencil, no trash and no ⋮ button
+- **WHEN** the parent opens Home with 3 saved baby devices
+- **THEN** the list ends with the lost-device hint and "Forget all connections", and Settings has no Connections page
 
 #### Scenario: Menu holds only the automatic start
 
@@ -94,7 +94,7 @@ While not monitoring, the Android baby unit SHALL offer "Set up new connection t
 ### Requirement: Connections read-only while monitoring
 
 **Reason**: Superseded by "Managing connections while monitoring": connections that are not in use can be managed during a night, and only the connection in use is locked (owner, 2026-12-02).
-**Migration**: Settings › Connections stays reachable while monitoring as a read-only list; the connection in use shows "In use now". The monitor still offers no way to switch the connection and none to forget one.
+**Migration**: Settings › Connections is removed; Home stays reachable while monitoring and its row of the connection in use shows "In use now". The monitor still offers no way to switch the connection and none to forget one.
 
 ## ADDED Requirements
 
@@ -141,12 +141,12 @@ The cap sheet SHALL say how many baby devices (or parent devices) the device alr
 
 ### Requirement: Managing connections while monitoring
 
-While monitoring, Settings › Connections SHALL stay reachable as a read-only list. The monitor SHALL offer no way to forget any connection, including the connection in use. Where the trash of the connection in use can be reached (its Home row and the cap sheet), it SHALL open the "In use now. Stop monitoring to forget it." dialog instead of the forget confirmation, and no action in that dialog SHALL stop monitoring without the stop confirmation.
+While monitoring, Home SHALL stay reachable and its rows SHALL show "In use now" or "Not monitored". The monitor SHALL offer no way to forget any connection, including the connection in use. Where the trash of the connection in use or "Forget all connections" can be reached (the Home list and the cap sheet), it SHALL open the "In use now. Stop monitoring to forget it." dialog instead of the forget confirmation, and no action in that dialog SHALL stop monitoring without the stop confirmation.
 
-#### Scenario: Settings reachable during the night
+#### Scenario: Home reachable during the night
 
-- **WHEN** the parent opens Settings while monitoring "Nursery"
-- **THEN** Settings › Connections opens and lists the saved connections with their labels and no rename or forget button
+- **WHEN** the parent opens Home while monitoring "Nursery"
+- **THEN** Home lists the saved connections with their labels and "In use now" on "Nursery"
 
 #### Scenario: No forget offered in the monitor
 
@@ -202,16 +202,16 @@ On the baby unit the forget dialog SHALL say that the parent device can no longe
 
 ### Requirement: Lost device hint
 
-Settings › Connections SHALL say "To stop a lost device from listening, forget it on the baby device."
+The end of the Home connection list of each role SHALL say "To stop a lost device from listening, forget it on the baby device."
 
 #### Scenario: Looking for how to cut off a lost phone
 
-- **WHEN** the user opens Settings › Connections
+- **WHEN** the user scrolls to the end of the Home connection list
 - **THEN** the hint "To stop a lost device from listening, forget it on the baby device." is shown
 
-### Requirement: Forget all in Settings
+### Requirement: Forget all at the end of the Home list
 
-"Forget all connections" SHALL be at the bottom of Settings › Connections only. One confirmation SHALL name how many baby devices and parent devices are forgotten and say that the other devices still remember this device, with "Keep" and "Forget all" side by side and equal in size, without a press-and-hold step.
+"Forget all connections" SHALL be at the end of the Home connection list only, under the lost-device hint, and while monitoring it SHALL open the locked "In use now" dialog instead of the confirmation. One confirmation SHALL name how many baby devices and parent devices are forgotten and say that the other devices still remember this device, with "Keep" and "Forget all" side by side and equal in size, without a press-and-hold step.
 
 #### Scenario: Forget all confirmation
 

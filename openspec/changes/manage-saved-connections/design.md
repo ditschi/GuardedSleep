@@ -23,7 +23,7 @@ See proposal.md, Why. The behaviour is in the specs; the examples are in example
 
 **Goals:**
 
-- One management row (name, pencil, trash, ⋮ for the parent), reused on Home and in the cap sheet. Settings › Connections shows a read-only variant (owner, 2026-12-05, M2).
+- One management row (name, pencil, trash, ⋮ for the parent), reused on Home and in the cap sheet. Settings has no Connections page (owner, 2026-12-06, Q1).
 - A cap that is one constant per role, passed to the UI, never repeated as a literal; `baby-hub-five-parents` changes only the baby value.
 
 **Non-Goals:**
@@ -37,7 +37,7 @@ See proposal.md, Why. The behaviour is in the specs; the examples are in example
 ### 1. Where a connection is managed (revised 2026-12-05)
 
 - **Option C: icons in the row (recommended, owner, 2026-12-05).**
-  - Pros: the two common actions are one tap away and visible without opening anything; no extra level; the same row on Home, in Settings and in the cap sheet; each icon is its own TalkBack button.
+  - Pros: the two common actions are one tap away and visible without opening anything; no extra level; the same row on Home and in the cap sheet; each icon is its own TalkBack button.
   - Cons: up to four controls per row (pencil, trash, ⋮, plus the Start pill) on a narrow screen; a delete icon next to a rename icon invites wrong taps, which the always-present confirmation absorbs.
 - **Option A: a ⋮ sheet per row (first version).** Kept under "Discarded alternatives".
 - **Option B: a detail page per connection.** Discarded (see below).
@@ -45,7 +45,7 @@ See proposal.md, Why. The behaviour is in the specs; the examples are in example
 
 Details of the row:
 
-- **Where.** Home rows and the cap sheet carry the buttons. Settings › Connections rows are read-only (no pencil, trash or ⋮): owner override M2, "does not fit Settings; delete during an active connection makes no sense". While monitoring, the connection in use is renamed from the monitor's More sheet (§4).
+- **Where.** Home rows and the cap sheet carry the buttons. Settings has no Connections page (owner, 2026-12-06, Q1): rename and forget do not belong in Settings. While monitoring, the connection in use is renamed from the monitor's More sheet (§4).
 - **Layout.** Two lines in one card. Top: the name and the last-used line; they wrap rather than truncate (the name is up to 30 characters). Bottom strip, right-aligned: the Start pill, then pencil, trash and (parent only) ⋮. The row itself, outside the buttons, starts the connection.
   - Every button is 48 × 48 dp with at least 8 dp between buttons; the ⋮ (which opens a menu, not an action) is last, so it never sits between rename and forget.
   - Nothing may clip at 360 dp width and 200 % font scale; a test checks it.
@@ -101,23 +101,23 @@ Details of the row:
 
 ### 4. Managing while monitoring (revised 2026-12-05, owner override M2)
 
-- **Settings › Connections** stays reachable while monitoring and is **read-only**: names, last-used line, "In use now" or "Not monitored", the lost-device hint and "Forget all connections" (blocked while monitoring). It has no pencil, trash or ⋮. It is still needed for the "Not monitored" label (Home is not shown during a night), the lost-device hint and Forget all; whether to keep it is open question 3 below.
+- **Settings › Connections is removed** (owner, 2026-12-06, Q1; matches `simplify-navigation`). Home stays reachable while monitoring: its rows show "In use now" (the connection in use) or "Not monitored" (every other one), and the trash of the connection in use opens the locked dialog. The lost-device hint and "Forget all connections" sit at the end of the Home connection list of each role; while monitoring, "Forget all connections" opens the same locked "In use now" dialog instead of the confirmation.
 - **Parent, rename:** the running monitor's More sheet gets the entry "Rename this connection" for the connection in use only, a session action. It opens the shared `RenameDialog`; the test id is `monitor_more_rename`. The link is not touched.
-- **Parent, forget:** the monitor offers no forget for the active connection anywhere. The trash on its Home row (and in the cap sheet) keeps the locked dialog of §1; Stop opens `StopMonitoringDialog`, and when the stop is confirmed Home opens with the forget confirmation for that connection (one-shot UI state in `app`, not in `AppState`; Technical Review I10). A connection that is not in use can only be managed on Home, so during a night nothing manages it (open question 4 below).
+- **Parent, forget:** the monitor offers no forget for the active connection anywhere. The trash on its Home row (and in the cap sheet) keeps the locked dialog of §1; Stop opens `StopMonitoringDialog`, and when the stop is confirmed Home opens with the forget confirmation for that connection (one-shot UI state in `app`, not in `AppState`; Technical Review I10). A connection that is not in use can only be managed on Home, so during a night nothing manages it; the user ends monitoring first (owner, 2026-12-06, Q2).
 - **Baby:** a parent is renamed in its unlocked parent list (`baby-hub-five-parents`); no kiosk menu is invented. Forget is offered only while the baby device is not monitoring; while monitoring the trash opens "Stop monitoring to forget a parent device." The running hub holds every saved parent link in memory, so dropping one while monitoring needs a core operation that moves to `baby-hub-five-parents` (owner, 2026-12-02).
 - **Discarded:**
   - B's combined "Stop and remove": a stop as a side effect of cleanup is the missed-alarm path.
   - Forgetting a connected parent in place on the baby, with or without the device credential (owner, 2026-12-02): it needs a new hub operation, and a mistaken tap would silently cut off a parent at night.
-  - Pencil and trash (or a ⋮ with Rename and Forget) in Settings › Connections while monitoring: see "Discarded alternatives".
+  - Pencil and trash (or a ⋮ with Rename and Forget) in a Settings page, or a read-only Settings page: see "Discarded alternatives".
 
 ### 4a. Overlaps with other changes
 
-| Change                                      | Overlap                                                                              | Handling                                                                                                                                                                                                                                             |
-| ------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `simplify-navigation`                       | The More sheet is limited to session actions; Settings and Night are removed from it | "Rename this connection" (`monitor_more_rename`) is a session action and is added to its list; this change specs the entry, that change owns the sheet layout; both overlap tables name it. Its Settings row `settings_row_connections` is unchanged |
-| `rework-noise-alerting` (PR #152)           | Owns `ParentMonitorSheets.kt` (the MoreSheet and the alert sheets)                   | Task 0.5: slice 5 starts after PR #152 and `simplify-navigation` merge; rebase and re-read the file first                                                                                                                                            |
-| `baby-hub-five-parents`                     | Baby parent list, baby rename, forget only when not connected                        | Rename on the baby goes through that change's unlocked parent list; its ⋮-sheet texts are aligned when it is next revised                                                                                                                            |
-| `multi-parent-pairings`, `redesign-calm-ui` | Cap texts, the read-only Settings page while monitoring                              | Archive order in the Migration Plan                                                                                                                                                                                                                  |
+| Change                                      | Overlap                                                                                                                                                                           | Handling                                                                                                                                                                                                                                                                |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `simplify-navigation`                       | The More sheet is limited to session actions; Settings and Night are removed from it; the Connections page is removed; the sheet holds end, test alarm and rename this connection | "Rename this connection" (`monitor_more_rename`) is the third entry; this change specs the entry, that change owns the sheet layout; both overlap tables name it. This change adds no Settings row and no Connections page, and moves the hint and "Forget all" to Home |
+| `rework-noise-alerting` (PR #152)           | Owns `ParentMonitorSheets.kt` (the MoreSheet and the alert sheets)                                                                                                                | Task 0.5: slice 5 starts after PR #152 and `simplify-navigation` merge; rebase and re-read the file first                                                                                                                                                               |
+| `baby-hub-five-parents`                     | Baby parent list, baby rename, forget only when not connected                                                                                                                     | Rename on the baby goes through that change's unlocked parent list; its ⋮-sheet texts are aligned when it is next revised                                                                                                                                               |
+| `multi-parent-pairings`, `redesign-calm-ui` | Cap texts, the read-only Settings page while monitoring (removed)                                                                                                                 | Archive order in the Migration Plan                                                                                                                                                                                                                                     |
 
 ### 5. Forget confirmations
 
@@ -142,42 +142,42 @@ App settings, including the TURN entry, are kept. One confirmation, no press-and
 
 New keys follow `native.ui.connections.*`, `native.ui.forget.*` and `native.ui.forgetAll.*`. User copy says "device", never "phone" (project context). Keys marked critical go into `locales/critical.json`.
 
-| Key                                                                       | English                                                                                                                                      | Critical |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `native.ui.connections.more`                                              | More for {name}                                                                                                                              |          |
-| `native.ui.connections.rename`                                            | Rename {name}                                                                                                                                |          |
-| `native.ui.connections.forget`                                            | Forget {name}                                                                                                                                |          |
-| `native.ui.connections.renameTitle` / `renameSave` / `renameCancel`       | Rename / Save / Cancel                                                                                                                       |          |
-| `native.ui.connections.nameLabel`                                         | Name                                                                                                                                         |          |
-| `native.ui.connections.nameStepTitle` / `nameStepDone`                    | Name this device / Done                                                                                                                      |          |
-| `native.ui.connections.defaultBaby` / `defaultBabyN`                      | Baby device / Baby device {n}                                                                                                                |          |
-| `native.ui.connections.defaultParent` / `defaultParentN`                  | Parent device / Parent device {n}                                                                                                            |          |
-| `native.ui.connections.inUseStop` / `inUseClose`                          | Stop monitoring / Close                                                                                                                      |          |
-| `native.ui.connections.newBaby`                                           | Connect to a new baby device                                                                                                                 |          |
-| `native.ui.connections.newParent`                                         | Set up new connection to parent                                                                                                              |          |
-| `native.ui.settings.deviceName` / `deviceNameHelp`                        | Name of this device / Shown on the other device when you set up a new connection. Leave empty to send no name.                               |          |
-| `native.ui.monitor.renameThis`                                            | Rename this connection                                                                                                                       |          |
-| `native.ui.connections.usedToday` / `usedYesterday`                       | Used today / Used yesterday                                                                                                                  |          |
-| `native.ui.connections.usedDaysAgo` (plural)                              | Last used {n} day ago / Last used {n} days ago                                                                                               |          |
-| `native.ui.connections.neverUsed`                                         | Never used                                                                                                                                   |          |
-| `native.ui.connections.autoConnect`                                       | Connect automatically                                                                                                                        |          |
-| `native.ui.connections.inUseLocked`                                       | In use now. Stop monitoring to forget it.                                                                                                    |          |
-| `native.ui.connections.babyMonitoringLocked`                              | Stop monitoring to forget a parent device.                                                                                                   |          |
-| `native.ui.connections.capLine`                                           | {max} of {max} saved                                                                                                                         |          |
-| `native.ui.connections.capTitleParent` / `capTitleBaby`                   | This device already has {max} baby devices / This device already has {max} parent devices                                                    |          |
-| `native.ui.connections.capBodyParent`                                     | Forget one to add another. To use it again later, scan its code again.                                                                       |          |
-| `native.ui.connections.capBodyBaby`                                       | Forget one to add another. To use it again later, show a new code.                                                                           |          |
-| `native.ui.connections.lostDeviceHint`                                    | To stop a lost device from listening, forget it on the baby device.                                                                          |          |
-| `native.ui.connections.notMonitored`                                      | Not monitored                                                                                                                                | yes      |
-| `native.ui.monitor.monitoring`                                            | Monitoring {name}                                                                                                                            | yes      |
-| `native.ui.forget.forgetBaby` / `forgetParent`                            | Forget this baby device… / Forget this parent device…                                                                                        |          |
-| `native.ui.forget.bodyParentSide`                                         | This device stops using {name}. To use it again, scan a new code. The baby device still knows this device: forget it there too.              |          |
-| `native.ui.forget.bodyBabySide`                                           | {name} can no longer listen. It is not told and only sees that this baby device stopped. To use it again, show a new code.                   |          |
-| `native.ui.forget.defaultNote`                                            | {name} won't connect automatically any more.                                                                                                 |          |
-| `native.ui.forget.keep`                                                   | Keep                                                                                                                                         |          |
-| `native.ui.forgetAll.action` / `title` / `confirm` / `blocked` / `failed` | Forget all connections / Forget all connections? / Forget all / Stop monitoring first. / Not every connection could be forgotten. Try again. |          |
-| `native.ui.forgetAll.body` (plurals)                                      | This device forgets {babies} and {parents}. To connect again, scan new codes. The other devices still remember this device.                  |          |
-| `core.peerAbsentForgottenStep`                                            | If the other device was reset or forgot this connection, forget it here too and set it up again.                                             | yes      |
+| Key                                                                       | English                                                                                                                                                                      | Critical |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `native.ui.connections.more`                                              | More for {name}                                                                                                                                                              |          |
+| `native.ui.connections.rename`                                            | Rename {name}                                                                                                                                                                |          |
+| `native.ui.connections.forget`                                            | Forget {name}                                                                                                                                                                |          |
+| `native.ui.connections.renameTitle` / `renameSave` / `renameCancel`       | Rename / Save / Cancel                                                                                                                                                       |          |
+| `native.ui.connections.nameLabel`                                         | Name                                                                                                                                                                         |          |
+| `native.ui.connections.nameStepTitle` / `nameStepDone`                    | Name this device / Done                                                                                                                                                      |          |
+| `native.ui.connections.defaultBaby` / `defaultBabyN`                      | Baby device / Baby device {n}                                                                                                                                                |          |
+| `native.ui.connections.defaultParent` / `defaultParentN`                  | Parent device / Parent device {n}                                                                                                                                            |          |
+| `native.ui.connections.inUseStop` / `inUseClose`                          | Stop monitoring / Close                                                                                                                                                      |          |
+| `native.ui.connections.newBaby`                                           | Connect to a new baby device                                                                                                                                                 |          |
+| `native.ui.connections.newParent`                                         | Set up new connection to parent                                                                                                                                              |          |
+| `native.ui.settings.deviceName` / `deviceNameHelp`                        | Name of this device / Shown on the other device when you set up a new connection. Leave empty to send no name.                                                               |          |
+| `native.ui.monitor.renameThis`                                            | Rename this connection                                                                                                                                                       |          |
+| `native.ui.connections.usedToday` / `usedYesterday`                       | Used today / Used yesterday                                                                                                                                                  |          |
+| `native.ui.connections.usedDaysAgo` (plural)                              | Last used {n} day ago / Last used {n} days ago                                                                                                                               |          |
+| `native.ui.connections.neverUsed`                                         | Never used                                                                                                                                                                   |          |
+| `native.ui.connections.autoConnect`                                       | Connect automatically                                                                                                                                                        |          |
+| `native.ui.connections.inUseLocked`                                       | In use now. Stop monitoring to forget it.                                                                                                                                    |          |
+| `native.ui.connections.babyMonitoringLocked`                              | Stop monitoring to forget a parent device.                                                                                                                                   |          |
+| `native.ui.connections.capLine`                                           | {max} of {max} saved                                                                                                                                                         |          |
+| `native.ui.connections.capTitleParent` / `capTitleBaby`                   | This device already has {max} baby devices / This device already has {max} parent devices                                                                                    |          |
+| `native.ui.connections.capBodyParent`                                     | Forget one to add another. To use it again later, scan its code again.                                                                                                       |          |
+| `native.ui.connections.capBodyBaby`                                       | Forget one to add another. To use it again later, show a new code.                                                                                                           |          |
+| `native.ui.connections.lostDeviceHint`                                    | To stop a lost device from listening, forget it on the baby device.                                                                                                          |          |
+| `native.ui.connections.notMonitored`                                      | Not monitored                                                                                                                                                                | yes      |
+| `native.ui.monitor.monitoring`                                            | Monitoring {name}                                                                                                                                                            | yes      |
+| `native.ui.forget.forgetBaby` / `forgetParent`                            | Forget this baby device… / Forget this parent device…                                                                                                                        |          |
+| `native.ui.forget.bodyParentSide`                                         | This device stops using {name}. To use it again, scan a new code. The baby device still knows this device: forget it there too.                                              |          |
+| `native.ui.forget.bodyBabySide`                                           | {name} can no longer listen. It is not told and only sees that this baby device stopped. To use it again, show a new code.                                                   |          |
+| `native.ui.forget.defaultNote`                                            | {name} won't connect automatically any more.                                                                                                                                 |          |
+| `native.ui.forget.keep`                                                   | Keep                                                                                                                                                                         |          |
+| `native.ui.forgetAll.action` / `title` / `confirm` / `blocked` / `failed` | Forget all connections / Forget all connections? / Forget all / In use now. Stop monitoring to forget all connections. / Not every connection could be forgotten. Try again. |          |
+| `native.ui.forgetAll.body` (plurals)                                      | This device forgets {babies} and {parents}. To connect again, scan new codes. The other devices still remember this device.                                                  |          |
+| `core.peerAbsentForgottenStep`                                            | If the other device was reset or forgot this connection, forget it here too and set it up again.                                                                             | yes      |
 
 `native.ui.connections.readOnlyNote` is removed. The keys behind "Set up new devices" (`newPairing`) and the baby's "Add parent device" are replaced by `newBaby` and `newParent`. User copy says "device"; the setting label is "Name of this device" (owner, 2026-12-05, M4).
 
@@ -188,9 +188,9 @@ New keys follow `native.ui.connections.*`, `native.ui.forget.*` and `native.ui.f
   - Rename dialog: `rename_dialog`, `rename_dialog_field`, `rename_dialog_save`, `rename_dialog_cancel`. Name step at the end of pairing: `pairing_name_step`, `pairing_name_field`, `pairing_name_done`.
   - Locked dialog: `connection_in_use_dialog`, `connection_in_use_stop`, `connection_in_use_close`, `connection_baby_monitoring_dialog`, `connection_baby_monitoring_close`.
   - Cap: `home_cap_line_{role}`, `cap_sheet_{role}`, `cap_sheet_forget_{id}`, `cap_sheet_new_pairing_{role}`.
-  - Settings: `settings_lost_device_hint`, `settings_forget_all`, `dialog_forget_all` / `_confirm` / `_cancel`, `settings_device_name`. Monitor More sheet: `monitor_more_rename`.
+  - Home (per role): `home_lost_device_hint_{role}`, `home_forget_all_{role}`, `dialog_forget_all` / `_confirm` / `_cancel`. Settings › This device: `settings_device_name`. Monitor More sheet: `monitor_more_rename`.
 - **Kept:** `dialog_forget` / `_confirm` / `_cancel`.
-- **Moved:** the `settings_connection_rename_*` / `settings_connection_forget_*` ids are removed (Settings is read-only); Home rows use the row ids above. The Maestro flows of `gate-ui-journeys` are updated by id.
+- **Moved:** the `settings_connection_rename_*` / `settings_connection_forget_*` ids are removed (there is no Connections page); Home rows use the row ids above. The Maestro flows of `gate-ui-journeys` are updated by id.
 - **Removed (first version):** `connection_sheet*` and `home_connection_more_{role}_{id}`.
 
 ### Privacy and layers
@@ -231,7 +231,8 @@ Effect on the §7 guardrails:
 - **Automatic deletion after 90 days without use:** it would remove seasonal connections such as the grandparents', and an unattended baby device cannot show the warning. Backlog `REJECTED`.
 - **Time of day in "last used", or a UTC day:** more metadata, or "yesterday" just after midnight.
 
-- **Rename and forget in Settings › Connections, with pencil and trash or a ⋮ on each row** (round 5 default, then a ⋮-in-Settings variant). Owner reason, 2026-12-05 (M2): "does not fit Settings; delete during an active connection makes no sense". Pros: manages every connection during a night, one place at night. Cons: puts destructive actions next to the night's status page and invites deleting the connection in use. Replaced by a read-only Settings and a rename entry in the monitor's More sheet.
+- **Rename and forget in Settings › Connections, with pencil and trash or a ⋮ on each row** (round 5 default, then a ⋮-in-Settings variant). Owner reason, 2026-12-05 (M2): "does not fit Settings; delete during an active connection makes no sense". Pros: manages every connection during a night, one place at night. Cons: puts destructive actions next to the night's status page and invites deleting the connection in use. Replaced by a rename entry in the monitor's More sheet; the Settings page is gone (Q1).
+- **A read-only Settings › Connections page** (round 6 default). Owner reason, 2026-12-06 (Q1): rename and forget do not belong in Settings. Pros: one status page at night. Cons: a page that only displays what Home rows already show, and a second place for the hint and Forget all; `simplify-navigation` removes the page.
 - **A forget entry for the active connection in the monitor:** the owner wants none (M2); the Home trash keeps the locked dialog.
 - **A kiosk menu on the baby device for renaming a parent:** none is invented; the parent list of `baby-hub-five-parents` is used (M2).
 - **Sending the device name only from the parent** (round 5): the owner chose both roles (M5b).
@@ -239,7 +240,7 @@ Effect on the §7 guardrails:
 
 ## Risks / Trade-offs
 
-- [One parent device monitors only one of several saved baby devices] → "Not monitored" on Home and in Settings, and the monitored name always on the monitor; monitoring several at once stays an IDEA (UC-5).
+- [One parent device monitors only one of several saved baby devices] → "Not monitored" on Home, and the monitored name always on the monitor; monitoring several at once stays an IDEA (UC-5).
 - [A stale or lost parent device stays trusted on the baby until forgotten there] → lost-device hint, last-used line, forget on the baby whenever that parent is not connected; remote revocation stays `DEFERRED`.
 - [Overlapping changes] → this change needs `multi-parent-pairings` merged first; MODIFIED blocks build on its texts and on `redesign-calm-ui`; the REMOVED "Connections read-only while monitoring" needs `redesign-calm-ui` archived first.
 
@@ -247,14 +248,14 @@ Effect on the §7 guardrails:
 
 The app is not released. Existing installs keep their slots and gain empty ones up to the cap. Records without `lastUsedDay` show "Never used" until the next verified session. Archive order: `multi-parent-pairings`, `redesign-calm-ui`, this change, then `baby-hub-five-parents`. `alpha-field-test-feedback` 6.9 (equal-weight stop dialog) lands first; this change reuses its button row.
 
-## Owner decisions pending
+## Owner decisions of 2026-12-06
 
-Raised by the baby-name protocol change (M5b); each has a default taken in the artifacts, and the owner may overturn it. A ★ marks the recommendation.
+The owner picked the recommendation (★) on all four questions raised by the baby-name protocol change (M5b) and the read-only Settings page. All dependent examples are marked "confirmed (owner, 2026-12-06)".
 
-1. **Bind the baby name into the proof MAC?** ★ No. The name is display data and is already protected by the DTLS DataChannel and the pairing proof; a MAC binding adds a way for a harmless name change to fail a pairing and changes the proof vectors. Taken: not bound.
-2. **Send the baby name on every `baby_proof`, or only on the first-verification reply?** ★ Both messages carry it, like the parent's name; the parent platform stores it only at pairing and ignores later ones, so a rename on the baby never renames the parent's connection. Taken: both.
-3. **Keep Settings › Connections as a read-only page, or remove it?** ★ Keep it read-only: it holds "Not monitored" and "In use now" (Home is not shown at night), the lost-device hint and Forget all. Removing it would need those three moved. Taken: kept.
-4. **Accept that nothing manages a non-active connection during a night?** ★ Yes. It follows from the override: no rename or forget in Settings, Home is not shown, and the More sheet renames only the connection in use. Taken: accepted.
+1. **Settings › Connections is removed**, matching `simplify-navigation`. Home rows already show "In use now" and "Not monitored"; the lost-device hint and "Forget all connections" move to the end of the Home connection list of each role. "Forget all" asks for confirmation; while monitoring it opens the locked "In use now" dialog, like the trash. Reason: rename and forget do not belong in Settings.
+2. **Nothing manages a non-active connection during a night.** The user ends monitoring for that; the More sheet renames only the connection in use.
+3. **The baby name is not bound into the proof MAC.** It is display data, protected by the DTLS DataChannel and the pairing proof.
+4. **Both `pin_ack` and `baby_proof` carry the name.** The parent platform stores it only at pairing and ignores later ones.
 
 ## Review history
 
@@ -339,3 +340,5 @@ Owner decisions folded in: "Connect automatically" stays in the ⋮ (M1); Settin
 Round 5 rows that spoke of "Name of this phone", the Settings row and "no protocol change" (Technical I1) are superseded by this round.
 
 The examples changed by these answers are "confirmed (owner, 2026-12-05)" in the example map; the four questions above stay open for the owner with their defaults.
+
+**Round 7 (2026-12-06):** the owner confirmed all four pending questions. Settings › Connections is removed (hint and "Forget all" move to the end of the Home list; "Forget all" while monitoring opens the locked dialog); nothing manages a non-active connection at night; the baby name is not in the MAC; both messages carry the name. The overlap table now agrees with `simplify-navigation` (Connections page removed; More sheet: end, test alarm, rename this connection).

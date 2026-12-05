@@ -171,4 +171,4 @@ The device SHALL offer to forget all saved connections of both roles at once. It
 #### Scenario: Forget all while monitoring
 
 - **WHEN** the user tries to forget all connections while monitoring
-- **THEN** the device says to stop monitoring first and deletes nothing
+- **THEN** the locked "In use now" dialog opens, saying to stop monitoring first, and nothing is deleted
