@@ -13,6 +13,7 @@ mod misc;
 mod missed_events;
 mod noise;
 mod noise_gate;
+mod noise_notice;
 mod outage;
 mod parent_events;
 mod relay_errors;

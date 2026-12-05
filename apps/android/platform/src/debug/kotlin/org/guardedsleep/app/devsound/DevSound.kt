@@ -232,6 +232,9 @@ class DevSound(
         else if (verifiedSince == null) verifiedSince = ElapsedMs(clock.elapsedMs())
     }
 
+    // Stub until the core notice is wired in (task 11).
+    override fun onNoiseEventSent(at: ElapsedMs) = Unit
+
     override fun onNoisePaused(paused: Boolean, at: ElapsedMs) {
         synchronized(gateLock) { guarded { engine?.pause(paused, at) } }
     }

@@ -35,6 +35,9 @@ interface DevSoundHook {
     /** Baby: whether the link to the parent is connected (a noise event can be sent). */
     fun onLinkVerified(verified: Boolean)
 
+    /** Baby: the core handed a noise event (not a probe) to a trusted link at [at]. */
+    fun onNoiseEventSent(at: ElapsedMs) = Unit
+
     fun onMonitoringStart()
 
     /** Retention, cap and export-expiry sweep; best effort, called now and then. */
