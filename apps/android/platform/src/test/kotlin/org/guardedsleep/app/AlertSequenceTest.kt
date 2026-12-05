@@ -23,6 +23,7 @@ class AlertSequenceTest {
 
     @Test
     fun theToneIsPlayedThenTheAudioStartsAtTheStepGain() {
+        // spec: parent-alerts/tone-then-the-nursery
         event(LinkEvent.NoiseAlertStarted(1UL, false))
         event(LinkEvent.AlertChannelDue(1UL, AlertChannel.SOUND))
         event(LinkEvent.AlertToneDue(1UL, 0u))
@@ -55,6 +56,7 @@ class AlertSequenceTest {
 
     @Test
     fun theGainOfStepZeroIsAudibleAndEveryStepIsLouderUpToFull() {
+        // spec: parent-alerts/never-silent-at-the-start-failure
         val gains = (0..4).map(AlertGain::pctForStep)
         assertTrue("step 0 is not silent: $gains", gains.first() > 0)
         assertEquals("every step is louder: $gains", gains.sorted().distinct(), gains)

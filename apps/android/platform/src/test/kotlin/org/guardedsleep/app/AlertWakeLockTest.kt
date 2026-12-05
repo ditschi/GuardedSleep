@@ -2,9 +2,7 @@ package org.guardedsleep.app
 
 import android.app.Application
 import android.os.Looper
-import android.os.PowerManager
 import androidx.test.core.app.ApplicationProvider
-import java.io.File
 import java.util.concurrent.TimeUnit
 import org.guardedsleep.app.alerts.AlertController
 import org.guardedsleep.app.alerts.NoiseKind
@@ -20,7 +18,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowPowerManager
 import uniffi.guardedsleep_core.LinkEvent
 
-/** The screen wake lock of a noise alert (`parent-alerts` "Alert sequence"). */
+/** The CPU wake lock of a noise alert (`parent-alerts` "Alert sequence"). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class AlertWakeLockTest {
@@ -34,8 +32,8 @@ class AlertWakeLockTest {
     private fun held(): Boolean = ShadowPowerManager.getLatestWakeLock()?.isHeld == true
 
     @Test
-    fun theScreenStaysOnAtNormalBrightnessForTheWholeAlert() {
-        // spec: parent-alerts/screen-stays-on-for-the-whole-alert
+    fun theCpuStaysAwakeForTheWholeAlert() {
+        // The screen part of the scenario is in AlertScreenOnTest (app).
         controller.noiseAlert(NoiseKind.NEW, probe = false, snoozed = false)
         idle()
         assertNotNull("the alert takes a wake lock", ShadowPowerManager.getLatestWakeLock())
@@ -45,10 +43,6 @@ class AlertWakeLockTest {
             controller.noiseAlert(NoiseKind.CONTINUE, probe = false, snoozed = false)
             assertTrue("still held after $minute min of noise", held())
         }
-        val source = File("src/main/kotlin/org/guardedsleep/app/alerts/AlertWakeLock.kt").readText()
-        assertTrue("normal brightness, not dim", "SCREEN_BRIGHT_WAKE_LOCK" in source)
-        assertFalse("not dim", "SCREEN_DIM_WAKE_LOCK" in source)
-        assertTrue(PowerManager.SCREEN_BRIGHT_WAKE_LOCK != 0)
     }
 
     @Test

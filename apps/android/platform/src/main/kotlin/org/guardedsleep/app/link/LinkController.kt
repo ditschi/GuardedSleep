@@ -125,7 +125,7 @@ class LinkController(
     override val baby: StateFlow<BabyMonitorState>
         get() = babyModel.state
 
-    private val parentEffects = ParentRunEffects(settingsRepo) { run }
+    private val parentEffects = ParentRunEffects(settingsRepo, alerts) { run }
 
     private fun isDiscreet() = _settings.value.alertStyle == AlertStyle.DISCREET
 

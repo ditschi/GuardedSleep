@@ -2,6 +2,7 @@ package org.guardedsleep.app.link
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.guardedsleep.app.alerts.AlertGain
 import org.guardedsleep.app.alerts.AlertSink
 import org.guardedsleep.app.alerts.FeedbackPlans
 import org.guardedsleep.app.alerts.LinkSnapshot
@@ -156,8 +157,11 @@ class ParentModel(
             onIgnored<LinkEvent.Failed>()
             // The alert sequence events are played by the platform in 5.x; ignored until then.
             onIgnored<LinkEvent.AlertChannelDue>()
-            onIgnored<LinkEvent.AlertToneDue>()
-            onIgnored<LinkEvent.AlertVolumeStep>()
+            // The core decides when; the platform only plays (no timer here).
+            on<LinkEvent.AlertToneDue> { e, _ -> effects.alertTone(e.index.toInt()) }
+            on<LinkEvent.AlertVolumeStep> { e, _ ->
+                effects.alertGain(AlertGain.pctForStep(e.index.toInt()))
+            }
             on<LinkEvent.PauseStarted> { e, now -> onPauseStarted(e, now) }
             on<LinkEvent.PauseChanged> { e, now -> onPauseChanged(e, now) }
             on<LinkEvent.PauseEnded> { _, _ -> onPauseEnded() }
@@ -239,6 +243,8 @@ class ParentModel(
     private fun wallOf(coreMs: Long, now: ElapsedMs): Long = clock.wallMs() + (coreMs - now.value)
 
     private fun onPauseStarted(e: LinkEvent.PauseStarted, now: ElapsedMs) {
+        // The core stops the channels on a pause: the haptics, the screen and the wake lock end.
+        sink.stopNoiseSound()
         val until = wallOf(e.untilMs.toLong(), now)
         pause =
             PauseUi(

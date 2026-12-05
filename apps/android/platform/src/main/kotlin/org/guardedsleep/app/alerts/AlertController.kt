@@ -59,6 +59,7 @@ class AlertController(
     private val nm = baseContext.getSystemService(NotificationManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
     private val haptics = Haptics(baseContext)
+    private val wakeLock = AlertWakeLock(baseContext)
     private val notifications = AlertNotifications({ context }, entryPoints, nm, role)
 
     /** The core resolves the stored id; an unknown value is the default tone, never silence. */
@@ -210,6 +211,7 @@ class AlertController(
         onMain {
             val plan = FeedbackPlans.forNoise(kind, snoozed, discreet)
             if (!plan.notify) return@onMain
+            wakeLock.acquire()
             // The child's audio is the alert; a preview must not run over it.
             tones.stopDemo()
             val title =
@@ -226,12 +228,16 @@ class AlertController(
             else if (plan.shortHaptic) haptics.play(HapticPattern.SHORT)
         }
 
+    override fun warningTone() = onMain { tones.playSoft(tone()) }
+
     override fun noiseEnded() = onMain {
+        wakeLock.release()
         stopNoiseHaptics()
         nm.cancel(NotificationIds.NOISE)
     }
 
     override fun stopNoiseSound() = onMain {
+        wakeLock.release()
         stopNoiseHaptics()
         haptics.cancel()
     }
@@ -363,6 +369,7 @@ class AlertController(
     }
 
     override fun clear() = onMain {
+        wakeLock.release()
         stopLinkLoops()
         stopNoiseHaptics()
         tones.stop()

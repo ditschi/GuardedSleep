@@ -15,8 +15,12 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import org.guardedsleep.app.ui.LinkAlarmScreen
 import org.guardedsleep.app.ui.NoiseAlertScreen
+import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.wiring.AlertIntents
 
 /** Full-screen alert over the lock screen, launched by the alarm notifications. */
@@ -37,7 +41,14 @@ class AlertActivity : ComponentActivity() {
             )
         }
         kind = intent.getStringExtra(AlertIntents.EXTRA_KIND) ?: AlertIntents.KIND_LINK
-        val controller = graph().controller
+        val controller = controllerProvider(this)
+        // The screen stays on for the whole alert and no longer: the flag follows the alert, so a
+        // pause or the end clears it even when the activity stays open a moment.
+        lifecycleScope.launch {
+            controller.parent.collect {
+                setKeepScreenOn(kind != AlertIntents.KIND_NOISE || it.alertRunning())
+            }
+        }
         setContent {
             Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
                 if (kind == AlertIntents.KIND_NOISE)
@@ -47,9 +58,23 @@ class AlertActivity : ComponentActivity() {
         }
     }
 
+    private fun setKeepScreenOn(on: Boolean) {
+        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    private fun ParentMonitorState.alertRunning() = noiseAlertActive && pause == null
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         kind = intent.getStringExtra(AlertIntents.EXTRA_KIND) ?: AlertIntents.KIND_LINK
+    }
+
+    companion object {
+        /** The controller the alert shows; replaced by tests that need no real app graph. */
+        internal var controllerProvider: (AlertActivity) -> AppController = {
+            it.graph().controller
+        }
     }
 }

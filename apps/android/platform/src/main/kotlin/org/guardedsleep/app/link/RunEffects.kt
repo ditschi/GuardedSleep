@@ -10,6 +10,7 @@ import uniffi.guardedsleep_core.LinkInput
 /** What the parent model asks the platform to do: media mute, listen stop and persisted choices. */
 internal class ParentRunEffects(
     private val settingsRepo: SettingsRepository,
+    private val alerts: AlertSink,
     private val currentRun: () -> Run?,
 ) : ParentEffects {
     override fun muteRemote(muted: Boolean) {
@@ -26,6 +27,15 @@ internal class ParentRunEffects(
 
     override fun pauseChanged(untilWallMs: Long?) {
         settingsRepo.update { it.copy(snoozeUntilWallMs = untilWallMs) }
+    }
+
+    // The tone belongs to a run: a stopped link plays nothing.
+    override fun alertTone(index: Int) {
+        if (currentRun() != null) alerts.warningTone()
+    }
+
+    override fun alertGain(pct: Int) {
+        currentRun()?.runner?.media { it.setPlaybackGainPct(pct) }
     }
 }
 
