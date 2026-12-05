@@ -6,7 +6,7 @@ Briefs for the `implementer` sub-agent. Every slice starts with a red acceptance
 
 - [ ] 0.1 `alpha-field-test-feedback` and `manage-saved-connections` are archived or merged to `main`; rebase this branch onto `origin/main`. Verify: `openspec validate --all --strict --no-interactive` shows no "Archive would refuse" for this change.
 - [ ] 0.2 Coordinate with `rework-noise-alerting` (PR #152): no edit of `ParentModel.kt` or `ParentMonitorBanners.kt` here; the More sheet edit is only the removal of the Settings row and the night choice. Coordinate with `fix-field-test-audio`: delete its scenario "Back after the Open-at-start link" when the link goes. Verify: the rebase shows no conflicts in those files.
-- [ ] 0.3 The owner answers Q1-Q7 (design "Open owner questions"); the proposed examples in the example map become confirmed or change. Verify: example-map marks updated.
+- [x] 0.3 The owner answered Q1-Q7 on 2026-12-05 (design "Owner answers"); the example map is updated. Verify: no `proposed` example left.
 - [ ] 0.4 The Critical Reviewer runs round 2 on the answers. Verify: answers recorded in design "Review history"; no open `CRITICAL`.
 
 ## 1. Slice: role choice, default star, other-role line
@@ -22,7 +22,7 @@ Scenarios: `device-setup/first-start`, `device-setup/cancelling-the-first-pairin
 
 Scenarios: `device-setup/gear-on-the-monitor`, `device-setup/more-sheet-without-settings`, `ui-appearance/more-sheet-without-the-choice`, `web-client/gear-is-the-only-route`.
 
-- [ ] 2.1 Red: Robolectric journey: Home, parent monitor and baby monitor each expose `settings_gear`; the More sheet has no settings row and no night choice; Back in Settings returns to the monitor. Playwright: the web has exactly one control opening Settings. Verify: planner confirms the red.
+- [ ] 2.1 Red: Robolectric journey: Home, parent monitor and baby monitor each expose `settings_gear`; the running parent More sheet lists end monitoring, test alarm and "Rename this connection" and has no settings row and no night choice; Back in Settings returns to the monitor. Playwright: the web has exactly one control opening Settings. Verify: planner confirms the red.
 - [ ] 2.2 Green: remove `home_settings` text link and `parent_settings` row from `ParentMonitorSheets.kt` (only that row and the night choice; nothing else in the file); one `settings_gear` tag on the three screens; web gets `data-testid="settings_gear"` and no second route. Maestro and Playwright updated by id. Verify: 2.1 green.
 - [ ] 2.3 Commit with the tests green.
 
@@ -47,7 +47,7 @@ Scenarios: `connection-status/normal-night`, `connection-status/green-in-every-s
 
 Scenarios: `connection-status/parent-listening`, `connection-status/parent-stopped-on-purpose`, `connection-status/start-without-a-verified-parent`, `connection-status/same-wording-dimmed`, `connection-status/swiped-away-parent-app`, `connection-status/bar-size`, `connection-status/parent-stopped-kiosk-dimmed`, `connection-status/parent-stopped-kiosk-at-touch-wake`, `connection-status/parent-phone-goes-away-at-night`, `connection-status/still-trying`, `web-client/web-baby-chip`.
 
-- [ ] 5.1 Red: DSL over TestPhones (baby side status: verified parent, deliberate stop, level 1, first 20 s); JVM test of the mark model (green bar 160 x 22 dp, orange bar a different shape, luminance at most `#5A1414`, brightness at most `KioskMinBrightness`, shapes unchanged at level 1 and 2); the chip model exposes `baby_chip_monitoring` or `baby_chip_not_monitoring` with the same wording bright and dimmed. Vitest and Playwright for the web kiosk. Verify: planner confirms the red.
+- [ ] 5.1 Red: DSL over TestPhones (baby side status: verified parent, deliberate stop, level 1, first second without a verified parent, stale heartbeat); JVM test of the mark model (green bar 160 x 22 dp, orange bar a different shape, luminance at most `#5A1414`, brightness at most `KioskMinBrightness`, shapes unchanged at level 1 and 2); the chip model exposes `baby_chip_monitoring` or `baby_chip_not_monitoring` with the same wording bright and dimmed. Vitest and Playwright for the web kiosk. Verify: planner confirms the red.
 - [ ] 5.2 Green: `KioskMark.kt` sizes and orange bar; chip model in `UiContract.kt`, fed by the verified-parent flag the platform already holds; `BabyMonitorScreen.kt` renders it; web kiosk mirrors it; critical keys in `locales/critical.json`. Verify: 5.1 green, Roborazzi in the pinned image only.
 - [ ] 5.3 Commit with the tests green.
 

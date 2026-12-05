@@ -1,6 +1,6 @@
 # Example map
 
-Session: owner decisions of 2026-12-05 on the UX review (findings A1-A19, F1-F17, S1-S18). Only owner-confirmed examples are listed as `confirmed`; `confirmed (failure)` marks a failure-path example; `proposed` items wait for the owner (design "Open owner questions"). Numbers such as 8.1 are the owner's decision numbers. The kiosk bar size was corrected by the owner on 2026-12-05 to 160 x 22 dp (variant 16.3b; discarded 160 x 14, 160 x 18 and 160 x 28).
+Session: owner decisions of 2026-12-05 on the UX review (findings A1-A19, F1-F17, S1-S18). Only owner-confirmed examples are listed as `confirmed`; `confirmed (failure)` marks a failure-path example; the owner answered the seven open questions on 2026-12-05 (design "Owner answers"), so every example is confirmed. Numbers such as 8.1 are the owner's decision numbers. The kiosk bar size was corrected by the owner on 2026-12-05 to 160 x 22 dp (variant 16.3b; discarded 160 x 14, 160 x 18 and 160 x 28).
 
 ## Rule: With nothing paired the app always shows the role choice
 
@@ -47,7 +47,7 @@ Kotlin UI journey (Robolectric) over saved pairings.
 ### Questions
 
 - [x] Star, link or both? Star only, link removed (owner 10.3; 10.1, 10.2, 10.4 rejected).
-- [x] Does the Settings row "Open at start" stay? Assumed yes (recommended default of owner question Q6, not yet confirmed; it shows the default role and Connect automatically).
+- [x] Does the Settings row "Open at start" stay? Yes, kept, showing the default role and Connect automatically (owner, 2026-12-05).
 
 ### Seam
 
@@ -58,13 +58,13 @@ Kotlin UI journey; the stored start mode through the policy store in a DSL test.
 ### Examples
 
 - confirmed: Settings › Open at start offers the default role (Baby unit, Parent unit) and "Connect automatically" for the parent, and no "Ask every time".
-- proposed (owner Q3): a device whose start mode was "Ask every time" starts as the role it used last; with no history, as parent.
+- confirmed (owner, 2026-12-05): a device whose start mode was "Ask every time" starts as the role it used last; with no history, as parent.
 - confirmed: both roles paired and monitoring not active → the app opens on the default role's Home, never on a chooser.
 
 ### Questions
 
 - [x] Remove "Ask every time"? Yes (owner 11.1).
-- [x] Migration target: the role used last, fallback parent (recommended default of Q3, not yet confirmed).
+- [x] Migration target: the role used last, fallback parent (owner, 2026-12-05).
 
 ### Seam
 
@@ -75,14 +75,15 @@ JVM test of the start-mode migration; DSL test of the start.
 ### Examples
 
 - confirmed: Home, parent monitor and baby monitor each show the gear top right; tapping it opens Settings.
-- confirmed: the parent More sheet lists the session actions (Stop monitoring, Black screen, Close) plus the alert items owned by `rework-noise-alerting`, and no Settings row.
+- confirmed: the running parent More sheet lists the session actions end monitoring, test alarm and "Rename this connection" (action added by `manage-saved-connections`, which owns that spec text), plus the alert items owned by `rework-noise-alerting`, and no Settings row.
+- confirmed (owner, 2026-12-05): Settings has no Connections page; rename and forget live on Home rows and in the monitor, as the owner removed them from Settings.
 - confirmed: Home has no text link to Settings besides the gear.
 - confirmed: on the parent monitor the status bar stays on top of Settings (unchanged); Back in Settings returns to where it was opened (unchanged).
 
 ### Questions
 
 - [x] More sheet content? Session actions only (owner 19.1); gear only (owner 20.1; 20.2 rejected).
-- [x] The night-mode choice leaves the More sheet and stays on the tool row and in Settings › Display (recommended default of Q7, not yet confirmed).
+- [x] The night-mode choice leaves the More sheet and stays on the tool row and in Settings › Display (owner, 2026-12-05).
 
 ### Seam
 
@@ -92,8 +93,8 @@ Robolectric UI journey with testTags; Playwright for the web gear.
 
 ### Examples
 
-- confirmed: parent device Settings shows Connections, Alerts, Display, Open at start, Check setup, Language, About, Advanced (and Developer in dev builds) as one list; each opens one page; no page opens a further page.
-- confirmed: baby device Settings shows Connections, Sound detection, Quiet mode, Talk-back, Open at start, Check setup, Language, About, Advanced.
+- confirmed: parent device Settings shows Alerts, Display, Open at start, Check setup, Language, About, Advanced (and Developer in dev builds) as one list; each opens one page; no page opens a further page.
+- confirmed: baby device Settings shows Sound detection, Quiet mode, Talk-back, Open at start, Check setup, Language, About, Advanced.
 - confirmed: About shows version and licences and no "Limits" text (it is in SetupScreen).
 - confirmed: a release build shows no Developer entry; a debug or dev build shows it as a main entry, not inside Advanced.
 - confirmed: Settings closes when monitoring ends (`fix-field-test-audio`; referenced, not repeated here).
@@ -149,14 +150,15 @@ Roborazzi snapshot (recorded in the pinned image only) plus a JVM token test; Vi
 - confirmed: a verified parent device is connected and listening → green chip "Parent is monitoring".
 - confirmed: the parent stopped monitoring on purpose → orange chip "Parent isn't monitoring" at once.
 - confirmed: no verified parent and the link at level 1 or above → orange chip "Parent isn't monitoring".
-- proposed (owner Q1): in the first 20 seconds before any verified contact no chip shows (neutral), so a normal start does not look like a fault.
+- confirmed (owner, 2026-12-05): from the first second without a live, verified parent with a fresh heartbeat the chip is orange "Parent isn't monitoring"; there is no grace period.
+- confirmed (owner, 2026-12-05) (failure): a verified parent whose heartbeat goes stale → the chip turns orange and never stays green on stale state.
 - confirmed: chip wording and colours are the same on the dimmed kiosk and at touch-wake brightness.
-- proposed (owner Q2): after unlock the baby device shows which parent device is monitoring (from `baby-hub-five-parents`); never a name in the chip.
+- confirmed (owner, 2026-12-05): after unlock the baby device shows which parent device is monitoring (from `baby-hub-five-parents`); never a name in the chip.
 
 ### Questions
 
 - [x] Colours and wording (owner 15.1).
-- [x] Neutral for the first 20 s and no name in the chip (recommended defaults of Q1 and Q2, not yet confirmed).
+- [x] Orange from the first second (owner Q1, option B; the 20 s grace was discarded) and no name in the chip, names only after unlock (owner Q2).
 
 ### Seam
 
@@ -168,14 +170,14 @@ Kotlin acceptance DSL over TestPhones (baby side status); Vitest and Playwright 
 
 - confirmed: connected with a verified parent monitoring → a green bar 160 x 22 dp in the kiosk, colour within the kiosk luminance cap, at the same brightness limit as today.
 - confirmed: level 1 → dashed top edge; level 2 → full frame with slow pulse (unchanged shapes).
-- confirmed: the parent deliberately stopped → a dimmed orange bar instead of nothing; proposed shape: split in the middle so it differs from the green bar without colour (owner Q4).
+- confirmed: the parent deliberately stopped or is not live → a dimmed orange bar instead of nothing; shape: split in the middle so it differs from the green bar without colour (owner Q4).
 - confirmed: the dimmed kiosk is never brighter than `KioskMinBrightness`.
 - confirmed: discarded sizes 160 x 14, 160 x 18 and 160 x 28 dp.
 
 ### Questions
 
 - [x] Size: 160 x 22 dp (owner 16.3b; 16.1, 16.2, 16.4 rejected).
-- [x] Orange bar shape: split (recommended default of Q4, not yet confirmed).
+- [x] Orange bar shape: split (owner, 2026-12-05).
 
 ### Seam
 
@@ -207,7 +209,7 @@ Kotlin test of the notification text builder; DSL test that the link outlives th
 ### Questions
 
 - [x] Explanation line (owner 17.1).
-- [x] The line says "device" (recommended default of Q5, not yet confirmed).
+- [x] The line says "device" (owner, 2026-12-05).
 
 ### Seam
 

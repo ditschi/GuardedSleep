@@ -58,11 +58,11 @@ The parent's persistent monitoring notification SHALL say whether it is connecte
 
 ### Requirement: Baby parent-monitoring chip
 
-While monitoring, the baby kiosk SHALL show one chip: "Parent is monitoring" in fixed safety green while a verified parent device is connected, "Parent isn't monitoring" in fixed safety orange after a deliberate stop or at level 1 and above, and none in the first 20 seconds before any verified contact. Wording and colours SHALL be the same bright and dimmed, within the kiosk luminance cap.
+While monitoring, the baby kiosk SHALL show one chip: "Parent is monitoring" in fixed safety green only while a live, verified parent device with a fresh heartbeat is connected, and otherwise, from the first second, "Parent isn't monitoring" in fixed safety orange. Wording and colours SHALL be the same bright and dimmed, within the kiosk luminance cap.
 
 #### Scenario: Parent listening
 
-- **WHEN** a verified parent device is connected
+- **WHEN** a live verified parent device with a fresh heartbeat is connected
 - **THEN** the kiosk shows the green chip "Parent is monitoring"
 
 #### Scenario: Parent stopped on purpose
@@ -72,8 +72,13 @@ While monitoring, the baby kiosk SHALL show one chip: "Parent is monitoring" in 
 
 #### Scenario: Start without a verified parent
 
-- **WHEN** monitoring started on the baby device 10 seconds ago and no parent device has connected
-- **THEN** no chip is shown
+- **WHEN** monitoring started on the baby device 1 second ago and no parent device has connected
+- **THEN** the kiosk already shows the orange chip "Parent isn't monitoring"
+
+#### Scenario: Stale heartbeat
+
+- **WHEN** a verified parent device stops sending heartbeats while the link still looks open
+- **THEN** the chip turns orange and never stays green on stale state
 
 #### Scenario: Same wording dimmed
 

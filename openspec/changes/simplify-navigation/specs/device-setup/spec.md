@@ -76,14 +76,14 @@ The default role SHALL be Baby unit or Parent unit; there SHALL be no "Ask every
 
 ### Requirement: Settings structure
 
-Settings SHALL be one flat list with at most 2 levels: "Connections" (the saved connections per role) and the rows of the device's role, each opening one page that opens no further page. Settings that can break monitoring SHALL stay in Advanced. While monitoring, the status bar SHALL stay on top of every settings page.
+Settings SHALL be one flat list with at most 2 levels: the rows of the device's role (the saved connections are managed from Home and the monitor, not in Settings), each opening one page that opens no further page. Settings that can break monitoring SHALL stay in Advanced. While monitoring, the status bar SHALL stay on top of every settings page.
 
 #### Scenario: Rows depend on the role
 
 - **WHEN** a parent device opens Settings
-- **THEN** the list shows Connections, Alerts, Display, Open at start, Check setup, Language, About and Advanced
+- **THEN** the list shows Alerts, Display, Open at start, Check setup, Language, About and Advanced
 - **WHEN** a baby device opens Settings
-- **THEN** the list shows Connections, Sound detection, Quiet mode, Talk-back, Open at start, Check setup, Language, About and Advanced, and no Display row because the baby device is always dark
+- **THEN** the list shows Sound detection, Quiet mode, Talk-back, Open at start, Check setup, Language, About and Advanced, and no Display row because the baby device is always dark
 
 #### Scenario: Finding the alarm tone
 
@@ -127,7 +127,7 @@ When exactly one role is paired, Home SHALL show the other role as one line unde
 
 ### Requirement: Settings gear is the only route
 
-Home and both monitors SHALL show a gear button at the top right that opens Settings, and it SHALL be the only route into Settings. The parent More sheet SHALL list session actions only and SHALL NOT contain a Settings row; Home SHALL NOT contain a text link to Settings.
+Home and both monitors SHALL show a gear button at the top right that opens Settings, and it SHALL be the only route into Settings. The parent More sheet SHALL list session actions only (end monitoring, test alarm, rename this connection, which `manage-saved-connections` owns) and SHALL NOT contain a Settings row; Home SHALL NOT contain a text link to Settings.
 
 #### Scenario: Gear on the monitor
 
@@ -137,7 +137,7 @@ Home and both monitors SHALL show a gear button at the top right that opens Sett
 #### Scenario: More sheet without Settings
 
 - **WHEN** the parent opens the More sheet while monitoring
-- **THEN** it holds session actions and no Settings row
+- **THEN** it holds the session actions end monitoring, test alarm and rename this connection, and no Settings row
 
 ### Requirement: Advanced warning once
 

@@ -24,7 +24,7 @@ Numbers such as 8.1 are the owner's decision numbers of 2026-12-05.
 - The start decision is a pure function of three stored facts: paired roles, default role, running role. No paired role means the role choice (also after Cancel and after the last forget); the default role is stored with the first saved pairing, not when the user taps a role card.
 - One paired role: that role is the default and Home shows the other role as one line.
 - Two paired roles: a star on each role header (filled = default, outline = tap to make default). The star is a 48 dp button with a screen reader description ("Opens first" / "Open {role} first").
-- "Ask every time" and the Home link "Open at start - Change" are removed. Settings › Open at start stays a row (open question Q6).
+- "Ask every time" and the Home link "Open at start - Change" are removed. Settings › Open at start stays a row (owner, 2026-12-05).
 
 **Options for the default role control (owner picked 10.3):**
 
@@ -35,13 +35,13 @@ Numbers such as 8.1 are the owner's decision numbers of 2026-12-05.
 
 ### 2. One route into Settings, session-only More sheet (19.1, 20.1)
 
-The gear top right is the only entry on Home and on both monitors. The More sheet loses its Settings row and holds session actions only (Stop monitoring, Black screen, Close; the alert items arrive from `rework-noise-alerting`). The night-mode choice also leaves the sheet because it is not a session action (open question Q7; the tool row and Settings › Display remain). Gear glyph changes belong to `fix-field-test-audio`.
+The gear top right is the only entry on Home and on both monitors. The More sheet loses its Settings row and holds session actions only (Stop monitoring, Black screen, Close; the alert items arrive from `rework-noise-alerting`). The running parent More sheet lists end monitoring, test alarm and "Rename this connection" (added by `manage-saved-connections`, which owns that spec text). The night-mode choice also leaves the sheet because it is not a session action (owner, 2026-12-05; the tool row and Settings › Display remain). Gear glyph changes belong to `fix-field-test-audio`.
 
 **Discarded:** 20.2 (gear plus a Settings row in More): two routes to one place, the exact duplication the review found.
 
 ### 3. Start mode migration (11.1)
 
-A device that stored "Ask every time" starts, after the update, as the role it used last; with no history, as parent (open question Q3). The migration runs once in the policy store and writes only the default role. No pairing is touched.
+A device that stored "Ask every time" starts, after the update, as the role it used last; with no history, as parent (owner, 2026-12-05). The migration runs once in the policy store and writes only the default role. No pairing is touched.
 
 - **Option A (recommended):** last used role, fallback parent. Pros: least surprise, no data needed beyond what the device keeps. Cons: needs the "last used role" to exist; where it does not, parent is a guess.
 - **Option B:** always parent. Pros: simplest. Cons: a baby tablet that was set to "Ask every time" would open as a parent.
@@ -71,18 +71,17 @@ This reverses "a coloured bar always means a change" (`connection-status`). The 
 
 The chip reads the state the core already exposes to the platform: verified parent present, parent stopped (`PEER_STOPPED`), link level. No new protocol message. States:
 
-| State                                               | Chip                             |
-| --------------------------------------------------- | -------------------------------- |
-| verified parent connected                           | green "Parent is monitoring"     |
-| parent stopped on purpose                           | orange "Parent isn't monitoring" |
-| no verified parent, level 1 or above                | orange "Parent isn't monitoring" |
-| no verified contact yet, level 0 (first about 20 s) | no chip (open question Q1)       |
+| State                                          | Chip                                                  |
+| ---------------------------------------------- | ----------------------------------------------------- |
+| live verified parent, fresh heartbeat          | green "Parent is monitoring"                          |
+| parent stopped on purpose                      | orange "Parent isn't monitoring"                      |
+| no live verified parent, from the first second | orange "Parent isn't monitoring" (owner Q1, option B) |
 
-Text and colour families are the same bright and dimmed; the dimmed variant stays within the kiosk luminance cap (`#5A1414`), so "green" on the dimmed kiosk is the dim safety green at kiosk brightness, not a bright fill. After unlock the baby shows which parent device monitors; this is delivered with `baby-hub-five-parents` ("Who is listening after unlock"); this change adds no name to the chip (open question Q2).
+Text and colour families are the same bright and dimmed; the dimmed variant stays within the kiosk luminance cap (`#5A1414`), so "green" on the dimmed kiosk is the dim safety green at kiosk brightness, not a bright fill. After unlock the baby shows which parent device monitors; this is delivered with `baby-hub-five-parents` ("Who is listening after unlock"); this change adds no name to the chip (owner, 2026-12-05).
 
 ### 7. Kiosk bar 160 x 22 dp and the orange bar (16.3b)
 
-The verified-parent bar grows from 44 x 6 dp to 160 x 22 dp (owner variant 16.3b, corrected on 2026-12-05) at the same brightness limit (`KioskMinBrightness`, luminance cap). When the parent stopped on purpose, the dimmed kiosk shows an orange bar of the same size in place of nothing; shape differs from the green bar so the two are distinguishable without colour (proposed: split in the middle, open question Q4). Level 1 (dashed top edge) and level 2 (frame with slow pulse) are unchanged. The needs-attention square stays next to the bar.
+The verified-parent bar grows from 44 x 6 dp to 160 x 22 dp (owner variant 16.3b, corrected on 2026-12-05) at the same brightness limit (`KioskMinBrightness`, luminance cap). When the parent stopped on purpose, the dimmed kiosk shows an orange bar of the same size in place of nothing; shape differs from the green bar so the two are distinguishable without colour (split in the middle, owner 2026-12-05). Level 1 (dashed top edge) and level 2 (frame with slow pulse) are unchanged. The needs-attention square stays next to the bar.
 
 **Size options (owner chose 16.3b):**
 
@@ -97,7 +96,7 @@ The foreground service already survives the activity. The change makes it visibl
 
 ### 9. Quiet mode explanation (17.1)
 
-One line, "Calls and messages won't ring or buzz this device.", under the Quiet mode state in Settings › Quiet mode, on the parent's meta line `silenceMeta` (web: `parent_silence_state`) and in the baby touch-wake detail. The baby awake screen keeps `everydayPhone` from `complete-scenarios-audio-monitoring` (not duplicated). The wording says "device", never "phone" (AGENTS.md, copy rule; open question Q5).
+One line, "Calls and messages won't ring or buzz this device.", under the Quiet mode state in Settings › Quiet mode, on the parent's meta line `silenceMeta` (web: `parent_silence_state`) and in the baby touch-wake detail. The baby awake screen keeps `everydayPhone` from `complete-scenarios-audio-monitoring` (not duplicated). The wording says "device", never "phone" (AGENTS.md, copy rule; owner, 2026-12-05).
 
 ## Web parity
 
@@ -153,28 +152,33 @@ Maestro flows and Playwright select by these ids, never by copy text.
 
 ## Overlaps with active changes
 
-| Change                                | Overlap                                                                                                            | Resolution                                                                        |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| `alpha-field-test-feedback`           | its text of "Parent pairing entry" is newer than the main spec                                                     | archive it first; this delta then modifies the merged text                        |
-| `alpha-connection-model`              | Settings Basic/Advanced rows                                                                                       | this change supersedes the row layout; the off switch stays                       |
-| `manage-saved-connections`            | Home rows, ⋮ sheet, icons, labels                                                                                  | not edited here; rows keep their ids; the star sits on the header                 |
-| `baby-hub-five-parents`               | who listens after unlock, touch-wake count                                                                         | name shown there; chip here                                                       |
-| `rework-noise-alerting` (PR #152)     | More sheet alert items, `ParentModel.kt`, `ParentMonitorBanners.kt`                                                | not touched; More loses only the Settings row and the night choice                |
-| `complete-scenarios-audio-monitoring` | `everydayPhone` awake line                                                                                         | not duplicated                                                                    |
-| `quiet-until-first-connection`        | start warning tones                                                                                                | not touched                                                                       |
-| `fix-field-test-audio`                | "Settings closes when monitoring ends", gear glyph, level freeze; its scenario "Back after the Open-at-start link" | referenced; that scenario becomes moot when the link goes (fix it when both land) |
+| Change                                 | Overlap                                                                                                                                                                                 | Resolution                                                                                                           |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `alpha-field-test-feedback`            | its text of "Parent pairing entry" is newer than the main spec                                                                                                                          | archive it first; this delta then modifies the merged text                                                           |
+| `alpha-connection-model`               | Settings Basic/Advanced rows                                                                                                                                                            | this change supersedes the row layout; the off switch stays                                                          |
+| `manage-saved-connections`             | Home rows, ⋮ sheet, icons, labels                                                                                                                                                       | not edited here; rows keep their ids; the star sits on the header                                                    |
+| `baby-hub-five-parents`                | who listens after unlock, touch-wake count                                                                                                                                              | name shown there; chip here                                                                                          |
+| `rework-noise-alerting` (PR #152)      | More sheet alert items, `ParentModel.kt`, `ParentMonitorBanners.kt`                                                                                                                     | not touched; More loses only the Settings row and the night choice                                                   |
+| `complete-scenarios-audio-monitoring`  | `everydayPhone` awake line                                                                                                                                                              | not duplicated                                                                                                       |
+| `manage-saved-connections`, More sheet | adds the session action "Rename this connection" to the running parent More sheet; the owner removed rename and forget from Settings › Connections, so Settings has no Connections page | this change lists the action in "session actions only"; `manage-saved-connections` owns the spec text of that action |
+| `quiet-until-first-connection`         | start warning tones                                                                                                                                                                     | not touched                                                                                                          |
+| `fix-field-test-audio`                 | "Settings closes when monitoring ends", gear glyph, level freeze; its scenario "Back after the Open-at-start link"                                                                      | referenced; that scenario becomes moot when the link goes (fix it when both land)                                    |
 
-## Open owner questions
+## Owner answers (2026-12-05)
 
-1. **Chip timing.** ★ Neutral (no chip) for the first about 20 s, orange from level 1 and at once on a deliberate stop. Alternative: orange from the first second (louder start, more false alarms for the grandparent who sets the tablet up).
-2. **Parent names on the baby.** ★ Only after unlock through `baby-hub-five-parents`; no name in the chip. Alternative: the name in the chip (a stranger who taps the tablet learns who listens).
-3. **Migration of "Ask every time".** ★ The role used last, fallback parent. Alternatives: always parent; the role choice once.
-4. **Orange kiosk bar shape.** ★ Split bar. Alternative: same shape (colour is then the only difference at night, against "never colour alone").
-5. **"phone" or "device" in the Quiet mode line.** ★ "device" (AGENTS copy rule). Alternative: the owner's "phone".
-6. **Settings row "Open at start".** ★ Keep it, showing the default role and Connect automatically. Alternative: remove (the star replaces it; Connect automatically then needs a home).
-7. **Night mode in the More sheet.** ★ Remove from More (session actions only). Alternative: keep it as the one non-session item.
+All seven questions are answered; the answers are folded into the artifacts.
+
+1. **Chip timing: option B.** The baby chip is orange "Parent isn't monitoring" from the first second without a live, verified parent. Green only with a live verified parent and a fresh heartbeat; the stale-state guard stays.
+2. **Parent names:** only after unlock via `baby-hub-five-parents`, never in the chip.
+3. **"Ask every time" migrates** to the last used role, falling back to parent.
+4. **Orange kiosk bar:** split shape.
+5. **Quiet mode line:** "device" wording.
+6. **Settings row "Open at start":** kept.
+7. **Night choice:** dropped from the More sheet.
 
 ## Discarded alternatives
+
+- **Neutral chip for the first about 20 s (former recommendation to Q1).** Pros: a normal start does not look like a fault; fewer false alarms for the person who sets the tablet up. Cons: for 20 s the baby device claims nothing, and silence cannot be told from a missing chip. The owner prefers immediate honesty and chose option B.
 
 - **10.1, 10.2, 10.4** for the default role control (section 1).
 - **16.1, 16.2, 16.4** for the kiosk bar. 16.1 keeps 44 x 6 dp; 16.2 a bigger glyph instead of a bar; 16.4 a status word on the kiosk. Pros: smaller or no new mark. Cons: not visible across a room, a new text element on a kiosk that must stay near-black, a second mark competing with the status line. Bar sizes 160 x 14, 160 x 18 and 160 x 28 dp (section 7).
@@ -210,4 +214,4 @@ Maestro flows and Playwright select by these ids, never by copy text.
 - **MINOR - web parity is vacuous for the role rules.** Answer: recorded once in `web-client` so nobody adds Home or a default role to the web.
 - **MINOR - Quiet mode copy says "phone" in the owner's words.** Answer: "device" per the copy rule; raised as Q5.
 
-Open: Q1-Q7 above wait for the owner; none blocks the specs.
+**Owner answers, 2026-12-05.** Q1 option B (orange from the first second, no grace; the stale-state guard of the CRITICAL finding stays); Q2-Q7 as recommended. The one new cross-change item: `manage-saved-connections` adds "Rename this connection" to the running parent More sheet and the owner removed rename and forget from Settings › Connections; the Settings tree now has no Connections page and the More sheet lists that action. No open questions remain.

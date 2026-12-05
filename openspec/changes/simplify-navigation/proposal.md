@@ -18,10 +18,10 @@ The owner decided the answers on 2026-12-05 (decision list in the example map). 
   - Nothing paired: always the role choice; Cancel in pairing returns to it; the default role is stored only with the first pairing.
   - Exactly one role paired: Home shows the other role as one line.
   - The default role is a star on the role header (filled = opens first, outline on the other role = tap to make it default). The "Open at start - Change" link on Home goes. "Ask every time" goes (migration: design section 3).
-- **One way into Settings.** The gear at the top right is the only route on Home and on both monitors. The Settings entry in the parent More sheet goes; the More sheet keeps session actions only.
+- **One way into Settings.** The gear at the top right is the only route on Home and on both monitors. The Settings entry in the parent More sheet goes; the More sheet keeps session actions only (end, test alarm, "Rename this connection" from `manage-saved-connections`). Settings has no Connections page.
 - **Flat Settings.** At most 2 levels. Advanced opens with one warning and has no second in-page switch. "Limits" leaves About. Developer becomes its own main entry in debug and dev builds. Signaling servers become a list with a title, a default chip and a small trash icon (with confirmation) instead of the large "Remove" button, plus "Restore default".
 - **Parent bar, connected.** Green frame and green background from the safety tokens, one symbol (the link glyph next to the dot goes). Changes `connection-status` "Parent ambient bar".
-- **Baby device tells whether the parent listens.** A green "Parent is monitoring" or orange "Parent isn't monitoring" chip with fixed safety colours and the same wording bright and dimmed. Which parent device monitors is shown after unlock (`baby-hub-five-parents`).
+- **Baby device tells whether the parent listens.** A green "Parent is monitoring" (live verified parent, fresh heartbeat) or, from the first second otherwise, orange "Parent isn't monitoring" chip with fixed safety colours and the same wording bright and dimmed. Which parent device monitors is shown after unlock (`baby-hub-five-parents`).
 - **Kiosk bar 160 x 22 dp** (today 44 x 6), same brightness limit; when the parent is not monitoring the dimmed kiosk shows an orange bar instead of nothing.
 - **Parent monitoring after swipe-away** keeps running with a clear hint: the notification says so.
 - **Quiet mode** gets one explanation line wherever the state is shown: "Calls and messages won't ring or buzz this device."
