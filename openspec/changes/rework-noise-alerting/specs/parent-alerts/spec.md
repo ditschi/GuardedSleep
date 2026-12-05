@@ -602,6 +602,11 @@ Connection levels 1 to 3, a stopped baby unit and baby battery warnings SHALL be
 **Reason**: Replaced by "Pause noise alerts" and "Listen acknowledges a noise event"; "Stop sound" and "Stop vibration" and the per-event stop are removed.
 **Migration**: Pause (10 minutes by default) replaces the stop actions.
 
+### Requirement: Pause scope
+
+**Reason**: Replaced by "Fault alerts stay on", which keeps its scenario and adds the alert setting and the soft alert window.
+**Migration**: None.
+
 ### Requirement: Alert style affects noise alerts only
 
 **Reason**: Replaced by "Fault alerts stay on", which covers settings, pause and the soft alert window.
