@@ -38,6 +38,10 @@ internal interface RunHost {
     fun recheckReadinessIfDue(at: ElapsedMs)
 
     fun ownBattery(): OwnBattery?
+
+    /** The dev-only sound collector's door; does nothing in release builds. */
+    val devSound: DevSoundRelay
+        get() = DevSoundRelay.NONE
 }
 
 /** Receives the core thread's callbacks of one run and routes them to the models and the record. */
@@ -84,6 +88,7 @@ internal class RunListener(
         if (!host.isCurrent(r)) return
         persist(event)
         if (isParent) host.parentModel.onEvent(event, at) else host.babyModel.onEvent(event, at)
+        if (!isParent) host.devSound.event(event, at)
     }
 
     private fun persist(event: LinkEvent) {
@@ -127,7 +132,9 @@ internal class RunListener(
     }
 
     override fun onMicLevel(rms: Double, at: ElapsedMs) {
-        if (host.isCurrent(r)) host.babyModel.onMicLevel(rms, at)
+        if (!host.isCurrent(r)) return
+        host.babyModel.onMicLevel(rms, at)
+        host.devSound.micLevel(rms, at)
     }
 
     override fun onRemoteLevel(rms: Double, at: ElapsedMs) {

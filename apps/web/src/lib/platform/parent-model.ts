@@ -157,6 +157,8 @@ export class ParentModel {
     noise_escalated: () => {},
     noise_ended: (e) => this.onNoiseEnded(e),
     noise_gate_changed: () => {},
+    // Baby-side notice that the core sent a noise event; the parent has its own noise_alert.
+    noise_alert_sent: () => {},
     status: () => {},
     failed: () => {},
     parent_pinned: () => {},

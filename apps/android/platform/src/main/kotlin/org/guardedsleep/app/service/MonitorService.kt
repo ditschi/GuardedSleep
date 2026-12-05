@@ -18,10 +18,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.guardedsleep.app.alerts.StatusNotifier
+import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.link.MonitorHost
@@ -83,7 +86,7 @@ class MonitorService : Service() {
             ServiceCompat.startForeground(
                 this,
                 StatusNotifier.ID_STATUS,
-                notifier.build(role, LinkUi()),
+                notifier.build(role, LinkUi(), reminderLine()),
                 foregroundType(role),
             )
         } catch (e: Exception) {
@@ -108,6 +111,12 @@ class MonitorService : Service() {
         if (result == LinkController.EnsureRun.RUNNING) started(role, notifier)
         else pairingUnavailable(role, notifier)
     }
+
+    /** The dev collection reminder; null in builds without the collector (D26). */
+    private fun reminderLine(): String? = runCatching {
+        platformServices().devSound?.reminderLine(this)
+    }
+        .getOrNull()
 
     private var stopping = false
     private val retry = Handler(Looper.getMainLooper())
@@ -167,16 +176,18 @@ class MonitorService : Service() {
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { scope = it }
         val controller = platformServices().controller
         val nm = getSystemService(NotificationManager::class.java)
-        if (role == Role.PARENT) {
+        val hook = platformServices().devSound.takeIf { role == Role.BABY }
+        val link = if (role == Role.PARENT) controller.parent.map { it.link } else flowOf(LinkUi())
+        // Release baby builds have no hook and a constant link: nothing to update, as on main.
+        if (role == Role.PARENT || hook != null) {
             s.launch {
-                controller.parent
-                    .map { it.link }
-                    .distinctUntilChanged { a, b ->
-                        StatusNotifier.parentText(a) == StatusNotifier.parentText(b)
-                    }
-                    .collect { nm.notify(StatusNotifier.ID_STATUS, notifier.build(role, it)) }
+                statusUpdates(link, hook?.reminder ?: flowOf(false)).collect {
+                    val line = if (it.reminder) reminderLine() else null
+                    nm.notify(StatusNotifier.ID_STATUS, notifier.build(role, it.link, line))
+                }
             }
         }
+        if (hook != null) sweepHourly(hook, s)
         s.launch {
             controller.app
                 .map { it.monitoring }
@@ -184,6 +195,16 @@ class MonitorService : Service() {
                 .collect { monitoring ->
                     if (!monitoring) stopSelf()
                 }
+        }
+    }
+
+    /** Dev builds, baby: retention, cap and export expiry are swept hourly. */
+    private fun sweepHourly(hook: DevSoundHook, s: CoroutineScope) {
+        s.launch(Dispatchers.IO) {
+            while (true) {
+                runCatching { hook.sweep() }
+                delay(SWEEP_MS)
+            }
         }
     }
 
@@ -205,6 +226,7 @@ class MonitorService : Service() {
     companion object {
         const val ACTION_STOP = "org.guardedsleep.app.STOP"
         private const val PAIRING_RETRY_MS = 5_000L
+        private const val SWEEP_MS = 3_600_000L
     }
 }
 

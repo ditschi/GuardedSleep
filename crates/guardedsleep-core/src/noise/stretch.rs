@@ -21,6 +21,11 @@ impl Stretch {
         self.since.get_or_insert(now);
     }
 
+    /// When the stretch in progress began.
+    pub(super) fn started_at(&self) -> Option<MonoMs> {
+        self.since
+    }
+
     pub(super) fn lasted(&self, now: MonoMs) -> Option<DurationMs> {
         self.since.map(|s| now.since(s))
     }

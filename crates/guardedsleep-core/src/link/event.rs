@@ -80,6 +80,11 @@ pub enum LinkEvent {
         complete: bool,
         down_ms: u64,
     },
+    /// Baby: the core handed a noise event (not a probe) to a trusted link, at level `rms`. It
+    /// does not mean the parent displayed it.
+    NoiseAlertSent {
+        rms: f64,
+    },
     /// Baby: the noise gate in effect changed through `set_noise_gate`.
     NoiseGateChanged {
         threshold: f64,

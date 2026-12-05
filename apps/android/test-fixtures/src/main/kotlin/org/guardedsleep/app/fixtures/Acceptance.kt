@@ -3,6 +3,7 @@ package org.guardedsleep.app.fixtures
 import java.io.File
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
@@ -25,8 +26,8 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
 
     companion object {
         /** Two paired devices, both monitoring, the link verified. */
-        fun pairedAndConnected(dir: File): Acceptance {
-            val driver = TestPhonesDriver(TestPhones.create(dir))
+        fun pairedAndConnected(dir: File, babyDevSound: DevSoundHook? = null): Acceptance {
+            val driver = TestPhonesDriver(TestPhones.create(dir, babyDevSound))
             driver.pairAndConnect()
             return Acceptance(driver)
         }

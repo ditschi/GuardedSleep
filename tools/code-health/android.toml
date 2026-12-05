@@ -29,5 +29,5 @@ exclude = ["*/build/*", "gradlew"]
 # Primitive Obsession is off in test code (owner decision 2026-11-24): JVM and instrumented tests and
 # the shared test fixtures module.
 [[overrides]]
-paths = ["src/test/*", "src/androidTest/*", "test-fixtures/*"]
+paths = ["src/test/*", "src/testDebug/*", "src/testRelease/*", "src/androidTest/*", "test-fixtures/*"]
 weights = { primitive_obsession = 0 }

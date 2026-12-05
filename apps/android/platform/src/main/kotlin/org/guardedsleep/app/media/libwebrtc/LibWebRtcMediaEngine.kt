@@ -16,6 +16,7 @@ import org.guardedsleep.app.media.IceServerEntry
 import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.media.Pcm
 import org.guardedsleep.app.media.PcmFormat
+import org.guardedsleep.app.media.PcmSink
 import org.guardedsleep.app.media.PrefsVolumeMemory
 import org.guardedsleep.app.media.ProbeTone
 import org.guardedsleep.app.media.RmsWindow
@@ -37,8 +38,13 @@ import org.webrtc.audio.JavaAudioDeviceModule
  * level for the core, (b) mixes the debug cry injection before measuring so injection exercises the
  * real path, and (c) mixes the probe tone after measuring so the tone cannot trigger the gate.
  */
-class LibWebRtcMediaEngine(context: Context, private val role: Role, private val ice: IceConfig) :
-    MediaEngine {
+class LibWebRtcMediaEngine(
+    context: Context,
+    private val role: Role,
+    private val ice: IceConfig,
+    /** Dev builds only: observes the baby's measured microphone PCM (never changes it). */
+    sink: PcmSink? = null,
+) : MediaEngine {
     private val appContext = context.applicationContext
     private val micWindow = RmsWindow()
     private val remoteWindow = RmsWindow()
@@ -65,7 +71,7 @@ class LibWebRtcMediaEngine(context: Context, private val role: Role, private val
         }
     }
 
-    private val captureTap = CaptureTap(micWindow, probe)
+    private val captureTap = CaptureTap(micWindow, probe, sink.takeIf { role == Role.BABY })
 
     private val recordCallback =
         JavaAudioDeviceModule.AudioBufferCallback {

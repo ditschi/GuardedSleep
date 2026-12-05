@@ -161,7 +161,11 @@ private fun SettingsPageContent(page: SettingsPage, env: SettingsEnv) {
                 s,
                 AlertsActions(env.callbacks.onOpenAlarmTone, env.callbacks.onTestAlert),
             )
-        SettingsPage.ABOUT -> AboutPage(env.buildInfo)
+        SettingsPage.ABOUT -> {
+            AboutPage(env.buildInfo)
+            // Renders nothing in alpha and release builds (D26).
+            DevSettingsSection(controller.devSettings)
+        }
         else -> DevicePage(page, env, s)
     }
 }

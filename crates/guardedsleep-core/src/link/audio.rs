@@ -61,14 +61,7 @@ impl Link {
                 self.audio.noise_streaming = true;
                 self.apply_mic(out);
                 self.log_alert(rms);
-                self.send_app(
-                    &DataMessage::NoiseAlert {
-                        rms,
-                        t: self.now as f64,
-                        probe: false,
-                    },
-                    out,
-                );
+                self.send_noise_alert(rms, out);
             }
             GateChange::Quiet => {
                 self.audio.noise_streaming = false;

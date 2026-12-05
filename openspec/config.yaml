@@ -48,10 +48,13 @@ context: |
     - crates/**/src
     - crates/guardedsleep-sim/scenarios
     - apps/android/**/src/test
+    - apps/android/**/src/testDebug
+    - apps/android/**/src/testRelease
     - apps/web/src/**/*.test.ts
     - apps/e2e/tests
     - apps/android/maestro
     - scripts/poc/gate.sh
+    - scripts/poc/release-check.sh
     - scripts/lib/*.test.mjs
     - .claude/skills/*/evals
 

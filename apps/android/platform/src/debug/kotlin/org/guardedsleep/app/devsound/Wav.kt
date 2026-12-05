@@ -1,0 +1,21 @@
+package org.guardedsleep.app.devsound
+
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+/** The snippet format: mono 16-bit PCM at 32 kHz in a plain WAV container. */
+internal object Wav {
+    const val RATE = 32_000
+    const val HEADER_BYTES = 44
+
+    fun encode(pcm: ShortArray, len: Int): ByteArray {
+        val data = len * 2
+        val b = ByteBuffer.allocate(HEADER_BYTES + data).order(ByteOrder.LITTLE_ENDIAN)
+        b.put("RIFF".toByteArray()).putInt(36 + data).put("WAVE".toByteArray())
+        b.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1)
+        b.putInt(RATE).putInt(RATE * 2).putShort(2).putShort(16)
+        b.put("data".toByteArray()).putInt(data)
+        for (i in 0 until len) b.putShort(pcm[i])
+        return b.array()
+    }
+}
