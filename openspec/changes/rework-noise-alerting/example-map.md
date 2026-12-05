@@ -28,7 +28,7 @@ core (`AlertChannelDue`, `AlertVolumeStep` at 2000 ms) and DSL for the screen an
 - confirmed: "Full volume within 90 s of the sound" — the sound starts after 1 minute (at 60 s): full volume at the latest 90 s later.
 - confirmed: "Volume rises every 20 s" — sound at 0 s: audio at 2 s step 0 (after the first tone), 20 s step 1, 40 s step 2, 60 s step 3, 80 s step 4 (maximum), then it stays at 4 (owner, 2026-12-05: round 20 s marks counted from the sound start; tone and step start together, the tone plays first).
 - confirmed: "Warning tone repeats at every step" — tone at 0, 20, 40, 60 and 80 s, 2000 ms each, until a reaction; after each tone the audio continues at the new step.
-- confirmed: "Continued event resumes at its step" — noise stops at 45 s (step 2 reached at 40 s; the 13 s still-loud window closes at 58 s, before step 3 at 60 s), returns at 110 s: the same event continues, the audio resumes at step 2 with one short vibration and no new full-screen alert. (Planner, 2026-12-05: 50 s became 45 s after the round 20 s steps; steps advance only inside the 13 s still-loud window.)
+- confirmed: "Continued event resumes at its step" — noise stops at 45 s (step 2 reached at 40 s; the 13 s still-loud window closes at 58 s, before step 3 at 60 s), returns at 110 s: the same event continues, the audio resumes at step 2 with one short vibration and no new full-screen alert. (Owner, 2026-12-05: 50 s became 45 s after the round 20 s steps; steps advance only inside the 13 s still-loud window.)
 
 ### Questions
 
