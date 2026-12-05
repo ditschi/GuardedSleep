@@ -21,6 +21,7 @@ mod room_activity;
 mod scheduling;
 mod security;
 mod signaling;
+mod stale_level;
 mod stop;
 mod support;
 mod transport;

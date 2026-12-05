@@ -11,6 +11,7 @@ mod denials;
 mod grant;
 mod noise_pause;
 mod playback_check;
+mod stale_level;
 mod support;
 mod talk_end;
 mod teardown;
