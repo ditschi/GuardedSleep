@@ -29,7 +29,7 @@
 
 ## 6. Gear glyph
 
-- [ ] 6.1 Red then green: draw the 8-tooth gear from a pure geometry function. Seam: UI (JVM). spec: ui-appearance/gear-is-not-the-sun
+- [x] 6.1 Red then green: draw the 8-tooth gear from a pure geometry function. Seam: UI (JVM). spec: ui-appearance/gear-is-not-the-sun
 - [ ] 6.2 Guard: web `settings` path differs from `sun`. Seam: web. spec: ui-appearance/web-gear-stays-a-gear
 
 ## 7. Battery glyph

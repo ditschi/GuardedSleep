@@ -22,8 +22,6 @@ import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
  * Small hand-drawn symbol set (no icon dependency). Colour is never the only carrier of state, so
@@ -36,7 +34,6 @@ enum class Glyph {
     REFRESH,
     PAUSE,
     MOON,
-    SUN,
     BELL,
     QUESTION,
     CHECK,
@@ -74,7 +71,6 @@ private val GlyphDrawers: Map<Glyph, GlyphPen.() -> Unit> =
         Glyph.REFRESH to GlyphPen::refresh,
         Glyph.PAUSE to GlyphPen::pause,
         Glyph.MOON to GlyphPen::moon,
-        Glyph.SUN to GlyphPen::sun,
         Glyph.BELL to GlyphPen::bell,
         Glyph.QUESTION to GlyphPen::question,
         Glyph.CHECK to GlyphPen::check,
@@ -146,16 +142,6 @@ private class GlyphPen(scope: DrawScope, private val c: Color) : DrawScope by sc
         drawPath(path, c, style = style)
     }
 
-    /** Eight rays around the centre, as the sun and the gear draw them. */
-    private fun rays(width: Float) {
-        drawCircle(c, 4f * u, Offset(12f, 12f) * u, style = st)
-        for (i in 0 until 8) {
-            val a = Math.toRadians(i * 45.0)
-            val dir = Offset(cos(a).toFloat(), sin(a).toFloat())
-            line(Offset(12f, 12f) + dir * 7f, Offset(12f, 12f) + dir * 10f, width)
-        }
-    }
-
     fun link() {
         round(Offset(2f, 8f), Size(12f, 8f), 4f, outline = true)
         round(Offset(10f, 8f), Size(12f, 8f), 4f, outline = true)
@@ -186,9 +172,17 @@ private class GlyphPen(scope: DrawScope, private val c: Color) : DrawScope by sc
         drawPath(Path.combine(PathOperation.Difference, a, b), c)
     }
 
-    fun sun() = rays(2f)
-
-    fun gear() = rays(3f)
+    fun gear() {
+        val ring = Path()
+        GearGeometry.outline().forEachIndexed { i, (x, y) ->
+            if (i == 0) ring.moveTo(x * u, y * u) else ring.lineTo(x * u, y * u)
+        }
+        ring.close()
+        val hub = Path().apply {
+            addOval(Rect(Offset(12f, 12f) * u, GearGeometry.HUB_RADIUS * u))
+        }
+        drawPath(Path.combine(PathOperation.Difference, ring, hub), c)
+    }
 
     fun bell() {
         outline("M6 17 L6 11 C6 6 18 6 18 11 L18 17 Z", st)
