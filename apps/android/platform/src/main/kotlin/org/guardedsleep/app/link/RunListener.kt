@@ -38,6 +38,10 @@ internal interface RunHost {
     fun recheckReadinessIfDue(at: ElapsedMs)
 
     fun ownBattery(): OwnBattery?
+
+    /** The dev-only sound collector; null in release builds and while it is not wired. */
+    val devSound: org.guardedsleep.app.devsound.DevSoundHook?
+        get() = null
 }
 
 /** Receives the core thread's callbacks of one run and routes them to the models and the record. */
@@ -52,6 +56,7 @@ internal class RunListener(
     override fun onStatus(status: LinkStatus, at: ElapsedMs) {
         if (!host.isCurrent(r)) return
         if (isParent) host.parentModel.onStatus(status, at) else host.babyModel.onStatus(status, at)
+        if (!isParent) devSound { it.onLinkVerified(status.state == LinkState.CONNECTED) }
         onPairingStatus(status)
         if (r.ackStopPending) resolveAckStop(status)
         if (shouldAutoListen(status)) {
@@ -84,6 +89,27 @@ internal class RunListener(
         if (!host.isCurrent(r)) return
         persist(event)
         if (isParent) host.parentModel.onEvent(event, at) else host.babyModel.onEvent(event, at)
+        if (!isParent) devSoundEvent(event, at)
+    }
+
+    private fun devSoundEvent(event: LinkEvent, at: ElapsedMs) {
+        when (event) {
+            is LinkEvent.NoiseGateChanged ->
+                devSound { it.onNoiseSettings(event.threshold, event.holdMs.toLong()) }
+            is LinkEvent.NoisePaused -> devSound { it.onNoisePaused(event.paused, at.value) }
+            else -> Unit
+        }
+    }
+
+    /**
+     * The collector is a pure observer: whatever it throws stays here, so it can never change a
+     * model, an alert or the link.
+     */
+    private inline fun devSound(call: (org.guardedsleep.app.devsound.DevSoundHook) -> Unit) {
+        val hook = host.devSound ?: return
+        try {
+            call(hook)
+        } catch (_: Throwable) {}
     }
 
     private fun persist(event: LinkEvent) {
@@ -127,7 +153,9 @@ internal class RunListener(
     }
 
     override fun onMicLevel(rms: Double, at: ElapsedMs) {
-        if (host.isCurrent(r)) host.babyModel.onMicLevel(rms, at)
+        if (!host.isCurrent(r)) return
+        host.babyModel.onMicLevel(rms, at)
+        devSound { it.onMicLevel(rms, at.value) }
     }
 
     override fun onRemoteLevel(rms: Double, at: ElapsedMs) {

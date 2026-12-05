@@ -89,7 +89,12 @@ class LinkController(
     private val turnIo: ExecutorService = Executors.newSingleThreadExecutor { r ->
         Thread(r, "gs-turn-io").apply { isDaemon = true }
     },
+    /** Dev builds: the sound collector (`spike-sound-classification`); null in release builds. */
+    private val devSound: org.guardedsleep.app.devsound.DevSoundHook? = null,
 ) : AppController {
+    override val devSettings: org.guardedsleep.app.ui.model.DevSettings?
+        get() = devSound?.settings
+
     private val _app = MutableStateFlow(AppState())
 
     // Declared before `init`, which already publishes the app state.
@@ -617,6 +622,7 @@ class LinkController(
         val s = _settings.value
         val config =
             buildLinkConfig(spec, s, if (role == Role.PARENT) deviceName() else "", newSeed())
+        if (role == Role.BABY) announceToDevSound(config)
         val r =
             Run(
                 ++runCounter,
@@ -763,6 +769,15 @@ class LinkController(
 
     // ---- core thread -------------------------------------------------------------------------
 
+    /** The dev collector learns the gate in effect at the start of a baby run; it only observes. */
+    private fun announceToDevSound(config: uniffi.guardedsleep_core.LinkConfig) {
+        val hook = devSound ?: return
+        try {
+            hook.onNoiseSettings(config.noiseThreshold, config.noiseHoldMs.toLong())
+            hook.onMonitoringStart()
+        } catch (_: Throwable) {}
+    }
+
     private val recorder = PairingRecorder(pairings, onNamed = ::refreshApp)
 
     private val runHost =
@@ -772,6 +787,9 @@ class LinkController(
 
             override val babyModel: BabyModel
                 get() = this@LinkController.babyModel
+
+            override val devSound: org.guardedsleep.app.devsound.DevSoundHook?
+                get() = this@LinkController.devSound
 
             override fun isCurrent(r: Run) = run === r
 

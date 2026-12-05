@@ -29,21 +29,21 @@ Briefs for the `implementer` sub-agent. Layer rules for every slice: the core st
 
 ## 3. Slice: switches and entries (Fresh install collects nothing, Classify only stores a report entry, Classify with audio stores entry and snippet, Switches survive a restart, Entry holds the allowed fields, Entry never holds identifying data, Snippet format, Switches off run no model)
 
-- [ ] 3.1 Red: Kotlin JVM tests in `platform/src/testDebug` over `DevSound` with a fake PCM source, a fake scorer and a fake clock: the scenario counts; the serialised entry's key set equals the allowed list; no key or value contains the PSK-derived room id, peer name or an IP pattern; a 30 s snippet is a 32 kHz mono 16-bit WAV of 1 920 044 bytes; with both switches off the scorer and the ring buffer are never created; a new `DevSettings` over the same DataStore file keeps both switches on (restart); turning Classify off mid-period clears the ring and stores nothing; Keep audio cannot be on while Classify is off (D10); a throwing sink leaves `CaptureTap.onBuffer`'s return value and RMS unchanged and is disabled; more than 2 queued periods are dropped; backup rules still exclude the `file` and `external` domains
-- [ ] 3.2 Green: `CaptureTap` optional sink (after RMS, before probe mix; `null` keeps today's behaviour; preallocated ring, no allocation or lock, `catch (Throwable)`); `RunListener.onMicLevel` (after `babyModel`) and the baby's `NoiseGateChanged`/`NoisePaused` handling post to an optional `DevSound` hook on a background thread; `DevSound` (debug) with ring buffer, collector, scorer on a background dispatcher, entry writer; release stub returns `null`; tests pass
-- [ ] 3.3 Commit with the tests green
+- [x] 3.1 Red: Kotlin JVM tests in `platform/src/testDebug` over `DevSound` with a fake PCM source, a fake scorer and a fake clock: the scenario counts; the serialised entry's key set equals the allowed list; no key or value contains the PSK-derived room id, peer name or an IP pattern; a 30 s snippet is a 32 kHz mono 16-bit WAV of 1 920 044 bytes; with both switches off the scorer and the ring buffer are never created; a new `DevSettings` over the same DataStore file keeps both switches on (restart); turning Classify off mid-period clears the ring and stores nothing; Keep audio cannot be on while Classify is off (D10); a throwing sink leaves `CaptureTap.onBuffer`'s return value and RMS unchanged and is disabled; more than 2 queued periods are dropped; backup rules still exclude the `file` and `external` domains
+- [x] 3.2 Green: `CaptureTap` optional sink (after RMS, before probe mix; `null` keeps today's behaviour; preallocated ring, no allocation or lock, `catch (Throwable)`); `RunListener.onMicLevel` (after `babyModel`) and the baby's `NoiseGateChanged`/`NoisePaused` handling post to an optional `DevSound` hook on a background thread; `DevSound` (debug) with ring buffer, collector, scorer on a background dispatcher, entry writer; release stub returns `null`; tests pass
+- [x] 3.3 Commit with the tests green
 
 ## 4. Slice: encrypted store (Data expires after 30 days, Cap deletes the oldest first, Copied files are ciphertext, Turning off keeps the data, Delete collected data)
 
-- [ ] 4.1 Red: JVM tests with a fake clock and a fake cipher for retention (30 d − 1 ms kept, 30 d deleted), 1 GB cap (scaled by an injected cap in the test), off keeps, delete all; a test with an injected `SecretKey` that a stored file does not contain the plaintext WAV header `RIFF` and decrypts back (the real Keystore and `run-as` check is a human step after the merge); a lost key deletes the unreadable store without a crash; an entry with a stored-at time over a day in the future is deleted; the sweep runs at process start
-- [ ] 4.2 Green: `DevSoundStore` in `filesDir/devsound/`, AES-256-GCM with a non-exportable Keystore key `gs_devsound_v1` (pattern of `KeystorePairingCipher`, random 96-bit IV per file), sweeps per design §6; tests pass
-- [ ] 4.3 Commit with the tests green
+- [x] 4.1 Red: JVM tests with a fake clock and a fake cipher for retention (30 d − 1 ms kept, 30 d deleted), 1 GB cap (scaled by an injected cap in the test), off keeps, delete all; a test with an injected `SecretKey` that a stored file does not contain the plaintext WAV header `RIFF` and decrypts back (the real Keystore and `run-as` check is a human step after the merge); a lost key deletes the unreadable store without a crash; an entry with a stored-at time over a day in the future is deleted; the sweep runs at process start
+- [x] 4.2 Green: `DevSoundStore` in `filesDir/devsound/`, AES-256-GCM with a non-exportable Keystore key `gs_devsound_v1` (pattern of `KeystorePairingCipher`, random 96-bit IV per file), sweeps per design §6; tests pass
+- [x] 4.3 Commit with the tests green
 
 ## 5. Slice: export (Export for adb pull, Export folder expires after 24 h, Nothing is sent over the network)
 
-- [ ] 5.1 Red: JVM tests: export writes decrypted WAVs plus one `report.jsonl` to `<externalFiles>/sound-export/`; after 24 h on the fake clock the folder is gone and the store unchanged (also when the sweep first runs at process start); export writes no temp or cache file; a source test fails if any file under `platform/src/debug/**/devsound` imports `java.net`, `okhttp`, `HttpURLConnection` or a socket class
-- [ ] 5.2 Green; tests pass
-- [ ] 5.3 Commit with the tests green
+- [x] 5.1 Red: JVM tests: export writes decrypted WAVs plus one `report.jsonl` to `<externalFiles>/sound-export/`; after 24 h on the fake clock the folder is gone and the store unchanged (also when the sweep first runs at process start); export writes no temp or cache file; a source test fails if any file under `platform/src/debug/**/devsound` imports `java.net`, `okhttp`, `HttpURLConnection` or a socket class
+- [x] 5.2 Green; tests pass
+- [x] 5.3 Commit with the tests green
 
 ## 6. Slice: UI (Reminder line while classifying, Alpha shows no developer settings)
 
@@ -99,3 +99,12 @@ Decisions (two-way unless marked):
 - D17 [two-way] Data fetch is a curl script (`prep.sh`), only listed classes, ≤ 400 clips per class, about 2 GB; `hound` is a new tool-only dependency of `tools/sound-lab`.
 
 Human steps after the merge: connect the Pixel and the old phone (adb authorised) for card 9.1; `just install-android`; turn the switches on; check ciphertext with `adb shell run-as`; `adb pull` the export; decide the product follow-up.
+
+- D18 [two-way] `GateObserver` is not exposed through the binding, so `SoundEngine` carries the gate (`gateSample(nowMs, rms)` returns `Loud(rms, stretchStartMs) | Quiet | None`); the Kotlin test fake ports the core rule (loud when the stretch lasted at least the hold with loud cover at least hold/2, quiet 2 s after the last loud sample); alternative: wait for an ffi export (stop rule, ffi is frozen); why: the collector can be driven and tested now, the Rust-backed engine swaps in by class name.
+- D19 [two-way] The ring holds capture-rate mono samples (capacity for 50 s at 48 kHz, allocated only while Classify is on) and the snippet is resampled to 32 kHz when it is cut (nearest sample, no filter; the engine may resample better); alternative: a 32 kHz ring resampled on the audio thread; why: no arithmetic beyond a copy on the audio thread.
+- D20 [two-way] Entry `startMs` is the wall time of the stretch start (not of the snippet start 2 s earlier), `durationMs` runs from the stretch start to the quiet edge; the snippet runs from stretch start - 2 s to the quiet edge, clipped to 30 s.
+- D21 [two-way] A pause (`NoisePaused`) drops an open period and feeds the gate nothing; the hold restarts on resume; the ring keeps filling (the audio thread does not know about pauses).
+- D22 [two-way] Turning Classify off also turns Keep audio off (cascade); alternative: keep the flag but ignore it; why: the switch state always matches the effect.
+- D23 [two-way] Store files are named `<storedAtMs>-<seq>.rep|.snd`, so retention, future-date and cap checks need no decryption; a file that fails its tag (lost key or torn write) is deleted with its pair, which for a lost key empties the store; a Keystore error that is not a bad tag keeps the data.
+- D24 [two-way] The initial gate values reach the collector from the baby run's `LinkConfig` (`LinkController.announceToDevSound`), later changes from `NoiseGateChanged`; the collector sweeps at process start (init) and at every baby monitoring start.
+- D25 [two-way] The export folder carries a `README.txt` with the D9 note; its time stamp lives in the DevSound DataStore file, a folder without a stamp is deleted at the next sweep.

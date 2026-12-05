@@ -1,0 +1,354 @@
+package org.guardedsleep.app.devsound
+
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlinx.coroutines.cancel
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class DevSoundCollectTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private fun rig(engineAvailable: Boolean = true, worker: Worker = InlineWorker) =
+        DevSoundRig(tmp.root, engineAvailable = engineAvailable, worker = worker)
+
+    private fun DevSoundRig.nightWithOneCry() {
+        feed(20.0, loud = false)
+        feed(10.0, loud = true)
+        feed(6.0, loud = false)
+    }
+
+    // spec: sound-classification/fresh-install-collects-nothing
+    @Test
+    fun freshInstallCollectsNothing() {
+        val r = rig()
+        repeat(3) {
+            r.feed(10.0, loud = true)
+            r.feed(10.0, loud = false)
+        }
+        assertEquals(StoreCounts(0, 0), r.counts())
+        assertFalse(r.dev.ringAllocated)
+        assertEquals(0, r.engine.scored)
+    }
+
+    // spec: sound-classification/classify-only-stores-a-report-entry
+    @Test
+    fun classifyOnlyStoresAnEntry() {
+        val r = rig()
+        r.classify()
+        r.nightWithOneCry()
+        assertEquals(StoreCounts(1, 0), r.counts())
+        assertEquals(1, r.engine.scored)
+    }
+
+    // spec: sound-classification/classify-with-audio-stores-entry-and-snippet
+    @Test
+    fun classifyWithAudioStoresBoth() {
+        val r = rig()
+        r.classify()
+        r.keepAudio()
+        r.nightWithOneCry()
+        assertEquals(StoreCounts(1, 1), r.counts())
+    }
+
+    // spec: sound-classification/switches-survive-a-restart
+    @Test
+    fun switchesSurviveARestart() {
+        val persisted = MemorySwitches()
+        val first = DevSoundRig(tmp.newFolder("a"), switches = persisted)
+        first.classify()
+        first.keepAudio()
+        val second = DevSoundRig(tmp.newFolder("b"), switches = persisted)
+        second.settle()
+        assertTrue(second.dev.settings.state.value.classify)
+        assertTrue(second.dev.settings.state.value.keepAudio)
+    }
+
+    // spec: sound-classification/switches-survive-a-restart
+    @Test
+    fun theDataStoreFileKeepsTheSwitchesAcrossAReopen() {
+        val file = java.io.File(tmp.root, "datastore/devsound.preferences_pb")
+        val scope1 = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Job())
+        val first = DevSoundRig(tmp.newFolder("c"), switches = DataStoreSwitchStore(file, scope1))
+        first.classify()
+        first.keepAudio()
+        scope1.cancel()
+        val scope2 = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Job())
+        try {
+            val second =
+                DevSoundRig(tmp.newFolder("d"), switches = DataStoreSwitchStore(file, scope2))
+            second.settle()
+            assertTrue(second.dev.settings.state.value.classify)
+            assertTrue(second.dev.settings.state.value.keepAudio)
+        } finally {
+            scope2.cancel()
+        }
+    }
+
+    // spec: sound-classification/crying-child-gives-a-capped-snippet
+    @Test
+    fun cryingChildGivesACappedSnippet() {
+        val r = rig()
+        r.classify()
+        r.keepAudio()
+        r.feed(20.0, loud = false)
+        r.feed(150.0, loud = true)
+        r.feed(6.0, loud = false)
+        assertEquals(StoreCounts(1, 1), r.counts())
+        val item = r.store.readAll().single()
+        val wav = item.wav!!
+        // 30 s of 32 kHz mono 16-bit PCM plus the 44 byte WAV header.
+        assertEquals(1_920_044, wav.size)
+        // The first loud window ends 20.1 s in, so the stretch starts there and the snippet 2 s
+        // earlier.
+        assertEquals(r.valueAt(18.1), wavSample(wav, 0))
+        assertTrue(item.entry.getLong("durationMs") >= 150_000)
+    }
+
+    // spec: sound-classification/door-slam-stores-nothing
+    @Test
+    fun doorSlamStoresNothing() {
+        val r = rig()
+        r.classify()
+        r.keepAudio()
+        r.feed(5.0, loud = false)
+        r.feed(0.5, loud = true)
+        r.feed(10.0, loud = false)
+        assertEquals(StoreCounts(0, 0), r.counts())
+        assertEquals(0, r.engine.scored)
+    }
+
+    // spec: sound-classification/hallway-talk-gives-a-short-snippet
+    @Test
+    fun hallwayTalkGivesAShortSnippet() {
+        val r = rig()
+        r.classify()
+        r.keepAudio()
+        r.feed(10.0, loud = false)
+        r.feed(12.0, loud = true)
+        r.feed(6.0, loud = false)
+        val wav = r.store.readAll().single().wav!!
+        // Snippet runs from 2 s before the stretch to the quiet edge 2 s after the last loud
+        // sample: 16 s, within one 100 ms step.
+        val seconds = (wav.size - 44) / 2 / 32_000.0
+        assertEquals(16.0, seconds, 0.2)
+        assertEquals(r.valueAt(8.1), wavSample(wav, 0))
+    }
+
+    // spec: sound-classification/two-loud-periods-give-two-entries
+    @Test
+    fun twoLoudPeriodsGiveTwoEntries() {
+        val r = rig()
+        r.classify()
+        r.keepAudio()
+        r.feed(10.0, loud = false)
+        r.feed(15.0, loud = true)
+        r.feed(10.0, loud = false)
+        r.feed(15.0, loud = true)
+        r.feed(10.0, loud = false)
+        assertEquals(StoreCounts(2, 2), r.counts())
+    }
+
+    // spec: sound-classification/snippet-format
+    @Test
+    fun snippetIsMono16BitAt32kHz() {
+        val r = rig()
+        r.classify()
+        r.keepAudio()
+        r.feed(10.0, loud = false)
+        r.feed(40.0, loud = true)
+        r.feed(6.0, loud = false)
+        val wav = r.store.readAll().single().wav!!
+        val b = ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals("RIFF", String(wav, 0, 4))
+        assertEquals(1, b.getShort(22).toInt())
+        assertEquals(32_000, b.getInt(24))
+        assertEquals(16, b.getShort(34).toInt())
+        assertEquals(1_920_000, b.getInt(40))
+    }
+
+    // spec: sound-classification/snippet-format
+    @Test
+    fun capturedAt48kHzIsStoredAt32kHz() {
+        val r = rig()
+        r.classify()
+        r.keepAudio()
+        r.feed(10.0, loud = false, rate = 48_000)
+        r.feed(15.0, loud = true, rate = 48_000)
+        r.feed(6.0, loud = false, rate = 48_000)
+        val wav = r.store.readAll().single().wav!!
+        assertEquals(32_000, ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN).getInt(24))
+        assertEquals(18.9, (wav.size - 44) / 2 / 32_000.0, 0.2)
+    }
+
+    // spec: sound-classification/entry-holds-the-allowed-fields
+    @Test
+    fun entryHoldsExactlyTheAllowedFields() {
+        val r = rig()
+        r.classify()
+        r.keepAudio()
+        r.nightWithOneCry()
+        val e = r.store.readAll().single().entry
+        val keys = e.keys().asSequence().toSet()
+        assertEquals(
+            setOf(
+                "startMs",
+                "durationMs",
+                "peakLevel",
+                "noiseThreshold",
+                "holdMs",
+                "noiseEventSent",
+                "modelId",
+                "modelVersion",
+                "topClasses",
+                "groupScores",
+                "inferenceMs",
+                "memoryKb",
+                "deviceModel",
+                "androidVersion",
+                "appVersion",
+                "snippetFile",
+            ),
+            keys,
+        )
+        assertEquals(10, e.getJSONArray("topClasses").length())
+        assertEquals(5, e.getJSONObject("groupScores").length())
+        assertTrue(e.getBoolean("noiseEventSent"))
+        assertTrue(e.getString("snippetFile").endsWith(".snd"))
+    }
+
+    // spec: sound-classification/entry-holds-the-allowed-fields
+    @Test
+    fun entryWithoutAudioHasNoSnippetFile() {
+        val r = rig()
+        r.classify()
+        r.nightWithOneCry()
+        assertFalse(r.store.readAll().single().entry.has("snippetFile"))
+    }
+
+    // spec: sound-classification/entry-never-holds-identifying-data
+    @Test
+    fun entryHoldsNoIdentifyingData() {
+        val r = rig()
+        r.classify()
+        r.keepAudio()
+        r.nightWithOneCry()
+        val text = r.store.readAll().single().entry.toString()
+        assertFalse(Regex("""\d{1,3}(\.\d{1,3}){3}""").containsMatchIn(text))
+        for (word in listOf("room", "peer", "pairing", "fingerprint", "latitude", "http", "://")) {
+            assertFalse(word, text.contains(word, ignoreCase = true))
+        }
+    }
+
+    // spec: sound-classification/switches-off-run-no-model
+    @Test
+    fun switchesOffBufferNoAudioAndLoadNoModel() {
+        val r = rig()
+        r.feed(30.0, loud = true)
+        assertFalse(r.dev.ringAllocated)
+        assertEquals(0, r.engine.scored)
+        assertFalse(r.dev.reminder.value)
+    }
+
+    // spec: sound-classification/switches-off-run-no-model
+    @Test
+    fun turningClassifyOffClearsTheRingAndClosesTheEngine() {
+        val r = rig()
+        r.classify()
+        r.feed(10.0, loud = false)
+        assertTrue(r.dev.ringAllocated)
+        r.classify(false)
+        assertFalse(r.dev.ringAllocated)
+        assertTrue(r.engine.closed)
+        // A period that was open is dropped, not written.
+        r.feed(30.0, loud = true)
+        assertEquals(StoreCounts(0, 0), r.counts())
+    }
+
+    // spec: sound-classification/switches-survive-a-restart
+    @Test
+    fun keepAudioIsRefusedWhileClassifyIsOff() {
+        val r = rig()
+        r.keepAudio()
+        assertFalse(r.dev.settings.state.value.keepAudio)
+    }
+
+    // spec: sound-classification/one-model-ships
+    @Test
+    fun withoutAnEngineClassifyStaysOff() {
+        val r = rig(engineAvailable = false)
+        r.classify()
+        assertFalse(r.dev.settings.state.value.engineAvailable)
+        assertFalse(r.dev.settings.state.value.classify)
+        r.nightWithOneCry()
+        assertEquals(StoreCounts(0, 0), r.counts())
+    }
+
+    // spec: sound-classification/switches-survive-a-restart
+    @Test
+    fun theReminderFollowsEitherSwitch() {
+        val r = rig()
+        assertFalse(r.dev.reminder.value)
+        r.classify()
+        assertTrue(r.dev.reminder.value)
+        r.classify(false)
+        assertFalse(r.dev.reminder.value)
+    }
+
+    // spec: sound-classification/misclassified-cry-still-alerts-on-time
+    @Test
+    fun aFailingEngineDisablesCollectionWithoutThrowing() {
+        val r =
+            DevSoundRig(tmp.root, engine = FakeSoundEngine(onScore = { error("model crashed") }))
+        r.classify()
+        r.keepAudio()
+        r.nightWithOneCry()
+        assertFalse(r.dev.active)
+        // Later calls are ignored.
+        r.feed(5.0, loud = true)
+    }
+
+    // spec: sound-classification/misclassified-cry-still-alerts-on-time
+    @Test
+    fun aBlockedScorerLosesPeriodsButNeverBlocksTheCaller() {
+        val gate = java.util.concurrent.CountDownLatch(1)
+        val engine = FakeSoundEngine(onScore = { gate.await() })
+        val r = DevSoundRig(tmp.root, engine = engine, worker = QueueWorker("test-sound"))
+        try {
+            r.classify()
+            val started = System.nanoTime()
+            repeat(5) {
+                r.feed(10.0, loud = false)
+                r.feed(10.0, loud = true)
+                r.feed(5.0, loud = false)
+            }
+            assertTrue("feeding blocked", System.nanoTime() - started < 20_000_000_000L)
+            assertTrue(r.dev.droppedPeriods >= 2)
+        } finally {
+            gate.countDown()
+            r.dev.close()
+        }
+    }
+
+    // spec: sound-classification/crying-child-gives-a-capped-snippet
+    @Test
+    fun noisePausedFeedsNothingAndRestartsTheHold() {
+        val r = rig()
+        r.classify()
+        r.keepAudio()
+        r.feed(10.0, loud = false)
+        r.dev.onNoisePaused(true, r.clock.elapsed)
+        r.feed(20.0, loud = true)
+        r.dev.onNoisePaused(false, r.clock.elapsed)
+        r.feed(2.0, loud = true)
+        // The hold restarted: 2 s of loud after the pause is shorter than the 5 s hold.
+        assertEquals(StoreCounts(0, 0), r.counts())
+        r.feed(10.0, loud = true)
+        r.feed(6.0, loud = false)
+        assertEquals(StoreCounts(1, 1), r.counts())
+    }
+}
