@@ -59,7 +59,7 @@ impl Link {
             Some(_) => self.end_event(out),
             None => {}
         }
-        self.note_pause_loud();
+        self.note_pause_loud(out);
     }
 
     /// A non-probe noise alert starts a noise event, or continues the running one; an expired
@@ -70,34 +70,39 @@ impl Link {
         out: &mut Vec<LinkAction>,
     ) -> (u64, bool) {
         let now = self.now;
-        if snoozed {
-            self.note_pause_loud();
-        }
         if self.watch.event.as_ref().is_some_and(|e| e.expired(now)) {
             self.end_event(out);
         }
-        match self.watch.event.as_mut() {
+        let started = match self.watch.event.as_mut() {
             Some(e) => {
                 e.last_loud = now;
                 e.snooze_acked |= snoozed;
                 (e.id, true)
             }
-            None => {
-                self.watch.last_event_id += 1;
-                let id = self.watch.last_event_id;
-                self.watch.event = Some(NoiseEvent {
-                    id,
-                    started: now,
-                    last_loud: now,
-                    // Already listening: the parent is on it.
-                    acked: self.watch.listen_intent,
-                    snooze_acked: snoozed,
-                    escalated: false,
-                    alert: Default::default(),
-                });
-                (id, false)
-            }
+            None => (self.start_event(snoozed), false),
+        };
+        // After the event exists: a breakthrough restarts it.
+        if snoozed {
+            self.note_pause_loud(out);
         }
+        started
+    }
+
+    fn start_event(&mut self, snoozed: bool) -> u64 {
+        let now = self.now;
+        self.watch.last_event_id += 1;
+        let id = self.watch.last_event_id;
+        self.watch.event = Some(NoiseEvent {
+            id,
+            started: now,
+            last_loud: now,
+            // Already listening: the parent is on it.
+            acked: self.watch.listen_intent,
+            snooze_acked: snoozed,
+            escalated: false,
+            alert: Default::default(),
+        });
+        id
     }
 
     /// The pause ended or was cleared during a noise event: a still loud event starts over
@@ -126,31 +131,50 @@ impl Link {
     }
 
     pub(super) fn snooze_active(&self) -> bool {
-        self.watch.pause.is_some_and(|p| self.now < p.until)
+        self.watch
+            .pause
+            .as_ref()
+            .is_some_and(|p| self.now < p.until)
     }
 
-    /// Ends the pause by the first of its two rules: quiet for [`NOISE_EVENT_QUIET_MS`] since the
-    /// last loud report (only once noise was seen), or the end of its duration. It runs with no
-    /// noise event too.
+    /// Ends the pause by the first of its rules: the connection is down (level 1 or more), quiet
+    /// for [`NOISE_EVENT_QUIET_MS`] since the last loud report (only once noise was seen, and only
+    /// while reports come in: a missing report is not quiet), or the end of its duration. It runs
+    /// with no noise event too.
     fn pause_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
-        let Some(pause) = self.watch.pause else {
+        let Some(pause) = self.watch.pause.as_ref() else {
             return;
         };
-        let quiet = pause
-            .last_loud
-            .is_some_and(|t| self.now.saturating_sub(t) >= NOISE_EVENT_QUIET_MS);
-        if quiet {
+        let (until, last_loud) = (pause.until, pause.last_loud);
+        if self.current_level() >= 1 {
+            self.end_pause(PauseEndReason::LinkLoss, out);
+        } else if self.quiet_since(last_loud) {
             self.end_pause(PauseEndReason::Quiet, out);
-        } else if self.now >= pause.until {
+        } else if self.now >= until {
             self.end_pause(PauseEndReason::Duration, out);
         }
     }
 
-    /// A loud report during a pause counts for its quiet rule.
-    fn note_pause_loud(&mut self) {
+    /// The last loud report is [`NOISE_EVENT_QUIET_MS`] old and the baby reported lately.
+    fn quiet_since(&self, last_loud: Option<u64>) -> bool {
+        let reporting = self
+            .watch
+            .last_report
+            .is_some_and(|t| self.now.saturating_sub(t) <= STILL_LOUD_MS);
+        let quiet = last_loud.is_some_and(|t| self.now.saturating_sub(t) >= NOISE_EVENT_QUIET_MS);
+        reporting && quiet
+    }
+
+    /// A loud report during a pause counts for its quiet rule and its breakthrough.
+    fn note_pause_loud(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
-        if let Some(p) = self.watch.pause.as_mut() {
-            p.last_loud = Some(now);
+        let Some(p) = self.watch.pause.as_mut() else {
+            return;
+        };
+        p.last_loud = Some(now);
+        p.loud.report(now);
+        if p.loud.reached(now) {
+            self.end_pause(PauseEndReason::Breakthrough, out);
         }
     }
 
@@ -227,11 +251,7 @@ impl Link {
             };
             undo_until = Some(self.now.saturating_add(window));
         }
-        self.watch.pause = Some(Pause {
-            until,
-            undo_until,
-            last_loud,
-        });
+        self.watch.pause = Some(Pause::new(until, undo_until, last_loud));
         emit(
             out,
             LinkEvent::PauseStarted {
@@ -253,11 +273,8 @@ impl Link {
         if until_ms <= self.now {
             return;
         }
-        self.watch.pause = Some(Pause {
-            until: until_ms,
-            undo_until: None,
-            last_loud: noise_seen.then_some(self.now),
-        });
+        let last_loud = noise_seen.then_some(self.now);
+        self.watch.pause = Some(Pause::new(until_ms, None, last_loud));
         emit(
             out,
             LinkEvent::PauseStarted {
@@ -290,6 +307,7 @@ impl Link {
         let open = self
             .watch
             .pause
+            .as_ref()
             .and_then(|p| p.undo_until)
             .is_some_and(|until| self.now <= until);
         if open {
@@ -304,7 +322,10 @@ impl Link {
             return;
         }
         emit(out, LinkEvent::PauseEnded { reason });
-        let soft = reason == PauseEndReason::Duration;
+        let soft = matches!(
+            reason,
+            PauseEndReason::Duration | PauseEndReason::Breakthrough
+        );
         self.restart_snoozed_noise_event(soft, out);
     }
 

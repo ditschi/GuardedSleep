@@ -95,3 +95,8 @@ pub const PAUSE_DEFAULT_MS: u64 = 600_000;
 pub const PAUSE_UNDO_MS: u64 = 8_000;
 /// The longer Undo window for a screen reader (the platform says so through `undo_extended`).
 pub const PAUSE_UNDO_A11Y_MS: u64 = 30_000;
+
+/// A pause breaks through (ends, soft alert follows) when this much loud time accumulated within
+/// the span (`rework-noise-alerting`, design D4).
+pub(super) const BREAKTHROUGH_LOUD_MS: u64 = 60_000;
+pub(super) const BREAKTHROUGH_SPAN_MS: u64 = 120_000;

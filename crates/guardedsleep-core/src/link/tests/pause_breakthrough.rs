@@ -4,10 +4,9 @@
 //! most `STILL_LOUD_MS` (a longer gap between bursts counts as quiet time).
 
 use super::alert_sequence::Run;
-use super::common::{at, clocked};
+use super::common::{at, clocked, quiet_heartbeat_message};
 use super::pause_end::{ended_within, paused_monitor};
 use crate::link::*;
-use crate::protocol::DataMessage;
 
 const REPORT_EVERY_MS: u64 = 5_000;
 /// The tick that follows a report may be the one that acts on it.
@@ -80,15 +79,7 @@ fn forty_s_of_noise_keeps_the_pause_and_starts_no_alert() {
 /// A heartbeat in which the baby reports quiet.
 fn quiet_heartbeat(r: &mut Run, t: u64) {
     r.advance_to(t);
-    let message = DataMessage::Heartbeat {
-        t: t as f64,
-        seq: 1,
-        battery: None,
-        rms: None,
-        loud: false,
-        active: false,
-    };
-    clocked(&mut r.l, at(t)).on_peer_message(message, &mut Vec::new());
+    clocked(&mut r.l, at(t)).on_peer_message(quiet_heartbeat_message(at(t)), &mut Vec::new());
 }
 
 #[test]
@@ -111,8 +102,9 @@ fn missing_reports_do_not_end_the_pause_through_quiet() {
 #[test]
 // spec: parent-alerts/link-loss-ends-the-pause-failure
 fn reaching_connection_level_1_ends_the_pause_and_the_status_applies() {
-    // The run is never verified, so the level reaches 1 after 20 s without a sign of life.
+    // A link that never connected reaches level 1 after 20 s without a sign of life.
     let mut r = paused_monitor();
+    r.connected = false;
     r.advance_to(25_000);
     assert_eq!(
         ended_within(&r, 20_000, 20_000 + ONE_TICK_MS),

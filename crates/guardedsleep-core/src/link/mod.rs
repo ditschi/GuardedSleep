@@ -50,6 +50,7 @@ mod inbound;
 mod input;
 mod levels;
 mod lifecycle;
+mod loud_accumulator;
 mod mailbox_update;
 mod message_keys;
 mod missed_events;

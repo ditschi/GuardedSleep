@@ -159,6 +159,7 @@ impl Link {
 
     /// Parent: a noise alert starts or continues a noise event; a probe alert only shows.
     fn on_peer_noise_alert(&mut self, rms: f64, probe: bool, out: &mut Vec<LinkAction>) {
+        self.watch.last_report = Some(self.now);
         let snoozed = !probe && self.snooze_active();
         let (event_id, continued) = if probe {
             let running = self.running_event_id();
@@ -186,6 +187,7 @@ impl Link {
             loud,
             active,
         } = hb;
+        self.watch.last_report = Some(self.now);
         if self.heartbeat_is_loud(rms, loud) {
             self.extend_event(out);
         }

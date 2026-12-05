@@ -136,6 +136,7 @@ fn the_pause_ends_without_an_alert_when_the_last_loud_report_is_14_s_old() {
 // spec: parent-alerts/pause-ends-after-2-minutes-of-quiet
 fn a_pause_from_an_event_ends_2_minutes_after_the_last_loud_report() {
     let mut r = Run::quiet(&[(NOW, NOW)]);
+    r.quiet_reports_every_10_s();
     r.noise_alert_at(at(0));
     r.input_at(at(0), start_pause());
     r.noise_alert_at(at(60_000));
@@ -162,6 +163,7 @@ fn a_pause_with_no_noise_ends_at_the_end_of_its_duration_without_an_alert() {
 // spec: parent-alerts/quiet-rule-waits-for-noise
 fn a_pause_on_the_monitor_ends_through_quiet_only_after_noise() {
     let mut r = paused_monitor();
+    r.quiet_reports_every_10_s();
     // Silent until 02:00: quiet alone does not end the pause.
     r.advance_to(125_000);
     assert_eq!(pause_ended(&r), vec![]);

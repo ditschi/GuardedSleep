@@ -36,6 +36,11 @@ pub(super) struct Run {
     /// Loud reports stop after this time (the noise has stopped).
     pub(super) loud_until: u64,
     loud_every: u64,
+    /// The link is verified: every tick is a sign of life, so the connection level stays 0. Set
+    /// it to false to let the level climb as it does on a link that never connected.
+    pub(super) connected: bool,
+    /// The baby also sends a quiet heartbeat this often (from the first interval on).
+    quiet_every: Option<u64>,
 }
 
 impl Run {
@@ -63,11 +68,17 @@ impl Run {
             next_tick: 0,
             loud_until: 0,
             loud_every: LOUD_EVERY_MS,
+            connected: true,
+            quiet_every: None,
         }
     }
 
     /// The baby's noise alert arrives at `now`.
     pub(super) fn noise_alert_at(&mut self, now: MonoMs) {
+        // The link clock never runs backwards: tick up to just before the report first.
+        if let Some(before) = now.as_millis().checked_sub(1) {
+            self.advance_to(before);
+        }
         let mut out = Vec::new();
         clocked(&mut self.l, now).on_peer_message(alert_message(now, false), &mut out);
         self.record(now.as_millis(), events(out));
@@ -89,10 +100,31 @@ impl Run {
         in_noise && now.is_multiple_of(self.loud_every)
     }
 
+    /// From now on the baby sends a quiet heartbeat every 10 s when no loud report is due.
+    pub(super) fn quiet_reports_every_10_s(&mut self) {
+        self.quiet_every = Some(10_000);
+    }
+
+    fn quiet_report_at(&self, now: u64) -> bool {
+        let due = self
+            .quiet_every
+            .is_some_and(|e| now > 0 && now.is_multiple_of(e));
+        due && !self.loud_report_at(now)
+    }
+
     /// Ticks every 500 ms up to `until_ms` (inclusive), with a loud report every 5 s.
     pub(super) fn advance_to(&mut self, until_ms: u64) {
         let mut now = self.next_tick;
         while now <= until_ms {
+            if self.connected {
+                self.l.outage.last_alive = Some(now);
+            }
+            if self.quiet_report_at(now) {
+                let mut out = Vec::new();
+                clocked(&mut self.l, at(now))
+                    .on_peer_message(quiet_heartbeat_message(at(now)), &mut out);
+                self.record(now, events(out));
+            }
             if self.loud_report_at(now) {
                 let mut out = Vec::new();
                 clocked(&mut self.l, at(now))

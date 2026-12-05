@@ -60,7 +60,7 @@ fn only_the_parent_snoozes_and_requests() {
             undo_extended: false,
         },
     );
-    assert_eq!(p.watch.pause.map(|p| p.until), Some(10_001));
+    assert_eq!(p.watch.pause.as_ref().map(|p| p.until), Some(10_001));
     p.handle(2, LinkInput::EndPause);
     assert!(p.watch.pause.is_none());
 }

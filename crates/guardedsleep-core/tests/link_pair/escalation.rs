@@ -68,10 +68,18 @@ fn listen_stop_and_snooze_acknowledge_the_event() {
             1 => w.input(PARENT, LinkInput::AcknowledgeNoise),
             _ => snooze_for(&mut w, 600_000),
         }
+        // A snooze ends after 60 s of loud time (breakthrough), so its case stays under that.
+        let loud_ms = if ack == 2 { 50_000 } else { 200_000 };
         assert_escalations(
             &mut w,
             m,
-            after(200_000, 0, &format!("acknowledgment kind {ack}")),
+            after(loud_ms, 0, &format!("acknowledgment kind {ack}")),
+        );
+        quiet(&mut w, 200_000 - loud_ms);
+        assert_eq!(
+            escalations(&w, m),
+            0,
+            "acknowledgment kind {ack}, then quiet"
         );
     }
 }
