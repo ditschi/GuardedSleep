@@ -10,14 +10,14 @@ Layer rules:
 
 ## 0. Prerequisites (planner)
 
-- [ ] 0.0 Owner answers the open questions 1 to 8 (design "Open questions") and the planner adds the matching scenarios before slices 1 to 3 start. Slices must not guess them. Verify: every "open (owner question N)" line of example-map.md is answered and rewritten as a confirmed example or a checked question.
+- [x] 0.0 Owner answers the open questions 1 to 8 (design "Owner decisions (2026-12-05)") and the planner adds the matching scenarios before slices 1 to 3 start. Slices must not guess them. Verify: every "open (owner question N)" line of example-map.md is answered and rewritten as a confirmed example or a checked question.
 
 - [x] 0.1 Run the Critical Reviewer, Technical Architect and Security Architect reviews on this change and answer every `CRITICAL`/`IMPORTANT` finding in design.md "Review history". Verify: answers recorded.
 - [ ] 0.2 Archive `redesign-calm-ui` and `add-connection-alarm-tone`, or rebase on their newest texts; the owner signed off the examples marked "round 3" on 2026-12-03. Verify: `openspec validate --all --strict --no-interactive`.
 
 ## 1. Slice: quiet until the first connection, with the chain (core)
 
-Scenarios: `link-supervision/baby-device-not-started`, `link-supervision/keep-trying-restarts-the-chain`, `link-supervision/doze-jump-in-the-chain`, `link-supervision/stale-prompt-after-connecting`, `link-supervision/connected-later`, `link-supervision/mum-loses-the-connection-after-connecting`, `link-supervision/short-outage`, `link-supervision/long-outage`, `link-supervision/grey-zone`.
+Scenarios: `link-supervision/baby-device-not-started`, `link-supervision/keep-trying-restarts-the-chain`, `link-supervision/urgent-tone-repeats-until-an-action`, `link-supervision/doze-jump-in-the-chain`, `link-supervision/stale-prompt-after-connecting`, `link-supervision/connected-later`, `link-supervision/mum-loses-the-connection-after-connecting`, `link-supervision/short-outage`, `link-supervision/long-outage`, `link-supervision/grey-zone`, `link-supervision/chime-after-a-loss`.
 
 - [ ] 1.1 Red: write core unit tests and `guardedsleep-sim` scenarios:
   - A never-verified link emits level 1 at 20 s and soft chain tones at 15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240 and 270 s, then the urgent tone and prompt at 300 s, and never level 2 or 3; `outage.max_level` stays 1.
@@ -26,7 +26,8 @@ Scenarios: `link-supervision/baby-device-not-started`, `link-supervision/keep-tr
   - `KeepTrying` and Stop after `connected_once` are ignored or end the session as before, never restart a chain.
   - `PersistConnected` comes before the `connected` state, and `ConnectedChime` follows it once, at the moment the pairing is proven and alive.
   - Vectors: resume with `connected_since_start` set escalates fully; resume with it unset is quiet and starts a new chain.
-  - Connecting at 7 minutes ends the chain.
+  - The prompt unanswered: the urgent tone repeats at 330 s, 360 s and 390 s, no soft tone.
+  - Connecting at 7 minutes ends the chain; a return after a loss emits one `ConnectedChime`.
   - After a first connection, the levels are unchanged.
   - The existing level tests stay green.
   - Verify: the planner confirms the failures.
@@ -35,7 +36,7 @@ Scenarios: `link-supervision/baby-device-not-started`, `link-supervision/keep-tr
 
 ## 1b. Slice: the three tone recipes (core)
 
-Scenarios: `connection-status/positive-tone-on-connection` (recipe part), `connection-status/urgent-tone-and-prompt-at-5-minutes` (recipe part).
+Scenarios: `connection-status/positive-tone-on-connection` (recipe part), `connection-status/urgent-tone-and-prompt-at-5-minutes` (recipe part), `connection-status/urgent-tone-ignores-the-tone-pair`.
 
 - [ ] 1b.1 Red: core unit tests next to the `add-connection-alarm-tone` recipe tests:
   - The urgent recipe differs from the soft recipe (pitch contour and rhythm) and from the level 3 alarm recipe, and meets the loudness floor.
@@ -60,14 +61,14 @@ Scenarios: `link-supervision/app-killed-in-the-night-failure-guard`, `link-super
 
 ## 3. Slice: feedback before the first connection and the chime (Android, then web)
 
-Scenarios: `connection-status/dad-forgot-the-baby-device`, `connection-status/urgent-tone-and-prompt-at-5-minutes`, `connection-status/keep-trying-restarts-the-chain`, `connection-status/stop-monitoring-from-the-prompt`, `connection-status/help-before-the-first-connection`, `connection-status/chain-ends-on-connect`, `connection-status/chain-ends-on-stop`, `connection-status/baby-device-started-later`, `connection-status/calm-start`, `connection-status/baby-device-never-plays-it`.
+Scenarios: `connection-status/dad-forgot-the-baby-device`, `connection-status/urgent-tone-and-prompt-at-5-minutes`, `connection-status/keep-trying-restarts-the-chain`, `connection-status/stop-monitoring-from-the-prompt`, `connection-status/help-before-the-first-connection`, `connection-status/chain-ends-on-connect`, `connection-status/chain-ends-on-stop`, `connection-status/baby-device-started-later`, `connection-status/calm-start`, `connection-status/baby-device-never-plays-it`, `connection-status/prompt-as-heads-up-and-card`, `connection-status/urgent-tone-repeats-until-an-action`, `connection-status/no-do-not-disturb-bypass`, `connection-status/vibration-with-the-urgent-tone-only`, `connection-status/keep-trying-keeps-the-orange-state`, `connection-status/all-clear-after-a-loss`, `connection-status/positive-tone-uses-the-soft-output`.
 
 - [ ] 3.1 Red: a DSL test.
   - Dad starts at 20:00:00 and the baby device never starts. Check:
     - a soft tone at 20:00:15 and the following slots up to 20:04:30;
     - the persistent notification from the first tone;
     - no level 2 or 3 alert, no alarm stream, no DND bypass.
-  - At 20:05:00 the urgent tone plays and the prompt shows "Keep trying" and "Stop monitoring" (placement per the owner's answer to question 2).
+  - At 20:05:00 the urgent tone plays and the prompt shows "Keep trying" and "Stop monitoring" as a heads-up notification and a monitor-screen card, repeating the urgent tone every 30 s until an action, with no DND bypass, one short vibration per urgent tone and none for soft tones.
   - "Keep trying" restarts the chain: soft tones at 20:05:35 and 20:05:50, the prompt again at 20:10:20. "Stop monitoring" ends the session and removes the notification.
   - When the baby device starts at 20:07, the notification goes away, the chain ends and the positive tone plays once.
   - A start with an already running baby device plays the positive tone with no warning before it.

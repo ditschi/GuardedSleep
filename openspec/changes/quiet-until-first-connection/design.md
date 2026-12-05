@@ -41,28 +41,31 @@ See proposal.md, Why. The examples are in example-map.md.
 
 The chain start `t0` is the run start, or the moment of the last `KeepTrying` command. Times are relative to `t0`:
 
-| From `t0` | Event                                 | Cadence                   |
-| --------- | ------------------------------------- | ------------------------- |
-| 15 s      | `ChainTone(Soft)`                     | every 15 s up to 120 s    |
-| 150 s     | `ChainTone(Soft)`                     | every 30 s up to 270 s    |
-| 300 s     | `ChainTone(Urgent)` and `ChainPrompt` | once (repeat: question 1) |
+| From `t0` | Event                                 | Cadence                                                |
+| --------- | ------------------------------------- | ------------------------------------------------------ |
+| 15 s      | `ChainTone(Soft)`                     | every 15 s up to 120 s                                 |
+| 150 s     | `ChainTone(Soft)`                     | every 30 s up to 270 s                                 |
+| 300 s     | `ChainTone(Urgent)` and `ChainPrompt` | `ChainTone(Urgent)` repeats every 30 s until an action |
 
 - Slot times are absolute offsets from `t0`, not "previous tone plus interval". After a time jump (Doze, 30 minutes) the core emits **one** catch-up event for the latest slot passed and schedules the next slot after now, never a burst.
-- `LinkCommand::KeepTrying` sets `t0 = now` and restarts the chain. It changes only the cadence clock: the transport attempt is not touched (the link already retries by itself), and the level 1 clock follows question 5.
+- `LinkCommand::KeepTrying` sets `t0 = now` and restarts the chain. It changes only the cadence clock: the transport attempt is not touched (the link already retries by itself), and the level 1 (orange) clock is not reset: the orange state and the ongoing notification stay.
 - `LinkCommand::Stop` (the user stop) ends the session as today; "Stop monitoring" in the prompt is that command. The core ignores both commands once `connected_once` holds, so a late tap on a stale prompt after the link connected is harmless.
 - A resumed run without the persisted flag (never connected, then process death) starts a new chain at the resume time, because the platform does not store `t0`. The chain restarts at 15 s, which is louder, not quieter.
-- The urgent tone is a new core recipe, distinct from the soft recipe in pitch contour and rhythm, with its own loudness floor test. It is **never** the level 3 alarm recipe and never on the alarm stream. The soft tone is the soft reminder of the tone pair chosen in `add-connection-alarm-tone`. Whether the urgent tone follows the chosen pair is question 6.
+- The urgent tone is a new core recipe, distinct from the soft recipe in pitch contour and rhythm, with its own loudness floor test. It is **never** the level 3 alarm recipe and never on the alarm stream. The soft tone is the soft reminder of the tone pair chosen in `add-connection-alarm-tone`; the urgent tone is fixed and does not follow the pair.
+- The prompt is unanswered at 300 s → `ChainTone(Urgent)` repeats at 330 s, 360 s, ... until `KeepTrying`, Stop or a connection; the soft tones do not resume.
 
 ### 3. Positive tone on connection (owner, 2026-12-05)
 
 - At the moment the core emits `PersistConnected` and then the `connected` state, it also emits `LinkEvent::ConnectedChime`. The platform plays the positive recipe once, after the sealed write has finished (together with "Connected"), so the tone and the status agree.
 - The recipe lives in the core: 3 rising notes, under 1 s, about 50 % of the soft tone's amplitude (persona research suggestion, to be confirmed by listening on a device). A unit test pins the duration, the rising order and the amplitude ratio.
-- It plays on every successful connection, also when no warning was ever audible (owner). Whether it also plays when the link returns after a loss in a session that connected before is question 4.
+- It plays on every successful connection, also when no warning was ever audible (owner). It also plays when the link returns after a loss in a session that connected before (the "all clear"). It uses the soft tone's output, with no Do Not Disturb bypass and no vibration.
 - It never plays on the baby device and never for "places full".
 
 ### 4. Feedback
 
-- The platform maps the soft chain tone to a normal-importance notification channel that does not bypass Do Not Disturb.
+- The platform maps the soft chain tone to a normal-importance notification channel that does not bypass Do Not Disturb. The urgent tone and the prompt use the same non-bypassing path.
+- The prompt is a heads-up notification with the actions "Keep trying" and "Stop monitoring", plus the same card on the monitor screen; no full-screen alert.
+- Vibration: none with soft tones, one short vibration with each urgent tone.
 - It posts the persistent notification at the first chain tone (15 s) and removes it on connect or stop.
 - **Web** (Technical round 3 I8): the flag lives in memory only and starts `false` at every page load (AGENTS.md §7.2). A reload stops monitoring as before, so a new start is a new run and quiet until it connects. The spec says so.
 - **Troubleshooter:** tapping the orange state opens it from level 1, as an exception to "Never give up while monitoring", which surfaces it from level 2 by itself. `baby-hub-five-parents` adds the join hint to it.
@@ -71,6 +74,13 @@ The chain start `t0` is the run start, or the moment of the last `KeepTrying` co
 
 - **Superseded timing (owner, 2026-12-02):** a quiet reminder at 60 s and then every 5 minutes, with a soft tone and a short vibration. Replaced on 2026-12-05 by the chain in decision 2: 5 minutes between reminders is too sparse for a parent who is waiting, and nothing asks the parent to decide. Kept as history.
 - **A pause button "I'm going to the baby device" with a fixed 2 minute pause (rejected by the owner, 2026-12-05):** pros, a walking parent gets quiet; cons, the pause either ends while the parent is still in the nursery and rings there, or it ends later and wakes the partner. The prompt offers only "Keep trying" and "Stop monitoring".
+- **Urgent tone once only, or soft tones after the prompt (owner, 2026-12-05):** the chain would end silently or fall back to the quiet tone.
+- **Full-screen prompt, or full-screen only with the screen on (owner, 2026-12-05):** too loud for a state that is never an alarm.
+- **Do Not Disturb bypass for the urgent tone (owner, 2026-12-05):** contradicts "never level 3".
+- **"Keep trying" resets the orange state and the notification (owner, 2026-12-05):** would hide how long the parent has not been monitoring.
+- **Urgent tone follows the chosen tone pair (owner, 2026-12-05):** the 5-minute tone would not be recognisable.
+- **Short vibration with every tone, or none at all (owner, 2026-12-05):** soft tones stay discreet; the urgent tone needs a second channel.
+- **Positive tone only on the first connection, or only after a level 2 alarm; positive tone on the alarm stream (owner, 2026-12-05):** the parent would miss the all clear after a loss, or the tone would bypass silent settings.
 - **One tone type for the whole chain:** the 5-minute moment would not stand out (owner chose a distinct urgent tone).
 - **The positive tone only after an audible warning:** the parent would not hear that a calm start worked (owner chose every connection).
 
@@ -85,25 +95,25 @@ The rule (suppression, the chain cadence) lives in the core. The platform holds 
 
 ## Risks / Trade-offs
 
-- [A parent starts, puts the device away, and the baby device never connects] → soft tones every 15 s, then every 30 s, the urgent tone and prompt at 5 minutes, plus a persistent notification; but no loud alarm. The owner accepted the quiet phase on 2026-12-02 after the analysis. What follows an unanswered prompt is question 1.
+- [A parent starts, puts the device away, and the baby device never connects] → soft tones every 15 s, then every 30 s, the urgent tone and prompt at 5 minutes, plus a persistent notification; but no loud alarm. The owner accepted the quiet phase on 2026-12-02 after the analysis. An unanswered prompt repeats the urgent tone every 30 s until an action, so the chain never ends silently.
 - [A jammer, a relay that drops messages or a baby app that crashed at the start keeps the first connection from ever forming] → the same quiet feedback without a time limit. Accepted risk (owner, 2026-12-03, after the Security review): the parent never saw "Connected", and the orange state plus notification say that it is not monitoring.
 - [The sealed write fails after all retries and the system then kills the app] → the resumed run is quiet while the baby device is unreachable: the one remaining way a parent connected tonight can go quiet. Accepted risk (owner, 2026-12-03, round 4): a failing write of the encrypted record means a broken device, and the log line records it.
 - [The chain wakes a partner in the same room] → the cadence thins after 2 minutes and the 5-minute prompt asks the parent to decide; the soft tone is the quiet one of the chosen pair. The owner chose this timing on 2026-12-05.
 - [Do Not Disturb silences the chain tones] → the notification and the orange state stay visible. The readiness check already warns when DND access is missing.
 - [Overlapping changes] → archive after `redesign-calm-ui` and `add-connection-alarm-tone`; `baby-hub-five-parents` builds on this change.
 
-## Open questions (owner, not decided)
+## Owner decisions (2026-12-05)
 
-Also listed as unchecked questions in example-map.md. The specs describe only what is confirmed; each answer adds or adjusts a scenario.
+The owner chose the recommended option (a) for all eight questions; the specs and examples describe them. The rejected options are under "Discarded alternatives".
 
-1. After 5 minutes with the prompt unanswered: does the urgent tone repeat (recommended: every 30 s until an action), stay a single one, or fall back to soft tones?
-2. Is the prompt a full-screen alert or a heads-up notification with the two actions (recommended: heads-up notification with the actions, plus the same card on the monitor screen)?
-3. Does the urgent tone or prompt bypass Do Not Disturb (recommended: no, consistent with "never level 3")?
-4. Does the positive tone also play when the link returns after a loss in a session that connected before (recommended: yes, short and half volume, as the "all clear")?
-5. What does "Keep trying" do to the orange state and the persistent notification (recommended: both stay, the orange clock is not reset)?
-6. Is the urgent tone fixed, or does it follow the connection alarm tone pair from settings (recommended: fixed, so the 5-minute tone is always recognisable)?
-7. Does a soft chain tone come with a short vibration (recommended: no vibration for soft tones, a short vibration with the urgent tone)?
-8. Does the positive tone respect silent mode and the output choice (recommended: same output as the soft tone, no Do Not Disturb bypass)?
+1. After 5 minutes with the prompt unanswered, the urgent tone repeats every 30 s until an action.
+2. The prompt is a heads-up notification with the two actions plus the same card on the monitor screen.
+3. Neither the urgent tone nor the prompt bypasses Do Not Disturb.
+4. The positive tone also plays when the link returns after a loss in a session that connected before (the "all clear").
+5. "Keep trying" keeps the orange state and the ongoing notification; the orange clock is not reset; only the tone chain restarts.
+6. The urgent tone is fixed and does not follow the chosen alarm tone pair.
+7. No vibration with soft tones; one short vibration with the urgent tone.
+8. The positive tone uses the soft tone's output, with no Do Not Disturb bypass.
 
 ## Review history
 
@@ -111,10 +121,10 @@ Also listed as unchecked questions in example-map.md. The specs describe only wh
 
 | Finding                                                                                                                                    | Resolution                                                                                                                                          |
 | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| IMPORTANT: a prompt with no repeat and no follow-up silently ends the audible chain, back to the unbounded quiet phase                     | Open question 1 (recommended: repeat every 30 s); named in Risks. Until answered, the spec requires only the single urgent tone                     |
+| IMPORTANT: a prompt with no repeat and no follow-up silently ends the audible chain, back to the unbounded quiet phase                     | Owner chose a repeat every 30 s until an action (decision 1); named in Risks                                                                        |
 | IMPORTANT: the pre-connection soft tone sounds like the level 2 soft tone of a lost link, so "never connected" and "lost" are alike by ear | Colour and wording differ (orange "Not connected yet", red for a loss); the urgent tone is a distinct recipe, never the alarm recipe (§2). Accepted |
 | IMPORTANT: "Keep trying" could be read as a transport action, or let a parent loop forever                                                 | It resets only the cadence clock (§2); a parent who taps it every 5 minutes still hears the chain, never silence                                    |
-| IMPORTANT: a positive tone on every connection may wake a partner on a flaky link                                                          | Owner chose every connection; short, rising, half volume, pinned by a unit test (§3); reconnect after loss is question 4                            |
+| IMPORTANT: a positive tone on every connection may wake a partner on a flaky link                                                          | Owner chose every connection; short, rising, half volume, pinned by a unit test (§3); the owner also chose it after a loss (decision 4)             |
 | MINOR: time jumps (Doze, kill) with a 15 s grid                                                                                            | Absolute slots, one catch-up event, no burst (§2); a resumed quiet run restarts the chain                                                           |
 | MINOR: stale prompt after the link connected                                                                                               | Commands are ignored once `connected_once` holds (§2)                                                                                               |
 | MINOR: web parity                                                                                                                          | The web plays the same recipes through `AlertPlayer`; the prompt is a card on the monitor screen                                                    |

@@ -24,7 +24,7 @@ While not connected, the core SHALL emit an escalation level from `now − last_
 #### Scenario: Baby device not started
 
 - **WHEN** dad starts monitoring at 20:00:00 and the baby device is not started
-- **THEN** the core emits level 1 at 20:00:20, soft chain tones at 20:00:15, 20:00:30, 20:00:45, 20:01:00, 20:01:15, 20:01:30, 20:01:45 and 20:02:00, then at 20:02:30, 20:03:00, 20:03:30, 20:04:00 and 20:04:30, the urgent tone with the prompt at 20:05:00, and never level 2 or 3
+- **THEN** the core emits level 1 at 20:00:20, soft chain tones at 20:00:15, 20:00:30, 20:00:45, 20:01:00, 20:01:15, 20:01:30, 20:01:45 and 20:02:00, then at 20:02:30, 20:03:00, 20:03:30, 20:04:00 and 20:04:30, the urgent tone with the prompt at 20:05:00 and the urgent tone at 20:05:30, and never level 2 or 3
 
 #### Scenario: Connected later
 
@@ -40,12 +40,17 @@ While not connected, the core SHALL emit an escalation level from `now − last_
 
 ### Requirement: Not-connected chain
 
-Before the link has been connected once since monitoring started, the core SHALL emit, without raising the level, soft tones every 15 s from 15 s to 120 s and every 30 s from 150 s to 270 s, and at 300 s an urgent tone with a prompt, measured from the run start or the last "Keep trying". A time jump SHALL yield one catch-up event, not a burst. "Keep trying" SHALL restart the chain and SHALL NOT touch the transport.
+Before the link has been connected once since monitoring started, the core SHALL emit, without raising the level, soft tones every 15 s from 15 s to 120 s and every 30 s from 150 s to 270 s, and at 300 s an urgent tone with a prompt, and then the urgent tone every 30 s until an action or a connection, measured from the run start or the last "Keep trying". A time jump SHALL yield one catch-up event, not a burst. "Keep trying" SHALL restart the chain and SHALL NOT touch the transport.
 
 #### Scenario: Keep trying restarts the chain
 
 - **WHEN** the prompt is shown at 20:05:00 and the user taps "Keep trying" at 20:05:20
 - **THEN** the core emits soft chain tones at 20:05:35 and 20:05:50 and the urgent tone with the prompt at 20:10:20, and the transport attempt is unchanged
+
+#### Scenario: Urgent tone repeats until an action
+
+- **WHEN** the prompt of 20:05:00 stays unanswered
+- **THEN** the core emits the urgent tone at 20:05:30, 20:06:00 and 20:06:30 and no soft tone, until "Keep trying", Stop or a connection
 
 #### Scenario: Doze jump in the chain
 
@@ -65,6 +70,11 @@ When the link becomes connected, the core SHALL emit one connected-chime event a
 
 - **WHEN** the link is proven and alive at 20:07
 - **THEN** the core emits the persist-connected action, then the connected state and the connected-chime event, once
+
+#### Scenario: Chime after a loss
+
+- **WHEN** the link connected at 21:00, is lost at 23:00 and is proven and alive again at 23:00:40
+- **THEN** the core emits the connected state and one connected-chime event
 
 ### Requirement: Connected since this start survives a restart
 

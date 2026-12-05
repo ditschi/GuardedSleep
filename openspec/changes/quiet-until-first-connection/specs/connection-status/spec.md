@@ -4,7 +4,7 @@
 
 ### Requirement: Feedback before the first connection
 
-Before the first connection of a run, the parent SHALL show orange "Not connected yet" from level 1, play the core's not-connected chain (soft tones, then an urgent tone and the prompt "Time to act now, or end monitoring" at 5 minutes) and keep the notification "Not monitoring: no connection to the baby device". The prompt SHALL offer "Keep trying", which restarts the chain, and "Stop monitoring". It SHALL NOT show a level 2 or 3 alert, play the loud alarm or bypass Do Not Disturb.
+Before the first connection of a run, the parent SHALL show orange "Not connected yet" from level 1, play the core's not-connected chain and keep the notification "Not monitoring: no connection to the baby device". It SHALL NOT show a level 2 or 3 alert, play the loud alarm or bypass Do Not Disturb.
 
 #### Scenario: Dad forgot the baby device
 
@@ -41,9 +41,51 @@ Before the first connection of a run, the parent SHALL show orange "Not connecte
 - **WHEN** dad stops monitoring at 20:09 before any connection
 - **THEN** the tones end and the notification is removed
 
+### Requirement: Prompt at 5 minutes
+
+At 5 minutes without a connection, the parent SHALL show the prompt "Time to act now, or end monitoring" with the actions "Keep trying" and "Stop monitoring", as a heads-up notification plus the same card on the monitor screen, not as a full-screen alert.
+
+#### Scenario: Prompt as heads-up and card
+
+- **WHEN** the prompt is shown at 20:05:00 while the screen is off
+- **THEN** it appears as a heads-up notification with "Keep trying" and "Stop monitoring" and as the same card on the monitor screen, and no full-screen alert opens
+
+#### Scenario: No Do Not Disturb bypass
+
+- **WHEN** Do Not Disturb is on at 20:05:00 with no connection
+- **THEN** neither the urgent tone nor the prompt bypasses it, and the orange state, the notification and the card stay visible
+
+### Requirement: Urgent tone
+
+While the prompt is unanswered, the urgent tone SHALL repeat every 30 s and the soft tones SHALL NOT resume. The urgent tone SHALL be one fixed tone, whatever connection alarm tone pair is chosen. Each urgent tone SHALL come with one short vibration and soft tones with none.
+
+#### Scenario: Urgent tone repeats until an action
+
+- **WHEN** the prompt stays unanswered after 20:05:00
+- **THEN** the urgent tone plays again at 20:05:30, 20:06:00 and 20:06:30 and no soft tone plays, until the user taps an action or the link connects
+
+#### Scenario: Urgent tone ignores the tone pair
+
+- **WHEN** dad chose any connection alarm tone pair in settings and no connection exists at 20:05:00
+- **THEN** the urgent tone is the same fixed tone for every pair
+
+#### Scenario: Vibration with the urgent tone only
+
+- **WHEN** no connection exists from 20:00:00 to 20:05:30
+- **THEN** the soft tones at 20:00:15 to 20:04:30 come with no vibration, and the urgent tones at 20:05:00 and 20:05:30 each come with one short vibration
+
+### Requirement: Keep trying keeps the state
+
+"Keep trying" SHALL keep the orange state and the notification and SHALL NOT reset the orange clock; only the tone chain restarts.
+
+#### Scenario: Keep trying keeps the orange state
+
+- **WHEN** dad taps "Keep trying" at 20:05:20 after a start at 20:00:00 with no connection
+- **THEN** the monitor stays orange "Not connected yet" with its clock still counting from 20:00:20, the notification stays, and only the tone chain restarts
+
 ### Requirement: Positive tone on connection
 
-When the link becomes connected, the parent SHALL play one short positive tone from the core's recipe (three rising notes, under 1 second, at about half the volume of the soft tone) together with "Connected", on every connection of a run including the first, also when no warning has sounded. The baby device SHALL NOT play it.
+When the link becomes connected, the parent SHALL play one short positive tone from the core's recipe (three rising notes, under 1 second, at about half the volume of the soft tone) together with "Connected", on every connection of a run including the first and every return after a loss, also when no warning has sounded. It SHALL use the soft tone's output, with no Do Not Disturb bypass, no alarm stream and no vibration. The baby device SHALL NOT play it.
 
 #### Scenario: Baby device started later
 
@@ -54,6 +96,16 @@ When the link becomes connected, the parent SHALL play one short positive tone f
 
 - **WHEN** dad starts monitoring at 20:00:00 and the link connects at 20:00:03
 - **THEN** the positive tone plays although no warning sounded
+
+#### Scenario: All clear after a loss
+
+- **WHEN** mum's link connected at 21:00, is lost at 23:00 and returns at 23:00:40
+- **THEN** the monitor shows "Connected" again and the positive tone plays once
+
+#### Scenario: Positive tone uses the soft output
+
+- **WHEN** the positive tone plays with Do Not Disturb on
+- **THEN** it plays on the soft tone's output, not on the alarm stream, does not bypass Do Not Disturb and comes with no vibration
 
 #### Scenario: Baby device never plays it
 
