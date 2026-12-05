@@ -10,11 +10,11 @@ publish.workspace = true
 [lib]
 name = "guardedsleep_sound"
 crate-type = ["lib", "cdylib"]
-# The lib is named like the core crate it wraps (the .so name), so rustdoc finds two candidates.
-doctest = false
+# The lib shares its name with the crate it wraps (the .so name), so the dependency is renamed to
+# `sound` below; otherwise rustdoc (`cargo test --doc`) sees two `guardedsleep_sound` candidates.
 
 [dependencies]
-guardedsleep-sound = { path = "../guardedsleep-sound" }
+sound = { package = "guardedsleep-sound", path = "../guardedsleep-sound" }
 uniffi = { version = "=0.32.2" }
 
 [lints]

@@ -8,11 +8,11 @@
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use guardedsleep_sound::collector::Collector;
-use guardedsleep_sound::groups::{GROUPS, group_max, parse_labels, top_k};
-use guardedsleep_sound::head::Head;
-use guardedsleep_sound::model::{Model, ModelKind};
-use guardedsleep_sound::resample::resample;
+use sound::collector::Collector;
+use sound::groups::{GROUPS, group_max, parse_labels, top_k};
+use sound::head::Head;
+use sound::model::{Model, ModelKind};
+use sound::resample::resample;
 
 // Kotlin package `uniffi.guardedsleep_sound`.
 uniffi::setup_scaffolding!("guardedsleep_sound");
@@ -135,7 +135,7 @@ fn pairs(names: impl IntoIterator<Item = (String, f32)>) -> Vec<LabelScore> {
 
 #[uniffi::export]
 impl SoundScorer {
-    /// `head_json` is the output of `sound-lab train` (see `guardedsleep_sound::head`).
+    /// `head_json` is the output of `sound-lab train` (see `sound::head`).
     #[uniffi::constructor]
     pub fn new(
         model_bytes: Vec<u8>,
