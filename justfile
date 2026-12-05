@@ -378,6 +378,8 @@ _build-android *gradle_tasks:
     scripts/core-build.sh android
     scripts/gradle.sh {{ gradle_tasks }} :app:assembleDebug :app:assembleRelease
     scripts/poc/release-check.sh
+    # spike-sound-classification D27: the dev classifier build must carry exactly the library, one model and labels.
+    [ "${GS_SOUND:-0}" != "1" ] || scripts/poc/debug-sound-check.sh
     scripts/poc/size-check.sh
 
 # Install the local debug APK on every connected phone (USB or Wi-Fi adb) and launch it. Options: --build, --no-launch; env GS_DEVICES, GS_APK (scripts/android-install.sh).
