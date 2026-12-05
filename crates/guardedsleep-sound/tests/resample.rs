@@ -169,8 +169,6 @@ fn nothing_to_do_gives_an_empty_result() {
 }
 
 #[test]
-#[ignore = "known bug: the phase table is indexed by `p * down % up`, not `p`, so ratios \
-            with `down % up != 1` (8k -> 12k, 44.1k -> 16k) sample at the wrong positions"]
 fn output_samples_sit_at_their_exact_times() {
     for (from_hz, to_hz) in [(8_000, 12_000), (44_100, 16_000), (48_000, 16_000)] {
         let out = resample(

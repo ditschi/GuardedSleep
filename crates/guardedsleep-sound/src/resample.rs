@@ -41,7 +41,9 @@ pub fn resample(samples: &[f32], from_hz: u32, to_hz: u32) -> Vec<f32> {
     // One normalised filter per output phase.
     let table: Vec<Vec<f64>> = (0..up)
         .map(|p| {
-            let frac = (p * down % up) as f64 / up as f64;
+            // Output n sits at n * down / up input samples; the table is looked up by its
+            // remainder `p = n * down % up`, so phase p is p / up of an input step.
+            let frac = p as f64 / up as f64;
             let mut h: Vec<f64> = (0..taps as i64)
                 .map(|k| {
                     let t = (k - half + 1) as f64 - frac;
