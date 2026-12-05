@@ -34,8 +34,15 @@ internal class ParentRunEffects(
         if (currentRun() != null) alerts.warningTone()
     }
 
+    // The user's gain scales the highest step; the lower steps are fixed fractions of it.
     override fun alertGain(pct: Int) {
-        currentRun()?.runner?.media { it.setPlaybackGainPct(pct) }
+        val gain = settingsRepo.flow.value.settings.alertGainPct * pct / 100
+        currentRun()?.runner?.media { it.setPlaybackGainPct(gain) }
+    }
+
+    override fun alertEnded() {
+        val gain = settingsRepo.flow.value.settings.alertGainPct
+        currentRun()?.runner?.media { it.setPlaybackGainPct(gain) }
     }
 }
 

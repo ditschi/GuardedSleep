@@ -107,6 +107,16 @@ class TonePlayer(
         voice.start(loop = false) { synchronized(this) { once.remove(voice) } }
     }
 
+    /** The 2000 ms warning tone of the alert sequence; the live audio follows it. */
+    @Synchronized
+    fun playWarning(tone: AlarmTone) {
+        stopDemo()
+        val samples = PcmSynth.renderWarning(tone.soft, rate)
+        val voice = voices.create(samples, rate) ?: return
+        once += voice
+        voice.start(loop = false) { synchronized(this) { once.remove(voice) } }
+    }
+
     /**
      * The level-3 alarm: loops until [stop]. A running alarm of another tone switches to [tone] at
      * the start of its next cycle.

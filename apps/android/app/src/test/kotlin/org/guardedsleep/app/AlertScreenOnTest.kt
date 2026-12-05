@@ -80,5 +80,6 @@ class AlertScreenOnTest {
             controller.parentFlow.value.copy(pause = PauseUi(untilWallMs = 1_000_000L))
         idle()
         assertFalse("cleared on pause", activity.screenOn())
+        assertTrue("the alert screen gives way to the monitor", activity.isFinishing)
     }
 }

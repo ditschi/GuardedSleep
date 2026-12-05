@@ -25,6 +25,7 @@ class AlertSequenceTest {
     fun theToneIsPlayedThenTheAudioStartsAtTheStepGain() {
         // spec: parent-alerts/tone-then-the-nursery
         event(LinkEvent.NoiseAlertStarted(1UL, false))
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false, 1UL, false), clock.now)
         event(LinkEvent.AlertChannelDue(1UL, AlertChannel.SOUND))
         event(LinkEvent.AlertToneDue(1UL, 0u))
         event(LinkEvent.AlertVolumeStep(1UL, 0u))
@@ -38,7 +39,27 @@ class AlertSequenceTest {
     }
 
     @Test
+    fun theChildsAudioStaysSilentThroughTheToneAndStartsAtStepZero() {
+        // spec: parent-alerts/tone-then-the-nursery
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false, 1UL, false), clock.now)
+        event(LinkEvent.AlertToneDue(1UL, 0u))
+        assertTrue("muted through the tone: ${effects.muted}", effects.muted.last())
+        event(LinkEvent.AlertVolumeStep(1UL, 0u))
+        assertEquals(false, effects.muted.last())
+        assertEquals("tone:0", effects.alertPlayed.first())
+    }
+
+    @Test
+    fun theGainReturnsToTheUsersGainWhenTheEventEnds() {
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false, 1UL, false), clock.now)
+        event(LinkEvent.AlertVolumeStep(1UL, 3u))
+        event(LinkEvent.NoiseEnded(1UL, 0UL, 120_000UL, false))
+        assertEquals(listOf("gain:80", "ended"), effects.alertPlayed)
+    }
+
+    @Test
     fun everyStepRaisesTheGainAndRepeatsTheTone() {
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false, 1UL, false), clock.now)
         event(LinkEvent.AlertToneDue(1UL, 1u))
         event(LinkEvent.AlertVolumeStep(1UL, 1u))
         event(LinkEvent.AlertToneDue(1UL, 2u))

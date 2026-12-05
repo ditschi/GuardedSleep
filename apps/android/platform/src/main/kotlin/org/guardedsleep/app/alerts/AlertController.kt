@@ -228,7 +228,7 @@ class AlertController(
             else if (plan.shortHaptic) haptics.play(HapticPattern.SHORT)
         }
 
-    override fun warningTone() = onMain { tones.playSoft(tone()) }
+    override fun warningTone() = onMain { tones.playWarning(tone()) }
 
     override fun noiseEnded() = onMain {
         wakeLock.release()

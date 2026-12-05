@@ -52,8 +52,14 @@ interface ParentEffects {
     /** The warning tone of the alert sequence is due (index 0 at the start, then every step). */
     fun alertTone(index: Int) = Unit
 
-    /** The live audio of the alert plays at [pct] percent gain (the core's step, mapped). */
+    /**
+     * The live audio of the alert starts or steps up: [pct] percent of the user's alert gain (the
+     * core's step, mapped).
+     */
     fun alertGain(pct: Int) = Unit
+
+    /** The alert ended or was paused: the playback gain returns to the user's alert gain. */
+    fun alertEnded() = Unit
 }
 
 /**
@@ -159,9 +165,7 @@ class ParentModel(
             onIgnored<LinkEvent.AlertChannelDue>()
             // The core decides when; the platform only plays (no timer here).
             on<LinkEvent.AlertToneDue> { e, _ -> effects.alertTone(e.index.toInt()) }
-            on<LinkEvent.AlertVolumeStep> { e, _ ->
-                effects.alertGain(AlertGain.pctForStep(e.index.toInt()))
-            }
+            on<LinkEvent.AlertVolumeStep> { e, _ -> onVolumeStep(e.index.toInt()) }
             on<LinkEvent.PauseStarted> { e, now -> onPauseStarted(e, now) }
             on<LinkEvent.PauseChanged> { e, now -> onPauseChanged(e, now) }
             on<LinkEvent.PauseEnded> { _, _ -> onPauseEnded() }
@@ -242,7 +246,15 @@ class ParentModel(
     /** Core clock end to wall clock, from the instant [now] on the same clock. */
     private fun wallOf(coreMs: Long, now: ElapsedMs): Long = clock.wallMs() + (coreMs - now.value)
 
+    /** The child's audio starts at step 0, right after the tone, and steps up from there. */
+    private fun onVolumeStep(index: Int) {
+        if (!eventActive || soundStopped) return
+        effects.alertGain(AlertGain.pctForStep(index))
+        effects.muteRemote(false)
+    }
+
     private fun onPauseStarted(e: LinkEvent.PauseStarted, now: ElapsedMs) {
+        effects.alertEnded()
         // The core stops the channels on a pause: the haptics, the screen and the wake lock end.
         sink.stopNoiseSound()
         val until = wallOf(e.untilMs.toLong(), now)
@@ -389,6 +401,7 @@ class ParentModel(
         val quietForMs = e.endedMs.toLong() - e.lastLoudMs.toLong()
         quiet.sinceWall = if (phase == LinkPhase.CONNECTED) clock.wallMs() - quietForMs else null
         clearNoiseEventFlags()
+        effects.alertEnded()
         sink.noiseEnded()
     }
 
@@ -523,7 +536,11 @@ class ParentModel(
 
     /** Mutes the received audio unless the plan plays it or the parent is listening. */
     private fun applyNoisePlayout(kind: NoiseKind, snoozed: Boolean) {
-        effects.muteRemote(!playsAudio(kind, snoozed) && listen == ListenMode.OFF)
+        // A new alert keeps the child's audio silent through the warning tone: the core's first
+        // volume step unmutes it (`parent-alerts` "Alert sequence"). A continued event has no tone
+        // and resumes at the step it had reached.
+        val waitsForTone = kind == NoiseKind.NEW && playsAudio(kind, snoozed)
+        effects.muteRemote((waitsForTone || !playsAudio(kind, snoozed)) && listen == ListenMode.OFF)
     }
 
     private fun clearNoiseEventFlags() {

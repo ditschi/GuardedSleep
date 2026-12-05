@@ -47,6 +47,9 @@ class AlertActivity : ComponentActivity() {
         lifecycleScope.launch {
             controller.parent.collect {
                 setKeepScreenOn(kind != AlertIntents.KIND_NOISE || it.alertRunning())
+                // A pause from the notification gives the alert screen way to the monitor
+                // (`parent-alerts` "Pause", "Pause from the alert screen").
+                if (kind == AlertIntents.KIND_NOISE && it.pause != null) finish()
             }
         }
         setContent {

@@ -68,6 +68,8 @@ class RecordingEffects : ParentEffects {
         data class AlertTone(val index: Int) : Effect
 
         data class AlertGain(val pct: Int) : Effect
+
+        data object AlertEnded : Effect
     }
 
     private val log = mutableListOf<Effect>()
@@ -78,6 +80,7 @@ class RecordingEffects : ParentEffects {
             when (it) {
                 is Effect.AlertTone -> "tone:${it.index}"
                 is Effect.AlertGain -> "gain:${it.pct}"
+                Effect.AlertEnded -> "ended"
                 else -> null
             }
         }
@@ -116,6 +119,10 @@ class RecordingEffects : ParentEffects {
 
     override fun alertGain(pct: Int) {
         log += Effect.AlertGain(pct)
+    }
+
+    override fun alertEnded() {
+        log += Effect.AlertEnded
     }
 }
 

@@ -96,6 +96,19 @@ class AlarmToneTest {
     }
 
     @Test
+    fun theWarningToneLastsExactly2000MsAndSoundsForEveryTone() {
+        // spec: parent-alerts/tone-then-the-nursery
+        for (tone in alarmTones()) {
+            val voices = FakeVoices()
+            TonePlayer(rate, voices).playWarning(tone)
+            val samples = voices.made.single().samples
+            assertEquals(tone.id, 2 * rate, samples.size)
+            assertTrue(tone.id, samples.any { it.toInt() != 0 })
+            assertFalse(tone.id, voices.made.single().loop)
+        }
+    }
+
+    @Test
     fun theReducedGainScalesTheSamples() {
         val tone = resolveAlarmTone("beacon")
         val full = PcmSynth.render(tone.alarm, rate)

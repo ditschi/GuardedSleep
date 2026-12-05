@@ -31,4 +31,26 @@ object PcmSynth {
             (sum * env * Short.MAX_VALUE).toInt().coerceIn(-32768, 32767).toShort()
         }
     }
+
+    /**
+     * The warning tone: [segments] repeated with a short gap while a whole repeat fits, then silence,
+     * so the samples last exactly [WARNING_TONE_MS] (`parent-alerts` "Alert sequence").
+     */
+    fun renderWarning(segments: List<ToneSegment>, sampleRate: Int): ShortArray {
+        val total = sampleRate * WARNING_TONE_MS / 1000
+        val one = render(segments, sampleRate) + ShortArray(sampleRate * REPEAT_GAP_MS / 1000)
+        val out = ShortArray(total)
+        if (one.isEmpty()) return out
+        var at = 0
+        while (at + one.size - REPEAT_GAP_MS * sampleRate / 1000 <= total) {
+            one.copyInto(out, at, 0, minOf(one.size, total - at))
+            at += one.size
+        }
+        return out
+    }
+
+    /** The core's `ALERT_TONE_MS`: the child's audio starts right after it. */
+    const val WARNING_TONE_MS = 2_000
+
+    private const val REPEAT_GAP_MS = 150
 }

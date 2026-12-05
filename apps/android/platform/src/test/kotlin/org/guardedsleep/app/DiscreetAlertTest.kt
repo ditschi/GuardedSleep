@@ -87,6 +87,9 @@ class DiscreetAlertTest {
         discreet = false
         connect()
         noise()
+        // The audio waits for the warning tone; the core's first volume step starts it.
+        assertEquals(true, effects.muted.last())
+        model.onEvent(LinkEvent.AlertVolumeStep(1UL, 0u), clock.now)
         assertEquals(false, effects.muted.last())
         assertTrue(model.setListen(ListenMode.ON, clock.now))
         assertTrue(model.setListen(ListenMode.OFF, clock.now))
