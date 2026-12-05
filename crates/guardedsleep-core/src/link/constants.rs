@@ -21,6 +21,10 @@ pub(super) const MIN_NOISE_ESCALATION_MS: u64 = 1_000;
 pub(super) const QUIET_RATE_MS: u64 = 10_000;
 pub(super) const MIC_SILENT_MS: u64 = 30_000;
 pub(super) const PROBE_TONE_MS: u64 = 2_000;
+/// Every delay and volume step interval of a test alert shrinks to this (`rework-noise-alerting`,
+/// requirement "Test alert"). Red stub: nothing reads it until task 5.5 green.
+#[allow(dead_code)] // the compression lands with 5.5 green
+pub(super) const TEST_COMPRESS_MS: u64 = 3_000;
 pub(super) const MEDIA_BLOCKED_AFTER: u32 = 3;
 pub(super) const FIRST_PAIRING_MISMATCHES: u32 = 2;
 pub(super) const ALERT_LOG_CAP: usize = 128;
