@@ -69,8 +69,8 @@ class DevSound(
     @Volatile private var ring: Ring? = null
     @Volatile private var classify = false
     @Volatile private var keepAudio = false
-    /** Since when the link to the parent has been connected; null while it is not. */
-    @Volatile private var verifiedSince: ElapsedMs? = null
+    /** When the core sent a noise event, recent ones only; guarded by [gateLock]. */
+    private val noticeTimes = ArrayDeque<ElapsedMs>()
     @Volatile private var exportedAtMs: Long? = null
 
     // Core thread only, under gateLock.
@@ -227,13 +227,13 @@ class DevSound(
         }
     }
 
-    override fun onLinkVerified(verified: Boolean) {
-        if (!verified) verifiedSince = null
-        else if (verifiedSince == null) verifiedSince = ElapsedMs(clock.elapsedMs())
+    override fun onNoiseEventSent(at: ElapsedMs) {
+        synchronized(gateLock) {
+            noticeTimes.addLast(at)
+            // A period is at most 30 s and is closed within seconds; older notices cannot matter.
+            while (at - noticeTimes.first() > NOTICE_KEEP_MS) noticeTimes.removeFirst()
+        }
     }
-
-    // Stub until the core notice is wired in (task 11).
-    override fun onNoiseEventSent(at: ElapsedMs) = Unit
 
     override fun onNoisePaused(paused: Boolean, at: ElapsedMs) {
         synchronized(gateLock) { guarded { engine?.pause(paused, at) } }
@@ -261,8 +261,8 @@ class DevSound(
             Capture(
                 gate = gate,
                 keepAudio = keepAudio,
-                // D9: the noise event was sent if the link was up when the gate could first fire.
-                noiseEventSent = verifiedSince?.let { it <= p.stretchStart + gate.holdMs } == true,
+                // D48: sent iff the core's notice fell inside the period (caller holds gateLock).
+                noiseEventSent = noticeTimes.any { it >= p.stretchStart && it <= p.end },
             )
         val cut = cutOf(p, at)
         val startWall = clock.wallMs() - (at - p.stretchStart)
@@ -404,6 +404,9 @@ class DevSound(
 
     private companion object {
         const val MAX_RATE = 48_000
+
+        /** How long a notice time is kept, well beyond a 30 s period plus its closing delay. */
+        const val NOTICE_KEEP_MS = 120_000L
 
         /** Longest hold (15 s) + 2 s lead + 30 s snippet + 3 s slack, at the highest rate. */
         const val CAPACITY = MAX_RATE * 50

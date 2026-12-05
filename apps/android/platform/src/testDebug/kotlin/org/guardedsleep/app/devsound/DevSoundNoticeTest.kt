@@ -40,8 +40,8 @@ class DevSoundNoticeTest {
 
     // spec: sound-classification/noise-event-sent-comes-from-the-core-notice
     @Test
-    fun noNoticeMeansNotSentEvenWithAVerifiedLink() {
-        // The rig reports the link as verified from the start; only a notice counts.
+    fun noNoticeMeansNotSent() {
+        // Without a notice the entry says not sent, whatever the link did.
         assertFalse(sent { })
     }
 

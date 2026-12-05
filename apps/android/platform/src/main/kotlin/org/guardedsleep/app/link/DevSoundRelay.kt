@@ -6,7 +6,6 @@ import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.Role
 import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkEvent
-import uniffi.guardedsleep_core.LinkState
 
 /**
  * The only place the link code talks to the dev-only sound collector
@@ -26,14 +25,13 @@ internal class DevSoundRelay(private val hook: DevSoundHook?) {
         }
     }
 
-    fun linkState(state: LinkState) = call { it.onLinkVerified(state == LinkState.CONNECTED) }
-
     fun micLevel(rms: Double, at: ElapsedMs) = call { it.onMicLevel(rms, at) }
 
     fun event(event: LinkEvent, at: ElapsedMs) {
         when (event) {
             is LinkEvent.NoiseGateChanged ->
                 call { it.onNoiseSettings(GateParams(event.threshold, event.holdMs.toLong())) }
+            is LinkEvent.NoiseAlertSent -> call { it.onNoiseEventSent(at) }
             is LinkEvent.NoisePaused -> call { it.onNoisePaused(event.paused, at) }
             else -> Unit
         }

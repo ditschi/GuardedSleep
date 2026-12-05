@@ -187,7 +187,11 @@ class DevSoundCollectTest {
         val r = rig()
         r.classify()
         r.keepAudio()
-        r.nightWithOneCry()
+        r.period(8.1, 27.0)
+        r.feed(12.0, loud = false)
+        r.dev.onNoiseEventSent(r.clock.now)
+        r.feed(13.0, loud = true)
+        r.feed(6.0, loud = false)
         val e = r.store.readAll().single().entry
         val keys = e.keys().asSequence().toSet()
         assertEquals(

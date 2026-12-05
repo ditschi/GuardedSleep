@@ -56,7 +56,6 @@ internal class RunListener(
     override fun onStatus(status: LinkStatus, at: ElapsedMs) {
         if (!host.isCurrent(r)) return
         if (isParent) host.parentModel.onStatus(status, at) else host.babyModel.onStatus(status, at)
-        if (!isParent) host.devSound.linkState(status.state)
         onPairingStatus(status)
         if (r.ackStopPending) resolveAckStop(status)
         if (shouldAutoListen(status)) {

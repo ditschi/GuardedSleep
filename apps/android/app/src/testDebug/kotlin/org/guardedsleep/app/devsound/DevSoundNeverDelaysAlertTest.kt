@@ -197,7 +197,7 @@ class DevSoundNeverDelaysAlertTest {
 
         override fun onNoisePaused(paused: Boolean, at: ElapsedMs) = error("paused")
 
-        override fun onLinkVerified(verified: Boolean) = error("verified")
+        override fun onNoiseEventSent(at: ElapsedMs) = error("sent")
 
         override fun onMonitoringStart() = error("start")
 

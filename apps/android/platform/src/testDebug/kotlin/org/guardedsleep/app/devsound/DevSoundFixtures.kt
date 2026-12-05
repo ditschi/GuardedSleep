@@ -119,7 +119,6 @@ class DevSoundRig(
 
     init {
         dev.onNoiseSettings(GateParams(threshold = 0.1, holdMs = 5_000L))
-        dev.onLinkVerified(true)
     }
 
     fun classify(on: Boolean = true) {
