@@ -89,3 +89,7 @@ const _: () =
 
 /// The delays a custom channel offers besides Off: Now, after 30 s, after 1 minute.
 pub const ALERT_DELAYS_MS: [u64; 3] = [0, 30_000, 60_000];
+
+/// The pause a tap starts (10 minutes) and how long its Undo is offered (8 s).
+pub const PAUSE_DEFAULT_MS: u64 = 600_000;
+pub const PAUSE_UNDO_MS: u64 = 8_000;

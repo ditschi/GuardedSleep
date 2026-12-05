@@ -7,6 +7,7 @@ use crate::link::constants::{
     ALERT_DELAYS_MS, ALERT_TONE_MS, FULL_VOLUME_BOUND_MS, VOLUME_STEP_MS, VOLUME_STEPS,
 };
 use crate::link::*;
+use crate::time::MonoMs;
 
 /// Loud reports come this often: well inside the 13 s "still loud" window.
 const LOUD_EVERY_MS: u64 = 5_000;
@@ -16,49 +17,67 @@ const AFTER_30: ChannelPlan = ChannelPlan {
     on: true,
     delay_ms: 30_000,
 };
-const AFTER_60: ChannelPlan = ChannelPlan {
+pub(super) const AFTER_60: ChannelPlan = ChannelPlan {
     on: true,
     delay_ms: 60_000,
 };
 
-const NOW: ChannelPlan = ChannelPlan {
+pub(super) const NOW: ChannelPlan = ChannelPlan {
     on: true,
     delay_ms: 0,
 };
 
 /// A parent with the given setting and one noise event that starts at 0 and stays loud. Times
 /// in `timeline` are the core clock of the input or tick that produced the event.
-struct Run {
-    l: Link,
-    timeline: Vec<(u64, LinkEvent)>,
+pub(super) struct Run {
+    pub(super) l: Link,
+    pub(super) timeline: Vec<(u64, LinkEvent)>,
     next_tick: u64,
     /// Loud reports stop after this time (the noise has stopped).
-    loud_until: u64,
+    pub(super) loud_until: u64,
     loud_every: u64,
 }
 
 impl Run {
-    fn new(vibration: ChannelPlan, sound: ChannelPlan) -> Run {
+    pub(super) fn new(vibration: ChannelPlan, sound: ChannelPlan) -> Run {
         Run::after_settings(&[(vibration, sound)])
     }
 
     /// The settings are sent in order before the noise event starts.
-    fn after_settings(settings: &[(ChannelPlan, ChannelPlan)]) -> Run {
+    pub(super) fn after_settings(settings: &[(ChannelPlan, ChannelPlan)]) -> Run {
+        let mut run = Run::quiet(settings);
+        run.loud_until = u64::MAX;
+        run.noise_alert_at(at(0));
+        run
+    }
+
+    /// The settings are sent in order; no noise yet and no loud reports until `noise_alert_at`.
+    pub(super) fn quiet(settings: &[(ChannelPlan, ChannelPlan)]) -> Run {
         let mut l = parent();
         for &(vibration, sound) in settings {
             l.handle(0, LinkInput::SetAlertSetting { vibration, sound });
         }
-        let mut run = Run {
+        Run {
             l,
             timeline: Vec::new(),
             next_tick: 0,
-            loud_until: u64::MAX,
+            loud_until: 0,
             loud_every: LOUD_EVERY_MS,
-        };
+        }
+    }
+
+    /// The baby's noise alert arrives at `now`.
+    pub(super) fn noise_alert_at(&mut self, now: MonoMs) {
         let mut out = Vec::new();
-        clocked(&mut run.l, at(0)).on_peer_message(alert_message(at(0), false), &mut out);
-        run.record(0, events(out));
-        run
+        clocked(&mut self.l, now).on_peer_message(alert_message(now, false), &mut out);
+        self.record(now.as_millis(), events(out));
+    }
+
+    /// Runs to `now`, then feeds `input` and records its events.
+    pub(super) fn input_at(&mut self, now: MonoMs, input: LinkInput) {
+        self.advance_to(now.as_millis());
+        let evs = events(self.l.handle(now.as_millis(), input));
+        self.record(now.as_millis(), evs);
     }
 
     fn record(&mut self, now: u64, evs: Vec<LinkEvent>) {
@@ -71,7 +90,7 @@ impl Run {
     }
 
     /// Ticks every 500 ms up to `until_ms` (inclusive), with a loud report every 5 s.
-    fn advance_to(&mut self, until_ms: u64) {
+    pub(super) fn advance_to(&mut self, until_ms: u64) {
         let mut now = self.next_tick;
         while now <= until_ms {
             if self.loud_report_at(now) {
@@ -96,7 +115,7 @@ impl Run {
     }
 
     /// The events of the alert only, for failure messages.
-    fn alert_events(&self) -> Vec<&(u64, LinkEvent)> {
+    pub(super) fn alert_events(&self) -> Vec<&(u64, LinkEvent)> {
         let alerty = |e: &LinkEvent| {
             matches!(
                 e,
@@ -109,21 +128,21 @@ impl Run {
         self.timeline.iter().filter(|(_, e)| alerty(e)).collect()
     }
 
-    fn steps(&self) -> Vec<(u64, u64)> {
+    pub(super) fn steps(&self) -> Vec<(u64, u64)> {
         self.times(|e| match e {
             LinkEvent::AlertVolumeStep { index, .. } => Some(u64::from(*index)),
             _ => None,
         })
     }
 
-    fn tones(&self) -> Vec<(u64, u64)> {
+    pub(super) fn tones(&self) -> Vec<(u64, u64)> {
         self.times(|e| match e {
             LinkEvent::AlertToneDue { index, .. } => Some(u64::from(*index)),
             _ => None,
         })
     }
 
-    fn channels_due(&self) -> Vec<(u64, AlertChannel)> {
+    pub(super) fn channels_due(&self) -> Vec<(u64, AlertChannel)> {
         self.timeline
             .iter()
             .filter_map(|(t, e)| match e {

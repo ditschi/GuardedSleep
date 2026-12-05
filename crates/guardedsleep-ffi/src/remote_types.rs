@@ -10,7 +10,7 @@ use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
     AlertChannel, AlertPreset, AlertSetting, ChannelPlan, LinkAction, LinkConfig, LinkEvent,
-    LinkInput, LinkState, LinkStatus,
+    LinkInput, LinkState, LinkStatus, PauseEndReason,
 };
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::pairing::ParentSecret;
@@ -40,6 +40,16 @@ pub enum AlertPreset {
     ScreenAndSound,
     VibrateOnly,
     ScreenOnly,
+}
+
+#[uniffi::remote(Enum)]
+pub enum PauseEndReason {
+    Quiet,
+    Duration,
+    Manual,
+    Undo,
+    Breakthrough,
+    LinkLoss,
 }
 
 #[uniffi::remote(Enum)]
@@ -406,6 +416,19 @@ pub enum LinkInput {
     SetSnooze {
         until_ms: Option<u64>,
     },
+    /// Parent: pause noise alerts for `duration_ms` from now (the alert or the monitor). It
+    /// acknowledges a running event.
+    StartPause {
+        duration_ms: u64,
+    },
+    /// Parent: the banner picks a new duration, counted from now.
+    ChangePause {
+        duration_ms: u64,
+    },
+    /// Parent: end the pause at once (banner "End").
+    EndPause,
+    /// Parent: undo a pause that started with no running event, within the undo window.
+    UndoPause,
     /// Parent: the delay after which a noise event nobody acknowledged raises `noise_escalated`;
     /// `None` (or a delay under 1 s) switches the timer off. The core does not know why the
     /// platform sets it. A delay set in the middle of an event counts from that moment.
@@ -603,6 +626,20 @@ pub enum LinkEvent {
     AlertVolumeStep {
         event_id: u64,
         index: u8,
+    },
+    /// Parent: noise alerts are paused until `until_ms`; `undo_until_ms` is set only when no
+    /// event was running (a pause from an alert has acknowledged it, so no Undo).
+    PauseStarted {
+        until_ms: u64,
+        undo_until_ms: Option<u64>,
+    },
+    /// Parent: the banner changed the duration; the pause now ends at `until_ms`.
+    PauseChanged {
+        until_ms: u64,
+    },
+    /// Parent: the pause is over.
+    PauseEnded {
+        reason: PauseEndReason,
     },
     PeerHeartbeat {
         seq: u64,

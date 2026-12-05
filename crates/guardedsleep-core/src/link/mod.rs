@@ -79,6 +79,7 @@ pub use alert_sequence::{AlertPreset, AlertSetting, AlertSettingError};
 pub use config::SEED_LEN;
 pub use constants::{
     ALERT_DELAYS_MS, MAX_HEARTBEAT_MS, MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS, MIN_NOISE_HOLD_MS,
+    PAUSE_DEFAULT_MS, PAUSE_UNDO_MS,
 };
 pub use event::LinkEvent;
 pub use message_keys::message_keys;
@@ -114,6 +115,19 @@ pub struct ChannelPlan {
 pub enum AlertChannel {
     Vibration,
     Sound,
+}
+
+/// Why a pause ended (`rework-noise-alerting`, design D5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum PauseEndReason {
+    Quiet,
+    Duration,
+    Manual,
+    Undo,
+    Breakthrough,
+    LinkLoss,
 }
 
 // What the platform feeds into the link.
@@ -217,6 +231,19 @@ pub enum LinkInput {
     SetSnooze {
         until_ms: Option<u64>,
     },
+    /// Parent: pause noise alerts for `duration_ms` from now (the alert or the monitor). It
+    /// acknowledges a running event.
+    StartPause {
+        duration_ms: u64,
+    },
+    /// Parent: the banner picks a new duration, counted from now.
+    ChangePause {
+        duration_ms: u64,
+    },
+    /// Parent: end the pause at once (banner "End").
+    EndPause,
+    /// Parent: undo a pause that started with no running event, within the undo window.
+    UndoPause,
     /// Parent: the delay after which a noise event nobody acknowledged raises `noise_escalated`;
     /// `None` (or a delay under 1 s) switches the timer off. The core does not know why the
     /// platform sets it. A delay set in the middle of an event counts from that moment.

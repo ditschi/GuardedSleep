@@ -11,6 +11,7 @@ mod mailboxes;
 mod noise_event_end;
 mod noise_event_guards;
 mod only_local;
+mod pause;
 mod redaction;
 mod roles;
 mod routing;
