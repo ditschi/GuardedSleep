@@ -29,10 +29,6 @@ export const ALARM_AFTER_MS = 60_000;
 export const MIN_HEARTBEAT_MS = 5_000;
 export const MAX_HEARTBEAT_MS = 15_000;
 
-/** A new noise within this time after an event ended continues it (alpha-ux-flows 3.7). */
-export const NOISE_EVENT_JOIN_MS = 120_000;
-/** The meter must stay below the threshold this long before the event counts as quiet. */
-export const NOISE_QUIET_AFTER_MS = 120_000;
 /** Locked listening stops by itself (alpha-ux-flows 3.8). */
 export const LISTEN_MAX_MS = 60 * 60_000;
 /** Without a `missed_events` summary the parent restarts "quiet since" at the reconnect. */

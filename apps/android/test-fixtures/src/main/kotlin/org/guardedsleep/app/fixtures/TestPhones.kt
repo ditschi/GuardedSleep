@@ -216,6 +216,10 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     val parentNoiseAlerts: Int
         get() = parentPhone.sink.noise.size
 
+    /** Noise alerts of the parent phone that started a new event (full alert). */
+    val parentFullNoiseAlerts: Int
+        get() = parentPhone.sink.fullNoiseAlerts
+
     /** Times the parent phone's alert sound was stopped. */
     val parentSoundStops: Int
         get() = parentPhone.sink.soundStopped
@@ -245,7 +249,10 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     }
 
     fun stopNoise() {
-        babyMedia.forEach { it.micRms = null }
+        // A real microphone keeps reporting the quiet room; with no frames the noise gate would
+        // stay
+        // loud and the core would never end the event.
+        babyMedia.forEach { it.micRms = QUIET_RMS }
         parentMedia.forEach { it.remoteRms = null }
         noiseRms = null
     }
@@ -329,6 +336,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         private const val SEEDED_PSK = 0x7365_6564L
         private const val PARENT_SEED = 0x7061_7265L
         private const val NOISE_RMS = 0.3
+        private const val QUIET_RMS = 0.002
         private const val OWN_BATTERY_PCT = 57
     }
 }

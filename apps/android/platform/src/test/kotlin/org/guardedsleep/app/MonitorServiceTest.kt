@@ -72,4 +72,24 @@ class MonitorServiceTest : LinkHarness() {
         val stop = Intent(app, MonitorService::class.java).setAction(MonitorService.ACTION_STOP)
         assertEquals(android.app.Service.START_NOT_STICKY, service.onStartCommand(stop, 0, 2))
     }
+
+    @Test
+    fun aRestartWithoutAnIntentResumesTheStoredPairingAndPostsTheNotificationAgain() {
+        // spec: parent-alerts/app-killed-by-the-system
+        val (_, before) = pair()
+        // The restarted process: a new controller over the same stored settings and pairing.
+        val restarted =
+            unit(
+                "restarted",
+                null,
+                UnitOptions(settings = before.settings, pairings = before.pairings),
+            )
+        serve(restarted)
+        val service = Robolectric.buildService(MonitorService::class.java).create().get()
+        val result = service.onStartCommand(null, 0, 1)
+        assertEquals(android.app.Service.START_STICKY, result)
+        await("the stored pairing resumed monitoring") { restarted.controller.app.value.monitoring }
+        val manager = app.getSystemService(NotificationManager::class.java)
+        assertEquals(1, manager.activeNotifications.count { it.id == StatusNotifier.ID_STATUS })
+    }
 }

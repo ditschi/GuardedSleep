@@ -1,8 +1,8 @@
 /**
  * The last minute of the parent's sound strip (`parent-alerts` "Monitor sound strip"): the live
  * level, sampled once per second, folded into 60 bars of one second each. Presentation only: no
- * alert decision reads it (the core and the noise tracker decide). The Android client has the
- * identical class (`LevelHistory.kt`) and the same test cases.
+ * alert decision reads it (the core decides). The Android client has the identical class
+ * (`LevelHistory.kt`) and the same test cases.
  */
 interface Sample {
   atMs: number;

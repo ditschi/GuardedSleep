@@ -74,12 +74,13 @@ class ParentModel(
     private val talk = TalkTracker()
     private val silenceRequest = SilenceRequestState()
 
-    private val tracker = NoiseTracker()
+    /** A noise event runs: set by every non-probe alert, cleared by the core's `NoiseEnded`. */
+    private var eventActive = false
     private var noiseSinceWall: Long? = null
     private var noiseLastWall: Long? = null
     /**
      * Elapsed time until which a test alert shows. A test is not a noise event: it never enters the
-     * tracker, `lastSound` or the event times (`parent-alerts` "Test alert").
+     * event flag, `lastSound` or the event times (`parent-alerts` "Test alert").
      */
     private var testUntilElapsed: ElapsedMs? = null
     private var remoteLevel = 0.0
@@ -119,6 +120,7 @@ class ParentModel(
             on<LinkEvent.Hint> { e, _ -> onHint(e) }
             on<LinkEvent.NoiseAlert> { e, now -> onNoise(e, now) }
             on<LinkEvent.NoiseEscalated> { e, _ -> onEscalated(e.afterMs.toLong()) }
+            on<LinkEvent.NoiseEnded> { e, _ -> onNoiseEnded(e) }
             on<LinkEvent.PeerHeartbeat> { e, now -> onHeartbeat(e, now) }
             on<LinkEvent.ListenChanged> { e, now -> onListenChanged(e.enabled, now) }
             on<LinkEvent.NoisePaused> { e, _ -> talk.noisePaused = e.paused }
@@ -155,7 +157,7 @@ class ParentModel(
         roomActiveSinceWall = null
         everConnected = false
         peerAbsentSince = null
-        tracker.reset()
+        eventActive = false
         noiseSinceWall = null
         noiseLastWall = null
         testUntilElapsed = null
@@ -292,10 +294,9 @@ class ParentModel(
     fun onRemoteLevel(rms: Double, now: ElapsedMs) {
         remoteLevel = maxOf(rms, remoteLevel * DECAY)
         remoteAt = now
-        tracker.onLevel(now, rms, threshold())
         if (rms >= threshold()) {
             lastLoudLevelAt = now
-            if (tracker.active) noiseLastWall = clock.wallMs()
+            if (eventActive) noiseLastWall = clock.wallMs()
         }
         publish(now)
     }
@@ -324,7 +325,6 @@ class ParentModel(
     @Synchronized
     fun onTick(now: ElapsedMs) {
         if (now - remoteAt > STALE_AUDIO_MS) remoteLevel *= DECAY
-        endNoiseEventIfQuiet(now)
         endTestIfDue(now)
         quiet.endAwaitingIfDue(now)
         talk.tick(now)
@@ -334,11 +334,11 @@ class ParentModel(
         publish(now)
     }
 
-    private fun endNoiseEventIfQuiet(now: ElapsedMs) {
-        if (!tracker.tick(now)) return
-        val wall = clock.wallMs()
-        quiet.sinceWall =
-            if (phase == LinkPhase.CONNECTED) wall - (now - tracker.lastLoudElapsedMs) else null
+    /** The core ended the event: quiet counts from its last loud report, on the core's clock. */
+    private fun onNoiseEnded(e: LinkEvent.NoiseEnded) {
+        eventActive = false
+        val quietForMs = e.endedMs.toLong() - e.lastLoudMs.toLong()
+        quiet.sinceWall = if (phase == LinkPhase.CONNECTED) clock.wallMs() - quietForMs else null
         clearNoiseEventFlags()
         sink.noiseEnded()
     }
@@ -348,7 +348,7 @@ class ParentModel(
         if (now < until) return
         testUntilElapsed = null
         // A real event that started meanwhile owns the notification and the haptics.
-        if (!tracker.active) sink.noiseEnded()
+        if (!eventActive) sink.noiseEnded()
     }
 
     private fun endListenAtLimit(now: ElapsedMs) {
@@ -361,7 +361,7 @@ class ParentModel(
         if (!snooze.endIfDue(now)) return
         effects.snoozeEnded()
         // Noise that is still going at the end of the snooze alerts immediately.
-        if (!tracker.active || now - lastLoudLevelAt >= STILL_LOUD_MS) return
+        if (!eventActive || now - lastLoudLevelAt >= STILL_LOUD_MS) return
         // A new event: the core restarts its count too, so a past escalation is over.
         escalatedAfterMin = null
         applyNoisePlayout(NoiseKind.NEW, snoozed = false)
@@ -396,7 +396,7 @@ class ParentModel(
     }
 
     private fun playsBackToSound(): Boolean {
-        if (!tracker.active || soundStopped) return false
+        if (!eventActive || soundStopped) return false
         return !snooze.isActive(ElapsedMs(clock.elapsedMs()))
     }
 
@@ -453,7 +453,7 @@ class ParentModel(
     private fun onTest(e: LinkEvent.NoiseAlert, now: ElapsedMs) {
         testUntilElapsed = now + TEST_ALERT_MS
         effects.testAlertArrived(clock.wallMs())
-        val kind = if (tracker.active) NoiseKind.CONTINUE else NoiseKind.NEW
+        val kind = if (eventActive) NoiseKind.CONTINUE else NoiseKind.NEW
         val plays = FeedbackPlans.forNoise(kind, e.snoozed, discreet()).playAudio
         effects.muteRemote(!plays && listen == ListenMode.OFF)
         sink.noiseAlert(kind, true, e.snoozed, discreet())
@@ -462,7 +462,8 @@ class ParentModel(
     private fun onNoise(e: LinkEvent.NoiseAlert, now: ElapsedMs) {
         if (e.probe) return onTest(e, now)
         val wall = clock.wallMs()
-        val kind = tracker.onAlert(now)
+        val kind = if (e.continued) NoiseKind.CONTINUE else NoiseKind.NEW
+        eventActive = true
         lastLoudLevelAt = now
         if (kind == NoiseKind.NEW || noiseSinceWall == null) {
             noiseSinceWall = wall
@@ -495,9 +496,8 @@ class ParentModel(
 
     /** The core's escalation timer fired: the audio plays as in the sound style. */
     private fun onEscalated(afterMs: Long) {
-        // The core's event and the platform's can differ at the edges: only a running event of
-        // this unit switches.
-        if (!tracker.active) return
+        // Ignores an escalation that arrives after NoiseEnded.
+        if (!eventActive) return
         escalatedAfterMin = (afterMs / 60_000L).toInt().coerceAtLeast(1)
         effects.muteRemote(false)
     }
@@ -512,7 +512,7 @@ class ParentModel(
     }
 
     private fun restartsQuietAfterTalk(): Boolean {
-        if (phase != LinkPhase.CONNECTED || tracker.active) return false
+        if (phase != LinkPhase.CONNECTED || eventActive) return false
         return quiet.awaitingMissedUntil == null
     }
 
@@ -591,7 +591,7 @@ class ParentModel(
                 level = if (connected) meter(now) else 0f,
                 quietSinceWallMs = quiet.sinceWall,
                 roomActiveSinceWallMs = roomActiveSinceWall,
-                noiseAlertActive = tracker.active,
+                noiseAlertActive = eventActive,
                 listen = listen,
                 monitoringSinceElapsedMs = monitoringSince?.value,
                 snoozedUntilWallMs = snooze.untilWall,
@@ -600,14 +600,14 @@ class ParentModel(
                 missed = quiet.missed,
                 restoredAfterMs = quiet.restoredAfterMs,
                 securityWarning = security,
-                noiseSinceWallMs = if (tracker.active) noiseSinceWall else null,
+                noiseSinceWallMs = if (eventActive) noiseSinceWall else null,
                 lastSound =
                     noiseSinceWall?.let {
                         SoundEventUi(it, ((noiseLastWall ?: it) - it).coerceAtLeast(0))
                     },
                 ownBatteryPct = ownBatteryPct,
-                noiseIsTest = testUntilElapsed != null && !tracker.active,
-                noiseEscalatedAfterMin = escalatedAfterMin.takeIf { tracker.active },
+                noiseIsTest = testUntilElapsed != null && !eventActive,
+                noiseEscalatedAfterMin = escalatedAfterMin.takeIf { eventActive },
                 talk = talkAvailability(now),
                 talkEnd = talk.end,
                 talkPermission = talk.permission,

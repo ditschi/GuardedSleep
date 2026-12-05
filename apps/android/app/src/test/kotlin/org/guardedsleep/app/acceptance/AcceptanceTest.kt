@@ -74,6 +74,31 @@ class AcceptanceTest {
         world.parent.seesRoomActivity()
     }
 
+    private fun noiseBurst() {
+        world.baby.hearsNoise()
+        world.passes(10.seconds)
+        world.baby.noiseStops()
+    }
+
+    // spec: parent-alerts/noise-after-the-event-ended-failure
+    @Test
+    fun noiseJustAfterTheEventEndedIsANewFullAlert() {
+        noiseBurst()
+        world.parent.hasRaisedFullNoiseAlerts(1)
+        world.passes(135.seconds)
+        noiseBurst()
+        world.parent.hasRaisedFullNoiseAlerts(2)
+    }
+
+    // spec: parent-alerts/noise-after-the-event-ended-failure
+    @Test
+    fun noiseLongAfterTheEventEndedIsANewFullAlertToo() {
+        noiseBurst()
+        world.passes(230.seconds)
+        noiseBurst()
+        world.parent.hasRaisedFullNoiseAlerts(2)
+    }
+
     // spec: audio-monitoring/activity-is-no-alarm
     @Test
     fun tenMinutesOfRoomActivityRaiseNoNotificationSoundOrVibration() {

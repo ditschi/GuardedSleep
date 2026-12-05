@@ -80,6 +80,10 @@ class RecordingSink : AlertSink {
     val noise: List<Triple<NoiseKind, Boolean, Boolean>>
         get() = of<SinkEvent.NoiseAlert>().map { Triple(it.kind, it.probe, it.snoozed) }
 
+    /** Real (non-probe) alerts that opened a new event: full-screen, audio, repeating vibration. */
+    val fullNoiseAlerts: Int
+        get() = of<SinkEvent.NoiseAlert>().count { it.kind == NoiseKind.NEW && !it.probe }
+
     val noiseDiscreet: List<Boolean>
         get() = of<SinkEvent.NoiseAlert>().map { it.discreet }
 

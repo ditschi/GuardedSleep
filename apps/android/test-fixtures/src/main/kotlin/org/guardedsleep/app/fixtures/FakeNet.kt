@@ -123,6 +123,8 @@ class FakeNet(private val scheduler: ManualScheduler, seed: Long = DEFAULT_SEED)
     val openedUrls = CopyOnWriteArrayList<String>()
     /** Every `setSpeakerOnly` call of a media engine: (engine is the baby's, value). */
     val speakerOnlyCalls = CopyOnWriteArrayList<Pair<Boolean, Boolean>>()
+    /** Every `setPlaybackGainPct` call of a media engine: (engine is the baby's, percent). */
+    val gainCalls = CopyOnWriteArrayList<Pair<Boolean, Int>>()
     val liveAttempts = CopyOnWriteArrayList<FakeAttempt>()
     val fakeAttempts = CopyOnWriteArrayList<FakeAttempt>()
     /** Every media engine the controllers built, in order. */
@@ -279,7 +281,9 @@ class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
 
     override fun setPlaybackMuted(muted: Boolean) = Unit
 
-    override fun setPlaybackGainPct(pct: Int) = Unit
+    override fun setPlaybackGainPct(pct: Int) {
+        net.gainCalls += baby to pct
+    }
 
     override fun setSpeakerOnly(speakerOnly: Boolean) {
         net.speakerOnlyCalls += baby to speakerOnly

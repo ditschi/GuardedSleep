@@ -96,11 +96,32 @@ The spec text says "the system alarm volume stays the ceiling" while `LibWebRtcM
 
 ## Critical review
 
-Mandatory (AGENTS.md section 6: the change alters a core concept, the end-of-event rule). Answered: D1 join window A confirmed; core API completed and the hidden shift named (D1). Owner answers of 2026-12-04 that remain here: C (`redesign-calm-ui` vocabulary), G (channels bypass Do Not Disturb, ringer mode untouched), K (a loud heartbeat extends the event, except during a talk's noise pause). The Critical Reviewer reads D1 before slice 2 starts.
+Mandatory (AGENTS.md section 6: the change alters a core concept, the end-of-event rule). Answered: D1 join window A confirmed; core API completed and the hidden shift named (D1). Owner answers of 2026-12-04 that remain here: C (`redesign-calm-ui` vocabulary), G (channels bypass Do Not Disturb, ringer mode untouched), K (a loud heartbeat extends the event, except during a talk's noise pause).
+
+Critical Reviewer on D1 (2026-12-05): approved with changes. Each finding and the planner's answer:
+
+- CRITICAL 1, silent event drops: `restart_snoozed_noise_event` clears a quiet snoozed event without any event, so a platform flag cleared only by `NoiseEnded` could stay set. Answer: every `event = None` goes through one helper `end_event(out)` that emits `NoiseEnded`. The loud snooze restart keeps the event running (no `NoiseEnded`); the platform's local snooze-end path stays until `rework-noise-alerting` replaces snooze.
+- CRITICAL 2, expired event revived: `on_peer_heartbeat` sets `last_loud` on an event already 120 000 ms quiet when housekeeping has not run (Doze time jump), and `on_noise_alert` replaces an expired event without an end. Answer: one `NoiseEvent::expired(now)` predicate used by the heartbeat, the alert and housekeeping; replacing an expired event emits `NoiseEnded` right before the new `NoiseAlert { continued: false }`. Red tests: a loud heartbeat at 125 s with no tick since 0 s; an alert at exactly 120 000 ms with no tick.
+- CRITICAL 3, platform restart mid-event: a new `ParentModel` starts with the flag clear while the core event runs, so the next alert has `continued == true`. Answer: every non-probe `NoiseAlert` sets `eventActive`; `continued` only chooses new versus continued (the new-event path resets the escalation and the noise start). `reset()` clears the flag. Red test in slice 3: flag clear, first alert `continued == true`.
+- IMPORTANT 4, threshold and clocks: the event end follows the core's threshold (`peer_status.noise_threshold`, else the config); the platform's `threshold()` leaves this path and `onRemoteLevel` feeds only the level meter. `NoiseEnded` carries `ended_ms` next to `last_loud_ms`, so the platform computes the quiet start as `wall - (ended_ms - last_loud_ms)` without mixing clocks. A probe alert carries `continued` = an event is running; probes never start one.
+- IMPORTANT 5 and 6: `onEscalated` keeps its event guard; snoozed alerts carry `continued` too.
+- Compatibility with `rework-noise-alerting` (recommended): adopted to avoid a second binding break: `NoiseAlert { event_id, continued, .. }` and `NoiseEnded { event_id, last_loud_ms, ended_ms, reacted }`, `reacted = acked || snooze_acked`; `event_id` counts up per link. The later change renames and drops `snooze_acked`.
+- MINOR 7: a core test that a heartbeat with `rms` hidden and `loud == true` extends the event. MINOR 8 and 9 noted: an event still ends 120 s after the last loud report during link loss (the platform's `CONNECTED` guard stays); an end can only come later, never earlier.
+- Bindings: one `just api-snapshot`; traces and vectors that serialise `LinkEvent` blessed and read by hand; every Kotlin and TypeScript `when`/`switch` over `LinkEvent` handles `NoiseEnded`.
 
 ## ATDD alignment review (`059-design-atdd`)
 
-Pending until the tasks are final; run before archiving.
+Run on 2026-12-05 after slice 6: changes requested. Each finding and the planner's answer:
+
+- Slices 5 and 6 unticked while their tests were committed: ticked after the seam commit; the gain seam `playbackGainFactor` was the only green step, every other slice 5 and 6 test passed as a guard.
+- "Gain changed during an event" proved without a running event: the test now starts a noise event before it sets 50 % and asserts factor 0.5 with the event kept.
+- "Phone on silent" proves the noise playout's alarm usage by a source scan: accepted as a proof limit. The libwebrtc audio device module has no JVM seam; the alarm channels are asserted with Robolectric, and the playout on the alarm stream is observed on hardware (`alpha-field-test-feedback` 7.4). The THEN stays as written, because it describes built behaviour.
+- D1 obligations without a scenario (quiet snoozed end, expired event not revived, platform restart mid-event, hidden `rms` heartbeat): core-internal safety cases are tested without a scenario on purpose; they are no owner-facing examples, and the red tests of slices 2 and 3 hold them (`noise_event_guards.rs`, `noise_event_end.rs`, `ParentModelTest`, `parent-model.test.ts`).
+- "(unless stopped)" refers to a removed behaviour: kept, because "Stop sound" is built today and defined in the requirement body; `rework-noise-alerting` replaces it.
+- "A loud heartbeat during a talk does not extend the event" was a guard: the talk noise pause already existed in the core.
+- Slice 1 verify list and the speaker-only marker: the marker on `SpeakerRouteTest` is the known risk of 0.3; the rename in `alpha-field-test-feedback` moves the slug.
+
+Re-run on 2026-12-05 at the cleanup commit: ready.
 
 ## Discarded alternatives
 

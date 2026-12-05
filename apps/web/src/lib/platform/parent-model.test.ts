@@ -56,6 +56,31 @@ class Effects implements ParentEffects {
   }
 }
 
+/** A `noise_alert` as the core sends it; `continued` is the core's verdict, never the model's. */
+function noiseAlert(
+  o: { probe?: boolean; snoozed?: boolean; continued?: boolean; eventId?: number } = {},
+): LinkEvent {
+  return {
+    type: "noise_alert",
+    rms: 0.5,
+    probe: o.probe ?? false,
+    snoozed: o.snoozed ?? false,
+    event_id: o.eventId ?? 1,
+    continued: o.continued ?? false,
+  };
+}
+
+/** A `noise_ended`: the core's event ended `endedMs` after it began, last loud at `lastLoudMs`. */
+function noiseEnded(lastLoudMs: number, endedMs: number, eventId = 1): LinkEvent {
+  return {
+    type: "noise_ended",
+    event_id: eventId,
+    last_loud_ms: lastLoudMs,
+    ended_ms: endedMs,
+    reacted: false,
+  };
+}
+
 function setup(threshold = 0.12) {
   const time = new FakeTime();
   const sink = new Sink();
@@ -269,7 +294,7 @@ describe("events", () => {
   describe("noise_alert", () => {
     it("starts an event: active, since, sink gets a new full alert, audio is not muted", () => {
       t.advance(1_000);
-      t.event({ type: "noise_alert", rms: 0.4, probe: false, snoozed: false });
+      t.event(noiseAlert());
       expect(t.state.noiseAlertActive).toBe(true);
       expect(t.state.noiseSinceWallMs).toBe(t.time.wallMs());
       expect(t.state.quietSinceWallMs).toBeNull();
@@ -279,7 +304,7 @@ describe("events", () => {
     });
 
     it("a probe is a test alert: it records the test time, not a sound event", () => {
-      t.event({ type: "noise_alert", rms: 0.5, probe: true, snoozed: false });
+      t.event(noiseAlert({ probe: true }));
       expect(t.state.noiseIsTest).toBe(true);
       expect(t.effects.log).toContain(`test:${t.time.wallMs()}`);
       // Not a detected sound: no event, no last sound, no event start time.
@@ -295,8 +320,8 @@ describe("events", () => {
     });
 
     it("a real alert during a test still raises as usual", () => {
-      t.event({ type: "noise_alert", rms: 0.5, probe: true, snoozed: false });
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
+      t.event(noiseAlert({ probe: true }));
+      t.event(noiseAlert());
       expect(t.state.noiseAlertActive).toBe(true);
       expect(t.state.noiseIsTest).toBe(false);
       expect(t.state.lastSound).not.toBeNull();
@@ -304,46 +329,78 @@ describe("events", () => {
     });
 
     it("snoozed noise stays visual: the playout is muted unless the parent listens", () => {
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: true });
+      t.event(noiseAlert({ snoozed: true }));
       expect(t.effects.log.at(-1)).toBe("mute:true");
       expect(t.state.noiseAlertActive).toBe(true);
       t.model.setListen("on", elapsedAt(t.time.now));
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: true });
+      t.event(noiseAlert({ snoozed: true }));
       expect(t.effects.log.at(-1)).toBe("mute:false");
     });
 
-    it("noise within 2 minutes of the event continues it; later noise is a new event", () => {
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
+    it("the core's continued flag picks the alert kind", () => {
+      t.event(noiseAlert());
       t.advance(30_000);
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
+      t.event(noiseAlert({ continued: true }));
       expect(t.sink.noise.map((n) => n[0])).toEqual(["new", "continue"]);
-      // The event ends 2 minutes after the last loud moment ...
-      t.advance(121_000);
-      expect(t.state.noiseAlertActive).toBe(false);
-      expect(t.sink.log).toContain("noiseEnded");
-      expect(t.state.lastSound).not.toBeNull();
-      // ... and noise right after it still continues it, noise much later starts a new one.
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
-      expect(t.sink.noise.at(-1)?.[0]).toBe("continue");
-      t.advance(121_000 + 121_000);
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
-      expect(t.sink.noise.at(-1)?.[0]).toBe("new");
     });
 
-    it("loud received audio keeps the event alive and extends its duration", () => {
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
+    it("noise after the event ended is a new full alert", () => {
+      // spec: parent-alerts/noise-after-the-event-ended-failure
+      t.event(noiseAlert());
+      t.advance(10_000);
+      t.event(noiseEnded(0, 120_000));
+      expect(t.state.noiseAlertActive).toBe(false);
+      expect(t.sink.log).toContain("noiseEnded");
+      t.advance(119_000);
+      t.event(noiseAlert({ continued: false, eventId: 2 }));
+      expect(t.sink.noise.at(-1)).toEqual(["new", false, false]);
+      expect(t.state.noiseAlertActive).toBe(true);
+    });
+
+    it("noise just before the event ends continues it", () => {
+      // spec: parent-alerts/noise-just-before-the-event-ends
+      t.event(noiseAlert());
+      t.advance(119_999);
+      t.event(noiseAlert({ continued: true }));
+      expect(t.sink.noise.at(-1)?.[0]).toBe("continue");
+    });
+
+    it("a restarted model continues the core's running event", () => {
+      const fresh = setup();
+      fresh.connect();
+      fresh.event(noiseAlert({ continued: true, eventId: 7 }));
+      expect(fresh.sink.noise).toEqual([["continue", false, false]]);
+      expect(fresh.state.noiseAlertActive).toBe(true);
+    });
+
+    it("the model has no end-of-event timer of its own", () => {
+      t.event(noiseAlert());
+      t.advance(10 * 60_000);
+      expect(t.state.noiseAlertActive).toBe(true);
+      expect(t.sink.log).not.toContain("noiseEnded");
+      t.event(noiseAlert({ continued: true }));
+      expect(t.sink.noise.map((n) => n[0])).toEqual(["new", "continue"]);
+    });
+
+    it("loud received audio extends the event's duration", () => {
+      t.event(noiseAlert());
       t.advance(60_000);
       t.model.onRemoteLevel(0.5, elapsedAt(t.time.now));
-      t.advance(100_000);
-      expect(t.state.noiseAlertActive).toBe(true); // 100 s since the last loud level
       expect(t.state.lastSound?.durationMs).toBe(60_000);
     });
 
-    it("quiet since restarts at the last loud moment when the event ends", () => {
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
-      const heardAt = t.time.now;
+    it("quiet since restarts at the core's last loud moment when the event ends", () => {
+      t.event(noiseAlert());
       t.advance(125_000);
-      expect(t.state.quietSinceWallMs).toBe(t.time.wallMs() - (t.time.now - heardAt));
+      t.event(noiseEnded(5_000, 125_000));
+      expect(t.state.quietSinceWallMs).toBe(t.time.wallMs() - 120_000);
+    });
+
+    it("an ended event while not connected leaves no quiet since", () => {
+      const off = setup();
+      off.event(noiseAlert());
+      off.event(noiseEnded(0, 120_000));
+      expect(off.state.quietSinceWallMs).toBeNull();
     });
   });
 
@@ -598,7 +655,7 @@ describe("events", () => {
     it("noise that is still going when the snooze ends alerts immediately", () => {
       t.model.snooze(10);
       t.advance(598_000);
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: true });
+      t.event(noiseAlert({ snoozed: true }));
       t.model.onRemoteLevel(0.5, elapsedAt(t.time.now));
       t.sink.noise.length = 0;
       t.advance(3_000);
@@ -654,7 +711,7 @@ describe("events", () => {
 
     it("does not touch a running noise event", () => {
       t.connect();
-      t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
+      t.event(noiseAlert());
       t.event(talkEnded());
       expect(t.state.quietSinceWallMs).toBeNull();
     });
@@ -685,7 +742,7 @@ describe("events", () => {
   it("reset forgets the run but keeps readiness and the snooze", () => {
     t.model.setReadiness(["never_tested"]);
     t.model.snooze(10);
-    t.event({ type: "noise_alert", rms: 0.5, probe: false, snoozed: false });
+    t.event(noiseAlert());
     t.model.reset();
     expect(t.state.noiseAlertActive).toBe(false);
     expect(t.state.link.phase).toBe("idle");

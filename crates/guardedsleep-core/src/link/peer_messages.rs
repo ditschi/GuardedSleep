@@ -160,15 +160,20 @@ impl Link {
     /// Parent: a noise alert starts or continues a noise event; a probe alert only shows.
     fn on_peer_noise_alert(&mut self, rms: f64, probe: bool, out: &mut Vec<LinkAction>) {
         let snoozed = !probe && self.snooze_active();
-        if !probe {
-            self.on_noise_alert(snoozed);
-        }
+        let (event_id, continued) = if probe {
+            let running = self.running_event_id();
+            (running.unwrap_or(0), running.is_some())
+        } else {
+            self.on_noise_alert(snoozed, out)
+        };
         emit(
             out,
             LinkEvent::NoiseAlert {
                 rms,
                 probe,
                 snoozed,
+                event_id,
+                continued,
             },
         );
     }
@@ -181,11 +186,8 @@ impl Link {
             loud,
             active,
         } = hb;
-        let now = self.now;
-        if self.heartbeat_is_loud(rms, loud)
-            && let Some(event) = self.watch.event.as_mut()
-        {
-            event.last_loud = now;
+        if self.heartbeat_is_loud(rms, loud) {
+            self.extend_event(out);
         }
         emit(out, LinkEvent::PeerHeartbeat { seq, rms, active });
     }

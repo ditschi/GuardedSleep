@@ -37,9 +37,11 @@ pub(super) struct Probe {
     pub(super) ok: bool,
 }
 
-/// The parent's current noise event, for the escalation timer (not for presentation: the platform
-/// keeps its own event for the alert screen).
+/// The parent's current noise event. It drives the escalation timer and, through `continued` and
+/// `NoiseEnded`, the platform's alert screen.
 pub(super) struct NoiseEvent {
+    /// Counts up per link, from 1.
+    pub(super) id: u64,
     pub(super) started: u64,
     /// The last non-probe noise alert or loud heartbeat.
     pub(super) last_loud: u64,
@@ -241,6 +243,8 @@ pub(super) struct ParentWatch {
     pub(super) escalate_after: Option<u64>,
     pub(super) armed_at: u64,
     pub(super) event: Option<NoiseEvent>,
+    /// The id of the last event that began.
+    pub(super) last_event_id: u64,
     pub(super) peer_status: Option<DeviceStatus>,
     pub(super) low_fired: bool,
     pub(super) critical_fired: bool,

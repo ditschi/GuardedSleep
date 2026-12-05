@@ -189,7 +189,7 @@ impl Link {
         match input {
             LinkInput::SetListen { enabled } => self.on_set_listen(enabled, out),
             LinkInput::RequestProbe => self.on_request_probe(out),
-            LinkInput::SetSnooze { until_ms } => self.on_set_snooze(until_ms),
+            LinkInput::SetSnooze { until_ms } => self.on_set_snooze(until_ms, out),
             LinkInput::SetNoiseEscalation { after_ms } => self.on_set_noise_escalation(after_ms),
             LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
             LinkInput::RequestQuiet => {
