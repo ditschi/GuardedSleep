@@ -1959,6 +1959,7 @@ name = "sound-lab"
 version = "0.0.1"
 dependencies = [
  "guardedsleep-sound",
+ "serde_json",
 ]
 
 [[package]]
