@@ -733,10 +733,6 @@
         "batteryShort": "{percent}%"
       },
       "alertStyle": {
-        "chipSound": "Alertă: sunet",
-        "chipVibrate": "Alertă: doar vibrație",
-        "chipA11ySound": "Alerte pentru sunete: sunet. Schimbă",
-        "chipA11yVibrate": "Alerte pentru sunete: doar vibrație. Schimbă",
         "vibrateTitle": "Doar vibrație",
         "bodyNoSound": "Alertele de zgomot nu fac sunet.",
         "bodyNever": "Alertele de zgomot nu fac niciodată sunet.",
@@ -857,6 +853,7 @@
         "delay60": "1 min",
         "chipSwitch": "Treceți la sunet și vibrație",
         "chipTitle": "Schimbă setarea alertelor",
+        "chipA11y": "{state}. {change}",
         "presetCustom": "Personalizat",
         "customVibration": "Vibrație",
         "customSound": "Sunet",

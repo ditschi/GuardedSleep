@@ -733,10 +733,6 @@
         "batteryShort": "{percent}%"
       },
       "alertStyle": {
-        "chipSound": "알림: 소리",
-        "chipVibrate": "알림: 진동만",
-        "chipA11ySound": "소리 알림: 소리. 변경",
-        "chipA11yVibrate": "소리 알림: 진동만. 변경",
         "vibrateTitle": "진동만",
         "bodyNoSound": "소리 알림이 소리를 내지 않아요.",
         "bodyNever": "소리 알림이 절대 소리를 내지 않아요.",
@@ -857,6 +853,7 @@
         "delay60": "1분",
         "chipSwitch": "소리와 진동으로 전환",
         "chipTitle": "알림 설정 변경",
+        "chipA11y": "{state}. {change}",
         "presetCustom": "사용자 지정",
         "customVibration": "진동",
         "customSound": "소리",

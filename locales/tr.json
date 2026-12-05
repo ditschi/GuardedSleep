@@ -733,10 +733,6 @@
         "batteryShort": "%{percent}"
       },
       "alertStyle": {
-        "chipSound": "Uyarı: ses",
-        "chipVibrate": "Uyarı: yalnızca titreşim",
-        "chipA11ySound": "Ses uyarıları: ses. Değiştir",
-        "chipA11yVibrate": "Ses uyarıları: yalnızca titreşim. Değiştir",
         "vibrateTitle": "Yalnızca titreşim",
         "bodyNoSound": "Ses uyarıları ses çıkarmaz.",
         "bodyNever": "Ses uyarıları asla ses çıkarmaz.",
@@ -857,6 +853,7 @@
         "delay60": "1 dk",
         "chipSwitch": "Ses ve titreşime geç",
         "chipTitle": "Uyarı ayarını değiştir",
+        "chipA11y": "{state}. {change}",
         "presetCustom": "Özel",
         "customVibration": "Titreşim",
         "customSound": "Ses",

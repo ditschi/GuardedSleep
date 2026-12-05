@@ -733,10 +733,6 @@
         "batteryShort": "{percent}%"
       },
       "alertStyle": {
-        "chipSound": "Avviso: suono",
-        "chipVibrate": "Avviso: solo vibrazione",
-        "chipA11ySound": "Avvisi per i suoni: suono. Cambia",
-        "chipA11yVibrate": "Avvisi per i suoni: solo vibrazione. Cambia",
         "vibrateTitle": "Solo vibrazione",
         "bodyNoSound": "Gli avvisi sonori non emettono suono.",
         "bodyNever": "Gli avvisi sonori non emettono mai suono.",
@@ -857,6 +853,7 @@
         "delay60": "1 min",
         "chipSwitch": "Passa a suono e vibrazione",
         "chipTitle": "Cambia l'impostazione degli avvisi",
+        "chipA11y": "{state}. {change}",
         "presetCustom": "Personalizzato",
         "customVibration": "Vibrazione",
         "customSound": "Suono",

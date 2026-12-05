@@ -733,10 +733,6 @@
         "batteryShort": "{percent}%"
       },
       "alertStyle": {
-        "chipSound": "التنبيه: صوت",
-        "chipVibrate": "التنبيه: اهتزاز فقط",
-        "chipA11ySound": "تنبيهات الأصوات: صوت. تغيير",
-        "chipA11yVibrate": "تنبيهات الأصوات: اهتزاز فقط. تغيير",
         "vibrateTitle": "اهتزاز فقط",
         "bodyNoSound": "تنبيهات الضجيج لا تُصدر صوتًا.",
         "bodyNever": "تنبيهات الضجيج لا تُصدر صوتًا أبدًا.",
@@ -857,6 +853,7 @@
         "delay60": "دقيقة",
         "chipSwitch": "التبديل إلى صوت واهتزاز",
         "chipTitle": "تغيير إعداد التنبيه",
+        "chipA11y": "{state}. {change}",
         "presetCustom": "مخصّص",
         "customVibration": "الاهتزاز",
         "customSound": "الصوت",

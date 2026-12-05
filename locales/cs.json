@@ -733,10 +733,6 @@
         "batteryShort": "{percent} %"
       },
       "alertStyle": {
-        "chipSound": "Výstraha: zvuk",
-        "chipVibrate": "Výstraha: jen vibrace",
-        "chipA11ySound": "Výstrahy na zvuky: zvuk. Změnit",
-        "chipA11yVibrate": "Výstrahy na zvuky: jen vibrace. Změnit",
         "vibrateTitle": "Jen vibrace",
         "bodyNoSound": "Zvukové výstrahy nevydávají zvuk.",
         "bodyNever": "Zvukové výstrahy nikdy nevydávají zvuk.",
@@ -857,6 +853,7 @@
         "delay60": "1 min",
         "chipSwitch": "Přepnout na zvuk a vibrace",
         "chipTitle": "Změnit nastavení upozornění",
+        "chipA11y": "{state}. {change}",
         "presetCustom": "Vlastní",
         "customVibration": "Vibrace",
         "customSound": "Zvuk",

@@ -137,21 +137,12 @@ private fun channelText(channel: String, delayMs: Long): String =
             delayText(delayMs),
         )
 
-/** Monitor: what the running session does, the way to change it, and the risk reminder. */
+/**
+ * Monitor: the risk reminder of a running setting without sound (the chip itself is in the tool
+ * row).
+ */
 @Composable
-internal fun ColumnScope.AlertSettingLine(
-    controller: AppController,
-    running: AlertSettingUi,
-    onOpen: () -> Unit,
-) {
-    Body(alertStateLine(running), tag = "alert_state_line")
-    SecondaryButton(
-        ControlLabel(
-            stringResource(R.string.native_ui_alert_setting_chip_title),
-            "alert_setting_chip",
-        ),
-        onOpen,
-    )
+internal fun ColumnScope.AlertSettingRisk(controller: AppController, running: AlertSettingUi) {
     // Outside the banner stack on purpose: it is never folded into "+N more".
     if (controller.alertSettingRisky(running)) RiskyChip(controller)
 }

@@ -75,31 +75,6 @@ class MonitorBannerTests : ShotBase() {
     }
 
     @Test
-    fun indicatorFoldedTheChipReturnsToItsLabelledForm() = runComposeUiTest {
-        val c =
-            connected(
-                fourNotices,
-                SettingsState(alertStyle = AlertStyle.DISCREET, talkCoachSeen = true),
-            )
-        show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("tool_alert_chip")
-            .assert(hasText(str(R.string.native_ui_alert_style_chip_vibrate)))
-    }
-
-    @Test
-    fun theChipIsIconOnlyWhileItsBannerShows() = runComposeUiTest {
-        val c =
-            connected(
-                ParentMonitorState(),
-                SettingsState(alertStyle = AlertStyle.DISCREET, talkCoachSeen = true),
-            )
-        show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("parent_banner_vibrate_only").assertIsDisplayed()
-        onNodeWithTag("tool_alert_chip")
-            .assert(hasText(str(R.string.native_ui_alert_style_chip_vibrate)).not())
-    }
-
-    @Test
     fun warningBannersAreLiveRegionsAndNotesAreNot() = runComposeUiTest {
         val c =
             connected(

@@ -733,10 +733,6 @@
         "batteryShort": "{percent} %"
       },
       "alertStyle": {
-        "chipSound": "Larm: ljud",
-        "chipVibrate": "Larm: bara vibration",
-        "chipA11ySound": "Larm vid ljud: ljud. Ändra",
-        "chipA11yVibrate": "Larm vid ljud: bara vibration. Ändra",
         "vibrateTitle": "Bara vibration",
         "bodyNoSound": "Ljudlarm låter inte.",
         "bodyNever": "Ljudlarm låter aldrig.",
@@ -857,6 +853,7 @@
         "delay60": "1 min",
         "chipSwitch": "Byt till ljud och vibration",
         "chipTitle": "Ändra larminställning",
+        "chipA11y": "{state}. {change}",
         "presetCustom": "Anpassad",
         "customVibration": "Vibration",
         "customSound": "Ljud",

@@ -733,10 +733,6 @@
         "batteryShort": "{percent} %"
       },
       "alertStyle": {
-        "chipSound": "Сповіщення: звук",
-        "chipVibrate": "Сповіщення: лише вібрація",
-        "chipA11ySound": "Сповіщення про звуки: звук. Змінити",
-        "chipA11yVibrate": "Сповіщення про звуки: лише вібрація. Змінити",
         "vibrateTitle": "Лише вібрація",
         "bodyNoSound": "Сповіщення про шум не видають звуку.",
         "bodyNever": "Сповіщення про шум ніколи не видають звуку.",
@@ -857,6 +853,7 @@
         "delay60": "1 хв",
         "chipSwitch": "Перемкнути на звук і вібрацію",
         "chipTitle": "Змінити налаштування сповіщень",
+        "chipA11y": "{state}. {change}",
         "presetCustom": "Власне",
         "customVibration": "Вібрація",
         "customSound": "Звук",

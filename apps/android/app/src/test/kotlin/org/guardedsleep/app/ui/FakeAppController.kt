@@ -77,7 +77,7 @@ class FakeAppController(
                 AlertSettingUi(ChannelPlanUi(false, 0), ChannelPlanUi(false, 0))
         }
 
-    override fun alertDelaysMs(): List<Long> = listOf(30_000, 60_000)
+    override fun alertDelaysMs(): List<Long> = listOf(0, 30_000, 60_000)
 
     // The core's rule, for the double: at least one channel that is on starts Now.
     override fun customAlertSetting(vibration: ChannelPlanUi, sound: ChannelPlanUi) =

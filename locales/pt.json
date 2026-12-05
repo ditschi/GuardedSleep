@@ -733,10 +733,6 @@
         "batteryShort": "{percent}%"
       },
       "alertStyle": {
-        "chipSound": "Alerta: som",
-        "chipVibrate": "Alerta: só vibração",
-        "chipA11ySound": "Alertas de som: som. Alterar",
-        "chipA11yVibrate": "Alertas de som: só vibração. Alterar",
         "vibrateTitle": "Só vibração",
         "bodyNoSound": "Os alertas de ruído não fazem som.",
         "bodyNever": "Os alertas de ruído nunca fazem som.",
@@ -857,6 +853,7 @@
         "delay60": "1 min",
         "chipSwitch": "Mudar para som e vibração",
         "chipTitle": "Alterar a definição dos alertas",
+        "chipA11y": "{state}. {change}",
         "presetCustom": "Personalizado",
         "customVibration": "Vibração",
         "customSound": "Som",

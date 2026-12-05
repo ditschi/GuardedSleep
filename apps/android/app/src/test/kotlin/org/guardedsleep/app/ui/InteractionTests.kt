@@ -232,7 +232,7 @@ class InteractionTests : ShotBase() {
     }
 
     @Test
-    fun vibrateOnlyBannerStaysVisibleAndTheChipOpensTheChoice() = runComposeUiTest {
+    fun vibrateOnlyBannerStaysVisibleAndTheChipOpensTheAlertSetting() = runComposeUiTest {
         val c =
             FakeAppController(
                 app = monitoring,
@@ -241,11 +241,8 @@ class InteractionTests : ShotBase() {
             )
         show { ParentMonitorScreen(c, {}) }
         onNodeWithTag("parent_banner_vibrate_only").assertIsDisplayed()
-        onNodeWithTag("tool_alert_chip").performClick()
-        onNodeWithTag("alert_style_sound").performClick()
-        waitForIdle()
-        assertEquals(AlertStyle.SOUND, c.settingsFlow.value.alertStyle)
-        onNodeWithTag("parent_banner_vibrate_only").assertDoesNotExist()
+        onNodeWithTag("alert_setting_chip").performClick()
+        onNodeWithTag("alert_setting_sheet").assertIsDisplayed()
     }
 
     @Test

@@ -733,10 +733,6 @@
         "batteryShort": "{percent}%"
       },
       "alertStyle": {
-        "chipSound": "सूचना: आवाज़",
-        "chipVibrate": "सूचना: सिर्फ़ कंपन",
-        "chipA11ySound": "आवाज़ों की सूचनाएँ: आवाज़। बदलें",
-        "chipA11yVibrate": "आवाज़ों की सूचनाएँ: सिर्फ़ कंपन। बदलें",
         "vibrateTitle": "सिर्फ़ कंपन",
         "bodyNoSound": "आवाज़ की सूचनाएँ कोई आवाज़ नहीं करतीं।",
         "bodyNever": "आवाज़ की सूचनाएँ कभी आवाज़ नहीं करतीं।",
@@ -857,6 +853,7 @@
         "delay60": "1 मिनट",
         "chipSwitch": "आवाज़ और कंपन पर स्विच करें",
         "chipTitle": "अलर्ट सेटिंग बदलें",
+        "chipA11y": "{state}। {change}",
         "presetCustom": "कस्टम",
         "customVibration": "कंपन",
         "customSound": "आवाज़",

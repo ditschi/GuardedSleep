@@ -737,10 +737,6 @@
         "batteryShort": "{percent} %"
       },
       "alertStyle": {
-        "chipSound": "Alarm: Ton",
-        "chipVibrate": "Alarm: Nur Vibration",
-        "chipA11ySound": "Alarme bei Geräuschen: Ton. Ändern",
-        "chipA11yVibrate": "Alarme bei Geräuschen: Nur Vibration. Ändern",
         "vibrateTitle": "Nur Vibration",
         "bodyNoSound": "Geräusch-Alarme machen keinen Ton.",
         "bodyNever": "Geräusch-Alarme machen nie einen Ton.",
@@ -861,6 +857,7 @@
         "delay60": "1 Min.",
         "chipSwitch": "Auf Ton und Vibration umstellen",
         "chipTitle": "Alarmeinstellung ändern",
+        "chipA11y": "{state}. {change}",
         "presetCustom": "Benutzerdefiniert",
         "customVibration": "Vibration",
         "customSound": "Ton",

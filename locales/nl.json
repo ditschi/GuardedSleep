@@ -733,10 +733,6 @@
         "batteryShort": "{percent}%"
       },
       "alertStyle": {
-        "chipSound": "Melding: geluid",
-        "chipVibrate": "Melding: alleen trillen",
-        "chipA11ySound": "Meldingen bij geluid: geluid. Wijzigen",
-        "chipA11yVibrate": "Meldingen bij geluid: alleen trillen. Wijzigen",
         "vibrateTitle": "Alleen trillen",
         "bodyNoSound": "Geluidsmeldingen maken geen geluid.",
         "bodyNever": "Geluidsmeldingen maken nooit geluid.",
@@ -857,6 +853,7 @@
         "delay60": "1 min",
         "chipSwitch": "Overschakelen naar geluid en trillen",
         "chipTitle": "Meldingsinstelling wijzigen",
+        "chipA11y": "{state}. {change}",
         "presetCustom": "Aangepast",
         "customVibration": "Trillen",
         "customSound": "Geluid",

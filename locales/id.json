@@ -733,10 +733,6 @@
         "batteryShort": "{percent}%"
       },
       "alertStyle": {
-        "chipSound": "Peringatan: suara",
-        "chipVibrate": "Peringatan: hanya getar",
-        "chipA11ySound": "Peringatan untuk suara: suara. Ubah",
-        "chipA11yVibrate": "Peringatan untuk suara: hanya getar. Ubah",
         "vibrateTitle": "Hanya getar",
         "bodyNoSound": "Peringatan kebisingan tidak berbunyi.",
         "bodyNever": "Peringatan kebisingan tidak pernah berbunyi.",
@@ -857,6 +853,7 @@
         "delay60": "1 mnt",
         "chipSwitch": "Beralih ke suara dan getar",
         "chipTitle": "Ubah pengaturan peringatan",
+        "chipA11y": "{state}. {change}",
         "presetCustom": "Khusus",
         "customVibration": "Getar",
         "customSound": "Suara",

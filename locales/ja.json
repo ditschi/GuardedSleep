@@ -733,10 +733,6 @@
         "batteryShort": "{percent}%"
       },
       "alertStyle": {
-        "chipSound": "アラート：音",
-        "chipVibrate": "アラート：振動のみ",
-        "chipA11ySound": "音のアラート：音。変更",
-        "chipA11yVibrate": "音のアラート：振動のみ。変更",
         "vibrateTitle": "振動のみ",
         "bodyNoSound": "音のアラートでは音が鳴りません。",
         "bodyNever": "音のアラートでは音が鳴ることはありません。",
@@ -857,6 +853,7 @@
         "delay60": "1分",
         "chipSwitch": "音とバイブレーションに切り替え",
         "chipTitle": "通知の設定を変更",
+        "chipA11y": "{state}。{change}",
         "presetCustom": "カスタム",
         "customVibration": "バイブレーション",
         "customSound": "音",

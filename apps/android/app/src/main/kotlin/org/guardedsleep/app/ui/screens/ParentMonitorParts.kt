@@ -95,7 +95,7 @@ private fun ColumnScope.MiddleCards(frame: MonitorFrame, controller: AppControll
         frame.banners.folded,
         onMore = { ui.sheet = ParentSheet.BANNERS },
     )
-    AlertSettingLine(controller, frame.runningAlertSetting) { ui.sheet = ParentSheet.ALERT_SETTING }
+    AlertSettingRisk(controller, frame.runningAlertSetting)
 }
 
 @Composable

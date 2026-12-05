@@ -737,10 +737,6 @@
         "batteryShort": "{percent} %"
       },
       "alertStyle": {
-        "chipSound": "Alerte : son",
-        "chipVibrate": "Alerte : vibration seule",
-        "chipA11ySound": "Alertes de bruit : son. Modifier",
-        "chipA11yVibrate": "Alertes de bruit : vibration seule. Modifier",
         "vibrateTitle": "Vibration seule",
         "bodyNoSound": "Les alertes de bruit ne font aucun son.",
         "bodyNever": "Les alertes de bruit ne font jamais de son.",
@@ -861,6 +857,7 @@
         "delay60": "1 min",
         "chipSwitch": "Passer à son et vibration",
         "chipTitle": "Modifier le réglage des alertes",
+        "chipA11y": "{state}. {change}",
         "presetCustom": "Personnalisé",
         "customVibration": "Vibration",
         "customSound": "Son",

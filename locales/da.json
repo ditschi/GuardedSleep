@@ -733,10 +733,6 @@
         "batteryShort": "{percent} %"
       },
       "alertStyle": {
-        "chipSound": "Alarm: lyd",
-        "chipVibrate": "Alarm: kun vibration",
-        "chipA11ySound": "Alarmer ved lyd: lyd. Skift",
-        "chipA11yVibrate": "Alarmer ved lyd: kun vibration. Skift",
         "vibrateTitle": "Kun vibration",
         "bodyNoSound": "Lydalarmer giver ingen lyd.",
         "bodyNever": "Lydalarmer giver aldrig lyd.",
@@ -857,6 +853,7 @@
         "delay60": "1 min",
         "chipSwitch": "Skift til lyd og vibration",
         "chipTitle": "Ændr alarmindstilling",
+        "chipA11y": "{state}. {change}",
         "presetCustom": "Tilpasset",
         "customVibration": "Vibration",
         "customSound": "Lyd",

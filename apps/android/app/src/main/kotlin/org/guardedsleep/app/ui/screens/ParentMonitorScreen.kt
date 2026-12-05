@@ -28,7 +28,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.AlertChipSpec
 import org.guardedsleep.app.ui.common.BannerSpec
 import org.guardedsleep.app.ui.common.BatteryReading
@@ -41,11 +43,9 @@ import org.guardedsleep.app.ui.common.ToolRow
 import org.guardedsleep.app.ui.common.customPeerName
 import org.guardedsleep.app.ui.common.rememberElapsedNow
 import org.guardedsleep.app.ui.common.rememberWallNow
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.Banner
-import org.guardedsleep.app.ui.model.BannerKind
 import org.guardedsleep.app.ui.model.LevelHistory
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LocalInstant
@@ -185,7 +185,8 @@ private fun MonitorTopBars(
     onSettings: () -> Unit,
 ) {
     val p = frame.p
-    val vibrateOnly = frame.settings.alertStyle == AlertStyle.DISCREET
+    val line = alertStateLine(frame.runningAlertSetting)
+    val change = stringResource(R.string.native_ui_alert_setting_chip_title)
     StatusBar(
         p.link,
         frame.name,
@@ -199,11 +200,9 @@ private fun MonitorTopBars(
     ToolRow(
         alert =
             AlertChipSpec(
-                vibrateOnly = vibrateOnly,
-                iconOnly =
-                    vibrateOnly &&
-                        frame.banners.shown.any { it.banner.kind == BannerKind.VIBRATE_ONLY },
-                onClick = { ui.sheet = ParentSheet.MORE },
+                label = line,
+                a11y = stringResource(R.string.native_ui_alert_setting_chip_a11y, line, change),
+                onClick = { ui.sheet = ParentSheet.ALERT_SETTING },
             ),
         night = nightControl(frame, controller),
         onSettings = onSettings,
