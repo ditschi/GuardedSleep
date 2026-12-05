@@ -1,5 +1,6 @@
 //! Unit tests of the link, one module per topic.
 
+mod alert_risk;
 mod alert_sequence;
 mod common;
 mod config;
