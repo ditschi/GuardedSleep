@@ -1,8 +1,9 @@
 # Example map
 
 <!-- Draft of 2026-12-05. Owner answers so far: sender = parent device; destinations = local free,
-internet only over HTTPS/TLS with a warning; payload = event type, time, level and step. Every
-`proposed:` example still needs the owner's confirmation. -->
+internet only over HTTPS/TLS with a warning; payload = event type, time, level and step; Tailscale
+counts as local; the parent can trust a certificate (the feature is for experienced users, who are
+expected to know what they do). Every `proposed:` example still needs the owner's confirmation. -->
 
 ## Rule: An output never delays, replaces or weakens the parent's own alert.
 
@@ -31,13 +32,17 @@ Core: host simulation (`gs-scenario`) for the order "alert first, output event a
 - proposed: `https://my-ha.example.org/api/webhook/gs` → allowed after the warning "Alerts will leave your home network" is confirmed once.
 - proposed (failure): `http://my-ha.example.org/...` (public, no TLS) → refused when saving, with "Use https for addresses outside your home network".
 - proposed (attack): `http://ha.lan` resolved to `192.168.1.20` when saved, later resolves to `203.0.113.5` → the send is refused at that connection, nothing leaves the device, Settings shows the hint.
-- proposed (failure): `http://100.64.1.2/...` (carrier-grade NAT / Tailscale range) → treated as not local, so HTTPS is required.
+- confirmed: `http://100.101.102.103:8123/...` (Tailscale, 100.64.0.0/10) → allowed without warning, like a home address (owner, 2026-12-05).
+- proposed: `http://ha.tail1234.ts.net:8123/...` (Tailscale MagicDNS) resolving to `100.101.102.103` → allowed without warning.
+- proposed: `https://192.168.1.20:8123/...` with a self-signed certificate → the first connection (save or "Send test event") shows the certificate's SHA-256 fingerprint and "Trust this certificate"; after the parent confirms, the fingerprint is pinned for this destination.
+- proposed (attack): a pinned destination later presents a different certificate → the send is refused, Settings shows "Certificate changed" with the new fingerprint to trust again; nothing is sent before the parent confirms.
+- proposed (failure): a certificate that is valid for a public CA but whose host name does not match → refused with "Certificate error" (only an explicit trust by fingerprint overrides host name and issuer checks).
 - proposed (failure): `http://127.0.0.1:8080/...` → refused (loopback is not a home-network device).
 
 ### Questions
 
-- [ ] Is 100.64.0.0/10 (Tailscale, CGNAT) local or not? Proposal: not local.
-- [ ] Self-signed certificates on an HTTPS or TLS destination: refuse, or allow with a pinned fingerprint the parent confirms? Proposal: refuse at alpha (backlog `IDEA` for pinning).
+- [x] Is 100.64.0.0/10 (Tailscale, CGNAT) local? Yes, local (owner, 2026-12-05). Accepted side effect: a carrier CGNAT address is also treated as local; such addresses are not reachable from the internet.
+- [x] Self-signed certificates: the parent can trust a certificate (owner, 2026-12-05: the feature is for experienced users). Proposed mechanism: trust by SHA-256 fingerprint, pinned per destination (examples above); the system's user-installed CAs stay untrusted.
 - [ ] Should the warning repeat when the destination changes? Proposal: yes, once per new host.
 
 ### Seam

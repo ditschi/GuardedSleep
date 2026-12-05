@@ -49,21 +49,25 @@ Kotlin DSL / Robolectric over `AlertNotifications` (notification posted with ale
 
 Kotlin JVM tests over the route naming and readiness facts (`AudioDeviceInfo` type fakes).
 
-## Rule: Assistive devices that follow phone notifications react to GuardedSleep alerts.
+## Rule: Assistive devices that follow phone notifications can react to GuardedSleep alerts, because the alert notifications follow Android's conventions for alarms.
+
+The owner has no bed shaker or light alarm (2026-12-05): we cannot test one, so we build so that it can work and say so honestly.
 
 ### Examples
 
-- proposed: Android 14+ flash notifications on → the camera flash or screen flashes at each re-alert of a noise alert.
-- proposed: a bed shaker whose companion app follows notifications from selected apps → it shakes at each re-alert.
+- confirmed: no bed shaker or light alarm is tested; the help text says devices that follow phone notifications should react, without naming tested products (owner, 2026-12-05).
+- proposed: every noise and connection alarm notification is posted with category alarm, the highest importance, visible on the lock screen (public version without detail), not local-only (unless the setting is off), and alerts again at each step, which is what notification-following apps and Android flash notifications listen for.
+- proposed: Android 14+ flash notifications on → the camera flash or screen flashes at each re-alert (checked on an emulator or the owner's phone, the one assistive path we can test).
+- proposed (failure): the parent turns "Show alerts on paired devices" off → assistive apps that read notifications still see them on the phone (local-only only affects bridging to other devices); the help text says so.
 
 ### Questions
 
-- [ ] Which concrete bed shaker or light alarm do we test with? The owner to pick or buy one.
-- [ ] Is the existing screen flash option of `rework-noise-alerting` enough, or does Android flash notifications need a hint in the settings?
+- [x] Which bed shaker or light alarm do we test with? None (owner, 2026-12-05); best effort by convention.
+- [ ] Is the existing screen flash option of `rework-noise-alerting` enough, or does Android flash notifications need a hint in the settings? Proposal: one line in the help text, no setting.
 
 ### Seam
 
-Spike on real devices (documented in design.md); no CI seam.
+Robolectric over `AlertNotifications` (category, importance, visibility, re-alert per step); flash notifications checked by hand in the spike; no CI seam for third-party devices.
 
 ## Rule: The test alert asks whether paired devices reacted.
 
