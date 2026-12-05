@@ -28,7 +28,7 @@ pub fn counts(rows: &[Row]) -> String {
         .join("\n")
 }
 
-fn load_rows(data: &Path) -> Result<Vec<Row>, String> {
+pub fn load_rows(data: &Path) -> Result<Vec<Row>, String> {
     let rows = from_tsv(
         &std::fs::read_to_string(data.join("manifest.tsv"))
             .map_err(|e| format!("manifest.tsv: {e} (run prep.sh)"))?,

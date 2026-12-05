@@ -57,3 +57,9 @@ pub fn window(path: &Path) -> Result<Vec<f32>, String> {
     y.resize(WINDOW, 0.0);
     Ok(y)
 }
+
+/// A whole clip at 16 kHz, no window and no padding.
+pub fn clip_16k(path: &Path) -> Result<Vec<f32>, String> {
+    let (rate, x) = read_wav(path)?;
+    Ok(resample(&x, rate, MODEL_HZ))
+}

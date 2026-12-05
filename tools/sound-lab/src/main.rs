@@ -5,6 +5,11 @@
 //!                               manifest.tsv and CREDITS.md, checks the licences
 //!   sound-lab train             trains one linear head per model on the train rows
 //!   sound-lab eval              zero-shot and head per model: threshold on val, metrics on test
+//!   sound-lab policy prep       synthetic loud periods (child onset inside non-child noise, pure child,
+//!                               pure non-child) scored per YAMNet frame into <root>/policy/; resumable per
+//!                               split (`--force` rebuilds, `--limit N` is a smoke test with N child clips)
+//!   sound-lab policy run        sweeps the alert policies over that cache: parameters from the val periods,
+//!                               test reported once -> policy.json and policy.md in --out
 //! Root: `GS_SOUND_CACHE` or `~/.cache/guardedsleep/sound-lab`; data in `<root>/data`.
 //! Results: `--out <dir>` (default `openspec/changes/spike-sound-classification/results`).
 
@@ -13,6 +18,10 @@ mod eval;
 mod features;
 mod head;
 mod manifest;
+mod policy;
+mod policy_prep;
+mod policy_report;
+mod policy_run;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -89,6 +98,28 @@ fn manifest_build(data: &Path) -> Result<(), String> {
     Ok(())
 }
 
+fn policy(args: &[String], root: &Path, data: &Path, out: &Path) -> Result<(), String> {
+    let limit = args
+        .iter()
+        .position(|a| a == "--limit")
+        .and_then(|i| args.get(i + 1))
+        .and_then(|n| n.parse().ok());
+    match args.get(1).map(String::as_str) {
+        Some("prep") => {
+            let rows = eval::load_rows(data)?;
+            policy_prep::prep(
+                root,
+                data,
+                &rows,
+                args.iter().any(|a| a == "--force"),
+                limit,
+            )
+        }
+        Some("run") => policy_run::run_all(root, out),
+        _ => Err("usage: sound-lab policy prep [--force] [--limit N] | run [--out DIR]".into()),
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let root = root();
@@ -106,7 +137,11 @@ fn main() {
         Some("manifest-build") => manifest_build(&data),
         Some("train") => eval::train_all(&root, &data, &out),
         Some("eval") => eval::eval_all(&root, &data, &out),
-        _ => Err("usage: sound-lab manifest-list|manifest-build|train|eval [--out DIR]".into()),
+        Some("policy") => policy(&args, &root, &data, &out),
+        _ => Err(
+            "usage: sound-lab manifest-list|manifest-build|train|eval|policy prep|run [--out DIR]"
+                .into(),
+        ),
     };
     if let Err(e) = result {
         eprintln!("sound-lab: {e}");
