@@ -53,8 +53,8 @@ Briefs for the `implementer` sub-agent. Layer rules for every slice: the core st
 
 ## 7. Slice: alerts unchanged (Misclassified cry still alerts on time)
 
-- [ ] 7.1 Red: acceptance test over `TestPhones` (`apps/android/test-fixtures`): the same cry script gives `seesNoiseAlert` at the same virtual time with `DevSound` absent, with a `DevSound` whose scorer returns Music 0.99 / Baby cry 0.02, with a hook that throws, and with a scorer that blocks for 10 s
-- [ ] 7.2 Green (expected to pass once the hook exists; if it is green at 7.1 already, record that the test guards a regression); commit
+- [x] 7.1 Red: acceptance test over `TestPhones` (`apps/android/test-fixtures`): the same cry script gives `seesNoiseAlert` at the same virtual time with `DevSound` absent, with a `DevSound` whose scorer returns Music 0.99 / Baby cry 0.02, with a hook that throws, and with a scorer that blocks for 10 s
+- [x] 7.2 Green (expected to pass once the hook exists; if it is green at 7.1 already, record that the test guards a regression); commit
 
 ## 8. Slice: release exclusion (Alpha APK has no model and no sound library, One model ships)
 
@@ -110,3 +110,4 @@ Human steps after the merge: connect the Pixel and the old phone (adb authorised
 - D25 [two-way] The export folder carries a `README.txt` with the D9 note; its time stamp lives in the DevSound DataStore file, a folder without a stamp is deleted at the next sweep.
 - D26 [two-way] The reminder line is the notification's sub text (`setSubText`), so the monitoring text and channel stay unchanged; `MonitorService` re-notifies when the hook's `reminder` flow changes and sweeps hourly (baby, dev builds only). `PlatformServices.devSound` defaults to null. The `:app` release unit-test variant is enabled in `app/build.gradle.kts` (AGP 9 builds none by default) and its test registers `ComponentActivity` itself, because the release variant has no `ui-test-manifest`.
 - D27 [two-way] 8.1 is done for the release listing rules and their self-test (`scripts/lib/release-check.test.mjs`, run by `just test` through `node --test scripts/lib/*.test.mjs`). The debug-APK check (exactly one `*.onnx`, head JSON only after a head win) needs the `GS_SOUND=1` build of 8.2 and is not written; it belongs with 8.2.
+- D28 [two-way] 7.1/7.2 live in `apps/android/app/src/testDebug/.../devsound/DevSoundNeverDelaysAlertTest.kt` (the debug collector is only visible there; `:test-fixtures` depends on `:platform`). `TestPhones.create` and `Acceptance.pairedAndConnected` take an optional `babyDevSound` hook for the baby. The blocking scorer waits until the test ends instead of 10 s, because a bounded block would only prove the worker queue, not the absence of a wait. The test was green at first run: it guards a regression. Red was shown by removing the try/catch in `RunListener.devSound`, which made the throwing hook fail the run. The harness does not wire `pcmSink` into media; the test feeds it by hand.
