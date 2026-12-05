@@ -2,7 +2,8 @@
 
 <!-- Draft of 2026-12-05. Confirmed by the owner: the watch is always an extension of the parent
 device and never makes a setting safer. All examples confirmed by the owner on 2026-12-05 ("go ahead");
-the wrist and flash examples are checked again by the spike. The owner has no smartwatch (2026-12-05):
+the wrist and flash examples are checked again by the spike. The UX review (2026-12-05) changed the
+examples marked `proposed (review)`; they wait for the owner. The owner has no smartwatch (2026-12-05):
 the spike measures on the Wear OS emulator paired with an Android emulator; Galaxy Watch, Garmin
 and Gadgetbridge are covered by documentation only and named untested. -->
 
@@ -10,7 +11,7 @@ and Gadgetbridge are covered by documentation only and named untested. -->
 
 ### Examples
 
-- confirmed: preset "Vibrate only" with a paired watch → still risky: the one-time warning, the state line and the chip appear exactly as without a watch (owner, 2026-12-05).
+- confirmed: preset "Vibrate only" with "Also alert on my watch and wearables" on → still risky: the one-time warning, the state line and the chip appear exactly as without a watch (owner, 2026-12-05).
 - confirmed: the watch is out of range during an alert → the parent device alerts exactly as specified; nothing on the phone waits for or depends on the watch. (owner, 2026-12-05)
 
 ### Seam
@@ -21,15 +22,20 @@ Kotlin DSL over `TestPhones` (risk chip unchanged with the setting on).
 
 ### Examples
 
-- confirmed: preset "Sound and vibration", noise alert at t = 0 → the notification alerts at t = 0 (tone 0) and again at each `AlertToneDue` (t ≈ 22, 42, 62, 82 s) until Pause or Listen; after a reaction no further alert. (owner, 2026-12-05)
-- confirmed: connection alarm → the notification alerts at stage 2 and again at stage 3. (owner, 2026-12-05)
-- confirmed (failure): the parent pauses on the watch at t = 30 s → the pause starts on the parent device with its Undo; no further wrist alert for this event. (owner, 2026-12-05)
+- proposed (review): preset "Sound and vibration", noise alert at t = 0 → the notification is posted with alerting at t = 0, 20, 40, 60 and 80 s (core step clock `NotificationRealertDue`, at most 5 per event), not after that. Replaces "at each `AlertToneDue`", which does not exist without sound.
+- proposed (review): preset "Vibrate only" → the same wrist steps at 0, 20, 40, 60 and 80 s, although no tone plays (owner's "Vibrate only alerts the wrist at the steps").
+- proposed (review): preset "Vibrate first" → the same wrist steps, so the wrist is alerted at 0, 20 and 40 s before the tone at 60 s.
+- proposed (review): Listen at t = 30 s → no further wrist alert for this event.
+- proposed (review): connection alarm → the notification alerts at escalation level 2 and again at level 3 (`link-supervision`).
+- proposed (review) (failure): the parent pauses on the watch at t = 30 s → the pause starts like a Pause on the phone during an alert: it acknowledges the event and offers **no Undo** (`rework-noise-alerting`); the alert stops on every device; no further wrist alert.
 - confirmed (failure): the setting is off → alert notifications are local-only and never shown on the watch. (owner, 2026-12-05)
 
 ### Questions
 
 - [x] Re-alert at every tone step (owner, 2026-12-05); the spike confirms that the Wear OS emulator alerts again on each update.
 - [x] "Vibrate only" re-alerts the wrist at the steps only, about every 20 s (owner, 2026-12-05).
+- [ ] Cap the wrist re-alerts at 5 per event, matching the 5 volume steps (review; owner to confirm)?
+- [ ] Setting name "Also alert on my watch and wearables" with the help line "Does not affect Bluetooth headphones or hearing aids" (review; owner to confirm)?
 
 ### Seam
 
@@ -42,9 +48,11 @@ The owner rejected a technical term such as "ASHA" or "hearing aid route" (2026-
 ### Examples
 
 - confirmed: hearing aids named "Phonak Audéo" connected, output "System default" → the state line says "Alerts on Bluetooth: Phonak Audéo", exactly like a speaker or earbuds; no text says "hearing aid" or "ASHA" (owner, 2026-12-05).
-- confirmed: the readiness item for a connected Bluetooth output uses the same naming ("Alerts play on Bluetooth: Phonak Audéo") instead of "headphones", with the fix "Always on the phone speaker"; it stays a warning for hearing aids too, because they are often taken off at night. (owner, 2026-12-05)
-- confirmed: the alert audio starts at the minimum volume step on every Bluetooth output (ear safety of `adapt-alert-volume-to-surroundings`), hearing aids included. (owner, 2026-12-05)
-- confirmed (failure): the hearing aids disconnect during an alert → the audio falls back to the phone speaker and the hint names the type ("Bluetooth disconnected, alerts now on the phone speaker"). (owner, 2026-12-05)
+- proposed (review): the readiness warning says "Alerts play on Bluetooth: Phonak Audéo. You may miss alerts when it is off or not worn." with the fixes "Always on the phone speaker" and "Keep Bluetooth"; it stays a warning, because hearing aids are often taken off at night.
+- proposed (review): "Keep Bluetooth" for "Phonak Audéo", later earbuds "Pixel Buds" → no warning for the hearing aids, the warning for the earbuds.
+- proposed (review): a Bluetooth output with an empty name → "Alerts on Bluetooth: Bluetooth device"; two hearing aids with the same name → the name once.
+- confirmed: the alert audio starts at the minimum volume step on every Bluetooth output (ear safety of `adapt-alert-volume-to-surroundings`), hearing aids included: this change only makes every Bluetooth type count as Bluetooth. (owner, 2026-12-05)
+- confirmed (failure): the hearing aids disconnect during an alert at step 2 → the audio continues on the phone speaker at step 2 and the hint names the type ("Bluetooth disconnected, alerts now on the phone speaker"). (owner, 2026-12-05)
 
 ### Questions
 
@@ -78,7 +86,8 @@ Robolectric over `AlertNotifications` (category, importance, visibility, re-aler
 
 ### Examples
 
-- confirmed: setting on, test alert → the test sheet asks "Did your watch or other device react?" Yes / No; No shows the help text from the spike; the answer changes no setting. (owner, 2026-12-05)
+- proposed (review): setting on, test alert → after its first question the sheet asks "Did your watch or other device react?" with "Yes", "No" and "I have no other device"; No shows the help text from the spike; the answer changes no setting.
+- proposed (review): setting off → no question about other devices.
 
 ### Seam
 
