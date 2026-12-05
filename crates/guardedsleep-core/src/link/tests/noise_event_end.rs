@@ -3,7 +3,7 @@
 
 use super::common::*;
 use crate::link::*;
-use crate::protocol::{DataMessage, Role};
+use crate::protocol::DataMessage;
 use crate::time::MonoMs;
 
 fn send(l: &mut Link, now: MonoMs, msg: DataMessage) -> Vec<LinkEvent> {

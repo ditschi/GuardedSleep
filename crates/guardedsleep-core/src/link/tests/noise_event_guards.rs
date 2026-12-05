@@ -3,7 +3,7 @@
 
 use super::common::*;
 use crate::link::*;
-use crate::protocol::{DataMessage, DeviceStatus, Role};
+use crate::protocol::DeviceStatus;
 
 fn alert(l: &mut Link, ms: u64) {
     clocked(l, at(ms)).on_peer_message(alert_message(at(ms), false), &mut Vec::new());
