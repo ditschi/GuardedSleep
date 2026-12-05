@@ -96,37 +96,93 @@ fn setting_the_phone_clock_back_does_not_move_the_end_of_the_pause() {
     );
 }
 
+/// A pause whose duration ends while the last loud report is 5 s old; the loud reports go on at
+/// every 5 s from that report until `last_report_ms`. Runs to `until_ms`.
+fn soft_end_with_noise_until(last_report_ms: u64, until_ms: u64) -> Run {
+    let mut r = paused_monitor();
+    for t in (TEN_MINUTES_MS - 5_000..=last_report_ms).step_by(5_000) {
+        r.noise_alert_at(at(t));
+    }
+    r.advance_to(until_ms);
+    r
+}
+
+/// A duration end with one soft alert starting at the end; returns the channels due from then on.
+fn assert_soft_alert_at_the_end(r: &Run) -> Vec<(u64, AlertChannel)> {
+    assert_eq!(ended_within(r, 0, u64::MAX), vec![PauseEndReason::Duration]);
+    assert_eq!(
+        alerts_started(r),
+        vec![(TEN_MINUTES_MS, 1, true)],
+        "the alert after a duration end is soft"
+    );
+    r.channels_due()
+        .into_iter()
+        .filter(|(t, _)| *t >= TEN_MINUTES_MS)
+        .collect()
+}
+
+fn assert_no_tone_from_the_end(r: &Run) {
+    assert!(
+        r.tones().iter().all(|(t, _)| *t < TEN_MINUTES_MS),
+        "{:?}",
+        r.alert_events()
+    );
+}
+
 #[test]
 // spec: parent-alerts/pause-ends-while-noise-continues
-fn the_pause_ends_with_a_vibration_only_alert_when_the_last_loud_report_is_13_s_old() {
+fn the_pause_ends_with_a_soft_alert_and_the_tone_follows_after_20_s_of_loud_time() {
+    // The accumulator is seeded with the last loud report, 5 s before the end; the reports go on.
+    let r = soft_end_with_noise_until(TEN_MINUTES_MS + 45_000, TEN_MINUTES_MS + 50_000);
+    let due = assert_soft_alert_at_the_end(&r);
+    assert_eq!(
+        due.first(),
+        Some(&(TEN_MINUTES_MS, AlertChannel::Vibration)),
+        "{:?}",
+        r.alert_events()
+    );
+    // 20 s of loud time counted from the seed: 5 s before the end, so at 15 s after it.
+    let first_tone = TEN_MINUTES_MS + 15_000;
+    let tones: Vec<u64> = r.tones().into_iter().map(|(t, _)| t).collect();
+    assert!(
+        tones.iter().all(|t| *t >= first_tone),
+        "no tone before 20 s of loud time: {:?}",
+        r.alert_events()
+    );
+    assert!(
+        tones.iter().any(|t| *t < first_tone + 6_000),
+        "the tone follows: {:?}",
+        r.alert_events()
+    );
+}
+
+#[test]
+// spec: parent-alerts/pause-ends-while-noise-continues
+fn a_loud_report_13_s_before_the_end_still_starts_a_soft_alert_with_vibration_and_no_tone() {
     let mut r = paused_monitor();
     r.noise_alert_at(at(TEN_MINUTES_MS - 13_000));
     r.advance_to(TEN_MINUTES_MS + 3_000);
-    assert_eq!(
-        ended_within(&r, 0, u64::MAX),
-        vec![PauseEndReason::Duration]
-    );
-    let due: Vec<_> = r
-        .channels_due()
-        .into_iter()
-        .filter(|(t, _)| *t >= TEN_MINUTES_MS)
-        .collect();
+    let due = assert_soft_alert_at_the_end(&r);
     assert_eq!(
         due,
         vec![(TEN_MINUTES_MS, AlertChannel::Vibration)],
         "{:?}",
         r.alert_events()
     );
+    assert_no_tone_from_the_end(&r);
+}
+
+#[test]
+// spec: parent-alerts/pause-ends-while-noise-continues
+fn a_soft_alert_after_a_pause_end_never_sounds_when_the_noise_stops() {
+    let r = soft_end_with_noise_until(TEN_MINUTES_MS + 5_000, TEN_MINUTES_MS + 180_000);
     assert_eq!(
         alerts_started(&r),
         vec![(TEN_MINUTES_MS, 1, true)],
-        "the alert after a duration end is soft"
-    );
-    assert!(
-        r.tones().iter().all(|(t, _)| *t < TEN_MINUTES_MS),
-        "no tone for a soft alert: {:?}",
+        "{:?}",
         r.alert_events()
     );
+    assert_no_tone_from_the_end(&r);
 }
 
 #[test]
