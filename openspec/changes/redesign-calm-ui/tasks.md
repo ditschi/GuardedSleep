@@ -76,7 +76,7 @@ Branch `feat/ui-redesign` from `origin/main`. One PR per slice (design §13): gr
 
 - [x] 8.1 Roborazzi: each slice re-records the baselines it changes in the pinned build image only (never by hand); add, with the slice that builds the screen, font-scale 2.0 shots of the calm monitor, noise alert, level 2, level 3 and acknowledged screens, and Day and Ember shots of Home, Settings and the orange stage. Verify: `just verify-android` (report `SKIPPED` without the image). _Done_: each slice re-recorded its baselines in the pinned image, with font-scale 2.0 and Ember shots (#71–#79).
 - [x] 8.2 Playwright: banner order and "+N more", status bar on the settings page while monitoring, night mode before first paint, Black screen, 200 % snapshots of the monitor and the alert screens, axe on every new screen; selectors by test id only. Verify: `just e2e` (report `SKIPPED` without browsers). _Done_: the Playwright specs were added per slice.
-- [ ] 8.3 Emulator gate: check that the level 2/3 alert screens and the restored card render in the gate run and that the log canary still passes. Verify: `just gate` (report `SKIPPED` without KVM). _Note_: level 2/3 screens asserted by AC-4 in the gate (green on #80); restored card not yet asserted by Maestro.
+- [x] 8.3 Emulator gate: check that the level 2/3 alert screens and the restored card render in the gate run and that the log canary still passes. Verify: `just gate` (report `SKIPPED` without KVM). _Note_: level 2/3 screens asserted by AC-4 in the gate (green on #80); restored card asserted by `assert-restored.yaml` in AC-10a/b; gate green 2026-12-05 (`DOZE_MINUTES=2`), canary 0 leaks.
 
 ## 9. Docs
 
