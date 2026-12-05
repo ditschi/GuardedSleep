@@ -131,6 +131,12 @@ enum class ReadinessIssue {
      * (`parent-alerts` "Readiness on the monitor").
      */
     ALARM_VOLUME_LOW,
+
+    /** The phone is on silent (`parent-alerts` "Readiness covers the alert path"). */
+    SILENT_MODE,
+
+    /** Do Not Disturb is on. */
+    DND_ON,
 }
 
 /** Listen is a tap toggle (`audio-monitoring` "Listen mode"); there is no hold or lock state. */

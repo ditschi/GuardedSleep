@@ -29,6 +29,12 @@ interface AlarmAudio {
     fun alarmVolumeMax(): Int
 
     fun headphonesConnected(): Boolean
+
+    /** The ringer is on silent (stub, 5.3 red). */
+    fun silentMode(): Boolean = false
+
+    /** Do Not Disturb filters interruptions (stub, 5.3 red). */
+    fun doNotDisturbOn(): Boolean = false
 }
 
 /** The parent phone's battery. */
