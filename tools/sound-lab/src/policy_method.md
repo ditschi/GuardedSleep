@@ -21,6 +21,8 @@
 
 **Child classes.** `current`: the nine classes of today's groups (children shouting is already one of them). `+screaming`: plus "Screaming". `two-tier`: the `+screaming` set, but laughter, playing and singing count only in the share path of P2 (all other policies read the core classes only).
 
+**What counts as a hit.** A pure child period is a hit when the policy alerts at all. An onset period is a hit when it alerts at or after the child onset. An onset period that already alerted before the child began is left out of the recall (the background alone raised the alarm, so it says nothing about finding a late child) and is counted in "alert before onset"; latency after onset is measured on the remaining periods only. A policy that alerts on almost every background therefore has few testable onset periods: read "n" in each cell.
+
 **Choice of parameters.** Thresholds on a log grid (1e-4 to 0.75, eight per decade) and the other parameters on small grids. On validation the point with period recall >= 99.5 % and the fewest alerts on non-child periods (mean over the five background kinds) wins; without such a point the best recall wins (marked "target missed"). Test periods never influence a choice; the operating curves in `policy.json` (`frontier_test`) show every grid point of the test periods for reference.
 
 **What is not simulated.** The escalation cap (60 or 90 s of continued loudness alerts anyway) cannot fire inside 40 s periods. It only bounds how long a hold-back can last: a held-back period that is still loud after X s alerts, so the hold-back saving of any policy ends at X.

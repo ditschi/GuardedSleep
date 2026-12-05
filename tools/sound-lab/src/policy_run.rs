@@ -13,6 +13,8 @@ use crate::policy_prep::{ONSETS, SLOTS, SNRS, threads};
 use crate::policy_report::report;
 
 pub const TARGET: f64 = 0.995;
+/// Largest share of non-child periods that may alert at the "real hold-back" operating point.
+const HOLD_ALERT_MAX: f64 = 0.5;
 pub const KINDS: [&str; 5] = ["adult_speech", "music_tv", "door_knock", "other", "mix"];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -97,6 +99,13 @@ impl<'a> Set<'a> {
     }
 }
 
+/// An onset period that already alerted before the child began cannot show whether the policy
+/// finds a late child: the background alone raised the alarm. Such periods are left out of the
+/// recall (and counted separately as "alert before onset").
+fn testable(per: &Period, o: &Outcome) -> bool {
+    !(per.kind == Kind::Onset && o.alert.is_some_and(|a| a.0 < per.onset))
+}
+
 /// Counts of one parameter point.
 #[derive(Clone, Default)]
 pub struct Agg {
@@ -129,7 +138,7 @@ pub fn aggregate(p: Params, set: &Set) -> Agg {
             let k = KINDS.iter().position(|k| *k == per.bg).unwrap_or(4);
             a.nc_n[k] += 1;
             a.nc_alert[k] += usize::from(alerted);
-        } else {
+        } else if testable(per, &o) {
             a.child_n += 1;
             a.child_hit += usize::from(alerted);
         }
@@ -171,6 +180,21 @@ pub fn choose(aggs: &[Agg]) -> usize {
                 .then(a.1.total_cmp(&b.1))
                 .then(a.2.total_cmp(&b.2))
                 .then(a.3.total_cmp(&b.3))
+        })
+        .unwrap_or(0)
+}
+
+/// The point with the best recall among those alerting on at most half of the non-child periods
+/// (a hold-back that really happens); without one, the point with the fewest alerts.
+pub fn choose_hold(aggs: &[Agg]) -> usize {
+    let key = |a: &Agg| {
+        let over = a.alert_share() > HOLD_ALERT_MAX;
+        (over, if over { a.alert_share() } else { -a.recall() })
+    };
+    (0..aggs.len())
+        .min_by(|&i, &j| {
+            let (a, b) = (key(&aggs[i]), key(&aggs[j]));
+            a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
         })
         .unwrap_or(0)
 }
@@ -349,7 +373,7 @@ pub fn detail(p: Params, set: &Set) -> Value {
     let outs: Vec<(&Period, Outcome)> = set.outcomes(p).collect();
     let child: Vec<&(&Period, Outcome)> = outs
         .iter()
-        .filter(|(p, _)| p.kind != Kind::NonChild)
+        .filter(|(p, o)| p.kind != Kind::NonChild && testable(p, o))
         .collect();
     let hit = |o: &Outcome| o.alert.is_some();
     let count = |f: &dyn Fn(&Period) -> bool| {
@@ -368,10 +392,7 @@ pub fn detail(p: Params, set: &Set) -> Value {
         .filter_map(|(p, o)| o.alert.map(|a| a.0 - p.onset))
         .filter(|l| *l >= 0.0)
         .collect();
-    let pre = child
-        .iter()
-        .filter(|(p, o)| p.kind == Kind::Onset && o.alert.is_some_and(|a| a.0 < p.onset))
-        .count();
+    let pre = outs.iter().filter(|(p, o)| !testable(p, o)).count();
     let child_lat: Vec<f64> = child
         .iter()
         .filter(|(p, _)| p.kind == Kind::Child)
@@ -420,7 +441,36 @@ pub fn detail(p: Params, set: &Set) -> Value {
         .iter()
         .map(|b| json!({"bg": b, "r": onset(&|p| p.bg == *b)}))
         .collect();
+    // Latency after onset per SNR and onset, and the worst case (-10 dB under a TV background),
+    // over the testable onset periods; `pre` is how many periods of the cell were not testable.
+    let cell = |f: &dyn Fn(&Period) -> bool| {
+        let lat: Vec<f64> = child
+            .iter()
+            .filter(|(p, _)| p.kind == Kind::Onset && f(p))
+            .filter_map(|(p, o)| o.alert.map(|a| a.0 - p.onset))
+            .collect();
+        let pre = outs
+            .iter()
+            .filter(|(p, o)| p.kind == Kind::Onset && f(p) && !testable(p, o))
+            .count();
+        let mut v = latency(lat);
+        v["pre"] = json!(pre);
+        v
+    };
+    let mut cells = Vec::new();
+    for s in SNRS {
+        for o in ONSETS {
+            let mut c = cell(&|p| p.snr == s && p.onset == o);
+            c["snr"] = json!(s);
+            c["onset"] = json!(o);
+            cells.push(c);
+        }
+    }
+    let mut worst = cell(&|p| p.snr == -10 && p.bg == "tv");
+    worst["recall"] = onset(&|p| p.snr == -10 && p.bg == "tv");
     json!({
+        "latency_cells": cells,
+        "worst_case_tv_m10": worst,
         "child_periods": rate(child.iter().filter(|(_, o)| hit(o)).count(), child.len()),
         "child_clips": rate(clips.len() - missed.len(), clips.len()),
         "pure_child": count(&|p| p.kind == Kind::Child),
@@ -462,12 +512,18 @@ pub fn run_all(root: &Path, out: &Path) -> Result<(), String> {
             let ta = sweep(&pol.grid, &ts);
             let i = choose(&va);
             let p = pol.grid[i];
+            let h = choose_hold(&va);
             eprintln!("{} / {}: {}", pol.name, v.name(), describe(p));
             rows.push(json!({
                 "policy": pol.name, "variant": v.name(), "params": describe(p),
                 "val": {"recall": va[i].recall(), "alert_share": va[i].alert_share(), "meets_target": va[i].recall() >= TARGET},
                 "test_point": {"recall": ta[i].recall(), "alert_share": ta[i].alert_share()},
                 "test": detail(p, &ts),
+                "hold50": {
+                    "params": describe(pol.grid[h]),
+                    "val": {"recall": va[h].recall(), "alert_share": va[h].alert_share()},
+                    "test": detail(pol.grid[h], &ts),
+                },
                 "frontier_test": frontier(&ta),
             }));
         }

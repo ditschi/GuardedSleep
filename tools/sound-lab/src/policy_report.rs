@@ -155,6 +155,102 @@ fn recall_tables(out: &mut String, top: &[&Value]) {
     }
 }
 
+fn cells_table(out: &mut String, top: &[&Value]) {
+    out.push_str("## Latency after a late onset (headline rows)\n\n");
+    out.push_str("Median latency in seconds after the child onset (testable onset periods only, see Method), cell `p50 (n)`; the last two columns are the worst case, SNR -10 dB under a TV background (recall with n, and the median latency).\n\n");
+    let mut head = vec!["policy / onset s".to_string()];
+    head.extend(SNR_COLS.iter().map(|s| format!("SNR {s}")));
+    head.push("-10 dB TV recall".to_string());
+    head.push("-10 dB TV p50".to_string());
+    let mut rows = Vec::new();
+    for r in top {
+        for o in [3.0, 15.0, 28.0] {
+            let cells = r["test"]["latency_cells"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default();
+            let mut row = vec![format!(
+                "{} ({}) / {o}",
+                r["policy"].as_str().unwrap_or(""),
+                r["variant"].as_str().unwrap_or("")
+            )];
+            for s in SNR_COLS {
+                let c = cells
+                    .iter()
+                    .find(|c| c["snr"].as_i64() == Some(s) && c["onset"].as_f64() == Some(o));
+                row.push(c.map_or(String::new(), |c| {
+                    format!(
+                        "{} ({})",
+                        c["p50"].as_f64().map_or("-".into(), |v| format!("{v:.1}")),
+                        c["n"]
+                    )
+                }));
+            }
+            let w = &r["test"]["worst_case_tv_m10"];
+            row.push(rate(&w["recall"]));
+            row.push(w["p50"].as_f64().map_or("-".into(), |v| format!("{v:.1}")));
+            rows.push(row);
+        }
+    }
+    table(
+        out,
+        &head.iter().map(String::as_str).collect::<Vec<_>>(),
+        rows,
+    );
+}
+
+/// The operating point that really holds back (<= 50 % of non-child periods alert on validation).
+fn hold_table(out: &mut String, top: &[&Value]) {
+    out.push_str("## Operating point with a real hold-back (test)\n\n");
+    out.push_str("The headline points sit at thresholds so low that almost every background alerts. This table picks on validation, per policy, the point with the best recall among those alerting on at most half of the non-child periods, and scores it once on test. `late child` is the 28 s onset (a child starting inside held-back noise); `-10 dB TV` the worst case. Recall is over testable onset periods (n in brackets), pure child periods and the clips.\n\n");
+    let head = [
+        "policy (child classes)",
+        "chosen on val",
+        "recall clips",
+        "pure child",
+        "onset",
+        "late child (28 s)",
+        "-10 dB TV",
+        "latency after onset p50 / p95 / max",
+        "alert before onset",
+        "held back adult / music-TV / door / other / mixed",
+    ];
+    let mut rows = Vec::new();
+    for r in top {
+        let h = &r["hold50"];
+        let t = &h["test"];
+        let late = t["by_onset"]
+            .as_array()
+            .and_then(|a| a.iter().find(|c| c["onset"].as_f64() == Some(28.0)))
+            .map_or(String::new(), |c| rate(&c["r"]));
+        let held = t["nonchild"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .iter()
+            .map(|k| pct(f(&k["held_back"])))
+            .collect::<Vec<_>>()
+            .join(" / ");
+        rows.push(vec![
+            format!(
+                "{} ({})",
+                r["policy"].as_str().unwrap_or(""),
+                r["variant"].as_str().unwrap_or("")
+            ),
+            format!("`{}`", h["params"].as_str().unwrap_or("")),
+            rate(&t["child_clips"]),
+            rate(&t["pure_child"]),
+            rate(&t["onset_all"]),
+            late,
+            rate(&t["worst_case_tv_m10"]["recall"]),
+            lat(&t["latency_after_onset"]),
+            t["alert_before_onset"].to_string(),
+            held,
+        ]);
+    }
+    table(out, &head, rows);
+}
+
 fn timing_table(out: &mut String, top: &[&Value]) {
     out.push_str("## Timing and non-child detail (headline rows)\n\n");
     out.push_str("Pure child periods are 10 s. `alerted <= 5 s` counts alerts up to the decision deadline, `later` those after it (a held-back period that alerted on re-check). `first hold` is the mean time of the hold-back verdict (trigger-only policies: the deadline itself). `mean hold` is the time between that verdict and the alert or the period end (40 s), averaged over all periods of the kind.\n\n");
@@ -258,10 +354,13 @@ pub fn report(doc: &Value, findings: Option<&str>) -> String {
     );
     headline_tables(&mut out, &top);
     recall_tables(&mut out, &top);
+    hold_table(&mut out, &top);
+    cells_table(&mut out, &top);
     timing_table(&mut out, &top);
     all_variants(&mut out, &rows);
     out.push_str(METHOD);
     out
 }
 
+const SNR_COLS: [i64; 5] = [-10, -5, 0, 5, 10];
 const METHOD: &str = include_str!("policy_method.md");
