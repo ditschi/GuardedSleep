@@ -9,7 +9,7 @@ use guardedsleep_core::alarm_tone::{
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
-    LinkAction, LinkConfig, LinkEvent, LinkInput, LinkState, LinkStatus,
+    AlertChannel, ChannelPlan, LinkAction, LinkConfig, LinkEvent, LinkInput, LinkState, LinkStatus,
 };
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::pairing::ParentSecret;
@@ -19,6 +19,18 @@ use guardedsleep_core::protocol::{
 };
 use guardedsleep_core::session::{Action, Input, SessionConfig, SessionEvent, SessionState};
 use guardedsleep_core::talk::{TalkEndReason, TalkLevel, TalkState};
+
+#[uniffi::remote(Record)]
+pub struct ChannelPlan {
+    pub on: bool,
+    pub delay_ms: u64,
+}
+
+#[uniffi::remote(Enum)]
+pub enum AlertChannel {
+    Vibration,
+    Sound,
+}
 
 #[uniffi::remote(Enum)]
 pub enum Role {
@@ -366,6 +378,12 @@ pub enum LinkInput {
     SetListen {
         enabled: bool,
     },
+    /// Parent: the alert setting (`rework-noise-alerting`, design "Core API sketch"). The display
+    /// is always on and has no plan.
+    SetAlertSetting {
+        vibration: ChannelPlan,
+        sound: ChannelPlan,
+    },
     /// Parent: ask the baby for one synthetic alert.
     RequestProbe,
     /// Parent: suppress noise alerts until `until_ms` (same monotonic clock); `None` clears.
@@ -554,6 +572,21 @@ pub enum LinkEvent {
     /// (`SetNoiseEscalation`). Emitted once per event.
     NoiseEscalated {
         after_ms: u64,
+    },
+    /// Parent: a channel of the alert is due (vibration, sound); once per channel and event.
+    AlertChannelDue {
+        event_id: u64,
+        channel: AlertChannel,
+    },
+    /// Parent: the warning tone plays now (every volume step until a reaction).
+    AlertToneDue {
+        event_id: u64,
+        index: u8,
+    },
+    /// Parent: the audio continues at volume step `index` (0 to 4).
+    AlertVolumeStep {
+        event_id: u64,
+        index: u8,
     },
     PeerHeartbeat {
         seq: u64,

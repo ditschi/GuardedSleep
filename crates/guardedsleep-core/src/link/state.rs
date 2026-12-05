@@ -50,6 +50,8 @@ pub(super) struct NoiseEvent {
     /// Snoozed when it began or snoozed since; restarts when the snooze ends.
     pub(super) snooze_acked: bool,
     pub(super) escalated: bool,
+    /// What of the alert sequence was already emitted.
+    pub(super) alert: super::alert_sequence::AlertProgress,
 }
 
 /// An offer, answer or `request_offer` that waits for the peer's reply; sent once more after
@@ -241,6 +243,8 @@ pub(super) struct ParentWatch {
     pub(super) listen_intent: bool,
     pub(super) snooze_until: Option<u64>,
     pub(super) escalate_after: Option<u64>,
+    /// The parent's alert setting (default: sound and vibration, both at once).
+    pub(super) setting: super::alert_sequence::AlertSetting,
     pub(super) armed_at: u64,
     pub(super) event: Option<NoiseEvent>,
     /// The id of the last event that began.

@@ -2,7 +2,7 @@
 
 use super::common::*;
 use crate::link::constants::NOISE_EVENT_QUIET_MS;
-use crate::link::constants::NOISE_RECENT_MS;
+use crate::link::constants::STILL_LOUD_MS;
 use crate::link::*;
 use crate::protocol::Role;
 
@@ -100,17 +100,15 @@ fn listening_acknowledges_a_starting_event_and_the_snooze_restart_window() {
     // Snooze restart: loud within the window restarts (acknowledged only by listening),
     // an older event is over.
     let (mut p, _) = started(Role::Parent);
-    let hb = p.cfg.heartbeat_interval_ms;
     clocked(&mut p, at(10)).on_noise_alert(true, &mut Vec::new());
-    clocked(&mut p, at(10 + NOISE_RECENT_MS + hb)).restart_snoozed_noise_event(&mut Vec::new());
+    clocked(&mut p, at(10 + STILL_LOUD_MS)).restart_snoozed_noise_event(&mut Vec::new());
     let e = p.watch.event.as_ref().unwrap();
     assert_eq!(
         (e.started, e.snooze_acked, e.acked),
-        (10 + NOISE_RECENT_MS + hb, false, false)
+        (10 + STILL_LOUD_MS, false, false)
     );
     clocked(&mut p, at(100_000)).on_noise_alert(true, &mut Vec::new());
-    clocked(&mut p, at(100_000 + NOISE_RECENT_MS + hb + 1))
-        .restart_snoozed_noise_event(&mut Vec::new());
+    clocked(&mut p, at(100_000 + STILL_LOUD_MS + 1)).restart_snoozed_noise_event(&mut Vec::new());
     assert!(p.watch.event.is_none());
 }
 

@@ -16,11 +16,6 @@ pub(super) const ACK_MS: u64 = 300_000;
 pub(super) const LISTEN_RESUME_MS: u64 = 60_000;
 /// A parent noise event ends after this long without a loud signal (the 2-minute quiet rule).
 pub(super) const NOISE_EVENT_QUIET_MS: u64 = 120_000;
-/// A snoozed event restarts when the snooze ends only if the noise was loud this recently: the
-/// same "still loud at snooze end" window as the platforms' `ParentModel` (3 s). The core sees
-/// the level only through noise alerts and heartbeats, so one heartbeat interval is added (see
-/// `noise_recent_ms`); a bare 3 s would drop nearly every sustained event at snooze end.
-pub(super) const NOISE_RECENT_MS: u64 = 3_000;
 /// Smallest accepted noise escalation delay.
 pub(super) const MIN_NOISE_ESCALATION_MS: u64 = 1_000;
 pub(super) const QUIET_RATE_MS: u64 = 10_000;
@@ -79,15 +74,15 @@ pub(super) const CRITICAL_BATTERY_PCT: u8 = 5;
 pub const MIN_HEARTBEAT_MS: u64 = 5_000;
 pub const MAX_HEARTBEAT_MS: u64 = 15_000;
 
-// Red stubs of task 1.1 of `rework-noise-alerting` (design "Core API sketch"); used by the tests
-// until task 1.2 makes the housekeeping tick use them.
 /// The warning tone before the live audio and at every volume step.
-#[allow(dead_code)]
 pub(super) const ALERT_TONE_MS: u64 = 2_000;
-#[allow(dead_code)]
 pub(super) const VOLUME_STEPS: u8 = 5;
-#[allow(dead_code)]
 pub(super) const VOLUME_STEP_MS: u64 = 20_000;
 /// Full volume comes at the latest this long after the sound channel starts.
-#[allow(dead_code)]
 pub(super) const FULL_VOLUME_BOUND_MS: u64 = 90_000;
+/// A channel starts only while the last loud report is at most this old: the 3 s "noise recent"
+/// window plus the 10 s heartbeat interval (the core sees the level only through reports).
+pub(super) const STILL_LOUD_MS: u64 = 13_000;
+// The last step starts within the bound (tone included).
+const _: () =
+    assert!(ALERT_TONE_MS + (VOLUME_STEPS as u64 - 1) * VOLUME_STEP_MS <= FULL_VOLUME_BOUND_MS);

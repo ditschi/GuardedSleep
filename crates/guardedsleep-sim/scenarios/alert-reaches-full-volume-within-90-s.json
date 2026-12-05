@@ -1,9 +1,8 @@
 {
   "schema": "gs-scenario/1",
   "id": "alert-reaches-full-volume-within-90-s",
-  "description": "Spec parent-alerts/full-volume-within-90-s-of-the-sound and volume-rises-every-20-s: the child cries without a pause and nobody reacts. The sound starts with the alert; volume step 4 follows 82 s later, inside the 90 s bound. The window is approximate (the alert comes about 1.3 s after the loud level starts) and is tightened by task 1.2 of rework-noise-alerting.",
+  "description": "Spec parent-alerts/full-volume-within-90-s-of-the-sound and volume-rises-every-20-s: the child cries without a pause and nobody reacts. The sound starts with the alert; volume step 4 follows 80 s later, inside the 90 s bound.",
   "seed": 1,
-  "expected_fail": "red until rework-noise-alerting task 1.2: the core emits no alert_volume_step yet",
   "peers": [
     {
       "id": "baby",
@@ -81,10 +80,7 @@
       "where": {
         "index": 4
       },
-      "within_ms": [
-        0,
-        101999
-      ]
+      "within_ms": [0, 100899]
     },
     {
       "peer": "parent",
@@ -92,10 +88,7 @@
       "where": {
         "index": 4
       },
-      "within_ms": [
-        102000,
-        106000
-      ],
+      "within_ms": [100900, 102200],
       "count": 1
     }
   ]

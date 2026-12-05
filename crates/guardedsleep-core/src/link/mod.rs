@@ -32,6 +32,7 @@
 )]
 
 mod action;
+mod alert_sequence;
 mod attempt;
 mod audio;
 mod build;
@@ -204,7 +205,7 @@ pub enum LinkInput {
     /// Parent: ask the baby for one synthetic alert.
     RequestProbe,
     /// Parent: the alert setting (`rework-noise-alerting`, design "Core API sketch"). The display
-    /// is always on and has no plan. Red stub of task 1.1: accepted and ignored until 1.2.
+    /// is always on and has no plan.
     SetAlertSetting {
         vibration: ChannelPlan,
         sound: ChannelPlan,

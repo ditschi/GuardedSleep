@@ -3,6 +3,7 @@
 
 use super::LinkAction;
 use super::LinkInput;
+use super::alert_sequence::AlertSetting;
 use super::group::{Group, group_of};
 use super::routing_probe as probe;
 use super::state::{Link, Mode};
@@ -189,6 +190,9 @@ impl Link {
         match input {
             LinkInput::SetListen { enabled } => self.on_set_listen(enabled, out),
             LinkInput::RequestProbe => self.on_request_probe(out),
+            LinkInput::SetAlertSetting { vibration, sound } => {
+                self.watch.setting = AlertSetting { vibration, sound }
+            }
             LinkInput::SetSnooze { until_ms } => self.on_set_snooze(until_ms, out),
             LinkInput::SetNoiseEscalation { after_ms } => self.on_set_noise_escalation(after_ms),
             LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),

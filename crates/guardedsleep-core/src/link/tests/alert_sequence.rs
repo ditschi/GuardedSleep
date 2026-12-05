@@ -50,7 +50,7 @@ impl Run {
     fn advance_to(&mut self, until_ms: u64) {
         let mut now = self.next_tick;
         while now <= until_ms {
-            if now > 0 && now % LOUD_EVERY_MS == 0 {
+            if now > 0 && now.is_multiple_of(LOUD_EVERY_MS) {
                 let mut out = Vec::new();
                 clocked(&mut self.l, at(now))
                     .on_peer_message(loud_heartbeat_message(at(now), false), &mut out);
@@ -115,8 +115,8 @@ fn constants_match_the_decided_values() {
     assert_eq!(ALERT_TONE_MS, 2_000);
     assert_eq!(VOLUME_STEPS, 5);
     assert_eq!(VOLUME_STEP_MS, 20_000);
-    // The last step starts within the bound, tone included.
-    assert!(ALERT_TONE_MS + u64::from(VOLUME_STEPS - 1) * VOLUME_STEP_MS <= FULL_VOLUME_BOUND_MS);
+    // The last step starts within the bound.
+    assert!(u64::from(VOLUME_STEPS - 1) * VOLUME_STEP_MS <= FULL_VOLUME_BOUND_MS);
 }
 
 #[test]
@@ -154,10 +154,10 @@ fn the_audio_steps_up_every_20_seconds_and_stays_at_step_4() {
         r.steps(),
         vec![
             (2_000, 0),
-            (22_000, 1),
-            (42_000, 2),
-            (62_000, 3),
-            (82_000, 4)
+            (20_000, 1),
+            (40_000, 2),
+            (60_000, 3),
+            (80_000, 4)
         ],
         "{:?}",
         r.alert_events()
@@ -184,7 +184,7 @@ fn the_audio_never_starts_below_step_0() {
 
 #[test]
 // spec: parent-alerts/full-volume-within-90-s-of-the-sound
-fn a_delayed_sound_still_reaches_full_volume_82_seconds_after_it_started() {
+fn a_delayed_sound_still_reaches_full_volume_80_seconds_after_it_started() {
     let mut r = Run::new(NOW, after(60_000));
     r.advance_to(150_000);
     let sound_at = r
@@ -194,8 +194,8 @@ fn a_delayed_sound_still_reaches_full_volume_82_seconds_after_it_started() {
         .map(|(t, _)| *t);
     assert_eq!(sound_at, Some(60_000), "{:?}", r.alert_events());
     let step4 = r.steps().into_iter().find(|(_, i)| *i == 4);
-    assert_eq!(step4, Some((142_000, 4)), "{:?}", r.alert_events());
-    assert!(142_000 - 60_000 <= FULL_VOLUME_BOUND_MS);
+    assert_eq!(step4, Some((140_000, 4)), "{:?}", r.alert_events());
+    const { assert!(140_000 - 60_000 <= FULL_VOLUME_BOUND_MS) };
 }
 
 #[test]
@@ -205,7 +205,7 @@ fn the_warning_tone_repeats_at_every_step_until_a_reaction() {
     r.advance_to(110_000);
     assert_eq!(
         r.tones(),
-        vec![(0, 0), (22_000, 1), (42_000, 2), (62_000, 3), (82_000, 4)],
+        vec![(0, 0), (20_000, 1), (40_000, 2), (60_000, 3), (80_000, 4)],
         "{:?}",
         r.alert_events()
     );

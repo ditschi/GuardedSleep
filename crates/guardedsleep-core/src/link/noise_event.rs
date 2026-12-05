@@ -2,7 +2,7 @@
 //! escalation delay and the acknowledgement.
 
 use super::LinkAction;
-use super::constants::{MIN_NOISE_ESCALATION_MS, NOISE_EVENT_QUIET_MS, NOISE_RECENT_MS};
+use super::constants::{MIN_NOISE_ESCALATION_MS, NOISE_EVENT_QUIET_MS, STILL_LOUD_MS};
 use super::event::{LinkEvent, emit};
 use super::state::{Link, NoiseEvent};
 use crate::protocol::{DataMessage, Role};
@@ -86,6 +86,7 @@ impl Link {
                     acked: self.watch.listen_intent,
                     snooze_acked: snoozed,
                     escalated: false,
+                    alert: Default::default(),
                 });
                 (id, false)
             }
@@ -96,14 +97,13 @@ impl Link {
     /// unacknowledged (the full alert starts then), a quiet one is over.
     pub(super) fn restart_snoozed_noise_event(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
-        let recent = NOISE_RECENT_MS + self.cfg.heartbeat_interval_ms;
         let Some(e) = self.watch.event.as_mut() else {
             return;
         };
         if !e.snooze_acked {
             return;
         }
-        if now.saturating_sub(e.last_loud) <= recent {
+        if now.saturating_sub(e.last_loud) <= STILL_LOUD_MS {
             *e = NoiseEvent {
                 id: e.id,
                 started: now,
@@ -111,6 +111,7 @@ impl Link {
                 acked: self.watch.listen_intent,
                 snooze_acked: false,
                 escalated: false,
+                alert: Default::default(),
             };
         } else {
             self.end_event(out);
@@ -140,6 +141,7 @@ impl Link {
             return;
         }
         self.escalate_noise_event(out);
+        self.alert_housekeeping(out);
     }
 
     /// An event nobody reacted to for the configured delay raises `noise_escalated`, once.
