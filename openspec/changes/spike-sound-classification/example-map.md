@@ -60,6 +60,23 @@ Kotlin JVM tests over the dev store with a scripted gate and sample source (acce
 
 Kotlin JVM test that serialises a report entry and checks its field set against the allowed list (a new field fails the test until the list is changed on purpose).
 
+## Rule: The baby core tells its own platform each time it sends a noise event to the parent, and the report takes "noise event sent" from that notice.
+
+### Examples
+
+- confirmed: The gate turns loud (level 0.2) while the link is trusted; the core sends the noise event and emits the notice "noise event sent" with level 0.2 on the baby; the report entry of that loud period says noise event sent = yes.
+- confirmed (failure): The gate turns loud while no link is trusted and turns quiet before one comes up; the core sends nothing and emits no notice; the entry says noise event sent = no.
+- confirmed: The gate turns loud while no link is trusted and is still loud when the link becomes trusted; the core sends the noise event at that moment and emits the notice; the entry says yes.
+- confirmed (failure): A connection-test noise message (probe) emits no notice.
+
+### Questions
+
+- [x] Q11 Heuristic, a parent-side log or a core notice? A core notice (owner, 2026-12-05, point 6 option 3): it also works when only the baby runs the dev build, and a later classifier policy in the core needs it anyway.
+
+### Seam
+
+Rust unit test on the core `Link` (sans-IO, fake clock) for the notice; Kotlin JVM test for the report field. Neither seam proves that the parent displayed the alert (the notice means sent, not delivered).
+
 ## Rule: Collected data stays on the baby device, encrypted, and is deleted automatically.
 
 ### Examples

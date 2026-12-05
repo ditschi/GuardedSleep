@@ -77,6 +77,11 @@ A report entry SHALL hold only: start time, duration, peak level, noise threshol
 - **WHEN** a report entry is written for a loud period with audio kept
 - **THEN** its fields are exactly the allowed fields, including the snippet file name
 
+#### Scenario: Noise event sent comes from the core notice
+
+- **WHEN** the core emitted a "noise event sent" notice between the start and the end of a loud period
+- **THEN** that period's entry says noise event sent = yes, and otherwise no
+
 #### Scenario: Entry never holds identifying data
 
 - **WHEN** a report entry is written while the baby device is paired and connected over the network

@@ -67,6 +67,15 @@ Briefs for the `implementer` sub-agent. Layer rules for every slice: the core st
 - [ ] 9.1 `sound-lab bench` cross-built for aarch64-linux-android in the build image; `just sound-bench` pushes it with the winner model to every adb device and records latency (p50/p95 per 10 s), peak RSS, device model and Android version into `results/bench.md`; prints SKIPPED without a device
 - [x] 9.2 Build the dev APK locally with `GS_SOUND=1` and the model fetched; record its path and size in the handoff block
 
+## 11. Slice: core noise notice (Loud with a trusted link gives a notice, No trusted link gives no notice, Link coming up during noise gives a notice, Probe gives no notice, Noise event sent comes from the core notice)
+
+- [ ] 11.1 Red: core `Link` tests for the four notice scenarios (marked `spec: audio-monitoring/<slug>`) and a Kotlin JVM test for the report field; confirm solid red
+- [ ] 11.2 Core emits `LinkEvent::NoiseAlertSent { rms }` on the baby whenever a non-probe `NoiseAlert` is actually handed to a trusted attempt; ffi and wasm bindings, api snapshots (`just api-snapshot`), web and Android platform handle the new variant (no UI); `DevSound` replaces the `verifiedSince` heuristic with the notice; done: `just test-affected`, `just api-check`
+
+## 12. Strategy measurements (host, `tools/sound-lab`)
+
+- [ ] 12.1 Per-frame scores cached per clip (whole clips, not the first 4 s); frame policies (mean, max, share, consecutive hold-back, re-check) and onset mixtures (child starting late inside long non-child noise, several SNRs) simulated on the cache; results into `results/policy.md`
+
 ## 10. Closing checks
 
 - [x] 10.1 `refactor-scout` diff pass against `origin/main`, accepted findings fixed
