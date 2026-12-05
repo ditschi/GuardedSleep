@@ -250,6 +250,50 @@ fn opening_the_app_does_not_stop_the_steps_or_the_tone() {
     assert_eq!(after_open(r.tones()), 3, "{:?}", r.alert_events());
 }
 
+fn assert_no_tone_and_no_audio(r: &Run) {
+    assert!(r.tones().is_empty(), "{:?}", r.alert_events());
+    assert!(r.steps().is_empty(), "{:?}", r.alert_events());
+}
+
+/// The parent taps Listen at 30 s; the run goes on to 130 s.
+fn listen_at_30_s(r: &mut Run) {
+    r.advance_to(30_000);
+    r.l.handle(30_000, LinkInput::SetListen { enabled: true });
+    r.advance_to(130_000);
+}
+
+#[test]
+// spec: parent-alerts/listen-before-the-delayed-sound
+fn listening_before_the_delayed_sound_starts_no_sound_and_no_tone() {
+    let mut r = Run::after_settings(&[(NOW, AFTER_60)]);
+    listen_at_30_s(&mut r);
+    assert!(
+        !r.channels_due().contains(&(60_000, AlertChannel::Sound)),
+        "{:?}",
+        r.alert_events()
+    );
+    assert_no_tone_and_no_audio(&r);
+}
+
+#[test]
+// spec: parent-alerts/listen-before-the-delayed-sound
+fn listening_during_the_ramp_stops_the_tones_and_the_steps() {
+    let mut r = Run::new(NOW, NOW);
+    listen_at_30_s(&mut r);
+    assert_eq!(
+        r.tones(),
+        vec![(0, 0), (20_000, 1)],
+        "{:?}",
+        r.alert_events()
+    );
+    assert_eq!(
+        r.steps(),
+        vec![(2_000, 0), (20_000, 1)],
+        "{:?}",
+        r.alert_events()
+    );
+}
+
 fn noise_alert(r: &Run) -> Option<(u64, bool)> {
     r.timeline.iter().find_map(|(_, e)| match e {
         LinkEvent::NoiseAlert {
@@ -304,8 +348,7 @@ fn a_delayed_sound_is_skipped_when_the_noise_stopped_before_it_was_due() {
         "{:?}",
         r.alert_events()
     );
-    assert!(r.tones().is_empty(), "{:?}", r.alert_events());
-    assert!(r.steps().is_empty(), "{:?}", r.alert_events());
+    assert_no_tone_and_no_audio(&r);
 }
 
 #[test]
