@@ -118,6 +118,13 @@ export function stateLine(view: TalkView, nowMs: ElapsedMs): TalkLine | null {
   }
 }
 
+/** The tile's label while the after-talk listen runs (idle only); null otherwise. */
+export function listeningLine(view: TalkView, nowMs: ElapsedMs): TalkLine | null {
+  const until = view.afterTalkListenUntilElapsedMs;
+  if (view.talk.kind !== "idle" || until === null || until - nowMs <= 0) return null;
+  return { key: "native.ui.talk.tileListening", args: { seconds: seconds(until - nowMs) } };
+}
+
 /** The noise-pause line for the talking parent and for any other parent. */
 export function noiseLine(view: TalkView): TalkLine | null {
   if (view.noisePause === "you") return { key: "webScreens.talk.noisePausedSelf" };

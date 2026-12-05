@@ -40,8 +40,8 @@
 ## 8. After-talk listening
 
 - [ ] 8.1 Core guard (expected green): a 12 s hold ends at release, listen starts there. Seam: core. spec: talk-back/hold-12-s
-- [ ] 8.2 Red then green: Android tile reads "Listening · {seconds} s" after release, press during listen talks again, no countdown when already listening, keep-listening. Seam: platform and UI. spec: talk-back/hold-5-s, spec: talk-back/talk-again-while-listening, spec: talk-back/parent-was-already-listening, spec: talk-back/keep-listening
-- [ ] 8.3 Same on web. Seam: web. spec: talk-back/web-shows-after-talk-listening
+- [x] 8.2 Red then green: Android tile reads "Listening · {seconds} s" after release, press during listen talks again, no countdown when already listening, keep-listening. Seam: platform and UI. spec: talk-back/hold-5-s, spec: talk-back/talk-again-while-listening, spec: talk-back/parent-was-already-listening, spec: talk-back/keep-listening
+- [x] 8.3 Same on web. Seam: web. spec: talk-back/web-shows-after-talk-listening
 
 ## 9. Close
 

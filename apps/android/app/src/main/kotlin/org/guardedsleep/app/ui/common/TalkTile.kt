@@ -81,9 +81,13 @@ private fun idleOrDisabledRes(talk: TalkUi) =
 
 /** The label of the tile for the talk state; [againAt] is the clock time of a known cooldown. */
 @Composable
-private fun talkLabel(talk: TalkUi, clocks: Clocks, againAt: String?): String {
+private fun talkLabel(talk: TalkUi, clocks: Clocks, againAt: String?, listenUntil: Long?): String {
     val left = talk.secondsToLimit(clocks)
     val counting = left != null && left <= COUNTDOWN_SECONDS
+    // After a release the baby is listened to for a while: the tile says so, with the seconds.
+    val listenLeft =
+        listenUntil?.let { secondsLeft(it, clocks) }?.takeIf { talk is TalkUi.Idle && it > 0 }
+    if (listenLeft != null) return stringResource(R.string.native_ui_talk_tile_listening, listenLeft)
     val res =
         when {
             againAt != null -> R.string.native_ui_talk_again
@@ -108,7 +112,7 @@ private fun talkColors(talk: TalkUi, status: Boolean): Pair<Color, Color> {
 }
 
 @Composable
-private fun talkLook(talk: TalkUi, clocks: Clocks): TalkLook {
+private fun talkLook(talk: TalkUi, clocks: Clocks, listenUntil: Long?): TalkLook {
     val retryAt =
         (talk as? TalkUi.Unavailable)
             ?.takeIf { it.reason == TalkUnavailable.COOLDOWN }
@@ -117,7 +121,7 @@ private fun talkLook(talk: TalkUi, clocks: Clocks): TalkLook {
     val status = againAt != null
     val (container, content) = talkColors(talk, status)
     return TalkLook(
-        talkLabel(talk, clocks, againAt),
+        talkLabel(talk, clocks, againAt, listenUntil),
         againAt?.let { stringResource(R.string.native_ui_talk_again_at, it) },
         container,
         content,
@@ -175,7 +179,7 @@ fun TalkTile(
     val talk = p.talk
     val enabled = talk !is TalkUi.Unavailable
     TalkHaptics(p, clocks)
-    val look = talkLook(talk, clocks)
+    val look = talkLook(talk, clocks, p.afterTalkListenUntilElapsedMs)
     val idleLabel = stringResource(R.string.native_ui_talk_idle)
     val handlersState = rememberUpdatedState(handlers)
     val enabledState = rememberUpdatedState(enabled)
