@@ -60,5 +60,6 @@ The application must work on Android and iOS phones and tablets. Desktop support
 - A commercial product with subscription fees
 - A system that requires proprietary hardware
 - A cloud-dependent service, or one in which anyone but the paired devices can hear the audio (a TURN relay forwards it only end-to-end encrypted)
+- A video monitor to keep watching -- GuardedSleep never streams a continuous picture: it should tell parents when to act, not keep them watching a sleeping child while they are out with other people. Video, if it ever comes, is only part of an alert ([why](why-guardedsleep.md#why-audio-only-no-video); owner, 2026-12-05)
 - A general-purpose surveillance tool -- this is specifically for child monitoring by parents/caregivers
 - **Guaranteed alarm delivery when the parent receiver device is off, crashed, or out of battery** -- GuardedSleep follows the same contract as classic hardware baby monitors: the caregiver must notice the **missing receiver-side status** (see [failure-model.md](failure-model.md) and [ADR-009](../../openspec/changes/archive/2026-10-21-adr-009-personas-and-failure-model/design.md)). Mitigations are: persistent parent-side indicators, one-tap reconnect without touching the baby unit, and Phase 2 multi-parent failover -- not acoustic alarms on the baby unit and not cloud/SMS/VoIP alarm paths.
