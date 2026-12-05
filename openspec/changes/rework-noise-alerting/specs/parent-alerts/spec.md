@@ -20,6 +20,21 @@ While a noise event runs, the vibration channel SHALL repeat the noise vibration
 - **WHEN** the noise stops at 50 s, the audio had reached volume step 2, and noise returns at 110 s
 - **THEN** the same event continues, the audio resumes at step 2 with one short vibration, and no new full-screen alert appears
 
+#### Scenario: A loud heartbeat extends the event
+
+- **WHEN** the last loud report was at t = 0, the baby's heartbeat reports loud at t = 100 s, and noise is reported at t = 200 s
+- **THEN** the event is still the same event (100 s since the last loud heartbeat) and continues with one short vibration and no full-screen alert
+
+#### Scenario: A loud heartbeat during a talk does not extend the event (edge)
+
+- **WHEN** the last loud report was at t = 0, a talk's noise pause is active, the baby's heartbeat reports loud at t = 100 s, and noise is reported at t = 130 s
+- **THEN** the loud heartbeat is ignored, 130 s have passed since the last loud report, and the noise starts a new event with a full alert
+
+#### Scenario: Noise just before the event ends
+
+- **WHEN** the last loud report was at t = 0 and the next noise is reported at t = 119 999 ms
+- **THEN** the event continues at the volume step reached, with exactly one short vibration and no full-screen alert
+
 ### Requirement: Alert output and gain
 
 The parent SHALL choose the alert output: "System default" (follows system routing, e.g. headphones; the default) or "Always on the phone speaker". Alert audio SHALL use the system alarm volume as its base level; an alert playback gain of 0 to 200 % (default 100 %) SHALL scale the highest volume step after decoding, the lower steps being fixed fractions of it; a value outside the range SHALL be limited to it.
@@ -28,6 +43,16 @@ The parent SHALL choose the alert output: "System default" (follows system routi
 
 - **WHEN** headphones are connected and the output is "Always on the phone speaker"
 - **THEN** alert audio plays on the phone speaker
+
+#### Scenario: Gain zero
+
+- **WHEN** the gain is 0 % and a noise event arrives
+- **THEN** every volume step plays at factor 0.0 and is not audible, while the screen, vibration and notification follow the setting as usual
+
+#### Scenario: Gain outside the range
+
+- **WHEN** the gain is set to 250 %, in a second case to -10 %, and in a third case to 100 %
+- **THEN** the highest volume step plays at factor 2.0, at factor 0.0 and at factor 1.0 respectively
 
 ### Requirement: Test alert
 
