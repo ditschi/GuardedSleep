@@ -46,3 +46,8 @@ Group 3.1 with the connection parts of 4.1 (names, list, default, Settings → C
 ## 6. Docs
 
 - [ ] 6.1 `AGENTS.md` §9: multi-parent row "up to 2 parents via separate pairings (`multi-parent-pairings`)"; `docs/backlog.md`: replace the multi-parent `DEFERRED` items with the remaining parts (more than 2 parents, join request without QR, F-1a primary failover, web baby unit with two parents); `docs/ci-gates.md` row for the gate scenario if it is a new job step.
+
+## Workflow follow-up
+
+- From `redesign-calm-ui` (0.5): render the touch-wake rows (count and names of the parent devices) in the kiosk rows of frame 17 and the set-up confirmation of frame 52 with both names.
+- From `redesign-calm-ui` (0.5): "Other parent status" is a banner directly below weak connection in `parent-alerts` "Banner priority on the monitor"; "Shared noise acknowledgment" keeps the Undo rule (Undo only for pauses without a running event).

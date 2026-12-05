@@ -51,3 +51,4 @@ Branch `feat/talk-back` from `origin/main`. Commit after each task; `just test-a
 ## Workflow follow-up
 
 - Archive after `quiet-link-no-rtp` (both modify "Audio only on demand"; rebase the MODIFIED block on its text at archive time).
+- From `redesign-calm-ui` (0.5): "Noise pause is bounded and shown" renders as the talk panel's status line, not as a banner.
