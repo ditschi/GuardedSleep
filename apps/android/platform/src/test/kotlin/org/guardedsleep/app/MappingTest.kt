@@ -4,7 +4,6 @@ import org.guardedsleep.app.alerts.FeedbackPlans
 import org.guardedsleep.app.alerts.NoiseKind
 import org.guardedsleep.app.alerts.NotifyLevel
 import org.guardedsleep.app.config.AlertPolicy
-import org.guardedsleep.app.link.ElapsedMs
 import org.guardedsleep.app.link.LinkMapping
 import org.guardedsleep.app.silence.SilenceMapping
 import org.guardedsleep.app.ui.model.LinkHint

@@ -111,7 +111,15 @@ Critical Reviewer on D1 (2026-12-05): approved with changes. Each finding and th
 
 ## ATDD alignment review (`059-design-atdd`)
 
-Pending until the tasks are final; run before archiving.
+Run on 2026-12-05 after slice 6: changes requested. Each finding and the planner's answer:
+
+- Slices 5 and 6 unticked while their tests were committed: ticked after the seam commit; the gain seam `playbackGainFactor` was the only green step, every other slice 5 and 6 test passed as a guard.
+- "Gain changed during an event" proved without a running event: the test now starts a noise event before it sets 50 % and asserts factor 0.5 with the event kept.
+- "Phone on silent" proves the noise playout's alarm usage by a source scan: accepted as a proof limit. The libwebrtc audio device module has no JVM seam; the alarm channels are asserted with Robolectric, and the playout on the alarm stream is observed on hardware (`alpha-field-test-feedback` 7.4). The THEN stays as written, because it describes built behaviour.
+- D1 obligations without a scenario (quiet snoozed end, expired event not revived, platform restart mid-event, hidden `rms` heartbeat): core-internal safety cases are tested without a scenario on purpose; they are no owner-facing examples, and the red tests of slices 2 and 3 hold them (`noise_event_guards.rs`, `noise_event_end.rs`, `ParentModelTest`, `parent-model.test.ts`).
+- "(unless stopped)" refers to a removed behaviour: kept, because "Stop sound" is built today and defined in the requirement body; `rework-noise-alerting` replaces it.
+- "A loud heartbeat during a talk does not extend the event" was a guard: the talk noise pause already existed in the core.
+- Slice 1 verify list and the speaker-only marker: the marker on `SpeakerRouteTest` is the known risk of 0.3; the rename in `alpha-field-test-feedback` moves the slug.
 
 ## Discarded alternatives
 

@@ -247,7 +247,8 @@ class TestPhones private constructor(dir: File) {
     }
 
     fun stopNoise() {
-        // A real microphone keeps reporting the quiet room; with no frames the noise gate would stay
+        // A real microphone keeps reporting the quiet room; with no frames the noise gate would
+        // stay
         // loud and the core would never end the event.
         babyMedia.forEach { it.micRms = QUIET_RMS }
         parentMedia.forEach { it.remoteRms = null }
