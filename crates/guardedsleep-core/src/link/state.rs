@@ -37,8 +37,8 @@ pub(super) struct Probe {
     pub(super) ok: bool,
 }
 
-/// The parent's current noise event, for the escalation timer (not for presentation: the platform
-/// keeps its own event for the alert screen).
+/// The parent's current noise event. It drives the escalation timer and, through `continued` and
+/// `NoiseEnded`, the platform's alert screen.
 pub(super) struct NoiseEvent {
     /// Counts up per link, from 1.
     pub(super) id: u64,

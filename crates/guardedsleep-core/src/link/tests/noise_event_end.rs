@@ -6,32 +6,10 @@ use crate::link::*;
 use crate::protocol::{DataMessage, Role};
 use crate::time::MonoMs;
 
-fn parent() -> Link {
-    started(Role::Parent).0
-}
-
-fn events(actions: Vec<LinkAction>) -> Vec<LinkEvent> {
-    actions
-        .into_iter()
-        .filter_map(|a| match a {
-            LinkAction::Emit { event } => Some(event),
-            _ => None,
-        })
-        .collect()
-}
-
 fn send(l: &mut Link, now: MonoMs, msg: DataMessage) -> Vec<LinkEvent> {
     let mut out = Vec::new();
     clocked(l, now).on_peer_message(msg, &mut out);
     events(out)
-}
-
-fn alert_message(now: MonoMs, probe: bool) -> DataMessage {
-    DataMessage::NoiseAlert {
-        rms: 0.5,
-        t: now.as_millis() as f64,
-        probe,
-    }
 }
 
 fn noise(l: &mut Link, now: MonoMs) -> Vec<LinkEvent> {
@@ -42,17 +20,8 @@ fn probe(l: &mut Link, now: MonoMs) -> Vec<LinkEvent> {
     send(l, now, alert_message(now, true))
 }
 
-/// A heartbeat that reports loud, with the level shown or hidden.
 fn loud_heartbeat(l: &mut Link, now: MonoMs, shown: bool) -> Vec<LinkEvent> {
-    let msg = DataMessage::Heartbeat {
-        t: now.as_millis() as f64,
-        seq: 1,
-        battery: None,
-        rms: shown.then_some(0.5),
-        loud: true,
-        active: false,
-    };
-    send(l, now, msg)
+    send(l, now, loud_heartbeat_message(now, shown))
 }
 
 fn tick(l: &mut Link, now: MonoMs) -> Vec<LinkEvent> {

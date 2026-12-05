@@ -5,7 +5,7 @@ use crate::link::*;
 use crate::mailbox::MailboxId;
 use crate::mailbox::MailboxKind;
 use crate::pairing::encode_psk;
-use crate::protocol::Role;
+use crate::protocol::{DataMessage, Role};
 use crate::time::MonoMs;
 use serde_json::json;
 
@@ -117,4 +117,41 @@ pub fn two_relays(role: Role) -> (Link, Vec<LinkAction>) {
 pub fn turn(host: &str, user: &str, ttl: u64) -> serde_json::Value {
     json!({"type":"ice_servers","urls":[format!("stun:{host}:3478"), format!("turn:{host}:3478")],
         "username":user,"credential":"S3CRET","ttl":ttl})
+}
+
+/// A started parent link.
+pub fn parent() -> Link {
+    started(Role::Parent).0
+}
+
+/// The events among `actions`.
+pub fn events(actions: Vec<LinkAction>) -> Vec<LinkEvent> {
+    actions
+        .into_iter()
+        .filter_map(|a| match a {
+            LinkAction::Emit { event } => Some(event),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A noise alert of the baby at `now`.
+pub fn alert_message(now: MonoMs, probe: bool) -> DataMessage {
+    DataMessage::NoiseAlert {
+        rms: 0.5,
+        t: now.as_millis() as f64,
+        probe,
+    }
+}
+
+/// A heartbeat that reports loud, with the level shown or hidden.
+pub fn loud_heartbeat_message(now: MonoMs, shown: bool) -> DataMessage {
+    DataMessage::Heartbeat {
+        t: now.as_millis() as f64,
+        seq: 1,
+        battery: None,
+        rms: shown.then_some(0.5),
+        loud: true,
+        active: false,
+    }
 }

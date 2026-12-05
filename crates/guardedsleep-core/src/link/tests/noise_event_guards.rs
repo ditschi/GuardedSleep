@@ -5,29 +5,12 @@ use super::common::*;
 use crate::link::*;
 use crate::protocol::{DataMessage, DeviceStatus, Role};
 
-fn parent() -> Link {
-    started(Role::Parent).0
-}
-
 fn alert(l: &mut Link, ms: u64) {
-    let msg = DataMessage::NoiseAlert {
-        rms: 0.5,
-        t: ms as f64,
-        probe: false,
-    };
-    clocked(l, at(ms)).on_peer_message(msg, &mut Vec::new());
+    clocked(l, at(ms)).on_peer_message(alert_message(at(ms), false), &mut Vec::new());
 }
 
 fn loud_heartbeat(l: &mut Link, ms: u64) {
-    let msg = DataMessage::Heartbeat {
-        t: ms as f64,
-        seq: 1,
-        battery: None,
-        rms: Some(0.5),
-        loud: true,
-        active: false,
-    };
-    clocked(l, at(ms)).on_peer_message(msg, &mut Vec::new());
+    clocked(l, at(ms)).on_peer_message(loud_heartbeat_message(at(ms), true), &mut Vec::new());
 }
 
 /// When the running event began: unchanged means the event was continued.

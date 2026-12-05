@@ -495,8 +495,7 @@ class ParentModel(
 
     /** The core's escalation timer fired: the audio plays as in the sound style. */
     private fun onEscalated(afterMs: Long) {
-        // The core's event and the platform's can differ at the edges: only a running event of
-        // this unit switches.
+        // Ignores an escalation that arrives after NoiseEnded.
         if (!eventActive) return
         escalatedAfterMin = (afterMs / 60_000L).toInt().coerceAtLeast(1)
         effects.muteRemote(false)
