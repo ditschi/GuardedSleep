@@ -1,0 +1,156 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "noise-pause-quiet-end-then-soft-alert",
+  "description": "A pause from a running noise event ends 2 minutes after the last loud report, in quiet. The soft window opens, and noise inside it starts a soft alert: vibration at once, the tone after 20 s of loud time.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby"
+    },
+    {
+      "id": "parent",
+      "role": "parent"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 5000
+      }
+    },
+    {
+      "at": 2000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "set_alert_setting",
+        "vibration": {
+          "on": true,
+          "delay_ms": 0
+        },
+        "sound": {
+          "on": true,
+          "delay_ms": 0
+        }
+      }
+    },
+    {
+      "at": 2000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "set_soft_alert",
+        "enabled": true,
+        "window_ms": 600000
+      }
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 8000
+    },
+    {
+      "at": 28000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "start_pause",
+        "duration_ms": 600000,
+        "undo_extended": false
+      }
+    },
+    {
+      "at": 28000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 172000
+    },
+    {
+      "at": 200000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.5,
+      "for_ms": 45000
+    },
+    {
+      "at": 245000,
+      "do": "levels",
+      "peer": "baby",
+      "rms": 0.01,
+      "for_ms": 20000
+    },
+    {
+      "at": 265000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "baby",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent",
+      "event": "pause_started",
+      "count": 1
+    },
+    {
+      "peer": "parent",
+      "event": "pause_ended",
+      "where": {
+        "reason": "quiet"
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent",
+      "event": "soft_window_opened",
+      "count": 1
+    },
+    {
+      "peer": "parent",
+      "event": "noise_alert_started",
+      "where": {
+        "soft": true
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent",
+      "event": "alert_channel_due",
+      "within_ms": [205000, 206000],
+      "count_min": 1
+    },
+    {
+      "peer": "parent",
+      "event": "alert_tone_due",
+      "within_ms": [225000, 235000],
+      "count": 1
+    }
+  ],
+  "export_traces": [
+    {
+      "peer": "parent",
+      "id": "sim-noise-pause-soft-alert-parent"
+    }
+  ]
+}
