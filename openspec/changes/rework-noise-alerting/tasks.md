@@ -12,7 +12,7 @@
 
 - [x] 1.1 Red: core tests in `crates/guardedsleep-core` plus a `gs-scenario` run, markers `spec: parent-alerts/tone-then-the-nursery`, `spec: parent-alerts/volume-rises-every-20-s`, `spec: parent-alerts/never-silent-at-the-start-failure`, `spec: parent-alerts/full-volume-within-90-s-of-the-sound`, `spec: parent-alerts/warning-tone-repeats-at-every-step`, `spec: parent-alerts/opening-the-app-is-no-reaction-failure`. Show solid red.
 - [x] 1.2 Green: `ChannelPlan`, `SetAlertSetting`, `AlertChannelDue`, `AlertToneDue`, `AlertVolumeStep`, constants (design.md core API). One tick in `noise_housekeeping` starts due channels, repeats tones and advances steps. Commit.
-- [ ] 1.3 Red then green: `spec: parent-alerts/phone-locked-in-a-pocket`, `spec: parent-alerts/baby-fusses-again-after-a-minute`, `spec: parent-alerts/delayed-channel-skipped-after-the-noise-stopped-failure`, `spec: parent-alerts/headphones-connected-with-speaker-only`. Commit.
+- [x] 1.3 Red then green: `spec: parent-alerts/phone-locked-in-a-pocket`, `spec: parent-alerts/baby-fusses-again-after-a-minute`, `spec: parent-alerts/delayed-channel-skipped-after-the-noise-stopped-failure`, `spec: parent-alerts/headphones-connected-with-speaker-only`. Commit.
 - [ ] 1.4 Migration slice: stored alert style and escalation delay map to presets (design D7), old inputs and `NoiseEscalated` removed (expand, migrate, contract); update vectors and traces by hand-reviewed bless; `just api-snapshot`. Commit.
 
 ## 2. Core: presets, Custom, risky settings, Listen
