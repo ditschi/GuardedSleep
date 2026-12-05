@@ -56,6 +56,11 @@ class DevSound(
 
     private class Snap(val pcm: ShortArray, val len: Int)
 
+    /**
+     * Where a period sits in the ring (absolute sample counters); the copy happens on the worker.
+     */
+    private class Cut(val ring: Ring, val startPos: Long, val endPos: Long, val rate: Int)
+
     private val gateLock = Any()
     private val jobs = ConcurrentLinkedQueue<Job>()
     private val dropped = AtomicInteger()
@@ -184,7 +189,9 @@ class DevSound(
     private fun onPcm(pcm: ByteBuffer, channels: Int, rate: Int) {
         try {
             val r = ring ?: return
-            if (channels < 1 || rate > MAX_RATE) return
+            if (channels < 1 || rate !in 1..MAX_RATE) return
+            // Written before `written` (volatile), so a reader of `written` sees this rate or a
+            // newer one.
             r.rate = rate
             val cap = r.data.size
             var w = r.written
@@ -254,10 +261,17 @@ class DevSound(
                 // D9: the noise event was sent if the link was up when the gate could first fire.
                 noiseEventSent = verifiedSince?.let { it <= p.stretchStart + gate.holdMs } == true,
             )
-        val snap = snapshot(p, at)
+        val cut = cutOf(p, at)
         val startWall = clock.wallMs() - (at - p.stretchStart)
         submit {
             if (engine !== e) return@submit
+            // A period the ring has overwritten is dropped, not trimmed: a partial cut would be
+            // scored as if whole.
+            val snap = snapshot(cut)
+            if (snap == null) {
+                dropped.incrementAndGet()
+                return@submit
+            }
             val result = e.score(snap.pcm, snap.len)
             val entry =
                 ReportEntry(
@@ -293,22 +307,29 @@ class DevSound(
         if (!accepted) dropped.incrementAndGet()
     }
 
-    /** The audio of [p] as mono 32 kHz, cut from the ring as of [at]. */
-    private fun snapshot(p: SoundPeriod, at: ElapsedMs): Snap {
-        val r = ring ?: return Snap(ShortArray(0), 0)
-        val rate = r.rate
-        if (rate <= 0) return Snap(ShortArray(0), 0)
+    /** Positions only, taken under the gate lock: no allocation on the core thread. */
+    private fun cutOf(p: SoundPeriod, at: ElapsedMs): Cut? {
+        val r = ring ?: return null
         val w = r.written
-        val cap = r.data.size
-        val oldest = maxOf(0L, w - cap)
-        val startPos = maxOf(oldest, w - (at - p.start) * rate / 1000)
+        val rate = r.rate
+        if (rate !in 1..MAX_RATE) return null
+        val startPos = w - (at - p.start) * rate / 1000
         val endPos = minOf(w, w - (at - p.end) * rate / 1000)
-        val n = maxOf(0L, endPos - startPos)
-        val m = (n * Wav.RATE / rate).toInt()
+        return Cut(r, maxOf(0L, startPos), endPos, rate)
+    }
+
+    /** The audio of [cut] as mono 32 kHz, or null when the ring has overwritten any of it. */
+    private fun snapshot(cut: Cut?): Snap? {
+        if (cut == null) return Snap(ShortArray(0), 0)
+        val r = cut.ring
+        val cap = r.data.size
+        val n = maxOf(0L, cut.endPos - cut.startPos)
+        val m = (n * Wav.RATE / cut.rate).toInt()
         val out = ShortArray(m)
         for (i in 0 until m) out[i] =
-            r.data[((startPos + i.toLong() * rate / Wav.RATE) % cap).toInt()]
-        return Snap(out, m)
+            r.data[((cut.startPos + i.toLong() * cut.rate / Wav.RATE) % cap).toInt()]
+        // Read after the copy: the writer may have lapped the start while it ran.
+        return if (r.written - cut.startPos > cap) null else Snap(out, m)
     }
 
     // ---- housekeeping ------------------------------------------------------------------------

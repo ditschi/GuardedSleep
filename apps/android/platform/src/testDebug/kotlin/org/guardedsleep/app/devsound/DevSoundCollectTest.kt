@@ -363,4 +363,26 @@ class DevSoundCollectTest {
         r.feed(6.0, loud = false)
         assertEquals(StoreCounts(1, 1), r.counts())
     }
+
+    // A period is cut from the ring on the worker; if the writer lapped it by then, it is dropped.
+    @Test
+    fun aPeriodTheRingHasOverwrittenIsDropped() {
+        val held = mutableListOf<Runnable>()
+        val worker =
+            object : Worker {
+                override fun submit(job: Runnable) = held.add(job)
+            }
+        val r = rig(worker = worker)
+        r.classify()
+        held.clear()
+        r.period(2.0, 5.0)
+        r.feed(5.0, loud = true)
+        assertEquals(1, held.size)
+        // 80 s at 32 kHz is more than the 50 s of 48 kHz the ring holds.
+        r.feed(80.0, loud = false)
+        held.forEach { it.run() }
+        assertEquals(1, r.dev.droppedPeriods)
+        assertEquals(0, r.engine.scored)
+        assertEquals(StoreCounts(0, 0), r.counts())
+    }
 }
