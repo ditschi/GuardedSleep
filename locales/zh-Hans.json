@@ -785,6 +785,18 @@
           "neverTested": {
             "title": "最近没有测试提醒",
             "body": "请运行一次测试，确保提醒能送达您。"
+          },
+          "silentMode": {
+            "title": "手机处于静音状态",
+            "body": "请打开声音，以便听到警报。"
+          },
+          "dndOn": {
+            "title": "勿扰模式已开启",
+            "body": "警报可能被静音。请关闭勿扰或允许 GuardedSleep。"
+          },
+          "bluetooth": {
+            "title": "警报将通过蓝牙播放",
+            "body": "如果该设备可能关机或不在附近，请改用手机扬声器。"
           }
         }
       },
@@ -868,6 +880,13 @@
         "delayAfter60": "1 分钟后",
         "delayAfterOther": "{seconds} 秒后",
         "delaySecondsOther": "{seconds} 秒"
+      },
+      "output": {
+        "lineHeadphones": "警报将通过耳机播放",
+        "lineUsb": "警报将通过 USB 音频播放",
+        "lineBluetooth": "警报将通过蓝牙播放：{name}",
+        "fallbackHeadphones": "耳机已断开，警报现在通过手机扬声器播放",
+        "fallbackBluetooth": "蓝牙已断开，警报现在通过手机扬声器播放"
       }
     }
   },

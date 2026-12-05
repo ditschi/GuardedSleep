@@ -785,6 +785,18 @@
           "neverTested": {
             "title": "最近のテストアラートがありません",
             "body": "テストを実行して、アラートが届くことを確認してください。"
+          },
+          "silentMode": {
+            "title": "本体がサイレントモードです",
+            "body": "アラートが聞こえるよう、音を有効にしてください。"
+          },
+          "dndOn": {
+            "title": "おやすみモードがオンです",
+            "body": "アラートが消音される場合があります。オフにするか GuardedSleep を許可してください。"
+          },
+          "bluetooth": {
+            "title": "アラートは Bluetooth で再生されます",
+            "body": "機器の電源が切れている、または離れている場合は本体スピーカーに切り替えてください。"
           }
         }
       },
@@ -868,6 +880,13 @@
         "delayAfter60": "1分後",
         "delayAfterOther": "{seconds}秒後",
         "delaySecondsOther": "{seconds}秒"
+      },
+      "output": {
+        "lineHeadphones": "アラートはヘッドホンで再生",
+        "lineUsb": "アラートは USB オーディオで再生",
+        "lineBluetooth": "アラートは Bluetooth で再生：{name}",
+        "fallbackHeadphones": "ヘッドホンが切断されました。アラートは本体スピーカーで再生します",
+        "fallbackBluetooth": "Bluetooth が切断されました。アラートは本体スピーカーで再生します"
       }
     }
   },

@@ -34,8 +34,9 @@ object PcmSynth {
     }
 
     /**
-     * The warning tone: [segments] repeated with a short gap while a whole repeat fits, then silence,
-     * so the samples last exactly the core's `alertToneMs()` (`parent-alerts` "Alert sequence").
+     * The warning tone: [segments] repeated with a short gap while a whole repeat fits, then
+     * silence, so the samples last exactly the core's `alertToneMs()` (`parent-alerts` "Alert
+     * sequence").
      */
     fun renderWarning(segments: List<ToneSegment>, sampleRate: Int): ShortArray {
         val total = (alertToneMs().toLong() * sampleRate / 1000).toInt()

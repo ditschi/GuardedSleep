@@ -39,6 +39,7 @@ import org.guardedsleep.app.ui.model.ChannelPlanUi
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.ListenMode
+import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.PairingError
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.PairingState
@@ -173,7 +174,7 @@ class LinkController(
             settingsRepo.update { it.copy(role = role) }
         }
         parentModel.showStoredPause(settingsRepo.current.snoozeUntilWallMs)
-        invalidateDeviceCheck()
+        deviceCheck.invalidate()
         refreshApp()
     }
 
@@ -270,7 +271,7 @@ class LinkController(
             it.copy(peerName = null, snoozeUntilWallMs = null, pairingId = null)
         }
         parentModel.clearPause()
-        invalidateDeviceCheck()
+        deviceCheck.invalidate()
         refreshApp()
     }
 
@@ -320,7 +321,7 @@ class LinkController(
      */
     fun onForeground() {
         val started = autoStartOnce()
-        if (!started && shouldResumeHost()) startHost()
+        if (!started && shouldResumeHost()) foreground.start()
         refreshReadiness()
     }
 
@@ -368,15 +369,13 @@ class LinkController(
             parentModel.setReadiness(readiness.check(), readiness.ownBatteryPct())
     }
 
-    private fun startHost() = foreground.start()
+    /** The alert output changed (`OutputWatcher`); the monitor names it. */
+    fun onOutputChanged(output: OutputUi) = parentModel.setOutput(output)
 
     /** MonitorService reports whether it is in the foreground. */
     fun onServiceRunning(running: Boolean) = foreground.onServiceRunning(running)
 
     // ---- device check ------------------------------------------------------------------------
-
-    /** Drops a running check and its result (role, pairing or run changed). */
-    private fun invalidateDeviceCheck() = deviceCheck.invalidate()
 
     private val deviceCheckRunner = deviceChecker?.let {
         DeviceCheckRunner(deviceCheck, it, deviceCheckIo, ::refreshApp)
@@ -526,7 +525,7 @@ class LinkController(
         val id = settingsRepo.current.role?.let(connections::activeId)?.value
         settingsRepo.update { it.copy(monitoringActive = true, pairingId = id ?: it.pairingId) }
         refreshApp()
-        startHost()
+        foreground.start()
     }
 
     /** What [ensureRun] found. */
@@ -620,7 +619,7 @@ class LinkController(
         if (role == Role.BABY) autoStartPending = false
         stopRun(userStop = false)
         // The run takes the microphone: a running device check stops sampling and is dropped.
-        invalidateDeviceCheck()
+        deviceCheck.invalidate()
         val s = _settings.value
         val config =
             buildLinkConfig(spec, s, if (role == Role.PARENT) deviceName() else "", newSeed())
@@ -806,7 +805,7 @@ class LinkController(
             override fun pairingCompleted(slot: ConnectionId) {
                 settingsRepo.update { it.copy(monitoringActive = true, pairingId = slot.value) }
                 refreshApp()
-                startHost()
+                foreground.start()
             }
 
             override fun refreshReadiness() = this@LinkController.refreshReadiness()

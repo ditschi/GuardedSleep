@@ -132,6 +132,7 @@ private fun FgsMissingCard(controller: AppController) {
 private fun ColumnScope.MiddleStatus(frame: MonitorFrame, ui: MonitorUi, bars: List<Float>) {
     val p = frame.p
     Hero(p, frame.elapsed, frame.wall)
+    OutputLines(p.output, frame.settings.alertOutput)
     SoundStrip(
         SoundHistory(bars, p.babyThreshold ?: frame.settings.threshold),
         when {

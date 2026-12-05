@@ -789,6 +789,18 @@
           "neverTested": {
             "title": "Kein aktueller Testalarm",
             "body": "Starten Sie einen Test, damit Alarme Sie sicher erreichen."
+          },
+          "silentMode": {
+            "title": "Das Handy ist stumm geschaltet",
+            "body": "Schalten Sie den Ton ein, damit Sie Alarme hören."
+          },
+          "dndOn": {
+            "title": "Bitte nicht stören ist an",
+            "body": "Alarme werden evtl. unterdrückt. Schalten Sie es aus oder erlauben Sie GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Alarme laufen über Bluetooth",
+            "body": "Wechseln Sie zum Handylautsprecher, falls das Gerät aus oder außer Reichweite sein kann."
           }
         }
       },
@@ -872,6 +884,13 @@
         "delayAfter60": "Nach 1 Min.",
         "delayAfterOther": "Nach {seconds} s",
         "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Alarme über Kopfhörer",
+        "lineUsb": "Alarme über USB-Audio",
+        "lineBluetooth": "Alarme über Bluetooth: {name}",
+        "fallbackHeadphones": "Kopfhörer getrennt, Alarme jetzt über den Handylautsprecher",
+        "fallbackBluetooth": "Bluetooth getrennt, Alarme jetzt über den Handylautsprecher"
       }
     }
   },

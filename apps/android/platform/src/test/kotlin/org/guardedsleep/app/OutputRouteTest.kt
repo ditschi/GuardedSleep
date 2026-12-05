@@ -27,8 +27,12 @@ class OutputRouteTest {
     @Test
     fun headphonesAreTheOutput() {
         // spec: parent-alerts/headphones-are-the-output
-        for (type in listOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES)) {
-            assertEquals(OutputRoute.Headphones, OutputRoutes.of(listOf(speaker, NamedOutput(type, "x"))))
+        for (type in
+            listOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES)) {
+            assertEquals(
+                OutputRoute.Headphones,
+                OutputRoutes.of(listOf(speaker, NamedOutput(type, "x"))),
+            )
         }
     }
 
@@ -58,7 +62,10 @@ class OutputRouteTest {
     @Test
     fun whenHeadphonesDisconnectTheHintNamesHeadphones() {
         // spec: parent-alerts/headphones-disconnect
-        assertEquals(RouteFallback.HEADPHONES, OutputRoutes.fallback(OutputRoute.Headphones, OutputRoute.Phone))
+        assertEquals(
+            RouteFallback.HEADPHONES,
+            OutputRoutes.fallback(OutputRoute.Headphones, OutputRoute.Phone),
+        )
         assertEquals(OutputRoute.Phone, OutputRoutes.of(listOf(speaker)))
     }
 
@@ -76,7 +83,8 @@ class OutputRouteTest {
     fun theDeviceNameStaysOutOfLogsAndMessages() {
         // spec: parent-alerts/device-name-stays-out-of-logs-and-messages
         ShadowLog.clear()
-        val route = OutputRoutes.of(listOf(NamedOutput(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, "Kitchen Box")))
+        val route =
+            OutputRoutes.of(listOf(NamedOutput(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, "Kitchen Box")))
         // Whatever formats the route into a log line or a message goes through toString.
         Log.d("route", route.toString())
         val logged = ShadowLog.getLogs().joinToString("\n") { it.msg }

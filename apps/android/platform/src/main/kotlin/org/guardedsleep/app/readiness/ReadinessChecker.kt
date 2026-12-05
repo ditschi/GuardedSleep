@@ -25,15 +25,18 @@ interface AlarmAudio {
     /** Alarm stream volume, 0 = off. */
     fun alarmVolume(): Int
 
-    /** The highest alarm stream volume step, to tell "below half" from "loud enough". */
+    /** The highest alarm stream volume step, to tell "30 percent or less" from "loud enough". */
     fun alarmVolumeMax(): Int
 
     fun headphonesConnected(): Boolean
 
-    /** The ringer is on silent (stub, 5.3 red). */
+    /** A Bluetooth output is connected, so the alert may play on a device that is off or away. */
+    fun bluetoothConnected(): Boolean = false
+
+    /** The ringer is on silent. */
     fun silentMode(): Boolean = false
 
-    /** Do Not Disturb filters interruptions (stub, 5.3 red). */
+    /** Do Not Disturb filters interruptions. */
     fun doNotDisturbOn(): Boolean = false
 }
 
@@ -73,7 +76,10 @@ class ReadinessChecker(
             ReadinessIssue.DND_BYPASS_MISSING.takeIf { !env.dndBypassAllowed() },
             ReadinessIssue.BATTERY_OPTIMIZED.takeIf { !env.batteryOptimizationIgnored() },
             ReadinessIssue.PARENT_BATTERY_LOW.takeIf { batteryLow() },
+            ReadinessIssue.SILENT_MODE.takeIf { env.silentMode() },
+            ReadinessIssue.DND_ON.takeIf { env.doNotDisturbOn() },
             ReadinessIssue.HEADPHONES_CONNECTED.takeIf { headphonesAudible() },
+            ReadinessIssue.BLUETOOTH_OUTPUT.takeIf { bluetoothAudible() },
             ReadinessIssue.NEVER_TESTED.takeIf { neverTested() },
             ReadinessIssue.ALARM_VOLUME_LOW.takeIf { volumeLow(volume) },
         )
@@ -85,6 +91,9 @@ class ReadinessChecker(
     private fun headphonesAudible(): Boolean =
         settings.current.settings.alertOutput == AlertOutput.DEFAULT && env.headphonesConnected()
 
+    private fun bluetoothAudible(): Boolean =
+        settings.current.settings.alertOutput == AlertOutput.DEFAULT && env.bluetoothConnected()
+
     private fun batteryLow(): Boolean {
         val pct = env.ownBatteryPct() ?: return false
         return pct < LOW_BATTERY_PCT && !env.ownCharging()
@@ -95,10 +104,14 @@ class ReadinessChecker(
         return clock.wallMs() - lastTest > TEST_MAX_AGE_MS
     }
 
-    private fun volumeLow(volume: Int): Boolean = volume > 0 && volume * 2 < env.alarmVolumeMax()
+    private fun volumeLow(volume: Int): Boolean =
+        volume > 0 && volume * 100 <= LOW_VOLUME_PCT * env.alarmVolumeMax()
 
     companion object {
         const val LOW_BATTERY_PCT = 20
+
+        /** At or below this share of the alarm volume range the hint shows. */
+        const val LOW_VOLUME_PCT = 30
         const val TEST_MAX_AGE_MS = 30L * 24 * 60 * 60 * 1000
         const val RECHECK_MS = 5L * 60_000L
     }

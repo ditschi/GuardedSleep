@@ -19,11 +19,16 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** The readiness check covers the alert path (`parent-alerts` "Readiness covers the alert path"). */
+/**
+ * The readiness check covers the alert path (`parent-alerts` "Readiness covers the alert path").
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ReadinessAlertPathTest {
     @get:Rule val tmp = TemporaryFolder()
+
+    // One store per file: DataStore refuses a second one on the same path.
+    private val settings by lazy { testSettings(tmp.root) }
 
     private val context: Context = ApplicationProvider.getApplicationContext()
 
@@ -57,14 +62,17 @@ class ReadinessAlertPathTest {
     }
 
     private fun issues(env: Env): List<ReadinessIssue> =
-        ReadinessChecker(env, testSettings(tmp.root), FakeClock()).check()
+        ReadinessChecker(env, settings, FakeClock()).check()
 
     @Test
     fun anAlarmVolumeAtOrBelow30PercentIsNamed() {
         // spec: parent-alerts/low-alarm-volume
         assertTrue(ReadinessIssue.ALARM_VOLUME_LOW in issues(Env(volume = 2)))
         assertTrue("30 percent counts", ReadinessIssue.ALARM_VOLUME_LOW in issues(Env(volume = 3)))
-        assertFalse("40 percent is loud enough", ReadinessIssue.ALARM_VOLUME_LOW in issues(Env(volume = 4)))
+        assertFalse(
+            "40 percent is loud enough",
+            ReadinessIssue.ALARM_VOLUME_LOW in issues(Env(volume = 4)),
+        )
     }
 
     @Test

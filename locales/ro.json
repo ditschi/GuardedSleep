@@ -785,6 +785,18 @@
           "neverTested": {
             "title": "Nicio alertă de test recentă",
             "body": "Rulează un test ca să fii sigur că alertele te ajung."
+          },
+          "silentMode": {
+            "title": "Telefonul este pe silențios",
+            "body": "Pornește sunetul ca să auzi alertele."
+          },
+          "dndOn": {
+            "title": "Nu deranja este activat",
+            "body": "Alertele pot fi reduse la tăcere. Dezactivează-l sau permite GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Alertele vor suna prin Bluetooth",
+            "body": "Treci la difuzorul telefonului dacă dispozitivul poate fi oprit sau departe."
           }
         }
       },
@@ -868,6 +880,13 @@
         "delayAfter60": "După 1 min",
         "delayAfterOther": "După {seconds} s",
         "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Alerte în căști",
+        "lineUsb": "Alerte prin audio USB",
+        "lineBluetooth": "Alerte prin Bluetooth: {name}",
+        "fallbackHeadphones": "Căști deconectate, alertele sunt acum pe difuzorul telefonului",
+        "fallbackBluetooth": "Bluetooth deconectat, alertele sunt acum pe difuzorul telefonului"
       }
     }
   },

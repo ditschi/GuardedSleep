@@ -116,7 +116,7 @@ class ReadinessTest {
 
     @Test
     fun aLowAlarmVolumeIsAHintRankedBelowEveryFailingItem() {
-        val env = Env().apply { volume = 3 } // 3 of 7 is below half
+        val env = Env().apply { volume = 2 } // 2 of 7 is under 30 percent
         val settings = testSettings(tmp.root)
         assertEquals(
             listOf(ReadinessIssue.NEVER_TESTED, ReadinessIssue.ALARM_VOLUME_LOW),
@@ -127,7 +127,7 @@ class ReadinessTest {
             listOf(ReadinessIssue.ALARM_VOLUME_LOW),
             ReadinessChecker(env, settings, FakeClock()).check(),
         )
-        env.volume = 4 // 4 of 7 is above half: no hint
+        env.volume = 3 // 3 of 7 is above 30 percent: no hint
         assertEquals(
             emptyList<ReadinessIssue>(),
             ReadinessChecker(env, settings, FakeClock()).check(),

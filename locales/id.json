@@ -785,6 +785,18 @@
           "neverTested": {
             "title": "Tidak ada peringatan uji baru-baru ini",
             "body": "Jalankan uji agar yakin peringatan sampai kepada Anda."
+          },
+          "silentMode": {
+            "title": "Ponsel dalam mode senyap",
+            "body": "Nyalakan suara agar Anda mendengar peringatan."
+          },
+          "dndOn": {
+            "title": "Jangan Ganggu aktif",
+            "body": "Peringatan mungkin dibisukan. Matikan atau izinkan GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Peringatan akan diputar lewat Bluetooth",
+            "body": "Beralih ke speaker ponsel jika perangkat itu mungkin mati atau jauh."
           }
         }
       },
@@ -868,6 +880,13 @@
         "delayAfter60": "Setelah 1 mnt",
         "delayAfterOther": "Setelah {seconds} dtk",
         "delaySecondsOther": "{seconds} dtk"
+      },
+      "output": {
+        "lineHeadphones": "Peringatan lewat headphone",
+        "lineUsb": "Peringatan lewat audio USB",
+        "lineBluetooth": "Peringatan lewat Bluetooth: {name}",
+        "fallbackHeadphones": "Headphone terputus, peringatan kini lewat speaker ponsel",
+        "fallbackBluetooth": "Bluetooth terputus, peringatan kini lewat speaker ponsel"
       }
     }
   },

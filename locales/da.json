@@ -785,6 +785,18 @@
           "neverTested": {
             "title": "Ingen nylig testalarm",
             "body": "Kør en test for at være sikker på, at alarmerne når dig."
+          },
+          "silentMode": {
+            "title": "Telefonen er på lydløs",
+            "body": "Slå lyden til, så du hører alarmer."
+          },
+          "dndOn": {
+            "title": "Forstyr ikke er slået til",
+            "body": "Alarmer kan blive gjort lydløse. Slå det fra, eller tillad GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Alarmer afspilles via Bluetooth",
+            "body": "Skift til telefonens højttaler, hvis enheden kan være slukket eller væk."
           }
         }
       },
@@ -868,6 +880,13 @@
         "delayAfter60": "Efter 1 min",
         "delayAfterOther": "Efter {seconds} s",
         "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Alarmer i hovedtelefonerne",
+        "lineUsb": "Alarmer via USB-lyd",
+        "lineBluetooth": "Alarmer via Bluetooth: {name}",
+        "fallbackHeadphones": "Hovedtelefoner afbrudt, alarmer nu i telefonens højttaler",
+        "fallbackBluetooth": "Bluetooth afbrudt, alarmer nu i telefonens højttaler"
       }
     }
   },

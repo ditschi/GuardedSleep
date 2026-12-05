@@ -785,6 +785,18 @@
           "neverTested": {
             "title": "Inget nytt testlarm",
             "body": "Kör ett test för att vara säker på att larmen når dig."
+          },
+          "silentMode": {
+            "title": "Telefonen är tyst",
+            "body": "Slå på ljudet så att du hör larm."
+          },
+          "dndOn": {
+            "title": "Stör ej är på",
+            "body": "Larm kan tystas. Stäng av det eller tillåt GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Larm spelas via Bluetooth",
+            "body": "Byt till telefonens högtalare om enheten kan vara avstängd eller borta."
           }
         }
       },
@@ -868,6 +880,13 @@
         "delayAfter60": "Efter 1 min",
         "delayAfterOther": "Efter {seconds} s",
         "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Larm i hörlurarna",
+        "lineUsb": "Larm via USB-ljud",
+        "lineBluetooth": "Larm via Bluetooth: {name}",
+        "fallbackHeadphones": "Hörlurarna är frånkopplade, larm nu i telefonens högtalare",
+        "fallbackBluetooth": "Bluetooth är frånkopplat, larm nu i telefonens högtalare"
       }
     }
   },

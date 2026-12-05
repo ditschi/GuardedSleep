@@ -785,6 +785,18 @@
           "neverTested": {
             "title": "Žádná nedávná zkušební výstraha",
             "body": "Spusťte zkoušku, abyste měli jistotu, že výstrahy dorazí."
+          },
+          "silentMode": {
+            "title": "Telefon je ztlumený",
+            "body": "Zapněte zvuk, abyste upozornění slyšeli."
+          },
+          "dndOn": {
+            "title": "Nerušit je zapnuto",
+            "body": "Upozornění mohou být ztlumena. Vypněte to nebo povolte GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Upozornění zazní přes Bluetooth",
+            "body": "Přepněte na reproduktor telefonu, pokud může být zařízení vypnuté nebo daleko."
           }
         }
       },
@@ -868,6 +880,13 @@
         "delayAfter60": "Po 1 min",
         "delayAfterOther": "Po {seconds} s",
         "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Upozornění ve sluchátkách",
+        "lineUsb": "Upozornění přes USB audio",
+        "lineBluetooth": "Upozornění přes Bluetooth: {name}",
+        "fallbackHeadphones": "Sluchátka odpojena, upozornění nyní v reproduktoru telefonu",
+        "fallbackBluetooth": "Bluetooth odpojen, upozornění nyní v reproduktoru telefonu"
       }
     }
   },

@@ -785,6 +785,18 @@
           "neverTested": {
             "title": "Yakın zamanda test uyarısı yok",
             "body": "Uyarıların size ulaştığından emin olmak için test yapın."
+          },
+          "silentMode": {
+            "title": "Telefon sessizde",
+            "body": "Uyarıları duymak için sesi açın."
+          },
+          "dndOn": {
+            "title": "Rahatsız Etmeyin açık",
+            "body": "Uyarılar sessize alınabilir. Kapatın veya GuardedSleep'e izin verin."
+          },
+          "bluetooth": {
+            "title": "Uyarılar Bluetooth üzerinden çalar",
+            "body": "Cihaz kapalı veya uzakta olabilirse telefon hoparlörüne geçin."
           }
         }
       },
@@ -868,6 +880,13 @@
         "delayAfter60": "1 dk sonra",
         "delayAfterOther": "{seconds} sn sonra",
         "delaySecondsOther": "{seconds} sn"
+      },
+      "output": {
+        "lineHeadphones": "Uyarılar kulaklıkta çalar",
+        "lineUsb": "Uyarılar USB ses üzerinden çalar",
+        "lineBluetooth": "Uyarılar Bluetooth üzerinden çalar: {name}",
+        "fallbackHeadphones": "Kulaklık bağlantısı kesildi, uyarılar artık telefon hoparlöründe",
+        "fallbackBluetooth": "Bluetooth bağlantısı kesildi, uyarılar artık telefon hoparlöründe"
       }
     }
   },

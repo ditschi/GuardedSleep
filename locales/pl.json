@@ -785,6 +785,18 @@
           "neverTested": {
             "title": "Brak niedawnego alertu testowego",
             "body": "Zrób test, aby mieć pewność, że alerty do Ciebie docierają."
+          },
+          "silentMode": {
+            "title": "Telefon jest wyciszony",
+            "body": "Włącz dźwięk, aby słyszeć alerty."
+          },
+          "dndOn": {
+            "title": "Nie przeszkadzać jest włączone",
+            "body": "Alerty mogą być wyciszone. Wyłącz tryb lub zezwól GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Alerty zabrzmią przez Bluetooth",
+            "body": "Przełącz na głośnik telefonu, jeśli to urządzenie może być wyłączone lub daleko."
           }
         }
       },
@@ -868,6 +880,13 @@
         "delayAfter60": "Po 1 min",
         "delayAfterOther": "Po {seconds} s",
         "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Alerty w słuchawkach",
+        "lineUsb": "Alerty przez audio USB",
+        "lineBluetooth": "Alerty przez Bluetooth: {name}",
+        "fallbackHeadphones": "Słuchawki odłączone, alerty teraz w głośniku telefonu",
+        "fallbackBluetooth": "Bluetooth odłączony, alerty teraz w głośniku telefonu"
       }
     }
   },

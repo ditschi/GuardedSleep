@@ -208,6 +208,8 @@ private val ReadinessSettingsIntents: Map<ReadinessIssue, (Context) -> Intent> =
         ReadinessIssue.ALARM_VOLUME_ZERO to { SystemSettings.soundSettings() },
         ReadinessIssue.ALARM_VOLUME_LOW to { SystemSettings.soundSettings() },
         ReadinessIssue.DND_BYPASS_MISSING to { SystemSettings.dndAccess() },
+        ReadinessIssue.SILENT_MODE to { SystemSettings.soundSettings() },
+        ReadinessIssue.DND_ON to { SystemSettings.dndAccess() },
         ReadinessIssue.BATTERY_OPTIMIZED to SystemSettings::batteryOptimization,
     )
 
@@ -228,7 +230,8 @@ internal fun readinessFixAction(
         intent != null -> {
             { SystemSettings.launch(ctx, intent(ctx)) }
         }
-        issue == ReadinessIssue.HEADPHONES_CONNECTED -> {
+        issue == ReadinessIssue.HEADPHONES_CONNECTED ||
+            issue == ReadinessIssue.BLUETOOTH_OUTPUT -> {
             {
                 controller.updateSettings { it.copy(alertOutput = AlertOutput.SPEAKER_ONLY) }
             }
@@ -264,6 +267,15 @@ private val ReadinessBannerCopy =
         ReadinessIssue.HEADPHONES_CONNECTED to
             (R.string.native_ui_banner_ready_headphones_title to
                 R.string.native_ui_banner_ready_headphones_body),
+        ReadinessIssue.SILENT_MODE to
+            (R.string.native_ui_banner_ready_silent_mode_title to
+                R.string.native_ui_banner_ready_silent_mode_body),
+        ReadinessIssue.DND_ON to
+            (R.string.native_ui_banner_ready_dnd_on_title to
+                R.string.native_ui_banner_ready_dnd_on_body),
+        ReadinessIssue.BLUETOOTH_OUTPUT to
+            (R.string.native_ui_banner_ready_bluetooth_title to
+                R.string.native_ui_banner_ready_bluetooth_body),
         ReadinessIssue.NEVER_TESTED to
             (R.string.native_ui_banner_ready_never_tested_title to
                 R.string.native_ui_banner_ready_never_tested_body),

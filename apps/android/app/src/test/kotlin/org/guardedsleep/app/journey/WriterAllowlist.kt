@@ -21,10 +21,15 @@ object WriterAllowlist {
     private const val SECURITY =
         "needs a peer that proves a different parent secret; covered at platform level by " +
             "LinkControllerTest (parent pinning)"
+    private const val OUTPUT =
+        "the audio route comes from the system's AudioDeviceCallback, which Robolectric journeys " +
+            "do not plug devices into; the naming and fallback are proven by OutputRouteTest"
     private const val NOT_DRIVEN = "no journey drives it yet (candidate for a later journey)"
 
     val entries: Map<String, String> =
         mapOf(
+            "ParentMonitorState.output.route" to OUTPUT,
+            "ParentMonitorState.output.fallback" to OUTPUT,
             "ParentMonitorState.alertSetting.vibration.delayMs" to
                 "no preset the journeys use delays the vibration; the core's delay sequence is proven " +
                     "by the Rust scenarios, the mapping by AlertSettingCodecTest",

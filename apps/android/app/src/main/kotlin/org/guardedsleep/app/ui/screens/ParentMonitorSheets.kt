@@ -382,6 +382,9 @@ private val ReadinessLines =
         ReadinessIssue.DND_BYPASS_MISSING to R.string.native_ui_readiness_dnd,
         ReadinessIssue.BATTERY_OPTIMIZED to R.string.native_ui_readiness_battery,
         ReadinessIssue.HEADPHONES_CONNECTED to R.string.native_ui_readiness_headphones,
+        ReadinessIssue.SILENT_MODE to R.string.native_ui_banner_ready_silent_mode_title,
+        ReadinessIssue.DND_ON to R.string.native_ui_banner_ready_dnd_on_title,
+        ReadinessIssue.BLUETOOTH_OUTPUT to R.string.native_ui_banner_ready_bluetooth_title,
         ReadinessIssue.PARENT_BATTERY_LOW to R.string.native_ui_battery_parent_low_generic,
         ReadinessIssue.NEVER_TESTED to R.string.native_ui_readiness_never_tested,
     )
@@ -397,6 +400,9 @@ private val ReadinessFixLabels =
         ReadinessIssue.DND_BYPASS_MISSING to R.string.native_ui_readiness_fix_dnd,
         ReadinessIssue.BATTERY_OPTIMIZED to R.string.native_ui_readiness_fix_battery,
         ReadinessIssue.HEADPHONES_CONNECTED to R.string.native_ui_common_change,
+        ReadinessIssue.BLUETOOTH_OUTPUT to R.string.native_ui_common_change,
+        ReadinessIssue.SILENT_MODE to R.string.native_ui_banner_fix,
+        ReadinessIssue.DND_ON to R.string.native_ui_banner_fix,
     )
 
 @Composable

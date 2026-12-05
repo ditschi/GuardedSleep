@@ -19,6 +19,7 @@ import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.MissedEventsUi
 import org.guardedsleep.app.ui.model.NoisePause
+import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PauseUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
@@ -120,6 +121,7 @@ class ParentModel(
     private var security = false
     private var hints: Set<LinkHint> = emptySet()
     private var readiness: List<ReadinessIssue> = emptyList()
+    private var output = OutputUi()
     private var ownBatteryPct: Int? = null
     private var lastSnapshot: LinkSnapshot? = null
     private var everConnected = false
@@ -223,6 +225,12 @@ class ParentModel(
     fun setReadiness(issues: List<ReadinessIssue>, ownBatteryPct: Int? = null) {
         readiness = issues
         this.ownBatteryPct = ownBatteryPct
+        publish(ElapsedMs(clock.elapsedMs()))
+    }
+
+    @Synchronized
+    fun setOutput(output: OutputUi) {
+        this.output = output
         publish(ElapsedMs(clock.elapsedMs()))
     }
 
@@ -651,6 +659,7 @@ class ParentModel(
                 monitoringSinceElapsedMs = monitoringSince?.value,
                 pause = pause,
                 readiness = readiness,
+                output = output,
                 silenceRequest = silenceRequest.request,
                 missed = quiet.missed,
                 restoredAfterMs = quiet.restoredAfterMs,

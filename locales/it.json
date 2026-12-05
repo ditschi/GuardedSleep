@@ -785,6 +785,18 @@
           "neverTested": {
             "title": "Nessun avviso di prova recente",
             "body": "Fai una prova per essere sicuro che gli avvisi ti raggiungano."
+          },
+          "silentMode": {
+            "title": "Il telefono è in silenzioso",
+            "body": "Attiva l'audio per sentire gli avvisi."
+          },
+          "dndOn": {
+            "title": "Non disturbare è attivo",
+            "body": "Gli avvisi possono essere silenziati. Disattivalo o consenti GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Gli avvisi suoneranno su Bluetooth",
+            "body": "Passa all'altoparlante del telefono se quel dispositivo può essere spento o lontano."
           }
         }
       },
@@ -868,6 +880,13 @@
         "delayAfter60": "Dopo 1 min",
         "delayAfterOther": "Dopo {seconds} s",
         "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Avvisi sulle cuffie",
+        "lineUsb": "Avvisi sull'audio USB",
+        "lineBluetooth": "Avvisi su Bluetooth: {name}",
+        "fallbackHeadphones": "Cuffie scollegate, avvisi ora sull'altoparlante del telefono",
+        "fallbackBluetooth": "Bluetooth scollegato, avvisi ora sull'altoparlante del telefono"
       }
     }
   },

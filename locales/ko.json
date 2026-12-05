@@ -785,6 +785,18 @@
           "neverTested": {
             "title": "최근 테스트 알림이 없어요",
             "body": "테스트를 실행해서 알림이 잘 오는지 확인하세요."
+          },
+          "silentMode": {
+            "title": "휴대전화가 무음입니다",
+            "body": "알림을 들을 수 있도록 소리를 켜세요."
+          },
+          "dndOn": {
+            "title": "방해 금지 모드가 켜져 있습니다",
+            "body": "알림이 무음 처리될 수 있습니다. 끄거나 GuardedSleep을 허용하세요."
+          },
+          "bluetooth": {
+            "title": "알림이 블루투스로 재생됩니다",
+            "body": "기기가 꺼져 있거나 멀리 있을 수 있다면 휴대전화 스피커로 전환하세요."
           }
         }
       },
@@ -868,6 +880,13 @@
         "delayAfter60": "1분 후",
         "delayAfterOther": "{seconds}초 후",
         "delaySecondsOther": "{seconds}초"
+      },
+      "output": {
+        "lineHeadphones": "알림이 헤드폰으로 재생됩니다",
+        "lineUsb": "알림이 USB 오디오로 재생됩니다",
+        "lineBluetooth": "알림이 블루투스로 재생됩니다: {name}",
+        "fallbackHeadphones": "헤드폰 연결이 끊겼습니다. 이제 알림이 휴대전화 스피커로 재생됩니다",
+        "fallbackBluetooth": "블루투스 연결이 끊겼습니다. 이제 알림이 휴대전화 스피커로 재생됩니다"
       }
     }
   },

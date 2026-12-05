@@ -127,8 +127,8 @@ enum class ReadinessIssue {
     HEADPHONES_CONNECTED,
     NEVER_TESTED,
     /**
-     * A hint, ranked below every failing item: the alarm volume is above zero but below half
-     * (`parent-alerts` "Readiness on the monitor").
+     * A hint, ranked below every failing item: the alarm volume is above zero but at or below 30
+     * percent of its range (`parent-alerts` "Readiness covers the alert path").
      */
     ALARM_VOLUME_LOW,
 
@@ -137,6 +137,9 @@ enum class ReadinessIssue {
 
     /** Do Not Disturb is on. */
     DND_ON,
+
+    /** The alert follows the system route and a Bluetooth output is connected. */
+    BLUETOOTH_OUTPUT,
 }
 
 /** Listen is a tap toggle (`audio-monitoring` "Listen mode"); there is no hold or lock state. */
@@ -325,6 +328,8 @@ data class ParentMonitorState(
      */
     val monitoringSinceElapsedMs: Long? = null,
     val readiness: List<ReadinessIssue> = emptyList(),
+    /** The alert output now and the hint after it fell back (Android only; web claims none). */
+    val output: OutputUi = OutputUi(),
     val silenceRequest: SilenceRequest = SilenceRequest.IDLE,
     val missed: MissedEventsUi? = null,
     /**
