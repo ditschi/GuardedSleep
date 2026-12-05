@@ -48,6 +48,8 @@
         }
       ],
       "mean_held_back": 0.6507192903664721,
+      "oracle_cutoff": 0.000021398067474365234,
+      "oracle_mean_held_back": 0.5610301333562691,
       "child_to_music_tv": 0.014204545454545454,
       "median_ms_per_clip": 49.104651
     },
@@ -99,6 +101,8 @@
         }
       ],
       "mean_held_back": 0.0819368138631518,
+      "oracle_cutoff": 0.033687759841325715,
+      "oracle_mean_held_back": 0.523803878067566,
       "child_to_music_tv": 0.024147727272727272,
       "median_ms_per_clip": 49.104651
     },
@@ -150,6 +154,8 @@
         }
       ],
       "mean_held_back": 0.6850428294393192,
+      "oracle_cutoff": 0.000011414289474487305,
+      "oracle_mean_held_back": 0.6052561002349777,
       "child_to_music_tv": 0.011363636363636364,
       "median_ms_per_clip": 85.66947499999999
     },
@@ -201,6 +207,8 @@
         }
       ],
       "mean_held_back": 0.05246085841212039,
+      "oracle_cutoff": 0.022907735034123123,
+      "oracle_mean_held_back": 0.45259275886369754,
       "child_to_music_tv": 0.024147727272727272,
       "median_ms_per_clip": 85.66947499999999
     },
@@ -252,6 +260,8 @@
         }
       ],
       "mean_held_back": 0.48762251125669676,
+      "oracle_cutoff": 0.0005162283778190613,
+      "oracle_mean_held_back": 0.5043393339758613,
       "child_to_music_tv": 0.0014204545454545455,
       "median_ms_per_clip": 79.480833
     },
@@ -303,6 +313,8 @@
         }
       ],
       "mean_held_back": 0.14987097432475252,
+      "oracle_cutoff": 0.00738978994617617,
+      "oracle_mean_held_back": 0.3174371186566589,
       "child_to_music_tv": 0.07102272727272728,
       "median_ms_per_clip": 79.480833
     }

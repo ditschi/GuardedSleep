@@ -178,7 +178,26 @@ fn share(n: usize, d: usize) -> f64 {
     }
 }
 
+/// Mean over the non-child groups of the share of test clips whose child score is below `cutoff`.
+fn mean_held_back_at(v: &Variant, rows: &[Row], test: &[usize], cutoff: f64) -> f64 {
+    let shares: Vec<f64> = (1..5)
+        .filter_map(|g| {
+            let ix: Vec<usize> = test
+                .iter()
+                .copied()
+                .filter(|&i| rows[i].group == g)
+                .collect();
+            let below = ix.iter().filter(|&&i| v.g[i][CHILD] < cutoff).count();
+            Some(share(below, ix.len())).filter(|x| x.is_finite())
+        })
+        .collect();
+    shares.iter().sum::<f64>() / shares.len().max(1) as f64
+}
+
 struct Metrics {
+    /// Diagnostic only: the cutoff that gives child recall 0.98 on test itself, and what it holds back.
+    oracle_cutoff: f64,
+    oracle_mean_held_back: f64,
     model: String,
     variant: String,
     threshold: f64,
@@ -247,7 +266,15 @@ fn metrics(model: &str, v: &Variant, rows: &[Row], median_ms: f64) -> Metrics {
         .map(|h| h.2)
         .filter(|x| x.is_finite())
         .collect();
+    let oracle_cutoff = threshold(
+        child_test
+            .iter()
+            .map(|&i| v.g[i][CHILD])
+            .collect::<Vec<_>>(),
+    );
     Metrics {
+        oracle_cutoff,
+        oracle_mean_held_back: mean_held_back_at(v, rows, &test, oracle_cutoff),
         model: model.into(),
         variant: v.name.clone(),
         threshold: cutoff,
@@ -282,14 +309,14 @@ fn pct(x: f64) -> String {
 
 fn report(ms: &[Metrics], winner: &str, note: &str) -> String {
     let mut s = String::from(
-        "# Sound model comparison (host)\n\nThreshold: highest value keeping child recall >= 0.98 on validation. Held back = share of non-child test clips below the threshold (higher is better).\n\n",
+        "# Sound model comparison (host)\n\nThreshold: highest value keeping child recall >= 0.98 on validation. Held back = share of non-child test clips below the threshold (higher is better). Oracle columns are a diagnostic, not used for selection: the cutoff that gives child recall 0.98 on test itself, and the mean held back at that cutoff.\n\n",
     );
-    s.push_str("| model | variant | cutoff | child recall (test) | held back: adult speech | music/TV | door/knock | other | mean held back | child->music/TV | ms/clip |\n|---|---|---|---|---|---|---|---|---|---|---|\n");
+    s.push_str("| model | variant | val cutoff | child recall (test) | held back: adult speech | music/TV | door/knock | other | mean held back | oracle cutoff | oracle mean held back | child->music/TV | ms/clip |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
     for m in ms {
         let hb = |i: usize| pct(m.held_back[i].2);
         let _ = writeln!(
             s,
-            "| {} | {} | {:.3} | {} (n={}) | {} | {} | {} | {} | {} | {} | {:.0} |",
+            "| {} | {} | {:.2e} | {} (n={}) | {} | {} | {} | {} | {} | {:.2e} | {} | {} | {:.0} |",
             m.model,
             m.variant,
             m.threshold,
@@ -300,6 +327,8 @@ fn report(ms: &[Metrics], winner: &str, note: &str) -> String {
             hb(2),
             hb(3),
             pct(m.macro_held_back),
+            m.oracle_cutoff,
+            pct(m.oracle_mean_held_back),
             pct(m.child_to_music_tv),
             m.median_ms
         );
@@ -335,6 +364,8 @@ fn json(ms: &[Metrics], winner: &str, note: &str) -> String {
                 "child_recall_by_source": m.recall_by_source.iter().map(|(n, c, r)| serde_json::json!({"source": n, "n": c, "recall": f(*r)})).collect::<Vec<_>>(),
                 "held_back": m.held_back.iter().map(|(n, c, r)| serde_json::json!({"group": n, "n": c, "share": f(*r)})).collect::<Vec<_>>(),
                 "mean_held_back": f(m.macro_held_back),
+                "oracle_cutoff": m.oracle_cutoff,
+                "oracle_mean_held_back": f(m.oracle_mean_held_back),
                 "child_to_music_tv": f(m.child_to_music_tv),
                 "median_ms_per_clip": m.median_ms,
             })
