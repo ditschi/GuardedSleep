@@ -54,9 +54,9 @@ fn a_restored_pause_ends_at_its_stored_end_time() {
             noise_seen: false,
         },
     );
-    // Noise during the restored pause stays silent.
-    r.noise_alert_at(at(100_000));
-    r.advance_to(110_000);
+    // Noise during the restored pause stays silent; it is too late for the quiet rule to end it.
+    r.noise_alert_at(at(560_000));
+    r.advance_to(570_000);
     assert!(r.channels_due().is_empty(), "{:?}", r.alert_events());
     r.advance_to(TEN_MINUTES_MS + 1_000);
     assert_eq!(

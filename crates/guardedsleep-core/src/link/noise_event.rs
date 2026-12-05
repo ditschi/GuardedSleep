@@ -1,11 +1,12 @@
 //! The parent's noise event and the controls that act on it: listening, snoozing, the
 //! escalation delay and the acknowledgement.
 
+use super::alert_sequence::AlertProgress;
 use super::constants::{
     MIN_NOISE_ESCALATION_MS, NOISE_EVENT_QUIET_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS, STILL_LOUD_MS,
 };
 use super::event::{LinkEvent, emit};
-use super::state::{Link, NoiseEvent};
+use super::state::{Link, NoiseEvent, Pause};
 use super::{LinkAction, PauseEndReason};
 use crate::protocol::{DataMessage, Role};
 
@@ -58,6 +59,7 @@ impl Link {
             Some(_) => self.end_event(out),
             None => {}
         }
+        self.note_pause_loud();
     }
 
     /// A non-probe noise alert starts a noise event, or continues the running one; an expired
@@ -68,6 +70,9 @@ impl Link {
         out: &mut Vec<LinkAction>,
     ) -> (u64, bool) {
         let now = self.now;
+        if snoozed {
+            self.note_pause_loud();
+        }
         if self.watch.event.as_ref().is_some_and(|e| e.expired(now)) {
             self.end_event(out);
         }
@@ -95,9 +100,9 @@ impl Link {
         }
     }
 
-    /// The snooze ended or was cleared during a noise event: a still loud event starts over
-    /// unacknowledged (the full alert starts then), a quiet one is over.
-    pub(super) fn restart_snoozed_noise_event(&mut self, out: &mut Vec<LinkAction>) {
+    /// The pause ended or was cleared during a noise event: a still loud event starts over
+    /// unacknowledged (the full alert, or only vibration if `soft`), a quiet one is over.
+    pub(super) fn restart_snoozed_noise_event(&mut self, soft: bool, out: &mut Vec<LinkAction>) {
         let now = self.now;
         let Some(e) = self.watch.event.as_mut() else {
             return;
@@ -113,7 +118,7 @@ impl Link {
                 acked: self.watch.listen_intent,
                 snooze_acked: false,
                 escalated: false,
-                alert: Default::default(),
+                alert: AlertProgress::restarted(soft),
             };
         } else {
             self.end_event(out);
@@ -121,25 +126,45 @@ impl Link {
     }
 
     pub(super) fn snooze_active(&self) -> bool {
-        self.watch
-            .snooze_until
-            .is_some_and(|until| self.now < until)
+        self.watch.pause.is_some_and(|p| self.now < p.until)
     }
 
-    /// Ends a quiet event, restarts one whose snooze is over and raises `noise_escalated`.
+    /// Ends the pause by the first of its two rules: quiet for [`NOISE_EVENT_QUIET_MS`] since the
+    /// last loud report (only once noise was seen), or the end of its duration. It runs with no
+    /// noise event too.
+    fn pause_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
+        let Some(pause) = self.watch.pause else {
+            return;
+        };
+        let quiet = pause
+            .last_loud
+            .is_some_and(|t| self.now.saturating_sub(t) >= NOISE_EVENT_QUIET_MS);
+        if quiet {
+            self.end_pause(PauseEndReason::Quiet, out);
+        } else if self.now >= pause.until {
+            self.end_pause(PauseEndReason::Duration, out);
+        }
+    }
+
+    /// A loud report during a pause counts for its quiet rule.
+    fn note_pause_loud(&mut self) {
+        let now = self.now;
+        if let Some(p) = self.watch.pause.as_mut() {
+            p.last_loud = Some(now);
+        }
+    }
+
+    /// Ends a quiet event and raises `noise_escalated`; the pause ends first.
     pub(super) fn noise_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
         if self.cfg.role != Role::Parent {
             return;
         }
+        self.pause_housekeeping(out);
         let Some(event) = self.watch.event.as_ref() else {
             return;
         };
         if event.expired(self.now) {
             self.end_event(out);
-            return;
-        }
-        if event.snooze_acked && !self.snooze_active() {
-            self.restart_snoozed_noise_event(out);
             return;
         }
         self.escalate_noise_event(out);
@@ -188,25 +213,56 @@ impl Link {
         undo_extended: bool,
         out: &mut Vec<LinkAction>,
     ) {
-        let until_ms = self.now.saturating_add(duration_ms);
-        self.watch.snooze_until = Some(until_ms);
-        let mut undo_until_ms = None;
+        let until = self.now.saturating_add(duration_ms);
+        let mut undo_until = None;
+        let mut last_loud = None;
         if let Some(e) = self.watch.event.as_mut() {
             e.snooze_acked = true;
+            last_loud = Some(e.last_loud);
         } else {
             let window = if undo_extended {
                 PAUSE_UNDO_A11Y_MS
             } else {
                 PAUSE_UNDO_MS
             };
-            undo_until_ms = Some(self.now.saturating_add(window));
+            undo_until = Some(self.now.saturating_add(window));
         }
-        self.watch.pause_undo_until = undo_until_ms;
+        self.watch.pause = Some(Pause {
+            until,
+            undo_until,
+            last_loud,
+        });
+        emit(
+            out,
+            LinkEvent::PauseStarted {
+                until_ms: until,
+                undo_until_ms: undo_until,
+            },
+        );
+    }
+
+    /// Parent: the stored pause of an earlier run comes back after a restart. An end time that has
+    /// passed restores nothing. The time of the last loud report is not stored, so a restored
+    /// pause that saw noise counts its 2 quiet minutes from now.
+    pub(super) fn on_restore_pause(
+        &mut self,
+        until_ms: u64,
+        noise_seen: bool,
+        out: &mut Vec<LinkAction>,
+    ) {
+        if until_ms <= self.now {
+            return;
+        }
+        self.watch.pause = Some(Pause {
+            until: until_ms,
+            undo_until: None,
+            last_loud: noise_seen.then_some(self.now),
+        });
         emit(
             out,
             LinkEvent::PauseStarted {
                 until_ms,
-                undo_until_ms,
+                undo_until_ms: None,
             },
         );
     }
@@ -217,8 +273,10 @@ impl Link {
             return;
         }
         let until_ms = self.now.saturating_add(duration_ms);
-        self.watch.snooze_until = Some(until_ms);
-        self.watch.pause_undo_until = None;
+        if let Some(p) = self.watch.pause.as_mut() {
+            p.until = until_ms;
+            p.undo_until = None;
+        }
         emit(out, LinkEvent::PauseChanged { until_ms });
     }
 
@@ -229,22 +287,25 @@ impl Link {
 
     /// Parent: undo a pause started on the monitor, inside its undo window.
     pub(super) fn on_undo_pause(&mut self, out: &mut Vec<LinkAction>) {
-        if self
+        let open = self
             .watch
-            .pause_undo_until
-            .is_some_and(|until| self.now <= until)
-        {
+            .pause
+            .and_then(|p| p.undo_until)
+            .is_some_and(|until| self.now <= until);
+        if open {
             self.end_pause(PauseEndReason::Undo, out);
         }
     }
 
+    /// Every end of a pause goes through here. When the duration ran out while the noise went
+    /// on, the event starts again with a vibration-only alert; any other end starts the full one.
     fn end_pause(&mut self, reason: PauseEndReason, out: &mut Vec<LinkAction>) {
-        if self.watch.snooze_until.take().is_none() {
+        if self.watch.pause.take().is_none() {
             return;
         }
-        self.watch.pause_undo_until = None;
         emit(out, LinkEvent::PauseEnded { reason });
-        self.restart_snoozed_noise_event(out);
+        let soft = reason == PauseEndReason::Duration;
+        self.restart_snoozed_noise_event(soft, out);
     }
 
     /// Parent: the delay after which an unacknowledged event raises `noise_escalated`; a delay

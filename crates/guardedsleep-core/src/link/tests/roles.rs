@@ -49,7 +49,7 @@ fn only_the_parent_snoozes_and_requests() {
             undo_extended: false,
         },
     );
-    assert!(l.watch.snooze_until.is_none());
+    assert!(l.watch.pause.is_none());
     assert!(l.handle(2, LinkInput::RequestProbe).is_empty());
     assert!(l.handle(3, LinkInput::RequestQuiet).is_empty());
     let (mut p, _) = started(Role::Parent);
@@ -60,9 +60,9 @@ fn only_the_parent_snoozes_and_requests() {
             undo_extended: false,
         },
     );
-    assert_eq!(p.watch.snooze_until, Some(10_001));
+    assert_eq!(p.watch.pause.map(|p| p.until), Some(10_001));
     p.handle(2, LinkInput::EndPause);
-    assert_eq!(p.watch.snooze_until, None);
+    assert!(p.watch.pause.is_none());
 }
 
 #[test]
@@ -103,14 +103,15 @@ fn listening_acknowledges_a_starting_event_and_the_snooze_restart_window() {
     // an older event is over.
     let (mut p, _) = started(Role::Parent);
     clocked(&mut p, at(10)).on_noise_alert(true, &mut Vec::new());
-    clocked(&mut p, at(10 + STILL_LOUD_MS)).restart_snoozed_noise_event(&mut Vec::new());
+    clocked(&mut p, at(10 + STILL_LOUD_MS)).restart_snoozed_noise_event(false, &mut Vec::new());
     let e = p.watch.event.as_ref().unwrap();
     assert_eq!(
         (e.started, e.snooze_acked, e.acked),
         (10 + STILL_LOUD_MS, false, false)
     );
     clocked(&mut p, at(100_000)).on_noise_alert(true, &mut Vec::new());
-    clocked(&mut p, at(100_000 + STILL_LOUD_MS + 1)).restart_snoozed_noise_event(&mut Vec::new());
+    clocked(&mut p, at(100_000 + STILL_LOUD_MS + 1))
+        .restart_snoozed_noise_event(false, &mut Vec::new());
     assert!(p.watch.event.is_none());
 }
 

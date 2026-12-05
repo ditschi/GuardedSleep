@@ -237,13 +237,23 @@ pub(super) struct Outage {
     pub(super) update_required: bool,
 }
 
+/// The parent's running (or just elapsed, until the next tick) pause of noise alerts.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Pause {
+    /// Monotonic end time of the duration.
+    pub(super) until: u64,
+    /// The end of the undo window of a pause started with no running event.
+    pub(super) undo_until: Option<u64>,
+    /// The last loud report since the pause began; `None` while no noise was seen, which keeps
+    /// the quiet rule from ending it.
+    pub(super) last_loud: Option<u64>,
+}
+
 /// The parent's view of the baby: listen intent, snooze, the noise event and the baby's status.
 #[derive(Default)]
 pub(super) struct ParentWatch {
     pub(super) listen_intent: bool,
-    pub(super) snooze_until: Option<u64>,
-    /// The end of the undo window of a pause started with no running event.
-    pub(super) pause_undo_until: Option<u64>,
+    pub(super) pause: Option<Pause>,
     pub(super) escalate_after: Option<u64>,
     /// The parent's alert setting (default: sound and vibration, both at once).
     pub(super) setting: super::alert_sequence::AlertSetting,

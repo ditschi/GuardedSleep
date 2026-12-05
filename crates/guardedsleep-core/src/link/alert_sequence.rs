@@ -145,6 +145,9 @@ impl Default for AlertSetting {
 /// What of the sequence a noise event already emitted; each item goes out once.
 #[derive(Debug, Default, Clone, Copy)]
 pub(super) struct AlertProgress {
+    /// The alert after a pause ran out while the noise went on: vibration only, whatever the
+    /// setting says.
+    pub(super) soft: bool,
     vibration_started: bool,
     /// The sequence clock of the sound channel, once it started.
     sound: Option<SequenceClock>,
@@ -206,6 +209,14 @@ struct Poll {
 }
 
 impl AlertProgress {
+    /// Nothing emitted yet; `soft` limits the alert to vibration.
+    pub(super) fn restarted(soft: bool) -> AlertProgress {
+        AlertProgress {
+            soft,
+            ..Default::default()
+        }
+    }
+
     /// Offset of the next tone from the sound start: tone 0 plays at once, the later tones with
     /// their step.
     fn next_tone_offset(&self) -> u64 {
@@ -230,7 +241,13 @@ impl NoiseEvent {
 
     /// Starts the channels whose delay is over; only while the noise is still loud.
     fn start_due_channels(&mut self, poll: Poll, out: &mut Vec<LinkAction>) {
-        let Poll { now, setting, .. } = poll;
+        let Poll { now, .. } = poll;
+        let setting = if self.alert.soft {
+            AlertPreset::VibrateOnly.setting()
+        } else {
+            poll.setting
+        };
+        let poll = Poll { setting, ..poll };
         if now.saturating_sub(poll.last_loud) > STILL_LOUD_MS {
             return;
         }
