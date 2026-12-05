@@ -550,7 +550,9 @@ ac10_side() {
 	wifi "$serial" on
 	wait_event_after "$PARENT" 'pairing_verified' "$t_lost" 90 || fail AC-10 "$label: no re-verification after the 90 s outage"
 	wait_event_after "$PARENT" 'link_restored' "$t_lost" 30 || fail AC-10 "$label: parent did not report link_restored"
-	pass "AC-10$side" "$label: 20 s outage silent and recovered; 90 s outage alarmed in $((t_lost - t0)) ms and recovered"
+	# The restored card stays until the parent taps OK (redesign-calm-ui task 8.3), so it is still there.
+	maestro_assert "$PARENT" assert-restored.yaml || fail AC-10 "$label: restored card not shown on parent"
+	pass "AC-10$side" "$label: 20 s outage silent and recovered; 90 s outage alarmed in $((t_lost - t0)) ms, recovered and the restored card shown"
 }
 ac10_side a "$BABY" "baby Wi-Fi flap"
 ac10_side b "$PARENT" "parent Wi-Fi flap"

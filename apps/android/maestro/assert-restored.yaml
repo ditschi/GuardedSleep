@@ -1,0 +1,13 @@
+# AC-10: after the connection came back the parent shows the restored card until the parent taps OK.
+appId: org.guardedsleep.app.dev
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: "restored_card"
+    timeout: 10000
+- tapOn:
+    id: "restored_ok"
+- assertNotVisible:
+    id: "restored_card"
