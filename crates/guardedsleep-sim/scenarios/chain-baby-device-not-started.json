@@ -1,0 +1,97 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "chain-baby-device-not-started",
+  "description": "The parent starts alone: level 1, the soft chain, then the urgent tone with the prompt; never level 2 or 3.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby"
+    },
+    {
+      "id": "parent",
+      "role": "parent"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start",
+      "peer": "parent"
+    },
+    {
+      "at": 331000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent",
+      "event": "chain_tone",
+      "count": 13,
+      "within_ms": [
+        15000,
+        271000
+      ],
+      "where": {
+        "tone": "soft"
+      }
+    },
+    {
+      "peer": "parent",
+      "event": "chain_tone",
+      "count": 2,
+      "within_ms": [
+        300000,
+        331000
+      ],
+      "where": {
+        "tone": "urgent"
+      }
+    },
+    {
+      "peer": "parent",
+      "event": "chain_tone",
+      "count": 1,
+      "within_ms": [
+        300000,
+        300500
+      ],
+      "where": {
+        "tone": "urgent"
+      }
+    },
+    {
+      "peer": "parent",
+      "event": "chain_prompt",
+      "count": 1,
+      "within_ms": [
+        300000,
+        300500
+      ]
+    },
+    {
+      "peer": "parent",
+      "event": "chain_tone",
+      "count": 0,
+      "within_ms": [
+        271000,
+        300000
+      ]
+    },
+    {
+      "peer": "parent",
+      "max_level": 1
+    },
+    {
+      "peer": "parent",
+      "never": "link_lost"
+    },
+    {
+      "peer": "parent",
+      "state": "connecting",
+      "at_ms": 331000
+    }
+  ],
+  "spec": "link-supervision/baby-device-not-started"
+}

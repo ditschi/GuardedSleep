@@ -90,7 +90,9 @@ impl World {
             | LinkAction::AddIceCandidate { .. }
             | LinkAction::SetMicEnabled { .. }
             | LinkAction::ApplyQuiet
-            | LinkAction::SendProbeTone { .. } => {}
+            | LinkAction::SendProbeTone { .. }
+            // red stub: quiet-until-first-connection slice 1
+            | LinkAction::PersistConnected => {}
         }
     }
 

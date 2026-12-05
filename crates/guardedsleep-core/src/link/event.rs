@@ -2,8 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::LinkAction;
 use super::status::LinkStatus;
+use super::{ChainToneKind, LinkAction};
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
 use crate::protocol::{DeviceStatus, PlaybackResult};
@@ -31,6 +31,17 @@ pub enum LinkEvent {
     },
     /// The peer stopped monitoring on purpose. Emitted once per stop.
     PeerStopped,
+    // red stub: quiet-until-first-connection slice 1
+    /// Parent, never connected: a tone of the not-connected chain.
+    ChainTone {
+        tone: ChainToneKind,
+    },
+    // red stub: quiet-until-first-connection slice 1
+    /// Parent, never connected: the 5-minute prompt ("Keep trying" / "Stop monitoring").
+    ChainPrompt,
+    // red stub: quiet-until-first-connection slice 1
+    /// Parent: the link is proven and alive; play the positive tone once.
+    ConnectedChime,
     AlarmAcknowledged {
         until_ms: u64,
     },

@@ -3,6 +3,7 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+mod chain;
 mod dtls;
 mod escalation;
 mod handshake;
