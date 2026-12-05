@@ -49,20 +49,14 @@ class AlertSettingJourneyTest : JourneyHost() {
     @Test
     fun theMonitorNamesTheEffectOfVibrateFirst() {
         firstRunAndPair()
-        val atOnce = parentSeesStateLine()
         stopMonitoring(Device.PARENT)
         parentChoosesTheDefault(Preset.VIBRATE_FIRST)
 
         startFromHome(Device.PARENT)
         awaitConnected()
 
-        // "Alerts: screen, vibration, sound" at once; the delayed sound adds its delay to it.
-        val delayed = parentSeesStateLine()
-        assertTrue("the line names the effect: '$delayed'", atOnce.isNotBlank())
-        assertTrue(
-            "the Vibrate first line '$delayed' extends the line '$atOnce' of the sound at once",
-            delayed.startsWith(atOnce) && delayed.length > atOnce.length,
-        )
+        // The en master copy that slice 4.2 adds to locales/en.json (Robolectric runs in en).
+        assertEquals("Alerts: screen, vibration, sound after 1 min", parentSeesStateLine())
     }
 
     // spec: parent-alerts/hint-on-the-monitor-one-tap-to-switch
