@@ -5,8 +5,8 @@ import org.guardedsleep.app.link.ElapsedMs
 
 /**
  * A finished segment of a loud period, as the Rust collector reports it. [start] is the snippet
- * start: for [segmentIndex] 0, 2 s before the noisy stretch that made the gate loud; for a follow-on
- * segment, the end of the previous one. [end] is the quiet edge or the 30 s cap.
+ * start: for [segmentIndex] 0, 2 s before the noisy stretch that made the gate loud; for a
+ * follow-on segment, the end of the previous one. [end] is the quiet edge or the 30 s cap.
  */
 data class SoundPeriod(
     val start: ElapsedMs,

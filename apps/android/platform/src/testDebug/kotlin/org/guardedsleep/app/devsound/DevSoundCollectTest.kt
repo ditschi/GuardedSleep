@@ -121,7 +121,8 @@ class DevSoundCollectTest {
         val items = r.longCry()
         assertEquals(StoreCounts(3, 3), r.counts())
         assertEquals(listOf(0, 1, 2), items.map { it.entry.optInt("segmentIndex", -1) })
-        // The first segment covers the stretch without the 2 s lead-in; follow-ons start at the cut.
+        // The first segment covers the stretch without the 2 s lead-in; follow-ons start at the
+        // cut.
         assertEquals(
             listOf(28_000L, 30_000L, 11_900L),
             items.map { it.entry.getLong("durationMs") },
@@ -158,14 +159,20 @@ class DevSoundCollectTest {
     @Test
     fun aNoticeInsideTheFirstSegmentMakesOnlyThatSegmentSent() {
         val items = rig().longCry(noticeAtS = 20.0)
-        assertEquals(listOf(true, false, false), items.map { it.entry.getBoolean("noiseEventSent") })
+        assertEquals(
+            listOf(true, false, false),
+            items.map { it.entry.getBoolean("noiseEventSent") },
+        )
     }
 
     // spec: sound-classification/long-crying-gives-consecutive-segments
     @Test
     fun aNoticeInsideAFollowOnSegmentMakesOnlyThatSegmentSent() {
         val items = rig().longCry(noticeAtS = 50.0)
-        assertEquals(listOf(false, true, false), items.map { it.entry.getBoolean("noiseEventSent") })
+        assertEquals(
+            listOf(false, true, false),
+            items.map { it.entry.getBoolean("noiseEventSent") },
+        )
     }
 
     // spec: sound-classification/door-slam-stores-nothing (no period reported, nothing stored)

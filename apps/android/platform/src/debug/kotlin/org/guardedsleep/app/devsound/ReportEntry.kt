@@ -7,8 +7,9 @@ import org.json.JSONObject
 data class DeviceInfo(val model: String, val androidVersion: String, val appVersion: String)
 
 /**
- * One segment (at most 30 s) of a loud period. Exactly the fields the spec allows: no pairing or room id, no device or peer
- * name, no address, no location. "Noise event sent" comes from the core notice, per segment (D48).
+ * One segment (at most 30 s) of a loud period. Exactly the fields the spec allows: no pairing or
+ * room id, no device or peer name, no address, no location. "Noise event sent" comes from the core
+ * notice, per segment (D48).
  */
 data class ReportEntry(
     val startMs: Long,

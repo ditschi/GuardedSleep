@@ -14,6 +14,7 @@ const GOOD = [
   "lib/arm64-v8a/libguardedsleep_sound.so",
   "assets/sound/model.onnx",
   "assets/sound/labels.csv",
+  "assets/sound/NOTICE.txt",
 ];
 
 // Builds a fake APK (a zip) of empty files with the given entries.

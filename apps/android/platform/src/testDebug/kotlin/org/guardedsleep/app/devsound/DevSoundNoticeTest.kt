@@ -42,7 +42,7 @@ class DevSoundNoticeTest {
     @Test
     fun noNoticeMeansNotSent() {
         // Without a notice the entry says not sent, whatever the link did.
-        assertFalse(sent { })
+        assertFalse(sent {})
     }
 
     // spec: sound-classification/noise-event-sent-comes-from-the-core-notice
