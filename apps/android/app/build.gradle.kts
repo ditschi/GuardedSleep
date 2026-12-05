@@ -69,6 +69,10 @@ android {
             // build (scripts/core-build.sh host). AGP drops .so files from unit-test resources,
             // so JNA gets the directory directly, as in :platform.
             it.systemProperty("jna.library.path", coreHostLibDir())
+            // The journey classes run inside JourneySuite, which ends with the writer check, so
+            // the check does not depend on Gradle's class order. Doc:
+            // https://docs.gradle.org/current/javadoc/org/gradle/api/tasks/testing/Test.html#exclude(java.lang.String...)
+            it.exclude("**/journey/*JourneyTest.class", "**/journey/WriterCheckTest.class")
         }
     }
 }

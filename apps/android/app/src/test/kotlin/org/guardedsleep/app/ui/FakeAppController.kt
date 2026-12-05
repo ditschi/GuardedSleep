@@ -23,6 +23,7 @@ import org.guardedsleep.app.ui.model.NightSchedule
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.PairingState
 import org.guardedsleep.app.ui.model.ParentMonitorState
+import org.guardedsleep.app.ui.model.PauseUi
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TurnSaveResult
@@ -273,14 +274,30 @@ class FakeAppController(
         calls += "requestTestAlert"
     }
 
-    override fun snooze(minutes: Int) {
-        calls += "snooze:$minutes"
-        parentFlow.value = parentFlow.value.copy(snoozedUntilWallMs = WALL + minutes * 60_000L)
+    override fun startPause(minutes: Int, undoExtended: Boolean) {
+        calls += "startPause:$minutes:$undoExtended"
+        val until = WALL + minutes * 60_000L
+        // A pause from a running alert has acknowledged it: the core offers no Undo then.
+        val undo = if (parentFlow.value.noiseAlertActive) null else WALL + 8_000L
+        parentFlow.value =
+            parentFlow.value.copy(pause = PauseUi(untilWallMs = until, undoUntilWallMs = undo))
     }
 
-    override fun cancelSnooze() {
-        calls += "cancelSnooze"
-        parentFlow.value = parentFlow.value.copy(snoozedUntilWallMs = null)
+    override fun changePause(minutes: Int) {
+        calls += "changePause:$minutes"
+        val old = parentFlow.value.pause ?: return
+        parentFlow.value =
+            parentFlow.value.copy(pause = old.copy(untilWallMs = WALL + minutes * 60_000L))
+    }
+
+    override fun undoPause() {
+        calls += "undoPause"
+        parentFlow.value = parentFlow.value.copy(pause = null)
+    }
+
+    override fun endPause() {
+        calls += "endPause"
+        parentFlow.value = parentFlow.value.copy(pause = null)
     }
 
     override fun acknowledgeAlarm() {

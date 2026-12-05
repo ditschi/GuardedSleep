@@ -53,7 +53,7 @@
       "noiseTestTitle": "Alerte de test",
       "noiseTestText": "Ceci est un test. L'appareil bébé reste silencieux.",
       "actionStopSound": "Arrêter le son",
-      "actionSnooze10": "Pause 10 min",
+      "actionPause": "Pause 10 min",
       "actionChecking": "Je vérifie",
       "linkLostTitle": "Connexion perdue",
       "linkLostText": "Aucune connexion avec l'appareil bébé. Allez voir l'enfant maintenant.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Alertes de bruit en pause jusqu'à {time}",
         "bannerBody": "Les alertes de connexion et de batterie arrivent toujours",
         "snackbar": "Alertes de bruit en pause pour {minutes} min",
-        "undo": "Annuler"
+        "undo": "Annuler",
+        "bannerUntil": "En pause jusqu'à {time}, ou après {minutes} min de calme",
+        "noiseIndicatorQuiet": "Calme jusqu'ici",
+        "noiseIndicatorNoise": "Du bruit a été entendu pendant la pause"
       },
       "probe": {
         "button": "Alerte test",

@@ -63,7 +63,7 @@
       "noiseTestTitle": "Test alert",
       "noiseTestText": "This is a test. The baby device stays silent.",
       "actionStopSound": "Stop sound",
-      "actionSnooze10": "Pause 10 min",
+      "actionPause": "Pause 10 min",
       "actionChecking": "I'm checking",
       "linkLostTitle": "Connection lost",
       "linkLostText": "No connection to the baby device. Check on the child now.",
@@ -376,7 +376,10 @@
         "bannerTitle": "Noise alerts paused until {time}",
         "bannerBody": "Connection and battery alerts still come",
         "snackbar": "Noise alerts paused for {minutes} min",
-        "undo": "Undo"
+        "undo": "Undo",
+        "bannerUntil": "Paused until {time}, or after {minutes} min of quiet",
+        "noiseIndicatorQuiet": "Quiet so far",
+        "noiseIndicatorNoise": "Noise heard during the pause"
       },
       "probe": {
         "button": "Test alert",

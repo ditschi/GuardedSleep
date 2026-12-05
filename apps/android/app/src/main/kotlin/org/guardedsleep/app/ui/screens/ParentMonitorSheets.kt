@@ -32,7 +32,6 @@ import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.common.SheetOverlay
 import org.guardedsleep.app.ui.common.StopDialogKind
 import org.guardedsleep.app.ui.common.StopMonitoringDialog
-import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
@@ -71,7 +70,6 @@ private fun InfoSheet(
     val dismiss = { ui.sheet = null }
     when (sheet) {
         ParentSheet.SILENCE -> SilenceSheet(frame.p, controller, dismiss)
-        ParentSheet.SNOOZE -> SnoozeSheet(frame, controller, ui)
         ParentSheet.PROBE -> ProbeSheet(frame, controller, ui)
         ParentSheet.READINESS ->
             ReadinessSheet(
@@ -272,51 +270,6 @@ private fun SilenceApplyButton(full: Boolean, onApply: () -> Unit) {
             if (full) "sheet_silence_apply_full" else "sheet_silence_apply",
         ),
         onApply,
-    )
-}
-
-@Composable
-private fun SnoozeSheet(frame: MonitorFrame, controller: AppController, ui: MonitorUi) {
-    val dismiss = { ui.sheet = null }
-    // A pause was started; Undo is offered only when no noise event ran at its start.
-    val onStarted = { minutes: Int ->
-        ui.sheet = null
-        ui.undoMinutes = minutes.takeIf { !frame.p.noiseAlertActive }
-    }
-    SheetOverlay("sheet_snooze", stringResource(R.string.native_ui_snooze_title), dismiss) {
-        Body(stringResource(R.string.native_ui_snooze_help))
-        SnoozeChoice(10, controller, onStarted)
-        SnoozeChoice(30, controller, onStarted)
-        if (frame.snoozed) {
-            SecondaryButton(
-                ControlLabel(stringResource(R.string.native_ui_snooze_end), "sheet_snooze_end"),
-                {
-                    controller.cancelSnooze()
-                    dismiss()
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Body(
-                stringResource(
-                    R.string.native_ui_snooze_banner_title,
-                    formatTime(frame.p.snoozedUntilWallMs ?: 0L),
-                )
-            )
-        }
-    }
-}
-
-@Composable
-private fun SnoozeChoice(minutes: Int, controller: AppController, onStarted: (Int) -> Unit) {
-    PrimaryButton(
-        ControlLabel(
-            stringResource(R.string.native_ui_snooze_minutes, minutes.toString()),
-            "sheet_snooze_$minutes",
-        ),
-        {
-            controller.snooze(minutes)
-            onStarted(minutes)
-        },
     )
 }
 

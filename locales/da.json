@@ -53,7 +53,7 @@
       "noiseTestTitle": "Testalarm",
       "noiseTestText": "Det her er en test. Babyenheden forbliver stille.",
       "actionStopSound": "Stop lyden",
-      "actionSnooze10": "Pause i 10 min",
+      "actionPause": "Pause i 10 min",
       "actionChecking": "Jeg tjekker",
       "linkLostTitle": "Forbindelsen blev afbrudt",
       "linkLostText": "Ingen forbindelse til babyenheden. Tjek til barnet nu.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Lydalarmer på pause til kl. {time}",
         "bannerBody": "Alarmer om forbindelse og batteri kommer stadig",
         "snackbar": "Lydalarmer på pause i {minutes} min",
-        "undo": "Fortryd"
+        "undo": "Fortryd",
+        "bannerUntil": "På pause til {time}, eller efter {minutes} min ro",
+        "noiseIndicatorQuiet": "Roligt indtil nu",
+        "noiseIndicatorNoise": "Der blev hørt støj under pausen"
       },
       "probe": {
         "button": "Testalarm",

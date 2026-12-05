@@ -15,6 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkState
+import uniffi.guardedsleep_core.PauseEndReason
 
 /**
  * Alert style "Discreet": noise vibrates and shows, but plays no audio until the parent listens.
@@ -31,6 +32,15 @@ class DiscreetAlertTest {
         clock.advance(500)
         model.onStatus(status(LinkState.CONNECTED), clock.now)
     }
+
+    private fun startPause() =
+        model.onEvent(
+            LinkEvent.PauseStarted(
+                untilMs = (clock.now.value + 600_000L).toULong(),
+                undoUntilMs = null,
+            ),
+            clock.now,
+        )
 
     private fun noise(
         snoozed: Boolean = false,
@@ -97,15 +107,15 @@ class DiscreetAlertTest {
     }
 
     @Test
-    fun snoozeEndingDuringNoiseAlertsFullyButStaysSilentWhenDiscreet() {
+    fun pauseEndingDuringNoiseAlertsFullyButStaysSilentWhenDiscreet() {
         connect()
-        model.snooze(10)
+        startPause()
         noise(snoozed = true)
         assertEquals(true, effects.muted.last())
-        clock.advance(10 * 60_000L)
-        noise(snoozed = true)
-        model.onTick(clock.now)
-        assertEquals(1, effects.snoozeEnded)
+        // The core ends the pause; the platform only renders it.
+        model.onEvent(LinkEvent.PauseEnded(PauseEndReason.DURATION), clock.now)
+        noise()
+        assertEquals(null, effects.pauses.last())
         assertEquals(NoiseKind.NEW, sink.noise.last().first)
         assertEquals(false, sink.noise.last().third)
         assertEquals(true, effects.muted.last())
@@ -212,7 +222,7 @@ class DiscreetAlertTest {
     fun backToSoundWhileSnoozedStaysMuted() {
         connect()
         noise()
-        model.snooze(10)
+        startPause()
         discreet = false
         val before = effects.muted.size
         model.onAlertStyleChanged()

@@ -53,7 +53,7 @@
       "noiseTestTitle": "测试提醒",
       "noiseTestText": "这是测试。宝宝设备保持安静。",
       "actionStopSound": "停止声音",
-      "actionSnooze10": "暂停 10 分钟",
+      "actionPause": "暂停 10 分钟",
       "actionChecking": "我在查看",
       "linkLostTitle": "连接中断",
       "linkLostText": "与宝宝设备失去连接。请立即去看看孩子。",
@@ -366,7 +366,10 @@
         "bannerTitle": "噪声提醒已暂停至 {time}",
         "bannerBody": "连接和电量提醒仍会发出",
         "snackbar": "噪声提醒已暂停 {minutes} 分钟",
-        "undo": "撤销"
+        "undo": "撤销",
+        "bannerUntil": "已暂停至 {time}，或安静 {minutes} 分钟后结束",
+        "noiseIndicatorQuiet": "目前安静",
+        "noiseIndicatorNoise": "暂停期间听到了声音"
       },
       "probe": {
         "button": "测试提醒",

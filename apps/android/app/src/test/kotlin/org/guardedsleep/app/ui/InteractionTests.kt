@@ -149,15 +149,15 @@ class InteractionTests : ShotBase() {
     }
 
     @Test
-    fun snoozeSheetCallsController() = runComposeUiTest {
+    fun pauseTileCallsController() = runComposeUiTest {
         val c = connectedController()
         show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("sheet_snooze").assertDoesNotExist()
-        onNodeWithTag("parent_snooze").performClick()
-        onNodeWithTag("sheet_snooze").assertIsDisplayed()
-        onNodeWithTag("sheet_snooze_30").performClick()
-        assertTrue(c.calls.contains("snooze:30"))
-        onNodeWithTag("sheet_snooze").assertDoesNotExist()
+        onNodeWithTag("alert_pause_button").performClick()
+        assertTrue(c.calls.contains("startPause:10:false"))
+        onNodeWithTag("pause_duration_30").performClick()
+        assertTrue(c.calls.contains("changePause:30"))
+        onNodeWithTag("pause_end_button").performClick()
+        assertTrue(c.calls.contains("endPause"))
     }
 
     @Test

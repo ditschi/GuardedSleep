@@ -318,7 +318,6 @@ data class ParentMonitorState(
      * before the run starts.
      */
     val monitoringSinceElapsedMs: Long? = null,
-    val snoozedUntilWallMs: Long? = null,
     val readiness: List<ReadinessIssue> = emptyList(),
     val silenceRequest: SilenceRequest = SilenceRequest.IDLE,
     val missed: MissedEventsUi? = null,
@@ -376,7 +375,12 @@ data class PauseUi(
     val untilWallMs: Long,
     val quietMs: Long = 120_000L,
     val undoUntilWallMs: Long? = null,
+    /** Loud sound was heard during the pause; shown by the noise indicator. */
+    val noiseSeen: Boolean = false,
 )
+
+/** True while a pause is running at [wallNowMs]. */
+fun ParentMonitorState.pausedAt(wallNowMs: Long): Boolean = (pause?.untilWallMs ?: 0L) > wallNowMs
 
 /** The baby device's battery levels that matter (`parent-alerts` "Baby battery warnings"). */
 object BabyBattery {
@@ -852,9 +856,20 @@ interface AppController {
 
     fun requestTestAlert()
 
-    fun snooze(minutes: Int)
+    /**
+     * Pauses noise alerts for [minutes]; the core owns the end, the undo window and the
+     * breakthrough. [undoExtended] is set while a screen reader is active (longer Undo window).
+     */
+    fun startPause(minutes: Int, undoExtended: Boolean)
 
-    fun cancelSnooze()
+    /** The banner picks a new duration, counted from now. */
+    fun changePause(minutes: Int)
+
+    /** Undo a pause that started with no running event, within the core's undo window. */
+    fun undoPause()
+
+    /** Ends the pause at once. */
+    fun endPause()
 
     fun acknowledgeAlarm()
 

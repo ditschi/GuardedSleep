@@ -63,7 +63,7 @@ class MonitorAlertTests : ShotBase() {
         onNodeWithTag("alert_title").assert(hasText(str(R.string.native_ui_alert_title)))
         onNodeWithTag("alert_stop_sound").assertIsDisplayed()
         val listen = onNodeWithTag("alert_listen").getUnclippedBoundsInRoot()
-        val pause = onNodeWithTag("alert_snooze_10").getUnclippedBoundsInRoot()
+        val pause = onNodeWithTag("alert_pause_button").getUnclippedBoundsInRoot()
         assertTrue("Listen comes before the pause buttons", listen.top < pause.top)
         onNodeWithTag("alert_listen").performClick()
         assertEquals(ListenMode.ON, c.parentFlow.value.listen)
@@ -87,7 +87,7 @@ class MonitorAlertTests : ShotBase() {
         // Never the child making sound: no counter, no pause buttons, no stop-sound button.
         onNodeWithTag("noise_alert_template").assertDoesNotExist()
         onNodeWithTag("alert_since").assertDoesNotExist()
-        onNodeWithTag("alert_snooze_10").assertDoesNotExist()
+        onNodeWithTag("alert_pause_button").assertDoesNotExist()
         onNodeWithTag("test_alert_ok").performClick()
         assertTrue(closed)
         assertTrue(c.calls.contains("stopAlertSound"))
@@ -126,7 +126,7 @@ class MonitorAlertTests : ShotBase() {
         show { LinkAlarmScreen(c) {} }
         onNodeWithTag("battery_alert_template").assertIsDisplayed()
         onNodeWithTag("battery_alert_ok").assertIsDisplayed()
-        onNodeWithTag("alert_snooze_10").assertDoesNotExist()
+        onNodeWithTag("alert_pause_button").assertDoesNotExist()
         onNodeWithTag("battery_alert_counter")
             .assertContentDescriptionContains("4", substring = true)
     }

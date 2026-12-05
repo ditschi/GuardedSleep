@@ -56,7 +56,7 @@ internal class BannerContext(
     val p: ParentMonitorState,
     val settings: SettingsState,
     val wall: Long,
-    val snoozed: Boolean,
+    val paused: Boolean,
 )
 
 /** The banner of the stack as copy plus action; the readiness fixes open the matching setting. */
@@ -113,18 +113,7 @@ private fun stateBanner(ctx: BannerContext, controller: AppController): BannerSp
             )
         BannerKind.WEAK_CONNECTION ->
             BannerSpec(b, stringResource(R.string.native_ui_link_weak), glyph = Glyph.BROKEN_LINK)
-        BannerKind.PAUSED ->
-            BannerSpec(
-                b,
-                stringResource(
-                    R.string.native_ui_snooze_banner_title,
-                    formatTime(ctx.p.snoozedUntilWallMs ?: ctx.wall),
-                ),
-                stringResource(R.string.native_ui_snooze_banner_body),
-                Glyph.PAUSE,
-                stringResource(R.string.native_ui_snooze_resume),
-                { controller.cancelSnooze() },
-            )
+        BannerKind.PAUSED -> pauseBannerSpec(ctx, controller)
         else -> vibrateOnlyBanner(ctx, controller)
     }
 }
@@ -184,10 +173,10 @@ private fun vibrateOnlyBanner(ctx: BannerContext, controller: AppController): Ba
     val bodyRes =
         when {
             minutes == null -> R.string.native_ui_alert_style_body_never
-            ctx.snoozed -> R.string.native_ui_alert_style_body_after_pause
+            ctx.paused -> R.string.native_ui_alert_style_body_after_pause
             else -> R.string.native_ui_alert_style_body_no_sound
         }
-    val args = if (minutes != null && ctx.snoozed) arrayOf<Any>(minutes) else emptyArray()
+    val args = if (minutes != null && ctx.paused) arrayOf<Any>(minutes) else emptyArray()
     return BannerSpec(
         ctx.banner,
         stringResource(R.string.native_ui_alert_style_vibrate_title),

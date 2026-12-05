@@ -53,7 +53,7 @@
       "noiseTestTitle": "테스트 알림",
       "noiseTestText": "테스트예요. 아기 기기는 조용히 있어요.",
       "actionStopSound": "소리 끄기",
-      "actionSnooze10": "10분 일시 중지",
+      "actionPause": "10분 일시 중지",
       "actionChecking": "확인하고 있어요",
       "linkLostTitle": "연결이 끊겼어요",
       "linkLostText": "아기 기기와 연결되지 않아요. 지금 바로 아이를 살펴보세요.",
@@ -366,7 +366,10 @@
         "bannerTitle": "{time}까지 소리 알림 일시 중지",
         "bannerBody": "연결과 배터리 알림은 계속 와요",
         "snackbar": "소리 알림을 {minutes}분 동안 일시 중지했어요",
-        "undo": "실행 취소"
+        "undo": "실행 취소",
+        "bannerUntil": "{time}까지 또는 {minutes}분간 조용하면 끝나는 일시정지 중",
+        "noiseIndicatorQuiet": "지금까지 조용함",
+        "noiseIndicatorNoise": "일시정지 중에 소리가 들렸습니다"
       },
       "probe": {
         "button": "테스트 알림",

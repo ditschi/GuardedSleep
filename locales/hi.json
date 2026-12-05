@@ -53,7 +53,7 @@
       "noiseTestTitle": "टेस्ट सूचना",
       "noiseTestText": "यह एक टेस्ट है। बच्चे का डिवाइस शांत रहता है।",
       "actionStopSound": "आवाज़ बंद करें",
-      "actionSnooze10": "10 मिनट रोकें",
+      "actionPause": "10 मिनट रोकें",
       "actionChecking": "मैं देख रहा/रही हूँ",
       "linkLostTitle": "कनेक्शन टूट गया",
       "linkLostText": "बच्चे के डिवाइस से कनेक्शन नहीं है। अभी बच्चे को देखें।",
@@ -366,7 +366,10 @@
         "bannerTitle": "आवाज़ की सूचनाएँ {time} तक रुकी हैं",
         "bannerBody": "कनेक्शन और बैटरी की सूचनाएँ फिर भी आएँगी",
         "snackbar": "आवाज़ की सूचनाएँ {minutes} मिनट के लिए रोकी गईं",
-        "undo": "वापस करें"
+        "undo": "वापस करें",
+        "bannerUntil": "{time} तक, या {minutes} मिनट शांति के बाद तक रुका हुआ",
+        "noiseIndicatorQuiet": "अब तक शांत",
+        "noiseIndicatorNoise": "रोक के दौरान आवाज़ सुनी गई"
       },
       "probe": {
         "button": "टेस्ट सूचना",

@@ -53,7 +53,7 @@
       "noiseTestTitle": "Testalarm",
       "noiseTestText": "Das ist ein Test. Das Babygerät bleibt still.",
       "actionStopSound": "Ton stoppen",
-      "actionSnooze10": "10 Min. pausieren",
+      "actionPause": "10 Min. pausieren",
       "actionChecking": "Ich schaue nach",
       "linkLostTitle": "Verbindung verloren",
       "linkLostText": "Keine Verbindung zum Babygerät. Sehen Sie jetzt nach dem Kind.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Geräusch-Alarme pausiert bis {time}",
         "bannerBody": "Verbindungs- und Akku-Alarme kommen weiterhin",
         "snackbar": "Geräusch-Alarme für {minutes} Min. pausiert",
-        "undo": "Rückgängig"
+        "undo": "Rückgängig",
+        "bannerUntil": "Pausiert bis {time} oder nach {minutes} Min. Ruhe",
+        "noiseIndicatorQuiet": "Bisher ruhig",
+        "noiseIndicatorNoise": "Während der Pause wurde Lärm gehört"
       },
       "probe": {
         "button": "Testen",

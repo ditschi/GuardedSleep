@@ -63,7 +63,7 @@ class RecordingEffects : ParentEffects {
 
         data object TestAlert : Effect
 
-        data object SnoozeEnded : Effect
+        data class PauseChanged(val untilWallMs: Long?) : Effect
     }
 
     private val log = mutableListOf<Effect>()
@@ -77,8 +77,8 @@ class RecordingEffects : ParentEffects {
     val tests: Int
         get() = log.count { it == Effect.TestAlert }
 
-    val snoozeEnded: Int
-        get() = log.count { it == Effect.SnoozeEnded }
+    val pauses: List<Long?>
+        get() = log.filterIsInstance<Effect.PauseChanged>().map { it.untilWallMs }
 
     override fun muteRemote(muted: Boolean) {
         log += Effect.Muted(muted)
@@ -92,8 +92,8 @@ class RecordingEffects : ParentEffects {
         log += Effect.TestAlert
     }
 
-    override fun snoozeEnded() {
-        log += Effect.SnoozeEnded
+    override fun pauseChanged(untilWallMs: Long?) {
+        log += Effect.PauseChanged(untilWallMs)
     }
 }
 

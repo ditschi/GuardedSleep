@@ -82,7 +82,10 @@ class PauseMonitorTests : ShotBase() {
         show { ParentMonitorScreen(c, {}) }
         assertThere("pause_banner")
         val sentence = text(this, "pause_banner")
-        assertTrue("the banner names 03:40: $sentence", sentence.contains("03:40"))
+        assertTrue(
+            "the banner names the end time 3:40 (any locale format): $sentence",
+            sentence.contains("3:40"),
+        )
         assertTrue("the banner names the 2 minutes of quiet: $sentence", sentence.contains("2 min"))
     }
 

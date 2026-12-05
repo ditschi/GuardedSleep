@@ -53,7 +53,7 @@
       "noiseTestTitle": "Peringatan uji",
       "noiseTestText": "Ini hanya uji coba. Perangkat bayi tetap senyap.",
       "actionStopSound": "Hentikan suara",
-      "actionSnooze10": "Jeda 10 mnt",
+      "actionPause": "Jeda 10 mnt",
       "actionChecking": "Saya periksa",
       "linkLostTitle": "Koneksi terputus",
       "linkLostText": "Tidak ada koneksi ke perangkat bayi. Periksa anak sekarang.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Peringatan kebisingan dijeda hingga {time}",
         "bannerBody": "Peringatan koneksi dan baterai tetap datang",
         "snackbar": "Peringatan kebisingan dijeda {minutes} mnt",
-        "undo": "Urungkan"
+        "undo": "Urungkan",
+        "bannerUntil": "Dijeda hingga {time}, atau setelah {minutes} mnt tenang",
+        "noiseIndicatorQuiet": "Tenang sejauh ini",
+        "noiseIndicatorNoise": "Ada suara selama jeda"
       },
       "probe": {
         "button": "Peringatan uji",

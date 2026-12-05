@@ -158,28 +158,17 @@ class MonitorBannerTests : ShotBase() {
     fun pausedByMistakeUndoEndsThePause() = runComposeUiTest {
         val c = connected()
         show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("parent_snooze").performClick()
-        onNodeWithTag("sheet_snooze_10").performClick()
+        onNodeWithTag("alert_pause_button").performClick()
         onNodeWithTag("parent_pause_snackbar").assertIsDisplayed()
-        onNodeWithTag("parent_banner_paused").assertIsDisplayed()
-        onNodeWithTag("parent_pause_undo").performClick()
+        onNodeWithTag("pause_banner").assertIsDisplayed()
+        onNodeWithTag("pause_undo_button").performClick()
         waitForIdle()
-        assertEquals(listOf("snooze:10", "cancelSnooze"), c.calls.filter { it.contains("nooze") })
+        assertEquals(
+            listOf("startPause:10:false", "undoPause"),
+            c.calls.filter { it.contains("Pause") },
+        )
         onNodeWithTag("parent_pause_snackbar").assertDoesNotExist()
-        onNodeWithTag("parent_banner_paused").assertDoesNotExist()
-    }
-
-    @Test
-    fun theUndoGoesAwayAfterEightSeconds() = runComposeUiTest {
-        val c = connected()
-        show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("parent_snooze").performClick()
-        onNodeWithTag("sheet_snooze_30").performClick()
-        onNodeWithTag("parent_pause_snackbar").assertIsDisplayed()
-        mainClock.advanceTimeBy(8_500)
-        onNodeWithTag("parent_pause_snackbar").assertDoesNotExist()
-        // The pause itself stays.
-        assertTrue(c.calls.none { it == "cancelSnooze" })
+        onNodeWithTag("pause_banner").assertDoesNotExist()
     }
 
     @Test
@@ -194,11 +183,10 @@ class MonitorBannerTests : ShotBase() {
                 SettingsState(alertStyle = AlertStyle.DISCREET, talkCoachSeen = true),
             )
         show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("parent_snooze").performClick()
-        onNodeWithTag("sheet_snooze_10").performClick()
+        onNodeWithTag("alert_pause_button").performClick()
         waitForIdle()
         onNodeWithTag("parent_pause_snackbar").assertDoesNotExist()
-        assertTrue(c.calls.contains("snooze:10"))
+        assertTrue(c.calls.contains("startPause:10:false"))
     }
 
     @Test
@@ -210,7 +198,7 @@ class MonitorBannerTests : ShotBase() {
                 SettingsState(alertStyle = AlertStyle.DISCREET, talkCoachSeen = true),
             )
         show { NoiseAlertScreen(c) { closed = true } }
-        onNodeWithTag("alert_snooze_10").performClick()
+        onNodeWithTag("alert_pause_button").performClick()
         assertTrue(closed)
         onNodeWithTag("parent_pause_snackbar").assertDoesNotExist()
     }

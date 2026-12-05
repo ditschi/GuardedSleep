@@ -65,6 +65,8 @@ data class BannerSpec(
     val glyph: Glyph = Glyph.EXCLAIM,
     val actionLabel: String? = null,
     val onAction: (() -> Unit)? = null,
+    /** More controls under the copy (the pause banner's durations, End and noise indicator). */
+    val extra: (@Composable () -> Unit)? = null,
 )
 
 private class BannerColors(val container: Color, val content: Color)
@@ -94,7 +96,9 @@ private fun bannerColors(kind: BannerKind): BannerColors {
 fun BannerCard(spec: BannerSpec, modifier: Modifier = Modifier) {
     val colors = bannerColors(spec.banner.kind)
     val level = bannerLevel(spec.banner.kind)
-    val tag = "parent_banner_" + spec.banner.id
+    val tag =
+        if (spec.banner.kind == BannerKind.PAUSED) "pause_banner"
+        else "parent_banner_" + spec.banner.id
     Row(
         modifier
             .fillMaxWidth()
@@ -124,6 +128,7 @@ fun BannerCard(spec: BannerSpec, modifier: Modifier = Modifier) {
             )
             if (spec.body != null)
                 Text(spec.body, style = MaterialTheme.typography.bodyMedium, color = colors.content)
+            spec.extra?.invoke()
         }
         if (spec.actionLabel != null && spec.onAction != null) {
             Box(

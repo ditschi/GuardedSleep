@@ -24,6 +24,20 @@ class PauseJourneyTest : JourneyHost() {
         assertShown(Device.PARENT, "pause_undo_button")
     }
 
+    @Test
+    fun theBannerShowsThatNoiseWasHeardDuringThePause() {
+        firstRunAndPair()
+        phones.baby.updateSettings { it.copy(threshold = 0.2f, holdSeconds = 3) }
+
+        parentPausesOnTheMonitor()
+        assertShown(Device.PARENT, "pause_noise_indicator")
+        phones.injectNoise()
+        stepUntil("the banner notes the noise", timeoutMs = 30_000) {
+            phones.parent.parent.value.pause?.noiseSeen == true
+        }
+        assertShown(Device.PARENT, "pause_noise_indicator")
+    }
+
     private fun screenReaderIsActive() {
         val manager =
             ApplicationProvider.getApplicationContext<android.app.Application>()

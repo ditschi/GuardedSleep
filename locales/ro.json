@@ -53,7 +53,7 @@
       "noiseTestTitle": "Alertă de test",
       "noiseTestText": "Este un test. Dispozitivul bebelușului rămâne liniștit.",
       "actionStopSound": "Oprește sunetul",
-      "actionSnooze10": "Pauză de 10 min",
+      "actionPause": "Pauză de 10 min",
       "actionChecking": "Verific",
       "linkLostTitle": "Conexiune pierdută",
       "linkLostText": "Nicio conexiune cu dispozitivul bebelușului. Du-te să vezi cum e copilul.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Alerte de zgomot în pauză până la {time}",
         "bannerBody": "Alertele de conexiune și de baterie vin în continuare",
         "snackbar": "Alerte de zgomot în pauză pentru {minutes} min",
-        "undo": "Anulează"
+        "undo": "Anulează",
+        "bannerUntil": "În pauză până la {time}, sau după {minutes} min de liniște",
+        "noiseIndicatorQuiet": "Liniște până acum",
+        "noiseIndicatorNoise": "S-a auzit zgomot în timpul pauzei"
       },
       "probe": {
         "button": "Alertă de test",

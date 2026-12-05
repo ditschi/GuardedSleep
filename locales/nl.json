@@ -53,7 +53,7 @@
       "noiseTestTitle": "Testmelding",
       "noiseTestText": "Dit is een test. Het babyapparaat blijft stil.",
       "actionStopSound": "Geluid stoppen",
-      "actionSnooze10": "10 min pauzeren",
+      "actionPause": "10 min pauzeren",
       "actionChecking": "Ik kijk",
       "linkLostTitle": "Verbinding verbroken",
       "linkLostText": "Geen verbinding met het babyapparaat. Ga nu bij het kind kijken.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Geluidsmeldingen gepauzeerd tot {time}",
         "bannerBody": "Verbindings- en batterijmeldingen komen nog steeds",
         "snackbar": "Geluidsmeldingen {minutes} min gepauzeerd",
-        "undo": "Ongedaan maken"
+        "undo": "Ongedaan maken",
+        "bannerUntil": "Gepauzeerd tot {time}, of na {minutes} min stilte",
+        "noiseIndicatorQuiet": "Tot nu toe stil",
+        "noiseIndicatorNoise": "Geluid gehoord tijdens de pauze"
       },
       "probe": {
         "button": "Testmelding",

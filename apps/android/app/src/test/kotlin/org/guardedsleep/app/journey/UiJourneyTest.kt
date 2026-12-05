@@ -1,12 +1,12 @@
 package org.guardedsleep.app.journey
 
-import org.guardedsleep.app.ui.model.AppState
-import org.guardedsleep.app.ui.model.BabyMonitorState
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performSemanticsAction
 import org.guardedsleep.app.ui.model.DeviceCheck
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
-import org.guardedsleep.app.ui.model.PairingState
-import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -14,7 +14,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.FixMethodOrder
 import org.junit.Ignore
 import org.junit.Test
@@ -125,7 +124,7 @@ class UiJourneyTest : JourneyHost() {
     }
 
     @Test
-    fun noiseAlertStopSoundSnoozeAndCancelSnooze() {
+    fun noiseAlertStopSoundPauseAndEndPause() {
         firstRunAndPair()
         // The baby unit's own detection settings travel to its state.
         phones.baby.updateSettings { it.copy(threshold = 0.2f, holdSeconds = 3) }
@@ -140,14 +139,21 @@ class UiJourneyTest : JourneyHost() {
         tap(Device.PARENT, "alert_stop_sound")
         assertEquals(1, phones.parentSoundStops)
         awaitShown(Device.PARENT, "alert_sound_stopped")
-        tap(Device.PARENT, "alert_snooze_10")
-        assertNotNull(phones.parent.parent.value.snoozedUntilWallMs)
+        // The monitor behind the alert has a Pause control with the same id: take the alert's.
+        compose
+            .onNode(
+                hasTestTag("alert_pause_button") and
+                    hasAnyAncestor(hasTestTag("noise_alert_template")) and
+                    hasAnyAncestor(hasTestTag(Device.PARENT.tag))
+            )
+            .performSemanticsAction(SemanticsActions.OnClick)
+        step(0)
+        assertNotNull(phones.parent.parent.value.pause)
         assertNotShown(Device.PARENT, "alert_stop_sound")
-        // Cancelling the snooze from the monitor.
-        tap(Device.PARENT, "parent_snooze")
-        awaitShown(Device.PARENT, "sheet_snooze_end")
-        tap(Device.PARENT, "sheet_snooze_end")
-        assertNull(phones.parent.parent.value.snoozedUntilWallMs)
+        // Ending the pause from the monitor's banner.
+        awaitShown(Device.PARENT, "pause_end_button")
+        tap(Device.PARENT, "pause_end_button")
+        assertNull(phones.parent.parent.value.pause)
         // The noise stops: the event ends and the parent keeps the last sound.
         phones.stopNoise()
         // The core ends an event after two quiet minutes.
@@ -348,57 +354,8 @@ class UiJourneyTest : JourneyHost() {
         assertShown(Device.PARENT, "settings_test_alert_connect_first")
     }
 
-    // ---- the writer check (last) ------------------------------------------------------------
-
-    /**
-     * Every leaf field of the app, parent, baby and pairing state reached a non-default value in
-     * some journey, or is on the allowlist with a reason. Settings are not checked: they are inputs
-     * the user writes on the Settings screen, not platform-written state.
-     */
-    @Test
-    fun zzEveryStateFieldIsWrittenByAJourney() {
-        val journeys =
-            UiJourneyTest::class.java.methods.filter {
-                it.isAnnotationPresent(Test::class.java) &&
-                    !it.isAnnotationPresent(Ignore::class.java) &&
-                    !it.name.startsWith("zz")
-            }
-        // A filtered run or a failed journey leaves the record incomplete: that is reported by the
-        // failed journey, not by this check.
-        assumeTrue(
-            "the writer check needs every journey to have passed in this run",
-            StateRecorder.journeysPassed() >= journeys.size,
-        )
-        val unseen = StateRecorder.unseen(ROOTS).filterNot { it in WriterAllowlist.entries }
-        assertEquals(
-            "fields no journey ever wrote to a non-default value (write them or add an allowlist " +
-                "entry with a reason): $unseen",
-            emptyList<String>(),
-            unseen,
-        )
-        val all = StateRecorder.allPaths(ROOTS)
-        val seen = StateRecorder.seenPaths()
-        assertEquals(
-            "allowlist entries for fields that no longer exist",
-            emptyList<String>(),
-            WriterAllowlist.entries.keys.filter { it !in all },
-        )
-        assertEquals(
-            "allowlisted fields a journey now writes (remove the entry)",
-            emptyList<String>(),
-            WriterAllowlist.entries.keys.filter { it in seen },
-        )
-    }
-
     private companion object {
         // Well under the lowest threshold the core accepts (0.0015), so the gate never fires.
         const val QUIET_ROOM_RMS = 0.0005
-        val ROOTS =
-            listOf(
-                AppState::class.java,
-                ParentMonitorState::class.java,
-                BabyMonitorState::class.java,
-                PairingState::class.java,
-            )
     }
 }

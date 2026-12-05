@@ -53,7 +53,7 @@
       "noiseTestTitle": "Test uyarısı",
       "noiseTestText": "Bu bir testtir. Bebek cihazı sessiz kalır.",
       "actionStopSound": "Sesi durdur",
-      "actionSnooze10": "10 dk duraklat",
+      "actionPause": "10 dk duraklat",
       "actionChecking": "Bakıyorum",
       "linkLostTitle": "Bağlantı koptu",
       "linkLostText": "Bebek cihazıyla bağlantı yok. Hemen çocuğa bakın.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Ses uyarıları {time} saatine kadar duraklatıldı",
         "bannerBody": "Bağlantı ve pil uyarıları yine gelir",
         "snackbar": "Ses uyarıları {minutes} dk duraklatıldı",
-        "undo": "Geri al"
+        "undo": "Geri al",
+        "bannerUntil": "{time} saatine kadar veya {minutes} dk sessizlikten sonra duraklatıldı",
+        "noiseIndicatorQuiet": "Şimdiye kadar sessiz",
+        "noiseIndicatorNoise": "Duraklatma sırasında ses duyuldu"
       },
       "probe": {
         "button": "Test uyarısı",

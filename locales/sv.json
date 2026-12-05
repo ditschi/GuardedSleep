@@ -53,7 +53,7 @@
       "noiseTestTitle": "Testlarm",
       "noiseTestText": "Det här är ett test. Babyenheten förblir tyst.",
       "actionStopSound": "Stoppa ljudet",
-      "actionSnooze10": "Pausa 10 min",
+      "actionPause": "Pausa 10 min",
       "actionChecking": "Jag tittar",
       "linkLostTitle": "Anslutningen bröts",
       "linkLostText": "Ingen anslutning till babyenheten. Titta till barnet nu.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Ljudlarm pausade till {time}",
         "bannerBody": "Anslutnings- och batterilarm kommer fortfarande",
         "snackbar": "Ljudlarm pausade i {minutes} min",
-        "undo": "Ångra"
+        "undo": "Ångra",
+        "bannerUntil": "Pausad till {time}, eller efter {minutes} min tystnad",
+        "noiseIndicatorQuiet": "Tyst hittills",
+        "noiseIndicatorNoise": "Ljud hördes under pausen"
       },
       "probe": {
         "button": "Testlarm",

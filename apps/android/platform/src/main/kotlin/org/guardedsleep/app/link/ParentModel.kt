@@ -19,6 +19,7 @@ import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.MissedEventsUi
 import org.guardedsleep.app.ui.model.NoisePause
 import org.guardedsleep.app.ui.model.ParentMonitorState
+import org.guardedsleep.app.ui.model.PauseUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.SoundEventUi
 import org.guardedsleep.app.ui.model.TalkPermission
@@ -44,7 +45,8 @@ interface ParentEffects {
     /** A probe event arrived: the user's alert chain has just been exercised. */
     fun testAlertArrived(wallMs: Long)
 
-    fun snoozeEnded()
+    /** The pause changed: its wall-clock end for the restart restore, null when it is over. */
+    fun pauseChanged(untilWallMs: Long?)
 }
 
 /**
@@ -71,7 +73,7 @@ class ParentModel(
 
     /** Start of the baby room's current activity, from the heartbeat flag; null when not active. */
     private var roomActiveSinceWall: Long? = null
-    private val snooze = SnoozeState()
+    private var pause: PauseUi? = null
     private val talk = TalkTracker()
     private val silenceRequest = SilenceRequestState()
 
@@ -88,7 +90,6 @@ class ParentModel(
     private var remoteAt = ElapsedMs.NEVER
     private var heartbeatRms = 0.0
     private var heartbeatAt = ElapsedMs.NEVER
-    private var lastLoudLevelAt = ElapsedMs.NEVER
 
     /** The running event switched to sound after this many minutes (the core's escalation). */
     private var escalatedAfterMin: Int? = null
@@ -151,10 +152,9 @@ class ParentModel(
             onIgnored<LinkEvent.AlertChannelDue>()
             onIgnored<LinkEvent.AlertToneDue>()
             onIgnored<LinkEvent.AlertVolumeStep>()
-            // The pause is driven by the platform's own snooze state until the UI rework (5.x/6.1).
-            onIgnored<LinkEvent.PauseStarted>()
-            onIgnored<LinkEvent.PauseChanged>()
-            onIgnored<LinkEvent.PauseEnded>()
+            on<LinkEvent.PauseStarted> { e, now -> onPauseStarted(e, now) }
+            on<LinkEvent.PauseChanged> { e, now -> onPauseChanged(e, now) }
+            on<LinkEvent.PauseEnded> { _, _ -> onPauseEnded() }
             onIgnored<LinkEvent.NoiseAlertStarted>()
             onIgnored<LinkEvent.SoftWindowOpened>()
         }
@@ -213,30 +213,45 @@ class ParentModel(
     }
 
     /**
-     * Restores a snooze that survived a restart; [untilWallMs] is converted to the monotonic clock.
+     * Shows a pause that survived a restart until the core confirms it (`PauseStarted` after
+     * `RestorePause`); an expired one is dropped.
      */
     @Synchronized
-    fun restoreSnooze(untilWallMs: Long?) {
-        val now = ElapsedMs(clock.elapsedMs())
-        snooze.restore(untilWallMs, now, clock.wallMs())
-        publish(now)
-    }
-
-    /** Monotonic end of the active snooze, for `start_pause`. */
-    @Synchronized fun snoozeUntilElapsedMs(): Long? = snooze.untilElapsed?.value
-
-    @Synchronized
-    fun snooze(minutes: Int): Long {
-        val now = ElapsedMs(clock.elapsedMs())
-        val untilWall = snooze.start(minutes, now, clock.wallMs())
-        publish(now)
-        return untilWall
-    }
-
-    @Synchronized
-    fun cancelSnooze() {
-        snooze.cancel()
+    fun showStoredPause(untilWallMs: Long?) {
+        pause = untilWallMs?.takeIf { it > clock.wallMs() }?.let { PauseUi(untilWallMs = it) }
         publish(ElapsedMs(clock.elapsedMs()))
+    }
+
+    /** The pairing or the role is gone: no pause to show. */
+    @Synchronized
+    fun clearPause() {
+        pause = null
+        publish(ElapsedMs(clock.elapsedMs()))
+    }
+
+    /** Core clock end to wall clock, from the instant [now] on the same clock. */
+    private fun wallOf(coreMs: Long, now: ElapsedMs): Long = clock.wallMs() + (coreMs - now.value)
+
+    private fun onPauseStarted(e: LinkEvent.PauseStarted, now: ElapsedMs) {
+        val until = wallOf(e.untilMs.toLong(), now)
+        pause =
+            PauseUi(
+                untilWallMs = until,
+                undoUntilWallMs = e.undoUntilMs?.let { wallOf(it.toLong(), now) },
+                noiseSeen = pause?.noiseSeen == true,
+            )
+        effects.pauseChanged(until)
+    }
+
+    private fun onPauseChanged(e: LinkEvent.PauseChanged, now: ElapsedMs) {
+        val until = wallOf(e.untilMs.toLong(), now)
+        pause = pause?.copy(untilWallMs = until) ?: PauseUi(untilWallMs = until)
+        effects.pauseChanged(until)
+    }
+
+    private fun onPauseEnded() {
+        pause = null
+        effects.pauseChanged(null)
     }
 
     // ---- link ------------------------------------------------------------------------------
@@ -317,8 +332,9 @@ class ParentModel(
         remoteLevel = maxOf(rms, remoteLevel * DECAY)
         remoteAt = now
         if (rms >= threshold()) {
-            lastLoudLevelAt = now
             if (eventActive) noiseLastWall = clock.wallMs()
+            // Display only: the core decides what a loud report means for the pause.
+            pause?.takeIf { !it.noiseSeen }?.let { pause = it.copy(noiseSeen = true) }
         }
         publish(now)
     }
@@ -352,7 +368,6 @@ class ParentModel(
         talk.tick(now)
         endListenAtLimit(now)
         silenceRequest.tick(now)
-        endSnoozeIfDue(now)
         publish(now)
     }
 
@@ -377,17 +392,6 @@ class ParentModel(
         if (listen != ListenMode.ON || now - listenSince < AlertPolicy.LISTEN_MAX_MS) return
         listen = ListenMode.OFF
         effects.listenStopped()
-    }
-
-    private fun endSnoozeIfDue(now: ElapsedMs) {
-        if (!snooze.endIfDue(now)) return
-        effects.snoozeEnded()
-        // Noise that is still going at the end of the snooze alerts immediately.
-        if (!eventActive || now - lastLoudLevelAt >= STILL_LOUD_MS) return
-        // A new event: the core restarts its count too, so a past escalation is over.
-        escalatedAfterMin = null
-        applyNoisePlayout(NoiseKind.NEW, snoozed = false)
-        sink.noiseAlert(NoiseKind.NEW, probe = false, snoozed = false, discreet = sinkDiscreet())
     }
 
     // ---- user intents ------------------------------------------------------------------------
@@ -419,7 +423,7 @@ class ParentModel(
 
     private fun playsBackToSound(): Boolean {
         if (!eventActive || soundStopped) return false
-        return !snooze.isActive(ElapsedMs(clock.elapsedMs()))
+        return pause == null
     }
 
     @Synchronized
@@ -486,7 +490,6 @@ class ParentModel(
         val wall = clock.wallMs()
         val kind = if (e.continued) NoiseKind.CONTINUE else NoiseKind.NEW
         eventActive = true
-        lastLoudLevelAt = now
         if (kind == NoiseKind.NEW || noiseSinceWall == null) {
             noiseSinceWall = wall
         }
@@ -617,7 +620,7 @@ class ParentModel(
                 alertSetting = alertSetting,
                 listen = listen,
                 monitoringSinceElapsedMs = monitoringSince?.value,
-                snoozedUntilWallMs = snooze.untilWall,
+                pause = pause,
                 readiness = readiness,
                 silenceRequest = silenceRequest.request,
                 missed = quiet.missed,
@@ -648,6 +651,5 @@ class ParentModel(
         const val STALE_PAIRING_MS = 10 * 60_000L
         const val STALE_AUDIO_MS = 400L
         const val HEARTBEAT_VISIBLE_MS = 12_000L
-        const val STILL_LOUD_MS = 3_000L
     }
 }

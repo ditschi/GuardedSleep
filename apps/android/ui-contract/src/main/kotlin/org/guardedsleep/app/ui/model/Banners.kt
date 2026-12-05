@@ -87,9 +87,7 @@ fun parentBanners(p: ParentMonitorState, alertStyle: AlertStyle, wallNowMs: Long
                 connected && p.link.quality == LinkQuality.POOR
             }
         ) +
-        listOfNotNull(
-            Banner(BannerKind.PAUSED).takeIf { (p.snoozedUntilWallMs ?: 0L) > wallNowMs }
-        ) +
+        listOfNotNull(Banner(BannerKind.PAUSED).takeIf { p.pausedAt(wallNowMs) }) +
         listOfNotNull(Banner(BannerKind.VIBRATE_ONLY).takeIf { alertStyle == AlertStyle.DISCREET })
 }
 

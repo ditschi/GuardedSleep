@@ -154,7 +154,7 @@ class LinkController(
         babyModel.setSettings(_settings.value.threshold, _settings.value.holdSeconds)
         babySilence.publishInactive()
         babyModel.setSilenceRestoredNotice(silence.restoreLeftover())
-        parentModel.restoreSnooze(settingsRepo.current.snoozeUntilWallMs)
+        parentModel.showStoredPause(settingsRepo.current.snoozeUntilWallMs)
     }
 
     // ---- app ---------------------------------------------------------------------------------
@@ -169,10 +169,10 @@ class LinkController(
     private fun enterRole(role: Role) {
         if (settingsRepo.current.role != role) {
             settingsRepo.update { it.copy(role = null) }
-            parentModel.cancelSnooze()
+            parentModel.clearPause()
             settingsRepo.update { it.copy(role = role) }
         }
-        parentModel.restoreSnooze(settingsRepo.current.snoozeUntilWallMs)
+        parentModel.showStoredPause(settingsRepo.current.snoozeUntilWallMs)
         invalidateDeviceCheck()
         refreshApp()
     }
@@ -269,7 +269,7 @@ class LinkController(
         settingsRepo.update {
             it.copy(peerName = null, snoozeUntilWallMs = null, pairingId = null)
         }
-        parentModel.cancelSnooze()
+        parentModel.clearPause()
         invalidateDeviceCheck()
         refreshApp()
     }
@@ -705,9 +705,14 @@ class LinkController(
 
     override fun requestTestAlert() = parentIntents.requestTestAlert()
 
-    override fun snooze(minutes: Int) = parentIntents.snooze(minutes)
+    override fun startPause(minutes: Int, undoExtended: Boolean) =
+        parentIntents.startPause(minutes, undoExtended)
 
-    override fun cancelSnooze() = parentIntents.cancelSnooze()
+    override fun changePause(minutes: Int) = parentIntents.changePause(minutes)
+
+    override fun undoPause() = parentIntents.undoPause()
+
+    override fun endPause() = parentIntents.endPause()
 
     override fun acknowledgeAlarm() = parentIntents.acknowledgeAlarm()
 
@@ -740,9 +745,7 @@ class LinkController(
     // entries added by ui-journey-tests task 4.1.
     override fun dismissCoach() = Unit
 
-    override fun dismissTalkCoach() {
-        updateSettings { it.copy(talkCoachSeen = true) }
-    }
+    override fun dismissTalkCoach() = updateSettings { it.copy(talkCoachSeen = true) }
 
     // ---- baby intents ------------------------------------------------------------------------
 

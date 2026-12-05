@@ -53,7 +53,7 @@
       "noiseTestTitle": "テストアラート",
       "noiseTestText": "これはテストです。赤ちゃん用端末は鳴りません。",
       "actionStopSound": "音を止める",
-      "actionSnooze10": "10分一時停止",
+      "actionPause": "10分一時停止",
       "actionChecking": "確認中です",
       "linkLostTitle": "接続が切れました",
       "linkLostText": "赤ちゃん用端末に接続できません。今すぐお子さんの様子を見てください。",
@@ -366,7 +366,10 @@
         "bannerTitle": "音のアラートは{time}まで一時停止中",
         "bannerBody": "接続とバッテリーのアラートは届きます",
         "snackbar": "音のアラートを{minutes}分一時停止しました",
-        "undo": "元に戻す"
+        "undo": "元に戻す",
+        "bannerUntil": "{time} まで、または {minutes} 分静かな状態が続くまで一時停止中",
+        "noiseIndicatorQuiet": "ここまで静かです",
+        "noiseIndicatorNoise": "一時停止中に物音がしました"
       },
       "probe": {
         "button": "テストアラート",

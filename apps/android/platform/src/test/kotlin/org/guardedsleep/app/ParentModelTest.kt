@@ -264,8 +264,14 @@ class ParentModelTest {
         assertEquals(NoiseKind.CONTINUE, sink.noise.last().first)
         assertEquals(eventStart, model.state.value.noiseSinceWallMs)
 
-        model.snooze(10)
-        assertNotNull(model.state.value.snoozedUntilWallMs)
+        model.onEvent(
+            LinkEvent.PauseStarted(
+                untilMs = (clock.now.value + 600_000L).toULong(),
+                undoUntilMs = null,
+            ),
+            clock.now,
+        )
+        assertNotNull(model.state.value.pause)
         alert(continued = true, snoozed = true)
         assertEquals(true, sink.noise.last().third)
         assertEquals(true, effects.muted.last())

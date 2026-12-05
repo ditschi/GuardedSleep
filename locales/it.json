@@ -53,7 +53,7 @@
       "noiseTestTitle": "Avviso di prova",
       "noiseTestText": "Questa è una prova. Il dispositivo del bambino resta in silenzio.",
       "actionStopSound": "Ferma il suono",
-      "actionSnooze10": "Pausa 10 min",
+      "actionPause": "Pausa 10 min",
       "actionChecking": "Sto controllando",
       "linkLostTitle": "Connessione persa",
       "linkLostText": "Nessuna connessione al dispositivo del bambino. Controlla subito il bambino.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Avvisi sonori in pausa fino alle {time}",
         "bannerBody": "Gli avvisi di connessione e batteria arrivano comunque",
         "snackbar": "Avvisi sonori in pausa per {minutes} min",
-        "undo": "Annulla"
+        "undo": "Annulla",
+        "bannerUntil": "In pausa fino alle {time}, o dopo {minutes} min di silenzio",
+        "noiseIndicatorQuiet": "Finora tranquillo",
+        "noiseIndicatorNoise": "Rumore sentito durante la pausa"
       },
       "probe": {
         "button": "Avviso di prova",

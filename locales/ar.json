@@ -53,7 +53,7 @@
       "noiseTestTitle": "تنبيه تجريبي",
       "noiseTestText": "هذا اختبار. يبقى جهاز الطفل صامتًا.",
       "actionStopSound": "إيقاف الصوت",
-      "actionSnooze10": "إيقاف مؤقت 10 د",
+      "actionPause": "إيقاف مؤقت 10 د",
       "actionChecking": "أتحقق الآن",
       "linkLostTitle": "انقطع الاتصال",
       "linkLostText": "لا اتصال بجهاز الطفل. تفقّد الطفل الآن.",
@@ -366,7 +366,10 @@
         "bannerTitle": "تنبيهات الضجيج متوقفة مؤقتًا حتى {time}",
         "bannerBody": "تنبيهات الاتصال والبطارية تصلك كالمعتاد",
         "snackbar": "أُوقفت تنبيهات الضجيج مؤقتًا لمدة {minutes} د",
-        "undo": "تراجع"
+        "undo": "تراجع",
+        "bannerUntil": "متوقف مؤقتًا حتى {time}، أو بعد {minutes} دقيقة من الهدوء",
+        "noiseIndicatorQuiet": "هادئ حتى الآن",
+        "noiseIndicatorNoise": "سُمع ضجيج أثناء الإيقاف المؤقت"
       },
       "probe": {
         "button": "تنبيه تجريبي",

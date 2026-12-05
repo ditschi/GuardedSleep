@@ -53,7 +53,7 @@
       "noiseTestTitle": "Alert testowy",
       "noiseTestText": "To test. Urządzenie dziecka pozostaje ciche.",
       "actionStopSound": "Wyłącz dźwięk",
-      "actionSnooze10": "Wstrzymaj na 10 min",
+      "actionPause": "Wstrzymaj na 10 min",
       "actionChecking": "Sprawdzam",
       "linkLostTitle": "Utracono połączenie",
       "linkLostText": "Brak połączenia z urządzeniem dziecka. Sprawdź teraz, co z dzieckiem.",
@@ -366,7 +366,10 @@
         "bannerTitle": "Alerty o hałasie wstrzymane do {time}",
         "bannerBody": "Alerty o połączeniu i baterii nadal przychodzą",
         "snackbar": "Alerty o hałasie wstrzymane na {minutes} min",
-        "undo": "Cofnij"
+        "undo": "Cofnij",
+        "bannerUntil": "Wstrzymano do {time} lub po {minutes} min ciszy",
+        "noiseIndicatorQuiet": "Dotąd cicho",
+        "noiseIndicatorNoise": "W czasie pauzy słychać było hałas"
       },
       "probe": {
         "button": "Alert testowy",

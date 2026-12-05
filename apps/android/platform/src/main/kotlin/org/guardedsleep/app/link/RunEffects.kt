@@ -24,8 +24,8 @@ internal class ParentRunEffects(
         settingsRepo.update { it.copy(lastTestWallMs = wallMs) }
     }
 
-    override fun snoozeEnded() {
-        settingsRepo.update { it.copy(snoozeUntilWallMs = null) }
+    override fun pauseChanged(untilWallMs: Long?) {
+        settingsRepo.update { it.copy(snoozeUntilWallMs = untilWallMs) }
     }
 }
 
