@@ -34,8 +34,8 @@
 
 ## 7. Battery glyph
 
-- [ ] 7.1 Red then green: battery symbol before the percent in Android `StatusBar.kt`. Seam: UI. spec: connection-status/connected-with-battery, spec: connection-status/charging, spec: connection-status/battery-reading-unknown
-- [ ] 7.2 Same in web `StatusBar.svelte`. Seam: web. spec: connection-status/web-shows-the-same-battery
+- [x] 7.1 Red then green: battery symbol before the percent in Android `StatusBar.kt`. Seam: UI. spec: connection-status/connected-with-battery, spec: connection-status/charging, spec: connection-status/battery-reading-unknown
+- [x] 7.2 Same in web `StatusBar.svelte`. Seam: web. spec: connection-status/web-shows-the-same-battery
 
 ## 8. After-talk listening
 
