@@ -856,7 +856,18 @@
         "delay30": "30秒",
         "delay60": "1分",
         "chipSwitch": "音とバイブレーションに切り替え",
-        "chipTitle": "通知の設定を変更"
+        "chipTitle": "通知の設定を変更",
+        "presetCustom": "カスタム",
+        "customVibration": "バイブレーション",
+        "customSound": "音",
+        "customSave": "適用",
+        "customNeedsNow": "適用するには、バイブレーションか音を「すぐ」にしてください。",
+        "delayOff": "オフ",
+        "delayNow": "すぐ",
+        "delayAfter30": "30秒後",
+        "delayAfter60": "1分後",
+        "delayAfterOther": "{seconds}秒後",
+        "delaySecondsOther": "{seconds}秒"
       }
     }
   },

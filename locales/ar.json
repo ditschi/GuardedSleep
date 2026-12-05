@@ -856,7 +856,18 @@
         "delay30": "30 ثانية",
         "delay60": "دقيقة",
         "chipSwitch": "التبديل إلى صوت واهتزاز",
-        "chipTitle": "تغيير إعداد التنبيه"
+        "chipTitle": "تغيير إعداد التنبيه",
+        "presetCustom": "مخصّص",
+        "customVibration": "الاهتزاز",
+        "customSound": "الصوت",
+        "customSave": "تطبيق",
+        "customNeedsNow": "اضبط الاهتزاز أو الصوت على «فورًا» للتطبيق.",
+        "delayOff": "إيقاف",
+        "delayNow": "فورًا",
+        "delayAfter30": "بعد 30 ثانية",
+        "delayAfter60": "بعد دقيقة",
+        "delayAfterOther": "بعد {seconds} ثانية",
+        "delaySecondsOther": "{seconds} ثانية"
       }
     }
   },

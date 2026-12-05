@@ -856,7 +856,18 @@
         "delay30": "30 s",
         "delay60": "1 min",
         "chipSwitch": "Treceți la sunet și vibrație",
-        "chipTitle": "Schimbă setarea alertelor"
+        "chipTitle": "Schimbă setarea alertelor",
+        "presetCustom": "Personalizat",
+        "customVibration": "Vibrație",
+        "customSound": "Sunet",
+        "customSave": "Aplică",
+        "customNeedsNow": "Setați vibrația sau sunetul pe „Imediat” pentru a aplica.",
+        "delayOff": "Oprit",
+        "delayNow": "Imediat",
+        "delayAfter30": "După 30 s",
+        "delayAfter60": "După 1 min",
+        "delayAfterOther": "După {seconds} s",
+        "delaySecondsOther": "{seconds} s"
       }
     }
   },

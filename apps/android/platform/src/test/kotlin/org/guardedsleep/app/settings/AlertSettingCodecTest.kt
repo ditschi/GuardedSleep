@@ -26,4 +26,14 @@ class AlertSettingCodecTest {
         assertNull(AlertSettingCodec.decode("1:x:1:0"))
         assertNull(AlertSettingCodec.decode("1:-5:1:0"))
     }
+
+    @Test
+    fun theAcknowledgedSetRoundTripsAndDropsUnreadableEntries() {
+        val noSound = AlertSettingUi(ChannelPlanUi(true, 0), ChannelPlanUi(false, 0))
+        val screenOnly = AlertSettingUi(ChannelPlanUi(false, 0), ChannelPlanUi(false, 0))
+        val stored = AlertSettingCodec.encodeAll(setOf(noSound, screenOnly))
+        assertEquals(setOf(noSound, screenOnly), AlertSettingCodec.decodeAll(stored))
+        assertEquals(setOf(noSound), AlertSettingCodec.decodeAll(setOf("1:0:0:0", "junk")))
+        assertEquals(emptySet<AlertSettingUi>(), AlertSettingCodec.decodeAll(null))
+    }
 }

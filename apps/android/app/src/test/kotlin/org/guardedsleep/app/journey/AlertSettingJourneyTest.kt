@@ -163,9 +163,7 @@ class AlertSettingJourneyTest : JourneyHost() {
         parentSets(CustomChannel.SOUND, CustomChoice.NOW)
         assertTrue("the save is enabled", isEnabled(Device.PARENT, "alert_custom_save"))
         parentSavesTheCustomSetting()
-        storedDefaultIsSetting(
-            AlertSettingUi(CustomChoice.AFTER_30.plan, CustomChoice.NOW.plan)
-        )
+        storedDefaultIsSetting(AlertSettingUi(CustomChoice.AFTER_30.plan, CustomChoice.NOW.plan))
     }
 
     // spec: parent-alerts/custom-with-sound-off-warns

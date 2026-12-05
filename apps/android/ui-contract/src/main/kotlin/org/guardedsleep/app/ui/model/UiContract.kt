@@ -806,6 +806,15 @@ interface AppController {
     /** The core's setting for [preset] (the UI never rebuilds the presets). */
     fun alertPreset(preset: AlertPresetUi): AlertSettingUi
 
+    /** The delays (milliseconds) a Custom channel offers besides Off, from the core; 0 is Now. */
+    fun alertDelaysMs(): List<Long>
+
+    /**
+     * The core's check of a Custom setting: the setting, or null while the core refuses it (no
+     * channel is Now). The UI never decides validity itself.
+     */
+    fun customAlertSetting(vibration: ChannelPlanUi, sound: ChannelPlanUi): AlertSettingUi?
+
     /** Whether the core counts [setting] as risky (a late or missing sound or vibration). */
     fun alertSettingRisky(setting: AlertSettingUi): Boolean
 

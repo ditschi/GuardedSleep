@@ -856,7 +856,18 @@
         "delay30": "30초",
         "delay60": "1분",
         "chipSwitch": "소리와 진동으로 전환",
-        "chipTitle": "알림 설정 변경"
+        "chipTitle": "알림 설정 변경",
+        "presetCustom": "사용자 지정",
+        "customVibration": "진동",
+        "customSound": "소리",
+        "customSave": "적용",
+        "customNeedsNow": "적용하려면 진동 또는 소리를 ‘즉시’로 설정하세요.",
+        "delayOff": "끔",
+        "delayNow": "즉시",
+        "delayAfter30": "30초 후",
+        "delayAfter60": "1분 후",
+        "delayAfterOther": "{seconds}초 후",
+        "delaySecondsOther": "{seconds}초"
       }
     }
   },

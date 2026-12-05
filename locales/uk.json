@@ -856,7 +856,18 @@
         "delay30": "30 с",
         "delay60": "1 хв",
         "chipSwitch": "Перемкнути на звук і вібрацію",
-        "chipTitle": "Змінити налаштування сповіщень"
+        "chipTitle": "Змінити налаштування сповіщень",
+        "presetCustom": "Власне",
+        "customVibration": "Вібрація",
+        "customSound": "Звук",
+        "customSave": "Застосувати",
+        "customNeedsNow": "Щоб застосувати, встановіть вібрацію або звук на «Одразу».",
+        "delayOff": "Вимкнено",
+        "delayNow": "Одразу",
+        "delayAfter30": "Через 30 с",
+        "delayAfter60": "Через 1 хв",
+        "delayAfterOther": "Через {seconds} с",
+        "delaySecondsOther": "{seconds} с"
       }
     }
   },

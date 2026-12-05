@@ -12,6 +12,15 @@ internal object AlertSettingCodec {
     fun encode(s: AlertSettingUi): String =
         listOf(s.vibration, s.sound).joinToString(":") { "${if (it.on) 1 else 0}:${it.delayMs}" }
 
+    /**
+     * The acknowledged-warning set as stored: one encoded setting per entry, unreadable ones
+     * dropped.
+     */
+    fun decodeAll(entries: Set<String>?): Set<AlertSettingUi> =
+        entries.orEmpty().mapNotNull(::decode).toSet()
+
+    fun encodeAll(settings: Set<AlertSettingUi>): Set<String> = settings.map(::encode).toSet()
+
     fun decode(text: String?): AlertSettingUi? {
         val parts = text?.split(':') ?: return null
         if (parts.size != FIELDS) return null

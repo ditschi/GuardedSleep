@@ -856,7 +856,18 @@
         "delay30": "30 s",
         "delay60": "1 min",
         "chipSwitch": "Przełącz na dźwięk i wibracje",
-        "chipTitle": "Zmień ustawienie alertów"
+        "chipTitle": "Zmień ustawienie alertów",
+        "presetCustom": "Własne",
+        "customVibration": "Wibracje",
+        "customSound": "Dźwięk",
+        "customSave": "Zastosuj",
+        "customNeedsNow": "Ustaw wibracje lub dźwięk na „Od razu”, aby zastosować.",
+        "delayOff": "Wyłączone",
+        "delayNow": "Od razu",
+        "delayAfter30": "Po 30 s",
+        "delayAfter60": "Po 1 min",
+        "delayAfterOther": "Po {seconds} s",
+        "delaySecondsOther": "{seconds} s"
       }
     }
   },

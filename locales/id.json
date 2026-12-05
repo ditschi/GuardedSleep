@@ -856,7 +856,18 @@
         "delay30": "30 dtk",
         "delay60": "1 mnt",
         "chipSwitch": "Beralih ke suara dan getar",
-        "chipTitle": "Ubah pengaturan peringatan"
+        "chipTitle": "Ubah pengaturan peringatan",
+        "presetCustom": "Khusus",
+        "customVibration": "Getar",
+        "customSound": "Suara",
+        "customSave": "Terapkan",
+        "customNeedsNow": "Setel getar atau suara ke “Sekarang” untuk menerapkan.",
+        "delayOff": "Mati",
+        "delayNow": "Sekarang",
+        "delayAfter30": "Setelah 30 dtk",
+        "delayAfter60": "Setelah 1 mnt",
+        "delayAfterOther": "Setelah {seconds} dtk",
+        "delaySecondsOther": "{seconds} dtk"
       }
     }
   },

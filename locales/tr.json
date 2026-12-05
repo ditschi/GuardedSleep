@@ -856,7 +856,18 @@
         "delay30": "30 sn",
         "delay60": "1 dk",
         "chipSwitch": "Ses ve titreşime geç",
-        "chipTitle": "Uyarı ayarını değiştir"
+        "chipTitle": "Uyarı ayarını değiştir",
+        "presetCustom": "Özel",
+        "customVibration": "Titreşim",
+        "customSound": "Ses",
+        "customSave": "Uygula",
+        "customNeedsNow": "Uygulamak için titreşimi veya sesi “Hemen” olarak ayarlayın.",
+        "delayOff": "Kapalı",
+        "delayNow": "Hemen",
+        "delayAfter30": "30 sn sonra",
+        "delayAfter60": "1 dk sonra",
+        "delayAfterOther": "{seconds} sn sonra",
+        "delaySecondsOther": "{seconds} sn"
       }
     }
   },

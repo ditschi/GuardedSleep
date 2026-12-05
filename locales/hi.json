@@ -856,7 +856,18 @@
         "delay30": "30 सेकंड",
         "delay60": "1 मिनट",
         "chipSwitch": "आवाज़ और कंपन पर स्विच करें",
-        "chipTitle": "अलर्ट सेटिंग बदलें"
+        "chipTitle": "अलर्ट सेटिंग बदलें",
+        "presetCustom": "कस्टम",
+        "customVibration": "कंपन",
+        "customSound": "आवाज़",
+        "customSave": "लागू करें",
+        "customNeedsNow": "लागू करने के लिए कंपन या आवाज़ को ‘तुरंत’ पर सेट करें।",
+        "delayOff": "बंद",
+        "delayNow": "तुरंत",
+        "delayAfter30": "30 सेकंड बाद",
+        "delayAfter60": "1 मिनट बाद",
+        "delayAfterOther": "{seconds} सेकंड बाद",
+        "delaySecondsOther": "{seconds} सेकंड"
       }
     }
   },

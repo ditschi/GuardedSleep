@@ -856,7 +856,18 @@
         "delay30": "30 s",
         "delay60": "1 min",
         "chipSwitch": "Skift til lyd og vibration",
-        "chipTitle": "Ændr alarmindstilling"
+        "chipTitle": "Ændr alarmindstilling",
+        "presetCustom": "Tilpasset",
+        "customVibration": "Vibration",
+        "customSound": "Lyd",
+        "customSave": "Brug",
+        "customNeedsNow": "Sæt vibration eller lyd til »Straks« for at bruge.",
+        "delayOff": "Fra",
+        "delayNow": "Straks",
+        "delayAfter30": "Efter 30 s",
+        "delayAfter60": "Efter 1 min",
+        "delayAfterOther": "Efter {seconds} s",
+        "delaySecondsOther": "{seconds} s"
       }
     }
   },

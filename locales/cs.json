@@ -856,7 +856,18 @@
         "delay30": "30 s",
         "delay60": "1 min",
         "chipSwitch": "Přepnout na zvuk a vibrace",
-        "chipTitle": "Změnit nastavení upozornění"
+        "chipTitle": "Změnit nastavení upozornění",
+        "presetCustom": "Vlastní",
+        "customVibration": "Vibrace",
+        "customSound": "Zvuk",
+        "customSave": "Použít",
+        "customNeedsNow": "Nastavte vibrace nebo zvuk na „Hned“, aby šlo nastavení použít.",
+        "delayOff": "Vypnuto",
+        "delayNow": "Hned",
+        "delayAfter30": "Po 30 s",
+        "delayAfter60": "Po 1 min",
+        "delayAfterOther": "Po {seconds} s",
+        "delaySecondsOther": "{seconds} s"
       }
     }
   },

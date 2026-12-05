@@ -5,10 +5,13 @@ import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.ChannelPlanUi
 import uniffi.guardedsleep_core.AlertPreset
 import uniffi.guardedsleep_core.AlertSetting
+import uniffi.guardedsleep_core.AlertSettingRefused
 import uniffi.guardedsleep_core.ChannelPlan
 import uniffi.guardedsleep_core.LinkInput
+import uniffi.guardedsleep_core.alertDelaysMs
 import uniffi.guardedsleep_core.alertPresetSetting
 import uniffi.guardedsleep_core.alertSettingRisks
+import uniffi.guardedsleep_core.customAlertSetting
 
 /**
  * Maps the alert setting between the UI contract and the core and hands it over. The presets and
@@ -27,6 +30,16 @@ internal object AlertSettingSync {
                 }
             )
         )
+
+    fun delaysMs(): List<Long> = alertDelaysMs().map { it.toLong() }
+
+    /** The core's validation of a Custom setting; null when it refuses. */
+    fun custom(vibration: ChannelPlanUi, sound: ChannelPlanUi): AlertSettingUi? =
+        try {
+            ui(customAlertSetting(plan(vibration), plan(sound)))
+        } catch (_: AlertSettingRefused) {
+            null
+        }
 
     fun risky(setting: AlertSettingUi): Boolean = alertSettingRisks(core(setting))
 

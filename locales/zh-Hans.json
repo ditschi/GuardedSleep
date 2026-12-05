@@ -856,7 +856,18 @@
         "delay30": "30 秒",
         "delay60": "1 分钟",
         "chipSwitch": "切换为声音和振动",
-        "chipTitle": "更改提醒设置"
+        "chipTitle": "更改提醒设置",
+        "presetCustom": "自定义",
+        "customVibration": "振动",
+        "customSound": "声音",
+        "customSave": "应用",
+        "customNeedsNow": "请将振动或声音设为“立即”后再应用。",
+        "delayOff": "关",
+        "delayNow": "立即",
+        "delayAfter30": "30 秒后",
+        "delayAfter60": "1 分钟后",
+        "delayAfterOther": "{seconds} 秒后",
+        "delaySecondsOther": "{seconds} 秒"
       }
     }
   },

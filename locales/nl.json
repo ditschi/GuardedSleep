@@ -856,7 +856,18 @@
         "delay30": "30 s",
         "delay60": "1 min",
         "chipSwitch": "Overschakelen naar geluid en trillen",
-        "chipTitle": "Meldingsinstelling wijzigen"
+        "chipTitle": "Meldingsinstelling wijzigen",
+        "presetCustom": "Aangepast",
+        "customVibration": "Trillen",
+        "customSound": "Geluid",
+        "customSave": "Toepassen",
+        "customNeedsNow": "Zet trillen of geluid op ‘Direct’ om toe te passen.",
+        "delayOff": "Uit",
+        "delayNow": "Direct",
+        "delayAfter30": "Na 30 s",
+        "delayAfter60": "Na 1 min",
+        "delayAfterOther": "Na {seconds} s",
+        "delaySecondsOther": "{seconds} s"
       }
     }
   },

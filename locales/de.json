@@ -860,7 +860,18 @@
         "delay30": "30 s",
         "delay60": "1 Min.",
         "chipSwitch": "Auf Ton und Vibration umstellen",
-        "chipTitle": "Alarmeinstellung ändern"
+        "chipTitle": "Alarmeinstellung ändern",
+        "presetCustom": "Benutzerdefiniert",
+        "customVibration": "Vibration",
+        "customSound": "Ton",
+        "customSave": "Übernehmen",
+        "customNeedsNow": "Stellen Sie Vibration oder Ton auf „Sofort“, um zu übernehmen.",
+        "delayOff": "Aus",
+        "delayNow": "Sofort",
+        "delayAfter30": "Nach 30 s",
+        "delayAfter60": "Nach 1 Min.",
+        "delayAfterOther": "Nach {seconds} s",
+        "delaySecondsOther": "{seconds} s"
       }
     }
   },

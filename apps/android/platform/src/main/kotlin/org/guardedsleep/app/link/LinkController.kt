@@ -35,6 +35,7 @@ import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.ChannelPlanUi
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.ListenMode
@@ -599,6 +600,11 @@ class LinkController(
 
     override fun alertPreset(preset: AlertPresetUi): AlertSettingUi =
         AlertSettingSync.preset(preset)
+
+    override fun alertDelaysMs(): List<Long> = AlertSettingSync.delaysMs()
+
+    override fun customAlertSetting(vibration: ChannelPlanUi, sound: ChannelPlanUi) =
+        AlertSettingSync.custom(vibration, sound)
 
     override fun alertSettingRisky(setting: AlertSettingUi): Boolean =
         AlertSettingSync.risky(setting)
