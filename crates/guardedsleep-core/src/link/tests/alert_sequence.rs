@@ -27,6 +27,7 @@ struct Run {
     next_tick: u64,
     /// Loud reports stop after this time (the noise has stopped).
     loud_until: u64,
+    loud_every: u64,
 }
 
 impl Run {
@@ -38,6 +39,7 @@ impl Run {
             timeline: Vec::new(),
             next_tick: 0,
             loud_until: u64::MAX,
+            loud_every: LOUD_EVERY_MS,
         };
         let mut out = Vec::new();
         clocked(&mut run.l, at(0)).on_peer_message(alert_message(at(0), false), &mut out);
@@ -51,7 +53,7 @@ impl Run {
 
     fn loud_report_at(&self, now: u64) -> bool {
         let in_noise = now > 0 && now <= self.loud_until;
-        in_noise && now.is_multiple_of(LOUD_EVERY_MS)
+        in_noise && now.is_multiple_of(self.loud_every)
     }
 
     /// Ticks every 500 ms up to `until_ms` (inclusive), with a loud report every 5 s.
@@ -295,11 +297,12 @@ fn a_delayed_sound_is_skipped_when_the_noise_stopped_before_it_was_due() {
 #[test]
 // spec: parent-alerts/baby-fusses-again-after-a-minute
 fn a_returning_noise_continues_the_event_at_the_step_it_had_reached() {
-    // Noise stops at 50 s. The sequence must not climb in the quiet: the step reached stays 2
-    // (the platform resumes the audio at the last `AlertVolumeStep`), and the noise returning at
-    // 110 s continues the same event: no new channel start, no new alert.
+    // Noise stops at 45 s: step 2 (40 s) is reached, the still-loud window closes at 58 s before
+    // step 3, so the sequence clock freezes there. The platform resumes the audio at the last
+    // `AlertVolumeStep`; the noise returning at 110 s continues the same event (`continued`,
+    // which is what makes the platform vibrate once and show no new full-screen alert).
     let mut r = Run::new(NOW, NOW);
-    r.loud_until = 50_000;
+    r.loud_until = 45_000;
     r.advance_to(109_500);
     let top = r.steps().iter().map(|(_, i)| *i).max();
     assert_eq!(top, Some(2), "{:?}", r.alert_events());
@@ -317,12 +320,31 @@ fn a_returning_noise_continues_the_event_at_the_step_it_had_reached() {
     });
     assert_eq!(again, first_id.map(|id| (id, true)), "{back:?}");
     r.record(110_000, back);
-    r.advance_to(112_000);
+    r.loud_until = u64::MAX;
+    r.advance_to(111_500);
     assert_eq!(r.channels_due().len(), 2, "{:?}", r.alert_events());
+    assert_eq!(r.steps().iter().map(|(_, i)| *i).max(), Some(2));
+    // The frozen clock stood at 58 s: step 3 follows 2 s after the return, one step, no burst.
+    r.advance_to(125_000);
+    let later: Vec<_> = r
+        .steps()
+        .into_iter()
+        .filter(|(t, _)| *t >= 110_000)
+        .collect();
+    assert_eq!(later, vec![(112_000, 3)], "{:?}", r.alert_events());
+}
+
+#[test]
+// spec: parent-alerts/volume-rises-every-20-s
+fn continuous_noise_with_reports_every_10_seconds_does_not_stall_the_steps() {
+    let mut r = Run::new(NOW, NOW);
+    r.loud_every = 10_000;
+    r.advance_to(90_000);
     assert_eq!(
-        r.steps().iter().map(|(_, i)| *i).max(),
-        Some(2),
+        r.steps().last(),
+        Some(&(80_000, 4)),
         "{:?}",
         r.alert_events()
     );
+    assert_eq!(r.steps().len(), 5, "{:?}", r.alert_events());
 }

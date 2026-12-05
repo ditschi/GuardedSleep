@@ -32,11 +32,49 @@ impl Default for AlertSetting {
 #[derive(Debug, Default, Clone, Copy)]
 pub(super) struct AlertProgress {
     vibration_started: bool,
-    /// The core clock at which the sound channel started.
-    sound_started_at: Option<u64>,
+    /// The sequence clock of the sound channel, once it started.
+    sound: Option<SequenceClock>,
     /// Tones and steps emitted so far (the next index to emit).
     tones: u8,
     steps: u8,
+}
+
+/// Time since the sound started that counts only while the noise is still loud: it freezes when
+/// the last loud report is older than `STILL_LOUD_MS` and resumes from the frozen value when
+/// reports return, so a quiet gap neither climbs the volume nor bursts steps on resume.
+#[derive(Debug, Clone, Copy)]
+struct SequenceClock {
+    elapsed: u64,
+    /// The core clock of the last poll.
+    polled_at: u64,
+    /// The end of the still-loud window as of the last poll.
+    window_end: u64,
+}
+
+impl SequenceClock {
+    fn started(poll: Poll) -> SequenceClock {
+        SequenceClock {
+            elapsed: 0,
+            polled_at: poll.now,
+            window_end: poll.last_loud.saturating_add(STILL_LOUD_MS),
+        }
+    }
+
+    /// Counts the part of `polled_at..now` that lay inside a still-loud window: the window
+    /// known at the last poll, then the one a newer report opened (from the report on, or from
+    /// the old window's end when they overlap).
+    fn advance(&mut self, poll: Poll) {
+        let Poll { now, last_loud, .. } = poll;
+        let old_end = self.window_end;
+        let new_end = last_loud.saturating_add(STILL_LOUD_MS);
+        self.elapsed += now.min(old_end).saturating_sub(self.polled_at);
+        if new_end > old_end {
+            let from = self.polled_at.max(old_end).max(last_loud);
+            self.elapsed += now.min(new_end).saturating_sub(from);
+            self.window_end = new_end;
+        }
+        self.polled_at = now;
+    }
 }
 
 impl NoiseEvent {
@@ -45,10 +83,11 @@ impl NoiseEvent {
     }
 }
 
-/// One poll of the alert sequence: the core clock and the parent's setting.
+/// One poll of the alert sequence: the core clock, the last loud report and the setting.
 #[derive(Debug, Clone, Copy)]
 struct Poll {
     now: u64,
+    last_loud: u64,
     setting: AlertSetting,
 }
 
@@ -77,8 +116,8 @@ impl NoiseEvent {
 
     /// Starts the channels whose delay is over; only while the noise is still loud.
     fn start_due_channels(&mut self, poll: Poll, out: &mut Vec<LinkAction>) {
-        let Poll { now, setting } = poll;
-        if now.saturating_sub(self.last_loud) > STILL_LOUD_MS {
+        let Poll { now, setting, .. } = poll;
+        if now.saturating_sub(poll.last_loud) > STILL_LOUD_MS {
             return;
         }
         if !self.alert.vibration_started && self.plan_due(setting.vibration, poll) {
@@ -87,20 +126,21 @@ impl NoiseEvent {
             let channel = AlertChannel::Vibration;
             emit(out, LinkEvent::AlertChannelDue { event_id, channel });
         }
-        if self.alert.sound_started_at.is_none() && self.plan_due(setting.sound, poll) {
-            self.alert.sound_started_at = Some(now);
+        if self.alert.sound.is_none() && self.plan_due(setting.sound, poll) {
+            self.alert.sound = Some(SequenceClock::started(poll));
             let event_id = self.id;
             let channel = AlertChannel::Sound;
             emit(out, LinkEvent::AlertChannelDue { event_id, channel });
         }
     }
 
-    /// Emits the tones and steps that are due since the sound started, each once.
+    /// Emits the tones and steps that are due on the sequence clock, each once.
     fn advance_sequence(&mut self, poll: Poll, out: &mut Vec<LinkAction>) {
-        let Some(started) = self.alert.sound_started_at else {
+        let Some(clock) = self.alert.sound.as_mut() else {
             return;
         };
-        let elapsed = poll.now.saturating_sub(started);
+        clock.advance(poll);
+        let elapsed = clock.elapsed;
         let event_id = self.id;
         while self.alert.tones < VOLUME_STEPS && elapsed >= self.alert.next_tone_offset() {
             let index = self.alert.tones;
@@ -117,14 +157,17 @@ impl NoiseEvent {
 
 impl Link {
     /// Starts due channels, repeats the tone and advances the volume step of the running event.
-    /// Channels start only while the noise is still loud; tones and steps go on until a reaction.
+    /// Channels start only while the noise is still loud; tones and steps go on until a reaction,
+    /// on a clock that counts only still-loud time.
     pub(super) fn alert_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
-        let poll = Poll {
-            now: self.now,
-            setting: self.watch.setting,
-        };
+        let (now, setting) = (self.now, self.watch.setting);
         let Some(e) = self.watch.event.as_mut().filter(|e| !e.reacted()) else {
             return;
+        };
+        let poll = Poll {
+            now,
+            last_loud: e.last_loud,
+            setting,
         };
         e.start_due_channels(poll, out);
         e.advance_sequence(poll, out);
