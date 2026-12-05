@@ -22,11 +22,7 @@ Layer rule (AGENTS.md 5.1): safety logic lives once in the core. The staleness d
 
 ### D2. Where "unknown" lives for the parent
 
-- **A. A contract field `levelKnown` on the parent state, set in `ParentModel`/`parent-model.ts`; the strip draws its existing no-sound look.** Pros: UI renders contract models only; one new field; reuses the look and the locale key family. Cons: one more field to mirror.
-- **B. Reuse `micSilent`.** Pros: no field. Cons: wrong message; `micSilent` is a baby claim after 30 s, unknown must show within 10 s.
-- **C. Encode unknown as a negative level.** Cons: hides state in a number.
-
-**Recommendation: A.** Unknown also covers a heartbeat older than 12 s without streaming (it drops to 0 silently today). "All quiet since" is hidden while unknown. The parent's own talk keeps the strip, because the half-duplex spec says the meter stays live while talking.
+Moved with its options to `show-unknown-parent-level` (2026-12-06).
 
 ### D3. After-talk listening on the tile
 
@@ -50,8 +46,8 @@ A pure geometry function of tooth count (8), ring and hub radius 3 on the 24 gri
 ## Owner decisions (confirmed 2026-12-05)
 
 1. 3 s for a missing level and 30 s for `mic_silent` (D1 B).
-2. The unknown look reuses the hatched no-sound strip, and "All quiet since" is hidden while unknown (D2).
-3. The strip stays live while the parent talks (D2).
+2. (moved to `show-unknown-parent-level`)
+3. (moved to `show-unknown-parent-level`)
 4. Back after the Open-at-start link goes to Home (D4).
 5. The tile reads "Listening · {seconds} s" after release (D3 B).
 6. Gear: 8 teeth, hub radius 3.

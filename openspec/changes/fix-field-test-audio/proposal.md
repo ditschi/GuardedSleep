@@ -15,7 +15,7 @@ All five are small, but 1 is a safety-relevant honesty gap (a silent monitor dra
 ## What Changes
 
 - **Core: a level that is not fresh is never sent.** The baby core sends the heartbeat without `rms` when no capture buffer arrived for 3 s, and raises `mic_silent` after 30 s without buffers (the same 30 s as digital silence). Buffers coming back clear it. Time comes from the platform tick; no clock in the core.
-- **Parent: unknown is not zero.** A heartbeat without `rms`, or no heartbeat for 12 s while no audio streams, makes the level "unknown": the sound strip shows the existing no-sound look instead of flat bars (Android and web). The strip is unchanged during the parent's own talk.
+- **Parent: unknown is not zero** moved to `show-unknown-parent-level` (2026-12-06): it edits files `rework-noise-alerting` rewrites, and the rest of this change should not wait. Until then a missing level is drawn as 0 on the parent, as before.
 - **Settings navigation (Android, web check):** ending monitoring closes Settings and shows Home; Back after the Open-at-start link on Home returns to Home; Back inside Settings is unchanged.
 - **Gear glyph:** a real eight-tooth gear on Android; the web gear already is one, a test keeps it distinct from the sun.
 - **Battery glyph** before the baby's percent in the parent status bar, with the charging bolt before it as today (Android and web).
@@ -23,7 +23,7 @@ All five are small, but 1 is a safety-relevant honesty gap (a silent monitor dra
 
 Out of scope, with the owner:
 
-- Mute defects A to E and the "We don't know what happened at ..." card: `rework-noise-alerting` (being built; it rewrites `ParentModel.kt` and `ParentMonitorBanners.kt`). This change edits only `onHeartbeat` and `meter` in `ParentModel.kt` and a new `levelKnown` field; shared files are rebased after it lands (tasks 0.1).
+- Mute defects A to E and the "We don't know what happened at ..." card: `rework-noise-alerting` (being built; it rewrites `ParentModel.kt` and `ParentMonitorBanners.kt`). The parent part of this fix (`levelKnown`) moved to `show-unknown-parent-level`, which starts after it lands.
 - The baby showing "connected" without a parent, and liveness bound to a fresh heartbeat: `quiet-link-no-rtp`.
 - Talk-back audibility (no sound at the baby): `alpha-field-test-feedback` task 7.2 (needs logcat).
 - Level transfer cadence (one sample per 10 s heartbeat, held 12 s, "staircase" bars): a later change, owner decision A/B/C pending.
@@ -39,7 +39,7 @@ Persona impact (`docs/concept/personas.md`): serves every parent at night (a mon
 
 ### Modified Capabilities
 
-- `audio-monitoring`: a stale level is never reported; the parent shows an unknown level apart from silence.
+- `audio-monitoring`: a stale level is never reported.
 - `device-setup`: ending monitoring closes Settings; Back after the Open-at-start link returns to Home.
 - `connection-status`: the baby's battery in the parent bar has a battery symbol.
 - `ui-appearance`: the settings gear and the sun are different symbols.
@@ -47,4 +47,4 @@ Persona impact (`docs/concept/personas.md`): serves every parent at night (a mon
 
 ## Impact
 
-`crates/guardedsleep-core` (`link/audio.rs`, `link/housekeeping.rs`, `link/constants.rs`, tests, one sim scenario, traces by reviewed bless; no protocol field changes, `rms` and `mic_silent` are already optional), `apps/android` (`platform` `ParentModel.kt`, `ui-contract` `UiContract.kt`, `app` `Entry.kt`, `Glyphs.kt`, `StatusBar.kt`, `SoundStrip.kt`, `TalkTile.kt`), `apps/web` (`parent-model.ts`, `SoundStrip.svelte`, `StatusBar.svelte`, talk tile, settings route), `locales/*.json` (new keys, 19 `machineTranslated`), Compose and Vitest tests. `ffi` and `wasm` API snapshots do not change. Tier T0, before the next field test.
+`crates/guardedsleep-core` (`link/audio.rs`, `link/housekeeping.rs`, `link/constants.rs`, tests, one sim scenario, traces by reviewed bless; no protocol field changes, `rms` and `mic_silent` are already optional), `apps/android` (`app` `Entry.kt`, `Glyphs.kt`, `StatusBar.kt`, `TalkTile.kt`), `apps/web` (`StatusBar.svelte`, talk tile, settings route), `locales/*.json` (new keys, 19 `machineTranslated`), Compose and Vitest tests. `ffi` and `wasm` API snapshots do not change. Tier T0, before the next field test.
