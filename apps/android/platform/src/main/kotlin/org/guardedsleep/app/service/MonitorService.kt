@@ -113,7 +113,8 @@ class MonitorService : Service() {
     /** The dev collection reminder; null in builds without the collector (D26). */
     private fun reminderLine(): String? = runCatching {
         platformServices().devSound?.reminderLine(this)
-    }.getOrNull()
+    }
+        .getOrNull()
 
     private var stopping = false
     private val retry = Handler(Looper.getMainLooper())
