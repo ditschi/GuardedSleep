@@ -96,23 +96,13 @@ struct Variant {
     g: Vec<[f64; 5]>,
 }
 
-fn sigmoid(z: f64) -> f64 {
-    1.0 / (1.0 + (-z).exp())
-}
-
 fn head_variant(sc: &Scored, h: &Trained) -> Variant {
     let g =
         sc.x.iter()
             .map(|x| {
                 let mut o = [0.0; 5];
-                for (k, slot) in o.iter_mut().enumerate() {
-                    let z: f64 = h.weights[k]
-                        .iter()
-                        .zip(x)
-                        .map(|(a, b)| f64::from(*a) * f64::from(*b))
-                        .sum::<f64>()
-                        + f64::from(h.bias[k]);
-                    *slot = sigmoid(z);
+                for (slot, p) in o.iter_mut().zip(head::apply(&h.weights, &h.bias, x)) {
+                    *slot = p;
                 }
                 o
             })

@@ -75,7 +75,8 @@ fn fit(z: &[Vec<f64>], y: &[bool], lambda: f64) -> (Vec<f64>, f64) {
     (w, b)
 }
 
-fn apply(w: &[Vec<f32>], b: &[f32], x: &[f32]) -> Vec<f64> {
+/// The five group scores of a head on one input row.
+pub(crate) fn apply(w: &[Vec<f32>], b: &[f32], x: &[f32]) -> Vec<f64> {
     w.iter()
         .zip(b)
         .map(|(row, bias)| {
