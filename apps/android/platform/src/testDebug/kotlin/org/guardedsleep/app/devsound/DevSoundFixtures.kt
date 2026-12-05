@@ -1,5 +1,3 @@
-// aihealth: disable=primitive_obsession -- test helpers take seconds, rates and levels as plain
-// numbers for readable scripts
 // aihealth: disable=low_cohesion -- a fake engine records each call kind separately, like the
 // interface it fakes
 package org.guardedsleep.app.devsound
@@ -65,7 +63,7 @@ class FakeSoundEngine(
                         "baby_child" to 0.7,
                         "adult_speech" to 0.1,
                         "music_tv" to 0.1,
-                        "door_knocks" to 0.05,
+                        "door_knock" to 0.05,
                         "other" to 0.05,
                     ),
                 headGroupScores = null,
