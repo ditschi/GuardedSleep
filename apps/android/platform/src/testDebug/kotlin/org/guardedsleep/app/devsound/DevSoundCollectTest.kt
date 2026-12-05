@@ -83,19 +83,23 @@ class DevSoundCollectTest {
         }
     }
 
+    /** Quiet, then loud, then 6 s quiet, with the Rust collector capping the period at 30 s. */
+    private fun DevSoundRig.cappedCry(quietS: Double, loudS: Double, fromS: Double) = run {
+        classify()
+        keepAudio()
+        period(fromS, fromS + 30.0, capped = true)
+        feed(quietS, loud = false)
+        feed(loudS, loud = true)
+        feed(6.0, loud = false)
+        assertEquals(StoreCounts(1, 1), counts())
+        store.readAll().single()
+    }
+
     // spec: sound-classification/crying-child-gives-a-capped-snippet
     @Test
     fun cryingChildGivesACappedSnippet() {
         val r = rig()
-        r.classify()
-        r.keepAudio()
-        // The Rust collector closes a long cry at the 30 s cap: snippet 18.1 s..48.1 s.
-        r.period(18.1, 48.1, capped = true)
-        r.feed(20.0, loud = false)
-        r.feed(150.0, loud = true)
-        r.feed(6.0, loud = false)
-        assertEquals(StoreCounts(1, 1), r.counts())
-        val item = r.store.readAll().single()
+        val item = r.cappedCry(quietS = 20.0, loudS = 150.0, fromS = 18.1)
         val wav = item.wav!!
         // 30 s of 32 kHz mono 16-bit PCM plus the 44 byte WAV header.
         assertEquals(1_920_044, wav.size)
@@ -153,14 +157,7 @@ class DevSoundCollectTest {
     // spec: sound-classification/snippet-format
     @Test
     fun snippetIsMono16BitAt32kHz() {
-        val r = rig()
-        r.classify()
-        r.keepAudio()
-        r.period(8.1, 38.1, capped = true)
-        r.feed(10.0, loud = false)
-        r.feed(40.0, loud = true)
-        r.feed(6.0, loud = false)
-        val wav = r.store.readAll().single().wav!!
+        val wav = rig().cappedCry(quietS = 10.0, loudS = 40.0, fromS = 8.1).wav!!
         val b = ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN)
         assertEquals("RIFF", String(wav, 0, 4))
         assertEquals(1, b.getShort(22).toInt())

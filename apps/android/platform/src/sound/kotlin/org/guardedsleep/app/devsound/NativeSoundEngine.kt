@@ -75,7 +75,7 @@ class NativeSoundEngine(context: Context) : SoundEngine {
     private companion object {
         // Replaced by the baby run's gate before the first sample (DevSound.onNoiseSettings).
         const val DEFAULT_THRESHOLD = 0.1
-        const val DEFAULT_HOLD_MS = 5_000L
+        const val DEFAULT_HOLD_MS = 5_000UL
         const val BYTES_PER_KB = 1024L
     }
 }

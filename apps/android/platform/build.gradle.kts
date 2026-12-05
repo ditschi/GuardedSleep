@@ -19,7 +19,9 @@ val withSound =
     (providers.gradleProperty("GS_SOUND").orNull
             ?: providers.environmentVariable("GS_SOUND").orNull)
         .let { it == "1" }
-val soundOut = layout.buildDirectory.dir("generated/sound")
+// Plain Files: the Android SourceSet API rejects Providers. The folders are written before Gradle
+// runs.
+val soundOut = layout.buildDirectory.get().dir("generated/sound").asFile
 
 android {
     namespace = "org.guardedsleep.app.platform"
@@ -27,8 +29,8 @@ android {
     if (withSound) {
         sourceSets.getByName("debug") {
             kotlin.srcDir("src/sound/kotlin")
-            kotlin.srcDir(soundOut.map { it.dir("kotlin") })
-            jniLibs.srcDir(soundOut.map { it.dir("jniLibs") })
+            kotlin.srcDir(File(soundOut, "kotlin"))
+            jniLibs.srcDir(File(soundOut, "jniLibs"))
         }
     }
 

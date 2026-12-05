@@ -1,3 +1,7 @@
+// aihealth: disable=primitive_obsession -- test helpers take seconds, rates and levels as plain
+// numbers for readable scripts
+// aihealth: disable=low_cohesion -- a fake engine records each call kind separately, like the
+// interface it fakes
 package org.guardedsleep.app.devsound
 
 import java.io.File

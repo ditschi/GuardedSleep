@@ -15,8 +15,7 @@ import uniffi.guardedsleep_core.LinkState
  * does nothing.
  */
 internal class DevSoundRelay(private val hook: DevSoundHook?) {
-    val settings: DevSettings?
-        get() = hook?.settings
+    val settings: DevSettings? = runCatching { hook?.settings }.getOrNull()
 
     /** A baby run starts: the collector learns the gate in effect and housekeeps. */
     fun runStarting(role: Role, config: LinkConfig) {

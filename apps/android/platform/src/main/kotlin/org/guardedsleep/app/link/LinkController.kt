@@ -96,8 +96,7 @@ class LinkController(
 ) : AppController {
     private val devSoundRelay = DevSoundRelay(devSound)
 
-    override val devSettings: DevSettings?
-        get() = devSoundRelay.settings
+    override val devSettings: DevSettings? = devSoundRelay.settings
 
     private val _app = MutableStateFlow(AppState())
 
@@ -783,8 +782,7 @@ class LinkController(
             override val babyModel: BabyModel
                 get() = this@LinkController.babyModel
 
-            override val devSound: DevSoundRelay
-                get() = devSoundRelay
+            override val devSound = devSoundRelay
 
             override fun isCurrent(r: Run) = run === r
 
