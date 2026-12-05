@@ -361,6 +361,21 @@ data class ParentMonitorState(
     val talkMicSilent: Boolean = false,
     /** The 10 s listen after a talk runs until then ("tap to keep listening"). */
     val afterTalkListenUntilElapsedMs: Long? = null,
+    /**
+     * Noise alerts are paused (`rework-noise-alerting`); null when they are not. Rendered from the
+     * core's pause events, never decided here.
+     */
+    val pause: PauseUi? = null,
+)
+
+/**
+ * A running pause of noise alerts: it ends at [untilWallMs] or after [quietMs] of quiet; the Undo
+ * is offered until [undoUntilWallMs] (null: none, a pause from an alert has acknowledged it).
+ */
+data class PauseUi(
+    val untilWallMs: Long,
+    val quietMs: Long = 120_000L,
+    val undoUntilWallMs: Long? = null,
 )
 
 /** The baby device's battery levels that matter (`parent-alerts` "Baby battery warnings"). */

@@ -21,6 +21,8 @@ object WriterAllowlist {
     private const val SECURITY =
         "needs a peer that proves a different parent secret; covered at platform level by " +
             "LinkControllerTest (parent pinning)"
+    private const val PAUSE_STUB =
+        "contract stub of rework-noise-alerting 5.1 (red); the platform writes it in the green step"
     private const val NOT_DRIVEN = "no journey drives it yet (candidate for a later journey)"
 
     val entries: Map<String, String> =
@@ -73,6 +75,11 @@ object WriterAllowlist {
                 "the fake silence gateway reports no alarm clock",
             "ParentMonitorState.peer.unitWarnings" to
                 "the baby unit's own warnings come from device facts the fakes keep healthy",
+            // Red step of `rework-noise-alerting` 5.1: a contract stub the platform does not write
+            // yet. The green step renders the core's pause events and removes these three entries.
+            "ParentMonitorState.pause.quietMs" to PAUSE_STUB,
+            "ParentMonitorState.pause.undoUntilWallMs" to PAUSE_STUB,
+            "ParentMonitorState.pause.untilWallMs" to PAUSE_STUB,
             "ParentMonitorState.silenceRequest" to
                 "\"silence the baby unit\" from the parent is $NOT_DRIVEN",
         )
