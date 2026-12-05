@@ -15,6 +15,7 @@ class SpeakerRouteTest {
 
     @Test
     fun speakerOnlyPrefersTheBuiltInSpeaker() {
+        // spec: parent-alerts/headphones-connected-with-speaker-only
         assertEquals(speaker, SpeakerRoute.preferred(true, listOf(headset, speaker, a2dp)))
     }
 
