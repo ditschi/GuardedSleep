@@ -48,6 +48,23 @@ fn mic_silent_statuses(w: &World) -> Vec<(u64, bool)> {
         .collect()
 }
 
+/// `mic_silent` is still false one step before `at`, and true is sent exactly at `at`.
+fn assert_mic_silent_edge(w: &mut World, at: u64) {
+    assert!(
+        mic_silent_statuses(w).iter().all(|(_, v)| !v),
+        "mic_silent is still false one step before {at} ms"
+    );
+    w.advance_by(100, 100);
+    assert_eq!(
+        mic_silent_statuses(w)
+            .iter()
+            .find(|(_, v)| *v)
+            .map(|(t, _)| *t),
+        Some(at),
+        "mic_silent true is sent at {at} ms"
+    );
+}
+
 /// Runs a connected pair whose baby heard buffers (`rms`) up to `last_buffer`, then nothing, and
 /// returns the world once time has passed `until`.
 fn world_with_last_buffer(last_buffer: u64, rms: f64, until: u64) -> World {
@@ -113,19 +130,7 @@ fn no_buffer_ever_arrives() {
         "heartbeats without any buffer carry no level: {:?}",
         beats(&w)
     );
-    assert!(
-        mic_silent_statuses(&w).iter().all(|(_, v)| !v),
-        "mic_silent is still false at 29.9 s"
-    );
-    w.advance_by(100, 100);
-    assert_eq!(
-        mic_silent_statuses(&w)
-            .iter()
-            .find(|(_, v)| *v)
-            .map(|(t, _)| *t),
-        Some(MIC_SILENT_MS),
-        "mic_silent true is sent at 30.0 s"
-    );
+    assert_mic_silent_edge(&mut w, MIC_SILENT_MS);
 }
 
 #[test]
@@ -133,19 +138,7 @@ fn mic_silent_comes_after_30_s_without_buffers() {
     // spec: audio-monitoring/capture-stops-after-a-quiet-start
     let slot = heartbeat_slot();
     let mut w = world_with_last_buffer(slot, 0.0312, slot + MIC_SILENT_MS - 100);
-    assert!(
-        mic_silent_statuses(&w).iter().all(|(_, v)| !v),
-        "mic_silent is still false at 29.9 s"
-    );
-    w.advance_by(100, 100);
-    assert_eq!(
-        mic_silent_statuses(&w)
-            .iter()
-            .find(|(_, v)| *v)
-            .map(|(t, _)| *t),
-        Some(slot + MIC_SILENT_MS),
-        "mic_silent true is sent at 30.0 s without a buffer"
-    );
+    assert_mic_silent_edge(&mut w, slot + MIC_SILENT_MS);
 }
 
 #[test]
