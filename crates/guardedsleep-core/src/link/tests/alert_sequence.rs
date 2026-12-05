@@ -25,6 +25,8 @@ struct Run {
     l: Link,
     timeline: Vec<(u64, LinkEvent)>,
     next_tick: u64,
+    /// Loud reports stop after this time (the noise has stopped).
+    loud_until: u64,
 }
 
 impl Run {
@@ -35,6 +37,7 @@ impl Run {
             l,
             timeline: Vec::new(),
             next_tick: 0,
+            loud_until: u64::MAX,
         };
         let mut out = Vec::new();
         clocked(&mut run.l, at(0)).on_peer_message(alert_message(at(0), false), &mut out);
@@ -46,11 +49,16 @@ impl Run {
         self.timeline.extend(evs.into_iter().map(|e| (now, e)));
     }
 
+    fn loud_report_at(&self, now: u64) -> bool {
+        let in_noise = now > 0 && now <= self.loud_until;
+        in_noise && now.is_multiple_of(LOUD_EVERY_MS)
+    }
+
     /// Ticks every 500 ms up to `until_ms` (inclusive), with a loud report every 5 s.
     fn advance_to(&mut self, until_ms: u64) {
         let mut now = self.next_tick;
         while now <= until_ms {
-            if now > 0 && now.is_multiple_of(LOUD_EVERY_MS) {
+            if self.loud_report_at(now) {
                 let mut out = Vec::new();
                 clocked(&mut self.l, at(now))
                     .on_peer_message(loud_heartbeat_message(at(now), false), &mut out);
@@ -224,4 +232,97 @@ fn opening_the_app_does_not_stop_the_steps_or_the_tone() {
     let after_open = |v: Vec<(u64, u64)>| v.into_iter().filter(|(t, _)| *t > 30_000).count();
     assert_eq!(after_open(r.steps()), 3, "{:?}", r.alert_events());
     assert_eq!(after_open(r.tones()), 3, "{:?}", r.alert_events());
+}
+
+fn noise_alert(r: &Run) -> Option<(u64, bool)> {
+    r.timeline.iter().find_map(|(_, e)| match e {
+        LinkEvent::NoiseAlert {
+            event_id,
+            continued,
+            probe: false,
+            ..
+        } => Some((*event_id, *continued)),
+        _ => None,
+    })
+}
+
+#[test]
+// spec: parent-alerts/phone-locked-in-a-pocket
+fn sound_and_vibration_start_together_with_the_alert_and_the_audio_follows_the_tone() {
+    // The core part of the scenario: the display alert (`NoiseAlert`), the vibration and the
+    // sound channel start at once, then the tone and the audio. The lock screen is the
+    // platform's (Android DSL, task 5.x).
+    let mut r = Run::new(NOW, NOW);
+    r.advance_to(3_000);
+    assert!(
+        matches!(noise_alert(&r), Some((_, false))),
+        "{:?}",
+        r.alert_events()
+    );
+    let due = r.channels_due();
+    assert_eq!(
+        due,
+        vec![(0, AlertChannel::Vibration), (0, AlertChannel::Sound)],
+        "{:?}",
+        r.alert_events()
+    );
+    assert_eq!(r.tones(), vec![(0, 0)], "{:?}", r.alert_events());
+    assert_eq!(
+        r.steps(),
+        vec![(ALERT_TONE_MS, 0)],
+        "{:?}",
+        r.alert_events()
+    );
+}
+
+#[test]
+// spec: parent-alerts/delayed-channel-skipped-after-the-noise-stopped-failure
+fn a_delayed_sound_is_skipped_when_the_noise_stopped_before_it_was_due() {
+    let mut r = Run::new(NOW, after(60_000));
+    r.loud_until = 20_000;
+    r.advance_to(130_000);
+    // At 60 s the last loud report is 40 s old, over the 13 s window: no tone, no audio, ever.
+    assert_eq!(
+        r.channels_due(),
+        vec![(0, AlertChannel::Vibration)],
+        "{:?}",
+        r.alert_events()
+    );
+    assert!(r.tones().is_empty(), "{:?}", r.alert_events());
+    assert!(r.steps().is_empty(), "{:?}", r.alert_events());
+}
+
+#[test]
+// spec: parent-alerts/baby-fusses-again-after-a-minute
+fn a_returning_noise_continues_the_event_at_the_step_it_had_reached() {
+    // Noise stops at 50 s. The sequence must not climb in the quiet: the step reached stays 2
+    // (the platform resumes the audio at the last `AlertVolumeStep`), and the noise returning at
+    // 110 s continues the same event: no new channel start, no new alert.
+    let mut r = Run::new(NOW, NOW);
+    r.loud_until = 50_000;
+    r.advance_to(109_500);
+    let top = r.steps().iter().map(|(_, i)| *i).max();
+    assert_eq!(top, Some(2), "{:?}", r.alert_events());
+    let first_id = noise_alert(&r).map(|(id, _)| id);
+    let mut out = Vec::new();
+    clocked(&mut r.l, at(110_000)).on_peer_message(alert_message(at(110_000), false), &mut out);
+    let back = events(out);
+    let again = back.iter().find_map(|e| match e {
+        LinkEvent::NoiseAlert {
+            event_id,
+            continued,
+            ..
+        } => Some((*event_id, *continued)),
+        _ => None,
+    });
+    assert_eq!(again, first_id.map(|id| (id, true)), "{back:?}");
+    r.record(110_000, back);
+    r.advance_to(112_000);
+    assert_eq!(r.channels_due().len(), 2, "{:?}", r.alert_events());
+    assert_eq!(
+        r.steps().iter().map(|(_, i)| *i).max(),
+        Some(2),
+        "{:?}",
+        r.alert_events()
+    );
 }
