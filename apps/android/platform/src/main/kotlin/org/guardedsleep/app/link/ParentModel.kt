@@ -145,6 +145,14 @@ class ParentModel(
             onIgnored<LinkEvent.ParentConnected>()
             onIgnored<LinkEvent.MailboxesUpdated>()
             onIgnored<LinkEvent.Failed>()
+            // The alert sequence events are played by the platform in 5.x; ignored until then.
+            onIgnored<LinkEvent.AlertChannelDue>()
+            onIgnored<LinkEvent.AlertToneDue>()
+            onIgnored<LinkEvent.AlertVolumeStep>()
+            // The pause is driven by the platform's own snooze state until the UI rework (5.x/6.1).
+            onIgnored<LinkEvent.PauseStarted>()
+            onIgnored<LinkEvent.PauseChanged>()
+            onIgnored<LinkEvent.PauseEnded>()
         }
 
     @Synchronized
@@ -200,7 +208,7 @@ class ParentModel(
         publish(now)
     }
 
-    /** Monotonic end of the active snooze, for `set_snooze`. */
+    /** Monotonic end of the active snooze, for `start_pause`. */
     @Synchronized fun snoozeUntilElapsedMs(): Long? = snooze.untilElapsed?.value
 
     @Synchronized

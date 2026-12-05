@@ -4,7 +4,7 @@
 
 use super::alert_sequence::{AFTER_60, NOW, Run};
 use super::common::at;
-use crate::link::constants::{PAUSE_DEFAULT_MS, PAUSE_UNDO_MS};
+use crate::link::constants::{PAUSE_DEFAULT_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS};
 use crate::link::*;
 
 const START_MS: u64 = 3_000;
@@ -14,6 +14,7 @@ const THIRTY_MINUTES_MS: u64 = 1_800_000;
 fn start_pause() -> LinkInput {
     LinkInput::StartPause {
         duration_ms: PAUSE_DEFAULT_MS,
+        undo_extended: false,
     }
 }
 
@@ -154,4 +155,25 @@ fn ending_from_the_banner_ends_the_pause_at_once_and_alerts_are_active() {
     r.noise_alert_at(at(61_000));
     r.advance_to(64_000);
     assert!(!r.channels_due().is_empty(), "{:?}", r.alert_events());
+}
+
+#[test]
+fn a_screen_reader_gets_30_s_to_undo() {
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    r.input_at(
+        at(0),
+        LinkInput::StartPause {
+            duration_ms: PAUSE_DEFAULT_MS,
+            undo_extended: true,
+        },
+    );
+    assert_eq!(
+        pause_started(&r),
+        vec![(0, TEN_MINUTES_MS, Some(PAUSE_UNDO_A11Y_MS))]
+    );
+    r.input_at(at(PAUSE_UNDO_MS + 1_000), LinkInput::UndoPause);
+    assert_eq!(
+        pause_ended(&r),
+        vec![(PAUSE_UNDO_MS + 1_000, PauseEndReason::Undo)]
+    );
 }

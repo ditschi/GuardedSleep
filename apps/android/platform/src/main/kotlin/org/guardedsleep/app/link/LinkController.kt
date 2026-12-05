@@ -662,9 +662,7 @@ class LinkController(
                 it.setPlaybackGainPct(s.alertGainPct)
                 it.setSpeakerOnly(s.alertOutput == AlertOutput.SPEAKER_ONLY)
             }
-            parentModel.snoozeUntilElapsedMs()?.let {
-                runner.input(LinkInput.SetSnooze(it.toULong()))
-            }
+            parentIntents.restorePause(runner)
             settingsSync.sendEscalation(runner, s)
             refreshReadiness()
         } else {

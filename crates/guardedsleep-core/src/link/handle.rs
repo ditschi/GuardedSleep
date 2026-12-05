@@ -202,12 +202,25 @@ impl Link {
             LinkInput::SetAlertSetting { vibration, sound } => {
                 self.on_set_alert_setting(vibration, sound)
             }
-            LinkInput::SetSnooze { until_ms } => self.on_set_snooze(until_ms, out),
             LinkInput::SetNoiseEscalation { after_ms } => self.on_set_noise_escalation(after_ms),
             LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
             LinkInput::RequestQuiet => {
                 self.send_app(&DataMessage::QuietRequest, out);
             }
+            _ => self.parent_pause_input(input, out),
+        }
+    }
+
+    /// The pause controls (design D5); anything else reaching the parent group is ignored.
+    fn parent_pause_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        match input {
+            LinkInput::StartPause {
+                duration_ms,
+                undo_extended,
+            } => self.on_start_pause(duration_ms, undo_extended, out),
+            LinkInput::ChangePause { duration_ms } => self.on_change_pause(duration_ms, out),
+            LinkInput::EndPause => self.on_end_pause(out),
+            LinkInput::UndoPause => self.on_undo_pause(out),
             _ => probe::ignored(Group::Parent),
         }
     }

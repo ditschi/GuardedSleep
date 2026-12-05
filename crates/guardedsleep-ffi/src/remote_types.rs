@@ -412,14 +412,12 @@ pub enum LinkInput {
     },
     /// Parent: ask the baby for one synthetic alert.
     RequestProbe,
-    /// Parent: suppress noise alerts until `until_ms` (same monotonic clock); `None` clears.
-    SetSnooze {
-        until_ms: Option<u64>,
-    },
     /// Parent: pause noise alerts for `duration_ms` from now (the alert or the monitor). It
-    /// acknowledges a running event.
+    /// acknowledges a running event. `undo_extended` asks for the longer Undo window (screen
+    /// reader); the core picks the length.
     StartPause {
         duration_ms: u64,
+        undo_extended: bool,
     },
     /// Parent: the banner picks a new duration, counted from now.
     ChangePause {

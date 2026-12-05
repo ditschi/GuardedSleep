@@ -44,7 +44,6 @@ pub(super) fn group_of(input: &LinkInput) -> Group {
         LinkInput::SetListen { .. }
         | LinkInput::RequestProbe
         | LinkInput::SetAlertSetting { .. }
-        | LinkInput::SetSnooze { .. }
         | LinkInput::StartPause { .. }
         | LinkInput::ChangePause { .. }
         | LinkInput::EndPause

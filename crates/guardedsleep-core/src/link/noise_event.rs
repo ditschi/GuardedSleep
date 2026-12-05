@@ -1,10 +1,12 @@
 //! The parent's noise event and the controls that act on it: listening, snoozing, the
 //! escalation delay and the acknowledgement.
 
-use super::LinkAction;
-use super::constants::{MIN_NOISE_ESCALATION_MS, NOISE_EVENT_QUIET_MS, STILL_LOUD_MS};
+use super::constants::{
+    MIN_NOISE_ESCALATION_MS, NOISE_EVENT_QUIET_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS, STILL_LOUD_MS,
+};
 use super::event::{LinkEvent, emit};
 use super::state::{Link, NoiseEvent};
+use super::{LinkAction, PauseEndReason};
 use crate::protocol::{DataMessage, Role};
 
 impl NoiseEvent {
@@ -178,15 +180,71 @@ impl Link {
         }
     }
 
-    /// Parent: suppress noise alerts until `until_ms`, or clear the snooze.
-    pub(super) fn on_set_snooze(&mut self, until_ms: Option<u64>, out: &mut Vec<LinkAction>) {
-        self.watch.snooze_until = until_ms;
-        if until_ms.is_none() {
-            return self.restart_snoozed_noise_event(out);
-        }
+    /// Parent: pause noise alerts for `duration_ms` from now. It acknowledges a running event; a
+    /// pause on the monitor (no event) can be undone for a short while.
+    pub(super) fn on_start_pause(
+        &mut self,
+        duration_ms: u64,
+        undo_extended: bool,
+        out: &mut Vec<LinkAction>,
+    ) {
+        let until_ms = self.now.saturating_add(duration_ms);
+        self.watch.snooze_until = Some(until_ms);
+        let mut undo_until_ms = None;
         if let Some(e) = self.watch.event.as_mut() {
             e.snooze_acked = true;
+        } else {
+            let window = if undo_extended {
+                PAUSE_UNDO_A11Y_MS
+            } else {
+                PAUSE_UNDO_MS
+            };
+            undo_until_ms = Some(self.now.saturating_add(window));
         }
+        self.watch.pause_undo_until = undo_until_ms;
+        emit(
+            out,
+            LinkEvent::PauseStarted {
+                until_ms,
+                undo_until_ms,
+            },
+        );
+    }
+
+    /// Parent: the banner picks a new duration, counted from now. Only a running pause changes.
+    pub(super) fn on_change_pause(&mut self, duration_ms: u64, out: &mut Vec<LinkAction>) {
+        if !self.snooze_active() {
+            return;
+        }
+        let until_ms = self.now.saturating_add(duration_ms);
+        self.watch.snooze_until = Some(until_ms);
+        self.watch.pause_undo_until = None;
+        emit(out, LinkEvent::PauseChanged { until_ms });
+    }
+
+    /// Parent: end the running pause (banner "End").
+    pub(super) fn on_end_pause(&mut self, out: &mut Vec<LinkAction>) {
+        self.end_pause(PauseEndReason::Manual, out);
+    }
+
+    /// Parent: undo a pause started on the monitor, inside its undo window.
+    pub(super) fn on_undo_pause(&mut self, out: &mut Vec<LinkAction>) {
+        if self
+            .watch
+            .pause_undo_until
+            .is_some_and(|until| self.now <= until)
+        {
+            self.end_pause(PauseEndReason::Undo, out);
+        }
+    }
+
+    fn end_pause(&mut self, reason: PauseEndReason, out: &mut Vec<LinkAction>) {
+        if self.watch.snooze_until.take().is_none() {
+            return;
+        }
+        self.watch.pause_undo_until = None;
+        emit(out, LinkEvent::PauseEnded { reason });
+        self.restart_snoozed_noise_event(out);
     }
 
     /// Parent: the delay after which an unacknowledged event raises `noise_escalated`; a delay

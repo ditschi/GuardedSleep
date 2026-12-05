@@ -44,8 +44,9 @@ fn only_the_parent_snoozes_and_requests() {
     let (mut l, _) = started(Role::Baby);
     l.handle(
         1,
-        LinkInput::SetSnooze {
-            until_ms: Some(10_000),
+        LinkInput::StartPause {
+            duration_ms: 10_000,
+            undo_extended: false,
         },
     );
     assert!(l.watch.snooze_until.is_none());
@@ -54,12 +55,13 @@ fn only_the_parent_snoozes_and_requests() {
     let (mut p, _) = started(Role::Parent);
     p.handle(
         1,
-        LinkInput::SetSnooze {
-            until_ms: Some(10_000),
+        LinkInput::StartPause {
+            duration_ms: 10_000,
+            undo_extended: false,
         },
     );
-    assert_eq!(p.watch.snooze_until, Some(10_000));
-    p.handle(2, LinkInput::SetSnooze { until_ms: None });
+    assert_eq!(p.watch.snooze_until, Some(10_001));
+    p.handle(2, LinkInput::EndPause);
     assert_eq!(p.watch.snooze_until, None);
 }
 

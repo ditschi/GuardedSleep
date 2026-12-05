@@ -79,7 +79,7 @@ pub use alert_sequence::{AlertPreset, AlertSetting, AlertSettingError};
 pub use config::SEED_LEN;
 pub use constants::{
     ALERT_DELAYS_MS, MAX_HEARTBEAT_MS, MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS, MIN_NOISE_HOLD_MS,
-    PAUSE_DEFAULT_MS, PAUSE_UNDO_MS,
+    PAUSE_DEFAULT_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS,
 };
 pub use event::LinkEvent;
 pub use message_keys::message_keys;
@@ -227,14 +227,12 @@ pub enum LinkInput {
         vibration: ChannelPlan,
         sound: ChannelPlan,
     },
-    /// Parent: suppress noise alerts until `until_ms` (same monotonic clock); `None` clears.
-    SetSnooze {
-        until_ms: Option<u64>,
-    },
     /// Parent: pause noise alerts for `duration_ms` from now (the alert or the monitor). It
-    /// acknowledges a running event.
+    /// acknowledges a running event. `undo_extended` asks for the longer Undo window (screen
+    /// reader); the core picks the length.
     StartPause {
         duration_ms: u64,
+        undo_extended: bool,
     },
     /// Parent: the banner picks a new duration, counted from now.
     ChangePause {

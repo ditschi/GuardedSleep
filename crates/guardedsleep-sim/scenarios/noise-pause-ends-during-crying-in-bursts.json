@@ -42,8 +42,9 @@
       "do": "input",
       "peer": "parent",
       "input": {
-        "type": "set_snooze",
-        "until_ms": 60000
+        "type": "start_pause",
+        "duration_ms": 58000,
+        "undo_extended": false
       }
     },
     {

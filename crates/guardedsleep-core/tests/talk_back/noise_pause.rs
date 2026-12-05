@@ -153,8 +153,9 @@ fn escalations_after_snooze(baby_paused: bool, beat: fn() -> String) -> usize {
     room(&mut w, 200, 0.01);
     w.input(
         PARENT,
-        LinkInput::SetSnooze {
-            until_ms: Some(w.now + 60_000),
+        LinkInput::StartPause {
+            duration_ms: 60_000,
+            undo_extended: false,
         },
     );
     if baby_paused {

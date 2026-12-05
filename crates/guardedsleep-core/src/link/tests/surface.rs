@@ -75,8 +75,11 @@ fn device_inputs() -> Vec<LinkInput> {
         },
         LinkInput::SetListen { enabled: true },
         LinkInput::RequestProbe,
-        LinkInput::SetSnooze { until_ms: Some(5) },
-        LinkInput::SetSnooze { until_ms: None },
+        LinkInput::StartPause {
+            duration_ms: 5,
+            undo_extended: false,
+        },
+        LinkInput::EndPause,
         LinkInput::SetNoiseEscalation {
             after_ms: Some(120_000),
         },

@@ -93,3 +93,5 @@ pub const ALERT_DELAYS_MS: [u64; 3] = [0, 30_000, 60_000];
 /// The pause a tap starts (10 minutes) and how long its Undo is offered (8 s).
 pub const PAUSE_DEFAULT_MS: u64 = 600_000;
 pub const PAUSE_UNDO_MS: u64 = 8_000;
+/// The longer Undo window for a screen reader (the platform says so through `undo_extended`).
+pub const PAUSE_UNDO_A11Y_MS: u64 = 30_000;

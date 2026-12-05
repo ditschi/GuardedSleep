@@ -242,6 +242,8 @@ pub(super) struct Outage {
 pub(super) struct ParentWatch {
     pub(super) listen_intent: bool,
     pub(super) snooze_until: Option<u64>,
+    /// The end of the undo window of a pause started with no running event.
+    pub(super) pause_undo_until: Option<u64>,
     pub(super) escalate_after: Option<u64>,
     /// The parent's alert setting (default: sound and vibration, both at once).
     pub(super) setting: super::alert_sequence::AlertSetting,

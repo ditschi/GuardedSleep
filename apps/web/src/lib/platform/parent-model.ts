@@ -225,7 +225,7 @@ export class ParentModel {
     this.publish(this.clock.elapsedMs());
   }
 
-  /** Monotonic end of the active snooze, for `set_snooze`. */
+  /** Monotonic end of the active snooze, for `start_pause`. */
   snoozeUntilElapsedMs(): ElapsedMs | null {
     return this.snoozeState.untilElapsed;
   }

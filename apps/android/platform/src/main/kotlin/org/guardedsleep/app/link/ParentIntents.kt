@@ -47,15 +47,20 @@ internal class ParentIntents(
     fun snooze(minutes: Int) {
         val wallUntil = parentModel.snooze(minutes)
         settingsRepo.update { it.copy(snoozeUntilWallMs = wallUntil) }
-        parentModel.snoozeUntilElapsedMs()?.let {
-            currentRun()?.runner?.input(LinkInput.SetSnooze(it.toULong()))
-        }
+        currentRun()?.runner?.input(LinkInput.StartPause((minutes * 60_000L).toULong(), false))
+    }
+
+    /** A restored snooze starts again in a new link run, for what is left of it. */
+    fun restorePause(runner: LinkRunner) {
+        val until = parentModel.snoozeUntilElapsedMs() ?: return
+        val remainingMs = (until - clock.elapsedMs()).coerceAtLeast(0)
+        runner.input(LinkInput.StartPause(remainingMs.toULong(), false))
     }
 
     fun cancelSnooze() {
         parentModel.cancelSnooze()
         settingsRepo.update { it.copy(snoozeUntilWallMs = null) }
-        currentRun()?.runner?.input(LinkInput.SetSnooze(null))
+        currentRun()?.runner?.input(LinkInput.EndPause)
     }
 
     fun acknowledgeAlarm() {

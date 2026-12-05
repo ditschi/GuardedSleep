@@ -124,7 +124,15 @@ fn device_input() -> impl Strategy<Value = LinkInput> {
         any::<bool>().prop_map(|enabled| LinkInput::SetListen { enabled }),
         Just(LinkInput::RequestProbe),
         Just(LinkInput::RequestQuiet),
-        prop::option::of(0u64..500_000).prop_map(|until_ms| LinkInput::SetSnooze { until_ms }),
+        (0u64..500_000, any::<bool>()).prop_map(|(duration_ms, undo_extended)| {
+            LinkInput::StartPause {
+                duration_ms,
+                undo_extended,
+            }
+        }),
+        (0u64..500_000).prop_map(|duration_ms| LinkInput::ChangePause { duration_ms }),
+        Just(LinkInput::EndPause),
+        Just(LinkInput::UndoPause),
         prop::option::of(0u64..500_000)
             .prop_map(|after_ms| LinkInput::SetNoiseEscalation { after_ms }),
         Just(LinkInput::AcknowledgeNoise),

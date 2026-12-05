@@ -578,13 +578,16 @@ export class WebController implements AppController {
 
   snooze(minutes: number): void {
     this.parentModel.snooze(minutes);
-    const until = this.parentModel.snoozeUntilElapsedMs();
-    if (until !== null) this.run?.driver?.input({ type: "set_snooze", until_ms: until });
+    this.run?.driver?.input({
+      type: "start_pause",
+      duration_ms: minutes * 60_000,
+      undo_extended: false,
+    });
   }
 
   cancelSnooze(): void {
     this.parentModel.cancelSnooze();
-    this.run?.driver?.input({ type: "set_snooze", until_ms: null });
+    this.run?.driver?.input({ type: "end_pause" });
   }
 
   acknowledgeAlarm(): void {
@@ -805,7 +808,10 @@ export class WebController implements AppController {
     this.talkControls.refreshPermission(run);
     driver.media((m) => m.setPlaybackGainPct(this.settingsState.alertGainPct));
     const snoozeUntil = this.parentModel.snoozeUntilElapsedMs();
-    if (snoozeUntil !== null) driver.input({ type: "set_snooze", until_ms: snoozeUntil });
+    if (snoozeUntil !== null) {
+      const remaining = Math.max(0, snoozeUntil - this.deps.clock.elapsedMs());
+      driver.input({ type: "start_pause", duration_ms: remaining, undo_extended: false });
+    }
   }
 
   private onMediaFailed(run: Run, error: DOMException | null): void {
