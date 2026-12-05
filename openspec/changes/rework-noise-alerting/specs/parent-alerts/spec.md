@@ -13,11 +13,11 @@ When the baby unit reports a noise event and noise alerts are not paused, the pa
 
 ### Requirement: Noise event lifecycle
 
-While a noise event runs, the vibration channel SHALL repeat the noise vibration every 4 seconds once it has started. An event SHALL end when the level has been quiet for 2 minutes. New noise within 2 minutes after the last loud report SHALL continue that event (audio resumes at the volume step reached, one short vibration, no new full-screen alert); later noise SHALL start a new alert.
+While a noise event runs, the vibration channel SHALL repeat the noise vibration every 4 seconds once it has started. An event SHALL end when the level has been quiet for 2 minutes. New noise within 2 minutes after the last loud report SHALL continue that event (audio resumes at the volume step reached, one short vibration, no new full-screen alert; steps and tones advance only while a loud report is at most 13 s old); later noise SHALL start a new alert.
 
 #### Scenario: Baby fusses again after a minute
 
-- **WHEN** the noise stops at 50 s, the audio had reached volume step 2, and noise returns at 110 s
+- **WHEN** the noise stops at 45 s, the audio had reached volume step 2, and noise returns at 110 s
 - **THEN** the same event continues, the audio resumes at step 2 with one short vibration, and no new full-screen alert appears
 
 #### Scenario: A loud heartbeat extends the event
