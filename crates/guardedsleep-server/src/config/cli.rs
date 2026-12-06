@@ -31,6 +31,10 @@ pub struct Cli {
     #[arg(long, env = "GS_SERVE_WEB", value_name = "DIR")]
     pub serve_web: Option<PathBuf>,
 
+    /// Do not open the default browser on the local UI at start (local mode with `--serve-web`).
+    #[arg(long, env = "GS_NO_OPEN", value_parser = clap::builder::BoolishValueParser::new())]
+    pub no_open: bool,
+
     /// UDP port of the built-in STUN Binding responder.
     #[arg(long, env = "STUN_PORT", default_value_t = 3478)]
     pub stun_port: u16,
