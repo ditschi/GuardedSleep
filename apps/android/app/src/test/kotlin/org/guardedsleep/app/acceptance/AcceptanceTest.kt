@@ -204,6 +204,13 @@ class AcceptanceTest {
         world.parent.requestsSilence()
         world.passes(1.seconds)
         world.parent.seesSilenceRequest(SilenceRequest.APPLIED)
+        world.baby.seesQuietModeTurnedOnByParent()
+    }
+
+    // spec: audio-monitoring/quiet-mode-switched-on-at-the-baby-phone-itself
+    @Test
+    fun quietModeSwitchedOnAtTheBabyPhoneNamesNoParent() {
+        world.baby.seesQuietModeTurnedOnByItself()
     }
 
     // spec: audio-monitoring/request-while-quiet-mode-is-already-on
@@ -216,6 +223,7 @@ class AcceptanceTest {
         world.parent.requestsSilence()
         world.passes(1.seconds)
         world.parent.seesSilenceRequest(SilenceRequest.APPLIED)
+        world.baby.seesQuietModeTurnedOnByItself()
     }
 
     // spec: audio-monitoring/activity-is-no-alarm

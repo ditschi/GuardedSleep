@@ -152,6 +152,20 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
             "$role sees the silence request ${me.parent.value.silenceRequest}, not $state"
         }
 
+    /** The baby screen says quiet mode was turned on by the parent device. */
+    fun seesQuietModeTurnedOnByParent() = checkQuietModeOwner(byParent = true)
+
+    /** The baby screen says plainly that quiet mode is on, without naming the parent. */
+    fun seesQuietModeTurnedOnByItself() = checkQuietModeOwner(byParent = false)
+
+    private fun checkQuietModeOwner(byParent: Boolean) {
+        val b = me.baby.value
+        check(b.silenceApplied == true) { "$role shows quiet mode off" }
+        check(b.silenceByParent == byParent) {
+            "$role shows quiet mode turned on by the parent: ${b.silenceByParent}, not $byParent"
+        }
+    }
+
     fun seesMissedEventsNotice() =
         check(me.parent.value.missed != null) { "$role sees no missed-events notice" }
 
