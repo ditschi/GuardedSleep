@@ -110,6 +110,7 @@ class MonitorBannerTests : ShotBase() {
         onNodeWithTag("parent_banner_never_tested").assertDoesNotExist()
     }
 
+    // spec: parent-alerts/low-alarm-volume
     @Test
     fun theLowVolumeHintShowsWhenNothingElseFails() = runComposeUiTest {
         val c = connected(ParentMonitorState(readiness = listOf(ReadinessIssue.ALARM_VOLUME_LOW)))
@@ -121,6 +122,8 @@ class MonitorBannerTests : ShotBase() {
                     substring = true,
                 )
             )
+        // The hint offers a way to raise the volume: the fix button opens the sound settings.
+        onNodeWithTag("parent_banner_alarm_volume_low_action").assertIsDisplayed()
     }
 
     // ---- pause (3.6) ----------------------------------------------------------------------

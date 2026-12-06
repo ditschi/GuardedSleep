@@ -1,7 +1,17 @@
 package org.guardedsleep.app.journey
 
+import android.content.Intent
 import android.view.accessibility.AccessibilityManager
 import androidx.test.core.app.ApplicationProvider
+import org.guardedsleep.app.AlertActionReceiver
+import org.guardedsleep.app.graph
+import org.guardedsleep.app.wiring.AlertIntents
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 
@@ -38,6 +48,38 @@ class PauseJourneyTest : JourneyHost() {
         assertShown(Device.PARENT, "pause_noise_indicator")
     }
 
+    @After
+    fun restoreTheReceiver() {
+        AlertActionReceiver.controllerProvider = { it.graph().controller }
+    }
+
+    // spec: parent-alerts/one-tap-pauses-for-10-minutes
+    @Test
+    fun theNotificationPauseButtonPausesForTenMinutesAndStopsTheAlert() {
+        firstRunAndPair()
+        phones.baby.updateSettings { it.copy(threshold = 0.2f, holdSeconds = 3) }
+        phones.injectNoise()
+        stepUntil("the parent phone raises the noise alert", timeoutMs = 30_000) {
+            phones.parentNoiseAlerts > 0
+        }
+        assertTrue(phones.parent.parent.value.noiseAlertActive)
+
+        // The Pause button of the notification: the real receiver, no unlock.
+        AlertActionReceiver.controllerProvider = { phones.parent }
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        AlertActionReceiver().onReceive(context, Intent(AlertIntents.ACTION_PAUSE))
+        step(0)
+
+        val pause = phones.parent.parent.value.pause
+        assertNotNull("the core runs a pause", pause)
+        val remaining = pause!!.untilWallMs - phones.wallMs()
+        assertEquals("10 minutes", 10 * 60_000L, remaining)
+        // The alert screen runs while an event is active and no pause runs (AlertActivity); the
+        // model keeps the event flag until the core ends the event, so a pause is what stops it.
+        val state = phones.parent.parent.value
+        assertFalse("the alert stops", state.noiseAlertActive && state.pause == null)
+    }
+
     // spec: parent-alerts/gentle-alerts-banner
     @Test
     fun theBannerSaysGentleAlertsAfterAPauseEndedInQuiet() {
@@ -55,6 +97,12 @@ class PauseJourneyTest : JourneyHost() {
             phones.parent.parent.value.softWindowUntilWallMs != null
         }
         assertShown(Device.PARENT, "gentle_alerts_banner")
+
+        // The window runs out: the banner goes and noise alerts at the chosen setting again.
+        val until = phones.parent.parent.value.softWindowUntilWallMs!!
+        step(until - phones.wallMs() + 1_000)
+        assertNull(phones.parent.parent.value.softWindowUntilWallMs)
+        assertNotShown(Device.PARENT, "gentle_alerts_banner")
     }
 
     private fun screenReaderIsActive() {

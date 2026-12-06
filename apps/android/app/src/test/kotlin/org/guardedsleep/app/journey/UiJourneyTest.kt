@@ -147,6 +147,7 @@ class UiJourneyTest : JourneyHost() {
         step(0)
         assertNotNull(phones.parent.parent.value.pause)
         // Ending the pause from the monitor's banner.
+        // spec: parent-alerts/banner-ends-the-pause
         awaitShown(Device.PARENT, "pause_end_button")
         tap(Device.PARENT, "pause_end_button")
         assertNull(phones.parent.parent.value.pause)

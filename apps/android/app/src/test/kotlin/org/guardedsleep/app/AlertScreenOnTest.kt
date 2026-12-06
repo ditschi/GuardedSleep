@@ -1,6 +1,8 @@
 package org.guardedsleep.app
 
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.os.Looper
 import android.view.WindowManager
 import java.util.concurrent.TimeUnit
@@ -81,5 +83,28 @@ class AlertScreenOnTest {
         idle()
         assertFalse("cleared on pause", activity.screenOn())
         assertTrue("the alert screen gives way to the monitor", activity.isFinishing)
+    }
+
+    @Test
+    fun theAlertShowsOverTheLockScreenAndWakesTheScreen() {
+        // spec: parent-alerts/phone-locked-in-a-pocket
+        // The manifest is what the system reads before it shows the activity over the keyguard.
+        val context =
+            androidx.test.core.app.ApplicationProvider.getApplicationContext<
+                android.app.Application
+            >()
+        val info =
+            context.packageManager.getActivityInfo(
+                ComponentName(context, AlertActivity::class.java),
+                0,
+            )
+        fun flag(name: String) = ActivityInfo::class.java.getField(name).getInt(null)
+        assertTrue(
+            "show when locked",
+            info.flags and flag("FLAG_SHOW_WHEN_LOCKED") != 0,
+        )
+        assertTrue("turn screen on", info.flags and flag("FLAG_TURN_SCREEN_ON") != 0)
+        // And the noise alert starts with the screen kept on, so the locked phone stays lit.
+        assertTrue(start(AlertIntents.KIND_NOISE).screenOn())
     }
 }

@@ -152,8 +152,10 @@ class InteractionTests : ShotBase() {
         show { ParentMonitorScreen(c, {}) }
         onNodeWithTag("alert_pause_button").performClick()
         assertTrue(c.calls.contains("startPause:10:false"))
+        // spec: parent-alerts/banner-changes-the-duration
         onNodeWithTag("pause_duration_30").performClick()
         assertTrue(c.calls.contains("changePause:30"))
+        // spec: parent-alerts/banner-ends-the-pause
         onNodeWithTag("pause_end_button").performClick()
         assertTrue(c.calls.contains("endPause"))
     }

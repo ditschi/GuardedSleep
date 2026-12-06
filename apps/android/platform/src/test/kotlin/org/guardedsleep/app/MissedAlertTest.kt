@@ -71,6 +71,10 @@ class MissedAlertTest {
             val text = n.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
             val title = n.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
             assertTrue("'$title' / '$text' names 03:02", "03:02" in title + text)
+            assertTrue(
+                "'$title' / '$text' says no reaction",
+                "no reaction" in (title + text).lowercase(),
+            )
         } finally {
             TimeZone.setDefault(zone)
         }
