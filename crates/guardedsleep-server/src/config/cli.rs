@@ -19,7 +19,7 @@ pub struct Cli {
 
     /// Local mode (ADR-021): the UI and registration endpoint bind to loopback only, `Origin` and
     /// `Host` are checked there, only the signaling port binds to `--bind`, and the relay requires
-    /// admission (keys are registered over loopback with `PUT /admission/<room>`).
+    /// admission (keys are registered over loopback with `PUT /admission/<handle>`).
     #[arg(long, env = "GS_LOCAL", value_parser = clap::builder::BoolishValueParser::new())]
     pub local: bool,
 

@@ -92,16 +92,28 @@ fn a_challenge_round_trips_and_only_a_challenge_parses() {
 fn an_admit_round_trips_and_needs_a_lowercase_mac() {
     let mac = "ab".repeat(32);
     assert_eq!(
-        parse_client_message(&encode_admit(Role::Parent, "r1", &mac)),
+        parse_client_message(&encode_admit(Role::Parent, &mac)),
         Some(ClientMessage::Admit {
             role: Role::Parent,
-            room_id: "r1".into(),
             protocol_version: 3,
             mac
         })
     );
     assert_eq!(
-        parse_client_message(&encode_admit(Role::Parent, "r1", "AB")),
+        parse_client_message(&encode_admit(Role::Parent, "AB")),
         None
+    );
+}
+
+#[test]
+fn an_admit_frame_carries_no_room_id() {
+    let frame = encode_admit(Role::Baby, &"ab".repeat(32));
+    assert!(!frame.contains("roomId"), "{frame}");
+    assert_eq!(
+        frame,
+        format!(
+            r#"{{"type":"admit","role":"baby","protocolVersion":3,"mac":"{}"}}"#,
+            "ab".repeat(32)
+        )
     );
 }

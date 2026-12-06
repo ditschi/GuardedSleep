@@ -1,6 +1,6 @@
 //! Inbound frames: budget, size, parse, then one handler per message type.
 
-use guardedsleep_core::pairing::{AdmissionChallenge, verify_admission};
+use guardedsleep_core::pairing::AdmissionChallenge;
 use guardedsleep_core::protocol::{ClientMessage, Role, parse_client_message};
 use serde_json::json;
 
@@ -21,10 +21,11 @@ pub(super) struct JoinRequest {
     pub(super) version: u64,
 }
 
-/// A join request together with the client's answer to the admission nonce.
+/// A joiner's answer to the admission nonce. It names no room: the key decides.
 #[derive(Debug)]
 struct AdmitRequest {
-    join: JoinRequest,
+    role: Role,
+    version: u64,
     mac: String,
 }
 
@@ -89,16 +90,15 @@ impl<E: Entropy> Relay<E> {
             }
             ClientMessage::Admit {
                 role,
-                room_id,
                 protocol_version,
                 mac,
             } => {
-                let join = JoinRequest {
+                let request = AdmitRequest {
                     role,
-                    room_id,
                     version: protocol_version,
+                    mac,
                 };
-                self.on_admit(conn, AdmitRequest { join, mac }, now, out);
+                self.on_admit(conn, request, now, out);
             }
             ClientMessage::Signal {
                 room_id,
@@ -144,9 +144,14 @@ impl<E: Entropy> Relay<E> {
         out: &mut Vec<RelayEffect>,
     ) {
         match self.vet_admit(conn, &request, now) {
-            Ok(()) => {
+            Ok(handle) => {
                 out.push(super::effects::log(super::LogEvent::Admitted));
-                self.join(conn, request.join, now, out);
+                let join = JoinRequest {
+                    role: request.role,
+                    room_id: handle,
+                    version: request.version,
+                };
+                self.join(conn, join, now, out);
             }
             Err(refusal) => self.refuse(conn, refusal, out),
         }
@@ -157,7 +162,7 @@ impl<E: Entropy> Relay<E> {
         conn: ConnId,
         request: &AdmitRequest,
         now: Millis,
-    ) -> Result<(), Refusal> {
+    ) -> Result<String, Refusal> {
         if self.cfg.admission != Admission::Required {
             return Err(UNEXPECTED_MESSAGE.into());
         }
@@ -182,25 +187,17 @@ impl<E: Entropy> Relay<E> {
         Err(TOO_MANY_ATTEMPTS.into())
     }
 
-    /// One attempt per connection: the nonce is spent whether or not the answer verifies.
-    fn verify_answer(&mut self, conn: ConnId, request: &AdmitRequest) -> Result<(), Refusal> {
-        let join = &request.join;
+    /// One attempt per connection: the nonce is spent whether or not the answer verifies. The
+    /// answer is checked against every registered key; the matching key's handle names the room.
+    fn verify_answer(&mut self, conn: ConnId, request: &AdmitRequest) -> Result<String, Refusal> {
         let nonce = self.conns.get_mut(conn).and_then(|c| c.nonce.take());
-        match (nonce, self.keys.get(&join.room_id)) {
-            (Some(nonce), Some(key))
-                if verify_admission(
-                    key,
-                    &AdmissionChallenge {
-                        nonce: &nonce,
-                        role: join.role,
-                        room_id: &join.room_id,
-                    },
-                    &request.mac,
-                ) =>
-            {
-                Ok(())
-            }
-            _ => Err(ADMISSION_FAILED.into()),
-        }
+        let handle = nonce.as_deref().and_then(|nonce| {
+            let challenge = AdmissionChallenge {
+                nonce,
+                role: request.role,
+            };
+            self.keys.find(&challenge, &request.mac)
+        });
+        handle.map(str::to_owned).ok_or(ADMISSION_FAILED.into())
     }
 }
