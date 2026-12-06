@@ -374,9 +374,25 @@ export class AlertPlayer implements AlertSink, AlarmToneControl {
 
   linkLost(): void {}
 
-  chainTone(_kind: ChainToneKind): void {}
+  /**
+   * The not-connected chain's tone (`connection-status`): soft on the soft output, urgent the fixed
+   * core recipe whatever tone pair is chosen. One shot, never a loop; the model asks for the one
+   * short vibration of the urgent tone.
+   */
+  chainTone(kind: ChainToneKind): void {
+    this.playOnce(kind === "urgent" ? this.deps.urgentTone() : this.tone.soft);
+  }
 
-  connectedChime(): void {}
+  /** The short positive tone on a connection, on the soft output and without vibration. */
+  connectedChime(): void {
+    this.playOnce(this.deps.connectedChime());
+  }
+
+  private playOnce(segments: readonly ToneSegment[]): void {
+    if (!this.deps.gate.unlocked) return;
+    this.stopDemo();
+    this.schedule(segments, 1);
+  }
 
   noiseAlert(_kind: NoiseKind, probe: boolean): void {
     // The baby's audio is the alert. A test alert without a link has no audio: play the bundled

@@ -112,6 +112,30 @@ describe("S09 parent monitor", () => {
     c = parentController();
   });
 
+  it("shows the connection question as a card with both actions while the baby device is absent", async () => {
+    // spec: connection-status/prompt-as-heads-up-and-card
+    // spec: connection-status/keep-trying-restarts-the-chain
+    // spec: connection-status/stop-monitoring-from-the-prompt
+    c.parent.update((p) => ({
+      ...p,
+      link: link({ phase: "connecting", level: 1 }),
+      connectionPrompt: true,
+    }));
+    open("/parent", c);
+    const card = await screen.findByTestId("parent_connection_prompt");
+    expect(card).toHaveTextContent("Still no connection");
+    expect(screen.getByTestId("status_bar")).toHaveAttribute("data-tone", "orange");
+    await clickExpectingCall(c, "parent_prompt_keep_trying", ["keepTrying"]);
+    await clickExpectingCall(c, "parent_prompt_stop", ["stopMonitoring"]);
+  });
+
+  it("shows no connection question before the core asks for it", async () => {
+    c.parent.update((p) => ({ ...p, link: link({ phase: "connecting", level: 1 }) }));
+    open("/parent", c);
+    await screen.findByTestId("status_bar");
+    expect(screen.queryByTestId("parent_connection_prompt")).toBeNull();
+  });
+
   it("shows the status bar, the headline and the quiet meter", async () => {
     c.app.update((s) => ({ ...s, peerName: "Nursery" }));
     open("/parent", c);

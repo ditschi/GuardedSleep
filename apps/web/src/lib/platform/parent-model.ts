@@ -84,6 +84,8 @@ export class ParentModel {
 
   private readonly quiet = new QuietSince();
   private restoredAfterMs: DurationMs | null = null;
+  /** The 5-minute question is open (`chain_prompt` until connect, Keep trying or reset). */
+  private connectionPrompt = false;
 
   /** A noise event runs: set by every non-probe alert, cleared by the core's `noise_ended`. */
   private eventActive = false;
@@ -152,11 +154,18 @@ export class ParentModel {
       this.sink.notice({ type: "security_warning" });
     },
     peer_stopped: () => this.sink.notice({ type: "peer_stopped" }),
-    // The web renders the not-connected chain and the chime in its own slice of
-    // `quiet-until-first-connection`; until then the core's events are accepted and ignored.
-    chain_tone: () => {},
-    chain_prompt: () => {},
-    connected_chime: () => {},
+    chain_tone: (e) => {
+      this.sink.chainTone(e.tone);
+      // One short vibration with the urgent tone only; soft tones never vibrate.
+      if (e.tone === "urgent") this.sink.vibrate();
+    },
+    chain_prompt: () => {
+      this.connectionPrompt = true;
+    },
+    connected_chime: () => {
+      this.connectionPrompt = false;
+      this.sink.connectedChime();
+    },
     alarm_acknowledged: (_e, now) => this.publishLink(now),
     noise_alert: (e, now) => this.onNoise(e, now),
     peer_heartbeat: (e, now) => {
@@ -231,6 +240,7 @@ export class ParentModel {
     this.everConnected = false;
     this.peerAbsentSince = null;
     this.restoredAfterMs = null;
+    this.connectionPrompt = false;
     this.eventActive = false;
     this.raisedEventId = null;
     this.startRaised = false;
@@ -282,7 +292,10 @@ export class ParentModel {
     const next = phaseOf(status.state);
     this.last = status;
     this.phase = next;
-    if (next === "connected") this.everConnected = true;
+    if (next === "connected") {
+      this.everConnected = true;
+      this.connectionPrompt = false;
+    }
     this.peerAbsentSince = status.cause === "peer_absent" ? (this.peerAbsentSince ?? now) : null;
     if (next === "connected" && prev !== "connected") this.onConnected(prev, now);
     else if (next !== "connected" && prev === "connected") this.onDisconnected();
@@ -309,8 +322,11 @@ export class ParentModel {
     this.missed = null;
   }
 
-  /** "Keep trying" on the 5-minute prompt. */
-  keepTrying(): void {}
+  /** "Keep trying" on the 5-minute prompt: the question closes, the core restarts the chain. */
+  keepTrying(): void {
+    this.connectionPrompt = false;
+    this.publish(this.clock.elapsedMs());
+  }
 
   onEvent(event: LinkEvent, now: ElapsedMs): void {
     const handle = this.handlers[event.type] as (e: LinkEvent, now: ElapsedMs) => void;
@@ -654,7 +670,7 @@ export class ParentModel {
       noiseIsTest:
         (this.testUntilElapsed !== null || this.testEventId !== null) && !this.eventActive,
       monitoringSinceElapsedMs: this.monitoringSince,
-      connectionPrompt: false,
+      connectionPrompt: this.connectionPrompt,
     };
   }
 }

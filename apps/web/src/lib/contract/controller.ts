@@ -93,6 +93,8 @@ export interface AppController {
   refreshPairingCode(): void;
   startMonitoring(): void;
   stopMonitoring(): void;
+  /** Parent: "Keep trying" on the not-connected question; the core restarts the chain. */
+  keepTrying(): void;
   forgetPairing(): void;
   /** `turnUrl`, `turnUsername` and `turnPasswordSaved` change only through `setTurnServer`. */
   updateSettings(transform: (settings: SettingsState) => SettingsState): void;

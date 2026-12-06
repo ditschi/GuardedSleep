@@ -710,6 +710,11 @@ export class WebController implements AppController {
     driver.input({ type: "request_quiet" });
   }
 
+  keepTrying(): void {
+    this.parentModel.keepTrying();
+    this.run?.driver?.input({ type: "keep_trying" });
+  }
+
   tryReconnectNow(): void {
     this.run?.driver?.input({ type: "network_available" });
   }

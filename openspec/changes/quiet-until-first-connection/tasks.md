@@ -76,7 +76,7 @@ Scenarios: `connection-status/dad-forgot-the-baby-device`, `connection-status/ur
   - Tapping the orange state at 20:02 opens the troubleshooter with the `peer_absent` cause.
   - Verify: the planner confirms the failures.
 - [x] 3.2 Green: map the chain events, the prompt actions (`KeepTrying`, Stop) and `ConnectedChime` to the tones, the prompt and the persistent notification (design §2 to §4); add the critical keys to `locales/en.json` and `locales/critical.json` (notification, prompt headline, "Keep trying", "Stop monitoring") and generate all locales. Verify: 3.1 green; `just gen`; the literal lint passes.
-- [ ] 3.3 Web: the same mapping through `AlertPlayer` and a prompt card on the monitor screen, with a Vitest for the chain, the prompt copy and the chime. Verify: tests green.
+- [x] 3.3 Web: the same mapping through `AlertPlayer` and a prompt card on the monitor screen, with a Vitest for the chain, the prompt copy and the chime. Verify: tests green.
 - [x] 3.4 Commit with the tests green.
 
 ## 4. Final checks
