@@ -79,6 +79,7 @@ mod tests;
 mod verified;
 
 pub use alert_sequence::{AlertPreset, AlertSetting, AlertSettingError};
+pub use ambient::StartVolumeWord;
 pub use config::SEED_LEN;
 pub use constants::{
     ALERT_DELAYS_MS, ALERT_TONE_MS, MAX_HEARTBEAT_MS, MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS,

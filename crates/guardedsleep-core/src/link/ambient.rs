@@ -4,6 +4,8 @@
 
 use std::fmt;
 
+use serde::{Deserialize, Serialize};
+
 use super::constants::VOLUME_STEPS;
 use super::state::Link;
 
@@ -13,6 +15,9 @@ pub(super) const MEASURE_WINDOW_MS: u64 = 1_000;
 pub(super) const ANSWER_LIMIT_MS: u64 = 1_500;
 /// The least time between two requests, whatever the event.
 pub(super) const REQUEST_GAP_MS: u64 = 60_000;
+
+/// How long after the local user's request a test event still counts as theirs.
+pub(super) const LOCAL_TEST_WINDOW_MS: u64 = 10_000;
 
 /// Frames below this are the digital silence of a blocked capture.
 const SILENT_BELOW: f64 = 1e-6;
@@ -33,6 +38,41 @@ pub(super) enum Band {
 impl fmt::Debug for Band {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("Band(<redacted>)")
+    }
+}
+
+/// What the test alert sheet says about the start volume: the band in words, that the volume is
+/// fixed (setting off, no permission, headphones or the 60 s limiter) or that the capture is not
+/// working. The one place a band leaves the core, for the sheet only; `Debug` hides it (and the
+/// event that carries it is never logged, `parent-alerts` "The measurer holds nothing").
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum StartVolumeWord {
+    Fixed,
+    NotWorking,
+    Quiet,
+    Normal,
+    Loud,
+    VeryLoud,
+}
+
+impl fmt::Debug for StartVolumeWord {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("StartVolumeWord(<redacted>)")
+    }
+}
+
+impl StartVolumeWord {
+    /// The word of a decided start: a band, or a capture that gave none.
+    pub(super) fn of(step: StartStep) -> StartVolumeWord {
+        match step.band {
+            Some(Band::Quiet) => StartVolumeWord::Quiet,
+            Some(Band::Normal) => StartVolumeWord::Normal,
+            Some(Band::Loud) => StartVolumeWord::Loud,
+            Some(Band::VeryLoud) => StartVolumeWord::VeryLoud,
+            None => StartVolumeWord::NotWorking,
+        }
     }
 }
 
@@ -116,9 +156,19 @@ pub(super) struct Policy {
     /// Headphones or Bluetooth are the output (default: the speaker).
     pub(super) off_speaker: bool,
     pub(super) last_request: Option<u64>,
+    /// When the local user asked for a test alert; the next test event within
+    /// [`LOCAL_TEST_WINDOW_MS`] is that test, any other test event came from outside.
+    pub(super) local_test_asked: Option<u64>,
 }
 
 impl Policy {
+    /// Takes the local test request: true if a test event arriving `now` is the local user's.
+    pub(super) fn take_local_test(&mut self, now: u64) -> bool {
+        self.local_test_asked
+            .take()
+            .is_some_and(|at| now.saturating_sub(at) <= LOCAL_TEST_WINDOW_MS)
+    }
+
     /// May a request go out now? Off, no permission or the 60 s limiter says no.
     pub(super) fn may_ask(&self, now: u64) -> bool {
         self.adapt

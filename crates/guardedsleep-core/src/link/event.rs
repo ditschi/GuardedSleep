@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::AlertChannel;
 use super::LinkAction;
 use super::PauseEndReason;
+use super::StartVolumeWord;
 use super::status::LinkStatus;
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
@@ -68,6 +69,12 @@ pub enum LinkEvent {
     AlertVolumeStep {
         event_id: u64,
         index: u8,
+    },
+    /// Parent: the local test alert decided its start volume; `word` is for the test sheet only
+    /// (`parent-alerts` "Test alert names the start volume"), once per local test.
+    StartVolumeTested {
+        event_id: u64,
+        word: StartVolumeWord,
     },
     /// Parent: noise alerts are paused until `until_ms`; `undo_until_ms` is set only when no
     /// event was running (a pause from an alert has acknowledged it, so no Undo).

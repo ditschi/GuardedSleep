@@ -10,7 +10,7 @@ use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
     AlertChannel, AlertPreset, AlertSetting, ChannelPlan, LinkAction, LinkConfig, LinkEvent,
-    LinkInput, LinkState, LinkStatus, PauseEndReason,
+    LinkInput, LinkState, LinkStatus, PauseEndReason, StartVolumeWord,
 };
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::pairing::ParentSecret;
@@ -50,6 +50,16 @@ pub enum PauseEndReason {
     Undo,
     Breakthrough,
     LinkLoss,
+}
+
+#[uniffi::remote(Enum)]
+pub enum StartVolumeWord {
+    Fixed,
+    NotWorking,
+    Quiet,
+    Normal,
+    Loud,
+    VeryLoud,
 }
 
 #[uniffi::remote(Enum)]
@@ -650,6 +660,11 @@ pub enum LinkEvent {
     AlertVolumeStep {
         event_id: u64,
         index: u8,
+    },
+    /// Parent: the local test alert decided its start volume; `word` is for the test sheet only.
+    StartVolumeTested {
+        event_id: u64,
+        word: StartVolumeWord,
     },
     /// Parent: noise alerts are paused until `until_ms`; `undo_until_ms` is set only when no
     /// event was running (a pause from an alert has acknowledged it, so no Undo).

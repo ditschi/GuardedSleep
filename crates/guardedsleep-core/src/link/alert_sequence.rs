@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::ambient::{ANSWER_LIMIT_MS, MEASURE_WINDOW_MS, Phase};
+use super::ambient::{ANSWER_LIMIT_MS, MEASURE_WINDOW_MS, Phase, StartVolumeWord};
 use super::constants::{
     ALERT_DELAYS_MS, ALERT_TONE_MS, SOFT_LOUD_MS, SOFT_LOUD_SPAN_MS, STILL_LOUD_MS,
     TEST_COMPRESS_MS, VOLUME_STEP_MS, VOLUME_STEPS,
@@ -172,6 +172,8 @@ pub(super) struct AlertProgress {
     sound: Option<SequenceClock>,
     /// The measurement of this event; the sound starts when it is decided.
     pub(super) ambient: Phase,
+    /// The local user's own test alert: it measures like a real alert and names the outcome.
+    pub(super) local_test: bool,
     /// The step the audio starts at; tones and steps count on from it.
     start: u8,
     /// Tones and steps emitted so far (the next index to emit).
@@ -330,7 +332,11 @@ impl NoiseEvent {
     /// `ANSWER_LIMIT_MS`) or start at the step that needs none.
     fn start_sound(&mut self, poll: Poll, out: &mut Vec<LinkAction>) {
         let start = match self.alert.ambient {
-            Phase::Idle if poll.ask && !self.alert.soft.is_soft() && !self.is_test() => {
+            Phase::Idle
+                if poll.ask
+                    && !self.alert.soft.is_soft()
+                    && (!self.is_test() || self.alert.local_test) =>
+            {
                 emit_measure(out);
                 self.alert.ambient = Phase::Waiting { asked_at: poll.now };
                 return;
@@ -345,6 +351,11 @@ impl NoiseEvent {
             Phase::Answered(step) => step.step,
         };
         let start = start.min(VOLUME_STEPS - 1);
+        if self.alert.local_test {
+            let word = self.local_test_word();
+            let event_id = self.id;
+            emit(out, LinkEvent::StartVolumeTested { event_id, word });
+        }
         self.alert.start = start;
         self.alert.tones = start;
         self.alert.steps = start;
@@ -352,6 +363,16 @@ impl NoiseEvent {
         let event_id = self.id;
         let channel = AlertChannel::Sound;
         emit(out, LinkEvent::AlertChannelDue { event_id, channel });
+    }
+
+    /// What the local test alert says: the band, or that the capture gave nothing usable (no
+    /// answer in time counts), or that the start is fixed because nothing was asked.
+    fn local_test_word(&self) -> StartVolumeWord {
+        match self.alert.ambient {
+            Phase::Answered(step) => StartVolumeWord::of(step),
+            Phase::Waiting { .. } => StartVolumeWord::NotWorking,
+            Phase::Idle => StartVolumeWord::Fixed,
+        }
     }
 
     /// Emits the tones and steps that are due on the sequence clock, each once.
