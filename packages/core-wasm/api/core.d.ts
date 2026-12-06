@@ -132,19 +132,6 @@ export type TalkLevel = number;
 export type PlaybackResult = "heard" | "unconfirmed" | "unknown";
 
 /**
- * The parent's whole view of the baby's silence: the value and whether the baby is a browser.
- */
-export interface PeerSilence {
-    status: SilenceStatus;
-    web_client: boolean;
-}
-
-/**
- * The single silence value the parent sees. Variant names are the wire/UI words.
- */
-export type SilenceStatus = "silent" | "screen_may_light" | "may_buzz" | "may_ring" | "no_access" | "unknown";
-
-/**
  * The five presets; "Custom" is any [`AlertSetting::custom`].
  */
 export type AlertPreset = "sound_and_vibration" | "vibrate_first" | "screen_and_sound" | "vibrate_only" | "screen_only";
@@ -156,6 +143,19 @@ export interface AlertSetting {
     vibration: ChannelPlan;
     sound: ChannelPlan;
 }
+
+/**
+ * The parent's whole view of the baby's silence: the value and whether the baby is a browser.
+ */
+export interface PeerSilence {
+    status: SilenceStatus;
+    web_client: boolean;
+}
+
+/**
+ * The single silence value the parent sees. Variant names are the wire/UI words.
+ */
+export type SilenceStatus = "silent" | "screen_may_light" | "may_buzz" | "may_ring" | "no_access" | "unknown";
 
 /**
  * The talk state a parent UI shows (`LinkEvent::TalkChanged`).
