@@ -306,6 +306,12 @@ data class ParentMonitorState(
     /** Live level 0..1 of the received baby audio (meter). */
     val level: Float = 0f,
     /**
+     * False while the baby's level is unknown (a heartbeat without a level, or none for 12 s while
+     * no audio streams): the strip shows the no-sound look and "All quiet since" is hidden
+     * (`audio-monitoring` "The parent shows an unknown level apart from silence").
+     */
+    val levelKnown: Boolean = true,
+    /**
      * Start of the current quiet period; null while disconnected or unknown (never "All quiet"
      * then).
      */
@@ -316,6 +322,11 @@ data class ParentMonitorState(
      * null before the run sends one. The quick switch changes it, never the stored default.
      */
     val alertSetting: AlertSettingUi? = null,
+    /**
+     * The parent dismissed the risky chip in this monitoring run (`risky-chip-warn-dismiss`). Held
+     * in memory only and cleared at the next start; never stored.
+     */
+    val riskyChipDismissed: Boolean = false,
     /**
      * Start of the current room activity (`audio-monitoring` "Room activity is calm"); null while
      * the room is not active, the link is down or it is unknown.
@@ -851,6 +862,12 @@ interface AppController {
      * [SettingsState.defaultAlertSetting] again.
      */
     fun switchSessionAlertSetting(setting: AlertSettingUi)
+
+    /**
+     * Parent: hides the risky chip for the running monitoring run only. It changes no setting, is
+     * never stored and ends at the next start.
+     */
+    fun dismissRiskyChip()
 
     /**
      * Saves the one TURN server of this device. An empty [url] removes it. An empty [password]

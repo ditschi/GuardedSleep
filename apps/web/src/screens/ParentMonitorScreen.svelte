@@ -39,6 +39,7 @@
     pruneDismissed,
     silenceNotes,
     silenceStateKey,
+    stripStateOf,
     type FullScreenKind,
   } from "../lib/ui/parent-view";
   import { everySecond } from "../lib/ui/ticker";
@@ -140,15 +141,21 @@
     }
   });
 
-  const micSilent = $derived(connected && $parent.peer.micSilent === true);
   const notes = $derived(silenceNotes($parent.peer, $t));
-  const stripLabel = $derived(
-    !connected
-      ? $t("native.ui.monitor.noSound")
-      : micSilent
-        ? $t("native.ui.monitor.micSilentStrip")
-        : $t("native.ui.parent.meterA11y", { level: $t(levelWordKey($parent.level)) }),
+  const stripState = $derived(
+    stripStateOf(connected, $parent.peer.micSilent === true, $parent.levelKnown),
   );
+  const stripLabel = $derived.by(() => {
+    switch (stripState) {
+      case "offline":
+      case "unknown":
+        return $t("native.ui.monitor.noSound");
+      case "mic_silent":
+        return $t("native.ui.monitor.micSilentStrip");
+      case "live":
+        return $t("native.ui.parent.meterA11y", { level: $t(levelWordKey($parent.level)) });
+    }
+  });
   // "Monitoring for 1 h 27 min": from the run start the platform reports, while connected.
   const monitoringFor = $derived(
     connected && $parent.monitoringSinceElapsedMs !== null
@@ -340,7 +347,7 @@
 
     {#if $parent.alertSetting !== null}
       <AlertSettingChip running={$parent.alertSetting} />
-      {#if controller.alertSettingRisky($parent.alertSetting)}
+      {#if controller.alertSettingRisky($parent.alertSetting) && !$parent.riskyChipDismissed}
         <RiskyChip />
       {/if}
     {/if}
@@ -402,9 +409,8 @@
 
       <SoundStrip
         level={$parent.level}
-        {connected}
+        look={stripState}
         threshold={$parent.babyThreshold}
-        {micSilent}
         label={stripLabel}
         testid="parent_meter"
       />
@@ -489,7 +495,7 @@
             : $t("native.ui.pause.button")}
           onclick={() => controller.startPause(PAUSE_TAP_MINUTES, false)}
         >
-          <Glyph name="snooze" />
+          <Glyph name="pauseZ" />
           <span class="gs-tile__text">
             <span class="gs-tile__label">
               {$t(pauseActive ? "native.ui.pause.tilePaused" : "native.ui.pause.tile")}

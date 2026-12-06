@@ -54,6 +54,11 @@
       "noiseTestText": "Dit is een test. Het babyapparaat blijft stil.",
       "actionPause": "10 min pauzeren",
       "actionChecking": "Ik kijk",
+      "tileConnected": "Verbonden",
+      "tileConnecting": "Verbinden",
+      "tileNoConnection": "Geen verbinding",
+      "tilePausedUntil": "Gepauzeerd tot {time}",
+      "tileNotMonitoring": "Niet aan het bewaken",
       "linkLostTitle": "Verbinding verbroken",
       "linkLostText": "Geen verbinding met het babyapparaat. Ga nu bij het kind kijken.",
       "peerStoppedTitle": "Bewaking gestopt",
@@ -139,7 +144,7 @@
         "safety": {
           "body": "Laat dit apparaat aan de lader liggen, op een stabiel oppervlak, buiten het bereik van het kind. Gebruik geen apparaat met een opgezwollen of beschadigde batterij."
         },
-        "parentSinglePointOfFailure": "Meldingen voor deze baby komen alleen op dit apparaat aan. Houd het opgeladen, in de buurt en met het geluid aan.",
+        "parentSinglePointOfFailure": "Meldingen voor dit kind komen alleen op dit apparaat aan. Houd het opgeladen, in de buurt en met het geluid aan.",
         "chargingTip": "Tip: heeft dit apparaat \"scherm aan bij opladen\", zet dat dan uit zodat het scherm donker blijft.",
         "deviceCheck": {
           "checking": "Dit apparaat controleren…",
@@ -829,6 +834,7 @@
         "chipSwitch": "Overschakelen naar {setting}",
         "chipTitle": "Meldingsinstelling wijzigen",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Verbergen",
         "presetCustom": "Aangepast",
         "customVibration": "Trillen",
         "customSound": "Geluid",

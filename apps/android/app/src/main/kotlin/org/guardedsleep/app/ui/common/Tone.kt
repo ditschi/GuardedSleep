@@ -33,7 +33,7 @@ enum class Tone {
     WARN,
     BAD,
     NEUTRAL,
-    SNOOZE,
+    PAUSE,
 }
 
 @Composable
@@ -45,7 +45,7 @@ fun Tone.container(): Color =
         Tone.WARN -> StateColors.Orange
         Tone.BAD -> StateColors.Red
         Tone.NEUTRAL -> StateColors.Grey
-        Tone.SNOOZE -> StateColors.Amber
+        Tone.PAUSE -> StateColors.Amber
     }
 
 /** Text and glyph colour that reads on [container]; the light info blue needs dark content. */

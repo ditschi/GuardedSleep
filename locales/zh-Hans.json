@@ -54,6 +54,11 @@
       "noiseTestText": "这是测试。宝宝设备保持安静。",
       "actionPause": "暂停 10 分钟",
       "actionChecking": "我在查看",
+      "tileConnected": "已连接",
+      "tileConnecting": "正在连接",
+      "tileNoConnection": "没有连接",
+      "tilePausedUntil": "已暂停，至 {time}",
+      "tileNotMonitoring": "未在监控",
       "linkLostTitle": "连接中断",
       "linkLostText": "与宝宝设备失去连接。请立即去看看孩子。",
       "peerStoppedTitle": "宝宝设备已停止监护",
@@ -139,7 +144,7 @@
         "safety": {
           "body": "请让此设备保持充电，放在平稳的地方，并远离孩子够得到的范围。请勿使用电池鼓包或损坏的设备。"
         },
-        "parentSinglePointOfFailure": "这个宝宝的提醒只会发送到这台设备。请保持它有电、在身边并开启声音。",
+        "parentSinglePointOfFailure": "这个孩子的提醒只会发送到这台设备。请保持它有电、在身边并开启声音。",
         "chargingTip": "提示：如果此设备有“插电时唤醒屏幕”，请将其关闭，让屏幕保持黑暗。",
         "deviceCheck": {
           "checking": "正在检查此设备…",
@@ -829,6 +834,7 @@
         "chipSwitch": "切换到{setting}",
         "chipTitle": "更改提醒设置",
         "chipA11y": "{state}。{change}",
+        "chipDismiss": "关闭",
         "presetCustom": "自定义",
         "customVibration": "振动",
         "customSound": "声音",

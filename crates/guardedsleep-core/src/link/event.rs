@@ -46,7 +46,7 @@ pub enum LinkEvent {
         /// never starts an event, so for a probe it only says that one runs.
         continued: bool,
     },
-    /// Parent: the noise event is over (quiet for 2 minutes, or cleared after its snooze).
+    /// Parent: the noise event is over (quiet for 2 minutes, or cleared after its pause).
     /// `ended_ms` is the core's clock when it noticed; `reacted` is acknowledged or paused.
     NoiseEnded {
         event_id: u64,

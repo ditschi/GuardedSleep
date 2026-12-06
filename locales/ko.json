@@ -54,6 +54,11 @@
       "noiseTestText": "테스트예요. 아기 기기는 조용히 있어요.",
       "actionPause": "10분 일시 중지",
       "actionChecking": "확인하고 있어요",
+      "tileConnected": "연결됨",
+      "tileConnecting": "연결 중",
+      "tileNoConnection": "연결 없음",
+      "tilePausedUntil": "{time}까지 일시중지",
+      "tileNotMonitoring": "모니터링 안 함",
       "linkLostTitle": "연결이 끊겼어요",
       "linkLostText": "아기 기기와 연결되지 않아요. 지금 바로 아이를 살펴보세요.",
       "peerStoppedTitle": "아기 기기가 지켜보기를 멈췄어요",
@@ -139,7 +144,7 @@
         "safety": {
           "body": "이 기기는 충전기에 연결한 채 안정된 곳에, 아이의 손이 닿지 않게 두세요. 배터리가 부풀었거나 손상된 기기는 사용하지 마세요."
         },
-        "parentSinglePointOfFailure": "이 아기의 알림은 이 기기에만 도착합니다. 충전해 두고, 가까이에 두고, 소리를 켜 두세요.",
+        "parentSinglePointOfFailure": "이 아이의 알림은 이 기기에만 도착합니다. 충전해 두고, 가까이에 두고, 소리를 켜 두세요.",
         "chargingTip": "팁: 이 기기에 \"충전 시 화면 켜기\" 설정이 있다면 꺼서 화면이 어두운 상태로 유지되게 하세요.",
         "deviceCheck": {
           "checking": "이 기기를 확인하는 중…",
@@ -829,6 +834,7 @@
         "chipSwitch": "{setting}(으)로 전환",
         "chipTitle": "알림 설정 변경",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "닫기",
         "presetCustom": "사용자 지정",
         "customVibration": "진동",
         "customSound": "소리",

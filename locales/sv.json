@@ -54,6 +54,11 @@
       "noiseTestText": "Det här är ett test. Babyenheten förblir tyst.",
       "actionPause": "Pausa 10 min",
       "actionChecking": "Jag tittar",
+      "tileConnected": "Ansluten",
+      "tileConnecting": "Ansluter",
+      "tileNoConnection": "Ingen anslutning",
+      "tilePausedUntil": "Pausad till {time}",
+      "tileNotMonitoring": "Ingen övervakning",
       "linkLostTitle": "Anslutningen bröts",
       "linkLostText": "Ingen anslutning till babyenheten. Titta till barnet nu.",
       "peerStoppedTitle": "Övervakningen stoppad",
@@ -139,7 +144,7 @@
         "safety": {
           "body": "Låt den här enheten sitta i laddaren, på ett stabilt underlag, utom räckhåll för barnet. Använd inte en enhet med svullet eller skadat batteri."
         },
-        "parentSinglePointOfFailure": "Larm för den här bebisen kommer bara till den här enheten. Håll den laddad, i närheten och med ljudet på.",
+        "parentSinglePointOfFailure": "Larm för det här barnet kommer bara till den här enheten. Håll den laddad, i närheten och med ljudet på.",
         "chargingTip": "Tips: om den här enheten har \"väck skärmen vid laddning\", stäng av det så att skärmen förblir mörk.",
         "deviceCheck": {
           "checking": "Kontrollerar den här enheten…",
@@ -829,6 +834,7 @@
         "chipSwitch": "Byt till {setting}",
         "chipTitle": "Ändra larminställning",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Dölj",
         "presetCustom": "Anpassad",
         "customVibration": "Vibration",
         "customSound": "Ljud",

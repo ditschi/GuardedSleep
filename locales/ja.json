@@ -54,6 +54,11 @@
       "noiseTestText": "これはテストです。赤ちゃん用端末は鳴りません。",
       "actionPause": "10分一時停止",
       "actionChecking": "確認中です",
+      "tileConnected": "接続済み",
+      "tileConnecting": "接続中",
+      "tileNoConnection": "接続なし",
+      "tilePausedUntil": "{time} まで一時停止中",
+      "tileNotMonitoring": "監視していません",
       "linkLostTitle": "接続が切れました",
       "linkLostText": "赤ちゃん用端末に接続できません。今すぐお子さんの様子を見てください。",
       "peerStoppedTitle": "赤ちゃん用端末が見守りを停止しました",
@@ -139,7 +144,7 @@
         "safety": {
           "body": "この端末は充電器につないだまま、安定した場所に、お子さんの手が届かないように置いてください。バッテリーが膨らんだり傷んだりした端末は使わないでください。"
         },
-        "parentSinglePointOfFailure": "この赤ちゃんの通知は、この端末にだけ届きます。充電したまま、近くに置き、音をオンにしておいてください。",
+        "parentSinglePointOfFailure": "この子の通知は、この端末にだけ届きます。充電したまま、近くに置き、音をオンにしておいてください。",
         "chargingTip": "ヒント：この端末に「充電時に画面を点灯」の設定がある場合は、画面が暗いままになるようオフにしてください。",
         "deviceCheck": {
           "checking": "この端末を確認しています…",
@@ -829,6 +834,7 @@
         "chipSwitch": "{setting}に切り替える",
         "chipTitle": "通知の設定を変更",
         "chipA11y": "{state}。{change}",
+        "chipDismiss": "閉じる",
         "presetCustom": "カスタム",
         "customVibration": "バイブレーション",
         "customSound": "音",

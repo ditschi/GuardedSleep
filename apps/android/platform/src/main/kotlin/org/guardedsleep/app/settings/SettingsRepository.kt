@@ -179,8 +179,9 @@ class SettingsRepository(
     /**
      * The old alert style and escalation delay become a preset once (`rework-noise-alerting` design
      * D7): Sound is Sound and vibration, Vibrate only is the preset Vibrate only (its risky warning
-     * still shows once). The delay maps to nothing and is dropped. A setting the user already chose
-     * under the new model wins.
+     * still shows once). Vibrate only with a delay (1, 2 or 5 minutes) is the preset Vibrate first,
+     * sound after 1 minute (owner, 2026-12-06); the delay key is dropped. A setting the user
+     * already chose under the new model wins.
      */
     private suspend fun migrateAlertStyle() {
         val p = store.data.first()
@@ -190,7 +191,11 @@ class SettingsRepository(
             if (it[ALERT_SETTING] == null) {
                 val setting =
                     if (style == DISCREET_STYLE) {
-                        AlertSettingUi(ChannelPlanUi(true, 0), ChannelPlanUi(false, 0))
+                        val delayed = p[DISCREET_ESCALATION] in DELAYED_ESCALATIONS
+                        AlertSettingUi(
+                            ChannelPlanUi(true, 0),
+                            ChannelPlanUi(delayed, if (delayed) 60_000 else 0),
+                        )
                     } else {
                         AlertSettingUi.SOUND_AND_VIBRATION
                     }
@@ -389,6 +394,8 @@ class SettingsRepository(
         // Stored for "Ask every time", so an absent key still means "update from a single role".
         const val ASK = "ask"
         private const val DISCREET_STYLE = "DISCREET"
+        // Stored names of the old escalation delays that led to a later sound ("OFF" did not).
+        private val DELAYED_ESCALATIONS = setOf("ONE_MINUTE", "TWO_MINUTES", "FIVE_MINUTES")
         val ONBOARDING = booleanPreferencesKey("onboarding_done")
         val PERMISSIONS_INTRO = booleanPreferencesKey("permissions_intro_done")
         val MONITORING = booleanPreferencesKey("monitoring_active")

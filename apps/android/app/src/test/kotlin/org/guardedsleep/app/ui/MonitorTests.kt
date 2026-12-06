@@ -152,6 +152,25 @@ class MonitorTests : ShotBase() {
             )
     }
 
+    // spec: audio-monitoring/heartbeat-without-a-level
+    // spec: audio-monitoring/unknown-level-is-not-all-quiet
+    @Test
+    fun anUnknownLevelShowsTheNoSoundStripAndNoAllQuiet() = runComposeUiTest {
+        val c =
+            connected(ParentMonitorState(levelKnown = false, quietSinceWallMs = WALL - 3_600_000L))
+        show { ParentMonitorScreen(c, {}) }
+        onNodeWithTag("parent_strip_note").assertIsDisplayed()
+        onNodeWithTag("parent_strip_alert_line").assertDoesNotExist()
+        onNodeWithTag("parent_headline")
+            .assert(
+                SemanticsMatcher("no All quiet") { n ->
+                    n.config.getOrNull(SemanticsProperties.Text)?.none {
+                        it.text.contains("quiet", true)
+                    } == true
+                }
+            )
+    }
+
     @Test
     fun stoppedBabyAndDisconnectedShowNoAllQuiet() = runComposeUiTest {
         val c =

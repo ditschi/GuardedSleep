@@ -6,24 +6,30 @@ An action the driver does not support fails as "unsupported action: <name>" and 
 
 ## Actions
 
-| Term         | DSL                 | Meaning                                                                                   |
-| ------------ | ------------------- | ----------------------------------------------------------------------------------------- |
-| start        | `starts`            | The device starts monitoring.                                                             |
-| stop         | `stops`             | The device stops monitoring on purpose.                                                   |
-| acknowledge  | `acknowledgesAlarm` | The parent acknowledges the link-lost alarm ("I'm checking").                             |
-| listen       | `listens`           | The parent turns listening on.                                                            |
-| talk         | `talks`             | The parent presses push-to-talk. Not supported by the JVM driver yet.                     |
-| pause        | `pauses`            | The parent pauses noise alerts for a duration.                                            |
-| noise level  | `hearsNoise`        | The baby's microphone hears noise at a given level.                                       |
-| noise stops  | `noiseStops`        | The baby's microphone hears the quiet room again.                                         |
-| short sounds | `hearsShortSounds`  | The baby hears short repeated sounds for a duration, each far below any noise hold time.  |
-| network down | `networkDown`       | One device loses its network; every live connection fails and none is made.               |
-| network up   | `networkUp`         | The device's network is back; the cores' next attempts connect.                           |
-| network drop | `losesNetwork`      | The device's network is off for a duration (time passes), then back.                      |
-| kill         | `isKilled`          | The device's process is killed without a clean stop. Not supported by the JVM driver yet. |
-| restart      | `restarts`          | The app starts again over its saved files.                                                |
-| time passes  | `passes`            | Time moves on for both devices.                                                           |
-| end of test  | `close`             | The devices stop monitoring and the harness is released.                                  |
+| Term          | DSL                          | Meaning                                                                                   |
+| ------------- | ---------------------------- | ----------------------------------------------------------------------------------------- |
+| start         | `starts`                     | The device starts monitoring.                                                             |
+| stop          | `stops`                      | The device stops monitoring on purpose.                                                   |
+| acknowledge   | `acknowledgesAlarm`          | The parent acknowledges the link-lost alarm ("I'm checking").                             |
+| listen        | `listens`                    | The parent turns listening on.                                                            |
+| talk          | `talks`                      | The parent presses push-to-talk. Not supported by the JVM driver yet.                     |
+| pause         | `pauses`                     | The parent pauses noise alerts for a duration.                                            |
+| noise level   | `hearsNoise`                 | The baby's microphone hears noise at a given level.                                       |
+| noise stops   | `noiseStops`                 | The baby's microphone hears the quiet room again.                                         |
+| short sounds  | `hearsShortSounds`           | The baby hears short repeated sounds for a duration, each far below any noise hold time.  |
+| tile tap      | `tapsQuickSettingsTile`      | The parent taps the Quick Settings tile (a screen reader may be active).                  |
+| lock screen   | `locksScreen`                | The device is locked; a tile tap waits for the unlock.                                    |
+| unlock        | `unlocks`                    | The device is unlocked; what waited for it runs.                                          |
+| network down  | `networkDown`                | One device loses its network; every live connection fails and none is made.               |
+| network up    | `networkUp`                  | The device's network is back; the cores' next attempts connect.                           |
+| network drop  | `losesNetwork`               | The device's network is off for a duration (time passes), then back.                      |
+| kill          | `isKilled`                   | The device's process is killed without a clean stop. Not supported by the JVM driver yet. |
+| restart       | `restarts`                   | The app starts again over its saved files.                                                |
+| default alert | `choosesDefaultAlertSetting` | The parent stores a preset as the default alert setting for every start.                  |
+| switch alert  | `switchesAlertSetting`       | The parent switches the running session to a preset; it is not stored.                    |
+| dismiss chip  | `dismissesRiskyChip`         | The parent taps dismiss on the risky chip; it hides for the running session only.         |
+| time passes   | `passes`                     | Time moves on for both devices.                                                           |
+| end of test   | `close`                      | The devices stop monitoring and the harness is released.                                  |
 
 ## Observations
 
@@ -56,3 +62,10 @@ An action the driver does not support fails as "unsupported action: <name>" and 
 | quiet rule lost          | `losesQuietRule`                | The system removed the baby phone's quiet-mode rule behind the app's back.          |
 | quiet mode by the parent | `seesQuietModeTurnedOnByParent` | The baby screen says the parent device turned quiet mode on.                        |
 | quiet mode by the baby   | `seesQuietModeTurnedOnByItself` | The baby screen says quiet mode is on and names no parent.                          |
+| alert setting            | `hasAlertSetting`               | The running alert setting is the given preset.                                      |
+| risky chip               | `seesRiskyChip`                 | The monitor shows the risky chip (a setting without sound runs, not dismissed).     |
+| no risky chip            | `seesNoRiskyChip`               | The monitor shows no risky chip.                                                    |
+| pause runs               | `seesPauseFor`                  | A pause of noise alerts runs, with this much time left.                             |
+| pause undo               | `seesUndoFor`                   | The pause offers Undo for this much longer.                                         |
+| no pause                 | `seesNoPause`                   | No pause of noise alerts runs.                                                      |
+| app opened               | `seesAppOpened`                 | The app was opened by a tile tap (monitor with the pause banner, or Home).          |

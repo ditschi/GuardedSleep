@@ -165,6 +165,11 @@ export interface ParentMonitorState {
   peer: PeerStatusUi;
   /** Live level 0..1 of the received baby audio (meter). */
   level: number;
+  /**
+   * False while the baby's level is unknown (a heartbeat without a level, or none for 12 s while
+   * no audio streams): the strip shows the no-sound look and "All quiet since" is hidden.
+   */
+  levelKnown: boolean;
   /** Start of the current quiet period; null while disconnected or unknown (never "All quiet"). */
   quietSinceWallMs: number | null;
   /** Start of the baby room's current activity; null when not active or the link is down. */
@@ -173,6 +178,8 @@ export interface ParentMonitorState {
   listen: ListenMode;
   /** The alert setting of this run as last handed to the core; null before the run sends one. */
   alertSetting: AlertSettingUi | null;
+  /** The parent dismissed the risky chip in this run (`risky-chip-warn-dismiss`); memory only. */
+  riskyChipDismissed: boolean;
   /** The one mute state of the baby's audio, exactly what the engine is told. */
   audioMuted: boolean;
   /** Noise alerts are paused (rendered from the core's pause events); null when not. */
@@ -612,11 +619,13 @@ export function defaultParentMonitor(): ParentMonitorState {
     link: defaultLinkUi(),
     peer: defaultPeerStatus(),
     level: 0,
+    levelKnown: true,
     quietSinceWallMs: null,
     roomActiveSinceWallMs: null,
     noiseAlertActive: false,
     listen: "off",
     alertSetting: null,
+    riskyChipDismissed: false,
     audioMuted: true,
     pause: null,
     softWindowUntilWallMs: null,

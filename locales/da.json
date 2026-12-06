@@ -54,6 +54,11 @@
       "noiseTestText": "Det her er en test. Babyenheden forbliver stille.",
       "actionPause": "Pause i 10 min",
       "actionChecking": "Jeg tjekker",
+      "tileConnected": "Forbundet",
+      "tileConnecting": "Forbinder",
+      "tileNoConnection": "Ingen forbindelse",
+      "tilePausedUntil": "Sat på pause til {time}",
+      "tileNotMonitoring": "Ingen overvågning",
       "linkLostTitle": "Forbindelsen blev afbrudt",
       "linkLostText": "Ingen forbindelse til babyenheden. Tjek til barnet nu.",
       "peerStoppedTitle": "Overvågning stoppet",
@@ -139,7 +144,7 @@
         "safety": {
           "body": "Lad denne enhed sidde i opladeren på et stabilt underlag, uden for barnets rækkevidde. Brug ikke en enhed med et opsvulmet eller beskadiget batteri."
         },
-        "parentSinglePointOfFailure": "Alarmer for denne baby kommer kun til denne enhed. Hold den opladet, i nærheden og med lyden slået til.",
+        "parentSinglePointOfFailure": "Alarmer for dette barn kommer kun til denne enhed. Hold den opladet, i nærheden og med lyden slået til.",
         "chargingTip": "Tip: hvis denne enhed har \"væk skærmen ved opladning\", så slå den fra, så skærmen forbliver mørk.",
         "deviceCheck": {
           "checking": "Tjekker denne enhed…",
@@ -829,6 +834,7 @@
         "chipSwitch": "Skift til {setting}",
         "chipTitle": "Ændr alarmindstilling",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Skjul",
         "presetCustom": "Tilpasset",
         "customVibration": "Vibration",
         "customSound": "Lyd",

@@ -686,6 +686,10 @@ export class WebController implements AppController {
     if (driver) this.sendAlertSetting(driver);
   }
 
+  dismissRiskyChip(): void {
+    this.parentModel.dismissRiskyChip();
+  }
+
   acknowledgeAlarm(): void {
     this.run?.driver?.input({ type: "acknowledge_alarm" });
   }

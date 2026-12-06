@@ -54,6 +54,11 @@
       "noiseTestText": "Ceci est un test. L'appareil bébé reste silencieux.",
       "actionPause": "Pause 10 min",
       "actionChecking": "Je vérifie",
+      "tileConnected": "Connecté",
+      "tileConnecting": "Connexion en cours",
+      "tileNoConnection": "Pas de connexion",
+      "tilePausedUntil": "En pause jusqu'à {time}",
+      "tileNotMonitoring": "Pas de surveillance",
       "linkLostTitle": "Connexion perdue",
       "linkLostText": "Aucune connexion avec l'appareil bébé. Allez voir l'enfant maintenant.",
       "peerStoppedTitle": "L'appareil bébé a arrêté la surveillance",
@@ -139,7 +144,7 @@
         "safety": {
           "body": "Gardez cet appareil sur son chargeur, sur une surface stable, hors de portée de l'enfant. N'utilisez pas un appareil dont la batterie est gonflée ou abîmée."
         },
-        "parentSinglePointOfFailure": "Les alertes pour ce bébé arrivent uniquement sur cet appareil. Gardez-le chargé, à portée et avec le son activé.",
+        "parentSinglePointOfFailure": "Les alertes pour cet enfant arrivent uniquement sur cet appareil. Gardez-le chargé, à portée et avec le son activé.",
         "chargingTip": "Astuce : si cet appareil a l'option « allumer l'écran au branchement », désactivez-la pour que l'écran reste sombre.",
         "deviceCheck": {
           "checking": "Vérification de cet appareil…",
@@ -833,6 +838,7 @@
         "chipSwitch": "Passer à {setting}",
         "chipTitle": "Modifier le réglage des alertes",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Masquer",
         "presetCustom": "Personnalisé",
         "customVibration": "Vibration",
         "customSound": "Son",

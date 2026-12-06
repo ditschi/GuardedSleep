@@ -129,7 +129,8 @@ class ParentModel(
     private var testEventId: ULong? = null
     private var remoteLevel = 0.0
     private var remoteAt = ElapsedMs.NEVER
-    private var heartbeatRms = 0.0
+    /** The level of the last heartbeat; null when it carried none or none arrived this run. */
+    private var heartbeatRms: Double? = null
     private var heartbeatAt = ElapsedMs.NEVER
 
     /**
@@ -149,6 +150,7 @@ class ParentModel(
     private var peerStatusAt = ElapsedMs.ZERO
 
     private var alertSetting: AlertSettingUi? = null
+    private var riskyChipDismissed = false
     private var security = false
     private var hints: Set<LinkHint> = emptySet()
     private var readiness: List<ReadinessIssue> = emptyList()
@@ -228,7 +230,7 @@ class ParentModel(
         soundStep = null
         appliedMuted = null
         remoteLevel = 0.0
-        heartbeatRms = 0.0
+        heartbeatRms = null
         heartbeatAt = ElapsedMs.NEVER
         listen = ListenMode.OFF
         monitoringSince = null
@@ -236,6 +238,7 @@ class ParentModel(
         talk.reset()
         silenceRequest.reset()
         alertSetting = null
+        riskyChipDismissed = false
         security = false
         hints = emptySet()
         lastSnapshot = null
@@ -255,6 +258,15 @@ class ParentModel(
     @Synchronized
     fun setAlertSetting(setting: AlertSettingUi) {
         alertSetting = setting
+        // Every switch shows the chip again when the new setting is risky.
+        riskyChipDismissed = false
+        publish(ElapsedMs(clock.elapsedMs()))
+    }
+
+    /** The parent hides the risky chip for this run; memory only, cleared by the next start. */
+    @Synchronized
+    fun dismissRiskyChip() {
+        riskyChipDismissed = true
         publish(ElapsedMs(clock.elapsedMs()))
     }
 
@@ -431,7 +443,7 @@ class ParentModel(
     }
 
     private fun onHeartbeat(e: LinkEvent.PeerHeartbeat, now: ElapsedMs) {
-        heartbeatRms = e.rms ?: 0.0
+        heartbeatRms = e.rms
         heartbeatAt = now
         roomActiveSinceWall = if (e.active) roomActiveSinceWall ?: clock.wallMs() else null
     }
@@ -702,8 +714,28 @@ class ParentModel(
         peerAbsentSince?.let { now - it > STALE_PAIRING_MS } == true
 
     private fun meter(now: ElapsedMs): Float {
-        val hb = if (now - heartbeatAt < HEARTBEAT_VISIBLE_MS) heartbeatRms else 0.0
+        val hb = if (heartbeatFresh(now)) heartbeatRms ?: 0.0 else 0.0
         return maxOf(remoteLevel, hb).coerceIn(0.0, 1.0).toFloat()
+    }
+
+    /** Whether [at] is within [ms] of [now]; NEVER never is (its difference would overflow). */
+    private fun within(at: ElapsedMs, now: ElapsedMs, ms: Long, inclusive: Boolean): Boolean {
+        if (at == ElapsedMs.NEVER) return false
+        return if (inclusive) now - at <= ms else now - at < ms
+    }
+
+    private fun heartbeatFresh(now: ElapsedMs) =
+        within(heartbeatAt, now, HEARTBEAT_VISIBLE_MS, inclusive = false)
+
+    /**
+     * False when nothing says what the room sounds like: no heartbeat with a level in the last 12 s
+     * and no audio streaming. The parent's own talk keeps it known (the baby sends no level during
+     * the noise pause). `audio-monitoring` "The parent shows an unknown level".
+     */
+    private fun levelKnown(now: ElapsedMs): Boolean {
+        val streaming = within(remoteAt, now, STALE_AUDIO_MS, inclusive = true)
+        val beat = heartbeatRms != null && heartbeatFresh(now)
+        return talk.isActive() || streaming || beat
     }
 
     private fun publish(now: ElapsedMs) {
@@ -719,10 +751,12 @@ class ParentModel(
                 peer = SilenceMapping.peerStatus(peerStatus),
                 babyThreshold = peerStatus?.noiseThreshold?.toFloat(),
                 level = if (connected) meter(now) else 0f,
+                levelKnown = levelKnown(now),
                 quietSinceWallMs = quiet.sinceWall,
                 roomActiveSinceWallMs = roomActiveSinceWall,
                 noiseAlertActive = eventActive,
                 alertSetting = alertSetting,
+                riskyChipDismissed = riskyChipDismissed,
                 listen = listen,
                 monitoringSinceElapsedMs = monitoringSince?.value,
                 pause = pause,
