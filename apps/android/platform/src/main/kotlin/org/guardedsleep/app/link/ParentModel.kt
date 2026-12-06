@@ -94,6 +94,15 @@ class ParentModel(
 
     /** A noise event runs: set by every non-probe alert, cleared by the core's `NoiseEnded`. */
     private var eventActive = false
+
+    /**
+     * The event the core started an alert for (`NoiseAlertStarted`, not a test). Only reports of this
+     * event raise the alert; the core emits no start during a pause, so a report then is display only.
+     */
+    private var raisedEventId: ULong? = null
+
+    /** The start already raised the alert; the first report of that event must not raise it twice. */
+    private var startRaised = false
     private var noiseSinceWall: Long? = null
     private var noiseLastWall: Long? = null
 
@@ -195,6 +204,8 @@ class ParentModel(
         everConnected = false
         peerAbsentSince = null
         eventActive = false
+        raisedEventId = null
+        startRaised = false
         noiseSinceWall = null
         noiseLastWall = null
         missedStartWall = null
@@ -308,6 +319,9 @@ class ParentModel(
     private fun onPauseStarted(e: LinkEvent.PauseStarted, now: ElapsedMs) {
         // The core stops every channel on a pause: sound, haptics, screen and wake lock end.
         soundStep = null
+        // A pause ends every alert; noise at its end comes back as a new `NoiseAlertStarted`.
+        raisedEventId = null
+        startRaised = false
         effects.alertEnded()
         sink.noiseEnded()
         applyMute()
@@ -457,6 +471,8 @@ class ParentModel(
     private fun onNoiseEnded(e: LinkEvent.NoiseEnded) {
         if (e.eventId == testEventId) return onTestEnded()
         eventActive = false
+        raisedEventId = null
+        startRaised = false
         soundStep = null
         val quietForMs = e.endedMs.toLong() - e.lastLoudMs.toLong()
         quiet.sinceWall = if (phase == LinkPhase.CONNECTED) clock.wallMs() - quietForMs else null
@@ -483,6 +499,15 @@ class ParentModel(
             return
         }
         missedStartWall = clock.wallMs()
+        raisedEventId = e.eventId
+        startRaised = true
+        // A soft start after a pause end has no NoiseAlert yet (no rms): raise it as a new, real alert.
+        eventActive = true
+        if (noiseSinceWall == null) noiseSinceWall = clock.wallMs()
+        noiseLastWall = clock.wallMs()
+        quiet.sinceWall = null
+        applyMute()
+        sink.noiseAlert(NoiseKind.NEW, false)
     }
 
     private fun endListenAtLimit(now: ElapsedMs) {
@@ -573,9 +598,10 @@ class ParentModel(
         noiseLastWall = wall
         quiet.sinceWall = null
         applyMute()
-        // A pause shows the event but raises nothing; the haptics come from the core's channel
-        // event.
-        if (pause == null) sink.noiseAlert(kind, e.probe)
+        // Only an event the core started raises; a report without a start (a pause) is display only.
+        if (e.eventId == raisedEventId) {
+            if (startRaised) startRaised = false else sink.noiseAlert(kind, e.probe)
+        }
     }
 
     private fun onTalkChanged(state: TalkState, now: ElapsedMs) {

@@ -87,6 +87,10 @@ export class ParentModel {
 
   /** A noise event runs: set by every non-probe alert, cleared by the core's `noise_ended`. */
   private eventActive = false;
+  /** The event the core started an alert for; only its reports raise the alert (none during a pause). */
+  private raisedEventId: number | null = null;
+  /** The start already raised the alert; the first report of that event must not raise it twice. */
+  private startRaised = false;
   private noiseSinceWall: number | null = null;
   private noiseLastWall: number | null = null;
   /**
@@ -147,7 +151,7 @@ export class ParentModel {
     },
     peer_stopped: () => this.sink.notice({ type: "peer_stopped" }),
     alarm_acknowledged: (_e, now) => this.publishLink(now),
-    noise_alert: (e, now) => this.onNoise(e.probe, e.continued, now),
+    noise_alert: (e, now) => this.onNoise(e, now),
     peer_heartbeat: (e, now) => {
       this.heartbeatRms = e.rms ?? 0;
       this.heartbeatAt = now;
@@ -213,6 +217,8 @@ export class ParentModel {
     this.peerAbsentSince = null;
     this.restoredAfterMs = null;
     this.eventActive = false;
+    this.raisedEventId = null;
+    this.startRaised = false;
     this.noiseSinceWall = null;
     this.noiseLastWall = null;
     this.testUntilElapsed = null;
@@ -347,6 +353,8 @@ export class ParentModel {
       return;
     }
     this.eventActive = false;
+    this.raisedEventId = null;
+    this.startRaised = false;
     this.soundStep = null;
     this.quiet.endedNoise(
       this.phase === "connected",
@@ -374,7 +382,19 @@ export class ParentModel {
 
   private onEventStarted(e: EventOf<"noise_alert_started">): void {
     if (e.test) this.testEventId = e.event_id;
-    else this.missedStartWall = this.clock.wallMs();
+    else {
+      const wall = this.clock.wallMs();
+      this.missedStartWall = wall;
+      this.raisedEventId = e.event_id;
+      this.startRaised = true;
+      // A soft start after a pause end has no report yet (no rms): raise it as a new, real alert.
+      this.eventActive = true;
+      this.noiseSinceWall ??= wall;
+      this.noiseLastWall = wall;
+      this.quiet.clear();
+      this.applyMute();
+      this.sink.noiseAlert("new", false);
+    }
   }
 
   /** Core clock instant to wall clock, from the instant `now` on the same clock. */
@@ -412,6 +432,9 @@ export class ParentModel {
   private onPauseStarted(e: EventOf<"pause_started">, now: ElapsedMs): void {
     // The core stops every channel on a pause: sound, haptics, screen and wake lock end.
     this.soundStep = null;
+    // A pause ends every alert; noise at its end comes back as a new `noise_alert_started`.
+    this.raisedEventId = null;
+    this.startRaised = false;
     this.effects.alertEnded();
     this.sink.noiseEnded();
     this.applyMute();
@@ -500,7 +523,8 @@ export class ParentModel {
     this.sink.noiseAlert(this.eventActive ? "continue" : "new", true);
   }
 
-  private onNoise(probe: boolean, continued: boolean, now: ElapsedMs): void {
+  private onNoise(e: EventOf<"noise_alert">, now: ElapsedMs): void {
+    const { probe, continued } = e;
     if (probe) {
       this.onTest(now);
       return;
@@ -514,7 +538,10 @@ export class ParentModel {
     this.noiseLastWall = wall;
     this.quiet.clear();
     this.applyMute();
-    this.sink.noiseAlert(kind, probe);
+    // Only an event the core started raises; a report without a start (a pause) is display only.
+    if (e.event_id !== this.raisedEventId) return;
+    if (this.startRaised) this.startRaised = false;
+    else this.sink.noiseAlert(kind, probe);
   }
 
   private onPeerStatus(s: DeviceStatus, now: ElapsedMs): void {

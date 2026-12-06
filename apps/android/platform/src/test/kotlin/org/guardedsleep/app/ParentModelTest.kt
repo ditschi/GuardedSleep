@@ -31,7 +31,23 @@ class ParentModelTest {
         eventId: ULong = 1UL,
         continued: Boolean = false,
         probe: Boolean = false,
-    ) = model.onEvent(LinkEvent.NoiseAlert(0.4, probe, eventId, continued), clock.now)
+        started: Boolean = true,
+    ) {
+        // The core announces every alert event with a start before its first report.
+        if (needsStart(eventId, continued, probe || !started)) {
+            startedIds += eventId
+            model.onEvent(LinkEvent.NoiseAlertStarted(eventId, false, false), clock.now)
+        }
+        model.onEvent(LinkEvent.NoiseAlert(0.4, probe, eventId, continued), clock.now)
+    }
+
+    private val startedIds = mutableSetOf<ULong>()
+
+    /** A real report opens its event with a start unless it continues one already announced. */
+    private fun needsStart(eventId: ULong, continued: Boolean, skip: Boolean): Boolean {
+        if (skip) return false
+        return !continued || eventId !in startedIds
+    }
 
     private fun st(s: LinkState, level: Int = 0, cause: String? = null, ack: Long? = null) {
         model.onStatus(status(s, level, cause = cause, ack = ack), clock.now)
@@ -292,7 +308,7 @@ class ParentModelTest {
     fun aNoiseReportDuringAPauseRaisesNothingBecauseNoAlertStarted() {
         connected()
         pauseFor600s()
-        alert(eventId = 5UL)
+        alert(eventId = 5UL, started = false)
         assertTrue("no start, no alert", sink.noise.isEmpty())
     }
 
@@ -348,8 +364,9 @@ class ParentModelTest {
     fun aRestartedModelTreatsTheFirstContinuedAlertAsARunningEvent() {
         connected()
         // Fresh model, the core's event already runs: the alert is flagged `continued`.
-        alert(eventId = 7UL, continued = true)
-        assertEquals(NoiseKind.CONTINUE, sink.noise.last().first)
+        // The model shows the running event; raising it is the core's call (a start), not the model's.
+        alert(eventId = 7UL, continued = true, started = false)
+        assertTrue("no start seen, nothing raised", sink.noise.isEmpty())
         assertTrue("event active", model.state.value.noiseAlertActive)
         assertNotNull(model.state.value.noiseSinceWallMs)
     }

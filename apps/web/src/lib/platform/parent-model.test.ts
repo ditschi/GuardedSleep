@@ -85,6 +85,15 @@ function noiseEnded(lastLoudMs: number, endedMs: number, eventId = 1): LinkEvent
   };
 }
 
+/** A real report opens its event with a start unless it continues one that was already announced. */
+function needsStart(
+  e: { probe: boolean; continued: boolean; event_id: number },
+  seen: Set<number>,
+) {
+  if (e.probe) return false;
+  return !e.continued || !seen.has(e.event_id);
+}
+
 function setup(threshold = 0.12) {
   const sink = new Sink();
   const effects = new Effects();
@@ -98,7 +107,18 @@ function setup(threshold = 0.12) {
     }
   };
   const connect = (): void => model.onStatus(status("connected"), time.elapsedMs());
-  const event = (e: LinkEvent): void => model.onEvent(e, time.elapsedMs());
+  const startedIds = new Set<number>();
+  const event = (e: LinkEvent): void => {
+    // The core announces every alert event with a start before its first report.
+    if (e.type === "noise_alert" && needsStart(e, startedIds)) {
+      startedIds.add(e.event_id);
+      model.onEvent(
+        { type: "noise_alert_started", event_id: e.event_id, soft: false, test: false },
+        time.elapsedMs(),
+      );
+    }
+    model.onEvent(e, time.elapsedMs());
+  };
   return {
     time,
     sink,
@@ -353,11 +373,11 @@ describe("events", () => {
       expect(t.sink.noise.at(-1)?.[0]).toBe("continue");
     });
 
-    it("a restarted model continues the core's running event", () => {
+    it("a restarted model shows the core's running event but raises nothing without a start", () => {
       const fresh = setup();
       fresh.connect();
-      fresh.event(noiseAlert({ continued: true, eventId: 7 }));
-      expect(fresh.sink.noise).toEqual([["continue", false]]);
+      fresh.model.onEvent(noiseAlert({ continued: true, eventId: 7 }), fresh.time.elapsedMs());
+      expect(fresh.sink.noise).toEqual([]);
       expect(fresh.state.noiseAlertActive).toBe(true);
     });
 
@@ -724,7 +744,8 @@ describe("the core decides when an alert is raised", () => {
     const t = setup();
     t.connect();
     t.event(pauseStarted);
-    t.event(noiseAlert({ eventId: 5 }));
+    // Straight to the model: the core sends no start during a pause.
+    t.model.onEvent(noiseAlert({ eventId: 5 }), t.time.elapsedMs());
     expect(t.sink.noise).toEqual([]);
   });
 

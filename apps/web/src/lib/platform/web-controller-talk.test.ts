@@ -108,6 +108,11 @@ describe("WebController: talk-back, parent", () => {
     t.core.script = (input) =>
       input.type === "tick"
         ? [
+            // The core announces the alert before its first report.
+            {
+              type: "emit",
+              event: { type: "noise_alert_started", event_id: 1, soft: false, test: false },
+            },
             {
               type: "emit",
               event: {

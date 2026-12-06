@@ -61,6 +61,7 @@ class AlertWakeLockTest {
         // spec: parent-alerts/wake-lock-released-at-the-alert-end
         val clock = FakeClock()
         val model = ParentModel(clock, controller, RecordingEffects()) { 0.12 }
+        model.onEvent(LinkEvent.NoiseAlertStarted(1UL, false, false), clock.now)
         model.onEvent(LinkEvent.NoiseAlert(0.4, false, 1UL, false), clock.now)
         idle()
         assertTrue("held during the alert", held())
