@@ -209,7 +209,8 @@ fi
 cp "$APK" "$FD/repo/${APP_ID}_${CODE}.apk"
 
 # --- dev icon (design §10): the APK holds only an adaptive XML icon, which fdroid cannot index, so
-# the listing icon is the logo rendered here. -density 456 makes the 24 px SVG viewBox crisp at 512.
+# the listing icon is the logo rendered here. -density 456 rasterises the 108 px viewBox at 684 px, so
+# the downscale to 512 stays crisp.
 "${SVG_TO_PNG[@]}" -background none -density 456 "$ICON" -resize 512x512 "$META/icon.png"
 [[ "$("${IDENTIFY[@]}" -format '%wx%h' "$META/icon.png")" == "512x512" ]] ||
 	die "the rendered icon is not 512 x 512 pixels"
