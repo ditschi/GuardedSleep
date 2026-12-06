@@ -4,14 +4,172 @@
       <p class="eyebrow">Privacy baby monitor · open source · Android and web</p>
       <h1 id="h1">Silence should mean <em>quiet.</em></h1>
       <p class="defn">A baby monitor that tells you when it stops listening.</p>
-      <p class="lead">An Android app and a web client that turn the devices you already own into a baby monitor. If the link between them breaks, the parent device raises an alarm. No call held to your ear, no new gadget to buy.</p>
+      <p class="lead">
+        An Android app and a web client that turn the devices you already own into a baby monitor.
+        If the link between them breaks, the parent device raises an alarm. No call held to your
+        ear, no new gadget to buy.
+      </p>
       <div class="cta">
         <a class="btn primary" href="#how">Watch what a lost link does</a>
         <a class="btn" href="#get">Try it today</a>
       </div>
-      <p class="cta-dl" {{TESTER}}><a class="btn dl" data-testid="hero-download" href="{{APK_URL}}">Download the dev APK{{EXT}}</a><span>For testers. An unreviewed test build, not a release. Needs an arm64 Android device.</span></p>
-      <p class="cta-more"><a href="{{BASE}}docs/">Read the docs</a><span aria-hidden="true">·</span><a href="{{BASE}}faq/">Read the FAQ</a></p>
-      <ul class="trust" aria-label="Key facts"><li>End-to-end encrypted</li><li>No cloud for media</li><li>No telemetry</li><li>Open source, AGPL-3.0</li></ul>
+      <p class="cta-dl" {{TESTER}}>
+        <a class="btn dl" data-testid="hero-download" href="{{APK_URL}}"
+          >Download the dev APK{{EXT}}</a
+        ><span
+          >For testers. An unreviewed test build, not a release. Needs an arm64 Android
+          device.</span
+        >
+      </p>
+      <p class="cta-more">
+        <a href="{{BASE}}docs/">Read the docs</a><span aria-hidden="true">·</span
+        ><a href="{{BASE}}faq/">Read the FAQ</a>
+      </p>
+      <ul class="trust" aria-label="Key facts">
+        <li>End-to-end encrypted</li>
+        <li>No cloud for media</li>
+        <li>No telemetry</li>
+        <li>Open source, AGPL-3.0</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="privacy" id="privacy" aria-labelledby="priv-h">
+  <div class="wrap">
+    <p class="eyebrow">Privacy by construction</p>
+    <h2 class="nobody" id="priv-h">Nobody listens <em>but you.</em></h2>
+    <p class="lede">
+      No account. No ads. No telemetry. No media in the cloud. Privacy is the reason we build it,
+      and the source is open, so anyone can check.
+    </p>
+    <div class="priv-grid">
+      <div class="meeting">
+        <p>
+          Two devices need a meeting place to find each other, the way two people need somewhere to
+          meet. By default that place is <strong>the GuardedSleep project server</strong>. It only
+          passes along sealed messages.
+        </p>
+        <div class="sees">
+          <div class="card">
+            <span class="k">The server sees</span>
+            <ul>
+              <li>Network addresses, seen while connecting, never written to a log</li>
+              <li>Usage times</li>
+              <li>When a relayed call runs, and how much traffic it carries</li>
+            </ul>
+          </div>
+          <div class="card never">
+            <span class="k">The server never reads</span>
+            <ul>
+              <li>Your baby&rsquo;s sound</li>
+              <li>Message contents</li>
+              <li>Your pairing secret</li>
+            </ul>
+          </div>
+        </div>
+        <p style="margin-top: 18px">
+          It keeps no IP logs: addresses are seen live while it introduces the devices and are never
+          written down. Each device has an off switch for it, and you can run your own server
+          instead. One honest limit: sealed messages have no forward secrecy, so if a pairing secret
+          ever leaked, messages someone had kept could be opened. Never the audio.
+        </p>
+        <p class="faqlink">
+          Questions?
+          <a href="{{BASE}}faq/#q-server">What the project server sees, in plain words</a>.
+        </p>
+        <p class="relay">
+          <strong>If the devices cannot connect directly,</strong> an encrypted relay on the same
+          project server may carry the audio. It still cannot read it.
+        </p>
+      </div>
+      <div class="contract">
+        <h3>What GuardedSleep does with your data</h3>
+        <dl>
+          <div class="row">
+            <dt>Account</dt>
+            <dd><b>None.</b> Pairing is a QR scan in the same room.</dd>
+          </div>
+          <div class="row">
+            <dt>Ads</dt>
+            <dd><b>None.</b></dd>
+          </div>
+          <div class="row">
+            <dt>Telemetry</dt>
+            <dd><b>None.</b><small>No analytics, no crash reports.</small></dd>
+          </div>
+          <div class="row">
+            <dt>Sound</dt>
+            <dd>
+              <b>Never recorded, never stored.</b
+              ><small
+                >No cloud, no third party in the media path. If a direct link fails, an encrypted
+                relay on the project server may carry it, unreadable.</small
+              >
+            </dd>
+          </div>
+          <div class="row">
+            <dt>Encryption</dt>
+            <dd>
+              <b>End-to-end</b> between your two devices.<small
+                >A DTLS-SRTP link, sealed signaling.</small
+              >
+            </dd>
+          </div>
+          <div class="row">
+            <dt>Pairing secret</dt>
+            <dd>
+              <b>Stays on your devices.</b
+              ><small>Hardware-backed key on Android, memory only in the browser.</small>
+            </dd>
+          </div>
+          <div class="row">
+            <dt>Project server</dt>
+            <dd>
+              <b>Optional.</b> No IP logs: addresses are seen while connecting, never written to a
+              log. Switch it off, or run your own.
+            </dd>
+          </div>
+          <div class="row">
+            <dt>This website</dt>
+            <dd>
+              <b>Hosted by GitHub.</b> GitHub Pages serves it and sees your IP address, as any web
+              host does.
+              <a
+                href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement"
+                >GitHub&rsquo;s privacy statement{{EXT}}</a
+              >.
+            </dd>
+          </div>
+          <div class="row">
+            <dt>Licence</dt>
+            <dd>
+              <a href="https://github.com/ditschi/GuardedSleep">AGPL-3.0-or-later{{EXT}}</a>. Read
+              the code.
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+    <div class="proof" id="proof">
+      <div class="item">
+        <span class="big" id="p-cookies">?</span
+        ><span
+          >cookies on this page<em class="nojs" id="p-n1">Open your network tab to check</em></span
+        >
+      </div>
+      <div class="item">
+        <span class="big" id="p-req">?</span
+        ><span
+          >requests to other origins<em class="nojs" id="p-n2"
+            >Open your network tab to check</em
+          ></span
+        >
+      </div>
+      <p id="p-note">
+        This website is tracker-free too: it uses no analytics, no third-party fonts and no CDNs.
+        Open your browser&rsquo;s network tab and check.
+      </p>
     </div>
   </div>
 </section>
@@ -20,11 +178,24 @@
   <div class="wrap">
     <p class="eyebrow">Get it</p>
     <h2 id="get-h">Try it today, <em>on two devices.</em></h2>
-    <p class="lede">There is no release yet. For testers there is a development build, straight from the main branch of the code.</p>
+    <p class="lede">
+      There is no release yet. For testers there is a development build, straight from the main
+      branch of the code.
+    </p>
     <div class="tryit" {{TESTER}}>
       <h3>Download the dev APK</h3>
-      <p class="links"><a class="btn primary" data-testid="try-download" href="{{APK_URL}}">Download guardedsleep-dev.apk{{EXT}}</a></p>
-      <p class="cap" data-testid="download-caption">An unreviewed, debuggable test build from <code>main</code> for testers. It is not a release. It is built for arm64 devices only, and it has its own app id (<code>org.guardedsleep.app.dev</code>), so it installs next to a later release. {{TWO_DEVICES}} Open the link on the device and allow installs from your browser when Android asks.</p>
+      <p class="links">
+        <a class="btn primary" data-testid="try-download" href="{{APK_URL}}"
+          >Download guardedsleep-dev.apk{{EXT}}</a
+        >
+      </p>
+      <p class="cap" data-testid="download-caption">
+        An unreviewed, debuggable test build from <code>main</code> for testers. It is not a
+        release. It is built for arm64 devices only, and it has its own app id
+        (<code>org.guardedsleep.app.dev</code>), so it installs next to a later release.
+        {{TWO_DEVICES}} Open the link on the device and allow installs from your browser when
+        Android asks.
+      </p>
     </div>
     <details class="fdroid" data-testid="fdroid-section">
       <summary>Add the F-Droid repository</summary>
@@ -32,16 +203,34 @@
         <div class="steps">
           <ol>
             <li><b>Install an app store client.</b> Neo Store, F-Droid or Obtainium all work.</li>
-            <li><b>Add the repository.</b> On the device, tap <a class="deep" data-testid="fdroid-link" href="{{REPO_LINK}}">this link to add the repository</a>, or scan the QR code from another screen. The fingerprint is already in the link; it is how your app knows the repository is ours.</li>
-            <li><b>Install &ldquo;GuardedSleep Dev&rdquo;.</b> The client then offers every newer build as an update. In Obtainium, add an app with the source &ldquo;F-Droid Third-Party Repo&rdquo; and the repository address below.</li>
+            <li>
+              <b>Add the repository.</b> On the device, tap
+              <a class="deep" data-testid="fdroid-link" href="{{REPO_LINK}}"
+                >this link to add the repository</a
+              >, or scan the QR code from another screen. The fingerprint is already in the link; it
+              is how your app knows the repository is ours.
+            </li>
+            <li>
+              <b>Install &ldquo;GuardedSleep Dev&rdquo;.</b> The client then offers every newer
+              build as an update. In Obtainium, add an app with the source &ldquo;F-Droid
+              Third-Party Repo&rdquo; and the repository address below.
+            </li>
           </ol>
           <dl class="repo">
-            <dt>Repository address</dt><dd><code data-testid="fdroid-url">{{REPO_URL}}</code></dd>
-            <dt>Fingerprint (SHA-256)</dt><dd><code data-testid="fdroid-fingerprint">{{FINGERPRINT}}</code></dd>
+            <dt>Repository address</dt>
+            <dd><code data-testid="fdroid-url">{{REPO_URL}}</code></dd>
+            <dt>Fingerprint (SHA-256)</dt>
+            <dd><code data-testid="fdroid-fingerprint">{{FINGERPRINT}}</code></dd>
           </dl>
-          <p class="note">A repository for development builds of GuardedSleep, signed by the project and served from this site.</p>
+          <p class="note">
+            A repository for development builds of GuardedSleep, signed by the project and served
+            from this site.
+          </p>
         </div>
-        <figure class="qrfig">{{QR}}<figcaption>Scan to add the repository</figcaption></figure>
+        <figure class="qrfig">
+          {{QR}}
+          <figcaption>Scan to add the repository</figcaption>
+        </figure>
       </div>
     </details>
   </div>

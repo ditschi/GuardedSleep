@@ -265,6 +265,12 @@ footer .legal strong {
     margin-right: -10px;
   }
 }
+/* The menu holds "Get it" as well, and the bar must keep the GitHub icon in view at 390 px. */
+@media (max-width: 480px) {
+  .nav .getit {
+    display: none;
+  }
+}
 @media (max-width: 400px) {
   .brand span {
     font-size: 15px;
