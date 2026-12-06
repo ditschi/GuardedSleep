@@ -6,6 +6,7 @@ mod ambient_fallback;
 mod ambient_scene;
 mod ambient_sequence;
 mod ambient_start;
+mod ambient_steps;
 mod common;
 mod config;
 mod escalation;

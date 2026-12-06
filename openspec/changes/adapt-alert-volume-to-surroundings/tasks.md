@@ -29,9 +29,9 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 
 ## 4. Slice: Adapted start reaches full volume sooner, Tone repeats at the step level (core, simulation)
 
-- [ ] 4.1 Red: simulation with the sibling's step timer: start step 2 gives step 3 at 20 s and full volume at 40 s; from the minimum step full volume at 80 s (inside the 90 s bound); the warning tone repeats at each step with no `measure_ambient`. Markers `adapted-start-reaches-full-volume-sooner`, `tone-repeats-at-the-step-level`.
-- [ ] 4.2 Green: the start step enters the sibling's step schedule as its initial index; the 90 s bound and the tone repeat stay in that schedule.
-- [ ] 4.3 Commit with the test green
+- [x] 4.1 Red: simulation with the sibling's step timer: start step 2 gives step 3 at 20 s and full volume at 40 s; from the minimum step full volume at 80 s (inside the 90 s bound); the warning tone repeats at each step with no `measure_ambient`. Markers `adapted-start-reaches-full-volume-sooner`, `tone-repeats-at-the-step-level`.
+- [x] 4.2 Green: the start step enters the sibling's step schedule as its initial index; the 90 s bound and the tone repeat stay in that schedule.
+- [x] 4.3 Commit with the test green
 
 ## 5. Slice: One request per event, Sixty seconds between requests, Replayed noise message, Soft start never measures (core, simulation)
 
