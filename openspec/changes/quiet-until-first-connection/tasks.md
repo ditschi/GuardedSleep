@@ -31,7 +31,7 @@ Scenarios: `link-supervision/baby-device-not-started`, `link-supervision/keep-tr
   - After a first connection, the levels are unchanged.
   - The existing level tests stay green.
   - Verify: the planner confirms the failures.
-- [ ] 1.2 Green: the `connected_since_start` config input, `connected_once`, the chain with `next_chain_at_ms` and `LinkCommand::KeepTrying`, the events `ChainTone(Soft|Urgent)`, `ChainPrompt` and `ConnectedChime`, and `LinkAction::PersistConnected` (design §1 to §3), through `ffi`/`wasm`, then `just api-snapshot`. Verify: 1.1 green; `just api-check`; the log canary passes.
+- [x] 1.2 Green: the `connected_since_start` config input, `connected_once`, the chain with `next_chain_at_ms` and `LinkCommand::KeepTrying`, the events `ChainTone(Soft|Urgent)`, `ChainPrompt` and `ConnectedChime`, and `LinkAction::PersistConnected` (design §1 to §3), through `ffi`/`wasm`, then `just api-snapshot`. Verify: 1.1 green; `just api-check`; the log canary passes.
 - [ ] 1.3 Commit with the tests green.
 
 ## 1b. Slice: the three tone recipes (core)
@@ -42,7 +42,7 @@ Scenarios: `connection-status/positive-tone-on-connection` (recipe part), `conne
   - The urgent recipe differs from the soft recipe (pitch contour and rhythm) and from the level 3 alarm recipe, and meets the loudness floor.
   - The positive recipe has exactly 3 notes with rising frequencies, a total duration under 1 s and a peak amplitude of 50 % of the soft recipe within a stated tolerance.
   - Verify: the planner confirms the failures.
-- [ ] 1b.2 Green: the two recipes and their resolution, through `ffi`/`wasm`, then `just api-snapshot`. Verify: 1b.1 green; `just api-check`.
+- [x] 1b.2 Green: the two recipes and their resolution, through `ffi`/`wasm`, then `just api-snapshot`. Verify: 1b.1 green; `just api-check`.
 - [ ] 1b.3 Commit with the tests green.
 
 ## 2. Slice: survives a restart (platform)

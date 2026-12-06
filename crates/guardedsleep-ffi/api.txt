@@ -115,6 +115,7 @@ pub fn guardedsleep_ffi::alarm_tone_demo(alloc::string::String, guardedsleep_cor
 pub fn guardedsleep_ffi::alarm_tones() -> alloc::vec::Vec<guardedsleep_core::alarm_tone::AlarmTone>
 pub fn guardedsleep_ffi::build_invite(alloc::vec::Vec<u8>, alloc::vec::Vec<guardedsleep_core::invite::InviteMailbox>, u64, bool) -> core::result::Result<alloc::string::String, guardedsleep_ffi::InviteError>
 pub fn guardedsleep_ffi::conformance_eval(alloc::string::String) -> alloc::string::String
+pub fn guardedsleep_ffi::connected_chime() -> alloc::vec::Vec<guardedsleep_core::alarm_tone::model::ToneSegment>
 pub fn guardedsleep_ffi::default_link_config(guardedsleep_core::protocol::Role, alloc::string::String, alloc::vec::Vec<u8>) -> guardedsleep_core::link::LinkConfig
 pub fn guardedsleep_ffi::default_session_config(guardedsleep_core::protocol::Role, alloc::string::String, core::option::Option<alloc::string::String>) -> guardedsleep_core::session::SessionConfig
 pub fn guardedsleep_ffi::derive_room_id(alloc::vec::Vec<u8>) -> alloc::string::String
@@ -124,3 +125,4 @@ pub fn guardedsleep_ffi::message_keys() -> alloc::vec::Vec<alloc::string::String
 pub fn guardedsleep_ffi::min_noise_threshold() -> f64
 pub fn guardedsleep_ffi::parse_invite(alloc::string::String, u64, bool) -> core::result::Result<guardedsleep_ffi::ParsedInvite, guardedsleep_ffi::InviteError>
 pub fn guardedsleep_ffi::resolve_alarm_tone(alloc::string::String) -> guardedsleep_core::alarm_tone::AlarmTone
+pub fn guardedsleep_ffi::urgent_tone() -> alloc::vec::Vec<guardedsleep_core::alarm_tone::model::ToneSegment>

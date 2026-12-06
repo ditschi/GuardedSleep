@@ -141,6 +141,20 @@ pub fn alarm_tones() -> Result<String, JsError> {
         .map_err(|_| JsError::new("not_our_code"))
 }
 
+/// JSON array (`ToneSegment[]`) of the urgent tone of the not-connected chain (fixed).
+#[wasm_bindgen(js_name = urgentTone)]
+pub fn urgent_tone() -> Result<String, JsError> {
+    serde_json::to_string(&guardedsleep_core::alarm_tone::urgent_tone())
+        .map_err(|_| JsError::new("not_our_code"))
+}
+
+/// JSON array (`ToneSegment[]`) of the positive tone on connection.
+#[wasm_bindgen(js_name = connectedChime)]
+pub fn connected_chime() -> Result<String, JsError> {
+    serde_json::to_string(&guardedsleep_core::alarm_tone::connected_chime())
+        .map_err(|_| JsError::new("not_our_code"))
+}
+
 /// JSON of the `AlarmTone` for a stored id; an unknown, empty or overlong value gives `classic`.
 /// Throws `not_our_code` if serialization fails (it cannot for these types).
 #[wasm_bindgen(js_name = resolveAlarmTone)]

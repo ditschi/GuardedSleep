@@ -228,6 +228,18 @@ pub fn alarm_tones() -> Vec<guardedsleep_core::alarm_tone::AlarmTone> {
     guardedsleep_core::alarm_tone::alarm_tones()
 }
 
+/// The urgent tone of the not-connected chain (fixed; the tone pair does not change it).
+#[uniffi::export]
+pub fn urgent_tone() -> Vec<guardedsleep_core::alarm_tone::ToneSegment> {
+    guardedsleep_core::alarm_tone::urgent_tone()
+}
+
+/// The positive tone on connection: 3 rising notes, quieter than the soft tone.
+#[uniffi::export]
+pub fn connected_chime() -> Vec<guardedsleep_core::alarm_tone::ToneSegment> {
+    guardedsleep_core::alarm_tone::connected_chime()
+}
+
 /// The tone for a stored id; an unknown, empty or overlong value gives `classic` (never silent).
 #[uniffi::export]
 pub fn resolve_alarm_tone(id: String) -> guardedsleep_core::alarm_tone::AlarmTone {

@@ -1,8 +1,9 @@
 //! The two fixed tones of the not-connected chain: the urgent tone at 5 minutes and the positive
 //! tone on connection (change `quiet-until-first-connection`, slice 1b).
 
-use crate::alarm_tone::recipes::{connected_chime, urgent_tone};
-use crate::alarm_tone::{ToneSegment, alarm_tones, resolve_alarm_tone};
+use crate::alarm_tone::{
+    ToneSegment, alarm_tones, connected_chime, resolve_alarm_tone, urgent_tone,
+};
 
 fn peak(segments: &[ToneSegment]) -> f64 {
     segments.iter().map(ToneSegment::peak).fold(0.0, f64::max)
