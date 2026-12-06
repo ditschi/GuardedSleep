@@ -235,6 +235,16 @@ describe("the soft alert setting", () => {
 });
 
 describe("the risky chip dismiss (`risky-chip-warn-dismiss`)", () => {
+  // A paired parent on a risky setting who dismissed the chip.
+  async function dismissedRiskyChip() {
+    const t = setup();
+    await pairedParent(t);
+    t.controller.switchSessionAlertSetting(VIBRATE_ONLY);
+    t.controller.dismissRiskyChip();
+    expect(get(t.controller.parent).riskyChipDismissed).toBe(true);
+    return t;
+  }
+
   // spec: parent-alerts/dismiss-hides-the-chip-for-the-session
   it("hides the chip for the run and keeps the setting", async () => {
     const t = setup();
@@ -248,22 +258,14 @@ describe("the risky chip dismiss (`risky-chip-warn-dismiss`)", () => {
 
   // spec: parent-alerts/chip-returns-at-the-next-start
   it("shows the chip again after stop and start", async () => {
-    const t = setup();
-    await pairedParent(t);
-    t.controller.switchSessionAlertSetting(VIBRATE_ONLY);
-    t.controller.dismissRiskyChip();
-    expect(get(t.controller.parent).riskyChipDismissed).toBe(true);
+    const t = await dismissedRiskyChip();
     await restartMonitoring(t);
     expect(get(t.controller.parent).riskyChipDismissed).toBe(false);
   });
 
   // spec: parent-alerts/chip-returns-after-a-switch-back-to-a-risky-setting
   it("shows the chip again after a switch away and back to a risky setting", async () => {
-    const t = setup();
-    await pairedParent(t);
-    t.controller.switchSessionAlertSetting(VIBRATE_ONLY);
-    t.controller.dismissRiskyChip();
-    expect(get(t.controller.parent).riskyChipDismissed).toBe(true);
+    const t = await dismissedRiskyChip();
     t.controller.switchSessionAlertSetting(t.controller.alertPreset("sound_and_vibration"));
     t.controller.switchSessionAlertSetting(VIBRATE_ONLY);
     expect(get(t.controller.parent).riskyChipDismissed).toBe(false);
