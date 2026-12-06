@@ -9,6 +9,7 @@ mod ambient_scene;
 mod ambient_sequence;
 mod ambient_start;
 mod ambient_steps;
+mod ambient_test_alert;
 mod common;
 mod config;
 mod escalation;

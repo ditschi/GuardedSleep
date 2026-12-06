@@ -35,6 +35,53 @@ impl Scene {
         }
     }
 
+    /// A parent with the adaptation off (the default) and the microphone allowed.
+    pub(super) fn plain() -> Scene {
+        let mut l = parent();
+        l.handle(0, LinkInput::SetMicrophoneAllowed { allowed: true });
+        Scene {
+            l,
+            log: Vec::new(),
+            now: 0,
+            next_loud: None,
+        }
+    }
+
+    /// The local user asks for a test alert; the baby's answer comes with [`Scene::probe_alert`].
+    pub(super) fn request_test(&mut self, t: u64) {
+        self.run_to(t);
+        self.input(LinkInput::RequestProbe);
+    }
+
+    /// The test alert of the baby reaches the parent at `t` (digital, no loud reports follow).
+    pub(super) fn probe_alert(&mut self, t: u64) {
+        self.run_to(t);
+        let mut out = Vec::new();
+        clocked(&mut self.l, at(t)).on_peer_message(alert_message(at(t), true), &mut out);
+        self.log.extend(out.into_iter().map(|a| (t, a)));
+        self.tick(t);
+    }
+
+    /// The platform's answer to a measurement request.
+    pub(super) fn answer(&mut self, t: u64, frames: Vec<f64>) {
+        self.run_to(t);
+        self.input(LinkInput::AmbientFrames { values: frames });
+        self.tick(t);
+    }
+
+    /// The start volumes the test alert named, in order.
+    pub(super) fn tested(&self) -> Vec<StartVolumeWord> {
+        self.log
+            .iter()
+            .filter_map(|(_, a)| match a {
+                LinkAction::Emit {
+                    event: LinkEvent::StartVolumeTested { word, .. },
+                } => Some(*word),
+                _ => None,
+            })
+            .collect()
+    }
+
     /// The same parent, but built from an already started link.
     pub(super) fn with_link(mut l: Link) -> Scene {
         l.handle(0, LinkInput::SetAdaptStartVolume { enabled: true });
