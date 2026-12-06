@@ -35,6 +35,18 @@ impl Scene {
         }
     }
 
+    /// The same parent, but built from an already started link.
+    pub(super) fn with_link(mut l: Link) -> Scene {
+        l.handle(0, LinkInput::SetAdaptStartVolume { enabled: true });
+        l.handle(0, LinkInput::SetMicrophoneAllowed { allowed: true });
+        Scene {
+            l,
+            log: Vec::new(),
+            now: 0,
+            next_loud: None,
+        }
+    }
+
     pub(super) fn input(&mut self, input: LinkInput) {
         let now = self.now;
         let acts = self.l.handle(now, input);
@@ -60,7 +72,22 @@ impl Scene {
         self.log.extend(out.into_iter().map(|a| (t, a)));
     }
 
+    /// The baby reports loud in its heartbeat every 5 s from `from` to `to`, both included (this
+    /// is what ends a pause by breakthrough).
+    pub(super) fn loud_heartbeats(&mut self, from: u64, to: u64) {
+        for t in (from..=to).step_by(LOUD_EVERY_MS as usize) {
+            self.run_to(t);
+            let mut out = Vec::new();
+            clocked(&mut self.l, at(t))
+                .on_peer_message(loud_heartbeat_message(at(t), false), &mut out);
+            self.log.extend(out.into_iter().map(|a| (t, a)));
+            self.tick(t);
+        }
+    }
+
     fn tick(&mut self, t: u64) {
+        // The link is verified: every tick is a sign of life.
+        self.l.outage.last_alive = Some(t);
         let acts = self.l.handle(t, LinkInput::Tick);
         self.log.extend(acts.into_iter().map(|a| (t, a)));
     }

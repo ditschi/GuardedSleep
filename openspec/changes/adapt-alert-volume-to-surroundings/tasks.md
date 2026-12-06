@@ -35,9 +35,9 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 
 ## 5. Slice: One request per event, Sixty seconds between requests, Replayed noise message, Soft start never measures (core, simulation)
 
-- [ ] 5.1 Red: core and simulation tests: a second noise message of the same event emits no second `measure_ambient`; a new event at 59 s emits none, at 60 s one (a test alert counts); a captured noise message resent in the run (replay state of `signaling-mailboxes` "Replay state per run") starts no event and emits no request, as a negative vector in `crates/guardedsleep-core/tests/vectors`; soft re-arm, breakthrough and a pause ending with noise start at the minimum step with no request. Markers `one-request-per-event`, `sixty-seconds-between-requests`, `replayed-noise-message-failure`, `soft-start-never-measures`. Depends on the sibling's soft phases.
-- [ ] 5.2 Green: per-event flag and a 60 s limiter in the core (boundaries 59 999 / 60 000 ms); soft starts bypass the request.
-- [ ] 5.3 Commit with the test green
+- [x] 5.1 Red: core and simulation tests: a second noise message of the same event emits no second `measure_ambient`; a new event at 59 s emits none, at 60 s one (a test alert counts); a captured noise message resent in the run (replay state of `signaling-mailboxes` "Replay state per run") starts no event and emits no request, as a negative vector in `crates/guardedsleep-core/tests/vectors`; soft re-arm, breakthrough and a pause ending with noise start at the minimum step with no request. Markers `one-request-per-event`, `sixty-seconds-between-requests`, `replayed-noise-message-failure`, `soft-start-never-measures`. Depends on the sibling's soft phases.
+- [x] 5.2 Green: per-event flag and a 60 s limiter in the core (boundaries 59 999 / 60 000 ms); soft starts bypass the request.
+- [x] 5.3 Commit with the test green
 
 ## 6. Slice: Level never leaves the device, Level is dropped with the event, Acknowledgement not delayed by the measurement (core, simulation)
 
@@ -59,7 +59,7 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 
 ## 9. Slice: Test alert names the start volume (Android: Test shows the start volume, Test shows capture not working, Test with the setting off, Band cleared with the sheet)
 
-- [ ] 9.1 Red: acceptance DSL test: with the setting on and an ambient level of 0.08 the test sheet says "loud"; with all frames 1e-7 it says the microphone is not working, not "quiet"; with the setting off it says the start volume is fixed; closing or rotating the sheet leaves the band in no saved state (not in `rememberSaveable`). Markers `test-shows-the-start-volume`, `test-shows-capture-not-working-failure`, `test-with-the-setting-off`, `band-cleared-with-the-sheet`.
+- [ ] 9.1 Red: acceptance DSL test: with the setting on and an ambient level of 0.08 the test sheet says "loud"; with all frames 1e-7 it says the microphone is not working, not "quiet"; with the setting off it says the start volume is fixed; closing or rotating the sheet leaves the band in no saved state (not in `rememberSaveable`). Markers `test-shows-the-start-volume`, `test-shows-capture-not-working-failure`, `test-with-the-setting-off`, `band-cleared-with-the-sheet`. The 60 s limiter for a test alert is not built in the core slice (a test event gets no request there); it is left for this slice.
 - [ ] 9.2 Green: core band name output (and a "not working" result) for the test alert, contract model field cleared when the sheet closes, sheet line, catalogue keys.
 - [ ] 9.3 Commit with the test green
 
