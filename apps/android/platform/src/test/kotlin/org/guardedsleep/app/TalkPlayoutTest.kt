@@ -292,7 +292,12 @@ class TalkPlayoutTest {
         assertTrue(dir.isDirectory)
         val forbidden =
             Regex("""MediaRecorder|AudioRecord\(|startAecDump|RtcEventLog|AudioRecord\.""")
-        val files = dir.walkTopDown().filter { it.extension == "kt" }.toList()
+        // The one reader is the ambient capture of the start-volume measurement (about a second,
+        // at an alert start); `AmbientMeasurerTest` guards what it may reach and keep.
+        val files =
+            dir.walkTopDown()
+                .filter { it.extension == "kt" && it.name != "AudioRecordAmbientCapture.kt" }
+                .toList()
         for (f in files) {
             val code =
                 f.readText()

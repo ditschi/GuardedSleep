@@ -883,14 +883,11 @@ interface AppController {
 
     fun requestTestAlert()
 
-    /**
-     * Parent: the setting "Adapt start volume to surroundings". Seam of the setting slice: memory
-     * only for now, off by default.
-     */
-    fun setAdaptStartVolume(enabled: Boolean) = Unit
+    /** Parent: the setting "Adapt start volume to surroundings", off by default. */
+    fun setAdaptStartVolume(enabled: Boolean)
 
     /** Parent: the test alert sheet closed; what it said about the start volume is dropped. */
-    fun closeTestSheet() = Unit
+    fun closeTestSheet()
 
     /**
      * Pauses noise alerts for [minutes]; the core owns the end, the undo window and the
