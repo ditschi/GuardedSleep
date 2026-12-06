@@ -367,6 +367,25 @@ While paused, the monitor SHALL show one banner sentence with a clock time, such
 - **WHEN** the parent taps End in the pause banner
 - **THEN** the pause ends at once and noise alerts are active
 
+### Requirement: Pause is capped at 30 minutes
+
+The core SHALL end a pause no later than 30 minutes after the moment of the input, whether the pause is started, changed or restored after a restart. A longer request or a later stored end time SHALL be shortened to that limit, and no value SHALL overflow the clock.
+
+#### Scenario: An over-long request is capped
+
+- **WHEN** a pause of 24 hours is requested at 1 s
+- **THEN** the pause ends at 30 minutes and 1 s
+
+#### Scenario: A restored end time far in the future is capped
+
+- **WHEN** the stored pause end lies a year after the restart moment
+- **THEN** the restored pause ends 30 minutes after the restart moment
+
+#### Scenario: An extreme value does not overflow
+
+- **WHEN** a pause is started, changed or restored with the largest possible number of milliseconds
+- **THEN** the pause ends 30 minutes after the input and nothing overflows
+
 ### Requirement: Quiet rule after noise during a pause
 
 For a pause started with no running event, the 2-minute quiet rule SHALL apply only after noise occurred during the pause.

@@ -8054,5 +8054,112 @@
       [],
       []
     ]
+  },
+  {
+    "name": "link: a pause that is asked for longer than 30 minutes ends after 30 minutes",
+    "kind": "link",
+    "config": {
+      "role": "parent",
+      "psk_b64url": "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA",
+      "seed": "0707070707070707070707070707070707070707070707070707070707070707",
+      "paired_before": false,
+      "heartbeat_interval_ms": 10000,
+      "alarm_after_ms": 60000,
+      "noise_threshold": 0.2,
+      "noise_hold_ms": 300,
+      "mailboxes": [
+        {
+          "kind": "relay",
+          "url": "wss://relay.test"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "now": 0,
+        "input": {
+          "type": "start",
+          "entropy": 7
+        }
+      },
+      {
+        "now": 1000,
+        "input": {
+          "type": "start_pause",
+          "duration_ms": 86400000,
+          "undo_extended": false
+        }
+      },
+      {
+        "now": 2000,
+        "input": {
+          "type": "change_pause",
+          "duration_ms": 9007199254740991
+        }
+      },
+      {
+        "now": 3000,
+        "input": {
+          "type": "restore_pause",
+          "until_ms": 9007199254740991,
+          "noise_seen": false
+        }
+      }
+    ],
+    "expect": [
+      [
+        {
+          "type": "open_mailbox",
+          "id": 0,
+          "kind": "relay",
+          "url": "wss://relay.test"
+        },
+        {
+          "type": "emit",
+          "event": {
+            "type": "status",
+            "status": {
+              "state": "connecting",
+              "level": 0,
+              "key": null,
+              "cause": null,
+              "acknowledged_until": null,
+              "last_alive_ms": null,
+              "down_since_ms": 0,
+              "next_level_at_ms": 20000
+            }
+          }
+        }
+      ],
+      [
+        {
+          "type": "emit",
+          "event": {
+            "type": "pause_started",
+            "until_ms": 1801000,
+            "undo_until_ms": 9000
+          }
+        }
+      ],
+      [
+        {
+          "type": "emit",
+          "event": {
+            "type": "pause_changed",
+            "until_ms": 1802000
+          }
+        }
+      ],
+      [
+        {
+          "type": "emit",
+          "event": {
+            "type": "pause_started",
+            "until_ms": 1803000,
+            "undo_until_ms": null
+          }
+        }
+      ]
+    ]
   }
 ]
