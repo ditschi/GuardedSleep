@@ -74,7 +74,13 @@
       "publicTitle": "GuardedSleep अलार्म",
       "fgsMissingTitle": "बैकग्राउंड में निगरानी नहीं हो रही",
       "fgsMissingText": "बैकग्राउंड निगरानी फिर चालू करने के लिए GuardedSleep खोलें।",
-      "actionListen": "सुनें"
+      "actionListen": "सुनें",
+      "notConnectedTitle": "निगरानी बंद है",
+      "notConnectedText": "बच्चे के डिवाइस से कनेक्शन नहीं है।",
+      "promptTitle": "अब भी कनेक्शन नहीं है",
+      "promptText": "बच्चे का डिवाइस अभी जुड़ा नहीं है। कोशिश जारी रखें या निगरानी रोकें?",
+      "actionKeepTrying": "कोशिश जारी रखें",
+      "actionStopMonitoring": "निगरानी रोकें"
     },
     "ui": {
       "common": {

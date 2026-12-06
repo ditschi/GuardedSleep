@@ -74,7 +74,13 @@
       "publicTitle": "Alarme do GuardedSleep",
       "fgsMissingTitle": "Sem monitoramento em segundo plano",
       "fgsMissingText": "Abra o GuardedSleep para reativar o monitoramento em segundo plano.",
-      "actionListen": "Ouvir"
+      "actionListen": "Ouvir",
+      "notConnectedTitle": "Sem monitorização",
+      "notConnectedText": "Sem ligação ao dispositivo do bebé.",
+      "promptTitle": "Ainda sem ligação",
+      "promptText": "O dispositivo do bebé ainda não está ligado. Continuar a tentar ou parar a monitorização?",
+      "actionKeepTrying": "Continuar a tentar",
+      "actionStopMonitoring": "Parar a monitorização"
     },
     "ui": {
       "common": {

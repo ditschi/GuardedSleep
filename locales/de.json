@@ -74,7 +74,13 @@
       "publicTitle": "GuardedSleep-Alarm",
       "fgsMissingTitle": "Keine Überwachung im Hintergrund",
       "fgsMissingText": "Öffnen Sie GuardedSleep, um die Überwachung im Hintergrund wieder einzuschalten.",
-      "actionListen": "Zuhören"
+      "actionListen": "Zuhören",
+      "notConnectedTitle": "Keine Überwachung",
+      "notConnectedText": "Keine Verbindung zum Babygerät.",
+      "promptTitle": "Weiterhin keine Verbindung",
+      "promptText": "Das Babygerät ist noch nicht verbunden. Weiter versuchen oder die Überwachung beenden?",
+      "actionKeepTrying": "Weiter versuchen",
+      "actionStopMonitoring": "Überwachung beenden"
     },
     "ui": {
       "common": {

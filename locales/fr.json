@@ -74,7 +74,13 @@
       "publicTitle": "Alarme GuardedSleep",
       "fgsMissingTitle": "Pas de surveillance en arrière-plan",
       "fgsMissingText": "Ouvrez GuardedSleep pour réactiver la surveillance en arrière-plan.",
-      "actionListen": "Écouter"
+      "actionListen": "Écouter",
+      "notConnectedTitle": "Pas de surveillance",
+      "notConnectedText": "Pas de connexion avec l'appareil du bébé.",
+      "promptTitle": "Toujours pas de connexion",
+      "promptText": "L'appareil du bébé n'est pas encore connecté. Continuer d'essayer ou arrêter la surveillance ?",
+      "actionKeepTrying": "Continuer d'essayer",
+      "actionStopMonitoring": "Arrêter la surveillance"
     },
     "ui": {
       "common": {

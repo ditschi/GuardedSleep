@@ -74,7 +74,13 @@
       "publicTitle": "GuardedSleep-larm",
       "fgsMissingTitle": "Övervakar inte i bakgrunden",
       "fgsMissingText": "Öppna GuardedSleep för att slå på bakgrundsövervakningen igen.",
-      "actionListen": "Lyssna"
+      "actionListen": "Lyssna",
+      "notConnectedTitle": "Ingen övervakning",
+      "notConnectedText": "Ingen anslutning till babyenheten.",
+      "promptTitle": "Fortfarande ingen anslutning",
+      "promptText": "Babyenheten är inte ansluten än. Fortsätta försöka eller avsluta övervakningen?",
+      "actionKeepTrying": "Fortsätt försöka",
+      "actionStopMonitoring": "Avsluta övervakningen"
     },
     "ui": {
       "common": {

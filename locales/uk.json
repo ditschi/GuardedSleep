@@ -74,7 +74,13 @@
       "publicTitle": "Сигнал GuardedSleep",
       "fgsMissingTitle": "Немає нагляду у фоні",
       "fgsMissingText": "Відкрийте GuardedSleep, щоб знову увімкнути нагляд у фоні.",
-      "actionListen": "Слухати"
+      "actionListen": "Слухати",
+      "notConnectedTitle": "Спостереження не ведеться",
+      "notConnectedText": "Немає зʼєднання з пристроєм дитини.",
+      "promptTitle": "Зʼєднання досі немає",
+      "promptText": "Пристрій дитини ще не підключено. Продовжувати спроби чи зупинити спостереження?",
+      "actionKeepTrying": "Пробувати далі",
+      "actionStopMonitoring": "Зупинити спостереження"
     },
     "ui": {
       "common": {

@@ -74,7 +74,13 @@
       "publicTitle": "Alarmă GuardedSleep",
       "fgsMissingTitle": "Nu se monitorizează în fundal",
       "fgsMissingText": "Deschide GuardedSleep pentru a reactiva monitorizarea în fundal.",
-      "actionListen": "Ascultă"
+      "actionListen": "Ascultă",
+      "notConnectedTitle": "Nu se monitorizează",
+      "notConnectedText": "Nicio conexiune cu dispozitivul bebelușului.",
+      "promptTitle": "Încă nu există conexiune",
+      "promptText": "Dispozitivul bebelușului nu este încă conectat. Încerci în continuare sau oprești monitorizarea?",
+      "actionKeepTrying": "Continuă să încerci",
+      "actionStopMonitoring": "Oprește monitorizarea"
     },
     "ui": {
       "common": {

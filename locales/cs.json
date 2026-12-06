@@ -74,7 +74,13 @@
       "publicTitle": "Alarm GuardedSleep",
       "fgsMissingTitle": "Sledování na pozadí neběží",
       "fgsMissingText": "Otevřete GuardedSleep a znovu zapněte sledování na pozadí.",
-      "actionListen": "Poslouchat"
+      "actionListen": "Poslouchat",
+      "notConnectedTitle": "Nesleduje se",
+      "notConnectedText": "Žádné spojení s dětským zařízením.",
+      "promptTitle": "Stále žádné spojení",
+      "promptText": "Dětské zařízení ještě není připojeno. Zkoušet dál, nebo ukončit sledování?",
+      "actionKeepTrying": "Zkoušet dál",
+      "actionStopMonitoring": "Ukončit sledování"
     },
     "ui": {
       "common": {

@@ -74,7 +74,13 @@
       "publicTitle": "إنذار GuardedSleep",
       "fgsMissingTitle": "لا مراقبة في الخلفية",
       "fgsMissingText": "افتح GuardedSleep لإعادة تشغيل المراقبة في الخلفية.",
-      "actionListen": "استماع"
+      "actionListen": "استماع",
+      "notConnectedTitle": "المراقبة متوقفة",
+      "notConnectedText": "لا يوجد اتصال بجهاز الطفل.",
+      "promptTitle": "لا يزال لا يوجد اتصال",
+      "promptText": "جهاز الطفل غير متصل بعد. هل تواصل المحاولة أم توقف المراقبة؟",
+      "actionKeepTrying": "واصل المحاولة",
+      "actionStopMonitoring": "إيقاف المراقبة"
     },
     "ui": {
       "common": {

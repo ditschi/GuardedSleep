@@ -74,7 +74,13 @@
       "publicTitle": "GuardedSleep alarmı",
       "fgsMissingTitle": "Arka planda izlenmiyor",
       "fgsMissingText": "Arka planda izlemeyi yeniden açmak için GuardedSleep'i açın.",
-      "actionListen": "Dinle"
+      "actionListen": "Dinle",
+      "notConnectedTitle": "İzleme yapılmıyor",
+      "notConnectedText": "Bebek cihazıyla bağlantı yok.",
+      "promptTitle": "Hâlâ bağlantı yok",
+      "promptText": "Bebek cihazı henüz bağlanmadı. Denemeye devam edilsin mi, yoksa izleme durdurulsun mu?",
+      "actionKeepTrying": "Denemeye devam et",
+      "actionStopMonitoring": "İzlemeyi durdur"
     },
     "ui": {
       "common": {

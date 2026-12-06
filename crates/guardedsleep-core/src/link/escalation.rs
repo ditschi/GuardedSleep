@@ -146,11 +146,20 @@ impl Link {
         } else {
             natural
         };
+        // The quiet chain never reaches level 2, yet the orange state opens the troubleshooter from
+        // level 1 (`quiet-until-first-connection` design §2), so its cause is due from there.
+        let cause_from = if self.chain_running() { 1 } else { 2 };
         LinkStatus {
             state: self.outage_state(),
             level,
             key: None,
-            cause: hint.or_else(|| if level >= 2 { self.cause() } else { None }),
+            cause: hint.or_else(|| {
+                if level >= cause_from {
+                    self.cause()
+                } else {
+                    None
+                }
+            }),
             acknowledged_until: self.outage.ack_until,
             last_alive_ms: self.outage.last_alive,
             down_since_ms: Some(down_since),

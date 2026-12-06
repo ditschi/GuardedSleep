@@ -74,7 +74,13 @@
       "publicTitle": "Allarme GuardedSleep",
       "fgsMissingTitle": "Nessun monitoraggio in background",
       "fgsMissingText": "Apri GuardedSleep per riattivare il monitoraggio in background.",
-      "actionListen": "Ascolta"
+      "actionListen": "Ascolta",
+      "notConnectedTitle": "Nessuna sorveglianza",
+      "notConnectedText": "Nessuna connessione con il dispositivo del bambino.",
+      "promptTitle": "Ancora nessuna connessione",
+      "promptText": "Il dispositivo del bambino non è ancora connesso. Continuare a provare o interrompere la sorveglianza?",
+      "actionKeepTrying": "Continua a provare",
+      "actionStopMonitoring": "Interrompi la sorveglianza"
     },
     "ui": {
       "common": {

@@ -57,7 +57,7 @@ impl Link {
             || self.outage.verified_in_run
     }
 
-    fn chain_running(&self) -> bool {
+    pub(super) fn chain_running(&self) -> bool {
         let quiet = !self.connected_once() && !self.outage.peer_stopped;
         quiet && self.mode == Mode::Running
     }

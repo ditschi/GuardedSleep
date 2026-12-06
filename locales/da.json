@@ -74,7 +74,13 @@
       "publicTitle": "GuardedSleep-alarm",
       "fgsMissingTitle": "Overvåger ikke i baggrunden",
       "fgsMissingText": "Åbn GuardedSleep for at slå overvågning i baggrunden til igen.",
-      "actionListen": "Lyt"
+      "actionListen": "Lyt",
+      "notConnectedTitle": "Ingen overvågning",
+      "notConnectedText": "Ingen forbindelse til babyenheden.",
+      "promptTitle": "Stadig ingen forbindelse",
+      "promptText": "Babyenheden er endnu ikke forbundet. Fortsæt med at prøve eller stop overvågningen?",
+      "actionKeepTrying": "Fortsæt med at prøve",
+      "actionStopMonitoring": "Stop overvågningen"
     },
     "ui": {
       "common": {
