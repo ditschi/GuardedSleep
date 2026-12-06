@@ -39,4 +39,19 @@ while IFS= read -r -d '' f; do
   fi
 done < <(find "$root/apps/android" -path '*/src/main/*' -name '*.kt' -print0)
 
+# Web: the measurer is the single getUserMedia site of the adapt-volume feature, and it neither
+# records nor stores (spec web-client "web-keeps-nothing").
+web="$root/apps/web/src/lib/platform/ambient-measurer.ts"
+if [ -f "$web" ]; then
+  code=$(grep -vE '^\s*(//|\*|/\*)' "$web" || true)
+  if grep -qE 'MediaRecorder|ScriptProcessor|AudioWorklet|localStorage|sessionStorage|indexedDB|caches\.|console\.' <<<"$code"; then
+    fail "apps/web ambient-measurer.ts: a recorder, worklet, storage or log use"
+  fi
+  if [ "$(grep -cE '[.]getUserMedia\(' <<<"$code")" -ne 1 ]; then
+    fail "apps/web ambient-measurer.ts: exactly one getUserMedia call is allowed"
+  fi
+else
+  fail "missing apps/web/src/lib/platform/ambient-measurer.ts"
+fi
+
 exit "$status"

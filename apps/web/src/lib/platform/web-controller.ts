@@ -43,6 +43,8 @@ import { LinkDriver } from "./link-driver";
 import type { MediaEngine } from "./media-engine";
 import { idleWatch, type PageWatch } from "./page-watch";
 import { BabyTalkModel, ParentTalkModel, preemptingAlerts } from "./talk-model";
+import { AdaptStartVolume } from "./adapt-volume";
+import type { AmbientMeasurer } from "./ambient-measurer";
 import { ParentModel } from "./parent-model";
 import { INVITE_VALIDITY_MS, OWN_BATTERY_LOW_PCT, PSK_BYTES } from "./policy";
 import type { SignalingFactory } from "./signaling";
@@ -119,6 +121,11 @@ export interface ControllerDeps {
   allowDevLoopback?: boolean;
   /** Parent: talk-back's microphone permission; absent = talk-back is "not supported" here. */
   talkMic?: TalkMicPort;
+  /**
+   * Parent: the room measurement for the adapted start volume, given the permission check that
+   * never asks. Absent: an alert starts at the fixed level.
+   */
+  ambient?: (permission: () => Promise<MicrophonePermission>) => AmbientMeasurer;
   /**
    * Where the default alert setting and the seen risky warnings are kept on this device
    * (`localStorage`; never the PSK). Absent: they last until the page closes.
@@ -197,6 +204,7 @@ export class WebController implements AppController {
   private readonly page: PageWatch;
   private appState: AppState = defaultAppState();
   private settingsState: SettingsState = defaultSettings();
+  private readonly adaptVolume: AdaptStartVolume;
   private readonly keeper = new PairingKeeper({
     pairingStore: this.pairingStore,
     setApp: (patch) => this.setApp(patch),
@@ -248,6 +256,17 @@ export class WebController implements AppController {
       model: this.talkModel,
       mic: deps.talkMic,
       currentRun: () => this.run,
+    });
+    this.adaptVolume = new AdaptStartVolume({
+      mic: deps.talkMic,
+      set: (patch) => {
+        const { adaptMicDenied, ...settings } = patch;
+        if (adaptMicDenied !== undefined)
+          this.webTalkStore.update((w) => ({ ...w, adaptMicDenied }));
+        if (Object.keys(settings).length > 0) this.updateSettingsState(settings);
+      },
+      driver: () => (this.run?.role === "parent" ? (this.run.driver ?? null) : null),
+      enabled: () => this.settingsState.adaptStartVolume,
     });
     this.talkModel.setBrowserSupported(deps.talkMic?.supported ?? false);
     this.webTalkStore.set({
@@ -613,6 +632,8 @@ export class WebController implements AppController {
     }
   }
 
+  closeTestSheet(): void {}
+
   requestTestAlert(): void {
     const driver = this.run?.driver;
     if (driver && this.parentModel.state.link.phase === "connected") {
@@ -672,6 +693,14 @@ export class WebController implements AppController {
 
   alertSettingRisky(setting: AlertSettingUi): boolean {
     return this.deps.core.alertSettingRisks(settingToCore(setting));
+  }
+
+  setAdaptStartVolume(enabled: boolean): void {
+    void this.adaptVolume.switchTo(enabled);
+  }
+
+  refreshAdaptStartVolume(): void {
+    void this.adaptVolume.refresh();
   }
 
   /** The running session only; the stored default stays as it is. */
@@ -880,6 +909,8 @@ export class WebController implements AppController {
       mailboxAllowed: this.mailboxAllowed,
       deviceStatus,
       applyQuiet: deviceStatus,
+      ambient:
+        role === "parent" ? this.deps.ambient?.(() => this.adaptVolume.permission()) : undefined,
     });
   }
 
@@ -899,6 +930,7 @@ export class WebController implements AppController {
     this.sessionSetting = null;
     this.sendAlertSetting(driver);
     this.sendSoftAlert(driver);
+    this.adaptVolume.send(driver);
   }
 
   /** The soft alert setting of this device; the core decides what the window does. */

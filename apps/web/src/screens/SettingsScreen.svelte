@@ -1,6 +1,7 @@
 <script lang="ts">
   import DefaultAlertSettingPicker from "../lib/ui/DefaultAlertSettingPicker.svelte";
   import SoftAlertSetting from "../lib/ui/SoftAlertSetting.svelte";
+  import AdaptVolumeSetting from "../lib/ui/AdaptVolumeSetting.svelte";
   import { get } from "svelte/store";
   import {
     snapTalkVolume,
@@ -452,6 +453,7 @@
         </span>
       </a>
       <SoftAlertSetting />
+      <AdaptVolumeSetting />
     </div>
   {:else}
     <!-- Before a role is chosen the parent's default alert setting can already be picked. -->

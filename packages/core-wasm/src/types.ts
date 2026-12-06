@@ -113,6 +113,7 @@ export const LINK_EVENT_TYPES = {
   talk_active: true,
   noise_paused: true,
   talk_playback: true,
+  start_volume_tested: true,
 } as const satisfies Record<LinkEvent["type"], true>;
 
 export function isLinkAction(v: unknown): v is LinkAction {

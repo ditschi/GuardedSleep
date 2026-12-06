@@ -879,6 +879,13 @@
         "description": "When a pause ends because the room was quiet, the next noise alert starts gently for a while: screen and vibration first, tone and audio only if the noise goes on. Switch it off to be alerted in full at once.",
         "switch": "Gentle alert after a pause",
         "window": "Gentle alert lasts"
+      },
+      "adaptVolume": {
+        "description": "When an alert starts, listen to the room for one second and start quieter in a quiet room and louder in a noisy one. The sound is never recorded or kept.",
+        "switch": "Adapt alert volume to the room",
+        "disclosure": "Your browser asks once for the microphone and remembers your answer for this site. This page uses it only for that one second while an alert starts.",
+        "revokeHelp": "To take the permission back, open the site settings of your browser (the icon next to the address) and set Microphone to Block.",
+        "deniedHelp": "The microphone is blocked. To allow it, open the site settings of your browser (the icon next to the address), set Microphone to Allow, and switch this on again."
       }
     }
   },

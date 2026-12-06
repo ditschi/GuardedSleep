@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createAmbientMeasurer } from "./ambient-measurer";
 import { createSoundGate } from "./audio";
@@ -97,7 +98,10 @@ describe("web parent ambient measurer", () => {
 
   // spec: web-client/web-keeps-nothing
   it("has no recorder, worklet or storage in its source", () => {
-    const src = readFileSync(new URL("./ambient-measurer.ts", import.meta.url), "utf8");
+    const src = readFileSync(
+      resolve(process.cwd(), "src/lib/platform/ambient-measurer.ts"),
+      "utf8",
+    );
     for (const banned of [
       "MediaRecorder",
       "ScriptProcessor",

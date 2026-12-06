@@ -65,10 +65,10 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 
 ## 10. Slice: The web parent (Web parent measures, Web keeps nothing, Web permission refused, Permission asked at the switch, Refusal is final, Grant is disclosed)
 
-- [ ] 10.1 Red: Vitest on the browser link driver with a fake stream (tracks stopped, processing flags off, no MediaRecorder or ScriptProcessor, no retained buffer, no storage write of a level, frames to the core) and a Playwright test with a fake media device for the prompt at the switch, none at an alert, none after a refusal, the disclosure text, and a strict content security policy check. Markers `web-client/web-parent-measures`, `web-keeps-nothing`, `web-permission-refused-failure`, `permission-asked-at-the-switch`, `refusal-is-final`, `grant-is-disclosed`.
-- [ ] 10.2 Green: measurer in `apps/web/src/lib/platform/`, setting and disclosure in the web settings, store mirroring the contract; memory-only for any state (no storage of the setting's permission result); strict CSP without third-party scripts.
-- [ ] 10.3 Name "web parent microphone grant" as an asset in the threat model (`docs/technical/analysis.md`) with its revoke path.
-- [ ] 10.4 Commit with the test green
+- [x] 10.1 Red: Vitest on the browser link driver with a fake stream (tracks stopped, processing flags off, no MediaRecorder or ScriptProcessor, no retained buffer, no storage write of a level, frames to the core) and a Playwright test with a fake media device for the prompt at the switch, none at an alert, none after a refusal, the disclosure text, and a strict content security policy check. Markers `web-client/web-parent-measures`, `web-keeps-nothing`, `web-permission-refused-failure`, `permission-asked-at-the-switch`, `refusal-is-final`, `grant-is-disclosed`.
+- [x] 10.2 Green: measurer in `apps/web/src/lib/platform/`, setting and disclosure in the web settings, store mirroring the contract; memory-only for any state (no storage of the setting's permission result); strict CSP without third-party scripts.
+- [x] 10.3 Name "web parent microphone grant" as an asset in the threat model (`docs/technical/analysis.md`) with its revoke path.
+- [x] 10.4 Commit with the test green
 
 ## 11. Hardware, gate and release checklist
 
