@@ -1,5 +1,0 @@
----
-title: idea/personas
----
-
-Placeholder.
