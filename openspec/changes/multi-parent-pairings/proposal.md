@@ -2,28 +2,21 @@
 
 ## Why
 
-Owner request (2026-11-11), following `alternate-roles-and-apk-size`:
+Owner request (2026-11-11): parents alternate nights and both want to monitor at the same time when both are at home, so one baby unit serves two parent units. Re-based on `main` and shrunk by the owner on 2026-12-06: named connections, saved lists and their screens now belong to `manage-saved-connections` and `baby-hub-five-parents`; this change keeps the core of multi-parent monitoring.
 
-- Parents alternate nights, and both want to monitor at the same time when both are at home: **one baby unit, two parent units**.
-- One phone, many situations: an old phone as the fixed baby unit at home, the partner's phone as baby unit when travelling. Switching between saved connections should be one tap, and each connection should have a name the user chooses instead of the peer's device name.
-
-Multi-parent is `DEFERRED` (Phase 2) only for alpha scope; no technical rejection is recorded (ADR-018, ADR-009, `migrate-pairing`). The owner moves it into this change with a cap of **2 parent units** per baby unit (owner, 2026-11-11). This changes a prior decision and the security model of the baby unit (several trusted parents), so the Critical Review Gate applies.
+Today (built) is 1 baby unit plus 1 parent unit. Multi-parent changes a prior decision (ADR-018 deferred it) and the baby unit's security model (several trusted parents), so the Critical Review Gate applies; the review is in design.md section 9.
 
 ## What Changes
 
-- **One pairing per parent device.** A baby unit keeps up to 2 saved parent pairings; each is an ordinary 1 baby + 1 parent pairing with its own PSK, room, pin and invite. The pairing protocol, the crypto and the relay stay unchanged (`SIGNALING_MAX_PARENTS` stays 1). Removing a parent device is forgetting its pairing; nobody else re-pairs.
-- **Baby hub in the core.** A new sans-IO core type owns the baby's links (at most 2) and the rules between them, so no cross-link safety logic lives in a platform:
-  - **Join window:** for 2 minutes after monitoring starts (and 2 minutes after the first parent verifies, whichever is later) every saved pairing waits for its parent. After the window, links whose parent has not joined close their mailboxes.
-  - **Grace period:** when a joined parent drops while another parent is still connected, its link keeps recovering for 5 minutes, then closes. A deliberate stop closes it at once.
-  - **Last parent never dropped:** while no other parent is connected, the baby keeps every link of this session retrying, as today.
-  - **Rejoin:** an adult on the unlocked baby unit, or a connected parent, can reopen the join window for 2 minutes.
-- **Microphone per parent.** The audio of each parent link is enabled separately; the core's rule "audio only for a verified attempt, only on demand" holds per link. Listening, snooze, escalation and alarms stay per parent.
-- **Shared noise acknowledgment.** When one parent acknowledges a noise alert, the baby tells the other parent, which stops ringing and shows "Acknowledged on the other parent device". Connection alarms are never shared.
-- **Other parent status.** The parent screen shows whether the other parent device is connected; the baby's touch-wake status names how many parents are connected.
-- **Named connections and saved lists.** Every saved pairing has a local name (default: the peer's device name), kept only on the device, encrypted with the pairing. Parent role: up to 2 saved baby pairings with a default and a per-session choice; the list appears only when there is more than one.
-- Out of scope (stay `DEFERRED` or `IDEA`): more than 2 parents, join requests without a QR scan, the F-1a "you are now primary" failover message, a web baby unit with two parents (the web client stays one pairing; as parent it shows the shared acknowledgment and other-parent status through the core).
-
-Persona impact: the two-parent household gets simultaneous monitoring and one-tap switching; single-parent use is unchanged (one saved pairing shows today's screens).
+- **One pairing per parent device.** Each is an ordinary pairing with its own PSK, room, pin and invite; protocol, crypto and relay stay unchanged (`SIGNALING_MAX_PARENTS` stays 1).
+- **Baby hub in the core.** A sans-IO `BabyHub` owns the baby's parent links (at most 2 connected) and the rules between them: join window, grace period, last parent never dropped, release without stop notice plus a probe for links trusted in this session, `reopen_join`, resume after process death.
+- **Shared noise gate and alert log** with per-session event ids and missed events for a rejoining parent.
+- **One microphone, one track per link**; audio enabled per link.
+- **Shared noise acknowledgment** (`noise_ack` to `noise_acked_elsewhere`), never for connection alarms, tests or Pause.
+- **Other-parent line** on the parent, parent count on the baby's touch-wake; typed `needs_pair_again`.
+- Protocol v3 additive messages with vectors and traces, multi-record pairing store plumbing, LAN admission key per pairing, web parent display, i18n, simulation scenarios, a three-device gate scenario.
+- **Removed from this change** (owned elsewhere): named connections, saved list per role (cap 2), default connection, per-session choice, "Add parent device", Settings -> Connections, the TURN cap.
+- Out of scope: more than 2 connected parents, join requests without a QR scan, a web baby unit with two parents.
 
 ## Capabilities
 
@@ -31,12 +24,25 @@ Persona impact: the two-parent household gets simultaneous monitoring and one-ta
 
 ### Modified Capabilities
 
-- `pairing`: several saved pairings per role (cap 2), local connection names, forget per pairing.
-- `link-supervision`: baby hub with join window, grace period, rejoin; "never give up" scoped to the last connected parent.
+- `pairing`: "One baby unit and one parent unit" (second parent only through its own pairing), "One stored pairing per role".
+- `link-supervision`: baby hub, released link, join window, grace, rejoin, shared gate; MODIFIED "Never give up while monitoring", "Deliberate stop is not an outage", "Process death", "Supervision lives only in the core Link".
+- `audio-monitoring`: audio per parent link; MODIFIED "Audio only on demand".
 - `parent-alerts`: shared noise acknowledgment.
-- `connection-status`: other-parent status on the parent, parent count on the baby.
-- `device-setup`: connection choice and default connection per role, "Add parent device" on the baby unit.
+- `connection-status`: other-parent status, pair again, parent count on touch-wake.
+
+## Overlapping changes
+
+Deltas are written against the current `openspec/specs/`; this change does not wait for `quiet-link-no-rtp`, `add-offline-lan` or `add-talk-back` to archive.
+
+Intended archive order: (1) `add-talk-back`, `quiet-link-no-rtp`, `add-offline-lan` as they are ready, in any order; (2) **`multi-parent-pairings`**; (3) `baby-hub-five-parents`; (4) `manage-saved-connections`. Which changes adapt:
+
+- `baby-hub-five-parents` MODIFIES "Baby hub", "Join window", "Released link", "Parent grace period" and "Rejoin limits" that this change ADDs: it archives after this one. Its MODIFIED "Saved pairings and connection names" no longer exists anywhere (dropped here): it becomes ADDED there. It owns the TURN cap (16) and the places rules.
+- `manage-saved-connections` MODIFIES "Saved pairings and connection names" (and device-setup requirements that did not reach `main`): convert to ADDED where the requirement is not on `main` when it archives.
+- `add-offline-lan` adapts its listener delta: one admission key per held parent pairing.
+- `add-talk-back` keeps the per-parent talk-back switch in Basic settings; its "Supervision lives only in the core Link" and "Audio only on demand" edits, if any, must merge with the MODIFIED copies here (whichever archives second re-copies current text).
+- `quiet-link-no-rtp` keeps its per-sender detach; the slice "Android" uses it per track.
+- `quiet-until-first-connection` and `simplify-navigation` touch the same status and Home texts: the parent-count and other-parent lines follow their wording when they land.
 
 ## Impact
 
-`crates/guardedsleep-core` (hub type, additive protocol v3 messages and status field, vectors and traces), `crates/guardedsleep-ffi` and `crates/guardedsleep-wasm` (API snapshots), `crates/guardedsleep-sim` (scenarios), `apps/android` (multi-record pairing store, one media engine with one track per parent link, several link runners under one hub, LAN listener with one admission key per saved pairing, UI), `apps/web` (parent display only), `locales/*.json`, emulator gate (three-device scenario), `AGENTS.md` §9 row and `docs/backlog.md` (multi-parent item split). Depends on `alternate-roles-and-apk-size` being archived first; coordinate with `quiet-link-no-rtp` (per-sender detach) and `add-offline-lan` (listener admission keys).
+`crates/guardedsleep-core` (hub, additive v3 messages, vectors, traces), `crates/guardedsleep-ffi` and `-wasm` (API snapshots), `crates/guardedsleep-sim`, `apps/android` (multi-record store, one media engine with a track per link, runners under one hub), `apps/web` (parent display), `locales/*.json`, emulator gate, `AGENTS.md` section 9 row, `docs/backlog.md`.

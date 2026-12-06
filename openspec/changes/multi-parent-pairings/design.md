@@ -2,11 +2,33 @@
 
 Roles applied: Product Owner, Technical Architect, Security/Privacy Architect, UX; Critical Reviewer findings and answers in §9.
 
+## Scope reduction (owner 2026-12-06)
+
+This change was re-based onto `main` and shrunk. What moved where:
+
+| Removed here                                                                                                                 | Now owned by                                                                                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Named connections, local names, saved list per role (cap 2), default connection, per-session choice, Settings -> Connections | `manage-saved-connections` (parent cap 5, Home rows, no Settings page)                                                                                                                                        |
+| "Add parent device" on the baby unit, forget while monitoring, baby saved cap                                                | `manage-saved-connections` and `baby-hub-five-parents` (baby 5 saved, 2 connected places)                                                                                                                     |
+| TURN credential cap (this change had raised it to 6)                                                                         | `baby-hub-five-parents` (derived value 16 wins; this change states no number)                                                                                                                                 |
+| `device-setup` delta (whole)                                                                                                 | the two changes above                                                                                                                                                                                         |
+| Release probe for every released link                                                                                        | `baby-hub-five-parents` refinement: probe only links trusted in this session. Adopted here so the two changes do not contradict; it reverses owner decision I1 of 2026-11-11 for two parents (see questions). |
+
+Kept: one pairing per parent device, the sans-IO `BabyHub`, shared noise gate and alert log, one microphone with one track per link, shared noise ack, other-parent line, protocol v3 additive messages with vectors and traces, typed `needs_pair_again`, multi-record store plumbing, LAN admission key per pairing (carried by `add-offline-lan`'s deltas), web parent display, i18n, simulation scenarios, the three-device gate scenario. The cap here is "at most 2 connected parent links (places)"; the saved count is not stated here.
+
+## Open questions for the owner
+
+1. **Which parent action sends `noise_ack`?** Main replaced "stop sound/vibration" and snooze with Pause and Listen; only these count as a reaction. The 2026-11-11 rule "never for pause or listen" leaves no trigger. Proposal: Listen (it already acknowledges the event on main) sends the ack, Pause never does. Needs owner confirmation.
+2. **Released-link probe**: adopted the `baby-hub-five-parents` rule (only links trusted this session). A parent who never connected in a session now needs a rejoin. Confirm this reversal of I1 (2026-11-11).
+3. **Per-parent talk-back switch**: `add-talk-back` already places it in the baby unit's Basic settings, one row per parent pairing. Row labels need `manage-saved-connections` names; before they land, rows read "Parent device 1" and "Parent device 2". Confirm, or name another home.
+4. **Creating a second pairing in the UI** before `manage-saved-connections` lands: this change adds no UI for it (tests and the gate create it through the existing invite flow).
+5. **Hub entry "Let the other parent rejoin"**: after kiosk unlock on the baby unit and as a parent action; the exact control is undecided and not invented here.
+
 ## 1. How a second parent joins
 
-**Option A — one pairing per parent device (recommended).** The baby unit holds up to 2 independent pairings and runs one core `Link` per pairing.
+**Option A — one pairing per parent device (recommended).** The baby unit holds one independent pairing per parent device and runs one core `Link` per pairing.
 
-- Pros: no change to pairing, pins, envelope or relay; every pairing keeps all its proofs; removing a parent is forgetting its pairing (no re-keying of the other); per-parent listen, snooze and escalation come for free because each `Link` keeps its own state; the core already runs several `Link`s in one process (no global state; one CSPRNG per `Link`, `tests/common/mod.rs`).
+- Pros: no change to pairing, pins, envelope or relay; every pairing keeps all its proofs; removing a parent is forgetting its pairing (no re-keying of the other); per-parent listen, pause and escalation come for free because each `Link` keeps its own state; the core already runs several `Link`s in one process (no global state; one CSPRNG per `Link`, `tests/common/mod.rs`).
 - Cons: one QR scan per parent device; the baby keeps one room per parent; a cross-link layer is needed for the shared rules.
 
 **Option B — one pairing, several parents sharing the PSK.**
@@ -22,20 +44,20 @@ A new sans-IO type `BabyHub` in `guardedsleep-core` owns at most 2 baby `Link`s,
 
 Rules (all timers on the core's monotonic clock input; "trusted" = pin-proven attempt that is alive):
 
-| Rule        | Behaviour                                                                                                                                                                                                                                                                                                       |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Release     | A new `Link` operation that closes the attempt and the mailboxes **without** a stop notice, so the parent sees an outage and escalates (never `peer_stopped`). A released link opens its mailboxes for 60 s every 10 min (`RELEASED_PROBE`), so its parent can come back alone.                                 |
-| Join window | Opens at monitoring start; closes at `max(start + 2 min, first trusted + 2 min)`. Links never trusted this session are released when it closes.                                                                                                                                                                 |
-| Grace       | A trusted link that goes down while another link is trusted recovers for 5 min, then is released. A deliberate parent stop releases it at once (the baby link does not wait in `peer_stopped`).                                                                                                                 |
-| Last parent | While no link is trusted, no link is released; released links reopen; the next trusted link opens a new join window.                                                                                                                                                                                            |
-| Rejoin      | `reopen_join` (unlocked baby UI, or a message from a trusted parent; at most once per 10 s; no-op when nothing is released) opens released links for 2 min.                                                                                                                                                     |
-| Resume      | After process death, links trusted in the interrupted session start in grace; the hub persists only non-secret flags (pairing local id → trusted this session).                                                                                                                                                 |
-| Noise gate  | One gate and one alert log in the hub; every noise event gets a per-session id, carried in `noise_alert`; a rejoining parent receives missed events since its release.                                                                                                                                          |
-| Mic         | `set_mic { link, enabled }`: noise opens every trusted link; listen and test open only the asking link; while a probe tone runs every other link is closed.                                                                                                                                                     |
-| Noise ack   | Only "stop sound" / "stop vibration" send `noise_ack { event }`; forwarded only for the current event as `noise_acked_elsewhere { event }`; it stops the other parent's ringing but is not its acknowledgment (its noise escalation timer keeps running). Never for connection alarms, tests, snooze or listen. |
-| Status      | Each baby status carries `other_parent: none                                                                                                                                                                                                                                                                    | connected | absent` for that recipient; the parent hides it while its own link is down. |
+| Rule        | Behaviour                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Release     | A new `Link` operation that closes the attempt and the mailboxes **without** a stop notice, so the parent sees an outage and escalates (never `peer_stopped`). A link released after it was trusted in this session opens its mailboxes for 60 s every 10 min (`RELEASED_PROBE`), so its parent can come back alone; a link never trusted this session stays closed until a rejoin (same rule as `baby-hub-five-parents`). |
+| Join window | Opens at monitoring start; closes at `max(start + 2 min, first trusted + 2 min)`. Links never trusted this session are released when it closes.                                                                                                                                                                                                                                                                            |
+| Grace       | A trusted link that goes down while another link is trusted recovers for 5 min, then is released. A deliberate parent stop releases it at once (the baby link does not wait in `peer_stopped`).                                                                                                                                                                                                                            |
+| Last parent | While no link is trusted, no link is released; links released after being trusted reopen; the next trusted link opens a new join window.                                                                                                                                                                                                                                                                                   |
+| Rejoin      | `reopen_join` (unlocked baby UI, or a message from a trusted parent; at most once per 10 s; no-op when nothing is released) opens released links for 2 min.                                                                                                                                                                                                                                                                |
+| Resume      | After process death, links trusted in the interrupted session start in grace; the hub persists only non-secret flags (pairing local id → trusted this session).                                                                                                                                                                                                                                                            |
+| Noise gate  | One gate and one alert log in the hub; every noise event gets a per-session id, carried in `noise_alert`; a rejoining parent receives missed events since its release.                                                                                                                                                                                                                                                     |
+| Mic         | `set_mic { link, enabled }`: noise opens every trusted link; listen and test open only the asking link; while a probe tone runs every other link is closed.                                                                                                                                                                                                                                                                |
+| Noise ack   | Only a parent's Listen on the current noise event sends `noise_ack { event }` (proposed, see "Open questions"); forwarded only for the current event as `noise_acked_elsewhere { event }`; it stops the other parent's ringing but is not its reaction (its noise escalation keeps running). Never for connection alarms, tests or Pause.                                                                                  |
+| Status      | Each baby status carries `other_parent: none                                                                                                                                                                                                                                                                                                                                                                               | connected | absent` for that recipient; the parent hides it while its own link is down. |
 
-Talk-back (`add-talk-back` design §6): the hub owns the single talk arbitration (`TalkCore`: one talker, cooldown, budget, noise pause) next to the single noise gate; the talk-back switch is per saved parent pairing; other trusted links see `talker: other`; talk playback actions carry `link`.
+Talk-back (`add-talk-back` design §6): the hub owns the single talk arbitration (`TalkCore`: one talker, cooldown, budget, noise pause) next to the single noise gate; the talk-back switch is per parent pairing (owned by `add-talk-back`, Basic settings); other trusted links see `talker: other`; talk playback actions carry `link`.
 
 Constants: `JOIN_WINDOW = 120 s`, `PARENT_GRACE = 300 s`, `RELEASED_PROBE = 60 s every 600 s`, `REJOIN_MIN_INTERVAL = 10 s`, `MAX_PARENT_LINKS = 2`, checked by the configuration-invariant tests.
 
@@ -56,18 +78,17 @@ The probe tone is mixed into the shared capture buffer (`CaptureTap`), upstream 
 
 ## 5. Android platform
 
-- `PairingStore` per role becomes a list of up to 2 sealed records, each with its own Keystore alias and a stable local id; `alternate-roles-and-apk-size`'s single slot migrates as the first entry.
-- `LinkController` (baby) runs one `BabyHub` and one `LinkRunner` per saved pairing on one foreground service; parent keeps one runner for the chosen pairing.
-- LAN listener: `add-offline-lan` (design.md, "The fix" under admission) says the Android listener serves one pairing and identifies the room by its admission key. With two parent pairings it tries up to 2 keys, as the PC relay already loops over up to 4; that change is updated before either is built (task 3.3).
-- TURN: at home 4 credential holders (2 baby links, 2 parents) can share one address; the server default `DEFAULT_MAX_LIVE_PER_ADDR = 3` (`guardedsleep-server/src/turn.rs`) is raised to 6, and the homelab config follows.
+- `PairingStore` for the baby role becomes a list of sealed records, each with its own Keystore alias and a stable local id; the existing single slot migrates as the first entry. The saved count, caps and names belong to `manage-saved-connections` and `baby-hub-five-parents`; this change only needs the multi-record plumbing and the hub's cap of 2 parent links.
+- `LinkController` (baby) runs one `BabyHub` and one `LinkRunner` per parent pairing on one foreground service; the parent keeps one runner for the pairing of the session.
+- LAN listener: `add-offline-lan` says the listener serves one pairing and identifies the room by its admission key. With several parent pairings it tries each held key (the PC relay already loops over several). This belongs in `add-offline-lan`'s deltas, see proposal "Overlapping changes"; the slice "Android" ports the loop once that change is built.
+- TURN: this change states no credential cap. `baby-hub-five-parents` derives it (16) and wins.
 
 ## 6. UX
 
-- Single saved pairing: today's screens, no list.
-- Parent home with 2 saved baby pairings: the default connection preselected with its name, "Change" opens the list; Settings → Connections: rename, set default, forget.
-- Baby home: "Add parent device" (shows a new invite) only while not monitoring and with fewer than 2 parents saved; touch-wake status "2 of 2 parent devices connected" / "1 of 2 …"; after kiosk unlock "Let the other parent device rejoin".
+- Single parent pairing: today's screens.
 - Parent monitor screen: a quiet line "Other parent device: connected / not connected"; a noise alert acknowledged elsewhere stops and shows "Acknowledged on the other parent device".
-- Names: free text, 1–30 characters, default the peer device name, never sent to the peer.
+- Baby unit touch-wake status: "2 of 2 parent devices connected" / "1 of 2 ...".
+- The hub entry "Let the other parent device rejoin" (after kiosk unlock) and the per-parent talk-back switch have no home of their own here; see "Open questions for the owner". No Settings page is introduced.
 
 ## 7. Security and privacy
 
@@ -76,8 +97,7 @@ The probe tone is mixed into the shared capture buffer (`CaptureTap`), upstream 
 - Metadata: during the join window and while a parent is missing with no other parent connected, the baby keeps one waiting room per pairing open, as it does today for its single pairing. Otherwise rooms close (join window, grace), so the night-long open room is limited to "nobody is connected".
 - Metadata: two rooms used from one address with correlated timing let a relay operator link the two pairings to one household; it learns no more than that (no names, no content).
 - The other-parent status tells each parent whether the other is monitoring; both are trusted parents of the same baby, so this is intended.
-- Trust: a compromised second parent could stop the other's _ringing_ for current noise events, but not its noise escalation, connection alarms, snooze or listening (§2 Noise ack).
-- Connection names are local, encrypted with their pairing, never logged or sent.
+- Trust: a compromised second parent could stop the other's _ringing_ for current noise events, but not its noise escalation, connection alarms, pause or listening (§2 Noise ack).
 - A remote `reopen_join` comes only from a verified parent and only admits pairings already saved on the baby; it cannot add a device.
 - The log-canary test runs with two PSKs in the new sim and gate scenarios.
 
@@ -113,3 +133,5 @@ Reviewer verdict on the first draft: rework. Every CRITICAL and IMPORTANT findin
 - Hub logic in the platform: violates "safety logic lives once, in the Rust core".
 - Sharing connection-alarm acknowledgment: a lost link means _this_ parent is not monitoring; nobody else can acknowledge that.
 - Sending the acknowledging parent's name: avoids moving device names between parents; "the other parent device" is unambiguous with a cap of 2.
+- Named connections, saved lists per role with cap 2, default connection and per-session choice, a Settings -> Connections page, "Add parent device" on the baby unit and a TURN limit of 6 (all owner 2026-11-11): moved to or replaced by `manage-saved-connections` and `baby-hub-five-parents` on 2026-12-06 (see "Scope reduction").
+- Release probe for every released link (owner 2026-11-11): replaced by "only links trusted in this session" (pending confirmation).
