@@ -255,9 +255,9 @@
         "battery": "Toto zařízení: baterie {percent} %",
         "batteryCharging": "Toto zařízení: nabíjí se · {percent} %",
         "silence": {
-          "on": "Tichý režim je zapnutý",
+          "on": "Tichý režim je zapnutý. Hovory a zprávy na tomto zařízení zůstanou ztišené, dokud nezastavíte sledování.",
           "off": "Tichý režim je vypnutý: zařízení může vyzvánět",
-          "everydayPhone": "Tichý režim je zapnutý. Hovory a zprávy na tomto zařízení zůstanou tiché, dokud sledování nezastavíte.",
+          "onByParent": "Tichý režim zapnulo rodičovské zařízení. Hovory a zprávy zůstanou ztišené, dokud se sledování nezastaví.",
           "restored": "Toto zařízení zůstalo v tichém režimu. Zvuky jsou zase zapnuté.",
           "noAccess": "Přístup k tichému režimu je vypnutý. Zapněte ho v Nastavení, aby hovory a zprávy zůstaly tiché."
         },
@@ -400,7 +400,8 @@
       },
       "silence": {
         "silent": "Zařízení dítěte je v tichém režimu",
-        "alarmsStillRing": "Budíky na něm mohou stále zvonit.",
+        "alarmsStillRing": "Budíky a nouzová upozornění na něm mohou stále zvonit.",
+        "nextAlarm": "Další budík na něm za {time}",
         "screenMayLight": "Zařízení dítěte je v tichém režimu, ale displej se může rozsvítit",
         "mayVibrate": "Zařízení dítěte může vibrovat",
         "mayRing": "Zařízení dítěte může vyzvánět",

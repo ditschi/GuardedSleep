@@ -255,9 +255,9 @@
         "battery": "To urządzenie: bateria {percent}%",
         "batteryCharging": "To urządzenie: ładowanie · {percent}%",
         "silence": {
-          "on": "Tryb ciszy jest włączony",
+          "on": "Tryb cichy jest włączony. Połączenia i wiadomości na tym urządzeniu pozostaną ciche, dopóki nie zatrzymasz monitorowania.",
           "off": "Tryb ciszy jest wyłączony: to urządzenie może dzwonić",
-          "everydayPhone": "Tryb ciszy jest włączony. Połączenia i wiadomości na tym urządzeniu pozostaną ciche, dopóki nie zatrzymasz monitorowania.",
+          "onByParent": "Tryb cichy włączyło urządzenie rodzica. Połączenia i wiadomości pozostaną ciche, dopóki monitorowanie się nie zakończy.",
           "restored": "To urządzenie zostało w trybie ciszy. Dźwięki są znowu włączone.",
           "noAccess": "Dostęp do trybu ciszy jest wyłączony. Włącz go w Ustawieniach, aby połączenia i wiadomości były ciche."
         },
@@ -400,7 +400,8 @@
       },
       "silence": {
         "silent": "Urządzenie dziecka jest w trybie ciszy",
-        "alarmsStillRing": "Budziki na nim nadal mogą dzwonić.",
+        "alarmsStillRing": "Budziki i alerty alarmowe na nim nadal mogą dzwonić.",
+        "nextAlarm": "Następny budzik na nim za {time}",
         "screenMayLight": "Urządzenie dziecka jest w trybie ciszy, ale ekran może się rozświetlić",
         "mayVibrate": "Urządzenie dziecka może wibrować",
         "mayRing": "Urządzenie dziecka może dzwonić",

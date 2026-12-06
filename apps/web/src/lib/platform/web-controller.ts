@@ -70,6 +70,8 @@ export interface ControllerDeps {
     | "parseInvite"
     | "filterOnlyLocal"
     | "resolveAlarmTone"
+    | "peerSilence"
+    | "silenceRequestWindowMs"
     | "minNoiseThreshold"
     | "alertPresetSetting"
     | "alertDelaysMs"
@@ -240,6 +242,8 @@ export class WebController implements AppController {
         pauseChanged: () => undefined,
       },
       threshold: () => this.settingsState.threshold,
+      peerSilence: (status) => deps.core.peerSilence(status),
+      silenceRequestWindowMs: () => deps.core.silenceRequestWindowMs(),
       onChange: (state) => {
         this.parentState.setBase(state);
       },

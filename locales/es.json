@@ -255,9 +255,9 @@
         "battery": "Este dispositivo: batería {percent} %",
         "batteryCharging": "Este dispositivo: cargando · {percent} %",
         "silence": {
-          "on": "Modo silencio activado",
+          "on": "El modo silencio está activado. Las llamadas y los mensajes de este dispositivo permanecerán en silencio hasta que detengas la vigilancia.",
           "off": "Modo silencio desactivado: este dispositivo puede sonar",
-          "everydayPhone": "Modo silencio activado. Las llamadas y los mensajes de este dispositivo permanecen en silencio hasta que detenga la vigilancia.",
+          "onByParent": "El dispositivo de los padres activó el modo silencio. Las llamadas y los mensajes permanecerán en silencio hasta que se detenga la vigilancia.",
           "restored": "Este dispositivo se quedó en modo silencio. Los sonidos se han restablecido.",
           "noAccess": "El acceso al modo silencio está desactivado. Actívelo en Ajustes para que las llamadas y los mensajes no suenen."
         },
@@ -400,7 +400,8 @@
       },
       "silence": {
         "silent": "El dispositivo del bebé está en modo silencio",
-        "alarmsStillRing": "Las alarmas del dispositivo aún pueden sonar.",
+        "alarmsStillRing": "Las alarmas y los avisos de emergencia del dispositivo aún pueden sonar.",
+        "nextAlarm": "Próxima alarma en él dentro de {time}",
         "screenMayLight": "El dispositivo del bebé está en modo silencio, pero su pantalla puede encenderse",
         "mayVibrate": "El dispositivo del bebé puede vibrar",
         "mayRing": "El dispositivo del bebé puede sonar",

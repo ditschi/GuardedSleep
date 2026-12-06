@@ -223,6 +223,8 @@ export interface BabyMonitorState {
   holdSeconds: number;
   silenceApplied: boolean | null;
   dndAccess: boolean;
+  /** Quiet mode was turned on by the parent device (the web baby never applies it). */
+  silenceByParent: boolean;
   kioskLocked: boolean;
   /** A previous DND rule was restored after a crash; show the notice once. */
   silenceRestoredNotice: boolean;
@@ -657,6 +659,7 @@ export function defaultBabyMonitor(): BabyMonitorState {
     holdSeconds: 5,
     silenceApplied: null,
     dndAccess: false,
+    silenceByParent: false,
     kioskLocked: false,
     silenceRestoredNotice: false,
     micSilent: false,
