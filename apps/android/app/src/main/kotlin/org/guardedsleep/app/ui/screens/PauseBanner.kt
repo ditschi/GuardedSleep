@@ -66,6 +66,8 @@ private fun PauseControls(pause: PauseUi, controller: AppController) {
             ),
             // Its own node, so the banner's merged semantics keep the test id.
             Modifier.semantics(mergeDescendants = true) {}.testTag("pause_noise_indicator"),
+            // Set explicitly: the banner's inherited content colour is dark on the dark card.
+            color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyMedium,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
