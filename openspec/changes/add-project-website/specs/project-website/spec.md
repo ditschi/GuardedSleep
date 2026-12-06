@@ -24,7 +24,6 @@ Every GitHub Pages deploy SHALL contain both the project website and the dev F-D
 - **WHEN** a site change is deployed to GitHub Pages
 - **THEN** `https://ditschi.github.io/GuardedSleep/fdroid/dev/repo/index-v1.jar` serves the same signed index as before the deploy, and a tester who added the dev repository notices no change
 
-
 #### Scenario: Site-only change deploys without the Android pipeline
 
 - **WHEN** a push to `main` changes only `apps/site/src/content/docs/en/faq.mdx`
@@ -49,7 +48,6 @@ The landing page SHALL offer a direct download of the dev APK from its hero and 
 - **WHEN** a visitor activates the download button in the hero or in "Try it today"
 - **THEN** the browser requests `https://github.com/ditschi/GuardedSleep/releases/download/android-dev/guardedsleep-dev.apk`
 
-
 #### Scenario: Tester reads the download caption
 
 - **WHEN** a visitor reads the caption next to the download button
@@ -63,7 +61,6 @@ The landing page SHALL offer a direct download of the dev APK from its hero and 
 
 - **WHEN** a visitor expands "Add the F-Droid repository"
 - **THEN** the section shows `https://ditschi.github.io/GuardedSleep/fdroid/dev/repo`, the fingerprint `B923BF7A8ABEFF37A1A797BE22ECD38124FC511F1026CF869BA38D64072720AE`, the link `fdroidrepos://ditschi.github.io/GuardedSleep/fdroid/dev/repo?fingerprint=B923BF7A8ABEFF37A1A797BE22ECD38124FC511F1026CF869BA38D64072720AE`, a QR code of that link and a short description
-
 
 #### Scenario: QR code matches the repository link
 
@@ -88,7 +85,6 @@ Once the first release APK ships, every download target, store step, QR code and
 - **WHEN** the first release APK is published
 - **THEN** the "Try it" download, the F-Droid/IzzyOnDroid steps with their QR code and the docs install links point at the release channel, and the dev build appears only as a marked option for testers
 
-
 ### Requirement: Download targets in one place
 
 Every APK URL, F-Droid repository link and QR target on the site SHALL come from one source, so that changing it once changes every page.
@@ -106,7 +102,6 @@ The site SHALL render `README.md`, `docs/concept/why-guardedsleep.md`, `docs/con
 
 - **WHEN** `docs/concept/vision.md` changes on `main` and the site is deployed
 - **THEN** the vision subpage shows the changed text, and the site holds no hand-made copy of the document
-
 
 #### Scenario: Link between rendered documents
 
@@ -145,7 +140,6 @@ The site SHALL load nothing from any origin other than its own: no analytics, no
 - **WHEN** a visitor loads the landing page, the docs hub, the FAQ, a rendered document or the search page
 - **THEN** the browser makes no request to another origin, and `document.cookie` is empty
 
-
 #### Scenario: Third-party embed added
 
 - **WHEN** a content change embeds an image from `https://img.shields.io/…`
@@ -159,7 +153,6 @@ The landing page, the docs hub and the FAQ SHALL be available in English, German
 
 - **WHEN** a visitor opens the landing page, the docs hub or the FAQ in German, French or Spanish
 - **THEN** the page is shown in that language
-
 
 #### Scenario: Visitor switches language
 
@@ -207,7 +200,6 @@ The site SHALL describe a connection over the same Wi-Fi without internet as wor
 
 - **WHEN** a visitor reads how the devices connect
 - **THEN** the site says the two devices work over the internet and over the same Wi-Fi without internet
-
 
 #### Scenario: Deploy before offline LAN is built
 

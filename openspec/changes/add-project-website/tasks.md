@@ -55,7 +55,7 @@ Briefs for the `implementer` sub-agent. Layer rule for every slice: `apps/site` 
 
 ## 8. Slice: One Pages deploy with the dev F-Droid repository
 
-- [ ] 8.1 Red: `scripts/lib/pages-assemble.test.mjs` (node --test) with the markers:
+- [x] 8.1 Red: `scripts/lib/pages-assemble.test.mjs` (node --test) with the markers:
   - `site-deploy-keeps-the-dev-repository`: merging a site tree with a `dev-fdroid-repo` tree keeps `fdroid/dev/repo/index-v1.jar` and the APKs byte-identical.
   - `new-dev-build-deploys-with-the-current-site`: merging a newer repository artifact keeps every site file.
   - `no-dev-repository-artifact-available`: artifact selection with an empty or expired list fails with a message naming `dev-fdroid-repo`, and no output tree is written.
@@ -64,9 +64,9 @@ Briefs for the `implementer` sub-agent. Layer rule for every slice: `apps/site` 
 
   Also checked (unmarked): the script refuses a site file under `fdroid/`, and an artifact whose run is not from `main` of this repository or whose event is not `push`/`workflow_dispatch`. Confirm red
 
-- [ ] 8.2 Green: `scripts/lib/pages-assemble.mjs`, plus `.github/workflows/pages.yml` with job `site` (pull requests and `main`: install, `just build-site`, Vitest, Playwright `site` project) and job `deploy` (main push on the site inputs, `workflow_run` of `android-native`, dispatch). The deploy job downloads the newest unexpired `dev-fdroid-repo` artifact from `main`, assembles, then runs `upload-pages-artifact` and `deploy-pages`, using the SHA pins from `android-native.yml`. Use `permissions: {}` at the top; `pages: write`, `id-token: write` and `actions: read` only on `deploy`; concurrency group `pages` without cancel. In `android-native.yml`, `dev-repo` uploads `site/fdroid` as the artifact `dev-fdroid-repo`, and `dev-pages` is removed. Verify: 8.1 passes, `just lint-workflows` passes, and an `actionlint` run is clean
-- [ ] 8.3 Update `docs/ci-gates.md`: remove the `android-native / dev-pages` row, change the `dev-repo` row to say it uploads the artifact, and add rows for `pages / site` and `pages / deploy` with runbooks ("no dev-fdroid-repo artifact": dispatch `android-native` on `main`; Pages disabled: the existing runbook text). Update AGENTS.md section 3 (`apps/site`), section 4 (`just build-site`, `just dev-site`) and section 8 (the `pages` workflow owns GitHub Pages and assembles the dev F-Droid repository into every deploy). Verify: `just lint-text` passes
-- [ ] 8.4 Commit with the test green
+- [x] 8.2 Green: `scripts/lib/pages-assemble.mjs`, plus `.github/workflows/pages.yml` with job `site` (pull requests and `main`: install, `just build-site`, Vitest, Playwright `site` project) and job `deploy` (main push on the site inputs, `workflow_run` of `android-native`, dispatch). The deploy job downloads the newest unexpired `dev-fdroid-repo` artifact from `main`, assembles, then runs `upload-pages-artifact` and `deploy-pages`, using the SHA pins from `android-native.yml`. Use `permissions: {}` at the top; `pages: write`, `id-token: write` and `actions: read` only on `deploy`; concurrency group `pages` without cancel. In `android-native.yml`, `dev-repo` uploads `site/fdroid` as the artifact `dev-fdroid-repo`, and `dev-pages` is removed. Verify: 8.1 passes, `just lint-workflows` passes, and an `actionlint` run is clean
+- [x] 8.3 Update `docs/ci-gates.md`: remove the `android-native / dev-pages` row, change the `dev-repo` row to say it uploads the artifact, and add rows for `pages / site` and `pages / deploy` with runbooks ("no dev-fdroid-repo artifact": dispatch `android-native` on `main`; Pages disabled: the existing runbook text). Update AGENTS.md section 3 (`apps/site`), section 4 (`just build-site`, `just dev-site`) and section 8 (the `pages` workflow owns GitHub Pages and assembles the dev F-Droid repository into every deploy). Verify: `just lint-text` passes
+- [x] 8.4 Commit with the test green
 
 ## 9. Hand-over
 
