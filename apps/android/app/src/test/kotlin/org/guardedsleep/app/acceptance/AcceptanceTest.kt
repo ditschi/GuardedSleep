@@ -10,6 +10,7 @@ import org.guardedsleep.app.fixtures.UnsupportedActionException
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.StartVolumeUi
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -128,6 +129,93 @@ class AcceptanceTest {
         world.parent.seesNetworkAvailableSignals(1)
         world.parent.startsNewAttemptWithin(1.seconds)
         world.parent.hasOneConnectionPerAttempt()
+    }
+
+    // spec: parent-alerts/test-shows-the-start-volume
+    @Test
+    fun theTestAlertNamesTheStartVolume() {
+        world.parent.adaptsStartVolume()
+        world.parent.measuresAmbientLevel(0.08)
+        world.parent.runsTestAlert()
+        world.passes(5.seconds)
+        world.parent.seesStartVolume(StartVolumeUi.LOUD)
+    }
+
+    // spec: parent-alerts/test-shows-capture-not-working-failure
+    @Test
+    fun aSilentCaptureIsNotCalledQuiet() {
+        world.parent.adaptsStartVolume()
+        world.parent.measuresAmbientLevel(1e-7)
+        world.parent.runsTestAlert()
+        world.passes(5.seconds)
+        world.parent.seesStartVolume(StartVolumeUi.NOT_WORKING)
+    }
+
+    // spec: parent-alerts/test-with-the-setting-off
+    @Test
+    fun withTheSettingOffTheTestSaysTheVolumeIsFixed() {
+        world.parent.adaptsStartVolume(on = false)
+        world.parent.measuresAmbientLevel(0.08)
+        world.parent.runsTestAlert()
+        world.passes(5.seconds)
+        world.parent.seesStartVolume(StartVolumeUi.FIXED)
+    }
+
+    // spec: parent-alerts/band-cleared-with-the-sheet
+    @Test
+    fun theBandIsGoneOnceTheSheetCloses() {
+        world.parent.adaptsStartVolume()
+        world.parent.measuresAmbientLevel(0.08)
+        world.parent.runsTestAlert()
+        world.passes(5.seconds)
+        world.parent.seesStartVolume(StartVolumeUi.LOUD)
+        world.parent.closesTestSheet()
+        world.parent.seesNoStartVolume()
+    }
+
+    // spec: parent-alerts/level-never-leaves-the-device-failure
+    @Test
+    fun theMeasuredLevelIsInNoStoredFileAndNoNotification() {
+        val level = 0.0731
+        world.parent.adaptsStartVolume()
+        world.parent.measuresAmbientLevel(level)
+        world.parent.runsTestAlert()
+        world.passes(5.seconds)
+        world.parent.seesStartVolume(StartVolumeUi.LOUD)
+        val needles =
+            listOf(
+                    level.toString().toByteArray(),
+                    "7.31".toByteArray(),
+                    java.nio.ByteBuffer.allocate(8).putDouble(level).array(),
+                    java.nio.ByteBuffer.allocate(8)
+                        .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                        .putDouble(level)
+                        .array(),
+                    java.nio.ByteBuffer.allocate(4).putFloat(level.toFloat()).array(),
+                )
+                .map { String(it, Charsets.ISO_8859_1) }
+        val stored =
+            File(tmp.root, "phones")
+                .walkTopDown()
+                .filter { it.isFile }
+                .map {
+                    it.path to String(it.readBytes(), Charsets.ISO_8859_1)
+                }
+        val app =
+            androidx.test.core.app.ApplicationProvider.getApplicationContext<
+                android.app.Application
+            >()
+        val posted =
+            org.robolectric.Shadows.shadowOf(
+                    app.getSystemService(android.app.NotificationManager::class.java)
+                )
+                .allNotifications
+                .map { n ->
+                    "notification" to n.extras.keySet().joinToString { k -> "${n.extras.get(k)}" }
+                }
+        val leaks =
+            (stored + posted).filter { (_, text) -> needles.any { it in text } }.map { it.first }
+        assertTrue("the level is held in: ${leaks.toList()}", leaks.toList().isEmpty())
     }
 
     // spec: dev-toolchain/new-dsl-action

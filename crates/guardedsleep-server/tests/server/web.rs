@@ -66,6 +66,28 @@ async fn web_ui_carries_the_csp_with_the_origins_of_the_web_build() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+// spec: web-client/web-parent-measures (the server half of the I-4 hardening: the microphone is
+// allowed to this origin only, so an embedded frame can never reach it)
+#[tokio::test]
+async fn web_ui_allows_the_microphone_to_its_own_origin_only() {
+    let dir = web_dir("permissions-policy");
+    let srv = run(&["--serve-web", dir.to_str().unwrap()], &NO_LIMITS).await;
+    let addr = srv.signaling_addr;
+    for path in ["/", "/app.js", "/some/client/route"] {
+        let (status, head, _) = http_get(addr, path, &[]).await;
+        assert_eq!(status, 200, "{path}");
+        let head = head.to_ascii_lowercase();
+        let line = head
+            .lines()
+            .find(|l| l.starts_with("permissions-policy:"))
+            .unwrap_or_else(|| panic!("no Permissions-Policy on {path}: {head}"));
+        assert!(line.contains("microphone=(self)"), "{path}: {line}");
+        assert!(line.contains("geolocation=()"), "{path}: {line}");
+    }
+    srv.shutdown().await;
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 #[tokio::test]
 async fn a_broken_csp_origins_file_is_a_startup_error() {
     let dir = web_dir("csp-bad");

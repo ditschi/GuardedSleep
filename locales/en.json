@@ -379,7 +379,13 @@
         "run": "Run test",
         "running": "Running the test…",
         "question": "Did you hear and feel it?",
-        "localOnly": "Tested this device only — the baby device is not connected."
+        "localOnly": "Tested this device only — the baby device is not connected.",
+        "volumeQuiet": "In this room an alert would start quietly.",
+        "volumeNormal": "In this room an alert would start at a normal volume.",
+        "volumeLoud": "In this room an alert would start loud.",
+        "volumeVeryLoud": "In this room an alert would start very loud.",
+        "volumeNotWorking": "The microphone is not working, so the start volume could not be fitted to the room.",
+        "volumeFixed": "The start volume is fixed; it is not fitted to the room."
       },
       "readiness": {
         "title": "Can alerts reach you?",
@@ -873,6 +879,19 @@
         "description": "When a pause ends because the room was quiet, the next noise alert starts gently for a while: screen and vibration first, tone and audio only if the noise goes on. Switch it off to be alerted in full at once.",
         "switch": "Gentle alert after a pause",
         "window": "Gentle alert lasts"
+      },
+      "adaptVolume": {
+        "description": "When an alert starts, listen to the room for one second and start quieter in a quiet room and louder in a noisy one. The sound is never recorded or kept.",
+        "switch": "Adapt alert volume to the room",
+        "disclosure": "Your browser asks once for the microphone and remembers your answer for this site. This page uses it only for that one second while an alert starts.",
+        "revokeHelp": "To take the permission back, open the site settings of your browser (the icon next to the address) and set Microphone to Block.",
+        "deniedHelp": "The microphone is blocked. To allow it, open the site settings of your browser (the icon next to the address), set Microphone to Allow, and switch this on again.",
+        "androidDisclosure": "Android shows the microphone indicator only for the moment the app listens to the room while an alert starts. To take the permission back, use the button below.",
+        "refused": "The microphone was not allowed, so the alert volume stays fixed.",
+        "systemSettings": "Open the app settings",
+        "notAllowed": "The microphone is not allowed any more, so the alert volume stays fixed. Allow it in the app settings to adapt the volume again.",
+        "offer": "Alerts can start quieter in a quiet room and louder in a noisy one. You can turn this on under Settings, Alerts.",
+        "offerDismiss": "Got it"
       }
     }
   },

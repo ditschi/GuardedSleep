@@ -24,6 +24,7 @@ import {
 } from "./policy";
 import { TalkRtpWatch } from "./talk-rtp-watch";
 import type { SignalingFactory } from "./signaling";
+import type { AmbientMeasurer } from "./ambient-measurer";
 import { AttemptSet, type TalkMicRef } from "./attempt-set";
 import { MailboxSockets } from "./mailbox-sockets";
 import { durationOf } from "../time";
@@ -68,6 +69,8 @@ export interface LinkDriverOptions {
    * `mailbox-policy.ts`). A refused address is reported to the core as closed, never opened.
    */
   mailboxAllowed?: (url: string) => boolean;
+  /** Parent: the room measurement the core asks for at an alert start. */
+  ambient?: AmbientMeasurer;
   /** Baby: current device state; absent on the parent. */
   deviceStatus?: () => DeviceStatus;
   /** Baby: apply the silence rule, return the fresh state. */
@@ -183,6 +186,13 @@ export class LinkDriver {
     if (!this.closing) this.dispatch(input);
   }
 
+  /** The core's request: the measurer answers once, with ten values or none. */
+  private async measureAmbient(): Promise<void> {
+    const values = (await this.o.ambient?.measure()) ?? null;
+    if (this.closing || this.tornDown) return;
+    this.dispatch(values ? { type: "ambient_frames", values } : { type: "ambient_unavailable" });
+  }
+
   /** Runs a media call (gain, mute) on the run's engine. */
   media(action: (media: MediaEngine) => void): void {
     if (!this.tornDown) action(this.o.media);
@@ -234,6 +244,7 @@ export class LinkDriver {
     },
     set_mic_enabled: (a) => this.o.media.setMicEnabled(a.enabled),
     apply_quiet: () => this.applyQuietNow(),
+    measure_ambient: () => void this.measureAmbient(),
     set_talk_mic: (a) => this.attempts.setTalkMic(a),
     set_playback_ducked: (a) => this.o.media.setPlaybackDucked(a.ducked),
     play_talk_chime: (a) =>
@@ -351,6 +362,7 @@ export class LinkDriver {
     this.cancels.clear();
     this.mailboxes.closeAll();
     this.attempts.closeAll();
+    this.o.ambient?.cancel();
     this.o.media.release();
     this.link?.free();
     this.link = null;

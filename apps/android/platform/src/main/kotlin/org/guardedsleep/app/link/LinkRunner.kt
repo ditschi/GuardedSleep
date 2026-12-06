@@ -1,5 +1,6 @@
 package org.guardedsleep.app.link
 
+import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
@@ -8,6 +9,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import org.guardedsleep.app.config.AppDefaults
 import org.guardedsleep.app.config.TalkPolicy
 import org.guardedsleep.app.diag.PocLog
+import org.guardedsleep.app.media.AmbientMeasurer
+import org.guardedsleep.app.media.AmbientResult
 import org.guardedsleep.app.media.AttemptId
 import org.guardedsleep.app.media.AttemptListener
 import org.guardedsleep.app.media.AttemptPort
@@ -81,6 +84,11 @@ class LinkRunner(
     private val entropy: Long,
     /** Sees every input the platform hands to the core (tests assert what the core was told). */
     private val inputTap: (LinkInput) -> Unit = {},
+    /** Parent: the room measurer for the start volume; null where none exists. */
+    private val ambient: AmbientMeasurer? = null,
+    private val flight: AlertFlight = AlertFlight(),
+    /** Where the measurement runs (about a second); tests run it inline. */
+    private val ambientExecutor: (() -> Executor)? = null,
 ) {
     private lateinit var link: CoreLink
     private var media: MediaEngine? = null
@@ -186,6 +194,15 @@ class LinkRunner(
 
     /** Immediate teardown without telling the peer (process shutdown paths). */
     fun abort() = post { teardown() }
+
+    /**
+     * The local user's test alert: the gate lets the measurer open for the test event that comes
+     * back, and only for it (`parent-alerts` "Local user only for the test alert measurement").
+     */
+    fun requestLocalTest() {
+        flight.expectLocalTest()
+        input(LinkInput.RequestProbe)
+    }
 
     fun input(input: LinkInput) = post {
         if (closing) return@post
@@ -376,6 +393,7 @@ class LinkRunner(
             on<LinkAction.SendData> { a, _ -> attempts[AttemptId(a.attempt)]?.sendData(a.text) }
             on<LinkAction.SetMicEnabled> { a, _ -> media?.setMicEnabled(a.enabled) }
             on<LinkAction.ApplyQuiet> { _, _ -> applyQuietNow() }
+            on<LinkAction.MeasureAmbient> { a, _ -> measureAmbient(a.windowMs.toLong()) }
             on<LinkAction.SetTalkMic> { a, _ -> setTalkMic(AttemptId(a.attempt), a.enabled) }
             on<LinkAction.SetPlaybackDucked> { a, _ -> media?.setPlaybackDucked(a.ducked) }
             on<LinkAction.PlayTalkChime> { a, _ ->
@@ -418,6 +436,7 @@ class LinkRunner(
             listener.onStatus(event.status, now)
             return
         }
+        flight.onEvent(event)
         logEvent(event)
         try {
             listener.onEvent(event, now)
@@ -622,9 +641,31 @@ class LinkRunner(
         if (attempts.containsKey(attempt) && !tornDown) block()
     }
 
+    /** Measures off the core thread and hands the answer back on it. */
+    private fun measureAmbient(windowMs: Long) {
+        val w = ambientWorker ?: return
+        // After this batch: the alert event of the same step must have opened the flight first.
+        post {
+            w.measure(windowMs) { result ->
+                post {
+                    when (result) {
+                        is AmbientResult.Frames ->
+                            dispatch(LinkInput.AmbientFrames(result.values.toList()))
+                        AmbientResult.Unavailable -> dispatch(LinkInput.AmbientUnavailable)
+                        AmbientResult.Dropped,
+                        AmbientResult.Refused -> Unit
+                    }
+                }
+            }
+        }
+    }
+
+    private val ambientWorker = ambient?.let { AmbientWorker(it, ambientExecutor) }
+
     private fun teardown() {
         if (tornDown) return
         tornDown = true
+        ambientWorker?.close()
         tasks.forEach { it.cancel(false) }
         tasks.clear()
         mailboxes.values.forEach { it.transport.close() }

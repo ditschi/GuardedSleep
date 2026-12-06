@@ -75,6 +75,8 @@ Repeat critical cases on **at least two OEMs** before calling MVP-ready.
 - [ ] Baby: **≥ 30 min** screen-off run (PoC gate) — record battery % start/end and whether mic/WebRTC survived.
 - [ ] Parent: app backgrounded → noise alert still surfaces (notification / full-screen intent per OEM).
 - [ ] Parent: incoming **phone call** during alert audio — document whether baby audio resumes (ADR-011).
+- [ ] Play Console, **foreground service declaration** for type `microphone` (parent service, `adapt-alert-volume-to-surroundings`): purpose "measures the room for about 1 s when a noise alert starts, to start the alert at a fitting volume; nothing is recorded or kept". Video of the setting turned on, the permission prompt, and an alert starting; the type is declared only with the setting on and the permission granted. Answer matches the Data Safety entry in `docs/legal/privacy-policy.md`.
+- [ ] Parent, setting on with the permission granted: after an alert starts, the system microphone indicator shows for about 1 s and then goes out.
 
 ---
 

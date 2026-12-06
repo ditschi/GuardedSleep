@@ -12,6 +12,7 @@ import { createPageWatch, type WakeLockApi } from "./page-watch";
 import { createQrScanner, type BarcodeDetectorCtor } from "./qr-scanner";
 import { cspAllows, defaultMailboxUrls, deploymentConnectSources } from "./mailbox-policy";
 import { createWebSocketSignaling, type WebSocketCtor } from "./signaling";
+import { createAmbientMeasurer } from "./ambient-measurer";
 import { browserTalkSupported, microphonePermission, requestMicrophone } from "./talk-audio";
 import { createWebMediaEngine } from "./web-media";
 import { WebController, type NetworkWatcher } from "./web-controller";
@@ -111,6 +112,7 @@ export async function createWebApp(): Promise<AppController> {
       query: () => microphonePermission(navigator),
       request: () => requestMicrophone(getUserMedia),
     },
+    ambient: (permission) => createAmbientMeasurer({ getUserMedia, gate, timers, permission }),
     gate,
     alerts,
     tones: alerts,

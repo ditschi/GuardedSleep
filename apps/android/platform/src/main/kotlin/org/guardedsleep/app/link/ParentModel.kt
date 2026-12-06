@@ -23,6 +23,7 @@ import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PauseUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.SoundEventUi
+import org.guardedsleep.app.ui.model.StartVolumeUi
 import org.guardedsleep.app.ui.model.TalkPermission
 import org.guardedsleep.app.ui.model.TalkUi
 import org.guardedsleep.app.ui.model.TalkUnavailable
@@ -31,6 +32,7 @@ import uniffi.guardedsleep_core.DeviceStatus
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.PlaybackResult
+import uniffi.guardedsleep_core.StartVolumeWord
 import uniffi.guardedsleep_core.TalkAudible
 import uniffi.guardedsleep_core.TalkState
 import uniffi.guardedsleep_core.TalkStatus
@@ -198,6 +200,7 @@ class ParentModel(
             on<LinkEvent.PauseChanged> { e, now -> onPauseChanged(e, now) }
             on<LinkEvent.PauseEnded> { _, _ -> onPauseEnded() }
             on<LinkEvent.NoiseAlertStarted> { e, _ -> onEventStarted(e) }
+            on<LinkEvent.StartVolumeTested> { e, _ -> setTestStartVolume(startVolumeUi(e.word)) }
             on<LinkEvent.SoftWindowOpened> { e, now ->
                 val until = wallOf(e.untilMs.toLong(), now)
                 softUntilWall = until
@@ -205,8 +208,22 @@ class ParentModel(
             }
         }
 
+    /**
+     * The start volume the local test alert chose, in words, for the test sheet only. Memory only:
+     * no saved state, cleared when the sheet closes and when a run ends (`parent-alerts` "The
+     * measurer holds nothing").
+     */
+    private var testStartVolume: StartVolumeUi? = null
+
+    @Synchronized
+    fun setTestStartVolume(word: StartVolumeUi?) {
+        testStartVolume = word
+        publish(ElapsedMs(clock.elapsedMs()))
+    }
+
     @Synchronized
     fun reset() {
+        testStartVolume = null
         phase = LinkPhase.IDLE
         last = null
         quality = LinkQuality.UNKNOWN
@@ -726,6 +743,7 @@ class ParentModel(
                 softWindowUntilWallMs = softUntilWall?.takeIf { it > clock.wallMs() },
                 readiness = readiness,
                 output = output,
+                testStartVolume = testStartVolume,
                 silenceRequest = silenceRequest.request,
                 missed = quiet.missed,
                 restoredAfterMs = quiet.restoredAfterMs,
@@ -756,3 +774,13 @@ class ParentModel(
         const val HEARTBEAT_VISIBLE_MS = 12_000L
     }
 }
+
+private fun startVolumeUi(word: StartVolumeWord): StartVolumeUi =
+    when (word) {
+        StartVolumeWord.FIXED -> StartVolumeUi.FIXED
+        StartVolumeWord.NOT_WORKING -> StartVolumeUi.NOT_WORKING
+        StartVolumeWord.QUIET -> StartVolumeUi.QUIET
+        StartVolumeWord.NORMAL -> StartVolumeUi.NORMAL
+        StartVolumeWord.LOUD -> StartVolumeUi.LOUD
+        StartVolumeWord.VERY_LOUD -> StartVolumeUi.VERY_LOUD
+    }

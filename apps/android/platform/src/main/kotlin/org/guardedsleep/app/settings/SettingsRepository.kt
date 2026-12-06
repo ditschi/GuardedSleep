@@ -206,6 +206,11 @@ class SettingsRepository(
         runCatching { enumValueOf<E>(n) }.getOrNull()
     }
 
+    private fun readNightOverride(p: Preferences): NightOverride? =
+        p[NIGHT_OVERRIDE_UNTIL]?.let { until ->
+            NightOverride(p[NIGHT_OVERRIDE_ON] ?: false, until)
+        }
+
     private fun read(p: Preferences): PersistedState {
         val defaults = SettingsState(signalingUrls = AppDefaults.signalingUrls)
         val settings =
@@ -221,6 +226,8 @@ class SettingsRepository(
                 alertGainPct = p[GAIN] ?: defaults.alertGainPct,
                 softAlertEnabled = p[SOFT_ENABLED] ?: defaults.softAlertEnabled,
                 softAlertWindowMin = p[SOFT_WINDOW_MIN] ?: defaults.softAlertWindowMin,
+                adaptStartVolume = p[ADAPT_VOLUME] ?: defaults.adaptStartVolume,
+                adaptOfferDismissed = p[ADAPT_OFFER_DISMISSED] ?: defaults.adaptOfferDismissed,
                 silenceWhileMonitoring = p[SILENCE] ?: defaults.silenceWhileMonitoring,
                 advancedEnabled = p[ADVANCED] ?: defaults.advancedEnabled,
                 signalingUrls =
@@ -248,10 +255,7 @@ class SettingsRepository(
                         p[NIGHT_TO] ?: defaults.nightToMinute,
                         defaults.nightToMinute,
                     ),
-                nightOverride =
-                    p[NIGHT_OVERRIDE_UNTIL]?.let { until ->
-                        NightOverride(p[NIGHT_OVERRIDE_ON] ?: false, until)
-                    },
+                nightOverride = readNightOverride(p),
             )
         val role = enumOrNull<Role>(p[ROLE])
         // Update from a single-role install: the stored role becomes the start mode, and its
@@ -311,6 +315,8 @@ class SettingsRepository(
         set(GAIN, c.alertGainPct)
         set(SOFT_ENABLED, c.softAlertEnabled)
         set(SOFT_WINDOW_MIN, c.softAlertWindowMin)
+        set(ADAPT_VOLUME, c.adaptStartVolume)
+        set(ADAPT_OFFER_DISMISSED, c.adaptOfferDismissed)
         set(SILENCE, c.silenceWhileMonitoring)
         set(ADVANCED, c.advancedEnabled)
         set(URLS, c.signalingUrls.joinToString("\n"))
@@ -364,6 +370,9 @@ class SettingsRepository(
         val GAIN = intPreferencesKey("alert_gain_pct")
         val SOFT_ENABLED = booleanPreferencesKey("soft_alert_enabled")
         val SOFT_WINDOW_MIN = intPreferencesKey("soft_alert_window_min")
+        // On this device only: never in the pairing material or any sealed entry.
+        val ADAPT_VOLUME = booleanPreferencesKey("adapt_start_volume")
+        val ADAPT_OFFER_DISMISSED = booleanPreferencesKey("adapt_offer_dismissed")
         val SILENCE = booleanPreferencesKey("silence_while_monitoring")
         val ADVANCED = booleanPreferencesKey("advanced")
         val URLS = stringPreferencesKey("signaling_urls")

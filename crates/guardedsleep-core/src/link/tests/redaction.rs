@@ -146,6 +146,10 @@ fn device_actions() -> Vec<(&'static str, LinkAction)> {
         ("SetMicEnabled", LinkAction::SetMicEnabled { enabled: true }),
         ("ApplyQuiet", LinkAction::ApplyQuiet),
         (
+            "MeasureAmbient",
+            LinkAction::MeasureAmbient { window_ms: 1_000 },
+        ),
+        (
             "SetTalkMic",
             LinkAction::SetTalkMic {
                 attempt: 1,

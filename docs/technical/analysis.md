@@ -340,6 +340,8 @@ Self-hosted coturn recommended for production. EU STUN servers as fallback. User
 | Compromised infrastructure        | STUN/TURN operator, ISP                             | Mass surveillance, metadata  | MEDIUM              |
 | Malware on device                 | Full device access                                  | Data theft                   | HIGH (out of scope) |
 
+**Asset: web parent microphone grant** (`adapt-alert-volume-to-surroundings`). A web parent who turns on "Adapt alert volume to the room" gives the page the browser's microphone permission. The browser, not the page, stores that grant, so a person with the parent's browser profile can use it for as long as it stands. Mitigations: the grant is asked only at the switch; the page opens the microphone only while an alert starts, for one second, and stops every track afterwards; the server sends `Permissions-Policy: microphone=(self)` and a strict content security policy without third-party scripts; the page stores nothing about it. Revoke path: the browser's site settings (the icon next to the address, then Microphone: Block), which the setting names in its own text.
+
 ### Discarded Alternatives
 
 | Option                                       | Reason                                                 |

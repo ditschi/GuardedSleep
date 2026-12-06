@@ -300,6 +300,16 @@ enum class NoisePause {
  */
 data class LastTalkUi(val name: String, val atWallMs: Long, val durationMs: Long)
 
+/** The start volume of a local test alert in words; the sheet renders it, nothing else does. */
+enum class StartVolumeUi {
+    FIXED,
+    NOT_WORKING,
+    QUIET,
+    NORMAL,
+    LOUD,
+    VERY_LOUD,
+}
+
 data class ParentMonitorState(
     val link: LinkUi = LinkUi(),
     val peer: PeerStatusUi = PeerStatusUi(),
@@ -355,6 +365,12 @@ data class ParentMonitorState(
     val lastSound: SoundEventUi? = null,
     /** Parent phone's own battery percent, for "Your phone is at {percent}". */
     val ownBatteryPct: Int? = null,
+    /**
+     * What the test alert sheet says about the start volume (`parent-alerts` "Test alert names the
+     * start volume"); null before a test decided it and after the sheet closed. Never saved state,
+     * never a number: only the word.
+     */
+    val testStartVolume: StartVolumeUi? = null,
     /** Talk-back (`add-talk-back`). */
     val talk: TalkUi = TalkUi.Idle,
     /** How the last talk ended; null before the first and after the next press. */
@@ -528,6 +544,13 @@ data class SettingsState(
     val softAlertEnabled: Boolean = true,
     /** Parent: how long the soft window lasts after that end: 5, 10, 20 or 30 minutes. */
     val softAlertWindowMin: Int = 10,
+    /**
+     * Parent: "Adapt start volume to surroundings" (`parent-alerts`), off by default, stored on
+     * this device only; the microphone permission is asked when it is turned on.
+     */
+    val adaptStartVolume: Boolean = false,
+    /** Parent: the offer on the test alert sheet was dismissed and does not come again. */
+    val adaptOfferDismissed: Boolean = false,
     val silenceWhileMonitoring: Boolean = true,
     val advancedEnabled: Boolean = false,
     val signalingUrls: List<String> = emptyList(),
@@ -859,6 +882,12 @@ interface AppController {
     fun setListen(mode: ListenMode)
 
     fun requestTestAlert()
+
+    /** Parent: the setting "Adapt start volume to surroundings", off by default. */
+    fun setAdaptStartVolume(enabled: Boolean)
+
+    /** Parent: the test alert sheet closed; what it said about the start volume is dropped. */
+    fun closeTestSheet()
 
     /**
      * Pauses noise alerts for [minutes]; the core owns the end, the undo window and the

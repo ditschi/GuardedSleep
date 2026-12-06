@@ -271,6 +271,7 @@ _lint-code: _js-deps _js-gen check-ios check-determinism
     pnpm run lists:stun
     just lint-message-keys
     scripts/lint-ui-literals.sh
+    scripts/lint-ambient-measurer.sh
     pnpm -r --if-present run check
 
 # Every `message_keys()` entry of the core exists in locales/en.json as `core.<camelCase>` (openspec i18n spec).

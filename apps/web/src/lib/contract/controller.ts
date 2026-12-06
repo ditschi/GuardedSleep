@@ -106,6 +106,8 @@ export interface AppController {
   // Parent
   setListen(mode: ListenMode): void;
   requestTestAlert(): void;
+  /** The test sheet closed. The web sheet shows no start-volume word, so there is nothing to drop. */
+  closeTestSheet(): void;
   /** Pauses noise alerts; the core owns the end, the undo window and the breakthrough. */
   startPause(minutes: number, undoExtended: boolean): void;
   /** The banner picks a new duration, counted from now. */
@@ -121,6 +123,13 @@ export interface AppController {
   customAlertSetting(vibration: ChannelPlanUi, sound: ChannelPlanUi): AlertSettingUi | null;
   /** Whether the core counts the setting as risky (no sound). */
   alertSettingRisky(setting: AlertSettingUi): boolean;
+  /**
+   * Parent: "Adapt start volume to surroundings". Turning it on asks the browser for the microphone
+   * once, here and nowhere else; a refusal leaves it off. Turning it off never asks.
+   */
+  setAdaptStartVolume(enabled: boolean): void;
+  /** Parent: Settings was opened; learns the browser's permission state without asking. */
+  refreshAdaptStartVolume(): void;
   /** Switches the running session to the setting now; not stored. */
   switchSessionAlertSetting(setting: AlertSettingUi): void;
   acknowledgeAlarm(): void;

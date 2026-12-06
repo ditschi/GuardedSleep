@@ -4,6 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::ambient::{ANSWER_LIMIT_MS, MEASURE_WINDOW_MS, Phase, StartVolumeWord};
 use super::constants::{
     ALERT_DELAYS_MS, ALERT_TONE_MS, SOFT_LOUD_MS, SOFT_LOUD_SPAN_MS, STILL_LOUD_MS,
     TEST_COMPRESS_MS, VOLUME_STEP_MS, VOLUME_STEPS,
@@ -169,6 +170,12 @@ pub(super) struct AlertProgress {
     vibration_started: bool,
     /// The sequence clock of the sound channel, once it started.
     sound: Option<SequenceClock>,
+    /// The measurement of this event; the sound starts when it is decided.
+    pub(super) ambient: Phase,
+    /// The local user's own test alert: it measures like a real alert and names the outcome.
+    pub(super) local_test: bool,
+    /// The step the audio starts at; tones and steps count on from it.
+    start: u8,
     /// Tones and steps emitted so far (the next index to emit).
     tones: u8,
     steps: u8,
@@ -245,6 +252,12 @@ struct Poll {
     now: u64,
     last_loud: u64,
     setting: AlertSetting,
+    /// A measurement may be asked for this event now (setting, permission, limiter, no test).
+    ask: bool,
+    /// The start step without a usable measurement.
+    fixed: u8,
+    /// Headphones or Bluetooth: the audio starts at the minimum step.
+    off_speaker: bool,
 }
 
 impl AlertProgress {
@@ -259,13 +272,13 @@ impl AlertProgress {
     /// Offset of the next tone from the sound start: tone 0 plays at once, the later tones with
     /// their step.
     fn next_tone_offset(&self, test: bool) -> u64 {
-        u64::from(self.tones) * compress(VOLUME_STEP_MS, test)
+        u64::from(self.tones - self.start) * compress(VOLUME_STEP_MS, test)
     }
 
     /// The audio starts after the first tone (`ALERT_TONE_MS`); step `index` from 1 on comes
     /// `index * VOLUME_STEP_MS` after the sound start.
     fn next_step_offset(&self, test: bool) -> u64 {
-        match self.steps {
+        match self.steps - self.start {
             0 => ALERT_TONE_MS,
             i => u64::from(i) * compress(VOLUME_STEP_MS, test),
         }
@@ -311,10 +324,54 @@ impl NoiseEvent {
             emit(out, LinkEvent::AlertChannelDue { event_id, channel });
         }
         if self.sound_due(poll) {
-            self.alert.sound = Some(SequenceClock::started(poll));
+            self.start_sound(poll, out);
+        }
+    }
+
+    /// The sound is due: ask once for the measurement (it holds the sound back for at most
+    /// `ANSWER_LIMIT_MS`) or start at the step that needs none.
+    fn start_sound(&mut self, poll: Poll, out: &mut Vec<LinkAction>) {
+        let start = match self.alert.ambient {
+            Phase::Idle
+                if poll.ask
+                    && !self.alert.soft.is_soft()
+                    && (!self.is_test() || self.alert.local_test) =>
+            {
+                emit_measure(out);
+                self.alert.ambient = Phase::Waiting { asked_at: poll.now };
+                return;
+            }
+            // A soft alert starts at the minimum step, a test or a blocked request at the fixed one.
+            Phase::Idle if self.alert.soft.is_soft() || poll.off_speaker => 0,
+            Phase::Idle => poll.fixed,
+            Phase::Waiting { asked_at } if poll.now.saturating_sub(asked_at) >= ANSWER_LIMIT_MS => {
+                poll.fixed
+            }
+            Phase::Waiting { .. } => return,
+            Phase::Answered(step) => step.step,
+        };
+        let start = start.min(VOLUME_STEPS - 1);
+        if self.alert.local_test {
+            let word = self.local_test_word();
             let event_id = self.id;
-            let channel = AlertChannel::Sound;
-            emit(out, LinkEvent::AlertChannelDue { event_id, channel });
+            emit(out, LinkEvent::StartVolumeTested { event_id, word });
+        }
+        self.alert.start = start;
+        self.alert.tones = start;
+        self.alert.steps = start;
+        self.alert.sound = Some(SequenceClock::started(poll));
+        let event_id = self.id;
+        let channel = AlertChannel::Sound;
+        emit(out, LinkEvent::AlertChannelDue { event_id, channel });
+    }
+
+    /// What the local test alert says: the band, or that the capture gave nothing usable (no
+    /// answer in time counts), or that the start is fixed because nothing was asked.
+    fn local_test_word(&self) -> StartVolumeWord {
+        match self.alert.ambient {
+            Phase::Answered(step) => StartVolumeWord::of(step),
+            Phase::Waiting { .. } => StartVolumeWord::NotWorking,
+            Phase::Idle => StartVolumeWord::Fixed,
         }
     }
 
@@ -339,12 +396,19 @@ impl NoiseEvent {
     }
 }
 
+fn emit_measure(out: &mut Vec<LinkAction>) {
+    out.push(LinkAction::MeasureAmbient {
+        window_ms: MEASURE_WINDOW_MS,
+    });
+}
+
 impl Link {
     /// Starts due channels, repeats the tone and advances the volume step of the running event.
     /// Channels start only while the noise is still loud; tones and steps go on until a reaction,
     /// on a clock that counts only still-loud time.
     pub(super) fn alert_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
-        let (now, setting) = (self.now, self.watch.setting);
+        let (now, setting, policy) = (self.now, self.watch.setting, self.watch.ambient);
+        let talking = self.parent_talking();
         let Some(e) = self.watch.event.as_mut().filter(|e| !e.reacted()) else {
             return;
         };
@@ -354,9 +418,21 @@ impl Link {
             now,
             last_loud,
             setting,
+            // Never while talk-back holds the microphone.
+            ask: policy.may_ask(now) && !talking,
+            fixed: policy.fixed,
+            off_speaker: policy.off_speaker,
         };
+        let before = e.alert.ambient;
         e.start_due_channels(poll, out);
         e.advance_sequence(poll, out);
+        let asked = matches!(
+            (before, e.alert.ambient),
+            (Phase::Idle, Phase::Waiting { .. })
+        );
+        if asked {
+            self.watch.ambient.last_request = Some(now);
+        }
     }
 }
 
@@ -372,6 +448,9 @@ mod tests {
                 vibration: ON_NOW,
                 sound: ON_NOW,
             },
+            ask: false,
+            fixed: 0,
+            off_speaker: false,
         }
     }
 

@@ -367,7 +367,13 @@
         "run": "Kør test",
         "running": "Kører testen…",
         "question": "Hørte og mærkede du den?",
-        "localOnly": "Kun denne enhed blev testet: babyenheden er ikke forbundet."
+        "localOnly": "Kun denne enhed blev testet: babyenheden er ikke forbundet.",
+        "volumeQuiet": "I dette rum ville en alarm starte stille.",
+        "volumeNormal": "I dette rum ville en alarm starte med normal lydstyrke.",
+        "volumeLoud": "I dette rum ville en alarm starte højt.",
+        "volumeVeryLoud": "I dette rum ville en alarm starte meget højt.",
+        "volumeNotWorking": "Mikrofonen virker ikke, så startlydstyrken kunne ikke tilpasses rummet.",
+        "volumeFixed": "Startlydstyrken er fast og tilpasses ikke rummet."
       },
       "readiness": {
         "title": "Når alarmerne frem til dig?",
@@ -852,6 +858,19 @@
         "description": "Når en pause slutter, fordi der var stille i rummet, starter den næste støjalarm blødt i et stykke tid: først skærm og vibration, lyd og audio kun hvis støjen fortsætter. Slå den fra for at blive alarmeret fuldt ud med det samme.",
         "switch": "Blød alarm efter en pause",
         "window": "Blød alarm varer"
+      },
+      "adaptVolume": {
+        "description": "Når en alarm starter, lytter enheden til rummet i ét sekund og starter lavere i et stille rum og højere i et støjende. Lyden optages eller gemmes aldrig.",
+        "switch": "Tilpas alarmens lydstyrke til rummet",
+        "disclosure": "Din browser spørger én gang om mikrofonen og husker dit svar for dette websted. Siden bruger den kun i det ene sekund, hvor en alarm starter.",
+        "revokeHelp": "For at trække tilladelsen tilbage skal du åbne webstedsindstillingerne i browseren (ikonet ved siden af adressen) og sætte Mikrofon til Bloker.",
+        "deniedHelp": "Mikrofonen er blokeret. For at tillade den skal du åbne webstedsindstillingerne i browseren (ikonet ved siden af adressen), sætte Mikrofon til Tillad og slå dette til igen.",
+        "androidDisclosure": "Android viser mikrofonindikatoren kun i det øjeblik, hvor appen lytter til rummet, når en alarm starter. For at trække tilladelsen tilbage skal du bruge knappen nedenfor.",
+        "refused": "Mikrofonen blev ikke tilladt, så alarmens lydstyrke ligger fast.",
+        "systemSettings": "Åbn appindstillinger",
+        "notAllowed": "Mikrofonen er ikke længere tilladt, så alarmens lydstyrke ligger fast. Tillad den i appindstillingerne for at tilpasse lydstyrken igen.",
+        "offer": "Alarmer kan starte lavere i et stille rum og højere i et støjende. Du kan slå det til under Indstillinger, Alarmer.",
+        "offerDismiss": "Forstået"
       }
     }
   },

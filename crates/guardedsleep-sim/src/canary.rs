@@ -356,6 +356,20 @@ impl CanarySet {
         self.add(Canary::text("parent_pin_message", text));
     }
 
+    /// The raw frame levels of one ambient measurement (`adapt-alert-volume-to-surroundings`):
+    /// each value as decimal text (display and debug forms) and as little-endian `f64` bytes, in
+    /// every encoding. The level never leaves the parent's device, so no log may carry it. Every
+    /// value is its own canary; use distinctive values (four decimals or more), not 0.5.
+    pub fn add_ambient_values(&mut self, values: &[f64]) {
+        for v in values {
+            self.add(Canary::text(&format!("ambient_text_{v}"), &format!("{v}")));
+            self.add(Canary::secret(
+                &format!("ambient_bytes_{v}"),
+                &v.to_le_bytes(),
+            ));
+        }
+    }
+
     /// An issued TURN credential. Every one is its own canary (the first keeps the plain name), so
     /// a renewed credential is covered as well as the first.
     pub fn add_turn_password(&mut self, password: &str) {

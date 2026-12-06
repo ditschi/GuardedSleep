@@ -27,6 +27,10 @@ pub fn carries_parent_pin(text: &str) -> bool {
 // `MailboxFrame`.
 impl fmt::Debug for LinkInput {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // The frames are the parent's surroundings: never printed, not even as digits.
+        if let LinkInput::AmbientFrames { .. } = self {
+            return f.write_str("AmbientFrames(<redacted>)");
+        }
         let Ok(mut value) = serde_json::to_value(self) else {
             return f.write_str("LinkInput(<unprintable>)");
         };
@@ -124,7 +128,8 @@ impl LinkAction {
             | LinkAction::SetTalkMic { .. }
             | LinkAction::SetPlaybackDucked { .. }
             | LinkAction::PlayTalkChime { .. }
-            | LinkAction::SetTalkPlayback { .. } => Printer::Device,
+            | LinkAction::SetTalkPlayback { .. }
+            | LinkAction::MeasureAmbient { .. } => Printer::Device,
         }
     }
 }
@@ -196,6 +201,9 @@ fn fmt_device(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result {
     match action {
         LinkAction::SetMicEnabled { enabled } => {
             variant(f, "SetMicEnabled", &[("enabled", enabled)])
+        }
+        LinkAction::MeasureAmbient { window_ms } => {
+            variant(f, "MeasureAmbient", &[("window_ms", window_ms)])
         }
         LinkAction::ApplyQuiet => variant(f, "ApplyQuiet", &[]),
         LinkAction::SetTalkMic { attempt, enabled } => variant(

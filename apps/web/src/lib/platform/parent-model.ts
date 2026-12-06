@@ -152,6 +152,8 @@ export class ParentModel {
       this.sink.notice({ type: "security_warning" });
     },
     peer_stopped: () => this.sink.notice({ type: "peer_stopped" }),
+    // Measured on the web by the parent only; the baby page never shows the word.
+    start_volume_tested: () => {},
     alarm_acknowledged: (_e, now) => this.publishLink(now),
     noise_alert: (e, now) => this.onNoise(e, now),
     peer_heartbeat: (e, now) => {

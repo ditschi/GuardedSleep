@@ -367,7 +367,13 @@
         "run": "Avvia la prova",
         "running": "Prova in corso…",
         "question": "Hai sentito e percepito l'avviso?",
-        "localOnly": "Provato solo questo dispositivo: il dispositivo del bambino non è connesso."
+        "localOnly": "Provato solo questo dispositivo: il dispositivo del bambino non è connesso.",
+        "volumeQuiet": "In questa stanza un avviso partirebbe piano.",
+        "volumeNormal": "In questa stanza un avviso partirebbe a volume normale.",
+        "volumeLoud": "In questa stanza un avviso partirebbe forte.",
+        "volumeVeryLoud": "In questa stanza un avviso partirebbe molto forte.",
+        "volumeNotWorking": "Il microfono non funziona, quindi il volume iniziale non ha potuto essere adattato alla stanza.",
+        "volumeFixed": "Il volume iniziale è fisso e non viene adattato alla stanza."
       },
       "readiness": {
         "title": "Gli avvisi ti raggiungono?",
@@ -852,6 +858,19 @@
         "description": "Quando una pausa termina perché la stanza era tranquilla, il successivo avviso di rumore parte in modo delicato per un po': prima schermo e vibrazione, suono e audio solo se il rumore continua. Disattivalo per essere avvisato subito in modo completo.",
         "switch": "Avviso delicato dopo una pausa",
         "window": "Durata dell'avviso delicato"
+      },
+      "adaptVolume": {
+        "description": "Quando inizia un allarme, il dispositivo ascolta la stanza per un secondo e parte più piano in una stanza silenziosa e più forte in una rumorosa. Il suono non viene mai registrato né conservato.",
+        "switch": "Adatta il volume dell'allarme alla stanza",
+        "disclosure": "Il browser chiede una volta il microfono e ricorda la risposta per questo sito. Questa pagina lo usa solo per quel secondo in cui inizia un allarme.",
+        "revokeHelp": "Per revocare l'autorizzazione, apri le impostazioni del sito nel browser (l'icona accanto all'indirizzo) e imposta Microfono su Blocca.",
+        "deniedHelp": "Il microfono è bloccato. Per consentirlo, apri le impostazioni del sito nel browser (l'icona accanto all'indirizzo), imposta Microfono su Consenti e riattiva questa opzione.",
+        "androidDisclosure": "Android mostra l'indicatore del microfono solo per il momento in cui l'app ascolta la stanza all'inizio di un allarme. Per revocare l'autorizzazione, usa il pulsante qui sotto.",
+        "refused": "Il microfono non è stato consentito, quindi il volume dell'allarme resta fisso.",
+        "systemSettings": "Apri le impostazioni dell'app",
+        "notAllowed": "Il microfono non è più consentito, quindi il volume dell'allarme resta fisso. Consentilo nelle impostazioni dell'app per adattare di nuovo il volume.",
+        "offer": "Gli allarmi possono partire più piano in una stanza silenziosa e più forte in una rumorosa. Puoi attivarlo in Impostazioni, Allarmi.",
+        "offerDismiss": "Ho capito"
       }
     }
   },
