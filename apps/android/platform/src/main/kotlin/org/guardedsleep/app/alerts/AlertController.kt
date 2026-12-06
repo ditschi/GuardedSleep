@@ -227,7 +227,6 @@ class AlertController(
     // decides every moment; here only the soft output, one vibration and the notifications.
     override fun chainTone(urgent: Boolean) = onMain {
         tones.playQuiet(if (urgent) urgentTone() else tone().soft)
-        // One short vibration with the urgent tone only; soft tones never vibrate.
         if (urgent) haptics.playQuiet(HapticPattern.SHORT)
     }
 

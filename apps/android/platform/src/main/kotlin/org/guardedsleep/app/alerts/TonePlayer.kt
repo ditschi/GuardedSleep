@@ -47,22 +47,25 @@ class PcmClip(val samples: ShortArray, val rate: Int)
 
 /** Plays on the alarm stream, so the user's alarm volume and DND-alarm rules apply. */
 object AudioTrackVoices : ToneVoiceFactory {
-    override fun create(samples: ShortArray, rate: Int): ToneVoice? = loaded {
-        AlarmAudioTrack.staticMono(samples.size, rate).also { it.write(samples, 0, samples.size) }
-    }
-
-    override fun createQuiet(clip: PcmClip): ToneVoice? = loaded {
-        AlarmAudioTrack.quietMono(clip.samples.size, clip.rate).also {
-            it.write(clip.samples, 0, clip.samples.size)
+    override fun create(samples: ShortArray, rate: Int): ToneVoice? =
+        loaded(samples.size) {
+            AlarmAudioTrack.staticMono(samples.size, rate).also {
+                it.write(samples, 0, samples.size)
+            }
         }
-    }
 
-    private fun loaded(newTrack: () -> AudioTrack): ToneVoice? =
-        runCatching(newTrack).getOrNull()?.let(::voice)
+    override fun createQuiet(clip: PcmClip): ToneVoice? =
+        loaded(clip.samples.size) {
+            AlarmAudioTrack.quietMono(clip.samples.size, clip.rate).also {
+                it.write(clip.samples, 0, clip.samples.size)
+            }
+        }
 
-    private fun voice(track: AudioTrack): ToneVoice {
-        // Static mono 16-bit: one frame per sample.
-        val frames = track.bufferSizeInFrames
+    private fun loaded(frames: Int, newTrack: () -> AudioTrack): ToneVoice? =
+        runCatching(newTrack).getOrNull()?.let { voice(it, frames) }
+
+    /** [frames] is the written sample count (static mono 16-bit: one frame per sample). */
+    private fun voice(track: AudioTrack, frames: Int): ToneVoice {
         return object : ToneVoice {
             private var released = false
 
