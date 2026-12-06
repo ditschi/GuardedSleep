@@ -1,0 +1,101 @@
+/* Starlight pages (docs hub, FAQ, rendered documents): brand theme, always dark, chrome overrides.
+   Variables: https://starlight.astro.build/guides/css-and-tailwind/#color-theme-editor */
+:root,
+:root[data-theme="light"],
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --sl-color-accent-low: #12352f;
+  --sl-color-accent: #2f8a74;
+  --sl-color-accent-high: #8be0c8;
+  --sl-color-white: #e8eff5;
+  --sl-color-gray-1: #dfe8ef;
+  --sl-color-gray-2: #c8d5df;
+  --sl-color-gray-3: #a8bac8;
+  --sl-color-gray-4: #6f8596;
+  --sl-color-gray-5: #2a3e4f;
+  --sl-color-gray-6: #1a2b38;
+  --sl-color-gray-7: #0e1822;
+  --sl-color-black: #14202b;
+  --sl-color-bg: #14202b;
+  --sl-color-bg-nav: rgba(14, 24, 34, 0.94);
+  --sl-color-bg-sidebar: #0e1822;
+  --sl-color-hairline: #2a3e4f;
+  --sl-color-text-accent: #5dbfa6;
+  --sl-font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --sl-font-system-mono:
+    ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --gs-alpha-h: 44px;
+  --sl-nav-height: calc(var(--nav) + var(--gs-alpha-h));
+  --sl-content-width: 46rem;
+}
+
+/* The alpha notice is fixed above the fixed header, one line high, on every width. */
+.alphabar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: calc(var(--sl-z-index-navbar, 10) + 1);
+  height: var(--gs-alpha-h);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.alphabar .wrap {
+  height: 100%;
+  flex-wrap: nowrap;
+}
+.alphabar span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 640px) {
+  .alphabar a {
+    display: none;
+  }
+}
+
+.page > .header {
+  top: var(--gs-alpha-h);
+  height: var(--nav);
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.page > .header .nav {
+  position: static;
+  height: var(--nav);
+}
+.nav .wrap {
+  max-width: none;
+}
+.nav .getit {
+  white-space: nowrap;
+}
+/* The sidebar's own mobile toggle sits under the bar. */
+.sl-markdown-content :is(h1, h2, h3, h4) {
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.sl-markdown-content a {
+  overflow-wrap: anywhere;
+}
+
+site-search {
+  display: contents;
+}
+.nav site-search button {
+  margin-left: auto;
+}
+
+/* Fallback and machine-translation notes */
+.sl-markdown-content .gs-doc-note {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--mist);
+  font-size: 0.95rem;
+}
+footer .legal + .legal {
+  margin-top: -12px;
+}

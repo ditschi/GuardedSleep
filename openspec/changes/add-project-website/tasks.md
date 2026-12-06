@@ -4,9 +4,9 @@ Briefs for the `implementer` sub-agent. Layer rule for every slice: `apps/site` 
 
 ## 1. Setup
 
-- [ ] 1.1 Scaffold `apps/site` as the pnpm workspace package `@guardedsleep/site`, using Astro + Starlight added with `pnpm add` (no invented versions), with `site: https://ditschi.github.io` and `base: /GuardedSleep`, and the brand tokens from `docs/brand/palette.md`. Justify both dependencies in the PR description. Add any install script they need to `allowBuilds` in `pnpm-workspace.yaml`, with a doc-link comment. Verify: `pnpm --filter @guardedsleep/site build` writes `apps/site/dist/index.html`
-- [ ] 1.2 Add `just build-site` and `just dev-site` (through `scripts/lib/slot.sh medium` like the other build recipes), add a `site` area to `.github/path-filters.yml`, and add `apps/site/src/**/*.test.ts` to the test paths in `openspec/config.yaml`. Verify: `just build-site` succeeds, `node scripts/lib/affected.mjs --dry-run` maps an `apps/site` path to the site area, and `openspec validate --all --strict` passes
-- [ ] 1.3 Add a Playwright project `site` in `apps/e2e` that starts `astro preview` with a trap-free webServer entry (Playwright stops it). Verify: `just e2e` lists the `site` project and stops the preview server afterwards (`just reap` shows nothing)
+- [x] 1.1 Scaffold `apps/site` as the pnpm workspace package `@guardedsleep/site`, using Astro + Starlight added with `pnpm add` (no invented versions), with `site: https://ditschi.github.io` and `base: /GuardedSleep`, and the brand tokens from `docs/brand/palette.md`. Justify both dependencies in the PR description. Add any install script they need to `allowBuilds` in `pnpm-workspace.yaml`, with a doc-link comment. Verify: `pnpm --filter @guardedsleep/site build` writes `apps/site/dist/index.html`
+- [x] 1.2 Add `just build-site` and `just dev-site` (through `scripts/lib/slot.sh medium` like the other build recipes), add a `site` area to `.github/path-filters.yml`, and add `apps/site/src/**/*.test.ts` to the test paths in `openspec/config.yaml`. Verify: `just build-site` succeeds, `node scripts/lib/affected.mjs --dry-run` maps an `apps/site` path to the site area, and `openspec validate --all --strict` passes
+- [x] 1.3 Add a Playwright project `site` in `apps/e2e` that starts `astro preview` with a trap-free webServer entry (Playwright stops it). Verify: `just e2e` lists the `site` project and stops the preview server afterwards (`just reap` shows nothing)
 
 ## 2. Slice: Site address, alpha notice, GitHub icon
 
@@ -43,6 +43,7 @@ Briefs for the `implementer` sub-agent. Layer rule for every slice: `apps/site` 
   - `visitor-reads-the-steps`: no English page uses "phone" for a device.
 
   Confirm red
+
 - [ ] 6.2 Green: build the remaining v5 landing sections in their v5 order with the owner-feedback copy from the mockup: hero, connection diagram (static fallback), how it works, problem, evening, loud room, alarm escalation, comparison, privacy, ledger, Try it today, "We are not there yet", closing links. Use the LAN copy in its "works" form. Also build the FAQ entries, including "Can I use video?". The connection diagram takes alarm colours from the safety palette only. Verify: 6.1 passes and the 5.1 layout checks still pass
 - [ ] 6.3 Commit with the test green
 
@@ -62,6 +63,7 @@ Briefs for the `implementer` sub-agent. Layer rule for every slice: `apps/site` 
   - `deploy-before-offline-lan-is-built`: in deploy mode, pages with `data-lan-copy` while `openspec/changes/add-offline-lan/` exists fail with "local Wi-Fi copy needs add-offline-lan archived"; pull request mode only warns.
 
   Also checked (unmarked): the script refuses a site file under `fdroid/`, and an artifact whose run is not from `main` of this repository or whose event is not `push`/`workflow_dispatch`. Confirm red
+
 - [ ] 8.2 Green: `scripts/lib/pages-assemble.mjs`, plus `.github/workflows/pages.yml` with job `site` (pull requests and `main`: install, `just build-site`, Vitest, Playwright `site` project) and job `deploy` (main push on the site inputs, `workflow_run` of `android-native`, dispatch). The deploy job downloads the newest unexpired `dev-fdroid-repo` artifact from `main`, assembles, then runs `upload-pages-artifact` and `deploy-pages`, using the SHA pins from `android-native.yml`. Use `permissions: {}` at the top; `pages: write`, `id-token: write` and `actions: read` only on `deploy`; concurrency group `pages` without cancel. In `android-native.yml`, `dev-repo` uploads `site/fdroid` as the artifact `dev-fdroid-repo`, and `dev-pages` is removed. Verify: 8.1 passes, `just lint-workflows` passes, and an `actionlint` run is clean
 - [ ] 8.3 Update `docs/ci-gates.md`: remove the `android-native / dev-pages` row, change the `dev-repo` row to say it uploads the artifact, and add rows for `pages / site` and `pages / deploy` with runbooks ("no dev-fdroid-repo artifact": dispatch `android-native` on `main`; Pages disabled: the existing runbook text). Update AGENTS.md section 3 (`apps/site`), section 4 (`just build-site`, `just dev-site`) and section 8 (the `pages` workflow owns GitHub Pages and assembles the dev F-Droid repository into every deploy). Verify: `just lint-text` passes
 - [ ] 8.4 Commit with the test green

@@ -1,0 +1,10 @@
+---
+import type { Lang } from "../i18n/ui";
+import en from "../landing/en.html?raw";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+// Each language has its own fragment (copy is data, design D4); a missing one falls back to English.
+const fragments: Record<string, string> = { en };
+const html = fragments[lang] ?? en;
+---
+<Fragment set:html={html} />

@@ -16,6 +16,8 @@ dist/
 dist-e2e/
 build/
 .svelte-kit/
+# Astro generated types and cache (apps/site)
+.astro/
 coverage/
 .pnpm-store/
 *.tsbuildinfo

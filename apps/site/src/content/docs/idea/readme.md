@@ -1,0 +1,5 @@
+---
+title: idea/readme
+---
+
+Placeholder.
