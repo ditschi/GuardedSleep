@@ -21,6 +21,7 @@ import {
   outageStartElapsedMs,
   pruneDismissed,
   statusKindOf,
+  stripStateOf,
   type FullScreenKind,
 } from "./parent-view";
 import { durationOf, elapsedAt } from "../time";
@@ -166,6 +167,12 @@ describe("headlineOf", () => {
       quietSinceWallMs: now.wall - 600_000,
     });
     expect(head(active)).toEqual({ kind: "room_active", sinceWallMs: now.wall - 120_000 });
+  });
+
+  // spec: audio-monitoring/web-shows-an-unknown-level
+  it("never says 'all quiet' while the level is unknown", () => {
+    const unknown = connected({ levelKnown: false, quietSinceWallMs: now.wall - 60_000 });
+    expect(head(unknown)).toEqual({ kind: "monitoring" });
   });
 
   // spec: audio-monitoring/noise-alert-takes-precedence
@@ -406,5 +413,19 @@ describe("statusHeadline", () => {
         "Nursery",
       ),
     ).toContain("update");
+  });
+});
+
+describe("stripStateOf", () => {
+  // spec: audio-monitoring/web-shows-an-unknown-level
+  it.each([
+    [false, false, false, "offline"],
+    [false, true, false, "offline"],
+    [true, true, false, "mic_silent"],
+    [true, true, true, "mic_silent"],
+    [true, false, false, "unknown"],
+    [true, false, true, "live"],
+  ] as const)("connected %s, mic silent %s, level known %s is %s", (c, m, k, state) => {
+    expect(stripStateOf(c, m, k)).toBe(state);
   });
 });
