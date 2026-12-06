@@ -250,10 +250,6 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         babyPhone.silence.active = false
     }
 
-    /** Times the parent phone's alert sound was stopped. */
-    val parentSoundStops: Int
-        get() = parentPhone.sink.soundStopped
-
     /** The parent phone's audio output changes, as its route watcher reports it. */
     fun parentOutputChanged(output: OutputUi) = parentPhone.controller.onOutputChanged(output)
 
