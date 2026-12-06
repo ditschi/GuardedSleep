@@ -8,21 +8,21 @@ Make sure the parent notices every noise event and every problem with the baby u
 
 ### Requirement: Noise alert chain
 
-When the baby unit reports a noise event, the parent unit SHALL vibrate, turn the screen on, show a full-screen alert over the lock screen when the app is not in front (if the platform allows full-screen alerts), and show the live level meter. With the alert style "Sound" (for "Vibrate only" see below) it SHALL also play the child's audio on the alarm stream through the chosen alert output; the child's audio SHALL be the alert, and there SHALL be no separate alarm ringtone for noise.
+When the baby unit reports a noise event and noise alerts are not paused, the parent unit SHALL run the active alert setting: the display channel always shows the alert (over the lock screen if allowed), the vibration channel vibrates, and the sound channel plays the warning tone, then the child's audio on the alarm stream. The child's audio SHALL be the alarm; there SHALL be no separate alarm ringtone.
 
 #### Scenario: Phone locked in a pocket
 
-- **WHEN** a noise event arrives while the parent phone is locked and the alert style is "Sound"
-- **THEN** the phone vibrates, the full-screen alert appears over the lock screen and the child's audio plays
+- **WHEN** a noise event arrives while the parent phone is locked and the active setting is "Sound and vibration"
+- **THEN** the phone vibrates, the full-screen alert appears over the lock screen, the warning tone plays and the child's audio follows
 
 ### Requirement: Noise event lifecycle
 
-While a noise event is not stopped, the parent SHALL repeat the noise vibration every 4 seconds. "Stop sound" SHALL end audio and vibration for the current event, while the visual alert state stays until the level has been quiet for 2 minutes. Noise while the event runs SHALL continue it (audio resumes unless stopped, one short vibration, no new full-screen alert); noise after the event ended SHALL start a new event with a full alert.
+While a noise event runs, the vibration channel SHALL repeat the noise vibration every 4 seconds once it has started. An event SHALL end when the level has been quiet for 2 minutes. New noise within 2 minutes after the last loud report SHALL continue that event (audio resumes at the volume step reached, one short vibration, no new full-screen alert; steps and tones advance only while a loud report is at most 13 s old); later noise SHALL start a new alert.
 
 #### Scenario: Baby fusses again after a minute
 
-- **WHEN** the sound level is quiet for 1 minute after an event and then noise is reported again
-- **THEN** the same event continues with audio and one short vibration, without a new full-screen alert
+- **WHEN** the noise stops at 45 s, the audio had reached volume step 2, and noise returns at 110 s
+- **THEN** the same event continues, the audio resumes at step 2 with one short vibration, and no new full-screen alert appears
 
 #### Scenario: A loud heartbeat extends the event
 
@@ -37,7 +37,7 @@ While a noise event is not stopped, the parent SHALL repeat the noise vibration 
 #### Scenario: Noise just before the event ends
 
 - **WHEN** the last loud report was at t = 0 and the next noise is reported at t = 119 999 ms
-- **THEN** the event continues with audio (unless stopped), exactly one short vibration and no full-screen alert
+- **THEN** the event continues at the volume step reached, with exactly one short vibration and no full-screen alert
 
 ### Requirement: Silent mode and Do Not Disturb
 
@@ -60,36 +60,41 @@ Alert notification channels SHALL bypass Do Not Disturb once the user has grante
 
 ### Requirement: Alert output and gain
 
-The parent SHALL choose the alert output: "System default" (follows system routing, e.g. headphones) or "Speaker only". Alert audio SHALL use the system alarm volume as its base level, and an alert playback gain of 0 to 200 % (default 100 %) SHALL scale the alert audio after decoding on top of that base; a value outside the range SHALL be limited to it.
+The parent SHALL choose the alert output: "System default" (follows system routing, e.g. headphones; the default) or "Always on the phone speaker". Alert audio SHALL use the system alarm volume as its base level; an alert playback gain of 0 to 200 % (default 100 %) SHALL scale the highest volume step after decoding, the lower steps being fixed fractions of it; a value outside the range SHALL be limited to it.
 
 #### Scenario: Headphones connected with "Speaker only"
 
-- **WHEN** headphones are connected and the output is "Speaker only"
+- **WHEN** headphones are connected and the output is "Always on the phone speaker"
 - **THEN** alert audio plays on the phone speaker
 
 #### Scenario: Gain zero
 
 - **WHEN** the gain is 0 % and a noise event arrives
-- **THEN** the alert audio plays at factor 0.0 and is not audible, while vibration, notification and full-screen alert occur as usual
+- **THEN** every volume step plays at factor 0.0 and is not audible, while the screen, vibration and notification follow the setting as usual
 
 #### Scenario: Gain outside the range
 
 - **WHEN** the gain is set to 250 %, in a second case to -10 %, and in a third case to 100 %
-- **THEN** the audio plays at factor 2.0, at factor 0.0 and at factor 1.0 respectively
+- **THEN** the highest volume step plays at factor 2.0, at factor 0.0 and at factor 1.0 respectively
 
 ### Requirement: Test alert
 
-The parent SHALL be able to run a test alert. The baby unit SHALL inject a digital test event into its alert pipeline without playing anything on the baby phone, and the parent SHALL run the noise-alert chain of the active alert style labelled as a test and name that style, then ask whether the user heard and felt it. The time of the last test SHALL be stored.
+The parent SHALL be able to run a test alert. The baby unit SHALL inject a digital test event into its alert pipeline without playing anything on the baby phone. The parent SHALL run the noise alert of the active setting labelled as a test and name that setting, with every delay and volume step interval compressed to 3 seconds, then ask whether the user heard and felt it. The time of the last test SHALL be stored.
 
 #### Scenario: Test before going to bed
 
 - **WHEN** the parent runs a test alert while connected
-- **THEN** the parent phone runs the full alert chain marked as a test and the baby phone stays silent
+- **THEN** the parent phone runs the full alert marked as a test and the baby phone stays silent
 
 #### Scenario: Test in discreet style
 
-- **WHEN** the parent runs a test alert while the alert style is "Vibrate only"
-- **THEN** the test sheet says the style is "Vibrate only", the phone vibrates and shows the test alert, and no audio plays
+- **WHEN** the parent runs a test alert while the active setting is "Vibrate only"
+- **THEN** the test sheet names "Vibrate only", the phone vibrates and shows the test alert, and no tone and no audio play
+
+#### Scenario: Test compresses the delays
+
+- **WHEN** the parent runs a test alert while the active setting is "Vibrate first" with sound after 1 minute
+- **THEN** the tone plays 3 s after the test starts and the test ends within 30 s
 
 ### Requirement: Readiness check
 
@@ -107,22 +112,42 @@ The parent unit SHALL check at start, on resume and every 5 minutes, in this ord
 
 ### Requirement: Pause noise alerts
 
-The parent SHALL be able to pause noise alerts for 10 or 30 minutes and end a pause early; a pause started while no noise event runs SHALL offer Undo for 8 seconds.
+The parent SHALL pause noise alerts with one control, "Pause", on the alert screen and in the alert notification; one tap SHALL pause for 10 minutes. A pause SHALL turn the alert and the automatic listening off and SHALL count as a reaction to the running event. A pause started on the monitor while no event runs SHALL offer Undo for 8 seconds, and for at least 30 seconds while a screen reader is active.
 
-#### Scenario: Snooze ends during crying
+#### Scenario: One tap pauses for 10 minutes
 
-- **WHEN** a 10-minute pause ends while the baby is still crying
-- **THEN** the full noise alert starts immediately
+- **WHEN** a noise alert runs and the parent taps Pause at 00:00
+- **THEN** audio and vibration stop, the alert screen gives way to the monitor, and the pause runs until 10:00
 
-#### Scenario: Paused by mistake
+#### Scenario: Pause from the notification
 
-- **WHEN** no noise event runs and the parent taps "Pause noise alerts" on the monitor and then "Undo" within 8 seconds
-- **THEN** the pause ends and noise alerts are active again
+- **WHEN** a noise alert runs on a locked phone and the parent taps Pause in the notification
+- **THEN** the alert stops without unlocking the phone and the pause runs for 10 minutes
+
+#### Scenario: Pause counts as a reaction
+
+- **WHEN** the setting starts sound after 1 minute and the parent taps Pause at 20 s
+- **THEN** the sound channel never starts for that event
 
 #### Scenario: Pause from a running alert
 
-- **WHEN** the parent pauses noise alerts from a running vibrate-only alert
+- **WHEN** the parent pauses noise alerts from a running alert
 - **THEN** no Undo is offered, because the pause has acknowledged that event
+
+#### Scenario: Paused by mistake
+
+- **WHEN** no noise event runs, the parent taps Pause on the monitor and then Undo 8 s after the pause started
+- **THEN** the pause ends and noise alerts are active again, and at 9 s no Undo is offered
+
+#### Scenario: Undo stays longer with a screen reader
+
+- **WHEN** a screen reader is active and the parent pauses on the monitor
+- **THEN** Undo is still offered 29 s after the pause started
+
+#### Scenario: Snooze ends during crying
+
+- **WHEN** a 10-minute pause ends and the last loud report was at most 13 s earlier
+- **THEN** a soft alert starts at once with screen and vibration, and the tone and audio follow only after 20 s of loud time within 60 s (requirement "Pause end time and expiry")
 
 ### Requirement: Baby battery warnings
 
@@ -146,80 +171,6 @@ While monitoring, the parent unit SHALL run a foreground service with a persiste
 
 - **WHEN** the device reboots while the parent was monitoring
 - **THEN** no boot receiver or boot permission exists, no service starts and no notification is shown until the parent starts monitoring
-
-### Requirement: Alert style
-
-The parent SHALL choose an alert style for noise alerts: "Sound" (default) or "Vibrate only". The style SHALL be stored on the parent device, SHALL NOT be part of any pairing material, and SHALL be changeable from the parent monitor screen in at most two taps.
-
-#### Scenario: Switching to discreet before an event
-
-- **WHEN** the parent opens the alert chip on the monitor screen and chooses "Vibrate only"
-- **THEN** the monitor screen shows the "Vibrate only" indicator and the choice is still active after the app restarts
-
-#### Scenario: Indicator folded
-
-- **WHEN** "Vibrate only" is active and two banners of higher priority are shown
-- **THEN** the "Vibrate only" banner folds into "+N more" and the alert chip shows "Alert: Vibrate only" in words
-
-### Requirement: Vibrate-only noise alert
-
-With the alert style "Vibrate only" the parent unit SHALL NOT play the child's audio for a noise event until the parent starts Listen on the alert or the escalation to sound fires. The vibration repeat, the full-screen alert, the level meter and the quiet rule SHALL be the same as for "Sound", and Listen SHALL then play the audio on the chosen alert output.
-
-#### Scenario: Discreet alert at a party
-
-- **WHEN** a noise event arrives while the alert style is "Vibrate only"
-- **THEN** the phone vibrates, the full-screen alert with the level meter appears and no audio plays until the parent taps Listen
-
-#### Scenario: Back to sound during an event
-
-- **WHEN** the parent switches from "Vibrate only" to "Sound" during a running event that is not paused
-- **THEN** the child's audio starts playing at once
-
-#### Scenario: Listen after a discreet alert
-
-- **WHEN** the parent taps Listen on a vibrate-only alert
-- **THEN** the child's audio plays on the chosen alert output
-
-### Requirement: Vibrate-only escalation to sound
-
-In "Vibrate only", a noise event that stays unacknowledged SHALL switch to sound after a configurable delay of 1, 2 (default) or 5 minutes: the child's audio plays as in "Sound" and the alert states "Switched to sound: no reaction for {minutes} min". The timer SHALL run in the core.
-
-#### Scenario: Missed vibration
-
-- **WHEN** the style is "Vibrate only" with the default delay and the parent does not react to a noise event for 2 minutes
-- **THEN** the child's audio starts playing and the alert shows that it switched to sound
-
-### Requirement: Escalation off warning
-
-The parent MAY choose escalation "Off", and choosing it SHALL show a warning that a forgotten "Vibrate only" can then stay silent all night.
-
-#### Scenario: Escalation off (failure)
-
-- **WHEN** the escalation is "Off" and the noise lasts 10 minutes without a reaction
-- **THEN** no audio plays, and the setting showed the warning when it was chosen
-
-### Requirement: Escalation acknowledgment
-
-Listen, Stop sound or Stop vibration, and Snooze SHALL acknowledge a discreet noise event, and a new event after the 2-minute quiet rule SHALL restart the count.
-
-#### Scenario: Escalated event ends listening
-
-- **WHEN** the event switched to sound and the parent then ends Listen
-- **THEN** the audio keeps playing until the event ends
-
-#### Scenario: Parent reacts in time
-
-- **WHEN** the parent taps Stop vibration after 1 minute
-- **THEN** the audio does not start for that event
-
-### Requirement: Alert style affects noise alerts only
-
-The alert style SHALL affect noise alerts only: connection levels 1 to 3, a stopped baby unit, battery warnings, readiness warnings and pausing noise alerts SHALL behave the same in both styles.
-
-#### Scenario: Connection lost while discreet (failure)
-
-- **WHEN** the alert style is "Vibrate only" and the connection to the baby unit reaches level 3
-- **THEN** the audible alarm with Do Not Disturb bypass starts as in "Sound"
 
 ### Requirement: Alert settings apply live and per device
 
@@ -260,11 +211,11 @@ Every full-screen alert (noise, connection from level 2, baby battery critical) 
 
 ### Requirement: Banner priority on the monitor
 
-The parent monitor SHALL order its banners as: security warning, microphone silent, readiness, baby battery low, baby device may ring (silence status), weak connection, noise alerts paused, Vibrate only. It SHALL show at most two banners and fold the rest into one "+N more" row that lists them. Each new banner of warning level or higher SHALL be announced once.
+The parent monitor SHALL order its banners as: security warning, microphone silent, readiness, baby battery low, baby device may ring (silence status), weak connection, noise alerts paused, gentle alerts. It SHALL show at most two banners and fold the rest into one "+N more" row that lists them. Each new banner of warning level or higher SHALL be announced once. The risky alert chip is not a banner.
 
 #### Scenario: Four notices at once
 
-- **WHEN** the microphone is silent, the alarm volume is zero, the baby battery is low and "Vibrate only" is on
+- **WHEN** the microphone is silent, the alarm volume is zero, the baby battery is low and noise alerts are paused
 - **THEN** the monitor shows the microphone and readiness banners and a "+2 more" row for the others
 
 ### Requirement: Readiness on the monitor
@@ -276,38 +227,484 @@ While monitoring, the parent monitor SHALL show the worst failing readiness item
 - **WHEN** the parent turns notifications off while monitoring
 - **THEN** within 5 minutes the monitor shows "Notifications are off" with "Fix"
 
-### Requirement: Vibrate-only reminder at start
-
-While the alert style is "Vibrate only", the parent connections on Home SHALL carry one line saying that noise alerts will only vibrate, so the parent sees it before tapping Start. It SHALL NOT ask for confirmation, block the start or change any alert behaviour.
-
-#### Scenario: Forgotten after a party
-
-- **WHEN** the alert style is still "Vibrate only" from the evening before and the parent opens Home
-- **THEN** a line under the parent connections says noise alerts will only vibrate, and Start begins monitoring with one tap
-
-### Requirement: Pause scope
-
-A pause SHALL silence noise sound, vibration and full-screen alerts only; it SHALL NOT silence connection levels, a stopped baby unit, battery or readiness warnings.
-
-#### Scenario: Connection lost during a pause (failure)
-
-- **WHEN** noise alerts are paused and the connection to the baby unit reaches level 3
-- **THEN** the connection alarm sounds as without a pause
-
 ### Requirement: Pause end time and expiry
 
-A pause SHALL be stored as an end time that survives reconnects and app restarts. When a pause ends while noise is above the threshold, a full alert SHALL start immediately.
+A pause SHALL be stored as an end time that survives reconnects and app restarts. A pause SHALL end at the first of 2 minutes of quiet after the last loud report or the end of its duration. When the duration ends while a loud report is at most 13 s old, a soft alert SHALL start at once.
 
 #### Scenario: Pause survives a restart
 
 - **WHEN** the parent restarts the app during a pause
 - **THEN** the pause still ends at its stored end time
 
-### Requirement: Vibrate-only indicator
+#### Scenario: Expired pause after a restart (failure)
 
-While "Vibrate only" is active, the monitor SHALL show a persistent "Vibrate only" banner, or, while it is folded, the labelled chip "Alert: Vibrate only"; its text SHALL say that noise alerts make no sound, or with escalation Off never do.
+- **WHEN** the app restarts after the stored end time of a pause has passed
+- **THEN** no pause is restored and the next noise starts the normal alert sequence
 
-#### Scenario: Indicator text
+#### Scenario: Wall clock changes during a pause
 
-- **WHEN** the style is "Vibrate only" and the banner is shown
-- **THEN** its text says that noise alerts make no sound, or with escalation Off never do
+- **WHEN** the phone clock is set back by 1 hour during a 10 minute pause
+- **THEN** the pause still ends 10 minutes after it started
+
+#### Scenario: Pause ends while noise continues
+
+- **WHEN** a 10-minute pause reaches its end and the last loud report was 13 s earlier
+- **THEN** a soft alert starts at once with screen and vibration, and the tone and audio follow after 20 s of loud time within 60 s
+
+#### Scenario: Noise stopped 14 s before the pause ends
+
+- **WHEN** a 10-minute pause reaches its end and the last loud report was 14 s earlier
+- **THEN** the pause ends without an alert
+
+#### Scenario: Pause ends after 2 minutes of quiet
+
+- **WHEN** the parent paused during an event at 00:00 and the last loud report was at 01:00
+- **THEN** the pause ends at 03:00 through quiet and noise alerts are active
+
+#### Scenario: Duration ends in quiet
+
+- **WHEN** a 10-minute pause runs with no noise
+- **THEN** it ends at 10:00 without an alert
+
+### Requirement: Alert sequence
+
+At the start of the sound channel the parent unit SHALL play one warning tone of 2000 ms, and the child's audio SHALL start right after the tone. The screen SHALL stay on at normal brightness for the whole alert and the wake lock SHALL be released when the alert ends. The alert SHALL describe the sound as noise and SHALL NOT name a cause.
+
+#### Scenario: Tone, then the nursery
+
+- **WHEN** the threshold is crossed at 0 s with "Sound and vibration" and no pause
+- **THEN** the screen shows the alert at 0 s, the warning tone plays until 2 s, and the child's audio starts at 2 s
+
+#### Scenario: Screen stays on for the whole alert
+
+- **WHEN** noise continues for 5 minutes
+- **THEN** the alert screen stays on at normal brightness and visible the whole time
+
+#### Scenario: Wake lock released at the alert end
+
+- **WHEN** an alert ends or the parent pauses
+- **THEN** the screen wake lock is released and the screen may turn off by the system timeout
+
+### Requirement: Alert volume steps
+
+The child's audio in an alert SHALL start at volume step 0, which is greater than zero and audible in a quiet bedroom, and SHALL rise by one step every 20 s up to step 4, the maximum, so that full volume is reached at the latest 90 s after the sound channel starts. The warning tone SHALL repeat at the start of every step until a reaction. The core SHALL decide the step; the platform SHALL map it to a gain.
+
+#### Scenario: Volume rises every 20 s
+
+- **WHEN** the sound channel starts at 0 s with "Sound and vibration"
+- **THEN** the audio steps are 0 at 2 s (after the first tone), 1 at 20 s, 2 at 40 s, 3 at 60 s and 4 at 80 s, and it stays at 4
+
+#### Scenario: Never silent at the start (failure)
+
+- **WHEN** an alert starts the audio
+- **THEN** the gain of step 0 is greater than zero and lower than that of step 1
+
+#### Scenario: Full volume within 90 s of the sound
+
+- **WHEN** the setting starts sound after 1 minute
+- **THEN** step 4 is reached at 140 s, which is 80 s after the sound started
+
+#### Scenario: Warning tone repeats at every step
+
+- **WHEN** no reaction follows and the sound channel started at 0 s
+- **THEN** the warning tone plays at 0 s, 20 s, 40 s, 60 s and 80 s, each for 2000 ms, and after each tone the audio continues at the step that started with it
+
+### Requirement: Reaction to an alert
+
+Only Pause or Listen SHALL count as a reaction to a noise alert. Until a reaction or the end of the event, the alert SHALL continue its steps and repeat its tone. Opening the app or unlocking the phone SHALL NOT be a reaction.
+
+#### Scenario: Opening the app is no reaction (failure)
+
+- **WHEN** an alert runs and the parent unlocks the phone and opens the app without tapping Pause or Listen
+- **THEN** the steps and the repeating tone continue
+
+### Requirement: Alert presets
+
+The parent SHALL choose one of five presets, and the display SHALL always be on with no delay: "Sound and vibration" (vibration and sound at once; built-in default), "Vibrate first" (vibration at once, sound after 1 minute), "Screen and sound" (sound at once, no vibration), "Vibrate only" (no sound) and "Screen only" (no sound, no vibration).
+
+#### Scenario: Sound and vibration starts everything at once
+
+- **WHEN** a noise alert starts with "Sound and vibration"
+- **THEN** at 0 s the screen shows the alert, the phone vibrates and the tone plays, and the audio starts at 2 s
+
+#### Scenario: Vibrate first, sound after 1 minute
+
+- **WHEN** a noise alert starts with "Vibrate first"
+- **THEN** screen and vibration start at 0 s, the tone plays at 60 s and the audio starts at 62 s at step 0
+
+#### Scenario: Screen and sound without vibration
+
+- **WHEN** a noise alert starts with "Screen and sound"
+- **THEN** the screen shows the alert and the tone plays at 0 s, the audio starts at 2 s and the phone does not vibrate
+
+#### Scenario: Vibrate only
+
+- **WHEN** a noise alert starts with "Vibrate only"
+- **THEN** the screen shows the alert and the phone vibrates at 0 s, and no tone and no audio play at any time
+
+#### Scenario: Screen only
+
+- **WHEN** a noise alert starts with "Screen only"
+- **THEN** the screen shows the alert at 0 s and nothing vibrates or plays
+
+### Requirement: Custom alert setting
+
+"Custom" SHALL offer exactly two controls, Vibration and Sound, each with Off, Now, after 30 s or after 1 minute. At least one channel that is on SHALL start Now, and no delay SHALL exceed 1 minute. A channel SHALL start only while a loud report is at most 13 s old.
+
+#### Scenario: Custom sound after 30 s
+
+- **WHEN** a custom setting has vibration Now and sound after 30 s
+- **THEN** screen and vibration start at 0 s, the tone plays at 30 s and the audio starts at 32 s
+
+#### Scenario: Both delayed is refused (failure)
+
+- **WHEN** the parent sets vibration after 30 s and sound after 1 minute
+- **THEN** the setting cannot be saved until one channel is set to Now
+
+#### Scenario: Delayed channel skipped after the noise stopped (failure)
+
+- **WHEN** the sound channel is set to 1 minute and the noise stops at 20 s
+- **THEN** at 60 s no tone plays and no audio starts
+
+#### Scenario: No delay beyond 1 minute
+
+- **WHEN** the parent opens the Sound control of "Custom"
+- **THEN** the choices are Off, Now, after 30 s and after 1 minute
+
+### Requirement: Default alert setting
+
+The parent SHALL choose the default setting in Settings, and every start of monitoring SHALL use it. Choosing a risky default, which means any setting without sound, SHALL need an explicit confirmation that the phone will not make a sound.
+
+#### Scenario: Default chosen in Settings
+
+- **WHEN** the parent chooses "Screen and sound" as the default and starts monitoring on the next day
+- **THEN** monitoring starts with "Screen and sound"
+
+#### Scenario: Risky default needs confirmation
+
+- **WHEN** the parent chooses "Vibrate only" as the default
+- **THEN** the choice is kept only after the parent confirms that the phone will not make a sound, and otherwise the previous default stays
+
+### Requirement: Risky setting warning
+
+A setting without sound, meaning "Vibrate only", "Screen only" and a custom setting with sound off, SHALL be risky. Choosing a risky setting SHALL show a warning that the parent is assumed to be awake, once per setting and not at every start. A setting with sound on SHALL show no warning.
+
+#### Scenario: Vibrate only warns
+
+- **WHEN** the parent chooses "Vibrate only" for the first time
+- **THEN** the warning is shown and the choice can still be made
+
+#### Scenario: Custom with sound off warns
+
+- **WHEN** the parent sets Sound to Off in "Custom"
+- **THEN** the warning is shown
+
+#### Scenario: Warning not repeated at the start (failure)
+
+- **WHEN** the parent already saw the warning for "Screen only" and starts monitoring with it
+- **THEN** no warning dialog appears
+
+#### Scenario: Sound on shows nothing
+
+- **WHEN** the parent chooses "Vibrate first"
+- **THEN** no warning is shown
+
+### Requirement: Alert state line and risky chip
+
+The monitor SHALL always show the effect of the active setting in words, for example "Alerts: screen, vibration, sound". For a risky setting it SHALL also show a neutral chip with one tap "Switch to {default, or Sound and vibration}". The chip SHALL never be folded into "+N more".
+
+#### Scenario: State line names the effect
+
+- **WHEN** the parent monitors with "Vibrate first"
+- **THEN** the monitor shows "Alerts: screen, vibration, sound after 1 min"
+
+#### Scenario: Hint on the monitor, one tap to switch
+
+- **WHEN** the parent monitors with "Vibrate only" and taps the chip "Switch to Sound and vibration"
+- **THEN** "Sound and vibration" is active and the chip is gone
+
+#### Scenario: Chip is never folded (failure)
+
+- **WHEN** a risky setting is active and three banners are shown
+- **THEN** the chip stays visible and is not part of the "+N more" row
+
+### Requirement: Quick alert switch
+
+The parent SHALL switch the active setting from the monitor in at most 2 taps: the state chip, then a preset. The switch SHALL apply to a running event at once, with delays counted from the start of that event, and SHALL last for the running session only; the next start SHALL use the default setting.
+
+#### Scenario: Two taps to Vibrate only
+
+- **WHEN** the parent monitors with "Sound and vibration" and taps the state chip and then "Vibrate only"
+- **THEN** "Vibrate only" is active
+
+#### Scenario: Switch lasts for the session (failure)
+
+- **WHEN** the parent switched to "Vibrate only", stops monitoring and starts again
+- **THEN** the default setting is active
+
+#### Scenario: Back to normal during an event
+
+- **WHEN** "Vibrate only" is active, an event started at 0 s and the parent switches to "Sound and vibration" at 40 s
+- **THEN** the tone plays at once and the audio starts at 42 s at step 0
+
+### Requirement: Pause banner
+
+While paused, the monitor SHALL show one banner sentence with a clock time, such as "Paused until 03:40, or after 2 min of quiet", with the choices 5, 10 and 30 minutes and "End". Choosing a duration SHALL end the pause that many minutes after the tap; End SHALL end the pause at once. The monitor SHALL show the status and a quiet noise indicator with the level. After a pause, a soft phase SHALL read "Gentle alerts until 03:50".
+
+#### Scenario: Monitor view during a pause
+
+- **WHEN** the parent pauses from the alert screen
+- **THEN** the monitor shows the status, a quiet noise indicator with the level and the pause banner
+
+#### Scenario: Banner sentence names the time
+
+- **WHEN** the parent pauses at 03:30 for 10 minutes with 2 minutes of quiet as the other end
+- **THEN** the banner reads "Paused until 03:40, or after 2 min of quiet"
+
+#### Scenario: Banner changes the duration
+
+- **WHEN** a 10-minute pause started at 00:00 and the parent picks 30 minutes at 04:00
+- **THEN** the pause ends at 34:00
+
+#### Scenario: Banner ends the pause
+
+- **WHEN** the parent taps End in the pause banner
+- **THEN** the pause ends at once and noise alerts are active
+
+#### Scenario: Gentle alerts banner
+
+- **WHEN** a pause ends and the core opens the gentle-alert window until 03:50, or the window is restored after a restart
+- **THEN** the monitor shows the banner "Gentle alerts until 03:50" while the window is open, and no banner once it is closed
+
+### Requirement: Pause is capped at 30 minutes
+
+The core SHALL end a pause no later than 30 minutes after the moment of the input, whether the pause is started, changed or restored after a restart. A longer request or a later stored end time SHALL be shortened to that limit, and no value SHALL overflow the clock.
+
+#### Scenario: An over-long request is capped
+
+- **WHEN** a pause of 24 hours is requested at 1 s
+- **THEN** the pause ends at 30 minutes and 1 s
+
+#### Scenario: A restored end time far in the future is capped
+
+- **WHEN** the stored pause end lies a year after the restart moment
+- **THEN** the restored pause ends 30 minutes after the restart moment
+
+#### Scenario: An extreme value does not overflow
+
+- **WHEN** a pause is started, changed or restored with the largest possible number of milliseconds
+- **THEN** the pause ends 30 minutes after the input and nothing overflows
+
+### Requirement: Quiet rule after noise during a pause
+
+For a pause started with no running event, the 2-minute quiet rule SHALL apply only after noise occurred during the pause.
+
+#### Scenario: Quiet rule waits for noise
+
+- **WHEN** a pause starts on the monitor at 00:00 with no event, stays silent until 02:00, noise lasts from 02:00 to 03:00 and then it is quiet
+- **THEN** the pause is not ended by quiet before 02:00 and ends through quiet at 05:00
+
+### Requirement: Pause breakthrough
+
+While a pause runs, 60 s of loud time accumulated within 2 minutes SHALL end the pause and start a soft alert. Less SHALL leave the pause as it is.
+
+#### Scenario: Loud for 60 s ends the pause
+
+- **WHEN** a pause runs and the noise stays loud from 02:00 to 03:00
+- **THEN** the pause ends at 03:00 and a soft alert starts
+
+#### Scenario: Intermittent noise breaks through
+
+- **WHEN** a pause runs and noise bursts of 20 s occur at 02:00, 02:40 and 03:20
+- **THEN** the pause ends at 03:40 when 60 s of loud time have accumulated within 2 minutes and a soft alert starts
+
+#### Scenario: Short noise keeps the pause
+
+- **WHEN** a pause runs and the noise lasts 40 s
+- **THEN** the pause continues and no alert starts
+
+### Requirement: Missing data is not quiet
+
+Missing reports from the baby unit SHALL NOT count as quiet. When the link is lost during a pause, the pause SHALL end and the connection alert SHALL apply.
+
+#### Scenario: No reports are not quiet (failure)
+
+- **WHEN** a pause ran after a noise event and the baby unit sends no reports for 3 minutes
+- **THEN** the pause is not ended through quiet
+
+#### Scenario: Link loss ends the pause (failure)
+
+- **WHEN** the connection reaches level 1 during a pause
+- **THEN** the pause ends and the connection status and alert apply as without a pause
+
+### Requirement: Listen during a pause
+
+Manual Listen SHALL stay available with one tap during a pause, SHALL NOT end the pause and SHALL NOT count as noise for the quiet rule.
+
+#### Scenario: Listening while paused
+
+- **WHEN** a pause runs from 00:00 and the parent taps Listen at 02:00
+- **THEN** the audio plays at the listen level, the pause banner stays and the pause still ends at 10:00 or through quiet
+
+### Requirement: Listen acknowledges a noise event
+
+Listen SHALL acknowledge a running noise event: no channel that has not started yet starts, and the audio plays at the listen level instead of the alert steps.
+
+#### Scenario: Listen before the delayed sound
+
+- **WHEN** the setting starts sound after 1 minute and the parent taps Listen at 30 s
+- **THEN** no tone plays at 60 s and the audio plays at the listen level
+
+### Requirement: Soft alert window
+
+For a window after a pause ended through quiet, a new noise alert SHALL be soft: display and vibration start at once; the warning tone and the audio start after 20 s of loud time accumulated within 60 s. The window SHALL default to 10 minutes, SHALL be configurable and SHALL be switchable off. A pause ended by End, Undo or the end of its duration in quiet SHALL NOT open the window.
+
+#### Scenario: Leaving the room after a nap
+
+- **WHEN** a pause ended through quiet at 00:00 and noise starts at 02:00 and continues
+- **THEN** screen and vibration start at 02:00, the tone plays at 02:20 and the audio starts at 02:22 at step 0
+
+#### Scenario: Short noise stays gentle
+
+- **WHEN** a pause ended through quiet and the next noise lasts 15 s
+- **THEN** screen and vibration run and no tone and no audio play at any time
+
+#### Scenario: Bursts count together
+
+- **WHEN** inside the window noise comes in bursts of 8 s at 02:00, 02:22 and 02:44
+- **THEN** the tone plays at 02:48, when 20 s of loud time have accumulated within 60 s
+
+#### Scenario: Window over
+
+- **WHEN** a pause ended through quiet at 00:00 and noise starts at 10:01
+- **THEN** the normal alert sequence runs and the tone plays at once
+
+#### Scenario: Only a quiet end opens the window
+
+- **WHEN** a pause ended through the end of its duration in quiet and noise starts 1 minute later
+- **THEN** the normal alert sequence runs and the tone plays at once
+
+#### Scenario: Delays never add up
+
+- **WHEN** inside the window the setting has sound after 30 s and noise starts at 02:00 and continues
+- **THEN** the tone plays at 02:30 and not at 02:50
+
+#### Scenario: Window survives a restart
+
+- **WHEN** the parent restarts the app inside the window
+- **THEN** the window still ends at its stored end time
+
+### Requirement: Soft alert setting
+
+The parent SHALL be able to switch the soft alert off and choose the window from 5, 10 (default), 20 and 30 minutes. The setting SHALL explain what the soft alert does.
+
+#### Scenario: Switched off
+
+- **WHEN** the soft alert is off and a pause ended through quiet and noise starts 1 minute later
+- **THEN** the normal alert sequence runs and the tone plays at once
+
+#### Scenario: Window set to 5 minutes
+
+- **WHEN** the window is 5 minutes, a pause ended through quiet at 00:00 and noise starts at 05:01
+- **THEN** the normal alert sequence runs and the tone plays at once
+
+### Requirement: Alert output follows the system route
+
+The alert SHALL NOT force the phone speaker. On Android the state line SHALL name a non-phone output by its route type: headphones (wired headset or headphones type only), USB audio, or Bluetooth with the system device name. The app SHALL NOT call a Bluetooth output headphones. The device name SHALL appear on screen only. When the output disconnects, the audio SHALL fall back to the phone speaker and a hint SHALL name the type.
+
+#### Scenario: Headphones are the output
+
+- **WHEN** headphones are connected and the output is "System default"
+- **THEN** the alert audio plays on them and the state line says "Alerts on headphones"
+
+#### Scenario: Bluetooth speaker is named, not called headphones
+
+- **WHEN** a Bluetooth speaker named "Kitchen Box" is connected and the output is "System default"
+- **THEN** the state line says "Alerts on Bluetooth: Kitchen Box" and no text says headphones
+
+#### Scenario: USB audio is the output
+
+- **WHEN** a USB audio device is connected and the output is "System default"
+- **THEN** the state line says "Alerts on USB audio"
+
+#### Scenario: Headphones disconnect
+
+- **WHEN** the headphones disconnect while monitoring
+- **THEN** the alert audio plays on the phone speaker and a hint says "Headphones disconnected, alerts now on the phone speaker"
+
+#### Scenario: Bluetooth disconnects
+
+- **WHEN** the Bluetooth output disconnects while monitoring
+- **THEN** the alert audio plays on the phone speaker and a hint says "Bluetooth disconnected, alerts now on the phone speaker"
+
+#### Scenario: Device name stays out of logs and messages
+
+- **WHEN** a simulation or gate run monitors with a Bluetooth device named "Kitchen Box"
+- **THEN** the name appears in no log and in no message sent to the other device, and the canary scan passes
+
+#### Scenario: Web makes no route claim
+
+- **WHEN** the web client plays an alert
+- **THEN** the state line names no output route
+
+### Requirement: Readiness covers the alert path
+
+The readiness check at start SHALL also report silent mode, Do Not Disturb, an alarm volume at or below 30 percent and a Bluetooth output, each with a way to fix it.
+
+#### Scenario: Low alarm volume
+
+- **WHEN** the parent starts monitoring with the alarm volume at 20 percent
+- **THEN** the readiness check names the low alarm volume and offers to raise it
+
+#### Scenario: Silent mode and Do Not Disturb
+
+- **WHEN** the phone is on silent and Do Not Disturb is on
+- **THEN** the readiness check lists both
+
+#### Scenario: Bluetooth output at start
+
+- **WHEN** the parent starts monitoring with a Bluetooth output connected and the output set to "System default"
+- **THEN** the readiness check names the Bluetooth output and offers to change the alert output
+- **AND** with the output set to "Always on the phone speaker" it does not
+
+### Requirement: Missed alert notification
+
+When an event ends without a reaction, the parent unit SHALL post a notification with the time, such as "Noise 03:02, no reaction".
+
+#### Scenario: Unreacted event leaves a notification
+
+- **WHEN** an event started at 03:02 and ended through quiet with no Pause and no Listen
+- **THEN** a notification reads "Noise 03:02, no reaction"
+
+#### Scenario: Reacted event leaves none
+
+- **WHEN** the parent paused during the event
+- **THEN** no missed alert notification is posted
+
+### Requirement: Screen flash option
+
+The parent SHALL be able to turn on a screen flash that accompanies alerts, for parents who cannot hear them. It SHALL also flash for fault alerts.
+
+#### Scenario: Flash on an alert
+
+- **WHEN** the screen flash is on and a noise alert starts
+- **THEN** the screen flashes while the alert runs
+
+### Requirement: Fault alerts stay on
+
+Connection levels 1 to 3, a stopped baby unit and baby battery warnings SHALL behave the same whatever the alert setting, a pause or the soft alert window, and SHALL use all channels: screen, vibration and sound; readiness warnings SHALL be unaffected.
+
+#### Scenario: Connection lost during a pause (failure)
+
+- **WHEN** noise alerts are paused and the connection to the baby unit reaches level 3
+- **THEN** the connection alarm sounds as without a pause
+
+#### Scenario: Connection lost with a screen-only setting (failure)
+
+- **WHEN** the active setting is "Screen only" and the connection reaches level 3
+- **THEN** the audible alarm with Do Not Disturb bypass starts and the phone vibrates
+
+#### Scenario: Baby battery critical during a pause (failure)
+
+- **WHEN** noise alerts are paused and the baby unit's battery falls below 5 %
+- **THEN** the battery alert is shown and sounds

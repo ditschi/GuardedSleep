@@ -2,7 +2,7 @@
 
 use super::common::*;
 use crate::link::constants::NOISE_EVENT_QUIET_MS;
-use crate::link::constants::NOISE_RECENT_MS;
+use crate::link::constants::STILL_LOUD_MS;
 use crate::link::*;
 use crate::protocol::Role;
 
@@ -44,51 +44,25 @@ fn only_the_parent_snoozes_and_requests() {
     let (mut l, _) = started(Role::Baby);
     l.handle(
         1,
-        LinkInput::SetSnooze {
-            until_ms: Some(10_000),
+        LinkInput::StartPause {
+            duration_ms: 10_000,
+            undo_extended: false,
         },
     );
-    assert!(l.watch.snooze_until.is_none());
+    assert!(l.watch.pause.is_none());
     assert!(l.handle(2, LinkInput::RequestProbe).is_empty());
     assert!(l.handle(3, LinkInput::RequestQuiet).is_empty());
     let (mut p, _) = started(Role::Parent);
     p.handle(
         1,
-        LinkInput::SetSnooze {
-            until_ms: Some(10_000),
+        LinkInput::StartPause {
+            duration_ms: 10_000,
+            undo_extended: false,
         },
     );
-    assert_eq!(p.watch.snooze_until, Some(10_000));
-    p.handle(2, LinkInput::SetSnooze { until_ms: None });
-    assert_eq!(p.watch.snooze_until, None);
-}
-
-#[test]
-fn only_the_parent_runs_the_escalation_timer() {
-    let (mut b, _) = started(Role::Baby);
-    b.handle(
-        1,
-        LinkInput::SetNoiseEscalation {
-            after_ms: Some(60_000),
-        },
-    );
-    assert!(b.watch.escalate_after.is_none());
-    let (mut p, _) = started(Role::Parent);
-    p.handle(
-        1,
-        LinkInput::SetNoiseEscalation {
-            after_ms: Some(500),
-        },
-    );
-    assert_eq!(p.watch.escalate_after, None, "under one second is off");
-    p.handle(
-        2,
-        LinkInput::SetNoiseEscalation {
-            after_ms: Some(60_000),
-        },
-    );
-    assert_eq!(p.watch.escalate_after, Some(60_000));
-    assert_eq!(p.watch.armed_at, 2);
+    assert_eq!(p.watch.pause.as_ref().map(|p| p.until), Some(10_001));
+    p.handle(2, LinkInput::EndPause);
+    assert!(p.watch.pause.is_none());
 }
 
 #[test]
@@ -100,17 +74,16 @@ fn listening_acknowledges_a_starting_event_and_the_snooze_restart_window() {
     // Snooze restart: loud within the window restarts (acknowledged only by listening),
     // an older event is over.
     let (mut p, _) = started(Role::Parent);
-    let hb = p.cfg.heartbeat_interval_ms;
     clocked(&mut p, at(10)).on_noise_alert(true, &mut Vec::new());
-    clocked(&mut p, at(10 + NOISE_RECENT_MS + hb)).restart_snoozed_noise_event(&mut Vec::new());
+    clocked(&mut p, at(10 + STILL_LOUD_MS)).restart_paused_noise_event(false, &mut Vec::new());
     let e = p.watch.event.as_ref().unwrap();
     assert_eq!(
-        (e.started, e.snooze_acked, e.acked),
-        (10 + NOISE_RECENT_MS + hb, false, false)
+        (e.started, e.pause_acked, e.acked),
+        (10 + STILL_LOUD_MS, false, false)
     );
     clocked(&mut p, at(100_000)).on_noise_alert(true, &mut Vec::new());
-    clocked(&mut p, at(100_000 + NOISE_RECENT_MS + hb + 1))
-        .restart_snoozed_noise_event(&mut Vec::new());
+    clocked(&mut p, at(100_000 + STILL_LOUD_MS + 1))
+        .restart_paused_noise_event(false, &mut Vec::new());
     assert!(p.watch.event.is_none());
 }
 
@@ -119,15 +92,15 @@ fn noise_event_rules() {
     let (mut p, _) = started(Role::Parent);
     clocked(&mut p, at(10)).on_noise_alert(false, &mut Vec::new());
     let e = p.watch.event.as_ref().unwrap();
-    assert_eq!((e.started, e.last_loud, e.snooze_acked), (10, 10, false));
+    assert_eq!((e.started, e.last_loud, e.pause_acked), (10, 10, false));
     clocked(&mut p, at(60_000)).on_noise_alert(true, &mut Vec::new());
     let e = p.watch.event.as_ref().unwrap();
-    assert_eq!((e.started, e.last_loud, e.snooze_acked), (10, 60_000, true));
+    assert_eq!((e.started, e.last_loud, e.pause_acked), (10, 60_000, true));
     // Two quiet minutes later the next alert starts a new event.
     clocked(&mut p, at(60_000 + NOISE_EVENT_QUIET_MS)).on_noise_alert(false, &mut Vec::new());
     let e = p.watch.event.as_ref().unwrap();
     assert_eq!(
-        (e.started, e.snooze_acked),
+        (e.started, e.pause_acked),
         (60_000 + NOISE_EVENT_QUIET_MS, false)
     );
     // A quiet event ends in housekeeping.

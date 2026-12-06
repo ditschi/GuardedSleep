@@ -597,63 +597,24 @@ The `Link` SHALL be driven only through serde-JSON inputs and actions (snake_cas
 - **WHEN** the baby platform reports a local description whose first audio m-line is `sendrecv`, `recvonly` or `inactive`
 - **THEN** the attempt ends with `baby_sdp_bad_direction` and no offer leaves the device
 
-### Requirement: Noise escalation timer
-
-The parent core SHALL accept an optional escalation delay (`None` or below 1 s switches the timer off) and an acknowledge-noise input, and SHALL emit `noise_escalated` once per noise event when the delay has passed since the event start (or since the delay was set, if later) without an acknowledgment. An event that ends first SHALL not escalate. Listen, snooze and the acknowledge-noise input SHALL count as acknowledgment. The core SHALL take time only from its inputs.
-
-#### Scenario: Noise nobody reacts to
-
-- **WHEN** the delay is 120 000 ms, a noise alert arrives at T and the event stays loud without acknowledgment
-- **THEN** nothing is emitted at T + 119 999, exactly one `noise_escalated` at T + 120 000, and none after
-
-#### Scenario: Parent listens in time
-
-- **WHEN** the parent starts Listen, snoozes or acknowledges the noise 30 000 ms after the alert
-- **THEN** no `noise_escalated` event follows for that event
-
-#### Scenario: Already listening
-
-- **WHEN** Listen is on when a noise event starts
-- **THEN** the event counts as acknowledged and no `noise_escalated` event follows
-
-#### Scenario: Timer off (failure)
-
-- **WHEN** the delay is `None` and noise continues for 10 minutes
-- **THEN** no `noise_escalated` event is emitted
-
-#### Scenario: Delay set during an event
-
-- **WHEN** a noise event starts at T and a delay of 120 s is set at T + 60 000
-- **THEN** `noise_escalated` comes at T + 180 000, not at once
-
-#### Scenario: Minimum delay (failure)
-
-- **WHEN** the delay is set to 999 ms or to 1 000 ms
-- **THEN** 999 ms switches the timer off and 1 000 ms switches it on
-
-#### Scenario: Short noise, then quiet
-
-- **WHEN** the delay is 120 s, one noise alert arrives and the room then stays quiet
-- **THEN** the event ends after 2 quiet minutes and no `noise_escalated` is emitted
-
 ### Requirement: Noise event lifecycle in the core
 
 The parent core SHALL track its current noise event from non-probe noise alerts and loud peer heartbeats, both already filtered by the baby's noise gate hold time. The event SHALL end 120 000 ms after the last loud signal, and the next noise alert SHALL start a new event with a fresh count and no acknowledgment.
 
 #### Scenario: New event after quiet
 
-- **WHEN** an escalated event ended after 2 quiet minutes and noise returns
-- **THEN** a new event starts and escalates only after the delay passes again
+- **WHEN** an event ended after 2 quiet minutes and noise returns
+- **THEN** a new event starts with a fresh alert sequence and no reaction
 
 #### Scenario: Quiet boundary
 
 - **WHEN** the last loud signal arrived at L and the next noise alert arrives at L + 119 999 or at L + 120 000
-- **THEN** at L + 119 999 it belongs to the same event and does not escalate again, and at L + 120 000 a new event starts
+- **THEN** at L + 119 999 it belongs to the same event and starts no new alert sequence, and at L + 120 000 a new event starts
 
 #### Scenario: Loud heartbeat extends the event
 
 - **WHEN** loud baby heartbeats keep arriving without a new noise alert
-- **THEN** the event stays open and escalates when the delay has passed
+- **THEN** the event stays open and its alert sequence continues
 
 #### Scenario: Short knocks never reach the parent
 

@@ -1,6 +1,5 @@
 package org.guardedsleep.app.link
 
-import org.guardedsleep.app.alerts.EscalationPolicy
 import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
@@ -37,12 +36,6 @@ internal class RunSettingsSync(private val applySilence: (Boolean) -> Unit) {
         if (r.monitoring && after.silenceWhileMonitoring != before.silenceWhileMonitoring) {
             applySilence(after.silenceWhileMonitoring)
         }
-    }
-
-    /** The core's escalation delay: set only while discreet and not off, else cleared. */
-    fun sendEscalation(runner: LinkRunner, s: SettingsState) {
-        val delay = EscalationPolicy.delayMs(s.alertStyle, s.discreetEscalation)
-        runner.input(LinkInput.SetNoiseEscalation(delay?.toULong()))
     }
 
     fun sendTalkBack(runner: LinkRunner, s: SettingsState) {

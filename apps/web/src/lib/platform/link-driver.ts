@@ -236,7 +236,6 @@ export class LinkDriver {
     },
     set_mic_enabled: (a) => this.o.media.setMicEnabled(a.enabled),
     apply_quiet: () => this.applyQuietNow(),
-    send_probe_tone: (a) => this.o.media.startProbeTone(a.duration_ms),
     set_talk_mic: (a) => this.attempts.setTalkMic(a),
     set_playback_ducked: (a) => this.o.media.setPlaybackDucked(a.ducked),
     play_talk_chime: (a) =>

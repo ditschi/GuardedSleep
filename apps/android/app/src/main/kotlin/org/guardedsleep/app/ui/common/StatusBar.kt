@@ -158,7 +158,10 @@ private fun BabyBatteryLabel(battery: BatteryReading, fg: Color) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (battery.charging) GlyphIcon(Glyph.BOLT, fg, size = 16.dp)
+        if (battery.charging) {
+            GlyphIcon(Glyph.BOLT, fg, Modifier.testTag("status_bar_battery_bolt"), size = 16.dp)
+        }
+        GlyphIcon(Glyph.BATTERY, fg, Modifier.testTag("status_bar_battery_icon"), size = 16.dp)
         Text(
             stringResource(R.string.native_ui_monitor_battery_short, battery.pct),
             style = MaterialTheme.typography.titleSmall,

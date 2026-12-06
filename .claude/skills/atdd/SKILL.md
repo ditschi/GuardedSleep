@@ -29,6 +29,10 @@ Done when every confirmed scenario belongs to exactly one slice and every slice 
 1. **Red.** The implementer writes the acceptance test at the agreed seam, with the scenario's marker. It calls the real interface. Where the interface does not exist yet, it gets its real signature, and the missing behaviour stays missing (an absent case, a driver capability not yet there), so the test fails on an assertion or on that real gap.
 2. **Check red** (planner). Read the test and its failure output before any implementation. Accept it only when the failure names the missing behaviour. A `fail()`, a `todo!()` or `TODO` in the test, a skipped or ignored test, or a stub that throws "not implemented" is a **placeholder**, not red: send it back. Done when you have seen the right failure.
 3. **Green.** The implementer changes every layer the slice needs, adds unit tests where they give faster feedback, and commits with the test green.
+   **Guard tests.** A test that backfills a scenario for behaviour that is already built (an audit of existing specs) usually passes at once. It needs no red check: the implementer commits it and moves on, and the mutation run at close shows whether it can fail. Only a guard test that fails, because the built code does not do what the scenario says, goes back through steps 2 and 3.
+
+**Do not wait.** Nobody blocks on a check that only confirms green. Run lint, full tests and the mutation run once per change, in the background, while the next slice goes on; push and let CI judge.
+
 4. **Check the seam.** For a P0 capability the acceptance test sits at a seam the project config allows for P0 (never only a UI test with a faked model). A UI test may stay as additional evidence.
 
 ## Close the change
@@ -51,4 +55,5 @@ Each of these means: stop and apply the rule above.
 - "A stub that throws is fine for now."
 - "The UI test shows the screen, so the scenario is covered."
 - "This mutant is surely equivalent."
-- "The test passed on the first run, it must be right."
+- "The test passed on the first run, it must be right." (For new behaviour it is not red; for a guard test the mutation run at close decides.)
+- "Wait for the mutation run before the next slice."

@@ -147,6 +147,18 @@ pub fn alert_message(now: MonoMs, probe: bool) -> DataMessage {
     }
 }
 
+/// A heartbeat in which the baby reports quiet.
+pub fn quiet_heartbeat_message(now: MonoMs) -> DataMessage {
+    DataMessage::Heartbeat {
+        t: now.as_millis() as f64,
+        seq: 1,
+        battery: None,
+        rms: None,
+        loud: false,
+        active: false,
+    }
+}
+
 /// A heartbeat that reports loud, with the level shown or hidden.
 pub fn loud_heartbeat_message(now: MonoMs, shown: bool) -> DataMessage {
     DataMessage::Heartbeat {

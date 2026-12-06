@@ -9,7 +9,8 @@ use guardedsleep_core::alarm_tone::{
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
-    ChainToneKind, LinkAction, LinkConfig, LinkEvent, LinkInput, LinkState, LinkStatus,
+    AlertChannel, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan, LinkAction, LinkConfig,
+    LinkEvent, LinkInput, LinkState, LinkStatus, PauseEndReason,
 };
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::pairing::ParentSecret;
@@ -19,6 +20,43 @@ use guardedsleep_core::protocol::{
 };
 use guardedsleep_core::session::{Action, Input, SessionConfig, SessionEvent, SessionState};
 use guardedsleep_core::talk::{TalkEndReason, TalkLevel, TalkState};
+
+#[uniffi::remote(Record)]
+pub struct ChannelPlan {
+    pub on: bool,
+    pub delay_ms: u64,
+}
+
+#[uniffi::remote(Record)]
+pub struct AlertSetting {
+    pub vibration: ChannelPlan,
+    pub sound: ChannelPlan,
+}
+
+#[uniffi::remote(Enum)]
+pub enum AlertPreset {
+    SoundAndVibration,
+    VibrateFirst,
+    ScreenAndSound,
+    VibrateOnly,
+    ScreenOnly,
+}
+
+#[uniffi::remote(Enum)]
+pub enum PauseEndReason {
+    Quiet,
+    Duration,
+    Manual,
+    Undo,
+    Breakthrough,
+    LinkLoss,
+}
+
+#[uniffi::remote(Enum)]
+pub enum AlertChannel {
+    Vibration,
+    Sound,
+}
 
 #[uniffi::remote(Enum)]
 pub enum Role {
@@ -374,17 +412,44 @@ pub enum LinkInput {
     SetListen {
         enabled: bool,
     },
+    /// Parent: the alert setting (`rework-noise-alerting`, design "Core API sketch"). The display
+    /// is always on and has no plan.
+    SetAlertSetting {
+        vibration: ChannelPlan,
+        sound: ChannelPlan,
+    },
     /// Parent: ask the baby for one synthetic alert.
     RequestProbe,
-    /// Parent: suppress noise alerts until `until_ms` (same monotonic clock); `None` clears.
-    SetSnooze {
-        until_ms: Option<u64>,
+    /// Parent: pause noise alerts for `duration_ms` from now (the alert or the monitor). It
+    /// acknowledges a running event. `undo_extended` asks for the longer Undo window (screen
+    /// reader); the core picks the length.
+    StartPause {
+        duration_ms: u64,
+        undo_extended: bool,
     },
-    /// Parent: the delay after which a noise event nobody acknowledged raises `noise_escalated`;
-    /// `None` (or a delay under 1 s) switches the timer off. The core does not know why the
-    /// platform sets it. A delay set in the middle of an event counts from that moment.
-    SetNoiseEscalation {
-        after_ms: Option<u64>,
+    /// Parent: the banner picks a new duration, counted from now.
+    ChangePause {
+        duration_ms: u64,
+    },
+    /// Parent: end the pause at once (banner "End").
+    EndPause,
+    /// Parent: undo a pause that started with no running event, within the undo window.
+    UndoPause,
+    /// Parent: restore the pause of an earlier run after a restart: it ends at `until_ms` (the
+    /// core's monotonic clock, converted by the platform from its stored wall time). A pause that
+    /// is already over is not restored. `noise_seen` is the stored "noise occurred" flag.
+    RestorePause {
+        until_ms: u64,
+        noise_seen: bool,
+    },
+    /// Parent: the soft alert after a pause that ended through quiet: on or off, and the window.
+    SetSoftAlert {
+        enabled: bool,
+        window_ms: u64,
+    },
+    /// Parent: restore the soft window of an earlier run after a restart.
+    RestoreSoftWindow {
+        until_ms: u64,
     },
     /// Parent: the user reacted to the current noise event (Stop sound, Stop vibration). Listen
     /// and snooze acknowledge through their own inputs.
@@ -486,10 +551,6 @@ pub enum LinkAction {
     },
     /// Baby: switch the phone to silent (ringer / DND), then answer with `quiet_applied`.
     ApplyQuiet,
-    /// Baby: mix a synthetic tone into the outgoing stream; never play it on the baby phone.
-    SendProbeTone {
-        duration_ms: u64,
-    },
     /// Parent: attach (`enabled`) or detach and dispose the microphone on the talk sender.
     SetTalkMic {
         attempt: u32,
@@ -547,14 +608,13 @@ pub enum LinkEvent {
     AlarmAcknowledged {
         until_ms: u64,
     },
-    /// Parent: noise alert from the baby. `snoozed` alerts are for the log only.
+    /// Parent: noise alert from the baby.
     NoiseAlert {
         rms: f64,
         probe: bool,
-        snoozed: bool,
         /// The event this alert belongs to (0 for a probe while no event runs).
         event_id: u64,
-        /// An event was already running: no new full alert, no new escalation count.
+        /// An event was already running: no new full alert.
         continued: bool,
     },
     /// Parent: the noise event is over; `ended_ms` is the core's clock when it noticed.
@@ -564,10 +624,44 @@ pub enum LinkEvent {
         ended_ms: u64,
         reacted: bool,
     },
-    /// Parent: the current noise event stayed unacknowledged for the configured delay
-    /// (`SetNoiseEscalation`). Emitted once per event.
-    NoiseEscalated {
-        after_ms: u64,
+    /// Parent: a channel of the alert is due (vibration, sound); once per channel and event.
+    AlertChannelDue {
+        event_id: u64,
+        channel: AlertChannel,
+    },
+    /// Parent: the warning tone plays now (every volume step until a reaction).
+    AlertToneDue {
+        event_id: u64,
+        index: u8,
+    },
+    /// Parent: the audio continues at volume step `index` (0 to 4).
+    AlertVolumeStep {
+        event_id: u64,
+        index: u8,
+    },
+    /// Parent: noise alerts are paused until `until_ms`; `undo_until_ms` is set only when no
+    /// event was running (a pause from an alert has acknowledged it, so no Undo).
+    PauseStarted {
+        until_ms: u64,
+        undo_until_ms: Option<u64>,
+    },
+    /// Parent: the banner changed the duration; the pause now ends at `until_ms`.
+    PauseChanged {
+        until_ms: u64,
+    },
+    /// Parent: the pause is over.
+    PauseEnded {
+        reason: PauseEndReason,
+    },
+    /// Parent: a new noise event starts; `soft` alerts add tone and audio only after loud time.
+    NoiseAlertStarted {
+        event_id: u64,
+        soft: bool,
+        test: bool,
+    },
+    /// Parent: a pause ended through quiet; the soft alert window is open until `until_ms`.
+    SoftWindowOpened {
+        until_ms: u64,
     },
     PeerHeartbeat {
         seq: u64,

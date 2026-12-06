@@ -210,6 +210,17 @@ abstract class JourneyHost {
         }
     }
 
+    /** Pairs are already up: the baby hears noise and the parent phone raises the noise alert. */
+    fun raiseNoiseAlert() {
+        // The baby unit's own detection settings travel to its state.
+        phones.baby.updateSettings { it.copy(threshold = 0.2f, holdSeconds = 3) }
+        phones.injectNoise()
+        stepUntil("the parent phone raises the noise alert", timeoutMs = 30_000) {
+            phones.parentNoiseAlerts > 0
+        }
+        assertTrue(phones.parent.parent.value.noiseAlertActive)
+    }
+
     /** Steps in [stepMs] slices until [cond] holds; fails after [timeoutMs] of virtual time. */
     fun stepUntil(
         what: String,
@@ -300,9 +311,12 @@ abstract class JourneyHost {
             .orEmpty()
             .joinToString("") { it.text }
 
-    /** True when the node has a click action, i.e. an enabled button. */
+    /** True when the node has a click action and is not disabled, i.e. an enabled button. */
     fun isEnabled(device: Device, tag: String) =
-        node(device, tag).fetchSemanticsNode().config.contains(SemanticsActions.OnClick)
+        node(device, tag).fetchSemanticsNode().config.let {
+            // A disabled Material button keeps its click action and adds the Disabled flag.
+            it.contains(SemanticsActions.OnClick) && !it.contains(SemanticsProperties.Disabled)
+        }
 
     fun awaitShown(device: Device, tag: String, timeoutMs: Long = 15_000) =
         stepUntil("$tag on ${device.tag}", timeoutMs) { isShown(device, tag) }

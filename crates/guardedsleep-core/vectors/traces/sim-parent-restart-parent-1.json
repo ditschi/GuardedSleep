@@ -228,7 +228,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":true,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
       }
     },
     {
@@ -271,7 +271,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":47500,\"seq\":2,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":47500,\"seq\":2}"
       }
     },
     { "n": 92, "now": 48000, "input": { "type": "tick" } },
@@ -304,7 +304,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":57750,\"seq\":3,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":57750,\"seq\":3}"
       }
     },
     { "n": 117, "now": 58250, "input": { "type": "tick" } },
@@ -337,7 +337,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":68000,\"seq\":4,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":68000,\"seq\":4}"
       }
     },
     { "n": 142, "now": 68500, "input": { "type": "tick" } },
@@ -370,7 +370,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":78250,\"seq\":5,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":78250,\"seq\":5}"
       }
     },
     { "n": 167, "now": 78750, "input": { "type": "tick" } },
@@ -404,7 +404,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":88500,\"seq\":6,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":88500,\"seq\":6}"
       }
     },
     { "n": 193, "now": 89000, "input": { "type": "tick" } },
@@ -623,7 +623,7 @@
         "type": "emit",
         "event": {
           "type": "peer_status",
-          "status": { "noise_threshold": 0.12, "talk": "on", "talker": "none" }
+          "status": { "mic_silent": true, "noise_threshold": 0.12, "talk": "on", "talker": "none" }
         }
       }
     ],
@@ -670,7 +670,7 @@
     [
       {
         "type": "emit",
-        "event": { "type": "peer_heartbeat", "seq": 2, "rms": 0.0, "active": false }
+        "event": { "type": "peer_heartbeat", "seq": 2, "rms": null, "active": false }
       }
     ],
     [],
@@ -706,7 +706,7 @@
     [
       {
         "type": "emit",
-        "event": { "type": "peer_heartbeat", "seq": 3, "rms": 0.0, "active": false }
+        "event": { "type": "peer_heartbeat", "seq": 3, "rms": null, "active": false }
       }
     ],
     [],
@@ -742,7 +742,7 @@
     [
       {
         "type": "emit",
-        "event": { "type": "peer_heartbeat", "seq": 4, "rms": 0.0, "active": false }
+        "event": { "type": "peer_heartbeat", "seq": 4, "rms": null, "active": false }
       }
     ],
     [],
@@ -778,7 +778,7 @@
     [
       {
         "type": "emit",
-        "event": { "type": "peer_heartbeat", "seq": 5, "rms": 0.0, "active": false }
+        "event": { "type": "peer_heartbeat", "seq": 5, "rms": null, "active": false }
       }
     ],
     [],
@@ -815,7 +815,7 @@
     [
       {
         "type": "emit",
-        "event": { "type": "peer_heartbeat", "seq": 6, "rms": 0.0, "active": false }
+        "event": { "type": "peer_heartbeat", "seq": 6, "rms": null, "active": false }
       }
     ],
     [],

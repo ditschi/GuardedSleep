@@ -174,7 +174,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":652,\"seq\":1,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":652,\"seq\":1}"
       }
     },
     {
@@ -217,7 +217,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10750,\"seq\":2,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10750,\"seq\":2}"
       }
     },
     { "n": 50, "now": 11250, "input": { "type": "tick" } },
@@ -489,7 +489,7 @@
     [
       {
         "type": "emit",
-        "event": { "type": "peer_heartbeat", "seq": 1, "rms": 0.0, "active": false }
+        "event": { "type": "peer_heartbeat", "seq": 1, "rms": null, "active": false }
       }
     ],
     [
@@ -536,7 +536,7 @@
     [
       {
         "type": "emit",
-        "event": { "type": "peer_heartbeat", "seq": 2, "rms": 0.0, "active": false }
+        "event": { "type": "peer_heartbeat", "seq": 2, "rms": null, "active": false }
       }
     ],
     [],

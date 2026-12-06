@@ -256,7 +256,7 @@
     { "n": 95, "now": 31250, "input": { "type": "tick" } },
     {
       "n": 96,
-      "now": 31299,
+      "now": 31262,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
@@ -394,7 +394,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":652,\"seq\":1,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":652,\"seq\":1}"
       },
       {
         "type": "emit",
@@ -454,7 +454,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10750,\"seq\":2,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10750,\"seq\":2}"
       }
     ],
     [],
@@ -485,10 +485,9 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":21000,\"seq\":3,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":21000,\"seq\":3}"
       }
     ],
-    [],
     [],
     [],
     [],
@@ -516,7 +515,14 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":31250,\"seq\":4,\"rms\":0}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":true,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
+      }
+    ],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":31250,\"seq\":4}"
       }
     ],
     [],

@@ -20,14 +20,13 @@ const awayStub = (): void => {
   (window as unknown as { Notification: unknown }).Notification = FakeNotification;
 };
 
-test("noise alert: full screen, flashing title, notification, stop sound", async () => {
+test("noise alert: full screen, flashing title, notification, pause", async () => {
   await withDual({ baby: PULSES }, async (dual) => {
     await dual.parentPage.addInitScript(awayStub);
     await pairWeb(dual);
     const parent = dual.parentPage;
     await expect(parent.getByTestId("alert_title")).toBeVisible({ timeout: 90_000 });
-    await expect(parent.getByTestId("alert_stop_sound")).toBeVisible();
-    await expect(parent.getByTestId("alert_snooze_10")).toBeVisible();
+    await expect(parent.getByTestId("alert_pause_button")).toBeVisible();
     await expect(parent.getByTestId("alert_listen")).toBeVisible();
     await expect(parent.getByTestId("parent_headline")).toHaveCount(0);
     await expect.poll(() => parent.title()).toBe("Sound detected");
@@ -38,7 +37,7 @@ test("noise alert: full screen, flashing title, notification, stop sound", async
       .toBeGreaterThan(0);
     await expectNoAxeViolations(parent);
 
-    await parent.getByTestId("alert_stop_sound").click();
+    await parent.getByTestId("alert_pause_button").click();
     await expect(parent.getByTestId("parent_headline")).toBeVisible();
     await expect.poll(() => parent.title()).not.toBe("Sound detected");
   });

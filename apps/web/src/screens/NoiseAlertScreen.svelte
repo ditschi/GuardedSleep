@@ -11,11 +11,13 @@
   import { everySecond } from "../lib/ui/ticker";
   import { durationOf } from "../lib/time";
 
+  const PAUSE_TAP_MINUTES = 10;
+
   /**
    * S10: a noise alert in the page on the shared template with the wine palette (frames 08 and 31),
-   * over everything else but a lost connection. Listen comes first in the quiet row, then the two
-   * pauses. No Undo here: a pause started from a running alert is final (the snackbar belongs to the
-   * monitor).
+   * over everything else but a lost connection. While it runs the quiet row holds Listen and the
+   * pause; once it ended, OK closes it. No Undo here: the core offers none for a pause started
+   * from a running alert (the snackbar belongs to the monitor).
    */
   let { onclose }: { onclose: () => void } = $props();
 
@@ -34,32 +36,38 @@
       time: sinceClock,
     }),
   });
+  const soundOn = $derived($parent.alertSetting?.sound.on ?? true);
   const stripText = $derived(
     statusHeadline($t, statusKindOf($parent.link), $parent.link, connectionName($app.peerName)),
   );
 
-  function stopSound(): void {
-    controller.stopAlertSound();
-    onclose();
-  }
-
-  function pause(minutes: number): void {
-    controller.snooze(minutes);
-    controller.stopAlertSound();
+  /** One tap pauses for the default time; the banner then changes the duration. */
+  function pause(): void {
+    controller.startPause(PAUSE_TAP_MINUTES, false);
     onclose();
   }
 </script>
 
 <AlertTemplate
   palette="noise"
-  label={$t(ended ? "native.ui.noiseAlert.labelStopped" : "native.ui.noiseAlert.labelSound")}
+  label={$t(
+    ended
+      ? "native.ui.noiseAlert.labelStopped"
+      : soundOn
+        ? "native.ui.noiseAlert.labelSound"
+        : "native.ui.noiseAlert.labelVibrate",
+  )}
   headline={$t("native.ui.alert.title")}
   headlineId="alert-title"
   headlineTestid="alert_title"
   testid="parent_noise_alert"
   counter={since === null ? undefined : counter}
   counterTestid="alert_since"
-  sentence={$t(ended ? "native.ui.alert.ended" : "native.ui.noiseAlert.sentenceSound")}
+  sentence={ended
+    ? $t("native.ui.alert.ended")
+    : soundOn
+      ? $t("native.ui.noiseAlert.sentenceSound")
+      : undefined}
   sentenceTestid="alert_sentence"
 >
   {#snippet strip()}
@@ -77,26 +85,24 @@
     </div>
   {/snippet}
   {#snippet quiet()}
-    <div class="gs-alert__row">
-      <ListenButton
-        variant="alert"
-        mode={$parent.listen}
-        enabled={$parent.link.phase === "connected"}
-        onchange={(mode) => controller.setListen(mode)}
-        testid="alert_listen"
-      />
-      <Button variant="alert-outline" testid="alert_snooze_10" onclick={() => pause(10)}>
-        {$t("native.ui.snooze.pauseMinutes", { minutes: 10 })}
-      </Button>
-      <Button variant="alert-outline" testid="alert_snooze_30" onclick={() => pause(30)}>
-        {$t("native.ui.snooze.pauseMinutes", { minutes: 30 })}
-      </Button>
-    </div>
+    {#if !ended}
+      <div class="gs-alert__row">
+        <ListenButton
+          variant="alert"
+          mode={$parent.listen}
+          enabled={$parent.link.phase === "connected"}
+          onchange={(mode) => controller.setListen(mode)}
+          testid="alert_listen"
+        />
+        <Button variant="alert-outline" testid="alert_pause_button" onclick={pause}>
+          {$t("native.ui.pause.button")}
+        </Button>
+      </div>
+    {/if}
   {/snippet}
   {#snippet action()}
-    <Button block testid="alert_stop_sound" onclick={stopSound}>
-      <span>{$t("native.ui.alert.stopSound")}</span>
-      <span class="gs-btn__sub">{$t("native.ui.noiseAlert.stopSoundSub")}</span>
-    </Button>
+    {#if ended}
+      <Button block testid="alert_close" onclick={onclose}>{$t("native.ui.common.ok")}</Button>
+    {/if}
   {/snippet}
 </AlertTemplate>

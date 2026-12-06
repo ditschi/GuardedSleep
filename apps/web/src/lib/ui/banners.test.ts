@@ -6,6 +6,7 @@ import {
   type LinkUi,
   type PageGuardState,
   type ParentMonitorState,
+  type PauseUi,
   type PeerStatusUi,
   type ReadinessIssue,
 } from "../contract";
@@ -28,35 +29,30 @@ const b = (kind: BannerKind, id: string = kind): Banner => ({ kind, id });
 const kinds = (l: readonly Banner[]): BannerKind[] => l.map((x) => x.kind);
 
 describe("rankBanners", () => {
-  const FOUR: readonly BannerKind[] = [
-    "mic_silent",
-    "readiness",
-    "baby_battery_low",
-    "vibrate_only",
-  ];
+  const FOUR: readonly BannerKind[] = ["mic_silent", "readiness", "baby_battery_low", "paused"];
   it.each([
     ["in rank order", FOUR],
     ["whatever the input order", [...FOUR].reverse()],
   ])("shows two of four notices and folds the rest, %s", (_order, input) => {
     const s = rankBanners(input.map((kind) => b(kind)));
     expect(kinds(s.shown)).toEqual(["mic_silent", "readiness"]);
-    expect(kinds(s.folded)).toEqual(["baby_battery_low", "vibrate_only"]);
+    expect(kinds(s.folded)).toEqual(["baby_battery_low", "paused"]);
   });
 
   it("folds only beyond the limit", () => {
     expect(BANNER_LIMIT).toBe(2);
     expect(rankBanners([b("paused")])).toEqual({ shown: [b("paused")], folded: [] });
-    const two = rankBanners([b("paused"), b("vibrate_only")]);
+    const two = rankBanners([b("paused"), b("weak_connection")]);
     expect(two.shown).toHaveLength(2);
     expect(two.folded).toHaveLength(0);
-    const three = rankBanners([b("paused"), b("vibrate_only"), b("security")]);
-    expect(kinds(three.shown)).toEqual(["security", "paused"]);
-    expect(kinds(three.folded)).toEqual(["vibrate_only"]);
+    const three = rankBanners([b("paused"), b("weak_connection"), b("security")]);
+    expect(kinds(three.shown)).toEqual(["security", "weak_connection"]);
+    expect(kinds(three.folded)).toEqual(["paused"]);
   });
 
-  it("puts weak connection above pause above vibrate only", () => {
-    const s = rankBanners([b("vibrate_only"), b("paused"), b("weak_connection")], 9);
-    expect(kinds(s.shown)).toEqual(["weak_connection", "paused", "vibrate_only"]);
+  it("puts weak connection above pause", () => {
+    const s = rankBanners([b("paused"), b("weak_connection")], 9);
+    expect(kinds(s.shown)).toEqual(["weak_connection", "paused"]);
   });
 
   it("ranks security before everything", () => {
@@ -111,7 +107,6 @@ describe("bannerLevel", () => {
     expect(bannerLevel("browser_sound_gate")).toBe("warn");
     expect(bannerLevel("paused")).toBe("info");
     expect(bannerLevel("browser_away")).toBe("info");
-    expect(bannerLevel("vibrate_only")).toBe("note");
     expect(bannerLevel("browser_keep_open")).toBe("note");
   });
 });
@@ -123,7 +118,7 @@ describe("parentBanners", () => {
       peer?: Partial<PeerStatusUi>;
       link?: Partial<LinkUi>;
       readiness?: ReadinessIssue[];
-      snoozedUntil?: number | null;
+      pause?: PauseUi | null;
       security?: boolean;
     } = {},
   ): ParentMonitorState {
@@ -132,15 +127,18 @@ describe("parentBanners", () => {
       link: { ...connected, ...over.link },
       peer: { ...defaultPeerStatus(), ...over.peer },
       readiness: over.readiness ?? [],
-      snoozedUntilWallMs: over.snoozedUntil ?? null,
+      pause: over.pause ?? null,
       securityWarning: over.security ?? false,
     };
   }
-  const ids = (
-    p: ParentMonitorState,
-    style: "sound" | "discreet" = "sound",
-    now = 1_000,
-  ): string[] => parentBanners(p, style, now).map((x) => x.id);
+  const ids = (p: ParentMonitorState, now = 1_000): string[] =>
+    parentBanners(p, now).map((x) => x.id);
+  const pauseUntil = (untilWallMs: number): PauseUi => ({
+    untilWallMs,
+    quietMs: 120_000,
+    undoUntilWallMs: null,
+    noiseSeen: false,
+  });
 
   it("has no banner for a quiet connected monitor", () => {
     expect(ids(state({ peer: { batteryPct: 80, charging: false } }))).toEqual([]);
@@ -187,10 +185,9 @@ describe("parentBanners", () => {
     expect(ids(state({ link: { quality: "poor" } }))).toEqual(["weak_connection"]);
   });
 
-  it("reports a pause until it ends and vibrate-only for the discreet style", () => {
-    expect(ids(state({ snoozedUntil: 5_000 }), "sound", 1_000)).toEqual(["paused"]);
-    expect(ids(state({ snoozedUntil: 5_000 }), "sound", 5_000)).toEqual([]);
-    expect(ids(state(), "discreet")).toEqual(["vibrate_only"]);
+  it("reports a pause until it ends", () => {
+    expect(ids(state({ pause: pauseUntil(5_000) }), 1_000)).toEqual(["paused"]);
+    expect(ids(state({ pause: pauseUntil(5_000) }), 5_000)).toEqual([]);
   });
 });
 
@@ -254,12 +251,9 @@ describe("the plain keep-open note folds first", () => {
     }
   });
 
-  it("is shown when there is room, and ranks last even below Vibrate only", () => {
-    expect(kinds(rankBanners([plain, b("vibrate_only")]).shown)).toEqual([
-      "vibrate_only",
-      "browser_keep_open",
-    ]);
-    expect(rankBanners([b("vibrate_only"), b("paused"), plain]).folded).toEqual([plain]);
+  it("is shown when there is room, and ranks last even below the pause", () => {
+    expect(kinds(rankBanners([plain, b("paused")]).shown)).toEqual(["paused", "browser_keep_open"]);
+    expect(rankBanners([b("weak_connection"), b("paused"), plain]).folded).toEqual([plain]);
   });
 
   it("keeps the rank of the wake lock warning variants, below readiness and above the rest", () => {

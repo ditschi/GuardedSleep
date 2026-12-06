@@ -31,7 +31,6 @@ impl World {
             | LinkAction::SetTalkPlayback { .. }
             | LinkAction::SetMicEnabled { .. }
             | LinkAction::ApplyQuiet
-            | LinkAction::SendProbeTone { .. }
             | LinkAction::PersistConnected
             | LinkAction::Emit { .. } => self.exec_platform(n, a),
         }
@@ -75,7 +74,6 @@ impl World {
         match a {
             LinkAction::SetMicEnabled { enabled } => self.nodes[n].mic_calls.push(enabled),
             LinkAction::ApplyQuiet => self.nodes[n].apply_quiet_calls += 1,
-            LinkAction::SendProbeTone { .. } => self.nodes[n].probe_tones += 1,
             LinkAction::Emit { event } => self.emit(n, event),
             // Like a platform: store the flag, so that a restarted run (`restart`) is configured
             // with it. `order` keeps the sequence for the tests.

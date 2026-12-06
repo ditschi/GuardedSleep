@@ -1,5 +1,6 @@
 package org.guardedsleep.app
 
+import androidx.datastore.preferences.core.edit
 import java.security.SecureRandom
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
@@ -102,6 +103,7 @@ internal class UnitOptions(
     val deviceChecker: DeviceChecker? = null,
     val clock: Clock? = null,
     val readiness: ReadinessProvider = ReadinessProvider { emptyList() },
+    val inputTap: (uniffi.guardedsleep_core.LinkInput) -> Unit = {},
 )
 
 internal class Unit2(
@@ -120,6 +122,42 @@ abstract class LinkHarness {
     internal val scheduler = ManualScheduler()
     internal val net = FakeNet(scheduler)
     internal val controllers = mutableListOf<LinkController>()
+
+    /**
+     * The parent app after a restart: the stored preferences are those of a parent that chose its
+     * role, plus whatever [stored] adds. The same pairing, a new data store named [name].
+     */
+    internal fun restartedParentWith(
+        name: String,
+        stored: androidx.datastore.preferences.core.MutablePreferences.() -> kotlin.Unit,
+        inputTap: (uniffi.guardedsleep_core.LinkInput) -> kotlin.Unit = {},
+    ): Unit2 {
+        val (_, parent) = pair()
+        parent.controller.stopMonitoring()
+        scheduler.runUntilIdle()
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)
+        val ds =
+            androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = scope) {
+                java.io.File(tmp.root, "$name.preferences_pb")
+            }
+        kotlinx.coroutines.runBlocking {
+            ds.edit {
+                it[androidx.datastore.preferences.core.stringPreferencesKey("role")] = "PARENT"
+                it[androidx.datastore.preferences.core.stringPreferencesKey("default_role")] =
+                    "PARENT"
+                it.stored()
+            }
+        }
+        return unit(
+            name,
+            Role.PARENT,
+            UnitOptions(
+                settings = SettingsRepository(ds, scope),
+                pairings = parent.pairings,
+                inputTap = inputTap,
+            ),
+        )
+    }
 
     /**
      * A phone that chose [role]; with a null role the app starts as it would after a restart
@@ -167,6 +205,7 @@ abstract class LinkHarness {
                         override fun stop() = Unit
                     },
                 clock = options.clock ?: scheduler,
+                inputTap = options.inputTap,
                 newExecutor = { scheduler.executor() },
                 turnIo = scheduler.executor(),
                 persistIo = scheduler.executor(),
@@ -220,10 +259,15 @@ abstract class LinkHarness {
     internal fun pair(
         parentName: String = "",
         parentGate: TalkGate = TalkGate.Open,
+        parentTap: (uniffi.guardedsleep_core.LinkInput) -> Unit = {},
     ): Pair<Unit2, Unit2> {
         val baby = unit("baby", Role.BABY)
         val parent =
-            unit("parent", Role.PARENT, UnitOptions(deviceName = parentName, talkGate = parentGate))
+            unit(
+                "parent",
+                Role.PARENT,
+                UnitOptions(deviceName = parentName, talkGate = parentGate, inputTap = parentTap),
+            )
         baby.controller.startPairing()
         val payload = baby.controller.pairing.value!!.codePayload!!
         parent.controller.submitPairingCode(payload)

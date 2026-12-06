@@ -1,7 +1,6 @@
 package org.guardedsleep.app
 
 import org.guardedsleep.app.alerts.FeedbackPlans
-import org.guardedsleep.app.alerts.NoiseKind
 import org.guardedsleep.app.alerts.NotifyLevel
 import org.guardedsleep.app.config.AlertPolicy
 import org.guardedsleep.app.link.LinkMapping
@@ -133,17 +132,6 @@ class MappingTest {
         assertTrue(acked.fullScreen)
         assertTrue(FeedbackPlans.forLink(LinkPhase.CONNECTED, 2, false).silent)
         assertTrue(FeedbackPlans.forLink(LinkPhase.PEER_STOPPED, 2, false).silent)
-    }
-
-    @Test
-    fun noiseToFeedback() {
-        // spec: parent-alerts/baby-fusses-again-after-a-minute
-        assertTrue(FeedbackPlans.forNoise(NoiseKind.NEW, false).fullScreen)
-        assertTrue(FeedbackPlans.forNoise(NoiseKind.NEW, false).repeatingHaptic)
-        val cont = FeedbackPlans.forNoise(NoiseKind.CONTINUE, false)
-        assertFalse(cont.fullScreen)
-        assertTrue(cont.shortHaptic)
-        assertFalse(FeedbackPlans.forNoise(NoiseKind.NEW, true).notify)
     }
 
     @Test

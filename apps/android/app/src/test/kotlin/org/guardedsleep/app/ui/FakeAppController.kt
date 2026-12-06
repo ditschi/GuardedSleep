@@ -8,9 +8,12 @@ import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.pairing.TurnServerInput
 import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
+import org.guardedsleep.app.ui.model.AlertPresetUi
+import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.ChannelPlanUi
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.DevSettings
@@ -20,6 +23,7 @@ import org.guardedsleep.app.ui.model.NightSchedule
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.PairingState
 import org.guardedsleep.app.ui.model.ParentMonitorState
+import org.guardedsleep.app.ui.model.PauseUi
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TurnSaveResult
@@ -60,6 +64,35 @@ class FakeAppController(
 
     override val pairing: StateFlow<PairingState?>
         get() = pairingFlow
+
+    override fun alertPreset(preset: AlertPresetUi): AlertSettingUi =
+        when (preset) {
+            AlertPresetUi.SOUND_AND_VIBRATION -> AlertSettingUi.SOUND_AND_VIBRATION
+            AlertPresetUi.VIBRATE_FIRST ->
+                AlertSettingUi(ChannelPlanUi(true, 0), ChannelPlanUi(true, 60_000))
+            AlertPresetUi.SCREEN_AND_SOUND ->
+                AlertSettingUi(ChannelPlanUi(false, 0), ChannelPlanUi(true, 0))
+            AlertPresetUi.VIBRATE_ONLY ->
+                AlertSettingUi(ChannelPlanUi(true, 0), ChannelPlanUi(false, 0))
+            AlertPresetUi.SCREEN_ONLY ->
+                AlertSettingUi(ChannelPlanUi(false, 0), ChannelPlanUi(false, 0))
+        }
+
+    override fun alertDelaysMs(): List<Long> = listOf(0, 30_000, 60_000)
+
+    // The core's rule, for the double: at least one channel that is on starts Now.
+    override fun customAlertSetting(vibration: ChannelPlanUi, sound: ChannelPlanUi) =
+        AlertSettingUi(vibration, sound).takeIf {
+            (vibration.on && vibration.delayMs == 0L) || (sound.on && sound.delayMs == 0L)
+        }
+
+    // The core's rule, for the double: a setting without sound is risky.
+    override fun alertSettingRisky(setting: AlertSettingUi): Boolean = !setting.sound.on
+
+    override fun switchSessionAlertSetting(setting: AlertSettingUi) {
+        calls += "switchSessionAlertSetting:$setting"
+        parentFlow.value = parentFlow.value.copy(alertSetting = setting)
+    }
 
     override fun chooseRole(role: Role) {
         calls += "chooseRole:$role"
@@ -241,22 +274,34 @@ class FakeAppController(
         calls += "requestTestAlert"
     }
 
-    override fun snooze(minutes: Int) {
-        calls += "snooze:$minutes"
-        parentFlow.value = parentFlow.value.copy(snoozedUntilWallMs = WALL + minutes * 60_000L)
+    override fun startPause(minutes: Int, undoExtended: Boolean) {
+        calls += "startPause:$minutes:$undoExtended"
+        val until = WALL + minutes * 60_000L
+        // A pause from a running alert has acknowledged it: the core offers no Undo then.
+        val undo = if (parentFlow.value.noiseAlertActive) null else WALL + 8_000L
+        parentFlow.value =
+            parentFlow.value.copy(pause = PauseUi(untilWallMs = until, undoUntilWallMs = undo))
     }
 
-    override fun cancelSnooze() {
-        calls += "cancelSnooze"
-        parentFlow.value = parentFlow.value.copy(snoozedUntilWallMs = null)
+    override fun changePause(minutes: Int) {
+        calls += "changePause:$minutes"
+        val old = parentFlow.value.pause ?: return
+        parentFlow.value =
+            parentFlow.value.copy(pause = old.copy(untilWallMs = WALL + minutes * 60_000L))
+    }
+
+    override fun undoPause() {
+        calls += "undoPause"
+        parentFlow.value = parentFlow.value.copy(pause = null)
+    }
+
+    override fun endPause() {
+        calls += "endPause"
+        parentFlow.value = parentFlow.value.copy(pause = null)
     }
 
     override fun acknowledgeAlarm() {
         calls += "acknowledgeAlarm"
-    }
-
-    override fun stopAlertSound() {
-        calls += "stopAlertSound"
     }
 
     override fun requestSilenceBaby() {
@@ -335,6 +380,11 @@ class FakeAppController(
         get() = settingsFlow.map { NightSchedule.isActive(it, LocalInstant(nightNowWallMs, 0L)) }
 
     val playbackFlow = MutableStateFlow<AlarmTonePlayback>(AlarmTonePlayback.Idle)
+
+    val flashFlow = MutableStateFlow(false)
+
+    override val flashLit: StateFlow<Boolean>
+        get() = flashFlow
 
     override val alarmTonePlayback: StateFlow<AlarmTonePlayback>
         get() = playbackFlow

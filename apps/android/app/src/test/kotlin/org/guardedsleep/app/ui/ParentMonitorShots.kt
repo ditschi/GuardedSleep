@@ -1,6 +1,5 @@
 package org.guardedsleep.app.ui
 
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
@@ -8,6 +7,7 @@ import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.MissedEventsUi
 import org.guardedsleep.app.ui.model.NoisePause
 import org.guardedsleep.app.ui.model.ParentMonitorState
+import org.guardedsleep.app.ui.model.PauseUi
 import org.guardedsleep.app.ui.model.PeerStatusUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.Role
@@ -146,17 +146,9 @@ class ParentMonitorShots : ShotBase() {
                 peer = base.peer.copy(micSilent = true, batteryPct = 14, charging = false),
                 readiness = listOf(ReadinessIssue.ALARM_VOLUME_ZERO),
             ),
-            settings = s.copy(alertStyle = AlertStyle.DISCREET),
+            settings = s,
         )
     }
-
-    @Test
-    fun discreetIndicator() =
-        shoot(
-            "discreet_quiet",
-            base,
-            settings = SettingsState(alertStyle = AlertStyle.DISCREET),
-        )
 
     @Test
     fun connectedNoise() =
@@ -178,19 +170,6 @@ class ParentMonitorShots : ShotBase() {
                 level = 0.05f,
                 quietSinceWallMs = null,
                 lastSound = SoundEventUi(WALL - 90_000, 45_000),
-            ),
-        )
-
-    @Test
-    fun noiseSnoozed() =
-        shoot(
-            "noise_snoozed",
-            base.copy(
-                level = 0.6f,
-                noiseAlertActive = true,
-                noiseSinceWallMs = WALL - 20_000,
-                quietSinceWallMs = null,
-                snoozedUntilWallMs = WALL + 7 * 60_000L,
             ),
         )
 
@@ -341,7 +320,7 @@ class ParentMonitorShots : ShotBase() {
                         ReadinessIssue.NEVER_TESTED,
                     ),
                 ownBatteryPct = 14,
-                snoozedUntilWallMs = WALL + 600_000L,
+                pause = PauseUi(untilWallMs = WALL + 600_000L),
             ),
         )
         shoot(
@@ -368,13 +347,13 @@ class ParentMonitorShots : ShotBase() {
     }
 
     @Test
-    fun snoozeAndOthers() {
-        shoot("snoozed", base.copy(snoozedUntilWallMs = WALL + 8 * 60_000L))
-        shoot("sheet_snooze", base, sheet = ParentSheet.SNOOZE)
+    fun pauseAndOthers() {
+        shoot("paused", base.copy(pause = PauseUi(untilWallMs = WALL + 8 * 60_000L)))
         shoot(
-            "sheet_snooze_active",
-            base.copy(snoozedUntilWallMs = WALL + 8 * 60_000L),
-            sheet = ParentSheet.SNOOZE,
+            "paused_undo",
+            base.copy(
+                pause = PauseUi(untilWallMs = WALL + 10 * 60_000L, undoUntilWallMs = WALL + 8_000L)
+            ),
         )
         shoot("sheet_probe", base, sheet = ParentSheet.PROBE)
         shoot(
@@ -499,7 +478,11 @@ class ParentMonitorShots : ShotBase() {
             base.copy(missed = MissedEventsUi(300_000, 3, true, endWallMs = WALL, loudest = 0.7f)),
             look = ShotLook(locale = "de"),
         )
-        shoot("sheet_snooze", base, sheet = ParentSheet.SNOOZE, look = ShotLook(locale = "de"))
+        shoot(
+            "paused",
+            base.copy(pause = PauseUi(untilWallMs = WALL + 8 * 60_000L)),
+            look = ShotLook(locale = "de"),
+        )
     }
 
     @Test

@@ -37,27 +37,43 @@ private class AndroidAlarmNotifications(private val context: Context) : AlarmNot
             }
 }
 
-private class AndroidAlarmAudio(context: Context) : AlarmAudio {
+private class AndroidAlarmAudio(private val context: Context) : AlarmAudio {
     private val audio = context.getSystemService(AudioManager::class.java)
 
     override fun alarmVolume(): Int = audio?.getStreamVolume(AudioManager.STREAM_ALARM) ?: 0
 
     override fun alarmVolumeMax(): Int = audio?.getStreamMaxVolume(AudioManager.STREAM_ALARM) ?: 0
 
-    override fun headphonesConnected(): Boolean =
-        audio?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.any { it.type in HEADPHONE_TYPES } ==
-            true
+    override fun headphonesConnected(): Boolean = outputs().any { it.type in HEADPHONE_TYPES }
+
+    override fun bluetoothConnected(): Boolean = outputs().any { it.type in BLUETOOTH_TYPES }
+
+    override fun silentMode(): Boolean = audio?.ringerMode == AudioManager.RINGER_MODE_SILENT
+
+    override fun doNotDisturbOn(): Boolean =
+        context.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter.let {
+            it != null &&
+                it != NotificationManager.INTERRUPTION_FILTER_ALL &&
+                it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
+        }
+
+    private fun outputs(): List<AudioDeviceInfo> =
+        audio?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.toList().orEmpty()
 
     private companion object {
-        // TYPE_BLE_HEADSET (API 31) is an inlined int: on older systems no device reports it.
-        @SuppressLint("InlinedApi")
+        // Wired headset and headphones only: a USB headset is USB audio and Bluetooth is never
+        // called headphones (`parent-alerts` "Alert output follows the system route").
         val HEADPHONE_TYPES =
+            setOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES)
+
+        // TYPE_BLE_HEADSET and TYPE_BLE_SPEAKER (API 31) are inlined ints: older systems report
+        // none.
+        @SuppressLint("InlinedApi")
+        val BLUETOOTH_TYPES =
             setOf(
-                AudioDeviceInfo.TYPE_WIRED_HEADSET,
-                AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
                 AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-                AudioDeviceInfo.TYPE_USB_HEADSET,
                 AudioDeviceInfo.TYPE_BLE_HEADSET,
+                AudioDeviceInfo.TYPE_BLE_SPEAKER,
             )
     }
 }

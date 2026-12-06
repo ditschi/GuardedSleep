@@ -122,7 +122,6 @@ impl LinkAction {
             LinkAction::SetMicEnabled { .. }
             | LinkAction::ApplyQuiet
             | LinkAction::PersistConnected
-            | LinkAction::SendProbeTone { .. }
             | LinkAction::SetTalkMic { .. }
             | LinkAction::SetPlaybackDucked { .. }
             | LinkAction::PlayTalkChime { .. }
@@ -201,9 +200,6 @@ fn fmt_device(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         }
         LinkAction::ApplyQuiet => variant(f, "ApplyQuiet", &[]),
         LinkAction::PersistConnected => variant(f, "PersistConnected", &[]),
-        LinkAction::SendProbeTone { duration_ms } => {
-            variant(f, "SendProbeTone", &[("duration_ms", duration_ms)])
-        }
         LinkAction::SetTalkMic { attempt, enabled } => variant(
             f,
             "SetTalkMic",

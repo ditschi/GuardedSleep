@@ -54,7 +54,7 @@ class NotificationIconTest {
     @Test
     fun parentNoiseAlertShowsTheCrescentWithBars() {
         AlertController(app, FakeEntryPoints, role = { Role.PARENT })
-            .noiseAlert(NoiseKind.NEW, probe = false, snoozed = false)
+            .noiseAlert(NoiseKind.NEW, probe = false)
         assertEquals(R.drawable.ic_stat_parent, iconOf(posted().single()))
     }
 
@@ -69,14 +69,13 @@ class NotificationIconTest {
     @Test
     fun babyNoiseAlertShowsTheCrescent() {
         AlertController(app, FakeEntryPoints, role = { Role.BABY })
-            .noiseAlert(NoiseKind.NEW, probe = false, snoozed = false)
+            .noiseAlert(NoiseKind.NEW, probe = false)
         assertEquals(R.drawable.ic_stat_baby, iconOf(posted().single()))
     }
 
     @Test
     fun noRoleFallsBackToTheBabyCrescent() {
-        AlertController(app, FakeEntryPoints)
-            .noiseAlert(NoiseKind.NEW, probe = false, snoozed = false)
+        AlertController(app, FakeEntryPoints).noiseAlert(NoiseKind.NEW, probe = false)
         assertEquals(R.drawable.ic_stat_baby, iconOf(posted().single()))
     }
 }

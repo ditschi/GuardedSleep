@@ -1,4 +1,4 @@
-import type { AlertStyle, PageGuardState, ParentMonitorState, ReadinessIssue } from "../contract";
+import type { PageGuardState, ParentMonitorState, ReadinessIssue } from "../contract";
 import { BABY_BATTERY_LOW_PCT, BATTERY_CRITICAL_PCT } from "./parent-view";
 
 /*
@@ -22,7 +22,7 @@ export type BannerKind =
   | "unit_warning"
   | "weak_connection"
   | "paused"
-  | "vibrate_only";
+  | "gentle_alerts";
 
 export const BANNER_ORDER: readonly BannerKind[] = [
   "security",
@@ -36,7 +36,7 @@ export const BANNER_ORDER: readonly BannerKind[] = [
   "unit_warning",
   "weak_connection",
   "paused",
-  "vibrate_only",
+  "gentle_alerts",
 ];
 
 /** The most banners shown at once. */
@@ -86,8 +86,8 @@ const LEVELS: Readonly<Record<BannerKind, BannerLevel>> = {
   weak_connection: "warn",
   browser_sound_gate: "warn",
   paused: "info",
+  gentle_alerts: "info",
   browser_away: "info",
-  vibrate_only: "note",
   browser_keep_open: "note",
 };
 
@@ -155,22 +155,18 @@ function readinessBanners(p: ParentMonitorState): Banner[] {
   return worst === undefined ? [] : [banner("readiness", worst)];
 }
 
-function isSnoozed(p: ParentMonitorState, wallNowMs: number): boolean {
-  return p.snoozedUntilWallMs !== null && p.snoozedUntilWallMs > wallNowMs;
+function isPaused(p: ParentMonitorState, wallNowMs: number): boolean {
+  return p.pause !== null && p.pause.untilWallMs > wallNowMs;
 }
 
 /** The notices the monitor has right now, unranked (the screen ranks them). */
-export function parentBanners(
-  p: ParentMonitorState,
-  alertStyle: AlertStyle,
-  wallNowMs: number,
-): Banner[] {
+export function parentBanners(p: ParentMonitorState, wallNowMs: number): Banner[] {
   return [
     ...(p.securityWarning ? [banner("security")] : []),
     ...(p.link.phase === "connected" ? connectedBanners(p) : []),
     ...readinessBanners(p),
-    ...(isSnoozed(p, wallNowMs) ? [banner("paused")] : []),
-    ...(alertStyle === "discreet" ? [banner("vibrate_only")] : []),
+    ...(isPaused(p, wallNowMs) ? [banner("paused")] : []),
+    ...((p.softWindowUntilWallMs ?? 0) > wallNowMs ? [banner("gentle_alerts")] : []),
   ];
 }
 

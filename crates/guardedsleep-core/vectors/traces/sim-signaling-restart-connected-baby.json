@@ -260,7 +260,7 @@
     { "n": 95, "now": 31250, "input": { "type": "tick" } },
     {
       "n": 96,
-      "now": 31299,
+      "now": 31262,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
@@ -293,7 +293,7 @@
     { "n": 120, "now": 41500, "input": { "type": "tick" } },
     {
       "n": 121,
-      "now": 41546,
+      "now": 41553,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
@@ -326,7 +326,7 @@
     { "n": 145, "now": 51750, "input": { "type": "tick" } },
     {
       "n": 146,
-      "now": 51790,
+      "now": 51784,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
@@ -360,7 +360,7 @@
     { "n": 171, "now": 62000, "input": { "type": "tick" } },
     {
       "n": 172,
-      "now": 62049,
+      "now": 62053,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
@@ -393,7 +393,7 @@
     { "n": 196, "now": 72250, "input": { "type": "tick" } },
     {
       "n": 197,
-      "now": 72275,
+      "now": 72288,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
@@ -426,7 +426,7 @@
     { "n": 221, "now": 82500, "input": { "type": "tick" } },
     {
       "n": 222,
-      "now": 82533,
+      "now": 82540,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
@@ -561,7 +561,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":652,\"seq\":1,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":652,\"seq\":1}"
       },
       {
         "type": "emit",
@@ -621,7 +621,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10750,\"seq\":2,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10750,\"seq\":2}"
       }
     ],
     [],
@@ -652,7 +652,44 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":21000,\"seq\":3,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":21000,\"seq\":3}"
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":true,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
+      }
+    ],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":31250,\"seq\":4}"
       }
     ],
     [],
@@ -683,7 +720,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":31250,\"seq\":4,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":41500,\"seq\":5}"
       }
     ],
     [],
@@ -714,38 +751,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":41500,\"seq\":5,\"rms\":0}"
-      }
-    ],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [
-      {
-        "type": "send_data",
-        "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":51750,\"seq\":6,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":51750,\"seq\":6}"
       }
     ],
     [],
@@ -777,7 +783,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":62000,\"seq\":7,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":62000,\"seq\":7}"
       }
     ],
     [],
@@ -808,7 +814,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":72250,\"seq\":8,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":72250,\"seq\":8}"
       }
     ],
     [],
@@ -839,7 +845,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":82500,\"seq\":9,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":82500,\"seq\":9}"
       }
     ],
     [],

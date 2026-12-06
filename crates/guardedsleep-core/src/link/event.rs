@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::status::LinkStatus;
-use super::{ChainToneKind, LinkAction};
+use super::{AlertChannel, ChainToneKind, LinkAction, PauseEndReason};
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
 use crate::protocol::{DeviceStatus, PlaybackResult};
@@ -42,11 +42,10 @@ pub enum LinkEvent {
     AlarmAcknowledged {
         until_ms: u64,
     },
-    /// Parent: noise alert from the baby. `snoozed` alerts are for the log only.
+    /// Parent: noise alert from the baby.
     NoiseAlert {
         rms: f64,
         probe: bool,
-        snoozed: bool,
         /// The event this alert belongs to (0 for a probe while no event runs).
         event_id: u64,
         /// An event was already running: no new full alert, no new escalation count. A probe
@@ -54,17 +53,53 @@ pub enum LinkEvent {
         continued: bool,
     },
     /// Parent: the noise event is over (quiet for 2 minutes, or cleared after its snooze).
-    /// `ended_ms` is the core's clock when it noticed; `reacted` is acknowledged or snoozed.
+    /// `ended_ms` is the core's clock when it noticed; `reacted` is acknowledged or paused.
     NoiseEnded {
         event_id: u64,
         last_loud_ms: u64,
         ended_ms: u64,
         reacted: bool,
     },
-    /// Parent: the current noise event stayed unacknowledged for the configured delay
-    /// (`SetNoiseEscalation`). Emitted once per event.
-    NoiseEscalated {
-        after_ms: u64,
+    /// Parent: a channel of the alert is due (vibration, sound); once per channel and event.
+    AlertChannelDue {
+        event_id: u64,
+        channel: AlertChannel,
+    },
+    /// Parent: the warning tone plays now (every volume step until a reaction).
+    AlertToneDue {
+        event_id: u64,
+        index: u8,
+    },
+    /// Parent: the audio continues at volume step `index` (0 to 4).
+    AlertVolumeStep {
+        event_id: u64,
+        index: u8,
+    },
+    /// Parent: noise alerts are paused until `until_ms`; `undo_until_ms` is set only when no
+    /// event was running (a pause from an alert has acknowledged it, so no Undo).
+    PauseStarted {
+        until_ms: u64,
+        undo_until_ms: Option<u64>,
+    },
+    /// Parent: the banner changed the duration; the pause now ends at `until_ms`.
+    PauseChanged {
+        until_ms: u64,
+    },
+    /// Parent: the pause is over.
+    PauseEnded {
+        reason: PauseEndReason,
+    },
+    /// Parent: a new noise event starts; `soft` alerts begin with display and vibration and
+    /// add tone and audio only after loud time accumulated. `test` marks the compressed test
+    /// event: the platform labels it and posts no missed alert.
+    NoiseAlertStarted {
+        event_id: u64,
+        soft: bool,
+        test: bool,
+    },
+    /// Parent: a pause ended through quiet and the soft alert window is open until `until_ms`.
+    SoftWindowOpened {
+        until_ms: u64,
     },
     PeerHeartbeat {
         seq: u64,

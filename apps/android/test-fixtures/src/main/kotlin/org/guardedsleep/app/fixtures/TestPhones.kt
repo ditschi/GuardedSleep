@@ -21,7 +21,9 @@ import org.guardedsleep.app.pairing.TurnStore
 import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.readiness.DeviceChecker
 import org.guardedsleep.app.signaling.SignalingFactory
+import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.Role
 
@@ -236,9 +238,16 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     val parentFullNoiseAlerts: Int
         get() = parentPhone.sink.fullNoiseAlerts
 
-    /** Times the parent phone's alert sound was stopped. */
-    val parentSoundStops: Int
-        get() = parentPhone.sink.soundStopped
+    /**
+     * The alert setting the parent platform last sent to the core of its current run
+     * (`LinkInput.SetAlertSetting`), or null while it sent none in this run. The platform records
+     * what it sends in the parent state at the moment of the call.
+     */
+    /** The parent phone's audio output changes, as its route watcher reports it. */
+    fun parentOutputChanged(output: OutputUi) = parentPhone.controller.onOutputChanged(output)
+
+    val parentAlertSettingAtCore: AlertSettingUi?
+        get() = parentPhone.controller.parent.value.alertSetting
 
     /** Link-loss alarms the parent phone raised. */
     val parentLinkLostAlarms: Int

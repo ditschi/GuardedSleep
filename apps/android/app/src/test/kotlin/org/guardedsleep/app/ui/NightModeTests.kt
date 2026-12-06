@@ -23,7 +23,6 @@ import androidx.compose.ui.test.runComposeUiTest
 import org.guardedsleep.app.fixtures.ConnectionUi
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.StatusBar
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.LinkPhase
@@ -342,14 +341,6 @@ class NightModeTests : ShotBase() {
             SafetyColors.warnContainer,
             SettingsState(),
             ParentMonitorState(readiness = listOf(ReadinessIssue.ALARM_VOLUME_ZERO)),
-        )
-
-    @Test
-    fun theVibrateOnlyNoteKeepsTheSafetyPaletteInEmber() =
-        assertEmberBanner(
-            "parent_banner_vibrate_only",
-            SafetyColors.cautionContainer,
-            SettingsState(alertStyle = AlertStyle.DISCREET),
         )
 
     // ---- shots (recorded in the pinned image only) ----------------------------------------------

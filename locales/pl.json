@@ -52,8 +52,7 @@
       "noiseText": "Urządzenie dziecka słyszy dźwięk.",
       "noiseTestTitle": "Alert testowy",
       "noiseTestText": "To test. Urządzenie dziecka pozostaje ciche.",
-      "actionStopSound": "Wyłącz dźwięk",
-      "actionSnooze10": "Wstrzymaj na 10 min",
+      "actionPause": "Wstrzymaj na 10 min",
       "actionChecking": "Sprawdzam",
       "linkLostTitle": "Utracono połączenie",
       "linkLostText": "Brak połączenia z urządzeniem dziecka. Sprawdź teraz, co z dzieckiem.",
@@ -227,8 +226,7 @@
         "start": "Start",
         "startConnection": "Start {name}",
         "openAtStart": "Otwieranie przy starcie: {mode} · Zmień",
-        "privacy": "Dźwięk jest szyfrowany między Twoimi urządzeniami. Bez konta, bez nagrywania w chmurze.",
-        "vibrateOnly": "Alerty o hałasie będą na tym urządzeniu tylko wibrować."
+        "privacy": "Dźwięk jest szyfrowany między Twoimi urządzeniami. Bez konta, bez nagrywania w chmurze."
       },
       "baby": {
         "status": {
@@ -315,7 +313,6 @@
         "roomActiveSince": "Aktywność w pokoju od {time}",
         "soundSince": "Wykryto dźwięk · od {time}",
         "soundAt": "Dźwięk o {time} · trwał {duration}",
-        "soundSnoozed": "Dźwięk o {time} · alerty o hałasie wstrzymane",
         "lastHeard": "Ostatni kontakt {time}",
         "noContactYet": "Brak kontaktu",
         "monitoringNow": "Monitorowanie",
@@ -333,10 +330,6 @@
           "wakeLockOff": "Urządzenie dziecka może zasnąć: jego ekran nie jest podtrzymywany",
           "resumedFromSleep": "Urządzenie dziecka obudziło się: mogły umknąć dźwięki",
           "micPermissionLost": "Urządzenie dziecka utraciło dostęp do mikrofonu"
-        },
-        "discreet": {
-          "escalated": "Przełączono na dźwięk: brak reakcji od {minutes} min",
-          "offWarning": "Wyłączone: zapomniany tryb tylko wibracji może milczeć przez całą noc."
         }
       },
       "battery": {
@@ -353,33 +346,28 @@
         "stateOn": "Słuchanie włączone",
         "stateOff": "Słuchanie wyłączone"
       },
-      "snooze": {
+      "pause": {
         "button": "Wstrzymaj alerty o hałasie",
-        "title": "Wstrzymaj alerty o hałasie",
-        "help": "Alerty o połączeniu i baterii nadal przychodzą.",
         "minutes": "{minutes} min",
         "end": "Zakończ pauzę",
         "tile": "Wstrzymaj alerty o hałasie",
         "tilePaused": "Wstrzymane",
-        "pauseMinutes": "Wstrzymaj na {minutes} min",
-        "resume": "Wznów",
-        "bannerTitle": "Alerty o hałasie wstrzymane do {time}",
-        "bannerBody": "Alerty o połączeniu i baterii nadal przychodzą",
         "snackbar": "Alerty o hałasie wstrzymane na {minutes} min",
-        "undo": "Cofnij"
+        "undo": "Cofnij",
+        "bannerUntil": "Wstrzymano do {time} lub po {minutes} min ciszy",
+        "bannerGentle": "Łagodne alerty do {time}",
+        "noiseIndicatorQuiet": "Dotąd cicho",
+        "noiseIndicatorNoise": "W czasie pauzy słychać było hałas"
       },
       "probe": {
         "button": "Alert testowy",
         "title": "Przetestuj alerty",
-        "body": "Odtwarza dźwięk testowy na tym urządzeniu. Urządzenie dziecka pozostaje ciche.",
+        "body": "Uruchamia twój alert na tym urządzeniu ze skróconymi czasami, więc test trwa około 20 sekund. Urządzenie dziecka pozostaje ciche.",
         "output": "Alerty grają na: {output}",
         "run": "Uruchom test",
         "running": "Trwa test…",
         "question": "Czy go słyszysz i czujesz?",
-        "localOnly": "Przetestowano tylko to urządzenie: urządzenie dziecka nie jest połączone.",
-        "styleSound": "Rodzaj alertu: dźwięk",
-        "styleDiscreet": "Styl alertu: tylko wibracje",
-        "bodyDiscreet": "To urządzenie wibruje i pokazuje alert bez dźwięku. Urządzenie dziecka pozostaje ciche."
+        "localOnly": "Przetestowano tylko to urządzenie: urządzenie dziecka nie jest połączone."
       },
       "readiness": {
         "title": "Czy alerty do Ciebie dotrą?",
@@ -467,12 +455,7 @@
         "title": "Dziecko wydaje dźwięki",
         "ended": "Dźwięk ucichł.",
         "testBadge": "TEST",
-        "stopSound": "Wyłącz dźwięk",
-        "soundStopped": "Dźwięk wyłączony",
-        "openApp": "Otwórz GuardedSleep",
-        "stopVibration": "Zatrzymaj wibracje",
-        "vibrationStopped": "Wibracje zatrzymane",
-        "discreetHint": "Bez dźwięku, dopóki nie posłuchasz"
+        "openApp": "Otwórz GuardedSleep"
       },
       "settings": {
         "group": {
@@ -493,8 +476,8 @@
         "silenceAccessOk": "Dostęp do trybu ciszy jest włączony.",
         "outputLabel": "Dźwięk alertu gra na",
         "output": {
-          "default": "Słuchawki, jeśli podłączone, w przeciwnym razie głośnik",
-          "speaker": "Tylko głośnik"
+          "default": "Domyślne ustawienie systemu",
+          "speaker": "Zawsze przez głośnik telefonu"
         },
         "gain": "Alerty ekstra głośne: {percent}%",
         "version": "Wersja {version} ({commit}, {date})",
@@ -547,18 +530,6 @@
           "invalid": "Adres serwera przekazującego musi zaczynać się od turn: lub turns:."
         },
         "heartbeat": "Sprawdzanie połączenia co {seconds} s",
-        "alertStyle": {
-          "label": "Rodzaj alertu",
-          "sound": "Dźwięk: dźwięk dziecka jest odtwarzany przy każdym alercie",
-          "discreet": "Tylko wibracje: wibracje i ekran, bez dźwięku"
-        },
-        "discreetEscalation": {
-          "label": "Przełącz na dźwięk, jeśli nikt nie reaguje",
-          "m1": "Po 1 minucie",
-          "m2": "Po 2 minutach (zalecane)",
-          "m5": "Po 5 minutach",
-          "off": "Wyłączone"
-        },
         "startMode": {
           "ask": "Pytaj za każdym razem"
         },
@@ -732,17 +703,6 @@
         "batteryChargingA11y": "Bateria urządzenia dziecka: {percent} procent, ładowanie",
         "batteryShort": "{percent}%"
       },
-      "alertStyle": {
-        "chipSound": "Alert: dźwięk",
-        "chipVibrate": "Alert: tylko wibracje",
-        "chipA11ySound": "Alerty o dźwiękach: dźwięk. Zmień",
-        "chipA11yVibrate": "Alerty o dźwiękach: tylko wibracje. Zmień",
-        "vibrateTitle": "Tylko wibracje",
-        "bodyNoSound": "Alerty o hałasie nie wydają dźwięku.",
-        "bodyNever": "Alerty o hałasie nigdy nie wydają dźwięku.",
-        "bodyAfterPause": "Po pauzie: najpierw wibracje, dźwięk po {minutes} min",
-        "turnSoundOn": "Włącz dźwięk"
-      },
       "banner": {
         "fix": "Napraw",
         "more": "+{count} więcej",
@@ -786,6 +746,18 @@
           "neverTested": {
             "title": "Brak niedawnego alertu testowego",
             "body": "Zrób test, aby mieć pewność, że alerty do Ciebie docierają."
+          },
+          "silentMode": {
+            "title": "Telefon jest wyciszony",
+            "body": "Włącz dźwięk, aby słyszeć alerty."
+          },
+          "dndOn": {
+            "title": "Nie przeszkadzać jest włączone",
+            "body": "Alerty mogą być wyciszone. Wyłącz tryb lub zezwól GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Alerty zabrzmią przez Bluetooth",
+            "body": "Przełącz na głośnik telefonu, jeśli to urządzenie może być wyłączone lub daleko."
           }
         }
       },
@@ -796,8 +768,6 @@
         "counterLabel": "od {time}",
         "counterA11y": "{duration}, od {time}",
         "sentenceSound": "Dźwięk z pokoju jest odtwarzany na tym urządzeniu.",
-        "stopSoundSub": "Zatrzymuje dźwięk alertu, monitorowanie trwa",
-        "stopVibrationSub": "Zatrzymuje wibracje, monitorowanie trwa",
         "testHeadline": "Otrzymano alert testowy",
         "testSilent": "Urządzenie dziecka milczało."
       },
@@ -834,6 +804,54 @@
           "title": "Dostęp do trybu Nie przeszkadzać",
           "why": "Dzięki temu alerty docierają na urządzenie rodzica, a urządzenie dziecka milczy w nocy."
         }
+      },
+      "alertSetting": {
+        "title": "Ustawienie alertów",
+        "presetSoundVibration": "Dźwięk i wibracje",
+        "presetVibrateFirst": "Najpierw wibracje, dźwięk po 1 minucie",
+        "presetScreenSound": "Ekran i dźwięk",
+        "presetVibrateOnly": "Tylko wibracje",
+        "presetScreenOnly": "Tylko ekran",
+        "defaultLabel": "Domyślne przy każdym starcie",
+        "defaultConfirm": "Użyj tego ustawienia domyślnego",
+        "defaultKeep": "Zachowaj dotychczasowe",
+        "riskyTitle": "Bez dźwięku: możesz nie usłyszeć",
+        "riskyBody": "Ten telefon nie wyda dźwięku przy hałasie. Używaj tego, tylko gdy nie śpisz.",
+        "stateLine": "Alerty: {effects}",
+        "stateLineDelayed": "{channel} po {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "ekran",
+        "channelVibration": "wibracje",
+        "channelSound": "dźwięk",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Przełącz na {setting}",
+        "chipTitle": "Zmień ustawienie alertów",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Własne",
+        "customVibration": "Wibracje",
+        "customSound": "Dźwięk",
+        "customSave": "Zastosuj",
+        "customNeedsNow": "Ustaw wibracje lub dźwięk na „Od razu”, aby zastosować.",
+        "delayOff": "Wyłączone",
+        "delayNow": "Od razu",
+        "delayAfter30": "Po 30 s",
+        "delayAfter60": "Po 1 min",
+        "delayAfterOther": "Po {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Alerty w słuchawkach",
+        "lineUsb": "Alerty przez audio USB",
+        "lineBluetooth": "Alerty przez Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Alerty przez urządzenie Bluetooth",
+        "fallbackHeadphones": "Słuchawki odłączone, alerty teraz w głośniku telefonu",
+        "fallbackBluetooth": "Bluetooth odłączony, alerty teraz w głośniku telefonu"
+      },
+      "softAlert": {
+        "description": "Gdy przerwa kończy się, ponieważ w pokoju było cicho, kolejny alert o hałasie przez jakiś czas zaczyna się łagodnie: najpierw ekran i wibracja, a dźwięk i audio tylko wtedy, gdy hałas trwa. Wyłącz, aby od razu dostać pełny alert.",
+        "switch": "Łagodny alert po przerwie",
+        "window": "Łagodny alert trwa"
       }
     }
   },

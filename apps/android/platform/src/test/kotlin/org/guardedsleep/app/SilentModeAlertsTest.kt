@@ -73,8 +73,8 @@ class SilentModeAlertsTest {
         val audio = app.getSystemService(AudioManager::class.java)
         audio.ringerMode = AudioManager.RINGER_MODE_SILENT
         val controller = AlertController(app, FakeEntryPoints)
-        controller.noiseAlert(NoiseKind.NEW, probe = false, snoozed = false)
-        controller.noiseAlert(NoiseKind.CONTINUE, probe = false, snoozed = false)
+        controller.noiseAlert(NoiseKind.NEW, probe = false)
+        controller.noiseAlert(NoiseKind.CONTINUE, probe = false)
         controller.linkLost(downMs = 60_000)
         shadowOf(android.os.Looper.getMainLooper()).idle()
         assertTrue("the alarms ran", shadowOf(nm).allNotifications.isNotEmpty())

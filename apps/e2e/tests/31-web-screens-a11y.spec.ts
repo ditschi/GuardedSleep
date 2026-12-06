@@ -3,7 +3,14 @@ import type { DualContexts } from "./utils/dual-context";
 import { PULSES, stopBaby, withDual, withPairedDual } from "./utils/dual-test";
 import { checkScreen, fitProblems, NARROW_VIEWPORT } from "./utils/layout";
 import { rtcTrackerStub, closePeerConnections } from "./utils/rtc";
-import { expectConnected, pairWeb, pasteCode, showCode, submitPastedCode } from "./utils/web";
+import {
+  expectConnected,
+  pairWeb,
+  pasteCode,
+  showCode,
+  submitPastedCode,
+  withBanner,
+} from "./utils/web";
 
 /**
  * Every screen of the web client is checked twice (task 8.2): axe for accessibility, and a
@@ -117,15 +124,18 @@ async function walkBabyMonitoring(baby: Page): Promise<void> {
   await baby.getByTestId("black_screen_tap").click();
 }
 
-/** The parent's pause sheets, with the pause on and off. */
-async function walkSnoozeSheets(parent: Page): Promise<void> {
-  await openAndCheck(parent, "parent_snooze", "sheet_snooze_10", "parent: snooze sheet");
-  await parent.getByTestId("sheet_snooze_10").click();
+/** The parent's pause: one tap on the tile, the banner with its controls, then the pause ends. */
+async function walkPause(parent: Page): Promise<void> {
+  await parent.getByTestId("alert_pause_button").click();
   // The banner may be folded behind "+N more" when other notices show; the tile always says it.
-  await expect(parent.locator("[data-testid=parent_snooze][data-paused]")).toBeVisible();
-  await checkScreen(parent, "parent monitoring while snoozed");
-  await openAndCheck(parent, "parent_snooze", "sheet_snooze_end", "parent: snooze sheet (active)");
-  await parent.getByTestId("sheet_snooze_end").click();
+  await expect(parent.locator("[data-testid=alert_pause_button][data-paused]")).toBeVisible();
+  await withBanner(parent, "paused", (card) =>
+    expect(card.getByTestId("pause_end_button")).toBeVisible(),
+  );
+  await checkScreen(parent, "parent monitoring while paused");
+  // Folded behind "+N more" the end button is only reachable inside the list, which closes after.
+  await withBanner(parent, "paused", (card) => card.getByTestId("pause_end_button").click());
+  await expect(parent.getByTestId("pause_banner")).toHaveCount(0);
 }
 
 /** The More and test alert sheets, and the settings screen while monitoring. */
@@ -146,7 +156,7 @@ async function walkParentSheets(parent: Page): Promise<void> {
 async function walkParentMonitoring(parent: Page): Promise<void> {
   await expect(parent.getByTestId("parent_headline")).toBeVisible();
   await checkScreen(parent, "parent monitoring");
-  await walkSnoozeSheets(parent);
+  await walkPause(parent);
   await walkParentSheets(parent);
   await walkBlackScreen(parent, "parent_black_open", "parent");
   await parent.keyboard.press("Escape");

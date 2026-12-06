@@ -180,6 +180,10 @@
     inset-block-start: 0;
     inset-inline-start: 0;
   }
+  /* A wrapper that only carries a test id; it takes no part in the layout. */
+  .gs-status-bar__part {
+    display: contents;
+  }
   .gs-status-bar__battery .gs-glyph {
     width: 1.125rem;
     height: 1.125rem;

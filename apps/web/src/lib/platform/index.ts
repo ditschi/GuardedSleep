@@ -85,6 +85,8 @@ export async function createWebApp(): Promise<AppController> {
     timers,
     resolveTone: core.resolveAlarmTone,
     alarmToneDemo: core.alarmToneDemo,
+    // Absent in desktop browsers and iOS Safari: the player then does nothing.
+    vibrate: typeof navigator.vibrate === "function" ? (p) => navigator.vibrate(p) : undefined,
   });
   return new WebController({
     core,
@@ -103,6 +105,7 @@ export async function createWebApp(): Promise<AppController> {
         createStream: (track) => new MediaStream([track]),
         talkSend: talkSupported,
       }),
+    alertStorage: storageOrUndefined(),
     talkMic: {
       supported: talkSupported,
       query: () => microphonePermission(navigator),
@@ -155,4 +158,13 @@ export function createWebScanner(): CodeScanner {
     createCanvas: () => document.createElement("canvas"),
     timers: createTimers(),
   });
+}
+
+/** `localStorage` can throw (blocked site data); the setting then lasts until the page closes. */
+function storageOrUndefined(): Storage | undefined {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
 }

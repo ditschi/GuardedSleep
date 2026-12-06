@@ -1,9 +1,11 @@
 package org.guardedsleep.core
 
 import org.json.JSONObject
+import uniffi.guardedsleep_core.ChannelPlan
 import uniffi.guardedsleep_core.InviteMailbox
 import uniffi.guardedsleep_core.LinkAction
 import uniffi.guardedsleep_core.LinkConfig
+import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkInput
 import uniffi.guardedsleep_core.MailboxKind
 import uniffi.guardedsleep_core.ParentSecret
@@ -51,6 +53,8 @@ internal fun linkConfig(c: JSONObject) =
         projectHost = c.optString("project_host", "").ifEmpty { null },
         connectedSinceStart = c.optBoolean("connected_since_start", false),
     )
+
+private fun plan(p: JSONObject) = ChannelPlan(p.getBoolean("on"), p.getLong("delay_ms").toULong())
 
 private fun attempt(i: JSONObject) = i.optLong("attempt").toUInt()
 
@@ -101,6 +105,35 @@ private val inputs: Map<String, (JSONObject) -> LinkInput> =
         "talk_rtp_outside_grant" to { i -> LinkInput.TalkRtpOutsideGrant(attempt(i)) },
         "set_raw_capture" to { i -> LinkInput.SetRawCapture(i.getBoolean("raw")) },
         "set_talk_muted" to { i -> LinkInput.SetTalkMuted(i.getBoolean("muted")) },
+        "set_alert_setting" to
+            { i ->
+                LinkInput.SetAlertSetting(
+                    plan(i.getJSONObject("vibration")),
+                    plan(i.getJSONObject("sound")),
+                )
+            },
+        "start_pause" to
+            { i ->
+                LinkInput.StartPause(
+                    i.getLong("duration_ms").toULong(),
+                    i.getBoolean("undo_extended"),
+                )
+            },
+        "change_pause" to { i -> LinkInput.ChangePause(i.getLong("duration_ms").toULong()) },
+        "end_pause" to { _ -> LinkInput.EndPause },
+        "undo_pause" to { _ -> LinkInput.UndoPause },
+        "restore_pause" to
+            { i ->
+                LinkInput.RestorePause(i.getLong("until_ms").toULong(), i.getBoolean("noise_seen"))
+            },
+        "set_soft_alert" to
+            { i ->
+                LinkInput.SetSoftAlert(i.getBoolean("enabled"), i.getLong("window_ms").toULong())
+            },
+        "restore_soft_window" to
+            { i ->
+                LinkInput.RestoreSoftWindow(i.getLong("until_ms").toULong())
+            },
         "set_talk_back" to
             { i ->
                 LinkInput.SetTalkBack(
@@ -124,14 +157,46 @@ private fun detail(a: JSONObject) =
         .mapNotNull { k -> a.opt(k)?.let { "$k=$it" } }
         .joinToString(",")
 
+// The fields of the pause and soft alert events that the replay compares besides the kind.
+private val eventFields =
+    mapOf(
+        "pause_started" to listOf("until_ms"),
+        "pause_ended" to listOf("reason"),
+        "noise_alert_started" to listOf("soft", "test"),
+        "soft_window_opened" to listOf("until_ms"),
+        "alert_channel_due" to listOf("channel"),
+        "alert_tone_due" to listOf("index"),
+        "alert_volume_step" to listOf("index"),
+    )
+
+private fun eventDetail(e: JSONObject) =
+    eventFields[e.getString("type")].orEmpty().map { k -> "$k=${e.get(k)}" }.joinToString(",")
+
+private fun lifted(e: LinkEvent): String =
+    when (e) {
+        is LinkEvent.PauseStarted -> "until_ms=${e.untilMs}"
+        is LinkEvent.PauseEnded -> "reason=${snake(e.reason.name)}"
+        is LinkEvent.NoiseAlertStarted -> "soft=${e.soft},test=${e.test}"
+        is LinkEvent.SoftWindowOpened -> "until_ms=${e.untilMs}"
+        is LinkEvent.AlertChannelDue -> "channel=${snake(e.channel.name)}"
+        is LinkEvent.AlertToneDue -> "index=${e.index}"
+        is LinkEvent.AlertVolumeStep -> "index=${e.index}"
+        else -> ""
+    }
+
+private fun emitSummary(kind: String, detail: String) =
+    if (detail.isEmpty()) "emit:$kind" else "emit:$kind:$detail"
+
 internal fun expectedSummary(a: JSONObject): String =
-    if (a.getString("type") == "emit") "emit:${a.getJSONObject("event").getString("type")}"
-    else "${a.getString("type")}:${detail(a)}"
+    if (a.getString("type") == "emit") {
+        val e = a.getJSONObject("event")
+        emitSummary(e.getString("type"), eventDetail(e))
+    } else "${a.getString("type")}:${detail(a)}"
 
 internal fun actionSummary(a: LinkAction): String {
     val kind = snake(a::class.simpleName!!)
     return when (a) {
-        is LinkAction.Emit -> "emit:${snake(a.event::class.simpleName!!)}"
+        is LinkAction.Emit -> emitSummary(snake(a.event::class.simpleName!!), lifted(a.event))
         is LinkAction.MailboxSend -> "$kind:frame=${a.frame}"
         is LinkAction.SetRemoteDescription -> "$kind:attempt=${a.attempt},sdp=${a.sdp}"
         is LinkAction.SendData -> "$kind:attempt=${a.attempt},text=${a.text}"

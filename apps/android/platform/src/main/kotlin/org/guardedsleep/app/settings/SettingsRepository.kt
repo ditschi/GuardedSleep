@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,8 +20,8 @@ import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.pairing.TurnStore
 import org.guardedsleep.app.ui.model.AlarmTones
 import org.guardedsleep.app.ui.model.AlertOutput
-import org.guardedsleep.app.ui.model.AlertStyle
-import org.guardedsleep.app.ui.model.DiscreetEscalation
+import org.guardedsleep.app.ui.model.AlertSettingUi
+import org.guardedsleep.app.ui.model.ChannelPlanUi
 import org.guardedsleep.app.ui.model.NightMode
 import org.guardedsleep.app.ui.model.NightOverride
 import org.guardedsleep.app.ui.model.NightSchedule
@@ -45,9 +46,11 @@ data class SilenceMarker(
 /** The per-role values of a role that is not the session role (see [PersistedState.parked]). */
 data class RoleLocal(
     val peerName: String? = null,
-    val snoozeUntilWallMs: Long? = null,
+    val pauseUntilWallMs: Long? = null,
     val lastTestWallMs: Long? = null,
     val pairingId: String? = null,
+    val pauseNoiseSeen: Boolean = false,
+    val softWindowUntilWallMs: Long? = null,
 )
 
 data class PersistedState(
@@ -66,12 +69,18 @@ data class PersistedState(
     val permissionsIntroDone: Boolean = false,
     /** "Monitoring is on": the parent service resumes it, the baby offers "Tap to resume". */
     val monitoringActive: Boolean = false,
-    // peerName, snoozeUntilWallMs and lastTestWallMs belong to the session role. The repository
+    // peerName, pauseUntilWallMs and lastTestWallMs belong to the session role. The repository
     // moves them to [parked] and back when `role` changes, and persists each under its role.
     val peerName: String? = null,
-    /** Snooze end as wall clock; converted to the monotonic clock when a run starts. */
-    val snoozeUntilWallMs: Long? = null,
+    /** Pause end as wall clock; converted to the monotonic clock when a run starts. */
+    val pauseUntilWallMs: Long? = null,
+    /**
+     * Loud noise was reported during the stored pause: the pause shows it again after a restart.
+     */
+    val pauseNoiseSeen: Boolean = false,
     val lastTestWallMs: Long? = null,
+    /** End of the open soft alert window as wall clock; restored into a new run (parent only). */
+    val softWindowUntilWallMs: Long? = null,
     /**
      * The saved pairing this session uses (a local id, not secret): chosen by the user, kept while
      * monitoring so a restart resumes the same one, cleared when monitoring stops. Null means the
@@ -82,7 +91,15 @@ data class PersistedState(
     val parked: Map<Role, RoleLocal> = emptyMap(),
     val silence: SilenceMarker = SilenceMarker(),
 ) {
-    internal fun local() = RoleLocal(peerName, snoozeUntilWallMs, lastTestWallMs, pairingId)
+    internal fun local() =
+        RoleLocal(
+            peerName,
+            pauseUntilWallMs,
+            lastTestWallMs,
+            pairingId,
+            pauseNoiseSeen,
+            softWindowUntilWallMs,
+        )
 }
 
 /**
@@ -99,6 +116,7 @@ class SettingsRepository(
         MutableStateFlow(
             runBlocking {
                 migrateLegacyTurn()
+                migrateAlertStyle()
                 read(store.data.first())
             }
         )
@@ -126,7 +144,9 @@ class SettingsRepository(
         val incoming = next.role?.let { parked.remove(it) } ?: RoleLocal()
         return next.copy(
             peerName = incoming.peerName,
-            snoozeUntilWallMs = incoming.snoozeUntilWallMs,
+            pauseUntilWallMs = incoming.pauseUntilWallMs,
+            pauseNoiseSeen = incoming.pauseNoiseSeen,
+            softWindowUntilWallMs = incoming.softWindowUntilWallMs,
             lastTestWallMs = incoming.lastTestWallMs,
             pairingId = incoming.pairingId,
             parked = parked,
@@ -156,6 +176,31 @@ class SettingsRepository(
         if (kept) store.edit { it.remove(TURN) }
     }
 
+    /**
+     * The old alert style and escalation delay become a preset once (`rework-noise-alerting` design
+     * D7): Sound is Sound and vibration, Vibrate only is the preset Vibrate only (its risky warning
+     * still shows once). The delay maps to nothing and is dropped. A setting the user already chose
+     * under the new model wins.
+     */
+    private suspend fun migrateAlertStyle() {
+        val p = store.data.first()
+        val style = p[ALERT_STYLE]
+        if (style == null && p[DISCREET_ESCALATION] == null) return
+        store.edit {
+            if (it[ALERT_SETTING] == null) {
+                val setting =
+                    if (style == DISCREET_STYLE) {
+                        AlertSettingUi(ChannelPlanUi(true, 0), ChannelPlanUi(false, 0))
+                    } else {
+                        AlertSettingUi.SOUND_AND_VIBRATION
+                    }
+                it[ALERT_SETTING] = AlertSettingCodec.encode(setting)
+            }
+            it.remove(ALERT_STYLE)
+            it.remove(DISCREET_ESCALATION)
+        }
+    }
+
     /** A stored enum name, or null when absent or from an unknown (older or newer) version. */
     private inline fun <reified E : Enum<E>> enumOrNull(name: String?): E? = name?.let { n ->
         runCatching { enumValueOf<E>(n) }.getOrNull()
@@ -170,10 +215,12 @@ class SettingsRepository(
                 threshold = p[THRESHOLD] ?: defaults.threshold,
                 holdSeconds = p[HOLD] ?: defaults.holdSeconds,
                 alertOutput = enumOrNull<AlertOutput>(p[OUTPUT]) ?: defaults.alertOutput,
-                alertStyle = enumOrNull<AlertStyle>(p[STYLE]) ?: defaults.alertStyle,
-                discreetEscalation =
-                    enumOrNull<DiscreetEscalation>(p[ESCALATION]) ?: defaults.discreetEscalation,
+                defaultAlertSetting =
+                    AlertSettingCodec.decode(p[ALERT_SETTING]) ?: defaults.defaultAlertSetting,
+                acknowledgedRiskyWarnings = AlertSettingCodec.decodeAll(p[ACKNOWLEDGED_WARNINGS]),
                 alertGainPct = p[GAIN] ?: defaults.alertGainPct,
+                softAlertEnabled = p[SOFT_ENABLED] ?: defaults.softAlertEnabled,
+                softAlertWindowMin = p[SOFT_WINDOW_MIN] ?: defaults.softAlertWindowMin,
                 silenceWhileMonitoring = p[SILENCE] ?: defaults.silenceWhileMonitoring,
                 advancedEnabled = p[ADVANCED] ?: defaults.advancedEnabled,
                 signalingUrls =
@@ -184,6 +231,7 @@ class SettingsRepository(
                 talkVolumePct =
                     p[TALK_VOLUME_PCT]?.let { TalkVolumeSteps.snap(it) } ?: defaults.talkVolumePct,
                 talkChime = p[TALK_CHIME] ?: defaults.talkChime,
+                flashEnabled = p[FLASH] ?: defaults.flashEnabled,
                 talkCoachSeen = p[TALK_COACH] ?: defaults.talkCoachSeen,
                 // Unknown or missing is the default tone. No core call here: the repository is
                 // built at app start, where the JVM tests of the app module have no native
@@ -217,9 +265,12 @@ class SettingsRepository(
         fun local(r: Role) =
             RoleLocal(
                 peerName = p[peerKey(r)] ?: PEER_NAME.takeIf { r == role }?.let { p[it] },
-                snoozeUntilWallMs = p[snoozeKey(r)] ?: SNOOZE.takeIf { r == role }?.let { p[it] },
+                pauseUntilWallMs =
+                    p[pauseKey(r)] ?: LEGACY_PAUSE.takeIf { r == role }?.let { p[it] },
                 lastTestWallMs = p[lastTestKey(r)] ?: LAST_TEST.takeIf { r == role }?.let { p[it] },
                 pairingId = p[pairingKey(r)],
+                pauseNoiseSeen = p[pauseNoiseSeenKey(r)] ?: false,
+                softWindowUntilWallMs = p[softWindowKey(r)],
             )
         val active = role?.let(::local) ?: RoleLocal()
         return PersistedState(
@@ -232,7 +283,9 @@ class SettingsRepository(
             permissionsIntroDone = p[PERMISSIONS_INTRO] ?: false,
             monitoringActive = p[MONITORING] ?: false,
             peerName = active.peerName,
-            snoozeUntilWallMs = active.snoozeUntilWallMs,
+            pauseUntilWallMs = active.pauseUntilWallMs,
+            pauseNoiseSeen = active.pauseNoiseSeen,
+            softWindowUntilWallMs = active.softWindowUntilWallMs,
             lastTestWallMs = active.lastTestWallMs,
             pairingId = active.pairingId,
             parked = Role.entries.filter { it != role }.associateWith(::local),
@@ -253,9 +306,11 @@ class SettingsRepository(
         set(THRESHOLD, c.threshold)
         set(HOLD, c.holdSeconds)
         set(OUTPUT, c.alertOutput.name)
-        set(STYLE, c.alertStyle.name)
-        set(ESCALATION, c.discreetEscalation.name)
+        set(ALERT_SETTING, AlertSettingCodec.encode(c.defaultAlertSetting))
+        set(ACKNOWLEDGED_WARNINGS, AlertSettingCodec.encodeAll(c.acknowledgedRiskyWarnings))
         set(GAIN, c.alertGainPct)
+        set(SOFT_ENABLED, c.softAlertEnabled)
+        set(SOFT_WINDOW_MIN, c.softAlertWindowMin)
         set(SILENCE, c.silenceWhileMonitoring)
         set(ADVANCED, c.advancedEnabled)
         set(URLS, c.signalingUrls.joinToString("\n"))
@@ -264,6 +319,7 @@ class SettingsRepository(
         set(TALK_ENABLED, c.talkBackEnabled)
         set(TALK_VOLUME_PCT, TalkVolumeSteps.snap(c.talkVolumePct))
         set(TALK_CHIME, c.talkChime)
+        set(FLASH, c.flashEnabled)
         set(TALK_COACH, c.talkCoachSeen)
         set(ALARM_TONE, AlarmTones.normalize(c.connectionAlarmTone).value)
         set(NIGHT_MODE, c.nightMode.name)
@@ -280,13 +336,15 @@ class SettingsRepository(
         // The unsuffixed keys are the pre-roles layout; they are dropped once the new one is
         // stored.
         p.remove(PEER_NAME)
-        p.remove(SNOOZE)
+        p.remove(LEGACY_PAUSE)
         p.remove(LAST_TEST)
         val locals = s.parked + (s.role?.let { mapOf(it to s.local()) } ?: emptyMap())
         for (r in Role.entries) {
             val l = locals[r] ?: RoleLocal()
             set(peerKey(r), l.peerName)
-            set(snoozeKey(r), l.snoozeUntilWallMs)
+            set(pauseKey(r), l.pauseUntilWallMs)
+            set(pauseNoiseSeenKey(r), l.pauseNoiseSeen)
+            set(softWindowKey(r), l.softWindowUntilWallMs)
             set(lastTestKey(r), l.lastTestWallMs)
             set(pairingKey(r), l.pairingId)
         }
@@ -301,9 +359,11 @@ class SettingsRepository(
         val THRESHOLD = floatPreferencesKey("threshold")
         val HOLD = intPreferencesKey("hold_seconds")
         val OUTPUT = stringPreferencesKey("alert_output")
-        val STYLE = stringPreferencesKey("alert_style")
-        val ESCALATION = stringPreferencesKey("discreet_escalation")
+        val ALERT_SETTING = stringPreferencesKey("default_alert_setting")
+        val ACKNOWLEDGED_WARNINGS = stringSetPreferencesKey("acknowledged_risky_warnings")
         val GAIN = intPreferencesKey("alert_gain_pct")
+        val SOFT_ENABLED = booleanPreferencesKey("soft_alert_enabled")
+        val SOFT_WINDOW_MIN = intPreferencesKey("soft_alert_window_min")
         val SILENCE = booleanPreferencesKey("silence_while_monitoring")
         val ADVANCED = booleanPreferencesKey("advanced")
         val URLS = stringPreferencesKey("signaling_urls")
@@ -314,6 +374,7 @@ class SettingsRepository(
         // The old low/medium/high name key is dropped: the app was never released (design §4).
         val TALK_VOLUME_PCT = intPreferencesKey("talk_volume_pct")
         val TALK_CHIME = booleanPreferencesKey("talk_chime")
+        val FLASH = booleanPreferencesKey("flash_enabled")
         val TALK_COACH = booleanPreferencesKey("talk_coach_seen")
         val ALARM_TONE = stringPreferencesKey("connection_alarm_tone")
         // Night mode is a presentation preference, not secret (`ui-appearance`).
@@ -327,16 +388,28 @@ class SettingsRepository(
         val DEFAULT_ROLE = stringPreferencesKey("default_role")
         // Stored for "Ask every time", so an absent key still means "update from a single role".
         const val ASK = "ask"
+        private const val DISCREET_STYLE = "DISCREET"
         val ONBOARDING = booleanPreferencesKey("onboarding_done")
         val PERMISSIONS_INTRO = booleanPreferencesKey("permissions_intro_done")
         val MONITORING = booleanPreferencesKey("monitoring_active")
         val PEER_NAME = stringPreferencesKey("peer_name")
-        val SNOOZE = longPreferencesKey("snooze_until_wall")
+        // Stored key strings keep the old "snooze" names so an upgrade finds a saved pause.
+        val LEGACY_PAUSE = longPreferencesKey("snooze_until_wall")
         val LAST_TEST = longPreferencesKey("last_test_wall")
+        // The alert style and its escalation delay of the model before `rework-noise-alerting`:
+        // read once by the migration, then removed.
+        val ALERT_STYLE = stringPreferencesKey("alert_style")
+        val DISCREET_ESCALATION = stringPreferencesKey("discreet_escalation")
 
         fun peerKey(r: Role) = stringPreferencesKey("peer_name_${r.name.lowercase()}")
 
-        fun snoozeKey(r: Role) = longPreferencesKey("snooze_until_wall_${r.name.lowercase()}")
+        fun pauseKey(r: Role) = longPreferencesKey("snooze_until_wall_${r.name.lowercase()}")
+
+        fun pauseNoiseSeenKey(r: Role) =
+            booleanPreferencesKey("snooze_noise_seen_${r.name.lowercase()}")
+
+        fun softWindowKey(r: Role) =
+            longPreferencesKey("soft_window_until_wall_${r.name.lowercase()}")
 
         fun lastTestKey(r: Role) = longPreferencesKey("last_test_wall_${r.name.lowercase()}")
 

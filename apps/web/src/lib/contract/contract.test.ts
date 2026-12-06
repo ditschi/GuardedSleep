@@ -118,6 +118,9 @@ const ENUMS = {
     "headphones_connected",
     "never_tested",
     "alarm_volume_low",
+    "silent_mode",
+    "dnd_on",
+    "bluetooth_output",
   ] satisfies ReadinessIssue[],
   ListenMode: ["off", "on"] satisfies ListenMode[],
   SilenceRequest: ["idle", "pending", "applied", "failed"] satisfies SilenceRequest[],
@@ -350,10 +353,10 @@ describe("fake controller", () => {
     });
     c.setListen("on");
     expect(get(c.parent).listen).toBe("on");
-    c.snooze(10);
-    expect(get(c.parent).snoozedUntilWallMs).not.toBeNull();
-    c.cancelSnooze();
-    expect(get(c.parent).snoozedUntilWallMs).toBeNull();
+    c.startPause(10, false);
+    expect(get(c.parent).pause).not.toBeNull();
+    c.endPause();
+    expect(get(c.parent).pause).toBeNull();
   });
 
   it("records calls in order, including the ones without a state change", () => {

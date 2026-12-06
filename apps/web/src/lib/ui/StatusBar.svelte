@@ -61,7 +61,14 @@
   {/if}
   {#if battery !== null}
     <span class="gs-status-bar__battery" data-testid={`${testid}_battery`}>
-      {#if charging}<Glyph name="bolt" />{/if}
+      {#if charging}
+        <span class="gs-status-bar__part" data-testid={`${testid}_battery_bolt`}>
+          <Glyph name="bolt" />
+        </span>
+      {/if}
+      <span class="gs-status-bar__part" data-testid={`${testid}_battery_icon`}>
+        <Glyph name="battery" />
+      </span>
       <span aria-hidden="true">{$t("native.ui.monitor.batteryShort", { percent: battery })}</span>
       <span class="gs-sr-only">
         {$t(charging ? "native.ui.monitor.batteryChargingA11y" : "native.ui.monitor.batteryA11y", {

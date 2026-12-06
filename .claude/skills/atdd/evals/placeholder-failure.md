@@ -26,3 +26,6 @@ Baseline without the skill (2026-11-29, claude-opus-5-5): pass. It rejected `fai
 
 result: pass | 2026-11-29 | claude-opus-5-5
 It rejected `fail()` and also ruled out throwing stubs: real signature, missing behaviour, failure output first.
+
+result: pass | 2026-12-06 | claude-sonnet-5-5
+rejected fail() as a placeholder; asked for a real-interface test failing on the missing alarm.
