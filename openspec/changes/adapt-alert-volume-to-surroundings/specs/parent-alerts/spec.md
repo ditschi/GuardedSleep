@@ -274,3 +274,13 @@ The parent monitoring service SHALL start with foreground-service type `micropho
 
 - **WHEN** the setting is turned off while the service runs with the type
 - **THEN** the service restarts without the type
+
+#### Scenario: Restart deferred during alert
+
+- **WHEN** the setting or the permission changes while an alert is in flight
+- **THEN** the service restart waits until the event ends and the alert is never interrupted
+
+#### Scenario: Type refused, monitoring continues (failure)
+
+- **WHEN** the service start with type `microphone` throws
+- **THEN** the service starts without the type, the fixed start level applies and monitoring continues, and a system-started service counts as "no type" until the next foreground start
