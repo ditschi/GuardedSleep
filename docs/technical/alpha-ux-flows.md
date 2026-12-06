@@ -424,27 +424,27 @@ Every screen: states, primary action, at-a-glance content, test IDs, message key
 
 `STATUS: UNDER DISCUSSION` — States: `waiting_parent`, `connected`, `reconnecting`, `parent_stopped`, `needs_pairing`. Primary: **Lock screen** (auto after 30 s idle). At a glance: big status line, parent device, battery, Quiet mode status. Dark theme only.
 
-| Test ID                | Key                          | English                                                                                    |
-| ---------------------- | ---------------------------- | ------------------------------------------------------------------------------------------ |
-| `baby_status`          | `baby.status.connected`      | Connected to parent device                                                                 |
-|                        | `baby.status.waiting`        | Waiting for parent device…                                                                 |
-|                        | `baby.status.reconnecting`   | Reconnecting to parent device…                                                             |
-|                        | `baby.status.notResponding`  | Parent device not responding — still trying                                                |
-|                        | `baby.status.parentStopped`  | Parent device stopped monitoring                                                           |
-|                        | `link.needsPairing`          | These devices are no longer paired. Pair them again to keep monitoring.                    |
-| `baby_monitoring_line` | `baby.monitoring`            | Monitoring                                                                                 |
-| `baby_listening`       | `baby.parentListening`       | Parent is listening                                                                        |
-| `baby_battery`         | `baby.battery`               | Battery {percent}                                                                          |
-|                        | `baby.batteryCharging`       | Charging · {percent}                                                                       |
-| `baby_silence`         | `baby.silence.on`            | Quiet mode is on                                                                           |
-|                        | `baby.silence.off`           | Quiet mode is off — this device may ring                                                   |
-|                        | `baby.silence.everydayPhone` | Quiet mode is on. Calls and messages on this device stay silent until you stop monitoring. |
-|                        | `baby.silence.restored`      | This device was left in Quiet mode. Sounds are back on.                                    |
-| `baby_lock`            | `baby.lock`                  | Lock screen                                                                                |
-| `baby_autolock_hint`   | `baby.autolockHint`          | The screen goes dark in {seconds} s                                                        |
-| `baby_stop`            | `baby.stop`                  | Stop monitoring                                                                            |
-| `baby_settings`        | `common.settings`            | Settings                                                                                   |
-| `baby_mic_level`       | `baby.micLevel`              | Sound level here                                                                           |
+| Test ID                | Key                         | English                                                                                           |
+| ---------------------- | --------------------------- | ------------------------------------------------------------------------------------------------- |
+| `baby_status`          | `baby.status.connected`     | Connected to parent device                                                                        |
+|                        | `baby.status.waiting`       | Waiting for parent device…                                                                        |
+|                        | `baby.status.reconnecting`  | Reconnecting to parent device…                                                                    |
+|                        | `baby.status.notResponding` | Parent device not responding — still trying                                                       |
+|                        | `baby.status.parentStopped` | Parent device stopped monitoring                                                                  |
+|                        | `link.needsPairing`         | These devices are no longer paired. Pair them again to keep monitoring.                           |
+| `baby_monitoring_line` | `baby.monitoring`           | Monitoring                                                                                        |
+| `baby_listening`       | `baby.parentListening`      | Parent is listening                                                                               |
+| `baby_battery`         | `baby.battery`              | Battery {percent}                                                                                 |
+|                        | `baby.batteryCharging`      | Charging · {percent}                                                                              |
+| `baby_silence`         | `baby.silence.on`           | Quiet mode is on. Calls and messages on this device stay silent until you stop monitoring.        |
+|                        | `baby.silence.off`          | Quiet mode is off — this device may ring                                                          |
+|                        | `baby.silence.onByParent`   | Quiet mode turned on by the parent device. Calls and messages stay silent until monitoring stops. |
+|                        | `baby.silence.restored`     | This device was left in Quiet mode. Sounds are back on.                                           |
+| `baby_lock`            | `baby.lock`                 | Lock screen                                                                                       |
+| `baby_autolock_hint`   | `baby.autolockHint`         | The screen goes dark in {seconds} s                                                               |
+| `baby_stop`            | `baby.stop`                 | Stop monitoring                                                                                   |
+| `baby_settings`        | `common.settings`           | Settings                                                                                          |
+| `baby_mic_level`       | `baby.micLevel`             | Sound level here                                                                                  |
 
 ### 4.7 S08 `baby_kiosk`
 

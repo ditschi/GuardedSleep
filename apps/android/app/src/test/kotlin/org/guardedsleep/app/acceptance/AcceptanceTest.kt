@@ -126,22 +126,16 @@ class AcceptanceTest {
         world.passes(10.seconds)
         world.parent.seesMissedEventsNotice()
         world.parent.seesNoiseAlert()
-        world.parent.hasRequestedAlarmSounds(1)
+        world.parent.hasStartedItsAlertOnce()
     }
 
-    // spec: audio-monitoring/snoozed-parent
+    // spec: audio-monitoring/paused-parent
     @Test
-    fun aSnoozedParentGetsTheOutageNoiseMarkedSnoozedAndNoSound() {
-        world.parent.snoozes(10.minutes)
-        world.baby.networkDown()
-        world.passes(45.seconds)
+    fun aPausedParentGetsNoAlertChannelWhenTheRoomTurnsLoud() {
+        world.parent.pauses(10.minutes)
         world.baby.hearsNoise()
-        world.passes(3.seconds)
-        world.baby.networkUp()
-        world.parent.eventuallySees(LinkPhase.CONNECTED, within = 120.seconds)
-        world.passes(10.seconds)
-        world.parent.seesSnoozedNoiseAlert()
-        world.parent.hasRequestedAlarmSounds(0)
+        world.passes(8.seconds)
+        world.parent.hasStartedNoAlertChannel()
     }
 
     // spec: audio-monitoring/no-do-not-disturb-access-on-the-baby

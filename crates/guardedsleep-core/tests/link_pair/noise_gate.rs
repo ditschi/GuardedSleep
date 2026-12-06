@@ -1,7 +1,7 @@
 //! The live noise gate and its threshold as the parent sees it.
 
 use crate::common::*;
-use guardedsleep_core::link::{LinkEvent, LinkInput, LinkState};
+use guardedsleep_core::link::{AlertChannel, LinkEvent, LinkInput, LinkState};
 
 fn peer_threshold(w: &World) -> Option<f64> {
     w.nodes[PARENT].events.iter().rev().find_map(|e| match e {
@@ -10,17 +10,14 @@ fn peer_threshold(w: &World) -> Option<f64> {
     })
 }
 
-/// The noise alerts (no probes) the parent saw since `m`, as `(rms, snoozed)`.
-fn alerts_since(w: &World, m: usize) -> Vec<(f64, bool)> {
+/// The levels of the noise alerts (no probes) the parent saw since `m`.
+fn alerts_since(w: &World, m: usize) -> Vec<f64> {
     w.events_since(PARENT, m)
         .iter()
         .filter_map(|e| match e {
             LinkEvent::NoiseAlert {
-                rms,
-                probe: false,
-                snoozed,
-                ..
-            } => Some((*rms, *snoozed)),
+                rms, probe: false, ..
+            } => Some(*rms),
             _ => None,
         })
         .collect()
@@ -40,8 +37,8 @@ fn noise_that_started_before_trust_is_announced_when_the_link_comes_up() {
     assert_eq!(w.state(PARENT), LinkState::Connected);
     assert_eq!(
         alerts_since(&w, m),
-        vec![(0.5, false)],
-        "exactly one event, level 0.5, not a probe, not snoozed"
+        vec![0.5],
+        "exactly one event, level 0.5, not a probe"
     );
 }
 
@@ -98,7 +95,7 @@ fn noise_through_an_outage_follows_the_missed_events_report() {
     w.set_net(BABY, true);
     w.advance(60_000);
     assert_eq!(w.state(PARENT), LinkState::Connected);
-    assert_eq!(alerts_since(&w, m), vec![(0.5, false)]);
+    assert_eq!(alerts_since(&w, m), vec![0.5]);
     let order: Vec<&str> = w
         .events_since(PARENT, m)
         .iter()
@@ -109,20 +106,75 @@ fn noise_through_an_outage_follows_the_missed_events_report() {
         })
         .collect();
     assert_eq!(order, vec!["missed", "alert"], "the report comes first");
+    let channels: Vec<AlertChannel> = w
+        .events_since(PARENT, m)
+        .iter()
+        .filter_map(|e| match e {
+            LinkEvent::AlertChannelDue { channel, .. } => Some(*channel),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        channels,
+        vec![AlertChannel::Vibration, AlertChannel::Sound],
+        "each channel of the active setting starts once"
+    );
+    assert!(
+        w.events_since(PARENT, m)
+            .iter()
+            .any(|e| matches!(e, LinkEvent::AlertToneDue { index: 0, .. })),
+        "the warning tone starts"
+    );
+    let started = w
+        .events_since(PARENT, m)
+        .iter()
+        .filter(|e| matches!(e, LinkEvent::NoiseAlertStarted { .. }))
+        .count();
+    assert_eq!(started, 1, "the parent alerts once");
+}
+
+/// The alert channels and warning tones the parent's core started since `m`.
+fn alert_starts_since(w: &World, m: usize) -> (usize, usize) {
+    let events = w.events_since(PARENT, m);
+    let channels = events
+        .iter()
+        .filter(|e| matches!(e, LinkEvent::AlertChannelDue { .. }))
+        .count();
+    let tones = events
+        .iter()
+        .filter(|e| matches!(e, LinkEvent::AlertToneDue { .. }))
+        .count();
+    (channels, tones)
 }
 
 #[test]
-fn a_snoozed_parent_gets_the_outage_noise_marked_snoozed() {
-    // spec: audio-monitoring/snoozed-parent
+fn a_paused_parent_gets_the_noise_and_starts_no_alert_channel() {
+    // spec: audio-monitoring/paused-parent
+    // A trusted link, not an outage: a pause ends when the connection is down (level 1), and the
+    // baby buffers noise only while it is down, so the two never overlap ("Pause end time and
+    // expiry"). The pause is 10 minutes; the noise comes less than 2 minutes after its last
+    // loud report and stays below the breakthrough.
     let mut w = World::connected();
-    snooze_for(&mut w, 600_000);
-    w.set_net(BABY, false);
-    w.advance(45_000);
-    loud(&mut w, 3_000);
+    pause_for(&mut w, 600_000);
     let m = w.mark(PARENT);
-    w.set_net(BABY, true);
-    w.advance(60_000);
-    assert_eq!(alerts_since(&w, m), vec![(0.5, true)]);
+    loud(&mut w, 3_000);
+    w.advance(5_000);
+    assert_eq!(
+        alerts_since(&w, m),
+        vec![0.5],
+        "the parent still gets the event"
+    );
+    assert!(
+        !w.events_since(PARENT, m)
+            .iter()
+            .any(|e| matches!(e, LinkEvent::PauseEnded { .. })),
+        "the pause is still active"
+    );
+    assert_eq!(
+        alert_starts_since(&w, m),
+        (0, 0),
+        "no display alert, vibration or sound starts under the pause"
+    );
 }
 
 #[test]
@@ -131,7 +183,7 @@ fn a_loud_room_on_a_trusted_link_gives_one_event() {
     let mut w = World::connected();
     let m = w.mark(PARENT);
     loud(&mut w, 60_000);
-    assert_eq!(alerts_since(&w, m), vec![(0.5, false)]);
+    assert_eq!(alerts_since(&w, m), vec![0.5]);
 }
 
 #[test]

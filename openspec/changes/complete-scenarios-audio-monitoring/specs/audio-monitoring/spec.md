@@ -7,7 +7,7 @@ When a link to the parent becomes trusted (the first link or a recovery) while t
 #### Scenario: Baby still crying when the link comes up
 
 - **WHEN** the noise gate turned loud at level 0.5 while no trusted link existed and the gate is still loud when the link becomes trusted
-- **THEN** the baby unit sends exactly one noise event with level 0.5 to the parent, the parent receives it with `probe` false and `snoozed` false, and the parent alerts
+- **THEN** the baby unit sends exactly one noise event with level 0.5 to the parent, the parent receives it with `probe` false, and the parent alerts
 
 #### Scenario: Noise stopped before the link comes up
 
@@ -22,12 +22,12 @@ When a link to the parent becomes trusted (the first link or a recovery) while t
 #### Scenario: Noise through an outage
 
 - **WHEN** the baby loses its network for 45 s, hears level 0.5 for 3 s during the outage, still hears it when the network returns, and the link recovers
-- **THEN** the parent receives the missed-events report and then the noise event (level 0.5) in the same tick, in that order; the missed-events notice and the noise alert are both visible in the parent's state, and the parent requests one alarm sound
+- **THEN** the parent receives the missed-events report and then the noise event (level 0.5) in the same tick, in that order; the missed-events notice and the noise alert are both visible in the parent's state, and the parent alerts once: the active alert setting's channel sequence starts once
 
-#### Scenario: Snoozed parent
+#### Scenario: Paused parent
 
-- **WHEN** the parent has snoozed noise alerts for 10 minutes and the same outage ends while the room is still loud
-- **THEN** the parent receives the noise event marked `snoozed` and requests no sound, vibration or full-screen alert for it
+- **WHEN** the parent has paused noise alerts for 10 minutes, the room turns loud on a trusted link, and the pause is still active (under 2 minutes since the last loud report, inside the 10 minutes, the connection never down)
+- **THEN** the parent receives the noise event and starts no alert channel for it (no display alert, vibration or sound)
 
 #### Scenario: Loud room on a trusted link
 

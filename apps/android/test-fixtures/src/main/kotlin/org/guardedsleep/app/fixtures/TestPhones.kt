@@ -218,6 +218,14 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     val parentNoiseAlerts: Int
         get() = parentPhone.sink.noise.size
 
+    /** Times the parent phone's vibration channel started. */
+    val parentVibrations: Int
+        get() = parentPhone.sink.vibrations
+
+    /** Times the core's warning tone was due on the parent phone. */
+    val parentWarningTones: Int
+        get() = parentPhone.sink.warningTones
+
     /** Noise alerts of the parent phone that started a new event (full alert). */
     val parentFullNoiseAlerts: Int
         get() = parentPhone.sink.fullNoiseAlerts

@@ -76,7 +76,8 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
         }
     }
 
-    fun snoozes(duration: Duration) = me.snooze(duration.inWholeMinutes.toInt())
+    fun pauses(duration: Duration) =
+        me.startPause(duration.inWholeMinutes.toInt(), undoExtended = false)
 
     /** The parent asks the baby phone to silence itself. */
     fun requestsSilence() = me.requestSilenceBaby()
@@ -139,13 +140,19 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
             "$role raised ${driver.fullNoiseAlerts(role)} full noise alerts, expected $count"
         }
 
-    fun hasRequestedAlarmSounds(count: Int) =
-        check(driver.soundStarts(role) == count) {
-            "$role began ${driver.soundStarts(role)} alarm sounds, expected $count"
+    /** The alert sequence started once: one display alert, one vibration start, the warning tone. */
+    fun hasStartedItsAlertOnce() {
+        val a = driver.alertStarts(role)
+        check(a.screens == 1 && a.vibrations == 1 && a.tones >= 1) {
+            "$role started $a, expected one display alert, one vibration start and the warning tone"
         }
+    }
 
-    fun seesSnoozedNoiseAlert() =
-        check(driver.snoozedNoiseAlerts(role) > 0) { "$role saw no snoozed noise alert" }
+    /** No display alert, vibration or warning tone started (a pause, or no noise). */
+    fun hasStartedNoAlertChannel() {
+        val a = driver.alertStarts(role)
+        check(a == AlertStarts(0, 0, 0)) { "$role started $a, expected no alert channel" }
+    }
 
     fun seesSilenceRequest(state: SilenceRequest) =
         check(me.parent.value.silenceRequest == state) {
@@ -251,9 +258,7 @@ interface AcceptanceDriver {
 
     fun fullNoiseAlerts(role: Role): Int = unsupported("hasRaisedFullNoiseAlerts")
 
-    fun soundStarts(role: Role): Int = unsupported("hasRequestedAlarmSounds")
-
-    fun snoozedNoiseAlerts(role: Role): Int = unsupported("seesSnoozedNoiseAlert")
+    fun alertStarts(role: Role): AlertStarts = unsupported("hasStartedItsAlertOnce")
 
     fun close() = Unit
 
@@ -312,14 +317,13 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     override fun removeQuietRule() = phones.removeBabyQuietRule()
 
-    override fun soundStarts(role: Role): Int {
+    override fun alertStarts(role: Role): AlertStarts {
         check(role == Role.PARENT) { "only the parent raises alerts" }
-        return phones.parentSoundStarts
-    }
-
-    override fun snoozedNoiseAlerts(role: Role): Int {
-        check(role == Role.PARENT) { "only the parent raises alerts" }
-        return phones.parentSnoozedNoiseAlerts
+        return AlertStarts(
+            screens = phones.parentFullNoiseAlerts,
+            vibrations = phones.parentVibrations,
+            tones = phones.parentWarningTones,
+        )
     }
 
     override fun fullNoiseAlerts(role: Role): Int {
@@ -363,3 +367,6 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
         const val CONNECT_TIMEOUT_MS = 30_000L
     }
 }
+
+/** What the parent's alert sequence started: display alerts, vibration starts, warning tones. */
+data class AlertStarts(val screens: Int, val vibrations: Int, val tones: Int)
