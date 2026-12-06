@@ -109,6 +109,11 @@ impl Mailbox {
         self.state == MailboxState::Joined
     }
 
+    /// A discovered LAN address that has just admitted us.
+    pub fn is_admitted_lan_candidate(&self) -> bool {
+        self.candidate && self.kind == MailboxKind::Lan && self.is_joined()
+    }
+
     pub fn peer_present(&self) -> bool {
         !self.known_peers.is_empty()
     }
