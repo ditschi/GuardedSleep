@@ -19,7 +19,7 @@ Layer rules:
 
 Scenarios: `link-supervision/baby-device-not-started`, `link-supervision/keep-trying-restarts-the-chain`, `link-supervision/urgent-tone-repeats-until-an-action`, `link-supervision/doze-jump-in-the-chain`, `link-supervision/stale-prompt-after-connecting`, `link-supervision/connected-later`, `link-supervision/mum-loses-the-connection-after-connecting`, `link-supervision/short-outage`, `link-supervision/long-outage`, `link-supervision/grey-zone`, `link-supervision/chime-after-a-loss`.
 
-- [ ] 1.1 Red: write core unit tests and `guardedsleep-sim` scenarios:
+- [x] 1.1 Red: write core unit tests and `guardedsleep-sim` scenarios:
   - A never-verified link emits level 1 at 20 s and soft chain tones at 15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240 and 270 s, then the urgent tone and prompt at 300 s, and never level 2 or 3; `outage.max_level` stays 1.
   - `KeepTrying` at 320 s restarts the chain (soft at 335 s and 350 s, urgent and prompt at 620 s) and does not touch the transport or the level timers.
   - A time jump of 30 minutes (Doze) yields one catch-up event, not a burst, and the next one at the next slot after now.
@@ -32,18 +32,18 @@ Scenarios: `link-supervision/baby-device-not-started`, `link-supervision/keep-tr
   - The existing level tests stay green.
   - Verify: the planner confirms the failures.
 - [x] 1.2 Green: the `connected_since_start` config input, `connected_once`, the chain with `next_chain_at_ms` and `LinkCommand::KeepTrying`, the events `ChainTone(Soft|Urgent)`, `ChainPrompt` and `ConnectedChime`, and `LinkAction::PersistConnected` (design §1 to §3), through `ffi`/`wasm`, then `just api-snapshot`. Verify: 1.1 green; `just api-check`; the log canary passes.
-- [ ] 1.3 Commit with the tests green.
+- [x] 1.3 Commit with the tests green.
 
 ## 1b. Slice: the three tone recipes (core)
 
 Scenarios: `connection-status/positive-tone-on-connection` (recipe part), `connection-status/urgent-tone-and-prompt-at-5-minutes` (recipe part), `connection-status/urgent-tone-ignores-the-tone-pair`.
 
-- [ ] 1b.1 Red: core unit tests next to the `add-connection-alarm-tone` recipe tests:
+- [x] 1b.1 Red: core unit tests next to the `add-connection-alarm-tone` recipe tests:
   - The urgent recipe differs from the soft recipe (pitch contour and rhythm) and from the level 3 alarm recipe, and meets the loudness floor.
   - The positive recipe has exactly 3 notes with rising frequencies, a total duration under 1 s and a peak amplitude of 50 % of the soft recipe within a stated tolerance.
   - Verify: the planner confirms the failures.
 - [x] 1b.2 Green: the two recipes and their resolution, through `ffi`/`wasm`, then `just api-snapshot`. Verify: 1b.1 green; `just api-check`.
-- [ ] 1b.3 Commit with the tests green.
+- [x] 1b.3 Commit with the tests green.
 
 ## 2. Slice: survives a restart (platform)
 
