@@ -20,7 +20,9 @@ import org.guardedsleep.app.ui.model.durationStrings
 import org.guardedsleep.app.ui.model.durationWords
 import org.guardedsleep.app.wiring.EntryPoints
 import uniffi.guardedsleep_core.AlarmTone
+import uniffi.guardedsleep_core.connectedChime as coreConnectedChime
 import uniffi.guardedsleep_core.resolveAlarmTone
+import uniffi.guardedsleep_core.urgentTone
 
 /**
  * Parent-side feedback: turns [AlertSink] calls into notifications, vibration and tones using the
@@ -221,6 +223,26 @@ class AlertController(
         )
     }
 
+    // The not-connected chain and the connection chime (`quiet-until-first-connection`): the core
+    // decides every moment; here only the soft output, one vibration and the notifications.
+    override fun chainTone(urgent: Boolean, vibrate: Boolean) = onMain {
+        tones.playQuiet(if (urgent) urgentTone() else tone().soft)
+        if (vibrate) haptics.playQuiet(HapticPattern.SHORT)
+    }
+
+    override fun chainPrompt() = onMain {
+        nm.notify(NotificationIds.CHAIN_PROMPT, notifications.chainPrompt())
+    }
+
+    override fun connectedChime() = onMain { tones.playQuiet(coreConnectedChime()) }
+
+    override fun notConnectedNotification(shown: Boolean) = onMain {
+        // Showing it again (keep trying) also takes the question away.
+        nm.cancel(NotificationIds.CHAIN_PROMPT)
+        if (shown) nm.notify(NotificationIds.NOT_CONNECTED, notifications.notConnected())
+        else nm.cancel(NotificationIds.NOT_CONNECTED)
+    }
+
     override fun noiseAlert(kind: NoiseKind, probe: Boolean) = onMain {
         wakeLock.acquire()
         // The child's audio is the alert; a preview must not run over it.
@@ -416,6 +438,8 @@ class AlertController(
                 NotificationIds.SECURITY,
                 NotificationIds.MISSED,
                 NotificationIds.FGS,
+                NotificationIds.NOT_CONNECTED,
+                NotificationIds.CHAIN_PROMPT,
             )
             .forEach(nm::cancel)
         nm.cancel(MISSED_ALERT_TAG, NotificationIds.MISSED_ALERT)

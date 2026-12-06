@@ -135,6 +135,7 @@ internal class ParentIntents(
     }
 
     fun keepTrying() {
+        parentModel.keepTrying()
         currentRun()?.runner?.input(LinkInput.KeepTrying)
     }
 

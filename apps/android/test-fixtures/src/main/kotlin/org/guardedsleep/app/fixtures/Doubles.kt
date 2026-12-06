@@ -82,7 +82,9 @@ sealed interface SinkEvent {
 
     data object Cleared : SinkEvent
 
-    /** A chain tone at [atMs] (elapsed clock); [vibrate] is the vibration the platform asked for. */
+    /**
+     * A chain tone at [atMs] (elapsed clock); [vibrate] is the vibration the platform asked for.
+     */
     data class ChainTone(val atMs: Long, val urgent: Boolean, val vibrate: Boolean) : SinkEvent
 
     data class ChainPrompt(val atMs: Long) : SinkEvent
@@ -132,10 +134,9 @@ class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
     val notConnectedNotificationShown: Boolean
         get() =
             when (
-                val last =
-                    log.lastOrNull {
-                        it is SinkEvent.NotConnectedNotification || it == SinkEvent.Cleared
-                    }
+                val last = log.lastOrNull {
+                    it is SinkEvent.NotConnectedNotification || it == SinkEvent.Cleared
+                }
             ) {
                 is SinkEvent.NotConnectedNotification -> last.shown
                 else -> false

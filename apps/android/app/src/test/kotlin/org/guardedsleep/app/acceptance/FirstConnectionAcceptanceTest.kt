@@ -81,7 +81,9 @@ class FirstConnectionAcceptanceTest {
     fun theUrgentToneRepeatsEveryHalfMinuteUntilAnAction() {
         dadStartsWithoutTheBabyDevice()
         world.passes(400.seconds)
-        world.parent.hasHeardUrgentTonesAt(listOf(300.seconds, 330.seconds, 360.seconds, 390.seconds))
+        world.parent.hasHeardUrgentTonesAt(
+            listOf(300.seconds, 330.seconds, 360.seconds, 390.seconds)
+        )
     }
 
     // spec: connection-status/vibration-with-the-urgent-tone-only

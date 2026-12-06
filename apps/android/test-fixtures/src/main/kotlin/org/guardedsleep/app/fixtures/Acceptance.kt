@@ -277,10 +277,14 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
 
     /** The persistent "Not monitoring: no connection to the baby device" notification is up. */
     fun seesNotConnectedNotification() =
-        check(feedback.notConnectedNotificationShown) { "$role shows no not-connected notification" }
+        check(feedback.notConnectedNotificationShown) {
+            "$role shows no not-connected notification"
+        }
 
     fun seesNoNotConnectedNotification() =
-        check(!feedback.notConnectedNotificationShown) { "$role shows the not-connected notification" }
+        check(!feedback.notConnectedNotificationShown) {
+            "$role shows the not-connected notification"
+        }
 
     /** The hint of the cause that the troubleshooter opens with. */
     fun seesCause(hint: CauseHint) =

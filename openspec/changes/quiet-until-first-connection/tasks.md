@@ -63,7 +63,7 @@ Scenarios: `link-supervision/app-killed-in-the-night-failure-guard`, `link-super
 
 Scenarios: `connection-status/dad-forgot-the-baby-device`, `connection-status/urgent-tone-and-prompt-at-5-minutes`, `connection-status/keep-trying-restarts-the-chain`, `connection-status/stop-monitoring-from-the-prompt`, `connection-status/help-before-the-first-connection`, `connection-status/chain-ends-on-connect`, `connection-status/chain-ends-on-stop`, `connection-status/baby-device-started-later`, `connection-status/calm-start`, `connection-status/baby-device-never-plays-it`, `connection-status/prompt-as-heads-up-and-card`, `connection-status/urgent-tone-repeats-until-an-action`, `connection-status/no-do-not-disturb-bypass`, `connection-status/vibration-with-the-urgent-tone-only`, `connection-status/keep-trying-keeps-the-orange-state`, `connection-status/all-clear-after-a-loss`, `connection-status/positive-tone-uses-the-soft-output`.
 
-- [ ] 3.1 Red: a DSL test.
+- [x] 3.1 Red: a DSL test.
   - Dad starts at 20:00:00 and the baby device never starts. Check:
     - a soft tone at 20:00:15 and the following slots up to 20:04:30;
     - the persistent notification from the first tone;
@@ -75,9 +75,9 @@ Scenarios: `connection-status/dad-forgot-the-baby-device`, `connection-status/ur
   - The baby device plays nothing.
   - Tapping the orange state at 20:02 opens the troubleshooter with the `peer_absent` cause.
   - Verify: the planner confirms the failures.
-- [ ] 3.2 Green: map the chain events, the prompt actions (`KeepTrying`, Stop) and `ConnectedChime` to the tones, the prompt and the persistent notification (design §2 to §4); add the critical keys to `locales/en.json` and `locales/critical.json` (notification, prompt headline, "Keep trying", "Stop monitoring") and generate all locales. Verify: 3.1 green; `just gen`; the literal lint passes.
+- [x] 3.2 Green: map the chain events, the prompt actions (`KeepTrying`, Stop) and `ConnectedChime` to the tones, the prompt and the persistent notification (design §2 to §4); add the critical keys to `locales/en.json` and `locales/critical.json` (notification, prompt headline, "Keep trying", "Stop monitoring") and generate all locales. Verify: 3.1 green; `just gen`; the literal lint passes.
 - [ ] 3.3 Web: the same mapping through `AlertPlayer` and a prompt card on the monitor screen, with a Vitest for the chain, the prompt copy and the chime. Verify: tests green.
-- [ ] 3.4 Commit with the tests green.
+- [x] 3.4 Commit with the tests green.
 
 ## 4. Final checks
 

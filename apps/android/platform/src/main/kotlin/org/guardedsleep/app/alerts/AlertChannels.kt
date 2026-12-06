@@ -31,31 +31,16 @@ object AlertChannels {
     const val INFO = "info"
     const val BABY_STATUS = "baby_status"
 
+    /** The 5-minute question of the not-connected chain: a heads-up, never a bypass. */
+    const val PROMPT = "connection_prompt"
+
     private val alarmAttributes =
         AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
 
-    /**
-     * Creates the channels, or renames them when the language changed (an existing channel keeps
-     * its other settings). Names follow the stored app language [storedTag] on every API level.
-     */
-    fun ensure(base: Context, storedTag: String?) {
-        val context = localizedContext(base, storedTag)
-        val nm = context.getSystemService(NotificationManager::class.java)
-        fun create(spec: ChannelSpec, block: NotificationChannel.() -> Unit = {}) {
-            nm.createNotificationChannel(
-                NotificationChannel(spec.id, context.getString(spec.name), spec.importance).apply {
-                    description = context.getString(spec.desc)
-                    setSound(null, null)
-                    enableVibration(false)
-                    enableLights(false)
-                    setShowBadge(false)
-                    block()
-                }
-            )
-        }
+    private fun ensureAlarmChannels(create: (ChannelSpec, NotificationChannel.() -> Unit) -> Unit) {
         create(
             ChannelSpec(
                 ALARM_NOISE,
@@ -80,6 +65,36 @@ object AlertChannels {
             setSound(null, alarmAttributes)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
+    }
+
+    private fun createChannel(
+        nm: NotificationManager,
+        context: Context,
+        spec: ChannelSpec,
+        block: NotificationChannel.() -> Unit,
+    ) {
+        nm.createNotificationChannel(
+            NotificationChannel(spec.id, context.getString(spec.name), spec.importance).apply {
+                description = context.getString(spec.desc)
+                setSound(null, null)
+                enableVibration(false)
+                enableLights(false)
+                setShowBadge(false)
+                block()
+            }
+        )
+    }
+
+    /**
+     * Creates the channels, or renames them when the language changed (an existing channel keeps
+     * its other settings). Names follow the stored app language [storedTag] on every API level.
+     */
+    fun ensure(base: Context, storedTag: String?) {
+        val context = localizedContext(base, storedTag)
+        val nm = context.getSystemService(NotificationManager::class.java)
+        fun create(spec: ChannelSpec, block: NotificationChannel.() -> Unit = {}) =
+            createChannel(nm, context, spec, block)
+        ensureAlarmChannels(::create)
         create(
             ChannelSpec(
                 STATUS,
@@ -106,6 +121,14 @@ object AlertChannels {
                 R.string.native_notif_channel_info,
                 R.string.native_notif_channel_info_desc,
                 NotificationManager.IMPORTANCE_LOW,
+            )
+        )
+        create(
+            ChannelSpec(
+                PROMPT,
+                R.string.native_notif_channel_prompt,
+                R.string.native_notif_channel_prompt_desc,
+                NotificationManager.IMPORTANCE_HIGH,
             )
         )
         create(

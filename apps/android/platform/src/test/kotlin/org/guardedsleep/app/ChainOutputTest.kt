@@ -6,6 +6,7 @@ import android.media.AudioAttributes
 import androidx.test.core.app.ApplicationProvider
 import org.guardedsleep.app.alerts.AlertChannels
 import org.guardedsleep.app.alerts.AlertController
+import org.guardedsleep.app.alerts.PcmClip
 import org.guardedsleep.app.alerts.TonePlayer
 import org.guardedsleep.app.alerts.ToneVoice
 import org.guardedsleep.app.alerts.ToneVoiceFactory
@@ -42,9 +43,10 @@ class ChainOutputTest {
         val alarm = mutableListOf<Voice>()
         val quiet = mutableListOf<Voice>()
 
-        override fun create(samples: ShortArray, rate: Int): ToneVoice = Voice().also { alarm += it }
+        override fun create(samples: ShortArray, rate: Int): ToneVoice =
+            Voice().also { alarm += it }
 
-        override fun createQuiet(samples: ShortArray, rate: Int): ToneVoice =
+        override fun createQuiet(clip: PcmClip): ToneVoice =
             Voice().also { quiet += it }
     }
 
