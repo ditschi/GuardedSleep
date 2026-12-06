@@ -616,7 +616,6 @@ describe("AlertPlayer not-connected chain", () => {
     expect(time.pending()).toBe(0);
   });
 
-  // spec: connection-status/baby-device-never-plays-it
   it("makes no sound for a chain tone or chime before the unlock gesture", () => {
     const { ctx, player } = make();
     player.chainTone("soft");

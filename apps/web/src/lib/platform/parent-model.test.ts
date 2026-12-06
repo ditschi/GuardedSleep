@@ -785,4 +785,26 @@ describe("the not-connected chain (quiet-until-first-connection)", () => {
     expect(t.sink.log.filter((l) => l === "connectedChime")).toHaveLength(1);
     expect(t.state.connectionPrompt).toBe(false);
   });
+
+  // spec: connection-status/chain-ends-on-stop
+  it("drops the prompt and raises no further chain tone once monitoring stops", () => {
+    const t = setup();
+    t.model.onStatus(status("connecting", { level: 1, cause: "peer_absent" }), t.time.elapsedMs());
+    t.event(tone("urgent"));
+    t.event(prompt);
+    t.model.reset();
+    t.model.onStatus(status("stopped"), t.time.elapsedMs());
+    expect(t.state.connectionPrompt).toBe(false);
+    expect(t.sink.log.filter((l) => l === "chainTone:urgent")).toHaveLength(1);
+  });
+
+  // spec: connection-status/calm-start
+  it("plays the chime on a connection that no warning came before", () => {
+    const t = setup();
+    t.model.onStatus(status("connecting", { level: 0 }), t.time.elapsedMs());
+    t.connect();
+    t.event({ type: "connected_chime" });
+    expect(t.sink.log.filter((l) => l === "connectedChime")).toHaveLength(1);
+    expect(t.sink.log.some((l) => l.startsWith("chainTone:"))).toBe(false);
+  });
 });
