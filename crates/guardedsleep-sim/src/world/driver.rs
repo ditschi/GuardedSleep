@@ -89,7 +89,8 @@ impl World {
             | LinkAction::SetTalkPlayback { .. }
             | LinkAction::AddIceCandidate { .. }
             | LinkAction::SetMicEnabled { .. }
-            | LinkAction::ApplyQuiet => {}
+            | LinkAction::ApplyQuiet
+            | LinkAction::Output { .. } => {}
         }
     }
 

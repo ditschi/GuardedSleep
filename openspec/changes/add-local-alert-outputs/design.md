@@ -35,6 +35,16 @@ See proposal.md (Why) and the specs (`alert-outputs`, `parent-alerts`). Facts th
   - Cons: a second interpretation of alert state outside the core (AGENTS.md §5.1).
 - Recommendation: A for events and the event JSON. The Home Assistant discovery documents, the retained state and availability are MQTT transport details and stay in `platform` (JVM snapshot test), so the core surface is only `OutputEvent` plus `render_output_json`. A soft alert sends the same `noise_alert_started` payload (no `soft` field: the owner's payload is type, time, level, step).
 
+#### D1 as built (slice 1)
+
+- **Where:** `crates/guardedsleep-core/src/output/`; `Link::handle` appends `LinkAction::Output { event }` for the parent role after every other action of the same input. The platform renders with `render_output_json(event, ts_ms)` and its wall clock. The `ffi` also exports `meter_level(rms) -> u8` (the 0 to 100 scale: -60 to -10 dBFS), so the Kotlin meter can delegate to it.
+- **Key order** of every payload: `event`, `ts`, then the fields in the order of the spec (`level`; `step`, `level`; `reacted`; `until`; `stage`; `percent`, `critical`). `until` of `pause_started` is the time stamp plus the pause length, as UTC ISO 8601. The renderer writes the text by hand because `serde_json` would sort the keys.
+- **Alert ended by Pause:** the core does not end the noise event when a pause starts (it ends later through quiet or expiry). The mapper therefore sends `noise_alert_ended` with `reacted: true` right before `pause_started` when an alert is open, and sends nothing for the core's later `NoiseEnded` of that event.
+- **Connection alarm stage (assumption):** the stage is the connection escalation level (core `Status.level`, 2 or 3). An event goes out when the level rises to 2 or higher, once per level; a level below 2 starts over. Level 1 is the calm "connecting" stage and no alarm.
+- **Volume step:** `step` is the core's step index (`AlertVolumeStep.index`); a tone repeat inside a step is no event.
+- **Compressed test alert (provisional planner decision, owner review open):** a test alert (`NoiseAlertStarted { test: true }`) produces no output. Alternative: send it as the `test` event. The `test` event of the spec stays the one the user triggers from Settings.
+- **Level:** the level of the latest noise report (`NoiseAlert.rms`) through `meter_level`; the report of the same batch counts for the start event that precedes it.
+
 ### D2 Destination check
 
 - A: a pure core function `classify(scheme, resolved addresses)` with vectors.

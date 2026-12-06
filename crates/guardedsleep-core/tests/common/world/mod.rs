@@ -92,6 +92,13 @@ pub struct Node {
     pub sock: Option<usize>,
     pcs: HashMap<u32, Pc>,
     pub events: Vec<LinkEvent>,
+    /// The output copies (`LinkAction::Output`) this node executed, in order.
+    pub outputs: Vec<guardedsleep_core::output::OutputEvent>,
+    /// Batches in which an alert effect came after an output copy (must stay 0).
+    pub output_order_violations: u32,
+    /// Batches that held both an alert effect and an output copy (proves the order check is not
+    /// vacuous).
+    pub batches_with_alert_and_output: u32,
     pub created: Vec<u32>,
     pub open_signaling_calls: u32,
     pub mic_calls: Vec<bool>,
@@ -147,6 +154,9 @@ impl Node {
             sock: None,
             pcs: HashMap::new(),
             events: Vec::new(),
+            outputs: Vec::new(),
+            output_order_violations: 0,
+            batches_with_alert_and_output: 0,
             created: Vec::new(),
             open_signaling_calls: 0,
             mic_calls: Vec::new(),
