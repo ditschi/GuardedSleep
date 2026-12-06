@@ -1,0 +1,97 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-unverified-attempt-gets-no-audio",
+  "description": "A's link sends audio while B's pairing has no verified attempt (parent B never arrives): no audio is opened on B's link.",
+  "spec": "audio-monitoring/unverified-second-attempt",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby-a",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 500
+      }
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 3000
+    },
+    {
+      "at": 25000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_listen",
+        "enabled": true
+      }
+    },
+    {
+      "at": 26000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 6000
+    },
+    {
+      "at": 36000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 24000
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_set_mic",
+      "where": {
+        "link": 0,
+        "enabled": true
+      },
+      "within_ms": [
+        25000,
+        32000
+      ],
+      "count_min": 1
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_set_mic",
+      "where": {
+        "link": 1,
+        "enabled": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-noise-alert-during-a-probe",
+  "description": "A noise event starts while parent A's test alert runs: parent B still gets the noise alert message at once, and only its audio waits for the end of the probe tone.",
+  "spec": "audio-monitoring/noise-alert-during-another-links-probe",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby-a",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 500
+      }
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 9000
+    },
+    {
+      "at": 29900,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "request_probe"
+      }
+    },
+    {
+      "at": 30000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.6,
+      "for_ms": 6000
+    },
+    {
+      "at": 36000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 3000
+    },
+    {
+      "at": 40000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "event": "noise_alert",
+      "where": {
+        "probe": false
+      },
+      "within_ms": [
+        30000,
+        31700
+      ],
+      "count_min": 1
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_set_mic",
+      "where": {
+        "link": 1,
+        "enabled": true
+      },
+      "within_ms": [
+        30000,
+        30500
+      ]
+    }
+  ]
+}

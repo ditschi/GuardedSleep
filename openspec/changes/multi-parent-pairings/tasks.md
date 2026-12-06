@@ -6,7 +6,7 @@ Rough size (implementer, one slice at a time): a L, b M, c M, d S (superseded by
 
 ## 0. Prerequisites
 
-- [ ] 0.1 Owner answers design.md "Open questions for the owner"; `proposed` items in `example-map.md` become `confirmed`.
+- [x] 0.1 Owner answers design.md "Open questions for the owner"; `proposed` items in `example-map.md` become `confirmed`. (owner answered every open question and confirmed examples on 2026-12-06, PR #170)
 - [ ] 0.2 Archive order as in proposal.md "Overlapping changes": this change before `baby-hub-five-parents` and `manage-saved-connections`.
 - [ ] 0.2b After `add-talk-back`, `quiet-link-no-rtp`, `add-offline-lan` and `complete-scenarios-link-supervision` archive (or this one archives first and they re-copy), re-copy the current text of every MODIFIED requirement here that another change also touches ("Never give up while monitoring", "Deliberate stop is not an outage", "Process death", "Baby unit status on touch-wake") and re-run `openspec validate --all --strict`.
 

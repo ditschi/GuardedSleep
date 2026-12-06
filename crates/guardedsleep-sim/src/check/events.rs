@@ -43,3 +43,24 @@ pub fn joined(s: &Subject) -> Option<Outcome> {
     let n = s.actor.welcomes.iter().filter(|t| s.in_window(**t)).count();
     Some(Outcome::new((n > 0) == want, format!("{n} welcome(s)")))
 }
+
+/// The first real noise alert's event id of `actor`, if it got one.
+fn first_event_id(actor: &crate::world::Actor) -> Option<u64> {
+    actor
+        .events
+        .iter()
+        .find(|e| e.ev["type"] == "noise_alert" && e.ev["probe"] == false)
+        .and_then(|e| e.ev["event_id"].as_u64())
+}
+
+pub fn same_event_as(s: &Subject) -> Option<Outcome> {
+    let other = s.a.same_event_as.as_ref()?;
+    let Some(ix) = s.world.actor_ix(other) else {
+        return Some(Outcome::new(false, format!("unknown peer {other}")));
+    };
+    let (mine, theirs) = (first_event_id(s.actor), first_event_id(&s.world.actors[ix]));
+    Some(Outcome::new(
+        mine.is_some() && mine == theirs,
+        format!("event ids {mine:?} and {theirs:?}"),
+    ))
+}

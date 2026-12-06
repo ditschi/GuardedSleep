@@ -73,6 +73,7 @@ impl Link {
             room,
             mode: Mode::Idle,
             has_started: false,
+            hub_member: false,
             now: 0,
             started_at: 0,
             rng: SplitMix64(0),
@@ -94,6 +95,11 @@ impl Link {
     }
 
     /// The PSK-derived room id the link joins (22 characters).
+    /// Makes this link a member of a `BabyHub`: its noise alerts carry event ids.
+    pub(crate) fn join_hub(&mut self) {
+        self.hub_member = true;
+    }
+
     pub fn room_id(&self) -> &str {
         &self.room
     }

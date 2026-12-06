@@ -11,6 +11,7 @@ impl std::fmt::Display for ConfigError {
             ConfigError::InvalidSeed => "seed must be exactly 32 bytes",
             ConfigError::InvalidParentSecret => "parent secret must be exactly 32 bytes",
             ConfigError::InvalidProjectHost => "project host must be a lower-case DNS name",
+            ConfigError::InvalidHub => "a baby hub needs one or two distinct baby pairings",
         })
     }
 }

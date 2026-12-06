@@ -17,6 +17,7 @@ impl Session {
                     rms,
                     t: self.now.as_millis() as f64,
                     probe: false,
+                    event: None,
                 };
                 self.send_app(&alert, out);
             }

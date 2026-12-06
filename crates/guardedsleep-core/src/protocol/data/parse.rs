@@ -3,7 +3,7 @@
 
 use serde_json::{Map, Value};
 
-use super::DataMessage;
+use super::{DataMessage, NoiseEventRef};
 use crate::invite::InviteMailbox;
 use crate::protocol::device_name::clean_device_name;
 use crate::protocol::device_status::DeviceStatus;
@@ -76,6 +76,7 @@ fn parse_monitoring(o: &Map<String, Value>) -> Option<DataMessage> {
             rms: o.get("rms")?.as_f64()?.clamp(0.0, 1.0),
             t: o.get("t")?.as_f64()?,
             probe: o.get("probe") == Some(&Value::Bool(true)),
+            event: o.get("event").and_then(parse_event_ref),
         }),
         "probe_test" => Some(DataMessage::ProbeTest {
             t: o.get("t")?.as_f64()?,
@@ -84,6 +85,15 @@ fn parse_monitoring(o: &Map<String, Value>) -> Option<DataMessage> {
         "open_settings" => Some(DataMessage::OpenSettings),
         _ => None,
     }
+}
+
+/// An `event` field that is not exactly two small integers reads as absent.
+fn parse_event_ref(v: &Value) -> Option<NoiseEventRef> {
+    let field = |name: &str| u32::try_from(v.get(name)?.as_u64()?).ok();
+    Some(NoiseEventRef {
+        nonce: field("nonce")?,
+        seq: field("seq")?,
+    })
 }
 
 fn parse_heartbeat(o: &Map<String, Value>) -> Option<DataMessage> {
