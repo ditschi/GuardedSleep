@@ -828,6 +828,7 @@
         "chipSwitch": "{setting}(으)로 전환",
         "chipTitle": "알림 설정 변경",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "닫기",
         "presetCustom": "사용자 지정",
         "customVibration": "진동",
         "customSound": "소리",

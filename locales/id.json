@@ -828,6 +828,7 @@
         "chipSwitch": "Beralih ke {setting}",
         "chipTitle": "Ubah pengaturan peringatan",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Sembunyikan",
         "presetCustom": "Khusus",
         "customVibration": "Getar",
         "customSound": "Suara",

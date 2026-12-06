@@ -828,6 +828,7 @@
         "chipSwitch": "切换到{setting}",
         "chipTitle": "更改提醒设置",
         "chipA11y": "{state}。{change}",
+        "chipDismiss": "关闭",
         "presetCustom": "自定义",
         "customVibration": "振动",
         "customSound": "声音",

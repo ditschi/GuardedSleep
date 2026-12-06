@@ -828,6 +828,7 @@
         "chipSwitch": "Mudar para {setting}",
         "chipTitle": "Alterar a definição dos alertas",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Ocultar",
         "presetCustom": "Personalizado",
         "customVibration": "Vibração",
         "customSound": "Som",

@@ -615,8 +615,7 @@ class LinkController(
     override fun switchSessionAlertSetting(setting: AlertSettingUi) =
         parentIntents.sendAlertSetting(setting)
 
-    // Red stub (`risky-chip-warn-dismiss` 1.1): the dismiss is not kept yet.
-    override fun dismissRiskyChip() = Unit
+    override fun dismissRiskyChip() = parentModel.dismissRiskyChip()
 
     private fun startRun(spec: RunSpec) {
         val role = spec.role

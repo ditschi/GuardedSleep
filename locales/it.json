@@ -828,6 +828,7 @@
         "chipSwitch": "Passa a {setting}",
         "chipTitle": "Cambia l'impostazione degli avvisi",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Nascondi",
         "presetCustom": "Personalizzato",
         "customVibration": "Vibrazione",
         "customSound": "Suono",

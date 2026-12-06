@@ -828,6 +828,7 @@
         "chipSwitch": "Skift til {setting}",
         "chipTitle": "Ændr alarmindstilling",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Skjul",
         "presetCustom": "Tilpasset",
         "customVibration": "Vibration",
         "customSound": "Lyd",

@@ -146,6 +146,7 @@ class ParentModel(
     private var peerStatusAt = ElapsedMs.ZERO
 
     private var alertSetting: AlertSettingUi? = null
+    private var riskyChipDismissed = false
     private var security = false
     private var hints: Set<LinkHint> = emptySet()
     private var readiness: List<ReadinessIssue> = emptyList()
@@ -233,6 +234,7 @@ class ParentModel(
         talk.reset()
         silenceRequest.reset()
         alertSetting = null
+        riskyChipDismissed = false
         security = false
         hints = emptySet()
         lastSnapshot = null
@@ -252,6 +254,15 @@ class ParentModel(
     @Synchronized
     fun setAlertSetting(setting: AlertSettingUi) {
         alertSetting = setting
+        // Every switch shows the chip again when the new setting is risky.
+        riskyChipDismissed = false
+        publish(ElapsedMs(clock.elapsedMs()))
+    }
+
+    /** The parent hides the risky chip for this run; memory only, cleared by the next start. */
+    @Synchronized
+    fun dismissRiskyChip() {
+        riskyChipDismissed = true
         publish(ElapsedMs(clock.elapsedMs()))
     }
 
@@ -720,6 +731,7 @@ class ParentModel(
                 roomActiveSinceWallMs = roomActiveSinceWall,
                 noiseAlertActive = eventActive,
                 alertSetting = alertSetting,
+                riskyChipDismissed = riskyChipDismissed,
                 listen = listen,
                 monitoringSinceElapsedMs = monitoringSince?.value,
                 pause = pause,

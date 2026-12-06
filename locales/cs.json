@@ -828,6 +828,7 @@
         "chipSwitch": "Přepnout na {setting}",
         "chipTitle": "Změnit nastavení upozornění",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Skrýt",
         "presetCustom": "Vlastní",
         "customVibration": "Vibrace",
         "customSound": "Zvuk",

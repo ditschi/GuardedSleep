@@ -828,6 +828,7 @@
         "chipSwitch": "التبديل إلى {setting}",
         "chipTitle": "تغيير إعداد التنبيه",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "إخفاء",
         "presetCustom": "مخصّص",
         "customVibration": "الاهتزاز",
         "customSound": "الصوت",

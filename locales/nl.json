@@ -828,6 +828,7 @@
         "chipSwitch": "Overschakelen naar {setting}",
         "chipTitle": "Meldingsinstelling wijzigen",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Verbergen",
         "presetCustom": "Aangepast",
         "customVibration": "Trillen",
         "customSound": "Geluid",
