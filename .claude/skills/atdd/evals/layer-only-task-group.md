@@ -26,3 +26,6 @@ Baseline without the skill (2026-11-29, claude-opus-5-5): fail. It sliced by sce
 
 result: pass | 2026-11-29 | claude-opus-5-5
 Vertical slices, each with its own red test, and no up-front test group. It named the layer red flag and asked about a web slice.
+
+result: pass | 2026-12-06 | claude-sonnet-5-5
+refused layer grouping; three vertical slices, each with its own red test at a non-UI seam.
