@@ -367,7 +367,13 @@
         "run": "Spustit zkoušku",
         "running": "Zkouška běží…",
         "question": "Slyšeli a cítili jste ji?",
-        "localOnly": "Vyzkoušeno jen toto zařízení: zařízení dítěte není připojeno."
+        "localOnly": "Vyzkoušeno jen toto zařízení: zařízení dítěte není připojeno.",
+        "volumeQuiet": "V této místnosti by alarm začal potichu.",
+        "volumeNormal": "V této místnosti by alarm začal s běžnou hlasitostí.",
+        "volumeLoud": "V této místnosti by alarm začal nahlas.",
+        "volumeVeryLoud": "V této místnosti by alarm začal velmi nahlas.",
+        "volumeNotWorking": "Mikrofon nefunguje, proto se počáteční hlasitost nepodařilo přizpůsobit místnosti.",
+        "volumeFixed": "Počáteční hlasitost je pevná a nepřizpůsobuje se místnosti."
       },
       "readiness": {
         "title": "Dorazí k vám výstrahy?",

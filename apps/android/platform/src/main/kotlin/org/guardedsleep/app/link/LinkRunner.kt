@@ -1,5 +1,6 @@
 package org.guardedsleep.app.link
 
+import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
@@ -88,6 +89,8 @@ class LinkRunner(
     /** Parent: the room measurer for the start volume; null where none exists. */
     private val ambient: AmbientMeasurer? = null,
     private val flight: AlertFlight = AlertFlight(),
+    /** Where the measurement runs (about a second); tests run it inline. */
+    private val ambientExecutor: (() -> Executor)? = null,
 ) {
     private lateinit var link: CoreLink
     private var media: MediaEngine? = null
@@ -193,6 +196,15 @@ class LinkRunner(
 
     /** Immediate teardown without telling the peer (process shutdown paths). */
     fun abort() = post { teardown() }
+
+    /**
+     * The local user's test alert: the gate lets the measurer open for the test event that comes
+     * back, and only for it (`parent-alerts` "Local user only for the test alert measurement").
+     */
+    fun requestLocalTest() {
+        flight.expectLocalTest()
+        input(LinkInput.RequestProbe)
+    }
 
     fun input(input: LinkInput) = post {
         if (closing) return@post
@@ -637,38 +649,43 @@ class LinkRunner(
      */
     private fun measureAmbient(windowMs: Long) {
         val m = ambient ?: return
-        val worker =
-            ambientWorker
-                ?: Executors.newSingleThreadExecutor { r ->
-                        Thread(r, "gs-ambient").apply { isDaemon = true }
+        // After this batch: the alert event of the same step must have opened the flight first.
+        post {
+            val worker = ambientWorker ?: newAmbientWorker().also { ambientWorker = it }
+            try {
+                worker.execute {
+                    val result = runCatching {
+                        m.measure(windowMs)
                     }
-                    .also { ambientWorker = it }
-        try {
-            worker.execute {
-                val result = runCatching {
-                    m.measure(windowMs)
-                }.getOrDefault(AmbientResult.Unavailable)
-                post {
-                    when (result) {
-                        is AmbientResult.Frames ->
-                            dispatch(LinkInput.AmbientFrames(result.values.toList()))
-                        AmbientResult.Unavailable -> dispatch(LinkInput.AmbientUnavailable)
-                        AmbientResult.Dropped,
-                        AmbientResult.Refused -> Unit
+                        .getOrDefault(AmbientResult.Unavailable)
+                    post {
+                        when (result) {
+                            is AmbientResult.Frames ->
+                                dispatch(LinkInput.AmbientFrames(result.values.toList()))
+                            AmbientResult.Unavailable -> dispatch(LinkInput.AmbientUnavailable)
+                            AmbientResult.Dropped,
+                            AmbientResult.Refused -> Unit
+                        }
                     }
                 }
+            } catch (_: RejectedExecutionException) {
+                // Torn down meanwhile.
             }
-        } catch (_: RejectedExecutionException) {
-            // Torn down meanwhile.
         }
     }
 
-    private var ambientWorker: ExecutorService? = null
+    private var ambientWorker: Executor? = null
+
+    private fun newAmbientWorker(): Executor =
+        ambientExecutor?.invoke()
+            ?: Executors.newSingleThreadExecutor { r ->
+                Thread(r, "gs-ambient").apply { isDaemon = true }
+            }
 
     private fun teardown() {
         if (tornDown) return
         tornDown = true
-        ambientWorker?.shutdownNow()
+        (ambientWorker as? ExecutorService)?.shutdownNow()
         tasks.forEach { it.cancel(false) }
         tasks.clear()
         mailboxes.values.forEach { it.transport.close() }

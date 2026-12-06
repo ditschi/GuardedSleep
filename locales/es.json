@@ -367,7 +367,13 @@
         "run": "Iniciar prueba",
         "running": "Realizando la prueba…",
         "question": "¿Lo oyó y lo sintió?",
-        "localOnly": "Solo se probó este dispositivo — el dispositivo del bebé no está conectado."
+        "localOnly": "Solo se probó este dispositivo — el dispositivo del bebé no está conectado.",
+        "volumeQuiet": "En esta habitación una alerta empezaría en voz baja.",
+        "volumeNormal": "En esta habitación una alerta empezaría con un volumen normal.",
+        "volumeLoud": "En esta habitación una alerta empezaría fuerte.",
+        "volumeVeryLoud": "En esta habitación una alerta empezaría muy fuerte.",
+        "volumeNotWorking": "El micrófono no funciona, así que el volumen inicial no se pudo ajustar a la habitación.",
+        "volumeFixed": "El volumen inicial es fijo; no se ajusta a la habitación."
       },
       "readiness": {
         "title": "¿Le llegarán las alertas?",

@@ -367,7 +367,13 @@
         "run": "Avvia la prova",
         "running": "Prova in corso…",
         "question": "Hai sentito e percepito l'avviso?",
-        "localOnly": "Provato solo questo dispositivo: il dispositivo del bambino non è connesso."
+        "localOnly": "Provato solo questo dispositivo: il dispositivo del bambino non è connesso.",
+        "volumeQuiet": "In questa stanza un avviso partirebbe piano.",
+        "volumeNormal": "In questa stanza un avviso partirebbe a volume normale.",
+        "volumeLoud": "In questa stanza un avviso partirebbe forte.",
+        "volumeVeryLoud": "In questa stanza un avviso partirebbe molto forte.",
+        "volumeNotWorking": "Il microfono non funziona, quindi il volume iniziale non ha potuto essere adattato alla stanza.",
+        "volumeFixed": "Il volume iniziale è fisso e non viene adattato alla stanza."
       },
       "readiness": {
         "title": "Gli avvisi ti raggiungono?",

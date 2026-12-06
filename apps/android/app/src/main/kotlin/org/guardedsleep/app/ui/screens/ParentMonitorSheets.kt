@@ -9,6 +9,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,7 @@ import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.SilenceRequest
 import org.guardedsleep.app.ui.model.SilenceStatus
+import org.guardedsleep.app.ui.model.StartVolumeUi
 import org.guardedsleep.app.ui.theme.LocalAppColors
 
 /** The sheet or dialog [MonitorUi.sheet] asks for, drawn inside the box under the bars. */
@@ -284,6 +286,9 @@ private fun ProbeSheet(frame: MonitorFrame, controller: AppController, ui: Monit
             stage = ProbeStage.QUESTION
         }
     }
+    // The measured band lives only while the sheet does; the contract model is cleared on leaving
+    // (a rotation too), and nothing here is saved.
+    DisposableEffect(Unit) { onDispose { controller.closeTestSheet() } }
     SheetOverlay(
         "sheet_probe",
         stringResource(R.string.native_ui_probe_title),
@@ -299,8 +304,23 @@ private fun ProbeSheet(frame: MonitorFrame, controller: AppController, ui: Monit
                 Body(stringResource(R.string.native_ui_probe_running), tag = "sheet_probe_running")
             ProbeStage.QUESTION -> ProbeQuestion(controller, ui)
         }
+        if (stage != ProbeStage.INTRO) {
+            frame.p.testStartVolume?.let {
+                Body(stringResource(startVolumeText(it)), tag = "sheet_probe_start_volume")
+            }
+        }
     }
 }
+
+private fun startVolumeText(volume: StartVolumeUi): Int =
+    when (volume) {
+        StartVolumeUi.FIXED -> R.string.native_ui_probe_volume_fixed
+        StartVolumeUi.NOT_WORKING -> R.string.native_ui_probe_volume_not_working
+        StartVolumeUi.QUIET -> R.string.native_ui_probe_volume_quiet
+        StartVolumeUi.NORMAL -> R.string.native_ui_probe_volume_normal
+        StartVolumeUi.LOUD -> R.string.native_ui_probe_volume_loud
+        StartVolumeUi.VERY_LOUD -> R.string.native_ui_probe_volume_very_loud
+    }
 
 @Composable
 private fun ProbeIntro(frame: MonitorFrame, controller: AppController, onRun: () -> Unit) {

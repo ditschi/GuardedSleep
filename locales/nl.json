@@ -367,7 +367,13 @@
         "run": "Test uitvoeren",
         "running": "Test wordt uitgevoerd…",
         "question": "Heb je het gehoord en gevoeld?",
-        "localOnly": "Alleen dit apparaat is getest: het babyapparaat is niet verbonden."
+        "localOnly": "Alleen dit apparaat is getest: het babyapparaat is niet verbonden.",
+        "volumeQuiet": "In deze kamer zou een alarm zacht beginnen.",
+        "volumeNormal": "In deze kamer zou een alarm op normaal volume beginnen.",
+        "volumeLoud": "In deze kamer zou een alarm luid beginnen.",
+        "volumeVeryLoud": "In deze kamer zou een alarm heel luid beginnen.",
+        "volumeNotWorking": "De microfoon werkt niet, dus het beginvolume kon niet op de kamer worden afgestemd.",
+        "volumeFixed": "Het beginvolume is vast en wordt niet op de kamer afgestemd."
       },
       "readiness": {
         "title": "Komen meldingen bij je aan?",

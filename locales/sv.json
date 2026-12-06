@@ -367,7 +367,13 @@
         "run": "Kör test",
         "running": "Kör testet…",
         "question": "Hörde och kände du det?",
-        "localOnly": "Bara den här enheten testades: babyenheten är inte ansluten."
+        "localOnly": "Bara den här enheten testades: babyenheten är inte ansluten.",
+        "volumeQuiet": "I det här rummet skulle ett larm börja tyst.",
+        "volumeNormal": "I det här rummet skulle ett larm börja med normal volym.",
+        "volumeLoud": "I det här rummet skulle ett larm börja högt.",
+        "volumeVeryLoud": "I det här rummet skulle ett larm börja mycket högt.",
+        "volumeNotWorking": "Mikrofonen fungerar inte, så startvolymen kunde inte anpassas till rummet.",
+        "volumeFixed": "Startvolymen är fast och anpassas inte till rummet."
       },
       "readiness": {
         "title": "Når larmen fram till dig?",

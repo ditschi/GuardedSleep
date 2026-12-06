@@ -18,6 +18,9 @@ interface AmbientCapture : AutoCloseable {
 /** Opens a capture (`UNPROCESSED` first, then `MIC`); null when none can be opened. */
 fun interface AmbientCaptureFactory {
     fun open(): AmbientCapture?
+
+    /** Whether the microphone permission is held now; the core hears it as "allowed". */
+    fun permitted(): Boolean = true
 }
 
 /** What one request gave. [Dropped] and [Refused] mean the request was not even started. */

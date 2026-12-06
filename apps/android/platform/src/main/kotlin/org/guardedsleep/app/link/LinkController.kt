@@ -84,6 +84,7 @@ class LinkController(
     private val talkGate: TalkGate = TalkGate.Open,
     /** Parent: opens the microphone for the start-volume measurement; null measures nothing. */
     private val ambientCaptures: AmbientCaptureFactory? = null,
+    private val ambientExecutor: (() -> java.util.concurrent.Executor)? = null,
     /** Sees every input handed to a run's core; tests only. */
     private val inputTap: (LinkInput) -> Unit = {},
     private val chimePreview: TalkChimePreview = TalkChimePreview {},
@@ -387,6 +388,26 @@ class LinkController(
             r.runner.input(LinkInput.SetSpeakerRoute(speakerRoute))
     }
 
+    /**
+     * The setting "Adapt start volume to surroundings", off by default. Seam of the setting slice:
+     * memory only here; the stored setting, the disclosure and the permission flow come with it.
+     */
+    @Volatile private var adaptStartVolume = false
+
+    override fun setAdaptStartVolume(enabled: Boolean) {
+        adaptStartVolume = enabled
+        val r = synchronized(this) { run }
+        if (r != null && r.role == Role.PARENT) sendAdaptSetting(r.runner)
+    }
+
+    /** The setting and the permission as they are now; the core decides from them, not the UI. */
+    private fun sendAdaptSetting(runner: LinkRunner) {
+        runner.input(LinkInput.SetAdaptStartVolume(adaptStartVolume))
+        runner.input(LinkInput.SetMicrophoneAllowed(ambientCaptures?.permitted() == true))
+    }
+
+    override fun closeTestSheet() = parentModel.setTestStartVolume(null)
+
     /** Whether the alert output is the phone's own speaker; the measurer checks it too. */
     @Volatile private var speakerRoute = true
 
@@ -651,7 +672,7 @@ class LinkController(
                 monitoring,
                 pairings,
             )
-        val flight = AlertFlight()
+        val flight = AlertFlight { clock.elapsedMs() }
         val ice = buildIceConfig(pending.turn, turnSettings.credentials, DebugOptions.relayOnly)
         val runner =
             LinkRunner(
@@ -670,6 +691,7 @@ class LinkController(
                         ?.takeIf { role == Role.PARENT }
                         ?.let { AmbientMeasurer(it, { speakerRoute }, flight::inFlightNow) },
                 flight = flight,
+                ambientExecutor = ambientExecutor,
             )
         r.runner = runner
         synchronized(this) { run = r }
@@ -689,6 +711,7 @@ class LinkController(
             parentIntents.sendAlertSetting(s.defaultAlertSetting, runner)
             parentIntents.startSoftAlert(runner, s)
             runner.input(LinkInput.SetSpeakerRoute(speakerRoute))
+            sendAdaptSetting(runner)
             refreshReadiness()
         } else {
             settingsSync.sendTalkBack(runner, s)

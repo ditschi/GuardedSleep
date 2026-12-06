@@ -379,7 +379,13 @@
         "run": "Run test",
         "running": "Running the test…",
         "question": "Did you hear and feel it?",
-        "localOnly": "Tested this device only — the baby device is not connected."
+        "localOnly": "Tested this device only — the baby device is not connected.",
+        "volumeQuiet": "In this room an alert would start quietly.",
+        "volumeNormal": "In this room an alert would start at a normal volume.",
+        "volumeLoud": "In this room an alert would start loud.",
+        "volumeVeryLoud": "In this room an alert would start very loud.",
+        "volumeNotWorking": "The microphone is not working, so the start volume could not be fitted to the room.",
+        "volumeFixed": "The start volume is fixed; it is not fitted to the room."
       },
       "readiness": {
         "title": "Can alerts reach you?",

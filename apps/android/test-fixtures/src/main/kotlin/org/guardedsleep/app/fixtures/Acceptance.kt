@@ -8,6 +8,7 @@ import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.StartVolumeUi
 import org.guardedsleep.app.ui.model.TalkUi
 
 /**
@@ -52,6 +53,18 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
     fun acknowledgesAlarm() = me.acknowledgeAlarm()
 
     fun listens() = me.setListen(ListenMode.ON)
+
+    /** The device's surroundings are at [rms] (0.0 to 1.0) whenever the app measures them. */
+    fun measuresAmbientLevel(rms: Double) = driver.ambientLevel(role, rms)
+
+    /** The setting "start the alert to fit the room" is switched on or off. */
+    fun adaptsStartVolume(on: Boolean = true) = me.setAdaptStartVolume(on)
+
+    /** The parent runs the test alert from its own sheet. */
+    fun runsTestAlert() = me.requestTestAlert()
+
+    /** The test alert sheet is closed (or left by rotation, which keeps nothing either). */
+    fun closesTestSheet() = me.closeTestSheet()
 
     fun talks() = driver.talk(role, pressed = true)
 
@@ -152,6 +165,14 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
             "$role sees talk ${me.parent.value.talk}, not $state"
         }
 
+    fun seesStartVolume(volume: StartVolumeUi) =
+        check(me.parent.value.testStartVolume == volume) {
+            "$role shows ${me.parent.value.testStartVolume}, not $volume"
+        }
+
+    fun seesNoStartVolume() =
+        check(me.parent.value.testStartVolume == null) { "$role still shows a start volume" }
+
     fun seesPeerStopped() = sees(LinkPhase.PEER_STOPPED)
 
     fun seesNetworkAvailableSignals(times: Int) =
@@ -226,6 +247,8 @@ interface AcceptanceDriver {
 
     fun talk(role: Role, pressed: Boolean): Unit = unsupported("talks")
 
+    fun ambientLevel(role: Role, rms: Double): Unit = unsupported("measuresAmbientLevel")
+
     fun kill(role: Role): Unit = unsupported("isKilled")
 
     fun restart(role: Role): Unit = unsupported("restarts")
@@ -265,6 +288,8 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     override fun noise(rms: Double?) =
         if (rms == null) phones.stopNoise() else phones.injectNoise(rms)
+
+    override fun ambientLevel(role: Role, rms: Double) = phones.setAmbientLevel(rms)
 
     override fun networkDown(role: Role) = phones.dropDeviceNetwork(role)
 

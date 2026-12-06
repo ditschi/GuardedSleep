@@ -23,28 +23,33 @@ An action the driver does not support fails as "unsupported action: <name>" and 
 | restart       | `restarts`             | The app starts again over its saved files.                                                |
 | time passes   | `passes`               | Time moves on for both devices.                                                           |
 | ambient level | `measuresAmbientLevel` | The parent device answers a measurement of its surroundings with this level (0.0 to 1.0). |
+| adapt setting | `adaptsStartVolume`    | The setting "start the alert to fit the room" is switched on (default) or off.            |
+| test alert    | `runsTestAlert`        | The parent runs the test alert from its own sheet.                                        |
+| close sheet   | `closesTestSheet`      | The test alert sheet is closed; the start volume it showed is gone.                       |
 | end of test   | `close`                | The devices stop monitoring and the harness is released.                                  |
 
 ## Observations
 
-| Term               | DSL                           | Meaning                                                                            |
-| ------------------ | ----------------------------- | ---------------------------------------------------------------------------------- |
-| link phase         | `sees`                        | The device shows the given link phase (connecting, reconnecting, connected, ...).  |
-| link phase, later  | `eventuallySees`              | The device shows the given phase within a time limit.                              |
-| link level         | `seesLevel`                   | The device shows the given escalation level (0 to 3).                              |
-| link-lost alarm    | `hasLinkLostAlarm`            | The parent raised the link-lost alarm.                                             |
-| no alarm           | `hasNoAlarm`                  | The parent raised no link-lost alarm.                                              |
-| link restored      | `seesLinkRestored`            | The parent shows that the link is back and how long it was down.                   |
-| network signals    | `seesNetworkAvailableSignals` | The device's platform reported a restored network this many times.                 |
-| new attempt        | `startsNewAttemptWithin`      | A new attempt starts within a duration of the network coming back.                 |
-| one connection     | `hasOneConnectionPerAttempt`  | No attempt of the device is left open next to the live one.                        |
-| noise alert        | `seesNoiseAlert`              | The parent shows a noise alert.                                                    |
-| no noise alert     | `hasNoNoiseAlert`             | The parent raised no noise alert: no notification, sound or vibration.             |
-| full noise alerts  | `hasRaisedFullNoiseAlerts`    | The parent raised this many full alerts (full-screen, audio, repeating vibration). |
-| room activity      | `seesRoomActivity`            | The parent shows that the baby room is active ("Activity in the room since ...").  |
-| no room activity   | `seesNoRoomActivity`          | The device shows no room activity (the baby never does).                           |
-| pairing verified   | `seesPairingVerified`         | The device has a verified link to its paired peer.                                 |
-| failure or warning | `seesWarning`                 | The device shows a terminal failure or a security warning.                         |
-| talk state         | `seesTalk`                    | The parent's talk button is in the given state.                                    |
-| peer stopped       | `seesPeerStopped`             | The device shows that the peer stopped on purpose, not that the link was lost.     |
-| start step         | `seesStartStep`               | The audio of the alert starts at this volume step (0 is the minimum).              |
+| Term               | DSL                           | Meaning                                                                                            |
+| ------------------ | ----------------------------- | -------------------------------------------------------------------------------------------------- |
+| link phase         | `sees`                        | The device shows the given link phase (connecting, reconnecting, connected, ...).                  |
+| link phase, later  | `eventuallySees`              | The device shows the given phase within a time limit.                                              |
+| link level         | `seesLevel`                   | The device shows the given escalation level (0 to 3).                                              |
+| link-lost alarm    | `hasLinkLostAlarm`            | The parent raised the link-lost alarm.                                                             |
+| no alarm           | `hasNoAlarm`                  | The parent raised no link-lost alarm.                                                              |
+| link restored      | `seesLinkRestored`            | The parent shows that the link is back and how long it was down.                                   |
+| network signals    | `seesNetworkAvailableSignals` | The device's platform reported a restored network this many times.                                 |
+| new attempt        | `startsNewAttemptWithin`      | A new attempt starts within a duration of the network coming back.                                 |
+| one connection     | `hasOneConnectionPerAttempt`  | No attempt of the device is left open next to the live one.                                        |
+| noise alert        | `seesNoiseAlert`              | The parent shows a noise alert.                                                                    |
+| no noise alert     | `hasNoNoiseAlert`             | The parent raised no noise alert: no notification, sound or vibration.                             |
+| full noise alerts  | `hasRaisedFullNoiseAlerts`    | The parent raised this many full alerts (full-screen, audio, repeating vibration).                 |
+| room activity      | `seesRoomActivity`            | The parent shows that the baby room is active ("Activity in the room since ...").                  |
+| no room activity   | `seesNoRoomActivity`          | The device shows no room activity (the baby never does).                                           |
+| pairing verified   | `seesPairingVerified`         | The device has a verified link to its paired peer.                                                 |
+| failure or warning | `seesWarning`                 | The device shows a terminal failure or a security warning.                                         |
+| talk state         | `seesTalk`                    | The parent's talk button is in the given state.                                                    |
+| peer stopped       | `seesPeerStopped`             | The device shows that the peer stopped on purpose, not that the link was lost.                     |
+| start volume       | `seesStartVolume`             | The test alert sheet names this start volume (quiet, normal, loud, very loud, not working, fixed). |
+| no start volume    | `seesNoStartVolume`           | The test alert sheet shows no start volume.                                                        |
+| start step         | `seesStartStep`               | The audio of the alert starts at this volume step (0 is the minimum).                              |

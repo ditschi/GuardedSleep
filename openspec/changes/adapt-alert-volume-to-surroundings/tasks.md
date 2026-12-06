@@ -59,9 +59,9 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 
 ## 9. Slice: Test alert names the start volume (Android: Test shows the start volume, Test shows capture not working, Test with the setting off, Band cleared with the sheet)
 
-- [ ] 9.1 Red: acceptance DSL test: with the setting on and an ambient level of 0.08 the test sheet says "loud"; with all frames 1e-7 it says the microphone is not working, not "quiet"; with the setting off it says the start volume is fixed; closing or rotating the sheet leaves the band in no saved state (not in `rememberSaveable`). Markers `test-shows-the-start-volume`, `test-shows-capture-not-working-failure`, `test-with-the-setting-off`, `band-cleared-with-the-sheet`. The 60 s limiter for a test alert is not built in the core slice (a test event gets no request there); it is left for this slice.
-- [ ] 9.2 Green: core band name output (and a "not working" result) for the test alert, contract model field cleared when the sheet closes, sheet line, catalogue keys.
-- [ ] 9.3 Commit with the test green
+- [x] 9.1 Red: acceptance DSL test: with the setting on and an ambient level of 0.08 the test sheet says "loud"; with all frames 1e-7 it says the microphone is not working, not "quiet"; with the setting off it says the start volume is fixed; closing or rotating the sheet leaves the band in no saved state (not in `rememberSaveable`). Markers `test-shows-the-start-volume`, `test-shows-capture-not-working-failure`, `test-with-the-setting-off`, `band-cleared-with-the-sheet`. The 60 s limiter for a test alert is not built in the core slice (a test event gets no request there); it is left for this slice.
+- [x] 9.2 Green: core band name output (and a "not working" result) for the test alert, contract model field cleared when the sheet closes, sheet line, catalogue keys.
+- [x] 9.3 Commit with the test green
 
 ## 10. Slice: The web parent (Web parent measures, Web keeps nothing, Web permission refused, Permission asked at the switch, Refusal is final, Grant is disclosed)
 

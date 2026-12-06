@@ -367,7 +367,13 @@
         "run": "Executar teste",
         "running": "Executando o teste…",
         "question": "Você ouviu e sentiu o alerta?",
-        "localOnly": "Só este dispositivo foi testado: o dispositivo do bebê não está conectado."
+        "localOnly": "Só este dispositivo foi testado: o dispositivo do bebê não está conectado.",
+        "volumeQuiet": "Neste quarto um alerta começaria baixo.",
+        "volumeNormal": "Neste quarto um alerta começaria com volume normal.",
+        "volumeLoud": "Neste quarto um alerta começaria alto.",
+        "volumeVeryLoud": "Neste quarto um alerta começaria muito alto.",
+        "volumeNotWorking": "O microfone não está a funcionar, por isso o volume inicial não pôde ser ajustado ao quarto.",
+        "volumeFixed": "O volume inicial é fixo e não é ajustado ao quarto."
       },
       "readiness": {
         "title": "Os alertas chegam até você?",

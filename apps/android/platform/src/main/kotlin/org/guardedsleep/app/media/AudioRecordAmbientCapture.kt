@@ -27,13 +27,18 @@ class AudioRecordAmbientCapture private constructor(private val rec: AudioRecord
     }
 
     companion object {
-        fun factory(context: Context) = AmbientCaptureFactory {
-            val granted =
-                ContextCompat.checkSelfPermission(context, "android.permission.RECORD_AUDIO") ==
-                    PackageManager.PERMISSION_GRANTED
-            if (!granted) null
-            else open(MediaRecorder.AudioSource.UNPROCESSED) ?: open(MediaRecorder.AudioSource.MIC)
-        }
+        fun factory(context: Context) =
+            object : AmbientCaptureFactory {
+                override fun permitted() =
+                    ContextCompat.checkSelfPermission(context, "android.permission.RECORD_AUDIO") ==
+                        PackageManager.PERMISSION_GRANTED
+
+                override fun open() =
+                    if (!permitted()) null
+                    else
+                        open(MediaRecorder.AudioSource.UNPROCESSED)
+                            ?: open(MediaRecorder.AudioSource.MIC)
+            }
 
         @SuppressLint("MissingPermission") // Checked by the factory.
         private fun open(source: Int): AudioRecordAmbientCapture? {

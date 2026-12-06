@@ -10,6 +10,7 @@ import org.guardedsleep.app.fixtures.UnsupportedActionException
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.StartVolumeUi
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -128,6 +129,48 @@ class AcceptanceTest {
         world.parent.seesNetworkAvailableSignals(1)
         world.parent.startsNewAttemptWithin(1.seconds)
         world.parent.hasOneConnectionPerAttempt()
+    }
+
+    // spec: parent-alerts/test-shows-the-start-volume
+    @Test
+    fun theTestAlertNamesTheStartVolume() {
+        world.parent.adaptsStartVolume()
+        world.parent.measuresAmbientLevel(0.08)
+        world.parent.runsTestAlert()
+        world.passes(5.seconds)
+        world.parent.seesStartVolume(StartVolumeUi.LOUD)
+    }
+
+    // spec: parent-alerts/test-shows-capture-not-working-failure
+    @Test
+    fun aSilentCaptureIsNotCalledQuiet() {
+        world.parent.adaptsStartVolume()
+        world.parent.measuresAmbientLevel(1e-7)
+        world.parent.runsTestAlert()
+        world.passes(5.seconds)
+        world.parent.seesStartVolume(StartVolumeUi.NOT_WORKING)
+    }
+
+    // spec: parent-alerts/test-with-the-setting-off
+    @Test
+    fun withTheSettingOffTheTestSaysTheVolumeIsFixed() {
+        world.parent.adaptsStartVolume(on = false)
+        world.parent.measuresAmbientLevel(0.08)
+        world.parent.runsTestAlert()
+        world.passes(5.seconds)
+        world.parent.seesStartVolume(StartVolumeUi.FIXED)
+    }
+
+    // spec: parent-alerts/band-cleared-with-the-sheet
+    @Test
+    fun theBandIsGoneOnceTheSheetCloses() {
+        world.parent.adaptsStartVolume()
+        world.parent.measuresAmbientLevel(0.08)
+        world.parent.runsTestAlert()
+        world.passes(5.seconds)
+        world.parent.seesStartVolume(StartVolumeUi.LOUD)
+        world.parent.closesTestSheet()
+        world.parent.seesNoStartVolume()
     }
 
     // spec: dev-toolchain/new-dsl-action

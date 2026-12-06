@@ -367,7 +367,13 @@
         "run": "Jalankan uji",
         "running": "Menjalankan uji…",
         "question": "Apakah Anda mendengar dan merasakannya?",
-        "localOnly": "Hanya perangkat ini yang diuji — perangkat bayi tidak terhubung."
+        "localOnly": "Hanya perangkat ini yang diuji — perangkat bayi tidak terhubung.",
+        "volumeQuiet": "Di ruangan ini peringatan akan mulai dengan pelan.",
+        "volumeNormal": "Di ruangan ini peringatan akan mulai dengan volume normal.",
+        "volumeLoud": "Di ruangan ini peringatan akan mulai dengan keras.",
+        "volumeVeryLoud": "Di ruangan ini peringatan akan mulai dengan sangat keras.",
+        "volumeNotWorking": "Mikrofon tidak berfungsi, sehingga volume awal tidak dapat disesuaikan dengan ruangan.",
+        "volumeFixed": "Volume awal tetap dan tidak disesuaikan dengan ruangan."
       },
       "readiness": {
         "title": "Apakah peringatan bisa sampai ke Anda?",

@@ -367,7 +367,13 @@
         "run": "Kør test",
         "running": "Kører testen…",
         "question": "Hørte og mærkede du den?",
-        "localOnly": "Kun denne enhed blev testet: babyenheden er ikke forbundet."
+        "localOnly": "Kun denne enhed blev testet: babyenheden er ikke forbundet.",
+        "volumeQuiet": "I dette rum ville en alarm starte stille.",
+        "volumeNormal": "I dette rum ville en alarm starte med normal lydstyrke.",
+        "volumeLoud": "I dette rum ville en alarm starte højt.",
+        "volumeVeryLoud": "I dette rum ville en alarm starte meget højt.",
+        "volumeNotWorking": "Mikrofonen virker ikke, så startlydstyrken kunne ikke tilpasses rummet.",
+        "volumeFixed": "Startlydstyrken er fast og tilpasses ikke rummet."
       },
       "readiness": {
         "title": "Når alarmerne frem til dig?",

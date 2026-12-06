@@ -30,4 +30,13 @@ while IFS= read -r -d '' f; do
   fi
 done < <(find "$root/apps/android" -path '*/src/main/*' -name '*.kt' -print0)
 
+# The band of a test alert is memory only (spec "Band cleared with the sheet"): no saved state
+# may carry it, in any source file.
+while IFS= read -r -d '' f; do
+  if grep -E 'rememberSaveable|SavedStateHandle|putString|putInt|SharedPreferences|edit\(' "$f" |
+    grep -qE 'StartVolume|testStartVolume'; then
+    fail "${f#"$root"/}: the test start volume reaches saved state"
+  fi
+done < <(find "$root/apps/android" -path '*/src/main/*' -name '*.kt' -print0)
+
 exit "$status"

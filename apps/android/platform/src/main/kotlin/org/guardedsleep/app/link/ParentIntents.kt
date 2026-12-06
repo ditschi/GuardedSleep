@@ -39,7 +39,7 @@ internal class ParentIntents(
     fun requestTestAlert() {
         val r = currentRun()
         if (r != null && parentModel.state.value.link.phase == LinkPhase.CONNECTED) {
-            r.runner.input(LinkInput.RequestProbe)
+            r.runner.requestLocalTest()
         } else {
             // Tested this phone only: the chain runs locally with the baby phone not involved.
             alerts.noiseAlert(NoiseKind.NEW, probe = true)

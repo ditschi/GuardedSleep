@@ -367,7 +367,13 @@
         "run": "开始测试",
         "running": "正在测试…",
         "question": "您听到并感觉到了吗？",
-        "localOnly": "只测试了此设备，宝宝设备未连接。"
+        "localOnly": "只测试了此设备，宝宝设备未连接。",
+        "volumeQuiet": "在这个房间里，提醒会以较轻的音量开始。",
+        "volumeNormal": "在这个房间里，提醒会以正常音量开始。",
+        "volumeLoud": "在这个房间里，提醒会以较大的音量开始。",
+        "volumeVeryLoud": "在这个房间里，提醒会以很大的音量开始。",
+        "volumeNotWorking": "麦克风无法工作，因此无法根据房间调整起始音量。",
+        "volumeFixed": "起始音量是固定的，不会根据房间调整。"
       },
       "readiness": {
         "title": "提醒能送达您吗？",

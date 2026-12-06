@@ -367,7 +367,13 @@
         "run": "Test starten",
         "running": "Test läuft …",
         "question": "Haben Sie es gehört und gespürt?",
-        "localOnly": "Nur dieses Gerät getestet — das Babygerät ist nicht verbunden."
+        "localOnly": "Nur dieses Gerät getestet — das Babygerät ist nicht verbunden.",
+        "volumeQuiet": "In diesem Raum würde ein Alarm leise beginnen.",
+        "volumeNormal": "In diesem Raum würde ein Alarm in normaler Lautstärke beginnen.",
+        "volumeLoud": "In diesem Raum würde ein Alarm laut beginnen.",
+        "volumeVeryLoud": "In diesem Raum würde ein Alarm sehr laut beginnen.",
+        "volumeNotWorking": "Das Mikrofon funktioniert nicht, deshalb konnte die Startlautstärke nicht an den Raum angepasst werden.",
+        "volumeFixed": "Die Startlautstärke ist fest eingestellt und wird nicht an den Raum angepasst."
       },
       "readiness": {
         "title": "Erreichen Sie die Alarme?",

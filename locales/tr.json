@@ -367,7 +367,13 @@
         "run": "Testi başlat",
         "running": "Test çalışıyor…",
         "question": "Duydunuz ve hissettiniz mi?",
-        "localOnly": "Yalnızca bu cihaz test edildi — bebek cihazı bağlı değil."
+        "localOnly": "Yalnızca bu cihaz test edildi — bebek cihazı bağlı değil.",
+        "volumeQuiet": "Bu odada uyarı sessiz başlardı.",
+        "volumeNormal": "Bu odada uyarı normal ses düzeyinde başlardı.",
+        "volumeLoud": "Bu odada uyarı yüksek sesle başlardı.",
+        "volumeVeryLoud": "Bu odada uyarı çok yüksek sesle başlardı.",
+        "volumeNotWorking": "Mikrofon çalışmıyor, bu yüzden başlangıç ses düzeyi odaya göre ayarlanamadı.",
+        "volumeFixed": "Başlangıç ses düzeyi sabittir; odaya göre ayarlanmaz."
       },
       "readiness": {
         "title": "Uyarılar size ulaşır mı?",

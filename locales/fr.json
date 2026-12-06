@@ -367,7 +367,13 @@
         "run": "Lancer le test",
         "running": "Test en cours…",
         "question": "L'avez-vous entendu et senti ?",
-        "localOnly": "Seul cet appareil a été testé — l'appareil bébé n'est pas connecté."
+        "localOnly": "Seul cet appareil a été testé — l'appareil bébé n'est pas connecté.",
+        "volumeQuiet": "Dans cette pièce, une alerte commencerait doucement.",
+        "volumeNormal": "Dans cette pièce, une alerte commencerait à un volume normal.",
+        "volumeLoud": "Dans cette pièce, une alerte commencerait fort.",
+        "volumeVeryLoud": "Dans cette pièce, une alerte commencerait très fort.",
+        "volumeNotWorking": "Le microphone ne fonctionne pas, le volume de départ n'a donc pas pu être adapté à la pièce.",
+        "volumeFixed": "Le volume de départ est fixe ; il n'est pas adapté à la pièce."
       },
       "readiness": {
         "title": "Les alertes peuvent-elles vous atteindre ?",

@@ -14,6 +14,8 @@ import org.guardedsleep.app.link.MonitorHost
 import org.guardedsleep.app.link.NetworkWatcher
 import org.guardedsleep.app.link.OwnBattery
 import org.guardedsleep.app.link.ReadinessProvider
+import org.guardedsleep.app.media.AmbientCapture
+import org.guardedsleep.app.media.AmbientCaptureFactory
 import org.guardedsleep.app.pairing.DefaultPairingMarker
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
@@ -42,6 +44,40 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     private val parentMedia = CopyOnWriteArrayList<FakeMedia>()
     @Volatile private var noiseRms: Double? = null
     @Volatile private var babyPlugged = true
+
+    /** What the parent phone's microphone hears when the app measures its surroundings. */
+    @Volatile private var ambientRms = 0.01
+
+    /**
+     * A capture of a steady room: every frame has the level [ambientRms] (whole samples, plus one
+     * in every other frame so the frames are not constant).
+     */
+    private val ambientCaptures =
+        object : AmbientCaptureFactory {
+            override fun open() =
+                object : AmbientCapture {
+                    private val sample = (ambientRms * FULL_SCALE).toInt().toShort()
+
+                    override fun start() = true
+
+                    private var reads = 0
+
+                    override fun read(buf: ShortArray): Int {
+                        // One whole sample of difference between frames: a real room is never
+                        // exactly constant, and the core takes constant frames for a dead capture.
+                        val noisy = if (sample == 0.toShort()) sample else (sample + reads++ % 2)
+                        buf.fill(noisy.toShort())
+                        return buf.size
+                    }
+
+                    override fun close() = Unit
+                }
+        }
+
+    /** The parent's room is at [rms] (0.0 to 1.0) for the next measurement. */
+    fun setAmbientLevel(rms: Double) {
+        ambientRms = rms
+    }
 
     private inner class Phone(val role: Role, val dir: File, seed: Long) {
         val random = RecordingRandom(seed)
@@ -139,6 +175,9 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
                                 this@Phone.onAvailable = null
                             }
                         },
+                    ambientCaptures = ambientCaptures,
+                    // Inline, so the measurement answers inside the test's own step.
+                    ambientExecutor = { java.util.concurrent.Executor { it.run() } },
                     clock = scheduler,
                     newExecutor = { scheduler.executor() },
                     random = random,
@@ -341,6 +380,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
             TestPhones(dir, babyDevSound)
 
         private const val PSK_BYTES = 32
+        private const val FULL_SCALE = 32768.0
         private const val BABY_SEED = 0x6275_6279L
         private const val SEEDED_PSK = 0x7365_6564L
         private const val PARENT_SEED = 0x7061_7265L
