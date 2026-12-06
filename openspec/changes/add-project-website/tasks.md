@@ -10,9 +10,9 @@ Briefs for the `implementer` sub-agent. Layer rule for every slice: `apps/site` 
 
 ## 2. Slice: Site address, alpha notice, GitHub icon
 
-- [ ] 2.1 Red: `apps/e2e/tests/site-shell.spec.ts` with the markers `visitor-opens-the-project-address`, `visitor-lands-on-a-rendered-document` and `visitor-on-a-narrow-screen`. It covers: `/GuardedSleep/` is the English landing page; the alpha notice is at the top of the landing page, the docs hub and the FAQ; at 1440 and 390 px the last top-navigation item links to `https://github.com/ditschi/GuardedSleep`. Run it and confirm it fails only because the pages and elements are missing
-- [ ] 2.2 Green: build the shared shell. A custom Astro landing layout and a Starlight override for the header (the GitHub icon in the social slot, last item, with an accessible name) and for the top banner (the alpha notice) on every page; empty landing, docs hub and FAQ pages. Verify: 2.1 passes
-- [ ] 2.3 Commit with the test green
+- [x] 2.1 Red: `apps/e2e/tests/site-shell.spec.ts` with the markers `visitor-opens-the-project-address`, `visitor-lands-on-a-rendered-document` and `visitor-on-a-narrow-screen`. It covers: `/GuardedSleep/` is the English landing page; the alpha notice is at the top of the landing page, the docs hub and the FAQ; at 1440 and 390 px the last top-navigation item links to `https://github.com/ditschi/GuardedSleep`. Run it and confirm it fails only because the pages and elements are missing
+- [x] 2.2 Green: build the shared shell. A custom Astro landing layout and a Starlight override for the header (the GitHub icon in the social slot, last item, with an accessible name) and for the top banner (the alpha notice) on every page; empty landing, docs hub and FAQ pages. Verify: 2.1 passes
+- [x] 2.3 Commit with the test green
 
 ## 3. Slice: Try it today (download, F-Droid, two devices, one data file)
 
