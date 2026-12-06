@@ -1,0 +1,66 @@
+# Tasks
+
+Every slice: the implementer writes the red acceptance test with the `spec: alert-outputs/<slug>` (or `parent-alerts/<slug>`) markers and stops; the planner reads the failure output and confirms solid red; then green, `just test-affected`, commit. Layer rules: the core stays sans-IO (no clock, no I/O); `app` renders contract models only; every socket and HTTP client comes from the guarded factory.
+
+## 0. Preconditions
+
+- [ ] 0.1 `rework-noise-alerting` is applied (`NoiseAlertStarted`, `AlertVolumeStep`, `NoiseAlertEnded { reacted }`, `PauseStarted` in `crates/guardedsleep-core/src/link/event.rs`). Verify with `grep` on `origin/main`.
+- [ ] 0.2 `add-offline-lan` task 2.2 is applied (permissive network security config, guarded connection factory, Kotlin address check, lint against direct construction, release-APK assertion). Verify: the factory and its lint test exist on `origin/main`.
+- [ ] 0.3 Locate the level meter's 0–100 mapping; if it lives in the platform, slice 1 moves it into the core.
+
+## 1. Slice (core): Noise alert started payload, Volume step payload, Alert ended by Pause, Connection alarm stage payload, Baby battery low payload, Test event payload, Payload carries no identifying data
+
+- [ ] 1.1 Red (implementer brief): Rust unit tests and vectors in `crates/guardedsleep-core` for a pure mapping from link events to `OutputEvent` and `render_output_json(event, ts_ms) -> String`: the six payloads of the spec byte for byte, a closed field set per event type (schema test over every type), `LowBattery { pct: 10, critical: false }` → one `baby_battery_low`, no event for a tone repeat. A `gs-scenario` trace asserts that the output effect follows the alert effects of the same input. Markers: `noise-alert-started-payload`, `volume-step-payload`, `alert-ended-by-pause`, `connection-alarm-stage-payload`, `baby-battery-low-payload`, `test-event-payload`, `payload-carries-no-identifying-data-failure`. Stop after red.
+- [ ] 1.2 Green: the mapping (design D1; level through the meter mapping), `ffi` export of `OutputEvent` and the renderer, `just api-snapshot`. Verify: tests, `just api-check`, the sim canary.
+- [ ] 1.3 Commit.
+
+## 2. Slice (platform): Private address allowed in clear, Local host name allowed in clear, ULA broker allowed in clear, Tailscale address counts as local, Tailscale name counts as local, Internet destination over HTTPS after the warning, Internet destination in clear refused, Loopback refused
+
+- [ ] 2.1 Red (implementer brief): JVM table test in `apps/android/platform/src/test` for `AddressClass.of(InetAddress)` over the full D2 table (IPv4-mapped, NAT64, 6to4, Teredo, scope ids, `0.0.0.0`, broadcast, `169.254/16`) and for the save-time check of the `AlertOutput` policy with a fake resolver (URL parser rejects userinfo and backslashes; an unresolvable name is "not reachable"). Markers for the eight scenarios. The `LanOnly` policy of `add-offline-lan` must keep passing its own tests. Stop after red.
+- [ ] 2.2 Green: `AddressClass` shared by `LanOnly` and `AlertOutput`; the warning state "once per new host". Verify: tests, `add-offline-lan` tests unchanged.
+- [ ] 2.3 Commit.
+
+## 3. Slice (platform): Host name moves to a public address, Encrypted local host moves to the internet, Redirect is not followed
+
+- [ ] 3.1 Red (implementer brief): JVM tests with OkHttp `MockWebServer` and a fake resolver that answers differently on the second call: the custom `Dns` refuses the set, `NO_PROXY`, the stored host class needs a new warning, a 302 is a failure "rejected 302" and nothing reaches the redirect target. Extend the factory lint to `OkHttpClient.Builder`, `SSLSocketFactory.createSocket`, `URL.openConnection`, `HttpURLConnection` and `DatagramSocket`; add the config test that fails on `<certificates src="user">`. Markers for the three scenarios. Stop after red.
+- [ ] 3.2 Green: the `AlertOutput` policy (design D3), `HttpsOnly` as the factory default if `add-offline-lan` did not make it so. Verify: tests, the lint test.
+- [ ] 3.3 Commit.
+
+## 4. Slice (platform): Webhook times out during an alert, Long outage fills the queue, Destination edited while events are queued, Test event reports the result
+
+- [ ] 4.1 Red (implementer brief): Kotlin acceptance DSL over `TestPhones` with a fake clock and a fake sender: the alert channels start at t = 0 while the webhook hangs, tries at 0, 5, 15 s (±1 s), 200 events keep the 50 newest, an edit drops the queue, monitoring stop drops the queue, the test event reports each failure class of the enum. New DSL verbs get `openspec/glossary.md` entries. Markers for the four scenarios. Stop after red.
+- [ ] 4.2 Green: the queue (D6) and the webhook sender (D5) wired into `MonitorService`'s effect loop after the alert effects. Verify: tests.
+- [ ] 4.3 Commit.
+
+## 5. Slice (platform): Self-signed certificate trusted once, Pinned certificate changes, Host name does not match, Trusted fingerprint overrides the host name
+
+- [ ] 5.1 Red (implementer brief): JVM tests with `MockWebServer` over TLS (held certificates from `okhttp-tls`, test scope only, justify in the PR if not yet present) and a raw TLS socket for MQTT: the trust step closes after the handshake and the server sees no request; a pinned destination refuses a different, publicly valid certificate; a wrong host name without a pin fails for the webhook and for the MQTT socket; a pinned leaf with another host name passes; editing the port deletes the pin. Markers for the four scenarios. Stop after red.
+- [ ] 5.2 Green: the trust manager and verifier (D7). Verify: tests.
+- [ ] 5.3 Commit.
+
+## 6. Slice (platform): Topics and discovery, Parent device disappears, Output turned off clears the broker, Broker unreachable all night
+
+- [ ] 6.1 Red (implementer brief): JVM tests against a byte-level fake broker in `platform/src/test`: CONNECT with client id, credentials and last will; QoS 1 events with PUBACK by packet id; retained state, availability and discovery (JVM snapshot of the discovery documents, `unique_id` from the install id); empty retained messages on turning off and on a prefix change; a broken connection leaves the will to the broker; the bounded parser refuses an oversized remaining length; prefix validation. "Broker unreachable all night" runs in the `TestPhones` DSL with the broker down. Markers for the four scenarios. Stop after red.
+- [ ] 6.2 Green: the MQTT client (D4). Verify: tests; manual check against a local Mosquitto (`docker run eclipse-mosquitto`, plain and TLS), recorded in the PR.
+- [ ] 6.3 Commit.
+
+## 7. Slice (platform): Backup rules exclude the output settings, Failed send logs no secret
+
+- [ ] 7.1 Red (implementer brief): a JVM test that parses `backup_rules.xml` and `data_extraction_rules.xml` and asserts both exclude the outputs' sealed file and DataStore file; a test that a failed send (timeout and refused connection with an exception whose message holds the host) logs and shows only the enum text; extend the log canary input with a known password and webhook URL. Markers for the two scenarios. Stop after red.
+- [ ] 7.2 Green: storage (D8) with its own Keystore alias, the XML rules, the failure enum. Verify: tests, canary.
+- [ ] 7.3 Commit.
+
+## 8. Slice (app and platform): First failed alert event shows the time, Failed output appears in the readiness list
+
+- [ ] 8.1 Red (implementer brief): Kotlin DSL over `TestPhones`: the failed alert event shows "Last delivery failed at 03:14" in Settings › Smart home and the lowest-priority readiness hint, without notification, sound or vibration; a later delivery clears both. Markers `alert-outputs/first-failed-alert-event-shows-the-time`, `parent-alerts/failed-output-appears-in-the-readiness-list`. Stop after red.
+- [ ] 8.2 Green: contract models, the Smart home screen under Settings › Advanced (stable test ids `smart_home_mqtt_*`, `smart_home_webhook_*`, `smart_home_test_event`, `smart_home_trust_certificate`), copy in `locales/en.json` (warning text from the design's privacy section, help text: at least once, HTTPS plus trusted certificate for token URLs, CGNAT note, `.local` hint) and all locales via the usual translation step, none `critical`; `just gen`. Verify: tests, Roborazzi in the pinned image.
+- [ ] 8.3 Commit.
+
+## 9. Docs
+
+- [ ] 9.1 AGENTS.md §7.1 exception, §7.8 policies and the §9 row (texts in the design's privacy section); `docs/concept/vision.md` privacy section; `docs/backlog.md`: web client outputs, inbound commands and named cloud services as `IDEA`. Commit.
+
+## 10. Closing checks
+
+- [ ] 10.1 `just spec-check`, `just mutants` (core mapping: zero survivors), `just lint`, `just test`, `just build-android` with the release-APK assertion. Report any SKIPPED.
+- [ ] 10.2 `refactor-scout` in diff mode against `origin/main`; accepted findings to the implementer; re-run the checks.
