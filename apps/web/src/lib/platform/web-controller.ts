@@ -682,8 +682,9 @@ export class WebController implements AppController {
     if (driver) this.sendAlertSetting(driver);
   }
 
-  // Red stub (`risky-chip-warn-dismiss` 2.1): the dismiss is not kept yet.
-  dismissRiskyChip(): void {}
+  dismissRiskyChip(): void {
+    this.parentModel.dismissRiskyChip();
+  }
 
   acknowledgeAlarm(): void {
     this.run?.driver?.input({ type: "acknowledge_alarm" });

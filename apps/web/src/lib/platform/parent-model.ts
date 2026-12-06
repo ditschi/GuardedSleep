@@ -109,6 +109,8 @@ export class ParentModel {
 
   /** The setting this session runs, as the controller handed it to the core. */
   private alertSetting: AlertSettingUi | null = null;
+  /** The parent hid the risky chip; memory only, cleared at the next start and on any switch. */
+  private riskyChipDismissed = false;
   /** The pause the core runs, rendered from its events; null when none. */
   private pause: PauseUi | null = null;
   /** The wall-clock end of the open gentle-alert window; the core decides when one opens. */
@@ -239,6 +241,7 @@ export class ParentModel {
     this.pause = null;
     this.softUntilWall = null;
     this.alertSetting = null;
+    this.riskyChipDismissed = false;
     this.remoteLevel = 0;
     this.heartbeatRms = 0;
     this.roomActiveSinceWall = null;
@@ -474,6 +477,13 @@ export class ParentModel {
 
   setAlertSetting(setting: AlertSettingUi): void {
     this.alertSetting = setting;
+    // Every switch shows the chip again when the new setting is risky.
+    this.riskyChipDismissed = false;
+    this.publish(this.clock.elapsedMs());
+  }
+
+  dismissRiskyChip(): void {
+    this.riskyChipDismissed = true;
     this.publish(this.clock.elapsedMs());
   }
 
@@ -629,7 +639,7 @@ export class ParentModel {
       noiseAlertActive: this.eventActive,
       listen: this.listen.mode,
       alertSetting: this.alertSetting,
-      riskyChipDismissed: false, // red stub (`risky-chip-warn-dismiss` 2.1)
+      riskyChipDismissed: this.riskyChipDismissed,
       audioMuted: !this.audible(),
       pause: this.pause,
       softWindowUntilWallMs:

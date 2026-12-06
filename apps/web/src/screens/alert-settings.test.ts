@@ -109,12 +109,12 @@ describe("session switch on the monitor", () => {
   });
 
   // spec: parent-alerts/hint-on-the-monitor-one-tap-to-switch
-  it("offers the safe default instead of a fixed preset, on a neutral chip", async () => {
+  it("offers the safe default instead of a fixed preset, in warning colours", async () => {
     const c = await monitorOpen();
     c.settings.update((s) => ({ ...s, defaultAlertSetting: c.alertPreset("screen_and_sound") }));
     c.parent.update((p) => ({ ...p, alertSetting: c.alertPreset("vibrate_only") }));
     const chip = await screen.findByTestId("alert_risky_chip");
-    expect(chip).not.toHaveAttribute("data-level", "warn");
+    expect(chip).toHaveAttribute("data-level", "warn");
     const button = within(chip).getByTestId("alert_risky_switch_button");
     expect(button).toHaveTextContent("Screen and sound");
     await fireEvent.click(button);

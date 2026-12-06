@@ -338,7 +338,7 @@
 
     {#if $parent.alertSetting !== null}
       <AlertSettingChip running={$parent.alertSetting} />
-      {#if controller.alertSettingRisky($parent.alertSetting)}
+      {#if controller.alertSettingRisky($parent.alertSetting) && !$parent.riskyChipDismissed}
         <RiskyChip />
       {/if}
     {/if}
