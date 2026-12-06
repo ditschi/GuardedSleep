@@ -11,7 +11,9 @@ export type Notice =
   | { type: "charger_unplugged" }
   | { type: "security_warning" }
   /** `count` is null unless the baby's summary was complete. */
-  | { type: "missed_events"; count: number | null; downMs: number };
+  | { type: "missed_events"; count: number | null; downMs: number }
+  /** An alert ran and nobody reacted (`parent-alerts` "Missed alert"); not for a test alert. */
+  | { type: "missed_alert"; startedWallMs: number };
 
 /** What the alert layer needs to know about the link to drive levels 1 to 3. */
 export interface LinkSnapshot {
@@ -35,6 +37,8 @@ export interface AlertSink {
   linkLost(downMs: number): void;
   noiseAlert(kind: NoiseKind, probe: boolean, snoozed: boolean): void;
   noiseEnded(): void;
+  /** The core's `alert_channel_due(vibration)`: one haptic pattern, `navigator.vibrate` if any. */
+  vibrate(): void;
   /** "Stop sound": ends the sound of the current noise event. */
   stopNoiseSound(): void;
   notice(notice: Notice): void;

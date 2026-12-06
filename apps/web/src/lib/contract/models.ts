@@ -110,6 +110,37 @@ export type ListenMode = "off" | "on";
 
 export type SilenceRequest = "idle" | "pending" | "applied" | "failed";
 
+/**
+ * One channel of an alert setting (`rework-noise-alerting`, mirrors `ChannelPlanUi` and the core's
+ * `ChannelPlan`): whether it plays and after how long. The display is always on and has no plan.
+ */
+export interface ChannelPlanUi {
+  on: boolean;
+  delayMs: number;
+}
+
+/** The alert setting as the UI shows it and the platform hands it to the core. */
+export interface AlertSettingUi {
+  vibration: ChannelPlanUi;
+  sound: ChannelPlanUi;
+}
+
+/** The presets the picker offers, in order; the core defines their values. */
+export type AlertPresetUi =
+  "sound_and_vibration" | "vibrate_first" | "screen_and_sound" | "vibrate_only" | "screen_only";
+
+/**
+ * A running pause of noise alerts (mirrors `PauseUi`): it ends at `untilWallMs` or after `quietMs`
+ * of quiet; the Undo is offered until `undoUntilWallMs` (null: none).
+ */
+export interface PauseUi {
+  untilWallMs: number;
+  quietMs: number;
+  undoUntilWallMs: number | null;
+  /** Loud sound was heard during the pause; shown by the noise indicator. */
+  noiseSeen: boolean;
+}
+
 export interface MissedEventsUi {
   downMs: number;
   count: number | null;
@@ -138,6 +169,12 @@ export interface ParentMonitorState {
   noiseAlertActive: boolean;
   listen: ListenMode;
   snoozedUntilWallMs: number | null;
+  /** The alert setting of this run as last handed to the core; null before the run sends one. */
+  alertSetting: AlertSettingUi | null;
+  /** The one mute state of the baby's audio, exactly what the engine is told. */
+  audioMuted: boolean;
+  /** Noise alerts are paused (rendered from the core's pause events); null when not. */
+  pause: PauseUi | null;
   readiness: ReadinessIssue[];
   silenceRequest: SilenceRequest;
   missed: MissedEventsUi | null;
@@ -416,6 +453,10 @@ export interface SettingsState {
   alertOutput: AlertOutput;
   alertStyle: AlertStyle;
   discreetEscalation: DiscreetEscalation;
+  /** The default alert setting every start of monitoring uses; stays on this device. */
+  defaultAlertSetting: AlertSettingUi;
+  /** The risky settings whose warning was seen (once per setting). */
+  acknowledgedRiskyWarnings: AlertSettingUi[];
   alertGainPct: number;
   silenceWhileMonitoring: boolean;
   advancedEnabled: boolean;
@@ -557,6 +598,12 @@ export function defaultPeerStatus(): PeerStatusUi {
   };
 }
 
+/** The built-in default, "Sound and vibration" (both channels at once). */
+export const SOUND_AND_VIBRATION: AlertSettingUi = {
+  vibration: { on: true, delayMs: 0 },
+  sound: { on: true, delayMs: 0 },
+};
+
 export function defaultParentMonitor(): ParentMonitorState {
   return {
     link: defaultLinkUi(),
@@ -567,6 +614,9 @@ export function defaultParentMonitor(): ParentMonitorState {
     noiseAlertActive: false,
     listen: "off",
     snoozedUntilWallMs: null,
+    alertSetting: null,
+    audioMuted: true,
+    pause: null,
     readiness: [],
     silenceRequest: "idle",
     missed: null,
@@ -618,6 +668,8 @@ export function defaultSettings(): SettingsState {
     alertOutput: "default",
     alertStyle: "sound",
     discreetEscalation: "two_minutes",
+    defaultAlertSetting: SOUND_AND_VIBRATION,
+    acknowledgedRiskyWarnings: [],
     alertGainPct: 100,
     silenceWhileMonitoring: true,
     advancedEnabled: false,

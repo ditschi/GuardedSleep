@@ -9,6 +9,7 @@ const sink = (): AlertSink => ({
   linkLost: vi.fn(),
   noiseAlert: vi.fn(),
   noiseEnded: vi.fn(),
+  vibrate: vi.fn(),
   stopNoiseSound: vi.fn(),
   notice: vi.fn(),
   clear: vi.fn(),

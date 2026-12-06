@@ -10,10 +10,13 @@ import {
   makePairingState,
   snapTalkVolume,
   type AlarmTonePlayback,
+  type AlertPresetUi,
+  type AlertSettingUi,
   type AppController,
   type AppState,
   type BabyMonitorState,
   type BabyTalkFields,
+  type ChannelPlanUi,
   type DeviceBattery,
   type ListenMode,
   type PageGuardState,
@@ -210,6 +213,8 @@ export class WebController implements AppController {
         listenStopped: () => this.run?.driver?.input({ type: "set_listen", enabled: false }),
         testAlertArrived: (wallMs) => this.updateSettingsState({ lastTestWallMs: wallMs }),
         snoozeEnded: () => undefined,
+        alertEnded: () => undefined,
+        pauseChanged: () => undefined,
       },
       threshold: () => this.settingsState.threshold,
       onChange: (state) => {
@@ -588,6 +593,43 @@ export class WebController implements AppController {
   cancelSnooze(): void {
     this.parentModel.cancelSnooze();
     this.run?.driver?.input({ type: "end_pause" });
+  }
+
+  // rework-noise-alerting 6.2 (GREEN): the pause and the alert setting go through the core.
+  startPause(_minutes: number, _undoExtended: boolean): void {
+    throw new Error("not implemented: rework-noise-alerting 6.2");
+  }
+
+  changePause(_minutes: number): void {
+    throw new Error("not implemented: rework-noise-alerting 6.2");
+  }
+
+  undoPause(): void {
+    throw new Error("not implemented: rework-noise-alerting 6.2");
+  }
+
+  endPause(): void {
+    throw new Error("not implemented: rework-noise-alerting 6.2");
+  }
+
+  alertPreset(_preset: AlertPresetUi): AlertSettingUi {
+    throw new Error("not implemented: rework-noise-alerting 6.2");
+  }
+
+  alertDelaysMs(): number[] {
+    throw new Error("not implemented: rework-noise-alerting 6.2");
+  }
+
+  customAlertSetting(_vibration: ChannelPlanUi, _sound: ChannelPlanUi): AlertSettingUi | null {
+    throw new Error("not implemented: rework-noise-alerting 6.2");
+  }
+
+  alertSettingRisky(_setting: AlertSettingUi): boolean {
+    throw new Error("not implemented: rework-noise-alerting 6.2");
+  }
+
+  switchSessionAlertSetting(_setting: AlertSettingUi): void {
+    throw new Error("not implemented: rework-noise-alerting 6.2");
   }
 
   acknowledgeAlarm(): void {

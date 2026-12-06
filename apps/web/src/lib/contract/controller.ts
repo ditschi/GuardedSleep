@@ -1,5 +1,8 @@
 import type { Readable } from "svelte/store";
 import type {
+  AlertPresetUi,
+  AlertSettingUi,
+  ChannelPlanUi,
   AlarmTonePlayback,
   AppState,
   BabyMonitorState,
@@ -102,6 +105,23 @@ export interface AppController {
   requestTestAlert(): void;
   snooze(minutes: number): void;
   cancelSnooze(): void;
+  /** Pauses noise alerts; the core owns the end, the undo window and the breakthrough. */
+  startPause(minutes: number, undoExtended: boolean): void;
+  /** The banner picks a new duration, counted from now. */
+  changePause(minutes: number): void;
+  /** Undo a pause that started with no running event, within the core's undo window. */
+  undoPause(): void;
+  endPause(): void;
+  /** The core's setting for a preset (the UI never rebuilds presets). */
+  alertPreset(preset: AlertPresetUi): AlertSettingUi;
+  /** The delays a Custom channel offers besides Off, from the core; 0 is Now. */
+  alertDelaysMs(): number[];
+  /** The core's check of a Custom setting: the setting, or null while it refuses it. */
+  customAlertSetting(vibration: ChannelPlanUi, sound: ChannelPlanUi): AlertSettingUi | null;
+  /** Whether the core counts the setting as risky (no sound). */
+  alertSettingRisky(setting: AlertSettingUi): boolean;
+  /** Switches the running session to the setting now; not stored. */
+  switchSessionAlertSetting(setting: AlertSettingUi): void;
   acknowledgeAlarm(): void;
   stopAlertSound(): void;
   requestSilenceBaby(): void;

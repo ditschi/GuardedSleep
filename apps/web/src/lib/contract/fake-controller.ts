@@ -170,6 +170,26 @@ function parentActions({ parent, pageGuard }: Stores, log: Log) {
       log("cancelSnooze");
       parent.update((s) => ({ ...s, snoozedUntilWallMs: null }));
     },
+    startPause(minutes, undoExtended) {
+      log("startPause", minutes, undoExtended);
+      throw new Error("not implemented: rework-noise-alerting 6.2");
+    },
+    changePause: stub(log, "changePause"),
+    undoPause: stub(log, "undoPause"),
+    endPause: stub(log, "endPause"),
+    alertPreset() {
+      throw new Error("not implemented: rework-noise-alerting 6.2");
+    },
+    alertDelaysMs() {
+      throw new Error("not implemented: rework-noise-alerting 6.2");
+    },
+    customAlertSetting() {
+      throw new Error("not implemented: rework-noise-alerting 6.2");
+    },
+    alertSettingRisky() {
+      throw new Error("not implemented: rework-noise-alerting 6.2");
+    },
+    switchSessionAlertSetting: stub(log, "switchSessionAlertSetting"),
     acknowledgeAlarm: stub(log, "acknowledgeAlarm"),
     stopAlertSound() {
       log("stopAlertSound");

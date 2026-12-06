@@ -299,6 +299,8 @@ export interface AlertPlayerDeps {
   resolveTone(id: string): AlarmTone;
   /** The core's `alarm_tone_demo`: the preview or test sequence of a tone. */
   alarmToneDemo(id: string, kind: AlarmToneDemoKind): AlarmToneDemo;
+  /** `navigator.vibrate` where the browser has it; absent elsewhere (no haptics, no error). */
+  vibrate?(pattern: number[]): boolean;
 }
 
 /** The oscillator and envelope of one sounding sine, kept so a preview can be cut short. */
@@ -371,6 +373,9 @@ export class AlertPlayer implements AlertSink, AlarmToneControl {
   }
 
   noiseEnded(): void {}
+
+  /** GREEN (rework-noise-alerting 6.2): one haptic pattern through `deps.vibrate`. */
+  vibrate(): void {}
 
   stopNoiseSound(): void {}
 

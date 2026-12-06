@@ -36,6 +36,10 @@ export interface ParentEffects {
   /** A probe event arrived: the user's alert chain has just been exercised. */
   testAlertArrived(wallMs: number): void;
   snoozeEnded(): void;
+  /** The alert of the running event ended (event end, reaction, pause): every channel stops. */
+  alertEnded(): void;
+  /** A pause started, changed (wall end) or ended (null). */
+  pauseChanged(untilWallMs: number | null): void;
 }
 
 const DECAY = 0.85;

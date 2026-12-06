@@ -28,6 +28,9 @@ class Sink implements AlertSink {
   noiseEnded(): void {
     this.log.push("noiseEnded");
   }
+  vibrate(): void {
+    this.log.push("vibrate");
+  }
   stopNoiseSound(): void {
     this.log.push("stopNoiseSound");
   }
@@ -53,6 +56,12 @@ class Effects implements ParentEffects {
   }
   snoozeEnded(): void {
     this.log.push("snoozeEnded");
+  }
+  alertEnded(): void {
+    this.log.push("alertEnded");
+  }
+  pauseChanged(untilWallMs: number | null): void {
+    this.log.push(`pause:${untilWallMs}`);
   }
 }
 

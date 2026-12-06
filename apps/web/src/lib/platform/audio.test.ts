@@ -568,3 +568,33 @@ describe("web media engine", () => {
     expect(engine.drainMicRms()).toBeNull();
   });
 });
+
+describe("AlertPlayer vibration", () => {
+  const make2 = (vibrate?: (pattern: number[]) => boolean) => {
+    const core = loadCoreNode();
+    const ctx = new FakeAudioContext();
+    const time = new FakeTime();
+    return new AlertPlayer({
+      gate: gateOf(ctx),
+      timers: time,
+      resolveTone: core.resolveAlarmTone,
+      alarmToneDemo: core.alarmToneDemo,
+      vibrate,
+    });
+  };
+
+  // spec: parent-alerts/vibrate-only
+  it("vibrates once through navigator.vibrate when the core's vibration channel is due", () => {
+    const calls: number[][] = [];
+    make2((p) => {
+      calls.push(p);
+      return true;
+    }).vibrate();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.length).toBeGreaterThan(0);
+  });
+
+  it("does nothing, and does not throw, where the browser cannot vibrate", () => {
+    expect(() => make2(undefined).vibrate()).not.toThrow();
+  });
+});

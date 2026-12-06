@@ -400,6 +400,7 @@ export function preemptingAlerts(inner: AlertSink, onSound: () => void): AlertSi
       inner.noiseAlert(kind, probe, snoozed);
     },
     noiseEnded: () => inner.noiseEnded(),
+    vibrate: () => inner.vibrate(),
     stopNoiseSound: () => inner.stopNoiseSound(),
     notice(notice) {
       if (notice.type === "peer_stopped") onSound();
