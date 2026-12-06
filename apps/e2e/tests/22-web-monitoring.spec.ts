@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { withPairedDual } from "./utils/dual-test";
-import { expectNoAxeViolations, waitForBarKind, withBanner } from "./utils/web";
+import { expectNoAxeViolations, pauseThenEnd, waitForBarKind } from "./utils/web";
 
 /**
  * Monitoring screens of apps/web (task 6.1): baby status, mic level and keep-awake advice; parent
@@ -53,12 +53,10 @@ test("monitoring screens with fake media: content, a11y, listen, stop", async ()
     await expect(listen).toHaveAttribute("data-listen", "off");
 
     // One tap pauses (with the Undo snackbar), then the banner ends the pause again.
-    await parent.getByTestId("alert_pause_button").click();
-    await withBanner(parent, "paused", (card) => expect(card).toBeVisible());
-    await expect(parent.getByTestId("parent_pause_snackbar")).toBeVisible();
-    await expectNoAxeViolations(parent);
-    await parent.getByTestId("pause_end_button").click();
-    await expect(parent.getByTestId("pause_banner")).toHaveCount(0);
+    await pauseThenEnd(parent, async () => {
+      await expect(parent.getByTestId("parent_pause_snackbar")).toBeVisible();
+      await expectNoAxeViolations(parent);
+    });
 
     // Stop is inside More and asks first.
     await parent.getByTestId("parent_overflow").click();

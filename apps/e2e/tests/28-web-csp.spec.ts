@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import { cspProbeStub, cspViolations, wakeLockStub } from "./utils/browser-stubs";
 import { stopBaby, withDual } from "./utils/dual-test";
 import { startProdServer, type ProdServer } from "./utils/prod-server";
-import { copyPairingCode, expectConnected, submitPastedCode } from "./utils/web";
+import { copyPairingCode, expectConnected, pauseThenEnd, submitPastedCode } from "./utils/web";
 
 /**
  * Content-Security-Policy (task 7.4), against the production build served by `guardedsleep-server
@@ -53,9 +53,7 @@ async function expectServiceWorker(page: Page): Promise<void> {
 
 /** Dialogs, sheets, the black screen and the settings screen of the paired devices. */
 async function walkSheetsAndSettings(baby: Page, parent: Page): Promise<void> {
-  await parent.getByTestId("alert_pause_button").click();
-  await expect(parent.getByTestId("pause_banner")).toBeVisible();
-  await parent.getByTestId("pause_end_button").click();
+  await pauseThenEnd(parent);
   await parent.getByTestId("parent_black_open").click();
   await parent.getByTestId("black_screen_tap").click();
   await expect(parent.getByTestId("black_screen_status")).toBeVisible();

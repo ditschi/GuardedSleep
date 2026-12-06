@@ -125,3 +125,18 @@ export async function withBanner(
     throw new Error(`banner ${id} is not shown`);
   }).toPass({ timeout });
 }
+
+/**
+ * Pauses from the monitor and ends the pause again from its banner. The pause banner ranks last, so
+ * it may sit behind "+N more"; `whilePaused` runs while the pause is on.
+ */
+export async function pauseThenEnd(
+  page: Page,
+  whilePaused: () => Promise<void> = async () => {},
+): Promise<void> {
+  await page.getByTestId("alert_pause_button").click();
+  await withBanner(page, "paused", (card) => expect(card).toBeVisible());
+  await whilePaused();
+  await withBanner(page, "paused", (card) => card.getByTestId("pause_end_button").click());
+  await expect(page.getByTestId("pause_banner")).toHaveCount(0);
+}
