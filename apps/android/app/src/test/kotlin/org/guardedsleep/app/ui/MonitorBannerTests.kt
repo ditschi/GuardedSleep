@@ -67,6 +67,21 @@ class MonitorBannerTests : ShotBase() {
         onNodeWithTag("parent_banner_baby_battery_low").assertExists()
     }
 
+    // spec: parent-alerts/gentle-alerts-banner
+    @Test
+    fun theOpenSoftWindowShowsTheGentleAlertsBanner() = runComposeUiTest {
+        val c = connected(ParentMonitorState(softWindowUntilWallMs = WALL + 10 * 60_000L))
+        show { ParentMonitorScreen(c, {}) }
+        onNodeWithTag("gentle_alerts_banner").assertIsDisplayed()
+    }
+
+    @Test
+    fun noGentleAlertsBannerWithoutAnOpenSoftWindow() = runComposeUiTest {
+        val c = connected(ParentMonitorState())
+        show { ParentMonitorScreen(c, {}) }
+        onNodeWithTag("gentle_alerts_banner").assertDoesNotExist()
+    }
+
     @Test
     fun warningBannersAreLiveRegions() = runComposeUiTest {
         val c = connected(ParentMonitorState(peer = PeerStatusUi(micSilent = true)))

@@ -724,6 +724,17 @@ describe("events", () => {
   });
 });
 
+describe("the gentle-alert window", () => {
+  // spec: parent-alerts/gentle-alerts-banner
+  it("reaches the contract as a wall-clock end when the core opens it", () => {
+    const t = setup();
+    t.connect();
+    expect(t.state.softWindowUntilWallMs).toBeNull();
+    t.event({ type: "soft_window_opened", until_ms: t.time.elapsedMs() + 300_000 });
+    expect(t.state.softWindowUntilWallMs).toBe(t.time.wallMs() + 300_000);
+  });
+});
+
 describe("the core decides when an alert is raised", () => {
   const pauseStarted: LinkEvent = {
     type: "pause_started",

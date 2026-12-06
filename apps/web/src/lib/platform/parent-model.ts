@@ -620,6 +620,7 @@ export class ParentModel {
       alertSetting: this.alertSetting,
       audioMuted: !this.audible(),
       pause: this.pause,
+      softWindowUntilWallMs: null,
       readiness: this.readiness,
       silenceRequest: this.silence.state,
       missed: this.missed,

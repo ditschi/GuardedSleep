@@ -177,6 +177,8 @@ export interface ParentMonitorState {
   audioMuted: boolean;
   /** Noise alerts are paused (rendered from the core's pause events); null when not. */
   pause: PauseUi | null;
+  /** The gentle-alert window after a pause is open until then (wall clock); null when not. */
+  softWindowUntilWallMs: number | null;
   readiness: ReadinessIssue[];
   silenceRequest: SilenceRequest;
   missed: MissedEventsUi | null;
@@ -615,6 +617,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     alertSetting: null,
     audioMuted: true,
     pause: null,
+    softWindowUntilWallMs: null,
     readiness: [],
     silenceRequest: "idle",
     missed: null,

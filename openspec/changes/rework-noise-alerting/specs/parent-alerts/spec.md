@@ -367,6 +367,11 @@ While paused, the monitor SHALL show one banner sentence with a clock time, such
 - **WHEN** the parent taps End in the pause banner
 - **THEN** the pause ends at once and noise alerts are active
 
+#### Scenario: Gentle alerts banner
+
+- **WHEN** a pause ends and the core opens the gentle-alert window until 03:50, or the window is restored after a restart
+- **THEN** the monitor shows the banner "Gentle alerts until 03:50" while the window is open, and no banner once it is closed
+
 ### Requirement: Pause is capped at 30 minutes
 
 The core SHALL end a pause no later than 30 minutes after the moment of the input, whether the pause is started, changed or restored after a restart. A longer request or a later stored end time SHALL be shortened to that limit, and no value SHALL overflow the clock.

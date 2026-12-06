@@ -312,6 +312,15 @@ class ParentModelTest {
         assertTrue("no start, no alert", sink.noise.isEmpty())
     }
 
+    // spec: parent-alerts/gentle-alerts-banner
+    @Test
+    fun theOpenSoftWindowReachesTheContractAsAWallClockEnd() {
+        connected()
+        assertNull(model.state.value.softWindowUntilWallMs)
+        model.onEvent(LinkEvent.SoftWindowOpened((clock.now.value + 300_000L).toULong()), clock.now)
+        assertEquals(clock.wall + 300_000L, model.state.value.softWindowUntilWallMs)
+    }
+
     private fun pauseFor600s() =
         model.onEvent(
             LinkEvent.PauseStarted(

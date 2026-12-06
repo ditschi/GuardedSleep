@@ -377,6 +377,11 @@ data class ParentMonitorState(
      * core's pause events, never decided here.
      */
     val pause: PauseUi? = null,
+    /**
+     * The gentle-alert window after a pause is open until then (wall clock); null when it is not.
+     * Rendered from the core's `SoftWindowOpened` (and the restored window), never decided here.
+     */
+    val softWindowUntilWallMs: Long? = null,
 )
 
 /**
