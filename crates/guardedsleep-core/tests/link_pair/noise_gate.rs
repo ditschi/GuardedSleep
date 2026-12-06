@@ -84,6 +84,29 @@ fn a_loud_level_still_inside_the_hold_time_is_announced_once_when_the_gate_turns
     );
 }
 
+/// Feeds loud input in 100 ms steps until the parent hears the missed-events report or the
+/// alert; both must arrive in that very step (events carry no timestamps, a step is the tick).
+fn loud_until_reported(w: &mut World, m: usize) {
+    for _ in 0..1_200 {
+        loud(w, 100);
+        let seen = w.events_since(PARENT, m);
+        let missed = seen
+            .iter()
+            .any(|e| matches!(e, LinkEvent::MissedEvents { .. }));
+        let alert = seen
+            .iter()
+            .any(|e| matches!(e, LinkEvent::NoiseAlert { .. }));
+        if missed || alert {
+            assert!(
+                missed && alert,
+                "the report and the alert arrive in the same step"
+            );
+            return;
+        }
+    }
+    panic!("the link recovered and reported");
+}
+
 #[test]
 fn noise_through_an_outage_follows_the_missed_events_report() {
     // spec: audio-monitoring/noise-through-an-outage
@@ -93,7 +116,9 @@ fn noise_through_an_outage_follows_the_missed_events_report() {
     loud(&mut w, 3_000);
     let m = w.mark(PARENT);
     w.set_net(BABY, true);
-    w.advance(60_000);
+    // The baby still hears the noise when the network returns: loud input in every step.
+    loud_until_reported(&mut w, m);
+    loud(&mut w, 2_000);
     assert_eq!(w.state(PARENT), LinkState::Connected);
     assert_eq!(alerts_since(&w, m), vec![0.5]);
     let order: Vec<&str> = w

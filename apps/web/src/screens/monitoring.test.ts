@@ -13,7 +13,7 @@ import {
   resetScreenAfterEach,
 } from "../test/screen-fixtures";
 import { get } from "svelte/store";
-import { locale } from "../lib/i18n/store";
+import { locale, t } from "../lib/i18n/store";
 import { formatClock } from "../lib/ui/format";
 import { durationOf, elapsedAt } from "../lib/time";
 
@@ -174,6 +174,27 @@ describe("S09 parent monitor", () => {
       "Baby device may ring",
     );
     await clickExpectingCall(c, "parent_banner_silence_action", ["requestSilenceBaby"]);
+  });
+
+  // spec: audio-monitoring/no-do-not-disturb-access-on-the-baby
+  // spec: audio-monitoring/silence-lost-during-the-night
+  // spec: audio-monitoring/request-before-the-first-platform-status
+  it("words a pending silence request and its failure with the catalogue's copy", async () => {
+    c.parent.update((p) => ({
+      ...p,
+      peer: { ...p.peer, silence: "may_ring" },
+      silenceRequest: "pending",
+    }));
+    open("/parent", c);
+    const action = await screen.findByTestId("parent_banner_silence_action");
+    expect(action).toHaveTextContent(get(t)("native.ui.silence.pending"));
+    expect(action).toBeDisabled();
+    c.parent.update((p) => ({ ...p, silenceRequest: "failed" }));
+    const banner = await screen.findByTestId("parent_banner_silence");
+    await waitFor(() => expect(banner).toHaveTextContent(get(t)("native.ui.silence.failed")));
+    expect(screen.getByTestId("parent_banner_silence_action")).toHaveTextContent(
+      get(t)("native.ui.banner.fix"),
+    );
   });
 
   it("shows the baby battery with a bolt while it charges, and nothing while unknown", async () => {

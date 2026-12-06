@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.test.core.app.ApplicationProvider
@@ -180,5 +181,28 @@ class SilenceSheetTests : ShotBase() {
         onNodeWithTag("parent_banner_silence_action").performClick()
         onNodeWithTag("sheet_silence").assertIsDisplayed()
         onNodeWithTag("sheet_silence_next_alarm").assertDoesNotExist()
+    }
+
+    // spec: audio-monitoring/no-do-not-disturb-access-on-the-baby
+    // spec: audio-monitoring/request-before-the-first-platform-status
+    @Test
+    fun aRequestIsPendingUpToTheWindowAndThenFailsWithTheManualHint() = runComposeUiTest {
+        babyReports(access = false)
+        setContent {
+            CompositionLocalProvider(LocalUiEnv provides TestEnv) {
+                GuardedSleepTheme(Theme.DARK) { ParentMonitorScreen(phones.parent, {}) }
+            }
+        }
+        phones.parent.requestSilenceBaby()
+        phones.advance(10_999)
+        waitForIdle()
+        onNodeWithTag("parent_banner_silence_action").performClick()
+        onNodeWithTag("sheet_silence_pending")
+            .assertTextEquals(str(R.string.native_ui_silence_pending))
+        phones.advance(1)
+        waitForIdle()
+        onNodeWithTag("sheet_silence_failed")
+            .assertTextEquals(str(R.string.native_ui_silence_failed))
+        onNodeWithText(str(R.string.native_ui_silence_manual)).assertIsDisplayed()
     }
 }

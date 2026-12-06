@@ -153,12 +153,12 @@ class AcceptanceTest {
     @Test
     fun aRequestWhileTheParentNetworkIsDownFailsAtTheEndOfTheWindow() {
         world.parent.networkDown()
+        world.passes(30.seconds)
         world.parent.requestsSilence()
         world.passes(10_999.milliseconds)
         world.parent.seesSilenceRequest(SilenceRequest.PENDING)
         world.passes(1.milliseconds)
         world.parent.seesSilenceRequest(SilenceRequest.FAILED)
-        world.passes(30.seconds)
         world.parent.networkUp()
     }
 
@@ -173,7 +173,8 @@ class AcceptanceTest {
         world.parent.requestsSilence()
         world.passes(5.seconds)
         world.parent.requestsSilence()
-        world.passes(1.seconds)
+        world.parent.seesSilenceRequest(SilenceRequest.PENDING)
+        world.passes(1.milliseconds)
         world.parent.seesSilenceRequest(SilenceRequest.APPLIED)
     }
 
@@ -196,7 +197,8 @@ class AcceptanceTest {
     fun aRequestAfterTheSystemRemovedTheQuietRuleIsAppliedInTheSameTick() {
         world.baby.losesQuietRule()
         world.parent.requestsSilence()
-        world.passes(1.seconds)
+        world.parent.seesSilenceRequest(SilenceRequest.PENDING)
+        world.passes(1.milliseconds)
         world.parent.seesSilenceRequest(SilenceRequest.APPLIED)
         world.baby.seesQuietModeTurnedOnByParent()
     }

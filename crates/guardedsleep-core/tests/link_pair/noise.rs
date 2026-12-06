@@ -295,22 +295,23 @@ fn request_while_the_link_is_down_sends_nothing() {
 fn request_before_the_first_platform_status_gets_no_answer() {
     // spec: audio-monitoring/request-before-the-first-platform-status
     let mut w = World::connected();
-    w.input(PARENT, LinkInput::RequestQuiet);
     let m = w.mark(PARENT);
     let before = device_statuses_sent(&w, BABY);
-    w.advance(5_000);
     w.input(PARENT, LinkInput::RequestQuiet);
-    assert_eq!(w.nodes[BABY].apply_quiet_calls, 1);
-    assert!(
-        parent_quiet_answers(&w, m)
-            .iter()
-            .all(|q| q.is_none() || *q == Some(false)),
-        "no answer built from an empty platform status"
-    );
+    // Unanswered up to 10 999 ms: the parent's window (11 000 ms) is what ends the request.
+    w.advance(10_999);
     assert_eq!(
         device_statuses_sent(&w, BABY),
         before,
-        "no status follows the not-due request"
+        "no status answer is sent from an empty platform status"
+    );
+    assert!(
+        parent_quiet_answers(&w, m).is_empty(),
+        "the parent received no answer"
+    );
+    assert_eq!(
+        w.nodes[BABY].apply_quiet_calls, 1,
+        "the baby still applies the request, it just has no status to answer with"
     );
 }
 
