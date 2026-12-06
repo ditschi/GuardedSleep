@@ -210,6 +210,17 @@ abstract class JourneyHost {
         }
     }
 
+    /** Pairs are already up: the baby hears noise and the parent phone raises the noise alert. */
+    fun raiseNoiseAlert() {
+        // The baby unit's own detection settings travel to its state.
+        phones.baby.updateSettings { it.copy(threshold = 0.2f, holdSeconds = 3) }
+        phones.injectNoise()
+        stepUntil("the parent phone raises the noise alert", timeoutMs = 30_000) {
+            phones.parentNoiseAlerts > 0
+        }
+        assertTrue(phones.parent.parent.value.noiseAlertActive)
+    }
+
     /** Steps in [stepMs] slices until [cond] holds; fails after [timeoutMs] of virtual time. */
     fun stepUntil(
         what: String,

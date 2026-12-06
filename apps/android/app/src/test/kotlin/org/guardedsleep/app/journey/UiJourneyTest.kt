@@ -126,13 +126,7 @@ class UiJourneyTest : JourneyHost() {
     @Test
     fun noiseAlertPauseAndEndPause() {
         firstRunAndPair()
-        // The baby unit's own detection settings travel to its state.
-        phones.baby.updateSettings { it.copy(threshold = 0.2f, holdSeconds = 3) }
-        phones.injectNoise()
-        stepUntil("the parent phone raises the noise alert", timeoutMs = 30_000) {
-            phones.parentNoiseAlerts > 0
-        }
-        assertTrue(phones.parent.parent.value.noiseAlertActive)
+        raiseNoiseAlert()
         // The full-screen alert the notification opens.
         showAlert(AlertKind.NOISE)
         awaitShown(Device.PARENT, "alert_listen")

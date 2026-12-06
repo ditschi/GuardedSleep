@@ -1,16 +1,7 @@
 package org.guardedsleep.app
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
-import java.io.File
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
-import org.guardedsleep.app.settings.SettingsRepository
-import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -23,33 +14,16 @@ import org.junit.Test
  * "noise heard" is kept. The platform stores the wall-clock end and the flag; the core decides.
  */
 class PauseRestoreTest : LinkHarness() {
-    private val scope = CoroutineScope(Dispatchers.Unconfined)
-
     /** The parent app after a restart: its stored pause is [untilWallMs] with [noiseSeen]. */
-    private fun restartedParent(untilWallMs: Long, noiseSeen: Boolean): Unit2 {
-        val (_, parent) = pair()
-        parent.controller.stopMonitoring()
-        scheduler.runUntilIdle()
-        val ds =
-            PreferenceDataStoreFactory.create(scope = scope) {
-                File(tmp.root, "restarted.preferences_pb")
-            }
-        runBlocking {
-            ds.edit {
-                it[stringPreferencesKey("role")] = "PARENT"
-                it[stringPreferencesKey("default_role")] = "PARENT"
-                it[longPreferencesKey("snooze_until_wall_parent")] = untilWallMs
-                // The flag is stored per role, next to the end (design D7 "Core API sketch").
-                it[booleanPreferencesKey("snooze_noise_seen_parent")] = noiseSeen
-            }
-        }
-        val settings = SettingsRepository(ds, scope)
-        return unit(
+    private fun restartedParent(untilWallMs: Long, noiseSeen: Boolean): Unit2 =
+        restartedParentWith(
             "restarted",
-            Role.PARENT,
-            UnitOptions(settings = settings, pairings = parent.pairings),
+            {
+                this[longPreferencesKey("snooze_until_wall_parent")] = untilWallMs
+                // The flag is stored per role, next to the end (design D7 "Core API sketch").
+                this[booleanPreferencesKey("snooze_noise_seen_parent")] = noiseSeen
+            },
         )
-    }
 
     // spec: parent-alerts/pause-survives-a-restart
     @Test

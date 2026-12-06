@@ -9,7 +9,7 @@ New OpenSpec changes use the schema `spec-by-example` (`openspec/schemas/spec-by
 3. **Specs:** one `#### Scenario` per confirmed example, with its exact values.
 4. **Design** as before.
 5. **Tasks** (skill `atdd`): vertical slices. Each slice covers one or a few scenarios, starts with its own red acceptance test, changes every layer it needs, and ends green with a commit. The next slice's test is written only after the previous slice is green. A web part of a scenario is its own slice right after, in the same change. A wide mechanical refactor runs as expand → migrate → contract.
-6. **Apply:** per slice, the implementer writes the red test, the planner reads the failure output (solid red: the real interface, failing on the missing behaviour; `fail()`, `todo!()`, skipped tests and throwing stubs are placeholders), then the implementer makes it green.
+6. **Apply:** per slice, the implementer writes the red test, the planner reads the failure output (solid red: the real interface, failing on the missing behaviour; `fail()`, `todo!()`, skipped tests and throwing stubs are placeholders), then the implementer makes it green. A **guard test**, one that backfills a scenario for behaviour already built, needs no red check: it is committed when it passes, and only a failing guard test goes through red → green. Nobody waits on a check that only confirms green (owner, 2026-12-06).
 7. **Close:** `just mutants`, `just spec-check`, the `059-design-atdd` alignment review, `just lint`, `just test`.
 
 ## Markers and `just spec-check`
@@ -33,7 +33,7 @@ The Kotlin DSL speaks the vocabulary of [`openspec/glossary.md`](../../openspec/
 
 ## Mutation testing (`just mutants [base]`)
 
-Run it locally at the end of a change; it is not part of `just test` or CI.
+Run it locally once, at the end of a change, in the background, and close the gaps in one pass; not per slice (a run takes about an hour). It is not part of `just test` or CI.
 
 The unmutated baseline runs without a time limit (only `GS_RUN_TIMEOUT` bounds the recipe), so a slow but passing baseline never aborts the run; each mutant then gets max(120 s, 3 × the baseline test time) before it counts as a timeout.
 

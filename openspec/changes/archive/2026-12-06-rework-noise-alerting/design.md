@@ -194,6 +194,28 @@ Q1 to Q12 were answered by the owner on 2026-12-04 and are recorded in `example-
 12. Q12 A stored "Vibrate only" stays the default; the warning is shown once.
 13. Q13 (moved in from `complete-scenarios-parent-alerts`) An expired stored pause is dropped after a restart and a wall clock change never moves a running pause. Owner decision 5 (2026-12-04): yes.
 
+## ATDD alignment review (`059-design-atdd`)
+
+Run on 2026-12-06 over 95 scenarios: changes requested, 8 IMPORTANT and 8 MINOR findings, none CRITICAL. Each finding and its answer:
+
+- F1 "Back to normal during an event" asserted nowhere: a core test now changes the setting mid-event and expects the tone at once (`alert_sequence.rs`).
+- F2 risky chip: follows the spec; it offers the default unless that is risky, then Sound and vibration, on a neutral chip.
+- F3 output labels: "System default" and "Always on the phone speaker" in every locale, as the owner answered (Q3).
+- F4 device name in logs: the route tests drive the real `OutputWatcher` and assert the name is in no log line the platform writes; no test-written log line.
+- F5 pause from the notification: `AlertActionReceiver` gets a `controllerProvider` seam (as `AlertActivity` has); a Robolectric test sends the intent and asserts the pause.
+- F6 soft alert setting UI: one Compose and one Vitest test toggle the switch, pick 5 minutes and check the explainer.
+- F7 lock-screen part of "Phone locked in a pocket": an Android test asserts show-when-locked and turn-screen-on.
+- F8 Bluetooth readiness: a scenario for the built behaviour, with its test.
+- F9, F11, F13, F14: design constants, key list, test ids and proposal counts aligned to the code; `native.notif.missedAlert` stays non-critical (decision 32).
+- F10 partial THENs: the missing assertions are added.
+- F12 banner duration and End: the existing web and Android tests carry the markers.
+- F15 "Snooze ends during crying": the helper is renamed `pause_for`; the scenario title keeps its MODIFIED name until the owner retitles it.
+- F16: a comment explains the 58 s sequence clock.
+
+## Mutation run
+
+`just mutants` on the diff (2026-12-06): 233 Rust mutants, 212 caught, 18 missed, 3 unviable; gate passed (zero survivors in core and relay). All 18 survivors are in the `ffi` and `wasm` façades, which are report only: thin delegations whose values the Kotlin JVM tests and the WASM conformance tests check outside cargo. Kotlin PIT on `:platform` is report only (1217 of 1905 not killed, mostly `LinkRunner` action lambdas without JVM coverage).
+
 ## Discarded alternatives
 
 - **Stop-for-event choice dialog** ("Stop sound", "Stop vibration", "Stop for this event" with warning and confirmation): rejected by the owner. Pros: precise control. Cons: three stop concepts at 3 AM, a dialog on an alarm, a stop that outlives the event. One Pause control replaces it.

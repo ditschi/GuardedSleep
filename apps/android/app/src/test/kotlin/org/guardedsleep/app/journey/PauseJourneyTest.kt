@@ -11,7 +11,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 
@@ -57,12 +56,7 @@ class PauseJourneyTest : JourneyHost() {
     @Test
     fun theNotificationPauseButtonPausesForTenMinutesAndStopsTheAlert() {
         firstRunAndPair()
-        phones.baby.updateSettings { it.copy(threshold = 0.2f, holdSeconds = 3) }
-        phones.injectNoise()
-        stepUntil("the parent phone raises the noise alert", timeoutMs = 30_000) {
-            phones.parentNoiseAlerts > 0
-        }
-        assertTrue(phones.parent.parent.value.noiseAlertActive)
+        raiseNoiseAlert()
 
         // The Pause button of the notification: the real receiver, no unlock.
         AlertActionReceiver.controllerProvider = { phones.parent }

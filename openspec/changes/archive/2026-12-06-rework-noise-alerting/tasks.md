@@ -4,7 +4,7 @@
 - [x] 0.1a Order: apply and archive `complete-scenarios-parent-alerts` first (its core slice 2 adds `NoiseEnded` and `continued`), then `redesign-calm-ui`, then this change. Before archiving, rebase this change's MODIFIED blocks ("Noise event lifecycle", "Alert output and gain", "Silent mode" untouched) on the archived text, keeping the earlier scenarios, and re-run `openspec validate --all --strict`. Verify: after all archives no "Stop sound" sentence remains in `openspec/specs/parent-alerts/spec.md`.
 - [x] 0.2 Adjust `redesign-calm-ui`: drop its task 0.3 (MODIFIED "Escalation acknowledgment") and note in its tasks that the items in design.md "Reconciliation with `redesign-calm-ui`" are replaced by this change.
 - [x] 0.3 Check `add-talk-back` ("Noise pause is bounded and shown") and `multi-parent-pairings` ("Shared noise acknowledgment") against the pause wording; add a note to each so the talk banner is not mistaken for the pause banner and only Pause and Listen acknowledge.
-- [ ] 0.4 Backlog edits in `docs/backlog.md` (PLANNED "Detection quality at the baby unit", IDEAs for the pre-warning, named custom profiles and touch-to-duck) are already done in this change; verify them at archive time and link `adapt-alert-volume-to-surroundings` for the start volume.
+- [x] 0.4 Backlog edits in `docs/backlog.md` (PLANNED "Detection quality at the baby unit", IDEAs for the pre-warning, named custom profiles and touch-to-duck) are already done in this change; verify them at archive time and link `adapt-alert-volume-to-surroundings` for the start volume.
 - [x] 0.5 Owner answers Q1 to Q12 recorded as `- [x]` in `example-map.md` (2026-12-04).
 - [x] 0.6 Owner answers Q13 (expired pause, wall clock); rewrite `- OPEN Q13` as `- [x]` and confirm its two examples.
 
@@ -58,6 +58,6 @@
 
 ## 8. Close
 
-- [ ] 8.1 `just spec-check` (every scenario has a marked test), `just mutants` (zero survivors in core), `just lint`, `just test`, `just gate` for the alert and Doze behaviour.
-- [ ] 8.2 Record the design-ATDD review per `docs/contributing/spec-by-example.md`; the Critical Reviewer answers every CRITICAL and IMPORTANT finding.
-- [ ] 8.3 Update `docs/ci-gates.md` rows if a gate changed; archive the change with `/openspec-archive-change`.
+- [x] 8.1 `just spec-check` (every scenario has a marked test), `just mutants` (zero survivors in core), `just lint`, `just test`, `just gate` for the alert and Doze behaviour.
+- [x] 8.2 Record the design-ATDD review per `docs/contributing/spec-by-example.md`; the Critical Reviewer answers every CRITICAL and IMPORTANT finding.
+- [x] 8.3 Update `docs/ci-gates.md` rows if a gate changed; archive the change with `/openspec-archive-change`.

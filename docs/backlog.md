@@ -40,7 +40,7 @@ Design as an OpenSpec change touching `audio-monitoring` and `parent-alerts`.
 
 ### Detection quality at the baby unit
 
-`PLANNED` — target: after [`rework-noise-alerting`](../openspec/changes/rework-noise-alerting/proposal.md) (owner, 2026-12-04). Sensitivity correction (a higher or adaptive threshold for loud rooms) and filtering of steady background noise (a fan, a TV), so that an alert means that the baby is awake as reliably as possible. The app still detects loudness only and never names a cause. Constant loud noise is a detection problem, not an alert-display problem; it is therefore not solved in the alert screen. Separate OpenSpec change touching `audio-monitoring`.
+`PLANNED` — target: after [`rework-noise-alerting`](../openspec/changes/archive/2026-12-06-rework-noise-alerting/proposal.md) (owner, 2026-12-04; archived 2026-12-06). The start volume of the alert in a loud room is handled separately by [`adapt-alert-volume-to-surroundings`](../openspec/changes/adapt-alert-volume-to-surroundings/proposal.md). Sensitivity correction (a higher or adaptive threshold for loud rooms) and filtering of steady background noise (a fan, a TV), so that an alert means that the baby is awake as reliably as possible. The app still detects loudness only and never names a cause. Constant loud noise is a detection problem, not an alert-display problem; it is therefore not solved in the alert screen. Separate OpenSpec change touching `audio-monitoring`.
 
 ### Alert audio routing UX
 

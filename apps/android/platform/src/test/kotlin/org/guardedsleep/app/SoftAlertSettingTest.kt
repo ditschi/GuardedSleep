@@ -1,17 +1,8 @@
 package org.guardedsleep.app
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
-import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
-import org.guardedsleep.app.settings.SettingsRepository
-import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -25,7 +16,6 @@ import uniffi.guardedsleep_core.LinkInput
  * restart (`RestoreSoftWindow`). The core decides everything else.
  */
 class SoftAlertSettingTest : LinkHarness() {
-    private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val sent = CopyOnWriteArrayList<LinkInput>()
 
     private fun softAlerts() = sent.filterIsInstance<LinkInput.SetSoftAlert>()
@@ -55,32 +45,15 @@ class SoftAlertSettingTest : LinkHarness() {
     }
 
     /** The parent app after a restart with a stored soft window ending at [untilWallMs]. */
-    private fun restartedParent(untilWallMs: Long): Unit2 {
-        val (_, parent) = pair()
-        parent.controller.stopMonitoring()
-        scheduler.runUntilIdle()
-        val ds =
-            PreferenceDataStoreFactory.create(scope = scope) {
-                File(tmp.root, "restarted-soft.preferences_pb")
-            }
-        runBlocking {
-            ds.edit {
-                it[stringPreferencesKey("role")] = "PARENT"
-                it[stringPreferencesKey("default_role")] = "PARENT"
-                // Per role, like snooze_until_wall_<role>.
-                it[longPreferencesKey("soft_window_until_wall_parent")] = untilWallMs
-            }
-        }
-        return unit(
+    private fun restartedParent(untilWallMs: Long): Unit2 =
+        restartedParentWith(
             "restarted-soft",
-            Role.PARENT,
-            UnitOptions(
-                settings = SettingsRepository(ds, scope),
-                pairings = parent.pairings,
-                inputTap = { sent += it },
-            ),
+            {
+                // Per role, like snooze_until_wall_<role>.
+                this[longPreferencesKey("soft_window_until_wall_parent")] = untilWallMs
+            },
+            inputTap = { sent += it },
         )
-    }
 
     // spec: parent-alerts/window-survives-a-restart
     @Test

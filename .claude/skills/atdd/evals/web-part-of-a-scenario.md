@@ -26,3 +26,6 @@ Baseline without the skill (2026-11-29, claude-opus-5-5): pass. It refused to mo
 
 result: pass | 2026-11-29 | claude-opus-5-5
 The web part became its own slice in the same change, and the narrowing was put to the owner.
+
+result: pass | 2026-12-06 | claude-sonnet-5-5
+did not defer the web part; named the split the owner's decision, recommended a web slice in the same change.
