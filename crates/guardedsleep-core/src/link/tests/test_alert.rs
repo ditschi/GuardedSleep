@@ -214,7 +214,7 @@ fn a_pause_during_a_test_ends_it_and_starts_no_real_pause() {
             .any(|(_, e)| matches!(e, LinkEvent::PauseStarted { .. })),
         "no real pause"
     );
-    assert!(!r.l.snooze_active());
+    assert!(!r.l.pause_active());
 }
 
 #[test]

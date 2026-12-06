@@ -148,7 +148,7 @@ fn an_acknowledged_event_ends_as_reacted() {
 }
 
 #[test]
-fn a_quiet_snoozed_event_cleared_by_the_snooze_end_emits_noise_ended() {
+fn a_quiet_paused_event_cleared_by_the_snooze_end_emits_noise_ended() {
     let mut l = parent();
     l.handle(
         0,

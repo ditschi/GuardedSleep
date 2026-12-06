@@ -138,7 +138,7 @@ fn heartbeat_gate_loud() -> String {
     raw(json!({"type":"heartbeat","v":3,"t":1,"seq":1,"rms":0.01,"loud":true}))
 }
 
-/// The parent has a snoozed noise event; loud heartbeats arrive while the baby says whether its
+/// The parent has a paused noise event; loud heartbeats arrive while the baby says whether its
 /// noise detection is paused. Returns the alerts started after the pause ended.
 fn alerts_after_pause(baby_paused: bool, beat: fn() -> String) -> usize {
     let mut w = talk_world();
@@ -158,7 +158,7 @@ fn alerts_after_pause(baby_paused: bool, beat: fn() -> String) -> usize {
             &raw(json!({"type":"device_status","v":3,"noise_paused":true,"talk":"on","talker":"other"})),
         );
     }
-    // Loud heartbeats at 20, 39 and 58 s; the snooze ends at 61 s.
+    // Loud heartbeats at 20, 39 and 58 s; the pause ends at 61 s.
     for _ in 0..3 {
         room(&mut w, 19_000, 0.01);
         w.inject_data(PARENT, &beat());
@@ -176,7 +176,7 @@ fn levels_from_the_pause_do_not_extend_a_noise_event_on_the_parent() {
     // ends it restarts with an alert.
     assert_eq!(alerts_after_pause(false, || heartbeat(0.9)), 1);
     // While the baby says that its detection is paused, the same heartbeats are ignored: the event
-    // is long over when the snooze ends.
+    // is long over when the pause ends.
     assert_eq!(alerts_after_pause(true, || heartbeat(0.9)), 0);
 }
 

@@ -41,7 +41,7 @@ impl Link {
                     event_id: e.id,
                     last_loud_ms: e.last_loud,
                     ended_ms: self.now,
-                    reacted: e.acked || e.snooze_acked,
+                    reacted: e.acked || e.pause_acked,
                 },
             );
         }
@@ -62,7 +62,7 @@ impl Link {
     /// event ends first. Returns the event id and whether the event was continued.
     pub(super) fn on_noise_alert(
         &mut self,
-        snoozed: bool,
+        paused: bool,
         out: &mut Vec<LinkAction>,
     ) -> (u64, bool) {
         let now = self.now;
@@ -73,13 +73,13 @@ impl Link {
         let started = match self.watch.event.as_mut() {
             Some(e) => {
                 e.note_loud(now);
-                e.snooze_acked |= snoozed;
+                e.pause_acked |= paused;
                 (e.id, true)
             }
-            None => (self.start_event(snoozed, None, out), false),
+            None => (self.start_event(paused, None, out), false),
         };
         // After the event exists: a breakthrough restarts it.
-        if snoozed {
+        if paused {
             self.note_pause_loud(out);
         }
         // The report itself may be due: a soft alert's tone, or the first channels.
@@ -116,14 +116,14 @@ impl Link {
 
     fn start_event(
         &mut self,
-        snoozed: bool,
+        paused: bool,
         test_end: Option<u64>,
         out: &mut Vec<LinkAction>,
     ) -> u64 {
         let now = self.now;
         let test = test_end.is_some();
-        // A snoozed event shows no alert; it starts one when the pause ends. A test is never soft.
-        let soft = !snoozed && !test && self.soft_window_open();
+        // A paused event shows no alert; it starts one when the pause ends. A test is never soft.
+        let soft = !paused && !test && self.soft_window_open();
         let mut alert = AlertProgress::new(soft);
         alert.soft.note_loud(now);
         self.watch.last_event_id += 1;
@@ -134,11 +134,11 @@ impl Link {
             last_loud: now,
             // Already listening: the parent is on it. A test runs its alert regardless.
             acked: self.watch.listen_intent && !test,
-            snooze_acked: snoozed,
+            pause_acked: paused,
             test_end,
             alert,
         });
-        if !snoozed {
+        if !paused {
             let event = LinkEvent::NoiseAlertStarted {
                 event_id: id,
                 soft,
@@ -151,12 +151,12 @@ impl Link {
 
     /// The pause ended or was cleared during a noise event: a still loud event starts over
     /// unacknowledged (the full alert, or only vibration if `soft`), a quiet one is over.
-    pub(super) fn restart_snoozed_noise_event(&mut self, soft: bool, out: &mut Vec<LinkAction>) {
+    pub(super) fn restart_paused_noise_event(&mut self, soft: bool, out: &mut Vec<LinkAction>) {
         let now = self.now;
         let Some(e) = self.watch.event.as_mut() else {
             return;
         };
-        if !e.snooze_acked {
+        if !e.pause_acked {
             return;
         }
         if now.saturating_sub(e.last_loud) <= STILL_LOUD_MS {
@@ -168,7 +168,7 @@ impl Link {
                 started: now,
                 last_loud: e.last_loud,
                 acked: self.watch.listen_intent,
-                snooze_acked: false,
+                pause_acked: false,
                 test_end: None,
                 alert,
             };
@@ -185,7 +185,7 @@ impl Link {
         }
     }
 
-    pub(super) fn snooze_active(&self) -> bool {
+    pub(super) fn pause_active(&self) -> bool {
         self.watch
             .pause
             .as_ref()
@@ -286,7 +286,7 @@ impl Link {
         let mut undo_until = None;
         let mut last_loud = None;
         if let Some(e) = self.watch.event.as_mut() {
-            e.snooze_acked = true;
+            e.pause_acked = true;
             last_loud = Some(e.last_loud);
         } else {
             let window = if undo_extended {
@@ -333,7 +333,7 @@ impl Link {
 
     /// Parent: the banner picks a new duration, counted from now. Only a running pause changes.
     pub(super) fn on_change_pause(&mut self, duration_ms: u64, out: &mut Vec<LinkAction>) {
-        if !self.snooze_active() {
+        if !self.pause_active() {
             return;
         }
         let until_ms = self.now.saturating_add(duration_ms.min(PAUSE_MAX_MS));
@@ -376,7 +376,7 @@ impl Link {
             reason,
             PauseEndReason::Duration | PauseEndReason::Breakthrough
         );
-        self.restart_snoozed_noise_event(soft, out);
+        self.restart_paused_noise_event(soft, out);
     }
 
     /// Parent: the user reacted to the current noise event.

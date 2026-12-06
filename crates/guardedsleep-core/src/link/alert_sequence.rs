@@ -235,7 +235,7 @@ impl SequenceClock {
 
 impl NoiseEvent {
     fn reacted(&self) -> bool {
-        self.acked || self.snooze_acked
+        self.acked || self.pause_acked
     }
 }
 

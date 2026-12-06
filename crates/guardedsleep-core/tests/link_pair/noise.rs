@@ -28,7 +28,7 @@ fn a_pause_suppresses_noise_alerts_only() {
     loud(&mut w, 1_000);
     assert!(alerts_since(&w, m, None) >= 1, "the report still arrives");
     assert_eq!(started_since(&w, m), 0, "but raises no alert");
-    // Probe alerts are user-initiated and never snoozed.
+    // Probe alerts are user-initiated and never paused.
     quiet(&mut w, 1_000);
     let m = w.mark(PARENT);
     w.input(PARENT, LinkInput::RequestProbe);
@@ -38,7 +38,7 @@ fn a_pause_suppresses_noise_alerts_only() {
     w.advance(70_000);
     assert!(w.status(PARENT).level >= 2);
     assert!(w.count_events(PARENT, 0, is_link_lost) >= 1);
-    // After the snooze ends, alerts are normal again.
+    // After the pause ends, alerts are normal again.
     w.set_net(BABY, true);
     w.advance(30_000);
     quiet(&mut w, 1_000);

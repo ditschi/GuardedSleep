@@ -155,11 +155,11 @@ impl Link {
     /// Parent: a noise alert starts or continues a noise event; a probe alert starts a test event.
     fn on_peer_noise_alert(&mut self, rms: f64, probe: bool, out: &mut Vec<LinkAction>) {
         self.watch.last_report = Some(self.now);
-        let snoozed = !probe && self.snooze_active();
+        let paused = !probe && self.pause_active();
         let (event_id, continued) = if probe {
             self.on_test_alert(out)
         } else {
-            self.on_noise_alert(snoozed, out)
+            self.on_noise_alert(paused, out)
         };
         emit(
             out,

@@ -49,8 +49,8 @@ pub(super) struct NoiseEvent {
     pub(super) last_loud: u64,
     /// Listen or `AcknowledgeNoise`.
     pub(super) acked: bool,
-    /// Snoozed when it began or snoozed since; restarts when the snooze ends.
-    pub(super) snooze_acked: bool,
+    /// Paused when it began or paused since; restarts when the pause ends.
+    pub(super) pause_acked: bool,
     /// A test alert (`TEST_COMPRESS_MS`): it ends by itself at `test_end`, so a test has no loud
     /// reports and no expiry by quiet.
     pub(super) test_end: Option<u64>,

@@ -1,6 +1,6 @@
 //! The pause (`rework-noise-alerting`, design D5): one control that acknowledges the running
 //! event, can be changed or ended from the banner and undone shortly after a pause on the monitor.
-//! It evolves the existing snooze (`snooze_until`, `snooze_acked`): same state, new inputs.
+//! It evolves the earlier snooze (`pause_acked`): same state, new inputs.
 
 use super::alert_sequence::{AFTER_60, NOW, Run};
 use super::common::at;
