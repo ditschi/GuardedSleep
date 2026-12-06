@@ -21,7 +21,7 @@
 #   FDROID, APKSIGNER, AAPT2        tools; default `fdroid` on PATH and the build-tools of ANDROID_HOME
 #   GS_DEV_REPO_ICON                SVG of the dev logo (default docs/brand/logo-dev.svg), rendered to the
 #                                   512 x 512 PNG that is both the app icon and the repository icon;
-#                                   needs ImageMagick (`magick`, else `convert`)
+#                                   needs `rsvg-convert` (librsvg), else ImageMagick (`magick` or `convert`)
 #
 # The checkout needs the full git history (dev-whats-new.mjs reads `git log` for the "What's new" text).
 set -euo pipefail
@@ -56,15 +56,19 @@ PINNED="$(printf '%s' "$GS_DEV_REPO_FINGERPRINT" | tr -d ':' | tr 'a-f' 'A-F')"
 [[ -f "$APK" ]] || die "APK $APK not found"
 [[ -f "$GS_DEV_REPO_KEYSTORE" ]] || die "keystore $GS_DEV_REPO_KEYSTORE not found"
 [[ -f "$ICON" ]] || die "icon source $ICON not found (set GS_DEV_REPO_ICON)"
-if command -v magick >/dev/null; then
-	SVG_TO_PNG=(magick)
-	IDENTIFY=(magick identify)
-elif command -v convert >/dev/null && command -v identify >/dev/null; then
-	SVG_TO_PNG=(convert)
-	IDENTIFY=(identify)
+# rsvg-convert first: the ubuntu-24.04 runner image no longer ships ImageMagick, and the apt
+# ImageMagick 6 falls back to its own SVG reader, which rejects the logo's CSS.
+if command -v rsvg-convert >/dev/null; then
+	svg_to_png() { rsvg-convert -w 512 -h 512 -o "$2" "$1"; }
+elif command -v magick >/dev/null; then
+	svg_to_png() { magick -background none -density 456 "$1" -resize 512x512 "$2"; }
+elif command -v convert >/dev/null; then
+	svg_to_png() { convert -background none -density 456 "$1" -resize 512x512 "$2"; }
 else
-	die "ImageMagick (magick, or convert and identify) is missing: it renders the dev icon"
+	die "rsvg-convert or ImageMagick (magick, or convert) is missing: it renders the dev icon"
 fi
+# Width and height from the PNG IHDR chunk (big-endian at bytes 16-23), so no identify is needed.
+png_size() { od -An -tu1 -j16 -N8 "$1" | awk '{ printf "%dx%d", $1*16777216 + $2*65536 + $3*256 + $4, $5*16777216 + $6*65536 + $7*256 + $8 }'; }
 for tool in jq curl unzip jarsigner keytool node git "$FDROID" "$APKSIGNER" "$AAPT2"; do
 	command -v "$tool" >/dev/null || die "$tool is missing"
 done
@@ -209,10 +213,10 @@ fi
 cp "$APK" "$FD/repo/${APP_ID}_${CODE}.apk"
 
 # --- dev icon (design §10): the APK holds only an adaptive XML icon, which fdroid cannot index, so
-# the listing icon is the logo rendered here. -density 456 rasterises the 108 px viewBox at 684 px, so
-# the downscale to 512 stays crisp.
-"${SVG_TO_PNG[@]}" -background none -density 456 "$ICON" -resize 512x512 "$META/icon.png"
-[[ "$("${IDENTIFY[@]}" -format '%wx%h' "$META/icon.png")" == "512x512" ]] ||
+# the listing icon is the logo rendered here (ImageMagick: -density 456 rasterises the 108 px viewBox
+# at 684 px, so the downscale to 512 stays crisp).
+svg_to_png "$ICON" "$META/icon.png"
+[[ "$(png_size "$META/icon.png")" == "512x512" ]] ||
 	die "the rendered icon is not 512 x 512 pixels"
 
 # --- "What's new" (design §10): the previous build is the newest kept older one, with its commit in
