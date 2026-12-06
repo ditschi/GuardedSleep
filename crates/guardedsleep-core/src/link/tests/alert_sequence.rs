@@ -466,7 +466,9 @@ fn a_returning_noise_continues_the_event_at_the_step_it_had_reached() {
     r.advance_to(111_500);
     assert_eq!(r.channels_due().len(), 2, "{:?}", r.alert_events());
     assert_eq!(r.steps().iter().map(|(_, i)| *i).max(), Some(2));
-    // The frozen clock stood at 58 s: step 3 follows 2 s after the return, one step, no burst.
+    // The sequence clock froze at 58 s when the still-loud window closed (45 s of noise + 13 s),
+    // and step 3 is due at 60 s of sequence time: it follows 2 s after the return at 110 s, as one
+    // step, not a burst of the steps missed meanwhile. The spec does not fix this offset.
     r.advance_to(125_000);
     let later: Vec<_> = r
         .steps()
