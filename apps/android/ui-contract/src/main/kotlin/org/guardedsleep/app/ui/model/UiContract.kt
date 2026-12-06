@@ -519,6 +519,10 @@ data class SettingsState(
      */
     val acknowledgedRiskyWarnings: Set<AlertSettingUi> = emptySet(),
     val alertGainPct: Int = 100,
+    /** Parent: the soft alert after a pause that ended through quiet (`parent-alerts`). */
+    val softAlertEnabled: Boolean = true,
+    /** Parent: how long the soft window lasts after that end: 5, 10, 20 or 30 minutes. */
+    val softAlertWindowMin: Int = 10,
     val silenceWhileMonitoring: Boolean = true,
     val advancedEnabled: Boolean = false,
     val signalingUrls: List<String> = emptyList(),

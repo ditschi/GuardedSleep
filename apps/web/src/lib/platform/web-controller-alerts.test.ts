@@ -198,3 +198,40 @@ describe("pause, undo and the banner", () => {
     expect(parent).not.toHaveProperty("snoozedUntilWallMs");
   });
 });
+
+describe("the soft alert setting", () => {
+  type SoftInput = Extract<LinkInput, { type: "set_soft_alert" }>;
+  const softInputs = (inputs: LinkInput[]): SoftInput[] =>
+    inputs.filter((i): i is SoftInput => i.type === "set_soft_alert");
+
+  // spec: parent-alerts/soft-alert-setting-default
+  it("is on with ten minutes and reaches the core at the link start", async () => {
+    const t = setup();
+    await pairedParent(t);
+    expect(softInputs(t.core.inputs)[0]).toEqual({
+      type: "set_soft_alert",
+      enabled: true,
+      window_ms: 600_000,
+    });
+  });
+
+  // spec: parent-alerts/soft-alert-setting-change
+  it("reaches the running core at once when it changes", async () => {
+    const t = setup();
+    await pairedParent(t);
+    t.controller.updateSettings((s) => ({ ...s, softAlertEnabled: false, softAlertWindowMin: 20 }));
+    expect(softInputs(t.core.inputs).at(-1)).toEqual({
+      type: "set_soft_alert",
+      enabled: false,
+      window_ms: 1_200_000,
+    });
+  });
+
+  it("uses the changed setting at the next start", async () => {
+    const t = setup();
+    await pairedParent(t);
+    t.controller.updateSettings((s) => ({ ...s, softAlertWindowMin: 30 }));
+    await restartMonitoring(t);
+    expect(softInputs(t.core.inputs).at(-1)?.window_ms).toBe(1_800_000);
+  });
+});

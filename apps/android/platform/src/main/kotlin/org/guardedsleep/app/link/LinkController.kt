@@ -79,6 +79,8 @@ class LinkController(
     private val deviceName: () -> String = { "" },
     /** Parent: microphone permission and unlocked device, asked before every `set_talk`. */
     private val talkGate: TalkGate = TalkGate.Open,
+    /** Sees every input handed to a run's core; tests only. */
+    private val inputTap: (LinkInput) -> Unit = {},
     private val chimePreview: TalkChimePreview = TalkChimePreview {},
     /** Offset of the local time zone at an instant, for the night mode window; tests replace it. */
     private val localOffsetMs: (Long) -> Long = NightClock::systemOffsetMs,
@@ -643,6 +645,7 @@ class LinkController(
                 deviceStatus = if (role == Role.BABY) babySilence::deviceStatus else null,
                 applyQuiet = if (role == Role.BABY) babySilence::applyQuietNow else null,
                 entropy = random.nextLong(),
+                inputTap = inputTap,
             )
         r.runner = runner
         synchronized(this) { run = r }

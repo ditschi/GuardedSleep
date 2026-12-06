@@ -102,6 +102,7 @@ internal class UnitOptions(
     val deviceChecker: DeviceChecker? = null,
     val clock: Clock? = null,
     val readiness: ReadinessProvider = ReadinessProvider { emptyList() },
+    val inputTap: (uniffi.guardedsleep_core.LinkInput) -> Unit = {},
 )
 
 internal class Unit2(
@@ -167,6 +168,7 @@ abstract class LinkHarness {
                         override fun stop() = Unit
                     },
                 clock = options.clock ?: scheduler,
+                inputTap = options.inputTap,
                 newExecutor = { scheduler.executor() },
                 turnIo = scheduler.executor(),
                 deviceCheckIo =
@@ -219,10 +221,11 @@ abstract class LinkHarness {
     internal fun pair(
         parentName: String = "",
         parentGate: TalkGate = TalkGate.Open,
+        parentTap: (uniffi.guardedsleep_core.LinkInput) -> Unit = {},
     ): Pair<Unit2, Unit2> {
         val baby = unit("baby", Role.BABY)
         val parent =
-            unit("parent", Role.PARENT, UnitOptions(deviceName = parentName, talkGate = parentGate))
+            unit("parent", Role.PARENT, UnitOptions(deviceName = parentName, talkGate = parentGate, inputTap = parentTap))
         baby.controller.startPairing()
         val payload = baby.controller.pairing.value!!.codePayload!!
         parent.controller.submitPairingCode(payload)

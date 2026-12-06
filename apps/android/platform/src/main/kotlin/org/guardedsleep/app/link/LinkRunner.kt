@@ -79,6 +79,8 @@ class LinkRunner(
     /** Baby: switch the phone to silent, return the fresh state. */
     private val applyQuiet: (() -> DeviceStatus)? = null,
     private val entropy: Long,
+    /** Sees every input the platform hands to the core (tests assert what the core was told). */
+    private val inputTap: (LinkInput) -> Unit = {},
 ) {
     private lateinit var link: CoreLink
     private var media: MediaEngine? = null
@@ -187,6 +189,7 @@ class LinkRunner(
 
     fun input(input: LinkInput) = post {
         if (closing) return@post
+        inputTap(input)
         // Warm capture: the talk microphone is created at the press, attached only at the grant.
         if (input is LinkInput.SetTalk && input.pressed) media?.prepareTalkCapture()
         dispatch(input)

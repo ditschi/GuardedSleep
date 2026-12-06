@@ -451,6 +451,10 @@ export interface SettingsState {
   /** The risky settings whose warning was seen (once per setting). */
   acknowledgedRiskyWarnings: AlertSettingUi[];
   alertGainPct: number;
+  /** Parent: the soft alert after a pause that ended through quiet (`parent-alerts`). */
+  softAlertEnabled: boolean;
+  /** Parent: how long the soft window lasts after that end: 5, 10, 20 or 30 minutes. */
+  softAlertWindowMin: number;
   /** Android only: the screen flash option; the browser has none (always false). */
   flashEnabled: boolean;
   silenceWhileMonitoring: boolean;
@@ -663,6 +667,8 @@ export function defaultSettings(): SettingsState {
     defaultAlertSetting: SOUND_AND_VIBRATION,
     acknowledgedRiskyWarnings: [],
     alertGainPct: 100,
+    softAlertEnabled: true,
+    softAlertWindowMin: 10,
     flashEnabled: false,
     silenceWhileMonitoring: true,
     advancedEnabled: false,
