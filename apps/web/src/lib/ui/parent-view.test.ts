@@ -168,6 +168,12 @@ describe("headlineOf", () => {
     expect(head(active)).toEqual({ kind: "room_active", sinceWallMs: now.wall - 120_000 });
   });
 
+  // spec: audio-monitoring/web-shows-an-unknown-level
+  it("never says 'all quiet' while the level is unknown", () => {
+    const unknown = connected({ levelKnown: false, quietSinceWallMs: now.wall - 60_000 });
+    expect(head(unknown)).toEqual({ kind: "monitoring" });
+  });
+
   // spec: audio-monitoring/noise-alert-takes-precedence
   it("orders: not connected, microphone silent, alert, room active, all quiet", () => {
     const active = { roomActiveSinceWallMs: now.wall - 120_000, quietSinceWallMs: now.wall - 1 };

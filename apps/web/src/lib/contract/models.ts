@@ -165,6 +165,11 @@ export interface ParentMonitorState {
   peer: PeerStatusUi;
   /** Live level 0..1 of the received baby audio (meter). */
   level: number;
+  /**
+   * False while the baby's level is unknown (a heartbeat without a level, or none for 12 s while
+   * no audio streams): the strip shows the no-sound look and "All quiet since" is hidden.
+   */
+  levelKnown: boolean;
   /** Start of the current quiet period; null while disconnected or unknown (never "All quiet"). */
   quietSinceWallMs: number | null;
   /** Start of the baby room's current activity; null when not active or the link is down. */
@@ -610,6 +615,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     link: defaultLinkUi(),
     peer: defaultPeerStatus(),
     level: 0,
+    levelKnown: true,
     quietSinceWallMs: null,
     roomActiveSinceWallMs: null,
     noiseAlertActive: false,
