@@ -165,7 +165,6 @@ class ParentModel(
             on<LinkEvent.AlarmAcknowledged> { _, now -> publishLink(now) }
             on<LinkEvent.Hint> { e, _ -> onHint(e) }
             on<LinkEvent.NoiseAlert> { e, _ -> onNoise(e) }
-            // The escalation is gone from the platform; the core stops emitting it in 6.2.
             on<LinkEvent.NoiseEnded> { e, _ -> onNoiseEnded(e) }
             on<LinkEvent.PeerHeartbeat> { e, now -> onHeartbeat(e, now) }
             on<LinkEvent.ListenChanged> { e, now -> onListenChanged(e.enabled, now) }

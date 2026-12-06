@@ -80,7 +80,7 @@ data class LinkUi(
      * scan.
      */
     val stalePairingHint: Boolean = false,
-    /** Calm hints currently raised by the core; the UI renders them later (tasks 5.3, 6.2). */
+    /** Calm hints currently raised by the core, shown by the UI as notes. */
     val hints: Set<LinkHint> = emptySet(),
 )
 
