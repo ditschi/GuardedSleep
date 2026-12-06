@@ -4,7 +4,7 @@ Alpha (T0), after `alpha-connection-model`. Each task is a brief for the `implem
 
 ## 1. Relay and core
 
-- [ ] 1.1 LAN admission without a room id (`gs-relay-admit/2`), with a constant-time key loop over at most 4 memory-only keys on the PC relay, the newest admitted parent replacing the old socket, and no room id in `welcome` or `members`. Vectors and relay tests. Verify: `scripts/cargo.sh test -p guardedsleep-relay`.
+- [x] 1.1 LAN admission without a room id (`gs-relay-admit/2`), with a constant-time key loop over at most 4 memory-only keys on the PC relay, the newest admitted parent replacing the old socket, and no room id in `welcome` or `members`. Vectors and relay tests. Verify: `scripts/cargo.sh test -p guardedsleep-relay`.
 - [ ] 1.2 Core `lan` mailbox: the LAN address in sealed `here` and in the mailbox update, and NSD candidates as inputs with the retry timing in the core. Verify: sim scenario "baby gets a new DHCP address offline → the parent recovers without re-pairing".
 
 ## 2. Android

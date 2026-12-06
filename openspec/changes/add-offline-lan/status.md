@@ -4,11 +4,9 @@ Checked on `main` at `bac9433e`. Evidence: code reading plus `scripts/cargo.sh t
 
 ## What works today
 
-| Situation | Works? | Evidence |
-| --- | --- | --- |
-| Same Wi-Fi, internet available, through the project or an own `wss://` server | Yes (as far as alpha-connection-model is built) | relay, server and sim suites; smoke test; core mailbox set and sealed envelopes are built |
-| Same Wi-Fi, no internet, Android to Android | **No** | No listener, no NSD, no guarded connection factory in `apps/android`; `usesCleartextTraffic` is a plain per-build-type flag; `PairingPayload.kt` can parse an `l:` entry, but nothing serves it |
-| Same Wi-Fi, no internet, Android to PC (local PC mode) | **No** | The server half exists (see below), but no client can join a LAN relay: neither the core link, the web driver nor Android handles the relay's `challenge` or sends `admit` (`encode_admit` is used only by server tests), the invite never gets a LAN address, and the web client does not detect local mode |
+- **Same Wi-Fi, internet available, through the project or an own `wss://` server:** works as far as alpha-connection-model is built (relay, server and sim suites, smoke test; the core mailbox set and sealed envelopes are built).
+- **Same Wi-Fi, no internet, Android to Android:** does **not** work. There is no listener, no NSD and no guarded connection factory in `apps/android`; `usesCleartextTraffic` is a plain per-build-type flag; `PairingPayload.kt` can parse an `l:` entry, but nothing serves it.
+- **Same Wi-Fi, no internet, Android to PC (local PC mode):** does **not** work. The server half exists (see below), but no client can join a LAN relay: neither the core link, the web driver nor Android handles the relay's `challenge` or sends `admit` (`encode_admit` was used only by server tests), the invite never gets a LAN address, and the web client does not detect local mode.
 
 ## What exists
 
