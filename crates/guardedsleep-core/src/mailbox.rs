@@ -62,6 +62,8 @@ pub(crate) struct Mailbox {
     /// Unsolicited `here`s sent since a peer member appeared on this relay, and the next repeat.
     pub here_sent: u32,
     pub here_next_at: u64,
+    /// A LAN mailbox answered its `challenge` with `admit` on this connection.
+    pub admit_sent: bool,
     /// This relay answered `hello` with `UNSUPPORTED_PROTOCOL` (cleared by a `welcome`).
     pub unsupported: bool,
     /// Lower-case host of a relay mailbox's URL: the only host its ICE servers may name.
@@ -95,6 +97,7 @@ impl Mailbox {
             here_sent: 0,
             here_next_at: 0,
             unsupported: false,
+            admit_sent: false,
         }
     }
 

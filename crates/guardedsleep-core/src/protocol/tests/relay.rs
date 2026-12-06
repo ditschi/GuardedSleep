@@ -117,3 +117,21 @@ fn an_admit_frame_carries_no_room_id() {
         )
     );
 }
+
+#[test]
+fn a_welcome_may_omit_the_room_id_but_not_mistype_it() {
+    let lan = parse_server_message(r#"{"type":"welcome","clientId":"c"}"#);
+    assert!(matches!(
+        lan,
+        Some(ServerMessage::Welcome { room_id: None, .. })
+    ));
+    let named = parse_server_message(r#"{"type":"welcome","clientId":"c","roomId":"r"}"#);
+    assert!(matches!(
+        named,
+        Some(ServerMessage::Welcome { room_id: Some(r), .. }) if r == "r"
+    ));
+    assert_eq!(
+        parse_server_message(r#"{"type":"welcome","clientId":"c","roomId":7}"#),
+        None
+    );
+}
