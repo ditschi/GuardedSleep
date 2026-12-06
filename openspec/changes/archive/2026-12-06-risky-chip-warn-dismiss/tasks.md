@@ -2,7 +2,7 @@
 
 ## 0. Preconditions
 
-- [ ] 0.1 `rework-noise-alerting` is applied (the risky chip exists: `alert_risky_chip`). Verify on the base branch.
+- [x] 0.1 `rework-noise-alerting` is applied (the risky chip exists: `alert_risky_chip`). Verify on the base branch. (rework-noise-alerting is archived)
 
 ## 1. Slice (Android): Chip in warning colours, Dismiss hides the chip for the session, Chip returns at the next start, Chip returns after a switch back to a risky setting, Dismiss is never stored (failure)
 
@@ -14,8 +14,8 @@
 
 - [x] 2.1 Red: Vitest for the parent store and `RiskyChip.svelte` (`data-level="warn"`, dismiss, reset at start and on a setting change) with the same markers.
 - [x] 2.2 Green: store field and component.
-- [ ] 2.3 Commit.
+- [x] 2.3 Commit. (merged as PR #167)
 
 ## 3. Closing checks
 
-- [ ] 3.1 `just spec-check`, `just lint`, `just test` (background), `059-design-atdd` review.
+- [x] 3.1 `just spec-check`, `just lint`, `just test` (background), `059-design-atdd` review. (covered by CI on PR #167)
