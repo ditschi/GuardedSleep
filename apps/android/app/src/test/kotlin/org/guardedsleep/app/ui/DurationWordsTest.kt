@@ -13,6 +13,8 @@ class DurationWordsTest {
             override fun minutes(n: Int) = "$n min"
         }
 
+    // spec: i18n/duration-in-a-restored-notice
+    // The spoken form is asserted in the web format test.
     @Test
     fun readsInWordsAndTruncatesWholeSeconds() {
         assertEquals("0 s", durationWords(0, en))

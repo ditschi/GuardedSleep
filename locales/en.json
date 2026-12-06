@@ -155,7 +155,7 @@
         "safety": {
           "body": "Keep this device on the charger, on a stable surface, out of the child's reach. Don't use a device with a swollen or damaged battery."
         },
-        "parentSinglePointOfFailure": "Alerts for this baby arrive only on this device. Keep it charged, nearby and with the sound on.",
+        "parentSinglePointOfFailure": "Alerts for this child arrive only on this device. Keep it charged, nearby and with the sound on.",
         "chargingTip": "Tip: if this device has \"wake screen when plugged in\", turn it off so the screen stays dark.",
         "deviceCheck": {
           "checking": "Checking this device…",
