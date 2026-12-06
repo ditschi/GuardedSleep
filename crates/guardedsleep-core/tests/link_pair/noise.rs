@@ -42,12 +42,11 @@ fn snooze_suppresses_noise_alerts_only_and_marks_them() {
 }
 
 #[test]
-fn probe_makes_the_baby_send_a_tone_and_a_probe_alert() {
+fn probe_makes_the_baby_send_a_probe_alert_and_play_nothing() {
     let mut w = World::connected();
     let m = w.mark(PARENT);
     w.input(PARENT, LinkInput::RequestProbe);
-    assert_eq!(w.nodes[BABY].probe_tones, 1);
-    assert_eq!(w.nodes[BABY].mic_calls, vec![true]);
+    assert!(w.nodes[BABY].mic_calls.is_empty());
     assert_eq!(
         w.count_events(PARENT, m, |e| matches!(
             e,
@@ -55,11 +54,12 @@ fn probe_makes_the_baby_send_a_tone_and_a_probe_alert() {
         )),
         1
     );
-    w.advance(2_500);
     assert_eq!(
-        w.nodes[BABY].mic_calls,
-        vec![true, false],
-        "mic closes after the tone"
+        w.count_events(PARENT, m, |e| matches!(
+            e,
+            LinkEvent::NoiseAlertStarted { test: true, .. }
+        )),
+        1
     );
 }
 
@@ -69,7 +69,6 @@ fn probe_before_verification_does_nothing() {
     w.start(PARENT, 2);
     w.input(PARENT, LinkInput::RequestProbe);
     w.input(PARENT, LinkInput::RequestQuiet);
-    assert_eq!(w.nodes[BABY].probe_tones, 0);
     assert_eq!(w.nodes[BABY].apply_quiet_calls, 0);
 }
 

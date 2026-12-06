@@ -127,6 +127,7 @@ class DiscreetAlertTest {
     @Test
     fun testAlertRunsTheActiveStyle() {
         connect()
+        model.onEvent(LinkEvent.NoiseAlertStarted(1UL, false, true), clock.now)
         noise(probe = true)
         assertEquals(1, effects.tests)
         assertTrue(sink.noise.last().second)

@@ -67,7 +67,6 @@ export const LINK_ACTION_TYPES = {
   send_data: true,
   set_mic_enabled: true,
   apply_quiet: true,
-  send_probe_tone: true,
   set_talk_mic: true,
   set_playback_ducked: true,
   play_talk_chime: true,

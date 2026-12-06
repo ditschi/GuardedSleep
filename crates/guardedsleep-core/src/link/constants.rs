@@ -20,10 +20,8 @@ pub(super) const NOISE_EVENT_QUIET_MS: u64 = 120_000;
 pub(super) const MIN_NOISE_ESCALATION_MS: u64 = 1_000;
 pub(super) const QUIET_RATE_MS: u64 = 10_000;
 pub(super) const MIC_SILENT_MS: u64 = 30_000;
-pub(super) const PROBE_TONE_MS: u64 = 2_000;
-/// Every delay and volume step interval of a test alert shrinks to this (`rework-noise-alerting`,
-/// requirement "Test alert"). Red stub: nothing reads it until task 5.5 green.
-#[allow(dead_code)] // the compression lands with 5.5 green
+/// Every delay and volume step interval of a test alert shrinks to this, a delay of 0 stays 0
+/// (`rework-noise-alerting`, requirement "Test alert").
 pub(super) const TEST_COMPRESS_MS: u64 = 3_000;
 pub(super) const MEDIA_BLOCKED_AFTER: u32 = 3;
 pub(super) const FIRST_PAIRING_MISMATCHES: u32 = 2;
@@ -90,6 +88,11 @@ pub(super) const STILL_LOUD_MS: u64 = 13_000;
 // The last step starts within the bound (tone included).
 const _: () =
     assert!(ALERT_TONE_MS + (VOLUME_STEPS as u64 - 1) * VOLUME_STEP_MS <= FULL_VOLUME_BOUND_MS);
+
+/// A test alert ends this long after its last step at the latest: the longest delay, the steps
+/// after the first one, and one more interval of audio at full volume.
+pub(super) const TEST_BOUND_MS: u64 = 30_000;
+const _: () = assert!((VOLUME_STEPS as u64 + 1) * TEST_COMPRESS_MS <= TEST_BOUND_MS);
 
 /// The delays a custom channel offers besides Off: Now, after 30 s, after 1 minute.
 pub const ALERT_DELAYS_MS: [u64; 3] = [0, 30_000, 60_000];

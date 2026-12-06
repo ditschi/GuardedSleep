@@ -90,10 +90,12 @@ pub enum LinkEvent {
         reason: PauseEndReason,
     },
     /// Parent: a new noise event starts; `soft` alerts begin with display and vibration and
-    /// add tone and audio only after loud time accumulated.
+    /// add tone and audio only after loud time accumulated. `test` marks the compressed test
+    /// event: the platform labels it and posts no missed alert.
     NoiseAlertStarted {
         event_id: u64,
         soft: bool,
+        test: bool,
     },
     /// Parent: a pause ended through quiet and the soft alert window is open until `until_ms`.
     SoftWindowOpened {

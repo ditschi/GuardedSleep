@@ -132,21 +132,6 @@ describe("baby microphone", () => {
     expect(ctx.sources[0]?.to).toContain(analyser);
   });
 
-  it("mixes the probe tone into the outgoing stream only, and ends it", async () => {
-    const { ctx, time, capture } = await open();
-    capture.playProbeTone(1500);
-    const osc = ctx.oscillators[0];
-    expect(osc?.frequency.value).toBe(1000);
-    expect(osc?.started).not.toBeNull();
-    const level = osc?.to[0];
-    expect(level?.to).toEqual([ctx.destinations[0]]);
-    expect(ctx.destination.to).toEqual([]);
-    time.advance(1499);
-    expect(osc?.stopped).toBeNull();
-    time.advance(1);
-    expect(osc?.stopped).not.toBeNull();
-  });
-
   it("release stops the microphone tracks and the meter", async () => {
     const { time, mic, capture } = await open();
     capture.release();
@@ -581,7 +566,5 @@ describe("web media engine", () => {
     engine.setPlaybackMuted(true);
     expect(ctx.gains[0]?.gain.value).toBe(0);
     expect(engine.drainMicRms()).toBeNull();
-    engine.startProbeTone(100);
-    expect(ctx.oscillators).toHaveLength(0);
   });
 });

@@ -381,8 +381,7 @@
         "question": "Haben Sie es gehört und gespürt?",
         "localOnly": "Nur dieses Gerät getestet — das Babygerät ist nicht verbunden.",
         "styleSound": "Alarmart: Ton",
-        "styleDiscreet": "Alarmart: Nur Vibration",
-        "bodyDiscreet": "Dieses Gerät vibriert und zeigt den Alarm ohne Ton an. Das Babygerät bleibt stumm."
+        "styleDiscreet": "Alarmart: Nur Vibration"
       },
       "readiness": {
         "title": "Erreichen Sie die Alarme?",

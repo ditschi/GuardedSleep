@@ -360,6 +360,7 @@ class ParentModelTest {
     @Test
     fun aProbeLeavesTheSoundHistoryAndTheNoiseEventAlone() {
         connected()
+        model.onEvent(LinkEvent.NoiseAlertStarted(1UL, false, true), clock.now)
         alert(probe = true)
         val s = model.state.value
         assertTrue(s.noiseIsTest)
@@ -370,9 +371,10 @@ class ParentModelTest {
         assertEquals(null, s.noiseSinceWallMs)
         // It still runs the real alert chain, once, as a test.
         assertEquals(listOf(Triple(NoiseKind.NEW, true, false)), sink.noise)
-        // The test ends by itself and stops its notification.
-        clock.advance(31_000)
-        model.onTick(clock.now)
+        // The core ends the test by itself; the notification stops, no missed alert is left.
+        clock.advance(18_000)
+        model.onEvent(LinkEvent.NoiseEnded(1UL, 0UL, 18_000UL, false), clock.now)
+        assertEquals(emptyList<Notice>(), sink.notices)
         assertFalse(model.state.value.noiseIsTest)
         assertEquals(1, sink.ended)
         assertEquals(null, model.state.value.lastSound)

@@ -381,8 +381,7 @@
         "question": "Ai auzit și ai simțit alerta?",
         "localOnly": "S-a testat doar acest dispozitiv: dispozitivul bebelușului nu este conectat.",
         "styleSound": "Tip de alertă: sunet",
-        "styleDiscreet": "Stil alertă: doar vibrație",
-        "bodyDiscreet": "Acest dispozitiv vibrează și arată alerta fără sunet. Dispozitivul bebelușului rămâne tăcut."
+        "styleDiscreet": "Stil alertă: doar vibrație"
       },
       "readiness": {
         "title": "Ajung alertele la tine?",

@@ -381,8 +381,7 @@
         "question": "Slyšeli a cítili jste ji?",
         "localOnly": "Vyzkoušeno jen toto zařízení: zařízení dítěte není připojeno.",
         "styleSound": "Typ upozornění: zvuk",
-        "styleDiscreet": "Styl výstrahy: jen vibrace",
-        "bodyDiscreet": "Toto zařízení vibruje a zobrazí upozornění bez zvuku. Zařízení dítěte zůstane tiché."
+        "styleDiscreet": "Styl výstrahy: jen vibrace"
       },
       "readiness": {
         "title": "Dorazí k vám výstrahy?",

@@ -98,6 +98,14 @@ private fun PresetChoices(
     )
 }
 
+/** The name of the setting the user knows: its preset label, or the effect sentence for Custom. */
+@Composable
+internal fun alertSettingName(controller: AppController, setting: AlertSettingUi): String {
+    val presets = rememberPresets(controller)
+    val row = PresetRows.firstOrNull { presets[it.preset] == setting }
+    return if (row != null) stringResource(row.label) else alertStateLine(setting)
+}
+
 /** The effect sentence: "Alerts: screen, vibration, sound after 1 min" (display is always on). */
 @Composable
 internal fun alertStateLine(setting: AlertSettingUi): String {

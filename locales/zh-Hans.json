@@ -381,8 +381,7 @@
         "question": "您听到并感觉到了吗？",
         "localOnly": "只测试了此设备，宝宝设备未连接。",
         "styleSound": "提醒方式：声音",
-        "styleDiscreet": "提醒方式：仅振动",
-        "bodyDiscreet": "此设备会振动并显示提醒，但不播放声音。宝宝设备保持安静。"
+        "styleDiscreet": "提醒方式：仅振动"
       },
       "readiness": {
         "title": "提醒能送达您吗？",

@@ -381,8 +381,7 @@
         "question": "Hai sentito e percepito l'avviso?",
         "localOnly": "Provato solo questo dispositivo: il dispositivo del bambino non è connesso.",
         "styleSound": "Tipo di avviso: suono",
-        "styleDiscreet": "Stile avviso: solo vibrazione",
-        "bodyDiscreet": "Questo dispositivo vibra e mostra l'avviso senza suono. Il dispositivo del bambino resta in silenzio."
+        "styleDiscreet": "Stile avviso: solo vibrazione"
       },
       "readiness": {
         "title": "Gli avvisi ti raggiungono?",

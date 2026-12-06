@@ -53,10 +53,11 @@ fn the_baby_phone_stays_silent_during_a_test() {
     let (mut baby, _) = started(Role::Baby);
     let mut out = Vec::new();
     clocked(&mut baby, at(1_000)).on_peer_message(DataMessage::ProbeTest { t: 1_000.0 }, &mut out);
+    // Only the digital alert goes out: no tone, no microphone.
     assert!(
         !out.iter()
-            .any(|a| matches!(a, LinkAction::SendProbeTone { .. })),
-        "the baby plays nothing: {out:?}"
+            .any(|a| matches!(a, LinkAction::SetMicEnabled { .. })),
+        "the baby plays and opens nothing: {out:?}"
     );
 }
 
@@ -101,5 +102,151 @@ fn the_tone_comes_after_three_seconds_and_the_test_ends_within_thirty() {
         ended.is_some_and(|t| t <= 30_000),
         "ended at {ended:?}: {:?}",
         r.alert_events()
+    );
+}
+
+/// The setting with a delay of `ms` on the sound channel and vibration at once.
+fn sound_after(ms: u64) -> (ChannelPlan, ChannelPlan) {
+    (
+        NOW,
+        ChannelPlan {
+            on: true,
+            delay_ms: ms,
+        },
+    )
+}
+
+#[test]
+// spec: parent-alerts/test-compresses-the-delays
+fn a_delay_of_thirty_seconds_compresses_like_one_of_sixty() {
+    let mut r = Run::quiet(&[sound_after(30_000)]);
+    test_alert_at(&mut r, 0);
+    r.advance_to(2_999);
+    assert!(r.tones().is_empty(), "{:?}", r.alert_events());
+    r.advance_to(3_000);
+    assert_eq!(r.tones(), vec![(3_000, 0)], "{:?}", r.alert_events());
+}
+
+#[test]
+// spec: parent-alerts/test-compresses-the-delays
+fn the_volume_steps_come_every_three_seconds_and_the_test_ends_at_eighteen() {
+    let mut r = Run::quiet(&[(NOW, AFTER_60)]);
+    test_alert_at(&mut r, 0);
+    r.advance_to(30_000);
+    // Sound starts at 3 s; the first step follows the 2 s tone, then one step per interval.
+    r.assert_steps(&[(5_000, 0), (6_000, 1), (9_000, 2), (12_000, 3), (15_000, 4)]);
+    let ended: Vec<u64> = r
+        .timeline
+        .iter()
+        .filter(|(_, e)| matches!(e, LinkEvent::NoiseEnded { .. }))
+        .map(|(t, _)| *t)
+        .collect();
+    assert_eq!(ended, vec![18_000]);
+}
+
+#[test]
+// spec: parent-alerts/test-compresses-the-delays
+fn a_delay_of_zero_stays_zero_in_a_test() {
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    test_alert_at(&mut r, 0);
+    assert_eq!(
+        r.channels_due(),
+        vec![(0, AlertChannel::Vibration), (0, AlertChannel::Sound)]
+    );
+    assert_eq!(r.tones(), vec![(0, 0)]);
+}
+
+#[test]
+// spec: parent-alerts/test-before-going-to-bed
+fn a_test_event_is_marked_and_a_real_one_is_not() {
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    test_alert_at(&mut r, 0);
+    assert!(r.timeline.iter().any(|(_, e)| matches!(
+        e,
+        LinkEvent::NoiseAlertStarted {
+            test: true,
+            soft: false,
+            ..
+        }
+    )));
+    let mut real = Run::new(NOW, NOW);
+    real.advance_to(1_000);
+    assert!(
+        real.timeline
+            .iter()
+            .any(|(_, e)| matches!(e, LinkEvent::NoiseAlertStarted { test: false, .. }))
+    );
+}
+
+#[test]
+// spec: parent-alerts/test-before-going-to-bed
+fn listening_ends_the_test_at_once_as_a_reaction() {
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    test_alert_at(&mut r, 0);
+    r.input_at(at(1_000), LinkInput::SetListen { enabled: true });
+    let ended = r.timeline.iter().find_map(|(t, e)| match e {
+        LinkEvent::NoiseEnded { reacted, .. } => Some((*t, *reacted)),
+        _ => None,
+    });
+    assert_eq!(ended, Some((1_000, true)), "{:?}", r.alert_events());
+}
+
+#[test]
+// spec: parent-alerts/test-before-going-to-bed
+fn a_pause_during_a_test_ends_it_and_starts_no_real_pause() {
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    test_alert_at(&mut r, 0);
+    r.input_at(
+        at(1_000),
+        LinkInput::StartPause {
+            duration_ms: 600_000,
+            undo_extended: false,
+        },
+    );
+    let ended = r
+        .timeline
+        .iter()
+        .any(|(t, e)| *t == 1_000 && matches!(e, LinkEvent::NoiseEnded { reacted: true, .. }));
+    assert!(ended, "{:?}", r.alert_events());
+    assert!(
+        !r.timeline
+            .iter()
+            .any(|(_, e)| matches!(e, LinkEvent::PauseStarted { .. })),
+        "no real pause"
+    );
+    assert!(!r.l.snooze_active());
+}
+
+#[test]
+// spec: parent-alerts/test-before-going-to-bed
+fn a_real_event_during_a_test_replaces_the_test() {
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    test_alert_at(&mut r, 0);
+    r.noise_alert_at(at(2_000));
+    let starts: Vec<bool> = r
+        .timeline
+        .iter()
+        .filter_map(|(_, e)| match e {
+            LinkEvent::NoiseAlertStarted { test, .. } => Some(*test),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(starts, vec![true, false], "{:?}", r.alert_events());
+    assert!(
+        r.timeline
+            .iter()
+            .any(|(t, e)| *t == 2_000 && matches!(e, LinkEvent::NoiseEnded { event_id: 1, .. }))
+    );
+}
+
+#[test]
+// spec: parent-alerts/test-before-going-to-bed
+fn a_test_during_a_real_event_does_not_start_one() {
+    let mut r = Run::new(NOW, NOW);
+    r.advance_to(1_000);
+    test_alert_at(&mut r, 2_000);
+    assert_eq!(
+        count(&r, |e| matches!(e, LinkEvent::NoiseAlertStarted { .. })),
+        1
     );
 }

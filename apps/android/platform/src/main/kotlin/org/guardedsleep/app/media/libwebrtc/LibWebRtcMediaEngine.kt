@@ -18,7 +18,6 @@ import org.guardedsleep.app.media.Pcm
 import org.guardedsleep.app.media.PcmFormat
 import org.guardedsleep.app.media.PcmSink
 import org.guardedsleep.app.media.PrefsVolumeMemory
-import org.guardedsleep.app.media.ProbeTone
 import org.guardedsleep.app.media.RmsWindow
 import org.guardedsleep.app.media.playbackGainFactor
 import org.guardedsleep.app.ui.model.Role
@@ -36,7 +35,7 @@ import org.webrtc.audio.JavaAudioDeviceModule
  *
  * The record callback sees the PCM that is about to be encoded: it (a) measures the microphone
  * level for the core, (b) mixes the debug cry injection before measuring so injection exercises the
- * real path, and (c) mixes the probe tone after measuring so the tone cannot trigger the gate.
+ * real path.
  */
 class LibWebRtcMediaEngine(
     context: Context,
@@ -48,7 +47,6 @@ class LibWebRtcMediaEngine(
     private val appContext = context.applicationContext
     private val micWindow = RmsWindow()
     private val remoteWindow = RmsWindow()
-    private val probe = ProbeTone()
     private val remoteTracks = CopyOnWriteArrayList<AudioTrack>()
     @Volatile private var gain = 1.0
     @Volatile private var speakerMuted = false
@@ -71,7 +69,7 @@ class LibWebRtcMediaEngine(
         }
     }
 
-    private val captureTap = CaptureTap(micWindow, probe, sink.takeIf { role == Role.BABY })
+    private val captureTap = CaptureTap(micWindow, sink.takeIf { role == Role.BABY })
 
     private val recordCallback =
         JavaAudioDeviceModule.AudioBufferCallback {
@@ -237,8 +235,6 @@ class LibWebRtcMediaEngine(
     override fun setMicEnabled(enabled: Boolean) {
         track?.setEnabled(enabled)
     }
-
-    override fun startProbeTone(durationMs: Long) = probe.request(durationMs)
 
     override fun setPlaybackMuted(muted: Boolean) {
         speakerMuted = muted

@@ -35,7 +35,7 @@ class CompressedTestAlertTest {
 
     /** What the core now emits for a test: an event start, the labelled alert, the channels. */
     private fun startTest() {
-        event(LinkEvent.NoiseAlertStarted(1UL, false))
+        event(LinkEvent.NoiseAlertStarted(1UL, false, true))
         event(LinkEvent.NoiseAlert(0.4, true, false, 1UL, false))
         event(LinkEvent.AlertChannelDue(1UL, AlertChannel.VIBRATION))
     }

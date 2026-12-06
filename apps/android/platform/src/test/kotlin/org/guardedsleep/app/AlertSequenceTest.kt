@@ -24,7 +24,7 @@ class AlertSequenceTest {
     @Test
     fun theToneIsPlayedThenTheAudioStartsAtTheStepGain() {
         // spec: parent-alerts/tone-then-the-nursery
-        event(LinkEvent.NoiseAlertStarted(1UL, false))
+        event(LinkEvent.NoiseAlertStarted(1UL, false, false))
         model.onEvent(LinkEvent.NoiseAlert(0.4, false, false, 1UL, false), clock.now)
         event(LinkEvent.AlertChannelDue(1UL, AlertChannel.SOUND))
         event(LinkEvent.AlertToneDue(1UL, 0u))

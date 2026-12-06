@@ -381,8 +381,7 @@
         "question": "Duydunuz ve hissettiniz mi?",
         "localOnly": "Yalnızca bu cihaz test edildi — bebek cihazı bağlı değil.",
         "styleSound": "Uyarı biçimi: ses",
-        "styleDiscreet": "Uyarı tarzı: yalnızca titreşim",
-        "bodyDiscreet": "Bu cihaz sessizce titreşir ve uyarıyı gösterir. Bebek cihazı sessiz kalır."
+        "styleDiscreet": "Uyarı tarzı: yalnızca titreşim"
       },
       "readiness": {
         "title": "Uyarılar size ulaşır mı?",

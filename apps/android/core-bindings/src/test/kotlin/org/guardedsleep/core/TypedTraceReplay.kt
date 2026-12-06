@@ -161,7 +161,7 @@ private val eventFields =
     mapOf(
         "pause_started" to listOf("until_ms"),
         "pause_ended" to listOf("reason"),
-        "noise_alert_started" to listOf("soft"),
+        "noise_alert_started" to listOf("soft", "test"),
         "soft_window_opened" to listOf("until_ms"),
         "alert_channel_due" to listOf("channel"),
         "alert_tone_due" to listOf("index"),
@@ -175,7 +175,7 @@ private fun lifted(e: LinkEvent): String =
     when (e) {
         is LinkEvent.PauseStarted -> "until_ms=${e.untilMs}"
         is LinkEvent.PauseEnded -> "reason=${snake(e.reason.name)}"
-        is LinkEvent.NoiseAlertStarted -> "soft=${e.soft}"
+        is LinkEvent.NoiseAlertStarted -> "soft=${e.soft},test=${e.test}"
         is LinkEvent.SoftWindowOpened -> "until_ms=${e.untilMs}"
         is LinkEvent.AlertChannelDue -> "channel=${snake(e.channel.name)}"
         is LinkEvent.AlertToneDue -> "index=${e.index}"

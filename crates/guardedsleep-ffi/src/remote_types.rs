@@ -549,10 +549,6 @@ pub enum LinkAction {
     },
     /// Baby: switch the phone to silent (ringer / DND), then answer with `quiet_applied`.
     ApplyQuiet,
-    /// Baby: mix a synthetic tone into the outgoing stream; never play it on the baby phone.
-    SendProbeTone {
-        duration_ms: u64,
-    },
     /// Parent: attach (`enabled`) or detach and dispose the microphone on the talk sender.
     SetTalkMic {
         attempt: u32,
@@ -659,6 +655,7 @@ pub enum LinkEvent {
     NoiseAlertStarted {
         event_id: u64,
         soft: bool,
+        test: bool,
     },
     /// Parent: a pause ended through quiet; the soft alert window is open until `until_ms`.
     SoftWindowOpened {

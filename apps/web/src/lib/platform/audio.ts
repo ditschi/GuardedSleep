@@ -136,10 +136,8 @@ export interface MicCapture {
   /** The outgoing stream (its track is `sendonly` in the offer). */
   readonly stream: MediaStream;
   readonly track: MediaStreamTrack;
-  /** Gate the outgoing audio; closed until the core opens it for noise, listen or probe. */
+  /** Gate the outgoing audio; closed until the core opens it for noise or listen. */
   setEnabled(enabled: boolean): void;
-  /** Mix a test tone into the outgoing stream; never played locally, never in the level. */
-  playProbeTone(durationMs: number): void;
   /** RMS of the real microphone since the last call; null when none. */
   drainRms(): number | null;
   release(): void;
@@ -178,7 +176,6 @@ export async function openMicCapture(deps: MicDeps): Promise<MicCapture> {
   gate.connect(destination);
   const [track] = destination.stream.getAudioTracks();
   if (!track) throw new Error("no outgoing audio track");
-  let probeStop: Cancel | null = null;
 
   return {
     stream: destination.stream,
@@ -186,30 +183,8 @@ export async function openMicCapture(deps: MicDeps): Promise<MicCapture> {
     setEnabled(enabled) {
       gate.gain.value = enabled ? 1 : 0;
     },
-    playProbeTone(durationMs) {
-      probeStop?.();
-      const osc = ctx.createOscillator();
-      const level = ctx.createGain();
-      osc.frequency.value = PROBE_FREQ_HZ;
-      level.gain.value = PROBE_AMPLITUDE;
-      osc.connect(level);
-      level.connect(destination);
-      osc.start();
-      const end = (): void => {
-        osc.stop();
-        osc.disconnect();
-        level.disconnect();
-        probeStop = null;
-      };
-      const cancel = deps.timers.after(end, durationMs);
-      probeStop = () => {
-        cancel();
-        end();
-      };
-    },
     drainRms: () => meter.drain(),
     release() {
-      probeStop?.();
       meter.stop();
       source.disconnect();
       gate.disconnect();

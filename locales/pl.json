@@ -381,8 +381,7 @@
         "question": "Czy go słyszysz i czujesz?",
         "localOnly": "Przetestowano tylko to urządzenie: urządzenie dziecka nie jest połączone.",
         "styleSound": "Rodzaj alertu: dźwięk",
-        "styleDiscreet": "Styl alertu: tylko wibracje",
-        "bodyDiscreet": "To urządzenie wibruje i pokazuje alert bez dźwięku. Urządzenie dziecka pozostaje ciche."
+        "styleDiscreet": "Styl alertu: tylko wibracje"
       },
       "readiness": {
         "title": "Czy alerty do Ciebie dotrą?",

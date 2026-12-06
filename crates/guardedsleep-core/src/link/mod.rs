@@ -383,10 +383,6 @@ pub enum LinkAction {
     },
     /// Baby: switch the phone to silent (ringer / DND), then answer with `quiet_applied`.
     ApplyQuiet,
-    /// Baby: mix a synthetic tone into the outgoing stream; never play it on the baby phone.
-    SendProbeTone {
-        duration_ms: u64,
-    },
     /// Parent: attach (`enabled`) or detach and dispose the microphone on the talk sender of
     /// `attempt`. Always `false` when a talk ends, whatever the reason.
     SetTalkMic {

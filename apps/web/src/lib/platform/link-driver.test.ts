@@ -408,13 +408,10 @@ describe("LinkDriver with a scripted core", () => {
 
   it("executes the media actions of the core", () => {
     const core = new ScriptedCore();
-    scriptOnStart(core, [
-      { type: "set_mic_enabled", enabled: true },
-      { type: "send_probe_tone", duration_ms: 1500 },
-    ]);
+    scriptOnStart(core, [{ type: "set_mic_enabled", enabled: true }]);
     const { driver, media } = setup("baby", core);
     driver.start();
-    expect(media.calls).toEqual(["mic:true", "probe:1500"]);
+    expect(media.calls).toEqual(["mic:true"]);
   });
 
   it("routes status and other events to the listener", () => {

@@ -7,12 +7,11 @@ data class PcmFormat(val channels: Int, val rate: Int)
 
 /**
  * The microphone PCM that is about to be encoded: (a) mixes the debug cry injection, (b) measures
- * the level for the core, (c) mixes the probe tone after measuring so the tone cannot trigger the
- * gate. Vendor-free so it is unit-testable; the engine adapts its audio-buffer callback to it.
+ * the level for the core, and notifies a dev-only sink. Vendor-free so it is unit-testable; the
+ * engine adapts its audio-buffer callback to it.
  */
 class CaptureTap(
     private val micWindow: RmsWindow,
-    private val probe: ProbeTone,
     sink: PcmSink? = null,
 ) {
     /**
@@ -40,7 +39,6 @@ class CaptureTap(
         val (sum, n) = Pcm.sumSquares(pcm)
         micWindow.add(sum, n)
         notifySink(pcm, format)
-        probe.mix(pcm, format.channels, format.rate)
         return captureTimeNs
     }
 
@@ -55,8 +53,8 @@ class CaptureTap(
 }
 
 /**
- * Receives each captured buffer after measuring and before the probe tone. Called on the audio
- * thread: no allocation, lock or I/O; the implementation reads through its own duplicate.
+ * Receives each captured buffer after measuring. Called on the audio thread: no allocation, lock or
+ * I/O; the implementation reads through its own duplicate.
  */
 fun interface PcmSink {
     fun onPcm(pcm: ByteBuffer, channels: Int, rate: Int)

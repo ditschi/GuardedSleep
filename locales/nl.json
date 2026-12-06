@@ -381,8 +381,7 @@
         "question": "Heb je het gehoord en gevoeld?",
         "localOnly": "Alleen dit apparaat is getest: het babyapparaat is niet verbonden.",
         "styleSound": "Meldingstype: geluid",
-        "styleDiscreet": "Meldingsstijl: alleen trillen",
-        "bodyDiscreet": "Dit apparaat trilt en toont de melding zonder geluid. Het babyapparaat blijft stil."
+        "styleDiscreet": "Meldingsstijl: alleen trillen"
       },
       "readiness": {
         "title": "Komen meldingen bij je aan?",

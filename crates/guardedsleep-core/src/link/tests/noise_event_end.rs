@@ -75,14 +75,17 @@ fn alerts_carry_a_counting_event_id_and_continued() {
 }
 
 #[test]
-fn a_probe_alert_reports_whether_an_event_runs_and_starts_none() {
+fn a_probe_alert_starts_a_test_event_unless_a_real_one_runs() {
     let mut l = parent();
     let idle = alert_of(&probe(&mut l, at(0)));
     assert!(!idle.1);
-    assert!(l.watch.event.is_none());
-    alert_of(&noise(&mut l, at(1_000)));
+    assert!(l.watch.event.as_ref().is_some_and(|e| e.is_test()));
+    // A real event replaces the test; a test then continues the real event and starts none.
+    let (real, _) = alert_of(&noise(&mut l, at(1_000)));
+    assert_ne!(real, idle.0);
     let probe = alert_of(&probe(&mut l, at(2_000)));
-    assert!(probe.1);
+    assert_eq!(probe, (real, true));
+    assert!(l.watch.event.as_ref().is_some_and(|e| !e.is_test()));
 }
 
 #[test]

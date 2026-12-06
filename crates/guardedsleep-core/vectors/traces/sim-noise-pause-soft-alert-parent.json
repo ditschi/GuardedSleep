@@ -1374,7 +1374,10 @@
     [],
     [],
     [
-      { "type": "emit", "event": { "type": "noise_alert_started", "event_id": 1, "soft": false } },
+      {
+        "type": "emit",
+        "event": { "type": "noise_alert_started", "event_id": 1, "soft": false, "test": false }
+      },
       {
         "type": "emit",
         "event": { "type": "alert_channel_due", "event_id": 1, "channel": "vibration" }
@@ -2073,7 +2076,10 @@
     [],
     [],
     [
-      { "type": "emit", "event": { "type": "noise_alert_started", "event_id": 2, "soft": true } },
+      {
+        "type": "emit",
+        "event": { "type": "noise_alert_started", "event_id": 2, "soft": true, "test": false }
+      },
       {
         "type": "emit",
         "event": { "type": "alert_channel_due", "event_id": 2, "channel": "vibration" }

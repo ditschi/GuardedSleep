@@ -36,7 +36,7 @@ pub(super) fn alerts_started(r: &Run) -> Vec<(u64, u64, bool)> {
     r.timeline
         .iter()
         .filter_map(|(t, e)| match e {
-            LinkEvent::NoiseAlertStarted { event_id, soft } => Some((*t, *event_id, *soft)),
+            LinkEvent::NoiseAlertStarted { event_id, soft, .. } => Some((*t, *event_id, *soft)),
             _ => None,
         })
         .collect()

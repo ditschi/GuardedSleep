@@ -381,8 +381,7 @@
         "question": "Hörde och kände du det?",
         "localOnly": "Bara den här enheten testades: babyenheten är inte ansluten.",
         "styleSound": "Larmtyp: ljud",
-        "styleDiscreet": "Larmstil: bara vibration",
-        "bodyDiscreet": "Den här enheten vibrerar och visar larmet utan ljud. Barnenheten förblir tyst."
+        "styleDiscreet": "Larmstil: bara vibration"
       },
       "readiness": {
         "title": "Når larmen fram till dig?",

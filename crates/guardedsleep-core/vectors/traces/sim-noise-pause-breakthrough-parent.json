@@ -1020,7 +1020,10 @@
     [],
     [
       { "type": "emit", "event": { "type": "pause_ended", "reason": "breakthrough" } },
-      { "type": "emit", "event": { "type": "noise_alert_started", "event_id": 1, "soft": true } },
+      {
+        "type": "emit",
+        "event": { "type": "noise_alert_started", "event_id": 1, "soft": true, "test": false }
+      },
       {
         "type": "emit",
         "event": { "type": "peer_heartbeat", "seq": 9, "rms": 0.5, "active": true }

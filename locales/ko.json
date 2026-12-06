@@ -381,8 +381,7 @@
         "question": "소리가 들리고 진동이 느껴졌나요?",
         "localOnly": "이 기기만 테스트했어요. 아기 기기는 연결되어 있지 않아요.",
         "styleSound": "알림 방식: 소리",
-        "styleDiscreet": "알림 방식: 진동만",
-        "bodyDiscreet": "이 기기는 소리 없이 진동하고 알림을 표시합니다. 아기 기기는 조용히 유지됩니다."
+        "styleDiscreet": "알림 방식: 진동만"
       },
       "readiness": {
         "title": "알림이 잘 전달될까요?",

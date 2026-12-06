@@ -381,8 +381,7 @@
         "question": "¿Lo oyó y lo sintió?",
         "localOnly": "Solo se probó este dispositivo — el dispositivo del bebé no está conectado.",
         "styleSound": "Tipo de alerta: sonido",
-        "styleDiscreet": "Estilo de alerta: solo vibración",
-        "bodyDiscreet": "Este dispositivo vibra y muestra la alerta sin sonido. El dispositivo del bebé permanece en silencio."
+        "styleDiscreet": "Estilo de alerta: solo vibración"
       },
       "readiness": {
         "title": "¿Le llegarán las alertas?",

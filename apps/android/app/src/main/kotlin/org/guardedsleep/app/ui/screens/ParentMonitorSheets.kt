@@ -33,7 +33,6 @@ import org.guardedsleep.app.ui.common.SheetOverlay
 import org.guardedsleep.app.ui.common.StopDialogKind
 import org.guardedsleep.app.ui.common.StopMonitoringDialog
 import org.guardedsleep.app.ui.model.AlertOutput
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.NightMode
 import org.guardedsleep.app.ui.model.NightSchedule
@@ -296,7 +295,7 @@ private fun ProbeSheet(frame: MonitorFrame, controller: AppController, ui: Monit
     ) {
         when (stage) {
             ProbeStage.INTRO ->
-                ProbeIntro(frame) {
+                ProbeIntro(frame, controller) {
                     controller.requestTestAlert()
                     stage = ProbeStage.RUNNING
                 }
@@ -308,17 +307,12 @@ private fun ProbeSheet(frame: MonitorFrame, controller: AppController, ui: Monit
 }
 
 @Composable
-private fun ProbeIntro(frame: MonitorFrame, onRun: () -> Unit) {
-    val discreet = frame.settings.alertStyle == AlertStyle.DISCREET
+private fun ProbeIntro(frame: MonitorFrame, controller: AppController, onRun: () -> Unit) {
+    Body(stringResource(R.string.native_ui_probe_body))
     Body(
         stringResource(
-            if (discreet) R.string.native_ui_probe_body_discreet else R.string.native_ui_probe_body
-        )
-    )
-    Body(
-        stringResource(
-            if (discreet) R.string.native_ui_probe_style_discreet
-            else R.string.native_ui_probe_style_sound
+            R.string.native_ui_probe_setting,
+            alertSettingName(controller, frame.runningAlertSetting),
         ),
         tag = "sheet_probe_style",
     )

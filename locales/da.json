@@ -381,8 +381,7 @@
         "question": "Hørte og mærkede du den?",
         "localOnly": "Kun denne enhed blev testet: babyenheden er ikke forbundet.",
         "styleSound": "Alarmtype: lyd",
-        "styleDiscreet": "Alarmtype: kun vibration",
-        "bodyDiscreet": "Denne enhed vibrerer og viser alarmen uden lyd. Babyenheden forbliver stille."
+        "styleDiscreet": "Alarmtype: kun vibration"
       },
       "readiness": {
         "title": "Når alarmerne frem til dig?",

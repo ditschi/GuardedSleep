@@ -11,8 +11,12 @@ use super::{LinkAction, PauseEndReason};
 use crate::protocol::{DataMessage, Role};
 
 impl NoiseEvent {
-    /// Nobody reacted to the event yet and it has not raised `noise_escalated`.
+    /// Nobody reacted to the event yet and it has not raised `noise_escalated`. A test never
+    /// escalates: nobody is meant to react to it.
     fn awaits_escalation(&self) -> bool {
+        if self.is_test() {
+            return false;
+        }
         if self.acked || self.snooze_acked {
             return false;
         }
@@ -25,9 +29,17 @@ impl NoiseEvent {
         self.alert.soft.note_loud(now);
     }
 
-    /// The one end rule: quiet for [`NOISE_EVENT_QUIET_MS`] since the last loud report.
+    /// The one end rule: quiet for [`NOISE_EVENT_QUIET_MS`] since the last loud report. A test
+    /// event ends at its own end time instead.
     pub(super) fn expired(&self, now: u64) -> bool {
-        now.saturating_sub(self.last_loud) >= NOISE_EVENT_QUIET_MS
+        match self.test_end {
+            Some(end) => now >= end,
+            None => now.saturating_sub(self.last_loud) >= NOISE_EVENT_QUIET_MS,
+        }
+    }
+
+    pub(super) fn is_test(&self) -> bool {
+        self.test_end.is_some()
     }
 }
 
@@ -45,16 +57,6 @@ impl Link {
                 },
             );
         }
-    }
-
-    /// The id of the running (not expired) event, if any.
-    pub(super) fn running_event_id(&self) -> Option<u64> {
-        let now = self.now;
-        self.watch
-            .event
-            .as_ref()
-            .filter(|e| !e.expired(now))
-            .map(|e| e.id)
     }
 
     /// A loud heartbeat keeps the running event alive; one that finds it expired ends it.
@@ -76,7 +78,8 @@ impl Link {
         out: &mut Vec<LinkAction>,
     ) -> (u64, bool) {
         let now = self.now;
-        if self.watch.event.as_ref().is_some_and(|e| e.expired(now)) {
+        // A real event replaces a running test.
+        if (self.watch.event.as_ref()).is_some_and(|e| e.is_test() || e.expired(now)) {
             self.end_event(out);
         }
         let started = match self.watch.event.as_mut() {
@@ -85,7 +88,7 @@ impl Link {
                 e.snooze_acked |= snoozed;
                 (e.id, true)
             }
-            None => (self.start_event(snoozed, out), false),
+            None => (self.start_event(snoozed, None, out), false),
         };
         // After the event exists: a breakthrough restarts it.
         if snoozed {
@@ -96,10 +99,43 @@ impl Link {
         started
     }
 
-    fn start_event(&mut self, snoozed: bool, out: &mut Vec<LinkAction>) -> u64 {
+    /// A test alert of the baby (`probe`): a real event with the active setting and every interval
+    /// compressed to [`TEST_COMPRESS_MS`], ending by itself. A running real event stays as it
+    /// is; a running test is replaced. Returns the event id and whether it was continued.
+    pub(super) fn on_test_alert(&mut self, out: &mut Vec<LinkAction>) -> (u64, bool) {
         let now = self.now;
-        // A snoozed event shows no alert; it starts one when the pause ends.
-        let soft = !snoozed && self.soft_window_open();
+        if let Some(e) = self.watch.event.as_ref() {
+            if !e.is_test() && !e.expired(now) {
+                return (e.id, true);
+            }
+            self.end_event(out);
+        }
+        let end = now.saturating_add(self.watch.setting.test_length_ms());
+        let id = self.start_event(false, Some(end), out);
+        self.alert_housekeeping(out);
+        (id, false)
+    }
+
+    /// Pause or Listen reacts to a running test: it ends at once. Returns true if one ended.
+    fn end_test_by_reaction(&mut self, out: &mut Vec<LinkAction>) -> bool {
+        let Some(e) = self.watch.event.as_mut().filter(|e| e.is_test()) else {
+            return false;
+        };
+        e.acked = true;
+        self.end_event(out);
+        true
+    }
+
+    fn start_event(
+        &mut self,
+        snoozed: bool,
+        test_end: Option<u64>,
+        out: &mut Vec<LinkAction>,
+    ) -> u64 {
+        let now = self.now;
+        let test = test_end.is_some();
+        // A snoozed event shows no alert; it starts one when the pause ends. A test is never soft.
+        let soft = !snoozed && !test && self.soft_window_open();
         let mut alert = AlertProgress::new(soft);
         alert.soft.note_loud(now);
         self.watch.last_event_id += 1;
@@ -108,14 +144,20 @@ impl Link {
             id,
             started: now,
             last_loud: now,
-            // Already listening: the parent is on it.
-            acked: self.watch.listen_intent,
+            // Already listening: the parent is on it. A test runs its alert regardless.
+            acked: self.watch.listen_intent && !test,
             snooze_acked: snoozed,
             escalated: false,
+            test_end,
             alert,
         });
         if !snoozed {
-            emit(out, LinkEvent::NoiseAlertStarted { event_id: id, soft });
+            let event = LinkEvent::NoiseAlertStarted {
+                event_id: id,
+                soft,
+                test,
+            };
+            emit(out, event);
         }
         id
     }
@@ -141,9 +183,17 @@ impl Link {
                 acked: self.watch.listen_intent,
                 snooze_acked: false,
                 escalated: false,
+                test_end: None,
                 alert,
             };
-            emit(out, LinkEvent::NoiseAlertStarted { event_id, soft });
+            emit(
+                out,
+                LinkEvent::NoiseAlertStarted {
+                    event_id,
+                    soft,
+                    test: false,
+                },
+            );
         } else {
             self.end_event(out);
         }
@@ -234,6 +284,9 @@ impl Link {
     pub(super) fn on_set_listen(&mut self, enabled: bool, out: &mut Vec<LinkAction>) {
         self.watch.listen_intent = enabled;
         self.talk_listen_taken_over();
+        if enabled {
+            self.end_test_by_reaction(out);
+        }
         if enabled && let Some(e) = self.watch.event.as_mut() {
             e.acked = true;
         }
@@ -256,6 +309,10 @@ impl Link {
         undo_extended: bool,
         out: &mut Vec<LinkAction>,
     ) {
+        // A pause during a test ends the test as a reaction and starts no real pause.
+        if self.end_test_by_reaction(out) {
+            return;
+        }
         let until = self.now.saturating_add(duration_ms);
         let mut undo_until = None;
         let mut last_loud = None;

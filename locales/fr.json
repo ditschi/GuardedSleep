@@ -381,8 +381,7 @@
         "question": "L'avez-vous entendu et senti ?",
         "localOnly": "Seul cet appareil a été testé — l'appareil bébé n'est pas connecté.",
         "styleSound": "Type d'alerte : son",
-        "styleDiscreet": "Style d'alerte : vibration seule",
-        "bodyDiscreet": "Cet appareil vibre et affiche l'alerte sans son. L'appareil du bébé reste silencieux."
+        "styleDiscreet": "Style d'alerte : vibration seule"
       },
       "readiness": {
         "title": "Les alertes peuvent-elles vous atteindre ?",

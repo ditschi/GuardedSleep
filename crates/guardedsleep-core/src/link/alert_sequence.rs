@@ -5,8 +5,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::constants::{
-    ALERT_DELAYS_MS, ALERT_TONE_MS, SOFT_LOUD_MS, SOFT_LOUD_SPAN_MS, STILL_LOUD_MS, VOLUME_STEP_MS,
-    VOLUME_STEPS,
+    ALERT_DELAYS_MS, ALERT_TONE_MS, SOFT_LOUD_MS, SOFT_LOUD_SPAN_MS, STILL_LOUD_MS,
+    TEST_COMPRESS_MS, VOLUME_STEP_MS, VOLUME_STEPS,
 };
 use super::event::{LinkEvent, emit};
 use super::loud_accumulator::LoudAccumulator;
@@ -74,6 +74,17 @@ impl AlertPreset {
 }
 
 impl AlertSetting {
+    /// How long a test of this setting runs: every interval compressed to [`TEST_COMPRESS_MS`],
+    /// the last step plays one more interval, then the test ends by itself.
+    pub(super) fn test_length_ms(self) -> u64 {
+        let sound = if self.sound.on {
+            compress(self.sound.delay_ms, true) + (u64::from(VOLUME_STEPS) - 1) * TEST_COMPRESS_MS
+        } else {
+            0
+        };
+        TEST_COMPRESS_MS + sound.max(compress(self.vibration.delay_ms, true))
+    }
+
     /// A setting without sound is risky: the parent is assumed to be awake. The platform shows
     /// the warning once per setting (design D6).
     pub fn risks(self) -> bool {
@@ -142,6 +153,11 @@ impl Default for AlertSetting {
             sound: now,
         }
     }
+}
+
+/// A delay or step interval as a test plays it: 0 stays 0, anything else is one test interval.
+fn compress(ms: u64, test: bool) -> u64 {
+    if test && ms > 0 { TEST_COMPRESS_MS } else { ms }
 }
 
 /// What of the sequence a noise event already emitted; each item goes out once.
@@ -243,16 +259,16 @@ impl AlertProgress {
 
     /// Offset of the next tone from the sound start: tone 0 plays at once, the later tones with
     /// their step.
-    fn next_tone_offset(&self) -> u64 {
-        u64::from(self.tones) * VOLUME_STEP_MS
+    fn next_tone_offset(&self, test: bool) -> u64 {
+        u64::from(self.tones) * compress(VOLUME_STEP_MS, test)
     }
 
     /// The audio starts after the first tone (`ALERT_TONE_MS`); step `index` from 1 on comes
     /// `index * VOLUME_STEP_MS` after the sound start.
-    fn next_step_offset(&self) -> u64 {
+    fn next_step_offset(&self, test: bool) -> u64 {
         match self.steps {
             0 => ALERT_TONE_MS,
-            i => u64::from(i) * VOLUME_STEP_MS,
+            i => u64::from(i) * compress(VOLUME_STEP_MS, test),
         }
     }
 }
@@ -260,7 +276,11 @@ impl AlertProgress {
 impl NoiseEvent {
     /// Is the plan on and its delay over, counted from the event start?
     fn plan_due(&self, plan: ChannelPlan, poll: Poll) -> bool {
-        plan.on && poll.now >= self.started.saturating_add(plan.delay_ms)
+        plan.on
+            && poll.now
+                >= self
+                    .started
+                    .saturating_add(compress(plan.delay_ms, self.is_test()))
     }
 
     /// The sound has not started, its plan is due and a soft alert has loud time enough.
@@ -307,13 +327,13 @@ impl NoiseEvent {
         };
         clock.advance(poll);
         let elapsed = clock.elapsed;
-        let event_id = self.id;
-        while self.alert.tones < VOLUME_STEPS && elapsed >= self.alert.next_tone_offset() {
+        let (event_id, test) = (self.id, self.is_test());
+        while self.alert.tones < VOLUME_STEPS && elapsed >= self.alert.next_tone_offset(test) {
             let index = self.alert.tones;
             self.alert.tones += 1;
             emit(out, LinkEvent::AlertToneDue { event_id, index });
         }
-        while self.alert.steps < VOLUME_STEPS && elapsed >= self.alert.next_step_offset() {
+        while self.alert.steps < VOLUME_STEPS && elapsed >= self.alert.next_step_offset(test) {
             let index = self.alert.steps;
             self.alert.steps += 1;
             emit(out, LinkEvent::AlertVolumeStep { event_id, index });
@@ -330,9 +350,11 @@ impl Link {
         let Some(e) = self.watch.event.as_mut().filter(|e| !e.reacted()) else {
             return;
         };
+        // A test has no loud reports: it counts as loud for its whole length.
+        let last_loud = if e.is_test() { now } else { e.last_loud };
         let poll = Poll {
             now,
-            last_loud: e.last_loud,
+            last_loud,
             setting,
         };
         e.start_due_channels(poll, out);

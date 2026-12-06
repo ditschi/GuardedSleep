@@ -385,15 +385,15 @@
       "probe": {
         "button": "Test alert",
         "title": "Test your alerts",
-        "body": "This plays a test sound on this device. The baby device stays silent.",
+        "body": "This runs your alert on this device with the timing shortened, so the test takes about 20 seconds. The baby device stays silent.",
+        "setting": "Alert setting: {setting}",
         "output": "Alerts play on: {output}",
         "run": "Run test",
         "running": "Running the test…",
         "question": "Did you hear and feel it?",
         "localOnly": "Tested this device only — the baby device is not connected.",
         "styleSound": "Alert style: Sound",
-        "styleDiscreet": "Alert style: Vibrate only",
-        "bodyDiscreet": "This vibrates and shows the alert on this device without sound. The baby device stays silent."
+        "styleDiscreet": "Alert style: Vibrate only"
       },
       "readiness": {
         "title": "Can alerts reach you?",

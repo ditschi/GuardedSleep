@@ -95,15 +95,12 @@ interface MediaEngine {
         iceServers: List<IceServerEntry>,
     ): AttemptPort
 
-    /** Baby: gate the outgoing track (the core opens it for noise, listen and probe). */
+    /** Baby: gate the outgoing track (the core opens it for noise and listen). */
     fun setMicEnabled(enabled: Boolean)
 
     /** True when the baby microphone is captured without voice processing (design §2). */
     val rawCapture: Boolean
         get() = false
-
-    /** Baby: mix a synthetic test tone into the outgoing stream; never played locally. */
-    fun startProbeTone(durationMs: Long)
 
     /** Parent: playout muted ("Stop sound") without stopping decode or the meter. */
     fun setPlaybackMuted(muted: Boolean)

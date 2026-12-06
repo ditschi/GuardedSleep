@@ -52,6 +52,9 @@ pub(super) struct NoiseEvent {
     /// Snoozed when it began or snoozed since; restarts when the snooze ends.
     pub(super) snooze_acked: bool,
     pub(super) escalated: bool,
+    /// A test alert (`TEST_COMPRESS_MS`): it ends by itself at `test_end`, so a test has no loud
+    /// reports and no expiry by quiet.
+    pub(super) test_end: Option<u64>,
     /// What of the alert sequence was already emitted.
     pub(super) alert: super::alert_sequence::AlertProgress,
 }
@@ -293,7 +296,6 @@ pub(super) struct BabyAudio {
     pub(super) activity: ActivityWindow,
     pub(super) parent_listen: bool,
     pub(super) noise_streaming: bool,
-    pub(super) probe_until: Option<u64>,
     pub(super) mic_enabled: bool,
     pub(super) alert_log: VecDeque<(u64, f64)>,
     pub(super) alert_log_dropped_t: Option<u64>,
@@ -315,7 +317,6 @@ impl BabyAudio {
             activity: ActivityWindow::default(),
             parent_listen: false,
             noise_streaming: false,
-            probe_until: None,
             mic_enabled: false,
             alert_log: VecDeque::new(),
             alert_log_dropped_t: None,

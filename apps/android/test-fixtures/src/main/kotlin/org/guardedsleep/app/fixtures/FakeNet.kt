@@ -277,8 +277,6 @@ class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
         mic += enabled
     }
 
-    override fun startProbeTone(durationMs: Long) = Unit
-
     override fun setPlaybackMuted(muted: Boolean) = Unit
 
     override fun setPlaybackGainPct(pct: Int) {

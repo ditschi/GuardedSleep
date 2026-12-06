@@ -146,10 +146,6 @@ fn device_actions() -> Vec<(&'static str, LinkAction)> {
         ("SetMicEnabled", LinkAction::SetMicEnabled { enabled: true }),
         ("ApplyQuiet", LinkAction::ApplyQuiet),
         (
-            "SendProbeTone",
-            LinkAction::SendProbeTone { duration_ms: 500 },
-        ),
-        (
             "SetTalkMic",
             LinkAction::SetTalkMic {
                 attempt: 1,

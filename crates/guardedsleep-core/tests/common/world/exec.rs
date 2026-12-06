@@ -31,7 +31,6 @@ impl World {
             | LinkAction::SetTalkPlayback { .. }
             | LinkAction::SetMicEnabled { .. }
             | LinkAction::ApplyQuiet
-            | LinkAction::SendProbeTone { .. }
             | LinkAction::Emit { .. } => self.exec_platform(n, a),
         }
     }
@@ -74,7 +73,6 @@ impl World {
         match a {
             LinkAction::SetMicEnabled { enabled } => self.nodes[n].mic_calls.push(enabled),
             LinkAction::ApplyQuiet => self.nodes[n].apply_quiet_calls += 1,
-            LinkAction::SendProbeTone { .. } => self.nodes[n].probe_tones += 1,
             LinkAction::Emit { event } => self.emit(n, event),
             // The talk-back actions are recorded for the assertions.
             talk => self.nodes[n].talk_actions.push((self.now, talk)),

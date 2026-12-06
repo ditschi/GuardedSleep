@@ -381,8 +381,7 @@
         "question": "Apakah Anda mendengar dan merasakannya?",
         "localOnly": "Hanya perangkat ini yang diuji — perangkat bayi tidak terhubung.",
         "styleSound": "Gaya peringatan: suara",
-        "styleDiscreet": "Gaya peringatan: hanya getar",
-        "bodyDiscreet": "Perangkat ini bergetar dan menampilkan peringatan tanpa suara. Perangkat bayi tetap senyap."
+        "styleDiscreet": "Gaya peringatan: hanya getar"
       },
       "readiness": {
         "title": "Apakah peringatan bisa sampai ke Anda?",

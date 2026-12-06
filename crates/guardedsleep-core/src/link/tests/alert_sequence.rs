@@ -167,6 +167,11 @@ impl Run {
         })
     }
 
+    /// The volume steps so far are exactly `expected`, as (time, index).
+    pub(super) fn assert_steps(&self, expected: &[(u64, u64)]) {
+        assert_eq!(self.steps(), expected, "{:?}", self.alert_events());
+    }
+
     pub(super) fn tones(&self) -> Vec<(u64, u64)> {
         self.times(|e| match e {
             LinkEvent::AlertToneDue { index, .. } => Some(u64::from(*index)),
@@ -225,18 +230,13 @@ fn the_tone_plays_at_the_start_and_the_audio_follows_two_seconds_later() {
 fn the_audio_steps_up_every_20_seconds_and_stays_at_step_4() {
     let mut r = Run::new(NOW, NOW);
     r.advance_to(110_000);
-    assert_eq!(
-        r.steps(),
-        vec![
-            (2_000, 0),
-            (20_000, 1),
-            (40_000, 2),
-            (60_000, 3),
-            (80_000, 4)
-        ],
-        "{:?}",
-        r.alert_events()
-    );
+    r.assert_steps(&[
+        (2_000, 0),
+        (20_000, 1),
+        (40_000, 2),
+        (60_000, 3),
+        (80_000, 4),
+    ]);
 }
 
 #[test]

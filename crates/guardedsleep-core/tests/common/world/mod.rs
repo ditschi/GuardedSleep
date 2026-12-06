@@ -96,7 +96,6 @@ pub struct Node {
     pub open_signaling_calls: u32,
     pub mic_calls: Vec<bool>,
     pub apply_quiet_calls: u32,
-    pub probe_tones: u32,
     pub sent_signal_types: Vec<String>,
     /// Every signal this node sent: the decrypted message and the wire payload.
     pub sent: Vec<(Value, Value)>,
@@ -152,7 +151,6 @@ impl Node {
             open_signaling_calls: 0,
             mic_calls: Vec::new(),
             apply_quiet_calls: 0,
-            probe_tones: 0,
             sent_signal_types: Vec::new(),
             sent: Vec::new(),
             restarts: 0,

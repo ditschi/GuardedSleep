@@ -98,11 +98,13 @@ class ParentModel(
 
     /** When the core started an alert of the running event; the missed alert notice carries it. */
     private var missedStartWall: Long? = null
+
     /**
-     * Elapsed time until which a test alert shows. A test is not a noise event: it never enters the
-     * event flag, `lastSound` or the event times (`parent-alerts` "Test alert").
+     * The compressed test event the core runs (`NoiseAlertStarted.test`). A test is not a noise
+     * event for the monitor: it never enters the event flag, `lastSound`, the event times or the
+     * missed alert (`parent-alerts` "Test alert"); the core decides its length and end.
      */
-    private var testUntilElapsed: ElapsedMs? = null
+    private var testEventId: ULong? = null
     private var remoteLevel = 0.0
     private var remoteAt = ElapsedMs.NEVER
     private var heartbeatRms = 0.0
@@ -139,7 +141,7 @@ class ParentModel(
             on<LinkEvent.PeerStopped> { _, _ -> sink.notice(Notice.PeerStopped) }
             on<LinkEvent.AlarmAcknowledged> { _, now -> publishLink(now) }
             on<LinkEvent.Hint> { e, _ -> onHint(e) }
-            on<LinkEvent.NoiseAlert> { e, now -> onNoise(e, now) }
+            on<LinkEvent.NoiseAlert> { e, _ -> onNoise(e) }
             on<LinkEvent.NoiseEscalated> { e, _ -> onEscalated(e.afterMs.toLong()) }
             on<LinkEvent.NoiseEnded> { e, _ -> onNoiseEnded(e) }
             on<LinkEvent.PeerHeartbeat> { e, now -> onHeartbeat(e, now) }
@@ -166,7 +168,8 @@ class ParentModel(
             onIgnored<LinkEvent.ParentConnected>()
             onIgnored<LinkEvent.MailboxesUpdated>()
             onIgnored<LinkEvent.Failed>()
-            // The alert sequence events are played by the platform in 5.x; ignored until then.
+            // The haptics still follow the feedback plan of `sink.noiseAlert`; the per-channel
+            // start is wired when the old style code goes (5.6).
             onIgnored<LinkEvent.AlertChannelDue>()
             // The core decides when; the platform only plays (no timer here).
             on<LinkEvent.AlertToneDue> { e, _ -> effects.alertTone(e.index.toInt()) }
@@ -174,7 +177,7 @@ class ParentModel(
             on<LinkEvent.PauseStarted> { e, now -> onPauseStarted(e, now) }
             on<LinkEvent.PauseChanged> { e, now -> onPauseChanged(e, now) }
             on<LinkEvent.PauseEnded> { _, _ -> onPauseEnded() }
-            on<LinkEvent.NoiseAlertStarted> { _, _ -> missedStartWall = clock.wallMs() }
+            on<LinkEvent.NoiseAlertStarted> { e, _ -> onEventStarted(e) }
             onIgnored<LinkEvent.SoftWindowOpened>()
         }
 
@@ -192,7 +195,7 @@ class ParentModel(
         noiseSinceWall = null
         noiseLastWall = null
         missedStartWall = null
-        testUntilElapsed = null
+        testEventId = null
         clearNoiseEventFlags()
         remoteLevel = 0.0
         heartbeatRms = 0.0
@@ -260,10 +263,13 @@ class ParentModel(
 
     /** The child's audio starts at step 0, right after the tone, and steps up from there. */
     private fun onVolumeStep(index: Int) {
-        if (!eventActive || soundStopped) return
+        if (!alertRuns() || soundStopped) return
         effects.alertGain(AlertGain.pctForStep(index))
         effects.muteRemote(false)
     }
+
+    /** A real event or the core's test event plays its alert. */
+    private fun alertRuns(): Boolean = eventActive || testEventId != null
 
     private fun onPauseStarted(e: LinkEvent.PauseStarted, now: ElapsedMs) {
         effects.alertEnded()
@@ -399,7 +405,6 @@ class ParentModel(
     @Synchronized
     fun onTick(now: ElapsedMs) {
         if (now - remoteAt > STALE_AUDIO_MS) remoteLevel *= DECAY
-        endTestIfDue(now)
         quiet.endAwaitingIfDue(now)
         talk.tick(now)
         endListenAtLimit(now)
@@ -409,6 +414,7 @@ class ParentModel(
 
     /** The core ended the event: quiet counts from its last loud report, on the core's clock. */
     private fun onNoiseEnded(e: LinkEvent.NoiseEnded) {
+        if (e.eventId == testEventId) return onTestEnded()
         eventActive = false
         val quietForMs = e.endedMs.toLong() - e.lastLoudMs.toLong()
         quiet.sinceWall = if (phase == LinkPhase.CONNECTED) clock.wallMs() - quietForMs else null
@@ -420,12 +426,19 @@ class ParentModel(
         missedStartWall = null
     }
 
-    private fun endTestIfDue(now: ElapsedMs) {
-        val until = testUntilElapsed ?: return
-        if (now < until) return
-        testUntilElapsed = null
-        // A real event that started meanwhile owns the notification and the haptics.
-        if (!eventActive) sink.noiseEnded()
+    /** The test ended (by itself or by a reaction): no event, no quiet time and no missed alert. */
+    private fun onTestEnded() {
+        testEventId = null
+        effects.alertEnded()
+        sink.noiseEnded()
+    }
+
+    private fun onEventStarted(e: LinkEvent.NoiseAlertStarted) {
+        if (e.test) {
+            testEventId = e.eventId
+            return
+        }
+        missedStartWall = clock.wallMs()
     }
 
     private fun endListenAtLimit(now: ElapsedMs) {
@@ -516,8 +529,7 @@ class ParentModel(
      * path and audio route as a real alert, but no sound event, so the monitor never says "Sound
      * detected" for it and a real alert during the test still raises as usual.
      */
-    private fun onTest(e: LinkEvent.NoiseAlert, now: ElapsedMs) {
-        testUntilElapsed = now + TEST_ALERT_MS
+    private fun onTest(e: LinkEvent.NoiseAlert) {
         effects.testAlertArrived(clock.wallMs())
         val kind = if (eventActive) NoiseKind.CONTINUE else NoiseKind.NEW
         val plays = FeedbackPlans.forNoise(kind, e.snoozed, discreet()).playAudio
@@ -525,8 +537,8 @@ class ParentModel(
         sink.noiseAlert(kind, true, e.snoozed, discreet())
     }
 
-    private fun onNoise(e: LinkEvent.NoiseAlert, now: ElapsedMs) {
-        if (e.probe) return onTest(e, now)
+    private fun onNoise(e: LinkEvent.NoiseAlert) {
+        if (e.probe) return onTest(e)
         val wall = clock.wallMs()
         val kind = if (e.continued) NoiseKind.CONTINUE else NoiseKind.NEW
         eventActive = true
@@ -677,7 +689,7 @@ class ParentModel(
                         SoundEventUi(it, ((noiseLastWall ?: it) - it).coerceAtLeast(0))
                     },
                 ownBatteryPct = ownBatteryPct,
-                noiseIsTest = testUntilElapsed != null && !eventActive,
+                noiseIsTest = testEventId != null && !eventActive,
                 noiseEscalatedAfterMin = escalatedAfterMin.takeIf { eventActive },
                 talk = talkAvailability(now),
                 talkEnd = talk.end,
@@ -691,7 +703,6 @@ class ParentModel(
     }
 
     private companion object {
-        const val TEST_ALERT_MS = 30_000L
         const val DECAY = 0.85
         const val STALE_PAIRING_MS = 10 * 60_000L
         const val STALE_AUDIO_MS = 400L
