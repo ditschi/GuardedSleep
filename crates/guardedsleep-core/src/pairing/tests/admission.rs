@@ -21,41 +21,45 @@ fn admission_key_is_stable_and_not_the_psk() {
     assert_eq!(format!("{key:?}"), "AdmissionKey(..)");
 }
 
-fn challenge<'a>(nonce: &'a str, role: Role, room_id: &'a str) -> AdmissionChallenge<'a> {
-    AdmissionChallenge {
-        nonce,
-        role,
-        room_id,
-    }
+fn challenge(nonce: &str, role: Role) -> AdmissionChallenge<'_> {
+    AdmissionChallenge { nonce, role }
 }
 
 #[test]
-fn admission_mac_binds_nonce_role_and_room() {
+fn admission_mac_binds_nonce_and_role() {
     let key = derive_admission_key(&[1u8; 32]);
     let n1 = "AAAAAAAAAAAAAAAAAAAAAA";
     let n2 = "BBBBBBBBBBBBBBBBBBBBBB";
-    let mac = admission_mac(&key, &challenge(n1, Role::Parent, "room")).unwrap();
+    let mac = admission_mac(&key, &challenge(n1, Role::Parent)).unwrap();
     assert_eq!(mac.len(), 64);
-    assert!(verify_admission(
-        &key,
-        &challenge(n1, Role::Parent, "room"),
-        &mac
-    ));
+    assert!(verify_admission(&key, &challenge(n1, Role::Parent), &mac));
     assert!(
-        !verify_admission(&key, &challenge(n2, Role::Parent, "room"), &mac),
+        !verify_admission(&key, &challenge(n2, Role::Parent), &mac),
         "replayed nonce"
     );
     assert!(
-        !verify_admission(&key, &challenge(n1, Role::Baby, "room"), &mac),
+        !verify_admission(&key, &challenge(n1, Role::Baby), &mac),
         "other direction"
-    );
-    assert!(
-        !verify_admission(&key, &challenge(n1, Role::Parent, "other"), &mac),
-        "other room"
     );
     let other = derive_admission_key(&[2u8; 32]);
     assert!(
-        !verify_admission(&other, &challenge(n1, Role::Parent, "room"), &mac),
+        !verify_admission(&other, &challenge(n1, Role::Parent), &mac),
         "other key"
+    );
+}
+
+/// The vector `admission: parent mac` (conformance.json) pins the exact input
+/// `gs-relay-admit/2|nonce|role` against an independent HMAC; this pins that the MAC of a key
+/// is the same for every caller, i.e. nothing but nonce and role goes in.
+#[test]
+fn admission_mac_depends_on_nothing_but_key_nonce_and_role() {
+    let key = derive_admission_key(&[1u8; 32]);
+    let nonce = "AAAAAAAAAAAAAAAAAAAAAA";
+    let a = admission_mac(&key, &challenge(nonce, Role::Parent)).unwrap();
+    let b = admission_mac(&key, &challenge(nonce, Role::Parent)).unwrap();
+    assert_eq!(a, b);
+    assert_ne!(
+        a,
+        admission_mac(&key, &challenge(nonce, Role::Baby)).unwrap()
     );
 }

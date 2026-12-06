@@ -1,15 +1,15 @@
 //! Seating a client in a room once it is authenticated (Required) or rate limited (Open).
 
-use guardedsleep_core::protocol::{LEGACY_PROTOCOL_VERSION, PROTOCOL_VERSION};
+use guardedsleep_core::protocol::{LEGACY_PROTOCOL_VERSION, PROTOCOL_VERSION, Role};
 use serde_json::json;
 
 use super::conns::Joined;
-use super::effects::{RelayEffect, log, send};
+use super::effects::{CloseReason, RelayEffect, log, send};
 use super::frame::JoinRequest;
 use super::ids::{ClientId, ConnId, Millis};
 use super::refusal::{INVALID_ROOM_ID, Refusal, TOO_MANY_ROOMS, VERSION_MISMATCH};
 use super::rooms::{Member, Room};
-use super::{Entropy, LogEvent, Relay};
+use super::{Admission, Entropy, LogEvent, Relay};
 
 /// Room ids of v3 rooms are 128-bit HKDF output, base64url without padding (ADR-004 amendment).
 const V3_ROOM_ID_LEN: usize = 22;
@@ -28,9 +28,13 @@ fn is_supported_version(version: u64) -> bool {
     version == u64::from(PROTOCOL_VERSION) || version == u64::from(LEGACY_PROTOCOL_VERSION)
 }
 
-fn welcome_text(client_id: &ClientId, room_id: &str, stun_urls: &[String]) -> String {
-    let mut welcome =
-        json!({ "type": "welcome", "clientId": client_id.as_str(), "roomId": room_id });
+/// `room_id` is `None` on a Required relay: its rooms are named by a registration handle the
+/// client never learns, and nothing stable may cross the LAN.
+fn welcome_text(client_id: &ClientId, room_id: Option<&str>, stun_urls: &[String]) -> String {
+    let mut welcome = json!({ "type": "welcome", "clientId": client_id.as_str() });
+    if let (Some(room_id), Some(fields)) = (room_id, welcome.as_object_mut()) {
+        fields.insert("roomId".to_owned(), json!(room_id));
+    }
     if !stun_urls.is_empty()
         && let Some(fields) = welcome.as_object_mut()
     {
@@ -59,10 +63,15 @@ impl<E: Entropy> Relay<E> {
         request: &JoinRequest,
         now: Millis,
     ) -> Result<(), Refusal> {
-        check_protocol(request)?;
+        check_protocol(request, self.cfg.admission)?;
         self.check_room_admits(conn, request, now)?;
         if let Some(room) = self.rooms.get(&request.room_id) {
-            room.check_role_free(request.role, self.cfg.max_parents_per_room)?;
+            // A newer parent takes over from the old one on a Required relay (see `seat`).
+            let takes_over =
+                self.cfg.admission == Admission::Required && request.role == Role::Parent;
+            if !takes_over {
+                room.check_role_free(request.role, self.cfg.max_parents_per_room)?;
+            }
         }
         Ok(())
     }
@@ -101,10 +110,14 @@ impl<E: Entropy> Relay<E> {
     ) {
         let client_id = self.new_client_id();
         let room_id = request.room_id.as_str();
+        if self.cfg.admission == Admission::Required && request.role == Role::Parent {
+            self.make_room_for_parent(room_id, out);
+        }
         let was_complete = self.rooms.get(room_id).is_some_and(Room::is_complete);
         self.add_member(conn, &request, &client_id);
         out.push(log(LogEvent::Joined(request.role)));
-        let welcome = welcome_text(&client_id, room_id, &self.cfg.stun_urls);
+        let named_room = (self.cfg.admission == Admission::Open).then_some(room_id);
+        let welcome = welcome_text(&client_id, named_room, &self.cfg.stun_urls);
         out.push(send(conn, welcome));
         // Credentials go out before the `members`/`peer` update that completes the room, so a
         // client has them before presence can start an attempt.
@@ -113,6 +126,24 @@ impl<E: Entropy> Relay<E> {
         }
         self.broadcast_members(room_id, out);
         self.announce_peers(conn, room_id, &client_id, out);
+    }
+
+    /// Closes the oldest parents of the room until one more fits. A phone that dropped off the
+    /// Wi-Fi may leave its old socket half-open for a while; the parent that just proved the key
+    /// must not be locked out by it.
+    fn make_room_for_parent(&mut self, room_id: &str, out: &mut Vec<RelayEffect>) {
+        let cap = self.cfg.max_parents_per_room.max(1);
+        let parents: Vec<ConnId> = self.rooms.get(room_id).map_or_else(Vec::new, |room| {
+            room.members
+                .iter()
+                .filter(|m| m.role == Role::Parent)
+                .map(|m| m.conn)
+                .collect()
+        });
+        let surplus = (parents.len() + 1).saturating_sub(cap);
+        for old in parents.into_iter().take(surplus) {
+            self.drop_conn(old, Some(CloseReason::Replaced), out);
+        }
     }
 
     fn add_member(&mut self, conn: ConnId, request: &JoinRequest, client_id: &ClientId) {
@@ -167,11 +198,12 @@ impl<E: Entropy> Relay<E> {
 }
 
 /// Protocol version and room id shape, before the relay looks at any room.
-fn check_protocol(request: &JoinRequest) -> Result<(), Refusal> {
+fn check_protocol(request: &JoinRequest, admission: Admission) -> Result<(), Refusal> {
     if !is_supported_version(request.version) {
         return Err(VERSION_MISMATCH.into());
     }
-    let derived = request.version >= FIRST_DERIVED_ROOM_ID_VERSION;
+    // On a Required relay the "room id" is our own registration handle, not client input.
+    let derived = request.version >= FIRST_DERIVED_ROOM_ID_VERSION && admission == Admission::Open;
     if derived && !valid_v3_room_id(&request.room_id) {
         return Err(INVALID_ROOM_ID.into());
     }

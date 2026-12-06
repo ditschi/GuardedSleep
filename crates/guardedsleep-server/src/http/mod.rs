@@ -81,7 +81,7 @@ pub fn public_router(state: AppState) -> Router {
 pub fn loopback_router(state: AppState) -> Router {
     Router::new()
         .route(
-            "/admission/{room}",
+            "/admission/{handle}",
             put(register_key).delete(unregister_key),
         )
         .layer(DefaultBodyLimit::max(256))
