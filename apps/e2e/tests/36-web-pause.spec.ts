@@ -34,6 +34,7 @@ test("pause from the alert, banner, end pause", async () => {
     );
     await expect(parent.getByTestId("alert_title")).toHaveCount(0);
 
+    // spec: parent-alerts/banner-ends-the-pause
     await withBanner(parent, "paused", (card) => card.getByTestId("pause_end_button").click());
     await expect(banner).toHaveCount(0);
     await expect(parent.getByTestId("parent_headline")).toBeVisible();

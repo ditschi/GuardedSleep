@@ -268,6 +268,7 @@ describe("S09 parent monitor", () => {
   });
 
   it("pauses with one tap on the tile, then the banner ends the pause", async () => {
+    // spec: parent-alerts/banner-ends-the-pause
     open("/parent", c);
     const tile = await screen.findByTestId("alert_pause_button");
     expect(tile).toHaveAccessibleName("Pause noise alerts");
@@ -281,6 +282,7 @@ describe("S09 parent monitor", () => {
   });
 
   it("changes the pause duration from the banner", async () => {
+    // spec: parent-alerts/banner-changes-the-duration
     open("/parent", c);
     await fireEvent.click(await screen.findByTestId("alert_pause_button"));
     await fireEvent.click(await screen.findByTestId("pause_duration_30"));
