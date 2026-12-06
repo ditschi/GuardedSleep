@@ -50,9 +50,9 @@ Scenarios: Baby still crying when the link comes up, Noise stopped before the li
 
 Scenarios: Baby still crying when the link comes up (the "parent alerts" half), Noise through an outage (the parent shows the report and the alert, one sound), Snoozed parent (the no-sound half). Blocked by: 4.
 
-- [ ] 5.1 Red (DSL only, no simulation scenario; `apps/android/app/src/test/.../acceptance/AcceptanceTest.kt`; `RecordingSink` in `Doubles.kt` has no sound-start event, so add a sound "starts" counter there): baby `hearsNoise` for 3 s before the parent starts, the parent `seesNoiseAlert`; baby network drop with noise through the outage, the parent sees the missed-events notice and the alert, and exactly one alarm sound is requested; with the parent snoozed, the same outage ends with the `snoozed` alert in the parent's state and 0 sound starts. Add the glossary row only if a new DSL action is needed. Markers as in slice 4 (including `snoozed-parent`).
-- [ ] 5.2 Green if red (answers Critical Review item 5); otherwise report as a guard. Verify: `just test-android app AcceptanceTest`.
-- [ ] 5.3 Commit.
+- [x] 5.1 Red (DSL only, no simulation scenario; `apps/android/app/src/test/.../acceptance/AcceptanceTest.kt`; `RecordingSink` in `Doubles.kt` has no sound-start event, so add a sound "starts" counter there): baby `hearsNoise` for 3 s before the parent starts, the parent `seesNoiseAlert`; baby network drop with noise through the outage, the parent sees the missed-events notice and the alert, and exactly one alarm sound is requested; with the parent snoozed, the same outage ends with the `snoozed` alert in the parent's state and 0 sound starts. Add the glossary row only if a new DSL action is needed. Markers as in slice 4 (including `snoozed-parent`).
+- [x] 5.2 Green if red (answers Critical Review item 5); otherwise report as a guard. Verify: `just test-android app AcceptanceTest`.
+- [x] 5.3 Commit.
 
 ## 6. Slice: Android request window from the core, no access and link-down (decision 14, Android)
 

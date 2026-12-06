@@ -220,6 +220,14 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     val parentFullNoiseAlerts: Int
         get() = parentPhone.sink.fullNoiseAlerts
 
+    /** Noise alerts of the parent phone that began a sound or vibration (none while snoozed). */
+    val parentSoundStarts: Int
+        get() = parentPhone.sink.soundStarts
+
+    /** Noise alerts of the parent phone that arrived marked snoozed. */
+    val parentSnoozedNoiseAlerts: Int
+        get() = parentPhone.sink.noise.count { (_, _, snoozed) -> snoozed }
+
     /** Times the parent phone's alert sound was stopped. */
     val parentSoundStops: Int
         get() = parentPhone.sink.soundStopped

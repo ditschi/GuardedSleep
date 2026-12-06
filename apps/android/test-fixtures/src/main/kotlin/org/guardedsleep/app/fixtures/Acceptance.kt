@@ -75,6 +75,8 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
         }
     }
 
+    fun snoozes(duration: Duration) = me.snooze(duration.inWholeMinutes.toInt())
+
     fun networkDown() = driver.networkDown(role)
 
     fun networkUp() {
@@ -126,6 +128,17 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
         check(driver.fullNoiseAlerts(role) == count) {
             "$role raised ${driver.fullNoiseAlerts(role)} full noise alerts, expected $count"
         }
+
+    fun hasRequestedAlarmSounds(count: Int) =
+        check(driver.soundStarts(role) == count) {
+            "$role began ${driver.soundStarts(role)} alarm sounds, expected $count"
+        }
+
+    fun seesSnoozedNoiseAlert() =
+        check(driver.snoozedNoiseAlerts(role) > 0) { "$role saw no snoozed noise alert" }
+
+    fun seesMissedEventsNotice() =
+        check(me.parent.value.missed != null) { "$role sees no missed-events notice" }
 
     fun seesRoomActivity() =
         check(me.parent.value.roomActiveSinceWallMs != null) { "$role sees no room activity" }
@@ -209,6 +222,10 @@ interface AcceptanceDriver {
 
     fun fullNoiseAlerts(role: Role): Int = unsupported("hasRaisedFullNoiseAlerts")
 
+    fun soundStarts(role: Role): Int = unsupported("hasRequestedAlarmSounds")
+
+    fun snoozedNoiseAlerts(role: Role): Int = unsupported("seesSnoozedNoiseAlert")
+
     fun close() = Unit
 
     fun noise(rms: Double?): Unit = unsupported("hearsNoise")
@@ -257,6 +274,16 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     }
 
     override fun close() = phones.close()
+
+    override fun soundStarts(role: Role): Int {
+        check(role == Role.PARENT) { "only the parent raises alerts" }
+        return phones.parentSoundStarts
+    }
+
+    override fun snoozedNoiseAlerts(role: Role): Int {
+        check(role == Role.PARENT) { "only the parent raises alerts" }
+        return phones.parentSnoozedNoiseAlerts
+    }
 
     override fun fullNoiseAlerts(role: Role): Int {
         check(role == Role.PARENT) { "only the parent raises alerts" }

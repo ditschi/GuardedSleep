@@ -7,6 +7,7 @@ import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.guardedsleep.app.alerts.AlertSink
+import org.guardedsleep.app.alerts.FeedbackPlans
 import org.guardedsleep.app.alerts.LinkSnapshot
 import org.guardedsleep.app.alerts.NoiseKind
 import org.guardedsleep.app.alerts.Notice
@@ -83,6 +84,17 @@ class RecordingSink : AlertSink {
     /** Real (non-probe) alerts that opened a new event: full-screen, audio, repeating vibration. */
     val fullNoiseAlerts: Int
         get() = of<SinkEvent.NoiseAlert>().count { it.kind == NoiseKind.NEW && !it.probe }
+
+    /**
+     * Times an alert sound or vibration began for a noise alert (the feedback plan of the real
+     * sink): a snoozed alert starts none.
+     */
+    val soundStarts: Int
+        get() =
+            of<SinkEvent.NoiseAlert>().count {
+                val plan = FeedbackPlans.forNoise(it.kind, it.snoozed, it.discreet)
+                plan.playAudio || plan.repeatingHaptic || plan.shortHaptic
+            }
 
     val noiseDiscreet: List<Boolean>
         get() = of<SinkEvent.NoiseAlert>().map { it.discreet }

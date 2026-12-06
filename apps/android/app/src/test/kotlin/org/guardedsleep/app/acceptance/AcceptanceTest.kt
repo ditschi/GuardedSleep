@@ -99,6 +99,49 @@ class AcceptanceTest {
         world.parent.hasRaisedFullNoiseAlerts(2)
     }
 
+    // spec: audio-monitoring/baby-still-crying-when-the-link-comes-up
+    @Test
+    fun aBabyStillCryingWhenTheLinkComesUpMakesTheParentAlert() {
+        world.parent.stops()
+        world.passes(5.seconds)
+        world.baby.hearsNoise()
+        world.passes(3.seconds)
+        world.parent.starts()
+        world.parent.eventuallySees(LinkPhase.CONNECTED, within = 120.seconds)
+        world.passes(10.seconds)
+        world.parent.seesNoiseAlert()
+    }
+
+    // spec: audio-monitoring/noise-through-an-outage
+    @Test
+    fun noiseThroughAnOutageGivesTheMissedEventsNoticeTheAlertAndOneSound() {
+        world.baby.networkDown()
+        world.passes(45.seconds)
+        world.baby.hearsNoise()
+        world.passes(3.seconds)
+        world.baby.networkUp()
+        world.parent.eventuallySees(LinkPhase.CONNECTED, within = 120.seconds)
+        world.passes(10.seconds)
+        world.parent.seesMissedEventsNotice()
+        world.parent.seesNoiseAlert()
+        world.parent.hasRequestedAlarmSounds(1)
+    }
+
+    // spec: audio-monitoring/snoozed-parent
+    @Test
+    fun aSnoozedParentGetsTheOutageNoiseMarkedSnoozedAndNoSound() {
+        world.parent.snoozes(10.minutes)
+        world.baby.networkDown()
+        world.passes(45.seconds)
+        world.baby.hearsNoise()
+        world.passes(3.seconds)
+        world.baby.networkUp()
+        world.parent.eventuallySees(LinkPhase.CONNECTED, within = 120.seconds)
+        world.passes(10.seconds)
+        world.parent.seesSnoozedNoiseAlert()
+        world.parent.hasRequestedAlarmSounds(0)
+    }
+
     // spec: audio-monitoring/activity-is-no-alarm
     @Test
     fun tenMinutesOfRoomActivityRaiseNoNotificationSoundOrVibration() {
