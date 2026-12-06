@@ -1083,7 +1083,7 @@
     { "n": 515, "now": 165250, "input": { "type": "tick" } },
     {
       "n": 516,
-      "now": 165264,
+      "now": 165304,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1116,7 +1116,7 @@
     { "n": 540, "now": 175500, "input": { "type": "tick" } },
     {
       "n": 541,
-      "now": 175542,
+      "now": 175560,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1150,7 +1150,7 @@
     { "n": 566, "now": 185750, "input": { "type": "tick" } },
     {
       "n": 567,
-      "now": 185810,
+      "now": 185785,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1183,7 +1183,7 @@
     { "n": 591, "now": 196000, "input": { "type": "tick" } },
     {
       "n": 592,
-      "now": 196035,
+      "now": 196043,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1216,7 +1216,7 @@
     { "n": 616, "now": 206250, "input": { "type": "tick" } },
     {
       "n": 617,
-      "now": 206293,
+      "now": 206266,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1249,7 +1249,7 @@
     { "n": 641, "now": 216500, "input": { "type": "tick" } },
     {
       "n": 642,
-      "now": 216516,
+      "now": 216532,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -2135,7 +2135,7 @@
       {
         "type": "send_data",
         "attempt": 9,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":134474,\"seq\":1,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":134474,\"seq\":1}"
       },
       {
         "type": "emit",
@@ -2196,7 +2196,7 @@
       {
         "type": "send_data",
         "attempt": 9,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":144750,\"seq\":2,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":144750,\"seq\":2}"
       }
     ],
     [],
@@ -2227,7 +2227,44 @@
       {
         "type": "send_data",
         "attempt": 9,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":155000,\"seq\":3,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":155000,\"seq\":3}"
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "type": "send_data",
+        "attempt": 9,
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":true,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
+      }
+    ],
+    [
+      {
+        "type": "send_data",
+        "attempt": 9,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":165250,\"seq\":4}"
       }
     ],
     [],
@@ -2258,38 +2295,7 @@
       {
         "type": "send_data",
         "attempt": 9,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":165250,\"seq\":4,\"rms\":0}"
-      }
-    ],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [
-      {
-        "type": "send_data",
-        "attempt": 9,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":175500,\"seq\":5,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":175500,\"seq\":5}"
       }
     ],
     [],
@@ -2321,7 +2327,7 @@
       {
         "type": "send_data",
         "attempt": 9,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":185750,\"seq\":6,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":185750,\"seq\":6}"
       }
     ],
     [],
@@ -2352,7 +2358,7 @@
       {
         "type": "send_data",
         "attempt": 9,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":196000,\"seq\":7,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":196000,\"seq\":7}"
       }
     ],
     [],
@@ -2383,7 +2389,7 @@
       {
         "type": "send_data",
         "attempt": 9,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":206250,\"seq\":8,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":206250,\"seq\":8}"
       }
     ],
     [],
@@ -2414,7 +2420,7 @@
       {
         "type": "send_data",
         "attempt": 9,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":216500,\"seq\":9,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":216500,\"seq\":9}"
       }
     ],
     [],

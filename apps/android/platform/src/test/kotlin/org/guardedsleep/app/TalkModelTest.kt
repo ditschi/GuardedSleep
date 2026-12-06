@@ -3,6 +3,7 @@ package org.guardedsleep.app
 import org.guardedsleep.app.fixtures.RecordingSink
 import org.guardedsleep.app.link.BabyModel
 import org.guardedsleep.app.link.ParentModel
+import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.NoisePause
 import org.guardedsleep.app.ui.model.TalkDeny
 import org.guardedsleep.app.ui.model.TalkEnd
@@ -218,6 +219,25 @@ class TalkModelTest {
         assertEquals(clock.elapsed + 10_000, ui.afterTalkListenUntilElapsedMs)
         model.onEvent(LinkEvent.ListenChanged(false), clock.now)
         assertNull(ui.afterTalkListenUntilElapsedMs)
+    }
+
+    // spec: talk-back/parent-was-already-listening
+    @Test
+    fun noAfterTalkWindowOpensWhileTheParentIsAlreadyListening() {
+        connected()
+        model.setListen(ListenMode.ON, clock.now)
+        model.onEvent(LinkEvent.ListenChanged(true), clock.now)
+        assertNull(ui.afterTalkListenUntilElapsedMs)
+    }
+
+    // spec: talk-back/keep-listening
+    @Test
+    fun keepListeningClosesTheAfterTalkWindowAndTurnsListenOn() {
+        connected()
+        model.onEvent(LinkEvent.ListenChanged(true), clock.now)
+        model.setListen(ListenMode.ON, clock.now)
+        assertNull(ui.afterTalkListenUntilElapsedMs)
+        assertEquals(ListenMode.ON, ui.listen)
     }
 
     @Test

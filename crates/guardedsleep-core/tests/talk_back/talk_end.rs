@@ -73,3 +73,27 @@ fn what_each_side_sends_as_the_reason() {
     w.stop(PARENT);
     assert_eq!(reasons(&w, PARENT), vec![json!("link")]);
 }
+
+#[test]
+fn a_12_s_hold_ends_at_the_release() {
+    // spec: talk-back/hold-12-s
+    let mut w = talk_world();
+    start_talk(&mut w, 0.01);
+    level(&mut w, 12_000, 0.01, Some(0.3));
+    let released_at = w.now;
+    release(&mut w);
+    let ends = data(&w, PARENT, "talk_end");
+    assert_eq!(ends.len(), 1, "one talk_end: {ends:?}");
+    assert_eq!(
+        ends[0].0, released_at,
+        "the talk ends at the release, not at a limit"
+    );
+    assert_eq!(ends[0].1["reason"], json!("released"));
+    assert_eq!(
+        last_state(&w),
+        Some(TalkState::Ended {
+            reason: TalkEndReason::Released
+        }),
+        "the parent's tile leaves the talking state at the release"
+    );
+}

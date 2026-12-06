@@ -173,7 +173,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":652,\"seq\":1,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":652,\"seq\":1}"
       }
     },
     {
@@ -216,7 +216,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10750,\"seq\":2,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":10750,\"seq\":2}"
       }
     },
     { "n": 50, "now": 11250, "input": { "type": "tick" } },
@@ -590,7 +590,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 2,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":true,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
       }
     },
     {
@@ -634,7 +634,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 2,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":121250,\"seq\":2,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":121250,\"seq\":2}"
       }
     },
     { "n": 323, "now": 121750, "input": { "type": "tick" } },
@@ -667,7 +667,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 2,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":131500,\"seq\":3,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":131500,\"seq\":3}"
       }
     },
     { "n": 348, "now": 132000, "input": { "type": "tick" } },
@@ -700,7 +700,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 2,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":141750,\"seq\":4,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":141750,\"seq\":4}"
       }
     },
     { "n": 373, "now": 142250, "input": { "type": "tick" } },
@@ -733,7 +733,7 @@
       "input": {
         "type": "attempt_data_message",
         "attempt": 2,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":152000,\"seq\":5,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":152000,\"seq\":5}"
       }
     },
     { "n": 398, "now": 152500, "input": { "type": "tick" } },
@@ -913,7 +913,7 @@
     [
       {
         "type": "emit",
-        "event": { "type": "peer_heartbeat", "seq": 1, "rms": 0.0, "active": false }
+        "event": { "type": "peer_heartbeat", "seq": 1, "rms": null, "active": false }
       }
     ],
     [
@@ -960,7 +960,7 @@
     [
       {
         "type": "emit",
-        "event": { "type": "peer_heartbeat", "seq": 2, "rms": 0.0, "active": false }
+        "event": { "type": "peer_heartbeat", "seq": 2, "rms": null, "active": false }
       }
     ],
     [],
@@ -1357,7 +1357,15 @@
         }
       }
     ],
-    [],
+    [
+      {
+        "type": "emit",
+        "event": {
+          "type": "peer_status",
+          "status": { "mic_silent": true, "noise_threshold": 0.12, "talk": "on", "talker": "none" }
+        }
+      }
+    ],
     [
       {
         "type": "emit",
@@ -1402,7 +1410,7 @@
     [
       {
         "type": "emit",
-        "event": { "type": "peer_heartbeat", "seq": 2, "rms": 0.0, "active": false }
+        "event": { "type": "peer_heartbeat", "seq": 2, "rms": null, "active": false }
       }
     ],
     [],
@@ -1438,7 +1446,7 @@
     [
       {
         "type": "emit",
-        "event": { "type": "peer_heartbeat", "seq": 3, "rms": 0.0, "active": false }
+        "event": { "type": "peer_heartbeat", "seq": 3, "rms": null, "active": false }
       }
     ],
     [],
@@ -1474,7 +1482,7 @@
     [
       {
         "type": "emit",
-        "event": { "type": "peer_heartbeat", "seq": 4, "rms": 0.0, "active": false }
+        "event": { "type": "peer_heartbeat", "seq": 4, "rms": null, "active": false }
       }
     ],
     [],
@@ -1510,7 +1518,7 @@
     [
       {
         "type": "emit",
-        "event": { "type": "peer_heartbeat", "seq": 5, "rms": 0.0, "active": false }
+        "event": { "type": "peer_heartbeat", "seq": 5, "rms": null, "active": false }
       }
     ],
     [],

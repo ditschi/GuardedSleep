@@ -3,6 +3,8 @@ package org.guardedsleep.app.devsound
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -70,7 +72,9 @@ class DevSoundCollectTest {
         val first = DevSoundRig(tmp.newFolder("c"), switches = DataStoreSwitchStore(file, scope1))
         first.classify()
         first.keepAudio()
-        scope1.cancel()
+        // Wait until the first store has let go of the file: a second DataStore on a file that is
+        // still active fails its read, and the rig swallows that as "no switches saved".
+        runBlocking { scope1.coroutineContext[kotlinx.coroutines.Job]?.cancelAndJoin() }
         val scope2 = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Job())
         try {
             val second =

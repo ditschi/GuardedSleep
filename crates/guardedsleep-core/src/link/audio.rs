@@ -3,7 +3,7 @@
 //! the noise it buffers while the link is down (`audio-monitoring`).
 
 use super::LinkAction;
-use super::constants::{MAX_NOISE_HOLD_MS, MIC_SILENT_MS, MIN_NOISE_HOLD_MS};
+use super::constants::{LEVEL_STALE_MS, MAX_NOISE_HOLD_MS, MIC_SILENT_MS, MIN_NOISE_HOLD_MS};
 use super::event::{LinkEvent, emit};
 use super::levels::round4;
 use super::state::Link;
@@ -101,6 +101,7 @@ impl Link {
         // The microphone path opens only for a trusted attempt: verified at the DTLS level and,
         // where a parent is pinned, after the parent proved the secret. A noisy room with no such
         // attempt (an outage, an attempt that has not proven itself) leaves it closed.
+        self.note_trust(self.live_verified());
         let enabled = (self.audio.parent_listen || self.audio.noise_streaming || probing)
             && self.live_verified();
         if enabled != self.audio.mic_enabled {
@@ -109,9 +110,19 @@ impl Link {
         }
     }
 
+    /// Remembers when the current trusted connection started.
+    fn note_trust(&mut self, trusted: bool) {
+        if trusted && !self.audio.trusted {
+            self.audio.trusted_since = self.now;
+        }
+        self.audio.trusted = trusted;
+    }
+
     pub(super) fn merged_status(&self) -> DeviceStatus {
         let mut s = self.audio.platform_status.normalized();
-        s.mic_silent = self.audio.audio_seen.then_some(self.audio.mic_silent);
+        // Before the first buffer the state is unknown, until 30 s of nothing make it silent.
+        s.mic_silent =
+            (self.audio.audio_seen || self.audio.mic_silent).then_some(self.audio.mic_silent);
         s.noise_threshold = Some(round4(self.audio.gate.params().threshold));
         self.talk_status_fields(&mut s);
         s
@@ -144,13 +155,29 @@ impl Link {
         }
     }
 
-    /// Zero samples for [`MIC_SILENT_MS`], outside a talk's noise pause.
+    /// Zero samples, or no buffer at all, for [`MIC_SILENT_MS`], outside a talk's noise pause.
     fn mic_gone_silent(&self) -> bool {
-        if self.audio.mic_silent || self.talk.paused() {
+        let exempt = self.audio.mic_silent || self.talk.paused();
+        if exempt || !self.audio.trusted {
             return false;
         }
-        self.audio
+        let zeros = self
+            .audio
             .zero_since
-            .is_some_and(|z| self.now.saturating_sub(z) >= MIC_SILENT_MS)
+            .is_some_and(|z| self.now.saturating_sub(z) >= MIC_SILENT_MS);
+        let last_buffer = self
+            .audio
+            .last_audio_at
+            .map_or(self.audio.trusted_since, |at| {
+                at.max(self.audio.trusted_since)
+            });
+        zeros || self.now.saturating_sub(last_buffer) >= MIC_SILENT_MS
+    }
+
+    /// The last level is fresh: a buffer came less than [`LEVEL_STALE_MS`] ago.
+    pub(super) fn level_is_fresh(&self) -> bool {
+        self.audio
+            .last_audio_at
+            .is_some_and(|at| self.now.saturating_sub(at) < LEVEL_STALE_MS)
     }
 }

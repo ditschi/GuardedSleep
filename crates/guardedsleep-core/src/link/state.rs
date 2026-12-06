@@ -263,6 +263,10 @@ pub(super) struct BabyAudio {
     pub(super) alert_log_dropped_t: Option<u64>,
     pub(super) audio_seen: bool,
     pub(super) last_audio_at: Option<u64>,
+    /// Whether the last look found a trusted connection, and since when the current one is. The
+    /// silence of the microphone is counted from there: capture may deliver nothing without one.
+    pub(super) trusted: bool,
+    pub(super) trusted_since: u64,
     /// Longest gap between audio samples inside the current outage.
     pub(super) outage_max_gap: u64,
     pub(super) zero_since: Option<u64>,
@@ -285,6 +289,8 @@ impl BabyAudio {
             alert_log_dropped_t: None,
             audio_seen: false,
             last_audio_at: None,
+            trusted: false,
+            trusted_since: 0,
             outage_max_gap: 0,
             zero_since: None,
             mic_silent: false,

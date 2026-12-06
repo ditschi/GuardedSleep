@@ -47,7 +47,8 @@ impl Link {
             return;
         }
         let shown = self.sound_level_visible();
-        let rms = shown.then(|| round4(self.audio.gate.last_rms()));
+        let fresh = shown && self.level_is_fresh();
+        let rms = fresh.then(|| round4(self.audio.gate.last_rms()));
         let loud = shown && self.audio.gate.is_loud();
         let active = shown && self.audio.activity.is_active(self.clock());
         if let Some(l) = self.flow.live.as_mut() {
