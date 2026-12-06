@@ -96,8 +96,8 @@ Scenarios: Silence lost during the night, Quiet mode switched on at the baby pho
 
 ## 11. Close
 
-- [ ] 11.1 `just mutants` on the diff, once, in the background after the last edit; kill survivors in `guardedsleep-core` (boundary values 9 999, 10 000, 10 999, 11 000 first) or list them in `tools/mutants/equivalent.toml` with a proof.
-- [ ] 11.2 `just spec-check` (once, after the last edit): all 28 scenarios have a marked test.
+- [x] 11.1 `just mutants` on the diff, once, in the background after the last edit; kill survivors in `guardedsleep-core` (boundary values 9 999, 10 000, 10 999, 11 000 first) or list them in `tools/mutants/equivalent.toml` with a proof.
+- [x] 11.2 `just spec-check` (once, after the last edit): all 28 scenarios have a marked test.
 - [ ] 11.3 `059-design-atdd` alignment review again on the finished change, in the background; `just code-health --changed`.
 - [ ] 11.4 One full run in the background: `just lint` (includes `just api-check` and the literal lint) and `just test` (strict where the machine allows), plus `just verify-android`, `just e2e` and the simulation tests; report every SKIPPED. CI judges the push; nobody waits on a run that only confirms green.
 - [ ] 11.5 `refactor-scout` in diff mode against `origin/main`, accepted findings through the implementer.
