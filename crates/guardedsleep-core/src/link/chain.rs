@@ -57,9 +57,22 @@ impl Link {
             || self.outage.verified_in_run
     }
 
+    fn chain_running(&self) -> bool {
+        let quiet = !self.connected_once() && !self.outage.peer_stopped;
+        quiet && self.mode == Mode::Running
+    }
+
+    /// The earlier of a level time and the next chain slot: what the platform wakes for.
+    pub(super) fn with_chain_slot(&self, level_at: Option<u64>) -> Option<u64> {
+        match (level_at, self.next_chain_at_ms()) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        }
+    }
+
     /// Core time of the next chain slot, for the platform's wake-up; `None` when no chain runs.
     pub(super) fn next_chain_at_ms(&self) -> Option<u64> {
-        if self.connected_once() || self.mode != Mode::Running || self.outage.peer_stopped {
+        if !self.chain_running() {
             return None;
         }
         let elapsed = self.now.saturating_sub(self.chain.t0);

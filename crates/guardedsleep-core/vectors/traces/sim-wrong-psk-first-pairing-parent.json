@@ -10,6 +10,7 @@
     "psk_b64url": "R1MtU1lOVEhFVElDLVBTS7KysrKysrKysrKysrKysrI",
     "seed": "47532d53594e54482d534545442d76314c96662a5d858bc0824c258ee97cc98c",
     "paired_before": false,
+    "connected_since_start": false,
     "heartbeat_interval_ms": 10000,
     "alarm_after_ms": 60000,
     "noise_threshold": 0.12,
@@ -358,7 +359,7 @@
             "acknowledged_until": null,
             "last_alive_ms": null,
             "down_since_ms": 0,
-            "next_level_at_ms": 20000
+            "next_level_at_ms": 15000
           }
         }
       }
@@ -427,7 +428,25 @@
     [],
     [],
     [],
-    [],
+    [
+      { "type": "emit", "event": { "type": "chain_tone", "tone": "soft" } },
+      {
+        "type": "emit",
+        "event": {
+          "type": "status",
+          "status": {
+            "state": "connecting",
+            "level": 0,
+            "key": null,
+            "cause": null,
+            "acknowledged_until": null,
+            "last_alive_ms": null,
+            "down_since_ms": 0,
+            "next_level_at_ms": 20000
+          }
+        }
+      }
+    ],
     [{ "type": "mailbox_send", "id": 0, "frame": "{\"type\":\"ping\"}" }],
     [],
     [],
@@ -460,7 +479,7 @@
             "acknowledged_until": null,
             "last_alive_ms": null,
             "down_since_ms": 0,
-            "next_level_at_ms": 60000
+            "next_level_at_ms": 30000
           }
         }
       }
@@ -488,7 +507,25 @@
     [],
     [],
     [],
-    [],
+    [
+      { "type": "emit", "event": { "type": "chain_tone", "tone": "soft" } },
+      {
+        "type": "emit",
+        "event": {
+          "type": "status",
+          "status": {
+            "state": "connecting",
+            "level": 1,
+            "key": null,
+            "cause": null,
+            "acknowledged_until": null,
+            "last_alive_ms": null,
+            "down_since_ms": 0,
+            "next_level_at_ms": 45000
+          }
+        }
+      }
+    ],
     [{ "type": "mailbox_send", "id": 0, "frame": "{\"type\":\"ping\"}" }],
     [],
     [],
@@ -522,6 +559,78 @@
     [],
     [],
     [],
+    [],
+    [
+      { "type": "emit", "event": { "type": "chain_tone", "tone": "soft" } },
+      {
+        "type": "emit",
+        "event": {
+          "type": "status",
+          "status": {
+            "state": "connecting",
+            "level": 1,
+            "key": null,
+            "cause": null,
+            "acknowledged_until": null,
+            "last_alive_ms": null,
+            "down_since_ms": 0,
+            "next_level_at_ms": 60000
+          }
+        }
+      }
+    ],
+    [{ "type": "mailbox_send", "id": 0, "frame": "{\"type\":\"ping\"}" }],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      { "type": "emit", "event": { "type": "chain_tone", "tone": "soft" } },
+      {
+        "type": "emit",
+        "event": {
+          "type": "status",
+          "status": {
+            "state": "connecting",
+            "level": 1,
+            "key": null,
+            "cause": null,
+            "acknowledged_until": null,
+            "last_alive_ms": null,
+            "down_since_ms": 0,
+            "next_level_at_ms": 75000
+          }
+        }
+      }
+    ],
     [],
     [],
     [{ "type": "mailbox_send", "id": 0, "frame": "{\"type\":\"ping\"}" }],
@@ -558,60 +667,24 @@
     [],
     [],
     [
-      { "type": "emit", "event": { "type": "link_lost", "down_ms": 60000 } },
+      { "type": "emit", "event": { "type": "chain_tone", "tone": "soft" } },
       {
         "type": "emit",
         "event": {
           "type": "status",
           "status": {
             "state": "connecting",
-            "level": 2,
+            "level": 1,
             "key": null,
-            "cause": "peer_absent",
+            "cause": null,
             "acknowledged_until": null,
             "last_alive_ms": null,
             "down_since_ms": 0,
-            "next_level_at_ms": 180000
+            "next_level_at_ms": 90000
           }
         }
       }
     ],
-    [],
-    [],
-    [{ "type": "mailbox_send", "id": 0, "frame": "{\"type\":\"ping\"}" }],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
     [],
     [{ "type": "mailbox_send", "id": 0, "frame": "{\"type\":\"ping\"}" }],
     [],

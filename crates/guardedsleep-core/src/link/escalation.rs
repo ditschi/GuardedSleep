@@ -157,7 +157,7 @@ impl Link {
             next_level_at_ms: if acknowledged {
                 None
             } else {
-                self.next_wake_at(natural, down_since)
+                self.with_chain_slot(self.next_level_at(natural, down_since))
             },
         }
     }
@@ -170,21 +170,12 @@ impl Link {
         }
     }
 
-    /// The earlier of the next level and the next chain slot: what the platform wakes for.
-    fn next_wake_at(&self, natural: u8, down_since: u64) -> Option<u64> {
-        let level = self
-            .next_level_at(natural, down_since)
-            .filter(|_| self.connected_once() || natural == 0);
-        match (level, self.next_chain_at_ms()) {
-            (Some(a), Some(b)) => Some(a.min(b)),
-            (a, b) => a.or(b),
-        }
-    }
-
     /// When the level after `natural` starts, counted from `down_since`; `None` at level 3.
     fn next_level_at(&self, natural: u8, down_since: u64) -> Option<u64> {
         let after = match natural {
             0 => LEVEL1_MS,
+            // Not connected yet: level 1 is the ceiling, the chain has the next wake-up.
+            1 if !self.connected_once() => return None,
             1 => self.cfg.alarm_after_ms,
             2 => LEVEL3_MS,
             _ => return None,
