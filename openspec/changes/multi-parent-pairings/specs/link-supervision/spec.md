@@ -4,7 +4,7 @@
 
 ### Requirement: Never give up while monitoring
 
-The `Link` SHALL keep retrying while monitoring is on, except where the baby hub releases a link while another parent link is trusted (join window, grace period). "Try now" SHALL reset the backoff.
+The `Link` SHALL keep retrying while monitoring is on, except where the baby hub releases a link while another parent link is trusted. From escalation level 2 it SHALL surface a troubleshooter while retrying, with the cause hint `server_unreachable` (no mailbox opens), `peer_absent` (at least one mailbox open, no current `here` or room membership of the peer), or `media_blocked` (offer and answer done, no verification after 3 attempts). "Try now" SHALL reset the backoff.
 
 #### Scenario: Peer never arrives
 
@@ -32,7 +32,7 @@ The `Link` SHALL keep retrying while monitoring is on, except where the baby hub
 
 ### Requirement: Process death
 
-The parent foreground service SHALL be sticky and resume monitoring from the persisted, encrypted pairing chosen for the session. Onboarding SHALL state that the parent phone is a single point of failure for alerting.
+The parent foreground service SHALL be sticky and resume monitoring from the persisted, encrypted pairing. When the OS kills the baby process, the baby SHALL post a "tap to resume monitoring" notification where possible, and the parent SHALL escalate as usual meanwhile. Onboarding SHALL state that the parent phone is a single point of failure for alerting.
 
 #### Scenario: OS kills the baby process
 
@@ -48,16 +48,16 @@ The parent foreground service SHALL be sticky and resume monitoring from the per
 
 ### Requirement: Baby hub
 
-While monitoring, the baby unit SHALL run one core `Link` per saved parent pairing, at most 2, under one sans-IO core baby hub that owns every rule between them. Platforms SHALL feed and execute the hub's link-tagged inputs and actions and SHALL NOT start, stop or prioritise links on their own. A parent link counts as trusted only while its attempt is pin-proven and alive.
+While monitoring, the baby unit SHALL run one core `Link` per parent pairing, with at most 2 parent links open at a time, under one sans-IO core baby hub that owns every rule between them. Platforms SHALL feed and execute the hub's link-tagged inputs and actions and SHALL NOT start, stop or prioritise links on their own. A parent link counts as trusted only while its attempt is pin-proven and alive.
 
-#### Scenario: Two saved parents
+#### Scenario: Two parent pairings
 
-- **WHEN** a baby unit with two saved parent pairings starts monitoring
+- **WHEN** a baby unit with two parent pairings starts monitoring
 - **THEN** the hub creates two links, each with its own room and mailboxes
 
 ### Requirement: Released link
 
-The hub SHALL release a link by closing its attempt and mailboxes without a stop notice, so the parent treats it as an outage and escalates on its own phone. A released link SHALL open its mailboxes for 60 seconds every 10 minutes, so its parent can reconnect without help; a parent that connects in that time SHALL be accepted as on rejoin.
+The hub SHALL release a link by closing its attempt and mailboxes without a stop notice, so the parent treats it as an outage and escalates on its own phone. A link released after it was trusted in this session SHALL open its mailboxes for 60 seconds every 10 minutes, so its parent can reconnect without help; a link never trusted in this session SHALL stay closed until a rejoin or until no parent link is trusted. A parent that connects in an opening SHALL be accepted as on rejoin.
 
 #### Scenario: Release sends no stop notice
 
@@ -66,12 +66,17 @@ The hub SHALL release a link by closing its attempt and mailboxes without a stop
 
 #### Scenario: Parent returns by itself
 
-- **WHEN** parent B's network returns 8 minutes after its link was released
+- **WHEN** parent B was trusted, its link was released, and its network returns 8 minutes later
 - **THEN** B reconnects at the next 60-second opening, within 10 minutes
+
+#### Scenario: Never-trusted link stays closed
+
+- **WHEN** a link was released at the end of the join window without ever being trusted
+- **THEN** it opens no probe and opens its mailboxes only on a rejoin or at the next start of monitoring
 
 ### Requirement: Join window
 
-The join window SHALL open when the baby unit starts monitoring and close at the later of 2 minutes after the start and 2 minutes after the first parent link became trusted. When it closes, every link that has not been trusted in this session SHALL be released. While no parent link is trusted, no link SHALL be released, released links SHALL reopen, and the next trusted link SHALL start a new join window.
+The join window SHALL open when the baby unit starts monitoring and close at the later of 2 minutes after the start and 2 minutes after the first parent link became trusted. When it closes, every link that has not been trusted in this session SHALL be released. While no parent link is trusted, no link SHALL be released, every released link SHALL reopen (also one never trusted), and the next trusted link SHALL start a new join window.
 
 #### Scenario: Second parent stays away
 
@@ -85,12 +90,12 @@ The join window SHALL open when the baby unit starts monitoring and close at the
 
 #### Scenario: Late second parent
 
-- **WHEN** parent B starts monitoring 3 hours after the window closed
-- **THEN** B connects at the next 60-second opening of its released link
+- **WHEN** parent B starts monitoring 3 hours after the window closed and B was never trusted in this session
+- **THEN** B connects only after a rejoin
 
 ### Requirement: Parent grace period
 
-When a trusted parent link goes down while another parent link is trusted, the hub SHALL let it recover for 5 minutes and then release it. When the last trusted parent link goes down, the hub SHALL NOT release any link.
+When a trusted parent link goes down while another parent link is trusted, the hub SHALL let it recover for 5 minutes and then release it. When the last trusted parent link goes down, the hub SHALL cancel running grace timers and release no link; a link still down when another becomes trusted starts a new grace period.
 
 #### Scenario: One parent's phone leaves
 
@@ -102,23 +107,33 @@ When a trusted parent link goes down while another parent link is trusted, the h
 - **WHEN** parent B's phone returns after 3 minutes
 - **THEN** B's link verifies a new attempt and both parents are connected again
 
+#### Scenario: Both drop within A's grace
+
+- **WHEN** parent A drops, then parent B drops 2 minutes later while A is still down
+- **THEN** neither link is released at A's 5-minute mark, both places are free, and whichever parent connects first is served
+
 #### Scenario: Last parent drops
 
 - **WHEN** parent A is the only connected parent and loses the network
 - **THEN** the baby unit keeps retrying A's link, and B's link reopens
 
-### Requirement: Rejoin
+### Requirement: Rejoin limits
 
-The hub SHALL open every released link's mailboxes for 2 minutes on `reopen_join`, accepted from the unlocked baby unit's UI or as a message from a trusted parent link, at most once every 10 seconds. With no released link it SHALL do nothing.
+The hub SHALL open every released link's mailboxes for 2 minutes on `reopen_join`, accepted from the unlocked baby unit's UI or as a message from a trusted parent link, and only while no rejoin window is open. With no released link it SHALL do nothing.
 
 #### Scenario: Remote rejoin
 
 - **WHEN** parent A asks the baby unit to let the other parent rejoin
 - **THEN** B's link opens its mailboxes for 2 minutes and B can connect without touching the baby unit
 
+#### Scenario: Request during an open window
+
+- **WHEN** a second `reopen_join` arrives while a rejoin window is open
+- **THEN** the open window stays as it is and the request is ignored
+
 ### Requirement: Shared noise gate and event ids
 
-The hub SHALL run one noise gate and one alert log for all parent links and SHALL give every noise event a per-session id carried in each `noise_alert`. A rejoining parent SHALL receive the missed events since its link was released.
+The hub SHALL run one noise gate and one alert log for all parent links. Every noise event SHALL get an id made of a random nonce chosen at each start of the hub and a counter, carried in each `noise_alert`, so ids never repeat across restarts. A rejoining parent SHALL receive the missed events since its link was released in its missed-events list, and they SHALL NOT ring.
 
 #### Scenario: Same event on both parents
 
@@ -128,16 +143,7 @@ The hub SHALL run one noise gate and one alert log for all parent links and SHAL
 #### Scenario: Missed events after rejoin
 
 - **WHEN** parent B rejoins after its link was released and a noise event happened meanwhile
-- **THEN** B receives that event as missed
-
-### Requirement: Troubleshooter cause hints
-
-From escalation level 2 the `Link` SHALL surface a troubleshooter while retrying, with the cause hint `server_unreachable` (no mailbox opens), `peer_absent` (at least one mailbox open, no current `here` or room membership of the peer), or `media_blocked` (offer and answer done, no verification after 3 attempts).
-
-#### Scenario: Media blocked hint
-
-- **WHEN** offer and answer are done and there is no verification after 3 attempts at level 2 or above
-- **THEN** the parent sees the troubleshooter with hint `media_blocked`
+- **THEN** B receives that event in its missed-events list and it does not ring
 
 ### Requirement: Link after a deliberate stop
 
@@ -148,20 +154,16 @@ After a deliberate stop the link SHALL reopen its mailboxes and wait until the p
 - **WHEN** the peer stopped on purpose and no other parent link is trusted
 - **THEN** the link reopens its mailboxes and waits until the peer announces a new session that confirms
 
-### Requirement: Baby process death
-
-When the OS kills the baby process, the baby SHALL post a "tap to resume monitoring" notification where possible, and the parent SHALL escalate as usual meanwhile.
-
-#### Scenario: Resume notification after process death
-
-- **WHEN** the OS killed the baby process
-- **THEN** the baby posts a "tap to resume monitoring" notification where possible, and the parent escalates meanwhile
-
 ### Requirement: Grace period after the baby resumes
 
-When the baby resumes, links whose parent was trusted in the interrupted session SHALL start in the grace period instead of a new join window.
+When the baby resumes, links that were trusted or in grace when it was interrupted SHALL start in the grace period instead of a new join window; links released after being trusted in the session SHALL start released with their probe due.
 
 #### Scenario: Trusted parent starts in the grace period
 
 - **WHEN** the baby resumes and a parent was trusted in the interrupted session
 - **THEN** that parent's link starts in the grace period instead of a new join window
+
+#### Scenario: Released parent returns after baby restart
+
+- **WHEN** parent B was trusted, then released, and the baby process dies and resumes
+- **THEN** B's link starts released with its probe due and B can reconnect, while a link never trusted in the session stays closed

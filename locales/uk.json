@@ -39,6 +39,8 @@
       "channelInfoDesc": "Тихі нотатки, наприклад після відновлення з’єднання.",
       "channelBaby": "Нагляд",
       "channelBabyDesc": "Беззвучна нотатка про те, що цей пристрій веде нагляд.",
+      "channelPrompt": "Запитання про з'єднання",
+      "channelPromptDesc": "Питає, чи продовжувати спроби, поки пристрій дитини не підключено.",
       "babyMonitoring": "GuardedSleep веде нагляд",
       "babyResume": "Торкніться, щоб поновити нагляд",
       "statusConnected": "З’єднано з пристроєм дитини",
@@ -54,6 +56,11 @@
       "noiseTestText": "Це тест. Пристрій дитини залишається тихим.",
       "actionPause": "Призупинити на 10 хв",
       "actionChecking": "Перевіряю",
+      "tileConnected": "Підключено",
+      "tileConnecting": "Підключення",
+      "tileNoConnection": "Немає з’єднання",
+      "tilePausedUntil": "Призупинено до {time}",
+      "tileNotMonitoring": "Не стежить",
       "linkLostTitle": "З’єднання втрачено",
       "linkLostText": "Немає з’єднання з пристроєм дитини. Негайно перевірте дитину.",
       "peerStoppedTitle": "Пристрій дитини зупинив нагляд",
@@ -74,7 +81,13 @@
       "publicTitle": "Сигнал GuardedSleep",
       "fgsMissingTitle": "Немає нагляду у фоні",
       "fgsMissingText": "Відкрийте GuardedSleep, щоб знову увімкнути нагляд у фоні.",
-      "actionListen": "Слухати"
+      "actionListen": "Слухати",
+      "notConnectedTitle": "Спостереження не ведеться",
+      "notConnectedText": "Немає зʼєднання з пристроєм дитини.",
+      "promptTitle": "Час діяти або завершити моніторинг",
+      "promptText": "Пристрій дитини ще не підключено. Продовжувати спроби чи зупинити спостереження?",
+      "actionKeepTrying": "Пробувати далі",
+      "actionStopMonitoring": "Зупинити спостереження"
     },
     "ui": {
       "common": {
@@ -834,6 +847,7 @@
         "chipSwitch": "Перемкнути на {setting}",
         "chipTitle": "Змінити налаштування сповіщень",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Сховати",
         "presetCustom": "Власне",
         "customVibration": "Вібрація",
         "customSound": "Звук",

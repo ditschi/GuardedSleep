@@ -2,11 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::AlertChannel;
-use super::LinkAction;
-use super::PauseEndReason;
 use super::StartVolumeWord;
 use super::status::LinkStatus;
+use super::{AlertChannel, ChainToneKind, LinkAction, PauseEndReason};
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
 use crate::protocol::{DeviceStatus, PlaybackResult};
@@ -34,6 +32,14 @@ pub enum LinkEvent {
     },
     /// The peer stopped monitoring on purpose. Emitted once per stop.
     PeerStopped,
+    /// Parent, never connected: a tone of the not-connected chain.
+    ChainTone {
+        tone: ChainToneKind,
+    },
+    /// Parent, never connected: the 5-minute prompt ("Keep trying" / "Stop monitoring").
+    ChainPrompt,
+    /// Parent: the link is proven and alive; play the positive tone once.
+    ConnectedChime,
     AlarmAcknowledged {
         until_ms: u64,
     },
@@ -47,7 +53,7 @@ pub enum LinkEvent {
         /// never starts an event, so for a probe it only says that one runs.
         continued: bool,
     },
-    /// Parent: the noise event is over (quiet for 2 minutes, or cleared after its snooze).
+    /// Parent: the noise event is over (quiet for 2 minutes, or cleared after its pause).
     /// `ended_ms` is the core's clock when it noticed; `reacted` is acknowledged or paused.
     NoiseEnded {
         event_id: u64,

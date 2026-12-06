@@ -41,6 +41,8 @@ internal class PendingPairing(
     var pinUntilS: Long? = null,
     /** The peer's device name once known: the default connection name. Never logged. */
     var peerDeviceName: String? = null,
+    /** The link verified in this pairing run, so the first record carries the flag. */
+    var connected: Boolean = false,
 ) {
     companion object {
         /** A pairing run from a stored record: it resumes monitoring, nothing is first-verified. */
@@ -84,8 +86,9 @@ internal class PendingPairing(
 /** An invite the baby shows: the text for the QR code and the run state that waits for the scan. */
 internal class BabyInvite(val text: String, val pending: PendingPairing) {
     companion object {
-        /** A fresh invite for [urls], or null when the core refuses these addresses. */
+        /** A fresh invite, or null when there is no mailbox or the core refuses these addresses. */
         fun create(urls: List<String>, random: SecureRandom, clock: Clock): BabyInvite? {
+            if (urls.isEmpty()) return null
             val psk = ByteArray(PairingPolicy.PSK_BYTES).also(random::nextBytes)
             val now = ElapsedMs(clock.elapsedMs())
             val payload = PairingPayload.create(psk, urls, clock.wallMs())
@@ -127,6 +130,8 @@ internal class RunSpec(
     val monitoring: Boolean,
     /** True for a pairing run (first verification not yet saved), false for a stored record. */
     val isPending: Boolean,
+    /** The link verified once since the user started monitoring (kept across a restart). */
+    val connectedSinceStart: Boolean = false,
 ) {
     companion object {
         /** A first pairing: not monitoring, nothing saved until the first verification. */

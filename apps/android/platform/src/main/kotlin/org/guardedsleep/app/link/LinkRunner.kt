@@ -38,7 +38,6 @@ import uniffi.guardedsleep_core.LinkInput
 import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.Role
-import uniffi.guardedsleep_core.TalkState
 
 /** Called on the `gs-core` thread. */
 interface LinkListener {
@@ -82,6 +81,8 @@ class LinkRunner(
     /** Baby: switch the phone to silent, return the fresh state. */
     private val applyQuiet: (() -> DeviceStatus)? = null,
     private val entropy: Long,
+    /** Writes the connected-since-start flag; null (previews, some tests) stores nothing. */
+    private val connectedFlag: ConnectedFlagWriter? = null,
     /** Sees every input the platform hands to the core (tests assert what the core was told). */
     private val inputTap: (LinkInput) -> Unit = {},
     /** Parent: the room measurer for the start volume; null where none exists. */
@@ -107,6 +108,14 @@ class LinkRunner(
     private var started = false
     private var closing = false
     private var tornDown = false
+
+    /**
+     * True from `PersistConnected` until the flag is written (or given up): the core emits it
+     * before the `connected` state, and "Connected" shows only after the write (design 1). Later
+     * events wait in [heldEvents], in order.
+     */
+    private var persistingFlag = false
+    private val heldEvents = mutableListOf<Pair<LinkEvent, ElapsedMs>>()
     private var lastState: LinkState? = null
     private var lastShape: Triple<LinkState, UByte, String?>? = null
     private var lastSentStatus: DeviceStatus? = null
@@ -401,8 +410,48 @@ class LinkRunner(
                     ?: post { dispatch(LinkInput.TalkChimeDone(a.attempt)) }
             }
             on<LinkAction.SetTalkPlayback> { a, now -> setTalkPlayback(a, now) }
-            on<LinkAction.Emit> { a, now -> emit(a.event, now) }
+            on<LinkAction.Emit> { a, now ->
+                // Only the status waits: ParentPinned and the other events must stay in the order
+                // the
+                // core gave them (persist before send), and they show nothing.
+                if (persistingFlag && a.event is LinkEvent.Status) heldEvents += a.event to now
+                else emit(a.event, now)
+            }
+            on<LinkAction.PersistConnected> { _, _ -> persistConnectedFlag() }
         }
+
+    /** Starts the write; the held events are released when it finished or gave up. */
+    private fun persistConnectedFlag() {
+        val writer = connectedFlag ?: return
+        if (persistingFlag) return
+        persistingFlag = true
+        tryPersistFlag(writer, 1)
+    }
+
+    private fun tryPersistFlag(writer: ConnectedFlagWriter, tryNo: Int) {
+        writer.attempt { ok ->
+            post {
+                val delays = ConnectedFlagWriter.RETRY_DELAYS_MS
+                when {
+                    ok -> releaseHeldEvents()
+                    tryNo > delays.size -> {
+                        // Fixed text: no run, device or pairing data (guardrail 6).
+                        PocLog.event("persist_connected_failed")
+                        releaseHeldEvents()
+                    }
+                    else -> schedule(delays[tryNo - 1]) { tryPersistFlag(writer, tryNo + 1) }
+                }
+            }
+        }
+    }
+
+    private fun releaseHeldEvents() {
+        persistingFlag = false
+        if (tornDown) return
+        val held = heldEvents.toList()
+        heldEvents.clear()
+        for ((event, at) in held) emit(event, at)
+    }
 
     private fun execute(action: LinkAction, now: ElapsedMs) {
         actionTable.handle(action, now)
@@ -437,7 +486,7 @@ class LinkRunner(
             return
         }
         flight.onEvent(event)
-        logEvent(event)
+        LinkLog.event(event)
         try {
             listener.onEvent(event, now)
         } catch (e: Exception) {
@@ -462,23 +511,6 @@ class LinkRunner(
         }
         lastShape = shape
         lastState = s.state
-    }
-
-    private fun logEvent(event: LinkEvent) {
-        when (event) {
-            is LinkEvent.NoiseAlert -> logNoise(event)
-            is LinkEvent.TalkChanged -> pocTalk(event.state)
-            is LinkEvent.SecurityWarning -> PocLog.event("security_warning", "key" to event.key)
-            is LinkEvent.LinkLost ->
-                PocLog.event("alert", "kind" to "link_lost", "down_ms" to event.downMs)
-            is LinkEvent.LinkRestored -> PocLog.event("link_restored", "down_ms" to event.downMs)
-            is LinkEvent.Failed -> PocLog.event("failed", "reason" to event.reason)
-            else -> Unit
-        }
-    }
-
-    private fun logNoise(event: LinkEvent.NoiseAlert) {
-        PocLog.event("alert", "kind" to "noise", "rms" to event.rms, "probe" to event.probe)
     }
 
     /** Gate evidence for the baby: the talk receiver's packet counter, about once a second. */
@@ -510,16 +542,6 @@ class LinkRunner(
                     "level" to s.audioLevel?.let { "%.4f".format(it) },
                 )
             }
-        }
-    }
-
-    /** Gate evidence for the parent's talk: state names only, never audio or names. */
-    private fun pocTalk(state: TalkState) {
-        when (state) {
-            TalkState.Requesting -> PocLog.event("talk", "state" to "requesting")
-            is TalkState.Talking -> PocLog.event("talk", "state" to "talking")
-            is TalkState.Ended -> PocLog.event("talk", "state" to "ended", "reason" to state.reason)
-            is TalkState.Denied -> PocLog.event("talk", "state" to "denied")
         }
     }
 

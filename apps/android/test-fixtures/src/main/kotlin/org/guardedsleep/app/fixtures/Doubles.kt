@@ -39,6 +39,28 @@ class FakeCipher : PairingCipher {
     }
 }
 
+/**
+ * As [FakeCipher], but its writes fail on demand. Only a failed write that carries the connected
+ * flag (`"cs":true`) is recorded: other writes (mailbox set, names) are not tries of that write.
+ */
+class FlakyCipher(private val nowMs: () -> Long) : PairingCipher {
+    private val inner = FakeCipher()
+    @Volatile var failing = false
+    val failedAtMs = java.util.concurrent.CopyOnWriteArrayList<Long>()
+
+    override fun encrypt(plain: ByteArray): ByteArray {
+        if (failing) {
+            if (String(plain, Charsets.UTF_8).contains("\"cs\":true")) failedAtMs += nowMs()
+            error("sealed write failed")
+        }
+        return inner.encrypt(plain)
+    }
+
+    override fun decrypt(sealed: ByteArray) = inner.decrypt(sealed)
+
+    override fun deleteKey() = inner.deleteKey()
+}
+
 /** Everything an [AlertSink] was told, in the order it happened. */
 sealed interface SinkEvent {
     data class LinkState(val snapshot: LinkSnapshot) : SinkEvent
@@ -59,10 +81,19 @@ sealed interface SinkEvent {
     data class BackgroundProtection(val lost: Boolean) : SinkEvent
 
     data object Cleared : SinkEvent
+
+    /** A chain tone at [atMs] (elapsed clock); only the urgent one vibrates (AlertController). */
+    data class ChainTone(val atMs: Long, val urgent: Boolean) : SinkEvent
+
+    data class ChainPrompt(val atMs: Long) : SinkEvent
+
+    data class ConnectedChime(val atMs: Long) : SinkEvent
+
+    data class NotConnectedNotification(val shown: Boolean) : SinkEvent
 }
 
 /** Records every sink call into one event log; the per-kind views below are read from it. */
-class RecordingSink : AlertSink {
+class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
     private val log = CopyOnWriteArrayList<SinkEvent>()
 
     val events: List<SinkEvent>
@@ -87,6 +118,27 @@ class RecordingSink : AlertSink {
 
     val fgsLost: List<Boolean>
         get() = of<SinkEvent.BackgroundProtection>().map { it.lost }
+
+    val chainTones: List<SinkEvent.ChainTone>
+        get() = of<SinkEvent.ChainTone>()
+
+    val prompts: List<SinkEvent.ChainPrompt>
+        get() = of<SinkEvent.ChainPrompt>()
+
+    val chimes: List<SinkEvent.ConnectedChime>
+        get() = of<SinkEvent.ConnectedChime>()
+
+    /** The persistent notification is up: shown last, not hidden or cleared since. */
+    val notConnectedNotificationShown: Boolean
+        get() =
+            when (
+                val last = log.lastOrNull {
+                    it is SinkEvent.NotConnectedNotification || it == SinkEvent.Cleared
+                }
+            ) {
+                is SinkEvent.NotConnectedNotification -> last.shown
+                else -> false
+            }
 
     val ended: Int
         get() = count(SinkEvent.NoiseEnded)
@@ -131,6 +183,22 @@ class RecordingSink : AlertSink {
 
     override fun clear() {
         log += SinkEvent.Cleared
+    }
+
+    override fun chainTone(urgent: Boolean) {
+        log += SinkEvent.ChainTone(nowMs(), urgent)
+    }
+
+    override fun chainPrompt() {
+        log += SinkEvent.ChainPrompt(nowMs())
+    }
+
+    override fun connectedChime() {
+        log += SinkEvent.ConnectedChime(nowMs())
+    }
+
+    override fun notConnectedNotification(shown: Boolean) {
+        log += SinkEvent.NotConnectedNotification(shown)
     }
 }
 

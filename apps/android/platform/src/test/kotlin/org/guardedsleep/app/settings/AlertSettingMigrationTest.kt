@@ -33,6 +33,8 @@ class AlertSettingMigrationTest {
     private val newSetting = stringPreferencesKey("default_alert_setting")
     private val soundAndVibration = AlertSettingUi.SOUND_AND_VIBRATION
     private val vibrateOnly = AlertSettingUi(ChannelPlanUi(true, 0), ChannelPlanUi(false, 0))
+    // The preset "Vibrate first, sound after 1 minute".
+    private val vibrateFirst = AlertSettingUi(ChannelPlanUi(true, 0), ChannelPlanUi(true, 60_000))
 
     private fun storeWith(style: String?, escalation: String?): DataStore<Preferences> {
         val ds =
@@ -60,7 +62,7 @@ class AlertSettingMigrationTest {
 
     @Test
     fun aStoredVibrateOnlyStyleStaysTheDefaultAndItsWarningIsStillPending() {
-        val ds = storeWith("DISCREET", "TWO_MINUTES")
+        val ds = storeWith("DISCREET", null)
         val repo = SettingsRepository(ds, scope)
         assertEquals(vibrateOnly, repo.current.settings.defaultAlertSetting)
         assertEquals(AlertSettingCodec.encode(vibrateOnly), ds.stored()[newSetting])
@@ -71,11 +73,24 @@ class AlertSettingMigrationTest {
     }
 
     @Test
-    fun theOldEscalationDelayIsDroppedWithoutBecomingAnything() {
-        val ds = storeWith("DISCREET", "FIVE_MINUTES")
+    fun aVibrateOnlyStyleWithAnEscalationDelayBecomesVibrateFirstAndTheDelayKeyIsGone() {
+        // Owner, 2026-12-06: the old "then sound after N minutes" is the closest preset.
+        for (delay in listOf("ONE_MINUTE", "TWO_MINUTES", "FIVE_MINUTES")) {
+            tmp.delete()
+            tmp.create()
+            val ds = storeWith("DISCREET", delay)
+            val repo = SettingsRepository(ds, scope)
+            assertNull(ds.stored()[oldEscalation])
+            assertEquals(delay, vibrateFirst, repo.current.settings.defaultAlertSetting)
+            assertEquals(AlertSettingCodec.encode(vibrateFirst), ds.stored()[newSetting])
+        }
+    }
+
+    @Test
+    fun aVibrateOnlyStyleWithEscalationOffStaysVibrateOnly() {
+        val ds = storeWith("DISCREET", "OFF")
         val repo = SettingsRepository(ds, scope)
         assertNull(ds.stored()[oldEscalation])
-        // The delay maps to no sound delay: the preset has none (the sound channel is off).
         assertEquals(vibrateOnly, repo.current.settings.defaultAlertSetting)
     }
 

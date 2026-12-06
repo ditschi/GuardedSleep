@@ -39,6 +39,8 @@
       "channelInfoDesc": "Catatan senyap, misalnya setelah koneksi pulih.",
       "channelBaby": "Pemantauan",
       "channelBabyDesc": "Catatan senyap bahwa perangkat ini sedang memantau.",
+      "channelPrompt": "Pertanyaan koneksi",
+      "channelPromptDesc": "Menanyakan apakah tetap mencoba selagi perangkat bayi belum terhubung.",
       "babyMonitoring": "GuardedSleep sedang memantau",
       "babyResume": "Ketuk untuk melanjutkan pemantauan",
       "statusConnected": "Terhubung ke perangkat bayi",
@@ -54,6 +56,11 @@
       "noiseTestText": "Ini hanya uji coba. Perangkat bayi tetap senyap.",
       "actionPause": "Jeda 10 mnt",
       "actionChecking": "Saya periksa",
+      "tileConnected": "Terhubung",
+      "tileConnecting": "Menghubungkan",
+      "tileNoConnection": "Tidak ada koneksi",
+      "tilePausedUntil": "Dijeda sampai {time}",
+      "tileNotMonitoring": "Tidak memantau",
       "linkLostTitle": "Koneksi terputus",
       "linkLostText": "Tidak ada koneksi ke perangkat bayi. Periksa anak sekarang.",
       "peerStoppedTitle": "Perangkat bayi berhenti memantau",
@@ -74,7 +81,13 @@
       "publicTitle": "Alarm GuardedSleep",
       "fgsMissingTitle": "Tidak memantau di latar belakang",
       "fgsMissingText": "Buka GuardedSleep untuk menyalakan kembali pemantauan di latar belakang.",
-      "actionListen": "Dengarkan"
+      "actionListen": "Dengarkan",
+      "notConnectedTitle": "Tidak memantau",
+      "notConnectedText": "Tidak ada koneksi ke perangkat bayi.",
+      "promptTitle": "Saatnya bertindak, atau akhiri pemantauan",
+      "promptText": "Perangkat bayi belum terhubung. Terus mencoba atau hentikan pemantauan?",
+      "actionKeepTrying": "Terus mencoba",
+      "actionStopMonitoring": "Hentikan pemantauan"
     },
     "ui": {
       "common": {
@@ -139,7 +152,7 @@
         "safety": {
           "body": "Biarkan perangkat ini terus diisi daya, di permukaan yang stabil, di luar jangkauan anak. Jangan gunakan perangkat dengan baterai yang menggembung atau rusak."
         },
-        "parentSinglePointOfFailure": "Peringatan untuk bayi ini hanya masuk ke perangkat ini. Biarkan tetap terisi daya, di dekat Anda, dan dengan suara menyala.",
+        "parentSinglePointOfFailure": "Peringatan untuk anak ini hanya masuk ke perangkat ini. Biarkan tetap terisi daya, di dekat Anda, dan dengan suara menyala.",
         "chargingTip": "Tips: jika perangkat ini punya opsi \"nyalakan layar saat dicolokkan\", matikan agar layar tetap gelap.",
         "deviceCheck": {
           "checking": "Memeriksa perangkat ini…",
@@ -834,6 +847,7 @@
         "chipSwitch": "Beralih ke {setting}",
         "chipTitle": "Ubah pengaturan peringatan",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Sembunyikan",
         "presetCustom": "Khusus",
         "customVibration": "Getar",
         "customSound": "Suara",

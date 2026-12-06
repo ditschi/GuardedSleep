@@ -39,6 +39,8 @@
       "channelInfoDesc": "Notas discretas, por exemplo quando a conexão volta.",
       "channelBaby": "Monitoramento",
       "channelBabyDesc": "Nota silenciosa de que este dispositivo está monitorando.",
+      "channelPrompt": "Perguntas de ligação",
+      "channelPromptDesc": "Pergunta se deve continuar a tentar enquanto o aparelho do bebé não estiver ligado.",
       "babyMonitoring": "O GuardedSleep está monitorando",
       "babyResume": "Toque para retomar o monitoramento",
       "statusConnected": "Conectado ao dispositivo do bebê",
@@ -54,6 +56,11 @@
       "noiseTestText": "Isto é um teste. O dispositivo do bebê continua em silêncio.",
       "actionPause": "Pausar 10 min",
       "actionChecking": "Estou verificando",
+      "tileConnected": "Ligado",
+      "tileConnecting": "A ligar",
+      "tileNoConnection": "Sem ligação",
+      "tilePausedUntil": "Em pausa até às {time}",
+      "tileNotMonitoring": "Sem monitoramento",
       "linkLostTitle": "Conexão perdida",
       "linkLostText": "Sem conexão com o dispositivo do bebê. Verifique a criança agora.",
       "peerStoppedTitle": "Monitoramento interrompido",
@@ -74,7 +81,13 @@
       "publicTitle": "Alarme do GuardedSleep",
       "fgsMissingTitle": "Sem monitoramento em segundo plano",
       "fgsMissingText": "Abra o GuardedSleep para reativar o monitoramento em segundo plano.",
-      "actionListen": "Ouvir"
+      "actionListen": "Ouvir",
+      "notConnectedTitle": "Sem monitorização",
+      "notConnectedText": "Sem ligação ao dispositivo do bebé.",
+      "promptTitle": "Aja agora, ou termine a monitorização",
+      "promptText": "O dispositivo do bebé ainda não está ligado. Continuar a tentar ou parar a monitorização?",
+      "actionKeepTrying": "Continuar a tentar",
+      "actionStopMonitoring": "Parar a monitorização"
     },
     "ui": {
       "common": {
@@ -139,7 +152,7 @@
         "safety": {
           "body": "Mantenha este dispositivo no carregador, em uma superfície estável, fora do alcance da criança. Não use um dispositivo com bateria estufada ou danificada."
         },
-        "parentSinglePointOfFailure": "Os alertas deste bebé chegam apenas a este dispositivo. Mantenha-o carregado, por perto e com o som ligado.",
+        "parentSinglePointOfFailure": "Os alertas desta criança chegam apenas a este dispositivo. Mantenha-o carregado, por perto e com o som ligado.",
         "chargingTip": "Dica: se este dispositivo tiver \"ligar a tela ao carregar\", desative essa opção para a tela ficar escura.",
         "deviceCheck": {
           "checking": "Verificando este dispositivo…",
@@ -834,6 +847,7 @@
         "chipSwitch": "Mudar para {setting}",
         "chipTitle": "Alterar a definição dos alertas",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Ocultar",
         "presetCustom": "Personalizado",
         "customVibration": "Vibração",
         "customSound": "Som",

@@ -38,6 +38,7 @@
     headlineOf,
     pruneDismissed,
     silenceStateKey,
+    stripStateOf,
     type FullScreenKind,
   } from "../lib/ui/parent-view";
   import { everySecond } from "../lib/ui/ticker";
@@ -139,14 +140,20 @@
     }
   });
 
-  const micSilent = $derived(connected && $parent.peer.micSilent === true);
-  const stripLabel = $derived(
-    !connected
-      ? $t("native.ui.monitor.noSound")
-      : micSilent
-        ? $t("native.ui.monitor.micSilentStrip")
-        : $t("native.ui.parent.meterA11y", { level: $t(levelWordKey($parent.level)) }),
+  const stripState = $derived(
+    stripStateOf(connected, $parent.peer.micSilent === true, $parent.levelKnown),
   );
+  const stripLabel = $derived.by(() => {
+    switch (stripState) {
+      case "offline":
+      case "unknown":
+        return $t("native.ui.monitor.noSound");
+      case "mic_silent":
+        return $t("native.ui.monitor.micSilentStrip");
+      case "live":
+        return $t("native.ui.parent.meterA11y", { level: $t(levelWordKey($parent.level)) });
+    }
+  });
   // "Monitoring for 1 h 27 min": from the run start the platform reports, while connected.
   const monitoringFor = $derived(
     connected && $parent.monitoringSinceElapsedMs !== null
@@ -338,7 +345,7 @@
 
     {#if $parent.alertSetting !== null}
       <AlertSettingChip running={$parent.alertSetting} />
-      {#if controller.alertSettingRisky($parent.alertSetting)}
+      {#if controller.alertSettingRisky($parent.alertSetting) && !$parent.riskyChipDismissed}
         <RiskyChip />
       {/if}
     {/if}
@@ -378,9 +385,28 @@
         {/if}
       </div>
 
+      {#if $parent.connectionPrompt && !connected}
+        <!-- The core's 5-minute question (`chain_prompt`): the status bar keeps its orange state,
+             this card only asks. Keep trying restarts the chain in the core. -->
+        <Card tone="variant" testid="parent_connection_prompt">
+          <h2 class="gs-card__title">{$t("native.notif.promptTitle")}</h2>
+          <p>{$t("native.notif.promptText")}</p>
+          <Button
+            variant="text"
+            testid="parent_prompt_keep_trying"
+            onclick={() => controller.keepTrying()}
+          >
+            {$t("native.notif.actionKeepTrying")}
+          </Button>
+          <Button variant="text" testid="parent_prompt_stop" onclick={stop}>
+            {$t("native.notif.actionStopMonitoring")}
+          </Button>
+        </Card>
+      {/if}
+
       {#if $parent.link.phase === "connecting"}
-        <!-- Wrong place: before the first connection of a run, one tap at levels 0 and 1. From level
-             2 the full screen has the same button, behind the stop confirmation. -->
+        <!-- Wrong place: before the first connection of a run, one tap. The prompt's "Stop monitoring"
+             also ends without a confirmation, like the notification action. -->
         <Button
           variant="text"
           testid="parent_choose_other_connection"
@@ -400,9 +426,8 @@
 
       <SoundStrip
         level={$parent.level}
-        {connected}
+        look={stripState}
         threshold={$parent.babyThreshold}
-        {micSilent}
         label={stripLabel}
         testid="parent_meter"
       />
@@ -483,7 +508,7 @@
             : $t("native.ui.pause.button")}
           onclick={() => controller.startPause(PAUSE_TAP_MINUTES, false)}
         >
-          <Glyph name="snooze" />
+          <Glyph name="pauseZ" />
           <span class="gs-tile__text">
             <span class="gs-tile__label">
               {$t(pauseActive ? "native.ui.pause.tilePaused" : "native.ui.pause.tile")}
@@ -578,6 +603,10 @@
   title={$t("native.ui.help.reconnect.title")}
   testid="sheet_help_reconnect"
 >
+  {#if $parent.link.causeHint === "peer_absent"}
+    <!-- Before the first connection the core knows why: the baby device is not online. -->
+    <p data-testid="help_reconnect_cause">{$t("native.ui.connAlert.cause.peerAbsent.line")}</p>
+  {/if}
   <ol>
     {#each steps as step (step)}
       <li>{$t(step)}</li>

@@ -13,7 +13,7 @@ import {
   resetScreenAfterEach,
 } from "../test/screen-fixtures";
 import { get } from "svelte/store";
-import { locale } from "../lib/i18n/store";
+import { locale, t } from "../lib/i18n/store";
 import { formatClock } from "../lib/ui/format";
 import { durationOf, elapsedAt } from "../lib/time";
 
@@ -110,6 +110,49 @@ describe("S09 parent monitor", () => {
   let c: FakeController;
   beforeEach(() => {
     c = parentController();
+  });
+
+  it("shows the connection question as a card with both actions while the baby device is absent", async () => {
+    // spec: connection-status/prompt-as-heads-up-and-card
+    // spec: connection-status/keep-trying-restarts-the-chain
+    // spec: connection-status/stop-monitoring-from-the-prompt
+    c.parent.update((p) => ({
+      ...p,
+      link: link({ phase: "connecting", level: 1 }),
+      connectionPrompt: true,
+    }));
+    open("/parent", c);
+    const card = await screen.findByTestId("parent_connection_prompt");
+    expect(card).toHaveTextContent(get(t)("native.notif.promptTitle"));
+    expect(screen.getByTestId("status_bar")).toHaveAttribute("data-tone", "orange");
+    await clickExpectingCall(c, "parent_prompt_keep_trying", ["keepTrying"]);
+    await clickExpectingCall(c, "parent_prompt_stop", ["stopMonitoring"]);
+    // Stops without a confirmation, like the notification action.
+    expect(screen.queryByTestId("dialog_stop")).toBeNull();
+    await waitFor(() => expect(window.location.pathname).toBe("/"));
+  });
+
+  it("opens the troubleshooter with the peer-absent cause from the orange state", async () => {
+    // spec: connection-status/help-before-the-first-connection
+    c.parent.update((p) => ({
+      ...p,
+      link: link({ phase: "connecting", level: 1, causeHint: "peer_absent" }),
+    }));
+    open("/parent", c);
+    expect(await screen.findByTestId("status_bar")).toHaveAttribute("data-tone", "orange");
+    await fireEvent.click(screen.getByTestId("parent_help_reconnect"));
+    const sheet = screen.getByTestId("sheet_help_reconnect");
+    expect(within(sheet).getByTestId("help_reconnect_cause")).toHaveTextContent(
+      get(t)("native.ui.connAlert.cause.peerAbsent.line"),
+    );
+    expect(sheet).toHaveTextContent(get(t)("native.ui.help.reconnect.step1"));
+  });
+
+  it("shows no connection question before the core asks for it", async () => {
+    c.parent.update((p) => ({ ...p, link: link({ phase: "connecting", level: 1 }) }));
+    open("/parent", c);
+    await screen.findByTestId("status_bar");
+    expect(screen.queryByTestId("parent_connection_prompt")).toBeNull();
   });
 
   it("shows the status bar, the headline and the quiet meter", async () => {

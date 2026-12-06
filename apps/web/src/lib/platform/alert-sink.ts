@@ -1,4 +1,5 @@
 import type { Readable } from "svelte/store";
+import type { ChainToneKind } from "@guardedsleep/core-wasm";
 import type { AlarmTonePlayback, CauseHint, LinkPhase } from "../contract";
 
 export type NoiseKind = "new" | "continue";
@@ -42,6 +43,13 @@ export interface AlertSink {
   /** "Stop sound": ends the sound of the current noise event. */
   stopNoiseSound(): void;
   notice(notice: Notice): void;
+  /**
+   * One tone of the not-connected chain (`quiet-until-first-connection`), when the core says so:
+   * soft or the fixed urgent one. Soft output only, never the alarm loop.
+   */
+  chainTone(kind: ChainToneKind): void;
+  /** The short positive tone on a connection, from the core's recipe; baby devices never get it. */
+  connectedChime(): void;
   /** Monitoring ended: cancel every loop. */
   clear(): void;
 }

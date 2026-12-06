@@ -39,6 +39,8 @@
       "channelInfoDesc": "Note discrete, de exemplu după revenirea conexiunii.",
       "channelBaby": "Monitorizare",
       "channelBabyDesc": "Notă silențioasă că acest dispozitiv monitorizează.",
+      "channelPrompt": "Întrebări despre conexiune",
+      "channelPromptDesc": "Întreabă dacă să continue încercările cât timp dispozitivul bebelușului nu este conectat.",
       "babyMonitoring": "GuardedSleep monitorizează",
       "babyResume": "Atinge pentru a relua monitorizarea",
       "statusConnected": "Conectat la dispozitivul bebelușului",
@@ -54,6 +56,11 @@
       "noiseTestText": "Este un test. Dispozitivul bebelușului rămâne liniștit.",
       "actionPause": "Pauză de 10 min",
       "actionChecking": "Verific",
+      "tileConnected": "Conectat",
+      "tileConnecting": "Se conectează",
+      "tileNoConnection": "Fără conexiune",
+      "tilePausedUntil": "În pauză până la {time}",
+      "tileNotMonitoring": "Nu monitorizează",
       "linkLostTitle": "Conexiune pierdută",
       "linkLostText": "Nicio conexiune cu dispozitivul bebelușului. Du-te să vezi cum e copilul.",
       "peerStoppedTitle": "Monitorizare oprită",
@@ -74,7 +81,13 @@
       "publicTitle": "Alarmă GuardedSleep",
       "fgsMissingTitle": "Nu se monitorizează în fundal",
       "fgsMissingText": "Deschide GuardedSleep pentru a reactiva monitorizarea în fundal.",
-      "actionListen": "Ascultă"
+      "actionListen": "Ascultă",
+      "notConnectedTitle": "Nu se monitorizează",
+      "notConnectedText": "Nicio conexiune cu dispozitivul bebelușului.",
+      "promptTitle": "E timpul să acționezi sau să închei monitorizarea",
+      "promptText": "Dispozitivul bebelușului nu este încă conectat. Încerci în continuare sau oprești monitorizarea?",
+      "actionKeepTrying": "Continuă să încerci",
+      "actionStopMonitoring": "Oprește monitorizarea"
     },
     "ui": {
       "common": {
@@ -139,7 +152,7 @@
         "safety": {
           "body": "Ține acest dispozitiv la încărcat, pe o suprafață stabilă, departe de copil. Nu folosi un dispozitiv cu bateria umflată sau deteriorată."
         },
-        "parentSinglePointOfFailure": "Alertele pentru acest bebeluș ajung doar pe acest dispozitiv. Țineți-l încărcat, aproape și cu sunetul pornit.",
+        "parentSinglePointOfFailure": "Alertele pentru acest copil ajung doar pe acest dispozitiv. Țineți-l încărcat, aproape și cu sunetul pornit.",
         "chargingTip": "Sfat: dacă acest dispozitiv are „trezește ecranul la conectarea încărcătorului”, dezactivează opțiunea ca ecranul să rămână întunecat.",
         "deviceCheck": {
           "checking": "Se verifică acest dispozitiv…",
@@ -834,6 +847,7 @@
         "chipSwitch": "Treceți la {setting}",
         "chipTitle": "Schimbă setarea alertelor",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Ascunde",
         "presetCustom": "Personalizat",
         "customVibration": "Vibrație",
         "customSound": "Sunet",

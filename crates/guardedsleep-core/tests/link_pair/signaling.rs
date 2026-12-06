@@ -163,6 +163,7 @@ fn unsupported_protocol_is_never_terminal_for_a_paired_before_link() {
     for role in [Role::Baby, Role::Parent] {
         let mut c = cfg(role, &PSK_A);
         c.paired_before = true;
+        c.connected_since_start = true;
         let mut link = link_refused_at_hello(c);
         let s = link.status().unwrap();
         assert_eq!(s.state, LinkState::Connecting, "{role:?}");
@@ -301,14 +302,14 @@ fn assert_alarm_cause(w: &World, cause: &str) {
 
 #[test]
 fn peer_absent_and_server_unreachable_cause_hints() {
-    let mut w = World::pair(&PSK_A, &PSK_A);
+    let mut w = World::resumed_pair(&PSK_A, &PSK_A);
     w.start(PARENT, 2);
     w.advance(65_000);
     let s = w.status(PARENT);
     assert_eq!(s.state, LinkState::Connecting);
     assert_alarm_cause(&w, "peer_absent");
 
-    let mut w = World::pair(&PSK_A, &PSK_A);
+    let mut w = World::resumed_pair(&PSK_A, &PSK_A);
     w.set_net(PARENT, false);
     w.start(PARENT, 2);
     w.advance(65_000);

@@ -239,6 +239,8 @@ pub(super) struct Outage {
     pub(super) last_status: Option<LinkStatus>,
     /// The relay rejected our protocol version while a verified attempt kept running.
     pub(super) update_required: bool,
+    /// A parent connection happened and its chime is not out yet (after the connected status).
+    pub(super) chime_due: bool,
 }
 
 /// The parent's running (or just elapsed, until the next tick) pause of noise alerts.
@@ -266,7 +268,7 @@ impl Pause {
     }
 }
 
-/// The parent's view of the baby: listen intent, snooze, the noise event and the baby's status.
+/// The parent's view of the baby: listen intent, pause, the noise event and the baby's status.
 #[derive(Default)]
 pub(super) struct ParentWatch {
     pub(super) listen_intent: bool,
@@ -363,6 +365,8 @@ pub struct Link {
     pub(super) env: Envelopes,
     pub(super) flow: AttemptFlow,
     pub(super) outage: Outage,
+    /// The not-connected chain (`chain.rs`).
+    pub(super) chain: super::chain::Chain,
     pub(super) watch: ParentWatch,
     pub(super) audio: BabyAudio,
     /// Talk-back, both roles (`talk_flow.rs`).

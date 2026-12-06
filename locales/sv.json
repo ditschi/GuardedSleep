@@ -39,6 +39,8 @@
       "channelInfoDesc": "Tysta notiser, till exempel när anslutningen är tillbaka.",
       "channelBaby": "Övervakning",
       "channelBabyDesc": "Tyst notis om att den här enheten övervakar.",
+      "channelPrompt": "Anslutningsfrågor",
+      "channelPromptDesc": "Frågar om det ska fortsätta försöka medan babyenheten inte är ansluten.",
       "babyMonitoring": "GuardedSleep övervakar",
       "babyResume": "Tryck för att återuppta övervakningen",
       "statusConnected": "Ansluten till babyenheten",
@@ -54,6 +56,11 @@
       "noiseTestText": "Det här är ett test. Babyenheten förblir tyst.",
       "actionPause": "Pausa 10 min",
       "actionChecking": "Jag tittar",
+      "tileConnected": "Ansluten",
+      "tileConnecting": "Ansluter",
+      "tileNoConnection": "Ingen anslutning",
+      "tilePausedUntil": "Pausad till {time}",
+      "tileNotMonitoring": "Ingen övervakning",
       "linkLostTitle": "Anslutningen bröts",
       "linkLostText": "Ingen anslutning till babyenheten. Titta till barnet nu.",
       "peerStoppedTitle": "Övervakningen stoppad",
@@ -74,7 +81,13 @@
       "publicTitle": "GuardedSleep-larm",
       "fgsMissingTitle": "Övervakar inte i bakgrunden",
       "fgsMissingText": "Öppna GuardedSleep för att slå på bakgrundsövervakningen igen.",
-      "actionListen": "Lyssna"
+      "actionListen": "Lyssna",
+      "notConnectedTitle": "Ingen övervakning",
+      "notConnectedText": "Ingen anslutning till babyenheten.",
+      "promptTitle": "Dags att agera, eller avsluta övervakningen",
+      "promptText": "Babyenheten är inte ansluten än. Fortsätta försöka eller avsluta övervakningen?",
+      "actionKeepTrying": "Fortsätt försöka",
+      "actionStopMonitoring": "Avsluta övervakningen"
     },
     "ui": {
       "common": {
@@ -139,7 +152,7 @@
         "safety": {
           "body": "Låt den här enheten sitta i laddaren, på ett stabilt underlag, utom räckhåll för barnet. Använd inte en enhet med svullet eller skadat batteri."
         },
-        "parentSinglePointOfFailure": "Larm för den här bebisen kommer bara till den här enheten. Håll den laddad, i närheten och med ljudet på.",
+        "parentSinglePointOfFailure": "Larm för det här barnet kommer bara till den här enheten. Håll den laddad, i närheten och med ljudet på.",
         "chargingTip": "Tips: om den här enheten har \"väck skärmen vid laddning\", stäng av det så att skärmen förblir mörk.",
         "deviceCheck": {
           "checking": "Kontrollerar den här enheten…",
@@ -834,6 +847,7 @@
         "chipSwitch": "Byt till {setting}",
         "chipTitle": "Ändra larminställning",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Dölj",
         "presetCustom": "Anpassad",
         "customVibration": "Vibration",
         "customSound": "Ljud",

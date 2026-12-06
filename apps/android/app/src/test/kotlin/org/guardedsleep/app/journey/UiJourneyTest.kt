@@ -27,6 +27,25 @@ import org.junit.runners.MethodSorters
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class UiJourneyTest : JourneyHost() {
     @Test
+    fun aParentStartedAloneGetsTheConnectionPromptAndStopsFromIt() {
+        firstRunAndPair()
+        stopMonitoring(Device.PARENT)
+        stopMonitoring(Device.BABY)
+
+        // Only the parent starts: it never connects, so the quiet chain runs to its 5-minute card.
+        startFromHome(Device.PARENT)
+        stepUntil("the connection prompt card", timeoutMs = 400_000, stepMs = 1_000) {
+            phones.parent.parent.value.connectionPrompt
+        }
+        assertShown(Device.PARENT, "parent_connection_prompt")
+
+        // Stop from the prompt has no confirmation.
+        tap(Device.PARENT, "parent_prompt_stop")
+        awaitShown(Device.PARENT, "home")
+        assertNotShown(Device.PARENT, "dialog_stop_confirm")
+    }
+
+    @Test
     fun firstRunPairsByPastedCodeAndBothMonitor() {
         firstRunAndPair()
         assertEquals(Role.BABY, phones.baby.app.value.role)

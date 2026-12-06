@@ -47,9 +47,15 @@ class SilentModeAlertsTest {
                 "alerts/Haptics.kt",
             )) {
             assertTrue("$file uses USAGE_ALARM", "USAGE_ALARM" in source(file))
+            // The soft output of the not-connected chain (quiet track and quiet vibration) is the
+            // deliberate notification-volume user, in these two files only; the alarm usage stays
+            // beside it.
+            val forbidden =
+                if (file in listOf("media/AlarmAudioTrack.kt", "alerts/Haptics.kt")) "RING|MEDIA"
+                else "NOTIFICATION|RING|MEDIA"
             assertTrue(
                 "$file uses no ring or notification stream",
-                Regex("USAGE_(NOTIFICATION|RING|MEDIA)").find(source(file)) == null,
+                Regex("USAGE_($forbidden)").find(source(file)) == null,
             )
         }
     }

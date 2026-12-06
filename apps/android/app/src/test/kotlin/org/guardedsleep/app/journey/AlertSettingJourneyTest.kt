@@ -95,6 +95,20 @@ class AlertSettingJourneyTest : JourneyHost() {
         coreRunsTheSetting(Preset.SCREEN_AND_SOUND)
     }
 
+    // spec: parent-alerts/dismiss-hides-the-chip-for-the-session
+    @Test
+    fun dismissingTheChipHidesItAndKeepsTheSetting() {
+        firstRunAndPair()
+        parentSwitchesInTwoTaps(Preset.VIBRATE_ONLY)
+        coreRunsTheSetting(Preset.VIBRATE_ONLY)
+        awaitShown(Device.PARENT, "alert_risky_chip")
+
+        tap(Device.PARENT, "alert_risky_dismiss_button")
+
+        awaitGone(Device.PARENT, "alert_risky_chip")
+        coreRunsTheSetting(Preset.VIBRATE_ONLY)
+    }
+
     // spec: parent-alerts/two-taps-to-vibrate-only
     @Test
     fun theStateChipAndOnePresetSwitchToVibrateOnly() {

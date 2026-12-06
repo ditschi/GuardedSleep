@@ -93,6 +93,8 @@ export interface AppController {
   refreshPairingCode(): void;
   startMonitoring(): void;
   stopMonitoring(): void;
+  /** Parent: "Keep trying" on the not-connected question; the core restarts the chain. */
+  keepTrying(): void;
   forgetPairing(): void;
   /** `turnUrl`, `turnUsername` and `turnPasswordSaved` change only through `setTurnServer`. */
   updateSettings(transform: (settings: SettingsState) => SettingsState): void;
@@ -132,6 +134,8 @@ export interface AppController {
   refreshAdaptStartVolume(): void;
   /** Switches the running session to the setting now; not stored. */
   switchSessionAlertSetting(setting: AlertSettingUi): void;
+  /** Hides the risky chip for the running monitoring run only; never stored. */
+  dismissRiskyChip(): void;
   acknowledgeAlarm(): void;
   requestSilenceBaby(): void;
   tryReconnectNow(): void;

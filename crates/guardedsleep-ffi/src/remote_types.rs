@@ -9,8 +9,8 @@ use guardedsleep_core::alarm_tone::{
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
-    AlertChannel, AlertPreset, AlertSetting, ChannelPlan, LinkAction, LinkConfig, LinkEvent,
-    LinkInput, LinkState, LinkStatus, PauseEndReason, StartVolumeWord,
+    AlertChannel, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan, LinkAction, LinkConfig,
+    LinkEvent, LinkInput, LinkState, LinkStatus, PauseEndReason, StartVolumeWord,
 };
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::pairing::ParentSecret;
@@ -235,6 +235,7 @@ pub struct LinkConfig {
     pub seed: Vec<u8>,
     /// The PSK was verified successfully in an earlier run, so a mismatch is never terminal.
     pub paired_before: bool,
+    pub connected_since_start: bool,
     /// 5000..=15000.
     pub heartbeat_interval_ms: u64,
     /// Escalation level 2 starts this long after the last sign of life.
@@ -294,6 +295,12 @@ pub enum MailboxKind {
 }
 
 #[uniffi::remote(Enum)]
+pub enum ChainToneKind {
+    Soft,
+    Urgent,
+}
+
+#[uniffi::remote(Enum)]
 pub enum LinkState {
     /// Started, never verified in this run.
     Connecting,
@@ -346,6 +353,7 @@ pub enum LinkInput {
     /// Parent: "I'm checking" - mute levels 2-3 for 5 minutes.
     AcknowledgeAlarm,
     AcknowledgePeerStopped,
+    KeepTrying,
     /// The platform's network changed or came back: retry immediately, reset the backoff.
     NetworkAvailable,
     /// The socket of mailbox `id` opened (the answer to `open_mailbox`).
@@ -476,7 +484,7 @@ pub enum LinkInput {
         until_ms: u64,
     },
     /// Parent: the user reacted to the current noise event (Stop sound, Stop vibration). Listen
-    /// and snooze acknowledge through their own inputs.
+    /// and pause acknowledge through their own inputs.
     AcknowledgeNoise,
     /// Parent: ask the baby phone to go silent. There is no remote "off".
     RequestQuiet,
@@ -602,6 +610,7 @@ pub enum LinkAction {
         fade_in_ms: u64,
         until_ms: u64,
     },
+    PersistConnected,
     Emit {
         event: LinkEvent,
     },
@@ -613,6 +622,11 @@ pub enum LinkEvent {
     Status {
         status: LinkStatus,
     },
+    ChainTone {
+        tone: ChainToneKind,
+    },
+    ChainPrompt,
+    ConnectedChime,
     /// Escalation reached level 2: this must reach the user as an alarm. Once per outage.
     LinkLost {
         down_ms: u64,

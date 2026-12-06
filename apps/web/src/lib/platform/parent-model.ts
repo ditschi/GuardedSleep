@@ -84,6 +84,8 @@ export class ParentModel {
 
   private readonly quiet = new QuietSince();
   private restoredAfterMs: DurationMs | null = null;
+  /** The 5-minute question is open (`chain_prompt` until connect, Keep trying or reset). */
+  private connectionPrompt = false;
 
   /** A noise event runs: set by every non-probe alert, cleared by the core's `noise_ended`. */
   private eventActive = false;
@@ -100,7 +102,10 @@ export class ParentModel {
   private testUntilElapsed: ElapsedMs | null = null;
   private remoteLevel = 0;
   private remoteAt = Number.NEGATIVE_INFINITY;
-  private heartbeatRms = 0;
+  /** The level of the last heartbeat; null when it carried none or none arrived this run. */
+  private heartbeatRms: number | null = null;
+  /** The parent's own talk is requested or running; the level stays known meanwhile. */
+  private talking = false;
   /** Wall time the baby room's activity began; kept while heartbeats say active. */
   private roomActiveSinceWall: number | null = null;
   private heartbeatAt = Number.NEGATIVE_INFINITY;
@@ -109,6 +114,8 @@ export class ParentModel {
 
   /** The setting this session runs, as the controller handed it to the core. */
   private alertSetting: AlertSettingUi | null = null;
+  /** The parent hid the risky chip; memory only, cleared at the next start and on any switch. */
+  private riskyChipDismissed = false;
   /** The pause the core runs, rendered from its events; null when none. */
   private pause: PauseUi | null = null;
   /** The wall-clock end of the open gentle-alert window; the core decides when one opens. */
@@ -154,10 +161,22 @@ export class ParentModel {
     peer_stopped: () => this.sink.notice({ type: "peer_stopped" }),
     // Measured on the web by the parent only; the baby page never shows the word.
     start_volume_tested: () => {},
+    chain_tone: (e) => {
+      this.sink.chainTone(e.tone);
+      // One short vibration with the urgent tone only; soft tones never vibrate.
+      if (e.tone === "urgent") this.sink.vibrate();
+    },
+    chain_prompt: () => {
+      this.connectionPrompt = true;
+    },
+    connected_chime: () => {
+      this.connectionPrompt = false;
+      this.sink.connectedChime();
+    },
     alarm_acknowledged: (_e, now) => this.publishLink(now),
     noise_alert: (e, now) => this.onNoise(e, now),
     peer_heartbeat: (e, now) => {
-      this.heartbeatRms = e.rms ?? 0;
+      this.heartbeatRms = e.rms ?? null;
       this.heartbeatAt = now;
       this.roomActiveSinceWall = e.active
         ? (this.roomActiveSinceWall ?? this.clock.wallMs())
@@ -228,6 +247,7 @@ export class ParentModel {
     this.everConnected = false;
     this.peerAbsentSince = null;
     this.restoredAfterMs = null;
+    this.connectionPrompt = false;
     this.eventActive = false;
     this.raisedEventId = null;
     this.startRaised = false;
@@ -241,8 +261,10 @@ export class ParentModel {
     this.pause = null;
     this.softUntilWall = null;
     this.alertSetting = null;
+    this.riskyChipDismissed = false;
     this.remoteLevel = 0;
-    this.heartbeatRms = 0;
+    this.heartbeatRms = null;
+    this.talking = false;
     this.roomActiveSinceWall = null;
     this.heartbeatAt = Number.NEGATIVE_INFINITY;
     this.listen.mode = "off";
@@ -306,6 +328,12 @@ export class ParentModel {
     this.missed = null;
   }
 
+  /** "Keep trying" on the 5-minute prompt: the question closes, the core restarts the chain. */
+  keepTrying(): void {
+    this.connectionPrompt = false;
+    this.publish(this.clock.elapsedMs());
+  }
+
   onEvent(event: LinkEvent, now: ElapsedMs): void {
     const handle = this.handlers[event.type] as (e: LinkEvent, now: ElapsedMs) => void;
     handle(event, now);
@@ -317,6 +345,7 @@ export class ParentModel {
    * while a missed-sound summary is pending: quiet after an outage must be earned.
    */
   private onTalkChanged(talk: EventOf<"talk_changed">["state"]["state"]): void {
+    this.talking = talk === "requesting" || talk === "talking";
     const quietRestarts =
       talk === "ended" &&
       this.phase === "connected" &&
@@ -476,6 +505,13 @@ export class ParentModel {
 
   setAlertSetting(setting: AlertSettingUi): void {
     this.alertSetting = setting;
+    // Every switch shows the chip again when the new setting is risky.
+    this.riskyChipDismissed = false;
+    this.publish(this.clock.elapsedMs());
+  }
+
+  dismissRiskyChip(): void {
+    this.riskyChipDismissed = true;
     this.publish(this.clock.elapsedMs());
   }
 
@@ -595,9 +631,25 @@ export class ParentModel {
     return this.peerAbsentSince !== null && now - this.peerAbsentSince > STALE_PAIRING_MS;
   }
 
+  private heartbeatFresh(now: ElapsedMs): boolean {
+    return now - this.heartbeatAt < HEARTBEAT_VISIBLE_MS;
+  }
+
   private meter(now: ElapsedMs): number {
-    const hb = now - this.heartbeatAt < HEARTBEAT_VISIBLE_MS ? this.heartbeatRms : 0;
+    const hb = this.heartbeatFresh(now) ? (this.heartbeatRms ?? 0) : 0;
     return Math.min(1, Math.max(0, Math.max(this.remoteLevel, hb)));
+  }
+
+  /**
+   * False when nothing says what the room sounds like: no heartbeat with a level in the last 12 s
+   * and no audio streaming. The parent's own talk keeps it known (the baby sends no level during
+   * the noise pause). Same rule as Android (`audio-monitoring` "The parent shows an unknown
+   * level apart from silence").
+   */
+  private levelKnown(now: ElapsedMs): boolean {
+    const streaming = now - this.remoteAt <= STALE_AUDIO_MS;
+    const beat = this.heartbeatRms !== null && this.heartbeatFresh(now);
+    return this.talking || streaming || beat;
   }
 
   private publish(now: ElapsedMs): void {
@@ -626,11 +678,13 @@ export class ParentModel {
       peer: peerStatusOf(this.peerStatus),
       babyThreshold: this.peerStatus?.noise_threshold ?? null,
       level: this.phase === "connected" ? this.meter(now) : 0,
+      levelKnown: this.levelKnown(now),
       quietSinceWallMs: this.quiet.wall,
       roomActiveSinceWallMs: this.roomActiveSinceWall,
       noiseAlertActive: this.eventActive,
       listen: this.listen.mode,
       alertSetting: this.alertSetting,
+      riskyChipDismissed: this.riskyChipDismissed,
       audioMuted: !this.audible(),
       pause: this.pause,
       softWindowUntilWallMs:
@@ -648,6 +702,7 @@ export class ParentModel {
       noiseIsTest:
         (this.testUntilElapsed !== null || this.testEventId !== null) && !this.eventActive,
       monitoringSinceElapsedMs: this.monitoringSince,
+      connectionPrompt: this.connectionPrompt,
     };
   }
 }

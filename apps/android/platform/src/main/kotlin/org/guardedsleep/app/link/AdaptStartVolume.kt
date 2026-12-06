@@ -7,7 +7,9 @@ import org.guardedsleep.app.media.AmbientCaptureFactory
 import org.guardedsleep.app.media.AmbientMeasurer
 import org.guardedsleep.app.ui.model.OutputRouteUi
 import org.guardedsleep.app.ui.model.OutputUi
+import org.guardedsleep.app.ui.model.StartVolumeUi
 import uniffi.guardedsleep_core.LinkInput
+import uniffi.guardedsleep_core.StartVolumeWord
 
 /**
  * The parent's inputs for "Adapt start volume to surroundings": the output route, the setting and
@@ -57,3 +59,13 @@ internal class AdaptStartVolume(
         runner.input(LinkInput.SetMicrophoneAllowed(captures?.permitted() == true))
     }
 }
+
+internal fun startVolumeUi(word: StartVolumeWord): StartVolumeUi =
+    when (word) {
+        StartVolumeWord.FIXED -> StartVolumeUi.FIXED
+        StartVolumeWord.NOT_WORKING -> StartVolumeUi.NOT_WORKING
+        StartVolumeWord.QUIET -> StartVolumeUi.QUIET
+        StartVolumeWord.NORMAL -> StartVolumeUi.NORMAL
+        StartVolumeWord.LOUD -> StartVolumeUi.LOUD
+        StartVolumeWord.VERY_LOUD -> StartVolumeUi.VERY_LOUD
+    }

@@ -25,6 +25,7 @@ pub(super) fn group_of(input: &LinkInput) -> Group {
         | LinkInput::Stop
         | LinkInput::AcknowledgeAlarm
         | LinkInput::AcknowledgePeerStopped
+        | LinkInput::KeepTrying
         | LinkInput::NetworkAvailable
         | LinkInput::Tick => Group::Lifecycle,
         LinkInput::MailboxOpened { .. }

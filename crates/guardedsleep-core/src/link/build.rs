@@ -86,6 +86,7 @@ impl Link {
             env: Envelopes::new(key, sess),
             flow: AttemptFlow::default(),
             outage,
+            chain: super::chain::Chain::default(),
             watch: ParentWatch::default(),
             audio,
             talk: TalkCore::default(),

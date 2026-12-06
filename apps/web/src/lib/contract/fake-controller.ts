@@ -111,6 +111,7 @@ function appActions({ app, soundUnlocked }: Stores, log: Log) {
       log("startMonitoring");
       app.update((s) => ({ ...s, monitoring: true }));
     },
+    keepTrying: stub(log, "keepTrying"),
     stopMonitoring() {
       log("stopMonitoring");
       app.update((s) => ({ ...s, monitoring: false }));
@@ -232,6 +233,10 @@ function parentActions({ parent, pageGuard }: Stores, log: Log) {
     switchSessionAlertSetting(setting) {
       log("switchSessionAlertSetting", setting);
       parent.update((s) => ({ ...s, alertSetting: setting }));
+    },
+    dismissRiskyChip() {
+      log("dismissRiskyChip");
+      parent.update((s) => ({ ...s, riskyChipDismissed: true }));
     },
     acknowledgeAlarm: stub(log, "acknowledgeAlarm"),
     requestSilenceBaby: stub(log, "requestSilenceBaby"),

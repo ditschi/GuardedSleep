@@ -146,12 +146,19 @@ class AmbientMeasurerTest {
                 .start()
         val output = run.inputStream.bufferedReader().readText()
         assertEquals(output, 0, run.waitFor())
-        // Only the launcher activity is exported; no component names the measurer.
+        // Only the launcher activity is exported, besides the Quick Settings tile service that only
+        // the system may bind; no component names the measurer.
         val manifests =
             listOf("app", "platform").map {
                 java.io.File(root, "apps/android/$it/src/main/AndroidManifest.xml").readText()
             }
-        val exported = manifests.sumOf { Regex("""android:exported="true"""").findAll(it).count() }
+        val exported = manifests.sumOf { manifest ->
+            Regex("""<(activity|service|receiver|provider)[^>]*>""")
+                .findAll(manifest)
+                .map { it.value }
+                .filterNot { it.contains("BIND_QUICK_SETTINGS_TILE") }
+                .count { it.contains("""android:exported="true"""") }
+        }
         assertEquals(1, exported)
         assertTrue(manifests.none { it.contains("Ambient") })
     }

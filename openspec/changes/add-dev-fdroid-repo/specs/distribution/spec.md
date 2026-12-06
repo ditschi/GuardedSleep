@@ -109,3 +109,41 @@ Dev builds SHALL show a launcher label and icon that set them apart from alpha a
 
 - **WHEN** the launcher shows themed icons
 - **THEN** the dev build's icon still differs from the alpha and release icons
+
+### Requirement: Dev repository app icon
+
+The dev F-Droid repository SHALL list the dev app with the dev launcher icon (the mark with the DEV pill, `docs/brand/logo-dev.svg`) as a PNG of at least 512 × 512 pixels.
+
+#### Scenario: Tester opens the dev app in an F-Droid client
+
+- **WHEN** a tester opens "GuardedSleep Dev" in Neo Store or F-Droid
+- **THEN** the listing shows the dev launcher icon with the DEV pill, not a placeholder
+
+### Requirement: Dev build changelog
+
+Every dev build in the dev F-Droid repository SHALL carry an English "What's new" text of at most 500 characters: one line `- <subject>` per commit of type `feat`, `fix`, `perf` or `security` since the previous listed build, newest first, then a link to all changes of that range. The previous build SHALL come from the signature-verified live index, and a build SHALL keep its text when later builds are added.
+
+#### Scenario: User-facing and internal commits since the last build
+
+- **WHEN** the dev build of commit `93095dcd` follows the listed build of `bf2d24d0`, and the commits in between are `feat(parent-alerts): rework noise alerting (presets, pause, alert sequence) (#152)` and `ci: bump actions/checkout`
+- **THEN** its "What's new" text is the line `- feat(parent-alerts): rework noise alerting (presets, pause, alert sequence) (#152)` followed by `All changes: https://github.com/ditschi/GuardedSleep/compare/bf2d24d0...93095dcd`, without the `ci` commit
+
+#### Scenario: Only internal commits since the last build
+
+- **WHEN** every commit since the previous listed build is of type `ci`, `test`, `docs`, `build`, `chore`, `refactor` or `style`
+- **THEN** the text is `No user-facing changes (build, tests, docs).` followed by the link to all changes
+
+#### Scenario: More changes than fit
+
+- **WHEN** the user-facing subjects since the previous build exceed the 500 characters
+- **THEN** the text keeps the newest subjects that fit, adds `- and <n> more`, and still ends with the link to all changes
+
+#### Scenario: No verified previous build
+
+- **WHEN** the repository starts fresh, or the previous build's commit is not in the history of the new one
+- **THEN** the text is `Changes: https://github.com/ditschi/GuardedSleep/commits/<sha8>` for the new build's commit
+
+#### Scenario: Older builds keep their text
+
+- **WHEN** a new dev build is added and the two previous builds stay listed
+- **THEN** each previous build still shows the "What's new" text it was published with, taken from the verified live index

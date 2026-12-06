@@ -316,6 +316,12 @@ data class ParentMonitorState(
     /** Live level 0..1 of the received baby audio (meter). */
     val level: Float = 0f,
     /**
+     * False while the baby's level is unknown (a heartbeat without a level, or none for 12 s while
+     * no audio streams): the strip shows the no-sound look and "All quiet since" is hidden
+     * (`audio-monitoring` "The parent shows an unknown level apart from silence").
+     */
+    val levelKnown: Boolean = true,
+    /**
      * Start of the current quiet period; null while disconnected or unknown (never "All quiet"
      * then).
      */
@@ -326,6 +332,11 @@ data class ParentMonitorState(
      * null before the run sends one. The quick switch changes it, never the stored default.
      */
     val alertSetting: AlertSettingUi? = null,
+    /**
+     * The parent dismissed the risky chip in this monitoring run (`risky-chip-warn-dismiss`). Held
+     * in memory only and cleared at the next start; never stored.
+     */
+    val riskyChipDismissed: Boolean = false,
     /**
      * Start of the current room activity (`audio-monitoring` "Room activity is calm"); null while
      * the room is not active, the link is down or it is unknown.
@@ -354,6 +365,11 @@ data class ParentMonitorState(
      */
     val restoredAfterMs: Long? = null,
     val securityWarning: Boolean = false,
+    /**
+     * The 5-minute prompt card ("Keep trying", "Stop monitoring") is shown: no connection yet since
+     * the user started monitoring and the core's chain reached its urgent step.
+     */
+    val connectionPrompt: Boolean = false,
     /** UI-pass additions (defaults keep the platform layer source compatible). */
     val noiseSinceWallMs: Long? = null,
     val noiseIsTest: Boolean = false,
@@ -871,6 +887,12 @@ interface AppController {
     fun switchSessionAlertSetting(setting: AlertSettingUi)
 
     /**
+     * Parent: hides the risky chip for the running monitoring run only. It changes no setting, is
+     * never stored and ends at the next start.
+     */
+    fun dismissRiskyChip()
+
+    /**
      * Saves the one TURN server of this device. An empty [url] removes it. An empty [password]
      * keeps the saved one while [url] and [username] are unchanged.
      */
@@ -909,6 +931,12 @@ interface AppController {
     fun requestSilenceBaby()
 
     fun tryReconnectNow()
+
+    /**
+     * Parent: "Keep trying" on the prompt of a run that has not connected yet. The core restarts
+     * its tone chain; the transport and the orange clock stay as they are.
+     */
+    fun keepTrying()
 
     fun dismissMissedEvents()
 

@@ -90,7 +90,8 @@ impl World {
             | LinkAction::AddIceCandidate { .. }
             | LinkAction::SetMicEnabled { .. }
             | LinkAction::MeasureAmbient { .. }
-            | LinkAction::ApplyQuiet => {}
+            | LinkAction::ApplyQuiet
+            | LinkAction::PersistConnected => {}
         }
     }
 

@@ -39,6 +39,8 @@
       "channelInfoDesc": "ملاحظات هادئة، مثل ما بعد عودة الاتصال.",
       "channelBaby": "المراقبة",
       "channelBabyDesc": "ملاحظة صامتة بأن هذا الجهاز يراقب.",
+      "channelPrompt": "أسئلة الاتصال",
+      "channelPromptDesc": "يسأل عمّا إذا كان يجب مواصلة المحاولة بينما جهاز الطفل غير متصل.",
       "babyMonitoring": "GuardedSleep يراقب",
       "babyResume": "اضغط لاستئناف المراقبة",
       "statusConnected": "متصل بجهاز الطفل",
@@ -54,6 +56,11 @@
       "noiseTestText": "هذا اختبار. يبقى جهاز الطفل صامتًا.",
       "actionPause": "إيقاف مؤقت 10 د",
       "actionChecking": "أتحقق الآن",
+      "tileConnected": "متصل",
+      "tileConnecting": "جارٍ الاتصال",
+      "tileNoConnection": "لا يوجد اتصال",
+      "tilePausedUntil": "متوقف مؤقتًا حتى {time}",
+      "tileNotMonitoring": "لا توجد مراقبة",
       "linkLostTitle": "انقطع الاتصال",
       "linkLostText": "لا اتصال بجهاز الطفل. تفقّد الطفل الآن.",
       "peerStoppedTitle": "أوقف جهاز الطفل المراقبة",
@@ -74,7 +81,13 @@
       "publicTitle": "إنذار GuardedSleep",
       "fgsMissingTitle": "لا مراقبة في الخلفية",
       "fgsMissingText": "افتح GuardedSleep لإعادة تشغيل المراقبة في الخلفية.",
-      "actionListen": "استماع"
+      "actionListen": "استماع",
+      "notConnectedTitle": "المراقبة متوقفة",
+      "notConnectedText": "لا يوجد اتصال بجهاز الطفل.",
+      "promptTitle": "حان وقت التصرف، أو أنهِ المراقبة",
+      "promptText": "جهاز الطفل غير متصل بعد. هل تواصل المحاولة أم توقف المراقبة؟",
+      "actionKeepTrying": "واصل المحاولة",
+      "actionStopMonitoring": "إيقاف المراقبة"
     },
     "ui": {
       "common": {
@@ -834,6 +847,7 @@
         "chipSwitch": "التبديل إلى {setting}",
         "chipTitle": "تغيير إعداد التنبيه",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "إخفاء",
         "presetCustom": "مخصّص",
         "customVibration": "الاهتزاز",
         "customSound": "الصوت",

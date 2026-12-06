@@ -8,7 +8,7 @@ export const GLYPHS = {
   alert:
     "M12 9v4M12 17h.01M10.3 4.3L2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z",
   pause: "M8 5v14M16 5v14",
-  snooze: "M4 6h6L4 14h6M13 10h7l-7 8h7",
+  pauseZ: "M4 6h6L4 14h6M13 10h7l-7 8h7",
   info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01",
   close: "M6 6l12 12M18 6L6 18",
   battery: "M3 8h15v8H3zM18 11h3v2h-3",
@@ -38,7 +38,7 @@ export type GlyphName = keyof typeof GLYPHS;
 
 /** The tones shared by the status bar, chip and banner. */
 /** `info` is the blue of the status bar at level 0; `warn` is the text-level orange of chips and banners. */
-export type Tone = "neutral" | "ok" | "info" | "warn" | "orange" | "bad" | "snooze";
+export type Tone = "neutral" | "ok" | "info" | "warn" | "orange" | "bad" | "pause";
 
 /** Default icon per tone, so colour is never the only signal. */
 export const TONE_GLYPH: Record<Tone, GlyphName> = {
@@ -48,5 +48,5 @@ export const TONE_GLYPH: Record<Tone, GlyphName> = {
   warn: "refresh",
   orange: "linkOff",
   bad: "alert",
-  snooze: "snooze",
+  pause: "pauseZ",
 };

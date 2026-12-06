@@ -39,6 +39,8 @@
       "channelInfoDesc": "Leise Hinweise, zum Beispiel wenn die Verbindung zurück ist.",
       "channelBaby": "Überwachung",
       "channelBabyDesc": "Stiller Hinweis, dass dieses Gerät überwacht.",
+      "channelPrompt": "Verbindungsfragen",
+      "channelPromptDesc": "Fragt, ob weiter versucht werden soll, solange das Babygerät nicht verbunden ist.",
       "babyMonitoring": "GuardedSleep überwacht",
       "babyResume": "Tippen, um die Überwachung fortzusetzen",
       "statusConnected": "Mit dem Babygerät verbunden",
@@ -54,6 +56,11 @@
       "noiseTestText": "Das ist ein Test. Das Babygerät bleibt still.",
       "actionPause": "10 Min. pausieren",
       "actionChecking": "Ich schaue nach",
+      "tileConnected": "Verbunden",
+      "tileConnecting": "Verbindung wird aufgebaut",
+      "tileNoConnection": "Keine Verbindung",
+      "tilePausedUntil": "Pausiert bis {time}",
+      "tileNotMonitoring": "Keine Überwachung",
       "linkLostTitle": "Verbindung verloren",
       "linkLostText": "Keine Verbindung zum Babygerät. Sehen Sie jetzt nach dem Kind.",
       "peerStoppedTitle": "Babygerät hat die Überwachung beendet",
@@ -74,7 +81,13 @@
       "publicTitle": "GuardedSleep-Alarm",
       "fgsMissingTitle": "Keine Überwachung im Hintergrund",
       "fgsMissingText": "Öffnen Sie GuardedSleep, um die Überwachung im Hintergrund wieder einzuschalten.",
-      "actionListen": "Zuhören"
+      "actionListen": "Zuhören",
+      "notConnectedTitle": "Keine Überwachung",
+      "notConnectedText": "Keine Verbindung zum Babygerät.",
+      "promptTitle": "Jetzt handeln oder die Überwachung beenden",
+      "promptText": "Das Babygerät ist noch nicht verbunden. Weiter versuchen oder die Überwachung beenden?",
+      "actionKeepTrying": "Weiter versuchen",
+      "actionStopMonitoring": "Überwachung beenden"
     },
     "ui": {
       "common": {
@@ -139,7 +152,7 @@
         "safety": {
           "body": "Lassen Sie dieses Gerät am Ladegerät, auf einer stabilen Fläche und außerhalb der Reichweite des Kindes. Verwenden Sie kein Gerät mit aufgeblähtem oder beschädigtem Akku."
         },
-        "parentSinglePointOfFailure": "Meldungen für dieses Baby kommen nur auf diesem Gerät an. Halten Sie es geladen, in der Nähe und mit eingeschaltetem Ton.",
+        "parentSinglePointOfFailure": "Meldungen für dieses Kind kommen nur auf diesem Gerät an. Halten Sie es geladen, in der Nähe und mit eingeschaltetem Ton.",
         "chargingTip": "Tipp: Hat dieses Gerät die Funktion „Bildschirm beim Laden einschalten“, schalten Sie sie aus, damit der Bildschirm dunkel bleibt.",
         "deviceCheck": {
           "checking": "Dieses Gerät wird geprüft …",
@@ -838,6 +851,7 @@
         "chipSwitch": "Umstellen auf {setting}",
         "chipTitle": "Alarmeinstellung ändern",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Ausblenden",
         "presetCustom": "Benutzerdefiniert",
         "customVibration": "Vibration",
         "customSound": "Ton",

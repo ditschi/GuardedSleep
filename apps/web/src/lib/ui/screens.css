@@ -757,7 +757,8 @@
     height: 0;
     border-top: 0.125rem dashed var(--gs-primary);
   }
-  .gs-strip[data-state="mic_silent"] {
+  .gs-strip[data-state="mic_silent"],
+  .gs-strip[data-state="unknown"] {
     background: repeating-linear-gradient(
       135deg,
       var(--gs-surface) 0 0.5rem,
