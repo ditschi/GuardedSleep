@@ -51,6 +51,31 @@ pub enum UnitWarning {
     MicPermissionLost,
 }
 
+/// The other parent device of a baby hub, from this recipient's point of view
+/// (`multi-parent-pairings`). The field is left out when the baby does not tell (older peer).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum OtherParent {
+    /// There is no second parent pairing.
+    None,
+    /// The other parent is linked.
+    Connected,
+    /// The other parent is paired but not linked.
+    Absent,
+}
+
+impl WireWord for OtherParent {
+    fn from_word(word: &str) -> Option<Self> {
+        match word {
+            "none" => Some(OtherParent::None),
+            "connected" => Some(OtherParent::Connected),
+            "absent" => Some(OtherParent::Absent),
+            _ => None,
+        }
+    }
+}
+
 /// Maximum entries accepted in `unit_warnings` on the wire.
 pub const MAX_UNIT_WARNINGS: usize = 8;
 
@@ -106,6 +131,9 @@ pub struct DeviceStatus {
     /// `uncertain` after three talks in a row that the playback check could not confirm.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub talk_audible: Option<TalkAudible>,
+    /// The other parent device as this recipient sees it (set by the hub core).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub other_parent: Option<OtherParent>,
 }
 
 fn sort_dedup_warnings(w: &mut Vec<UnitWarning>) {
@@ -164,6 +192,7 @@ impl DeviceStatus {
         self.noise_paused = opt_bool(o, "noise_paused")?;
         self.talk_retry_in_ms = opt_uint(o, "talk_retry_in_ms", MAX_TALK_RETRY_MS)?;
         self.talk_audible = opt_word(o, "talk_audible")?;
+        self.other_parent = opt_word(o, "other_parent")?;
         Some(())
     }
 }

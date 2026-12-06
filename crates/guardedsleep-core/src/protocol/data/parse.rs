@@ -112,6 +112,14 @@ fn parse_state(o: &Map<String, Value>) -> Option<DataMessage> {
     match kind_of(o)? {
         "device_status" => DeviceStatus::from_fields(o).map(DataMessage::DeviceStatus),
         "missed_events" => parse_missed_events(o),
+        "noise_ack" => Some(DataMessage::NoiseAck {
+            event: parse_event_ref(o.get("event")?)?,
+        }),
+        "noise_acked_elsewhere" => Some(DataMessage::NoiseAckedElsewhere {
+            event: parse_event_ref(o.get("event")?)?,
+            since: as_uint(o.get("since")?)?,
+        }),
+        "reopen_join" => Some(DataMessage::ReopenJoin),
         "quiet_request" => Some(DataMessage::QuietRequest),
         "stop_notice" => Some(DataMessage::StopNotice),
         "mailboxes" => parse_mailboxes(o),

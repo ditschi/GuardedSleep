@@ -68,8 +68,8 @@ pub use data::{
 };
 pub use device_name::{MAX_DEVICE_NAME_CHARS, clean_device_name};
 pub use device_status::{
-    DeviceStatus, Dnd, MAX_NEXT_ALARM_MIN, MAX_UNIT_WARNINGS, NEXT_ALARM_STEP_MIN, Ringer,
-    UnitWarning,
+    DeviceStatus, Dnd, MAX_NEXT_ALARM_MIN, MAX_UNIT_WARNINGS, NEXT_ALARM_STEP_MIN, OtherParent,
+    Ringer, UnitWarning,
 };
 pub use server_message::{IceServersFrame, Member, ServerMessage, parse_server_message};
 pub use signal::{

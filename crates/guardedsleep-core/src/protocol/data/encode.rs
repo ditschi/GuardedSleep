@@ -4,7 +4,7 @@
 
 use serde_json::{Map, Value, json};
 
-use super::DataMessage;
+use super::{DataMessage, NoiseEventRef};
 use crate::protocol::PROTOCOL_VERSION;
 use crate::protocol::device_name::clean_device_name;
 use crate::protocol::fields::json_number;
@@ -39,6 +39,9 @@ fn family_of(m: &DataMessage) -> Family {
         | DataMessage::OpenSettings => Family::Monitoring,
         DataMessage::DeviceStatus(_)
         | DataMessage::MissedEvents { .. }
+        | DataMessage::NoiseAck { .. }
+        | DataMessage::NoiseAckedElsewhere { .. }
+        | DataMessage::ReopenJoin
         | DataMessage::QuietRequest
         | DataMessage::StopNotice
         | DataMessage::Mailboxes { .. } => Family::State,
@@ -69,6 +72,10 @@ fn message_with<const N: usize>(
             .filter_map(|(key, value)| Some((key.to_owned(), value?))),
     );
     o
+}
+
+fn event_json(e: &NoiseEventRef) -> Value {
+    json!({ "nonce": e.nonce, "seq": e.seq })
 }
 
 fn monitoring_fields(m: &DataMessage) -> Option<Map<String, Value>> {
@@ -106,10 +113,7 @@ fn monitoring_fields(m: &DataMessage) -> Option<Map<String, Value>> {
                 ("rms", Some(json_number(*rms))),
                 ("t", Some(json_number(*t))),
                 ("probe", probe.then_some(Value::Bool(true))),
-                (
-                    "event",
-                    event.map(|e| json!({ "nonce": e.nonce, "seq": e.seq })),
-                ),
+                ("event", event.as_ref().map(event_json)),
             ],
         )),
         DataMessage::ProbeTest { t } => {
@@ -147,6 +151,18 @@ fn state_fields(m: &DataMessage) -> Option<Map<String, Value>> {
                 ("down_ms", Some((*down_ms).into())),
             ],
         )),
+        DataMessage::NoiseAck { event } => Some(message_with(
+            "noise_ack",
+            [("event", Some(event_json(event)))],
+        )),
+        DataMessage::NoiseAckedElsewhere { event, since } => Some(message_with(
+            "noise_acked_elsewhere",
+            [
+                ("event", Some(event_json(event))),
+                ("since", Some((*since).into())),
+            ],
+        )),
+        DataMessage::ReopenJoin => Some(message_with("reopen_join", [])),
         DataMessage::QuietRequest => Some(message_with("quiet_request", [])),
         DataMessage::StopNotice => Some(message_with("stop_notice", [])),
         DataMessage::Mailboxes { mailboxes } => Some(message_with(
