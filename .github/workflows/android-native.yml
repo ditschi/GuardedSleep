@@ -456,6 +456,10 @@ jobs:
           install_args: "uv java node"
       # build-tools for aapt2 and apksigner.
       - uses: ./.github/actions/setup-android
+      # The runner image no longer ships ImageMagick; librsvg renders the dev icon (dev-fdroid-repo.sh).
+      # https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md
+      - name: Install rsvg-convert
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends librsvg2-bin
       - name: Install fdroidserver from the hash lock
         run: |
           set -euo pipefail
