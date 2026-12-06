@@ -194,7 +194,7 @@ fn heartbeat_active_is_encoded_only_when_true_and_absent_parses_as_false() {
     assert!(parse(r#"{"type":"heartbeat","v":3,"t":1,"seq":1,"active":"yes"}"#).is_none());
 }
 
-// spec: link-supervision/reopen-join-from-the-parent
+// Wire level only; the hub rules (claim, forward, expiry, rejoin) are slices 7.2 and 1.5.
 #[test]
 fn multi_parent_messages_are_known_and_survive_a_round_trip() {
     for raw in [

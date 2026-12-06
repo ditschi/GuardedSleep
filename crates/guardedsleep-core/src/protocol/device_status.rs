@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use super::other_parent::OtherParent;
 use super::scalars::{opt_bool, opt_number_in, opt_uint};
 use super::talk_wire::{MAX_TALK_RETRY_MS, TalkAudible, TalkStatus, Talker};
 use super::words::{WireWord, opt_word, strict_word};
@@ -49,31 +50,6 @@ pub enum UnitWarning {
     ResumedFromSleep,
     NotCharging,
     MicPermissionLost,
-}
-
-/// The other parent device of a baby hub, from this recipient's point of view
-/// (`multi-parent-pairings`). The field is left out when the baby does not tell (older peer).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
-pub enum OtherParent {
-    /// There is no second parent pairing.
-    None,
-    /// The other parent is linked.
-    Connected,
-    /// The other parent is paired but not linked.
-    Absent,
-}
-
-impl WireWord for OtherParent {
-    fn from_word(word: &str) -> Option<Self> {
-        match word {
-            "none" => Some(OtherParent::None),
-            "connected" => Some(OtherParent::Connected),
-            "absent" => Some(OtherParent::Absent),
-            _ => None,
-        }
-    }
 }
 
 /// Maximum entries accepted in `unit_warnings` on the wire.

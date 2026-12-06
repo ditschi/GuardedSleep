@@ -13,6 +13,7 @@ pub fn encode_data_message(m: &DataMessage) -> String {
     let fields = match family_of(m) {
         Family::Monitoring => monitoring_fields(m),
         Family::State => state_fields(m),
+        Family::Hub => hub_fields(m),
         Family::Pairing => pairing_fields(m),
         Family::Talk => talk_fields(m),
     };
@@ -25,6 +26,7 @@ pub fn encode_data_message(m: &DataMessage) -> String {
 enum Family {
     Monitoring,
     State,
+    Hub,
     Pairing,
     Talk,
 }
@@ -39,12 +41,12 @@ fn family_of(m: &DataMessage) -> Family {
         | DataMessage::OpenSettings => Family::Monitoring,
         DataMessage::DeviceStatus(_)
         | DataMessage::MissedEvents { .. }
-        | DataMessage::NoiseAck { .. }
-        | DataMessage::NoiseAckedElsewhere { .. }
-        | DataMessage::ReopenJoin
         | DataMessage::QuietRequest
         | DataMessage::StopNotice
         | DataMessage::Mailboxes { .. } => Family::State,
+        DataMessage::NoiseAck { .. }
+        | DataMessage::NoiseAckedElsewhere { .. }
+        | DataMessage::ReopenJoin => Family::Hub,
         DataMessage::ParentPin { .. }
         | DataMessage::PinAck
         | DataMessage::ParentProof { .. }
@@ -151,6 +153,19 @@ fn state_fields(m: &DataMessage) -> Option<Map<String, Value>> {
                 ("down_ms", Some((*down_ms).into())),
             ],
         )),
+        DataMessage::QuietRequest => Some(message_with("quiet_request", [])),
+        DataMessage::StopNotice => Some(message_with("stop_notice", [])),
+        DataMessage::Mailboxes { mailboxes } => Some(message_with(
+            "mailboxes",
+            [("mailboxes", Some(json!(mailboxes)))],
+        )),
+        _ => None,
+    }
+}
+
+/// The messages between a parent and a baby hub (`multi-parent-pairings`).
+fn hub_fields(m: &DataMessage) -> Option<Map<String, Value>> {
+    match m {
         DataMessage::NoiseAck { event } => Some(message_with(
             "noise_ack",
             [("event", Some(event_json(event)))],
@@ -163,12 +178,6 @@ fn state_fields(m: &DataMessage) -> Option<Map<String, Value>> {
             ],
         )),
         DataMessage::ReopenJoin => Some(message_with("reopen_join", [])),
-        DataMessage::QuietRequest => Some(message_with("quiet_request", [])),
-        DataMessage::StopNotice => Some(message_with("stop_notice", [])),
-        DataMessage::Mailboxes { mailboxes } => Some(message_with(
-            "mailboxes",
-            [("mailboxes", Some(json!(mailboxes)))],
-        )),
         _ => None,
     }
 }
