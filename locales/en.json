@@ -360,16 +360,10 @@
       },
       "snooze": {
         "button": "Pause noise alerts",
-        "title": "Pause noise alerts",
-        "help": "Connection and battery alerts still come.",
         "minutes": "{minutes} min",
         "end": "End pause",
         "tile": "Pause noise alerts",
         "tilePaused": "Paused",
-        "pauseMinutes": "Pause {minutes} min",
-        "resume": "Resume",
-        "bannerTitle": "Noise alerts paused until {time}",
-        "bannerBody": "Connection and battery alerts still come",
         "snackbar": "Noise alerts paused for {minutes} min",
         "undo": "Undo",
         "bannerUntil": "Paused until {time}, or after {minutes} min of quiet",
@@ -385,9 +379,7 @@
         "run": "Run test",
         "running": "Running the test…",
         "question": "Did you hear and feel it?",
-        "localOnly": "Tested this device only — the baby device is not connected.",
-        "styleSound": "Alert style: Sound",
-        "styleDiscreet": "Alert style: Vibrate only"
+        "localOnly": "Tested this device only — the baby device is not connected."
       },
       "readiness": {
         "title": "Can alerts reach you?",
@@ -475,7 +467,6 @@
         "title": "The child is making sound",
         "ended": "The sound has stopped.",
         "testBadge": "TEST",
-        "stopSound": "Stop sound",
         "openApp": "Open GuardedSleep"
       },
       "settings": {
@@ -729,10 +720,6 @@
         "batteryChargingA11y": "Baby device battery {percent} percent, charging",
         "batteryShort": "{percent}%"
       },
-      "alertStyle": {
-        "vibrateTitle": "Vibrate only",
-        "bodyNoSound": "Noise alerts make no sound."
-      },
       "banner": {
         "fix": "Fix",
         "more": "+{count} more",
@@ -798,7 +785,6 @@
         "counterLabel": "since {time}",
         "counterA11y": "{duration}, since {time}",
         "sentenceSound": "The room sound is playing on this device.",
-        "stopSoundSub": "Stops the alert sound, keeps monitoring",
         "testHeadline": "Test alert received",
         "testSilent": "The baby device stayed silent."
       },

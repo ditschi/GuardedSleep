@@ -349,16 +349,10 @@
       },
       "snooze": {
         "button": "Pune în pauză alertele de zgomot",
-        "title": "Pune în pauză alertele de zgomot",
-        "help": "Alertele de conexiune și de baterie vin în continuare.",
         "minutes": "{minutes} min",
         "end": "Încheie pauza",
         "tile": "Pune în pauză alertele de zgomot",
         "tilePaused": "În pauză",
-        "pauseMinutes": "Pauză de {minutes} min",
-        "resume": "Reia",
-        "bannerTitle": "Alerte de zgomot în pauză până la {time}",
-        "bannerBody": "Alertele de conexiune și de baterie vin în continuare",
         "snackbar": "Alerte de zgomot în pauză pentru {minutes} min",
         "undo": "Anulează",
         "bannerUntil": "În pauză până la {time}, sau după {minutes} min de liniște",
@@ -373,9 +367,7 @@
         "run": "Rulează testul",
         "running": "Se rulează testul…",
         "question": "Ai auzit și ai simțit alerta?",
-        "localOnly": "S-a testat doar acest dispozitiv: dispozitivul bebelușului nu este conectat.",
-        "styleSound": "Tip de alertă: sunet",
-        "styleDiscreet": "Stil alertă: doar vibrație"
+        "localOnly": "S-a testat doar acest dispozitiv: dispozitivul bebelușului nu este conectat."
       },
       "readiness": {
         "title": "Ajung alertele la tine?",
@@ -463,7 +455,6 @@
         "title": "Copilul face zgomot",
         "ended": "Sunetul s-a oprit.",
         "testBadge": "TEST",
-        "stopSound": "Oprește sunetul",
         "openApp": "Deschide GuardedSleep"
       },
       "settings": {
@@ -712,10 +703,6 @@
         "batteryChargingA11y": "Bateria dispozitivului bebelușului: {percent} la sută, se încarcă",
         "batteryShort": "{percent}%"
       },
-      "alertStyle": {
-        "vibrateTitle": "Doar vibrație",
-        "bodyNoSound": "Alertele de zgomot nu fac sunet."
-      },
       "banner": {
         "fix": "Rezolvă",
         "more": "+{count} în plus",
@@ -781,7 +768,6 @@
         "counterLabel": "din {time}",
         "counterA11y": "{duration}, din {time}",
         "sentenceSound": "Sunetul camerei se redă pe acest dispozitiv.",
-        "stopSoundSub": "Oprește sunetul alertei, monitorizarea continuă",
         "testHeadline": "Alertă de test primită",
         "testSilent": "Dispozitivul copilului a rămas silențios."
       },

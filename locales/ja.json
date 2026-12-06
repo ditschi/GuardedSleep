@@ -349,16 +349,10 @@
       },
       "snooze": {
         "button": "音のアラートを一時停止",
-        "title": "音のアラートを一時停止",
-        "help": "接続とバッテリーのアラートは届きます。",
         "minutes": "{minutes}分",
         "end": "一時停止を終了",
         "tile": "音のアラートを一時停止",
         "tilePaused": "一時停止中",
-        "pauseMinutes": "{minutes}分一時停止",
-        "resume": "再開",
-        "bannerTitle": "音のアラートは{time}まで一時停止中",
-        "bannerBody": "接続とバッテリーのアラートは届きます",
         "snackbar": "音のアラートを{minutes}分一時停止しました",
         "undo": "元に戻す",
         "bannerUntil": "{time} まで、または {minutes} 分静かな状態が続くまで一時停止中",
@@ -373,9 +367,7 @@
         "run": "テストを実行",
         "running": "テストを実行しています…",
         "question": "音と振動を感じましたか？",
-        "localOnly": "この端末だけをテストしました。赤ちゃん用端末は接続されていません。",
-        "styleSound": "通知方法：音",
-        "styleDiscreet": "アラートの種類：振動のみ"
+        "localOnly": "この端末だけをテストしました。赤ちゃん用端末は接続されていません。"
       },
       "readiness": {
         "title": "アラートは届きますか？",
@@ -463,7 +455,6 @@
         "title": "お子さんが音を立てています",
         "ended": "音は止まりました。",
         "testBadge": "テスト",
-        "stopSound": "音を止める",
         "openApp": "GuardedSleep を開く"
       },
       "settings": {
@@ -712,10 +703,6 @@
         "batteryChargingA11y": "赤ちゃん用端末のバッテリー {percent}パーセント、充電中",
         "batteryShort": "{percent}%"
       },
-      "alertStyle": {
-        "vibrateTitle": "振動のみ",
-        "bodyNoSound": "音のアラートでは音が鳴りません。"
-      },
       "banner": {
         "fix": "修正",
         "more": "ほか{count}件",
@@ -781,7 +768,6 @@
         "counterLabel": "{time}から",
         "counterA11y": "{duration}、{time}から",
         "sentenceSound": "部屋の音をこの端末で再生しています。",
-        "stopSoundSub": "アラート音を止めます。見守りは続きます",
         "testHeadline": "テスト通知を受信しました",
         "testSilent": "赤ちゃん側の端末は無音のままでした。"
       },

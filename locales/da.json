@@ -349,16 +349,10 @@
       },
       "snooze": {
         "button": "Sæt lydalarmer på pause",
-        "title": "Sæt lydalarmer på pause",
-        "help": "Alarmer om forbindelse og batteri kommer stadig.",
         "minutes": "{minutes} min",
         "end": "Afslut pausen",
         "tile": "Sæt lydalarmer på pause",
         "tilePaused": "På pause",
-        "pauseMinutes": "Pause i {minutes} min",
-        "resume": "Genoptag",
-        "bannerTitle": "Lydalarmer på pause til kl. {time}",
-        "bannerBody": "Alarmer om forbindelse og batteri kommer stadig",
         "snackbar": "Lydalarmer på pause i {minutes} min",
         "undo": "Fortryd",
         "bannerUntil": "På pause til {time}, eller efter {minutes} min ro",
@@ -373,9 +367,7 @@
         "run": "Kør test",
         "running": "Kører testen…",
         "question": "Hørte og mærkede du den?",
-        "localOnly": "Kun denne enhed blev testet: babyenheden er ikke forbundet.",
-        "styleSound": "Alarmtype: lyd",
-        "styleDiscreet": "Alarmtype: kun vibration"
+        "localOnly": "Kun denne enhed blev testet: babyenheden er ikke forbundet."
       },
       "readiness": {
         "title": "Når alarmerne frem til dig?",
@@ -463,7 +455,6 @@
         "title": "Barnet laver lyd",
         "ended": "Lyden er stoppet.",
         "testBadge": "TEST",
-        "stopSound": "Stop lyden",
         "openApp": "Åbn GuardedSleep"
       },
       "settings": {
@@ -712,10 +703,6 @@
         "batteryChargingA11y": "Batteri i babyenheden {percent} procent, oplader",
         "batteryShort": "{percent} %"
       },
-      "alertStyle": {
-        "vibrateTitle": "Kun vibration",
-        "bodyNoSound": "Lydalarmer giver ingen lyd."
-      },
       "banner": {
         "fix": "Ret",
         "more": "+{count} mere",
@@ -781,7 +768,6 @@
         "counterLabel": "siden {time}",
         "counterA11y": "{duration}, siden {time}",
         "sentenceSound": "Rummets lyd afspilles på denne enhed.",
-        "stopSoundSub": "Stopper alarmlyden, overvågningen fortsætter",
         "testHeadline": "Testalarm modtaget",
         "testSilent": "Babyenheden forblev stille."
       },

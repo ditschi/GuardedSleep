@@ -11,6 +11,10 @@ import type { InviteMailbox, LinkAction, LinkEvent } from "../pkg/guardedsleep_w
 
 export type {
   AlarmTone,
+  AlertPreset,
+  AlertSetting,
+  AlertSettingError,
+  ChannelPlan,
   AlarmToneDemo,
   AlarmToneDemoKind,
   DeviceStatus,

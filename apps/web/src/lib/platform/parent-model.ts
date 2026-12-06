@@ -7,7 +7,9 @@ import {
   type LinkQuality,
   type ListenMode,
   type MissedEventsUi,
+  type AlertSettingUi,
   type ParentMonitorState,
+  type PauseUi,
   type ReadinessIssue,
 } from "../contract";
 import type { AlertSink, LinkSnapshot } from "./alert-sink";
@@ -16,7 +18,6 @@ import { durationOf, elapsedAt, type DurationMs, type ElapsedMs } from "../time"
 import type { InboundAudioStats } from "./media-engine";
 import { QuietSince } from "./quiet-since";
 import { SilenceRequestTracker } from "./silence-request";
-import { SnoozeState } from "./snooze-state";
 import { ListenState } from "./listen-state";
 import {
   causeHintOf,
@@ -29,13 +30,12 @@ import {
 
 /** Side effects of the parent model that are not alerts. */
 export interface ParentEffects {
-  /** Playout of the received baby audio ("Stop sound", snoozed noise). */
+  /** Playout of the received baby audio: the one mute state, told once per change. */
   muteRemote(muted: boolean): void;
   /** Listen was switched off by the model (60 min limit, outage reset). */
   listenStopped(): void;
   /** A probe event arrived: the user's alert chain has just been exercised. */
   testAlertArrived(wallMs: number): void;
-  snoozeEnded(): void;
   /** The alert of the running event ended (event end, reaction, pause): every channel stops. */
   alertEnded(): void;
   /** A pause started, changed (wall end) or ended (null). */
@@ -47,7 +47,8 @@ const STALE_PAIRING_MS = 10 * 60_000;
 const TEST_ALERT_MS = 30_000;
 const STALE_AUDIO_MS = 400;
 const HEARTBEAT_VISIBLE_MS = 12_000;
-const LOUD_RECENT_MS = 3_000;
+/** The core ends a pause after this much quiet (`PauseUi.quietMs`, the core's default). */
+const PAUSE_QUIET_MS = 120_000;
 
 type EventOf<K extends LinkEvent["type"]> = Extract<LinkEvent, { type: K }>;
 type EventHandlers = { [K in LinkEvent["type"]]: (event: EventOf<K>, now: ElapsedMs) => void };
@@ -99,10 +100,21 @@ export class ParentModel {
   /** Wall time the baby room's activity began; kept while heartbeats say active. */
   private roomActiveSinceWall: number | null = null;
   private heartbeatAt = Number.NEGATIVE_INFINITY;
-  private lastLoudLevelAt = Number.NEGATIVE_INFINITY;
 
   private readonly listen = new ListenState();
-  private readonly snoozeState = new SnoozeState();
+
+  /** The setting this session runs, as the controller handed it to the core. */
+  private alertSetting: AlertSettingUi | null = null;
+  /** The pause the core runs, rendered from its events; null when none. */
+  private pause: PauseUi | null = null;
+  /** Wall time the running real alert began; becomes the missed-alert notice when unreacted. */
+  private missedStartWall: number | null = null;
+  /** The core's compressed test event; a test is not a noise event. */
+  private testEventId: number | null = null;
+  /** Index of the last volume step of the running alert; null until its sound channel starts. */
+  private soundStep: number | null = null;
+  /** The mute the engine was last told; null so the first mute is told once. */
+  private appliedMuted: boolean | null = null;
 
   private peerStatus: DeviceStatus | null = null;
   private readonly silence = new SilenceRequestTracker();
@@ -159,15 +171,18 @@ export class ParentModel {
     // The discreet style is not offered in the browser, so the delay is never set and the
     // core's escalation event never comes; the browser always plays the child's audio.
     noise_escalated: () => {},
-    // The web client plays the alert sequence in task 3 of rework-noise-alerting.
-    alert_channel_due: () => {},
+    // Only the core starts a channel: the haptics here, the sound by its volume steps. The
+    // browser plays the baby's audio as the alert, so the warning tone has nothing to play.
+    alert_channel_due: (e) => {
+      if (e.channel === "vibration") this.sink.vibrate();
+    },
     alert_tone_due: () => {},
-    alert_volume_step: () => {},
+    alert_volume_step: (e) => this.onVolumeStep(e.index),
     noise_ended: (e) => this.onNoiseEnded(e),
-    pause_started: () => {},
-    pause_changed: () => {},
-    pause_ended: () => {},
-    noise_alert_started: () => {},
+    pause_started: (e, now) => this.onPauseStarted(e, now),
+    pause_changed: (e, now) => this.onPauseChanged(e.until_ms, now),
+    pause_ended: () => this.onPauseEnded(),
+    noise_alert_started: (e) => this.onEventStarted(e),
     soft_window_opened: () => {},
     noise_gate_changed: () => {},
     // Baby-side notice that the core sent a noise event; the parent has its own noise_alert.
@@ -190,7 +205,7 @@ export class ParentModel {
     this.onChange = deps.onChange;
   }
 
-  /** Forget the run (keeps readiness and an active snooze, which belong to the device). */
+  /** Forget the run (keeps readiness, which belongs to the device). */
   reset(): void {
     this.phase = "idle";
     this.last = null;
@@ -204,6 +219,12 @@ export class ParentModel {
     this.noiseSinceWall = null;
     this.noiseLastWall = null;
     this.testUntilElapsed = null;
+    this.testEventId = null;
+    this.missedStartWall = null;
+    this.soundStep = null;
+    this.appliedMuted = null;
+    this.pause = null;
+    this.alertSetting = null;
     this.remoteLevel = 0;
     this.heartbeatRms = 0;
     this.roomActiveSinceWall = null;
@@ -228,22 +249,6 @@ export class ParentModel {
   setReadiness(issues: ReadinessIssue[], ownBatteryPct: number | null = null): void {
     this.readiness = issues;
     this.ownBatteryPct = ownBatteryPct;
-    this.publish(this.clock.elapsedMs());
-  }
-
-  /** Monotonic end of the active snooze, for `start_pause`. */
-  snoozeUntilElapsedMs(): ElapsedMs | null {
-    return this.snoozeState.untilElapsed;
-  }
-
-  snooze(minutes: number): void {
-    const now = this.clock.elapsedMs();
-    this.snoozeState.start(minutes, now, this.clock.wallMs());
-    this.publish(now);
-  }
-
-  cancelSnooze(): void {
-    this.snoozeState.cancel();
     this.publish(this.clock.elapsedMs());
   }
 
@@ -308,8 +313,9 @@ export class ParentModel {
     this.remoteLevel = Math.max(rms, this.remoteLevel * DECAY);
     this.remoteAt = now;
     if (rms >= this.threshold()) {
-      this.lastLoudLevelAt = now;
       if (this.eventActive) this.noiseLastWall = this.clock.wallMs();
+      // Display only: the core decides what a loud report means for the pause.
+      if (this.pause && !this.pause.noiseSeen) this.pause = { ...this.pause, noiseSeen: true };
     }
     this.publish(now);
   }
@@ -334,19 +340,116 @@ export class ParentModel {
       this.effects.listenStopped();
     }
     this.silence.tick(now);
-    this.tickSnooze(now);
     this.publish(now);
   }
 
   /** The core ended the event: quiet counts from its last loud report, on the core's clock. */
   private onNoiseEnded(e: EventOf<"noise_ended">): void {
+    if (e.event_id === this.testEventId) {
+      this.onTestEnded();
+      return;
+    }
     this.eventActive = false;
+    this.soundStep = null;
     this.quiet.endedNoise(
       this.phase === "connected",
       this.clock.wallMs(),
       e.ended_ms - e.last_loud_ms,
     );
+    this.effects.alertEnded();
+    this.applyMute();
     this.sink.noiseEnded();
+    // The core decides what a reaction is; no alert started means nothing to miss.
+    if (this.missedStartWall !== null && !e.reacted) {
+      this.sink.notice({ type: "missed_alert", startedWallMs: this.missedStartWall });
+    }
+    this.missedStartWall = null;
+  }
+
+  /** The test ended (by itself or by a reaction): no event, no quiet time, no missed alert. */
+  private onTestEnded(): void {
+    this.testEventId = null;
+    this.soundStep = null;
+    this.effects.alertEnded();
+    this.applyMute();
+    this.sink.noiseEnded();
+  }
+
+  private onEventStarted(e: EventOf<"noise_alert_started">): void {
+    if (e.test) this.testEventId = e.event_id;
+    else this.missedStartWall = this.clock.wallMs();
+  }
+
+  /** Core clock instant to wall clock, from the instant `now` on the same clock. */
+  private wallOf(coreMs: number, now: ElapsedMs): number {
+    return this.clock.wallMs() + (coreMs - now);
+  }
+
+  /** A real event or the core's test event plays its alert. */
+  private alertRuns(): boolean {
+    return this.eventActive || this.testEventId !== null;
+  }
+
+  /** The child's audio starts at the first step, right after the tone, and steps up from there. */
+  private onVolumeStep(index: number): void {
+    if (!this.alertRuns()) return;
+    this.soundStep = index;
+    this.applyMute();
+  }
+
+  /**
+   * The one mute state: audible while the sound channel of the running event has started or the
+   * parent listens. A loud report never changes it.
+   */
+  private audible(): boolean {
+    return this.soundStep !== null || this.listen.mode !== "off";
+  }
+
+  private applyMute(): void {
+    const muted = !this.audible();
+    if (muted === this.appliedMuted) return;
+    this.appliedMuted = muted;
+    this.effects.muteRemote(muted);
+  }
+
+  private onPauseStarted(e: EventOf<"pause_started">, now: ElapsedMs): void {
+    // The core stops every channel on a pause: sound, haptics, screen and wake lock end.
+    this.soundStep = null;
+    this.effects.alertEnded();
+    this.sink.noiseEnded();
+    this.applyMute();
+    const until = this.wallOf(e.until_ms, now);
+    this.pause = {
+      untilWallMs: until,
+      quietMs: PAUSE_QUIET_MS,
+      undoUntilWallMs: e.undo_until_ms === null ? null : this.wallOf(e.undo_until_ms, now),
+      noiseSeen: this.pause?.noiseSeen === true,
+    };
+    this.effects.pauseChanged(until);
+  }
+
+  private onPauseChanged(untilMs: number, now: ElapsedMs): void {
+    const until = this.wallOf(untilMs, now);
+    this.pause = this.pause
+      ? { ...this.pause, untilWallMs: until }
+      : { untilWallMs: until, quietMs: PAUSE_QUIET_MS, undoUntilWallMs: null, noiseSeen: false };
+    this.effects.pauseChanged(until);
+  }
+
+  private onPauseEnded(): void {
+    this.pause = null;
+    this.effects.pauseChanged(null);
+  }
+
+  setAlertSetting(setting: AlertSettingUi): void {
+    this.alertSetting = setting;
+    this.publish(this.clock.elapsedMs());
+  }
+
+  /** The pairing or the role is gone: no pause to show. */
+  clearPause(): void {
+    this.pause = null;
+    this.publish(this.clock.elapsedMs());
   }
 
   private tickTest(now: ElapsedMs): void {
@@ -356,30 +459,17 @@ export class ParentModel {
     if (!this.eventActive) this.sink.noiseEnded();
   }
 
-  private tickSnooze(now: ElapsedMs): void {
-    if (!this.snoozeState.endedAt(now)) return;
-    this.effects.snoozeEnded();
-    // Noise that is still going at the end of the snooze alerts immediately.
-    if (this.eventActive && now - this.lastLoudLevelAt < LOUD_RECENT_MS) {
-      this.effects.muteRemote(false);
-      this.sink.noiseAlert("new", false, false);
-    }
-  }
-
   // ---- user intents ------------------------------------------------------------------------
 
   /** False when the request is ignored (not connected). */
   setListen(mode: ListenMode, now: ElapsedMs): boolean {
     if (this.phase !== "connected" && mode !== "off") return false;
     this.listen.set(mode, now);
-    if (mode !== "off") this.effects.muteRemote(false);
+    // Listen plays at the user's own gain, never at a step of the alert.
+    if (mode !== "off") this.effects.alertEnded();
+    this.applyMute();
     this.publish(now);
     return true;
-  }
-
-  stopAlertSound(): void {
-    this.effects.muteRemote(true);
-    this.sink.stopNoiseSound();
   }
 
   requestSilence(now: ElapsedMs): void {
@@ -409,7 +499,7 @@ export class ParentModel {
   private onTest(snoozed: boolean, now: ElapsedMs): void {
     this.testUntilElapsed = elapsedAt(now + TEST_ALERT_MS);
     this.effects.testAlertArrived(this.clock.wallMs());
-    this.effects.muteRemote(snoozed && this.listen.mode === "off");
+    this.applyMute();
     this.sink.noiseAlert(this.eventActive ? "continue" : "new", true, snoozed);
   }
 
@@ -421,14 +511,12 @@ export class ParentModel {
     const wall = this.clock.wallMs();
     const kind = continued ? "continue" : "new";
     this.eventActive = true;
-    this.lastLoudLevelAt = now;
     if (kind === "new" || this.noiseSinceWall === null) {
       this.noiseSinceWall = wall;
     }
     this.noiseLastWall = wall;
     this.quiet.clear();
-    // Snoozed noise stays visual: the baby still streams, but nothing plays.
-    this.effects.muteRemote(snoozed && this.listen.mode === "off");
+    this.applyMute();
     this.sink.noiseAlert(kind, probe, snoozed);
   }
 
@@ -505,7 +593,9 @@ export class ParentModel {
       roomActiveSinceWallMs: this.roomActiveSinceWall,
       noiseAlertActive: this.eventActive,
       listen: this.listen.mode,
-      snoozedUntilWallMs: this.snoozeState.untilWall,
+      alertSetting: this.alertSetting,
+      audioMuted: !this.audible(),
+      pause: this.pause,
       readiness: this.readiness,
       silenceRequest: this.silence.state,
       missed: this.missed,
@@ -514,7 +604,8 @@ export class ParentModel {
       noiseSinceWallMs: this.eventActive ? this.noiseSinceWall : null,
       lastSound: this.lastSound(),
       ownBatteryPct: this.ownBatteryPct,
-      noiseIsTest: this.testUntilElapsed !== null && !this.eventActive,
+      noiseIsTest:
+        (this.testUntilElapsed !== null || this.testEventId !== null) && !this.eventActive,
       monitoringSinceElapsedMs: this.monitoringSince,
     };
   }

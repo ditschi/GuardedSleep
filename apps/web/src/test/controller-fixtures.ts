@@ -70,6 +70,10 @@ export class ScriptedCore {
   parseInvite: CoreApi["parseInvite"] = (text, now) => realCore.parseInvite(text, now);
   resolveAlarmTone: CoreApi["resolveAlarmTone"] = (id) => realCore.resolveAlarmTone(id);
   minNoiseThreshold: CoreApi["minNoiseThreshold"] = () => realCore.minNoiseThreshold();
+  alertPresetSetting: CoreApi["alertPresetSetting"] = (p) => realCore.alertPresetSetting(p);
+  customAlertSetting: CoreApi["customAlertSetting"] = (v, s) => realCore.customAlertSetting(v, s);
+  alertSettingRisks: CoreApi["alertSettingRisks"] = (s) => realCore.alertSettingRisks(s);
+  alertDelaysMs: CoreApi["alertDelaysMs"] = () => realCore.alertDelaysMs();
   types(): string[] {
     return this.inputs.map((i) => i.type);
   }
@@ -179,6 +183,7 @@ export function setup(
     page: options.page,
     tones: options.tones,
     battery: options.battery,
+    alertStorage: window.localStorage,
   });
   return { controller, time, core, medias, media, ctx, gate, alerts, network };
 }

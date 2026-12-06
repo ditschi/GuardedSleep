@@ -349,16 +349,10 @@
       },
       "snooze": {
         "button": "Alarme bei Geräuschen pausieren",
-        "title": "Geräusch-Alarme pausieren",
-        "help": "Verbindungs- und Akku-Alarme kommen weiterhin.",
         "minutes": "{minutes} Min.",
         "end": "Pause beenden",
         "tile": "Pausieren",
         "tilePaused": "Pausiert",
-        "pauseMinutes": "{minutes} Min. pausieren",
-        "resume": "Fortsetzen",
-        "bannerTitle": "Geräusch-Alarme pausiert bis {time}",
-        "bannerBody": "Verbindungs- und Akku-Alarme kommen weiterhin",
         "snackbar": "Geräusch-Alarme für {minutes} Min. pausiert",
         "undo": "Rückgängig",
         "bannerUntil": "Pausiert bis {time} oder nach {minutes} Min. Ruhe",
@@ -373,9 +367,7 @@
         "run": "Test starten",
         "running": "Test läuft …",
         "question": "Haben Sie es gehört und gespürt?",
-        "localOnly": "Nur dieses Gerät getestet — das Babygerät ist nicht verbunden.",
-        "styleSound": "Alarmart: Ton",
-        "styleDiscreet": "Alarmart: Nur Vibration"
+        "localOnly": "Nur dieses Gerät getestet — das Babygerät ist nicht verbunden."
       },
       "readiness": {
         "title": "Erreichen Sie die Alarme?",
@@ -463,7 +455,6 @@
         "title": "Das Kind macht Geräusche",
         "ended": "Das Geräusch ist vorbei.",
         "testBadge": "TEST",
-        "stopSound": "Ton stoppen",
         "openApp": "GuardedSleep öffnen"
       },
       "settings": {
@@ -716,10 +707,6 @@
         "batteryChargingA11y": "Akku des Babygeräts {percent} Prozent, wird geladen",
         "batteryShort": "{percent} %"
       },
-      "alertStyle": {
-        "vibrateTitle": "Nur Vibration",
-        "bodyNoSound": "Geräusch-Alarme machen keinen Ton."
-      },
       "banner": {
         "fix": "Beheben",
         "more": "+{count} weitere",
@@ -785,7 +772,6 @@
         "counterLabel": "seit {time}",
         "counterA11y": "{duration}, seit {time}",
         "sentenceSound": "Der Raumton wird auf diesem Gerät abgespielt.",
-        "stopSoundSub": "Beendet den Alarmton, die Überwachung läuft weiter",
         "testHeadline": "Testalarm empfangen",
         "testSilent": "Das Babygerät blieb still."
       },

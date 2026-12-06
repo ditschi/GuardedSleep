@@ -349,16 +349,10 @@
       },
       "snooze": {
         "button": "Pausar alertas de ruído",
-        "title": "Pausar alertas de ruído",
-        "help": "Os alertas de conexão e de bateria continuam chegando.",
         "minutes": "{minutes} min",
         "end": "Encerrar pausa",
         "tile": "Pausar alertas de ruído",
         "tilePaused": "Em pausa",
-        "pauseMinutes": "Pausar {minutes} min",
-        "resume": "Retomar",
-        "bannerTitle": "Alertas de ruído em pausa até as {time}",
-        "bannerBody": "Os alertas de conexão e de bateria continuam chegando",
         "snackbar": "Alertas de ruído em pausa por {minutes} min",
         "undo": "Desfazer",
         "bannerUntil": "Em pausa até {time}, ou após {minutes} min de silêncio",
@@ -373,9 +367,7 @@
         "run": "Executar teste",
         "running": "Executando o teste…",
         "question": "Você ouviu e sentiu o alerta?",
-        "localOnly": "Só este dispositivo foi testado: o dispositivo do bebê não está conectado.",
-        "styleSound": "Tipo de alerta: som",
-        "styleDiscreet": "Estilo de alerta: só vibração"
+        "localOnly": "Só este dispositivo foi testado: o dispositivo do bebê não está conectado."
       },
       "readiness": {
         "title": "Os alertas chegam até você?",
@@ -463,7 +455,6 @@
         "title": "A criança está fazendo barulho",
         "ended": "O som parou.",
         "testBadge": "TESTE",
-        "stopSound": "Parar o som",
         "openApp": "Abrir o GuardedSleep"
       },
       "settings": {
@@ -712,10 +703,6 @@
         "batteryChargingA11y": "Bateria do dispositivo do bebê {percent} por cento, carregando",
         "batteryShort": "{percent}%"
       },
-      "alertStyle": {
-        "vibrateTitle": "Só vibração",
-        "bodyNoSound": "Os alertas de ruído não fazem som."
-      },
       "banner": {
         "fix": "Corrigir",
         "more": "+{count} mais",
@@ -781,7 +768,6 @@
         "counterLabel": "desde as {time}",
         "counterA11y": "{duration}, desde as {time}",
         "sentenceSound": "O som do quarto está tocando neste dispositivo.",
-        "stopSoundSub": "Para o som do alerta e continua monitorando",
         "testHeadline": "Alerta de teste recebido",
         "testSilent": "O aparelho do bebê ficou em silêncio."
       },

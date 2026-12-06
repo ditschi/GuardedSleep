@@ -53,9 +53,9 @@ async function expectServiceWorker(page: Page): Promise<void> {
 
 /** Dialogs, sheets, the black screen and the settings screen of the paired devices. */
 async function walkSheetsAndSettings(baby: Page, parent: Page): Promise<void> {
-  await parent.getByTestId("parent_snooze").click();
-  await expect(parent.getByTestId("sheet_snooze")).toBeVisible();
-  await parent.getByText("Cancel").first().click();
+  await parent.getByTestId("alert_pause_button").click();
+  await expect(parent.getByTestId("pause_banner")).toBeVisible();
+  await parent.getByTestId("pause_end_button").click();
   await parent.getByTestId("parent_black_open").click();
   await parent.getByTestId("black_screen_tap").click();
   await expect(parent.getByTestId("black_screen_status")).toBeVisible();

@@ -349,16 +349,10 @@
       },
       "snooze": {
         "button": "Pozastavit zvukové výstrahy",
-        "title": "Pozastavit zvukové výstrahy",
-        "help": "Výstrahy o připojení a baterii stále chodí.",
         "minutes": "{minutes} min",
         "end": "Ukončit pauzu",
         "tile": "Pozastavit zvukové výstrahy",
         "tilePaused": "Pozastaveno",
-        "pauseMinutes": "Pozastavit na {minutes} min",
-        "resume": "Pokračovat",
-        "bannerTitle": "Zvukové výstrahy pozastaveny do {time}",
-        "bannerBody": "Výstrahy o připojení a baterii stále chodí",
         "snackbar": "Zvukové výstrahy pozastaveny na {minutes} min",
         "undo": "Zpět",
         "bannerUntil": "Pozastaveno do {time} nebo po {minutes} min ticha",
@@ -373,9 +367,7 @@
         "run": "Spustit zkoušku",
         "running": "Zkouška běží…",
         "question": "Slyšeli a cítili jste ji?",
-        "localOnly": "Vyzkoušeno jen toto zařízení: zařízení dítěte není připojeno.",
-        "styleSound": "Typ upozornění: zvuk",
-        "styleDiscreet": "Styl výstrahy: jen vibrace"
+        "localOnly": "Vyzkoušeno jen toto zařízení: zařízení dítěte není připojeno."
       },
       "readiness": {
         "title": "Dorazí k vám výstrahy?",
@@ -463,7 +455,6 @@
         "title": "Dítě vydává zvuk",
         "ended": "Zvuk utichl.",
         "testBadge": "TEST",
-        "stopSound": "Vypnout zvuk",
         "openApp": "Otevřít GuardedSleep"
       },
       "settings": {
@@ -712,10 +703,6 @@
         "batteryChargingA11y": "Baterie zařízení dítěte {percent} procent, nabíjí se",
         "batteryShort": "{percent} %"
       },
-      "alertStyle": {
-        "vibrateTitle": "Jen vibrace",
-        "bodyNoSound": "Zvukové výstrahy nevydávají zvuk."
-      },
       "banner": {
         "fix": "Opravit",
         "more": "+{count} dalších",
@@ -781,7 +768,6 @@
         "counterLabel": "od {time}",
         "counterA11y": "{duration}, od {time}",
         "sentenceSound": "Zvuk místnosti se přehrává v tomto zařízení.",
-        "stopSoundSub": "Zastaví zvuk výstrahy, sledování pokračuje",
         "testHeadline": "Zkušební upozornění přijato",
         "testSilent": "Dětské zařízení zůstalo ticho."
       },

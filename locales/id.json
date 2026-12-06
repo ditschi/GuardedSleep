@@ -349,16 +349,10 @@
       },
       "snooze": {
         "button": "Jeda peringatan kebisingan",
-        "title": "Jeda peringatan kebisingan",
-        "help": "Peringatan koneksi dan baterai tetap datang.",
         "minutes": "{minutes} mnt",
         "end": "Akhiri jeda",
         "tile": "Jeda peringatan kebisingan",
         "tilePaused": "Dijeda",
-        "pauseMinutes": "Jeda {minutes} mnt",
-        "resume": "Lanjutkan",
-        "bannerTitle": "Peringatan kebisingan dijeda hingga {time}",
-        "bannerBody": "Peringatan koneksi dan baterai tetap datang",
         "snackbar": "Peringatan kebisingan dijeda {minutes} mnt",
         "undo": "Urungkan",
         "bannerUntil": "Dijeda hingga {time}, atau setelah {minutes} mnt tenang",
@@ -373,9 +367,7 @@
         "run": "Jalankan uji",
         "running": "Menjalankan uji…",
         "question": "Apakah Anda mendengar dan merasakannya?",
-        "localOnly": "Hanya perangkat ini yang diuji — perangkat bayi tidak terhubung.",
-        "styleSound": "Gaya peringatan: suara",
-        "styleDiscreet": "Gaya peringatan: hanya getar"
+        "localOnly": "Hanya perangkat ini yang diuji — perangkat bayi tidak terhubung."
       },
       "readiness": {
         "title": "Apakah peringatan bisa sampai ke Anda?",
@@ -463,7 +455,6 @@
         "title": "Anak sedang bersuara",
         "ended": "Suara telah berhenti.",
         "testBadge": "UJI",
-        "stopSound": "Hentikan suara",
         "openApp": "Buka GuardedSleep"
       },
       "settings": {
@@ -712,10 +703,6 @@
         "batteryChargingA11y": "Baterai perangkat bayi {percent} persen, sedang diisi",
         "batteryShort": "{percent}%"
       },
-      "alertStyle": {
-        "vibrateTitle": "Hanya getar",
-        "bodyNoSound": "Peringatan kebisingan tidak berbunyi."
-      },
       "banner": {
         "fix": "Perbaiki",
         "more": "+{count} lagi",
@@ -781,7 +768,6 @@
         "counterLabel": "sejak {time}",
         "counterA11y": "{duration}, sejak {time}",
         "sentenceSound": "Suara ruangan diputar di perangkat ini.",
-        "stopSoundSub": "Menghentikan suara peringatan, pemantauan tetap berjalan",
         "testHeadline": "Peringatan uji diterima",
         "testSilent": "Perangkat bayi tetap diam."
       },

@@ -106,7 +106,8 @@ export async function withBanner(
   check: (card: Locator) => Promise<void>,
   timeout = 30_000,
 ): Promise<void> {
-  const card = page.getByTestId(`parent_banner_${id}`).first();
+  // The pause banner has its own id (it holds the duration and end controls, as on Android).
+  const card = page.getByTestId(id === "paused" ? "pause_banner" : `parent_banner_${id}`).first();
   const more = page.getByTestId("parent_banner_more");
   await expect(async () => {
     if (await card.isVisible()) {

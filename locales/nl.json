@@ -349,16 +349,10 @@
       },
       "snooze": {
         "button": "Geluidsmeldingen pauzeren",
-        "title": "Geluidsmeldingen pauzeren",
-        "help": "Verbindings- en batterijmeldingen komen nog steeds.",
         "minutes": "{minutes} min",
         "end": "Pauze beëindigen",
         "tile": "Geluidsmeldingen pauzeren",
         "tilePaused": "Gepauzeerd",
-        "pauseMinutes": "{minutes} min pauzeren",
-        "resume": "Hervatten",
-        "bannerTitle": "Geluidsmeldingen gepauzeerd tot {time}",
-        "bannerBody": "Verbindings- en batterijmeldingen komen nog steeds",
         "snackbar": "Geluidsmeldingen {minutes} min gepauzeerd",
         "undo": "Ongedaan maken",
         "bannerUntil": "Gepauzeerd tot {time}, of na {minutes} min stilte",
@@ -373,9 +367,7 @@
         "run": "Test uitvoeren",
         "running": "Test wordt uitgevoerd…",
         "question": "Heb je het gehoord en gevoeld?",
-        "localOnly": "Alleen dit apparaat is getest: het babyapparaat is niet verbonden.",
-        "styleSound": "Meldingstype: geluid",
-        "styleDiscreet": "Meldingsstijl: alleen trillen"
+        "localOnly": "Alleen dit apparaat is getest: het babyapparaat is niet verbonden."
       },
       "readiness": {
         "title": "Komen meldingen bij je aan?",
@@ -463,7 +455,6 @@
         "title": "Het kind maakt geluid",
         "ended": "Het geluid is gestopt.",
         "testBadge": "TEST",
-        "stopSound": "Geluid stoppen",
         "openApp": "GuardedSleep openen"
       },
       "settings": {
@@ -712,10 +703,6 @@
         "batteryChargingA11y": "Batterij babyapparaat {percent} procent, wordt opgeladen",
         "batteryShort": "{percent}%"
       },
-      "alertStyle": {
-        "vibrateTitle": "Alleen trillen",
-        "bodyNoSound": "Geluidsmeldingen maken geen geluid."
-      },
       "banner": {
         "fix": "Oplossen",
         "more": "+{count} meer",
@@ -781,7 +768,6 @@
         "counterLabel": "sinds {time}",
         "counterA11y": "{duration}, sinds {time}",
         "sentenceSound": "Het kamergeluid wordt op dit apparaat afgespeeld.",
-        "stopSoundSub": "Stopt het meldingsgeluid, de bewaking blijft doorgaan",
         "testHeadline": "Testmelding ontvangen",
         "testSilent": "Het babyapparaat bleef stil."
       },

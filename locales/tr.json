@@ -349,16 +349,10 @@
       },
       "snooze": {
         "button": "Ses uyarılarını duraklat",
-        "title": "Ses uyarılarını duraklat",
-        "help": "Bağlantı ve pil uyarıları yine gelir.",
         "minutes": "{minutes} dk",
         "end": "Duraklatmayı bitir",
         "tile": "Ses uyarılarını duraklat",
         "tilePaused": "Duraklatıldı",
-        "pauseMinutes": "{minutes} dk duraklat",
-        "resume": "Devam et",
-        "bannerTitle": "Ses uyarıları {time} saatine kadar duraklatıldı",
-        "bannerBody": "Bağlantı ve pil uyarıları yine gelir",
         "snackbar": "Ses uyarıları {minutes} dk duraklatıldı",
         "undo": "Geri al",
         "bannerUntil": "{time} saatine kadar veya {minutes} dk sessizlikten sonra duraklatıldı",
@@ -373,9 +367,7 @@
         "run": "Testi başlat",
         "running": "Test çalışıyor…",
         "question": "Duydunuz ve hissettiniz mi?",
-        "localOnly": "Yalnızca bu cihaz test edildi — bebek cihazı bağlı değil.",
-        "styleSound": "Uyarı biçimi: ses",
-        "styleDiscreet": "Uyarı tarzı: yalnızca titreşim"
+        "localOnly": "Yalnızca bu cihaz test edildi — bebek cihazı bağlı değil."
       },
       "readiness": {
         "title": "Uyarılar size ulaşır mı?",
@@ -463,7 +455,6 @@
         "title": "Çocuk ses çıkarıyor",
         "ended": "Ses durdu.",
         "testBadge": "TEST",
-        "stopSound": "Sesi durdur",
         "openApp": "GuardedSleep'i aç"
       },
       "settings": {
@@ -712,10 +703,6 @@
         "batteryChargingA11y": "Bebek cihazı pili yüzde {percent}, şarj oluyor",
         "batteryShort": "%{percent}"
       },
-      "alertStyle": {
-        "vibrateTitle": "Yalnızca titreşim",
-        "bodyNoSound": "Ses uyarıları ses çıkarmaz."
-      },
       "banner": {
         "fix": "Düzelt",
         "more": "+{count} tane daha",
@@ -781,7 +768,6 @@
         "counterLabel": "{time} saatinden beri",
         "counterA11y": "{duration}, {time} saatinden beri",
         "sentenceSound": "Oda sesi bu cihazda çalınıyor.",
-        "stopSoundSub": "Uyarı sesini durdurur, izleme sürer",
         "testHeadline": "Test uyarısı alındı",
         "testSilent": "Bebek cihazı sessiz kaldı."
       },

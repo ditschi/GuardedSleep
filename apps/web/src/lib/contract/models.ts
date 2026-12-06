@@ -73,7 +73,7 @@ export interface LinkUi {
   quality: LinkQuality;
   /** The baby device has been absent for over 10 minutes: a re-paired baby needs a new scan. */
   stalePairingHint: boolean;
-  /** Calm hints currently raised by the core; the UI renders them later (tasks 5.3, 6.2). */
+  /** Calm hints currently raised by the core; the banner stack renders them. */
   hints: LinkHint[];
 }
 
@@ -103,7 +103,10 @@ export type ReadinessIssue =
   | "parent_battery_low"
   | "headphones_connected"
   | "never_tested"
-  | "alarm_volume_low";
+  | "alarm_volume_low"
+  | "silent_mode"
+  | "dnd_on"
+  | "bluetooth_output";
 
 /** Listen is a tap toggle (`redesign-calm-ui` "Listen is a tap toggle"): on until the next tap. */
 export type ListenMode = "off" | "on";
@@ -168,7 +171,6 @@ export interface ParentMonitorState {
   roomActiveSinceWallMs: number | null;
   noiseAlertActive: boolean;
   listen: ListenMode;
-  snoozedUntilWallMs: number | null;
   /** The alert setting of this run as last handed to the core; null before the run sends one. */
   alertSetting: AlertSettingUi | null;
   /** The one mute state of the baby's audio, exactly what the engine is told. */
@@ -188,8 +190,8 @@ export interface ParentMonitorState {
   lastSound: SoundEventUi | null;
   /** The parent device's own battery percent, for "Your device is at {percent}". */
   ownBatteryPct: number | null;
-  /** Android only: the core switched a discreet event to sound; always null in the browser. */
-  noiseEscalatedAfterMin: number | null;
+  /** Android only: where the alert audio goes now; the browser names no route (always null). */
+  output: null;
   /** Talk-back (`add-talk-back`). */
   talk: TalkUi;
   talkEnd: TalkEnd | null;
@@ -437,13 +439,6 @@ export type Theme = "dark" | "light" | "system";
 
 export type AlertOutput = "default" | "speaker_only";
 
-/**
- * Mirrors `AlertStyle` and `DiscreetEscalation` of UiContract.kt. The browser does not offer the
- * discreet style (it cannot vibrate), so it always keeps "sound" and never reads these values.
- */
-export type AlertStyle = "sound" | "discreet";
-export type DiscreetEscalation = "one_minute" | "two_minutes" | "five_minutes" | "off";
-
 export interface SettingsState {
   theme: Theme;
   /** null = follow the browser language. */
@@ -451,13 +446,13 @@ export interface SettingsState {
   threshold: number;
   holdSeconds: number;
   alertOutput: AlertOutput;
-  alertStyle: AlertStyle;
-  discreetEscalation: DiscreetEscalation;
   /** The default alert setting every start of monitoring uses; stays on this device. */
   defaultAlertSetting: AlertSettingUi;
   /** The risky settings whose warning was seen (once per setting). */
   acknowledgedRiskyWarnings: AlertSettingUi[];
   alertGainPct: number;
+  /** Android only: the screen flash option; the browser has none (always false). */
+  flashEnabled: boolean;
   silenceWhileMonitoring: boolean;
   advancedEnabled: boolean;
   signalingUrls: string[];
@@ -613,7 +608,6 @@ export function defaultParentMonitor(): ParentMonitorState {
     roomActiveSinceWallMs: null,
     noiseAlertActive: false,
     listen: "off",
-    snoozedUntilWallMs: null,
     alertSetting: null,
     audioMuted: true,
     pause: null,
@@ -627,7 +621,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     babyThreshold: null,
     lastSound: null,
     ownBatteryPct: null,
-    noiseEscalatedAfterMin: null,
+    output: null,
     monitoringSinceElapsedMs: null,
     ...defaultParentTalkFields(),
   };
@@ -666,11 +660,10 @@ export function defaultSettings(): SettingsState {
     threshold: DEFAULT_THRESHOLD,
     holdSeconds: 5,
     alertOutput: "default",
-    alertStyle: "sound",
-    discreetEscalation: "two_minutes",
     defaultAlertSetting: SOUND_AND_VIBRATION,
     acknowledgedRiskyWarnings: [],
     alertGainPct: 100,
+    flashEnabled: false,
     silenceWhileMonitoring: true,
     advancedEnabled: false,
     signalingUrls: [],

@@ -31,6 +31,8 @@ import {
 import { resolveTurnSave, turnSettings, type TurnEntry } from "../contract/turn";
 import type { AlarmToneControl, AlertSink } from "./alert-sink";
 import type { SoundGate } from "./audio";
+import { readAlertSettings, storeAlertSettings } from "../alert-setting";
+import { settingFromCore, settingToCore } from "./alert-setting-wire";
 import { BabyModel } from "./baby-model";
 import type { Clock, Timers } from "./clock";
 import { encodeBase64Url } from "./encoding";
@@ -69,6 +71,10 @@ export interface ControllerDeps {
     | "filterOnlyLocal"
     | "resolveAlarmTone"
     | "minNoiseThreshold"
+    | "alertPresetSetting"
+    | "alertDelaysMs"
+    | "alertSettingRisks"
+    | "customAlertSetting"
   >;
   clock: Clock;
   timers: Timers;
@@ -113,6 +119,11 @@ export interface ControllerDeps {
   allowDevLoopback?: boolean;
   /** Parent: talk-back's microphone permission; absent = talk-back is "not supported" here. */
   talkMic?: TalkMicPort;
+  /**
+   * Where the default alert setting and the seen risky warnings are kept on this device
+   * (`localStorage`; never the PSK). Absent: they last until the page closes.
+   */
+  alertStorage?: Pick<Storage, "getItem" | "setItem">;
   /** Wake lock, page visibility and sleep detection; absent in tests that do not need them. */
   page?: PageWatch;
 }
@@ -178,6 +189,8 @@ export class WebController implements AppController {
   readonly baby: Readable<BabyMonitorState> = this.babyState.readable;
   readonly webTalk: Readable<WebTalkState> = this.webTalkStore;
   readonly alarmTonePlayback: Readable<AlarmTonePlayback>;
+  /** Android lights the screen as an alert channel; the browser has no flash, so never lit. */
+  readonly flashLit: Readable<boolean> = readable(false);
   readonly deviceBattery: Readable<DeviceBattery | null>;
   readonly pageGuard: Readable<PageGuardState>;
 
@@ -194,6 +207,8 @@ export class WebController implements AppController {
   private run: Run | null = null;
   private runCounter = 0;
   private lastBattery: DeviceBattery | null = null;
+  /** The setting switched to in this session; null while the stored default runs. */
+  private sessionSetting: AlertSettingUi | null = null;
 
   constructor(private readonly deps: ControllerDeps) {
     this.mailboxAllowed = deps.connectAllowed ?? (() => true);
@@ -212,8 +227,10 @@ export class WebController implements AppController {
         muteRemote: (muted) => this.run?.driver?.media((m) => m.setPlaybackMuted(muted)),
         listenStopped: () => this.run?.driver?.input({ type: "set_listen", enabled: false }),
         testAlertArrived: (wallMs) => this.updateSettingsState({ lastTestWallMs: wallMs }),
-        snoozeEnded: () => undefined,
-        alertEnded: () => undefined,
+        // Listen and the alert share one playout: after an alert ends it returns to the user's gain.
+        alertEnded: () =>
+          this.run?.driver?.media((m) => m.setPlaybackGainPct(this.settingsState.alertGainPct)),
+        // The core owns the pause and its end; the browser schedules nothing for it.
         pauseChanged: () => undefined,
       },
       threshold: () => this.settingsState.threshold,
@@ -259,9 +276,20 @@ export class WebController implements AppController {
       checkPairingTimers: (run, now) => this.keeper.checkTimers(run, now),
     };
     this.babyModel.setGate(this.settingsState);
+    this.restoreAlertSettings();
     this.watchPage();
     this.watchSound();
     this.watchBattery();
+  }
+
+  /** The default setting and the warnings seen come back from this device's storage. */
+  private restoreAlertSettings(): void {
+    if (!this.deps.alertStorage) return;
+    const { defaultSetting, acknowledged } = readAlertSettings(this.deps.alertStorage);
+    this.updateSettingsState({
+      defaultAlertSetting: defaultSetting ?? this.settingsState.defaultAlertSetting,
+      acknowledgedRiskyWarnings: acknowledged,
+    });
   }
 
   /** A page that leaves the front must not keep the microphone: the talk ends at once. */
@@ -355,6 +383,15 @@ export class WebController implements AppController {
     if (settingChanged(before, after, "connectionAlarmTone")) {
       this.deps.tones?.setAlarmTone(after.connectionAlarmTone);
     }
+    if (
+      this.deps.alertStorage &&
+      settingChanged(before, after, "defaultAlertSetting", "acknowledgedRiskyWarnings")
+    ) {
+      storeAlertSettings(this.deps.alertStorage, {
+        defaultSetting: after.defaultAlertSetting,
+        acknowledged: after.acknowledgedRiskyWarnings,
+      });
+    }
     this.babyModel.setGate(after);
     if (this.run?.driver) this.applySettingsToRun(this.run, before, after);
   }
@@ -390,7 +427,6 @@ export class WebController implements AppController {
     this.stopMonitoring();
     this.cancelPairing();
     this.keeper.forget();
-    this.parentModel.cancelSnooze();
     this.setApp({ paired: false, peerName: null });
   }
 
@@ -573,6 +609,8 @@ export class WebController implements AppController {
   requestTestAlert(): void {
     const driver = this.run?.driver;
     if (driver && this.parentModel.state.link.phase === "connected") {
+      // The test runs with the setting of this session, so it proves what the night will do.
+      this.sendAlertSetting(driver);
       driver.input({ type: "request_probe" });
     } else {
       // Tested this device only: the chain runs locally with the baby device not involved.
@@ -581,55 +619,60 @@ export class WebController implements AppController {
     }
   }
 
-  snooze(minutes: number): void {
-    this.parentModel.snooze(minutes);
+  /** Hands the core the setting of this session; the model shows the same one. */
+  private sendAlertSetting(driver: LinkDriver): void {
+    const setting = this.sessionSetting ?? this.settingsState.defaultAlertSetting;
+    this.sessionSetting = setting;
+    this.parentModel.setAlertSetting(setting);
+    driver.input({ type: "set_alert_setting", ...settingToCore(setting) });
+  }
+
+  // ---- pause and alert setting: the core decides, the controller hands over --------------------
+
+  startPause(minutes: number, undoExtended: boolean): void {
     this.run?.driver?.input({
       type: "start_pause",
       duration_ms: minutes * 60_000,
-      undo_extended: false,
+      undo_extended: undoExtended,
     });
   }
 
-  cancelSnooze(): void {
-    this.parentModel.cancelSnooze();
-    this.run?.driver?.input({ type: "end_pause" });
-  }
-
-  // rework-noise-alerting 6.2 (GREEN): the pause and the alert setting go through the core.
-  startPause(_minutes: number, _undoExtended: boolean): void {
-    throw new Error("not implemented: rework-noise-alerting 6.2");
-  }
-
-  changePause(_minutes: number): void {
-    throw new Error("not implemented: rework-noise-alerting 6.2");
+  changePause(minutes: number): void {
+    this.run?.driver?.input({ type: "change_pause", duration_ms: minutes * 60_000 });
   }
 
   undoPause(): void {
-    throw new Error("not implemented: rework-noise-alerting 6.2");
+    this.run?.driver?.input({ type: "undo_pause" });
   }
 
   endPause(): void {
-    throw new Error("not implemented: rework-noise-alerting 6.2");
+    this.run?.driver?.input({ type: "end_pause" });
   }
 
-  alertPreset(_preset: AlertPresetUi): AlertSettingUi {
-    throw new Error("not implemented: rework-noise-alerting 6.2");
+  alertPreset(preset: AlertPresetUi): AlertSettingUi {
+    return settingFromCore(this.deps.core.alertPresetSetting(preset));
   }
 
   alertDelaysMs(): number[] {
-    throw new Error("not implemented: rework-noise-alerting 6.2");
+    return this.deps.core.alertDelaysMs();
   }
 
-  customAlertSetting(_vibration: ChannelPlanUi, _sound: ChannelPlanUi): AlertSettingUi | null {
-    throw new Error("not implemented: rework-noise-alerting 6.2");
+  customAlertSetting(vibration: ChannelPlanUi, sound: ChannelPlanUi): AlertSettingUi | null {
+    const wire = settingToCore({ vibration, sound });
+    const result = this.deps.core.customAlertSetting(wire.vibration, wire.sound);
+    return result.ok ? settingFromCore(result.setting) : null;
   }
 
-  alertSettingRisky(_setting: AlertSettingUi): boolean {
-    throw new Error("not implemented: rework-noise-alerting 6.2");
+  alertSettingRisky(setting: AlertSettingUi): boolean {
+    return this.deps.core.alertSettingRisks(settingToCore(setting));
   }
 
-  switchSessionAlertSetting(_setting: AlertSettingUi): void {
-    throw new Error("not implemented: rework-noise-alerting 6.2");
+  /** The running session only; the stored default stays as it is. */
+  switchSessionAlertSetting(setting: AlertSettingUi): void {
+    this.sessionSetting = setting;
+    this.parentModel.setAlertSetting(setting);
+    const driver = this.run?.driver;
+    if (driver) this.sendAlertSetting(driver);
   }
 
   acknowledgeAlarm(): void {
@@ -643,10 +686,6 @@ export class WebController implements AppController {
     // changes nothing. The run ends when its status says stopped (`listenerFor`).
     r.ackStopPending = true;
     r.driver?.input({ type: "acknowledge_peer_stopped" });
-  }
-
-  stopAlertSound(): void {
-    this.parentModel.stopAlertSound();
   }
 
   requestSilenceBaby(): void {
@@ -849,11 +888,9 @@ export class WebController implements AppController {
   private initParentRun(run: Run, driver: LinkDriver): void {
     this.talkControls.refreshPermission(run);
     driver.media((m) => m.setPlaybackGainPct(this.settingsState.alertGainPct));
-    const snoozeUntil = this.parentModel.snoozeUntilElapsedMs();
-    if (snoozeUntil !== null) {
-      const remaining = Math.max(0, snoozeUntil - this.deps.clock.elapsedMs());
-      driver.input({ type: "start_pause", duration_ms: remaining, undo_extended: false });
-    }
+    // Every run starts with the default; a switch of an earlier session does not carry over.
+    this.sessionSetting = null;
+    this.sendAlertSetting(driver);
   }
 
   private onMediaFailed(run: Run, error: DOMException | null): void {

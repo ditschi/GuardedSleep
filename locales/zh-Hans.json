@@ -349,16 +349,10 @@
       },
       "snooze": {
         "button": "暂停噪声提醒",
-        "title": "暂停噪声提醒",
-        "help": "连接和电量提醒仍会发出。",
         "minutes": "{minutes} 分钟",
         "end": "结束暂停",
         "tile": "暂停噪声提醒",
         "tilePaused": "已暂停",
-        "pauseMinutes": "暂停 {minutes} 分钟",
-        "resume": "恢复",
-        "bannerTitle": "噪声提醒已暂停至 {time}",
-        "bannerBody": "连接和电量提醒仍会发出",
         "snackbar": "噪声提醒已暂停 {minutes} 分钟",
         "undo": "撤销",
         "bannerUntil": "已暂停至 {time}，或安静 {minutes} 分钟后结束",
@@ -373,9 +367,7 @@
         "run": "开始测试",
         "running": "正在测试…",
         "question": "您听到并感觉到了吗？",
-        "localOnly": "只测试了此设备，宝宝设备未连接。",
-        "styleSound": "提醒方式：声音",
-        "styleDiscreet": "提醒方式：仅振动"
+        "localOnly": "只测试了此设备，宝宝设备未连接。"
       },
       "readiness": {
         "title": "提醒能送达您吗？",
@@ -463,7 +455,6 @@
         "title": "孩子发出声音",
         "ended": "声音已停止。",
         "testBadge": "测试",
-        "stopSound": "停止声音",
         "openApp": "打开 GuardedSleep"
       },
       "settings": {
@@ -712,10 +703,6 @@
         "batteryChargingA11y": "宝宝设备电量百分之{percent}，充电中",
         "batteryShort": "{percent}%"
       },
-      "alertStyle": {
-        "vibrateTitle": "仅振动",
-        "bodyNoSound": "噪声提醒不会发出声音。"
-      },
       "banner": {
         "fix": "修复",
         "more": "另有 {count} 条",
@@ -781,7 +768,6 @@
         "counterLabel": "自 {time} 起",
         "counterA11y": "{duration}，自 {time} 起",
         "sentenceSound": "房间声音正在此设备上播放。",
-        "stopSoundSub": "停止提醒声音，继续监护",
         "testHeadline": "已收到测试提醒",
         "testSilent": "宝宝设备保持安静。"
       },

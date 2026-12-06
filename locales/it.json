@@ -349,16 +349,10 @@
       },
       "snooze": {
         "button": "Metti in pausa gli avvisi sonori",
-        "title": "Metti in pausa gli avvisi sonori",
-        "help": "Gli avvisi di connessione e batteria arrivano comunque.",
         "minutes": "{minutes} min",
         "end": "Termina pausa",
         "tile": "Metti in pausa gli avvisi sonori",
         "tilePaused": "In pausa",
-        "pauseMinutes": "Pausa di {minutes} min",
-        "resume": "Riprendi",
-        "bannerTitle": "Avvisi sonori in pausa fino alle {time}",
-        "bannerBody": "Gli avvisi di connessione e batteria arrivano comunque",
         "snackbar": "Avvisi sonori in pausa per {minutes} min",
         "undo": "Annulla",
         "bannerUntil": "In pausa fino alle {time}, o dopo {minutes} min di silenzio",
@@ -373,9 +367,7 @@
         "run": "Avvia la prova",
         "running": "Prova in corso…",
         "question": "Hai sentito e percepito l'avviso?",
-        "localOnly": "Provato solo questo dispositivo: il dispositivo del bambino non è connesso.",
-        "styleSound": "Tipo di avviso: suono",
-        "styleDiscreet": "Stile avviso: solo vibrazione"
+        "localOnly": "Provato solo questo dispositivo: il dispositivo del bambino non è connesso."
       },
       "readiness": {
         "title": "Gli avvisi ti raggiungono?",
@@ -463,7 +455,6 @@
         "title": "Il bambino sta facendo rumore",
         "ended": "Il suono è terminato.",
         "testBadge": "PROVA",
-        "stopSound": "Ferma il suono",
         "openApp": "Apri GuardedSleep"
       },
       "settings": {
@@ -712,10 +703,6 @@
         "batteryChargingA11y": "Batteria del dispositivo del bambino {percent} per cento, in carica",
         "batteryShort": "{percent}%"
       },
-      "alertStyle": {
-        "vibrateTitle": "Solo vibrazione",
-        "bodyNoSound": "Gli avvisi sonori non emettono suono."
-      },
       "banner": {
         "fix": "Risolvi",
         "more": "+{count} altri",
@@ -781,7 +768,6 @@
         "counterLabel": "dalle {time}",
         "counterA11y": "{duration}, dalle {time}",
         "sentenceSound": "L'audio della stanza viene riprodotto su questo dispositivo.",
-        "stopSoundSub": "Ferma il suono dell'avviso, il monitoraggio continua",
         "testHeadline": "Avviso di prova ricevuto",
         "testSilent": "Il dispositivo del bambino è rimasto in silenzio."
       },

@@ -59,8 +59,8 @@ test("listen: audio reaches the parent only while Listen is on", async () => {
     // Nobody listens: packets flow (the link is alive) but they carry no sound.
     await expectPacketsFlow(parent);
     // Sensitivity can only be set once paired, so an alert may already have been raised before
-    // it took effect (seen in CI); stop it, and wait until the gate is closed for good.
-    const alertStop = parent.getByTestId("alert_stop_sound");
+    // it took effect (seen in CI); pause it, and wait until the gate is closed for good.
+    const alertStop = parent.getByTestId("parent_noise_alert").getByTestId("alert_pause_button");
     await expect
       .poll(
         async () => {

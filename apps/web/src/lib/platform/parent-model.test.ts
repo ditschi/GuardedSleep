@@ -54,9 +54,6 @@ class Effects implements ParentEffects {
   testAlertArrived(wallMs: number): void {
     this.log.push(`test:${wallMs}`);
   }
-  snoozeEnded(): void {
-    this.log.push("snoozeEnded");
-  }
   alertEnded(): void {
     this.log.push("alertEnded");
   }
@@ -301,7 +298,7 @@ describe("events", () => {
   });
 
   describe("noise_alert", () => {
-    it("starts an event: active, since, sink gets a new full alert, audio is not muted", () => {
+    it("starts an event: active, since, sink gets a new full alert, the alert itself does not unmute", () => {
       t.advance(1_000);
       t.event(noiseAlert());
       expect(t.state.noiseAlertActive).toBe(true);
@@ -309,7 +306,8 @@ describe("events", () => {
       expect(t.state.quietSinceWallMs).toBeNull();
       expect(t.state.noiseIsTest).toBe(false);
       expect(t.sink.noise).toEqual([["new", false, false]]);
-      expect(t.effects.log.at(-1)).toBe("mute:false");
+      // The audio plays only from the sound channel of the core, not from the loud report.
+      expect(t.effects.log.at(-1)).toBe("mute:true");
     });
 
     it("a probe is a test alert: it records the test time, not a sound event", () => {
@@ -335,15 +333,6 @@ describe("events", () => {
       expect(t.state.noiseIsTest).toBe(false);
       expect(t.state.lastSound).not.toBeNull();
       expect(t.sink.noise.at(-1)).toEqual(["new", false, false]);
-    });
-
-    it("snoozed noise stays visual: the playout is muted unless the parent listens", () => {
-      t.event(noiseAlert({ snoozed: true }));
-      expect(t.effects.log.at(-1)).toBe("mute:true");
-      expect(t.state.noiseAlertActive).toBe(true);
-      t.model.setListen("on", elapsedAt(t.time.now));
-      t.event(noiseAlert({ snoozed: true }));
-      expect(t.effects.log.at(-1)).toBe("mute:false");
     });
 
     it("the core's continued flag picks the alert kind", () => {
@@ -644,34 +633,6 @@ describe("events", () => {
     });
   });
 
-  describe("snooze", () => {
-    it("stores the end on both clocks and ends by itself", () => {
-      t.model.snooze(10);
-      expect(t.state.snoozedUntilWallMs).toBe(t.time.wallMs() + 600_000);
-      expect(t.model.snoozeUntilElapsedMs()).toBe(t.time.now + 600_000);
-      t.advance(601_000);
-      expect(t.state.snoozedUntilWallMs).toBeNull();
-      expect(t.effects.log).toContain("snoozeEnded");
-    });
-
-    it("cancel ends it at once", () => {
-      t.model.snooze(30);
-      t.model.cancelSnooze();
-      expect(t.state.snoozedUntilWallMs).toBeNull();
-      expect(t.model.snoozeUntilElapsedMs()).toBeNull();
-    });
-
-    it("noise that is still going when the snooze ends alerts immediately", () => {
-      t.model.snooze(10);
-      t.advance(598_000);
-      t.event(noiseAlert({ snoozed: true }));
-      t.model.onRemoteLevel(0.5, elapsedAt(t.time.now));
-      t.sink.noise.length = 0;
-      t.advance(3_000);
-      expect(t.sink.noise).toEqual([["new", false, false]]);
-    });
-  });
-
   it("link quality follows the packet loss of the last stats interval", () => {
     t.model.onInboundStats({ packetsReceived: 100, packetsLost: 0 }, elapsedAt(t.time.now));
     t.model.onInboundStats({ packetsReceived: 300, packetsLost: 2 }, elapsedAt(t.time.now));
@@ -686,12 +647,6 @@ describe("events", () => {
     t.model.onStatus(status("reconnecting", { level: 1 }), elapsedAt(t.time.now));
     t.connect();
     expect(t.state.link.quality).toBe("unknown");
-  });
-
-  it("stop sound mutes the playout and tells the sink", () => {
-    t.model.stopAlertSound();
-    expect(t.effects.log).toContain("mute:true");
-    expect(t.sink.log).toContain("stopNoiseSound");
   });
 
   it("monitoring since is set when the run starts and cleared at reset", () => {
@@ -749,14 +704,12 @@ describe("events", () => {
     expect(t.state.ownBatteryPct).toBe(40);
   });
 
-  it("reset forgets the run but keeps readiness and the snooze", () => {
+  it("reset forgets the run but keeps readiness", () => {
     t.model.setReadiness(["never_tested"]);
-    t.model.snooze(10);
     t.event(noiseAlert());
     t.model.reset();
     expect(t.state.noiseAlertActive).toBe(false);
     expect(t.state.link.phase).toBe("idle");
     expect(t.state.readiness).toEqual(["never_tested"]);
-    expect(t.state.snoozedUntilWallMs).not.toBeNull();
   });
 });

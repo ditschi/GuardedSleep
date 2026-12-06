@@ -349,16 +349,10 @@
       },
       "snooze": {
         "button": "Wstrzymaj alerty o hałasie",
-        "title": "Wstrzymaj alerty o hałasie",
-        "help": "Alerty o połączeniu i baterii nadal przychodzą.",
         "minutes": "{minutes} min",
         "end": "Zakończ pauzę",
         "tile": "Wstrzymaj alerty o hałasie",
         "tilePaused": "Wstrzymane",
-        "pauseMinutes": "Wstrzymaj na {minutes} min",
-        "resume": "Wznów",
-        "bannerTitle": "Alerty o hałasie wstrzymane do {time}",
-        "bannerBody": "Alerty o połączeniu i baterii nadal przychodzą",
         "snackbar": "Alerty o hałasie wstrzymane na {minutes} min",
         "undo": "Cofnij",
         "bannerUntil": "Wstrzymano do {time} lub po {minutes} min ciszy",
@@ -373,9 +367,7 @@
         "run": "Uruchom test",
         "running": "Trwa test…",
         "question": "Czy go słyszysz i czujesz?",
-        "localOnly": "Przetestowano tylko to urządzenie: urządzenie dziecka nie jest połączone.",
-        "styleSound": "Rodzaj alertu: dźwięk",
-        "styleDiscreet": "Styl alertu: tylko wibracje"
+        "localOnly": "Przetestowano tylko to urządzenie: urządzenie dziecka nie jest połączone."
       },
       "readiness": {
         "title": "Czy alerty do Ciebie dotrą?",
@@ -463,7 +455,6 @@
         "title": "Dziecko wydaje dźwięki",
         "ended": "Dźwięk ucichł.",
         "testBadge": "TEST",
-        "stopSound": "Wyłącz dźwięk",
         "openApp": "Otwórz GuardedSleep"
       },
       "settings": {
@@ -712,10 +703,6 @@
         "batteryChargingA11y": "Bateria urządzenia dziecka: {percent} procent, ładowanie",
         "batteryShort": "{percent}%"
       },
-      "alertStyle": {
-        "vibrateTitle": "Tylko wibracje",
-        "bodyNoSound": "Alerty o hałasie nie wydają dźwięku."
-      },
       "banner": {
         "fix": "Napraw",
         "more": "+{count} więcej",
@@ -781,7 +768,6 @@
         "counterLabel": "od {time}",
         "counterA11y": "{duration}, od {time}",
         "sentenceSound": "Dźwięk z pokoju jest odtwarzany na tym urządzeniu.",
-        "stopSoundSub": "Zatrzymuje dźwięk alertu, monitorowanie trwa",
         "testHeadline": "Otrzymano alert testowy",
         "testSilent": "Urządzenie dziecka milczało."
       },

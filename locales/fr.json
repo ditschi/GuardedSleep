@@ -349,16 +349,10 @@
       },
       "snooze": {
         "button": "Mettre en pause les alertes de bruit",
-        "title": "Mettre en pause les alertes de bruit",
-        "help": "Les alertes de connexion et de batterie arrivent toujours.",
         "minutes": "{minutes} min",
         "end": "Terminer la pause",
         "tile": "Mettre en pause les alertes de bruit",
         "tilePaused": "En pause",
-        "pauseMinutes": "Pause {minutes} min",
-        "resume": "Reprendre",
-        "bannerTitle": "Alertes de bruit en pause jusqu'à {time}",
-        "bannerBody": "Les alertes de connexion et de batterie arrivent toujours",
         "snackbar": "Alertes de bruit en pause pour {minutes} min",
         "undo": "Annuler",
         "bannerUntil": "En pause jusqu'à {time}, ou après {minutes} min de calme",
@@ -373,9 +367,7 @@
         "run": "Lancer le test",
         "running": "Test en cours…",
         "question": "L'avez-vous entendu et senti ?",
-        "localOnly": "Seul cet appareil a été testé — l'appareil bébé n'est pas connecté.",
-        "styleSound": "Type d'alerte : son",
-        "styleDiscreet": "Style d'alerte : vibration seule"
+        "localOnly": "Seul cet appareil a été testé — l'appareil bébé n'est pas connecté."
       },
       "readiness": {
         "title": "Les alertes peuvent-elles vous atteindre ?",
@@ -463,7 +455,6 @@
         "title": "L'enfant fait du bruit",
         "ended": "Le son s'est arrêté.",
         "testBadge": "TEST",
-        "stopSound": "Couper le son",
         "openApp": "Ouvrir GuardedSleep"
       },
       "settings": {
@@ -716,10 +707,6 @@
         "batteryChargingA11y": "Batterie de l'appareil bébé : {percent} pour cent, en charge",
         "batteryShort": "{percent} %"
       },
-      "alertStyle": {
-        "vibrateTitle": "Vibration seule",
-        "bodyNoSound": "Les alertes de bruit ne font aucun son."
-      },
       "banner": {
         "fix": "Corriger",
         "more": "+{count} de plus",
@@ -785,7 +772,6 @@
         "counterLabel": "depuis {time}",
         "counterA11y": "{duration}, depuis {time}",
         "sentenceSound": "Le son de la pièce est lu sur cet appareil.",
-        "stopSoundSub": "Arrête le son d'alerte, la surveillance continue",
         "testHeadline": "Alerte de test reçue",
         "testSilent": "L'appareil du bébé est resté silencieux."
       },

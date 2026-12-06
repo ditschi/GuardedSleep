@@ -41,9 +41,12 @@ test("alert settings default and session switch", async () => {
     await expect(parent.getByTestId("alert_risky_warning")).toHaveCount(0);
 
     // spec: parent-alerts/default-chosen-in-settings
+    // A safe preset is kept at once: only the risky choices ask for a confirmation.
     await option(parent, "vibrate_first").click();
-    await parent.getByTestId("alert_setting_default_confirm").click();
+    await expect(parent.getByTestId("alert_setting_default_confirm")).toHaveCount(0);
+    // A reload keeps the route; the start screen is where the Settings link is.
     await parent.reload();
+    await parent.goto("/");
     await openPicker(parent);
     await expect(option(parent, "vibrate_first")).toBeChecked();
     await parent.keyboard.press("Escape");
@@ -62,7 +65,9 @@ test("alert settings default and session switch", async () => {
     await switchSession(parent, "screen_only");
     await expect(parent.getByTestId("alert_risky_chip")).toBeVisible();
     await expectNoAxeViolations(parent);
+    // A reload keeps the route; the start screen is where the Settings link is.
     await parent.reload();
+    await parent.goto("/");
     await openPicker(parent);
     await expect(option(parent, "vibrate_first")).toBeChecked();
   });

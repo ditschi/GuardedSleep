@@ -292,6 +292,9 @@ export function tonePlanForLink(snapshot: LinkSnapshot): TonePlan {
   return { toneEveryMs: null, continuousAlarm: true };
 }
 
+/** Vibrate, pause, vibrate: short enough not to be mistaken for a call. */
+const VIBRATION_PATTERN_MS = [400, 200, 400];
+
 export interface AlertPlayerDeps {
   gate: SoundGate;
   timers: Timers;
@@ -374,8 +377,14 @@ export class AlertPlayer implements AlertSink, AlarmToneControl {
 
   noiseEnded(): void {}
 
-  /** GREEN (rework-noise-alerting 6.2): one haptic pattern through `deps.vibrate`. */
-  vibrate(): void {}
+  /** The core's vibration channel is due: one haptic pattern, nothing where the browser has none. */
+  vibrate(): void {
+    try {
+      this.deps.vibrate?.(VIBRATION_PATTERN_MS);
+    } catch {
+      // A browser may refuse haptics (no user activation yet); the other channels still run.
+    }
+  }
 
   stopNoiseSound(): void {}
 

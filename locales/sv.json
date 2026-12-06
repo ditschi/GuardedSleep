@@ -349,16 +349,10 @@
       },
       "snooze": {
         "button": "Pausa ljudlarm",
-        "title": "Pausa ljudlarm",
-        "help": "Anslutnings- och batterilarm kommer fortfarande.",
         "minutes": "{minutes} min",
         "end": "Avsluta pausen",
         "tile": "Pausa ljudlarm",
         "tilePaused": "Pausad",
-        "pauseMinutes": "Pausa {minutes} min",
-        "resume": "Återuppta",
-        "bannerTitle": "Ljudlarm pausade till {time}",
-        "bannerBody": "Anslutnings- och batterilarm kommer fortfarande",
         "snackbar": "Ljudlarm pausade i {minutes} min",
         "undo": "Ångra",
         "bannerUntil": "Pausad till {time}, eller efter {minutes} min tystnad",
@@ -373,9 +367,7 @@
         "run": "Kör test",
         "running": "Kör testet…",
         "question": "Hörde och kände du det?",
-        "localOnly": "Bara den här enheten testades: babyenheten är inte ansluten.",
-        "styleSound": "Larmtyp: ljud",
-        "styleDiscreet": "Larmstil: bara vibration"
+        "localOnly": "Bara den här enheten testades: babyenheten är inte ansluten."
       },
       "readiness": {
         "title": "Når larmen fram till dig?",
@@ -463,7 +455,6 @@
         "title": "Barnet låter",
         "ended": "Ljudet har tystnat.",
         "testBadge": "TEST",
-        "stopSound": "Stoppa ljudet",
         "openApp": "Öppna GuardedSleep"
       },
       "settings": {
@@ -712,10 +703,6 @@
         "batteryChargingA11y": "Batteri i babyenheten {percent} procent, laddar",
         "batteryShort": "{percent} %"
       },
-      "alertStyle": {
-        "vibrateTitle": "Bara vibration",
-        "bodyNoSound": "Ljudlarm låter inte."
-      },
       "banner": {
         "fix": "Åtgärda",
         "more": "+{count} till",
@@ -781,7 +768,6 @@
         "counterLabel": "sedan {time}",
         "counterA11y": "{duration}, sedan {time}",
         "sentenceSound": "Rummets ljud spelas upp på den här enheten.",
-        "stopSoundSub": "Stoppar larmljudet, övervakningen fortsätter",
         "testHeadline": "Testlarm mottaget",
         "testSilent": "Barnenheten förblev tyst."
       },
