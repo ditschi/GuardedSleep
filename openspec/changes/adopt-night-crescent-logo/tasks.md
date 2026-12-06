@@ -52,7 +52,7 @@ Branch `feat/night-crescent-logo`. Each implementation task is a brief for the `
 
 ## 5. Owner
 
-- [ ] 5.1 Owner: install the debug build on a phone (`just install-android --build`). Check the launcher on a dark and a light wallpaper, the themed icon with the dev badge, and the baby/parent notification icons in the status bar.
+- [x] 5.1 Owner (checked on the phone, 2026-12-07): install the debug build on a phone (`just install-android --build`). Check the launcher on a dark and a light wallpaper, the themed icon with the dev badge, and the baby/parent notification icons in the status bar.
 
 ## Workflow follow-up
 
