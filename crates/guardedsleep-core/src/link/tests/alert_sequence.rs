@@ -387,6 +387,40 @@ fn sound_and_vibration_start_together_with_the_alert_and_the_audio_follows_the_t
 }
 
 #[test]
+// spec: parent-alerts/back-to-normal-during-an-event
+fn switching_to_sound_and_vibration_mid_event_plays_the_tone_at_once_and_the_audio_2_s_later() {
+    let vibrate_only = AlertPreset::VibrateOnly.setting();
+    let mut r = Run::new(vibrate_only.vibration, vibrate_only.sound);
+    r.advance_to(39_000);
+    assert!(
+        r.tones().is_empty() && r.steps().is_empty(),
+        "{:?}",
+        r.alert_events()
+    );
+    let normal = AlertPreset::SoundAndVibration.setting();
+    r.input_at(
+        at(40_000),
+        LinkInput::SetAlertSetting {
+            vibration: normal.vibration,
+            sound: normal.sound,
+        },
+    );
+    r.advance_to(43_000);
+    assert_eq!(
+        r.tones().first(),
+        Some(&(40_000, 0)),
+        "{:?}",
+        r.alert_events()
+    );
+    assert_eq!(
+        r.steps().first(),
+        Some(&(40_000 + ALERT_TONE_MS, 0)),
+        "{:?}",
+        r.alert_events()
+    );
+}
+
+#[test]
 // spec: parent-alerts/delayed-channel-skipped-after-the-noise-stopped-failure
 fn a_delayed_sound_is_skipped_when_the_noise_stopped_before_it_was_due() {
     let mut r = Run::new(NOW, AFTER_60);
