@@ -13,6 +13,7 @@ pub mod invite;
 pub mod link;
 pub mod mailbox;
 pub mod noise;
+pub mod output;
 pub mod pairing;
 pub mod protocol;
 pub mod session;

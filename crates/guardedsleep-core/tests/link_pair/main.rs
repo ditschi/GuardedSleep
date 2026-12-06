@@ -7,6 +7,7 @@ mod dtls;
 mod handshake;
 mod happy_path;
 mod liveness;
+mod local_outputs;
 mod loss;
 mod misc;
 mod missed_events;
