@@ -93,6 +93,7 @@ function setup(threshold = 0.12) {
     effects,
     threshold: () => threshold,
     peerSilence: (status) => realCore.peerSilence(status),
+    silenceRequestWindowMs: () => realCore.silenceRequestWindowMs(),
     onChange: (s) => (state = s),
   });
   /** Moves the clock and delivers the elapsed ticks the controller would deliver. */
@@ -489,10 +490,21 @@ describe("events", () => {
       expect(t.state.silenceRequest).toBe("idle");
     });
 
-    it("fails a silence request that is not answered within 10 s", () => {
+    // spec: audio-monitoring/no-do-not-disturb-access-on-the-baby
+    it("fails a silence request at the core's window and not a millisecond before", () => {
       t.model.requestSilence(elapsedAt(t.time.now));
-      t.advance(10_500);
+      t.advance(10_750);
+      expect(t.state.silenceRequest).toBe("pending");
+      t.advance(250);
       expect(t.state.silenceRequest).toBe("failed");
+    });
+
+    // spec: audio-monitoring/failed-request-answer-and-a-wait-for-the-window
+    it("leaves a pending request pending when the answer says quiet mode is off", () => {
+      t.model.requestSilence(elapsedAt(t.time.now));
+      t.event({ type: "peer_status", status: { ...base, quiet_active: false } });
+      t.advance(10_500);
+      expect(t.state.silenceRequest).toBe("pending");
     });
   });
 

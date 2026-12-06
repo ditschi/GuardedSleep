@@ -25,6 +25,7 @@ export interface RawCoreModule {
   messageKeys(): string;
   deriveRoomId(psk: Uint8Array): string;
   minNoiseThreshold(): number;
+  silenceRequestWindowMs(): number;
   parseInvite(text: string, nowEpochS: number, allowDevLoopback: boolean): string;
   buildInvite(
     psk: Uint8Array,
@@ -54,6 +55,8 @@ export interface CoreApi {
   deriveRoomId(psk: Uint8Array): string;
   /** The lowest noise-gate threshold any message or setting may carry (linear RMS, -56 dBFS). */
   minNoiseThreshold(): number;
+  /** How long a parent waits for a silence request to be answered before it shows a failure. */
+  silenceRequestWindowMs(): number;
   /** Parses a scanned or pasted v4 invite. `nowEpochS` is the wall clock in epoch seconds. */
   parseInvite(text: string, nowEpochS: number): ParseInviteResult;
   /**
@@ -114,6 +117,7 @@ export function createCoreApi(mod: RawCoreModule, options: CoreOptions = {}): Co
     messageKeys: () => JSON.parse(mod.messageKeys()) as string[],
     deriveRoomId: (psk) => mod.deriveRoomId(psk),
     minNoiseThreshold: () => mod.minNoiseThreshold(),
+    silenceRequestWindowMs: () => mod.silenceRequestWindowMs(),
     parseInvite(text, nowEpochS) {
       const out: unknown = JSON.parse(mod.parseInvite(text, nowEpochS, allowDevLoopback));
       return toParseInviteResult(out);
