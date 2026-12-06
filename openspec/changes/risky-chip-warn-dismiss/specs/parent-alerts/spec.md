@@ -2,7 +2,7 @@
 
 ### Requirement: Alert state line and risky chip
 
-The monitor SHALL always show the effect of the active setting in words, for example "Alerts: screen, vibration, sound". For a risky setting it SHALL also show a chip in the warning colours with one tap "Switch to {default, or Sound and vibration}" and a dismiss button. Dismissing SHALL hide the chip for the running monitoring session only, without changing the setting; the dismiss SHALL be held in memory only and the chip SHALL show again at the next monitoring start. The chip SHALL never be folded into "+N more".
+The monitor SHALL always show the effect of the active setting in words, for example "Alerts: screen, vibration, sound". For a risky setting it SHALL also show a chip in the warning colours with one tap "Switch to {default, or Sound and vibration}" and a dismiss button. Dismissing SHALL hide the chip until the monitoring session ends or the active setting changes, without changing the setting; a switch back to a risky setting SHALL show it again. The dismiss SHALL be held in memory only and the chip SHALL show again at the next monitoring start. The chip SHALL never be folded into "+N more".
 
 #### Scenario: State line names the effect
 
@@ -33,6 +33,11 @@ The monitor SHALL always show the effect of the active setting in words, for exa
 
 - **WHEN** the parent dismissed the chip, stops monitoring and starts again with "Vibrate only"
 - **THEN** the chip shows again
+
+#### Scenario: Chip returns after a switch back to a risky setting
+
+- **WHEN** the parent dismissed the chip, switches to "Sound and vibration" and back to "Vibrate only" in the same session
+- **THEN** the chip shows again in the warning colours
 
 #### Scenario: Dismiss is never stored (failure)
 

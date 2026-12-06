@@ -4,7 +4,7 @@
 
 Options:
 
-- A: a flag in the parent session state in `platform`, exposed through `ParentMonitorState` (`riskyChipDismissed`), reset when the monitoring session starts. Pros: testable at the DSL seam, one place, the web store mirrors the shape. Cons: one more contract field.
+- A: a flag in the parent session state in `platform`, exposed through `ParentMonitorState` (`riskyChipDismissed`), reset when the monitoring session starts and whenever the active alert setting changes (owner, 2026-12-06). Pros: testable at the DSL seam, one place, the web store mirrors the shape. Cons: one more contract field.
 - B: `remember` state in the Compose screen. Pros: tiny. Cons: lost on rotation or navigation, not testable at the DSL seam, the web would differ.
 
 Recommendation: A. Memory only, never DataStore or saved state (the setting is safety relevant, a stored dismiss could outlive the session).
@@ -18,3 +18,4 @@ Recommendation: A. Memory only, never DataStore or saved state (the setting is s
 - Neutral chip (the `rework-noise-alerting` spec): calm, but the owner wants the risk to stand out (2026-12-06).
 - Warning chip without dismiss: an orange card all night for a parent who chose vibration on purpose.
 - Dismiss stored until the setting changes: outlives the session; the owner wants it back at every start.
+- Dismiss held for the whole session, also across setting switches (planner proposal): the owner wants the chip back at every switch back to a risky setting (2026-12-06).

@@ -12,14 +12,14 @@
 
 Compose test on the chip colours (`SafetyColors.warn`), Vitest on `data-level="warn"`; the chip's presence at the DSL seam.
 
-## Rule: Dismissing hides the chip for the running session only.
+## Rule: Dismissing hides the chip until the session ends or the active setting changes.
 
 ### Examples
 
 - confirmed: "Vibrate only" active, the parent taps dismiss → the chip is gone and the setting stays "Vibrate only".
 - confirmed: after a dismiss the parent stops monitoring and starts again with "Vibrate only" → the chip shows again.
 - confirmed (failure): after a dismiss the app process is restarted by the system while monitoring continues → nothing about the dismiss is stored; the chip may show again, never an alert less.
-- proposed: after a dismiss the parent switches to "Sound and vibration" and back to "Vibrate only" in the same session → the chip stays hidden (planner, 2026-12-06; alternative: show again after any switch to a risky setting).
+- confirmed: after a dismiss the parent switches to "Sound and vibration" and back to "Vibrate only" in the same session → the chip shows again (owner, 2026-12-06: show it again at every switch back to a risky setting).
 
 ### Questions
 
