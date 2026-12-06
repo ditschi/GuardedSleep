@@ -39,7 +39,10 @@ class FakeCipher : PairingCipher {
     }
 }
 
-/** As [FakeCipher], but its writes fail on demand and every failed try is recorded. */
+/**
+ * As [FakeCipher], but its writes fail on demand. Only a failed write that carries the connected
+ * flag (`"cs":true`) is recorded: other writes (mailbox set, names) are not tries of that write.
+ */
 class FlakyCipher(private val nowMs: () -> Long) : PairingCipher {
     private val inner = FakeCipher()
     @Volatile var failing = false
@@ -47,7 +50,7 @@ class FlakyCipher(private val nowMs: () -> Long) : PairingCipher {
 
     override fun encrypt(plain: ByteArray): ByteArray {
         if (failing) {
-            failedAtMs += nowMs()
+            if (String(plain, Charsets.UTF_8).contains("\"cs\":true")) failedAtMs += nowMs()
             error("sealed write failed")
         }
         return inner.encrypt(plain)

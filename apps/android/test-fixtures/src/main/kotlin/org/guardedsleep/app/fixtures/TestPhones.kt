@@ -158,6 +158,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
                     deviceChecker = DeviceChecker(deviceEnv, InlineExecutorService()),
                     deviceCheckIo = scheduler.executor(),
                     turnIo = scheduler.executor(),
+                    persistIo = scheduler.executor(),
                 )
             return c
         }

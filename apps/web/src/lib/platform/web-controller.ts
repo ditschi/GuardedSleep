@@ -189,6 +189,12 @@ export class WebController implements AppController {
   /** The TURN entry with its password: here only, never in a store, a log or browser storage. */
   private turn: TurnEntry | null = null;
   private run: Run | null = null;
+
+  /**
+   * The link verified once since the user started monitoring. Memory only (a reload is a new page
+   * and starts quietly); never written to any browser storage.
+   */
+  private connectedSinceStart = false;
   private runCounter = 0;
   private lastBattery: DeviceBattery | null = null;
 
@@ -537,6 +543,7 @@ export class WebController implements AppController {
     }
     const stored = this.keeper.stored;
     if (!stored) return;
+    this.connectedSinceStart = false;
     this.setApp({ monitoring: true });
     const pending = newPendingPairing({
       pskB64Url: stored.pskB64Url,
@@ -550,6 +557,7 @@ export class WebController implements AppController {
   }
 
   stopMonitoring(): void {
+    this.connectedSinceStart = false;
     this.setApp({ monitoring: false });
     this.stopRun(true);
   }
@@ -778,7 +786,13 @@ export class WebController implements AppController {
     // A browser cannot silence its device; the parent then sees "unknown", never a promise.
     const deviceStatus = role === "baby" ? (this.deps.deviceStatus ?? (() => ({}))) : undefined;
     return new LinkDriver({
-      config: buildLinkConfig(this.configSource(), { role, pending, pairedBefore, settings }),
+      config: buildLinkConfig(this.configSource(), {
+        role,
+        pending,
+        pairedBefore,
+        connectedSinceStart: this.connectedSinceStart,
+        settings,
+      }),
       core: this.deps.core,
       signaling: this.deps.signaling,
       media,
@@ -789,6 +803,9 @@ export class WebController implements AppController {
       mailboxAllowed: this.mailboxAllowed,
       deviceStatus,
       applyQuiet: deviceStatus,
+      onConnectedOnce: () => {
+        this.connectedSinceStart = true;
+      },
     });
   }
 

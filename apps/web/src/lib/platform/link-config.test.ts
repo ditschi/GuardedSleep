@@ -33,6 +33,7 @@ function config(urls: string[], onlyLocal: boolean) {
     role: "baby",
     pending,
     pairedBefore: false,
+    connectedSinceStart: false,
     settings: { ...defaultSettings(), onlyLocal },
   });
 }

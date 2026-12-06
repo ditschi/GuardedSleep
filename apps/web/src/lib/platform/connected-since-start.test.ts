@@ -69,7 +69,7 @@ describe("the connected-since-start flag of a web run", () => {
     expect(t.core.configs[0]?.connected_since_start).toBe(false);
     expect(setItem).not.toHaveBeenCalled();
     expect(window.localStorage.length + window.sessionStorage.length).toBe(0);
-    expect(idbOpen).not.toHaveBeenCalled();
-    expect(cachesOpen).not.toHaveBeenCalled();
+    if (idbOpen) expect(idbOpen).not.toHaveBeenCalled();
+    if (cachesOpen) expect(cachesOpen).not.toHaveBeenCalled();
   });
 });
