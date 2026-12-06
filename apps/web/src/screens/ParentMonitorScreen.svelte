@@ -483,7 +483,7 @@
             : $t("native.ui.pause.button")}
           onclick={() => controller.startPause(PAUSE_TAP_MINUTES, false)}
         >
-          <Glyph name="snooze" />
+          <Glyph name="pauseZ" />
           <span class="gs-tile__text">
             <span class="gs-tile__label">
               {$t(pauseActive ? "native.ui.pause.tilePaused" : "native.ui.pause.tile")}
