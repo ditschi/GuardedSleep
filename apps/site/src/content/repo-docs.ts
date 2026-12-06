@@ -22,6 +22,14 @@ export interface RepoDoc {
   body: string;
 }
 
+/** A wide table scrolls inside its own box instead of widening the page; the box is reachable by keyboard. */
+export function wrapTables(html: string): string {
+  return html.replace(
+    /<table[\s\S]*?<\/table>/g,
+    (table) => `<div class="table-scroll" tabindex="0">${table}</div>`,
+  );
+}
+
 /** The first `# heading` becomes the page title and leaves the body, as in the mockup. */
 function splitTitle(markdown: string, path: string): { title: string; body: string } {
   const lines = markdown.split("\n");
@@ -63,7 +71,7 @@ export function repoDocsLoader(root: string, base: string): Loader {
           data,
           body: doc.body,
           digest: generateDigest(doc.body),
-          rendered: { ...rendered, html: markExternal(rendered.html) },
+          rendered: { ...rendered, html: wrapTables(markExternal(rendered.html)) },
         });
       }
     },

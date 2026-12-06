@@ -28,7 +28,7 @@ const pathname = Astro.url.pathname;
       <a href={href(lang, "/docs/")}>{t.navDocs}</a>
       <a href={href(lang, "/faq/")}>{t.navFaq}</a>
     </nav></details>
-    <details class="lang" data-testid="language-switcher"><summary aria-label={t.navLanguage}>{lang.toUpperCase()}</summary>
+    <details class="lang" data-testid="language-switcher"><summary aria-label={`${lang.toUpperCase()} ${t.navLanguage}`}>{lang.toUpperCase()}</summary>
       <ul>{LANGS.map((l) => <li><a href={pathIn(l, pathname)} lang={l} hreflang={l} aria-current={l === lang ? "true" : undefined}>{LANG_NAMES[l]}</a></li>)}</ul>
     </details>
     <a class="gh" data-testid="github-link" href={GITHUB_URL} aria-label={t.navGithub}><GithubIcon /></a>

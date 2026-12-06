@@ -99,3 +99,21 @@ site-search {
 footer .legal + .legal {
   margin-top: -12px;
 }
+
+/* Wide tables of the rendered documents scroll inside their box (wrapTables in content/repo-docs.ts). */
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  margin-block: 1rem;
+  /* Chromium still counts the wide table in the page's scroll width without this. */
+  contain: paint;
+}
+.table-scroll table {
+  margin-block: 0;
+}
+
+/* Starlight shows "Ctrl K" inside the search button after load, so the visible text no longer
+   contains the accessible name ("Search"); the shortcut keeps working (aria-keyshortcuts). */
+site-search button[data-open-modal] kbd {
+  display: none !important;
+}
