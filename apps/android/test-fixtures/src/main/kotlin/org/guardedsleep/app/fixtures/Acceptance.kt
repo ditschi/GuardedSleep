@@ -140,7 +140,9 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
             "$role raised ${driver.fullNoiseAlerts(role)} full noise alerts, expected $count"
         }
 
-    /** The alert sequence started once: one display alert, one vibration start, the warning tone. */
+    /**
+     * The alert sequence started once: one display alert, one vibration start, the warning tone.
+     */
     fun hasStartedItsAlertOnce() {
         val a = driver.alertStarts(role)
         check(a.screens == 1 && a.vibrations == 1 && a.tones >= 1) {

@@ -47,7 +47,11 @@ class SilenceSheetTests : ShotBase() {
     @After fun tearDown() = phones.close()
 
     /** The baby reports [shape]; the parent has it after the baby's next status. */
-    private fun babyReports(device: BabyDevice = BabyDevice(), quiet: Boolean = false, access: Boolean = true) {
+    private fun babyReports(
+        device: BabyDevice = BabyDevice(),
+        quiet: Boolean = false,
+        access: Boolean = true,
+    ) {
         phones.setBabyDevice(device)
         phones.setBabyDoNotDisturbAccess(access)
         phones.setBabyQuiet(quiet)

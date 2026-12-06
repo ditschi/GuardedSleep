@@ -3,8 +3,8 @@ package org.guardedsleep.app.silence
 import org.guardedsleep.app.ui.model.PeerStatusUi
 import org.guardedsleep.app.ui.model.SilenceStatus
 import uniffi.guardedsleep_core.DeviceStatus
-import uniffi.guardedsleep_core.peerSilence
 import uniffi.guardedsleep_core.SilenceStatus as BindingSilence
+import uniffi.guardedsleep_core.peerSilence
 
 /**
  * Raw baby `device_status` → what the parent sees (ADR-018 §3). The mapping itself lives once in

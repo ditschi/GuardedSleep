@@ -230,7 +230,9 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     val parentFullNoiseAlerts: Int
         get() = parentPhone.sink.fullNoiseAlerts
 
-    /** The baby phone has (or lacks) Do Not Disturb access; without it quiet mode never turns on. */
+    /**
+     * The baby phone has (or lacks) Do Not Disturb access; without it quiet mode never turns on.
+     */
     fun setBabyDoNotDisturbAccess(granted: Boolean) {
         babyPhone.silence.access = granted
     }
