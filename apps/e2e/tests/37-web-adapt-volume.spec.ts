@@ -19,14 +19,16 @@ interface MicProbe {
   refuseNext: boolean;
 }
 
-/** Runs inside every page before the app. */
+/** Runs inside the parent's pages before the app. */
 const micProbe = (): void => {
   const probe: MicProbe = { state: "prompt", prompts: 0, calls: [], refuseNext: false };
   (window as unknown as { __mic: MicProbe }).__mic = probe;
-  Object.defineProperty(navigator, "permissions", {
-    configurable: true,
-    value: { query: async () => ({ state: probe.state, addEventListener() {} }) },
-  });
+  // Only the microphone is replaced: pairing reads the clipboard through the real permission state.
+  const nativeQuery = navigator.permissions.query.bind(navigator.permissions);
+  navigator.permissions.query = async (descriptor) =>
+    descriptor.name === ("microphone" as PermissionName)
+      ? ({ state: probe.state, addEventListener() {} } as unknown as PermissionStatus)
+      : nativeQuery(descriptor);
   const native = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
   navigator.mediaDevices.getUserMedia = async (constraints) => {
     probe.calls.push(constraints ?? {});
@@ -58,13 +60,23 @@ async function openSettings(page: Page): Promise<void> {
   await expect(page.getByTestId("settings_title")).toBeFocused();
 }
 
-test("the prompt comes at the switch, never at an alert, and the grant is disclosed", async () => {
-  await withDual({ baby: PULSES, stubs: [micProbe] }, async (dual) => {
-    const parent = dual.parentPage;
+/** Paired devices with the probe, the parent's Settings open and the browser in `state`. */
+async function withParentSettings(
+  state: { refuseNext: boolean },
+  body: (parent: Page) => Promise<void>,
+): Promise<void> {
+  await withDual({ baby: PULSES }, async (dual) => {
+    // Parent only: the baby's own permission gate must keep seeing the real browser.
+    await dual.parent.addInitScript(micProbe);
     await pairWeb(dual);
-    await openSettings(parent);
-    await setState(parent, "prompt");
+    await openSettings(dual.parentPage);
+    await setState(dual.parentPage, "prompt", state.refuseNext);
+    await body(dual.parentPage);
+  });
+}
 
+test("the prompt comes at the switch, never at an alert, and the grant is disclosed", async () => {
+  await withParentSettings({ refuseNext: false }, async (parent) => {
     // spec: web-client/grant-is-disclosed
     await expect(parent.getByTestId("adapt_volume_disclosure")).toBeVisible();
     await expect(parent.getByTestId("adapt_volume_revoke_help")).toBeVisible();
@@ -103,23 +115,17 @@ test("the prompt comes at the switch, never at an alert, and the grant is disclo
 });
 
 test("a refusal is final: the switch stays off and shows how to allow it", async () => {
-  await withDual({ baby: PULSES, stubs: [micProbe] }, async (dual) => {
-    const parent = dual.parentPage;
-    await pairWeb(dual);
-    await openSettings(parent);
-    await setState(parent, "prompt", true);
-
+  await withParentSettings({ refuseNext: true }, async (parent) => {
     // spec: web-client/web-permission-refused-failure
-    await parent.getByTestId("adapt_volume_switch").check();
+    await parent.getByTestId("adapt_volume_switch").click();
     await expect(parent.getByTestId("adapt_volume_switch")).not.toBeChecked();
     await expect(parent.getByTestId("adapt_volume_denied_help")).toBeVisible();
     expect((await probeOf(parent)).prompts).toBe(1);
 
     // spec: web-client/refusal-is-final
-    await parent.getByTestId("settings_back").click();
-    await openSettings(parent);
+    // The alert takes over the screen once Settings is left, so finality is checked in place.
     await expect(parent.getByTestId("adapt_volume_denied_help")).toBeVisible();
-    await parent.getByTestId("adapt_volume_switch").check({ force: true });
+    await parent.getByTestId("adapt_volume_switch").click({ force: true });
     await expect(parent.getByTestId("adapt_volume_switch")).not.toBeChecked();
     expect((await probeOf(parent)).prompts).toBe(1);
 
