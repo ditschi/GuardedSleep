@@ -14,8 +14,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The risky chip can be dismissed for the running session (`risky-chip-warn-dismiss`, `parent-alerts`
- * "Alert state line and risky chip"), at the DSL seam over [org.guardedsleep.app.fixtures.TestPhones].
+ * The risky chip can be dismissed for the running session (`risky-chip-warn-dismiss`,
+ * `parent-alerts` "Alert state line and risky chip"), at the DSL seam over
+ * [org.guardedsleep.app.fixtures.TestPhones].
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
