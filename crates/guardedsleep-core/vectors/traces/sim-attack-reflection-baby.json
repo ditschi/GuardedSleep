@@ -651,7 +651,7 @@
     { "n": 267, "now": 79500, "input": { "type": "tick" } },
     {
       "n": 268,
-      "now": 79519,
+      "now": 79549,
       "input": {
         "type": "attempt_data_message",
         "attempt": 5,
@@ -684,7 +684,7 @@
     { "n": 292, "now": 89750, "input": { "type": "tick" } },
     {
       "n": 293,
-      "now": 89802,
+      "now": 89763,
       "input": {
         "type": "attempt_data_message",
         "attempt": 5,
@@ -717,7 +717,7 @@
     { "n": 317, "now": 100000, "input": { "type": "tick" } },
     {
       "n": 318,
-      "now": 100028,
+      "now": 100035,
       "input": {
         "type": "attempt_data_message",
         "attempt": 5,
@@ -750,7 +750,7 @@
     { "n": 342, "now": 110250, "input": { "type": "tick" } },
     {
       "n": 343,
-      "now": 110287,
+      "now": 110268,
       "input": {
         "type": "attempt_data_message",
         "attempt": 5,
@@ -784,7 +784,7 @@
     { "n": 368, "now": 120500, "input": { "type": "wall_clock", "unix_s": 1000120 } },
     {
       "n": 369,
-      "now": 120521,
+      "now": 120549,
       "input": {
         "type": "attempt_data_message",
         "attempt": 5,
@@ -817,7 +817,7 @@
     { "n": 393, "now": 130750, "input": { "type": "tick" } },
     {
       "n": 394,
-      "now": 130779,
+      "now": 130786,
       "input": {
         "type": "attempt_data_message",
         "attempt": 5,
@@ -850,7 +850,7 @@
     { "n": 418, "now": 141000, "input": { "type": "tick" } },
     {
       "n": 419,
-      "now": 141014,
+      "now": 141044,
       "input": {
         "type": "attempt_data_message",
         "attempt": 5,
@@ -1399,7 +1399,7 @@
       {
         "type": "send_data",
         "attempt": 5,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":true,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
       },
       {
         "type": "send_data",
@@ -1410,6 +1410,11 @@
         "type": "send_data",
         "attempt": 5,
         "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":69328,\"seq\":1}"
+      },
+      {
+        "type": "send_data",
+        "attempt": 5,
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":true,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
       },
       {
         "type": "emit",

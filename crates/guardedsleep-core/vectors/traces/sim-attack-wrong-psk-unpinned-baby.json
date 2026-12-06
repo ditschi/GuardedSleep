@@ -1017,7 +1017,7 @@
     { "n": 465, "now": 144750, "input": { "type": "tick" } },
     {
       "n": 466,
-      "now": 144769,
+      "now": 144786,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1050,7 +1050,7 @@
     { "n": 490, "now": 155000, "input": { "type": "tick" } },
     {
       "n": 491,
-      "now": 155010,
+      "now": 155041,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1083,7 +1083,7 @@
     { "n": 515, "now": 165250, "input": { "type": "tick" } },
     {
       "n": 516,
-      "now": 165264,
+      "now": 165304,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1116,7 +1116,7 @@
     { "n": 540, "now": 175500, "input": { "type": "tick" } },
     {
       "n": 541,
-      "now": 175542,
+      "now": 175518,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1150,7 +1150,7 @@
     { "n": 566, "now": 185750, "input": { "type": "tick" } },
     {
       "n": 567,
-      "now": 185810,
+      "now": 185799,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1183,7 +1183,7 @@
     { "n": 591, "now": 196000, "input": { "type": "tick" } },
     {
       "n": 592,
-      "now": 196035,
+      "now": 196023,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1216,7 +1216,7 @@
     { "n": 616, "now": 206250, "input": { "type": "tick" } },
     {
       "n": 617,
-      "now": 206293,
+      "now": 206310,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1249,7 +1249,7 @@
     { "n": 641, "now": 216500, "input": { "type": "tick" } },
     {
       "n": 642,
-      "now": 216516,
+      "now": 216533,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -2125,7 +2125,7 @@
       {
         "type": "send_data",
         "attempt": 9,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":true,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
+        "text": "{\"type\":\"device_status\",\"v\":3,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
       },
       {
         "type": "send_data",
@@ -2136,6 +2136,11 @@
         "type": "send_data",
         "attempt": 9,
         "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":134474,\"seq\":1}"
+      },
+      {
+        "type": "send_data",
+        "attempt": 9,
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":true,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
       },
       {
         "type": "emit",

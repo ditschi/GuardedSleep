@@ -3,7 +3,7 @@
 //! states `mic_silent`. Times come from the fake clock of the world, in 100 ms steps.
 
 use crate::common::*;
-use guardedsleep_core::link::LinkInput;
+use guardedsleep_core::link::{LinkInput, LinkState};
 use serde_json::{Value, json};
 
 /// The 3 s after which a level counts as stale (boundary: exactly 3000 ms is stale).
@@ -163,5 +163,30 @@ fn buffers_return() {
         last["rms"],
         json!(0.02),
         "the next heartbeat carries the level"
+    );
+}
+
+#[test]
+fn an_outage_is_not_a_silent_microphone() {
+    // spec: audio-monitoring/outage-is-not-a-silent-microphone
+    let mut w = World::connected();
+    feed(&mut w, 5_000, 0.02);
+    w.set_net(BABY, false);
+    w.advance_by(60_000, 100);
+    w.set_net(BABY, true);
+    // No buffers arrive while there is no trusted connection (Android capture may pause).
+    let mut limit = 1_200;
+    while w.state(BABY) != LinkState::Connected && limit > 0 {
+        w.advance_by(100, 100);
+        limit -= 1;
+    }
+    assert_eq!(w.state(BABY), LinkState::Connected, "the pair reconnected");
+    w.advance_by(900, 100);
+    feed(&mut w, 100, 0.02);
+    feed(&mut w, 5_000, 0.02);
+    assert!(
+        mic_silent_statuses(&w).iter().all(|(_, v)| !v),
+        "no mic_silent true around the reconnect: {:?}",
+        mic_silent_statuses(&w)
     );
 }

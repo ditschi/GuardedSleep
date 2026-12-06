@@ -101,12 +101,23 @@ impl Link {
         // The microphone path opens only for a trusted attempt: verified at the DTLS level and,
         // where a parent is pinned, after the parent proved the secret. A noisy room with no such
         // attempt (an outage, an attempt that has not proven itself) leaves it closed.
+        self.note_trust(self.live_verified());
         let enabled = (self.audio.parent_listen || self.audio.noise_streaming || probing)
             && self.live_verified();
         if enabled != self.audio.mic_enabled {
             self.audio.mic_enabled = enabled;
             out.push(LinkAction::SetMicEnabled { enabled });
         }
+    }
+
+    /// Remembers when a trusted connection starts again after one was lost.
+    fn note_trust(&mut self, trusted: bool) {
+        let resumed = trusted && !self.audio.trusted;
+        if resumed && self.audio.ever_trusted {
+            self.audio.trusted_since = self.now;
+        }
+        self.audio.ever_trusted |= trusted;
+        self.audio.trusted = trusted;
     }
 
     pub(super) fn merged_status(&self) -> DeviceStatus {
@@ -148,14 +159,19 @@ impl Link {
 
     /// Zero samples, or no buffer at all, for [`MIC_SILENT_MS`], outside a talk's noise pause.
     fn mic_gone_silent(&self) -> bool {
-        if self.audio.mic_silent || self.talk.paused() {
+        let exempt = self.audio.mic_silent || self.talk.paused();
+        if exempt || !self.audio.trusted {
             return false;
         }
         let zeros = self
             .audio
             .zero_since
             .is_some_and(|z| self.now.saturating_sub(z) >= MIC_SILENT_MS);
-        let last_buffer = self.audio.last_audio_at.unwrap_or(self.started_at);
+        let last_buffer = self
+            .audio
+            .last_audio_at
+            .unwrap_or(self.started_at)
+            .max(self.audio.trusted_since);
         zeros || self.now.saturating_sub(last_buffer) >= MIC_SILENT_MS
     }
 

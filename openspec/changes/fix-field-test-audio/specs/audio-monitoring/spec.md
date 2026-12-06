@@ -2,7 +2,7 @@
 
 ### Requirement: A stale level is never reported
 
-The baby core SHALL send a heartbeat without `rms` when no capture buffer arrived for 3 s (`STALE_LEVEL_MS`), and SHALL report `mic_silent` after 30 s without any capture buffer, counted from the later of the last buffer and the start of monitoring. A returning buffer SHALL clear `mic_silent` in the same step. Time SHALL come from the platform tick. A talk noise pause SHALL NOT count as a missing buffer.
+The baby core SHALL send a heartbeat without `rms` when no capture buffer arrived for 3 s (`STALE_LEVEL_MS`), and SHALL report `mic_silent` after 30 s without any capture buffer, counted from the later of the last buffer and the start of the current trusted connection. Without a trusted connection `mic_silent` SHALL NOT be set. A returning buffer SHALL clear `mic_silent` in the same step. Time SHALL come from the platform tick. A talk noise pause SHALL NOT count as a missing buffer.
 
 #### Scenario: Capture stops after a quiet start
 
@@ -23,6 +23,11 @@ The baby core SHALL send a heartbeat without `rms` when no capture buffer arrive
 
 - **WHEN** monitoring starts at 0 s and the capture never delivers a buffer
 - **THEN** the heartbeats at 10 s and 20 s carry no level and the baby sends `mic_silent` true at 30.0 s
+
+#### Scenario: Outage is not a silent microphone
+
+- **WHEN** the link is live with buffers, an outage of 60 s follows in which no buffer arrives, and the connection is trusted again with the first buffer 1 s later
+- **THEN** the baby sends no `mic_silent` true around the reconnect
 
 #### Scenario: Talk pause is not a stale microphone
 
