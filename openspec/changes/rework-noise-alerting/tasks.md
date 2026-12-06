@@ -47,7 +47,7 @@
 
 ## 6. Web client
 
-- [ ] 6.1 Mirror slices 4 and 5 in `apps/web` (stores of the same shape, Vitest for logic, Playwright with axe for the journeys, same test ids; no flash or wake-lock features the browser lacks); the web client keeps settings without any pairing material (guardrail 2). Commit.
+- [x] 6.1 Mirror slices 4 and 5 in `apps/web` (stores of the same shape, Vitest for logic, Playwright with axe for the journeys, same test ids; no flash or wake-lock features the browser lacks); the web client keeps settings without any pairing material (guardrail 2). Commit. Done 2026-12-06: red a443765d, green 1ee888f2 (vitest 1047, Playwright 22/23/28/29/31/35/36).
 - [ ] 6.2 Contract slice (was 1.4): stored alert style and escalation delay map to presets (design D7) on Android and web, old inputs and `NoiseEscalated` removed from core, bindings and platforms; Android and web restore a pause with `RestorePause { until_ms, noise_seen }` instead of `StartPause` with the remaining time; update vectors and traces by hand-reviewed bless; `just api-snapshot`. Commit.
 
 ## 7. Copy
