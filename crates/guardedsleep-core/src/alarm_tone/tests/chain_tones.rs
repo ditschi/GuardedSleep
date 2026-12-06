@@ -50,7 +50,7 @@ fn the_urgent_tone_differs_from_every_soft_and_alarm_recipe_and_meets_the_loudne
 
 #[test]
 fn the_positive_tone_is_three_rising_notes_under_a_second_at_half_the_soft_peak() {
-    // spec: connection-status/positive-tone-on-connection
+    // spec: connection-status/positive-tone-uses-the-soft-output
     let chime = connected_chime();
     let notes = contour(&chime);
     assert_eq!(notes.len(), 3, "exactly 3 notes: {notes:?}");

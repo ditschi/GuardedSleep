@@ -224,6 +224,7 @@ fn connecting_at_7_minutes_ends_the_chain_with_one_chime() {
 
 #[test]
 fn the_flag_is_stored_before_the_connected_state_and_the_chime_follows() {
+    // spec: link-supervision/chime-on-connection
     // spec: link-supervision/connected-later
     let w = connected_pair();
     let order: Vec<&str> = w
