@@ -357,6 +357,71 @@ describe("events", () => {
     });
   });
 
+  describe("an unknown level", () => {
+    const beat = (rms: number | null) =>
+      t.event({ type: "peer_heartbeat", seq: 1, rms, active: false });
+
+    // spec: audio-monitoring/web-shows-an-unknown-level
+    it("is unknown after a heartbeat without a level, not zero", () => {
+      t.connect();
+      beat(0.0312);
+      expect(t.state.levelKnown).toBe(true);
+      t.advance(10_000);
+      beat(null);
+      expect(t.state.levelKnown).toBe(false);
+    });
+
+    // spec: audio-monitoring/before-the-first-heartbeat
+    it("is unknown before the first heartbeat", () => {
+      t.connect();
+      expect(t.state.levelKnown).toBe(false);
+    });
+
+    // spec: audio-monitoring/web-shows-an-unknown-level
+    it("is known again from the next heartbeat with a level", () => {
+      t.connect();
+      beat(null);
+      expect(t.state.levelKnown).toBe(false);
+      t.advance(10_000);
+      beat(0.02);
+      expect(t.state.levelKnown).toBe(true);
+      expect(t.state.level).toBeCloseTo(0.02);
+    });
+
+    // spec: audio-monitoring/web-shows-an-unknown-level
+    it("holds until 12 s without a heartbeat, then is unknown", () => {
+      t.connect();
+      beat(0.4);
+      t.advance(11_750);
+      expect(t.state.levelKnown).toBe(true);
+      t.advance(250);
+      expect(t.state.levelKnown).toBe(false);
+    });
+
+    // spec: audio-monitoring/web-shows-an-unknown-level
+    it("stays known for 400 ms of streaming audio without a heartbeat, then is unknown", () => {
+      t.connect();
+      t.model.onRemoteLevel(0.3, elapsedAt(t.time.now));
+      t.advance(400);
+      expect(t.state.levelKnown).toBe(true);
+      t.advance(1);
+      expect(t.state.levelKnown).toBe(false);
+    });
+
+    // spec: audio-monitoring/web-shows-an-unknown-level
+    it("stays known while the parent talks, whatever the heartbeats carry", () => {
+      t.connect();
+      beat(0.1);
+      t.event({
+        type: "talk_changed",
+        state: { state: "talking", until_ms: t.time.now + 30_000 },
+      });
+      t.advance(10_000);
+      beat(null);
+      expect(t.state.levelKnown).toBe(true);
+    });
+  });
+
   describe("peer_heartbeat and the meter", () => {
     it("shows the heartbeat level for 12 s and the remote level with a decay", () => {
       t.event({ type: "peer_heartbeat", seq: 1, rms: 0.3, active: false });
