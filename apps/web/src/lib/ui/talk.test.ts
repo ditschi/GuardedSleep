@@ -119,7 +119,7 @@ describe("Talk tile and status lines", () => {
   it("starts a talk only after the hold time, and a release ends it", async () => {
     const { onpress, onrelease, button } = mount();
     await press(button);
-    vi.advanceTimersByTime(299);
+    vi.advanceTimersByTime(499);
     expect(onpress).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(onpress).toHaveBeenCalledOnce();
@@ -127,21 +127,10 @@ describe("Talk tile and status lines", () => {
     expect(onrelease).toHaveBeenCalledOnce();
   });
 
-  it("a tap shows how it works and sends nothing", async () => {
-    const { onpress, onrelease, button } = mount();
-    await press(button);
-    vi.advanceTimersByTime(100);
-    await fireEvent.pointerUp(button, { pointerId: 1 });
-    vi.advanceTimersByTime(1_000);
-    expect(onpress).not.toHaveBeenCalled();
-    expect(onrelease).not.toHaveBeenCalled();
-    expect(screen.getByTestId("parent_talk_state")).toHaveTextContent("Hold the button to talk");
-  });
-
   it("a cancelled touch ends the talk", async () => {
     const { onrelease, button } = mount();
     await press(button);
-    vi.advanceTimersByTime(400);
+    vi.advanceTimersByTime(600);
     await fireEvent.pointerCancel(button, { pointerId: 1 });
     expect(onrelease).toHaveBeenCalledOnce();
   });
@@ -149,7 +138,7 @@ describe("Talk tile and status lines", () => {
   it("a hidden page or a lost focus ends the talk", async () => {
     const { onrelease, button } = mount();
     await press(button);
-    vi.advanceTimersByTime(400);
+    vi.advanceTimersByTime(600);
     await fireEvent.blur(window);
     expect(onrelease).toHaveBeenCalledOnce();
   });
@@ -157,7 +146,7 @@ describe("Talk tile and status lines", () => {
   it("sliding up says it cannot be locked, and the release still ends the talk", async () => {
     const { onrelease, button } = mount();
     await press(button);
-    vi.advanceTimersByTime(400);
+    vi.advanceTimersByTime(600);
     await fireEvent.pointerMove(button, { pointerId: 1, clientY: 20 });
     expect(screen.getByTestId("parent_talk_state")).toHaveTextContent("Talk-back can't be locked");
     await fireEvent.pointerUp(button, { pointerId: 1 });

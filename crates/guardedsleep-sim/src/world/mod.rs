@@ -55,7 +55,7 @@ pub(crate) use self::ids::{ActorIx, PcHandle};
 use self::ids::{PcRef, SockIx};
 pub use self::model::{Actor, EvRec, HubSlot, ToClient, Via};
 use self::model::{
-    Conn, Delivery, Fault, FaultKind, Flow, Frame, RoomKey, Seat, Server, SockOwner,
+    Conn, Delivery, Fault, FaultKind, Flow, Frame, RoomKey, Seat, Server, SockOwner, is_linked,
 };
 pub use self::pc::Pc;
 pub use self::synth::{SYNTH_FP_PREFIX_HEX, SYNTH_PSK_PREFIX, SYNTH_SEED_PREFIX, synthetic_psk};
@@ -308,7 +308,7 @@ impl World {
         let overfull: Vec<String> = self
             .actors
             .iter()
-            .filter(|a| a.is_linked())
+            .filter(|a| is_linked(a))
             .map(|a| (&a.name, a.pcs.values().filter(|p| !p.closed).count()))
             .filter(|(_, n)| *n > 1)
             .map(|(name, n)| format!("{name} ends with {n} live attempts"))
