@@ -9,9 +9,9 @@ use crate::invite::{InviteMailbox, MAX_MAILBOXES, validate_mailboxes};
 use crate::mailbox::{MailboxId, MailboxKind};
 use crate::protocol::Role;
 
-/// The canonical `ws://` URL of a reported address, only if it is an RFC 1918 or unique-local
+/// The canonical `l:` entry of a reported address, only if it is an RFC 1918 or unique-local
 /// literal (the invite grammar decides; a name or a public address never gets a socket).
-fn candidate_url(host: &str, port: u16, allow_dev_loopback: bool) -> Option<String> {
+pub(super) fn lan_entry(host: &str, port: u16, allow_dev_loopback: bool) -> Option<InviteMailbox> {
     let authority = if host.contains(':') {
         format!("[{host}]:{port}")
     } else {
@@ -24,7 +24,6 @@ fn candidate_url(host: &str, port: u16, allow_dev_loopback: bool) -> Option<Stri
     validate_mailboxes(&[entry], allow_dev_loopback)?
         .into_iter()
         .next()
-        .map(|m| m.url)
 }
 
 impl Link {
@@ -33,8 +32,8 @@ impl Link {
         if self.cfg.role != Role::Parent {
             return;
         }
-        if let Some(url) = candidate_url(host, port, self.cfg.allow_dev_loopback) {
-            self.mb.add_candidate(&url);
+        if let Some(entry) = lan_entry(host, port, self.cfg.allow_dev_loopback) {
+            self.mb.add_candidate(&entry.url);
         }
     }
 

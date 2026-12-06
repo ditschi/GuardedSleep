@@ -51,6 +51,7 @@ mod ice_batch;
 mod inbound;
 mod input;
 mod lan_candidates;
+mod lan_listener;
 mod levels;
 mod lifecycle;
 mod loud_accumulator;
@@ -187,6 +188,18 @@ pub enum LinkInput {
         host: String,
         port: u16,
     },
+    /// Baby: the platform's LAN signaling listener is up at `host:port` (an IP literal), or has a
+    /// new address. The core sends it to the parent as the `l:` entry of the mailbox update after
+    /// each verification and whenever it changes while verified. Only RFC 1918 and unique-local
+    /// addresses are accepted. The baby's configured mailboxes must not name the listener itself:
+    /// this input is its only source (`offline-lan`, "Recovery after a LAN address change").
+    LanListener {
+        host: String,
+        port: u16,
+    },
+    /// Baby: the LAN listener stopped. The parent keeps the last address it was told; the next
+    /// `LanListener` replaces it.
+    LanListenerStopped,
     AttemptLocalDescription {
         attempt: u32,
         sdp_type: String,

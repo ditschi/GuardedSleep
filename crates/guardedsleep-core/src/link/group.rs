@@ -31,7 +31,9 @@ pub(super) fn group_of(input: &LinkInput) -> Group {
         LinkInput::MailboxOpened { .. }
         | LinkInput::MailboxClosed { .. }
         | LinkInput::MailboxFrame { .. }
-        | LinkInput::LanCandidate { .. } => Group::Mailbox,
+        | LinkInput::LanCandidate { .. }
+        | LinkInput::LanListener { .. }
+        | LinkInput::LanListenerStopped => Group::Mailbox,
         LinkInput::AttemptLocalDescription { .. }
         | LinkInput::AttemptLocalIce { .. }
         | LinkInput::AttemptDataOpen { .. }

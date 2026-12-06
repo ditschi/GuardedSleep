@@ -395,6 +395,13 @@ pub enum LinkInput {
         host: String,
         port: u16,
     },
+    /// Baby: the LAN listener is up at this address (an IP literal), or has a new one.
+    LanListener {
+        host: String,
+        port: u16,
+    },
+    /// Baby: the LAN listener stopped.
+    LanListenerStopped,
     AttemptLocalDescription {
         attempt: u32,
         sdp_type: String,
