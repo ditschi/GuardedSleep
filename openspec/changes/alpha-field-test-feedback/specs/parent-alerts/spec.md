@@ -9,7 +9,7 @@ The parent SHALL be able to run a test alert. The time of the last test SHALL be
 - **WHEN** the parent runs a test alert while connected
 - **THEN** the parent phone runs the full alert chain, shows "Test alert received" and the baby phone stays silent
 
-#### Scenario: Test in discreet style
+#### Scenario: Test with a vibrate-only setting
 
 - **WHEN** the parent runs a test alert while the alert style is "Vibrate only"
 - **THEN** the test sheet says the style is "Vibrate only", the phone vibrates and shows the test confirmation, and no audio plays
