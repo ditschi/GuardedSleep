@@ -17,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkState
+import uniffi.guardedsleep_core.PauseEndReason
 import uniffi.guardedsleep_core.TalkEndReason
 import uniffi.guardedsleep_core.TalkState
 
@@ -275,6 +276,34 @@ class ParentModelTest {
         assertEquals("a pause raises nothing", raised, sink.noise.size)
         assertEquals(true, effects.muted.last())
     }
+
+    @Test
+    fun aSoftAlertAfterAPauseEndRaisesTheAlertFromTheStartEventAlone() {
+        // spec: noise-alerting (the core decides; a start without a following NoiseAlert is raised)
+        connected()
+        pauseFor600s()
+        model.onEvent(LinkEvent.PauseEnded(PauseEndReason.QUIET), clock.now)
+        val raised = sink.noise.size
+        model.onEvent(LinkEvent.NoiseAlertStarted(2UL, true, false), clock.now)
+        assertEquals("the start raises the alert", raised + 1, sink.noise.size)
+    }
+
+    @Test
+    fun aNoiseReportDuringAPauseRaisesNothingBecauseNoAlertStarted() {
+        connected()
+        pauseFor600s()
+        alert(eventId = 5UL)
+        assertTrue("no start, no alert", sink.noise.isEmpty())
+    }
+
+    private fun pauseFor600s() =
+        model.onEvent(
+            LinkEvent.PauseStarted(
+                untilMs = (clock.now.value + 600_000L).toULong(),
+                undoUntilMs = null,
+            ),
+            clock.now,
+        )
 
     @Test
     fun noiseEndsWhenTheCoreSaysSo() {

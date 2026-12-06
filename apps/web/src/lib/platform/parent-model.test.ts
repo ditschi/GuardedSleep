@@ -1,8 +1,9 @@
 import type { DeviceStatus, LinkEvent, LinkState, LinkStatus } from "@guardedsleep/core-wasm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ParentMonitorState } from "../contract";
 import type { AlertSink, LinkSnapshot, NoiseKind, Notice } from "./alert-sink";
 import { ParentModel, type ParentEffects } from "./parent-model";
+import { preemptingAlerts } from "./talk-model";
 import { parentModelHarness } from "../../test/parent-model-harness";
 import { elapsedAt } from "../time";
 import { linkStatus } from "../../test/link-status";
@@ -700,5 +701,40 @@ describe("events", () => {
     expect(t.state.noiseAlertActive).toBe(false);
     expect(t.state.link.phase).toBe("idle");
     expect(t.state.readiness).toEqual(["never_tested"]);
+  });
+});
+
+describe("the core decides when an alert is raised", () => {
+  const pauseStarted: LinkEvent = {
+    type: "pause_started",
+    until_ms: 600_000,
+    undo_until_ms: null,
+  };
+
+  it("raises the alert on a soft start after a pause end, without any noise_alert", () => {
+    const t = setup();
+    t.connect();
+    t.event(pauseStarted);
+    t.event({ type: "pause_ended", reason: "quiet" });
+    t.event({ type: "noise_alert_started", event_id: 2, soft: true, test: false });
+    expect(t.sink.log.filter((l) => l === "noiseAlert")).toHaveLength(1);
+  });
+
+  it("raises nothing for a noise report during a pause (no start)", () => {
+    const t = setup();
+    t.connect();
+    t.event(pauseStarted);
+    t.event(noiseAlert({ eventId: 5 }));
+    expect(t.sink.noise).toEqual([]);
+  });
+
+  it("does not end an active talk for a noise report during a pause", () => {
+    const onSound = vi.fn();
+    const sink = preemptingAlerts(new Sink(), onSound);
+    const h = parentModelHarness(sink, new Effects(), 0.12);
+    h.model.onStatus(status("connected"), h.time.elapsedMs());
+    h.model.onEvent(pauseStarted, h.time.elapsedMs());
+    h.model.onEvent(noiseAlert({ eventId: 5 }), h.time.elapsedMs());
+    expect(onSound).not.toHaveBeenCalled();
   });
 });
