@@ -179,6 +179,12 @@ pub struct HubStatus {
     pub links: Vec<HubLinkStatus>,
 }
 
+/// One or two links, all of them baby links.
+fn is_valid_hub_shape(cfg: &HubConfig) -> bool {
+    let n = cfg.links.len();
+    n != 0 && n <= MAX_PARENT_LINKS && cfg.links.iter().all(|l| l.role == Role::Baby)
+}
+
 pub struct BabyHub {
     links: Vec<Link>,
     running: bool,
@@ -189,11 +195,10 @@ impl BabyHub {
     /// One or two distinct baby pairings. The pairing store refuses a third parent pairing before
     /// monitoring, so a start never fails on the number of links.
     pub fn new(cfg: HubConfig) -> Result<Self, ConfigError> {
-        let n = cfg.links.len();
-        if n == 0 || n > MAX_PARENT_LINKS || cfg.links.iter().any(|l| l.role != Role::Baby) {
+        if !is_valid_hub_shape(&cfg) {
             return Err(ConfigError::InvalidHub);
         }
-        let mut links: Vec<Link> = Vec::with_capacity(n);
+        let mut links: Vec<Link> = Vec::with_capacity(cfg.links.len());
         for lc in cfg.links {
             let mut link = Link::new(lc)?;
             // Two links with one room would be one pairing twice.

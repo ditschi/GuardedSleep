@@ -45,7 +45,7 @@ impl World {
     /// A tick of an earlier run of the process (or of a dead one) does nothing.
     fn tick_is_stale(&self, a: ActorIx, chain: u32) -> bool {
         let ac = &self.actors[a];
-        ac.chain != chain || !ac.alive || !ac.is_linked()
+        ac.chain != chain || !ac.alive || !is_linked(ac)
     }
 
     /// The core's own state, once it has stopped for good no tick is due any more.

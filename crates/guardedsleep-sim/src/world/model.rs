@@ -66,12 +66,12 @@ pub struct HubSlot {
     pub members: Vec<ActorIx>,
 }
 
-impl Actor {
-    /// Whether a core (a link of its own or one inside a hub) runs for this actor.
-    pub fn is_linked(&self) -> bool {
-        self.link.is_some() || self.hub.is_some()
-    }
+/// Whether a core (a link of its own or one inside a hub) runs for this actor.
+pub fn is_linked(actor: &Actor) -> bool {
+    actor.link.is_some() || actor.hub.is_some()
+}
 
+impl Actor {
     pub(super) fn new(name: &str, role: Role, cfg: LinkConfig, room: String) -> Self {
         let (sdp_dir, talk_dir) = match role {
             Role::Baby => ("sendonly", "recvonly"),
