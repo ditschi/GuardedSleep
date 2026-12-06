@@ -1,0 +1,93 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-claim-connection-alarm-stays",
+  "description": "B's link is down and A claims during a noise alert: B's connection alarm keeps escalating.",
+  "spec": "parent-alerts/connection-alarm-stays",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby-a",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 500
+      }
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 3000
+    },
+    {
+      "at": 23000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.6,
+      "for_ms": 30000
+    },
+    {
+      "at": 25000,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "claim_noise"
+      }
+    },
+    {
+      "at": 120000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "never": "noise_claimed_elsewhere"
+    },
+    {
+      "peer": "parent-b",
+      "reaches_level": 2
+    }
+  ]
+}

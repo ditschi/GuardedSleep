@@ -297,6 +297,10 @@ pub enum LinkInput {
     /// Parent: the user reacted to the current noise event (Stop sound, Stop vibration). Listen
     /// and pause acknowledge through their own inputs.
     AcknowledgeNoise,
+    /// Parent: "I'm going to the baby" for the running noise event (`multi-parent-pairings`,
+    /// parent-alerts "Going-to-the-baby claim"). Only offered while the baby reports a second
+    /// parent device; it acknowledges the event like a reaction and sends `noise_ack`.
+    ClaimNoise,
     /// Parent: ask the baby phone to go silent. There is no remote "off".
     RequestQuiet,
     /// Baby: result of `apply_quiet` (fresh phone state).
