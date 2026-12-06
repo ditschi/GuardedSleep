@@ -121,6 +121,7 @@ impl LinkAction {
             | LinkAction::SendData { .. } => Printer::Attempt,
             LinkAction::SetMicEnabled { .. }
             | LinkAction::ApplyQuiet
+            | LinkAction::PersistConnected
             | LinkAction::SetTalkMic { .. }
             | LinkAction::SetPlaybackDucked { .. }
             | LinkAction::PlayTalkChime { .. }
@@ -198,6 +199,7 @@ fn fmt_device(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result {
             variant(f, "SetMicEnabled", &[("enabled", enabled)])
         }
         LinkAction::ApplyQuiet => variant(f, "ApplyQuiet", &[]),
+        LinkAction::PersistConnected => variant(f, "PersistConnected", &[]),
         LinkAction::SetTalkMic { attempt, enabled } => variant(
             f,
             "SetTalkMic",

@@ -385,9 +385,28 @@
         {/if}
       </div>
 
+      {#if $parent.connectionPrompt && !connected}
+        <!-- The core's 5-minute question (`chain_prompt`): the status bar keeps its orange state,
+             this card only asks. Keep trying restarts the chain in the core. -->
+        <Card tone="variant" testid="parent_connection_prompt">
+          <h2 class="gs-card__title">{$t("native.notif.promptTitle")}</h2>
+          <p>{$t("native.notif.promptText")}</p>
+          <Button
+            variant="text"
+            testid="parent_prompt_keep_trying"
+            onclick={() => controller.keepTrying()}
+          >
+            {$t("native.notif.actionKeepTrying")}
+          </Button>
+          <Button variant="text" testid="parent_prompt_stop" onclick={stop}>
+            {$t("native.notif.actionStopMonitoring")}
+          </Button>
+        </Card>
+      {/if}
+
       {#if $parent.link.phase === "connecting"}
-        <!-- Wrong place: before the first connection of a run, one tap at levels 0 and 1. From level
-             2 the full screen has the same button, behind the stop confirmation. -->
+        <!-- Wrong place: before the first connection of a run, one tap. The prompt's "Stop monitoring"
+             also ends without a confirmation, like the notification action. -->
         <Button
           variant="text"
           testid="parent_choose_other_connection"
@@ -584,6 +603,10 @@
   title={$t("native.ui.help.reconnect.title")}
   testid="sheet_help_reconnect"
 >
+  {#if $parent.link.causeHint === "peer_absent"}
+    <!-- Before the first connection the core knows why: the baby device is not online. -->
+    <p data-testid="help_reconnect_cause">{$t("native.ui.connAlert.cause.peerAbsent.line")}</p>
+  {/if}
   <ol>
     {#each steps as step (step)}
       <li>{$t(step)}</li>

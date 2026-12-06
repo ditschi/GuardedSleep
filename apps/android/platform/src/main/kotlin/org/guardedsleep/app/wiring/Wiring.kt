@@ -26,6 +26,8 @@ object AlertIntents {
     const val ACTION_PAUSE = "org.guardedsleep.app.action.PAUSE"
     const val ACTION_ACK = "org.guardedsleep.app.action.ACK"
     const val ACTION_LISTEN = "org.guardedsleep.app.action.LISTEN"
+    const val ACTION_KEEP_TRYING = "org.guardedsleep.app.action.KEEP_TRYING"
+    const val ACTION_STOP = "org.guardedsleep.app.action.STOP"
 }
 
 /** Whether a screen reader is active; it asks the core for the longer pause Undo window. */

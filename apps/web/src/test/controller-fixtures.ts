@@ -1,4 +1,5 @@
 import type {
+  ChainToneKind,
   CoreApi,
   CoreLink,
   InviteMailbox,
@@ -114,6 +115,12 @@ export class RecordingSink implements AlertSink {
   notice(n: Notice): void {
     this.log.push("notice");
     this.notices.push(n);
+  }
+  chainTone(kind: ChainToneKind): void {
+    this.log.push(`chainTone:${kind}`);
+  }
+  connectedChime(): void {
+    this.log.push("connectedChime");
   }
   clear(): void {
     this.log.push("clear");

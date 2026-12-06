@@ -39,6 +39,8 @@
       "channelInfoDesc": "Ciche powiadomienia, np. po powrocie połączenia.",
       "channelBaby": "Monitorowanie",
       "channelBabyDesc": "Ciche powiadomienie, że to urządzenie monitoruje.",
+      "channelPrompt": "Pytania o połączenie",
+      "channelPromptDesc": "Pyta, czy próbować dalej, dopóki urządzenie dziecka nie jest połączone.",
       "babyMonitoring": "GuardedSleep monitoruje",
       "babyResume": "Dotknij, aby wznowić monitorowanie",
       "statusConnected": "Połączono z urządzeniem dziecka",
@@ -79,7 +81,13 @@
       "publicTitle": "Alarm GuardedSleep",
       "fgsMissingTitle": "Brak monitorowania w tle",
       "fgsMissingText": "Otwórz GuardedSleep, aby włączyć monitorowanie w tle.",
-      "actionListen": "Słuchaj"
+      "actionListen": "Słuchaj",
+      "notConnectedTitle": "Brak monitorowania",
+      "notConnectedText": "Brak połączenia z urządzeniem dziecka.",
+      "promptTitle": "Czas działać, albo zakończ monitorowanie",
+      "promptText": "Urządzenie dziecka nie jest jeszcze połączone. Próbować dalej czy zatrzymać monitorowanie?",
+      "actionKeepTrying": "Próbuj dalej",
+      "actionStopMonitoring": "Zatrzymaj monitorowanie"
     },
     "ui": {
       "common": {

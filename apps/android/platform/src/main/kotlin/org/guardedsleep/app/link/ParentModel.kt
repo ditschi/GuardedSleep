@@ -27,6 +27,7 @@ import org.guardedsleep.app.ui.model.TalkPermission
 import org.guardedsleep.app.ui.model.TalkUi
 import org.guardedsleep.app.ui.model.TalkUnavailable
 import uniffi.guardedsleep_core.AlertChannel
+import uniffi.guardedsleep_core.ChainToneKind
 import uniffi.guardedsleep_core.DeviceStatus
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkStatus
@@ -35,39 +36,6 @@ import uniffi.guardedsleep_core.TalkAudible
 import uniffi.guardedsleep_core.TalkState
 import uniffi.guardedsleep_core.TalkStatus
 import uniffi.guardedsleep_core.Talker
-
-/** Side effects of the parent model that are not alerts. */
-interface ParentEffects {
-    /** Playout of the received baby audio: the one derived mute state of the model. */
-    fun muteRemote(muted: Boolean)
-
-    /** Listen was switched off by the model (60 min limit, outage reset). */
-    fun listenStopped()
-
-    /** A probe event arrived: the user's alert chain has just been exercised. */
-    fun testAlertArrived(wallMs: Long)
-
-    /**
-     * The pause changed: its wall-clock end and whether loud noise was seen during it, for the
-     * restart restore; null when it is over.
-     */
-    fun pauseChanged(untilWallMs: Long?, noiseSeen: Boolean = false)
-
-    /** The core opened a soft alert window: its wall-clock end, for the restart restore. */
-    fun softWindowOpened(untilWallMs: Long) = Unit
-
-    /** The warning tone of the alert sequence is due (index 0 at the start, then every step). */
-    fun alertTone(index: Int) = Unit
-
-    /**
-     * The live audio of the alert starts or steps up: [pct] percent of the user's alert gain (the
-     * core's step, mapped).
-     */
-    fun alertGain(pct: Int) = Unit
-
-    /** The alert ended or was paused: the playback gain returns to the user's alert gain. */
-    fun alertEnded() = Unit
-}
 
 /**
  * Maps the core's status and events onto [ParentMonitorState] (ADR-017 §7, alpha-ux-flows §3).
@@ -157,6 +125,8 @@ class ParentModel(
     private var everConnected = false
     private var peerAbsentSince: ElapsedMs? = null
 
+    private val chain = NotConnectedChain(sink)
+
     /** One handler per core event; a test compares the keys with the core's variants. */
     internal val eventTable =
         dispatch<LinkEvent, ElapsedMs> {
@@ -191,6 +161,11 @@ class ParentModel(
             onIgnored<LinkEvent.ParentPinned>()
             onIgnored<LinkEvent.ParentConnected>()
             onIgnored<LinkEvent.MailboxesUpdated>()
+            // The not-connected chain and the connection chime (`quiet-until-first-connection`):
+            // the core decides when; the model only passes them on and keeps the prompt flag.
+            on<LinkEvent.ChainTone> { e, _ -> chain.onTone(e.tone == ChainToneKind.URGENT) }
+            on<LinkEvent.ChainPrompt> { _, _ -> chain.onPrompt() }
+            on<LinkEvent.ConnectedChime> { _, _ -> chain.onChime() }
             onIgnored<LinkEvent.Failed>()
             on<LinkEvent.AlertChannelDue> { e, _ -> onChannelDue(e.channel) }
             // The core decides when; the platform only plays (no timer here).
@@ -217,6 +192,7 @@ class ParentModel(
         roomActiveSinceWall = null
         everConnected = false
         peerAbsentSince = null
+        chain.reset()
         eventActive = false
         raisedEventId = null
         startRaised = false
@@ -247,6 +223,12 @@ class ParentModel(
     fun runStarted(now: ElapsedMs) {
         monitoringSince = now
         publish(now)
+    }
+
+    /** "Keep trying": closes the question; the core restarts the chain. */
+    @Synchronized
+    fun keepTrying() {
+        if (chain.keepTrying()) publish(ElapsedMs(clock.elapsedMs()))
     }
 
     /**
@@ -753,6 +735,7 @@ class ParentModel(
                 roomActiveSinceWallMs = roomActiveSinceWall,
                 noiseAlertActive = eventActive,
                 alertSetting = alertSetting,
+                connectionPrompt = chain.prompt,
                 riskyChipDismissed = riskyChipDismissed,
                 listen = listen,
                 monitoringSinceElapsedMs = monitoringSince?.value,

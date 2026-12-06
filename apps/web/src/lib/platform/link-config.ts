@@ -54,11 +54,13 @@ export interface RunConfigInput {
   role: Role;
   pending: PendingPairing;
   pairedBefore: boolean;
+  /** The link verified once since the user started monitoring (this page's memory only). */
+  connectedSinceStart: boolean;
   settings: SettingsState;
 }
 
 export function buildLinkConfig(source: LinkConfigSource, input: RunConfigInput): LinkConfig {
-  const { role, pending, pairedBefore, settings: s } = input;
+  const { role, pending, pairedBefore, connectedSinceStart, settings: s } = input;
   const { heartbeat, alarmAfter } = timing(s);
   const gate = source.noiseGate(s);
   return {
@@ -67,6 +69,7 @@ export function buildLinkConfig(source: LinkConfigSource, input: RunConfigInput)
     // Fresh for every run: the core derives every nonce from it, so a reused seed would repeat them.
     seed: toHex(source.randomBytes(SEED_BYTES)),
     paired_before: pairedBefore,
+    connected_since_start: connectedSinceStart,
     heartbeat_interval_ms: heartbeat,
     alarm_after_ms: alarmAfter,
     noise_threshold: gate.threshold,

@@ -79,6 +79,8 @@ class LinkRunner(
     /** Baby: switch the phone to silent, return the fresh state. */
     private val applyQuiet: (() -> DeviceStatus)? = null,
     private val entropy: Long,
+    /** Writes the connected-since-start flag; null (previews, some tests) stores nothing. */
+    private val connectedFlag: ConnectedFlagWriter? = null,
     /** Sees every input the platform hands to the core (tests assert what the core was told). */
     private val inputTap: (LinkInput) -> Unit = {},
 ) {
@@ -99,6 +101,14 @@ class LinkRunner(
     private var started = false
     private var closing = false
     private var tornDown = false
+
+    /**
+     * True from `PersistConnected` until the flag is written (or given up): the core emits it
+     * before the `connected` state, and "Connected" shows only after the write (design 1). Later
+     * events wait in [heldEvents], in order.
+     */
+    private var persistingFlag = false
+    private val heldEvents = mutableListOf<Pair<LinkEvent, ElapsedMs>>()
     private var lastState: LinkState? = null
     private var lastShape: Triple<LinkState, UByte, String?>? = null
     private var lastSentStatus: DeviceStatus? = null
@@ -383,8 +393,48 @@ class LinkRunner(
                     ?: post { dispatch(LinkInput.TalkChimeDone(a.attempt)) }
             }
             on<LinkAction.SetTalkPlayback> { a, now -> setTalkPlayback(a, now) }
-            on<LinkAction.Emit> { a, now -> emit(a.event, now) }
+            on<LinkAction.Emit> { a, now ->
+                // Only the status waits: ParentPinned and the other events must stay in the order
+                // the
+                // core gave them (persist before send), and they show nothing.
+                if (persistingFlag && a.event is LinkEvent.Status) heldEvents += a.event to now
+                else emit(a.event, now)
+            }
+            on<LinkAction.PersistConnected> { _, _ -> persistConnectedFlag() }
         }
+
+    /** Starts the write; the held events are released when it finished or gave up. */
+    private fun persistConnectedFlag() {
+        val writer = connectedFlag ?: return
+        if (persistingFlag) return
+        persistingFlag = true
+        tryPersistFlag(writer, 1)
+    }
+
+    private fun tryPersistFlag(writer: ConnectedFlagWriter, tryNo: Int) {
+        writer.attempt { ok ->
+            post {
+                val delays = ConnectedFlagWriter.RETRY_DELAYS_MS
+                when {
+                    ok -> releaseHeldEvents()
+                    tryNo > delays.size -> {
+                        // Fixed text: no run, device or pairing data (guardrail 6).
+                        PocLog.event("persist_connected_failed")
+                        releaseHeldEvents()
+                    }
+                    else -> schedule(delays[tryNo - 1]) { tryPersistFlag(writer, tryNo + 1) }
+                }
+            }
+        }
+    }
+
+    private fun releaseHeldEvents() {
+        persistingFlag = false
+        if (tornDown) return
+        val held = heldEvents.toList()
+        heldEvents.clear()
+        for ((event, at) in held) emit(event, at)
+    }
 
     private fun execute(action: LinkAction, now: ElapsedMs) {
         actionTable.handle(action, now)

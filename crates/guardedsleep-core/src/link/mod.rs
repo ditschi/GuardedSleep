@@ -36,6 +36,7 @@ mod alert_sequence;
 mod attempt;
 mod audio;
 mod build;
+mod chain;
 mod clock;
 mod config;
 mod constants;
@@ -84,6 +85,7 @@ pub use constants::{
     MIN_NOISE_HOLD_MS, PAUSE_DEFAULT_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS,
 };
 pub use event::LinkEvent;
+// (ChainToneKind is defined below with the other binding types.)
 pub use message_keys::message_keys;
 pub use redact::{PARENT_PIN_REDACTED, carries_parent_pin};
 pub use state::Link;
@@ -153,6 +155,8 @@ pub enum LinkInput {
     /// only while it is still `peer_stopped` and no new attempt has begun; ignored otherwise (a stale
     /// tap after the baby started a new session must not stop monitoring).
     AcknowledgePeerStopped,
+    /// Parent: "Keep trying" on the 5-minute prompt: restart the not-connected chain.
+    KeepTrying,
     /// The platform's network changed or came back: retry immediately, reset the backoff.
     NetworkAvailable,
     /// The socket of mailbox `id` opened (the answer to `open_mailbox`).
@@ -406,9 +410,21 @@ pub enum LinkAction {
         fade_in_ms: u64,
         until_ms: u64,
     },
+    /// Parent: persist "connected since the user started" into the sealed pairing record, before
+    /// the `connected` state is shown.
+    PersistConnected,
     Emit {
         event: LinkEvent,
     },
+}
+
+/// Which tone of the not-connected chain.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum ChainToneKind {
+    Soft,
+    Urgent,
 }
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -428,6 +444,10 @@ pub struct LinkConfig {
     /// The PSK was verified successfully in an earlier run, so a mismatch is never terminal.
     #[serde(default)]
     pub paired_before: bool,
+    /// This run belongs to a session that has already connected since the user started it
+    /// (a resume after process death); a user start passes `false`.
+    #[serde(default)]
+    pub connected_since_start: bool,
     /// 5000..=15000.
     pub heartbeat_interval_ms: u64,
     /// Escalation level 2 starts this long after the last sign of life.

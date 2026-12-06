@@ -39,6 +39,8 @@
       "channelInfoDesc": "安静的提示，例如连接恢复之后。",
       "channelBaby": "监护中",
       "channelBabyDesc": "提示此设备正在监护的静音通知。",
+      "channelPrompt": "连接提问",
+      "channelPromptDesc": "在宝宝设备未连接时，询问是否继续尝试。",
       "babyMonitoring": "GuardedSleep 正在监护",
       "babyResume": "点按以继续监护",
       "statusConnected": "已连接到宝宝设备",
@@ -79,7 +81,13 @@
       "publicTitle": "GuardedSleep 警报",
       "fgsMissingTitle": "后台未在监护",
       "fgsMissingText": "打开 GuardedSleep 以重新开启后台监护。",
-      "actionListen": "收听"
+      "actionListen": "收听",
+      "notConnectedTitle": "未在监护",
+      "notConnectedText": "未连接到宝宝设备。",
+      "promptTitle": "请立即处理，或结束监控",
+      "promptText": "宝宝设备尚未连接。继续尝试还是停止监护？",
+      "actionKeepTrying": "继续尝试",
+      "actionStopMonitoring": "停止监护"
     },
     "ui": {
       "common": {

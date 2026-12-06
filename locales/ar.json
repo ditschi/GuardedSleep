@@ -39,6 +39,8 @@
       "channelInfoDesc": "ملاحظات هادئة، مثل ما بعد عودة الاتصال.",
       "channelBaby": "المراقبة",
       "channelBabyDesc": "ملاحظة صامتة بأن هذا الجهاز يراقب.",
+      "channelPrompt": "أسئلة الاتصال",
+      "channelPromptDesc": "يسأل عمّا إذا كان يجب مواصلة المحاولة بينما جهاز الطفل غير متصل.",
       "babyMonitoring": "GuardedSleep يراقب",
       "babyResume": "اضغط لاستئناف المراقبة",
       "statusConnected": "متصل بجهاز الطفل",
@@ -79,7 +81,13 @@
       "publicTitle": "إنذار GuardedSleep",
       "fgsMissingTitle": "لا مراقبة في الخلفية",
       "fgsMissingText": "افتح GuardedSleep لإعادة تشغيل المراقبة في الخلفية.",
-      "actionListen": "استماع"
+      "actionListen": "استماع",
+      "notConnectedTitle": "المراقبة متوقفة",
+      "notConnectedText": "لا يوجد اتصال بجهاز الطفل.",
+      "promptTitle": "حان وقت التصرف، أو أنهِ المراقبة",
+      "promptText": "جهاز الطفل غير متصل بعد. هل تواصل المحاولة أم توقف المراقبة؟",
+      "actionKeepTrying": "واصل المحاولة",
+      "actionStopMonitoring": "إيقاف المراقبة"
     },
     "ui": {
       "common": {

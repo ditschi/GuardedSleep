@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
@@ -275,4 +276,30 @@ class MonitorTests : ShotBase() {
             RuntimeEnvironment.setQualifiers("+en")
         }
     }
+
+    // spec: connection-status/prompt-as-heads-up-and-card
+    // spec: connection-status/stop-monitoring-from-the-prompt
+    @Test
+    fun theConnectionQuestionIsACardWithTheHeadlineAndStopsWithoutConfirmation() =
+        runComposeUiTest {
+            val c =
+                FakeAppController(
+                    app = monitoring,
+                    parent =
+                        ParentMonitorState(
+                            link = link(LinkPhase.CONNECTING, 1),
+                            connectionPrompt = true,
+                        ),
+                )
+            show { ParentMonitorScreen(c, {}) }
+            onNode(
+                    hasText(str(R.string.native_notif_prompt_title)) and
+                        hasAnyAncestor(hasTestTag("parent_connection_prompt")),
+                    useUnmergedTree = true,
+                )
+                .assertExists()
+            onNodeWithTag("parent_prompt_stop").performClick()
+            assertTrue(c.calls.contains("stopMonitoring"))
+            onNodeWithTag("dialog_stop_confirm").assertDoesNotExist()
+        }
 }
