@@ -228,6 +228,16 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     val parentSnoozedNoiseAlerts: Int
         get() = parentPhone.sink.noise.count { (_, _, snoozed) -> snoozed }
 
+    /** The baby phone has (or lacks) Do Not Disturb access; without it quiet mode never turns on. */
+    fun setBabyDoNotDisturbAccess(granted: Boolean) {
+        babyPhone.silence.access = granted
+    }
+
+    /** The system removed the baby's quiet-mode rule behind the app's back. */
+    fun removeBabyQuietRule() {
+        babyPhone.silence.active = false
+    }
+
     /** Times the parent phone's alert sound was stopped. */
     val parentSoundStops: Int
         get() = parentPhone.sink.soundStopped

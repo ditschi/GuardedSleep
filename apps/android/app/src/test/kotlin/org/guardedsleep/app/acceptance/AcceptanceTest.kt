@@ -1,6 +1,7 @@
 package org.guardedsleep.app.acceptance
 
 import java.io.File
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.fixtures.Acceptance
@@ -10,6 +11,7 @@ import org.guardedsleep.app.fixtures.UnsupportedActionException
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.SilenceRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -140,6 +142,80 @@ class AcceptanceTest {
         world.passes(10.seconds)
         world.parent.seesSnoozedNoiseAlert()
         world.parent.hasRequestedAlarmSounds(0)
+    }
+
+    // spec: audio-monitoring/no-do-not-disturb-access-on-the-baby
+    @Test
+    fun aRequestToABabyWithoutAccessFailsAtTheEndOfTheWindowNotBefore() {
+        world.baby.lacksDoNotDisturbAccess()
+        world.parent.requestsSilence()
+        world.passes(10_999.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.PENDING)
+        world.passes(1.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.FAILED)
+    }
+
+    // spec: audio-monitoring/request-while-the-link-is-down
+    @Test
+    fun aRequestWhileTheParentNetworkIsDownFailsAtTheEndOfTheWindow() {
+        world.parent.networkDown()
+        world.parent.requestsSilence()
+        world.passes(10_999.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.PENDING)
+        world.passes(1.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.FAILED)
+        world.passes(30.seconds)
+        world.parent.networkUp()
+    }
+
+    // spec: audio-monitoring/request-that-is-not-accepted-still-gets-an-answer
+    @Test
+    fun aSecondRequestFiveSecondsAfterAnAppliedOneIsAnsweredAtOnce() {
+        world.parent.requestsSilence()
+        world.passes(1.seconds)
+        world.parent.seesSilenceRequest(SilenceRequest.APPLIED)
+        world.passes(10.seconds)
+        world.parent.seesSilenceRequest(SilenceRequest.IDLE)
+        world.parent.requestsSilence()
+        world.passes(5.seconds)
+        world.parent.requestsSilence()
+        world.passes(1.seconds)
+        world.parent.seesSilenceRequest(SilenceRequest.APPLIED)
+    }
+
+    // spec: audio-monitoring/failed-request-answer-and-a-wait-for-the-window
+    @Test
+    fun anAnswerWithoutQuietModeLeavesTheRequestPendingUntilTheWindowEnds() {
+        world.baby.lacksDoNotDisturbAccess()
+        world.parent.requestsSilence()
+        world.passes(11.seconds)
+        world.parent.seesSilenceRequest(SilenceRequest.FAILED)
+        world.parent.requestsSilence()
+        world.passes(10_999.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.PENDING)
+        world.passes(1.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.FAILED)
+    }
+
+    // spec: audio-monitoring/silence-lost-during-the-night
+    @Test
+    fun aRequestAfterTheSystemRemovedTheQuietRuleIsAppliedInTheSameTick() {
+        world.baby.losesQuietRule()
+        world.parent.requestsSilence()
+        world.passes(1.seconds)
+        world.parent.seesSilenceRequest(SilenceRequest.APPLIED)
+    }
+
+    // spec: audio-monitoring/request-while-quiet-mode-is-already-on
+    @Test
+    fun aRequestWhileQuietModeIsAlreadyOnStillEndsAsApplied() {
+        world.parent.requestsSilence()
+        world.passes(1.seconds)
+        world.parent.seesSilenceRequest(SilenceRequest.APPLIED)
+        world.passes(10.seconds)
+        world.parent.requestsSilence()
+        world.passes(1.seconds)
+        world.parent.seesSilenceRequest(SilenceRequest.APPLIED)
     }
 
     // spec: audio-monitoring/activity-is-no-alarm

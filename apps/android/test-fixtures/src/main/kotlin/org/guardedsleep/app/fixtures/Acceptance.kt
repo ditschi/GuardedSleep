@@ -8,6 +8,7 @@ import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.SilenceRequest
 import org.guardedsleep.app.ui.model.TalkUi
 
 /**
@@ -77,6 +78,15 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
 
     fun snoozes(duration: Duration) = me.snooze(duration.inWholeMinutes.toInt())
 
+    /** The parent asks the baby phone to silence itself. */
+    fun requestsSilence() = me.requestSilenceBaby()
+
+    /** The baby phone has no Do Not Disturb access. */
+    fun lacksDoNotDisturbAccess() = driver.doNotDisturbAccess(granted = false)
+
+    /** The system removed the baby phone's quiet-mode rule. */
+    fun losesQuietRule() = driver.removeQuietRule()
+
     fun networkDown() = driver.networkDown(role)
 
     fun networkUp() {
@@ -136,6 +146,11 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
 
     fun seesSnoozedNoiseAlert() =
         check(driver.snoozedNoiseAlerts(role) > 0) { "$role saw no snoozed noise alert" }
+
+    fun seesSilenceRequest(state: SilenceRequest) =
+        check(me.parent.value.silenceRequest == state) {
+            "$role sees the silence request ${me.parent.value.silenceRequest}, not $state"
+        }
 
     fun seesMissedEventsNotice() =
         check(me.parent.value.missed != null) { "$role sees no missed-events notice" }
@@ -228,6 +243,10 @@ interface AcceptanceDriver {
 
     fun close() = Unit
 
+    fun doNotDisturbAccess(granted: Boolean): Unit = unsupported("lacksDoNotDisturbAccess")
+
+    fun removeQuietRule(): Unit = unsupported("losesQuietRule")
+
     fun noise(rms: Double?): Unit = unsupported("hearsNoise")
 
     fun networkDown(role: Role): Unit = unsupported("networkDown")
@@ -274,6 +293,10 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     }
 
     override fun close() = phones.close()
+
+    override fun doNotDisturbAccess(granted: Boolean) = phones.setBabyDoNotDisturbAccess(granted)
+
+    override fun removeQuietRule() = phones.removeBabyQuietRule()
 
     override fun soundStarts(role: Role): Int {
         check(role == Role.PARENT) { "only the parent raises alerts" }

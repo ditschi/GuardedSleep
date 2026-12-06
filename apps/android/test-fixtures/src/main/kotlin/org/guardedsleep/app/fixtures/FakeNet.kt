@@ -299,11 +299,14 @@ class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
 class FakeSilence : SilenceGateway {
     var active = false
 
-    override fun hasAccess() = true
+    /** False: the phone has no Do Not Disturb access, so quiet mode can never turn on. */
+    var access = true
+
+    override fun hasAccess() = access
 
     override fun activate(): Boolean {
-        active = true
-        return true
+        active = access
+        return access
     }
 
     override fun deactivate() {
@@ -319,7 +322,7 @@ class FakeSilence : SilenceGateway {
             uniffi.guardedsleep_core.Ringer.NORMAL,
             uniffi.guardedsleep_core.Dnd.OFF,
             true,
-            true,
+            access,
             active,
             null,
             null,
