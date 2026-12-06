@@ -93,6 +93,7 @@ class TalkTests : ShotBase() {
         assertEquals(listOf("setTalk:true", "setTalk:false"), talkCalls(c))
     }
 
+    // spec: talk-back/not-connected
     @Test
     fun anUnavailableButtonStatesWhyAndSendsNothing() = runComposeUiTest {
         val c =
@@ -126,6 +127,7 @@ class TalkTests : ShotBase() {
         onNodeWithTag("parent_talk_unconfirmed").assertExists()
     }
 
+    // spec: talk-back/parent-reassures-the-child
     @Test
     fun theSpeakNowStateAndTheCountdownShowWhileTalking() = runComposeUiTest {
         val c =

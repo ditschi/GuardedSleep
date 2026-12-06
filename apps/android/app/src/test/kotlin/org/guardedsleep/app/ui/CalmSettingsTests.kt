@@ -259,6 +259,7 @@ class CalmSettingsTests : ShotBase() {
             assertFalse(activity!!.isFinishing)
         }
 
+    // spec: ui-appearance/switch-access-user
     @Test
     fun everySheetHasAVisibleCloseButton() = runComposeUiTest {
         val c = FakeAppController(app = monitoring, parent = ParentMonitorState(link = Connected))

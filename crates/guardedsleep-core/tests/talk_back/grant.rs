@@ -212,6 +212,7 @@ fn a_held_talk_runs_from_the_chime_to_the_release_and_the_baby_stays_silent_othe
 
 #[test]
 fn a_verified_attempt_before_the_pin_gets_no_talk() {
+    // spec: talk-back/no-answer-from-the-baby-unit-failure
     let mut w = raw_capture_world();
     w.nodes[PARENT].drop_parent_pin = true;
     w.connect_pair();
