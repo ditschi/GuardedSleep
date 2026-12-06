@@ -31,6 +31,13 @@ Branch `ci/dev-fdroid-repo`. Each implementation task is a brief for the `implem
 - [ ] 4.2 Owner: enable GitHub Pages with source "GitHub Actions"; make sure the `github-pages` environment allows deployments from `main`.
 - [ ] 4.3 After merge: the first `main` build publishes the repository; add it in Neo Store, install "GuardedSleep Dev", pair; after the next `main` build check that Neo Store offers the update and the pairing survives; add the same repository in Obtainium and check that it shows the same version; check that the themed icon shows the dev badge.
 
+## 5. Store listing (amendment, owner 2026-12-06; design §10)
+
+- [ ] 5.1 **Dev icon in the listing.** Goal: `scripts/dev-fdroid-repo.sh` renders `docs/brand/logo-dev.svg` to a 512 × 512 PNG (`magick`, else `convert`; fails naming the tool when neither exists), writes it to `metadata/org.guardedsleep.app.dev/en-US/icon.png` and uses it as `repo_icon`; `GS_DEV_REPO_ICON` now names the SVG source. Acceptance: a local run gives a non-null `.packages["org.guardedsleep.app.dev"].metadata.icon` in `index-v2.json`, and the PNG it points to is 512 × 512 and shows the DEV pill.
+- [ ] 5.2 **"What's new" per build.** Goal: the script writes a `Builds:` entry per listed APK and `metadata/org.guardedsleep.app.dev/en-US/changelogs/<versionCode>.txt`: for the new build from `git log` per the spec requirement "Dev build changelog", for kept builds from their verified `whatsNew["en-US"]`; the text logic is a function of the script that the local acceptance runs exercise. `dev-repo` checks out with `fetch-depth: 0`. Acceptance: local runs cover every scenario of that requirement (mixed commits, internal only, over 500 characters, fresh start, a kept build keeps its text); `index-v2.json` lists `whatsNew` on the new version; `fdroid update` prints no new warnings; `just lint-workflows` and the shell lint pass.
+- [ ] 5.3 **Docs.** `docs/contributing/development.md` (Dev APK: where the "What's new" text comes from) and the `dev-repo` row in `docs/ci-gates.md` (ImageMagick from the runner image, full-history checkout). Acceptance: `just lint-text`.
+- [ ] 5.4 After merge: the next `main` build shows the icon and the "What's new" text in Neo Store; the build after it keeps the previous text.
+
 ## Workflow follow-up
 
 - Archive with `/openspec-archive-change` after 4.3; the `distribution` deltas merge into `openspec/specs/distribution/spec.md`.
