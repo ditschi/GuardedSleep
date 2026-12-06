@@ -57,7 +57,7 @@ While monitoring, the baby unit SHALL run one core `Link` per parent pairing, wi
 
 ### Requirement: Released link
 
-The hub SHALL release a link by closing its attempt and mailboxes without a stop notice, so the parent treats it as an outage and escalates on its own phone. A link released after it was trusted in this session SHALL open its mailboxes for 60 seconds every 10 minutes, so its parent can reconnect without help; a link never trusted in this session SHALL stay closed until a rejoin. A parent that connects in an opening SHALL be accepted as on rejoin.
+The hub SHALL release a link by closing its attempt and mailboxes without a stop notice, so the parent treats it as an outage and escalates on its own phone. A link released after it was trusted in this session SHALL open its mailboxes for 60 seconds every 10 minutes, so its parent can reconnect without help; a link never trusted in this session SHALL stay closed until a rejoin or until no parent link is trusted. A parent that connects in an opening SHALL be accepted as on rejoin.
 
 #### Scenario: Release sends no stop notice
 
@@ -76,7 +76,7 @@ The hub SHALL release a link by closing its attempt and mailboxes without a stop
 
 ### Requirement: Join window
 
-The join window SHALL open when the baby unit starts monitoring and close at the later of 2 minutes after the start and 2 minutes after the first parent link became trusted. When it closes, every link that has not been trusted in this session SHALL be released. While no parent link is trusted, no link SHALL be released, links released after being trusted SHALL reopen, and the next trusted link SHALL start a new join window.
+The join window SHALL open when the baby unit starts monitoring and close at the later of 2 minutes after the start and 2 minutes after the first parent link became trusted. When it closes, every link that has not been trusted in this session SHALL be released. While no parent link is trusted, no link SHALL be released, every released link SHALL reopen (also one never trusted), and the next trusted link SHALL start a new join window.
 
 #### Scenario: Second parent stays away
 
@@ -110,7 +110,7 @@ When a trusted parent link goes down while another parent link is trusted, the h
 #### Scenario: Both drop within A's grace
 
 - **WHEN** parent A drops, then parent B drops 2 minutes later while A is still down
-- **THEN** neither link is released at A's 5-minute mark and both keep retrying
+- **THEN** neither link is released at A's 5-minute mark, both places are free, and whichever parent connects first is served
 
 #### Scenario: Last parent drops
 

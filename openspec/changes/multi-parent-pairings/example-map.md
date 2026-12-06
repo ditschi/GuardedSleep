@@ -1,6 +1,6 @@
 # Example map
 
-Re-based on `main` (owner 2026-12-06). Confirmed examples come from the owner decisions of 2026-11-11 and 2026-11-12 and the 2026-12-06 scope reduction. Items marked "needs owner confirmation" are new.
+Re-based on `main` (owner 2026-12-06). Confirmed examples come from the owner decisions of 2026-11-11 and 2026-11-12 and the 2026-12-06 scope reduction.
 
 ## Rule: One baby unit pairs with each parent device through its own pairing
 
@@ -9,7 +9,7 @@ Re-based on `main` (owner 2026-12-06). Confirmed examples come from the owner de
 - confirmed: A baby unit with parent A's pairing shows a new invite for parent B; A keeps its PSK, room and pin; the relay still refuses a second parent in A's room with `PARENT_CAP`.
 - confirmed: Forgetting B's pairing on the baby unit stops monitoring as today and deletes only that pairing; A's pairing stays saved (live forget comes with `baby-hub-five-parents`).
 - confirmed: A pin mismatch on B's pairing reports `needs_pair_again` on the baby, not an outage, and B is not counted as connected.
-- proposed: A third parent invite is refused before monitoring; the hub constructor never fails the start (needs owner confirmation; five-parents raises the cap to 5).
+- confirmed (owner 2026-12-06): A third parent invite is refused before monitoring; the hub constructor never fails the start (five-parents raises the cap to 5).
 
 ### Questions
 
@@ -31,8 +31,8 @@ Core unit tests and the host simulation (`guardedsleep-sim`).
 - confirmed: Release sends no stop notice; a deliberate stop of B while A is trusted releases B at once.
 - confirmed: After process death a parent trusted before starts in grace; A back within 20 s and B in backoff: B keeps its 5 minutes.
 - confirmed: `reopen_join` opens released links for 2 min, only while no rejoin window is open, nothing without a released link.
-- proposed: A drops, B drops 2 min later: nobody is released at A's 5-minute mark (needs owner confirmation).
-- proposed: B was released after being trusted, the baby restarts: B's probe is due at once (needs owner confirmation).
+- confirmed (owner 2026-12-06): A drops, B drops 2 min later: with no parent connected both places are free at once; nobody is released at A's 5-minute mark, every saved link is tried, and whichever parent connects first is served ("the main thing is a new connection").
+- confirmed (owner 2026-12-06): B was released after being trusted, the baby restarts: B's probe is due at once.
 - confirmed by owner 2026-12-06: Only links with `trusted_in_session` are probed after release; a never-trusted link stays closed until a rejoin (`baby-hub-five-parents` rule, reverses the 2026-11-11 I1 rule).
 - confirmed by owner 2026-12-06: Rejoin control as in `baby-hub-five-parents`: "Let another parent device join" on the baby unit after kiosk unlock, or in a trusted parent's menu; not built here.
 
@@ -49,7 +49,7 @@ Core unit tests and the host simulation (join window, grace, rejoin, resume).
 
 ### Examples
 
-- confirmed: Both receive a noise alert with the same event id; B rejoining gets missed events in its list, without ringing (proposed detail, needs owner confirmation).
+- confirmed: Both receive a noise alert with the same event id; B rejoining gets missed events in its list, without ringing (owner 2026-12-06).
 - confirmed: A listens in a quiet room: audio only on A's link; an unverified attempt on B gets no audio.
 - confirmed: A's test alert during noise: B's link sends no audio until the probe tone ended (300 ms tail), but B still gets the `noise_alert` message.
 - confirmed: A new attempt starts with its track off.
@@ -73,7 +73,7 @@ Core unit tests, the host simulation and the Kotlin media engine tests.
 - confirmed by owner 2026-12-06: A pauses noise alerts: B keeps alerting (Pause is private); Listen is never a claim.
 - confirmed by owner 2026-12-06: B's link is down and A claims: B's connection alarm keeps escalating.
 - confirmed by owner 2026-12-06: The claim does not reach the other phone: A sees "not delivered" (otherwise "delivered"). Nothing is shown on the baby unit.
-- proposed: A stale event id is ignored; a claim made before a baby restart never matches (a claim never survives a hub restart; owner 2026-12-06 adjusted the example, detail needs confirmation).
+- confirmed (owner 2026-12-06, follows from "the claim lapses with the link"): A stale event id is ignored; a claim made before a baby restart never matches.
 
 ### Questions
 
