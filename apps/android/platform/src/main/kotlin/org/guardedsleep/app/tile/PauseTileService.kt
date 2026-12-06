@@ -104,8 +104,7 @@ class PauseTileService : TileService() {
         } else {
             // Legacy branch only (API 26-33): the PendingIntent overload does not exist there. The
             // lint check targets Android 14+, which takes the branch above.
-            @Suppress("DEPRECATION")
-            @SuppressLint("StartActivityAndCollapseDeprecated")
+            @Suppress("DEPRECATION") @SuppressLint("StartActivityAndCollapseDeprecated")
             startActivityAndCollapse(intent)
         }
     }
