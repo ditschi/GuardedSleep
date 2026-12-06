@@ -59,5 +59,5 @@
 ## 8. Close
 
 - [ ] 8.1 `just spec-check` (every scenario has a marked test), `just mutants` (zero survivors in core), `just lint`, `just test`, `just gate` for the alert and Doze behaviour.
-- [ ] 8.2 Record the design-ATDD review per `docs/contributing/spec-by-example.md`; the Critical Reviewer answers every CRITICAL and IMPORTANT finding.
+- [x] 8.2 Record the design-ATDD review per `docs/contributing/spec-by-example.md`; the Critical Reviewer answers every CRITICAL and IMPORTANT finding.
 - [ ] 8.3 Update `docs/ci-gates.md` rows if a gate changed; archive the change with `/openspec-archive-change`.
