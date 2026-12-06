@@ -36,6 +36,7 @@ mod role;
 mod scalars;
 mod server_message;
 mod signal;
+mod silence;
 mod talk_wire;
 mod words;
 
@@ -74,6 +75,7 @@ pub use signal::{
     IceCandidate, MAX_BUNDLED_CANDIDATES, SignalPayload, parse_signal_payload, signal_payload_json,
     valid_aid,
 };
+pub use silence::{SilenceStatus, is_web_client, silence_status};
 pub use talk_wire::{
     MAX_TALK_RETRY_MS, PlaybackResult, TalkAudible, TalkDenyReason, TalkEndWire, TalkStatus, Talker,
 };
