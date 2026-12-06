@@ -54,6 +54,8 @@ sealed interface SinkEvent {
 
     data object NoiseEnded : SinkEvent
 
+    data object Vibrated : SinkEvent
+
     data object SoundStopped : SinkEvent
 
     data class NoticeShown(val notice: Notice) : SinkEvent
@@ -96,6 +98,9 @@ class RecordingSink : AlertSink {
     val ended: Int
         get() = count(SinkEvent.NoiseEnded)
 
+    val vibrations: Int
+        get() = count(SinkEvent.Vibrated)
+
     val soundStopped: Int
         get() = count(SinkEvent.SoundStopped)
 
@@ -116,6 +121,10 @@ class RecordingSink : AlertSink {
 
     override fun noiseAlert(kind: NoiseKind, probe: Boolean, snoozed: Boolean, discreet: Boolean) {
         log += SinkEvent.NoiseAlert(kind, probe, snoozed, discreet)
+    }
+
+    override fun vibrate() {
+        log += SinkEvent.Vibrated
     }
 
     override fun noiseEnded() {

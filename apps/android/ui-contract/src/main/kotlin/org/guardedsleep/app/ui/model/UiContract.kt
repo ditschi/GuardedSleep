@@ -323,6 +323,12 @@ data class ParentMonitorState(
     val roomActiveSinceWallMs: Long? = null,
     val listen: ListenMode = ListenMode.OFF,
     /**
+     * The one mute state of the baby's audio, exactly what the engine is told: audible only while
+     * the sound channel of the running event has started or Listen is on (`rework-noise-alerting`
+     * 5.6). Muted before anything plays.
+     */
+    val audioMuted: Boolean = true,
+    /**
      * Start of this monitoring run on the elapsed clock, for "Monitoring for {duration}"; null
      * before the run starts.
      */

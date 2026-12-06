@@ -65,6 +65,12 @@ interface AlertSink {
     /** The core's warning tone of the alert sequence is due (the first one and every step). */
     fun warningTone() {}
 
+    /**
+     * The core started the vibration channel of the running alert (`AlertChannelDue(vibration)`);
+     * nothing else starts the haptics (`rework-noise-alerting` 5.6).
+     */
+    fun vibrate() {}
+
     fun notice(notice: Notice)
 
     /**
