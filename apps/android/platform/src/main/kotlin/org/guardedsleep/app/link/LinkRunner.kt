@@ -1,5 +1,7 @@
 package org.guardedsleep.app.link
 
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
@@ -8,6 +10,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import org.guardedsleep.app.config.AppDefaults
 import org.guardedsleep.app.config.TalkPolicy
 import org.guardedsleep.app.diag.PocLog
+import org.guardedsleep.app.media.AmbientMeasurer
+import org.guardedsleep.app.media.AmbientResult
 import org.guardedsleep.app.media.AttemptId
 import org.guardedsleep.app.media.AttemptListener
 import org.guardedsleep.app.media.AttemptPort
@@ -81,6 +85,9 @@ class LinkRunner(
     private val entropy: Long,
     /** Sees every input the platform hands to the core (tests assert what the core was told). */
     private val inputTap: (LinkInput) -> Unit = {},
+    /** Parent: the room measurer for the start volume; null where none exists. */
+    private val ambient: AmbientMeasurer? = null,
+    private val flight: AlertFlight = AlertFlight(),
 ) {
     private lateinit var link: CoreLink
     private var media: MediaEngine? = null
@@ -376,8 +383,7 @@ class LinkRunner(
             on<LinkAction.SendData> { a, _ -> attempts[AttemptId(a.attempt)]?.sendData(a.text) }
             on<LinkAction.SetMicEnabled> { a, _ -> media?.setMicEnabled(a.enabled) }
             on<LinkAction.ApplyQuiet> { _, _ -> applyQuietNow() }
-            // The measurement is wired by adapt-alert-volume-to-surroundings group 7; until then no answer comes and the alert starts at the fixed step.
-            on<LinkAction.MeasureAmbient> { _, _ -> }
+            on<LinkAction.MeasureAmbient> { a, _ -> measureAmbient(a.windowMs.toLong()) }
             on<LinkAction.SetTalkMic> { a, _ -> setTalkMic(AttemptId(a.attempt), a.enabled) }
             on<LinkAction.SetPlaybackDucked> { a, _ -> media?.setPlaybackDucked(a.ducked) }
             on<LinkAction.PlayTalkChime> { a, _ ->
@@ -420,6 +426,7 @@ class LinkRunner(
             listener.onStatus(event.status, now)
             return
         }
+        flight.onEvent(event)
         logEvent(event)
         try {
             listener.onEvent(event, now)
@@ -624,9 +631,44 @@ class LinkRunner(
         if (attempts.containsKey(attempt) && !tornDown) block()
     }
 
+    /**
+     * Measures off the core thread (about a second) and hands the answer back on it. The frames go
+     * from the measurer to the core and nowhere else: no log, no tap, no field.
+     */
+    private fun measureAmbient(windowMs: Long) {
+        val m = ambient ?: return
+        val worker =
+            ambientWorker
+                ?: Executors.newSingleThreadExecutor { r ->
+                        Thread(r, "gs-ambient").apply { isDaemon = true }
+                    }
+                    .also { ambientWorker = it }
+        try {
+            worker.execute {
+                val result = runCatching {
+                    m.measure(windowMs)
+                }.getOrDefault(AmbientResult.Unavailable)
+                post {
+                    when (result) {
+                        is AmbientResult.Frames ->
+                            dispatch(LinkInput.AmbientFrames(result.values.toList()))
+                        AmbientResult.Unavailable -> dispatch(LinkInput.AmbientUnavailable)
+                        AmbientResult.Dropped,
+                        AmbientResult.Refused -> Unit
+                    }
+                }
+            }
+        } catch (_: RejectedExecutionException) {
+            // Torn down meanwhile.
+        }
+    }
+
+    private var ambientWorker: ExecutorService? = null
+
     private fun teardown() {
         if (tornDown) return
         tornDown = true
+        ambientWorker?.shutdownNow()
         tasks.forEach { it.cancel(false) }
         tasks.clear()
         mailboxes.values.forEach { it.transport.close() }

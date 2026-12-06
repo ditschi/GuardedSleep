@@ -12,6 +12,8 @@ import org.guardedsleep.app.config.DebugOptions
 import org.guardedsleep.app.config.PairingPolicy
 import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.diag.PocLog
+import org.guardedsleep.app.media.AmbientCaptureFactory
+import org.guardedsleep.app.media.AmbientMeasurer
 import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.pairing.PairingLoad
@@ -38,6 +40,7 @@ import org.guardedsleep.app.ui.model.ChannelPlanUi
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.ListenMode
+import org.guardedsleep.app.ui.model.OutputRouteUi
 import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.PairingError
 import org.guardedsleep.app.ui.model.PairingPhase
@@ -79,6 +82,8 @@ class LinkController(
     private val deviceName: () -> String = { "" },
     /** Parent: microphone permission and unlocked device, asked before every `set_talk`. */
     private val talkGate: TalkGate = TalkGate.Open,
+    /** Parent: opens the microphone for the start-volume measurement; null measures nothing. */
+    private val ambientCaptures: AmbientCaptureFactory? = null,
     /** Sees every input handed to a run's core; tests only. */
     private val inputTap: (LinkInput) -> Unit = {},
     private val chimePreview: TalkChimePreview = TalkChimePreview {},
@@ -374,7 +379,16 @@ class LinkController(
     }
 
     /** The alert output changed (`OutputWatcher`); the monitor names it. */
-    fun onOutputChanged(output: OutputUi) = parentModel.setOutput(output)
+    fun onOutputChanged(output: OutputUi) {
+        parentModel.setOutput(output)
+        speakerRoute = output.route is OutputRouteUi.Phone
+        val r = synchronized(this) { run }
+        if (r != null && r.role == Role.PARENT)
+            r.runner.input(LinkInput.SetSpeakerRoute(speakerRoute))
+    }
+
+    /** Whether the alert output is the phone's own speaker; the measurer checks it too. */
+    @Volatile private var speakerRoute = true
 
     /** MonitorService reports whether it is in the foreground. */
     fun onServiceRunning(running: Boolean) = foreground.onServiceRunning(running)
@@ -637,6 +651,7 @@ class LinkController(
                 monitoring,
                 pairings,
             )
+        val flight = AlertFlight()
         val ice = buildIceConfig(pending.turn, turnSettings.credentials, DebugOptions.relayOnly)
         val runner =
             LinkRunner(
@@ -650,6 +665,11 @@ class LinkController(
                 applyQuiet = if (role == Role.BABY) babySilence::applyQuietNow else null,
                 entropy = random.nextLong(),
                 inputTap = inputTap,
+                ambient =
+                    ambientCaptures
+                        ?.takeIf { role == Role.PARENT }
+                        ?.let { AmbientMeasurer(it, { speakerRoute }, flight::inFlightNow) },
+                flight = flight,
             )
         r.runner = runner
         synchronized(this) { run = r }
@@ -668,6 +688,7 @@ class LinkController(
             parentIntents.restorePause(runner)
             parentIntents.sendAlertSetting(s.defaultAlertSetting, runner)
             parentIntents.startSoftAlert(runner, s)
+            runner.input(LinkInput.SetSpeakerRoute(speakerRoute))
             refreshReadiness()
         } else {
             settingsSync.sendTalkBack(runner, s)
