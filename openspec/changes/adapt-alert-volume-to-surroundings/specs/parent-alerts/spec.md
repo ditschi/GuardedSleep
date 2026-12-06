@@ -110,8 +110,8 @@ An adapted start step SHALL NOT delay the safety net: full volume SHALL still be
 
 #### Scenario: Adapted start reaches full volume sooner
 
-- **WHEN** the alert audio starts at step 2 with steps 0 to 4 every 30 s
-- **THEN** step 3 follows at 30 s and full volume at 60 s, and from the minimum step full volume would still come at 90 s
+- **WHEN** the alert audio starts at step 2 with steps 0 to 4 at the 20 s marks after the sound starts
+- **THEN** step 3 follows at 20 s and full volume at 40 s, while from the minimum step full volume would come at 80 s
 
 #### Scenario: Tone repeats at the step level
 

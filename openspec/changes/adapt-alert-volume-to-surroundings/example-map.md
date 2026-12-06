@@ -72,7 +72,7 @@ Core (order of actions in the simulation); Android acceptance DSL for the output
 
 ### Examples
 
-- confirmed: "Adapted start reaches full volume sooner" — with 5 steps (0 to 4) every 30 s and an adapted start step of 2: step 3 at 30 s, step 4 (full volume) at 60 s after the sound starts; from the minimum step, step 4 would come at 120 s, so the 90 s bound forces full volume at 90 s. An adapted start is never later than the minimum start.
+- confirmed: "Adapted start reaches full volume sooner" — with 5 steps (0 to 4) at the 20 s marks after the sound starts and an adapted start step of 2: step 3 at 20 s, step 4 (full volume) at 40 s after the sound starts; from the minimum step, step 4 comes at 80 s, inside the 90 s bound. An adapted start is never later than the minimum start. (Planner, 2026-12-06: numbers updated to the sibling's 20 s marks, which the owner confirmed on 2026-12-05 after this example; the rule is unchanged.)
 - confirmed: "Tone repeats at the step level" — the warning tone repeats at every step until a reaction, at the level of that step, and the repeats are never preceded by a measurement (the parent's own speaker would be measured).
 
 ### Questions
