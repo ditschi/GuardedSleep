@@ -676,6 +676,12 @@
       --gs-ring: 360deg;
     }
   }
+  .gs-tile--stop {
+    flex: 0 0 auto;
+    min-width: var(--gs-target-large);
+    background: var(--gs-tertiary);
+    color: var(--gs-on-tertiary);
+  }
   .gs-tile[data-kind="talk"]:disabled {
     background: var(--gs-surface-low);
     color: var(--gs-on-surface-variant);

@@ -197,3 +197,26 @@ test("with the baby's output muted the parent is told the voice may not be audib
     await dual.dispose();
   }
 });
+
+test("a screen-reader click starts the talk without a hold and the Stop button ends it", async () => {
+  test.setTimeout(180_000);
+  const dual = await connectedPair(false);
+  const { parentPage: parent } = dual;
+  try {
+    const button = parent.getByTestId("parent_talk");
+    // spec: web-client/screen-reader-in-the-browser
+    await button.click();
+    // The permission step comes first when the browser does not report the microphone as granted.
+    const sheet = parent.getByTestId("parent_talk_permission_sheet");
+    if (await sheet.isVisible()) {
+      await parent.getByTestId("parent_talk_permission_allow").click();
+      await parent.getByTestId("parent_talk_permission_ok").click();
+      await button.click();
+    }
+    await expect(button).toHaveAttribute("data-phase", "talking", { timeout: 20_000 });
+    await parent.getByTestId("parent_talk_stop").click();
+    await expect(button).not.toHaveAttribute("data-phase", "talking");
+  } finally {
+    await dual.dispose();
+  }
+});

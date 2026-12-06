@@ -49,6 +49,8 @@
   let startY = 0;
   // Set once the hold time passed and the talk was asked for: only then does a release count.
   let started = false;
+  // A pointer or key press precedes the click it makes; a click on its own is a screen reader.
+  let sawInput = false;
   // The hold shown as a ring: filling, or a static ring under prefers-reduced-motion.
   let ring = $state<"fill" | "static" | null>(null);
 
@@ -83,6 +85,7 @@
   }
 
   function begin(): void {
+    sawInput = true;
     if (disabled || holdTimer !== null || started) return;
     ring = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "static" : "fill";
     holdTimer = setTimeout(() => {
@@ -95,6 +98,8 @@
 
   function end(tapHint: boolean): void {
     ring = null;
+    // The click of this press (if any) arrives right after; a later bare click is a screen reader.
+    setTimeout(() => (sawInput = false), 100);
     if (holdTimer !== null) {
       clearTimeout(holdTimer);
       holdTimer = null;
@@ -106,6 +111,28 @@
       onrelease();
     }
     pointerId = null;
+  }
+
+  // A screen reader activates the button with a click and no hold: that starts the talk, and the
+  // Stop button, Escape or the end of the cap ends it.
+  function onclick(): void {
+    if (sawInput) {
+      sawInput = false;
+      return;
+    }
+    if (disabled || busy || started) return;
+    started = true;
+    onpress();
+  }
+
+  function stop(): void {
+    if (!started && !busy) return;
+    started = false;
+    onrelease();
+  }
+
+  function onescape(event: KeyboardEvent): void {
+    if (event.key === "Escape" && busy) stop();
   }
 
   function onpointerdown(event: PointerEvent): void {
@@ -174,7 +201,7 @@
   });
 </script>
 
-<svelte:window onblur={() => end(false)} />
+<svelte:window onblur={() => end(false)} onkeydown={onescape} />
 <svelte:document onvisibilitychange={onhidden} />
 
 {#if retryAt !== null}
@@ -208,15 +235,29 @@
     data-ring={ring}
     {disabled}
     aria-pressed={busy}
-    aria-describedby="gs-talk-state gs-talk-reason"
+    aria-describedby="gs-talk-state gs-talk-reason gs-talk-start-action"
     {onpointerdown}
     {onpointermove}
     {onpointerup}
     {onpointercancel}
+    {onclick}
     {onkeydown}
     {onkeyup}
   >
     <Glyph name="mic" />
     <span class="gs-tile__text"><span class="gs-tile__label">{label}</span></span>
   </button>
+  {#if talk.talk.kind === "talking"}
+    <button
+      type="button"
+      class="gs-tile gs-tile--stop"
+      data-testid="parent_talk_stop"
+      aria-label={$t("webScreens.talk.stopAction")}
+      onclick={stop}
+    >
+      {$t("webScreens.talk.stopButton")}
+    </button>
+  {:else}
+    <span class="gs-sr-only" id="gs-talk-start-action">{$t("webScreens.talk.startAction")}</span>
+  {/if}
 {/if}
