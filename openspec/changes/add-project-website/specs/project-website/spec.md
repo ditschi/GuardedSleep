@@ -17,12 +17,28 @@ The project website SHALL be served at `https://ditschi.github.io/GuardedSleep/`
 
 ### Requirement: One Pages deploy with the dev F-Droid repository
 
-Every GitHub Pages deploy SHALL contain both the project website and the dev F-Droid repository at `/fdroid/dev/repo`. A deploy of either one SHALL NOT remove or change the other.
+Every GitHub Pages deploy SHALL contain both the project website and the dev F-Droid repository at `/fdroid/dev/repo`. A deploy of either one SHALL NOT remove or change the other. A site-only change SHALL deploy without the Android build, and no deploy SHALL happen without the dev repository.
 
 #### Scenario: Site deploy keeps the dev repository
 
 - **WHEN** a site change is deployed to GitHub Pages
 - **THEN** `https://ditschi.github.io/GuardedSleep/fdroid/dev/repo/index-v1.jar` serves the same signed index as before the deploy, and a tester who added the dev repository notices no change
+
+
+#### Scenario: Site-only change deploys without the Android pipeline
+
+- **WHEN** a push to `main` changes only `apps/site/src/content/docs/en/faq.mdx`
+- **THEN** the site is redeployed within one workflow run, without the Android build or the emulator gate, and the deploy carries the dev repository from the latest successful `android-native` run on `main`
+
+#### Scenario: New dev build deploys with the current site
+
+- **WHEN** a new dev build passes the emulator gate on `main`
+- **THEN** the next deploy carries the new F-Droid index and the current site, and the site is not replaced by the repository alone
+
+#### Scenario: No dev repository artifact available
+
+- **WHEN** no successful `android-native` repository artifact is available, for example because it expired after 90 days
+- **THEN** the deploy fails with a message naming the missing artifact, nothing is deployed, and the live site stays as it was
 
 ### Requirement: Direct dev build download
 
@@ -33,6 +49,12 @@ The landing page SHALL offer a direct download of the dev APK from its hero and 
 - **WHEN** a visitor activates the download button in the hero or in "Try it today"
 - **THEN** the browser requests `https://github.com/ditschi/GuardedSleep/releases/download/android-dev/guardedsleep-dev.apk`
 
+
+#### Scenario: Tester reads the download caption
+
+- **WHEN** a visitor reads the caption next to the download button
+- **THEN** it says the APK is an unreviewed test build from `main`, for arm64 only, with its own app id next to a later release
+
 ### Requirement: F-Droid onboarding section
 
 "Try it today" SHALL contain a collapsed section that opens to show the dev repository URL, its fingerprint, a tappable `fdroidrepos://` link, a QR code of that link and a short description of the repository.
@@ -41,6 +63,12 @@ The landing page SHALL offer a direct download of the dev APK from its hero and 
 
 - **WHEN** a visitor expands "Add the F-Droid repository"
 - **THEN** the section shows `https://ditschi.github.io/GuardedSleep/fdroid/dev/repo`, the fingerprint `B923BF7A8ABEFF37A1A797BE22ECD38124FC511F1026CF869BA38D64072720AE`, the link `fdroidrepos://ditschi.github.io/GuardedSleep/fdroid/dev/repo?fingerprint=B923BF7A8ABEFF37A1A797BE22ECD38124FC511F1026CF869BA38D64072720AE`, a QR code of that link and a short description
+
+
+#### Scenario: QR code matches the repository link
+
+- **WHEN** the rendered QR code in the F-Droid section is decoded
+- **THEN** it equals the `fdroidrepos://` link shown next to it, byte for byte
 
 ### Requirement: Two-device install wording
 
@@ -60,6 +88,16 @@ Once the first release APK ships, every download target, store step, QR code and
 - **WHEN** the first release APK is published
 - **THEN** the "Try it" download, the F-Droid/IzzyOnDroid steps with their QR code and the docs install links point at the release channel, and the dev build appears only as a marked option for testers
 
+
+### Requirement: Download targets in one place
+
+Every APK URL, F-Droid repository link and QR target on the site SHALL come from one source, so that changing it once changes every page.
+
+#### Scenario: Download URL changed in one place
+
+- **WHEN** the APK URL is changed in the site's download data
+- **THEN** the hero button, the "Try it today" button and the docs install page all use the new URL, and no page contains a download URL from anywhere else
+
 ### Requirement: Rendered repository documents
 
 The site SHALL render `README.md`, `docs/concept/why-guardedsleep.md`, `docs/concept/vision.md` and `docs/concept/personas.md` from the repository as site subpages at build time, so that each deploy shows the current text.
@@ -68,6 +106,17 @@ The site SHALL render `README.md`, `docs/concept/why-guardedsleep.md`, `docs/con
 
 - **WHEN** `docs/concept/vision.md` changes on `main` and the site is deployed
 - **THEN** the vision subpage shows the changed text, and the site holds no hand-made copy of the document
+
+
+#### Scenario: Link between rendered documents
+
+- **WHEN** a rendered document links to another rendered document, such as `vision.md` to `personas.md`, or to another repository file
+- **THEN** the first link leads to the site subpage, and the second leads to `https://github.com/ditschi/GuardedSleep/blob/main/…`
+
+#### Scenario: Rendered document missing
+
+- **WHEN** one of the rendered documents is renamed or deleted in the repository
+- **THEN** the site build fails and names the missing path, and no empty page is published
 
 ### Requirement: Status tags hidden
 
@@ -93,17 +142,44 @@ The site SHALL load nothing from any origin other than its own: no analytics, no
 
 #### Scenario: Visitor loads the landing page
 
-- **WHEN** a visitor loads the landing page
-- **THEN** the browser makes no request to another origin, and the site sets no cookie
+- **WHEN** a visitor loads the landing page, the docs hub, the FAQ, a rendered document or the search page
+- **THEN** the browser makes no request to another origin, and `document.cookie` is empty
+
+
+#### Scenario: Third-party embed added
+
+- **WHEN** a content change embeds an image from `https://img.shields.io/…`
+- **THEN** the site check fails and names the page and the URL
 
 ### Requirement: Site languages
 
-The landing page, the docs hub and the FAQ SHALL be available in English, German, French and Spanish.
+The landing page, the docs hub and the FAQ SHALL be available in English, German, French and Spanish, with English at the site root, the others under `/de/`, `/fr/` and `/es/`, a language switcher, and an English fallback with a note where a translation is missing.
 
 #### Scenario: German visitor
 
 - **WHEN** a visitor opens the landing page, the docs hub or the FAQ in German, French or Spanish
 - **THEN** the page is shown in that language
+
+
+#### Scenario: Visitor switches language
+
+- **WHEN** a visitor on `/GuardedSleep/faq/` picks German in the language switcher
+- **THEN** `/GuardedSleep/de/faq/` opens
+
+#### Scenario: Rendered document in German
+
+- **WHEN** a visitor opens a rendered repository document on the German site
+- **THEN** the document is shown in English, with one German line saying it is only available in English
+
+#### Scenario: Translated page footer
+
+- **WHEN** a visitor reads a German, French or Spanish page
+- **THEN** the footer says the text is machine-translated
+
+#### Scenario: Translation missing
+
+- **WHEN** a German page has no translation
+- **THEN** the visitor sees the English page with the "only available in English" note, not a 404
 
 ### Requirement: Alpha notice
 
@@ -131,6 +207,12 @@ The site SHALL describe a connection over the same Wi-Fi without internet as wor
 
 - **WHEN** a visitor reads how the devices connect
 - **THEN** the site says the two devices work over the internet and over the same Wi-Fi without internet
+
+
+#### Scenario: Deploy before offline LAN is built
+
+- **WHEN** the site is deployed from `main` while `add-offline-lan` is still an active change and a page carries local Wi-Fi copy
+- **THEN** the deploy fails with "local Wi-Fi copy needs add-offline-lan archived", and the live site is not changed
 
 ### Requirement: Audio-only framing
 
@@ -176,3 +258,35 @@ Every page SHALL show a GitHub icon at the far right of the top navigation, incl
 
 - **WHEN** a visitor opens any page at 1440 px or at 390 px width
 - **THEN** a GitHub icon linking to `https://github.com/ditschi/GuardedSleep` is the last item of the top navigation
+
+### Requirement: Layout on narrow and wide screens
+
+No page SHALL scroll horizontally at 390 px or at 1440 px width.
+
+#### Scenario: Narrow and wide screens
+
+- **WHEN** any page is shown at 390 px or 1440 px width
+- **THEN** the page has no horizontal scroll
+
+### Requirement: Reduced motion and no JavaScript
+
+With reduced motion requested, the connection diagram SHALL be static, and all content SHALL be readable without JavaScript.
+
+#### Scenario: Reduced motion requested
+
+- **WHEN** a visitor's system requests reduced motion
+- **THEN** the connection diagram does not animate
+
+#### Scenario: JavaScript disabled
+
+- **WHEN** a visitor opens the landing page, the docs hub or the FAQ with JavaScript disabled
+- **THEN** all text content, including the F-Droid section, is readable
+
+### Requirement: Accessibility check
+
+The landing page, the docs hub, the FAQ and the rendered documents SHALL have no serious or critical accessibility violation in an automated axe check.
+
+#### Scenario: Automated accessibility check
+
+- **WHEN** axe runs on the landing page, the docs hub, the FAQ and one rendered document
+- **THEN** it reports no serious or critical violation
