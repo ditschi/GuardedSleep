@@ -86,6 +86,14 @@ class ParentModelTest {
         assertFalse(model.state.value.levelKnown)
     }
 
+    // spec: audio-monitoring/before-the-first-heartbeat
+    @Test
+    fun beforeTheFirstHeartbeatTheLevelIsUnknown() {
+        connected()
+        model.onTick(clock.now)
+        assertFalse(model.state.value.levelKnown)
+    }
+
     // spec: audio-monitoring/level-comes-back
     @Test
     fun aHeartbeatWithALevelEndsTheUnknownLevelAtTheNextTick() {

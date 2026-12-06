@@ -6,6 +6,7 @@
 ## 1. Android parent: unknown level
 
 - [x] 1.1 Red then green: `levelKnown` false on a heartbeat without rms and after 12 s, not while talking, "All quiet since" hidden; strip draws the no-sound look; reuses the no-sound look and its text (planner decision 57). Seam: platform and UI. spec: audio-monitoring/heartbeat-without-a-level, spec: audio-monitoring/level-comes-back, spec: audio-monitoring/heartbeat-missing-for-12-s, spec: audio-monitoring/own-talk-keeps-the-strip, spec: audio-monitoring/unknown-level-is-not-all-quiet
+- [x] 1.2 Guard (built behaviour, no red stop): before the first heartbeat the level is unknown on Android and web. Seam: platform (`ParentModelTest`) and web (Vitest). spec: audio-monitoring/before-the-first-heartbeat
 
 ## 2. Web parent: unknown level
 

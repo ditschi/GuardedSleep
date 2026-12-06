@@ -371,6 +371,12 @@ describe("events", () => {
       expect(t.state.levelKnown).toBe(false);
     });
 
+    // spec: audio-monitoring/before-the-first-heartbeat
+    it("is unknown before the first heartbeat", () => {
+      t.connect();
+      expect(t.state.levelKnown).toBe(false);
+    });
+
     // spec: audio-monitoring/web-shows-an-unknown-level
     it("is known again from the next heartbeat with a level", () => {
       t.connect();

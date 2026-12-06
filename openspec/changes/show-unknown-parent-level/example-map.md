@@ -11,6 +11,7 @@ Source: field test of 2026-12-05; split out of `fix-field-test-audio` on 2026-12
 - confirmed (owner 2026-12-05): "Heartbeat missing for 12 s" — last heartbeat at 0 s with rms 0.4, no audio streaming: the bar height holds until 11.999 s and from 12.0 s the strip shows the unknown look (today it silently drops to 0).
 - confirmed (owner 2026-12-05): "Own talk keeps the strip" (guard) — the parent holds the talk button, the baby's heartbeats carry no rms during the noise pause: the strip is not switched to the unknown look.
 - confirmed (owner 2026-12-05): "Unknown level is not 'All quiet'" (failure) — the level is unknown since 70.0 s and no noise event ran: "All quiet since {time}" is not shown from 70.0 s (the calm statement needs a known level).
+- confirmed (owner 2026-12-06): "Before the first heartbeat" — the parent is connected and has received no heartbeat and no level yet: the level counts as unknown and the strip shows the hatched no-sound look (built; decision 58).
 - confirmed (owner 2026-12-05): "Web shows the same" — the browser parent follows the same four examples above with the same texts.
 
 ### Questions
