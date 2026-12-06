@@ -334,7 +334,15 @@ class FakeSilence : SilenceGateway {
     /** What the device reports besides the quiet rule: ringer, Do Not Disturb, next alarm. */
     var device = BabyDevice()
 
-    override fun readDeviceStatus() =
+    /** False: the platform cannot read the device state, so the baby has no status to report. */
+    var statusAvailable = true
+
+    override fun readDeviceStatus(): DeviceStatus {
+        check(statusAvailable) { "no platform status" }
+        return deviceStatus()
+    }
+
+    private fun deviceStatus() =
         DeviceStatus(
             80u,
             true,

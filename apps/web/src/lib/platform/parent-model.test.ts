@@ -453,8 +453,16 @@ describe("events", () => {
     it("leaves a pending request pending when the answer says quiet mode is off", () => {
       t.model.requestSilence(elapsedAt(t.time.now));
       t.event({ type: "peer_status", status: { ...base, quiet_active: false } });
-      t.advance(10_500);
+      const seen = new Set<string>();
+      for (let ms = 0; ms < 10_500; ms += 250) {
+        t.advance(250);
+        seen.add(t.state.silenceRequest);
+      }
       expect(t.state.silenceRequest).toBe("pending");
+      t.advance(500);
+      seen.add(t.state.silenceRequest);
+      expect(t.state.silenceRequest).toBe("failed");
+      expect(seen.has("applied")).toBe(false);
     });
   });
 

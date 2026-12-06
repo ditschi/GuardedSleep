@@ -256,14 +256,24 @@ fn rate_limit_belongs_to_the_link_not_the_attempt() {
     let mut w = connected_with_status();
     w.input(PARENT, LinkInput::RequestQuiet);
     w.input(BABY, LinkInput::QuietApplied { state: quiet_on() });
-    w.set_net(PARENT, false);
-    w.advance(1_000);
-    w.set_net(PARENT, true);
-    w.advance(4_000);
+    let before = w.nodes[PARENT].link.live_attempt();
+    assert!(before.is_some(), "a live attempt before the outage");
+    // The peer connection fails: the core drops the attempt and recovers on a new one.
+    w.input(
+        PARENT,
+        LinkInput::AttemptPcState {
+            attempt: before.expect("live attempt"),
+            state: "failed".into(),
+        },
+    );
+    w.advance(5_000);
     assert_eq!(
         w.state(PARENT),
         guardedsleep_core::link::LinkState::Connected
     );
+    let after = w.nodes[PARENT].link.live_attempt();
+    assert!(after.is_some(), "a live attempt after the recovery");
+    assert_ne!(after, before, "the recovery made a new attempt");
     let m = w.mark(PARENT);
     w.input(PARENT, LinkInput::RequestQuiet);
     assert_eq!(

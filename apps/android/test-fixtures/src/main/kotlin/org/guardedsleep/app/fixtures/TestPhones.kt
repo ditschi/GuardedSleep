@@ -237,6 +237,11 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         babyPhone.silence.access = granted
     }
 
+    /** False: the baby platform has no device status to report (nothing is ever sent). */
+    fun setBabyStatusAvailable(available: Boolean) {
+        babyPhone.silence.statusAvailable = available
+    }
+
     /** The baby phone reports this device state (ringer, Do Not Disturb, next alarm). */
     fun setBabyDevice(device: BabyDevice) {
         babyPhone.silence.device = device

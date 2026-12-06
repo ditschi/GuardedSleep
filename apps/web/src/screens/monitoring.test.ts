@@ -177,8 +177,6 @@ describe("S09 parent monitor", () => {
   });
 
   // spec: audio-monitoring/no-do-not-disturb-access-on-the-baby
-  // spec: audio-monitoring/silence-lost-during-the-night
-  // spec: audio-monitoring/request-before-the-first-platform-status
   it("words a pending silence request and its failure with the catalogue's copy", async () => {
     c.parent.update((p) => ({
       ...p,

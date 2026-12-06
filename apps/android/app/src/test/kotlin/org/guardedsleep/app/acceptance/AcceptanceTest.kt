@@ -192,6 +192,18 @@ class AcceptanceTest {
         world.parent.seesSilenceRequest(SilenceRequest.FAILED)
     }
 
+    // spec: audio-monitoring/request-before-the-first-platform-status
+    @Test
+    fun aRequestBeforeTheBabyReportedAnyStatusStaysPendingUntilTheWindowEnds() {
+        world.close()
+        world = Acceptance.pairedWithoutBabyStatus(tmp.newFolder("phones-no-status"))
+        world.parent.requestsSilence()
+        world.passes(10_999.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.PENDING)
+        world.passes(1.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.FAILED)
+    }
+
     // spec: audio-monitoring/silence-lost-during-the-night
     @Test
     fun aRequestAfterTheSystemRemovedTheQuietRuleIsAppliedInTheSameTick() {

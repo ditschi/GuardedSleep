@@ -184,7 +184,6 @@ class SilenceSheetTests : ShotBase() {
     }
 
     // spec: audio-monitoring/no-do-not-disturb-access-on-the-baby
-    // spec: audio-monitoring/request-before-the-first-platform-status
     @Test
     fun aRequestIsPendingUpToTheWindowAndThenFailsWithTheManualHint() = runComposeUiTest {
         babyReports(access = false)

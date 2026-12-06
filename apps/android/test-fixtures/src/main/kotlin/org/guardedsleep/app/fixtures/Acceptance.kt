@@ -33,6 +33,15 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
             return Acceptance(driver)
         }
 
+        /** As [pairedAndConnected], but the baby platform never has a device status to report. */
+        fun pairedWithoutBabyStatus(dir: File): Acceptance {
+            val phones = TestPhones.create(dir)
+            phones.setBabyStatusAvailable(false)
+            val driver = TestPhonesDriver(phones)
+            driver.pairAndConnect()
+            return Acceptance(driver)
+        }
+
         /** The DSL over any driver (a driver test double, or a future runner). */
         fun over(driver: AcceptanceDriver) = Acceptance(driver)
     }
