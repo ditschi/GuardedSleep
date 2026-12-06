@@ -833,6 +833,7 @@
         "chipSwitch": "{setting}に切り替える",
         "chipTitle": "通知の設定を変更",
         "chipA11y": "{state}。{change}",
+        "chipDismiss": "閉じる",
         "presetCustom": "カスタム",
         "customVibration": "バイブレーション",
         "customSound": "音",

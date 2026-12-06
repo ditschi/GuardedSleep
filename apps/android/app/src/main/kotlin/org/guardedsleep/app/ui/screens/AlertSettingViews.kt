@@ -28,6 +28,7 @@ import org.guardedsleep.app.ui.common.SheetOverlay
 import org.guardedsleep.app.ui.model.AlertPresetUi
 import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.theme.SafetyColors
 
 /** A preset as the picker lists it: the value, its label and the slug of the stable test id. */
 private class PresetRow(val preset: AlertPresetUi, @StringRes val label: Int, val slug: String)
@@ -151,12 +152,14 @@ private fun channelText(channel: String, delayMs: Long): String =
 @Composable
 internal fun ColumnScope.AlertSettingRisk(controller: AppController, running: AlertSettingUi) {
     // Outside the banner stack on purpose: it is never folded into "+N more".
-    if (controller.alertSettingRisky(running)) RiskyChip(controller)
+    val dismissed = controller.parent.collectAsState().value.riskyChipDismissed
+    if (controller.alertSettingRisky(running) && !dismissed) RiskyChip(controller)
 }
 
 @Composable
 private fun RiskyChip(controller: AppController) {
-    // The safe default when it has sound, else Sound and vibration; a neutral card, not a banner.
+    // The safe default when it has sound, else Sound and vibration; warning colours (never the
+    // theme), dismissable for this run.
     val default = controller.settings.collectAsState().value.defaultAlertSetting
     val target =
         if (controller.alertSettingRisky(default)) {
@@ -164,7 +167,7 @@ private fun RiskyChip(controller: AppController) {
         } else {
             default
         }
-    AppCard(Modifier.testTag("alert_risky_chip")) {
+    AppCard(Modifier.testTag("alert_risky_chip"), container = SafetyColors.warnContainer) {
         Text(
             stringResource(R.string.native_ui_alert_setting_risky_title),
             style = MaterialTheme.typography.titleMedium,
@@ -178,6 +181,13 @@ private fun RiskyChip(controller: AppController) {
                 "alert_risky_switch_button",
             ),
             { controller.switchSessionAlertSetting(target) },
+        )
+        SecondaryButton(
+            ControlLabel(
+                stringResource(R.string.native_ui_alert_setting_chip_dismiss),
+                "alert_risky_dismiss_button",
+            ),
+            { controller.dismissRiskyChip() },
         )
     }
 }

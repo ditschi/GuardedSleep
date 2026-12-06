@@ -833,6 +833,7 @@
         "chipSwitch": "Byt till {setting}",
         "chipTitle": "Ändra larminställning",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Dölj",
         "presetCustom": "Anpassad",
         "customVibration": "Vibration",
         "customSound": "Ljud",

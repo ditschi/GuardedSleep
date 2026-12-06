@@ -833,6 +833,7 @@
         "chipSwitch": "{setting} पर स्विच करें",
         "chipTitle": "अलर्ट सेटिंग बदलें",
         "chipA11y": "{state}। {change}",
+        "chipDismiss": "छुपाएँ",
         "presetCustom": "कस्टम",
         "customVibration": "कंपन",
         "customSound": "आवाज़",

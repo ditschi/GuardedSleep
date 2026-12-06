@@ -850,6 +850,7 @@
         "chipSwitch": "Switch to {setting}",
         "chipTitle": "Change alert setting",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Dismiss",
         "presetCustom": "Custom",
         "customVibration": "Vibration",
         "customSound": "Sound",

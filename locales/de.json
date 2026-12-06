@@ -837,6 +837,7 @@
         "chipSwitch": "Umstellen auf {setting}",
         "chipTitle": "Alarmeinstellung ändern",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Ausblenden",
         "presetCustom": "Benutzerdefiniert",
         "customVibration": "Vibration",
         "customSound": "Ton",

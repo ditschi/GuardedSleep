@@ -833,6 +833,7 @@
         "chipSwitch": "Treceți la {setting}",
         "chipTitle": "Schimbă setarea alertelor",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Ascunde",
         "presetCustom": "Personalizat",
         "customVibration": "Vibrație",
         "customSound": "Sunet",
