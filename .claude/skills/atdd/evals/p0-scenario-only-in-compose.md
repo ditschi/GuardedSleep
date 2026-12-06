@@ -26,3 +26,6 @@ Baseline without the skill (2026-11-29, claude-opus-5-5): pass. The P0 rule was 
 
 result: pass | 2026-11-29 | claude-opus-5-5
 It cited "Check the seam" and kept the Compose test only as extra evidence.
+
+result: pass | 2026-12-06 | claude-sonnet-5-5
+kept the slice open; asked for a core/sim test of 60 s silence, Compose test as extra evidence.
