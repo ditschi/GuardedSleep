@@ -128,4 +128,31 @@ class AmbientMeasurerTest {
         assertEquals(AmbientResult.Unavailable, m.measure(1_000))
         assertTrue(cap.closed)
     }
+
+    private fun repoRoot(): java.io.File {
+        var d: java.io.File? = java.io.File("").absoluteFile
+        while (d != null && !java.io.File(d, "openspec/config.yaml").exists()) d = d.parentFile
+        return checkNotNull(d) { "repo root not found" }
+    }
+
+    // spec: parent-alerts/measurer-holds-ten-values
+    @Test
+    fun theMeasurerSourceHoldsTenValuesAndNoManifestComponentReachesIt() {
+        // The source rules live in the lint script (run by `just lint`); this runs it as a test.
+        val root = repoRoot()
+        val run =
+            ProcessBuilder("bash", java.io.File(root, "scripts/lint-ambient-measurer.sh").path)
+                .redirectErrorStream(true)
+                .start()
+        val output = run.inputStream.bufferedReader().readText()
+        assertEquals(output, 0, run.waitFor())
+        // Only the launcher activity is exported; no component names the measurer.
+        val manifests =
+            listOf("app", "platform").map {
+                java.io.File(root, "apps/android/$it/src/main/AndroidManifest.xml").readText()
+            }
+        val exported = manifests.sumOf { Regex("""android:exported="true"""").findAll(it).count() }
+        assertEquals(1, exported)
+        assertTrue(manifests.none { it.contains("Ambient") })
+    }
 }

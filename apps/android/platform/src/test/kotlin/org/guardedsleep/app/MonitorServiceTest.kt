@@ -139,6 +139,19 @@ class MonitorServiceTest : LinkHarness() {
     }
 
     @Test
+    fun aGrantMadeInTheSystemSettingsIsPickedUpWhenTheAppComesBack() {
+        // spec: parent-alerts/permission-granted-later
+        val (parent, service) = parentService(adapt = true, permitted = false)
+        assertEquals(ServiceTypes.MEDIA, typeOf(service))
+        shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        parent.controller.onForeground()
+        await("the microphone type came") {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            typeOf(service) == (ServiceTypes.MEDIA or ServiceTypes.MIC)
+        }
+    }
+
+    @Test
     fun turningTheSettingOffWhileRunningDropsTheMicrophoneType() {
         // spec: parent-alerts/setting-turned-off-while-running
         val (parent, service) = parentService(adapt = true, permitted = true)

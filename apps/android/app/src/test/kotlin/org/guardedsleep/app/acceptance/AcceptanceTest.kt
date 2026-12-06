@@ -173,6 +173,51 @@ class AcceptanceTest {
         world.parent.seesNoStartVolume()
     }
 
+    // spec: parent-alerts/level-never-leaves-the-device-failure
+    @Test
+    fun theMeasuredLevelIsInNoStoredFileAndNoNotification() {
+        val level = 0.0731
+        world.parent.adaptsStartVolume()
+        world.parent.measuresAmbientLevel(level)
+        world.parent.runsTestAlert()
+        world.passes(5.seconds)
+        world.parent.seesStartVolume(StartVolumeUi.LOUD)
+        val needles =
+            listOf(
+                    level.toString().toByteArray(),
+                    "7.31".toByteArray(),
+                    java.nio.ByteBuffer.allocate(8).putDouble(level).array(),
+                    java.nio.ByteBuffer.allocate(8)
+                        .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                        .putDouble(level)
+                        .array(),
+                    java.nio.ByteBuffer.allocate(4).putFloat(level.toFloat()).array(),
+                )
+                .map { String(it, Charsets.ISO_8859_1) }
+        val stored =
+            File(tmp.root, "phones")
+                .walkTopDown()
+                .filter { it.isFile }
+                .map {
+                    it.path to String(it.readBytes(), Charsets.ISO_8859_1)
+                }
+        val app =
+            androidx.test.core.app.ApplicationProvider.getApplicationContext<
+                android.app.Application
+            >()
+        val posted =
+            org.robolectric.Shadows.shadowOf(
+                    app.getSystemService(android.app.NotificationManager::class.java)
+                )
+                .allNotifications
+                .map { n ->
+                    "notification" to n.extras.keySet().joinToString { k -> "${n.extras.get(k)}" }
+                }
+        val leaks =
+            (stored + posted).filter { (_, text) -> needles.any { it in text } }.map { it.first }
+        assertTrue("the level is held in: ${leaks.toList()}", leaks.toList().isEmpty())
+    }
+
     // spec: dev-toolchain/new-dsl-action
     @Test
     fun everyPublicDslActionIsDefinedInTheGlossary() {

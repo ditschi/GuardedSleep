@@ -236,7 +236,8 @@ class MonitorService : Service() {
                 combine(
                         controller.settings.map { it.adaptStartVolume }.distinctUntilChanged(),
                         controller.parent.map { it.noiseAlertActive }.distinctUntilChanged(),
-                    ) { _, _ ->
+                        controller.foregrounds,
+                    ) { _, _, _ ->
                     }
                     .collect { retype(notifier) }
             }

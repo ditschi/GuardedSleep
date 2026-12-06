@@ -327,11 +327,20 @@ class LinkController(
         refreshApp()
     }
 
+    private val _foregrounds = MutableStateFlow(0)
+
+    /**
+     * Counts the times the app came to the foreground; the service re-reads the microphone
+     * permission on each (a grant made in the system settings, `parent-alerts`).
+     */
+    val foregrounds: StateFlow<Int> = _foregrounds
+
     /**
      * MainActivity start/resume: resume a monitoring flag that outlived the process and re-check
      * readiness.
      */
     fun onForeground() {
+        _foregrounds.value++
         val started = autoStartOnce()
         if (!started && shouldResumeHost()) foreground.start()
         refreshReadiness()
