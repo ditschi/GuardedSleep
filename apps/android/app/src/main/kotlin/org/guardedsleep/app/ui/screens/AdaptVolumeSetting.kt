@@ -85,17 +85,7 @@ internal fun AdaptVolumeSetting(
         ControlLabel(stringResource(R.string.native_ui_adapt_volume_switch), "adapt_volume_switch"),
         s.adaptStartVolume,
     ) { on ->
-        if (!on) {
-            refused = false
-            controller.updateSettings { st -> st.copy(adaptStartVolume = false) }
-        } else if (permission.granted) {
-            controller.updateSettings { st -> st.copy(adaptStartVolume = true) }
-        } else {
-            permission.request { ok ->
-                refused = !ok
-                if (ok) controller.updateSettings { st -> st.copy(adaptStartVolume = true) }
-            }
-        }
+        onAdaptSwitch(on, controller, permission) { refused = it }
     }
     Body(stringResource(R.string.native_ui_adapt_volume_description))
     Body(
@@ -109,14 +99,16 @@ internal fun AdaptVolumeSetting(
             color = LocalAppColors.current.warn,
         )
     }
-    if (s.adaptStartVolume && !permission.granted) {
+    val micMissing = s.adaptStartVolume && !permission.granted
+    if (micMissing) {
         Body(
             stringResource(R.string.native_ui_adapt_volume_not_allowed),
             tag = "adapt_volume_mic_not_allowed",
             color = LocalAppColors.current.warn,
         )
     }
-    if ((refused && permission.blockedForGood) || (s.adaptStartVolume && !permission.granted)) {
+    val refusedForGood = refused && permission.blockedForGood
+    if (refusedForGood || micMissing) {
         QuietButton(
             ControlLabel(
                 stringResource(R.string.native_ui_adapt_volume_system_settings),
@@ -124,6 +116,28 @@ internal fun AdaptVolumeSetting(
             ),
             permission::openSystemSettings,
         )
+    }
+}
+
+/** The permission is asked only on turning on; [onRefused] tells the page how it went. */
+private fun onAdaptSwitch(
+    on: Boolean,
+    controller: AppController,
+    permission: MicPermissionPort,
+    onRefused: (Boolean) -> Unit,
+) {
+    fun set(value: Boolean) = controller.updateSettings { st -> st.copy(adaptStartVolume = value) }
+    when {
+        !on -> {
+            onRefused(false)
+            set(false)
+        }
+        permission.granted -> set(true)
+        else ->
+            permission.request { ok ->
+                onRefused(!ok)
+                if (ok) set(true)
+            }
     }
 }
 

@@ -206,6 +206,11 @@ class SettingsRepository(
         runCatching { enumValueOf<E>(n) }.getOrNull()
     }
 
+    private fun readNightOverride(p: Preferences): NightOverride? =
+        p[NIGHT_OVERRIDE_UNTIL]?.let { until ->
+            NightOverride(p[NIGHT_OVERRIDE_ON] ?: false, until)
+        }
+
     private fun read(p: Preferences): PersistedState {
         val defaults = SettingsState(signalingUrls = AppDefaults.signalingUrls)
         val settings =
@@ -250,10 +255,7 @@ class SettingsRepository(
                         p[NIGHT_TO] ?: defaults.nightToMinute,
                         defaults.nightToMinute,
                     ),
-                nightOverride =
-                    p[NIGHT_OVERRIDE_UNTIL]?.let { until ->
-                        NightOverride(p[NIGHT_OVERRIDE_ON] ?: false, until)
-                    },
+                nightOverride = readNightOverride(p),
             )
         val role = enumOrNull<Role>(p[ROLE])
         // Update from a single-role install: the stored role becomes the start mode, and its

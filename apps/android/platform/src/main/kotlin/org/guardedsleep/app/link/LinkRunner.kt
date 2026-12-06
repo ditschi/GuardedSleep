@@ -1,8 +1,6 @@
 package org.guardedsleep.app.link
 
 import java.util.concurrent.Executor
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
@@ -643,49 +641,31 @@ class LinkRunner(
         if (attempts.containsKey(attempt) && !tornDown) block()
     }
 
-    /**
-     * Measures off the core thread (about a second) and hands the answer back on it. The frames go
-     * from the measurer to the core and nowhere else: no log, no tap, no field.
-     */
+    /** Measures off the core thread and hands the answer back on it. */
     private fun measureAmbient(windowMs: Long) {
-        val m = ambient ?: return
+        val w = ambientWorker ?: return
         // After this batch: the alert event of the same step must have opened the flight first.
         post {
-            val worker = ambientWorker ?: newAmbientWorker().also { ambientWorker = it }
-            try {
-                worker.execute {
-                    val result = runCatching {
-                        m.measure(windowMs)
-                    }
-                        .getOrDefault(AmbientResult.Unavailable)
-                    post {
-                        when (result) {
-                            is AmbientResult.Frames ->
-                                dispatch(LinkInput.AmbientFrames(result.values.toList()))
-                            AmbientResult.Unavailable -> dispatch(LinkInput.AmbientUnavailable)
-                            AmbientResult.Dropped,
-                            AmbientResult.Refused -> Unit
-                        }
+            w.measure(windowMs) { result ->
+                post {
+                    when (result) {
+                        is AmbientResult.Frames ->
+                            dispatch(LinkInput.AmbientFrames(result.values.toList()))
+                        AmbientResult.Unavailable -> dispatch(LinkInput.AmbientUnavailable)
+                        AmbientResult.Dropped,
+                        AmbientResult.Refused -> Unit
                     }
                 }
-            } catch (_: RejectedExecutionException) {
-                // Torn down meanwhile.
             }
         }
     }
 
-    private var ambientWorker: Executor? = null
-
-    private fun newAmbientWorker(): Executor =
-        ambientExecutor?.invoke()
-            ?: Executors.newSingleThreadExecutor { r ->
-                Thread(r, "gs-ambient").apply { isDaemon = true }
-            }
+    private val ambientWorker = ambient?.let { AmbientWorker(it, ambientExecutor) }
 
     private fun teardown() {
         if (tornDown) return
         tornDown = true
-        (ambientWorker as? ExecutorService)?.shutdownNow()
+        ambientWorker?.close()
         tasks.forEach { it.cancel(false) }
         tasks.clear()
         mailboxes.values.forEach { it.transport.close() }
