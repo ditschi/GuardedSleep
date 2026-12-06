@@ -361,7 +361,7 @@
       "probe": {
         "button": "Alerta de prueba",
         "title": "Pruebe sus alertas",
-        "body": "Se reproduce un sonido de prueba en este dispositivo. El dispositivo del bebé permanece en silencio.",
+        "body": "Se ejecuta tu alerta en este dispositivo con los tiempos acortados, así que la prueba dura unos 20 segundos. El dispositivo del bebé permanece en silencio.",
         "output": "Las alertas suenan en: {output}",
         "run": "Iniciar prueba",
         "running": "Realizando la prueba…",

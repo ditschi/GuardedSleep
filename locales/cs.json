@@ -361,7 +361,7 @@
       "probe": {
         "button": "Zkušební výstraha",
         "title": "Vyzkoušejte své výstrahy",
-        "body": "Přehraje zkušební zvuk na tomto zařízení. Zařízení dítěte zůstane tiché.",
+        "body": "Spustí vaše upozornění na tomto zařízení se zkrácenými časy, takže test trvá asi 20 sekund. Zařízení dítěte zůstane tiché.",
         "output": "Výstrahy hrají na: {output}",
         "run": "Spustit zkoušku",
         "running": "Zkouška běží…",

@@ -361,7 +361,7 @@
       "probe": {
         "button": "Testen",
         "title": "Alarme testen",
-        "body": "Das spielt einen Testton auf diesem Gerät ab. Das Babygerät bleibt stumm.",
+        "body": "Hier läuft Ihr Alarm auf diesem Gerät mit verkürzten Zeiten ab, der Test dauert etwa 20 Sekunden. Das Babygerät bleibt stumm.",
         "output": "Alarme laufen über: {output}",
         "run": "Test starten",
         "running": "Test läuft …",

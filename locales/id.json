@@ -361,7 +361,7 @@
       "probe": {
         "button": "Peringatan uji",
         "title": "Uji peringatan Anda",
-        "body": "Ini memutar suara uji di perangkat ini. Perangkat bayi tetap senyap.",
+        "body": "Ini menjalankan peringatan Anda di perangkat ini dengan waktu yang dipersingkat, jadi pengujian memakan waktu sekitar 20 detik. Perangkat bayi tetap senyap.",
         "output": "Peringatan diputar di: {output}",
         "run": "Jalankan uji",
         "running": "Menjalankan uji…",

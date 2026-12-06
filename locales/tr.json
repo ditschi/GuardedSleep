@@ -361,7 +361,7 @@
       "probe": {
         "button": "Test uyarısı",
         "title": "Uyarılarınızı test edin",
-        "body": "Bu, bu cihazda bir test sesi çalar. Bebek cihazı sessiz kalır.",
+        "body": "Uyarınızı bu cihazda kısaltılmış sürelerle çalıştırır, bu yüzden test yaklaşık 20 saniye sürer. Bebek cihazı sessiz kalır.",
         "output": "Uyarılar şurada çalar: {output}",
         "run": "Testi başlat",
         "running": "Test çalışıyor…",

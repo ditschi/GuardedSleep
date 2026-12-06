@@ -361,7 +361,7 @@
       "probe": {
         "button": "Avviso di prova",
         "title": "Prova i tuoi avvisi",
-        "body": "Riproduce un suono di prova su questo dispositivo. Il dispositivo del bambino resta in silenzio.",
+        "body": "Esegue il tuo avviso su questo dispositivo con tempi abbreviati, quindi il test dura circa 20 secondi. Il dispositivo del bambino resta in silenzio.",
         "output": "Gli avvisi suonano su: {output}",
         "run": "Avvia la prova",
         "running": "Prova in corso…",

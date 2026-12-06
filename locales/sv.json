@@ -361,7 +361,7 @@
       "probe": {
         "button": "Testlarm",
         "title": "Testa dina larm",
-        "body": "Spelar ett testljud på den här enheten. Babyenheten förblir tyst.",
+        "body": "Kör din avisering på den här enheten med förkortade tider, så testet tar ungefär 20 sekunder. Babyenheten förblir tyst.",
         "output": "Larmen spelas på: {output}",
         "run": "Kör test",
         "running": "Kör testet…",

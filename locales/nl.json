@@ -361,7 +361,7 @@
       "probe": {
         "button": "Testmelding",
         "title": "Test je meldingen",
-        "body": "Dit speelt een testgeluid af op dit apparaat. Het babyapparaat blijft stil.",
+        "body": "Dit voert je melding uit op dit apparaat met verkorte timing, dus de test duurt ongeveer 20 seconden. Het babyapparaat blijft stil.",
         "output": "Meldingen klinken via: {output}",
         "run": "Test uitvoeren",
         "running": "Test wordt uitgevoerd…",

@@ -361,7 +361,7 @@
       "probe": {
         "button": "Alert testowy",
         "title": "Przetestuj alerty",
-        "body": "Odtwarza dźwięk testowy na tym urządzeniu. Urządzenie dziecka pozostaje ciche.",
+        "body": "Uruchamia twój alert na tym urządzeniu ze skróconymi czasami, więc test trwa około 20 sekund. Urządzenie dziecka pozostaje ciche.",
         "output": "Alerty grają na: {output}",
         "run": "Uruchom test",
         "running": "Trwa test…",

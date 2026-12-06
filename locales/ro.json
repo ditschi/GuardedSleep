@@ -361,7 +361,7 @@
       "probe": {
         "button": "Alertă de test",
         "title": "Testează-ți alertele",
-        "body": "Redă un sunet de test pe acest dispozitiv. Dispozitivul bebelușului rămâne liniștit.",
+        "body": "Rulează alerta ta pe acest dispozitiv cu timpii scurtați, așa că testul durează aproximativ 20 de secunde. Dispozitivul bebelușului rămâne liniștit.",
         "output": "Alertele sună pe: {output}",
         "run": "Rulează testul",
         "running": "Se rulează testul…",

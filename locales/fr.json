@@ -361,7 +361,7 @@
       "probe": {
         "button": "Alerte test",
         "title": "Testez vos alertes",
-        "body": "Un son de test sera joué sur cet appareil. L'appareil bébé reste silencieux.",
+        "body": "Votre alerte est jouée sur cet appareil avec des délais raccourcis, le test dure donc environ 20 secondes. L'appareil bébé reste silencieux.",
         "output": "Les alertes sont lues sur : {output}",
         "run": "Lancer le test",
         "running": "Test en cours…",
