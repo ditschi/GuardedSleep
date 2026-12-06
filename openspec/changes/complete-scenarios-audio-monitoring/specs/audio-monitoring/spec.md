@@ -95,7 +95,7 @@ The baby unit SHALL report its ringer mode (vibrate counts as not silent), Do No
 
 ### Requirement: Remote silence request
 
-The parent SHALL be able to request silencing, but never to turn it off. The baby SHALL accept a request only on a verified attempt, at most every 10 seconds, and once its platform has reported a status SHALL answer each request, accepted or not and even when its state is unchanged, with its current state, at most once per core clock value (tick). The parent SHALL show it as failed when quiet mode is not reported within the core's 11 second window. While quiet mode is on, the baby screen SHALL show one line saying so, naming the parent when it turned it on.
+The parent SHALL be able to request silencing, but never to turn it off. The baby SHALL accept a request only on a verified attempt, at most every 10 seconds, and SHALL answer each request with its current state, at most once per core tick. The parent SHALL show a request as failed when quiet mode is not reported within the core's 11 second window. While quiet mode is on, the baby screen SHALL show one line saying so, naming the parent when it turned it on.
 
 #### Scenario: Silence lost during the night
 
