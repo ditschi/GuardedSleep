@@ -1,4 +1,4 @@
-//! Snooze, probe, quiet request and microphone silence.
+//! Pause, probe, quiet request and microphone silence.
 
 use crate::common::*;
 use guardedsleep_core::link::{LinkAction, LinkEvent, LinkInput};
@@ -33,7 +33,7 @@ fn a_pause_suppresses_noise_alerts_only() {
     let m = w.mark(PARENT);
     w.input(PARENT, LinkInput::RequestProbe);
     assert_eq!(alerts_since(&w, m, Some(true)), 1);
-    // Link escalation ignores snooze completely.
+    // Link escalation ignores the pause completely.
     w.set_net(BABY, false);
     w.advance(70_000);
     assert!(w.status(PARENT).level >= 2);

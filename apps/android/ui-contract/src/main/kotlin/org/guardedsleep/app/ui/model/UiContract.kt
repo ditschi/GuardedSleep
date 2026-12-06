@@ -306,6 +306,12 @@ data class ParentMonitorState(
     /** Live level 0..1 of the received baby audio (meter). */
     val level: Float = 0f,
     /**
+     * False while the baby's level is unknown (a heartbeat without a level, or none for 12 s while
+     * no audio streams): the strip shows the no-sound look and "All quiet since" is hidden
+     * (`audio-monitoring` "The parent shows an unknown level apart from silence").
+     */
+    val levelKnown: Boolean = true,
+    /**
      * Start of the current quiet period; null while disconnected or unknown (never "All quiet"
      * then).
      */

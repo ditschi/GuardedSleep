@@ -172,7 +172,7 @@ fn alerts_after_pause(baby_paused: bool, beat: fn() -> String) -> usize {
 
 #[test]
 fn levels_from_the_pause_do_not_extend_a_noise_event_on_the_parent() {
-    // Control: loud heartbeats of a baby that is not paused keep the event alive; when the snooze
+    // Control: loud heartbeats of a baby that is not paused keep the event alive; when the pause
     // ends it restarts with an alert.
     assert_eq!(alerts_after_pause(false, || heartbeat(0.9)), 1);
     // While the baby says that its detection is paused, the same heartbeats are ignored: the event
@@ -184,7 +184,7 @@ fn levels_from_the_pause_do_not_extend_a_noise_event_on_the_parent() {
 fn a_loud_gate_in_a_heartbeat_follows_the_same_talk_pause_rule() {
     // Control: a loud gate keeps the event alive like a loud level.
     assert_eq!(alerts_after_pause(false, heartbeat_gate_loud), 1);
-    // The snooze ends during a talk: the parent's own voice must not raise an alert through it.
+    // The pause ends during a talk: the parent's own voice must not raise an alert through it.
     assert_eq!(alerts_after_pause(true, heartbeat_gate_loud), 0);
 }
 

@@ -6,6 +6,8 @@ import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.ui.model.AlertPresetUi
 import org.guardedsleep.app.ui.model.AlertSettingUi
+import org.guardedsleep.app.tile.TileTapResult
+import org.guardedsleep.app.tile.tapTile
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
@@ -75,6 +77,29 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
             driver.advance(QUIET_MS)
             elapsed += LOUD_MS + QUIET_MS
         }
+    }
+
+    /**
+     * The parent taps the Quick Settings tile; [screenReader] is whether a screen reader is active.
+     * On a locked screen the pause waits for [unlocks].
+     */
+    fun tapsQuickSettingsTile(screenReader: Boolean = false) {
+        val result =
+            tapTile(me, driver.wallMs(), screenReader) { block ->
+                if (locked) pendingUnlock = block else block.run()
+            }
+        if (result == TileTapResult.OPEN_APP) appOpened = true
+    }
+
+    fun locksScreen() {
+        locked = true
+    }
+
+    /** The device is unlocked; what waited for the unlock runs now. */
+    fun unlocks() {
+        locked = false
+        pendingUnlock?.run()
+        pendingUnlock = null
     }
 
     fun networkDown() = driver.networkDown(role)
@@ -186,6 +211,27 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
 
     fun seesPeerStopped() = sees(LinkPhase.PEER_STOPPED)
 
+    private val pauseUi
+        get() = me.parent.value.pause
+
+    fun seesPauseFor(duration: Duration) {
+        val remaining = pauseUi?.let { it.untilWallMs - driver.wallMs() }
+        check(remaining == duration.inWholeMilliseconds) {
+            "$role sees a pause with $remaining ms left, not $duration"
+        }
+    }
+
+    fun seesUndoFor(duration: Duration) {
+        val left = pauseUi?.undoUntilWallMs?.let { it - driver.wallMs() }
+        check(left == duration.inWholeMilliseconds) {
+            "$role sees an undo of $left ms, not $duration"
+        }
+    }
+
+    fun seesNoPause() = check(pauseUi == null) { "$role sees a pause: $pauseUi" }
+
+    fun seesAppOpened() = check(appOpened) { "$role did not open the app" }
+
     fun seesNetworkAvailableSignals(times: Int) =
         check(driver.networkAvailableSignals(role) == times) {
             "$role got ${driver.networkAvailableSignals(role)} network-available signals, not $times"
@@ -210,6 +256,9 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
         }
 
     private var attemptsAtRestore = 0
+    private var locked = false
+    private var pendingUnlock: Runnable? = null
+    private var appOpened = false
 
     private companion object {
         const val POLL_MS = 100L
@@ -232,6 +281,8 @@ interface AcceptanceDriver {
     fun controller(role: Role): AppController
 
     fun advance(ms: Long)
+
+    fun wallMs(): Long = unsupported("seesPauseFor")
 
     fun advanceUntil(what: String, timeoutMs: Long, cond: () -> Boolean)
 
@@ -268,6 +319,8 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     override fun controller(role: Role) = if (role == Role.BABY) phones.baby else phones.parent
 
     override fun advance(ms: Long) = phones.advance(ms)
+
+    override fun wallMs() = phones.wallMs()
 
     override fun advanceUntil(what: String, timeoutMs: Long, cond: () -> Boolean) {
         var waited = 0L
