@@ -129,31 +129,30 @@ internal class AlertNotifications(
         return b.build()
     }
 
+    /** What the two not-connected chain notifications share. */
+    private fun chainBuilder(channel: String) =
+        NotificationCompat.Builder(context, channel)
+            .setSmallIcon(NotificationIcons.forRole(role()))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion(channel))
+            .setOnlyAlertOnce(true)
+            .setContentIntent(mainIntent())
+
     /** "Not monitoring": persistent from the first chain tone until the connection or the stop. */
     fun notConnected(): Notification =
-        NotificationCompat.Builder(context, AlertChannels.STATUS)
-            .setSmallIcon(NotificationIcons.forRole(role()))
+        chainBuilder(AlertChannels.STATUS)
             .setContentTitle(context.getString(R.string.native_notif_not_connected_title))
             .setContentText(context.getString(R.string.native_notif_not_connected_text))
             .setOngoing(true)
-            .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(publicVersion(AlertChannels.STATUS))
-            .setContentIntent(mainIntent())
             .build()
 
     /** The 5-minute question: a heads-up with two actions, no full-screen, no alarm category. */
     fun chainPrompt(): Notification =
-        NotificationCompat.Builder(context, AlertChannels.PROMPT)
-            .setSmallIcon(NotificationIcons.forRole(role()))
+        chainBuilder(AlertChannels.PROMPT)
             .setContentTitle(context.getString(R.string.native_notif_prompt_title))
             .setContentText(context.getString(R.string.native_notif_prompt_text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(publicVersion(AlertChannels.PROMPT))
-            .setOnlyAlertOnce(true)
-            .setContentIntent(mainIntent())
             .addAction(
                 0,
                 context.getString(R.string.native_notif_action_keep_trying),

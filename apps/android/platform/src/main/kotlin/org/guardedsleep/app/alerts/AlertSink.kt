@@ -83,7 +83,10 @@ interface AlertSink {
 
     // The not-connected chain and the connection chime (`quiet-until-first-connection`); the core
     // decides every moment, the sink only plays and shows. Defaults keep other sinks compiling.
-    /** A soft or urgent chain tone is due; [vibrate] asks for one short vibration with it. */
+    /**
+     * A soft or urgent chain tone is due; the sink decides the output (urgent adds one short
+     * vibration).
+     */
     fun chainTone(urgent: Boolean) {}
 
     /** The 5-minute prompt: a heads-up notification with its two actions (no full-screen). */
