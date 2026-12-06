@@ -363,7 +363,7 @@ pub struct Link {
     pub(super) mode: Mode,
     pub(super) has_started: bool,
     /// The link belongs to a `BabyHub`: its noise alerts carry event ids.
-    pub(super) hub_member: bool,
+    pub(super) hub_nonce: Option<u32>,
     pub(super) now: u64,
     pub(super) started_at: u64,
     pub(super) rng: SplitMix64,

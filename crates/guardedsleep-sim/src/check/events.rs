@@ -44,13 +44,9 @@ pub fn joined(s: &Subject) -> Option<Outcome> {
     Some(Outcome::new((n > 0) == want, format!("{n} welcome(s)")))
 }
 
-/// The first real noise alert's event id of `actor`, if it got one.
-fn first_event_id(actor: &crate::world::Actor) -> Option<u64> {
-    actor
-        .events
-        .iter()
-        .find(|e| e.ev["type"] == "noise_alert" && e.ev["probe"] == false)
-        .and_then(|e| e.ev["event_id"].as_u64())
+/// The hub event id (nonce, seq) of the first real noise alert `actor` received.
+fn first_event_id(actor: &crate::world::Actor) -> Option<(u32, u32)> {
+    actor.wire_events.first().copied()
 }
 
 pub fn same_event_as(s: &Subject) -> Option<Outcome> {

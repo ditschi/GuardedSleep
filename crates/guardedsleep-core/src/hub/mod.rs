@@ -29,7 +29,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::link::{Link, LinkAction, LinkConfig, LinkInput, LinkState};
+use crate::link::{Link, LinkAction, LinkConfig, LinkInput, LinkState, LinkStatus};
 use crate::protocol::Role;
 use crate::session::ConfigError;
 
@@ -200,7 +200,7 @@ impl BabyHub {
             if links.iter().any(|l| l.room_id() == link.room_id()) {
                 return Err(ConfigError::InvalidHub);
             }
-            link.join_hub();
+            link.join_hub(0);
             links.push(link);
         }
         Ok(Self {
@@ -224,6 +224,11 @@ impl BabyHub {
         self.links.get(usize::from(link.0)).map(Link::room_id)
     }
 
+    /// The status of one link's own state machine.
+    pub fn link_status(&self, link: LinkId) -> Option<&LinkStatus> {
+        self.links.get(usize::from(link.0)).and_then(Link::status)
+    }
+
     pub fn status(&self) -> Option<&HubStatus> {
         self.last_status.as_ref()
     }
@@ -234,7 +239,7 @@ impl BabyHub {
             HubInput::Start { entropy } => {
                 if !self.running {
                     self.running = true;
-                    self.drive_all(now_ms, &LinkInput::Start { entropy }, &mut out);
+                    self.start_links(now_ms, entropy, &mut out);
                 }
             }
             HubInput::Stop => {
@@ -252,6 +257,20 @@ impl BabyHub {
         }
         self.emit_status(&mut out);
         out
+    }
+
+    /// One nonce per run for every link (the shared id of a noise event) and a seed of its own
+    /// per link, so that no two links draw the same random bytes.
+    fn start_links(&mut self, now: u64, entropy: u64, out: &mut Vec<HubAction>) {
+        let nonce = u32::try_from((entropy ^ (entropy >> 32)) & 0xFFFF_FFFF).unwrap_or(0);
+        for i in 0..self.links.len() {
+            let Ok(n) = u8::try_from(i) else { continue };
+            if let Some(link) = self.links.get_mut(i) {
+                link.join_hub(nonce);
+            }
+            let seed = entropy ^ u64::from(n).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+            self.drive(LinkId(n), now, LinkInput::Start { entropy: seed }, out);
+        }
     }
 
     fn drive_all(&mut self, now: u64, input: &LinkInput, out: &mut Vec<HubAction>) {

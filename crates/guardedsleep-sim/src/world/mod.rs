@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use guardedsleep_core::hub::{BabyHub, HubAction, HubConfig, HubEvent, HubInput, LinkId};
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
@@ -52,7 +53,7 @@ mod timejump;
 use self::events::{ActorEv, Ev, PeerEv, RelayEv, SdpKind};
 pub(crate) use self::ids::{ActorIx, PcHandle};
 use self::ids::{PcRef, SockIx};
-pub use self::model::{Actor, EvRec, ToClient, Via};
+pub use self::model::{Actor, EvRec, HubSlot, ToClient, Via};
 use self::model::{
     Conn, Delivery, Fault, FaultKind, Flow, Frame, RoomKey, Seat, Server, SockOwner,
 };
@@ -82,6 +83,8 @@ pub struct World {
     pub rng: Rng,
     pub relay: RelaySpec,
     pub actors: Vec<Actor>,
+    /// Baby hubs (scenario peers with the same `hub` name share one).
+    pub hubs: Vec<HubSlot>,
     /// The simulated relay that is selected: `servers` are swapped in and out of this slot by
     /// [`World::select_server`], so the relay code below handles one relay at a time.
     server: Server,
@@ -124,6 +127,7 @@ impl World {
             rng: Rng::new(seed),
             relay: sc.relay.clone(),
             actors: Vec::new(),
+            hubs: Vec::new(),
             server: Server::new(),
             cur_server: 0,
             relay_count: sc.relay_count.max(1),
@@ -145,9 +149,24 @@ impl World {
             wall_base: sc.wall_start_s.unwrap_or(SIM_WALL_BASE_S),
             canary: None,
         };
+        let mut hub_names: Vec<&str> = Vec::new();
+        let mut hub_cfgs: Vec<Vec<LinkConfig>> = Vec::new();
         for spec in &sc.peers {
-            w.add_link_actor(spec)?;
+            let mut hub = None;
+            if let Some(name) = spec.hub.as_deref() {
+                let ix = hub_names
+                    .iter()
+                    .position(|n| *n == name)
+                    .unwrap_or_else(|| {
+                        hub_names.push(name);
+                        hub_cfgs.push(Vec::new());
+                        hub_names.len() - 1
+                    });
+                hub = Some(ix);
+            }
+            w.add_link_actor(spec, hub, &mut hub_cfgs)?;
         }
+        w.build_hubs(hub_cfgs)?;
         for (i, st) in sc.timeline.iter().enumerate() {
             w.push(st.at, 1, Ev::Timeline(i));
         }
@@ -187,12 +206,23 @@ impl World {
         cfg
     }
 
-    fn add_link_actor(&mut self, spec: &PeerSpec) -> Result<(), String> {
+    fn add_link_actor(
+        &mut self,
+        spec: &PeerSpec,
+        hub: Option<usize>,
+        hub_cfgs: &mut [Vec<LinkConfig>],
+    ) -> Result<(), String> {
         let cfg = self.link_config(spec);
         let link = Link::new(cfg.clone()).map_err(|e| format!("peer {}: {e:?}", spec.id))?;
-        let mut a = Actor::new(&spec.id, spec.role, cfg, link.room_id().to_owned());
+        let mut a = Actor::new(&spec.id, spec.role, cfg.clone(), link.room_id().to_owned());
         a.wall_offset_s = spec.wall_offset_s;
-        a.link = Some(link);
+        match hub.and_then(|h| hub_cfgs.get_mut(h).map(|c| (h, c))) {
+            Some((h, cfgs)) => {
+                a.hub = Some((h, LinkId(u8::try_from(cfgs.len()).unwrap_or(u8::MAX))));
+                cfgs.push(cfg);
+            }
+            None => a.link = Some(link),
+        }
         if let Some(d) = &spec.sdp_direction {
             a.sdp_dir = d.clone();
         }
@@ -200,6 +230,19 @@ impl World {
             a.talk_dir = d.clone();
         }
         self.actors.push(a);
+        Ok(())
+    }
+
+    /// Builds each hub from the configs of its members (actors in link order).
+    fn build_hubs(&mut self, cfgs: Vec<Vec<LinkConfig>>) -> Result<(), String> {
+        for (h, links) in cfgs.into_iter().enumerate() {
+            let hub = BabyHub::new(HubConfig { links }).map_err(|e| format!("hub {h}: {e}"))?;
+            let members = (0..self.actors.len())
+                .filter(|i| self.actors[*i].hub.is_some_and(|(x, _)| x == h))
+                .map(ActorIx::from)
+                .collect();
+            self.hubs.push(HubSlot { hub, members });
+        }
         Ok(())
     }
 
@@ -265,7 +308,7 @@ impl World {
         let overfull: Vec<String> = self
             .actors
             .iter()
-            .filter(|a| a.link.is_some())
+            .filter(|a| a.is_linked())
             .map(|a| (&a.name, a.pcs.values().filter(|p| !p.closed).count()))
             .filter(|(_, n)| *n > 1)
             .map(|(name, n)| format!("{name} ends with {n} live attempts"))

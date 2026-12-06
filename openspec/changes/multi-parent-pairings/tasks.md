@@ -12,9 +12,9 @@ Rough size (implementer, one slice at a time): a L, b M, c M, d S (superseded by
 
 ## 1. Slice a: two pairings, both trusted, noise reaches both
 
-- [ ] 1.1 Red: tests for "Baby hub", "Two parent pairings", "Third parent device" (pairing store refuses a third before monitoring; `BabyHub::new` never fails the start), "Same event on both parents", "Audio per parent link" scenarios in core and `guardedsleep-sim`.
-- [ ] 1.2 Protocol v3 additions `noise_ack`, `reopen_join`, `noise_acked_elsewhere`, optional `event` (nonce plus counter) in `noise_alert`, optional `other_parent` in the status; vectors and traces blessed and reviewed.
-- [ ] 1.3 `BabyHub` skeleton: `LinkId`-tagged inputs and actions, one shared noise gate and alert log, `set_mic { link, enabled }`; `ffi` and `wasm` facades and API snapshots.
+- [x] 1.1 Red: tests for "Baby hub", "Two parent pairings", "Third parent device" (pairing store refuses a third before monitoring; `BabyHub::new` never fails the start), "Same event on both parents", "Audio per parent link" scenarios in core and `guardedsleep-sim`.
+- [ ] 1.2 (partly built: optional `event` in `noise_alert`; `noise_ack`, `reopen_join`, `noise_acked_elsewhere`, `other_parent` and the vectors follow with slices b to d) Protocol v3 additions `noise_ack`, `reopen_join`, `noise_acked_elsewhere`, optional `event` (nonce plus counter) in `noise_alert`, optional `other_parent` in the status; vectors and traces blessed and reviewed.
+- [x] 1.3 (one gate per link on the same samples with one event id, not yet a shared gate object; the test-during-noise scenario was dropped because main has no baby-side probe tone) `BabyHub` skeleton: `LinkId`-tagged inputs and actions, one shared noise gate and alert log, `set_mic { link, enabled }`; `ffi` and `wasm` facades and API snapshots.
 - [ ] 1.4 TalkCore lift: move main's baby-side `TalkCore` and talk playback actions into the hub, one per hub, `talker: other` for the other link (see `add-talk-back` design section 6). Verify: talk-back tests stay green with one link.
 - [ ] 1.5 Android: baby `PairingStore` as sealed records (own Keystore alias, local id, migration of the single slot); one `BabyHub` and one `LinkRunner` per parent pairing; one `AudioSource` with one track per `PeerConnection` (per-sender detach from `quiet-link-no-rtp`, probe closes other links with a 300 ms tail, `noise_alert` still sent). No Settings page.
 

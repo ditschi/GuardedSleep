@@ -45,7 +45,7 @@ impl World {
     /// A tick of an earlier run of the process (or of a dead one) does nothing.
     fn tick_is_stale(&self, a: ActorIx, chain: u32) -> bool {
         let ac = &self.actors[a];
-        ac.chain != chain || !ac.alive || ac.link.is_none()
+        ac.chain != chain || !ac.alive || !ac.is_linked()
     }
 
     /// The core's own state, once it has stopped for good no tick is due any more.
@@ -55,6 +55,9 @@ impl World {
     }
 
     fn link_state(&self, a: ActorIx) -> Option<LinkState> {
+        if let Some((h, id)) = self.actors[a].hub {
+            return self.hubs.get(h)?.hub.link_status(id).map(|s| s.state);
+        }
         let link = self.actors[a].link.as_ref()?;
         link.status().map(|s| s.state)
     }

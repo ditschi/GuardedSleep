@@ -2,7 +2,7 @@
   "schema": "gs-scenario/1",
   "id": "multi-parent-noise-alert-during-a-probe",
   "description": "A noise event starts while parent A's test alert runs: parent B still gets the noise alert message at once, and only its audio waits for the end of the probe tone.",
-  "spec": "audio-monitoring/noise-alert-during-another-links-probe",
+  "spec": "audio-monitoring/noise-alert-during-another-link-s-probe",
   "seed": 1,
   "peers": [
     {
@@ -94,10 +94,7 @@
       "where": {
         "probe": false
       },
-      "within_ms": [
-        30000,
-        31700
-      ],
+      "within_ms": [30000, 31700],
       "count_min": 1
     },
     {
@@ -107,10 +104,7 @@
         "link": 1,
         "enabled": true
       },
-      "within_ms": [
-        30000,
-        30500
-      ]
+      "within_ms": [30000, 30500]
     }
   ]
 }

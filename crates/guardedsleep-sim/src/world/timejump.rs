@@ -34,7 +34,7 @@ impl World {
 
     /// At wake-up one heartbeat reaches every link that is up (`peer_traffic: kept`).
     fn wake_heartbeats(&mut self) {
-        let linked = |a: &Actor| a.link.is_some();
+        let linked = |a: &Actor| a.is_linked();
         let live: Vec<PcRef> = self
             .up_pcs()
             .into_iter()

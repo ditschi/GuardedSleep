@@ -6,6 +6,9 @@
 use guardedsleep_core::alarm_tone::{
     AlarmTone, AlarmToneDemo, AlarmToneDemoKind, TonePartial, ToneSegment,
 };
+use guardedsleep_core::hub::{
+    HubAction, HubConfig, HubEvent, HubInput, HubLinkState, HubLinkStatus, HubStatus, LinkId,
+};
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
@@ -943,4 +946,64 @@ pub struct AlarmToneDemo {
     pub id: String,
     pub segments: Vec<ToneSegment>,
     pub gain: f64,
+}
+
+// ---- baby hub (`multi-parent-pairings`) -------------------------------------------------------
+
+// A link id crosses the boundary as its `u8`.
+// `remote`: the type lives in the core, which carries no binding attributes.
+uniffi::custom_type!(LinkId, u8, {
+    remote,
+    lower: |id| id.0,
+    try_lift: |v| Ok(LinkId(v)),
+});
+
+#[uniffi::remote(Record)]
+pub struct HubConfig {
+    pub links: Vec<LinkConfig>,
+}
+
+#[uniffi::remote(Enum)]
+pub enum HubInput {
+    Start { entropy: u64 },
+    Stop,
+    Tick,
+    AudioLevel { rms: f64 },
+    Shared { input: LinkInput },
+    Link { link: LinkId, input: LinkInput },
+}
+
+#[uniffi::remote(Enum)]
+pub enum HubAction {
+    Link { link: LinkId, action: LinkAction },
+    SetMic { link: LinkId, enabled: bool },
+    Emit { event: HubEvent },
+}
+
+#[uniffi::remote(Enum)]
+pub enum HubEvent {
+    Status { status: HubStatus },
+}
+
+#[uniffi::remote(Enum)]
+pub enum HubLinkState {
+    Stopped,
+    Waiting,
+    Connected,
+    Recovering,
+    PeerStopped,
+    Failed,
+}
+
+#[uniffi::remote(Record)]
+pub struct HubLinkStatus {
+    pub link: LinkId,
+    pub state: HubLinkState,
+}
+
+#[uniffi::remote(Record)]
+pub struct HubStatus {
+    pub connected: u8,
+    pub total: u8,
+    pub links: Vec<HubLinkStatus>,
 }

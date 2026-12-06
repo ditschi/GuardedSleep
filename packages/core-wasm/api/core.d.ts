@@ -1,6 +1,11 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
+ * A hub-local link id: the position of the pairing in [`HubConfig::links`].
+ */
+export type LinkId = number;
+
+/**
  * A stretch of sound, or of silence when `partials` is empty.
  */
 export interface ToneSegment {
@@ -101,6 +106,14 @@ export interface IceServer {
 }
 
 /**
+ * One baby [`LinkConfig`] per saved parent pairing (1 to 2, distinct PSKs, each with its own
+ * seed).
+ */
+export interface HubConfig {
+    links: LinkConfig[];
+}
+
+/**
  * One mailbox of an invite: its kind and the URL the platform opens (`wss://host[:port][/path]` for a relay, `ws://ip:port` for a LAN mailbox).
  */
 export interface InviteMailbox {
@@ -137,6 +150,16 @@ export type PlaybackResult = "heard" | "unconfirmed" | "unknown";
 export type AlertPreset = "sound_and_vibration" | "vibrate_first" | "screen_and_sound" | "vibrate_only" | "screen_only";
 
 /**
+ * The hub's actions: the link actions with their link, the microphone per link, hub events.
+ */
+export type HubAction = { type: "link"; link: LinkId; action: LinkAction } | { type: "set_mic"; link: LinkId; enabled: boolean } | { type: "emit"; event: HubEvent };
+
+/**
+ * The hub's inputs. Link-local ids (mailbox, attempt) only travel inside [`HubInput::Link`].
+ */
+export type HubInput = { type: "start"; entropy: number } | { type: "stop" } | { type: "tick" } | { type: "audio_level"; rms: number } | { type: "shared"; input: LinkInput } | { type: "link"; link: LinkId; input: LinkInput };
+
+/**
  * The parent's alert setting: when vibration and sound start. The display is always on.
  */
 export interface AlertSetting {
@@ -156,6 +179,11 @@ export interface PeerSilence {
  * The single silence value the parent sees. Variant names are the wire/UI words.
  */
 export type SilenceStatus = "silent" | "screen_may_light" | "may_buzz" | "may_ring" | "no_access" | "unknown";
+
+/**
+ * The state of one parent link as the baby unit shows it.
+ */
+export type HubLinkState = "stopped" | "waiting" | "connected" | "recovering" | "peer_stopped" | "failed";
 
 /**
  * The talk state a parent UI shows (`LinkEvent::TalkChanged`).
@@ -249,6 +277,23 @@ export type TalkDenyReason = { kind: "off" } | { kind: "unsupported" } | { kind:
  * row, so the voice may not be audible there. A warning only, never a denial.
  */
 export type TalkAudible = "ok" | "uncertain";
+
+export interface HubLinkStatus {
+    link: LinkId;
+    state: HubLinkState;
+}
+
+export interface HubStatus {
+    /**
+     * Parent devices connected right now.
+     */
+    connected: number;
+    /**
+     * Saved parent pairings of this hub.
+     */
+    total: number;
+    links: HubLinkStatus[];
+}
 
 export interface IceCandidate {
     candidate: string;
@@ -402,6 +447,8 @@ export type Action = { type: "send_signaling"; text: string } | { type: "create_
 
 export type Dnd = "off" | "alarms_only" | "priority" | "total" | "unknown";
 
+export type HubEvent = { type: "status"; status: HubStatus };
+
 export type Input = { type: "signaling_open" } | { type: "signaling_message"; text: string } | { type: "signaling_closed" } | { type: "local_description"; sdp_type: string; sdp: string } | { type: "local_ice_candidate"; candidate: IceCandidate } | { type: "data_channel_open" } | { type: "data_channel_message"; text: string } | { type: "data_channel_closed" } | { type: "peer_connection_state"; state: string } | { type: "audio_level"; rms: number } | { type: "set_listen"; enabled: boolean } | { type: "request_probe" } | { type: "tick" } | { type: "close" };
 
 export type LinkAction = { type: "open_mailbox"; id: MailboxId; kind: MailboxKind; url: string } | { type: "mailbox_send"; id: MailboxId; frame: string } | { type: "close_mailbox"; id: MailboxId } | { type: "create_attempt"; attempt: number; offerer: boolean; ice_servers?: IceServer[] } | { type: "close_attempt"; attempt: number } | { type: "create_offer"; attempt: number } | { type: "set_remote_description"; attempt: number; sdp_type: string; sdp: string } | { type: "create_answer"; attempt: number } | { type: "add_ice_candidate"; attempt: number; candidate: IceCandidate } | { type: "send_data"; attempt: number; text: string } | { type: "set_mic_enabled"; enabled: boolean } | { type: "apply_quiet" } | { type: "set_talk_mic"; attempt: number; enabled: boolean } | { type: "set_playback_ducked"; attempt: number; ducked: boolean } | { type: "play_talk_chime"; attempt: number; level: TalkLevel } | { type: "set_talk_playback"; attempt: number; enabled: boolean; level: TalkLevel; fade_in_ms: number; until_ms: number } | { type: "measure_ambient"; window_ms: number } | { type: "persist_connected" } | { type: "emit"; event: LinkEvent };
@@ -422,6 +469,20 @@ export type SessionEvent = { type: "state_changed"; state: SessionState } | { ty
 
 export type SessionState = "connecting" | "joined" | "connected" | "verified" | "failed" | "closed";
 
+
+/**
+ * The baby unit's hub (`multi-parent-pairings`): one link per parent pairing. The web baby unit
+ * stays single, so only tests and tools drive it today.
+ */
+export class WasmBabyHub {
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Returns a JSON array of `HubAction`s.
+     */
+    handle(now_ms: number, input_json: string): string;
+    constructor(config_json: string);
+}
 
 /**
  * ADR-017 link. `now_ms` must be monotonic (clamp `Date.now()` so it never goes backwards).
@@ -548,6 +609,7 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly __wbg_wasmbabyhub_free: (a: number, b: number) => void;
     readonly __wbg_wasmlink_free: (a: number, b: number) => void;
     readonly __wbg_wasmsession_free: (a: number, b: number) => void;
     readonly alarmToneDemo: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -568,6 +630,8 @@ export interface InitOutput {
     readonly resolveAlarmTone: (a: number, b: number, c: number) => void;
     readonly silenceRequestWindowMs: () => number;
     readonly urgentTone: (a: number) => void;
+    readonly wasmbabyhub_handle: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly wasmbabyhub_new: (a: number, b: number, c: number) => void;
     readonly wasmlink_handle: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly wasmlink_new: (a: number, b: number, c: number) => void;
     readonly wasmlink_roomId: (a: number, b: number) => void;

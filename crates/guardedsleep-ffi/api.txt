@@ -85,6 +85,20 @@ pub type guardedsleep_ffi::InviteError::ReturnType = <guardedsleep_ffi::InviteEr
 pub fn guardedsleep_ffi::InviteError::lower_return(Self) -> anyhow::Result<Self::ReturnType, uniffi_core::ffi::rustcalls::RustCallError>
 impl<UT> uniffi_core::ffi_converter_traits::TypeId<UT> for guardedsleep_ffi::InviteError
 pub const guardedsleep_ffi::InviteError::TYPE_ID_META: uniffi_core::metadata::MetadataBuffer
+pub struct guardedsleep_ffi::CoreBabyHub
+impl guardedsleep_ffi::CoreBabyHub
+pub fn guardedsleep_ffi::CoreBabyHub::handle(&self, u64, guardedsleep_core::hub::HubInput) -> alloc::vec::Vec<guardedsleep_core::hub::HubAction>
+pub fn guardedsleep_ffi::CoreBabyHub::new(guardedsleep_core::hub::HubConfig) -> core::result::Result<alloc::rcs::arc::Arc<Self>, guardedsleep_ffi::CoreError>
+pub fn guardedsleep_ffi::CoreBabyHub::room_id(&self, u8) -> alloc::string::String
+impl<UT> uniffi_core::ffi_converter_traits::LiftRef<UT> for guardedsleep_ffi::CoreBabyHub
+pub type guardedsleep_ffi::CoreBabyHub::LiftType = alloc::rcs::arc::Arc<guardedsleep_ffi::CoreBabyHub>
+impl<UT> uniffi_core::ffi_converter_traits::LowerError<UT> for guardedsleep_ffi::CoreBabyHub
+pub fn guardedsleep_ffi::CoreBabyHub::lower_error(Self) -> uniffi_core::ffi::rustbuffer::RustBuffer
+impl<UT> uniffi_core::ffi_converter_traits::LowerReturn<UT> for guardedsleep_ffi::CoreBabyHub
+pub type guardedsleep_ffi::CoreBabyHub::ReturnType = <alloc::rcs::arc::Arc<guardedsleep_ffi::CoreBabyHub> as uniffi_core::ffi_converter_traits::LowerReturn<UniFfiTag>>::ReturnType
+pub fn guardedsleep_ffi::CoreBabyHub::lower_return(Self) -> core::result::Result<Self::ReturnType, uniffi_core::ffi::rustcalls::RustCallError>
+impl<UT> uniffi_core::ffi_converter_traits::TypeId<UT> for guardedsleep_ffi::CoreBabyHub
+pub const guardedsleep_ffi::CoreBabyHub::TYPE_ID_META: uniffi_core::metadata::MetadataBuffer
 pub struct guardedsleep_ffi::CoreLink
 impl guardedsleep_ffi::CoreLink
 pub fn guardedsleep_ffi::CoreLink::handle(&self, u64, guardedsleep_core::link::LinkInput) -> alloc::vec::Vec<guardedsleep_core::link::LinkAction>

@@ -31,11 +31,9 @@ impl Link {
         fresh.mode = Mode::Running;
         fresh.has_started = true;
         fresh.rng = SplitMix64(entropy);
-        fresh.hub_member = self.hub_member;
-        // One nonce per start, the same for every link started with the same entropy.
-        fresh.audio.event_nonce = self
-            .hub_member
-            .then(|| u32::try_from((entropy ^ (entropy >> 32)) & 0xFFFF_FFFF).unwrap_or(0));
+        // Hub members keep the hub's nonce of this run across the rebuild.
+        fresh.hub_nonce = self.hub_nonce;
+        fresh.audio.event_nonce = self.hub_nonce;
         fresh.started_at = now;
         fresh.chain.t0 = now;
         fresh.outage.last_success_at = now;

@@ -82,10 +82,7 @@
         "link": 0,
         "enabled": true
       },
-      "within_ms": [
-        25000,
-        32000
-      ],
+      "within_ms": [25000, 32000],
       "count_min": 1
     },
     {
