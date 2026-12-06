@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -325,6 +326,18 @@ private fun startVolumeText(volume: StartVolumeUi): Int =
 @Composable
 private fun ProbeIntro(frame: MonitorFrame, controller: AppController, onRun: () -> Unit) {
     Body(stringResource(R.string.native_ui_probe_body))
+    val settings by controller.settings.collectAsState()
+    // Offered until it is dismissed, then never again; the setting itself lives in Settings.
+    if (!settings.adaptStartVolume && !settings.adaptOfferDismissed) {
+        Body(stringResource(R.string.native_ui_adapt_volume_offer), tag = "sheet_probe_adapt_offer")
+        QuietButton(
+            ControlLabel(
+                stringResource(R.string.native_ui_adapt_volume_offer_dismiss),
+                "sheet_probe_adapt_offer_dismiss",
+            ),
+            { controller.updateSettings { it.copy(adaptOfferDismissed = true) } },
+        )
+    }
     Body(
         stringResource(
             R.string.native_ui_probe_setting,

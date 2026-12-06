@@ -114,17 +114,24 @@ class MonitorServiceTest : LinkHarness() {
     }
 
     @Test
-    fun theParentServiceHasTheMicrophoneTypeOnlyWithSettingAndPermission() {
+    fun theParentServiceHasTheMicrophoneTypeWithSettingAndPermission() {
         // spec: parent-alerts/service-type-follows-setting-and-permission
-        val both = ServiceTypes.MEDIA or ServiceTypes.MIC
-        assertEquals(
-            both,
-            typeOf(parentService(adapt = true, permitted = true).second),
-        )
+        val (_, service) = parentService(adapt = true, permitted = true)
+        assertEquals(ServiceTypes.MEDIA or ServiceTypes.MIC, typeOf(service))
+    }
+
+    @Test
+    fun theParentServiceHasNoMicrophoneTypeWithoutThePermission() {
+        // spec: parent-alerts/service-type-follows-setting-and-permission
         assertEquals(
             ServiceTypes.MEDIA,
             typeOf(parentService(adapt = true, permitted = false).second),
         )
+    }
+
+    @Test
+    fun theParentServiceHasNoMicrophoneTypeWithTheSettingOff() {
+        // spec: parent-alerts/service-type-follows-setting-and-permission
         assertEquals(
             ServiceTypes.MEDIA,
             typeOf(parentService(adapt = false, permitted = true).second),
@@ -138,6 +145,7 @@ class MonitorServiceTest : LinkHarness() {
         assertEquals(ServiceTypes.MEDIA or ServiceTypes.MIC, typeOf(service))
         parent.controller.setAdaptStartVolume(false)
         await("the type fell back") {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
             typeOf(service) == ServiceTypes.MEDIA
         }
     }

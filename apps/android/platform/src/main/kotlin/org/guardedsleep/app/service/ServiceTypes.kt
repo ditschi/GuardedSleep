@@ -15,14 +15,24 @@ internal object ServiceTypes {
     const val MIC = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
 
     /** The parent's type for the setting and the permission as they are now. */
-    fun parent(adaptOn: Boolean, micPermitted: Boolean): Int = MEDIA
+    fun parent(adaptOn: Boolean, micPermitted: Boolean): Int =
+        if (adaptOn && micPermitted) MEDIA or MIC else MEDIA
 
     /** The type to switch a running service to, or null: unchanged, or an alert is in flight. */
-    fun restartTarget(current: Int, wanted: Int, alertActive: Boolean): Int? = null
+    fun restartTarget(current: Int, wanted: Int, alertActive: Boolean): Int? =
+        if (alertActive || wanted == current) null else wanted
 
     /** Starts with [wanted]; a refusal retries once with [base]. Returns the type that held. */
     fun startWithFallback(wanted: Int, base: Int, start: (Int) -> Unit): Int {
-        start(wanted)
-        return wanted
+        try {
+            start(wanted)
+            return wanted
+        } catch (e: SecurityException) {
+            // The base type itself refused: nothing to fall back to, the caller shows the red
+            // state.
+            if (wanted == base) throw e
+        }
+        start(base)
+        return base
     }
 }

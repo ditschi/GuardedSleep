@@ -231,6 +231,8 @@ class LinkController(
         if (after.onlyLocal != before.onlyLocal) restartForOnlyLocal(r)
         settingsSync.apply(r, before, after)
         parentIntents.softAlertChanged(r, before, after)
+        if (r.role == Role.PARENT && after.adaptStartVolume != before.adaptStartVolume)
+            sendAdaptSetting(r.runner)
     }
 
     /**
@@ -389,20 +391,16 @@ class LinkController(
     }
 
     /**
-     * The setting "Adapt start volume to surroundings", off by default. Seam of the setting slice:
-     * memory only here; the stored setting, the disclosure and the permission flow come with it.
+     * The setting "Adapt start volume to surroundings", off by default and stored on this device
+     * only; [updateSettings] tells the core and the service when it changes.
      */
-    @Volatile private var adaptStartVolume = false
-
-    override fun setAdaptStartVolume(enabled: Boolean) {
-        adaptStartVolume = enabled
-        val r = synchronized(this) { run }
-        if (r != null && r.role == Role.PARENT) sendAdaptSetting(r.runner)
+    override fun setAdaptStartVolume(enabled: Boolean) = updateSettings {
+        it.copy(adaptStartVolume = enabled)
     }
 
     /** The setting and the permission as they are now; the core decides from them, not the UI. */
     private fun sendAdaptSetting(runner: LinkRunner) {
-        runner.input(LinkInput.SetAdaptStartVolume(adaptStartVolume))
+        runner.input(LinkInput.SetAdaptStartVolume(_settings.value.adaptStartVolume))
         runner.input(LinkInput.SetMicrophoneAllowed(ambientCaptures?.permitted() == true))
     }
 

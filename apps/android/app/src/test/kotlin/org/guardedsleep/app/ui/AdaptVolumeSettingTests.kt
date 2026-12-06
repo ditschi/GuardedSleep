@@ -9,7 +9,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.model.SettingsState
@@ -59,8 +58,8 @@ class AdaptVolumeSettingTests : ShotBase() {
         val c = FakeAppController()
         val port = Port(answer = true)
         show(c, port)
-        onNodeWithTag("adapt_volume_disclosure").performScrollTo().assertIsDisplayed()
-        onNodeWithTag("adapt_volume_switch").performScrollTo().performClick()
+        onNodeWithTag("adapt_volume_disclosure").assertIsDisplayed()
+        onNodeWithTag("adapt_volume_switch").performClick()
         assertEquals(1, port.requests)
         assertTrue(c.settings.value.adaptStartVolume)
     }
@@ -70,7 +69,7 @@ class AdaptVolumeSettingTests : ShotBase() {
         // spec: parent-alerts/turn-on-without-permission
         val c = FakeAppController()
         show(c, Port(answer = false))
-        onNodeWithTag("adapt_volume_switch").performScrollTo().performClick()
+        onNodeWithTag("adapt_volume_switch").performClick()
         assertFalse(c.settings.value.adaptStartVolume)
         onNodeWithTag("adapt_volume_refused_note").assertIsDisplayed()
     }
@@ -81,9 +80,9 @@ class AdaptVolumeSettingTests : ShotBase() {
         val c = FakeAppController()
         val port = Port(blockedForGood = true, answer = false)
         show(c, port)
-        onNodeWithTag("adapt_volume_switch").performScrollTo().performClick()
+        onNodeWithTag("adapt_volume_switch").performClick()
         assertFalse(c.settings.value.adaptStartVolume)
-        onNodeWithTag("adapt_volume_system_settings").performScrollTo().performClick()
+        onNodeWithTag("adapt_volume_system_settings").performClick()
         assertEquals(1, port.openedSettings)
         assertEquals(1, port.requests)
     }
@@ -93,7 +92,7 @@ class AdaptVolumeSettingTests : ShotBase() {
         // spec: parent-alerts/permission-revoked-later-failure
         val c = FakeAppController(settings = SettingsState(adaptStartVolume = true))
         show(c, Port(granted = false))
-        onNodeWithTag("adapt_volume_mic_not_allowed").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("adapt_volume_mic_not_allowed").assertIsDisplayed()
     }
 
     @Test
@@ -102,7 +101,7 @@ class AdaptVolumeSettingTests : ShotBase() {
         val c = FakeAppController(settings = SettingsState(adaptStartVolume = true))
         val port = Port(granted = true)
         show(c, port)
-        onNodeWithTag("adapt_volume_switch").performScrollTo().performClick()
+        onNodeWithTag("adapt_volume_switch").performClick()
         assertFalse(c.settings.value.adaptStartVolume)
         assertEquals(0, port.requests)
     }

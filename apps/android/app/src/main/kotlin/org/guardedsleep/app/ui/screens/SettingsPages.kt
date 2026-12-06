@@ -184,6 +184,7 @@ internal fun AlertsPage(controller: AppController, s: SettingsState, actions: Al
         }
         Body(stringResource(R.string.native_ui_flash_description))
         SoftAlertSetting(controller, s)
+        AdaptVolumeSetting(controller, s)
         SecondaryButton(
             ControlLabel(stringResource(R.string.native_ui_probe_button), "settings_test_alert"),
             actions.onTestAlert,
