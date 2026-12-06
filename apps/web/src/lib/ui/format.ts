@@ -45,6 +45,17 @@ export function formatDuration(t: Translate, ms: DurationMs): string {
     : t("native.ui.common.durationHourMin", { hours, minutes: rest });
 }
 
+/** "0 min", "15 min", "2 h", "1 h 30 min": whole minutes through the catalogue's duration messages. */
+export function formatMinutes(t: Translate, total: number): string {
+  const minutes = Math.max(0, Math.round(total));
+  if (minutes < 60) return t("native.ui.common.durationMin", { minutes });
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0
+    ? t("native.ui.common.durationHour", { hours })
+    : t("native.ui.common.durationHourMin", { hours, minutes: rest });
+}
+
 /**
  * The loudness words of a missed-sound report (`LoudnessWords` in UiContract.kt: the same
  * thresholds as Android's missed-sound card).
