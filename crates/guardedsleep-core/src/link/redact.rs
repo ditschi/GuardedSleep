@@ -27,6 +27,10 @@ pub fn carries_parent_pin(text: &str) -> bool {
 // `MailboxFrame`.
 impl fmt::Debug for LinkInput {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // The frames are the parent's surroundings: never printed, not even as digits.
+        if let LinkInput::AmbientFrames { .. } = self {
+            return f.write_str("AmbientFrames(<redacted>)");
+        }
         let Ok(mut value) = serde_json::to_value(self) else {
             return f.write_str("LinkInput(<unprintable>)");
         };

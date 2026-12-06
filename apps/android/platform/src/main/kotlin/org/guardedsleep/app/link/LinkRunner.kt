@@ -376,6 +376,8 @@ class LinkRunner(
             on<LinkAction.SendData> { a, _ -> attempts[AttemptId(a.attempt)]?.sendData(a.text) }
             on<LinkAction.SetMicEnabled> { a, _ -> media?.setMicEnabled(a.enabled) }
             on<LinkAction.ApplyQuiet> { _, _ -> applyQuietNow() }
+            // The measurement is wired by adapt-alert-volume-to-surroundings group 7; until then no answer comes and the alert starts at the fixed step.
+            on<LinkAction.MeasureAmbient> { _, _ -> }
             on<LinkAction.SetTalkMic> { a, _ -> setTalkMic(AttemptId(a.attempt), a.enabled) }
             on<LinkAction.SetPlaybackDucked> { a, _ -> media?.setPlaybackDucked(a.ducked) }
             on<LinkAction.PlayTalkChime> { a, _ ->

@@ -7,13 +7,13 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 - [ ] 0.1 Apply after `rework-noise-alerting` (this change builds on its presets and Custom, safety net, warning tone, transmitted audio and volume steps; "step", "minimum step" and "maximum step" are its terms). Rebase on it first and adapt the task text to the names it built.
 - [x] 0.2 The owner confirmed (2026-12-04, all as recommended) the proposed examples and numbers of `example-map.md` (design "Open questions for the owner", including Q15 on soft starts); no slice starts before the examples of its rule are confirmed.
 - [ ] 0.3 Security Architect review of design "Review" items 1 to 5; Critical Review Gate answers recorded in design.md.
-- [ ] 0.4 Glossary entries "ambient level" and "start step" in `openspec/glossary.md`.
+- [x] 0.4 Glossary entries "ambient level" and "start step" in `openspec/glossary.md`.
 
 ## 1. Slice: Silent bedroom, Party, Band edges, Very loud surroundings, Single bang (core)
 
-- [ ] 1.1 Red: Rust test in `crates/guardedsleep-core/tests/` (and unit tests of the new pure function) that feeds `ambient_frames` into a core whose alert starts and asserts the start step: 0.002 gives the minimum step, 0.08 gives minimum plus 2, the six band-edge values, 0.5 with highest step 2 gives step 1, nine frames at 0.002 plus one at 0.9 gives the minimum. Markers `parent-alerts/silent-bedroom`, `party`, `band-edges`, `very-loud-surroundings-stay-below-the-maximum`, `single-bang`. Fails on the missing input and action.
-- [ ] 1.2 Green: `start_step` in a new module of `guardedsleep-core` (validation, 20th percentile of 10 frames, bands, floor, cap), input `ambient_frames`, action `measure_ambient`, setting input `adapt_start_volume`; vectors; `just api-snapshot`; compile the Android and web call sites (ignore the action for now).
-- [ ] 1.3 Commit with the test green
+- [x] 1.1 Red: Rust test in `crates/guardedsleep-core/tests/` (and unit tests of the new pure function) that feeds `ambient_frames` into a core whose alert starts and asserts the start step: 0.002 gives the minimum step, 0.08 gives minimum plus 2, the six band-edge values, 0.5 with highest step 2 gives step 1, nine frames at 0.002 plus one at 0.9 gives the minimum. Markers `parent-alerts/silent-bedroom`, `party`, `band-edges`, `very-loud-surroundings-stay-below-the-maximum`, `single-bang`. Fails on the missing input and action.
+- [x] 1.2 Green: `start_step` in a new module of `guardedsleep-core` (validation, 20th percentile of 10 frames, bands, floor, cap), input `ambient_frames`, action `measure_ambient`, setting input `adapt_start_volume`; vectors; `just api-snapshot`; compile the Android and web call sites (ignore the action for now).
+- [x] 1.3 Commit with the test green
 
 ## 2. Slice: Fixed start level without a usable measurement, silence detection (core)
 

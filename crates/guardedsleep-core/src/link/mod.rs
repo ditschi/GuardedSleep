@@ -33,6 +33,7 @@
 
 mod action;
 mod alert_sequence;
+mod ambient;
 mod attempt;
 mod audio;
 mod build;
