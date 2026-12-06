@@ -4,6 +4,7 @@ mod alert_risk;
 mod alert_sequence;
 mod ambient_fallback;
 mod ambient_limits;
+mod ambient_privacy;
 mod ambient_scene;
 mod ambient_sequence;
 mod ambient_start;

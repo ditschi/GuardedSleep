@@ -41,9 +41,9 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 
 ## 6. Slice: Level never leaves the device, Level is dropped with the event, Acknowledgement not delayed by the measurement (core, simulation)
 
-- [ ] 6.1 Red: extend the log canary in `crates/guardedsleep-sim/src/canary.rs` with a known ambient level and known raw frame values (several encodings) across a whole scenario, none going to the baby; a test that the value is gone when the event ends and the next alert asks again; the acknowledgement leaves at receipt, with the same timing as without the setting. Markers `level-never-leaves-the-device-failure`, `level-is-dropped-with-the-event`, `acknowledgement-not-delayed-by-the-measurement`.
-- [ ] 6.2 Green: no level, frame value or band in any log, message or event except the test alert band output; the core clears the value at event end; the acknowledgement is sent before the request is emitted.
-- [ ] 6.3 Commit with the test green
+- [x] 6.1 Red: extend the log canary in `crates/guardedsleep-sim/src/canary.rs` with a known ambient level and known raw frame values (several encodings) across a whole scenario, none going to the baby; a test that the value is gone when the event ends and the next alert asks again; the acknowledgement leaves at receipt, with the same timing as without the setting. Markers `level-never-leaves-the-device-failure`, `level-is-dropped-with-the-event`, `acknowledgement-not-delayed-by-the-measurement`.
+- [x] 6.2 Green: no level, frame value or band in any log, message or event except the test alert band output; the core clears the value at event end; the acknowledgement is sent before the request is emitted.
+- [x] 6.3 Commit with the test green
 
 ## 7. Slice: Platform measurer limits and leak proof (Android: Request without an alert, Second request while one is open, Window is fixed, Route checked first, Measurer holds ten values, Test alert from outside)
 

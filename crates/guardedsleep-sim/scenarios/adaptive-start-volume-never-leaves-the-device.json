@@ -1,0 +1,48 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "adaptive-start-volume-never-leaves-the-device",
+  "description": "Spec parent-alerts/level-never-leaves-the-device-failure and acknowledgement-not-delayed-by-the-measurement: the parent adapts the start volume, the baby cries, the parent's microphone answers with distinctive frame values. The log canary scans every input, action and event for those values and for their raw bytes: none may appear. The sound starts with the answer, before the 1.5 s limit.",
+  "seed": 1,
+  "peers": [
+    { "id": "baby", "role": "baby" },
+    { "id": "parent", "role": "parent" }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby",
+      "input": { "type": "set_noise_gate", "threshold": 0.12, "hold_ms": 1000 }
+    },
+    {
+      "at": 2000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "set_alert_setting",
+        "vibration": { "on": true, "delay_ms": 0 },
+        "sound": { "on": true, "delay_ms": 0 }
+      }
+    },
+    { "at": 2100, "do": "input", "peer": "parent", "input": { "type": "set_adapt_start_volume", "enabled": true } },
+    { "at": 2200, "do": "input", "peer": "parent", "input": { "type": "set_microphone_allowed", "allowed": true } },
+    { "at": 2300, "do": "input", "peer": "parent", "input": { "type": "set_speaker_route", "speaker": true } },
+    { "at": 20000, "do": "levels", "peer": "baby", "rms": 0.5, "for_ms": 40000 },
+    {
+      "at": 21000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "ambient_frames",
+        "values": [0.083711, 0.084123, 0.082907, 0.085331, 0.083519, 0.084777, 0.083041, 0.082663, 0.084209, 0.083877]
+      }
+    },
+    { "at": 60000, "do": "levels", "peer": "baby", "rms": 0.01, "for_ms": 10000 },
+    { "at": 70000, "do": "end" }
+  ],
+  "assert": [
+    { "peer": "parent", "state": "connected", "at_ms": 18000 },
+    { "peer": "parent", "event": "alert_channel_due", "where": { "channel": "sound" }, "within_ms": [20000, 24000], "count": 1 }
+  ]
+}
