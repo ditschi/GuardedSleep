@@ -34,7 +34,7 @@ class ProbeSheetSettingTests : ShotBase() {
         }
     }
 
-    // spec: parent-alerts/test-with-vibrate-only
+    // spec: parent-alerts/test-in-discreet-style
     @Test
     fun theTestSheetNamesTheActiveSettingVibrateOnly() = runComposeUiTest {
         val vibrateOnly = AlertSettingUi(ChannelPlanUi(true, 0), ChannelPlanUi(false, 0))

@@ -40,7 +40,7 @@ class CompressedTestAlertTest {
         event(LinkEvent.AlertChannelDue(1UL, AlertChannel.VIBRATION))
     }
 
-    // spec: parent-alerts/test-with-vibrate-only
+    // spec: parent-alerts/test-in-discreet-style
     @Test
     fun aTestInVibrateOnlyShowsTheAlertAndPlaysNeitherToneNorAudio() {
         model.setAlertSetting(vibrateOnly)

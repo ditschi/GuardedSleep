@@ -63,7 +63,7 @@ The parent SHALL be able to run a test alert. The baby unit SHALL inject a digit
 - **WHEN** the parent runs a test alert while connected
 - **THEN** the parent phone runs the full alert marked as a test and the baby phone stays silent
 
-#### Scenario: Test with Vibrate only
+#### Scenario: Test in discreet style
 
 - **WHEN** the parent runs a test alert while the active setting is "Vibrate only"
 - **THEN** the test sheet names "Vibrate only", the phone vibrates and shows the test alert, and no tone and no audio play
@@ -106,6 +106,11 @@ The parent SHALL pause noise alerts with one control, "Pause", on the alert scre
 
 - **WHEN** a screen reader is active and the parent pauses on the monitor
 - **THEN** Undo is still offered 29 s after the pause started
+
+#### Scenario: Snooze ends during crying
+
+- **WHEN** a 10-minute pause ends and the last loud report was at most 13 s earlier
+- **THEN** a soft alert starts at once with screen and vibration, and the tone and audio follow only after 20 s of loud time within 60 s (requirement "Pause end time and expiry")
 
 ### Requirement: Pause end time and expiry
 
