@@ -296,6 +296,19 @@ class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
     override fun release() = Unit
 }
 
+/** What a baby phone reports besides its quiet rule, in contract-level words (no binding types). */
+data class BabyDevice(
+    val ringer: RingerMode = RingerMode.NORMAL,
+    val doNotDisturbTotal: Boolean = false,
+    val nextAlarmMin: Int? = null,
+) {
+    enum class RingerMode {
+        NORMAL,
+        VIBRATE,
+        UNKNOWN,
+    }
+}
+
 class FakeSilence : SilenceGateway {
     var active = false
 
@@ -315,16 +328,24 @@ class FakeSilence : SilenceGateway {
 
     override fun restoreLeftover() = false
 
+    /** What the device reports besides the quiet rule: ringer, Do Not Disturb, next alarm. */
+    var device = BabyDevice()
+
     override fun readDeviceStatus() =
         DeviceStatus(
             80u,
             true,
-            uniffi.guardedsleep_core.Ringer.NORMAL,
-            uniffi.guardedsleep_core.Dnd.OFF,
+            when (device.ringer) {
+                BabyDevice.RingerMode.NORMAL -> uniffi.guardedsleep_core.Ringer.NORMAL
+                BabyDevice.RingerMode.VIBRATE -> uniffi.guardedsleep_core.Ringer.VIBRATE
+                BabyDevice.RingerMode.UNKNOWN -> uniffi.guardedsleep_core.Ringer.UNKNOWN
+            },
+            if (device.doNotDisturbTotal) uniffi.guardedsleep_core.Dnd.TOTAL
+            else uniffi.guardedsleep_core.Dnd.OFF,
             true,
             access,
             active,
-            null,
+            device.nextAlarmMin?.toUInt(),
             null,
             null,
             emptyList(),

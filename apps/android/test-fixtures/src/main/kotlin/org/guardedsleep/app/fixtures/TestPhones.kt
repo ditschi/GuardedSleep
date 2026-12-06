@@ -233,6 +233,16 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         babyPhone.silence.access = granted
     }
 
+    /** The baby phone reports this device state (ringer, Do Not Disturb, next alarm). */
+    fun setBabyDevice(device: BabyDevice) {
+        babyPhone.silence.device = device
+    }
+
+    /** The baby's quiet-mode rule is on or off (as if the baby switched it). */
+    fun setBabyQuiet(on: Boolean) {
+        babyPhone.silence.active = on
+    }
+
     /** The system removed the baby's quiet-mode rule behind the app's back. */
     fun removeBabyQuietRule() {
         babyPhone.silence.active = false
