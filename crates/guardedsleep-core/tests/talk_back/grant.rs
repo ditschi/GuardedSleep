@@ -218,7 +218,10 @@ fn a_verified_attempt_before_the_pin_gets_no_talk() {
     w.connect_pair();
     room(&mut w, 3_000, 0.01);
     press(&mut w);
-    room(&mut w, 4_000, 0.01);
+    // Within the 3 s window the request stays open: no early give-up.
+    room(&mut w, 2_900, 0.01);
+    assert_eq!(parent_states(&w), vec![TalkState::Requesting]);
+    room(&mut w, 1_100, 0.01);
     // The baby ignores the request: no chime, no grant, no denial, nothing plays.
     assert!(w.nodes[BABY].talk_actions.is_empty());
     assert!(data(&w, BABY, "talk_grant").is_empty() && data(&w, BABY, "talk_deny").is_empty());
