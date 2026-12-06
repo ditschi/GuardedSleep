@@ -1,0 +1,126 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-one-talker",
+  "description": "Parent A holds the talk button; parent B presses during A's talk. The hub has one talker: B is denied as busy and never gets a talk, while A's talk runs to the release.",
+  "spec": "talk-back/both-parents-press",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 14000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 20000
+    },
+    {
+      "at": 20000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 23000,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 24000,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 60000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-a",
+      "event": "talk_changed",
+      "where": {
+        "state": {
+          "state": "talking"
+        }
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "event": "talk_changed",
+      "where": {
+        "state": {
+          "state": "denied",
+          "reason": "busy"
+        }
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "never": "talk_changed",
+      "where": {
+        "state": {
+          "state": "talking"
+        }
+      }
+    }
+  ]
+}
