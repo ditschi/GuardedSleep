@@ -145,7 +145,9 @@
       ? $t("native.ui.monitor.noSound")
       : micSilent
         ? $t("native.ui.monitor.micSilentStrip")
-        : $t("native.ui.parent.meterA11y", { level: $t(levelWordKey($parent.level)) }),
+        : !$parent.levelKnown
+          ? $t("native.ui.monitor.noSound")
+          : $t("native.ui.parent.meterA11y", { level: $t(levelWordKey($parent.level)) }),
   );
   // "Monitoring for 1 h 27 min": from the run start the platform reports, while connected.
   const monitoringFor = $derived(
@@ -401,6 +403,7 @@
       <SoundStrip
         level={$parent.level}
         {connected}
+        levelKnown={$parent.levelKnown}
         threshold={$parent.babyThreshold}
         {micSilent}
         label={stripLabel}

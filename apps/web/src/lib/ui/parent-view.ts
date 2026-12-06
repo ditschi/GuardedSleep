@@ -213,7 +213,8 @@ export function headlineOf(p: ParentMonitorState, now: Instant): Headline {
   if (p.roomActiveSinceWallMs !== null) {
     return { kind: "room_active", sinceWallMs: p.roomActiveSinceWallMs };
   }
-  if (p.quietSinceWallMs !== null) return { kind: "all_quiet", sinceWallMs: p.quietSinceWallMs };
+  if (p.quietSinceWallMs !== null && p.levelKnown)
+    return { kind: "all_quiet", sinceWallMs: p.quietSinceWallMs };
   if (p.lastSound !== null) {
     return { kind: "sound_at", atWallMs: p.lastSound.atWallMs, durationMs: p.lastSound.durationMs };
   }
