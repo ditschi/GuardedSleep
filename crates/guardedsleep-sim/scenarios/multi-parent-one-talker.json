@@ -108,7 +108,7 @@
       "where": {
         "state": {
           "state": "denied",
-          "reason": "busy"
+          "reason": { "kind": "busy" }
         }
       },
       "count": 1

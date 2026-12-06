@@ -15,7 +15,7 @@ fn used_ms(a: &TalkArbiter, now: u64) -> u64 {
 
 /// A pause as the baby makes it: a chime of `chime` ms, a talk of `talk` ms, the tail.
 pub(super) fn pause(a: &mut TalkArbiter, start: u64, chime: u64, talk: u64) -> u64 {
-    a.begin_pause(at(start));
+    a.begin_pause(at(start), 0);
     a.playback_ended(at(start + chime + talk));
     let end = start + chime + talk + TALK_NOISE_TAIL_MS;
     assert!(a.tick(at(end), HOLD));

@@ -32,6 +32,7 @@ use serde::{Deserialize, Serialize};
 use crate::link::{Link, LinkAction, LinkConfig, LinkInput, LinkState, LinkStatus};
 use crate::protocol::Role;
 use crate::session::ConfigError;
+use crate::talk::TalkArbiter;
 
 /// The hub's cap of parent links open at a time (design section 2).
 pub const MAX_PARENT_LINKS: usize = 2;
@@ -187,6 +188,9 @@ fn is_valid_hub_shape(cfg: &HubConfig) -> bool {
 
 pub struct BabyHub {
     links: Vec<Link>,
+    /// The one talk arbitration of the hub (one talker, cooldown, budget, noise pause), lent to
+    /// the link that is driven.
+    talk: TalkArbiter,
     running: bool,
     last_status: Option<HubStatus>,
 }
@@ -210,6 +214,7 @@ impl BabyHub {
         }
         Ok(Self {
             links,
+            talk: TalkArbiter::default(),
             running: false,
             last_status: None,
         })
@@ -290,7 +295,10 @@ impl BabyHub {
         let Some(link) = self.links.get_mut(usize::from(id.0)) else {
             return;
         };
-        for action in link.handle(now, input) {
+        link.swap_talk_arbiter(&mut self.talk, id.0);
+        let actions = link.handle(now, input);
+        link.swap_talk_arbiter(&mut self.talk, id.0);
+        for action in actions {
             out.push(match action {
                 LinkAction::SetMicEnabled { enabled } => HubAction::SetMic { link: id, enabled },
                 action => HubAction::Link { link: id, action },
