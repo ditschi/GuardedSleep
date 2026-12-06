@@ -34,28 +34,19 @@
       "peer": "parent",
       "event": "chain_tone",
       "count": 0,
-      "within_ms": [
-        425000,
-        600000
-      ]
+      "within_ms": [425000, 600000]
     },
     {
       "peer": "parent",
       "event": "chain_prompt",
       "count": 0,
-      "within_ms": [
-        425000,
-        600000
-      ]
+      "within_ms": [425000, 600000]
     },
     {
       "peer": "parent",
       "event": "connected_chime",
       "count": 1,
-      "within_ms": [
-        420000,
-        440000
-      ]
+      "within_ms": [420000, 440000]
     },
     {
       "peer": "parent",

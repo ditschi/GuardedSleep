@@ -37,10 +37,7 @@
       "peer": "parent",
       "event": "chain_tone",
       "count": 2,
-      "within_ms": [
-        335000,
-        351000
-      ],
+      "within_ms": [335000, 351000],
       "where": {
         "tone": "soft"
       }
@@ -49,10 +46,7 @@
       "peer": "parent",
       "event": "chain_tone",
       "count": 1,
-      "within_ms": [
-        300000,
-        300500
-      ],
+      "within_ms": [300000, 300500],
       "where": {
         "tone": "urgent"
       }
@@ -61,10 +55,7 @@
       "peer": "parent",
       "event": "chain_tone",
       "count": 1,
-      "within_ms": [
-        620000,
-        620500
-      ],
+      "within_ms": [620000, 620500],
       "where": {
         "tone": "urgent"
       }
@@ -73,10 +64,7 @@
       "peer": "parent",
       "event": "chain_prompt",
       "count": 1,
-      "within_ms": [
-        620000,
-        620500
-      ]
+      "within_ms": [620000, 620500]
     },
     {
       "peer": "parent",
