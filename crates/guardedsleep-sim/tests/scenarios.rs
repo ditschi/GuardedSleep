@@ -219,6 +219,20 @@ fn issued_turn_credentials_are_canaries_and_the_wire_exemption_does_not_cover_th
     );
 }
 
+/// The run learns the frame values of the platform's answer from the input it logs, before the
+/// line is scanned, so a leak of them anywhere later is a violation.
+// spec: parent-alerts/level-never-leaves-the-device-failure
+#[test]
+fn the_ambient_frames_of_a_run_are_canaries() {
+    let world = canary_world_after_run(&scenario("adaptive-start-volume-never-leaves-the-device"));
+    let set = world.canary_set().unwrap();
+    assert!(
+        set.has("ambient_text_0.083711") && set.has("ambient_bytes_0.083711"),
+        "{:?}",
+        set.names()
+    );
+}
+
 /// The scenario assertions have no numeric bound on an event field, so the `down_ms` limit of the
 /// path switch is checked on the run itself.
 // spec: link-supervision/wi-fi-to-mobile-data

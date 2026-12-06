@@ -211,6 +211,29 @@ mod tests {
     }
 
     #[test]
+    fn debug_hides_the_band_the_word_and_the_step() {
+        let step = start_step(&with_level(0.08), 0, 5);
+        assert_eq!(format!("{step:?}"), "StartStep(<redacted>)");
+        assert_eq!(format!("{:?}", Band::Loud), "Band(<redacted>)");
+        assert_eq!(
+            format!("{:?}", StartVolumeWord::of(step)),
+            "StartVolumeWord(<redacted>)"
+        );
+    }
+
+    #[test]
+    fn a_highest_frame_at_the_silent_limit_is_not_silent() {
+        let band = |highest: f64| {
+            let mut frames = vec![0.0; 9];
+            frames.push(highest);
+            start_step(&frames, 3, 5).band.is_some()
+        };
+        assert!(!band(SILENT_BELOW / 2.0), "below the limit");
+        assert!(band(SILENT_BELOW), "at the limit");
+        assert!(band(SILENT_BELOW * 2.0), "above the limit");
+    }
+
+    #[test]
     fn the_bands_give_their_offsets_at_the_edges() {
         let steps = 5;
         let got: Vec<u8> = [0.0099, 0.01, 0.0499, 0.05, 0.1499, 0.15]
