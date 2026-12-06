@@ -199,6 +199,8 @@ class BannersTest {
         assertEquals(false, low(14, charging = true))
     }
 
+    // spec: audio-monitoring/baby-phone-rings
+    // spec: audio-monitoring/web-baby
     @Test
     fun silenceUnitWarningsAndWeakConnection() {
         // `not_charging` stays a device-check fact; it never becomes a monitor banner.

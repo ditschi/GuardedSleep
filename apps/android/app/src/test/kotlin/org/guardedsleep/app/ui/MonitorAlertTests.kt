@@ -149,6 +149,7 @@ class MonitorAlertTests : ShotBase() {
         onNodeWithTag("parent_banner_baby_unplugged").assertDoesNotExist()
     }
 
+    // spec: audio-monitoring/baby-phone-rings
     @Test
     fun theSilenceBannerOffersTheFixAndTheMetaLineNamesQuietMode() = runComposeUiTest {
         val c = connected(ParentMonitorState(peer = PeerStatusUi(silence = SilenceStatus.MAY_RING)))

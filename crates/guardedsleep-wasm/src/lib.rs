@@ -163,6 +163,16 @@ pub fn alarm_tone_demo(id: &str, kind: &str) -> Result<String, JsError> {
         .map_err(|_| JsError::new("not_our_code"))
 }
 
+/// JSON of the `PeerSilence` (`{status, web_client}`) for a baby's `DeviceStatus` as JSON, or
+/// `null` when no status arrived yet. Throws `not_our_code` for JSON that is not a status.
+#[wasm_bindgen(js_name = peerSilence)]
+pub fn peer_silence(status_json: &str) -> Result<String, JsError> {
+    let status: Option<guardedsleep_core::protocol::DeviceStatus> =
+        serde_json::from_str(status_json).map_err(|_| JsError::new("not_our_code"))?;
+    serde_json::to_string(&guardedsleep_core::protocol::peer_silence(status.as_ref()))
+        .map_err(|_| JsError::new("not_our_code"))
+}
+
 #[wasm_bindgen(js_name = conformanceEval)]
 pub fn conformance_eval(case_json: &str) -> String {
     guardedsleep_core::conformance::evaluate(case_json)

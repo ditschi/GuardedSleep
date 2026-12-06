@@ -127,6 +127,19 @@ export type TalkLevel = number;
 export type PlaybackResult = "heard" | "unconfirmed" | "unknown";
 
 /**
+ * The parent's whole view of the baby's silence: the value and whether the baby is a browser.
+ */
+export interface PeerSilence {
+    status: SilenceStatus;
+    web_client: boolean;
+}
+
+/**
+ * The single silence value the parent sees. Variant names are the wire/UI words.
+ */
+export type SilenceStatus = "silent" | "screen_may_light" | "may_buzz" | "may_ring" | "no_access" | "unknown";
+
+/**
  * The talk state a parent UI shows (`LinkEvent::TalkChanged`).
  */
 export type TalkState = { state: "requesting" } | { state: "talking"; until_ms: number } | { state: "ended"; reason: TalkEndReason } | { state: "denied"; reason: TalkDenyReason | null };
@@ -428,6 +441,12 @@ export function minNoiseThreshold(): number;
 export function parseInvite(text: string, now_epoch_s: number, allow_dev_loopback: boolean): string;
 
 /**
+ * JSON of the `PeerSilence` (`{status, web_client}`) for a baby's `DeviceStatus` as JSON, or
+ * `null` when no status arrived yet. Throws `not_our_code` for JSON that is not a status.
+ */
+export function peerSilence(status_json: string): string;
+
+/**
  * JSON of the `AlarmTone` for a stored id; an unknown, empty or overlong value gives `classic`.
  * Throws `not_our_code` if serialization fails (it cannot for these types).
  */
@@ -448,6 +467,7 @@ export interface InitOutput {
     readonly messageKeys: (a: number) => void;
     readonly minNoiseThreshold: () => number;
     readonly parseInvite: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly peerSilence: (a: number, b: number, c: number) => void;
     readonly resolveAlarmTone: (a: number, b: number, c: number) => void;
     readonly wasmlink_handle: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly wasmlink_new: (a: number, b: number, c: number) => void;
