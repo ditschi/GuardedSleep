@@ -205,6 +205,8 @@ export interface ParentMonitorState {
   afterTalkListenUntilElapsedMs: ElapsedMs | null;
   /** The core-clock time at which this monitoring run started; null before the first run. */
   monitoringSinceElapsedMs: ElapsedMs | null;
+  /** The 5-minute question "Keep trying or stop?" is open (`quiet-until-first-connection`). */
+  connectionPrompt: boolean;
 }
 
 export interface BabyMonitorState {
@@ -630,6 +632,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     ownBatteryPct: null,
     output: null,
     monitoringSinceElapsedMs: null,
+    connectionPrompt: false,
     ...defaultParentTalkFields(),
   };
 }

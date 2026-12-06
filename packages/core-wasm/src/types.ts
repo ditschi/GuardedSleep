@@ -14,6 +14,7 @@ export type {
   AlertPreset,
   AlertSetting,
   AlertSettingError,
+  ChainToneKind,
   ChannelPlan,
   AlarmToneDemo,
   AlarmToneDemoKind,

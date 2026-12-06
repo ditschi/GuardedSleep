@@ -309,6 +309,9 @@ export class ParentModel {
     this.missed = null;
   }
 
+  /** "Keep trying" on the 5-minute prompt. */
+  keepTrying(): void {}
+
   onEvent(event: LinkEvent, now: ElapsedMs): void {
     const handle = this.handlers[event.type] as (e: LinkEvent, now: ElapsedMs) => void;
     handle(event, now);
@@ -651,6 +654,7 @@ export class ParentModel {
       noiseIsTest:
         (this.testUntilElapsed !== null || this.testEventId !== null) && !this.eventActive,
       monitoringSinceElapsedMs: this.monitoringSince,
+      connectionPrompt: false,
     };
   }
 }
