@@ -2,7 +2,7 @@
 
 ## 0. Preconditions
 
-- [ ] 0.1 `rework-noise-alerting` is applied (Pause input and pause state in the core and in `ParentMonitorState`). Verify: `git log --oneline origin/main | grep rework-noise-alerting` and the pause banner test ids exist.
+- [x] 0.1 `rework-noise-alerting` is applied (Pause input and pause state in the core and in `ParentMonitorState`). Verify: `git log --oneline origin/main | grep rework-noise-alerting` and the pause banner test ids exist. Verified on origin/main (93095dcd).
 
 ## 1. Slice: Tile while connected, Tile during an outage, Tile during a pause, Tile without a parent session
 
