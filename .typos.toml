@@ -63,9 +63,7 @@ extend-exclude = [
   "LICENSES/**",
   # Machine-translated site copy (de, fr, es); typos knows English only.
   "apps/site/src/i18n/translations.ts",
-  "apps/site/src/landing/de.html",
-  "apps/site/src/landing/fr.html",
-  "apps/site/src/landing/es.html",
+  "apps/site/src/landing/*.json",
   "apps/site/src/content/i18n/**",
   "apps/site/src/content/docs/de/**",
   "apps/site/src/content/docs/fr/**",

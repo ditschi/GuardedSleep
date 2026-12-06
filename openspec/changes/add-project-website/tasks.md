@@ -49,9 +49,9 @@ Briefs for the `implementer` sub-agent. Layer rule for every slice: `apps/site` 
 
 ## 7. Slice: German, French and Spanish
 
-- [ ] 7.1 Red: `apps/e2e/tests/site-i18n.spec.ts` with the markers `german-visitor` (for `de`, `fr` and `es`, the landing page, docs hub and FAQ have that `lang`, the same section ids and translated headings), `visitor-switches-language` (`/GuardedSleep/faq/` → German → `/GuardedSleep/de/faq/`), `rendered-document-in-german` (English text plus the German "only in English" line), `translated-page-footer` (machine-translated note on de, fr and es pages) and `translation-missing` (a page without a German translation shows the English page with the note, status 200). Confirm red
-- [ ] 7.2 Green: configure the Starlight locales `en` (root), `de`, `fr` and `es`. Add AI-translated landing, docs hub and FAQ content and the UI strings, with a footer note saying the text is machine-translated, plus the "only in English" note for the rendered documents. Add one line to AGENTS.md section 5.2a: site copy lives in `apps/site`, not in `locales/*.json`, and the UI-literal lint does not scan `apps/site` (design D4). Verify: 7.1 passes, and `scripts/lint-ui-literals.sh` does not scan `apps/site`
-- [ ] 7.3 Commit with the test green
+- [x] 7.1 Red: `apps/e2e/tests/site-i18n.spec.ts` with the markers `german-visitor` (for `de`, `fr` and `es`, the landing page, docs hub and FAQ have that `lang`, the same section ids and translated headings), `visitor-switches-language` (`/GuardedSleep/faq/` → German → `/GuardedSleep/de/faq/`), `rendered-document-in-german` (English text plus the German "only in English" line), `translated-page-footer` (machine-translated note on de, fr and es pages) and `translation-missing` (a page without a German translation shows the English page with the note, status 200). Confirm red
+- [x] 7.2 Green: configure the Starlight locales `en` (root), `de`, `fr` and `es`. Add AI-translated landing, docs hub and FAQ content and the UI strings, with a footer note saying the text is machine-translated, plus the "only in English" note for the rendered documents. Add one line to AGENTS.md section 5.2a: site copy lives in `apps/site`, not in `locales/*.json`, and the UI-literal lint does not scan `apps/site` (design D4). Verify: 7.1 passes, and `scripts/lint-ui-literals.sh` does not scan `apps/site`
+- [x] 7.3 Commit with the test green
 
 ## 8. Slice: One Pages deploy with the dev F-Droid repository
 

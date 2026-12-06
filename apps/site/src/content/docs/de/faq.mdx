@@ -1,0 +1,55 @@
+---
+title: FAQ
+description: Klare Antworten, auch auf die unbequemen Fragen.
+---
+
+<h2 id="q1">Kann ich es heute nutzen, um mein Kind zu überwachen?</h2>
+
+**Nein, bitte nicht.** GuardedSleep ist eine frühe Alpha: Es ist nicht veröffentlicht und wurde nicht mit echten Familien getestet. Nutze weiter das Babyphone oder die Routine, der du vertraust, bis wir etwas anderes sagen. Wir sagen es deutlich, wenn dieser Tag kommt.
+
+<h2 id="q2">Auf welchen Geräten funktioniert es?</h2>
+
+Es gibt eine native Android-App und einen Web-Client, der im Browser läuft und wie eine App installiert werden kann. Eine iPhone-App gibt es nicht, und wir versprechen keine. Auf dem iPhone hat der Web-Client Grenzen: Erwarte keine zuverlässigen Alarme im Hintergrund. Du brauchst zwei Geräte: eines bleibt beim Baby, eines bei dir.
+
+<h2 id="q3">Was ist anders, als einen Anruf laufen zu lassen?</h2>
+
+Ein Anruf zwingt dich, den ganzen Abend zuzuhören, und ein abgebrochener Anruf klingt genau wie ein schlafendes Kind. GuardedSleep bleibt still, bis dein Kind Geräusche macht, und ist so gebaut, dass ein Verbindungsverlust einen Alarm auslöst. Du kannst Ruhe von einer Störung unterscheiden.
+
+<h2 id="q-video">Kann ich Video nutzen?</h2>
+
+**Heute nicht, und absichtlich nicht als Dauer-Livebild.** Ein Bild, das immer da ist, zieht deine Augen auf einen Bildschirm. Beim Essen, mit deinem Partner, mit Freunden oder deinen anderen Kindern bist du im Raum, aber nur halb im Moment, und ein Teil von dir bleibt in Alarmbereitschaft.
+
+Ein Audio-Babyphone, das still bleibt, bis etwas wichtig wird, lässt dich anwesend sein. Du kannst die Menschen vor dir genießen und weißt, dass das Elterngerät dir auf die Schulter tippt, wenn es zählt. So einen Abend wollen wir möglich machen.
+
+Video ist eine Idee für eine viel spätere Phase, kein Versprechen.
+
+<h2 id="q4">Was passiert, wenn die Verbindung abbricht?</h2>
+
+Die beiden Geräte tauschen ständig kleine Herzschläge aus. Hören sie auf, warnt dich das Elterngerät zuerst und eskaliert dann zu Rot mit Vibration und einem hörbaren Alarm. Danach zeigt ein Bericht, wie lange die Überwachung ausgefallen war und welche Geräusche du verpasst hast. Wir wecken dich lieber umsonst, als dass du glaubst, es sei ruhig, obwohl es das nicht ist.
+
+<h2 id="q5">Kommt der Alarm durch den Stumm-Modus und „Nicht stören“?</h2>
+
+Das ist der Entwurf: Ein stummes Gerät verpasst alles, deshalb sind Alarme so gebaut, dass sie durchkommen. Es gehört auch zu den Dingen, für die wir Tests im Alltag brauchen, ein weiterer Grund, warum wir sagen: Verlass dich noch nicht darauf.
+
+<div data-lan-copy>
+<h2 id="q6">Funktioniert es ohne Internet?</h2>
+
+Ja. Es funktioniert über das Internet, und es funktioniert auch im selben WLAN ganz ohne Internet, zwischen zwei Android-Geräten oder zwischen einem Android-Gerät und einem Computer.
+
+</div>
+
+<h2 id="q-server">Was sieht der Projektserver?</h2>
+
+Standardmäßig finden sich deine Geräte über den GuardedSleep-Projektserver. Er sieht Netzwerkadressen, während er deine Geräte verbindet, und die Zeiten, zu denen du ihn nutzt. Er schreibt nie Adressen in ein Protokoll, führt also keine IP-Protokolle, und er liest nie die Geräusche deines Babys. Können sich zwei Geräte nicht direkt verbinden, kann ein verschlüsseltes Relay auf demselben Projektserver das Audio tragen, und es kann es trotzdem nicht lesen. Jedes Gerät hat einen Ausschalter dafür, und du kannst stattdessen einen eigenen Server betreiben.
+
+<h2 id="q8">Wird der Ton irgendwo aufgezeichnet oder gespeichert?</h2>
+
+Nein. Es gibt keine Aufnahme und keinen Cloud-Speicher, und der Ton läuft nie über einen Drittanbieter. Er ist zwischen deinen beiden Geräten verschlüsselt.
+
+<h2 id="q9">Brauche ich ein Konto, und was kostet es?</h2>
+
+Kein Konto, keine E-Mail-Adresse, keine Werbung, kein Tracking. GuardedSleep ist freie Software unter der AGPL-3.0-or-later, du kannst also den Code lesen und diese Aussagen prüfen.
+
+<h2 id="q-install">Wie bekomme ich es?</h2>
+
+Es gibt noch keine Version. Für Tester gibt es einen Entwicklungs-Build, und die [Installationsseite](../docs/install/) hat den Download und das F-Droid-Repository. Du brauchst zwei Geräte: eines bleibt beim Baby, eines bei dir. Es ist keine Version, verlass dich also bei einem Kind nicht darauf. Bei der ersten Alpha planen wir Google Play und ein signiertes Release-APK von GitHub. Später hoffen wir auf IzzyOnDroid. Wenn du helfen willst: Der [Quellcode ist auf GitHub](https://github.com/ditschi/GuardedSleep).
