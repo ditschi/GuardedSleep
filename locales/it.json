@@ -346,7 +346,7 @@
         "stateOn": "In ascolto",
         "stateOff": "Non in ascolto"
       },
-      "snooze": {
+      "pause": {
         "button": "Metti in pausa gli avvisi sonori",
         "minutes": "{minutes} min",
         "end": "Termina pausa",

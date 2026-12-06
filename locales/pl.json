@@ -346,7 +346,7 @@
         "stateOn": "Słuchanie włączone",
         "stateOff": "Słuchanie wyłączone"
       },
-      "snooze": {
+      "pause": {
         "button": "Wstrzymaj alerty o hałasie",
         "minutes": "{minutes} min",
         "end": "Zakończ pauzę",

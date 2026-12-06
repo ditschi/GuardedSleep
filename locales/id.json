@@ -346,7 +346,7 @@
         "stateOn": "Mendengarkan",
         "stateOff": "Tidak mendengarkan"
       },
-      "snooze": {
+      "pause": {
         "button": "Jeda peringatan kebisingan",
         "minutes": "{minutes} mnt",
         "end": "Akhiri jeda",

@@ -46,7 +46,7 @@ internal fun pauseBannerSpec(ctx: BannerContext, controller: AppController): Ban
     return BannerSpec(
         ctx.banner,
         stringResource(
-            R.string.native_ui_snooze_banner_until,
+            R.string.native_ui_pause_banner_until,
             formatTime(pause.untilWallMs),
             quietMinutes.toString(),
         ),
@@ -61,8 +61,8 @@ private fun PauseControls(pause: PauseUi, controller: AppController) {
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             stringResource(
-                if (pause.noiseSeen) R.string.native_ui_snooze_noise_indicator_noise
-                else R.string.native_ui_snooze_noise_indicator_quiet
+                if (pause.noiseSeen) R.string.native_ui_pause_noise_indicator_noise
+                else R.string.native_ui_pause_noise_indicator_quiet
             ),
             // Its own node, so the banner's merged semantics keep the test id.
             Modifier.semantics(mergeDescendants = true) {}.testTag("pause_noise_indicator"),
@@ -73,13 +73,13 @@ private fun PauseControls(pause: PauseUi, controller: AppController) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PauseDurations.forEach { minutes ->
                 PauseChip(
-                    stringResource(R.string.native_ui_snooze_minutes, minutes.toString()),
+                    stringResource(R.string.native_ui_pause_minutes, minutes.toString()),
                     "pause_duration_$minutes",
                 ) {
                     controller.changePause(minutes)
                 }
             }
-            PauseChip(stringResource(R.string.native_ui_snooze_end), "pause_end_button") {
+            PauseChip(stringResource(R.string.native_ui_pause_end), "pause_end_button") {
                 controller.endPause()
             }
         }

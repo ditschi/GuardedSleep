@@ -211,7 +211,7 @@ private fun NoiseQuietControls(
 private fun PauseButton(controller: AppController, onClose: () -> Unit) {
     val ctx = LocalContext.current
     SecondaryButton(
-        ControlLabel(stringResource(R.string.native_ui_snooze_button), "alert_pause_button"),
+        ControlLabel(stringResource(R.string.native_ui_pause_button), "alert_pause_button"),
         {
             controller.startPause(PAUSE_TAP_MINUTES, ScreenReader.active(ctx))
             onClose()

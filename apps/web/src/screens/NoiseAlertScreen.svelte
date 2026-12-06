@@ -95,7 +95,7 @@
           testid="alert_listen"
         />
         <Button variant="alert-outline" testid="alert_pause_button" onclick={pause}>
-          {$t("native.ui.snooze.button")}
+          {$t("native.ui.pause.button")}
         </Button>
       </div>
     {/if}

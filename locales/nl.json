@@ -346,7 +346,7 @@
         "stateOn": "Luistert",
         "stateOff": "Luistert niet"
       },
-      "snooze": {
+      "pause": {
         "button": "Geluidsmeldingen pauzeren",
         "minutes": "{minutes} min",
         "end": "Pauze beëindigen",

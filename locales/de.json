@@ -346,7 +346,7 @@
         "stateOn": "Hört zu",
         "stateOff": "Hört nicht zu"
       },
-      "snooze": {
+      "pause": {
         "button": "Alarme bei Geräuschen pausieren",
         "minutes": "{minutes} Min.",
         "end": "Pause beenden",

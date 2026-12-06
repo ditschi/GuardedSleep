@@ -346,7 +346,7 @@
         "stateOn": "Lytter",
         "stateOff": "Lytter ikke"
       },
-      "snooze": {
+      "pause": {
         "button": "Sæt lydalarmer på pause",
         "minutes": "{minutes} min",
         "end": "Afslut pausen",

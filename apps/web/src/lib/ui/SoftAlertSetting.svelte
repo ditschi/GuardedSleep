@@ -32,7 +32,7 @@
     onchange={chooseWindow}
   >
     {#each WINDOW_CHOICES as minutes (minutes)}
-      <option value={String(minutes)}>{$t("native.ui.snooze.minutes", { minutes })}</option>
+      <option value={String(minutes)}>{$t("native.ui.pause.minutes", { minutes })}</option>
     {/each}
   </select>
 </div>

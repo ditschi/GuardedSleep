@@ -346,7 +346,7 @@
         "stateOn": "듣는 중",
         "stateOff": "듣지 않는 중"
       },
-      "snooze": {
+      "pause": {
         "button": "소리 알림 일시 중지",
         "minutes": "{minutes}분",
         "end": "일시 중지 끝내기",

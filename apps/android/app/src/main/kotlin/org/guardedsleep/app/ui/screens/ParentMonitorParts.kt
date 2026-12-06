@@ -280,7 +280,7 @@ private fun DockRow(frame: MonitorFrame, controller: AppController, ui: MonitorU
             DockTileSpec(
                 Glyph.PAUSE,
                 pauseTileLabel(frame.paused),
-                stringResource(R.string.native_ui_snooze_button),
+                stringResource(R.string.native_ui_pause_button),
                 "alert_pause_button",
                 active = frame.paused,
             ),

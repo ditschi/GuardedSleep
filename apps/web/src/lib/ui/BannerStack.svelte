@@ -184,8 +184,8 @@
   <p class="gs-notice__body" data-testid="pause_noise_indicator">
     {$t(
       pause.noiseSeen
-        ? "native.ui.snooze.noiseIndicatorNoise"
-        : "native.ui.snooze.noiseIndicatorQuiet",
+        ? "native.ui.pause.noiseIndicatorNoise"
+        : "native.ui.pause.noiseIndicatorQuiet",
     )}
   </p>
   <div class="gs-notice__actions">
@@ -195,11 +195,11 @@
         testid={`pause_duration_${minutes}`}
         onclick={() => controller.changePause(minutes)}
       >
-        {$t("native.ui.snooze.minutes", { minutes })}
+        {$t("native.ui.pause.minutes", { minutes })}
       </Button>
     {/each}
     <Button variant="outline" testid="pause_end_button" onclick={() => controller.endPause()}>
-      {$t("native.ui.snooze.end")}
+      {$t("native.ui.pause.end")}
     </Button>
   </div>
 {/snippet}

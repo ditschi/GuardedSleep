@@ -346,7 +346,7 @@
         "stateOn": "Lyssnar",
         "stateOff": "Lyssnar inte"
       },
-      "snooze": {
+      "pause": {
         "button": "Pausa ljudlarm",
         "minutes": "{minutes} min",
         "end": "Avsluta pausen",

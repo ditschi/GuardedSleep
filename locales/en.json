@@ -357,7 +357,7 @@
         "stateOn": "Listening",
         "stateOff": "Not listening"
       },
-      "snooze": {
+      "pause": {
         "button": "Pause noise alerts",
         "minutes": "{minutes} min",
         "end": "End pause",

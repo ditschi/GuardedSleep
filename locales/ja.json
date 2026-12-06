@@ -346,7 +346,7 @@
         "stateOn": "聞いています",
         "stateOff": "聞いていません"
       },
-      "snooze": {
+      "pause": {
         "button": "音のアラートを一時停止",
         "minutes": "{minutes}分",
         "end": "一時停止を終了",

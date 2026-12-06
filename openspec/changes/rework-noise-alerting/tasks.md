@@ -54,7 +54,7 @@
 
 ## 7. Copy
 
-- [ ] 7.1 Add the 47 keys to `locales/en.json`, 21 tagged `critical`, with the 19 other locales, the two output fallback hints being `critical` (machineTranslated) and `critical.json`; remove the old keys; `just gen`; no cause of the noise named. Commit.
+- [x] 7.1 Add the 47 keys to `locales/en.json`, 21 tagged `critical`, with the 19 other locales, the two output fallback hints being `critical` (machineTranslated) and `critical.json`; remove the old keys; `just gen`; no cause of the noise named. Commit.
 
 ## 8. Close
 

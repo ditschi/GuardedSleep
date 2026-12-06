@@ -346,7 +346,7 @@
         "stateOn": "सुन रहे हैं",
         "stateOff": "सुन नहीं रहे"
       },
-      "snooze": {
+      "pause": {
         "button": "आवाज़ की सूचनाएँ रोकें",
         "minutes": "{minutes} मिनट",
         "end": "रोक खत्म करें",

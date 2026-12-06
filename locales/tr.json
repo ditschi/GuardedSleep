@@ -346,7 +346,7 @@
         "stateOn": "Dinleniyor",
         "stateOff": "Dinlenmiyor"
       },
-      "snooze": {
+      "pause": {
         "button": "Ses uyarılarını duraklat",
         "minutes": "{minutes} dk",
         "end": "Duraklatmayı bitir",

@@ -44,7 +44,7 @@ internal fun SoftAlertSetting(controller: AppController, s: SettingsState) {
         SoftWindowChoices.forEach { minutes ->
             ChoiceChip(
                 ControlLabel(
-                    stringResource(R.string.native_ui_snooze_minutes, minutes.toString()),
+                    stringResource(R.string.native_ui_pause_minutes, minutes.toString()),
                     "soft_alert_window_$minutes",
                 ),
                 s.softAlertWindowMin == minutes,

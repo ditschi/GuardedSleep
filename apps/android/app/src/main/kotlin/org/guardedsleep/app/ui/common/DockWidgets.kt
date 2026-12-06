@@ -126,7 +126,7 @@ fun PauseSnackbar(minutes: Int, onUndo: () -> Unit, modifier: Modifier = Modifie
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
-            stringResource(R.string.native_ui_snooze_snackbar, minutes),
+            stringResource(R.string.native_ui_pause_snackbar, minutes),
             Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
@@ -141,7 +141,7 @@ fun PauseSnackbar(minutes: Int, onUndo: () -> Unit, modifier: Modifier = Modifie
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                stringResource(R.string.native_ui_snooze_undo),
+                stringResource(R.string.native_ui_pause_undo),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.ExtraBold,
                 color = scheme.inverseOnSurface,
@@ -156,7 +156,7 @@ fun PauseSnackbar(minutes: Int, onUndo: () -> Unit, modifier: Modifier = Modifie
 @Composable
 fun pauseTileLabel(paused: Boolean): String =
     stringResource(
-        if (paused) R.string.native_ui_snooze_tile_paused else R.string.native_ui_snooze_tile
+        if (paused) R.string.native_ui_pause_tile_paused else R.string.native_ui_pause_tile
     )
 
 /** The quiet line under the strip: Quiet mode and the last test. */

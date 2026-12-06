@@ -440,9 +440,9 @@
 
     {#if undoShown}
       <div class="gs-snackbar" role="status" data-testid="parent_pause_snackbar">
-        <span>{$t("native.ui.snooze.snackbar", { minutes: pausedMinutes })}</span>
+        <span>{$t("native.ui.pause.snackbar", { minutes: pausedMinutes })}</span>
         <Button variant="text" testid="pause_undo_button" onclick={() => controller.undoPause()}>
-          {$t("native.ui.snooze.undo")}
+          {$t("native.ui.pause.undo")}
         </Button>
       </div>
     {/if}
@@ -479,14 +479,14 @@
           data-paused={pauseActive || undefined}
           data-testid="alert_pause_button"
           aria-label={pauseActive
-            ? `${$t("native.ui.snooze.button")}, ${$t("native.ui.snooze.tilePaused")}`
-            : $t("native.ui.snooze.button")}
+            ? `${$t("native.ui.pause.button")}, ${$t("native.ui.pause.tilePaused")}`
+            : $t("native.ui.pause.button")}
           onclick={() => controller.startPause(PAUSE_TAP_MINUTES, false)}
         >
           <Glyph name="snooze" />
           <span class="gs-tile__text">
             <span class="gs-tile__label">
-              {$t(pauseActive ? "native.ui.snooze.tilePaused" : "native.ui.snooze.tile")}
+              {$t(pauseActive ? "native.ui.pause.tilePaused" : "native.ui.pause.tile")}
             </span>
           </span>
         </button>

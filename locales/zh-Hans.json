@@ -346,7 +346,7 @@
         "stateOn": "正在收听",
         "stateOff": "未在收听"
       },
-      "snooze": {
+      "pause": {
         "button": "暂停噪声提醒",
         "minutes": "{minutes} 分钟",
         "end": "结束暂停",

@@ -346,7 +346,7 @@
         "stateOn": "Poslouchá se",
         "stateOff": "Neposlouchá se"
       },
-      "snooze": {
+      "pause": {
         "button": "Pozastavit zvukové výstrahy",
         "minutes": "{minutes} min",
         "end": "Ukončit pauzu",

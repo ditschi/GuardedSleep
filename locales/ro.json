@@ -346,7 +346,7 @@
         "stateOn": "Se ascultă",
         "stateOff": "Nu se ascultă"
       },
-      "snooze": {
+      "pause": {
         "button": "Pune în pauză alertele de zgomot",
         "minutes": "{minutes} min",
         "end": "Încheie pauza",

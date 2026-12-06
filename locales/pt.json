@@ -346,7 +346,7 @@
         "stateOn": "Escutando",
         "stateOff": "Sem escutar"
       },
-      "snooze": {
+      "pause": {
         "button": "Pausar alertas de ruído",
         "minutes": "{minutes} min",
         "end": "Encerrar pausa",
