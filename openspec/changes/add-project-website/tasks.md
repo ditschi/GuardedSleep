@@ -70,7 +70,7 @@ Briefs for the `implementer` sub-agent. Layer rule for every slice: `apps/site` 
 
 ## 9. Hand-over
 
-- [ ] 9.1 Update add-android-release task 1.8 so it names `apps/site/src/data/downloads.ts` as the one place to switch the links, and the `first-release-published` test as the check. Add a link to the site at the top of `README.md`. Verify: `openspec validate --all --strict` passes
+- [x] 9.1 Update add-android-release task 1.8 so it names `apps/site/src/data/downloads.ts` as the one place to switch the links, and the `first-release-published` test as the check. Add a link to the site at the top of `README.md`. Verify: `openspec validate --all --strict` passes
 - [ ] 9.2 Run the `refactor-scout` in diff mode against `origin/main`, hand the accepted findings to the `implementer` and re-run the affected checks. Verify: the scout report and the follow-up commits are listed in the PR description
 - [ ] 9.3 Closing checks: `just spec-check` (every `project-website` scenario has a marked test), `just mutants` (no Rust is expected to change; record "no Rust changed" if it reports nothing), `just lint`, `just test`, and `just e2e` for the `site` project. Report any SKIPPED task as not passed
 
