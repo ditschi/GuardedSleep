@@ -67,6 +67,13 @@ impl Link {
             emit(out, LinkEvent::LinkRestored { down_ms });
         }
         self.reset_outage();
+        if self.cfg.role == Role::Parent {
+            // The flag goes to the platform before the state shows connected (design section 3).
+            if first && !self.cfg.connected_since_start {
+                out.push(LinkAction::PersistConnected);
+            }
+            self.outage.chime_due = true;
+        }
         let recovery = Recovery {
             first,
             outage_start,

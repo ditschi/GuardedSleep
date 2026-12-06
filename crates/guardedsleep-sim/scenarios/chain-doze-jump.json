@@ -35,10 +35,7 @@
       "peer": "parent",
       "event": "chain_tone",
       "count": 1,
-      "within_ms": [
-        1860000,
-        1860600
-      ],
+      "within_ms": [1860000, 1860600],
       "where": {
         "tone": "urgent"
       }
@@ -47,10 +44,13 @@
       "peer": "parent",
       "event": "chain_tone",
       "count_max": 3,
-      "within_ms": [
-        1860000,
-        1890000
-      ]
+      "within_ms": [1860000, 1890000]
+    },
+    {
+      "peer": "parent",
+      "event": "chain_tone",
+      "count_min": 2,
+      "within_ms": [1860000, 1890000]
     },
     {
       "peer": "parent",

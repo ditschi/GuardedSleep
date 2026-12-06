@@ -1,9 +1,10 @@
 //! What runs after every input: the timers of both roles, the start of the next attempt and the
 //! status. Call `tick` at least every 500 ms while monitoring; Doze gaps are time jumps.
 
-use super::LinkAction;
+use super::event::{LinkEvent, emit};
 use super::levels::round4;
 use super::state::{Link, Mode};
+use super::{LinkAction, LinkState};
 use crate::attempt::DEFAULT_ATTEMPT_TIMEOUT_MS;
 use crate::protocol::{Role, SignalPayload};
 
@@ -19,6 +20,21 @@ impl Link {
             self.mic_housekeeping(out);
         }
         self.refresh_status(out);
+        self.emit_chime(out);
+    }
+
+    /// The chime follows the connected status, so a screen never hears it before it shows it.
+    fn emit_chime(&mut self, out: &mut Vec<LinkAction>) {
+        if self.outage.chime_due
+            && self
+                .outage
+                .last_status
+                .as_ref()
+                .is_some_and(|s| s.state == LinkState::Connected)
+        {
+            self.outage.chime_due = false;
+            emit(out, LinkEvent::ConnectedChime);
+        }
     }
 
     fn run_timers(&mut self, out: &mut Vec<LinkAction>) {
@@ -32,6 +48,7 @@ impl Link {
         self.publish_heartbeat_level();
         self.check_proof_deadline(out);
         self.tick_attempt(out);
+        self.chain_housekeeping(out);
     }
 
     /// The first-pairing window may have closed since the session layer was told what to require.

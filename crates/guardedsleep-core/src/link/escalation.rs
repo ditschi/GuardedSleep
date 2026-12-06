@@ -20,6 +20,10 @@ impl Link {
 
     pub(super) fn natural_level(&self) -> u8 {
         let down = self.now.saturating_sub(self.down_since());
+        // Not connected yet: orange at most, the chain does the rest (`chain.rs`).
+        if !self.connected_once() {
+            return u8::from(down >= LEVEL1_MS);
+        }
         if down >= LEVEL3_MS {
             3
         } else if down >= self.cfg.alarm_after_ms {
@@ -153,7 +157,7 @@ impl Link {
             next_level_at_ms: if acknowledged {
                 None
             } else {
-                self.next_level_at(natural, down_since)
+                self.next_wake_at(natural, down_since)
             },
         }
     }
@@ -163,6 +167,17 @@ impl Link {
             LinkState::Reconnecting
         } else {
             LinkState::Connecting
+        }
+    }
+
+    /// The earlier of the next level and the next chain slot: what the platform wakes for.
+    fn next_wake_at(&self, natural: u8, down_since: u64) -> Option<u64> {
+        let level = self
+            .next_level_at(natural, down_since)
+            .filter(|_| self.connected_once() || natural == 0);
+        match (level, self.next_chain_at_ms()) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
         }
     }
 

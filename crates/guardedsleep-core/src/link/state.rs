@@ -233,6 +233,8 @@ pub(super) struct Outage {
     pub(super) last_status: Option<LinkStatus>,
     /// The relay rejected our protocol version while a verified attempt kept running.
     pub(super) update_required: bool,
+    /// A parent connection happened and its chime is not out yet (after the connected status).
+    pub(super) chime_due: bool,
 }
 
 /// The parent's view of the baby: listen intent, snooze, the noise event and the baby's status.
@@ -321,6 +323,8 @@ pub struct Link {
     pub(super) env: Envelopes,
     pub(super) flow: AttemptFlow,
     pub(super) outage: Outage,
+    /// The not-connected chain (`chain.rs`).
+    pub(super) chain: super::chain::Chain,
     pub(super) watch: ParentWatch,
     pub(super) audio: BabyAudio,
     /// Talk-back, both roles (`talk_flow.rs`).

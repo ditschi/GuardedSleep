@@ -81,6 +81,7 @@ impl Link {
             LinkInput::Stop => self.on_stop(out),
             LinkInput::AcknowledgeAlarm => self.on_acknowledge(out),
             LinkInput::AcknowledgePeerStopped => self.on_acknowledge_peer_stopped(out),
+            LinkInput::KeepTrying => self.on_keep_trying(),
             LinkInput::NetworkAvailable => self.on_network_available(out),
             // Time alone moves the link: `handle` pumps after every input.
             LinkInput::Tick => {}

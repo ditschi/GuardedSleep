@@ -14,6 +14,7 @@
     "psk_b64url": "R1MtU1lOVEhFVElDLVBTS6GhoaGhoaGhoaGhoaGhoaE",
     "seed": "47532d53594e54482d534545442d76318a8d9cc39826a8eb35779545a528a30b",
     "paired_before": false,
+    "connected_since_start": false,
     "heartbeat_interval_ms": 10000,
     "alarm_after_ms": 60000,
     "noise_threshold": 0.12,

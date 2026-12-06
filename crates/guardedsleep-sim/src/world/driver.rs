@@ -91,7 +91,6 @@ impl World {
             | LinkAction::SetMicEnabled { .. }
             | LinkAction::ApplyQuiet
             | LinkAction::SendProbeTone { .. }
-            // red stub: quiet-until-first-connection slice 1
             | LinkAction::PersistConnected => {}
         }
     }

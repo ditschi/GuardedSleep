@@ -187,7 +187,6 @@ pub struct LinkConfig {
     pub seed: Vec<u8>,
     /// The PSK was verified successfully in an earlier run, so a mismatch is never terminal.
     pub paired_before: bool,
-    // red stub: quiet-until-first-connection slice 1
     pub connected_since_start: bool,
     /// 5000..=15000.
     pub heartbeat_interval_ms: u64,
@@ -247,7 +246,6 @@ pub enum MailboxKind {
     Lan,
 }
 
-// red stub: quiet-until-first-connection slice 1
 #[uniffi::remote(Enum)]
 pub enum ChainToneKind {
     Soft,
@@ -307,7 +305,6 @@ pub enum LinkInput {
     /// Parent: "I'm checking" - mute levels 2-3 for 5 minutes.
     AcknowledgeAlarm,
     AcknowledgePeerStopped,
-    // red stub: quiet-until-first-connection slice 1
     KeepTrying,
     /// The platform's network changed or came back: retry immediately, reset the backoff.
     NetworkAvailable,
@@ -516,7 +513,6 @@ pub enum LinkAction {
         fade_in_ms: u64,
         until_ms: u64,
     },
-    // red stub: quiet-until-first-connection slice 1
     PersistConnected,
     Emit {
         event: LinkEvent,
@@ -529,7 +525,6 @@ pub enum LinkEvent {
     Status {
         status: LinkStatus,
     },
-    // red stub: quiet-until-first-connection slice 1
     ChainTone {
         tone: ChainToneKind,
     },

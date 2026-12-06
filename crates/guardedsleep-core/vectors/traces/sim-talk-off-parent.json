@@ -10,6 +10,7 @@
     "psk_b64url": "R1MtU1lOVEhFVElDLVBTS6GhoaGhoaGhoaGhoaGhoaE",
     "seed": "47532d53594e54482d534545442d76314c96662a5d858bc0824c258ee97cc98c",
     "paired_before": false,
+    "connected_since_start": false,
     "heartbeat_interval_ms": 10000,
     "alarm_after_ms": 60000,
     "noise_threshold": 0.12,
@@ -344,7 +345,7 @@
             "acknowledged_until": null,
             "last_alive_ms": null,
             "down_since_ms": 0,
-            "next_level_at_ms": 20000
+            "next_level_at_ms": 15000
           }
         }
       }
@@ -430,6 +431,7 @@
     [],
     [
       { "type": "close_mailbox", "id": 0 },
+      { "type": "persist_connected" },
       {
         "type": "emit",
         "event": {
@@ -463,7 +465,8 @@
             "next_level_at_ms": null
           }
         }
-      }
+      },
+      { "type": "emit", "event": { "type": "connected_chime" } }
     ],
     [
       {

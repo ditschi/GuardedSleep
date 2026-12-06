@@ -10,6 +10,7 @@
     "psk_b64url": "R1MtU1lOVEhFVElDLVBTS6GhoaGhoaGhoaGhoaGhoaE",
     "seed": "47532d53594e54482d534545442d76319adcdea57ed556b0774f4284ae0458be",
     "paired_before": true,
+    "connected_since_start": false,
     "heartbeat_interval_ms": 10000,
     "alarm_after_ms": 60000,
     "noise_threshold": 0.12,
@@ -427,7 +428,7 @@
             "acknowledged_until": null,
             "last_alive_ms": null,
             "down_since_ms": 20000,
-            "next_level_at_ms": 40000
+            "next_level_at_ms": 35000
           }
         }
       }
@@ -477,7 +478,26 @@
     [],
     [],
     [],
-    [{ "type": "mailbox_send", "id": 0, "frame": "{\"type\":\"ping\"}" }],
+    [
+      { "type": "mailbox_send", "id": 0, "frame": "{\"type\":\"ping\"}" },
+      { "type": "emit", "event": { "type": "chain_tone", "tone": "soft" } },
+      {
+        "type": "emit",
+        "event": {
+          "type": "status",
+          "status": {
+            "state": "connecting",
+            "level": 0,
+            "key": null,
+            "cause": null,
+            "acknowledged_until": null,
+            "last_alive_ms": null,
+            "down_since_ms": 20000,
+            "next_level_at_ms": 40000
+          }
+        }
+      }
+    ],
     [],
     [],
     [],
@@ -567,6 +587,7 @@
     [],
     [
       { "type": "close_mailbox", "id": 0 },
+      { "type": "persist_connected" },
       {
         "type": "emit",
         "event": {
@@ -582,7 +603,8 @@
             "next_level_at_ms": null
           }
         }
-      }
+      },
+      { "type": "emit", "event": { "type": "connected_chime" } }
     ],
     [
       {
