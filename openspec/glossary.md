@@ -6,31 +6,32 @@ An action the driver does not support fails as "unsupported action: <name>" and 
 
 ## Actions
 
-| Term               | DSL                          | Meaning                                                                                  |
-| ------------------ | ---------------------------- | ---------------------------------------------------------------------------------------- |
-| start              | `starts`                     | The device starts monitoring.                                                            |
-| stop               | `stops`                      | The device stops monitoring on purpose.                                                  |
-| acknowledge        | `acknowledgesAlarm`          | The parent acknowledges the link-lost alarm ("I'm checking").                            |
-| listen             | `listens`                    | The parent turns listening on.                                                           |
-| talk               | `talks`                      | The parent presses push-to-talk. Not supported by the JVM driver yet.                    |
-| noise level        | `hearsNoise`                 | The baby's microphone hears noise at a given level.                                      |
-| noise stops        | `noiseStops`                 | The baby's microphone hears the quiet room again.                                        |
-| short sounds       | `hearsShortSounds`           | The baby hears short repeated sounds for a duration, each far below any noise hold time. |
-| network down       | `networkDown`                | One device loses its network; every live connection fails and none is made.              |
-| network up         | `networkUp`                  | The device's network is back; the cores' next attempts connect.                          |
-| network drop       | `losesNetwork`               | The device's network is off for a duration (time passes), then back.                     |
-| kill               | `isKilled`                   | The device's process is killed without a clean stop; the saved files stay.               |
-| restart            | `restarts`                   | The app starts again over its saved files.                                               |
-| sealed write fails | `sealedWriteFails`           | The device's sealed pairing record cannot be written from now on.                        |
-| time passes        | `passes`                     | Time moves on for both devices.                                                          |
-| keep trying        | `keepsTrying`                | The parent taps Keep trying on the prompt; the tone chain counts from now on.            |
-| tile tap           | `tapsQuickSettingsTile`      | The parent taps the Quick Settings tile (a screen reader may be active).                 |
-| lock screen        | `locksScreen`                | The device is locked; a tile tap waits for the unlock.                                   |
-| unlock             | `unlocks`                    | The device is unlocked; what waited for it runs.                                         |
-| default alert      | `choosesDefaultAlertSetting` | The parent stores a preset as the default alert setting for every start.                 |
-| switch alert       | `switchesAlertSetting`       | The parent switches the running session to a preset; it is not stored.                   |
-| dismiss chip       | `dismissesRiskyChip`         | The parent taps dismiss on the risky chip; it hides for the running session only.        |
-| end of test        | `close`                      | The devices stop monitoring and the harness is released.                                 |
+| Term                 | DSL                          | Meaning                                                                                  |
+| -------------------- | ---------------------------- | ---------------------------------------------------------------------------------------- |
+| start                | `starts`                     | The device starts monitoring.                                                            |
+| stop                 | `stops`                      | The device stops monitoring on purpose.                                                  |
+| acknowledge          | `acknowledgesAlarm`          | The parent acknowledges the link-lost alarm ("I'm checking").                            |
+| listen               | `listens`                    | The parent turns listening on.                                                           |
+| talk                 | `talks`                      | The parent presses push-to-talk. Not supported by the JVM driver yet.                    |
+| noise level          | `hearsNoise`                 | The baby's microphone hears noise at a given level.                                      |
+| noise stops          | `noiseStops`                 | The baby's microphone hears the quiet room again.                                        |
+| short sounds         | `hearsShortSounds`           | The baby hears short repeated sounds for a duration, each far below any noise hold time. |
+| network down         | `networkDown`                | One device loses its network; every live connection fails and none is made.              |
+| network up           | `networkUp`                  | The device's network is back; the cores' next attempts connect.                          |
+| network drop         | `losesNetwork`               | The device's network is off for a duration (time passes), then back.                     |
+| kill                 | `isKilled`                   | The device's process is killed without a clean stop; the saved files stay.               |
+| restart              | `restarts`                   | The app starts again over its saved files.                                               |
+| sealed write fails   | `sealedWriteFails`           | The device's sealed pairing record cannot be written from now on.                        |
+| time passes          | `passes`                     | Time moves on for both devices.                                                          |
+| keep trying          | `keepsTrying`                | The parent taps Keep trying on the prompt; the tone chain counts from now on.            |
+| stop from the prompt | `tapsStopOnThePrompt`        | The parent taps Stop monitoring on the prompt; it stops at once, with no confirmation.   |
+| tile tap             | `tapsQuickSettingsTile`      | The parent taps the Quick Settings tile (a screen reader may be active).                 |
+| lock screen          | `locksScreen`                | The device is locked; a tile tap waits for the unlock.                                   |
+| unlock               | `unlocks`                    | The device is unlocked; what waited for it runs.                                         |
+| default alert        | `choosesDefaultAlertSetting` | The parent stores a preset as the default alert setting for every start.                 |
+| switch alert         | `switchesAlertSetting`       | The parent switches the running session to a preset; it is not stored.                   |
+| dismiss chip         | `dismissesRiskyChip`         | The parent taps dismiss on the risky chip; it hides for the running session only.        |
+| end of test          | `close`                      | The devices stop monitoring and the harness is released.                                 |
 
 ## Observations
 
@@ -57,6 +58,7 @@ An action the driver does not support fails as "unsupported action: <name>" and 
 | peer stopped                  | `seesPeerStopped`                | The device shows that the peer stopped on purpose, not that the link was lost.          |
 | soft chain tones              | `hasHeardSoftTonesAt`            | The soft tones since the last start or Keep trying came at exactly the given offsets.   |
 | urgent chain tones            | `hasHeardUrgentTonesAt`          | The urgent tones since the last start or Keep trying came at exactly the given offsets. |
+| chain tones heard             | `chainTonesHeard`                | How many chain tones the device played so far (soft and urgent together).               |
 | urgent vibration only         | `hasVibratedWithUrgentTonesOnly` | Urgent tones came with a short vibration, soft tones with none.                         |
 | heard nothing                 | `hasHeardNothing`                | The device sounded no chain tone and no connection tone (the baby device never does).   |
 | connected chime               | `hasHeardTheConnectedChime`      | The positive connection tone played this often since the last start.                    |
