@@ -1,16 +1,5 @@
 # Spec Delta
 
-## MODIFIED Requirements
-
-### Requirement: Audio only on demand
-
-The baby unit SHALL send audio only while the noise gate is loud, the parent is listening, or a test alert runs; otherwise the pre-negotiated audio track of each parent link SHALL stay muted. Audio SHALL flow only from the baby unit to the parent unit, encrypted by DTLS-SRTP.
-
-#### Scenario: Quiet night
-
-- **WHEN** the room is quiet and the parent is not listening
-- **THEN** no audio from the baby unit is sent
-
 ## ADDED Requirements
 
 ### Requirement: Audio per parent link
@@ -31,6 +20,11 @@ With several parent links the baby unit SHALL open one microphone and SHALL enab
 
 - **WHEN** parent A runs a test alert while the room is loud
 - **THEN** parent B's link sends no audio until the probe tone has ended
+
+#### Scenario: Noise alert during another link's probe
+
+- **WHEN** parent A runs a test alert while the room is loud
+- **THEN** parent B still receives the `noise_alert` message at once and only its audio waits for the end of the probe tone
 
 ### Requirement: New attempts start with audio off
 

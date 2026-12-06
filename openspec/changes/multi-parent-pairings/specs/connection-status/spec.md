@@ -20,7 +20,7 @@ When someone wakes the baby unit's screen, it SHALL show the link status in plai
 
 ### Requirement: Other parent status
 
-When the baby unit has two parent pairings, the parent monitoring screen SHALL show a quiet line saying whether the other parent device is connected, from the status the baby unit sends, and SHALL hide it while its own link is not connected. It SHALL NOT change the ambient bar, which reflects only this parent's own link.
+When the baby unit has more than one parent pairing, the parent monitoring screen SHALL show a quiet line saying whether another parent device is connected, from the status the baby unit sends, and SHALL hide it while its own link is not connected. It SHALL NOT change the ambient bar, which reflects only this parent's own link.
 
 #### Scenario: Other parent leaves
 
@@ -34,9 +34,9 @@ When the baby unit has two parent pairings, the parent monitoring screen SHALL s
 
 ### Requirement: Pair again per parent device
 
-When the baby unit has dropped a parent's pairing or its proof fails for good, that parent's screen SHALL say that this device must be paired again, as a typed status and not as a connection outage, and the baby unit SHALL NOT count it as a connected parent.
+When a parent's proof fails for good on the baby unit (pin mismatch), the baby unit SHALL report that pairing as `needs_pair_again`, a typed status distinct from an outage, SHALL NOT count it as a connected parent and SHALL NOT retry it as an outage.
 
-#### Scenario: Pairing removed on the baby unit
+#### Scenario: Pin mismatch
 
-- **WHEN** the baby unit forgot parent B's pairing and B's phone tries to connect
-- **THEN** B's screen says to pair this device again and A's connection is unaffected
+- **WHEN** a device on parent B's pairing presents a proof that does not match B's pin
+- **THEN** B's link reports `needs_pair_again`, is not counted as connected, and A's link is unaffected

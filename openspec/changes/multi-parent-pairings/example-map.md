@@ -7,8 +7,9 @@ Re-based on `main` (owner 2026-12-06). Confirmed examples come from the owner de
 ### Examples
 
 - confirmed: A baby unit with parent A's pairing shows a new invite for parent B; A keeps its PSK, room and pin; the relay still refuses a second parent in A's room with `PARENT_CAP`.
-- confirmed: Forgetting B's pairing on the baby unit leaves A connected without a new scan.
-- confirmed: A parent device that the baby unit dropped sees "pair this device again", not an outage, and the baby does not count it as connected.
+- confirmed: Forgetting B's pairing on the baby unit stops monitoring as today and deletes only that pairing; A's pairing stays saved (live forget comes with `baby-hub-five-parents`).
+- confirmed: A pin mismatch on B's pairing reports `needs_pair_again` on the baby, not an outage, and B is not counted as connected.
+- proposed: A third parent invite is refused before monitoring; the hub constructor never fails the start (needs owner confirmation; five-parents raises the cap to 5).
 
 ### Questions
 
@@ -29,7 +30,9 @@ Core unit tests and the host simulation (`guardedsleep-sim`).
 - confirmed: A is the only parent and drops: the baby keeps retrying A and B's link reopens.
 - confirmed: Release sends no stop notice; a deliberate stop of B while A is trusted releases B at once.
 - confirmed: After process death a parent trusted before starts in grace; A back within 20 s and B in backoff: B keeps its 5 minutes.
-- confirmed: `reopen_join` opens released links for 2 min, at most once per 10 s, nothing without a released link.
+- confirmed: `reopen_join` opens released links for 2 min, only while no rejoin window is open, nothing without a released link.
+- proposed: A drops, B drops 2 min later: nobody is released at A's 5-minute mark (needs owner confirmation).
+- proposed: B was released, the baby restarts: B's probe is due at once; a never-trusted link stays closed (needs owner confirmation).
 - proposed: A link never trusted this session stays closed until a rejoin (needs owner confirmation; `baby-hub-five-parents` rule).
 
 ### Questions
@@ -45,9 +48,10 @@ Core unit tests and the host simulation (join window, grace, rejoin, resume).
 
 ### Examples
 
-- confirmed: Both receive a noise alert with the same event id; B rejoining gets missed events.
+- confirmed: Both receive a noise alert with the same event id; B rejoining gets missed events in its list, without ringing (proposed detail, needs owner confirmation).
+- proposed: An ack created before a baby restart is ignored (needs owner confirmation).
 - confirmed: A listens in a quiet room: audio only on A's link; an unverified attempt on B gets no audio.
-- confirmed: A's test alert during noise: B's link sends no audio until the probe tone ended (300 ms tail).
+- confirmed: A's test alert during noise: B's link sends no audio until the probe tone ended (300 ms tail), but B still gets the `noise_alert` message.
 - confirmed: A new attempt starts with its track off.
 
 ### Questions
@@ -62,7 +66,7 @@ Core unit tests, the host simulation and the Kotlin media engine tests.
 
 ### Examples
 
-- confirmed: A acknowledges, B's alert stops and shows "Acknowledged on the other parent device"; noise continuing past B's escalation alerts B again.
+- confirmed: A acknowledges, B's tone and vibration stop (screen alert and escalation continue, tone returns at the next step) and B shows "Acknowledged on the other parent device"; noise continuing past B's escalation alerts B again.
 - confirmed: A stale event id is ignored; Pause is not shared; a connection alarm on B stays when A acknowledges.
 - proposed: Listen is the acknowledging action (needs owner confirmation; main has no stop-sound action).
 

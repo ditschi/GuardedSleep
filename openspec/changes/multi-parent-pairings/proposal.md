@@ -24,11 +24,11 @@ Today (built) is 1 baby unit plus 1 parent unit. Multi-parent changes a prior de
 
 ### Modified Capabilities
 
-- `pairing`: "One baby unit and one parent unit" (second parent only through its own pairing), "One stored pairing per role".
-- `link-supervision`: baby hub, released link, join window, grace, rejoin, shared gate; MODIFIED "Never give up while monitoring", "Deliberate stop is not an outage", "Process death", "Supervision lives only in the core Link".
-- `audio-monitoring`: audio per parent link; MODIFIED "Audio only on demand".
-- `parent-alerts`: shared noise acknowledgment.
-- `connection-status`: other-parent status, pair again, parent count on touch-wake.
+- `pairing`: "One baby unit and one parent unit" (second parent only through its own pairing), "One stored pairing per role" (at most 2 parent pairings, a third refused before monitoring).
+- `link-supervision`: baby hub, released link, join window, grace, rejoin limits, shared gate; MODIFIED "Never give up while monitoring", "Deliberate stop is not an outage", "Process death".
+- `audio-monitoring`: audio per parent link (ADDED only; "Audio only on demand" belongs to `quiet-link-no-rtp` and `add-talk-back`).
+- `parent-alerts`: shared noise acknowledgment; MODIFIED "Reaction to an alert" (exception for the other parent's ack).
+- `connection-status`: other-parent status, pair again (pin mismatch only), parent count on touch-wake.
 
 ## Overlapping changes
 
@@ -36,10 +36,11 @@ Deltas are written against the current `openspec/specs/`; this change does not w
 
 Intended archive order: (1) `add-talk-back`, `quiet-link-no-rtp`, `add-offline-lan` as they are ready, in any order; (2) **`multi-parent-pairings`**; (3) `baby-hub-five-parents`; (4) `manage-saved-connections`. Which changes adapt:
 
-- `baby-hub-five-parents` MODIFIES "Baby hub", "Join window", "Released link", "Parent grace period" and "Rejoin limits" that this change ADDs: it archives after this one. Its MODIFIED "Saved pairings and connection names" no longer exists anywhere (dropped here): it becomes ADDED there. It owns the TURN cap (16) and the places rules.
+- `baby-hub-five-parents` MODIFIES "Baby hub", "Join window", "Released link", "Parent grace period", "Rejoin limits", "Other parent status" and "Baby unit status on touch-wake" (the last is MODIFIED here too, so it re-copies it): it archives after this one. It must also MODIFY "One stored pairing per role" to raise the 2 parent pairings to 5. Its MODIFIED "Saved pairings and connection names" no longer exists anywhere (dropped here): it becomes ADDED there. It owns the TURN cap (16) and the places rules.
 - `manage-saved-connections` MODIFIES "Saved pairings and connection names" (and device-setup requirements that did not reach `main`): convert to ADDED where the requirement is not on `main` when it archives.
 - `add-offline-lan` adapts its listener delta: one admission key per held parent pairing.
-- `add-talk-back` keeps the per-parent talk-back switch in Basic settings; its "Supervision lives only in the core Link" and "Audio only on demand" edits, if any, must merge with the MODIFIED copies here (whichever archives second re-copies current text).
+- `add-talk-back` keeps the per-parent talk-back switch in Basic settings and owns "Audio only on demand"; this change does not modify it or "Supervision lives only in the core Link" (also owned by `quiet-link-no-rtp` and `complete-scenarios-link-supervision`), so nothing can be reverted.
+- `complete-scenarios-link-supervision` MODIFIES "Never give up while monitoring", "Deliberate stop is not an outage" and "Process death" too. Re-copy duty (task 0.2b): whichever of the two archives second copies the current text of those three and re-validates.
 - `quiet-link-no-rtp` keeps its per-sender detach; the slice "Android" uses it per track.
 - `quiet-until-first-connection` and `simplify-navigation` touch the same status and Home texts: the parent-count and other-parent lines follow their wording when they land.
 

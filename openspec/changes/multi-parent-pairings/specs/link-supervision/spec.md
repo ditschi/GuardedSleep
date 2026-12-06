@@ -44,25 +44,6 @@ The parent foreground service SHALL be sticky and resume monitoring from the per
 - **WHEN** the baby resumes after process death and parent A reconnects within 20 s while parent B is still in backoff
 - **THEN** B's link stays open for the 5-minute grace period and B reconnects without a rejoin
 
-### Requirement: Supervision lives only in the core Link
-
-The Rust core `Link` SHALL own the state of every mailbox, attempts, liveness, escalation, listen intent, snooze, peer status and the missed-event buffer. Platforms SHALL talk only to the `Link`, or on the baby unit to the baby hub that owns its links, and SHALL NOT run their own reconnect loops, mailbox failover or timer-based alarms; they open, close and feed the mailboxes the `Link` asks for. A `Link` SHALL NOT be constructed without a PSK.
-
-#### Scenario: Link without a PSK
-
-- **WHEN** a platform constructs a `Link` with an empty or malformed PSK
-- **THEN** construction fails with a configuration error and no attempt is ever created
-
-#### Scenario: Platform loses the network
-
-- **WHEN** the platform observes a network change
-- **THEN** it only reports `network_available` to the `Link` and performs whatever actions the `Link` returns
-
-#### Scenario: Wi-Fi to mobile data
-
-- **WHEN** the parent device switches from Wi-Fi to mobile data during verified monitoring
-- **THEN** the `Link` detects the loss on the DataChannel, reopens the mailboxes, and verifies a new attempt before escalation level 2 when the networks allow a direct path
-
 ## ADDED Requirements
 
 ### Requirement: Baby hub
@@ -114,7 +95,7 @@ The join window SHALL open when the baby unit starts monitoring and close at the
 
 ### Requirement: Parent grace period
 
-When a trusted parent link goes down while another parent link is trusted, the hub SHALL let it recover for 5 minutes and then release it. When the last trusted parent link goes down, the hub SHALL NOT release any link.
+When a trusted parent link goes down while another parent link is trusted, the hub SHALL let it recover for 5 minutes and then release it. When the last trusted parent link goes down, the hub SHALL cancel running grace timers and release no link; a link still down when another becomes trusted starts a new grace period.
 
 #### Scenario: One parent's phone leaves
 
@@ -126,23 +107,33 @@ When a trusted parent link goes down while another parent link is trusted, the h
 - **WHEN** parent B's phone returns after 3 minutes
 - **THEN** B's link verifies a new attempt and both parents are connected again
 
+#### Scenario: Both drop within A's grace
+
+- **WHEN** parent A drops, then parent B drops 2 minutes later while A is still down
+- **THEN** neither link is released at A's 5-minute mark and both keep retrying
+
 #### Scenario: Last parent drops
 
 - **WHEN** parent A is the only connected parent and loses the network
 - **THEN** the baby unit keeps retrying A's link, and B's link reopens
 
-### Requirement: Rejoin
+### Requirement: Rejoin limits
 
-The hub SHALL open every released link's mailboxes for 2 minutes on `reopen_join`, accepted from the unlocked baby unit's UI or as a message from a trusted parent link, at most once every 10 seconds. With no released link it SHALL do nothing.
+The hub SHALL open every released link's mailboxes for 2 minutes on `reopen_join`, accepted from the unlocked baby unit's UI or as a message from a trusted parent link, and only while no rejoin window is open. With no released link it SHALL do nothing.
 
 #### Scenario: Remote rejoin
 
 - **WHEN** parent A asks the baby unit to let the other parent rejoin
 - **THEN** B's link opens its mailboxes for 2 minutes and B can connect without touching the baby unit
 
+#### Scenario: Request during an open window
+
+- **WHEN** a second `reopen_join` arrives while a rejoin window is open
+- **THEN** the open window stays as it is and the request is ignored
+
 ### Requirement: Shared noise gate and event ids
 
-The hub SHALL run one noise gate and one alert log for all parent links and SHALL give every noise event a per-session id carried in each `noise_alert`. A rejoining parent SHALL receive the missed events since its link was released.
+The hub SHALL run one noise gate and one alert log for all parent links. Every noise event SHALL get an id made of a random nonce chosen at each start of the hub and a counter, carried in each `noise_alert`, so ids never repeat across restarts. A rejoining parent SHALL receive the missed events since its link was released in its missed-events list, and they SHALL NOT ring.
 
 #### Scenario: Same event on both parents
 
@@ -152,7 +143,7 @@ The hub SHALL run one noise gate and one alert log for all parent links and SHAL
 #### Scenario: Missed events after rejoin
 
 - **WHEN** parent B rejoins after its link was released and a noise event happened meanwhile
-- **THEN** B receives that event as missed
+- **THEN** B receives that event in its missed-events list and it does not ring
 
 ### Requirement: Link after a deliberate stop
 
@@ -165,9 +156,14 @@ After a deliberate stop the link SHALL reopen its mailboxes and wait until the p
 
 ### Requirement: Grace period after the baby resumes
 
-When the baby resumes, links whose parent was trusted in the interrupted session SHALL start in the grace period instead of a new join window.
+When the baby resumes, links that were trusted or in grace when it was interrupted SHALL start in the grace period instead of a new join window; links released after being trusted in the session SHALL start released with their probe due.
 
 #### Scenario: Trusted parent starts in the grace period
 
 - **WHEN** the baby resumes and a parent was trusted in the interrupted session
 - **THEN** that parent's link starts in the grace period instead of a new join window
+
+#### Scenario: Released parent returns after baby restart
+
+- **WHEN** parent B was trusted, then released, and the baby process dies and resumes
+- **THEN** B's link starts released with its probe due and B can reconnect, while a link never trusted in the session stays closed
