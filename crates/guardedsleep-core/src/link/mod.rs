@@ -50,6 +50,7 @@ mod housekeeping;
 mod ice_batch;
 mod inbound;
 mod input;
+mod lan_candidates;
 mod levels;
 mod lifecycle;
 mod loud_accumulator;
@@ -177,6 +178,14 @@ pub enum LinkInput {
     MailboxFrame {
         id: MailboxId,
         bytes: String,
+    },
+    /// Parent: the platform's service discovery found a possible LAN signaling listener of the
+    /// baby at `host:port` (an IP literal). The core accepts only RFC 1918 and unique-local
+    /// addresses, tries admission against them while no mailbox works, at most 4 times a minute,
+    /// and keeps the one that admits us (`offline-lan`, "Recovery after a LAN address change").
+    LanCandidate {
+        host: String,
+        port: u16,
     },
     AttemptLocalDescription {
         attempt: u32,

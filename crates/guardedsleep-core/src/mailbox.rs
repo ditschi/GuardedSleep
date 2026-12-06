@@ -64,6 +64,9 @@ pub(crate) struct Mailbox {
     pub here_next_at: u64,
     /// A LAN mailbox answered its `challenge` with `admit` on this connection.
     pub admit_sent: bool,
+    /// A LAN address the platform's service discovery reported and no admission has confirmed
+    /// yet: it opens only inside the retry budget and only while no mailbox works.
+    pub candidate: bool,
     /// This relay answered `hello` with `UNSUPPORTED_PROTOCOL` (cleared by a `welcome`).
     pub unsupported: bool,
     /// Lower-case host of a relay mailbox's URL: the only host its ICE servers may name.
@@ -98,7 +101,12 @@ impl Mailbox {
             here_next_at: 0,
             unsupported: false,
             admit_sent: false,
+            candidate: false,
         }
+    }
+
+    pub fn is_joined(&self) -> bool {
+        self.state == MailboxState::Joined
     }
 
     pub fn peer_present(&self) -> bool {
@@ -112,7 +120,15 @@ impl Mailbox {
 #[derive(Debug)]
 pub(crate) struct MailboxSet {
     pub relays: Vec<Mailbox>,
+    lan_tries: Vec<u64>,
 }
+
+/// Admission tries against unconfirmed LAN candidates per [`LAN_TRY_WINDOW_MS`] (`offline-lan`,
+/// "Recovery after a LAN address change": discovery must not turn into a scan).
+const LAN_TRIES_PER_WINDOW: usize = 4;
+const LAN_TRY_WINDOW_MS: u64 = 60_000;
+/// Unconfirmed LAN candidates held at once; a closed one makes room for a newer address.
+const MAX_LAN_CANDIDATES: usize = 4;
 
 impl MailboxSet {
     /// `entries` are the validated `(kind, url)` pairs; duplicates by URL are dropped.
@@ -125,7 +141,51 @@ impl MailboxSet {
             let id = u32::try_from(relays.len()).unwrap_or(u32::MAX);
             relays.push(Mailbox::new(id, *kind, url.clone()));
         }
-        Self { relays }
+        Self {
+            relays,
+            lan_tries: Vec::new(),
+        }
+    }
+
+    /// Adds an unconfirmed LAN candidate at `url`. A known address is the same mailbox (`None`).
+    /// With the candidate slots taken, a closed candidate gives its id (and nothing else) to the
+    /// new address; if none is closed the address is dropped, discovery reports it again.
+    pub fn add_candidate(&mut self, url: &str) -> Option<MailboxId> {
+        if self.relays.iter().any(|m| m.url == url) {
+            return None;
+        }
+        let held = self.relays.iter().filter(|m| m.candidate).count();
+        let id = if held < MAX_LAN_CANDIDATES {
+            u32::try_from(self.relays.len()).ok()?
+        } else {
+            self.relays
+                .iter()
+                .find(|m| m.candidate && m.state == MailboxState::Closed)?
+                .id
+        };
+        let mut m = Mailbox::new(id, MailboxKind::Lan, url.to_owned());
+        m.candidate = true;
+        match self.relays.get_mut(id as usize) {
+            Some(slot) => *slot = m,
+            None => self.relays.push(m),
+        }
+        Some(id)
+    }
+
+    /// Takes one try of the candidate budget at `now`, if one is left.
+    pub fn take_lan_try(&mut self, now: u64) -> bool {
+        self.lan_tries
+            .retain(|t| now.saturating_sub(*t) < LAN_TRY_WINDOW_MS);
+        if self.lan_tries.len() >= LAN_TRIES_PER_WINDOW {
+            return false;
+        }
+        self.lan_tries.push(now);
+        true
+    }
+
+    /// Some mailbox is joined: the pairing has a working path.
+    pub fn any_joined(&self) -> bool {
+        self.relays.iter().any(Mailbox::is_joined)
     }
 
     pub fn get(&self, id: MailboxId) -> Option<&Mailbox> {

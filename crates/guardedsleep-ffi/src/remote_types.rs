@@ -390,6 +390,11 @@ pub enum LinkInput {
         id: u32,
         bytes: String,
     },
+    /// Parent: service discovery found a possible LAN listener of the baby (an IP literal).
+    LanCandidate {
+        host: String,
+        port: u16,
+    },
     AttemptLocalDescription {
         attempt: u32,
         sdp_type: String,

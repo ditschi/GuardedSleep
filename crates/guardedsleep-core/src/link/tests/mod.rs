@@ -18,6 +18,7 @@ mod escalation;
 mod fault_alerts;
 mod ice;
 mod lan_admission;
+mod lan_candidates;
 mod lifecycle;
 mod mailboxes;
 mod noise_event_end;
