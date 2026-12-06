@@ -143,6 +143,30 @@ describe("S09 parent monitor", () => {
     expect(screen.queryByTestId("parent_banner_silence")).toBeNull();
   });
 
+  // spec: audio-monitoring/caveat-in-every-state
+  // spec: audio-monitoring/next-alarm-shown
+  it("shows the alarm caveat and the next alarm under the silence state", async () => {
+    c.parent.update((p) => ({
+      ...p,
+      peer: { ...p.peer, silence: "silent", nextAlarmMinutes: 90 },
+    }));
+    open("/parent", c);
+    expect(await screen.findByTestId("parent_silence_caveat")).toHaveTextContent(
+      "Alarm clocks and emergency alerts on it can still ring.",
+    );
+    expect(screen.getByTestId("parent_silence_next_alarm")).toHaveTextContent(
+      "Next alarm clock on it in 1 h 30 min",
+    );
+  });
+
+  // spec: audio-monitoring/no-next-alarm
+  it("shows no next-alarm line when the baby device reports none", async () => {
+    c.parent.update((p) => ({ ...p, peer: { ...p.peer, silence: "may_ring" } }));
+    open("/parent", c);
+    expect(await screen.findByTestId("parent_silence_caveat")).toBeInTheDocument();
+    expect(screen.queryByTestId("parent_silence_next_alarm")).toBeNull();
+  });
+
   it("offers 'Fix' for a native baby device that may ring", async () => {
     c.parent.update((p) => ({ ...p, peer: { ...p.peer, silence: "may_ring" } }));
     open("/parent", c);

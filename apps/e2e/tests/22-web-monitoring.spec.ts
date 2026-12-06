@@ -29,6 +29,12 @@ test("monitoring screens with fake media: content, a11y, listen, stop", async ()
       { timeout: 30_000 },
     );
     await expect(parent.getByTestId("parent_banner_silence_action")).toHaveCount(0);
+    // The alarm caveat holds in every state; a browser baby device reports no next alarm clock.
+    // spec: audio-monitoring/caveat-in-every-state
+    await expect(parent.getByTestId("parent_silence_caveat")).toContainText(
+      "Alarm clocks and emergency alerts on it can still ring.",
+    );
+    await expect(parent.getByTestId("parent_silence_next_alarm")).toHaveCount(0);
     // The settings gear is the first tool and stays reachable.
     await expect(parent.getByTestId("tool_settings")).toBeVisible();
 
