@@ -2,32 +2,32 @@
 
 ### Requirement: Ongoing noise when the link comes up
 
-When a link to the parent becomes trusted (the first link or a recovery) while the noise gate is loud, the baby unit SHALL send a noise event in the same tick, after the missed-events report. The missed-events report and the live noise event SHALL both reach the parent; neither replaces the other. The baby unit SHALL send nothing extra while the gate is quiet, and SHALL send one event, not one per tick, while the room stays loud on a trusted link.
+When a link to the parent becomes trusted (the first link or a recovery) while the noise gate is loud, the baby unit SHALL send a noise event in the same tick (the same core clock value), after the missed-events report. The missed-events report and the live noise event SHALL both reach the parent; neither replaces the other. The baby unit SHALL send nothing extra while the gate is quiet, and SHALL send one event, not one per tick, while the room stays loud on a trusted link.
 
 #### Scenario: Baby still crying when the link comes up
 
-- **WHEN** the noise gate (threshold 0.2, hold time 2 s) turned loud at level 0.5 while no trusted link existed and the level is still 0.5 when the link becomes trusted
+- **WHEN** the noise gate turned loud at level 0.5 while no trusted link existed and the gate is still loud when the link becomes trusted
 - **THEN** the baby unit sends exactly one noise event with level 0.5 to the parent, the parent receives it with `probe` false and `snoozed` false, and the parent alerts
 
 #### Scenario: Noise stopped before the link comes up
 
-- **WHEN** the level was 0.5 for 3 s, then 0.01 for 5 s, and the link becomes trusted afterwards
+- **WHEN** the gate was loud, then turned quiet, and the link becomes trusted afterwards
 - **THEN** the parent receives no noise event
 
 #### Scenario: Hold time not over when the link comes up
 
-- **WHEN** the hold time is 2 s and the level 0.5 started 500 ms before the link becomes trusted
-- **THEN** the baby unit sends no event at trust, and exactly one noise event follows 1500 ms later when the gate turns loud
+- **WHEN** a loud level has begun but the gate is not yet loud when the link becomes trusted
+- **THEN** the baby unit sends no event at trust, and exactly one noise event follows when the gate turns loud
 
 #### Scenario: Noise through an outage
 
 - **WHEN** the baby loses its network for 45 s, hears level 0.5 for 3 s during the outage, still hears it when the network returns, and the link recovers
-- **THEN** the parent receives the missed-events report and then the noise event (level 0.5) in the same tick, in that order, and both stay
+- **THEN** the parent receives the missed-events report and then the noise event (level 0.5) in the same tick, in that order; the missed-events notice and the noise alert are both visible in the parent's state, and the parent requests one alarm sound
 
 #### Scenario: Snoozed parent
 
 - **WHEN** the parent has snoozed noise alerts for 10 minutes and the same outage ends while the room is still loud
-- **THEN** the parent receives the noise event marked `snoozed` and plays no sound, vibration or full-screen alert for it
+- **THEN** the parent receives the noise event marked `snoozed` and requests no sound, vibration or full-screen alert for it
 
 #### Scenario: Loud room on a trusted link
 
@@ -41,22 +41,22 @@ The baby unit SHALL report its ringer mode (vibrate counts as not silent), Do No
 #### Scenario: Baby phone on vibrate
 
 - **WHEN** the baby phone reports ringer vibrate, Do Not Disturb off, access granted and the app's rule off
-- **THEN** the core derives `may_buzz` and the parent sees "Baby device may buzz" with the button "Turn on Quiet mode"
+- **THEN** the core derives `may_buzz` and the parent shows the may-buzz state with the apply button
 
 #### Scenario: Baby phone rings
 
 - **WHEN** the baby phone reports ringer normal, Do Not Disturb off, access granted and the app's rule off
-- **THEN** the core derives `may_ring` and the parent sees "Baby device may ring" with the button "Turn on Quiet mode"
+- **THEN** the core derives `may_ring` and the parent shows the may-ring state with the apply button
 
 #### Scenario: Silent ringer without the rule
 
 - **WHEN** the baby phone reports ringer silent, Do Not Disturb off and the app's rule off
-- **THEN** the core derives `screen_may_light` and the parent sees that the screen may light up, with the button "Turn on Quiet mode fully"
+- **THEN** the core derives `screen_may_light` and the parent shows the screen-may-light state with the apply button
 
 #### Scenario: Own rule active
 
 - **WHEN** the baby phone reports the app's rule active, whatever its ringer and Do Not Disturb
-- **THEN** the core derives `silent` and the parent sees "Baby device is in Quiet mode" without an apply button
+- **THEN** the core derives `silent` and the parent shows the quiet state without an apply button
 
 #### Scenario: User's own Do Not Disturb
 
@@ -66,17 +66,17 @@ The baby unit SHALL report its ringer mode (vibrate counts as not silent), Do No
 #### Scenario: No Do Not Disturb access
 
 - **WHEN** the baby phone reports ringer normal or vibrate and no Do Not Disturb access, without the app's rule
-- **THEN** the core derives `no_access`, and the parent sees how to turn the access on in the baby's Settings and no apply button, while ringer silent without access stays `screen_may_light`
+- **THEN** the core derives `no_access`, and the parent shows the no-access state with the hint to turn the access on and no apply button, while ringer silent without access stays `screen_may_light`
 
 #### Scenario: Web baby
 
 - **WHEN** the baby is a browser and reports none of ringer, Do Not Disturb and Do Not Disturb access
-- **THEN** the core derives `unknown` and marks the baby as a web client, the parent sees the hint to turn on Do Not Disturb at the baby device and no apply button, and a report with any of the three present is never a web client
+- **THEN** the core derives `unknown` and marks the baby as a web client, the parent shows the web hint and no apply button, and a report with any of the three present is never a web client
 
 #### Scenario: No status yet
 
 - **WHEN** no device status has arrived from the baby unit
-- **THEN** the core derives `unknown`, the baby is not marked as a web client, and the parent sees no apply button
+- **THEN** the core derives `unknown`, the baby is not marked as a web client, and the parent shows no apply button
 
 #### Scenario: Caveat in every state
 
@@ -95,12 +95,12 @@ The baby unit SHALL report its ringer mode (vibrate counts as not silent), Do No
 
 ### Requirement: Remote silence request
 
-The parent SHALL be able to request silencing, but never to turn it off. The baby SHALL accept a request only on a verified attempt, at most every 10 seconds, and once its platform has reported a status SHALL answer each request with its current state, at most once per tick. The parent SHALL show it as failed when quiet mode is not reported within the core's 11 second window. While quiet mode is on, the baby screen SHALL show one line saying so, naming the parent when it turned it on.
+The parent SHALL be able to request silencing, but never to turn it off. The baby SHALL accept a request only on a verified attempt, at most every 10 seconds, and once its platform has reported a status SHALL answer each request, accepted or not and even when its state is unchanged, with its current state, at most once per core clock value (tick). The parent SHALL show it as failed when quiet mode is not reported within the core's 11 second window. While quiet mode is on, the baby screen SHALL show one line saying so, naming the parent when it turned it on.
 
 #### Scenario: Silence lost during the night
 
 - **WHEN** the baby unit lost its silence rule and the parent requests silencing
-- **THEN** the baby unit re-applies the rule in the same tick, the parent shows "Turning on Quiet mode…" and then the silent state within 2 s, and the baby screen shows one line, "Quiet mode turned on by the parent device. Calls and messages stay silent until monitoring stops."
+- **THEN** the baby unit re-applies the rule in the same tick, the parent shows "Turning on Quiet mode…" and then, once the baby reports it, the silent state in that same tick, and the baby screen shows one line, "Quiet mode turned on by the parent device. Calls and messages stay silent until monitoring stops."
 
 #### Scenario: Quiet mode switched on at the baby phone itself
 
@@ -130,7 +130,7 @@ The parent SHALL be able to request silencing, but never to turn it off. The bab
 #### Scenario: Request while quiet mode is already on
 
 - **WHEN** quiet mode is on and a request arrives that the rate limit accepts
-- **THEN** quiet mode stays on, the parent ends as applied, and the baby screen keeps its line unchanged, without claiming that the parent turned quiet mode on
+- **THEN** quiet mode stays on, the baby answers with its unchanged state, the parent ends as applied, and the baby screen keeps its line unchanged, without claiming that the parent turned quiet mode on
 
 #### Scenario: Rate limit across a recovery
 
@@ -144,10 +144,10 @@ The parent SHALL be able to request silencing, but never to turn it off. The bab
 
 #### Scenario: Two requests in one tick
 
-- **WHEN** two requests reach the baby unit in the same tick, for instance after a recovery
+- **WHEN** two requests reach the baby unit at the same core clock value, for instance after a recovery
 - **THEN** the baby unit sends at most one status answer in that tick
 
 #### Scenario: Failed request, answer, and a wait for the window
 
-- **WHEN** the first request failed because the baby has no Do Not Disturb access, and the baby answers a later request with quiet mode off
+- **WHEN** the first request failed because the baby has no Do Not Disturb access, and the baby answers a later request (accepted or not) with quiet mode off
 - **THEN** the parent keeps showing the request as pending until the 11 000 ms window ends, and does not show it as applied
