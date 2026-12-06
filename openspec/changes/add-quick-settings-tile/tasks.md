@@ -12,9 +12,9 @@
 
 ## 2. Slice: Tap pauses for 10 minutes, Tap during a pause, Tap on the lock screen, Tap without a parent session
 
-- [ ] 2.1 Red (implementer brief): Kotlin acceptance DSL over `TestPhones`: a tile tap verb sends the Pause input (pause until +10 min with Undo), opens the pause banner during a pause, starts nothing without a parent session; the locked case asserts that the pause start goes through the unlock wrapper. New DSL verbs get `openspec/glossary.md` entries. Markers for the four scenarios. Stop after red.
+- [x] 2.1 Red (implementer brief): Kotlin acceptance DSL over `TestPhones`: a tile tap verb sends the Pause input (pause until +10 min with Undo), opens the pause banner during a pause, starts nothing without a parent session; the locked case asserts that the pause start goes through the unlock wrapper. New DSL verbs get `openspec/glossary.md` entries. Markers for the four scenarios. Stop after red.
 - [ ] 2.2 Green: `TileService` in `platform` (design D1–D3), manifest entry with `BIND_QUICK_SETTINGS_TILE`, icon from the existing notification icons, stable test id `qs_tile_pause`. Verify: the tests pass; manual check on the emulator that the tile appears and pauses.
-- [ ] 2.3 Commit with the test green.
+- [x] 2.3 Commit with the test green.
 
 ## 3. Closing checks
 

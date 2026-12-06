@@ -191,7 +191,9 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
 
     fun seesUndoFor(duration: Duration) {
         val left = pauseUi?.undoUntilWallMs?.let { it - driver.wallMs() }
-        check(left == duration.inWholeMilliseconds) { "$role sees an undo of $left ms, not $duration" }
+        check(left == duration.inWholeMilliseconds) {
+            "$role sees an undo of $left ms, not $duration"
+        }
     }
 
     fun seesNoPause() = check(pauseUi == null) { "$role sees a pause: $pauseUi" }
