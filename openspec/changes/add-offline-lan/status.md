@@ -29,3 +29,12 @@ Open and blocking:
 ## Plan
 
 Start now with the tasks that need none of the open prerequisites: 1.1, 1.2, 3.1, 2.2. Tasks 2.1, 2.3, 3.2 and 4.x wait for alpha-connection-model 5.2/5.3/6.2/6.3 (3.2 also needs the web settings of 6.2 for the invite).
+
+## Permissions for the pinned target SDK (task 2.2, 2026-12-06)
+
+Pins: `targetSdk` 36, `compileSdk` 37, `minSdk` 26 (`apps/android/build-logic/.../Conventions.kt`). Docs: [NSD](https://developer.android.com/develop/connectivity/wifi/use-nsd), [Wi-Fi permissions](https://developer.android.com/develop/connectivity/wifi), [security config](https://developer.android.com/privacy-and-security/security-config). Nothing was added to a manifest: no code uses these yet.
+
+- **`ACCESS_WIFI_STATE`:** not needed. It only gates `WifiManager` reads (SSID, connection info). The listener address comes from `ConnectivityManager` link properties, covered by `ACCESS_NETWORK_STATE`, which is already declared.
+- **`CHANGE_WIFI_MULTICAST_STATE`:** needed in task 2.1/2.3 only if the code takes a `WifiManager.MulticastLock` (some devices drop mDNS packets without one; the browse in 2.3 is the likely user). It is a normal, install-time permission. Add it, and its line in `scripts/poc/release-permissions.txt`, in the task that first takes the lock. `NsdManager` itself needs no permission beyond `INTERNET`.
+- **Local-network runtime permission:** `android.permission.ACCESS_LOCAL_NETWORK` exists in the compileSdk 37 `android.jar`, but it is enforced only for apps that target API 37 or later (to be confirmed against the platform doc when the target moves; the pin is 36). Nothing to do now. When `targetSdk` moves to 37, the offline LAN path (listener, NSD browse, `ws://` to a private address) needs the runtime prompt, a setup checklist row and an entry in the release allow-list; track it with that bump. `NEARBY_WIFI_DEVICES` is not needed (no Wi-Fi scanning or Wi-Fi Direct).
+- **`add-android-release` 1.4:** no edit. Its expected set is the allow-list file that `split-android-modules` archived, and it stays right after 2.1/2.3 as long as those tasks add their line when they add a permission. There was also no cleartext assertion in `scripts/poc/release-check.sh` to replace; the release-APK safety for cleartext is now `ConnectionFactoryGuardTest` (one construction site) plus the existing `debuggable=false`, permission and surface checks, which are unchanged.
