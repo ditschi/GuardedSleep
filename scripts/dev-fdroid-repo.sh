@@ -19,8 +19,11 @@
 #   GS_DEV_REPO_PREVIOUS_URL        where to fetch the previous index and APKs (default GS_DEV_REPO_URL;
 #                                   a file:// URL works for local runs)
 #   FDROID, APKSIGNER, AAPT2        tools; default `fdroid` on PATH and the build-tools of ANDROID_HOME
-#   GS_DEV_REPO_ICON                png for the repository icon (default docs/brand/icon.png, the committed
-#                                   logo; the PWA PNGs are generated at build time and not in the tree)
+#   GS_DEV_REPO_ICON                SVG of the dev logo (default docs/brand/logo-dev.svg), rendered to the
+#                                   512 x 512 PNG that is both the app icon and the repository icon;
+#                                   needs ImageMagick (`magick`, else `convert`)
+#
+# The checkout needs the full git history (dev-whats-new.mjs reads `git log` for the "What's new" text).
 set -euo pipefail
 umask 077
 
@@ -34,7 +37,7 @@ FDROID="${FDROID:-fdroid}"
 BUILD_TOOLS="${ANDROID_HOME:-}/build-tools/36.0.0"
 APKSIGNER="${APKSIGNER:-$BUILD_TOOLS/apksigner}"
 AAPT2="${AAPT2:-$BUILD_TOOLS/aapt2}"
-ICON="${GS_DEV_REPO_ICON:-$ROOT/docs/brand/icon.png}"
+ICON="${GS_DEV_REPO_ICON:-$ROOT/docs/brand/logo-dev.svg}"
 KEEP_PREVIOUS=2
 JAVA_EN=(-J-Duser.language=en -J-Duser.country=US)
 
@@ -52,8 +55,17 @@ PINNED="$(printf '%s' "$GS_DEV_REPO_FINGERPRINT" | tr -d ':' | tr 'a-f' 'A-F')"
 	die "GS_DEV_REPO_FINGERPRINT is not a SHA-256 fingerprint (the owner sets it from scripts/dev-repo-key.sh, task 4.1)"
 [[ -f "$APK" ]] || die "APK $APK not found"
 [[ -f "$GS_DEV_REPO_KEYSTORE" ]] || die "keystore $GS_DEV_REPO_KEYSTORE not found"
-[[ -f "$ICON" ]] || die "repository icon $ICON not found (set GS_DEV_REPO_ICON)"
-for tool in jq curl unzip jarsigner keytool "$FDROID" "$APKSIGNER" "$AAPT2"; do
+[[ -f "$ICON" ]] || die "icon source $ICON not found (set GS_DEV_REPO_ICON)"
+if command -v magick >/dev/null; then
+	SVG_TO_PNG=(magick)
+	IDENTIFY=(magick identify)
+elif command -v convert >/dev/null && command -v identify >/dev/null; then
+	SVG_TO_PNG=(convert)
+	IDENTIFY=(identify)
+else
+	die "ImageMagick (magick, or convert and identify) is missing: it renders the dev icon"
+fi
+for tool in jq curl unzip jarsigner keytool node git "$FDROID" "$APKSIGNER" "$AAPT2"; do
 	command -v "$tool" >/dev/null || die "$tool is missing"
 done
 
@@ -76,12 +88,18 @@ CODE="$(printf '%s' "$pkg_line" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")"
 [[ "$CODE" =~ ^[0-9]+$ ]] || die "no versionCode in: $pkg_line"
 NEW_CERT="$(apk_cert_sha256 "$APK")"
 [[ "$NEW_CERT" =~ ^[0-9A-F]{64}$ ]] || die "$APK is not signed (apksigner verify failed)"
+NAME="$(printf '%s' "$pkg_line" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")"
+[[ -n "$NAME" ]] || die "no versionName in: $pkg_line"
+NEW_SHA="${NAME##*+}"
+[[ "$NEW_SHA" != "$NAME" && "$NEW_SHA" =~ ^[0-9a-f]{8}$ ]] ||
+	die "versionName $NAME carries no +<sha8> commit (dev builds only)"
 echo "New build: $APP_ID versionCode $CODE, signer $NEW_CERT"
 
 rm -rf "$WORK"
 FD="$WORK/fdroid"
 SITE="$WORK/site"
-mkdir -p "$FD/repo" "$FD/metadata" "$SITE" "$WORK/tmp"
+META="$FD/metadata/$APP_ID/en-US"
+mkdir -p "$FD/repo" "$META/changelogs" "$SITE" "$WORK/tmp"
 trap 'rm -rf "$WORK/tmp" "$WORK/keystore.p12" "$FD/config.yml"' EXIT
 
 # --- previous builds (design §4): the live entry.jar must verify and carry the pinned certificate,
@@ -151,7 +169,7 @@ fetch_previous() {
 		| unique_by(.code) | sort_by(-.code) | .[:$n][] | "\(.code) \(.sha) \(.name)"' \
 		"$t/index-v2.json" >"$t/previous.txt"
 
-	local prev_code prev_sha prev_name dest
+	local prev_code prev_sha prev_name dest text
 	while read -r prev_code prev_sha prev_name; do
 		[[ "$prev_name" == "/${APP_ID}_${prev_code}.apk" ]] || {
 			echo "unexpected APK name $prev_name for code $prev_code"
@@ -167,22 +185,52 @@ fetch_previous() {
 			echo "$prev_name is not signed with the dev APK certificate"
 			return 1
 		}
+		# versionName and "What's new" come from the verified index; the text is kept verbatim.
+		jq -r --arg id "$APP_ID" --argjson c "$prev_code" '
+			[.packages[$id].versions[] | select(.manifest.versionCode == $c)][0].manifest.versionName' \
+			"$t/index-v2.json" >"$t/prev-name.txt"
+		printf '%s %s\n' "$prev_code" "$(cat "$t/prev-name.txt")" >>"$t/builds.txt"
+		# fdroidserver appends a newline to the text; $(...) strips it, so rounds do not pile up newlines.
+		text="$(jq -r --arg id "$APP_ID" --argjson c "$prev_code" '
+			[.packages[$id].versions[] | select(.manifest.versionCode == $c)][0].whatsNew["en-US"] // empty' \
+			"$t/index-v2.json")"
+		[[ -z "$text" ]] || printf '%s\n' "$text" >"$META/changelogs/$prev_code.txt"
 		echo "Keeping previous build versionCode $prev_code"
 	done <"$t/previous.txt"
 }
 
 if ! msg="$(fetch_previous 2>&1)"; then
 	warn "Starting the dev repository fresh: ${msg//$'\n'/ }"
-	rm -f "$FD"/repo/*.apk
+	rm -f "$FD"/repo/*.apk "$META"/changelogs/* "$WORK/tmp/builds.txt"
 else
 	printf '%s\n' "$msg"
 fi
 
 cp "$APK" "$FD/repo/${APP_ID}_${CODE}.apk"
 
+# --- dev icon (design §10): the APK holds only an adaptive XML icon, which fdroid cannot index, so
+# the listing icon is the logo rendered here. -density 456 makes the 24 px SVG viewBox crisp at 512.
+"${SVG_TO_PNG[@]}" -background none -density 456 "$ICON" -resize 512x512 "$META/icon.png"
+[[ "$("${IDENTIFY[@]}" -format '%wx%h' "$META/icon.png")" == "512x512" ]] ||
+	die "the rendered icon is not 512 x 512 pixels"
+
+# --- "What's new" (design §10): the previous build is the newest kept older one, with its commit in
+# the versionName; the range is only used when that commit is an ancestor of the new one.
+prev_sha=""
+if [[ -s "$WORK/tmp/builds.txt" ]]; then
+	prev_name="$(head -n1 "$WORK/tmp/builds.txt" | cut -d' ' -f2-)"
+	prev_sha="${prev_name##*+}"
+	[[ "$prev_sha" =~ ^[0-9a-f]{8}$ ]] || prev_sha=""
+fi
+node "$ROOT/scripts/lib/dev-whats-new.mjs" --from "$prev_sha" --to "$NEW_SHA" --git-dir "$ROOT" \
+	>"$META/changelogs/$CODE.txt"
+echo "What's new of $CODE:"
+cat "$META/changelogs/$CODE.txt"
+printf '%s %s\n' "$CODE" "$NAME" >>"$WORK/tmp/builds.txt"
+
 # --- fdroid config and metadata (design §6)
 cp "$GS_DEV_REPO_KEYSTORE" "$WORK/keystore.p12"
-cp "$ICON" "$FD/repo-icon.png"
+cp "$META/icon.png" "$FD/repo-icon.png"
 # repo_url must be the public URL (it is written into the index and the QR code). The passwords
 # sit in this 0600 file only until the end of the script. Keys: https://f-droid.org/docs/Build_Metadata_Reference/
 # and fdroidserver examples/config.yml (v2.4.5).
@@ -217,6 +265,14 @@ Description: |-
   and has its own pairing. Updates are offered for every new commit. Not reviewed, not for
   everyday use.
 EOF
+# A Builds entry per listed APK: index-v2 only carries a version's whatsNew when its versionCode is
+# in Builds (fdroidserver index.py). Nothing is built from them; the repository is binary only.
+{
+	echo "Builds:"
+	while read -r b_code b_name; do
+		printf '  - versionName: "%s"\n    versionCode: %s\n    commit: %s\n' "$b_name" "$b_code" "${b_name##*+}"
+	done <"$WORK/tmp/builds.txt"
+} >>"$FD/metadata/$APP_ID.yml"
 
 (cd "$FD" && "$FDROID" update --verbose)
 
@@ -225,6 +281,11 @@ expected="$(find "$FD/repo" -maxdepth 1 -name "${APP_ID}_*.apk" | sed -n "s|.*${
 listed="$(jq -r --arg id "$APP_ID" '[.packages[$id].versions[].manifest.versionCode] | sort | join(" ")' "$FD/repo/index-v2.json")"
 [[ "$expected" == "$listed" ]] ||
 	die "index-v2.json lists versionCodes [$listed], the repository files are [$expected]"
+jq -e --arg id "$APP_ID" '.packages[$id].metadata.icon' "$FD/repo/index-v2.json" >/dev/null ||
+	die "index-v2.json lists no app icon"
+jq -e --arg id "$APP_ID" --argjson code "$CODE" '
+	[.packages[$id].versions[] | select(.manifest.versionCode == $code)][0].whatsNew["en-US"] | length > 0' \
+	"$FD/repo/index-v2.json" >/dev/null || die "the new version has no What's new text in index-v2.json"
 [[ -f "$FD/repo/entry.jar" ]] || die "fdroid update wrote no signed entry.jar"
 fresh="$(jar_cert_sha256 "$FD/repo/entry.jar")"
 [[ "$fresh" == "$PINNED" ]] ||
