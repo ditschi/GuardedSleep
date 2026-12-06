@@ -12,7 +12,7 @@ Today (built) is 1 baby unit plus 1 parent unit. Multi-parent changes a prior de
 - **Baby hub in the core.** A sans-IO `BabyHub` owns the baby's parent links (at most 2 connected) and the rules between them: join window, grace period, last parent never dropped, release without stop notice plus a probe for links trusted in this session, `reopen_join`, resume after process death.
 - **Shared noise gate and alert log** with per-session event ids and missed events for a rejoining parent.
 - **One microphone, one track per link**; audio enabled per link.
-- **Shared noise acknowledgment** (`noise_ack` to `noise_acked_elsewhere`), never for connection alarms, tests or Pause.
+- **Going-to-the-baby claim** (`noise_ack` to `noise_acked_elsewhere`, explicit tap, expires after 3 minutes), never for connection alarms, tests, Listen or Pause.
 - **Other-parent line** on the parent, parent count on the baby's touch-wake; typed `needs_pair_again`.
 - Protocol v3 additive messages with vectors and traces, multi-record pairing store plumbing, LAN admission key per pairing, web parent display, i18n, simulation scenarios, a three-device gate scenario.
 - **Removed from this change** (owned elsewhere): named connections, saved list per role (cap 2), default connection, per-session choice, "Add parent device", Settings -> Connections, the TURN cap.
@@ -27,7 +27,7 @@ Today (built) is 1 baby unit plus 1 parent unit. Multi-parent changes a prior de
 - `pairing`: "One baby unit and one parent unit" (second parent only through its own pairing), "One stored pairing per role" (at most 2 parent pairings, a third refused before monitoring).
 - `link-supervision`: baby hub, released link, join window, grace, rejoin limits, shared gate; MODIFIED "Never give up while monitoring", "Deliberate stop is not an outage", "Process death".
 - `audio-monitoring`: audio per parent link (ADDED only; "Audio only on demand" belongs to `quiet-link-no-rtp` and `add-talk-back`).
-- `parent-alerts`: shared noise acknowledgment; MODIFIED "Reaction to an alert" (exception for the other parent's ack).
+- `parent-alerts`: going-to-the-baby claim, claim relay and expiry, limits; MODIFIED "Reaction to an alert" (claim is a reaction; exception for the other parent's claim).
 - `connection-status`: other-parent status, pair again (pin mismatch only), parent count on touch-wake.
 
 ## Overlapping changes

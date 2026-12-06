@@ -2,7 +2,7 @@
 
 Re-port off `origin/main` in vertical slices (schema `spec-by-example`), each cut through core and simulation first: a red acceptance test marked `spec: <capability>/<slug>`, the planner confirms solid red, then the implementation. The old branch `feat/multi-parent-pairings` is **reference, not a cherry-pick source**: `hub.rs` predates main's talk module and `connected_since_start`, so read it with `git show` (commits 04dcc96b 29c576cd 1c3a949d for the hub, ec24a2b6 bb8a8811 for vectors and traces, b157db11 4fc0b600 for facades, e4256e77 ccb2653e for sim, 54f9cf27 for per-track audio, f6a70111 fde8d899 for the web line, 2fc70ee8 2fdfa2ef 797f8635 1b3b14de a276ab1b for the store) and write fresh code. Drop everything about named connections, saved lists, Settings -> Connections, "Add parent device" and the TURN cap. Facades (`ffi`, `wasm`, `just api-check`) and i18n keys fold into the slice that first needs them. Commit after each slice; mutants once at the end.
 
-Rough size (implementer, one slice at a time): a L, b M, c M, d S, e M, f S, plus the TalkCore lift (1.4) M. Slices a to d are core and sim; e and f cross Android, web and the gate.
+Rough size (implementer, one slice at a time): a L, b M, c M, d S (superseded by g), e M, f S, g M, plus the TalkCore lift (1.4) M. Slices a to d are core and sim; e and f cross Android, web and the gate.
 
 ## 0. Prerequisites
 
@@ -30,22 +30,28 @@ Rough size (implementer, one slice at a time): a L, b M, c M, d S, e M, f S, plu
 - [ ] 3.1 Red: "Join window" (second parent stays away, nobody connects, late second parent), "Released link" probe and "Never-trusted link stays closed", "Rejoin limits", "Grace period after the baby resumes", "Released parent returns after baby restart".
 - [ ] 3.2 Join window, probe only for links with `trusted_in_session`, `reopen_join` (no overlap, no-op without released links), resume flag and `trusted_in_session` persisted by the platform (design section 2). Android `LinkController` persists both; the baby unit's rejoin control as decided by the owner. Late-B hint: `baby-hub-five-parents`.
 
-## 4. Slice d: shared acknowledgment
+## 4. Slice d: noise gate and missed events
 
-- [ ] 4.1 Red: "Shared noise acknowledgment", "Other parent acknowledged", "Limits of shared acknowledgment" (stale ack, ack from before a baby restart, Pause not shared, Listen that failed to start, connection alarm stays), "Missed events after rejoin".
-- [ ] 4.2 Parent `Link` sends `noise_ack` only on an explicit Listen tap on a trusted link (trigger per design question 1); the hub forwards for the current event; the parent stops tone and vibration until the next step without counting a reaction.
+- [ ] 4.1 Red: "Missed events after rejoin" and "Same event on both parents" (shared gate, event ids with per-start nonce).
+- [ ] 4.2 Shared gate and alert log in the hub; the claim itself is slice g.
 
 ## 5. Slice e: other-parent line and touch-wake count (Android and web)
 
 - [ ] 5.1 Red: contract and screen tests for "Other parent status" and the touch-wake count ("One of two connected"); Vitest and contract mirror for the web parent (web baby unit stays single).
-- [ ] 5.2 Compose line and "Acknowledged on the other parent device"; touch-wake count; Svelte stores and component. i18n keys in all locales (`machineTranslated`), shared-acknowledgment and other-parent keys `critical`. Verify: `just gen`, `just lint-text`.
+- [ ] 5.2 Compose other-parent line; touch-wake count; Svelte stores and component. i18n keys in all locales (`machineTranslated`), other-parent keys `critical`. Verify: `just gen`, `just lint-text`.
 
 ## 6. Slice f: gate and docs
 
-- [ ] 6.1 Three-device emulator scenario: both parents join, B drops 6 min then escalates on its own phone, A acknowledges and B's tone stops, rejoin, canary scan with two PSKs; battery and bytes for 30 min with one parent absent noted in design.md.
+- [ ] 6.1 Three-device emulator scenario: both parents join, B drops 6 min then escalates on its own phone, A claims and B's tone stops, rejoin, canary scan with two PSKs; battery and bytes for 30 min with one parent absent noted in design.md.
 - [ ] 6.2 `AGENTS.md` section 9 multi-parent row (2 connected parent links via separate pairings; saved count in the follow-ups); `docs/backlog.md` remainder.
+
+## 7. Slice g: going-to-the-baby claim (size M)
+
+- [ ] 7.1 Red (sim, then contract): "Claim during an alert", "Single parent connected", "Claim from the lock screen", "Other phone goes quiet", "Claim expires while still loud", "Claimer link drops", "New event after a claim", "Pause is not shared", "Listen is not a claim", "Claim from before a baby restart is ignored", "Connection alarm stays", "Claim not delivered", "Claim delivered", each marked `spec: parent-alerts/<slug>`.
+- [ ] 7.2 Core: hub `CLAIM_TTL_MS = 180000` on the hub clock, claim state per event, lapse on claimer link drop and on restart, `second parent connected` flag in the status, delivered answer to the claimer; parent `Link` sends `noise_ack` only for a claim and stops the own alarm; the other phone stops tone and vibration until its next step or expiry. No platform timers. Facades and API snapshots.
+- [ ] 7.3 Contract and UI: claim flag in `UiContract`, button on the alert screen and the notification action (works from the lock screen like Pause), "going to the baby" line, delivered / not delivered; Svelte stores mirror. Copy keys in `locales/en.json` and the other locales as in design section 2 (Claim), tagged `critical`; no "crying" wording.
 
 ## Workflow follow-up
 
 - From `redesign-calm-ui`: the other-parent status is a banner directly below weak connection in "Banner priority on the monitor".
-- From `rework-noise-alerting`: only Pause and Listen are reactions on main; see design question 1 before slice d.
+- From `rework-noise-alerting`: only Pause and Listen are reactions on main; the claim of slice g is a third reaction on the claimer's phone only.
