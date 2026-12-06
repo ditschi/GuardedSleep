@@ -590,7 +590,12 @@ describe("LinkDriver with the real core", () => {
   it("says hello with the derived room id and reconnects as the core decides", () => {
     const { driver, time, listener } = setup("parent", undefined, {
       core,
-      config: { ...config("parent"), mailboxes: [{ kind: "relay", url: "wss://relay.test:8787" }] },
+      // Level 2 needs an earlier connection (quiet-until-first-connection), so the run resumes one.
+      config: {
+        ...config("parent"),
+        connected_since_start: true,
+        mailboxes: [{ kind: "relay", url: "wss://relay.test:8787" }],
+      },
       entropy: 42,
     });
     driver.start();
