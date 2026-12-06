@@ -1,5 +1,6 @@
 //! Unit tests of the link, one module per topic.
 
+mod chain;
 mod common;
 mod config;
 mod escalation;

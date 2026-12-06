@@ -29,7 +29,7 @@ fn latest_slot(elapsed: u64) -> Option<u64> {
 }
 
 /// The first slot after `elapsed`.
-fn slot_after(elapsed: u64) -> u64 {
+pub(super) fn slot_after(elapsed: u64) -> u64 {
     let step = if elapsed < FAST_UNTIL_MS {
         FAST_STEP_MS
     } else {

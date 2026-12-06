@@ -273,3 +273,18 @@ mod release_surface {
         }
     }
 }
+
+// The chain tones reach Kotlin unchanged: the urgent tone is audible and the chime is quieter.
+#[cfg(test)]
+mod chain_tones {
+    #[test]
+    fn urgent_tone_and_chime_are_not_empty_and_the_chime_is_quieter() {
+        let loud = |t: &[guardedsleep_core::alarm_tone::ToneSegment]| {
+            t.iter().map(|s| s.peak()).fold(0.0_f64, f64::max)
+        };
+        let urgent = super::urgent_tone();
+        let chime = super::connected_chime();
+        assert!(!urgent.is_empty() && !chime.is_empty());
+        assert!(loud(&chime) < loud(&urgent));
+    }
+}
