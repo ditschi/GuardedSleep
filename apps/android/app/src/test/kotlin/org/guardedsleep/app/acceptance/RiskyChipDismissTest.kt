@@ -75,6 +75,19 @@ class RiskyChipDismissTest {
         world.parent.seesRiskyChip()
     }
 
+    // spec: parent-alerts/chip-returns-after-a-switch-back-to-a-risky-setting
+    @Test
+    fun theChipShowsAgainAfterASwitchAwayAndBackToARiskySetting() {
+        world.parent.dismissesRiskyChip()
+        world.parent.seesNoRiskyChip()
+
+        world.parent.switchesAlertSetting(AlertPresetUi.SOUND_AND_VIBRATION)
+        world.parent.switchesAlertSetting(AlertPresetUi.VIBRATE_ONLY)
+
+        world.parent.hasAlertSetting(AlertPresetUi.VIBRATE_ONLY)
+        world.parent.seesRiskyChip()
+    }
+
     // spec: parent-alerts/dismiss-is-never-stored-failure
     @Test
     fun theDismissIsNeverStoredAndAnAppRestartLeavesTheAlertsUnchanged() {

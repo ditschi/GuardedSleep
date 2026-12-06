@@ -22,6 +22,7 @@ An action the driver does not support fails as "unsupported action: <name>" and 
 | kill          | `isKilled`                   | The device's process is killed without a clean stop. Not supported by the JVM driver yet. |
 | restart       | `restarts`                   | The app starts again over its saved files.                                                |
 | default alert | `choosesDefaultAlertSetting` | The parent stores a preset as the default alert setting for every start.                  |
+| switch alert  | `switchesAlertSetting`       | The parent switches the running session to a preset; it is not stored.                    |
 | dismiss chip  | `dismissesRiskyChip`         | The parent taps dismiss on the risky chip; it hides for the running session only.         |
 | time passes   | `passes`                     | Time moves on for both devices.                                                           |
 | end of test   | `close`                      | The devices stop monitoring and the harness is released.                                  |

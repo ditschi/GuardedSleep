@@ -99,6 +99,10 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
         me.updateSettings { it.copy(defaultAlertSetting = setting) }
     }
 
+    /** The parent switches the running session to [preset] (the quick switch); it is not stored. */
+    fun switchesAlertSetting(preset: AlertPresetUi) =
+        me.switchSessionAlertSetting(me.alertPreset(preset))
+
     /** The parent taps dismiss on the risky chip. */
     fun dismissesRiskyChip() = me.dismissRiskyChip()
 
