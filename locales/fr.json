@@ -852,7 +852,6 @@
         "fallbackBluetooth": "Bluetooth déconnecté, alertes maintenant sur le haut-parleur du téléphone"
       },
       "softAlert": {
-        "title": "Alerte douce après une pause",
         "description": "Lorsqu'une pause se termine parce que la pièce était calme, la prochaine alerte de bruit démarre en douceur pendant un moment : d'abord l'écran et la vibration, le son et l'audio seulement si le bruit continue. Désactivez-la pour être alerté pleinement tout de suite.",
         "switch": "Alerte douce après une pause",
         "window": "Durée de l'alerte douce"

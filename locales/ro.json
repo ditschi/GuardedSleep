@@ -848,7 +848,6 @@
         "fallbackBluetooth": "Bluetooth deconectat, alertele sunt acum pe difuzorul telefonului"
       },
       "softAlert": {
-        "title": "Alertă blândă după o pauză",
         "description": "Când o pauză se termină pentru că în cameră a fost liniște, următoarea alertă de zgomot începe blând pentru un timp: mai întâi ecranul și vibrația, sunetul și audio doar dacă zgomotul continuă. Dezactivați-o pentru a fi alertat complet imediat.",
         "switch": "Alertă blândă după o pauză",
         "window": "Alerta blândă durează"

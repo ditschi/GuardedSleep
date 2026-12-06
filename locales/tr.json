@@ -848,7 +848,6 @@
         "fallbackBluetooth": "Bluetooth bağlantısı kesildi, uyarılar artık telefon hoparlöründe"
       },
       "softAlert": {
-        "title": "Duraklatma sonrası yumuşak uyarı",
         "description": "Oda sessiz olduğu için bir duraklatma bittiğinde, sonraki gürültü uyarısı bir süre yumuşak başlar: önce ekran ve titreşim, ses ve ses akışı yalnızca gürültü sürerse. Hemen tam uyarı almak için kapatın.",
         "switch": "Duraklatma sonrası yumuşak uyarı",
         "window": "Yumuşak uyarı süresi"

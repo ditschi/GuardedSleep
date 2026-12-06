@@ -869,7 +869,6 @@
         "description": "The screen flashes during alerts, also when the connection is lost"
       },
       "softAlert": {
-        "title": "Gentle alert after a pause",
         "description": "When a pause ends because the room was quiet, the next noise alert starts gently for a while: screen and vibration first, tone and audio only if the noise goes on. Switch it off to be alerted in full at once.",
         "switch": "Gentle alert after a pause",
         "window": "Gentle alert lasts"

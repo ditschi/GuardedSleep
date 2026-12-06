@@ -848,7 +848,6 @@
         "fallbackBluetooth": "Bluetooth desconectado, alertas agora no alto-falante do telefone"
       },
       "softAlert": {
-        "title": "Alerta suave após uma pausa",
         "description": "Quando uma pausa termina porque o quarto estava silencioso, o próximo alerta de ruído começa de forma suave durante algum tempo: primeiro ecrã e vibração, e o som e o áudio só se o ruído continuar. Desative para ser alertado por completo de imediato.",
         "switch": "Alerta suave após uma pausa",
         "window": "Duração do alerta suave"

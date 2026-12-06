@@ -848,7 +848,6 @@
         "fallbackBluetooth": "Bluetooth scollegato, avvisi ora sull'altoparlante del telefono"
       },
       "softAlert": {
-        "title": "Avviso delicato dopo una pausa",
         "description": "Quando una pausa termina perché la stanza era tranquilla, il successivo avviso di rumore parte in modo delicato per un po': prima schermo e vibrazione, suono e audio solo se il rumore continua. Disattivalo per essere avvisato subito in modo completo.",
         "switch": "Avviso delicato dopo una pausa",
         "window": "Durata dell'avviso delicato"

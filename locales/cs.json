@@ -848,7 +848,6 @@
         "fallbackBluetooth": "Bluetooth odpojen, upozornění nyní v reproduktoru telefonu"
       },
       "softAlert": {
-        "title": "Jemné upozornění po pauze",
         "description": "Když pauza skončí, protože v místnosti bylo ticho, další upozornění na hluk se nějakou dobu spustí jemně: nejprve displej a vibrace, tón a zvuk jen tehdy, když hluk pokračuje. Vypněte to, pokud chcete být upozorněni hned naplno.",
         "switch": "Jemné upozornění po pauze",
         "window": "Jemné upozornění trvá"
