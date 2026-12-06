@@ -7,6 +7,7 @@ mod ids;
 mod load;
 mod parsed;
 mod plural;
+mod terminology;
 mod validate;
 
 pub use ids::{Locale, MessageKey};
