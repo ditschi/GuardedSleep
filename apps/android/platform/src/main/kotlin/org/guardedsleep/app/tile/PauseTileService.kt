@@ -1,5 +1,6 @@
 package org.guardedsleep.app.tile
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -101,7 +102,11 @@ class PauseTileService : TileService() {
                 PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
             )
         } else {
-            @Suppress("DEPRECATION") startActivityAndCollapse(intent)
+            // Legacy branch only (API 26-33): the PendingIntent overload does not exist there. The
+            // lint check targets Android 14+, which takes the branch above.
+            @Suppress("DEPRECATION")
+            @SuppressLint("StartActivityAndCollapseDeprecated")
+            startActivityAndCollapse(intent)
         }
     }
 
