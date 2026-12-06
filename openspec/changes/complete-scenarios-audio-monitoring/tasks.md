@@ -27,8 +27,8 @@ Scenarios: Baby phone on vibrate, Baby phone rings, Silent ringer without the ru
 Scenarios: the same eight, at the Vitest seam. Blocked by: 1.
 
 - [x] 2.1 Red (`apps/web/src/lib/platform/status-mapping.test.ts`): `peerStatusOf` uses the wasm `peerSilence` (the test replaces the wasm module's function with one that returns `silent` for a status the old TypeScript rules map to `may_ring`, and expects `silent`); plus a table over the eight cases through the real wasm build. Markers as in slice 1.
-- [ ] 2.2 Green: `status-mapping.ts` calls the wasm `peerSilence`, `silenceOf`, `isWebClient`, `ringerSilence` and the local tables are deleted; the contract `SilenceStatus` type stays in `lib/contract` (the UI never imports WASM types, AGENTS.md section 5.1) and a compile-time exhaustiveness check ties its members to the generated wasm `SilenceStatus` type. Verify: `apps/web/src/lib/platform/status-mapping.test.ts` only (the same Vitest file; the markers on the existing `parent-view.test.ts` rendering cases carry the web half).
-- [ ] 2.3 Commit.
+- [x] 2.2 Green: `status-mapping.ts` calls the wasm `peerSilence`, `silenceOf`, `isWebClient`, `ringerSilence` and the local tables are deleted; the contract `SilenceStatus` type stays in `lib/contract` (the UI never imports WASM types, AGENTS.md section 5.1) and a compile-time exhaustiveness check ties its members to the generated wasm `SilenceStatus` type. Verify: `apps/web/src/lib/platform/status-mapping.test.ts` only (the same Vitest file; the markers on the existing `parent-view.test.ts` rendering cases carry the web half).
+- [x] 2.3 Commit.
 
 ## 3. Slice: the baby answers every request, core window exported (decision 14)
 

@@ -65,6 +65,7 @@ export interface ControllerDeps {
     | "parseInvite"
     | "filterOnlyLocal"
     | "resolveAlarmTone"
+    | "peerSilence"
     | "minNoiseThreshold"
   >;
   clock: Clock;
@@ -212,6 +213,7 @@ export class WebController implements AppController {
         snoozeEnded: () => undefined,
       },
       threshold: () => this.settingsState.threshold,
+      peerSilence: (status) => deps.core.peerSilence(status),
       onChange: (state) => {
         this.parentState.setBase(state);
       },

@@ -6,6 +6,7 @@ import { ParentModel, type ParentEffects } from "./parent-model";
 import { FakeTime } from "../../test/fake-time";
 import { elapsedAt } from "../time";
 import { linkStatus } from "../../test/link-status";
+import { realCore } from "../../test/controller-fixtures";
 
 const status = linkStatus;
 
@@ -91,6 +92,7 @@ function setup(threshold = 0.12) {
     sink,
     effects,
     threshold: () => threshold,
+    peerSilence: (status) => realCore.peerSilence(status),
     onChange: (s) => (state = s),
   });
   /** Moves the clock and delivers the elapsed ticks the controller would deliver. */

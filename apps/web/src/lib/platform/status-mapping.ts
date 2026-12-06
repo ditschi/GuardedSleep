@@ -1,4 +1,10 @@
-import type { DeviceStatus, LinkState, LinkStatus, Ringer } from "@guardedsleep/core-wasm";
+import type {
+  CoreApi,
+  DeviceStatus,
+  LinkState,
+  LinkStatus,
+  SilenceStatus as CoreSilenceStatus,
+} from "@guardedsleep/core-wasm";
 import type {
   CauseHint,
   LinkHint,
@@ -99,43 +105,29 @@ export function qualityOf(prev: InboundAudioStats, next: InboundAudioStats): Lin
   return "poor";
 }
 
-/** A browser baby cannot read ringer, DND or access at all, so none of them is ever reported. */
-export function isWebClient(s: DeviceStatus | null): boolean {
-  return s !== null && s.ringer === undefined && s.dnd === undefined && s.dnd_access === undefined;
-}
+/** The contract's silence values and the core's must stay the same set (compile-time check). */
+export type SilenceStatusesMatch = [SilenceStatus] extends [CoreSilenceStatus]
+  ? [CoreSilenceStatus] extends [SilenceStatus]
+    ? true
+    : never
+  : never;
+// A mismatch makes this assignment fail to compile.
+export const silenceStatusesMatch: SilenceStatusesMatch = true;
 
-const RINGER_SILENCE: Record<Ringer, SilenceStatus> = {
-  normal: "may_ring",
-  vibrate: "may_buzz",
-  silent: "screen_may_light",
-  unknown: "unknown",
-};
-
-/** What the ringer and Do Not Disturb allow the baby device to do with an alarm. */
-function ringerSilence(s: DeviceStatus): SilenceStatus {
-  if (s.dnd === "alarms_only" || s.dnd === "total") return "screen_may_light";
-  return s.ringer === undefined ? "unknown" : RINGER_SILENCE[s.ringer];
-}
-
-const CAN_MAKE_NOISE: readonly SilenceStatus[] = ["may_buzz", "may_ring"];
-
-export function silenceOf(s: DeviceStatus | null): SilenceStatus {
-  if (s === null || isWebClient(s)) return "unknown";
-  // Our own rule: alarms only, visual effects suppressed.
-  if (s.quiet_active === true) return "silent";
-  const outcome = ringerSilence(s);
-  return CAN_MAKE_NOISE.includes(outcome) && s.dnd_access === false ? "no_access" : outcome;
-}
-
-export function peerStatusOf(s: DeviceStatus | null): PeerStatusUi {
+/** The silence value and the web flag come from the core (`peerSilence`), once for every client. */
+export function peerStatusOf(
+  s: DeviceStatus | null,
+  peerSilence: CoreApi["peerSilence"],
+): PeerStatusUi {
+  const silence = peerSilence(s);
   return {
     batteryPct: s?.battery_pct ?? null,
     charging: s?.charging ?? null,
-    silence: silenceOf(s),
+    silence: silence.status,
     alarmsAllowed: s?.alarms_allowed ?? null,
     nextAlarmMinutes: s?.next_alarm_min ?? null,
     micSilent: s?.mic_silent ?? null,
-    isWebClient: isWebClient(s),
+    isWebClient: silence.web_client,
     unitWarnings: s?.unit_warnings ?? [],
   };
 }
