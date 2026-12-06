@@ -244,9 +244,9 @@
         "battery": "Denne enhed: batteri {percent}%",
         "batteryCharging": "Denne enhed: oplader · {percent}%",
         "silence": {
-          "on": "Stille tilstand er slået til",
+          "on": "Stille tilstand er slået til. Opkald og beskeder på denne enhed forbliver lydløse, indtil du stopper overvågningen.",
           "off": "Stille tilstand er slået fra: denne enhed kan ringe",
-          "everydayPhone": "Stille tilstand er slået til. Opkald og beskeder på denne enhed forbliver stille, indtil du stopper overvågningen.",
+          "onByParent": "Stille tilstand blev slået til af forælderens enhed. Opkald og beskeder forbliver lydløse, indtil overvågningen stopper.",
           "restored": "Denne enhed var blevet i stille tilstand. Lydene er slået til igen.",
           "noAccess": "Adgang til stille tilstand er slået fra. Slå den til i Indstillinger, så opkald og beskeder forbliver stille."
         },

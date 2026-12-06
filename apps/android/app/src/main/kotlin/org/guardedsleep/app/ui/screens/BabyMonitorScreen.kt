@@ -224,19 +224,16 @@ private fun BabyFacts(b: BabyMonitorState, app: AppState) {
 /** Whether silence is on, its notes and the restored notice. */
 @Composable
 private fun SilenceNotes(b: BabyMonitorState, controller: AppController) {
-    val applied = b.silenceApplied == true
     Body(
         stringResource(
-            if (applied) R.string.native_ui_baby_silence_on else R.string.native_ui_baby_silence_off
+            when {
+                b.silenceApplied != true -> R.string.native_ui_baby_silence_off
+                b.silenceByParent -> R.string.native_ui_baby_silence_on_by_parent
+                else -> R.string.native_ui_baby_silence_on
+            }
         ),
         tag = "baby_silence",
     )
-    if (applied) {
-        Body(
-            stringResource(R.string.native_ui_baby_silence_everyday_phone),
-            tag = "baby_silence_everyday",
-        )
-    }
     if (!b.dndAccess) {
         Body(
             stringResource(R.string.native_ui_baby_silence_no_access),

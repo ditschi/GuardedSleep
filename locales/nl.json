@@ -244,9 +244,9 @@
         "battery": "Dit apparaat: batterij {percent}%",
         "batteryCharging": "Dit apparaat: laadt op · {percent}%",
         "silence": {
-          "on": "Stille modus staat aan",
+          "on": "Stille modus staat aan. Gesprekken en berichten op dit apparaat blijven stil totdat je het bewaken stopt.",
           "off": "Stille modus staat uit: dit apparaat kan overgaan",
-          "everydayPhone": "Stille modus staat aan. Gesprekken en berichten op dit apparaat blijven stil tot je stopt met bewaken.",
+          "onByParent": "Stille modus is aangezet door het apparaat van de ouder. Gesprekken en berichten blijven stil totdat het bewaken stopt.",
           "restored": "Dit apparaat stond nog in de stille modus. Geluiden staan weer aan.",
           "noAccess": "Toegang tot de stille modus staat uit. Zet hem aan in Instellingen zodat gesprekken en berichten stil blijven."
         },

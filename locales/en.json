@@ -254,9 +254,9 @@
         "battery": "This device: battery {percent}%",
         "batteryCharging": "This device: charging · {percent}%",
         "silence": {
-          "on": "Quiet mode is on",
+          "on": "Quiet mode is on. Calls and messages on this device stay silent until you stop monitoring.",
           "off": "Quiet mode is off — this device may ring",
-          "everydayPhone": "Quiet mode is on. Calls and messages on this device stay silent until you stop monitoring.",
+          "onByParent": "Quiet mode turned on by the parent device. Calls and messages stay silent until monitoring stops.",
           "restored": "This device was left in Quiet mode. Sounds are back on.",
           "noAccess": "Quiet mode access is off. Turn it on in Settings so calls and messages stay quiet."
         },
