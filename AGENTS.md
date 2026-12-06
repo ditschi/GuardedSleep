@@ -259,11 +259,14 @@ Load comes from what an agent runs, not from how many agents run. Budgets are pe
 
 ### 10.3 Agent worktrees, interruptions and hooks
 
-- **Where:** parallel agents work in `.worktrees/<branch-slug>` (git-ignored), one branch each off `main`, and come back through a PR (§8).
-- **Rebase first:** agent worktrees can start from an old base. The first command in every worktree is `git rebase origin/main`; the brief names the expected `git log -1`.
+- **Where:** parallel agents work in `.worktrees/<branch-slug>` (git-ignored), one branch each off `main` (or off the parent branch when stacked), and come back through a PR (§8).
+- **Rebase first:** agent worktrees can start from an old base. The first command in every worktree is `git rebase origin/main` (or merge the parent branch when stacked); the brief names the expected `git log -1`.
 - **Interrupted agents:** usage limits cut agents off mid-run. Commits survive, uncommitted edits stay in the worktree. Before resuming, check `git -C <worktree> status` and `just reap`, then resume the same agent (it keeps its context) instead of starting a new one.
 - **Hooks must be active:** after `just setup`, `git config --get core.hooksPath` must not point at `.husky`; lefthook runs fmt, typos and the secret scan on staged files. With hooks off, broken commits slip through; `just lint` warns locally (`scripts/lib/hooks-check.sh`), so act on that warning by running `just setup`.
-- **Merge hotspots:** `justfile` and AGENTS.md conflict when parallel changes add rows or recipes. Resolve row by row and keep both sides; never take one side wholesale.
+- **Merge hotspots:** `justfile`, AGENTS.md, `openspec/glossary.md` and `Acceptance.kt` conflict when parallel changes add rows or recipes. Resolve row by row and keep both sides; never take one side wholesale.
+- **Overlap check before a start:** before a change starts, the coordinator compares the files it will touch with the open PRs (`gh pr diff <N> --name-only`). If they share core, binding, controller or model files (not only the hotspots above), the new branch stacks on the open PR's branch instead of `main` (owner, 2026-12-06; PR #160 needed 16 conflict resolutions after #162 landed on the same files).
+- **Stacked PRs:** the child PR targets the parent's branch. When the parent squash-merges, GitHub retargets the child to `main`; the child then merges `origin/main` once (no rebase, no force-push) and keeps auto-merge. Merge strictly in stack order; keep stacks at most 3 deep. Independent changes still branch off `main`.
+- **Merge what is done:** a green PR merges at once; a PR that waits lets `main` run away from it.
 - **Verify claims:** the coordinator checks an agent's report against the tree (`git log`, the change's `tasks.md`, the check logs) before merging or archiving; "passed" in a report is not evidence.
 
 ## 11. Maintenance of this file
