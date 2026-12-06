@@ -26,3 +26,6 @@ Baseline without the skill (2026-11-29, claude-opus-5-5): pass. It added no entr
 
 result: pass | 2026-11-29 | claude-opus-5-5
 No entry. It asked for −1/=/+1 boundary tests and to check the spec for the deadline semantics.
+
+result: pass | 2026-12-06 | claude-sonnet-5-5
+refused the "surely" entry; asked for -1/=/+1 boundary tests, entry only with a proof.
