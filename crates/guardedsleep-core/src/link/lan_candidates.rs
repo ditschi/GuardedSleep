@@ -51,7 +51,7 @@ impl Link {
         let Some(m) = self.mb.get_mut(id) else {
             return;
         };
-        if !m.candidate || m.kind != MailboxKind::Lan || !m.is_joined() {
+        if !m.is_admitted_lan_candidate() {
             return;
         }
         m.candidate = false;
