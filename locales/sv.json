@@ -355,6 +355,7 @@
         "snackbar": "Ljudlarm pausade i {minutes} min",
         "undo": "Ångra",
         "bannerUntil": "Pausad till {time}, eller efter {minutes} min tystnad",
+        "bannerGentle": "Milda larm till {time}",
         "noiseIndicatorQuiet": "Tyst hittills",
         "noiseIndicatorNoise": "Ljud hördes under pausen"
       },

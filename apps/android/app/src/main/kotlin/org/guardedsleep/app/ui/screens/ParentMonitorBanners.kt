@@ -112,6 +112,15 @@ private fun stateBanner(ctx: BannerContext, controller: AppController): BannerSp
             )
         BannerKind.WEAK_CONNECTION ->
             BannerSpec(b, stringResource(R.string.native_ui_link_weak), glyph = Glyph.BROKEN_LINK)
+        BannerKind.GENTLE_ALERTS ->
+            BannerSpec(
+                b,
+                stringResource(
+                    R.string.native_ui_pause_banner_gentle,
+                    formatTime(ctx.p.softWindowUntilWallMs ?: ctx.wall),
+                ),
+                glyph = Glyph.PAUSE,
+            )
         // The remaining kind, PAUSED; the other kinds never reach this function.
         else -> pauseBannerSpec(ctx, controller)
     }

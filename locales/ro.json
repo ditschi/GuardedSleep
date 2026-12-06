@@ -355,6 +355,7 @@
         "snackbar": "Alerte de zgomot în pauză pentru {minutes} min",
         "undo": "Anulează",
         "bannerUntil": "În pauză până la {time}, sau după {minutes} min de liniște",
+        "bannerGentle": "Alerte discrete până la {time}",
         "noiseIndicatorQuiet": "Liniște până acum",
         "noiseIndicatorNoise": "S-a auzit zgomot în timpul pauzei"
       },

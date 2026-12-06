@@ -106,6 +106,13 @@
               title: pauseBannerLine(p.pause, formatClock(p.pause.untilWallMs, $locale), $t),
               body: null,
             };
+      case "gentle_alerts":
+        return {
+          title: $t("native.ui.pause.bannerGentle", {
+            time: formatClock(p.softWindowUntilWallMs ?? 0, $locale),
+          }),
+          body: null,
+        };
       // The gate's panel covers the monitor; it never has a card.
       case "browser_sound_gate":
         return null;
@@ -217,7 +224,11 @@
         ? b.id.slice("browser_keep_open".length + 1) || undefined
         : undefined}
       data-away={b.kind === "browser_away" ? $pageGuard.away?.kind : undefined}
-      data-testid={b.kind === "paused" ? "pause_banner" : `parent_banner_${b.id}`}
+      data-testid={b.kind === "paused"
+        ? "pause_banner"
+        : b.kind === "gentle_alerts"
+          ? "gentle_alerts_banner"
+          : `parent_banner_${b.id}`}
       role={!live
         ? undefined
         : level === "alert"

@@ -8,6 +8,7 @@
     { "pattern": "native.notif.actionPause", "budget": 30 },
     { "pattern": "native.ui.pause.button", "budget": 60 },
     { "pattern": "native.ui.pause.bannerUntil", "budget": 80 },
+    { "pattern": "native.ui.pause.bannerGentle", "budget": 80 },
     { "pattern": "native.ui.pause.noiseIndicatorQuiet", "budget": 60 },
     { "pattern": "native.ui.pause.noiseIndicatorNoise", "budget": 60 },
     { "pattern": "native.notif.actionChecking", "budget": 30 },

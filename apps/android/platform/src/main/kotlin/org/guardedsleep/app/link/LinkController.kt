@@ -149,10 +149,16 @@ class LinkController(
         babyModel.setSettings(_settings.value.threshold, _settings.value.holdSeconds)
         babySilence.publishInactive()
         babyModel.setSilenceRestoredNotice(silence.restoreLeftover())
-        parentModel.showStoredPause(
-            settingsRepo.current.snoozeUntilWallMs,
-            settingsRepo.current.snoozeNoiseSeen,
-        )
+        showStoredParentState()
+    }
+
+    /**
+     * The pause and the soft window of an earlier run, shown again after a start or role change.
+     */
+    private fun showStoredParentState() {
+        val s = settingsRepo.current
+        parentModel.showStoredPause(s.snoozeUntilWallMs, s.snoozeNoiseSeen)
+        parentModel.showStoredSoftWindow(s.softWindowUntilWallMs)
     }
 
     // ---- app ---------------------------------------------------------------------------------
@@ -170,10 +176,7 @@ class LinkController(
             parentModel.clearPause()
             settingsRepo.update { it.copy(role = role) }
         }
-        parentModel.showStoredPause(
-            settingsRepo.current.snoozeUntilWallMs,
-            settingsRepo.current.snoozeNoiseSeen,
-        )
+        showStoredParentState()
         deviceCheck.invalidate()
         refreshApp()
     }

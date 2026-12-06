@@ -23,6 +23,7 @@ enum class BannerKind {
     UNIT_WARNING,
     WEAK_CONNECTION,
     PAUSED,
+    GENTLE_ALERTS,
 }
 
 /** How loud a banner is; each new banner of [WARN] or higher is announced once. */
@@ -48,7 +49,8 @@ fun bannerLevel(kind: BannerKind): BannerLevel =
         BannerKind.SILENCE,
         BannerKind.UNIT_WARNING,
         BannerKind.WEAK_CONNECTION -> BannerLevel.WARN
-        BannerKind.PAUSED -> BannerLevel.INFO
+        BannerKind.PAUSED,
+        BannerKind.GENTLE_ALERTS -> BannerLevel.INFO
     }
 
 /** Stable by rank: banners of one kind keep the order they were given in. */
@@ -85,7 +87,12 @@ fun parentBanners(p: ParentMonitorState, wallNowMs: Long): List<Banner> {
                 connected && p.link.quality == LinkQuality.POOR
             }
         ) +
-        listOfNotNull(Banner(BannerKind.PAUSED).takeIf { p.pausedAt(wallNowMs) })
+        listOfNotNull(Banner(BannerKind.PAUSED).takeIf { p.pausedAt(wallNowMs) }) +
+        listOfNotNull(
+            Banner(BannerKind.GENTLE_ALERTS).takeIf {
+                (p.softWindowUntilWallMs ?: Long.MIN_VALUE) > wallNowMs
+            }
+        )
 }
 
 private fun micBanners(peer: PeerStatusUi, connected: Boolean): List<Banner> {

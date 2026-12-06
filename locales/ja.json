@@ -355,6 +355,7 @@
         "snackbar": "音のアラートを{minutes}分一時停止しました",
         "undo": "元に戻す",
         "bannerUntil": "{time} まで、または {minutes} 分静かな状態が続くまで一時停止中",
+        "bannerGentle": "{time} までやさしい通知",
         "noiseIndicatorQuiet": "ここまで静かです",
         "noiseIndicatorNoise": "一時停止中に物音がしました"
       },

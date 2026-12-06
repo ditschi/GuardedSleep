@@ -355,6 +355,7 @@
         "snackbar": "Alerty o hałasie wstrzymane na {minutes} min",
         "undo": "Cofnij",
         "bannerUntil": "Wstrzymano do {time} lub po {minutes} min ciszy",
+        "bannerGentle": "Łagodne alerty do {time}",
         "noiseIndicatorQuiet": "Dotąd cicho",
         "noiseIndicatorNoise": "W czasie pauzy słychać było hałas"
       },

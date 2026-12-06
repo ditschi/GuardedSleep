@@ -355,6 +355,7 @@
         "snackbar": "Сповіщення про шум призупинено на {minutes} хв",
         "undo": "Скасувати",
         "bannerUntil": "Призупинено до {time} або після {minutes} хв тиші",
+        "bannerGentle": "М'які сповіщення до {time}",
         "noiseIndicatorQuiet": "Поки тихо",
         "noiseIndicatorNoise": "Під час паузи чути було шум"
       },

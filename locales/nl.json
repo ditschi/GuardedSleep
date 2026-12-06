@@ -355,6 +355,7 @@
         "snackbar": "Geluidsmeldingen {minutes} min gepauzeerd",
         "undo": "Ongedaan maken",
         "bannerUntil": "Gepauzeerd tot {time}, of na {minutes} min stilte",
+        "bannerGentle": "Zachte meldingen tot {time}",
         "noiseIndicatorQuiet": "Tot nu toe stil",
         "noiseIndicatorNoise": "Geluid gehoord tijdens de pauze"
       },

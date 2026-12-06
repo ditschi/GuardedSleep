@@ -87,7 +87,8 @@ private fun bannerColors(kind: BannerKind): BannerColors {
         BannerKind.SILENCE,
         BannerKind.UNIT_WARNING,
         BannerKind.WEAK_CONNECTION -> BannerColors(safety.warnContainer, safety.warn)
-        BannerKind.PAUSED -> BannerColors(scheme.surfaceContainerHighest, scheme.onSurface)
+        BannerKind.PAUSED,
+        BannerKind.GENTLE_ALERTS -> BannerColors(scheme.surfaceContainerHighest, scheme.onSurface)
     }
 }
 
@@ -96,8 +97,11 @@ fun BannerCard(spec: BannerSpec, modifier: Modifier = Modifier) {
     val colors = bannerColors(spec.banner.kind)
     val level = bannerLevel(spec.banner.kind)
     val tag =
-        if (spec.banner.kind == BannerKind.PAUSED) "pause_banner"
-        else "parent_banner_" + spec.banner.id
+        when (spec.banner.kind) {
+            BannerKind.PAUSED -> "pause_banner"
+            BannerKind.GENTLE_ALERTS -> "gentle_alerts_banner"
+            else -> "parent_banner_" + spec.banner.id
+        }
     Row(
         modifier
             .fillMaxWidth()

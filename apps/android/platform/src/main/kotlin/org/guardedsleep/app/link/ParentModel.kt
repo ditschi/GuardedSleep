@@ -92,6 +92,9 @@ class ParentModel(
     /** Start of the baby room's current activity, from the heartbeat flag; null when not active. */
     private var roomActiveSinceWall: Long? = null
     private var pause: PauseUi? = null
+
+    /** The wall-clock end of the open gentle-alert window; the core decides when one opens. */
+    private var softUntilWall: Long? = null
     private val talk = TalkTracker()
     private val silenceRequest = SilenceRequestState()
 
@@ -197,7 +200,9 @@ class ParentModel(
             on<LinkEvent.PauseEnded> { _, _ -> onPauseEnded() }
             on<LinkEvent.NoiseAlertStarted> { e, _ -> onEventStarted(e) }
             on<LinkEvent.SoftWindowOpened> { e, now ->
-                effects.softWindowOpened(wallOf(e.untilMs.toLong(), now))
+                val until = wallOf(e.untilMs.toLong(), now)
+                softUntilWall = until
+                effects.softWindowOpened(until)
             }
         }
 
@@ -279,10 +284,21 @@ class ParentModel(
         publish(ElapsedMs(clock.elapsedMs()))
     }
 
-    /** The pairing or the role is gone: no pause to show. */
+    /**
+     * Shows the gentle-alert window that survived a restart (the core got it as
+     * `RestoreSoftWindow`); null, an expired end or a window switched off clears it.
+     */
+    @Synchronized
+    fun showStoredSoftWindow(untilWallMs: Long?) {
+        softUntilWall = untilWallMs?.takeIf { it > clock.wallMs() }
+        publish(ElapsedMs(clock.elapsedMs()))
+    }
+
+    /** The pairing or the role is gone: no pause and no gentle-alert window to show. */
     @Synchronized
     fun clearPause() {
         pause = null
+        softUntilWall = null
         publish(ElapsedMs(clock.elapsedMs()))
     }
 
@@ -708,6 +724,7 @@ class ParentModel(
                 listen = listen,
                 monitoringSinceElapsedMs = monitoringSince?.value,
                 pause = pause,
+                softWindowUntilWallMs = softUntilWall?.takeIf { it > clock.wallMs() },
                 readiness = readiness,
                 output = output,
                 silenceRequest = silenceRequest.request,

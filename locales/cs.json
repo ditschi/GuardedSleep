@@ -355,6 +355,7 @@
         "snackbar": "Zvukové výstrahy pozastaveny na {minutes} min",
         "undo": "Zpět",
         "bannerUntil": "Pozastaveno do {time} nebo po {minutes} min ticha",
+        "bannerGentle": "Jemná upozornění do {time}",
         "noiseIndicatorQuiet": "Zatím ticho",
         "noiseIndicatorNoise": "Během pauzy byl slyšet hluk"
       },

@@ -355,6 +355,7 @@
         "snackbar": "Alertas de ruído em pausa por {minutes} min",
         "undo": "Desfazer",
         "bannerUntil": "Em pausa até {time}, ou após {minutes} min de silêncio",
+        "bannerGentle": "Alertas suaves até às {time}",
         "noiseIndicatorQuiet": "Silencioso até agora",
         "noiseIndicatorNoise": "Ruído ouvido durante a pausa"
       },

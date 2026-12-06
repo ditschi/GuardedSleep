@@ -355,6 +355,7 @@
         "snackbar": "أُوقفت تنبيهات الضجيج مؤقتًا لمدة {minutes} د",
         "undo": "تراجع",
         "bannerUntil": "متوقف مؤقتًا حتى {time}، أو بعد {minutes} دقيقة من الهدوء",
+        "bannerGentle": "تنبيهات لطيفة حتى {time}",
         "noiseIndicatorQuiet": "هادئ حتى الآن",
         "noiseIndicatorNoise": "سُمع ضجيج أثناء الإيقاف المؤقت"
       },

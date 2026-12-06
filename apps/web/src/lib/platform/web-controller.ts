@@ -411,6 +411,7 @@ export class WebController implements AppController {
       settingChanged(before, after, "softAlertEnabled", "softAlertWindowMin")
     ) {
       this.sendSoftAlert(driver);
+      if (!after.softAlertEnabled) this.parentModel.closeSoftWindow();
     }
     if (settingChanged(before, after, "talkBackEnabled", "talkVolumePct", "talkChime")) {
       this.sendTalkSettings();

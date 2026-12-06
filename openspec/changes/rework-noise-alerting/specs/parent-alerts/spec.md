@@ -153,7 +153,7 @@ A pause SHALL be stored as an end time that survives reconnects and app restarts
 
 ### Requirement: Banner priority on the monitor
 
-The parent monitor SHALL order its banners as: security warning, microphone silent, readiness, baby battery low, baby device may ring (silence status), weak connection, noise alerts paused. It SHALL show at most two banners and fold the rest into one "+N more" row that lists them. Each new banner of warning level or higher SHALL be announced once. The risky alert chip is not a banner.
+The parent monitor SHALL order its banners as: security warning, microphone silent, readiness, baby battery low, baby device may ring (silence status), weak connection, noise alerts paused, gentle alerts. It SHALL show at most two banners and fold the rest into one "+N more" row that lists them. Each new banner of warning level or higher SHALL be announced once. The risky alert chip is not a banner.
 
 #### Scenario: Four notices at once
 

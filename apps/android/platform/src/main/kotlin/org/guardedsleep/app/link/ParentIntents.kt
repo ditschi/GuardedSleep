@@ -84,6 +84,7 @@ internal class ParentIntents(
     fun startSoftAlert(runner: LinkRunner, s: SettingsState) {
         sendSoftAlert(runner, s)
         restoreSoftWindow(runner)
+        parentModel.showStoredSoftWindow(settingsRepo.current.softWindowUntilWallMs)
     }
 
     /** The core is told again as soon as the setting changes (parent runs only). */
@@ -98,6 +99,7 @@ internal class ParentIntents(
         runner.input(LinkInput.SetSoftAlert(s.softAlertEnabled, minutesMs(s.softAlertWindowMin)))
         // Switching off closes the core's window; the stored end goes with it.
         if (!s.softAlertEnabled) settingsRepo.update { it.copy(softWindowUntilWallMs = null) }
+        parentModel.showStoredSoftWindow(settingsRepo.current.softWindowUntilWallMs)
     }
 
     /**

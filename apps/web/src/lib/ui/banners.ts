@@ -21,7 +21,8 @@ export type BannerKind =
   | "silence"
   | "unit_warning"
   | "weak_connection"
-  | "paused";
+  | "paused"
+  | "gentle_alerts";
 
 export const BANNER_ORDER: readonly BannerKind[] = [
   "security",
@@ -35,6 +36,7 @@ export const BANNER_ORDER: readonly BannerKind[] = [
   "unit_warning",
   "weak_connection",
   "paused",
+  "gentle_alerts",
 ];
 
 /** The most banners shown at once. */
@@ -84,6 +86,7 @@ const LEVELS: Readonly<Record<BannerKind, BannerLevel>> = {
   weak_connection: "warn",
   browser_sound_gate: "warn",
   paused: "info",
+  gentle_alerts: "info",
   browser_away: "info",
   browser_keep_open: "note",
 };
@@ -163,6 +166,7 @@ export function parentBanners(p: ParentMonitorState, wallNowMs: number): Banner[
     ...(p.link.phase === "connected" ? connectedBanners(p) : []),
     ...readinessBanners(p),
     ...(isPaused(p, wallNowMs) ? [banner("paused")] : []),
+    ...((p.softWindowUntilWallMs ?? 0) > wallNowMs ? [banner("gentle_alerts")] : []),
   ];
 }
 

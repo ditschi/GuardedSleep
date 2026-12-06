@@ -153,9 +153,9 @@ That change keeps the uncontested scenario completion and moved the following "L
 New keys in `locales/en.json` under `native.ui` and `native.notif` (and the web mirror), 47 in all, 21 tagged `critical` (marked with an asterisk):
 
 - Alert setting: `alertSetting.title`, `.presetSoundVibration`, `.presetVibrateFirst`, `.presetScreenSound`, `.presetVibrateOnly`, `.presetScreenOnly`, `.presetCustom`, `.customVibration`, `.customSound`, `.delayOff`, `.delayNow`, `.delayAfter30`, `.delayAfter60`, `.customNeedsNow*`, `.defaultLabel`, `.defaultConfirm*`, `.riskyTitle*`, `.riskyBody*`, `.stateLine*`, `.stateLineDelayed*`, `.chipSwitch*`, `.chipTitle` (22).
-- Pause: `pause.button*`, `.bannerUntil*`, `.bannerGentle*`, `.duration`, `.end`, `.undo`, `.announce*`, `.noiseIndicator`, `native.notif.actionPause*` (9).
+- Pause: `pause.button*`, `.minutes`, `.end`, `.tile`, `.tilePaused`, `.snackbar`, `.undo`, `.bannerUntil*`, `.bannerGentle*` ("Gentle alerts until {time}"), `.noiseIndicatorQuiet*`, `.noiseIndicatorNoise*`, `native.notif.actionPause*`. No `.announce` key: the spec names no announcement.
 - Soft alert: `softAlert.title`, `.description`, `.switch`, `.window` (4).
-- Output and readiness: `output.lineWired`, `.lineUsb`, `.lineBluetooth` (with the device name placeholder), `.fallbackWired*`, `.fallbackBluetooth*` (the two fallback hints are `critical`), `readiness.silentMode*`, `.dnd*`, `.alarmLow*`, `.bluetooth*` (9).
+- Output and readiness: `output.lineWired`, `.lineUsb`, `.lineBluetooth` (with the device name placeholder), `.fallbackWired*`, `.fallbackBluetooth*` (the two fallback hints are `critical`), `readiness.alarmVolumeZero`, `readiness.dnd` and the other `readiness.*` hints (as built).
 - Missed alert and flash: `native.notif.missed*`, `flash.title`, `flash.description` (3).
 
 Removed: `native.ui.parent.discreet.*`, `native.ui.settings.alertStyle.*`, `native.ui.settings.discreetEscalation.*`, `native.ui.probe.styleDiscreet`, `native.ui.probe.bodyDiscreet`, `native.ui.alert.discreetHint`, `native.ui.home.vibrateOnly`, `native.ui.parent.soundSnoozed`, `native.notif.actionStopSound`, and `native.ui.snooze.*` (renamed to `pause.*`). No copy names a cause of the noise; German keeps the formal address and "Pausieren" with a full accessibility label. The state line is a sentence, not a name: "Alerts: screen, vibration, sound".

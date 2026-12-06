@@ -355,6 +355,7 @@
         "snackbar": "Geräusch-Alarme für {minutes} Min. pausiert",
         "undo": "Rückgängig",
         "bannerUntil": "Pausiert bis {time} oder nach {minutes} Min. Ruhe",
+        "bannerGentle": "Sanfte Hinweise bis {time}",
         "noiseIndicatorQuiet": "Bisher ruhig",
         "noiseIndicatorNoise": "Während der Pause wurde Lärm gehört"
       },

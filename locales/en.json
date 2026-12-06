@@ -366,6 +366,7 @@
         "snackbar": "Noise alerts paused for {minutes} min",
         "undo": "Undo",
         "bannerUntil": "Paused until {time}, or after {minutes} min of quiet",
+        "bannerGentle": "Gentle alerts until {time}",
         "noiseIndicatorQuiet": "Quiet so far",
         "noiseIndicatorNoise": "Noise heard during the pause"
       },

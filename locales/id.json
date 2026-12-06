@@ -355,6 +355,7 @@
         "snackbar": "Peringatan kebisingan dijeda {minutes} mnt",
         "undo": "Urungkan",
         "bannerUntil": "Dijeda hingga {time}, atau setelah {minutes} mnt tenang",
+        "bannerGentle": "Peringatan lembut hingga {time}",
         "noiseIndicatorQuiet": "Tenang sejauh ini",
         "noiseIndicatorNoise": "Ada suara selama jeda"
       },

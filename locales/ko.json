@@ -355,6 +355,7 @@
         "snackbar": "소리 알림을 {minutes}분 동안 일시 중지했어요",
         "undo": "실행 취소",
         "bannerUntil": "{time}까지 또는 {minutes}분간 조용하면 끝나는 일시정지 중",
+        "bannerGentle": "{time}까지 부드러운 알림",
         "noiseIndicatorQuiet": "지금까지 조용함",
         "noiseIndicatorNoise": "일시정지 중에 소리가 들렸습니다"
       },

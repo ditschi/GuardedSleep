@@ -355,6 +355,7 @@
         "snackbar": "噪声提醒已暂停 {minutes} 分钟",
         "undo": "撤销",
         "bannerUntil": "已暂停至 {time}，或安静 {minutes} 分钟后结束",
+        "bannerGentle": "柔和提醒持续到 {time}",
         "noiseIndicatorQuiet": "目前安静",
         "noiseIndicatorNoise": "暂停期间听到了声音"
       },

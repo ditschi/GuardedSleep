@@ -355,6 +355,7 @@
         "snackbar": "Ses uyarıları {minutes} dk duraklatıldı",
         "undo": "Geri al",
         "bannerUntil": "{time} saatine kadar veya {minutes} dk sessizlikten sonra duraklatıldı",
+        "bannerGentle": "{time} saatine kadar yumuşak uyarılar",
         "noiseIndicatorQuiet": "Şimdiye kadar sessiz",
         "noiseIndicatorNoise": "Duraklatma sırasında ses duyuldu"
       },

@@ -355,6 +355,7 @@
         "snackbar": "Avvisi sonori in pausa per {minutes} min",
         "undo": "Annulla",
         "bannerUntil": "In pausa fino alle {time}, o dopo {minutes} min di silenzio",
+        "bannerGentle": "Avvisi discreti fino alle {time}",
         "noiseIndicatorQuiet": "Finora tranquillo",
         "noiseIndicatorNoise": "Rumore sentito durante la pausa"
       },

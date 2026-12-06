@@ -355,6 +355,7 @@
         "snackbar": "आवाज़ की सूचनाएँ {minutes} मिनट के लिए रोकी गईं",
         "undo": "वापस करें",
         "bannerUntil": "{time} तक, या {minutes} मिनट शांति के बाद तक रुका हुआ",
+        "bannerGentle": "{time} तक हल्की सूचनाएँ",
         "noiseIndicatorQuiet": "अब तक शांत",
         "noiseIndicatorNoise": "रोक के दौरान आवाज़ सुनी गई"
       },

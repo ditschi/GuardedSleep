@@ -111,6 +111,8 @@ export class ParentModel {
   private alertSetting: AlertSettingUi | null = null;
   /** The pause the core runs, rendered from its events; null when none. */
   private pause: PauseUi | null = null;
+  /** The wall-clock end of the open gentle-alert window; the core decides when one opens. */
+  private softUntilWall: number | null = null;
   /** Wall time the running real alert began; becomes the missed-alert notice when unreacted. */
   private missedStartWall: number | null = null;
   /** The core's compressed test event; a test is not a noise event. */
@@ -184,7 +186,9 @@ export class ParentModel {
     pause_changed: (e, now) => this.onPauseChanged(e.until_ms, now),
     pause_ended: () => this.onPauseEnded(),
     noise_alert_started: (e) => this.onEventStarted(e),
-    soft_window_opened: () => {},
+    soft_window_opened: (e, now) => {
+      this.softUntilWall = this.wallOf(e.until_ms, now);
+    },
     noise_gate_changed: () => {},
     // Baby-side notice that the core sent a noise event; the parent has its own noise_alert.
     noise_alert_sent: () => {},
@@ -204,6 +208,12 @@ export class ParentModel {
     this.effects = deps.effects;
     this.threshold = deps.threshold;
     this.onChange = deps.onChange;
+  }
+
+  /** The parent switched the gentle alerts off: the core closes its window, so does the banner. */
+  closeSoftWindow(): void {
+    this.softUntilWall = null;
+    this.publish(this.clock.elapsedMs());
   }
 
   /** Forget the run (keeps readiness, which belongs to the device). */
@@ -227,6 +237,7 @@ export class ParentModel {
     this.soundStep = null;
     this.appliedMuted = null;
     this.pause = null;
+    this.softUntilWall = null;
     this.alertSetting = null;
     this.remoteLevel = 0;
     this.heartbeatRms = 0;
@@ -620,7 +631,10 @@ export class ParentModel {
       alertSetting: this.alertSetting,
       audioMuted: !this.audible(),
       pause: this.pause,
-      softWindowUntilWallMs: null,
+      softWindowUntilWallMs:
+        this.softUntilWall !== null && this.softUntilWall > this.clock.wallMs()
+          ? this.softUntilWall
+          : null,
       readiness: this.readiness,
       silenceRequest: this.silence.state,
       missed: this.missed,
