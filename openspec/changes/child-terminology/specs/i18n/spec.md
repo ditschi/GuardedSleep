@@ -7,7 +7,7 @@ The English catalogue SHALL call the person "the child" and use a neutral person
 #### Scenario: German connection name
 
 - **WHEN** the connection "Kinderzimmer" is reconnecting and the locale is German
-- **THEN** the bar reads "Wird neu verbunden · Kinderzimmer", not a sentence with the name inflected
+- **THEN** the bar reads "Verbindung wird wiederhergestellt · Kinderzimmer", not a sentence with the name inflected
 
 #### Scenario: Duration in a restored notice
 
