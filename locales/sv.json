@@ -846,6 +846,12 @@
         "lineBluetoothUnnamed": "Larm via en Bluetooth-enhet",
         "fallbackHeadphones": "Hörlurarna är frånkopplade, larm nu i telefonens högtalare",
         "fallbackBluetooth": "Bluetooth är frånkopplat, larm nu i telefonens högtalare"
+      },
+      "softAlert": {
+        "title": "Mjukt larm efter en paus",
+        "description": "När en paus slutar för att det var tyst i rummet startar nästa ljudlarm mjukt under en stund: först skärm och vibration, ton och ljud bara om ljudet fortsätter. Stäng av det för att larmas fullt ut direkt.",
+        "switch": "Mjukt larm efter en paus",
+        "window": "Mjukt larm varar"
       }
     }
   },

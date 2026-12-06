@@ -32,7 +32,6 @@ class SoftAlertSettingTest : LinkHarness() {
 
     private fun restores() = sent.filterIsInstance<LinkInput.RestoreSoftWindow>()
 
-    // spec: parent-alerts/soft-alert-setting-default
     @Test
     fun theDefaultIsOnWithTenMinutesAtEveryLinkStart() {
         pair(parentTap = { sent += it })
@@ -42,7 +41,6 @@ class SoftAlertSettingTest : LinkHarness() {
         assertEquals(600_000UL, first.windowMs)
     }
 
-    // spec: parent-alerts/soft-alert-setting-change
     @Test
     fun aChangeReachesTheRunningCoreAtOnce() {
         val (_, parent) = pair(parentTap = { sent += it })
@@ -84,7 +82,7 @@ class SoftAlertSettingTest : LinkHarness() {
         )
     }
 
-    // spec: parent-alerts/soft-window-survives-a-restart
+    // spec: parent-alerts/window-survives-a-restart
     @Test
     fun aStoredOpenWindowIsRestoredOnTheCoresClock() {
         val remaining = 600_000L
@@ -98,7 +96,6 @@ class SoftAlertSettingTest : LinkHarness() {
         )
     }
 
-    // spec: parent-alerts/expired-soft-window-after-a-restart
     @Test
     fun anExpiredStoredWindowIsNotRestored() {
         val restarted = restartedParent(scheduler.wallMs() - 1_000)

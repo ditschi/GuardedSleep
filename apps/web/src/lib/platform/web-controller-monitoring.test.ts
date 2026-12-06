@@ -261,6 +261,7 @@ describe("WebController: contract state from the core", () => {
     };
     expect(inputs).toEqual([
       setting,
+      { type: "set_soft_alert", enabled: true, window_ms: 600_000 },
       { type: "set_listen", enabled: true },
       { type: "start_pause", duration_ms: 600_000, undo_extended: false },
       { type: "end_pause" },

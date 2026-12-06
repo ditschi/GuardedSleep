@@ -846,6 +846,12 @@
         "lineBluetoothUnnamed": "Peringatan lewat perangkat Bluetooth",
         "fallbackHeadphones": "Headphone terputus, peringatan kini lewat speaker ponsel",
         "fallbackBluetooth": "Bluetooth terputus, peringatan kini lewat speaker ponsel"
+      },
+      "softAlert": {
+        "title": "Peringatan lembut setelah jeda",
+        "description": "Saat jeda berakhir karena ruangan tenang, peringatan suara berikutnya dimulai dengan lembut selama beberapa waktu: layar dan getar dulu, nada dan audio hanya jika suara berlanjut. Matikan agar langsung diperingatkan penuh.",
+        "switch": "Peringatan lembut setelah jeda",
+        "window": "Lama peringatan lembut"
       }
     }
   },

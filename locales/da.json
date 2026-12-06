@@ -846,6 +846,12 @@
         "lineBluetoothUnnamed": "Alarmer via en Bluetooth-enhed",
         "fallbackHeadphones": "Hovedtelefoner afbrudt, alarmer nu i telefonens højttaler",
         "fallbackBluetooth": "Bluetooth afbrudt, alarmer nu i telefonens højttaler"
+      },
+      "softAlert": {
+        "title": "Blød alarm efter en pause",
+        "description": "Når en pause slutter, fordi der var stille i rummet, starter den næste støjalarm blødt i et stykke tid: først skærm og vibration, lyd og audio kun hvis støjen fortsætter. Slå den fra for at blive alarmeret fuldt ud med det samme.",
+        "switch": "Blød alarm efter en pause",
+        "window": "Blød alarm varer"
       }
     }
   },

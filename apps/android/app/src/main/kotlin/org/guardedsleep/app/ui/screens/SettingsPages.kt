@@ -183,6 +183,7 @@ internal fun AlertsPage(controller: AppController, s: SettingsState, actions: Al
             controller.updateSettings { st -> st.copy(flashEnabled = on) }
         }
         Body(stringResource(R.string.native_ui_flash_description))
+        SoftAlertSetting(controller, s)
         SecondaryButton(
             ControlLabel(stringResource(R.string.native_ui_probe_button), "settings_test_alert"),
             actions.onTestAlert,

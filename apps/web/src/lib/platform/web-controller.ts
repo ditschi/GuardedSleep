@@ -406,6 +406,12 @@ export class WebController implements AppController {
     if (settingChanged(before, after, "alertGainPct")) {
       driver.media((m) => m.setPlaybackGainPct(after.alertGainPct));
     }
+    if (
+      r.role === "parent" &&
+      settingChanged(before, after, "softAlertEnabled", "softAlertWindowMin")
+    ) {
+      this.sendSoftAlert(driver);
+    }
     if (settingChanged(before, after, "talkBackEnabled", "talkVolumePct", "talkChime")) {
       this.sendTalkSettings();
     }
@@ -891,6 +897,17 @@ export class WebController implements AppController {
     // Every run starts with the default; a switch of an earlier session does not carry over.
     this.sessionSetting = null;
     this.sendAlertSetting(driver);
+    this.sendSoftAlert(driver);
+  }
+
+  /** The soft alert setting of this device; the core decides what the window does. */
+  private sendSoftAlert(driver: LinkDriver): void {
+    const { softAlertEnabled, softAlertWindowMin } = this.settingsState;
+    driver.input({
+      type: "set_soft_alert",
+      enabled: softAlertEnabled,
+      window_ms: softAlertWindowMin * 60_000,
+    });
   }
 
   private onMediaFailed(run: Run, error: DOMException | null): void {

@@ -225,7 +225,11 @@ abstract class LinkHarness {
     ): Pair<Unit2, Unit2> {
         val baby = unit("baby", Role.BABY)
         val parent =
-            unit("parent", Role.PARENT, UnitOptions(deviceName = parentName, talkGate = parentGate, inputTap = parentTap))
+            unit(
+                "parent",
+                Role.PARENT,
+                UnitOptions(deviceName = parentName, talkGate = parentGate, inputTap = parentTap),
+            )
         baby.controller.startPairing()
         val payload = baby.controller.pairing.value!!.codePayload!!
         parent.controller.submitPairingCode(payload)

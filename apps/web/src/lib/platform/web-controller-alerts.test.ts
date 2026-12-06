@@ -204,7 +204,6 @@ describe("the soft alert setting", () => {
   const softInputs = (inputs: LinkInput[]): SoftInput[] =>
     inputs.filter((i): i is SoftInput => i.type === "set_soft_alert");
 
-  // spec: parent-alerts/soft-alert-setting-default
   it("is on with ten minutes and reaches the core at the link start", async () => {
     const t = setup();
     await pairedParent(t);
@@ -215,7 +214,6 @@ describe("the soft alert setting", () => {
     });
   });
 
-  // spec: parent-alerts/soft-alert-setting-change
   it("reaches the running core at once when it changes", async () => {
     const t = setup();
     await pairedParent(t);

@@ -7,6 +7,7 @@ import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TalkPermission
 import uniffi.guardedsleep_core.LinkInput
 
@@ -76,6 +77,42 @@ internal class ParentIntents(
                 clock.elapsedMs().toULong() + remainingMs.toULong(),
                 settingsRepo.current.snoozeNoiseSeen,
             )
+        )
+    }
+
+    /** A new parent run: the setting first, then a stored open window, if any. */
+    fun startSoftAlert(runner: LinkRunner, s: SettingsState) {
+        sendSoftAlert(runner, s)
+        restoreSoftWindow(runner)
+    }
+
+    /** The core is told again as soon as the setting changes (parent runs only). */
+    fun softAlertChanged(r: Run, before: SettingsState, after: SettingsState) {
+        if (r.role == Role.PARENT && after.softAlertChangedFrom(before)) {
+            sendSoftAlert(r.runner, after)
+        }
+    }
+
+    /** The soft alert setting goes to the core at every parent link start and on every change. */
+    private fun sendSoftAlert(runner: LinkRunner, s: SettingsState) {
+        runner.input(LinkInput.SetSoftAlert(s.softAlertEnabled, minutesMs(s.softAlertWindowMin)))
+        // Switching off closes the core's window; the stored end goes with it.
+        if (!s.softAlertEnabled) settingsRepo.update { it.copy(softWindowUntilWallMs = null) }
+    }
+
+    /**
+     * A stored open soft window continues in a new link run: the wall-clock end is converted to the
+     * core's clock; an expired one is dropped, not restored.
+     */
+    private fun restoreSoftWindow(runner: LinkRunner) {
+        val untilWall = settingsRepo.current.softWindowUntilWallMs ?: return
+        val remainingMs = untilWall - clock.wallMs()
+        if (remainingMs <= 0) {
+            settingsRepo.update { it.copy(softWindowUntilWallMs = null) }
+            return
+        }
+        runner.input(
+            LinkInput.RestoreSoftWindow(clock.elapsedMs().toULong() + remainingMs.toULong())
         )
     }
 

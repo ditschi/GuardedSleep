@@ -846,6 +846,12 @@
         "lineBluetoothUnnamed": "Alerty przez urządzenie Bluetooth",
         "fallbackHeadphones": "Słuchawki odłączone, alerty teraz w głośniku telefonu",
         "fallbackBluetooth": "Bluetooth odłączony, alerty teraz w głośniku telefonu"
+      },
+      "softAlert": {
+        "title": "Łagodny alert po przerwie",
+        "description": "Gdy przerwa kończy się, ponieważ w pokoju było cicho, kolejny alert o hałasie przez jakiś czas zaczyna się łagodnie: najpierw ekran i wibracja, a dźwięk i audio tylko wtedy, gdy hałas trwa. Wyłącz, aby od razu dostać pełny alert.",
+        "switch": "Łagodny alert po przerwie",
+        "window": "Łagodny alert trwa"
       }
     }
   },

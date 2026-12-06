@@ -50,6 +50,7 @@ data class RoleLocal(
     val lastTestWallMs: Long? = null,
     val pairingId: String? = null,
     val snoozeNoiseSeen: Boolean = false,
+    val softWindowUntilWallMs: Long? = null,
 )
 
 data class PersistedState(
@@ -78,6 +79,8 @@ data class PersistedState(
      */
     val snoozeNoiseSeen: Boolean = false,
     val lastTestWallMs: Long? = null,
+    /** End of the open soft alert window as wall clock; restored into a new run (parent only). */
+    val softWindowUntilWallMs: Long? = null,
     /**
      * The saved pairing this session uses (a local id, not secret): chosen by the user, kept while
      * monitoring so a restart resumes the same one, cleared when monitoring stops. Null means the
@@ -89,7 +92,14 @@ data class PersistedState(
     val silence: SilenceMarker = SilenceMarker(),
 ) {
     internal fun local() =
-        RoleLocal(peerName, snoozeUntilWallMs, lastTestWallMs, pairingId, snoozeNoiseSeen)
+        RoleLocal(
+            peerName,
+            snoozeUntilWallMs,
+            lastTestWallMs,
+            pairingId,
+            snoozeNoiseSeen,
+            softWindowUntilWallMs,
+        )
 }
 
 /**
@@ -136,6 +146,7 @@ class SettingsRepository(
             peerName = incoming.peerName,
             snoozeUntilWallMs = incoming.snoozeUntilWallMs,
             snoozeNoiseSeen = incoming.snoozeNoiseSeen,
+            softWindowUntilWallMs = incoming.softWindowUntilWallMs,
             lastTestWallMs = incoming.lastTestWallMs,
             pairingId = incoming.pairingId,
             parked = parked,
@@ -208,6 +219,8 @@ class SettingsRepository(
                     AlertSettingCodec.decode(p[ALERT_SETTING]) ?: defaults.defaultAlertSetting,
                 acknowledgedRiskyWarnings = AlertSettingCodec.decodeAll(p[ACKNOWLEDGED_WARNINGS]),
                 alertGainPct = p[GAIN] ?: defaults.alertGainPct,
+                softAlertEnabled = p[SOFT_ENABLED] ?: defaults.softAlertEnabled,
+                softAlertWindowMin = p[SOFT_WINDOW_MIN] ?: defaults.softAlertWindowMin,
                 silenceWhileMonitoring = p[SILENCE] ?: defaults.silenceWhileMonitoring,
                 advancedEnabled = p[ADVANCED] ?: defaults.advancedEnabled,
                 signalingUrls =
@@ -256,6 +269,7 @@ class SettingsRepository(
                 lastTestWallMs = p[lastTestKey(r)] ?: LAST_TEST.takeIf { r == role }?.let { p[it] },
                 pairingId = p[pairingKey(r)],
                 snoozeNoiseSeen = p[snoozeNoiseSeenKey(r)] ?: false,
+                softWindowUntilWallMs = p[softWindowKey(r)],
             )
         val active = role?.let(::local) ?: RoleLocal()
         return PersistedState(
@@ -270,6 +284,7 @@ class SettingsRepository(
             peerName = active.peerName,
             snoozeUntilWallMs = active.snoozeUntilWallMs,
             snoozeNoiseSeen = active.snoozeNoiseSeen,
+            softWindowUntilWallMs = active.softWindowUntilWallMs,
             lastTestWallMs = active.lastTestWallMs,
             pairingId = active.pairingId,
             parked = Role.entries.filter { it != role }.associateWith(::local),
@@ -293,6 +308,8 @@ class SettingsRepository(
         set(ALERT_SETTING, AlertSettingCodec.encode(c.defaultAlertSetting))
         set(ACKNOWLEDGED_WARNINGS, AlertSettingCodec.encodeAll(c.acknowledgedRiskyWarnings))
         set(GAIN, c.alertGainPct)
+        set(SOFT_ENABLED, c.softAlertEnabled)
+        set(SOFT_WINDOW_MIN, c.softAlertWindowMin)
         set(SILENCE, c.silenceWhileMonitoring)
         set(ADVANCED, c.advancedEnabled)
         set(URLS, c.signalingUrls.joinToString("\n"))
@@ -326,6 +343,7 @@ class SettingsRepository(
             set(peerKey(r), l.peerName)
             set(snoozeKey(r), l.snoozeUntilWallMs)
             set(snoozeNoiseSeenKey(r), l.snoozeNoiseSeen)
+            set(softWindowKey(r), l.softWindowUntilWallMs)
             set(lastTestKey(r), l.lastTestWallMs)
             set(pairingKey(r), l.pairingId)
         }
@@ -343,6 +361,8 @@ class SettingsRepository(
         val ALERT_SETTING = stringPreferencesKey("default_alert_setting")
         val ACKNOWLEDGED_WARNINGS = stringSetPreferencesKey("acknowledged_risky_warnings")
         val GAIN = intPreferencesKey("alert_gain_pct")
+        val SOFT_ENABLED = booleanPreferencesKey("soft_alert_enabled")
+        val SOFT_WINDOW_MIN = intPreferencesKey("soft_alert_window_min")
         val SILENCE = booleanPreferencesKey("silence_while_monitoring")
         val ADVANCED = booleanPreferencesKey("advanced")
         val URLS = stringPreferencesKey("signaling_urls")
@@ -385,6 +405,9 @@ class SettingsRepository(
 
         fun snoozeNoiseSeenKey(r: Role) =
             booleanPreferencesKey("snooze_noise_seen_${r.name.lowercase()}")
+
+        fun softWindowKey(r: Role) =
+            longPreferencesKey("soft_window_until_wall_${r.name.lowercase()}")
 
         fun lastTestKey(r: Role) = longPreferencesKey("last_test_wall_${r.name.lowercase()}")
 

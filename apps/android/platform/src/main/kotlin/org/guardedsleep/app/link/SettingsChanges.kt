@@ -23,3 +23,6 @@ internal fun SettingsState.keepingTurnOf(before: SettingsState): SettingsState =
 
 internal fun SettingsState.noiseGateChangedFrom(before: SettingsState): Boolean =
     threshold != before.threshold || holdSeconds != before.holdSeconds
+
+internal fun SettingsState.softAlertChangedFrom(before: SettingsState): Boolean =
+    softAlertEnabled != before.softAlertEnabled || softAlertWindowMin != before.softAlertWindowMin

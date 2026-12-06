@@ -846,6 +846,12 @@
         "lineBluetoothUnnamed": "Meldingen via een Bluetooth-apparaat",
         "fallbackHeadphones": "Koptelefoon losgekoppeld, meldingen nu via de telefoonluidspreker",
         "fallbackBluetooth": "Bluetooth losgekoppeld, meldingen nu via de telefoonluidspreker"
+      },
+      "softAlert": {
+        "title": "Zachte melding na een pauze",
+        "description": "Als een pauze eindigt doordat het stil was in de kamer, begint de volgende geluidsmelding een tijdje zacht: eerst scherm en trillen, toon en audio alleen als het geluid doorgaat. Zet het uit om meteen volledig gewaarschuwd te worden.",
+        "switch": "Zachte melding na een pauze",
+        "window": "Zachte melding duurt"
       }
     }
   },

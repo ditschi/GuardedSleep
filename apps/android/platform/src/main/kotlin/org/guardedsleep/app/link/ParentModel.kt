@@ -53,6 +53,9 @@ interface ParentEffects {
      */
     fun pauseChanged(untilWallMs: Long?, noiseSeen: Boolean = false)
 
+    /** The core opened a soft alert window: its wall-clock end, for the restart restore. */
+    fun softWindowOpened(untilWallMs: Long) = Unit
+
     /** The warning tone of the alert sequence is due (index 0 at the start, then every step). */
     fun alertTone(index: Int) = Unit
 
@@ -193,7 +196,9 @@ class ParentModel(
             on<LinkEvent.PauseChanged> { e, now -> onPauseChanged(e, now) }
             on<LinkEvent.PauseEnded> { _, _ -> onPauseEnded() }
             on<LinkEvent.NoiseAlertStarted> { e, _ -> onEventStarted(e) }
-            onIgnored<LinkEvent.SoftWindowOpened>()
+            on<LinkEvent.SoftWindowOpened> { e, now ->
+                effects.softWindowOpened(wallOf(e.untilMs.toLong(), now))
+            }
         }
 
     @Synchronized

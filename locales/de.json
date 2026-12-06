@@ -850,6 +850,12 @@
         "lineBluetoothUnnamed": "Alarme über ein Bluetooth-Gerät",
         "fallbackHeadphones": "Kopfhörer getrennt, Alarme jetzt über den Handylautsprecher",
         "fallbackBluetooth": "Bluetooth getrennt, Alarme jetzt über den Handylautsprecher"
+      },
+      "softAlert": {
+        "title": "Sanfter Alarm nach einer Pause",
+        "description": "Endet eine Pause, weil es im Raum ruhig war, beginnt der nächste Geräuschalarm eine Zeit lang sanft: zuerst Bildschirm und Vibration, Signalton und Audio erst, wenn die Geräusche anhalten. Schalten Sie die Funktion aus, um sofort mit allem alarmiert zu werden.",
+        "switch": "Sanfter Alarm nach einer Pause",
+        "window": "Sanfter Alarm dauert"
       }
     }
   },

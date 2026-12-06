@@ -221,6 +221,7 @@ class LinkController(
         val r = run ?: return
         if (after.onlyLocal != before.onlyLocal) restartForOnlyLocal(r)
         settingsSync.apply(r, before, after)
+        parentIntents.softAlertChanged(r, before, after)
     }
 
     /**
@@ -663,6 +664,7 @@ class LinkController(
             }
             parentIntents.restorePause(runner)
             parentIntents.sendAlertSetting(s.defaultAlertSetting, runner)
+            parentIntents.startSoftAlert(runner, s)
             refreshReadiness()
         } else {
             settingsSync.sendTalkBack(runner, s)
