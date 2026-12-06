@@ -6,9 +6,9 @@
 
 ## 1. Slice: Tile while connected, Tile during an outage, Tile during a pause, Tile without a parent session
 
-- [ ] 1.1 Red (implementer brief): JVM test in `apps/android/platform/src/test` for a pure mapping from `ParentMonitorState` and `AppState` to the tile model (state active or unavailable, subtitle key and pause end). Markers `spec: parent-alerts/tile-while-connected`, `tile-during-an-outage`, `tile-during-a-pause`, `tile-without-a-parent-session`. Layer: `platform`, no core change. Stop after red and report the failure output.
-- [ ] 1.2 Green: the mapping, catalogue keys in `locales/en.json` (and all locales via the usual translation step, none `critical`), `just gen`. Verify: the test passes.
-- [ ] 1.3 Commit with the test green.
+- [x] 1.1 Red (implementer brief): JVM test in `apps/android/platform/src/test` for a pure mapping from `ParentMonitorState` and `AppState` to the tile model (state active or unavailable, subtitle key and pause end). Markers `spec: parent-alerts/tile-while-connected`, `tile-during-an-outage`, `tile-during-a-pause`, `tile-without-a-parent-session`. Layer: `platform`, no core change. Stop after red and report the failure output.
+- [x] 1.2 Green: the mapping, catalogue keys in `locales/en.json` (and all locales via the usual translation step, none `critical`), `just gen`. Verify: the test passes.
+- [x] 1.3 Commit with the test green.
 
 ## 2. Slice: Tap pauses for 10 minutes, Tap during a pause, Tap on the lock screen, Tap without a parent session
 
