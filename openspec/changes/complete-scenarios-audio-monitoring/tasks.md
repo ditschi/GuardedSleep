@@ -42,9 +42,9 @@ Scenarios: Requests exactly 10 s apart, Request that is not accepted still gets 
 
 Scenarios: Baby still crying when the link comes up, Noise stopped before the link comes up, Hold time not over when the link comes up, Noise through an outage, Snoozed parent, Loud room on a trusted link. Blocked by: nothing open (0.2 closed).
 
-- [ ] 4.1 Red or guard (`crates/guardedsleep-core/tests/link_pair/noise_gate.rs`; the loud state is the gate's `is_loud()`, driven with the `noise.rs` helpers; the scenarios speak of gate states, so no test asserts a duration): extend `noise_that_started_before_trust_is_announced_when_the_link_comes_up` with exactly one alert, `rms` 0.5, `probe` false, `snoozed` false; extend `noise_during_an_outage_is_announced_when_the_link_recovers` with `MissedEvents` before `NoiseAlert` in the same tick and `rms` 0.5; new tests for the other four. Most will be guards (no red stop); report which. Markers: `spec: audio-monitoring/baby-still-crying-when-the-link-comes-up`, `noise-stopped-before-the-link-comes-up`, `hold-time-not-over-when-the-link-comes-up`, `noise-through-an-outage`, `snoozed-parent`, `loud-room-on-a-trusted-link`.
-- [ ] 4.2 Green where red (values confirmed by the owner, 0.2). Verify: `scripts/cargo.sh test -p guardedsleep-core noise_gate`.
-- [ ] 4.3 Commit.
+- [x] 4.1 Red or guard (`crates/guardedsleep-core/tests/link_pair/noise_gate.rs`; the loud state is the gate's `is_loud()`, driven with the `noise.rs` helpers; the scenarios speak of gate states, so no test asserts a duration): extend `noise_that_started_before_trust_is_announced_when_the_link_comes_up` with exactly one alert, `rms` 0.5, `probe` false, `snoozed` false; extend `noise_during_an_outage_is_announced_when_the_link_recovers` with `MissedEvents` before `NoiseAlert` in the same tick and `rms` 0.5; new tests for the other four. Most will be guards (no red stop); report which. Markers: `spec: audio-monitoring/baby-still-crying-when-the-link-comes-up`, `noise-stopped-before-the-link-comes-up`, `hold-time-not-over-when-the-link-comes-up`, `noise-through-an-outage`, `snoozed-parent`, `loud-room-on-a-trusted-link`.
+- [x] 4.2 Green where red (values confirmed by the owner, 0.2). Verify: `scripts/cargo.sh test -p guardedsleep-core noise_gate`.
+- [x] 4.3 Commit.
 
 ## 5. Slice: the parent alerts for noise from before the link (DSL)
 

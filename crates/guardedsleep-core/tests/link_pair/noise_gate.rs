@@ -10,37 +10,128 @@ fn peer_threshold(w: &World) -> Option<f64> {
     })
 }
 
+/// The noise alerts (no probes) the parent saw since `m`, as `(rms, snoozed)`.
+fn alerts_since(w: &World, m: usize) -> Vec<(f64, bool)> {
+    w.events_since(PARENT, m)
+        .iter()
+        .filter_map(|e| match e {
+            LinkEvent::NoiseAlert {
+                rms,
+                probe: false,
+                snoozed,
+                ..
+            } => Some((*rms, *snoozed)),
+            _ => None,
+        })
+        .collect()
+}
+
 #[test]
 fn noise_that_started_before_trust_is_announced_when_the_link_comes_up() {
+    // spec: audio-monitoring/baby-still-crying-when-the-link-comes-up
     let mut w = World::pair(&PSK_A, &PSK_A);
     w.start(BABY, 1);
     // The gate turns loud while no parent is connected: the transition alert has nowhere to go.
     loud(&mut w, 3_000);
     assert_eq!(noise_alerts(&w), 0);
     w.start(PARENT, 2);
+    let m = w.mark(PARENT);
     w.advance(5_000);
     assert_eq!(w.state(PARENT), LinkState::Connected);
     assert_eq!(
-        noise_alerts(&w),
-        1,
-        "the parent must hear about noise that is still going on"
+        alerts_since(&w, m),
+        vec![(0.5, false)],
+        "exactly one event, level 0.5, not a probe, not snoozed"
     );
 }
 
 #[test]
-fn noise_during_an_outage_is_announced_when_the_link_recovers() {
+fn noise_that_stopped_before_the_link_comes_up_is_not_announced() {
+    // spec: audio-monitoring/noise-stopped-before-the-link-comes-up
+    let mut w = World::pair(&PSK_A, &PSK_A);
+    w.start(BABY, 1);
+    loud(&mut w, 3_000);
+    quiet(&mut w, 5_000);
+    w.start(PARENT, 2);
+    w.advance(5_000);
+    assert_eq!(w.state(PARENT), LinkState::Connected);
+    assert_eq!(noise_alerts(&w), 0);
+}
+
+#[test]
+fn a_loud_level_still_inside_the_hold_time_is_announced_once_when_the_gate_turns_loud() {
+    // spec: audio-monitoring/hold-time-not-over-when-the-link-comes-up
+    let mut w = World::pair(&PSK_A, &PSK_A);
+    w.start(BABY, 1);
+    w.input(
+        BABY,
+        LinkInput::SetNoiseGate {
+            threshold: 0.2,
+            hold_ms: 15_000,
+        },
+    );
+    w.start(PARENT, 2);
+    // Loud from the start; the 15 s hold keeps the gate quiet while the link comes up.
+    loud(&mut w, 5_000);
+    assert_eq!(w.state(PARENT), LinkState::Connected);
+    assert_eq!(
+        noise_alerts(&w),
+        0,
+        "no event at trust while the gate is quiet"
+    );
+    loud(&mut w, 20_000);
+    assert_eq!(
+        noise_alerts(&w),
+        1,
+        "exactly one event when the gate turns loud"
+    );
+}
+
+#[test]
+fn noise_through_an_outage_follows_the_missed_events_report() {
+    // spec: audio-monitoring/noise-through-an-outage
     let mut w = World::connected();
     w.set_net(BABY, false);
     w.advance(45_000);
     loud(&mut w, 3_000);
-    let before = noise_alerts(&w);
+    let m = w.mark(PARENT);
     w.set_net(BABY, true);
     w.advance(60_000);
     assert_eq!(w.state(PARENT), LinkState::Connected);
-    assert!(
-        noise_alerts(&w) > before,
-        "noise that went on through the outage must be announced on recovery"
-    );
+    assert_eq!(alerts_since(&w, m), vec![(0.5, false)]);
+    let order: Vec<&str> = w
+        .events_since(PARENT, m)
+        .iter()
+        .filter_map(|e| match e {
+            LinkEvent::MissedEvents { .. } => Some("missed"),
+            LinkEvent::NoiseAlert { .. } => Some("alert"),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(order, vec!["missed", "alert"], "the report comes first");
+}
+
+#[test]
+fn a_snoozed_parent_gets_the_outage_noise_marked_snoozed() {
+    // spec: audio-monitoring/snoozed-parent
+    let mut w = World::connected();
+    snooze_for(&mut w, 600_000);
+    w.set_net(BABY, false);
+    w.advance(45_000);
+    loud(&mut w, 3_000);
+    let m = w.mark(PARENT);
+    w.set_net(BABY, true);
+    w.advance(60_000);
+    assert_eq!(alerts_since(&w, m), vec![(0.5, true)]);
+}
+
+#[test]
+fn a_loud_room_on_a_trusted_link_gives_one_event() {
+    // spec: audio-monitoring/loud-room-on-a-trusted-link
+    let mut w = World::connected();
+    let m = w.mark(PARENT);
+    loud(&mut w, 60_000);
+    assert_eq!(alerts_since(&w, m), vec![(0.5, false)]);
 }
 
 #[test]
