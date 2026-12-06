@@ -347,7 +347,7 @@ class ParentMonitorShots : ShotBase() {
     }
 
     @Test
-    fun snoozeAndOthers() {
+    fun pauseAndOthers() {
         shoot("paused", base.copy(pause = PauseUi(untilWallMs = WALL + 8 * 60_000L)))
         shoot(
             "paused_undo",

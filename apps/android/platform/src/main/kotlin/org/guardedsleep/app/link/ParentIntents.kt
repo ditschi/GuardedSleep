@@ -69,13 +69,13 @@ internal class ParentIntents(
      * clock (an expired one is not restored).
      */
     fun restorePause(runner: LinkRunner) {
-        val untilWall = settingsRepo.current.snoozeUntilWallMs ?: return
+        val untilWall = settingsRepo.current.pauseUntilWallMs ?: return
         val remainingMs = untilWall - clock.wallMs()
         if (remainingMs <= 0) return
         runner.input(
             LinkInput.RestorePause(
                 clock.elapsedMs().toULong() + remainingMs.toULong(),
-                settingsRepo.current.snoozeNoiseSeen,
+                settingsRepo.current.pauseNoiseSeen,
             )
         )
     }

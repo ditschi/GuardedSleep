@@ -28,8 +28,8 @@ internal class ParentRunEffects(
     override fun pauseChanged(untilWallMs: Long?, noiseSeen: Boolean) {
         settingsRepo.update {
             it.copy(
-                snoozeUntilWallMs = untilWallMs,
-                snoozeNoiseSeen = untilWallMs != null && noiseSeen,
+                pauseUntilWallMs = untilWallMs,
+                pauseNoiseSeen = untilWallMs != null && noiseSeen,
             )
         }
     }

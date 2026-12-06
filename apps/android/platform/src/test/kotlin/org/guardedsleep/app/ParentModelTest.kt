@@ -265,7 +265,7 @@ class ParentModelTest {
     }
 
     @Test
-    fun noiseEventsAndSnooze() {
+    fun noiseEventsAndPause() {
         // spec: parent-alerts/baby-fusses-again-after-a-minute
         connected()
         alert()

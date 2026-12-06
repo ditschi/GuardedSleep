@@ -46,10 +46,10 @@ data class SilenceMarker(
 /** The per-role values of a role that is not the session role (see [PersistedState.parked]). */
 data class RoleLocal(
     val peerName: String? = null,
-    val snoozeUntilWallMs: Long? = null,
+    val pauseUntilWallMs: Long? = null,
     val lastTestWallMs: Long? = null,
     val pairingId: String? = null,
-    val snoozeNoiseSeen: Boolean = false,
+    val pauseNoiseSeen: Boolean = false,
     val softWindowUntilWallMs: Long? = null,
 )
 
@@ -69,15 +69,15 @@ data class PersistedState(
     val permissionsIntroDone: Boolean = false,
     /** "Monitoring is on": the parent service resumes it, the baby offers "Tap to resume". */
     val monitoringActive: Boolean = false,
-    // peerName, snoozeUntilWallMs and lastTestWallMs belong to the session role. The repository
+    // peerName, pauseUntilWallMs and lastTestWallMs belong to the session role. The repository
     // moves them to [parked] and back when `role` changes, and persists each under its role.
     val peerName: String? = null,
-    /** Snooze end as wall clock; converted to the monotonic clock when a run starts. */
-    val snoozeUntilWallMs: Long? = null,
+    /** Pause end as wall clock; converted to the monotonic clock when a run starts. */
+    val pauseUntilWallMs: Long? = null,
     /**
      * Loud noise was reported during the stored pause: the pause shows it again after a restart.
      */
-    val snoozeNoiseSeen: Boolean = false,
+    val pauseNoiseSeen: Boolean = false,
     val lastTestWallMs: Long? = null,
     /** End of the open soft alert window as wall clock; restored into a new run (parent only). */
     val softWindowUntilWallMs: Long? = null,
@@ -94,10 +94,10 @@ data class PersistedState(
     internal fun local() =
         RoleLocal(
             peerName,
-            snoozeUntilWallMs,
+            pauseUntilWallMs,
             lastTestWallMs,
             pairingId,
-            snoozeNoiseSeen,
+            pauseNoiseSeen,
             softWindowUntilWallMs,
         )
 }
@@ -144,8 +144,8 @@ class SettingsRepository(
         val incoming = next.role?.let { parked.remove(it) } ?: RoleLocal()
         return next.copy(
             peerName = incoming.peerName,
-            snoozeUntilWallMs = incoming.snoozeUntilWallMs,
-            snoozeNoiseSeen = incoming.snoozeNoiseSeen,
+            pauseUntilWallMs = incoming.pauseUntilWallMs,
+            pauseNoiseSeen = incoming.pauseNoiseSeen,
             softWindowUntilWallMs = incoming.softWindowUntilWallMs,
             lastTestWallMs = incoming.lastTestWallMs,
             pairingId = incoming.pairingId,
@@ -265,10 +265,11 @@ class SettingsRepository(
         fun local(r: Role) =
             RoleLocal(
                 peerName = p[peerKey(r)] ?: PEER_NAME.takeIf { r == role }?.let { p[it] },
-                snoozeUntilWallMs = p[snoozeKey(r)] ?: SNOOZE.takeIf { r == role }?.let { p[it] },
+                pauseUntilWallMs =
+                    p[pauseKey(r)] ?: LEGACY_PAUSE.takeIf { r == role }?.let { p[it] },
                 lastTestWallMs = p[lastTestKey(r)] ?: LAST_TEST.takeIf { r == role }?.let { p[it] },
                 pairingId = p[pairingKey(r)],
-                snoozeNoiseSeen = p[snoozeNoiseSeenKey(r)] ?: false,
+                pauseNoiseSeen = p[pauseNoiseSeenKey(r)] ?: false,
                 softWindowUntilWallMs = p[softWindowKey(r)],
             )
         val active = role?.let(::local) ?: RoleLocal()
@@ -282,8 +283,8 @@ class SettingsRepository(
             permissionsIntroDone = p[PERMISSIONS_INTRO] ?: false,
             monitoringActive = p[MONITORING] ?: false,
             peerName = active.peerName,
-            snoozeUntilWallMs = active.snoozeUntilWallMs,
-            snoozeNoiseSeen = active.snoozeNoiseSeen,
+            pauseUntilWallMs = active.pauseUntilWallMs,
+            pauseNoiseSeen = active.pauseNoiseSeen,
             softWindowUntilWallMs = active.softWindowUntilWallMs,
             lastTestWallMs = active.lastTestWallMs,
             pairingId = active.pairingId,
@@ -335,14 +336,14 @@ class SettingsRepository(
         // The unsuffixed keys are the pre-roles layout; they are dropped once the new one is
         // stored.
         p.remove(PEER_NAME)
-        p.remove(SNOOZE)
+        p.remove(LEGACY_PAUSE)
         p.remove(LAST_TEST)
         val locals = s.parked + (s.role?.let { mapOf(it to s.local()) } ?: emptyMap())
         for (r in Role.entries) {
             val l = locals[r] ?: RoleLocal()
             set(peerKey(r), l.peerName)
-            set(snoozeKey(r), l.snoozeUntilWallMs)
-            set(snoozeNoiseSeenKey(r), l.snoozeNoiseSeen)
+            set(pauseKey(r), l.pauseUntilWallMs)
+            set(pauseNoiseSeenKey(r), l.pauseNoiseSeen)
             set(softWindowKey(r), l.softWindowUntilWallMs)
             set(lastTestKey(r), l.lastTestWallMs)
             set(pairingKey(r), l.pairingId)
@@ -392,7 +393,8 @@ class SettingsRepository(
         val PERMISSIONS_INTRO = booleanPreferencesKey("permissions_intro_done")
         val MONITORING = booleanPreferencesKey("monitoring_active")
         val PEER_NAME = stringPreferencesKey("peer_name")
-        val SNOOZE = longPreferencesKey("snooze_until_wall")
+        // Stored key strings keep the old "snooze" names so an upgrade finds a saved pause.
+        val LEGACY_PAUSE = longPreferencesKey("snooze_until_wall")
         val LAST_TEST = longPreferencesKey("last_test_wall")
         // The alert style and its escalation delay of the model before `rework-noise-alerting`:
         // read once by the migration, then removed.
@@ -401,9 +403,9 @@ class SettingsRepository(
 
         fun peerKey(r: Role) = stringPreferencesKey("peer_name_${r.name.lowercase()}")
 
-        fun snoozeKey(r: Role) = longPreferencesKey("snooze_until_wall_${r.name.lowercase()}")
+        fun pauseKey(r: Role) = longPreferencesKey("snooze_until_wall_${r.name.lowercase()}")
 
-        fun snoozeNoiseSeenKey(r: Role) =
+        fun pauseNoiseSeenKey(r: Role) =
             booleanPreferencesKey("snooze_noise_seen_${r.name.lowercase()}")
 
         fun softWindowKey(r: Role) =

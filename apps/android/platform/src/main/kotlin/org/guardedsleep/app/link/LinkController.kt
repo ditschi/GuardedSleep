@@ -157,7 +157,7 @@ class LinkController(
      */
     private fun showStoredParentState() {
         val s = settingsRepo.current
-        parentModel.showStoredPause(s.snoozeUntilWallMs, s.snoozeNoiseSeen)
+        parentModel.showStoredPause(s.pauseUntilWallMs, s.pauseNoiseSeen)
         parentModel.showStoredSoftWindow(s.softWindowUntilWallMs)
     }
 
@@ -167,7 +167,7 @@ class LinkController(
 
     /**
      * Makes [role] the session role. Both pairings are kept: a role change never forgets one, and
-     * the start mode stays as it is. The parent's in-memory snooze is dropped on a change; the
+     * the start mode stays as it is. The parent's in-memory pause is dropped on a change; the
      * persisted one belongs to its role and comes back with it.
      */
     private fun enterRole(role: Role) {
@@ -269,8 +269,8 @@ class LinkController(
         settingsRepo.update {
             it.copy(
                 peerName = null,
-                snoozeUntilWallMs = null,
-                snoozeNoiseSeen = false,
+                pauseUntilWallMs = null,
+                pauseNoiseSeen = false,
                 pairingId = null,
             )
         }
