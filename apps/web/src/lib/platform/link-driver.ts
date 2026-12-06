@@ -241,6 +241,8 @@ export class LinkDriver {
       this.o.media.playTalkChime(a.level, () =>
         this.dispatch({ type: "talk_chime_done", attempt: a.attempt }),
       ),
+    // The web keeps no connected flag (memory only, a reload starts quietly); nothing to store.
+    persist_connected: () => {},
     set_talk_playback: (a, now) =>
       this.o.media.setTalkPlayback(
         a.enabled,

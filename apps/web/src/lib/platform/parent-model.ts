@@ -130,6 +130,11 @@ export class ParentModel {
       this.sink.notice({ type: "security_warning" });
     },
     peer_stopped: () => this.sink.notice({ type: "peer_stopped" }),
+    // The web renders the not-connected chain and the chime in its own slice of
+    // `quiet-until-first-connection`; until then the core's events are accepted and ignored.
+    chain_tone: () => {},
+    chain_prompt: () => {},
+    connected_chime: () => {},
     alarm_acknowledged: (_e, now) => this.publishLink(now),
     noise_alert: (e, now) => this.onNoise(e.probe, e.snoozed, e.continued, now),
     peer_heartbeat: (e, now) => {
