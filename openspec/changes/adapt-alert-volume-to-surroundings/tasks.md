@@ -17,9 +17,9 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 
 ## 2. Slice: Fixed start level without a usable measurement, silence detection (core)
 
-- [ ] 2.1 Red: tests with the timer: permission denied input gives an immediate start at the fixed level; ten frames of 0.0, of 1e-7 and of one constant value (silent: all below 1e-6 or variance 0), nine frames at 1e-6 plus one at 2e-6 (valid); frames with NaN, a negative, above 1.0, and 4 frames; an answer at 1 499 ms counts, an alert with no answer at 1 500 ms starts at the fixed level and an answer at 1 501 ms changes nothing; fixed level step 2. Markers `microphone-permission-denied-failure`, `capture-silenced-by-the-system-failure`, `constant-frames-failure`, `quiet-room-is-not-silence`, `measurement-too-late-failure`, `invalid-frames-failure`, `manual-start-level`.
-- [ ] 2.2 Green: `ambient_unavailable`, the 1 500 ms timer, `fixed_start_level` setting (clamped to at least the minimum step), mutation-ready boundaries (1 499 / 1 500 / 1 501, 9 / 10 frames, 0.0 and 1.0, 1e-6 and a variance of 0).
-- [ ] 2.3 Commit with the test green
+- [x] 2.1 Red: tests with the timer: permission denied input gives an immediate start at the fixed level; ten frames of 0.0, of 1e-7 and of one constant value (silent: all below 1e-6 or variance 0), nine frames at 1e-6 plus one at 2e-6 (valid); frames with NaN, a negative, above 1.0, and 4 frames; an answer at 1 499 ms counts, an alert with no answer at 1 500 ms starts at the fixed level and an answer at 1 501 ms changes nothing; fixed level step 2. Markers `microphone-permission-denied-failure`, `capture-silenced-by-the-system-failure`, `constant-frames-failure`, `quiet-room-is-not-silence`, `measurement-too-late-failure`, `invalid-frames-failure`, `manual-start-level`.
+- [x] 2.2 Green: `ambient_unavailable`, the 1 500 ms timer, `fixed_start_level` setting (clamped to at least the minimum step), mutation-ready boundaries (1 499 / 1 500 / 1 501, 9 / 10 frames, 0.0 and 1.0, 1e-6 and a variance of 0).
+- [x] 2.3 Commit with the test green
 
 ## 3. Slice: Measure before the tone, Sound after a delay, Sound is off, Already listening, Headphones connected, Event continues (core, simulation)
 
