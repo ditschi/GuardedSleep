@@ -23,28 +23,41 @@ An action the driver does not support fails as "unsupported action: <name>" and 
 | restart            | `restarts`          | The app starts again over its saved files.                                               |
 | sealed write fails | `sealedWriteFails`  | The device's sealed pairing record cannot be written from now on.                        |
 | time passes        | `passes`            | Time moves on for both devices.                                                          |
+| keep trying        | `keepsTrying`       | The parent taps Keep trying on the prompt; the tone chain counts from now on.            |
 | end of test        | `close`             | The devices stop monitoring and the harness is released.                                 |
 
 ## Observations
 
-| Term               | DSL                           | Meaning                                                                            |
-| ------------------ | ----------------------------- | ---------------------------------------------------------------------------------- |
-| link phase         | `sees`                        | The device shows the given link phase (connecting, reconnecting, connected, ...).  |
-| link phase, later  | `eventuallySees`              | The device shows the given phase within a time limit.                              |
-| link level         | `seesLevel`                   | The device shows the given escalation level (0 to 3).                              |
-| link-lost alarm    | `hasLinkLostAlarm`            | The parent raised the link-lost alarm.                                             |
-| no alarm           | `hasNoAlarm`                  | The parent raised no link-lost alarm.                                              |
-| link restored      | `seesLinkRestored`            | The parent shows that the link is back and how long it was down.                   |
-| network signals    | `seesNetworkAvailableSignals` | The device's platform reported a restored network this many times.                 |
-| new attempt        | `startsNewAttemptWithin`      | A new attempt starts within a duration of the network coming back.                 |
-| one connection     | `hasOneConnectionPerAttempt`  | No attempt of the device is left open next to the live one.                        |
-| noise alert        | `seesNoiseAlert`              | The parent shows a noise alert.                                                    |
-| no noise alert     | `hasNoNoiseAlert`             | The parent raised no noise alert: no notification, sound or vibration.             |
-| full noise alerts  | `hasRaisedFullNoiseAlerts`    | The parent raised this many full alerts (full-screen, audio, repeating vibration). |
-| room activity      | `seesRoomActivity`            | The parent shows that the baby room is active ("Activity in the room since ...").  |
-| no room activity   | `seesNoRoomActivity`          | The device shows no room activity (the baby never does).                           |
-| pairing verified   | `seesPairingVerified`         | The device has a verified link to its paired peer.                                 |
-| failure or warning | `seesWarning`                 | The device shows a terminal failure or a security warning.                         |
-| talk state         | `seesTalk`                    | The parent's talk button is in the given state.                                    |
-| sealed write tries | `hasTriedTheSealedWrite`      | The device tried the failing sealed write this often, all within a time span.      |
-| peer stopped       | `seesPeerStopped`             | The device shows that the peer stopped on purpose, not that the link was lost.     |
+| Term                          | DSL                              | Meaning                                                                                 |
+| ----------------------------- | -------------------------------- | --------------------------------------------------------------------------------------- |
+| link phase                    | `sees`                           | The device shows the given link phase (connecting, reconnecting, connected, ...).       |
+| link phase, later             | `eventuallySees`                 | The device shows the given phase within a time limit.                                   |
+| link level                    | `seesLevel`                      | The device shows the given escalation level (0 to 3).                                   |
+| link-lost alarm               | `hasLinkLostAlarm`               | The parent raised the link-lost alarm.                                                  |
+| no alarm                      | `hasNoAlarm`                     | The parent raised no link-lost alarm.                                                   |
+| link restored                 | `seesLinkRestored`               | The parent shows that the link is back and how long it was down.                        |
+| network signals               | `seesNetworkAvailableSignals`    | The device's platform reported a restored network this many times.                      |
+| new attempt                   | `startsNewAttemptWithin`         | A new attempt starts within a duration of the network coming back.                      |
+| one connection                | `hasOneConnectionPerAttempt`     | No attempt of the device is left open next to the live one.                             |
+| noise alert                   | `seesNoiseAlert`                 | The parent shows a noise alert.                                                         |
+| no noise alert                | `hasNoNoiseAlert`                | The parent raised no noise alert: no notification, sound or vibration.                  |
+| full noise alerts             | `hasRaisedFullNoiseAlerts`       | The parent raised this many full alerts (full-screen, audio, repeating vibration).      |
+| room activity                 | `seesRoomActivity`               | The parent shows that the baby room is active ("Activity in the room since ...").       |
+| no room activity              | `seesNoRoomActivity`             | The device shows no room activity (the baby never does).                                |
+| pairing verified              | `seesPairingVerified`            | The device has a verified link to its paired peer.                                      |
+| failure or warning            | `seesWarning`                    | The device shows a terminal failure or a security warning.                              |
+| talk state                    | `seesTalk`                       | The parent's talk button is in the given state.                                         |
+| sealed write tries            | `hasTriedTheSealedWrite`         | The device tried the failing sealed write this often, all within a time span.           |
+| peer stopped                  | `seesPeerStopped`                | The device shows that the peer stopped on purpose, not that the link was lost.          |
+| soft chain tones              | `hasHeardSoftTonesAt`            | The soft tones since the last start or Keep trying came at exactly the given offsets.   |
+| urgent chain tones            | `hasHeardUrgentTonesAt`          | The urgent tones since the last start or Keep trying came at exactly the given offsets. |
+| urgent vibration only         | `hasVibratedWithUrgentTonesOnly` | Urgent tones came with a short vibration, soft tones with none.                         |
+| heard nothing                 | `hasHeardNothing`                | The device sounded no chain tone and no connection tone (the baby device never does).   |
+| connected chime               | `hasHeardTheConnectedChime`      | The positive connection tone played this often since the last start.                    |
+| prompt raised                 | `hasRaisedThePrompt`             | The 5-minute prompt was raised as a heads-up this often since the last start.           |
+| prompt card                   | `seesPrompt`                     | The monitor screen shows the prompt card with Keep trying and Stop monitoring.          |
+| no prompt card                | `seesNoPrompt`                   | The monitor screen shows no prompt card.                                                |
+| not-connected notification    | `seesNotConnectedNotification`   | The persistent not-monitoring notification is up.                                       |
+| no not-connected notification | `seesNoNotConnectedNotification` | The persistent not-monitoring notification is not up.                                   |
+| cause hint                    | `seesCause`                      | The troubleshooter opens with the given cause.                                          |
+| outage since start            | `seesOutageSinceStart`           | The outage clock still counts from the last start; Keep trying does not reset it.       |

@@ -81,10 +81,19 @@ sealed interface SinkEvent {
     data class BackgroundProtection(val lost: Boolean) : SinkEvent
 
     data object Cleared : SinkEvent
+
+    /** A chain tone at [atMs] (elapsed clock); [vibrate] is the vibration the platform asked for. */
+    data class ChainTone(val atMs: Long, val urgent: Boolean, val vibrate: Boolean) : SinkEvent
+
+    data class ChainPrompt(val atMs: Long) : SinkEvent
+
+    data class ConnectedChime(val atMs: Long) : SinkEvent
+
+    data class NotConnectedNotification(val shown: Boolean) : SinkEvent
 }
 
 /** Records every sink call into one event log; the per-kind views below are read from it. */
-class RecordingSink : AlertSink {
+class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
     private val log = CopyOnWriteArrayList<SinkEvent>()
 
     val events: List<SinkEvent>
@@ -109,6 +118,28 @@ class RecordingSink : AlertSink {
 
     val fgsLost: List<Boolean>
         get() = of<SinkEvent.BackgroundProtection>().map { it.lost }
+
+    val chainTones: List<SinkEvent.ChainTone>
+        get() = of<SinkEvent.ChainTone>()
+
+    val prompts: List<SinkEvent.ChainPrompt>
+        get() = of<SinkEvent.ChainPrompt>()
+
+    val chimes: List<SinkEvent.ConnectedChime>
+        get() = of<SinkEvent.ConnectedChime>()
+
+    /** The persistent notification is up: shown last, not hidden or cleared since. */
+    val notConnectedNotificationShown: Boolean
+        get() =
+            when (
+                val last =
+                    log.lastOrNull {
+                        it is SinkEvent.NotConnectedNotification || it == SinkEvent.Cleared
+                    }
+            ) {
+                is SinkEvent.NotConnectedNotification -> last.shown
+                else -> false
+            }
 
     val ended: Int
         get() = count(SinkEvent.NoiseEnded)
@@ -153,6 +184,22 @@ class RecordingSink : AlertSink {
 
     override fun clear() {
         log += SinkEvent.Cleared
+    }
+
+    override fun chainTone(urgent: Boolean, vibrate: Boolean) {
+        log += SinkEvent.ChainTone(nowMs(), urgent, vibrate)
+    }
+
+    override fun chainPrompt() {
+        log += SinkEvent.ChainPrompt(nowMs())
+    }
+
+    override fun connectedChime() {
+        log += SinkEvent.ConnectedChime(nowMs())
+    }
+
+    override fun notConnectedNotification(shown: Boolean) {
+        log += SinkEvent.NotConnectedNotification(shown)
     }
 }
 

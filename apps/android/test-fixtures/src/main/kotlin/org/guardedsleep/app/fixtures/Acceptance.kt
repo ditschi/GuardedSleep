@@ -5,6 +5,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.CauseHint
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.Role
@@ -29,7 +30,11 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
         fun pairedAndConnected(dir: File, babyDevSound: DevSoundHook? = null): Acceptance {
             val driver = TestPhonesDriver(TestPhones.create(dir, babyDevSound))
             driver.pairAndConnect()
-            return Acceptance(driver)
+            return Acceptance(driver).also {
+                // What happened while pairing is not part of the test's story.
+                it.baby.beginsHere()
+                it.parent.beginsHere()
+            }
         }
 
         /** The DSL over any driver (a driver test double, or a future runner). */
@@ -45,7 +50,10 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
 
     // Actions
 
-    fun starts() = me.startMonitoring()
+    fun starts() {
+        me.startMonitoring()
+        beginsHere()
+    }
 
     fun stops() = me.stopMonitoring()
 
@@ -94,7 +102,16 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
     /** From now on the device's sealed pairing record cannot be written. */
     fun sealedWriteFails() = driver.failSealedWrites(role, fail = true)
 
-    fun restarts() = driver.restart(role)
+    fun restarts() {
+        driver.restart(role)
+        beginsHere()
+    }
+
+    /** Parent: taps "Keep trying" on the prompt; the tone chain counts from now on. */
+    fun keepsTrying() {
+        me.keepTrying()
+        chainSinceMs = driver.elapsedMs()
+    }
 
     // Observations
 
@@ -191,10 +208,95 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
         }
     }
 
+    // The feedback verbs count from the device's last start (or restart), and the chain tones from
+    // the last "Keep trying", so a test reads like the owner's examples (20:00:15, 20:05:35, ...).
+    private var runStartMs = 0L
+    private var chainSinceMs = 0L
+
+    internal fun beginsHere() {
+        runStartMs = driver.elapsedMs()
+        chainSinceMs = runStartMs
+    }
+
+    private val feedback
+        get() = driver.feedback(role)
+
+    /** The soft chain tones since the last start or "Keep trying" came at exactly [offsets]. */
+    fun hasHeardSoftTonesAt(offsets: List<Duration>) = checkTones(urgent = false, offsets)
+
+    /** The urgent tones since the last start or "Keep trying" came at exactly [offsets]. */
+    fun hasHeardUrgentTonesAt(offsets: List<Duration>) = checkTones(urgent = true, offsets)
+
+    private fun checkTones(urgent: Boolean, offsets: List<Duration>) {
+        val heard =
+            feedback.chainTones
+                .filter { it.urgent == urgent && it.atMs >= chainSinceMs }
+                .map { it.atMs - chainSinceMs }
+        val wanted = offsets.map { it.inWholeMilliseconds }
+        val kind = if (urgent) "urgent" else "soft"
+        check(
+            heard.size == wanted.size &&
+                heard.zip(wanted).all { (h, w) -> kotlin.math.abs(h - w) <= TONE_TOLERANCE_MS }
+        ) {
+            "$role heard $kind tones at ${heard}ms after the last start or Keep trying, " +
+                "expected ${wanted}ms"
+        }
+    }
+
+    /** Every chain tone came with a short vibration if it was urgent and with none if soft. */
+    fun hasVibratedWithUrgentTonesOnly() {
+        val tones = feedback.chainTones
+        check(tones.isNotEmpty()) { "$role heard no chain tones" }
+        check(tones.all { it.vibrate == it.urgent }) {
+            "$role vibrated with soft tones or not with urgent ones: $tones"
+        }
+    }
+
+    /** The device sounded no chain tone and no connection tone (the baby device never does). */
+    fun hasHeardNothing() =
+        check(feedback.chainTones.isEmpty() && feedback.chimes.isEmpty()) {
+            "$role played ${feedback.chainTones.size} chain tones, ${feedback.chimes.size} chimes"
+        }
+
+    /** The positive connection tone played this often since the last start. */
+    fun hasHeardTheConnectedChime(times: Int) {
+        val n = feedback.chimes.count { it.atMs >= runStartMs }
+        check(n == times) { "$role heard the connected chime $n times, not $times" }
+    }
+
+    /** The 5-minute prompt was raised as a heads-up this often since the last start. */
+    fun hasRaisedThePrompt(times: Int) {
+        val n = feedback.prompts.count { it.atMs >= runStartMs }
+        check(n == times) { "$role raised the prompt $n times, not $times" }
+    }
+
+    /** The monitor screen shows the prompt card ("Keep trying", "Stop monitoring"). */
+    fun seesPrompt() = check(me.parent.value.connectionPrompt) { "$role sees no prompt card" }
+
+    fun seesNoPrompt() = check(!me.parent.value.connectionPrompt) { "$role sees the prompt card" }
+
+    /** The persistent "Not monitoring: no connection to the baby device" notification is up. */
+    fun seesNotConnectedNotification() =
+        check(feedback.notConnectedNotificationShown) { "$role shows no not-connected notification" }
+
+    fun seesNoNotConnectedNotification() =
+        check(!feedback.notConnectedNotificationShown) { "$role shows the not-connected notification" }
+
+    /** The hint of the cause that the troubleshooter opens with. */
+    fun seesCause(hint: CauseHint) =
+        check(link.causeHint == hint) { "$role sees cause ${link.causeHint}, not $hint" }
+
+    /** The outage clock still counts from the last start ("Keep trying" does not reset it). */
+    fun seesOutageSinceStart() =
+        check(link.downSinceElapsedMs == runStartMs) {
+            "$role counts the outage from ${link.downSinceElapsedMs}, not from $runStartMs"
+        }
+
     private var attemptsAtRestore = 0
 
     private companion object {
         const val POLL_MS = 100L
+        const val TONE_TOLERANCE_MS = 1_000L
         const val NOISE_RMS = 0.3
         const val LOUD_MS = 400L
         const val QUIET_MS = 2_100L
@@ -247,6 +349,12 @@ interface AcceptanceDriver {
     fun failSealedWrites(role: Role, fail: Boolean): Unit = unsupported("sealedWriteFails")
 
     fun failedSealedWriteTimesMs(role: Role): List<Long> = unsupported("hasTriedTheSealedWrite")
+
+    /** The elapsed clock of the harness; feedback verbs read times against it. */
+    fun elapsedMs(): Long = unsupported("starts")
+
+    /** What the device's alert layer was asked to play and show. */
+    fun feedback(role: Role): RecordingSink = unsupported("hasHeardSoftTonesAt")
 }
 
 /** [AcceptanceDriver] over the two-device harness. */
@@ -299,6 +407,10 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     override fun failSealedWrites(role: Role, fail: Boolean) = phones.failSealedWrites(role, fail)
 
     override fun failedSealedWriteTimesMs(role: Role) = phones.failedSealedWriteTimesMs(role)
+
+    override fun elapsedMs() = phones.elapsedMs()
+
+    override fun feedback(role: Role) = phones.feedbackOf(role)
 
     override fun restart(role: Role) =
         if (role == Role.BABY) phones.restartBaby() else phones.restartParent()

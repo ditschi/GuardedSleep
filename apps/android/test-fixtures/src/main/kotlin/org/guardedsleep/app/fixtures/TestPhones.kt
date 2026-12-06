@@ -45,7 +45,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
 
     private inner class Phone(val role: Role, val dir: File, seed: Long) {
         val random = RecordingRandom(seed)
-        val sink = RecordingSink()
+        val sink = RecordingSink { scheduler.elapsedMs() }
         val silence = FakeSilence()
         val deviceEnv = FakeDeviceCheckEnv()
 
@@ -248,6 +248,9 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
 
     val parentAlertSettingAtCore: AlertSettingUi?
         get() = parentPhone.controller.parent.value.alertSetting
+
+    /** What the device's alert layer was asked to play and show for the chain and the chime. */
+    fun feedbackOf(role: Role): RecordingSink = phone(role).sink
 
     /** Link-loss alarms the parent phone raised. */
     val parentLinkLostAlarms: Int

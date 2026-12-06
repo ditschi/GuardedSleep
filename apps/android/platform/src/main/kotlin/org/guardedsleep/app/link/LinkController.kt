@@ -718,6 +718,8 @@ class LinkController(
 
     override fun tryReconnectNow() = parentIntents.tryReconnectNow()
 
+    override fun keepTrying() = parentIntents.keepTrying()
+
     override fun dismissMissedEvents() = parentModel.dismissMissed()
 
     override fun dismissRestored() = parentModel.dismissRestored()
