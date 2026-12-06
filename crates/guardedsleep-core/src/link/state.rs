@@ -17,7 +17,7 @@ use crate::attempt::Attempt;
 use crate::envelope::{Reply, Sealed, SecretKey, SessionState};
 use crate::mailbox::{MailboxId, MailboxSet};
 use crate::noise::{ActivityWindow, NoiseGate};
-use crate::protocol::{DeviceStatus, IceCandidate, Role};
+use crate::protocol::{DeviceStatus, IceCandidate, NoiseEventRef, Role};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(super) enum Mode {
@@ -298,6 +298,12 @@ pub(super) struct BabyAudio {
     pub(super) parent_listen: bool,
     pub(super) noise_streaming: bool,
     pub(super) mic_enabled: bool,
+    /// Hub member only: the nonce of this start and the counter of the noise events, so that the
+    /// links of one hub give one event one id (`multi-parent-pairings`).
+    pub(super) event_nonce: Option<u32>,
+    pub(super) event_seq: u32,
+    /// The id of the noise event that started last, carried by its `noise_alert`.
+    pub(super) event: Option<NoiseEventRef>,
     pub(super) alert_log: VecDeque<(u64, f64)>,
     pub(super) alert_log_dropped_t: Option<u64>,
     pub(super) audio_seen: bool,
@@ -327,6 +333,9 @@ impl BabyAudio {
             parent_listen: false,
             noise_streaming: false,
             mic_enabled: false,
+            event_nonce: None,
+            event_seq: 0,
+            event: None,
             alert_log: VecDeque::new(),
             alert_log_dropped_t: None,
             audio_seen: false,
@@ -353,6 +362,8 @@ pub struct Link {
     pub(super) liveness_ms: u64,
     pub(super) mode: Mode,
     pub(super) has_started: bool,
+    /// The link belongs to a `BabyHub`: its noise alerts carry event ids.
+    pub(super) hub_nonce: Option<u32>,
     pub(super) now: u64,
     pub(super) started_at: u64,
     pub(super) rng: SplitMix64,

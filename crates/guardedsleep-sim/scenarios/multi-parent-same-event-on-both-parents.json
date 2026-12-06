@@ -1,0 +1,104 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-same-event-on-both-parents",
+  "description": "The room gets loud while both parents are connected: one shared noise gate sends both a noise alert with the same event id.",
+  "spec": "link-supervision/same-event-on-both-parents",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby-a",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 500
+      }
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 3000
+    },
+    {
+      "at": 23000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.6,
+      "for_ms": 8000
+    },
+    {
+      "at": 31000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 5000
+    },
+    {
+      "at": 38000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-a",
+      "event": "noise_alert",
+      "where": {
+        "probe": false
+      },
+      "count_min": 1
+    },
+    {
+      "peer": "parent-b",
+      "event": "noise_alert",
+      "where": {
+        "probe": false
+      },
+      "count_min": 1
+    },
+    {
+      "peer": "parent-b",
+      "same_event_as": "parent-a"
+    }
+  ]
+}

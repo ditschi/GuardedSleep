@@ -4,8 +4,8 @@ use super::common::parse;
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
 use crate::protocol::{
-    DataMessage, DeviceStatus, Dnd, Ringer, TalkAudible, TalkStatus, Talker, UnitWarning,
-    encode_data_message, parse_data_message, parse_data_message_v2_legacy,
+    DataMessage, DeviceStatus, Dnd, NoiseEventRef, Ringer, TalkAudible, TalkStatus, Talker,
+    UnitWarning, encode_data_message, parse_data_message, parse_data_message_v2_legacy,
 };
 
 fn assert_round_trips(messages: Vec<DataMessage>) {
@@ -97,6 +97,7 @@ fn monitoring_messages_round_trip() {
             rms: 0.5,
             t: 9.0,
             probe: true,
+            event: Some(NoiseEventRef { nonce: 7, seq: 2 }),
         },
         DataMessage::ProbeTest { t: 3.0 },
         DataMessage::PairProof {

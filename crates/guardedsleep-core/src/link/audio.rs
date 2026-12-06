@@ -8,7 +8,7 @@ use super::event::{LinkEvent, emit};
 use super::levels::round4;
 use super::state::Link;
 use crate::noise::{GateChange, GateParams, MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
-use crate::protocol::{DataMessage, DeviceStatus, Role};
+use crate::protocol::{DataMessage, DeviceStatus, NoiseEventRef, Role};
 use crate::time::DurationMs;
 
 impl Link {
@@ -61,6 +61,7 @@ impl Link {
                 self.audio.noise_streaming = true;
                 self.apply_mic(out);
                 self.log_alert(rms);
+                self.next_event_id();
                 self.send_noise_alert(rms, out);
             }
             GateChange::Quiet => {
@@ -68,6 +69,18 @@ impl Link {
                 self.apply_mic(out);
             }
         }
+    }
+
+    /// A hub member numbers its noise events: the nonce of this start plus a counter.
+    fn next_event_id(&mut self) {
+        let Some(nonce) = self.audio.event_nonce else {
+            return;
+        };
+        self.audio.event_seq = self.audio.event_seq.wrapping_add(1);
+        self.audio.event = Some(NoiseEventRef {
+            nonce,
+            seq: self.audio.event_seq,
+        });
     }
 
     /// Change the noise gate while running. Out-of-range values are ignored; a running loud state

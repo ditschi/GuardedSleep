@@ -13,6 +13,14 @@ mod parse;
 pub use encode::encode_data_message;
 pub use parse::{parse_data_message, parse_data_message_v2_legacy};
 
+/// The id of one noise event of a baby hub: a nonce drawn at every hub start plus a counter, so
+/// an id from before a restart never matches a later event.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct NoiseEventRef {
+    pub nonce: u32,
+    pub seq: u32,
+}
+
 /// Application messages on the DataChannel.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -36,6 +44,10 @@ pub enum DataMessage {
         rms: f64,
         t: f64,
         probe: bool,
+        /// The baby hub's id of this noise event, so that two parents recognise one event
+        /// (`multi-parent-pairings`). Absent from a baby that is not a hub link.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        event: Option<NoiseEventRef>,
     },
     ProbeTest {
         t: f64,

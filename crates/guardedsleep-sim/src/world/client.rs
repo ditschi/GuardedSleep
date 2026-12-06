@@ -182,7 +182,7 @@ impl World {
     pub(super) fn flush_after_up(&mut self, a: ActorIx, emit_available: bool) {
         self.flush_held_up(a);
         self.flush_held_down(a);
-        if emit_available && self.actors[a].link.is_some() {
+        if emit_available && is_linked(&self.actors[a]) {
             let d = self.rng.range(50, 400);
             self.push_input(a, d, LinkInput::NetworkAvailable);
         }

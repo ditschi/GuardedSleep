@@ -85,6 +85,11 @@ pub struct PeerSpec {
     /// `LinkConfig::only_local`: "Only same Wi-Fi or my own server".
     #[serde(default)]
     pub only_local: bool,
+    /// Baby: the name of the `BabyHub` this peer's link belongs to; the babies of one name share
+    /// one hub, one noise gate and one microphone (`multi-parent-pairings`). STUB: the world does
+    /// not build hubs yet, so every baby still runs alone.
+    #[serde(default)]
+    pub hub: Option<String>,
 }
 
 fn psk_a() -> String {
@@ -231,6 +236,9 @@ pub struct Assertion {
     /// a TURN entry whose credential had not expired at that time (the user name starts with the
     /// expiry in Unix seconds): `true` proves that renewed credentials reached the core.
     pub attempt_turn_valid: Option<bool>,
+    /// The first real (non-probe) `noise_alert` of this peer carries the same `event_id` as the
+    /// first real `noise_alert` of the named peer, and both exist.
+    pub same_event_as: Option<String>,
 }
 
 impl Scenario {

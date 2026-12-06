@@ -73,6 +73,7 @@ impl Link {
             room,
             mode: Mode::Idle,
             has_started: false,
+            hub_nonce: None,
             now: 0,
             started_at: 0,
             rng: SplitMix64(0),
@@ -91,6 +92,12 @@ impl Link {
             audio,
             talk: TalkCore::default(),
         })
+    }
+
+    /// Makes this link a member of a `BabyHub`: its noise alerts carry event ids made of the
+    /// hub's `nonce` of this run and a counter. Takes effect at the next start.
+    pub(crate) fn join_hub(&mut self, nonce: u32) {
+        self.hub_nonce = Some(nonce);
     }
 
     /// The PSK-derived room id the link joins (22 characters).
