@@ -205,13 +205,15 @@ test("a screen-reader click starts the talk without a hold and the Stop button e
   try {
     const button = parent.getByTestId("parent_talk");
     // spec: web-client/screen-reader-in-the-browser
-    await button.click();
+    // A screen reader sends a bare click (detail 0, no pointer events); Playwright's click() would
+    // press the button for a few milliseconds, which is a short hold and starts nothing.
+    await button.dispatchEvent("click");
     // The permission step comes first when the browser does not report the microphone as granted.
     const sheet = parent.getByTestId("parent_talk_permission_sheet");
     if (await sheet.isVisible()) {
       await parent.getByTestId("parent_talk_permission_allow").click();
       await parent.getByTestId("parent_talk_permission_ok").click();
-      await button.click();
+      await button.dispatchEvent("click");
     }
     await expect(button).toHaveAttribute("data-phase", "talking", { timeout: 20_000 });
     await parent.getByTestId("parent_talk_stop").click();

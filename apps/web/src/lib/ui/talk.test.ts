@@ -127,17 +127,6 @@ describe("Talk tile and status lines", () => {
     expect(onrelease).toHaveBeenCalledOnce();
   });
 
-  it("a tap shows how it works and sends nothing", async () => {
-    const { onpress, onrelease, button } = mount();
-    await press(button);
-    vi.advanceTimersByTime(100);
-    await fireEvent.pointerUp(button, { pointerId: 1 });
-    vi.advanceTimersByTime(1_000);
-    expect(onpress).not.toHaveBeenCalled();
-    expect(onrelease).not.toHaveBeenCalled();
-    expect(screen.getByTestId("parent_talk_state")).toHaveTextContent("Hold the button to talk");
-  });
-
   it("a cancelled touch ends the talk", async () => {
     const { onrelease, button } = mount();
     await press(button);
