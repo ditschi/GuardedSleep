@@ -131,3 +131,30 @@ pub fn alarm_tones() -> Vec<AlarmTone> {
 pub fn resolve_alarm_tone(id: &str) -> AlarmTone {
     recipe(AlarmToneId::parse(id).unwrap_or(AlarmToneId::DEFAULT))
 }
+
+/// The urgent tone of the not-connected chain at 5 minutes: fixed, never the level 3 alarm recipe
+/// and independent of the tone pair, so it cannot be mistaken for the alarm or a soft reminder
+/// (a quick rising triple, then a longer pause). Peak at the alarm floor, 0.70 to 1.0.
+pub fn urgent_tone() -> Vec<ToneSegment> {
+    let beep = |hz: f64| note(TonePartial::sine(hz, 0.85), 180, 15);
+    vec![
+        beep(700.0),
+        gap(80),
+        beep(850.0),
+        gap(80),
+        beep(1000.0),
+        gap(500),
+    ]
+}
+
+/// The positive tone on connection: 3 rising notes, under 1 s, at half the peak of the default
+/// soft tone (0.35), so it is clearly gentler than any alarm.
+pub fn connected_chime() -> Vec<ToneSegment> {
+    let soft_peak = 0.35;
+    let amp = soft_peak * 0.5;
+    vec![
+        note(TonePartial::sine(523.0, amp), 180, 30),
+        note(TonePartial::sine(659.0, amp), 180, 30),
+        note(TonePartial::sine(784.0, amp), 300, 60),
+    ]
+}

@@ -15,6 +15,7 @@ import org.guardedsleep.app.ui.model.AlarmTonePlayback.Test
 import uniffi.guardedsleep_core.AlarmTone
 import uniffi.guardedsleep_core.AlarmToneDemo
 import uniffi.guardedsleep_core.AlarmToneDemoKind
+import uniffi.guardedsleep_core.ToneSegment
 import uniffi.guardedsleep_core.alarmToneDemo
 
 /**
@@ -33,26 +34,43 @@ interface ToneVoice {
 
 fun interface ToneVoiceFactory {
     fun create(samples: ShortArray, rate: Int): ToneVoice?
+
+    /**
+     * A voice on the soft output (notification volume, no alarm stream) for the not-connected chain
+     * and the connection chime; the default is the alarm voice.
+     */
+    fun createQuiet(clip: PcmClip): ToneVoice? = create(clip.samples, clip.rate)
 }
+
+/** Rendered mono 16-bit samples with their sample rate. */
+class PcmClip(val samples: ShortArray, val rate: Int)
 
 /** Plays on the alarm stream, so the user's alarm volume and DND-alarm rules apply. */
 object AudioTrackVoices : ToneVoiceFactory {
-    override fun create(samples: ShortArray, rate: Int): ToneVoice? {
-        val track =
-            runCatching {
-                AlarmAudioTrack.staticMono(samples.size, rate).also {
-                    it.write(samples, 0, samples.size)
-                }
-            }
-                .getOrNull() ?: return null
+    override fun create(samples: ShortArray, rate: Int): ToneVoice? = loaded {
+        AlarmAudioTrack.staticMono(samples.size, rate).also { it.write(samples, 0, samples.size) }
+    }
+
+    override fun createQuiet(clip: PcmClip): ToneVoice? = loaded {
+        AlarmAudioTrack.quietMono(clip.samples.size, clip.rate).also {
+            it.write(clip.samples, 0, clip.samples.size)
+        }
+    }
+
+    private fun loaded(newTrack: () -> AudioTrack): ToneVoice? =
+        runCatching(newTrack).getOrNull()?.let(::voice)
+
+    private fun voice(track: AudioTrack): ToneVoice {
+        // Static mono 16-bit: one frame per sample.
+        val frames = track.bufferSizeInFrames
         return object : ToneVoice {
             private var released = false
 
             override fun start(loop: Boolean, onEnd: () -> Unit) {
                 if (loop) {
-                    track.setLoopPoints(0, samples.size, -1)
+                    track.setLoopPoints(0, frames, -1)
                 } else {
-                    track.setNotificationMarkerPosition(samples.size - 1)
+                    track.setNotificationMarkerPosition(frames - 1)
                     track.setPlaybackPositionUpdateListener(
                         object : AudioTrack.OnPlaybackPositionUpdateListener {
                             override fun onMarkerReached(t: AudioTrack) {
@@ -103,6 +121,17 @@ class TonePlayer(
     fun playSoft(tone: AlarmTone) {
         stopDemo()
         val voice = voices.create(PcmSynth.render(tone.soft, rate), rate) ?: return
+        once += voice
+        voice.start(loop = false) { synchronized(this) { once.remove(voice) } }
+    }
+
+    /**
+     * One tone of the not-connected chain or the connection chime on the soft output, rendered from
+     * the core's recipe; it never stops a running alarm.
+     */
+    @Synchronized
+    fun playQuiet(segments: List<ToneSegment>) {
+        val voice = voices.createQuiet(PcmClip(PcmSynth.render(segments, rate), rate)) ?: return
         once += voice
         voice.start(loop = false) { synchronized(this) { once.remove(voice) } }
     }

@@ -39,6 +39,8 @@
       "channelInfoDesc": "Avisos discretos, por ejemplo al volver la conexión.",
       "channelBaby": "Vigilancia",
       "channelBabyDesc": "Aviso silencioso de que este dispositivo está vigilando.",
+      "channelPrompt": "Preguntas de conexión",
+      "channelPromptDesc": "Pregunta si se debe seguir intentando mientras el dispositivo del bebé no esté conectado.",
       "babyMonitoring": "GuardedSleep está vigilando",
       "babyResume": "Toca para reanudar la vigilancia",
       "statusConnected": "Conectado al dispositivo del bebé",
@@ -74,7 +76,13 @@
       "publicTitle": "Alarma de GuardedSleep",
       "fgsMissingTitle": "Sin vigilancia en segundo plano",
       "fgsMissingText": "Abre GuardedSleep para reactivar la vigilancia en segundo plano.",
-      "actionListen": "Escuchar"
+      "actionListen": "Escuchar",
+      "notConnectedTitle": "Sin vigilancia",
+      "notConnectedText": "Sin conexión con el dispositivo del bebé.",
+      "promptTitle": "Sigue sin conexión",
+      "promptText": "El dispositivo del bebé aún no está conectado. ¿Seguir intentándolo o detener la vigilancia?",
+      "actionKeepTrying": "Seguir intentando",
+      "actionStopMonitoring": "Detener la vigilancia"
     },
     "ui": {
       "common": {

@@ -1,0 +1,79 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "chain-keep-trying",
+  "description": "Keep trying at 320 s restarts the chain from there and leaves the transport alone.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby"
+    },
+    {
+      "id": "parent",
+      "role": "parent"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start",
+      "peer": "parent"
+    },
+    {
+      "at": 320000,
+      "do": "input",
+      "peer": "parent",
+      "input": {
+        "type": "keep_trying"
+      }
+    },
+    {
+      "at": 621000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent",
+      "event": "chain_tone",
+      "count": 2,
+      "within_ms": [335000, 351000],
+      "where": {
+        "tone": "soft"
+      }
+    },
+    {
+      "peer": "parent",
+      "event": "chain_tone",
+      "count": 1,
+      "within_ms": [300000, 300500],
+      "where": {
+        "tone": "urgent"
+      }
+    },
+    {
+      "peer": "parent",
+      "event": "chain_tone",
+      "count": 1,
+      "within_ms": [620000, 620500],
+      "where": {
+        "tone": "urgent"
+      }
+    },
+    {
+      "peer": "parent",
+      "event": "chain_prompt",
+      "count": 1,
+      "within_ms": [620000, 620500]
+    },
+    {
+      "peer": "parent",
+      "max_level": 1
+    },
+    {
+      "peer": "parent",
+      "never": "link_lost"
+    }
+  ],
+  "spec": "link-supervision/keep-trying-restarts-the-chain"
+}

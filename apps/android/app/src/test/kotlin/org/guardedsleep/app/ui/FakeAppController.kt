@@ -312,6 +312,10 @@ class FakeAppController(
         calls += "tryReconnectNow"
     }
 
+    override fun keepTrying() {
+        calls += "keepTrying"
+    }
+
     override fun dismissMissedEvents() {
         calls += "dismissMissedEvents"
     }

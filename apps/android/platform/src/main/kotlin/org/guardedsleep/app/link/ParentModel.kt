@@ -27,6 +27,7 @@ import org.guardedsleep.app.ui.model.TalkPermission
 import org.guardedsleep.app.ui.model.TalkUi
 import org.guardedsleep.app.ui.model.TalkUnavailable
 import uniffi.guardedsleep_core.AlertChannel
+import uniffi.guardedsleep_core.ChainToneKind
 import uniffi.guardedsleep_core.DeviceStatus
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkStatus
@@ -155,6 +156,8 @@ class ParentModel(
     private var everConnected = false
     private var peerAbsentSince: ElapsedMs? = null
 
+    private val chain = NotConnectedChain(sink)
+
     /** One handler per core event; a test compares the keys with the core's variants. */
     internal val eventTable =
         dispatch<LinkEvent, ElapsedMs> {
@@ -189,6 +192,11 @@ class ParentModel(
             onIgnored<LinkEvent.ParentPinned>()
             onIgnored<LinkEvent.ParentConnected>()
             onIgnored<LinkEvent.MailboxesUpdated>()
+            // The not-connected chain and the connection chime (`quiet-until-first-connection`):
+            // the core decides when; the model only passes them on and keeps the prompt flag.
+            on<LinkEvent.ChainTone> { e, _ -> chain.onTone(e.tone == ChainToneKind.URGENT) }
+            on<LinkEvent.ChainPrompt> { _, _ -> chain.onPrompt() }
+            on<LinkEvent.ConnectedChime> { _, _ -> chain.onChime() }
             onIgnored<LinkEvent.Failed>()
             on<LinkEvent.AlertChannelDue> { e, _ -> onChannelDue(e.channel) }
             // The core decides when; the platform only plays (no timer here).
@@ -215,6 +223,7 @@ class ParentModel(
         roomActiveSinceWall = null
         everConnected = false
         peerAbsentSince = null
+        chain.reset()
         eventActive = false
         raisedEventId = null
         startRaised = false
@@ -244,6 +253,12 @@ class ParentModel(
     fun runStarted(now: ElapsedMs) {
         monitoringSince = now
         publish(now)
+    }
+
+    /** "Keep trying": closes the question; the core restarts the chain. */
+    @Synchronized
+    fun keepTrying() {
+        if (chain.keepTrying()) publish(ElapsedMs(clock.elapsedMs()))
     }
 
     /**
@@ -720,6 +735,7 @@ class ParentModel(
                 roomActiveSinceWallMs = roomActiveSinceWall,
                 noiseAlertActive = eventActive,
                 alertSetting = alertSetting,
+                connectionPrompt = chain.prompt,
                 listen = listen,
                 monitoringSinceElapsedMs = monitoringSince?.value,
                 pause = pause,

@@ -2,6 +2,7 @@
 
 mod alert_risk;
 mod alert_sequence;
+mod chain;
 mod common;
 mod config;
 mod escalation;

@@ -715,3 +715,74 @@ describe("the core decides when an alert is raised", () => {
     expect(onSound).not.toHaveBeenCalled();
   });
 });
+
+describe("the not-connected chain (quiet-until-first-connection)", () => {
+  const prompt: LinkEvent = { type: "chain_prompt" };
+  const tone = (kind: "soft" | "urgent"): LinkEvent => ({ type: "chain_tone", tone: kind });
+
+  // spec: connection-status/dad-forgot-the-baby-device
+  it("hands a soft chain tone to the alert layer, with no vibration and no loud alert", () => {
+    const t = setup();
+    t.model.onStatus(status("connecting", { level: 1, cause: "peer_absent" }), t.time.elapsedMs());
+    t.event(tone("soft"));
+    expect(t.sink.log).toContain("chainTone:soft");
+    expect(t.sink.log).not.toContain("vibrate");
+    expect(t.sink.log).not.toContain("noiseAlert");
+    expect(t.sink.log).not.toContain("linkLost:0");
+  });
+
+  // spec: connection-status/vibration-with-the-urgent-tone-only
+  it("vibrates once with the urgent tone, never with a soft one", () => {
+    const t = setup();
+    t.event(tone("soft"));
+    expect(t.sink.log.filter((l) => l === "vibrate")).toHaveLength(0);
+    t.event(tone("urgent"));
+    expect(t.sink.log.filter((l) => l === "chainTone:urgent")).toHaveLength(1);
+    expect(t.sink.log.filter((l) => l === "vibrate")).toHaveLength(1);
+  });
+
+  // spec: connection-status/urgent-tone-and-prompt-at-5-minutes
+  it("shows the prompt card when the core asks the question", () => {
+    const t = setup();
+    t.model.onStatus(status("connecting", { level: 1, cause: "peer_absent" }), t.time.elapsedMs());
+    expect(t.state.connectionPrompt).toBe(false);
+    t.event(tone("urgent"));
+    t.event(prompt);
+    expect(t.state.connectionPrompt).toBe(true);
+  });
+
+  // spec: connection-status/keep-trying-keeps-the-orange-state
+  it("closes the prompt on Keep trying and keeps the link state as it was", () => {
+    const t = setup();
+    t.model.onStatus(status("connecting", { level: 1, cause: "peer_absent" }), t.time.elapsedMs());
+    t.event(prompt);
+    expect(t.state.connectionPrompt).toBe(true);
+    const before = t.state.link;
+    t.model.keepTrying();
+    expect(t.state.connectionPrompt).toBe(false);
+    expect(t.state.link).toEqual(before);
+  });
+
+  // spec: connection-status/chain-ends-on-connect
+  it("drops the prompt when the link connects", () => {
+    const t = setup();
+    t.model.onStatus(status("connecting", { level: 1 }), t.time.elapsedMs());
+    t.event(prompt);
+    expect(t.state.connectionPrompt).toBe(true);
+    t.connect();
+    // The core's chime follows the connected status on every parent connect; it closes the card.
+    t.event({ type: "connected_chime" });
+    expect(t.state.connectionPrompt).toBe(false);
+  });
+
+  // spec: connection-status/baby-device-started-later
+  it("plays the chime once for the core's connected_chime", () => {
+    const t = setup();
+    t.model.onStatus(status("connecting", { level: 1 }), t.time.elapsedMs());
+    t.event(prompt);
+    t.connect();
+    t.event({ type: "connected_chime" });
+    expect(t.sink.log.filter((l) => l === "connectedChime")).toHaveLength(1);
+    expect(t.state.connectionPrompt).toBe(false);
+  });
+});

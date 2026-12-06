@@ -14,6 +14,7 @@ export type {
   AlertPreset,
   AlertSetting,
   AlertSettingError,
+  ChainToneKind,
   ChannelPlan,
   AlarmToneDemo,
   AlarmToneDemoKind,
@@ -75,6 +76,7 @@ export const LINK_ACTION_TYPES = {
   set_playback_ducked: true,
   play_talk_chime: true,
   set_talk_playback: true,
+  persist_connected: true,
   emit: true,
 } as const satisfies Record<LinkAction["type"], true>;
 
@@ -84,6 +86,9 @@ export const LINK_EVENT_TYPES = {
   link_restored: true,
   security_warning: true,
   peer_stopped: true,
+  chain_tone: true,
+  chain_prompt: true,
+  connected_chime: true,
   alarm_acknowledged: true,
   noise_alert: true,
   alert_channel_due: true,

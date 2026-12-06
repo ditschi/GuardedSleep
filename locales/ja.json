@@ -39,6 +39,8 @@
       "channelInfoDesc": "接続が戻ったときなどの静かな通知です。",
       "channelBaby": "見守り中",
       "channelBabyDesc": "この端末が見守り中であることを示す無音の通知です。",
+      "channelPrompt": "接続の確認",
+      "channelPromptDesc": "赤ちゃん側の端末が接続されていない間、試行を続けるかどうかを尋ねます。",
       "babyMonitoring": "GuardedSleep が見守り中です",
       "babyResume": "タップして見守りを再開",
       "statusConnected": "赤ちゃん用端末に接続中",
@@ -74,7 +76,13 @@
       "publicTitle": "GuardedSleep アラーム",
       "fgsMissingTitle": "バックグラウンドで見守っていません",
       "fgsMissingText": "GuardedSleep を開いて、バックグラウンドの見守りを再開してください。",
-      "actionListen": "聞く"
+      "actionListen": "聞く",
+      "notConnectedTitle": "見守りは停止中です",
+      "notConnectedText": "赤ちゃん用端末に接続できません。",
+      "promptTitle": "まだ接続できていません",
+      "promptText": "赤ちゃん用端末がまだ接続されていません。接続を試し続けますか、それとも見守りを停止しますか？",
+      "actionKeepTrying": "試し続ける",
+      "actionStopMonitoring": "見守りを停止"
     },
     "ui": {
       "common": {

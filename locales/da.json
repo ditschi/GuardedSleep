@@ -39,6 +39,8 @@
       "channelInfoDesc": "Stille beskeder, for eksempel når forbindelsen er tilbage.",
       "channelBaby": "Overvågning",
       "channelBabyDesc": "Stille besked om, at denne enhed overvåger.",
+      "channelPrompt": "Forbindelsesspørgsmål",
+      "channelPromptDesc": "Spørger, om der skal fortsættes med at prøve, mens babyenheden ikke er forbundet.",
       "babyMonitoring": "GuardedSleep overvåger",
       "babyResume": "Tryk for at genoptage overvågningen",
       "statusConnected": "Forbundet til babyenheden",
@@ -74,7 +76,13 @@
       "publicTitle": "GuardedSleep-alarm",
       "fgsMissingTitle": "Overvåger ikke i baggrunden",
       "fgsMissingText": "Åbn GuardedSleep for at slå overvågning i baggrunden til igen.",
-      "actionListen": "Lyt"
+      "actionListen": "Lyt",
+      "notConnectedTitle": "Ingen overvågning",
+      "notConnectedText": "Ingen forbindelse til babyenheden.",
+      "promptTitle": "Stadig ingen forbindelse",
+      "promptText": "Babyenheden er endnu ikke forbundet. Fortsæt med at prøve eller stop overvågningen?",
+      "actionKeepTrying": "Fortsæt med at prøve",
+      "actionStopMonitoring": "Stop overvågningen"
     },
     "ui": {
       "common": {

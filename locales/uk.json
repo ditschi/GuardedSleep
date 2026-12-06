@@ -39,6 +39,8 @@
       "channelInfoDesc": "Тихі нотатки, наприклад після відновлення з’єднання.",
       "channelBaby": "Нагляд",
       "channelBabyDesc": "Беззвучна нотатка про те, що цей пристрій веде нагляд.",
+      "channelPrompt": "Запитання про з'єднання",
+      "channelPromptDesc": "Питає, чи продовжувати спроби, поки пристрій дитини не підключено.",
       "babyMonitoring": "GuardedSleep веде нагляд",
       "babyResume": "Торкніться, щоб поновити нагляд",
       "statusConnected": "З’єднано з пристроєм дитини",
@@ -74,7 +76,13 @@
       "publicTitle": "Сигнал GuardedSleep",
       "fgsMissingTitle": "Немає нагляду у фоні",
       "fgsMissingText": "Відкрийте GuardedSleep, щоб знову увімкнути нагляд у фоні.",
-      "actionListen": "Слухати"
+      "actionListen": "Слухати",
+      "notConnectedTitle": "Спостереження не ведеться",
+      "notConnectedText": "Немає зʼєднання з пристроєм дитини.",
+      "promptTitle": "Зʼєднання досі немає",
+      "promptText": "Пристрій дитини ще не підключено. Продовжувати спроби чи зупинити спостереження?",
+      "actionKeepTrying": "Пробувати далі",
+      "actionStopMonitoring": "Зупинити спостереження"
     },
     "ui": {
       "common": {

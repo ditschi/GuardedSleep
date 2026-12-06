@@ -49,6 +49,8 @@
       "channelInfoDesc": "Quiet notes, for example after the connection returns.",
       "channelBaby": "Monitoring",
       "channelBabyDesc": "Silent note that this device is monitoring.",
+      "channelPrompt": "Connection questions",
+      "channelPromptDesc": "Asks whether to keep trying while the baby device is not connected.",
       "babyMonitoring": "GuardedSleep is monitoring",
       "babyResume": "Tap to resume monitoring",
       "statusConnected": "Connected to the baby device",
@@ -85,7 +87,13 @@
       "publicTitle": "GuardedSleep alarm",
       "fgsMissingTitle": "Not monitoring in the background",
       "fgsMissingText": "Open GuardedSleep to turn background monitoring back on.",
-      "actionListen": "Listen"
+      "actionListen": "Listen",
+      "notConnectedTitle": "Not monitoring",
+      "notConnectedText": "No connection to the baby device.",
+      "promptTitle": "Still no connection",
+      "promptText": "The baby device is not connected yet. Keep trying or stop monitoring?",
+      "actionKeepTrying": "Keep trying",
+      "actionStopMonitoring": "Stop monitoring"
     },
     "ui": {
       "common": {

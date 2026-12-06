@@ -39,6 +39,8 @@
       "channelInfoDesc": "Tichá oznámení, například po obnovení spojení.",
       "channelBaby": "Sledování",
       "channelBabyDesc": "Tiché oznámení, že toto zařízení sleduje.",
+      "channelPrompt": "Otázky k připojení",
+      "channelPromptDesc": "Ptá se, zda se má dál zkoušet, dokud není zařízení miminka připojeno.",
       "babyMonitoring": "GuardedSleep sleduje",
       "babyResume": "Klepnutím obnovíte sledování",
       "statusConnected": "Připojeno k zařízení dítěte",
@@ -74,7 +76,13 @@
       "publicTitle": "Alarm GuardedSleep",
       "fgsMissingTitle": "Sledování na pozadí neběží",
       "fgsMissingText": "Otevřete GuardedSleep a znovu zapněte sledování na pozadí.",
-      "actionListen": "Poslouchat"
+      "actionListen": "Poslouchat",
+      "notConnectedTitle": "Nesleduje se",
+      "notConnectedText": "Žádné spojení s dětským zařízením.",
+      "promptTitle": "Stále žádné spojení",
+      "promptText": "Dětské zařízení ještě není připojeno. Zkoušet dál, nebo ukončit sledování?",
+      "actionKeepTrying": "Zkoušet dál",
+      "actionStopMonitoring": "Ukončit sledování"
     },
     "ui": {
       "common": {

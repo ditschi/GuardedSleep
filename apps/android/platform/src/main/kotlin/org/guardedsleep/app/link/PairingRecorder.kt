@@ -57,6 +57,7 @@ internal class PairingRecorder(
                 pending.pinUntilS,
                 // A new pairing has no name of the user's yet.
                 connectionName = pending.peerDeviceName?.let(ConnectionName::fromPeerDevice),
+                connectedSinceStart = pending.connected,
             )
         )
     }

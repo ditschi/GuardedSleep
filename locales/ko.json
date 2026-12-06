@@ -39,6 +39,8 @@
       "channelInfoDesc": "연결이 돌아온 뒤 등 조용히 알리는 메모예요.",
       "channelBaby": "지켜보는 중",
       "channelBabyDesc": "이 기기가 지켜보는 중임을 알리는 무음 메모예요.",
+      "channelPrompt": "연결 질문",
+      "channelPromptDesc": "아기 기기가 연결되지 않은 동안 계속 시도할지 묻습니다.",
       "babyMonitoring": "GuardedSleep이 지켜보는 중이에요",
       "babyResume": "탭해서 지켜보기 다시 시작",
       "statusConnected": "아기 기기에 연결됨",
@@ -74,7 +76,13 @@
       "publicTitle": "GuardedSleep 경보",
       "fgsMissingTitle": "백그라운드에서 지켜보지 않아요",
       "fgsMissingText": "GuardedSleep을 열어 백그라운드 지켜보기를 다시 켜세요.",
-      "actionListen": "듣기"
+      "actionListen": "듣기",
+      "notConnectedTitle": "모니터링 중이 아닙니다",
+      "notConnectedText": "아기 기기에 연결되지 않았습니다.",
+      "promptTitle": "아직 연결되지 않았습니다",
+      "promptText": "아기 기기가 아직 연결되지 않았습니다. 계속 시도할까요, 아니면 모니터링을 중지할까요?",
+      "actionKeepTrying": "계속 시도",
+      "actionStopMonitoring": "모니터링 중지"
     },
     "ui": {
       "common": {

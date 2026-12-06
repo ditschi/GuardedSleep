@@ -111,6 +111,7 @@ function appActions({ app, soundUnlocked }: Stores, log: Log) {
       log("startMonitoring");
       app.update((s) => ({ ...s, monitoring: true }));
     },
+    keepTrying: stub(log, "keepTrying"),
     stopMonitoring() {
       log("stopMonitoring");
       app.update((s) => ({ ...s, monitoring: false }));

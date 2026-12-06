@@ -208,6 +208,7 @@ abstract class LinkHarness {
                 inputTap = options.inputTap,
                 newExecutor = { scheduler.executor() },
                 turnIo = scheduler.executor(),
+                persistIo = scheduler.executor(),
                 deviceCheckIo =
                     // The device-check doubles block on real latches: those tests keep a thread.
                     if (options.deviceChecker == null) scheduler.executor() else deviceCheckWorker,
