@@ -355,7 +355,7 @@
         "snackbar": "Lydalarmer på pause i {minutes} min",
         "undo": "Fortryd",
         "bannerUntil": "På pause til {time}, eller efter {minutes} min ro",
-        "bannerGentle": "Milde alarmer til {time}",
+        "bannerGentle": "Bløde alarmer til {time}",
         "noiseIndicatorQuiet": "Roligt indtil nu",
         "noiseIndicatorNoise": "Der blev hørt støj under pausen"
       },
