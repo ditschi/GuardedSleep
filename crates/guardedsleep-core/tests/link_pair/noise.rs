@@ -23,7 +23,7 @@ fn started_since(w: &World, m: usize) -> usize {
 #[test]
 fn a_pause_suppresses_noise_alerts_only() {
     let mut w = World::connected();
-    snooze_for(&mut w, 20_000);
+    pause_for(&mut w, 20_000);
     let m = w.mark(PARENT);
     loud(&mut w, 1_000);
     assert!(alerts_since(&w, m, None) >= 1, "the report still arrives");

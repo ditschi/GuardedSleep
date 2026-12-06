@@ -31,7 +31,7 @@ fn a_new_event_after_two_quiet_minutes_starts_a_new_alert() {
 /// falls into a breath between bursts (low level). Returns the alerts started after the pause.
 fn alerts_when_the_pause_ends_in_a_breath(gate_loud: bool) -> usize {
     let mut w = World::connected();
-    snooze_for(&mut w, 60_000);
+    pause_for(&mut w, 60_000);
     loud(&mut w, 1_000);
     assert_eq!(noise_alerts(&w), 1, "the paused alert reached the parent");
     quiet(&mut w, 54_000);

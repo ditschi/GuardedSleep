@@ -65,7 +65,7 @@ pub fn quiet(w: &mut World, ms: u64) {
 }
 
 /// The parent snoozes noise alerts for the next `ms`.
-pub fn snooze_for(w: &mut World, ms: u64) {
+pub fn pause_for(w: &mut World, ms: u64) {
     w.input(
         PARENT,
         LinkInput::StartPause {
