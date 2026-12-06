@@ -97,6 +97,12 @@ The pause is capped at 30 minutes (`PAUSE_MAX_MS`, 1 800 000 ms in the core): st
   - Cons: a parent keeps a risky default until they change it; the chip and the Home line stay visible.
   - Recommendation: B.
 
+Owner (2026-12-06): "Vibrate only" with an escalation delay (1, 2 or 5 minutes) migrates to the preset "Vibrate first, sound after 1 minute"; without a delay it stays "Vibrate only" as in B. The previous mapping of B (drop the delay and keep "Vibrate only" in every case) moves to Discarded alternatives:
+
+- Discarded alternative, B (previous): "Vibrate only" stays the preset "Vibrate only" and the old escalation delay is dropped.
+  - Pros: nothing is silently changed.
+  - Cons: a parent who relied on the later sound loses it and keeps a risky default.
+
 ## Core API sketch (`guardedsleep-core`, `link/`)
 
 Constants (`constants.rs`): `ALERT_TONE_MS = 2000`, `VOLUME_STEPS = 5`, `VOLUME_STEP_MS = 20000`, `FULL_VOLUME_BOUND_MS = 90000` (a compile-time check that the last step starts within it), `STILL_LOUD_MS = 13000` (3000 ms noise-recent window plus the 10 s heartbeat interval), `PAUSE_DEFAULT_MS = 600000`, `PAUSE_UNDO_MS = 8000`, `PAUSE_UNDO_A11Y_MS = 30000`, `BREAKTHROUGH_LOUD_MS = 60000` within `BREAKTHROUGH_SPAN_MS = 120000`, `SOFT_LOUD_MS = 20000` within `SOFT_LOUD_SPAN_MS = 60000`, `SOFT_WINDOW_MS = 600000`, `TEST_COMPRESS_MS = 3000`; `NOISE_EVENT_QUIET_MS = 120000` stays.
