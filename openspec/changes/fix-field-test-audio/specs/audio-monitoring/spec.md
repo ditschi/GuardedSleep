@@ -26,8 +26,8 @@ The baby core SHALL send a heartbeat without `rms` when no capture buffer arrive
 
 #### Scenario: Outage is not a silent microphone
 
-- **WHEN** the link is live with buffers, an outage of 60 s follows in which no buffer arrives, and the connection is trusted again with the first buffer 1 s later
-- **THEN** the baby sends no `mic_silent` true around the reconnect
+- **WHEN** no buffer arrives for 60 s without a trusted connection (an outage, or a parent that first connects 60 s after the baby started), and the first buffer arrives 1 s after the trusted connection starts
+- **THEN** the baby sends no `mic_silent` true around the connection
 
 #### Scenario: Talk pause is not a stale microphone
 

@@ -274,48 +274,48 @@
     { "n": 94, "now": 29250, "input": { "type": "tick" } },
     { "n": 95, "now": 29750, "input": { "type": "tick" } },
     { "n": 96, "now": 30250, "input": { "type": "tick" } },
+    { "n": 97, "now": 30750, "input": { "type": "tick" } },
     {
-      "n": 97,
-      "now": 30293,
+      "n": 98,
+      "now": 30793,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
         "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":true,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
       }
     },
-    { "n": 98, "now": 30750, "input": { "type": "tick" } },
-    { "n": 99, "now": 31000, "input": { "type": "tick" } },
+    { "n": 99, "now": 31250, "input": { "type": "tick" } },
     {
       "n": 100,
-      "now": 31061,
+      "now": 31299,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":31049,\"seq\":4}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":31250,\"seq\":4}"
       }
     },
-    { "n": 101, "now": 31250, "input": { "type": "tick" } },
-    { "n": 102, "now": 31500, "input": { "type": "tick" } },
-    { "n": 103, "now": 31750, "input": { "type": "tick" } },
-    { "n": 104, "now": 32000, "input": { "type": "tick" } },
-    { "n": 105, "now": 32250, "input": { "type": "tick" } },
-    { "n": 106, "now": 32500, "input": { "type": "tick" } },
-    { "n": 107, "now": 32750, "input": { "type": "tick" } },
-    { "n": 108, "now": 33000, "input": { "type": "tick" } },
-    { "n": 109, "now": 33250, "input": { "type": "tick" } },
-    { "n": 110, "now": 33750, "input": { "type": "tick" } },
-    { "n": 111, "now": 34250, "input": { "type": "tick" } },
-    { "n": 112, "now": 34750, "input": { "type": "tick" } },
-    { "n": 113, "now": 35250, "input": { "type": "tick" } },
-    { "n": 114, "now": 35750, "input": { "type": "tick" } },
-    { "n": 115, "now": 36250, "input": { "type": "tick" } },
-    { "n": 116, "now": 36750, "input": { "type": "tick" } },
-    { "n": 117, "now": 37250, "input": { "type": "tick" } },
-    { "n": 118, "now": 37750, "input": { "type": "tick" } },
-    { "n": 119, "now": 38250, "input": { "type": "tick" } },
-    { "n": 120, "now": 38750, "input": { "type": "tick" } },
-    { "n": 121, "now": 39250, "input": { "type": "tick" } },
-    { "n": 122, "now": 39750, "input": { "type": "tick" } }
+    { "n": 101, "now": 31500, "input": { "type": "tick" } },
+    { "n": 102, "now": 31750, "input": { "type": "tick" } },
+    { "n": 103, "now": 32000, "input": { "type": "tick" } },
+    { "n": 104, "now": 32250, "input": { "type": "tick" } },
+    { "n": 105, "now": 32500, "input": { "type": "tick" } },
+    { "n": 106, "now": 32750, "input": { "type": "tick" } },
+    { "n": 107, "now": 33000, "input": { "type": "tick" } },
+    { "n": 108, "now": 33250, "input": { "type": "tick" } },
+    { "n": 109, "now": 33500, "input": { "type": "tick" } },
+    { "n": 110, "now": 34000, "input": { "type": "tick" } },
+    { "n": 111, "now": 34500, "input": { "type": "tick" } },
+    { "n": 112, "now": 35000, "input": { "type": "tick" } },
+    { "n": 113, "now": 35500, "input": { "type": "tick" } },
+    { "n": 114, "now": 36000, "input": { "type": "tick" } },
+    { "n": 115, "now": 36500, "input": { "type": "tick" } },
+    { "n": 116, "now": 37000, "input": { "type": "tick" } },
+    { "n": 117, "now": 37500, "input": { "type": "tick" } },
+    { "n": 118, "now": 38000, "input": { "type": "tick" } },
+    { "n": 119, "now": 38500, "input": { "type": "tick" } },
+    { "n": 120, "now": 39000, "input": { "type": "tick" } },
+    { "n": 121, "now": 39500, "input": { "type": "tick" } },
+    { "n": 122, "now": 40000, "input": { "type": "tick" } }
   ],
   "expect": [
     [
@@ -582,6 +582,7 @@
     [],
     [],
     [],
+    [],
     [
       {
         "type": "emit",
@@ -591,12 +592,11 @@
         }
       }
     ],
-    [],
     [
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":31000,\"seq\":4}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":31250,\"seq\":4}"
       }
     ],
     [

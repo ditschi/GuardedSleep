@@ -13,7 +13,7 @@ Seams: core = Rust unit tests in `crates/guardedsleep-core/src/link` and `gs-sce
 - confirmed (owner 2026-12-05): "Buffers return" — after the `mic_silent` status at 90.0 s, a buffer with rms 0.02 arrives at 95.0 s: the baby sends `mic_silent` false in that step, and the next heartbeat carries rms 0.02.
 - confirmed (owner 2026-12-05): "No buffer ever arrives" (failure) — monitoring starts at t = 0 and the capture never delivers: the heartbeats at 10 s and 20 s carry no rms, and at 30.0 s the baby sends `mic_silent` true.
 - confirmed (owner 2026-12-05): "Talk pause is not a stale microphone" (guard) — during a parent's talk the heartbeats carry no rms as today, buffers keep arriving, and `mic_silent` stays false.
-- confirmed (planner 2026-12-06, owner review pending): "Outage is not a silent microphone" (guard) — the link is live with buffers, an outage of 60 s follows in which the capture delivers nothing, the connection is trusted again and the first buffer arrives 1 s later: the baby sends no `mic_silent` true around the reconnect; the 30 s count starts at the trusted connection.
+- confirmed (planner 2026-12-06, owner review pending): "Outage is not a silent microphone" (guard) — the link is live with buffers, an outage of 60 s follows in which the capture delivers nothing, the connection is trusted again and the first buffer arrives 1 s later: the baby sends no `mic_silent` true around the reconnect; the 30 s count starts at the trusted connection. The same holds when the first parent connects 60 s after the baby started.
 
 ### Questions
 

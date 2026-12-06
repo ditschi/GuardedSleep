@@ -1017,7 +1017,7 @@
     { "n": 465, "now": 144750, "input": { "type": "tick" } },
     {
       "n": 466,
-      "now": 144786,
+      "now": 144769,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1050,7 +1050,7 @@
     { "n": 490, "now": 155000, "input": { "type": "tick" } },
     {
       "n": 491,
-      "now": 155041,
+      "now": 155010,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1116,7 +1116,7 @@
     { "n": 540, "now": 175500, "input": { "type": "tick" } },
     {
       "n": 541,
-      "now": 175518,
+      "now": 175560,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1150,7 +1150,7 @@
     { "n": 566, "now": 185750, "input": { "type": "tick" } },
     {
       "n": 567,
-      "now": 185799,
+      "now": 185785,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1183,7 +1183,7 @@
     { "n": 591, "now": 196000, "input": { "type": "tick" } },
     {
       "n": 592,
-      "now": 196023,
+      "now": 196043,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1216,7 +1216,7 @@
     { "n": 616, "now": 206250, "input": { "type": "tick" } },
     {
       "n": 617,
-      "now": 206310,
+      "now": 206266,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -1249,7 +1249,7 @@
     { "n": 641, "now": 216500, "input": { "type": "tick" } },
     {
       "n": 642,
-      "now": 216533,
+      "now": 216532,
       "input": {
         "type": "attempt_data_message",
         "attempt": 9,
@@ -2138,11 +2138,6 @@
         "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":134474,\"seq\":1}"
       },
       {
-        "type": "send_data",
-        "attempt": 9,
-        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":true,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
-      },
-      {
         "type": "emit",
         "event": {
           "type": "status",
@@ -2258,7 +2253,13 @@
     [],
     [],
     [],
-    [],
+    [
+      {
+        "type": "send_data",
+        "attempt": 9,
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":true,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
+      }
+    ],
     [
       {
         "type": "send_data",

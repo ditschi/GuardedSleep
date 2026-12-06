@@ -110,13 +110,11 @@ impl Link {
         }
     }
 
-    /// Remembers when a trusted connection starts again after one was lost.
+    /// Remembers when the current trusted connection started.
     fn note_trust(&mut self, trusted: bool) {
-        let resumed = trusted && !self.audio.trusted;
-        if resumed && self.audio.ever_trusted {
+        if trusted && !self.audio.trusted {
             self.audio.trusted_since = self.now;
         }
-        self.audio.ever_trusted |= trusted;
         self.audio.trusted = trusted;
     }
 
@@ -170,8 +168,9 @@ impl Link {
         let last_buffer = self
             .audio
             .last_audio_at
-            .unwrap_or(self.started_at)
-            .max(self.audio.trusted_since);
+            .map_or(self.audio.trusted_since, |at| {
+                at.max(self.audio.trusted_since)
+            });
         zeros || self.now.saturating_sub(last_buffer) >= MIC_SILENT_MS
     }
 

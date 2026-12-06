@@ -124,13 +124,38 @@ fn no_buffer_ever_arrives() {
     // spec: audio-monitoring/no-buffer-ever-arrives
     let mut w = World::pair(&PSK_A, &PSK_A);
     w.start_both();
-    w.advance_by(MIC_SILENT_MS - 100, 100);
+    // The 30 s count from the start of the trusted connection, which takes a few steps.
+    let trusted_at = first_trusted_step(&mut w);
+    w.advance_by(trusted_at + MIC_SILENT_MS - 200 - w.now, 100);
     assert!(
         beats(&w).iter().all(|(_, m)| m.get("rms").is_none()),
         "heartbeats without any buffer carry no level: {:?}",
         beats(&w)
     );
-    assert_mic_silent_edge(&mut w, MIC_SILENT_MS);
+    assert!(
+        mic_silent_statuses(&w).iter().all(|(_, v)| !v),
+        "not silent before 30 s"
+    );
+    w.advance_by(300, 100);
+    let edge = mic_silent_statuses(&w)
+        .iter()
+        .find(|(_, v)| *v)
+        .map(|(t, _)| *t);
+    assert!(
+        edge.is_some_and(|t| t.abs_diff(trusted_at + MIC_SILENT_MS) <= 100),
+        "mic_silent true about 30 s after the trusted start {trusted_at}: {edge:?}"
+    );
+}
+
+/// Steps until the baby first opens its microphone path (a trusted connection) and returns that time.
+fn first_trusted_step(w: &mut World) -> u64 {
+    for _ in 0..1_200 {
+        if w.state(BABY) == LinkState::Connected {
+            return w.now;
+        }
+        w.advance_by(100, 100);
+    }
+    panic!("the pair never connected");
 }
 
 #[test]
@@ -166,6 +191,19 @@ fn buffers_return() {
     );
 }
 
+/// Waits for the trusted connection, lets the first buffer come 1 s later and checks that no
+/// `mic_silent` true was sent around it.
+fn assert_no_flash_at_the_connection(mut w: World, what: &str) {
+    first_trusted_step(&mut w);
+    w.advance_by(900, 100);
+    feed(&mut w, 5_100, 0.02);
+    assert!(
+        mic_silent_statuses(&w).iter().all(|(_, v)| !v),
+        "no mic_silent true {what}: {:?}",
+        mic_silent_statuses(&w)
+    );
+}
+
 #[test]
 fn an_outage_is_not_a_silent_microphone() {
     // spec: audio-monitoring/outage-is-not-a-silent-microphone
@@ -175,18 +213,16 @@ fn an_outage_is_not_a_silent_microphone() {
     w.advance_by(60_000, 100);
     w.set_net(BABY, true);
     // No buffers arrive while there is no trusted connection (Android capture may pause).
-    let mut limit = 1_200;
-    while w.state(BABY) != LinkState::Connected && limit > 0 {
-        w.advance_by(100, 100);
-        limit -= 1;
-    }
-    assert_eq!(w.state(BABY), LinkState::Connected, "the pair reconnected");
-    w.advance_by(900, 100);
-    feed(&mut w, 100, 0.02);
-    feed(&mut w, 5_000, 0.02);
-    assert!(
-        mic_silent_statuses(&w).iter().all(|(_, v)| !v),
-        "no mic_silent true around the reconnect: {:?}",
-        mic_silent_statuses(&w)
-    );
+    assert_no_flash_at_the_connection(w, "around the reconnect");
+}
+
+#[test]
+fn a_late_first_parent_is_not_a_silent_microphone() {
+    // spec: audio-monitoring/outage-is-not-a-silent-microphone
+    let mut w = World::pair(&PSK_A, &PSK_A);
+    w.start(BABY, 1);
+    // The parent starts a minute later; capture delivers nothing before the first trusted link.
+    w.advance_by(60_000, 100);
+    w.start(PARENT, 2);
+    assert_no_flash_at_the_connection(w, "when the first parent comes late");
 }
