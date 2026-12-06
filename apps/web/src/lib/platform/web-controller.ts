@@ -66,6 +66,7 @@ export interface ControllerDeps {
     | "filterOnlyLocal"
     | "resolveAlarmTone"
     | "peerSilence"
+    | "silenceRequestWindowMs"
     | "minNoiseThreshold"
   >;
   clock: Clock;
@@ -214,6 +215,7 @@ export class WebController implements AppController {
       },
       threshold: () => this.settingsState.threshold,
       peerSilence: (status) => deps.core.peerSilence(status),
+      silenceRequestWindowMs: () => deps.core.silenceRequestWindowMs(),
       onChange: (state) => {
         this.parentState.setBase(state);
       },

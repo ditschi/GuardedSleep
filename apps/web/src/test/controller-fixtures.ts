@@ -71,6 +71,8 @@ export class ScriptedCore {
   resolveAlarmTone: CoreApi["resolveAlarmTone"] = (id) => realCore.resolveAlarmTone(id);
   minNoiseThreshold: CoreApi["minNoiseThreshold"] = () => realCore.minNoiseThreshold();
   peerSilence: CoreApi["peerSilence"] = (status) => realCore.peerSilence(status);
+  silenceRequestWindowMs: CoreApi["silenceRequestWindowMs"] = () =>
+    realCore.silenceRequestWindowMs();
   types(): string[] {
     return this.inputs.map((i) => i.type);
   }

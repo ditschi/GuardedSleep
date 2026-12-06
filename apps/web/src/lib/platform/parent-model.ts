@@ -56,6 +56,7 @@ export interface ParentModelDeps {
   threshold: () => number;
   /** The core's silence mapping. */
   peerSilence: CoreApi["peerSilence"];
+  silenceRequestWindowMs: CoreApi["silenceRequestWindowMs"];
   onChange: (state: ParentMonitorState) => void;
 }
 
@@ -103,7 +104,7 @@ export class ParentModel {
   private readonly snoozeState = new SnoozeState();
 
   private peerStatus: DeviceStatus | null = null;
-  private readonly silence = new SilenceRequestTracker();
+  private readonly silence: SilenceRequestTracker;
 
   private missed: MissedEventsUi | null = null;
   private security = false;
@@ -178,6 +179,7 @@ export class ParentModel {
     this.effects = deps.effects;
     this.threshold = deps.threshold;
     this.peerSilence = deps.peerSilence;
+    this.silence = new SilenceRequestTracker(deps.silenceRequestWindowMs());
     this.onChange = deps.onChange;
   }
 

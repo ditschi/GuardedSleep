@@ -66,9 +66,9 @@ Scenarios: No Do Not Disturb access on the baby, Request while the link is down,
 
 Scenarios: Request while the link is down, No Do Not Disturb access on the baby, Request that is not accepted still gets an answer (the web parent half). Blocked by: 3, 6.
 
-- [ ] 7.1 Red (`apps/web/src/lib/platform/parent-model.test.ts`, `silence-request` tests): the tracker fails at 11 000 ms and not at 10 999 ms with the wasm window; an answer with `quiet_active` true ends a pending request as applied. Markers as in slice 6.
-- [ ] 7.2 Green: `SilenceRequestTracker` takes the window from `silenceRequestWindowMs()`; the literal `SILENCE_TIMEOUT_MS` is deleted. Verify: `apps/web/src/lib/platform/parent-model.test.ts` only; `git grep -n '10_000' apps/web/src/lib/platform/silence-request.ts` finds nothing.
-- [ ] 7.3 Commit.
+- [x] 7.1 Red (`apps/web/src/lib/platform/parent-model.test.ts`, `silence-request` tests): the tracker fails at 11 000 ms and not at 10 999 ms with the wasm window; an answer with `quiet_active` true ends a pending request as applied. Markers as in slice 6.
+- [x] 7.2 Green: `SilenceRequestTracker` takes the window from `silenceRequestWindowMs()`; the literal `SILENCE_TIMEOUT_MS` is deleted. Verify: `apps/web/src/lib/platform/parent-model.test.ts` only; `git grep -n '10_000' apps/web/src/lib/platform/silence-request.ts` finds nothing.
+- [x] 7.3 Commit.
 
 ## 8. Slice: Android silence sheet, caveat and next alarm (decisions 10, 11)
 
