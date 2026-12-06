@@ -399,7 +399,8 @@
       },
       "silence": {
         "silent": "Dispozitivul bebelușului este în modul silențios",
-        "alarmsStillRing": "Alarmele de ceas de pe el pot suna în continuare.",
+        "alarmsStillRing": "Alarmele de ceas și alertele de urgență de pe el pot suna în continuare.",
+        "nextAlarm": "Următoarea alarmă de pe el peste {time}",
         "screenMayLight": "Dispozitivul bebelușului este în modul silențios, dar ecranul se poate aprinde",
         "mayVibrate": "Dispozitivul bebelușului poate vibra",
         "mayRing": "Dispozitivul bebelușului poate suna",

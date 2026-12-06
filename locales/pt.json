@@ -399,7 +399,8 @@
       },
       "silence": {
         "silent": "O dispositivo do bebê está em modo silencioso",
-        "alarmsStillRing": "Os despertadores nele ainda podem tocar.",
+        "alarmsStillRing": "Os despertadores e os alertas de emergência nele ainda podem tocar.",
+        "nextAlarm": "Próximo despertador nele em {time}",
         "screenMayLight": "O dispositivo do bebê está em modo silencioso, mas a tela pode acender",
         "mayVibrate": "O dispositivo do bebê pode vibrar",
         "mayRing": "O dispositivo do bebê pode tocar",

@@ -399,7 +399,8 @@
       },
       "silence": {
         "silent": "Babyenheten är i tyst läge",
-        "alarmsStillRing": "Väckarklockor på den kan fortfarande ringa.",
+        "alarmsStillRing": "Väckarklockor och nödlarm på den kan fortfarande ringa.",
+        "nextAlarm": "Nästa väckarklocka på den om {time}",
         "screenMayLight": "Babyenheten är i tyst läge, men skärmen kan tändas",
         "mayVibrate": "Babyenheten kan vibrera",
         "mayRing": "Babyenheten kan ringa",

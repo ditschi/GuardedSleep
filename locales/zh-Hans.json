@@ -399,7 +399,8 @@
       },
       "silence": {
         "silent": "宝宝设备处于安静模式",
-        "alarmsStillRing": "上面的闹钟仍然会响。",
+        "alarmsStillRing": "上面的闹钟和紧急警报仍然会响。",
+        "nextAlarm": "上面的下一个闹钟在 {time} 后",
         "screenMayLight": "宝宝设备处于安静模式，但屏幕可能会亮起",
         "mayVibrate": "宝宝设备可能会振动",
         "mayRing": "宝宝设备可能会响铃",

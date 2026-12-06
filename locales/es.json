@@ -399,7 +399,8 @@
       },
       "silence": {
         "silent": "El dispositivo del bebé está en modo silencio",
-        "alarmsStillRing": "Las alarmas del dispositivo aún pueden sonar.",
+        "alarmsStillRing": "Las alarmas y los avisos de emergencia del dispositivo aún pueden sonar.",
+        "nextAlarm": "Próxima alarma en él dentro de {time}",
         "screenMayLight": "El dispositivo del bebé está en modo silencio, pero su pantalla puede encenderse",
         "mayVibrate": "El dispositivo del bebé puede vibrar",
         "mayRing": "El dispositivo del bebé puede sonar",

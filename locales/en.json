@@ -409,7 +409,8 @@
       },
       "silence": {
         "silent": "Baby device is in Quiet mode",
-        "alarmsStillRing": "Alarm clocks on it can still ring.",
+        "alarmsStillRing": "Alarm clocks and emergency alerts on it can still ring.",
+        "nextAlarm": "Next alarm clock on it in {time}",
         "screenMayLight": "Baby device is in Quiet mode, but its screen may light up",
         "mayVibrate": "Baby device may buzz",
         "mayRing": "Baby device may ring",

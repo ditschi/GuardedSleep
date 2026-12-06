@@ -399,7 +399,8 @@
       },
       "silence": {
         "silent": "Il dispositivo del bambino è in modalità silenziosa",
-        "alarmsStillRing": "Le sveglie su di esso possono ancora suonare.",
+        "alarmsStillRing": "Le sveglie e gli avvisi di emergenza su di esso possono ancora suonare.",
+        "nextAlarm": "Prossima sveglia su di esso tra {time}",
         "screenMayLight": "Il dispositivo del bambino è in modalità silenziosa, ma lo schermo potrebbe accendersi",
         "mayVibrate": "Il dispositivo del bambino potrebbe vibrare",
         "mayRing": "Il dispositivo del bambino potrebbe squillare",

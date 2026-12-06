@@ -399,7 +399,8 @@
       },
       "silence": {
         "silent": "Urządzenie dziecka jest w trybie ciszy",
-        "alarmsStillRing": "Budziki na nim nadal mogą dzwonić.",
+        "alarmsStillRing": "Budziki i alerty alarmowe na nim nadal mogą dzwonić.",
+        "nextAlarm": "Następny budzik na nim za {time}",
         "screenMayLight": "Urządzenie dziecka jest w trybie ciszy, ale ekran może się rozświetlić",
         "mayVibrate": "Urządzenie dziecka może wibrować",
         "mayRing": "Urządzenie dziecka może dzwonić",

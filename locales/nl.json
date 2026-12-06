@@ -399,7 +399,8 @@
       },
       "silence": {
         "silent": "Babyapparaat staat in de stille modus",
-        "alarmsStillRing": "Wekkers erop kunnen nog steeds afgaan.",
+        "alarmsStillRing": "Wekkers en noodmeldingen erop kunnen nog steeds afgaan.",
+        "nextAlarm": "Volgende wekker erop over {time}",
         "screenMayLight": "Babyapparaat staat in de stille modus, maar het scherm kan oplichten",
         "mayVibrate": "Babyapparaat kan trillen",
         "mayRing": "Babyapparaat kan overgaan",

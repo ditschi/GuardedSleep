@@ -399,7 +399,8 @@
       },
       "silence": {
         "silent": "Babyenheden er i stille tilstand",
-        "alarmsStillRing": "Vækkeure på den kan stadig ringe.",
+        "alarmsStillRing": "Vækkeure og nødalarmer på den kan stadig ringe.",
+        "nextAlarm": "Næste vækkeur på den om {time}",
         "screenMayLight": "Babyenheden er i stille tilstand, men skærmen kan lyse op",
         "mayVibrate": "Babyenheden kan vibrere",
         "mayRing": "Babyenheden kan ringe",

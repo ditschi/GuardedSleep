@@ -399,7 +399,8 @@
       },
       "silence": {
         "silent": "Perangkat bayi dalam mode tenang",
-        "alarmsStillRing": "Jam alarm di perangkat itu tetap dapat berbunyi.",
+        "alarmsStillRing": "Jam alarm dan peringatan darurat di perangkat itu tetap dapat berbunyi.",
+        "nextAlarm": "Alarm berikutnya di perangkat itu dalam {time}",
         "screenMayLight": "Perangkat bayi dalam mode tenang, tetapi layarnya dapat menyala",
         "mayVibrate": "Perangkat bayi dapat bergetar",
         "mayRing": "Perangkat bayi dapat berdering",

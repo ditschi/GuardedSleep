@@ -399,7 +399,8 @@
       },
       "silence": {
         "silent": "Babygerät ist im Ruhemodus",
-        "alarmsStillRing": "Wecker darauf können weiterhin klingeln.",
+        "alarmsStillRing": "Wecker und Notfallwarnungen darauf können weiterhin klingeln.",
+        "nextAlarm": "Nächster Wecker darauf in {time}",
         "screenMayLight": "Babygerät ist im Ruhemodus, aber der Bildschirm kann aufleuchten",
         "mayVibrate": "Babygerät kann vibrieren",
         "mayRing": "Babygerät kann klingeln",

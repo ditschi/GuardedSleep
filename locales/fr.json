@@ -399,7 +399,8 @@
       },
       "silence": {
         "silent": "L'appareil bébé est en mode silencieux",
-        "alarmsStillRing": "Les réveils dessus peuvent quand même sonner.",
+        "alarmsStillRing": "Les réveils et les alertes d'urgence dessus peuvent quand même sonner.",
+        "nextAlarm": "Prochain réveil dessus dans {time}",
         "screenMayLight": "L'appareil bébé est en mode silencieux, mais son écran peut s'allumer",
         "mayVibrate": "L'appareil bébé peut vibrer",
         "mayRing": "L'appareil bébé peut sonner",

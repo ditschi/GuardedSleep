@@ -399,7 +399,8 @@
       },
       "silence": {
         "silent": "赤ちゃん用端末は静音モードです",
-        "alarmsStillRing": "目覚まし時計は鳴ります。",
+        "alarmsStillRing": "目覚まし時計と緊急速報は鳴ります。",
+        "nextAlarm": "次の目覚ましまで {time}",
         "screenMayLight": "赤ちゃん用端末は静音モードですが、画面が点灯することがあります",
         "mayVibrate": "赤ちゃん用端末が振動することがあります",
         "mayRing": "赤ちゃん用端末が鳴ることがあります",

@@ -142,10 +142,25 @@ class SilenceSheetTests : ShotBase() {
 
     // spec: audio-monitoring/next-alarm-shown
     @Test
-    fun theNextAlarmUsesTheSameSentenceForOtherLengths() {
+    fun theNextAlarmIsWrittenInTheMinutesSentence() {
         nextAlarmReads(15, "Next alarm clock on it in 15 min")
+    }
+
+    // spec: audio-monitoring/next-alarm-shown
+    @Test
+    fun theNextAlarmIsWrittenInTheWholeHoursSentence() {
         nextAlarmReads(120, "Next alarm clock on it in 2 h")
+    }
+
+    // spec: audio-monitoring/next-alarm-shown
+    @Test
+    fun theNextAlarmIsWrittenInTheADaySentence() {
         nextAlarmReads(1440, "Next alarm clock on it in 24 h")
+    }
+
+    // spec: audio-monitoring/next-alarm-shown
+    @Test
+    fun theNextAlarmIsWrittenInTheNowSentence() {
         nextAlarmReads(0, "Next alarm clock on it in 0 min")
     }
 

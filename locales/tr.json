@@ -399,7 +399,8 @@
       },
       "silence": {
         "silent": "Bebek cihazı Sessiz modda",
-        "alarmsStillRing": "Üzerindeki çalar saatler yine çalabilir.",
+        "alarmsStillRing": "Üzerindeki çalar saatler ve acil durum uyarıları yine çalabilir.",
+        "nextAlarm": "Üzerindeki bir sonraki çalar saat {time} sonra",
         "screenMayLight": "Bebek cihazı Sessiz modda ama ekranı yanabilir",
         "mayVibrate": "Bebek cihazı titreyebilir",
         "mayRing": "Bebek cihazı çalabilir",
