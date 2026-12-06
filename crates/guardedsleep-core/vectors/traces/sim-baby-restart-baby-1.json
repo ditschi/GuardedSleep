@@ -314,7 +314,7 @@
     { "n": 138, "now": 68000, "input": { "type": "tick" } },
     {
       "n": 139,
-      "now": 68051,
+      "now": 68031,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
@@ -347,7 +347,7 @@
     { "n": 163, "now": 78250, "input": { "type": "tick" } },
     {
       "n": 164,
-      "now": 78301,
+      "now": 78310,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
@@ -381,7 +381,7 @@
     { "n": 189, "now": 88500, "input": { "type": "tick" } },
     {
       "n": 190,
-      "now": 88560,
+      "now": 88537,
       "input": {
         "type": "attempt_data_message",
         "attempt": 1,
@@ -602,7 +602,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":47500,\"seq\":2,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":47500,\"seq\":2}"
       }
     ],
     [],
@@ -633,7 +633,44 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":57750,\"seq\":3,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":57750,\"seq\":3}"
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"device_status\",\"v\":3,\"mic_silent\":true,\"noise_threshold\":0.12,\"talk\":\"on\",\"talker\":\"none\"}"
+      }
+    ],
+    [
+      {
+        "type": "send_data",
+        "attempt": 1,
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":68000,\"seq\":4}"
       }
     ],
     [],
@@ -664,38 +701,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":68000,\"seq\":4,\"rms\":0}"
-      }
-    ],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [
-      {
-        "type": "send_data",
-        "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":78250,\"seq\":5,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":78250,\"seq\":5}"
       }
     ],
     [],
@@ -727,7 +733,7 @@
       {
         "type": "send_data",
         "attempt": 1,
-        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":88500,\"seq\":6,\"rms\":0}"
+        "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":88500,\"seq\":6}"
       }
     ],
     [],

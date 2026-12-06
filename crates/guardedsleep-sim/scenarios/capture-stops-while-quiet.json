@@ -1,0 +1,41 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "capture-stops-while-quiet",
+  "spec": "audio-monitoring/capture-stops-after-a-quiet-start",
+  "description": "The baby hears a quiet room for 60 s, then its capture delivers no buffers: the heartbeats after the stop carry no level, and 30 s after the last buffer the baby states mic_silent.",
+  "seed": 1,
+  "peers": [
+    { "id": "baby", "role": "baby" },
+    { "id": "parent", "role": "parent" }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    { "at": 2000, "do": "levels", "peer": "baby", "rms": 0.0312, "for_ms": 58000 },
+    { "at": 120000, "do": "end" }
+  ],
+  "assert": [
+    { "peer": "baby", "state": "connected", "at_ms": 15000 },
+    { "peer": "parent", "state": "connected", "at_ms": 15000 },
+    {
+      "peer": "parent",
+      "event": "peer_heartbeat",
+      "where": { "rms": 0.0312 },
+      "within_ms": [10000, 60000],
+      "count_min": 3
+    },
+    {
+      "peer": "parent",
+      "event": "peer_heartbeat",
+      "where": { "rms": null },
+      "within_ms": [64000, 120000],
+      "count_min": 4
+    },
+    {
+      "peer": "parent",
+      "event": "peer_status",
+      "where": { "status": { "mic_silent": true } },
+      "within_ms": [89500, 91500],
+      "count": 1
+    }
+  ]
+}

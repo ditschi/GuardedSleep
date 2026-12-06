@@ -23,6 +23,8 @@ pub(super) const MIC_SILENT_MS: u64 = 30_000;
 /// Every delay and volume step interval of a test alert shrinks to this, a delay of 0 stays 0
 /// (`rework-noise-alerting`, requirement "Test alert").
 pub(super) const TEST_COMPRESS_MS: u64 = 3_000;
+/// A level older than this is not sent (`audio-monitoring`, "a stale level is never sent").
+pub(super) const LEVEL_STALE_MS: u64 = 3_000;
 pub(super) const MEDIA_BLOCKED_AFTER: u32 = 3;
 pub(super) const FIRST_PAIRING_MISMATCHES: u32 = 2;
 pub(super) const ALERT_LOG_CAP: usize = 128;

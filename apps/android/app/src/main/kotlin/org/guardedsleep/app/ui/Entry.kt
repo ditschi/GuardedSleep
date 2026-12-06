@@ -98,10 +98,14 @@ private enum class Overlay {
 private class Navigation(
     overlayState: MutableState<Overlay>,
     pageState: MutableState<SettingsPage>,
+    entryState: MutableState<SettingsPage>,
     probeState: MutableState<Boolean>,
 ) {
     var overlay by overlayState
     var settingsPage by pageState
+
+    /** The page a link opened Settings on; Back there leaves Settings instead of the overview. */
+    var entryPage by entryState
     var openProbe by probeState
 
     fun openSettings() {
@@ -110,6 +114,7 @@ private class Navigation(
 
     fun closeSettings() {
         settingsPage = SettingsPage.ROOT
+        entryPage = SettingsPage.ROOT
         overlay = Overlay.NONE
     }
 
@@ -120,16 +125,21 @@ private class Navigation(
 
     fun openAtStartSettings() {
         settingsPage = SettingsPage.OPEN_AT_START
+        entryPage = SettingsPage.OPEN_AT_START
         overlay = Overlay.SETTINGS
     }
+
+    val inSettings: Boolean
+        get() = overlay != Overlay.NONE
 }
 
 @Composable
 private fun rememberNavigation(): Navigation {
     val overlay = rememberSaveable { mutableStateOf(Overlay.NONE) }
     val page = rememberSaveable { mutableStateOf(SettingsPage.ROOT) }
+    val entry = rememberSaveable { mutableStateOf(SettingsPage.ROOT) }
     val probe = remember { mutableStateOf(false) }
-    return remember { Navigation(overlay, page, probe) }
+    return remember { Navigation(overlay, page, entry, probe) }
 }
 
 /** Screens that come before everything else: permissions, the role choice, the locked kiosk. */
@@ -170,6 +180,7 @@ private fun AppNavigator(controller: AppController) {
     // connection starts a fresh entry.
     val autoScanned = rememberAutoScanned(app, pairing)
     BabyInviteEffect(controller, app, pairing)
+    CloseSettingsWhenMonitoringEnds(app.monitoring, nav)
     val gate = gateOf(app, baby)
     when {
         gate != null -> GateScreen(gate, controller)
@@ -185,6 +196,22 @@ private fun AppNavigator(controller: AppController) {
                 autoScanned = autoScanned.value,
                 onAutoScanned = { autoScanned.value = true },
             )
+    }
+}
+
+/**
+ * Monitoring ending (the stop, a stop from the other side) closes Settings, so the app lands on
+ * Home and Settings reopens on its overview (`device-setup`, "Monitoring ends under Settings").
+ */
+@Composable
+private fun CloseSettingsWhenMonitoringEnds(monitoring: Boolean, nav: Navigation) {
+    var was by remember { mutableStateOf(monitoring) }
+    LaunchedEffect(monitoring) {
+        // Settings, the tone picker and the set-up check are all reached from Settings; a scan or
+        // another screen is not ours to dismiss.
+        val ended = was && !monitoring
+        if (ended && nav.inSettings) nav.closeSettings()
+        was = monitoring
     }
 }
 
@@ -264,6 +291,7 @@ private fun SettingsOverlay(controller: AppController, nav: Navigation) {
                 BuildConfig.GIT_COMMIT_TIME,
             ),
         initialPage = nav.settingsPage,
+        entryPage = nav.entryPage,
         onPageChange = { nav.settingsPage = it },
     )
 }

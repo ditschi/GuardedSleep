@@ -301,9 +301,15 @@ fn a_wall_clock_jump_of_an_hour_changes_nothing_on_a_verified_link() {
         let case = format!("device {who}, {delta} s");
         assert_eq!(w.state(who), LinkState::Connected, "{case}");
         assert_eq!(w.status(who).level, level, "{case}");
-        // Heartbeats keep arriving; nothing else is reported.
+        // Heartbeats keep arriving; nothing else is reported. The test feeds no capture buffers,
+        // so the baby's `mic_silent` status after 30 s is expected too (`fix-field-test-audio`).
         let others: Vec<_> = (w.events_since(who, m).iter())
-            .filter(|e| !matches!(e, LinkEvent::PeerHeartbeat { .. }))
+            .filter(|e| {
+                !matches!(
+                    e,
+                    LinkEvent::PeerHeartbeat { .. } | LinkEvent::PeerStatus { .. }
+                )
+            })
             .collect();
         assert!(others.is_empty(), "{case}: {others:?}");
         assert_eq!(

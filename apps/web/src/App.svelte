@@ -68,6 +68,17 @@
     }
   });
 
+  // Settings opened over the monitor end with it: monitoring stopping under /settings lands on
+  // Home. Settings opened from Home (not monitoring) stays where it is.
+  let wasMonitoring = $app.monitoring;
+  $effect(() => {
+    const monitoring = $app.monitoring;
+    if (wasMonitoring && !monitoring && $route.id === "settings") {
+      router.navigate("/", { replace: true });
+    }
+    wasMonitoring = monitoring;
+  });
+
   // Settings drive the language (null = follow the browser) and the theme; the baby device
   // switches to the dim theme while it monitors.
   $effect(() => {

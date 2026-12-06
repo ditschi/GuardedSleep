@@ -626,6 +626,7 @@
         "tapHint": "Hold the button to talk",
         "lockHint": "Talk-back can't be locked",
         "afterListen": "Listening for {seconds} s · tap to keep listening",
+        "tileListening": "Listening · {seconds} s",
         "coach": "Hold to talk to your child.",
         "permBody": "To speak to the child, GuardedSleep needs the microphone while you hold the button.",
         "permAllow": "Allow microphone",
