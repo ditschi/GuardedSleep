@@ -354,3 +354,39 @@ fn a_repeated_identical_status_reaches_the_parent_as_an_event() {
     w.input(BABY, LinkInput::QuietApplied { state: quiet_on() });
     assert_eq!(parent_quiet_answers(&w, m), vec![Some(true)]);
 }
+
+#[test]
+fn the_parent_only_ever_sends_the_request_to_silence() {
+    // spec: audio-monitoring/parent-cannot-turn-quiet-mode-off
+    let mut w = connected_with_status();
+    w.status_input(BABY, quiet_on());
+    for _ in 0..4 {
+        w.advance(11_000);
+        w.input(PARENT, LinkInput::RequestQuiet);
+        w.input(BABY, LinkInput::QuietApplied { state: quiet_on() });
+    }
+    let quiet_types: Vec<String> = w.nodes[PARENT]
+        .data_sent
+        .iter()
+        .filter_map(|(_, m)| m["type"].as_str())
+        .filter(|t| t.contains("quiet"))
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(
+        quiet_types,
+        vec!["quiet_request"; 4],
+        "no message that ends quiet mode"
+    );
+    assert_eq!(
+        w.nodes[BABY].apply_quiet_calls, 4,
+        "each request only asks to apply"
+    );
+    let m = w.mark(PARENT);
+    w.advance(15_000);
+    assert!(
+        parent_quiet_answers(&w, m)
+            .iter()
+            .all(|q| *q != Some(false)),
+        "the baby's quiet mode is never reported off because of the parent"
+    );
+}

@@ -5,7 +5,12 @@ package org.guardedsleep.app.ui
 import android.Manifest
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
@@ -59,17 +64,19 @@ class SilenceSheetTests : ShotBase() {
         phones.advance(15_000)
     }
 
+    private fun ComposeUiTest.showParentScreen() = setContent {
+        CompositionLocalProvider(LocalUiEnv provides TestEnv) {
+            GuardedSleepTheme(Theme.DARK) { ParentMonitorScreen(phones.parent, {}) }
+        }
+    }
+
     private fun silenceIs(expected: SilenceStatus) {
         val actual = phones.parent.parent.value.peer.silence
         check(actual == expected) { "the parent sees $actual, not $expected" }
     }
 
     private fun caveatShown(open: String) = runComposeUiTest {
-        setContent {
-            CompositionLocalProvider(LocalUiEnv provides TestEnv) {
-                GuardedSleepTheme(Theme.DARK) { ParentMonitorScreen(phones.parent, {}) }
-            }
-        }
+        showParentScreen()
         onNodeWithTag(open).performClick()
         onNodeWithTag("sheet_silence_caveat").assertIsDisplayed()
         onNodeWithTag("sheet_silence_caveat")
@@ -130,11 +137,7 @@ class SilenceSheetTests : ShotBase() {
 
     private fun nextAlarmReads(minutes: Int, expected: String) = runComposeUiTest {
         babyReports(BabyDevice(nextAlarmMin = minutes))
-        setContent {
-            CompositionLocalProvider(LocalUiEnv provides TestEnv) {
-                GuardedSleepTheme(Theme.DARK) { ParentMonitorScreen(phones.parent, {}) }
-            }
-        }
+        showParentScreen()
         onNodeWithTag("parent_banner_silence_action").performClick()
         onNodeWithTag("sheet_silence_next_alarm").assertTextEquals(expected)
     }
@@ -173,11 +176,7 @@ class SilenceSheetTests : ShotBase() {
     @Test
     fun noNextAlarmGivesNoLine() = runComposeUiTest {
         babyReports()
-        setContent {
-            CompositionLocalProvider(LocalUiEnv provides TestEnv) {
-                GuardedSleepTheme(Theme.DARK) { ParentMonitorScreen(phones.parent, {}) }
-            }
-        }
+        showParentScreen()
         onNodeWithTag("parent_banner_silence_action").performClick()
         onNodeWithTag("sheet_silence").assertIsDisplayed()
         onNodeWithTag("sheet_silence_next_alarm").assertDoesNotExist()
@@ -187,11 +186,7 @@ class SilenceSheetTests : ShotBase() {
     @Test
     fun aRequestIsPendingUpToTheWindowAndThenFailsWithTheManualHint() = runComposeUiTest {
         babyReports(access = false)
-        setContent {
-            CompositionLocalProvider(LocalUiEnv provides TestEnv) {
-                GuardedSleepTheme(Theme.DARK) { ParentMonitorScreen(phones.parent, {}) }
-            }
-        }
+        showParentScreen()
         phones.parent.requestSilenceBaby()
         phones.advance(10_999)
         waitForIdle()
@@ -203,5 +198,26 @@ class SilenceSheetTests : ShotBase() {
         onNodeWithTag("sheet_silence_failed")
             .assertTextEquals(str(R.string.native_ui_silence_failed))
         onNodeWithText(str(R.string.native_ui_silence_manual)).assertIsDisplayed()
+    }
+
+    // spec: audio-monitoring/parent-cannot-turn-quiet-mode-off
+    @Test
+    fun theSilenceSheetOffersNoWayToEndQuietMode() = runComposeUiTest {
+        babyReports(quiet = true)
+        silenceIs(SilenceStatus.SILENT)
+        showParentScreen()
+        onNodeWithTag("parent_meta").performClick()
+        onNodeWithTag("sheet_silence_caveat").assertIsDisplayed()
+        onNodeWithTag("sheet_silence_apply").assertDoesNotExist()
+        onNodeWithTag("sheet_silence_apply_full").assertDoesNotExist()
+        val offControls =
+            onAllNodes(
+                SemanticsMatcher("a silence control that ends quiet mode") { node ->
+                    val tag = node.config.getOrNull(SemanticsProperties.TestTag).orEmpty()
+                    tag.contains("silence") &&
+                        Regex("off|stop|disable|end|cancel|undo").containsMatchIn(tag)
+                }
+            )
+        offControls.assertCountEquals(0)
     }
 }

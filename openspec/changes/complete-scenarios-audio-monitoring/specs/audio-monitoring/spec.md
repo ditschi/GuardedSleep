@@ -102,6 +102,11 @@ The parent SHALL be able to request silencing, but never to turn it off. The bab
 - **WHEN** the baby unit lost its silence rule and the parent requests silencing
 - **THEN** the baby unit re-applies the rule in the same tick, the parent shows "Turning on Quiet mode…" and then, once the baby reports it, the silent state in that same tick, and the baby screen shows one line, "Quiet mode turned on by the parent device. Calls and messages stay silent until monitoring stops."
 
+#### Scenario: Parent cannot turn quiet mode off
+
+- **WHEN** quiet mode is on at the baby unit and the parent looks for a way to end it, or keeps requesting silencing
+- **THEN** the parent offers no control that ends quiet mode, the only quiet message the parent sends is the request to silence, and quiet mode on the baby stays as the baby set it
+
 #### Scenario: Quiet mode switched on at the baby phone itself
 
 - **WHEN** the user turns the rule on at the baby phone while monitoring

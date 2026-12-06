@@ -195,6 +195,20 @@ describe("S09 parent monitor", () => {
     );
   });
 
+  // spec: audio-monitoring/parent-cannot-turn-quiet-mode-off
+  it("offers no control that ends quiet mode on the baby device", async () => {
+    c.parent.update((p) => ({ ...p, peer: { ...p.peer, silence: "silent" } }));
+    open("/parent", c);
+    expect(await screen.findByTestId("parent_silence_state")).toBeInTheDocument();
+    expect(screen.queryByTestId("parent_banner_silence_action")).toBeNull();
+    const ids = [...document.querySelectorAll("[data-testid]")].map((e) =>
+      e.getAttribute("data-testid"),
+    );
+    expect(
+      ids.filter((id) => /silence.*(off|stop|disable|end|cancel|undo)/.test(id ?? "")),
+    ).toEqual([]);
+  });
+
   it("shows the baby battery with a bolt while it charges, and nothing while unknown", async () => {
     c.parent.update((p) => ({ ...p, peer: { ...p.peer, batteryPct: 82, charging: true } }));
     open("/parent", c);
