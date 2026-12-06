@@ -97,6 +97,17 @@ fn a_never_connected_link_runs_the_chain_and_stays_at_level_1() {
 }
 
 #[test]
+fn a_never_connected_link_raises_level_1_at_20_seconds() {
+    // spec: link-supervision/baby-device-not-started
+    let (mut w, t0) = lonely_parent();
+    w.advance(19_500);
+    assert_eq!(w.status(PARENT).level, 0, "no level before 20 s");
+    w.advance(1_000);
+    assert!(w.now - t0 >= 20_000);
+    assert_eq!(w.status(PARENT).level, 1);
+}
+
+#[test]
 fn keep_trying_restarts_the_chain_without_touching_the_transport() {
     // spec: link-supervision/keep-trying-restarts-the-chain
     let (mut w, t0) = lonely_parent();
@@ -258,6 +269,35 @@ fn a_connection_lost_after_connecting_escalates_to_level_3_without_the_chain() {
 }
 
 #[test]
+fn the_levels_after_a_connection_come_at_20_60_and_180_seconds() {
+    // spec: link-supervision/mum-loses-the-connection-after-connecting
+    let mut w = connected_pair();
+    w.advance(30_000);
+    let t_down = w.now;
+    w.set_net(BABY, false);
+    let mut first = [None; 4];
+    while w.now < 400_000_000 && first[3].is_none() {
+        w.advance(250);
+        let level = usize::from(w.status(PARENT).level);
+        if first[level].is_none() {
+            first[level] = Some(w.now);
+        }
+    }
+    // Measured from the loss; the last contact is at most one heartbeat older.
+    let slack = 5_500;
+    for (level, after_s) in [(1, 20), (2, 60), (3, 180)] {
+        let at = first[level].expect("level reached");
+        let want = t_down + after_s * 1_000;
+        assert!(
+            (want - slack..=want + 1_000).contains(&at),
+            "level {level} at {at}, expected {} to {}",
+            want - slack,
+            want + 1_000
+        );
+    }
+}
+
+#[test]
 fn a_short_outage_recovers_without_level_2() {
     // spec: link-supervision/short-outage
     let mut w = connected_pair();
@@ -272,7 +312,8 @@ fn a_short_outage_recovers_without_level_2() {
 
 #[test]
 fn a_long_outage_raises_level_2_and_is_restored_afterwards() {
-    // spec: link-supervision/long-outage
+    // The timing (`alarm_after_ms` + 2 s of `last_alive`) is asserted in `liveness.rs`, which
+    // carries the marker.
     let mut w = connected_pair();
     w.set_net(BABY, false);
     watch(&mut w, PARENT, 90_000);
@@ -292,7 +333,8 @@ fn an_outage_of_45_s_either_recovers_or_raises_level_2() {
     w.set_net(BABY, true);
     watch(&mut w, PARENT, 60_000);
     assert_eq!(w.state(PARENT), LinkState::Connected);
-    assert!(w.nodes[PARENT].max_level <= 3);
+    // The outage is shorter than the level 2 threshold: it stops at level 1.
+    assert_eq!(w.nodes[PARENT].max_level, 1);
 }
 
 #[test]
