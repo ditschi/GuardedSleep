@@ -229,6 +229,25 @@ pub enum LinkInput {
         vibration: ChannelPlan,
         sound: ChannelPlan,
     },
+    /// Parent: the device setting "Adapt start volume to surroundings"
+    /// (`adapt-alert-volume-to-surroundings`); off by default, never part of a preset.
+    SetAdaptStartVolume {
+        enabled: bool,
+    },
+    /// Parent: the fixed start step, used without a usable measurement; never below the minimum.
+    SetFixedStartLevel {
+        step: u8,
+    },
+    /// Parent: whether the microphone permission is granted. Without it no measurement is asked.
+    SetMicrophoneAllowed {
+        allowed: bool,
+    },
+    /// Parent: the answer to `measure_ambient`: the RMS of each 100 ms frame of the window.
+    AmbientFrames {
+        values: Vec<f64>,
+    },
+    /// Parent: the measurement failed (capture error, route changed).
+    AmbientUnavailable,
     /// Parent: pause noise alerts for `duration_ms` from now (the alert or the monitor). It
     /// acknowledges a running event. `undo_extended` asks for the longer Undo window (screen
     /// reader); the core picks the length.
@@ -405,6 +424,11 @@ pub enum LinkAction {
         level: TalkLevel,
         fade_in_ms: u64,
         until_ms: u64,
+    },
+    /// Parent: measure the room for `window_ms` and answer with `ambient_frames` (or
+    /// `ambient_unavailable`). Asked at most once per event and per 60 s.
+    MeasureAmbient {
+        window_ms: u64,
     },
     Emit {
         event: LinkEvent,

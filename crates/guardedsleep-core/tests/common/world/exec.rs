@@ -31,6 +31,7 @@ impl World {
             | LinkAction::SetTalkPlayback { .. }
             | LinkAction::SetMicEnabled { .. }
             | LinkAction::ApplyQuiet
+            | LinkAction::MeasureAmbient { .. }
             | LinkAction::Emit { .. } => self.exec_platform(n, a),
         }
     }

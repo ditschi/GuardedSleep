@@ -412,6 +412,24 @@ pub enum LinkInput {
     },
     /// Parent: ask the baby for one synthetic alert.
     RequestProbe,
+    /// Parent: the device setting "Adapt start volume to surroundings".
+    SetAdaptStartVolume {
+        enabled: bool,
+    },
+    /// Parent: the fixed start step, used without a usable measurement.
+    SetFixedStartLevel {
+        step: u8,
+    },
+    /// Parent: whether the microphone permission is granted.
+    SetMicrophoneAllowed {
+        allowed: bool,
+    },
+    /// Parent: the answer to `measure_ambient`: the RMS of each 100 ms frame.
+    AmbientFrames {
+        values: Vec<f64>,
+    },
+    /// Parent: the measurement failed.
+    AmbientUnavailable,
     /// Parent: pause noise alerts for `duration_ms` from now (the alert or the monitor). It
     /// acknowledges a running event. `undo_extended` asks for the longer Undo window (screen
     /// reader); the core picks the length.
@@ -552,6 +570,10 @@ pub enum LinkAction {
     SetPlaybackDucked {
         attempt: u32,
         ducked: bool,
+    },
+    /// Parent: measure the room for `window_ms`, answer with `ambient_frames`.
+    MeasureAmbient {
+        window_ms: u64,
     },
     /// Baby: play the talk chime at `level`, then report `talk_chime_done`.
     PlayTalkChime {

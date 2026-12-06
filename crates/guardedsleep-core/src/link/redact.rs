@@ -124,7 +124,8 @@ impl LinkAction {
             | LinkAction::SetTalkMic { .. }
             | LinkAction::SetPlaybackDucked { .. }
             | LinkAction::PlayTalkChime { .. }
-            | LinkAction::SetTalkPlayback { .. } => Printer::Device,
+            | LinkAction::SetTalkPlayback { .. }
+            | LinkAction::MeasureAmbient { .. } => Printer::Device,
         }
     }
 }
@@ -196,6 +197,9 @@ fn fmt_device(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result {
     match action {
         LinkAction::SetMicEnabled { enabled } => {
             variant(f, "SetMicEnabled", &[("enabled", enabled)])
+        }
+        LinkAction::MeasureAmbient { window_ms } => {
+            variant(f, "MeasureAmbient", &[("window_ms", window_ms)])
         }
         LinkAction::ApplyQuiet => variant(f, "ApplyQuiet", &[]),
         LinkAction::SetTalkMic { attempt, enabled } => variant(
