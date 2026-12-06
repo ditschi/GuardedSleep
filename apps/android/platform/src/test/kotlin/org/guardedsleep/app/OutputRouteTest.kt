@@ -86,6 +86,7 @@ class OutputRouteTest {
         val route =
             OutputRoutes.of(listOf(NamedOutput(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, "Kitchen Box")))
         // Whatever formats the route into a log line or a message goes through toString.
+        assertFalse("name in toString: $route", route.toString().contains("Kitchen Box"))
         Log.d("route", route.toString())
         val logged = ShadowLog.getLogs().joinToString("\n") { it.msg }
         assertFalse("name in a log: $logged", logged.contains("Kitchen Box"))
