@@ -77,6 +77,7 @@ fn what_each_side_sends_as_the_reason() {
 #[test]
 fn a_12_s_hold_ends_at_the_release() {
     // spec: talk-back/hold-12-s
+    // spec: talk-back/release-after-ten-seconds
     let mut w = talk_world();
     start_talk(&mut w, 0.01);
     level(&mut w, 12_000, 0.01, Some(0.3));

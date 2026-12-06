@@ -81,6 +81,7 @@ class TalkTests : ShotBase() {
         onNodeWithTag("parent_talk_hint").assertIsDisplayed()
     }
 
+    // spec: talk-back/finger-slides-off
     @Test
     fun aCancelledTouchEndsTheTalk() = runComposeUiTest {
         val c = controller()

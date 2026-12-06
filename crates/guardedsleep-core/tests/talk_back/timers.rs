@@ -10,6 +10,7 @@ use guardedsleep_core::talk::{TalkEndReason, TalkState};
 
 #[test]
 fn the_baby_ends_a_talk_30_seconds_after_the_grant_whatever_the_parent_does() {
+    // spec: talk-back/screen-reader-talk-reaches-the-cap
     let mut w = talk_world();
     let granted = start_talk(&mut w, 0.01);
     // The parent never lets go; 29.7 s later the speaker is still on, then it is not.
