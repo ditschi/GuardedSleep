@@ -2,6 +2,7 @@
 //! and `$meta`.
 
 use super::parsed::signature;
+use super::terminology::baby_outside_role;
 use super::{
     CRITICAL_FILE, Catalogue, Locale, MARKERS, META_KEY, Parsed, lookup, plural_categories,
 };
@@ -231,6 +232,7 @@ pub fn validate(cat: &Catalogue) -> Report {
             Locale::MASTER
         ));
     }
+    rep.errors.extend(baby_outside_role(cat.master()));
     validate_meta(cat, &mut rep);
     let parsed = parse_locales(cat, &mut rep);
     check_key_sets(cat, &mut rep);

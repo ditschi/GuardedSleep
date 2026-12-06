@@ -139,7 +139,7 @@
         "safety": {
           "body": "Gardez cet appareil sur son chargeur, sur une surface stable, hors de portée de l'enfant. N'utilisez pas un appareil dont la batterie est gonflée ou abîmée."
         },
-        "parentSinglePointOfFailure": "Les alertes pour ce bébé arrivent uniquement sur cet appareil. Gardez-le chargé, à portée et avec le son activé.",
+        "parentSinglePointOfFailure": "Les alertes pour cet enfant arrivent uniquement sur cet appareil. Gardez-le chargé, à portée et avec le son activé.",
         "chargingTip": "Astuce : si cet appareil a l'option « allumer l'écran au branchement », désactivez-la pour que l'écran reste sombre.",
         "deviceCheck": {
           "checking": "Vérification de cet appareil…",
