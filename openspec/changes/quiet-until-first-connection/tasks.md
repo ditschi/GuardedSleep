@@ -68,6 +68,7 @@ Scenarios: `connection-status/dad-forgot-the-baby-device`, `connection-status/ur
     - a soft tone at 20:00:15 and the following slots up to 20:04:30;
     - the persistent notification from the first tone;
     - no level 2 or 3 alert, no alarm stream, no DND bypass.
+  - The vibration seam is `ChainOutputTest` (the real `AlertController` on Robolectric): two urgent tones give two vibrations, soft tones and the chime none.
   - At 20:05:00 the urgent tone plays and the prompt shows "Keep trying" and "Stop monitoring" as a heads-up notification and a monitor-screen card, repeating the urgent tone every 30 s until an action, with no DND bypass, one short vibration per urgent tone and none for soft tones.
   - "Keep trying" restarts the chain: soft tones at 20:05:35 and 20:05:50, the prompt again at 20:10:20. "Stop monitoring" ends the session and removes the notification.
   - When the baby device starts at 20:07, the notification goes away, the chain ends and the positive tone plays once.

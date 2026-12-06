@@ -52,6 +52,7 @@ The chain start `t0` is the run start, or the moment of the last `KeepTrying` co
 - `LinkCommand::Stop` (the user stop) ends the session as today; "Stop monitoring" in the prompt is that command. The core ignores both commands once `connected_once` holds, so a late tap on a stale prompt after the link connected is harmless.
 - A resumed run without the persisted flag (never connected, then process death) starts a new chain at the resume time, because the platform does not store `t0`. The chain restarts at 15 s, which is louder, not quieter.
 - The urgent tone is a new core recipe, distinct from the soft recipe in pitch contour and rhythm, with its own loudness floor test. It is **never** the level 3 alarm recipe and never on the alarm stream. The soft tone is the soft reminder of the tone pair chosen in `add-connection-alarm-tone`; the urgent tone is fixed and does not follow the pair.
+- "Stop monitoring" in the prompt, on the card and in the notification, stops without a confirmation (like the notification action). Both entries call the one controller `stopMonitoring`.
 - The prompt is unanswered at 300 s → `ChainTone(Urgent)` repeats at 330 s, 360 s, ... until `KeepTrying`, Stop or a connection; the soft tones do not resume.
 
 ### 3. Positive tone on connection (owner, 2026-12-05)

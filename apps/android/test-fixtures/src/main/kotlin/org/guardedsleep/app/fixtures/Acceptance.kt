@@ -57,6 +57,15 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
 
     fun stops() = me.stopMonitoring()
 
+    /**
+     * Parent: taps "Stop monitoring" on the open prompt. The card button and the notification
+     * action both call this one controller entry, with no confirmation in between.
+     */
+    fun tapsStopOnThePrompt() {
+        seesPrompt()
+        me.stopMonitoring()
+    }
+
     fun acknowledgesAlarm() = me.acknowledgeAlarm()
 
     fun listens() = me.setListen(ListenMode.ON)
@@ -248,6 +257,9 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
         check(feedback.chainTones.isEmpty() && feedback.chimes.isEmpty()) {
             "$role played ${feedback.chainTones.size} chain tones, ${feedback.chimes.size} chimes"
         }
+
+    /** How many chain tones (soft and urgent) this device has sounded so far. */
+    fun chainTonesHeard(): Int = feedback.chainTones.size
 
     /** The positive connection tone played this often since the last start. */
     fun hasHeardTheConnectedChime(times: Int) {

@@ -116,8 +116,7 @@ class FirstConnectionAcceptanceTest {
     fun stopMonitoringFromThePromptEndsTheChain() {
         dadStartsWithoutTheBabyDevice()
         world.passes(310.seconds)
-        world.parent.seesPrompt()
-        world.parent.stops()
+        world.parent.tapsStopOnThePrompt()
         world.passes(60.seconds)
         world.parent.seesNoNotConnectedNotification()
         world.parent.seesNoPrompt()
@@ -127,11 +126,11 @@ class FirstConnectionAcceptanceTest {
     @Test
     fun noToneSoundsAfterTheParentStops() {
         dadStartsWithoutTheBabyDevice()
-        world.passes(40.seconds)
+        world.passes(540.seconds)
         world.parent.stops()
+        val heard = world.parent.chainTonesHeard()
         world.passes(300.seconds)
-        world.parent.hasHeardSoftTonesAt(listOf(15.seconds, 30.seconds))
-        world.parent.hasHeardUrgentTonesAt(emptyList())
+        check(world.parent.chainTonesHeard() == heard) { "a chain tone sounded after the stop" }
         world.parent.seesNoNotConnectedNotification()
     }
 
@@ -147,7 +146,8 @@ class FirstConnectionAcceptanceTest {
     @Test
     fun theBabyDeviceStartedLaterEndsTheChainWithTheChime() {
         dadStartsWithoutTheBabyDevice()
-        world.passes(100.seconds)
+        world.passes(420.seconds)
+        world.parent.seesPrompt()
         world.baby.restarts()
         world.parent.eventuallySees(LinkPhase.CONNECTED, within = 120.seconds)
         world.parent.hasHeardTheConnectedChime(1)
@@ -159,12 +159,15 @@ class FirstConnectionAcceptanceTest {
     @Test
     fun noToneSoundsAfterTheConnection() {
         dadStartsWithoutTheBabyDevice()
-        world.passes(100.seconds)
+        world.passes(420.seconds)
         world.baby.restarts()
         world.parent.eventuallySees(LinkPhase.CONNECTED, within = 120.seconds)
+        val heard = world.parent.chainTonesHeard()
         world.passes(400.seconds)
-        world.parent.hasHeardUrgentTonesAt(emptyList())
-        world.parent.hasRaisedThePrompt(0)
+        check(world.parent.chainTonesHeard() == heard) {
+            "a chain tone sounded after the connection"
+        }
+        world.parent.hasRaisedThePrompt(1)
         world.parent.hasHeardTheConnectedChime(1)
     }
 
