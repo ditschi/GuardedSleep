@@ -49,6 +49,8 @@
   let startY = 0;
   // Set once the hold time passed and the talk was asked for: only then does a release count.
   let started = false;
+  // The hold shown as a ring: filling, or a static ring under prefers-reduced-motion.
+  let ring = $state<"fill" | "static" | null>(null);
 
   const unavailable = $derived(unavailableLine(talk, web, nowMs));
   const stateText = $derived(stateLine(talk, nowMs));
@@ -82,14 +84,17 @@
 
   function begin(): void {
     if (disabled || holdTimer !== null || started) return;
+    ring = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "static" : "fill";
     holdTimer = setTimeout(() => {
       holdTimer = null;
+      ring = null;
       started = true;
       onpress();
     }, TALK_HOLD_MS);
   }
 
   function end(tapHint: boolean): void {
+    ring = null;
     if (holdTimer !== null) {
       clearTimeout(holdTimer);
       holdTimer = null;
@@ -200,6 +205,7 @@
     data-kind="talk"
     data-testid="parent_talk"
     data-phase={talk.talk.kind}
+    data-ring={ring}
     {disabled}
     aria-pressed={busy}
     aria-describedby="gs-talk-state gs-talk-reason"

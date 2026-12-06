@@ -644,6 +644,38 @@
   .gs-tile[data-kind="talk"][data-phase="requesting"] {
     border-color: var(--gs-tertiary);
   }
+  /* The hold as a ring that fills over the 500 ms hold (TALK_HOLD_MS); static when motion is reduced. */
+  @property --gs-ring {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+  }
+  .gs-tile[data-ring] {
+    position: relative;
+  }
+  .gs-tile[data-ring]::after {
+    content: "";
+    position: absolute;
+    inset: -0.125rem;
+    border-radius: inherit;
+    padding: 0.25rem;
+    background: conic-gradient(var(--gs-on-tertiary-container) var(--gs-ring), transparent 0);
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+  .gs-tile[data-ring="fill"]::after {
+    animation: gs-ring-fill 500ms linear forwards;
+  }
+  .gs-tile[data-ring="static"]::after {
+    --gs-ring: 360deg;
+  }
+  @keyframes gs-ring-fill {
+    to {
+      --gs-ring: 360deg;
+    }
+  }
   .gs-tile[data-kind="talk"]:disabled {
     background: var(--gs-surface-low);
     color: var(--gs-on-surface-variant);
