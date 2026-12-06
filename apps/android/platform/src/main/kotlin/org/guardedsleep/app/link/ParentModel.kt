@@ -31,6 +31,7 @@ import uniffi.guardedsleep_core.TalkAudible
 import uniffi.guardedsleep_core.TalkState
 import uniffi.guardedsleep_core.TalkStatus
 import uniffi.guardedsleep_core.Talker
+import uniffi.guardedsleep_core.silenceRequestWindowMs
 
 /** Side effects of the parent model that are not alerts. */
 interface ParentEffects {
@@ -56,6 +57,8 @@ class ParentModel(
     private val effects: ParentEffects,
     /** The discreet alert style is on: noise alerts play no audio until the parent listens. */
     private val discreet: () -> Boolean = { false },
+    /** The silence request window; the core owns the number. */
+    silenceWindowMs: Long = silenceRequestWindowMs().toLong(),
     private val threshold: () -> Double,
 ) {
     private val _state = MutableStateFlow(ParentMonitorState())
@@ -72,7 +75,7 @@ class ParentModel(
     private var roomActiveSinceWall: Long? = null
     private val snooze = SnoozeState()
     private val talk = TalkTracker()
-    private val silenceRequest = SilenceRequestState()
+    private val silenceRequest = SilenceRequestState(silenceWindowMs)
 
     /** A noise event runs: set by every non-probe alert, cleared by the core's `NoiseEnded`. */
     private var eventActive = false
