@@ -100,4 +100,4 @@ Scenarios: Silence lost during the night, Quiet mode switched on at the baby pho
 - [x] 11.2 `just spec-check` (once, after the last edit): all 28 scenarios have a marked test.
 - [ ] 11.3 `059-design-atdd` alignment review again on the finished change, in the background; `just code-health --changed`.
 - [ ] 11.4 One full run in the background: `just lint` (includes `just api-check` and the literal lint) and `just test` (strict where the machine allows), plus `just verify-android`, `just e2e` and the simulation tests; report every SKIPPED. CI judges the push; nobody waits on a run that only confirms green.
-- [ ] 11.5 `refactor-scout` in diff mode against `origin/main`, accepted findings through the implementer.
+- [x] 11.5 `refactor-scout` in diff mode against `origin/main`, accepted findings through the implementer.
