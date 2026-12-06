@@ -1,9 +1,7 @@
 import type { LinkEvent } from "@guardedsleep/core-wasm";
 import { describe, expect, it } from "vitest";
 import type { ParentMonitorState } from "../contract";
-import type { AlertSink, LinkSnapshot, NoiseKind, Notice } from "./alert-sink";
-import { ParentModel, type ParentEffects } from "./parent-model";
-import { parentModelHarness } from "../../test/parent-model-harness";
+import { Effects, Sink, parentModelHarness } from "../../test/parent-model-harness";
 import { linkStatus } from "../../test/link-status";
 
 /*
@@ -11,46 +9,6 @@ import { linkStatus } from "../../test/link-status";
  * mirrored from `MuteStateTest.kt`, `MissedAlertTest.kt` and the pause tests of the Android model):
  * the model starts no channel and decides no mute by itself.
  */
-
-class Sink implements AlertSink {
-  log: string[] = [];
-  notices: Notice[] = [];
-  linkState(_s: LinkSnapshot): void {}
-  linkLost(): void {}
-  noiseAlert(_kind: NoiseKind, _probe: boolean): void {
-    this.log.push("noiseAlert");
-  }
-  noiseEnded(): void {
-    this.log.push("noiseEnded");
-  }
-  vibrate(): void {
-    this.log.push("vibrate");
-  }
-  stopNoiseSound(): void {
-    this.log.push("stopNoiseSound");
-  }
-  notice(n: Notice): void {
-    this.notices.push(n);
-  }
-  clear(): void {}
-}
-
-class Effects implements ParentEffects {
-  /** Every mute the engine was told, in order. */
-  mutes: boolean[] = [];
-  log: string[] = [];
-  muteRemote(muted: boolean): void {
-    this.mutes.push(muted);
-  }
-  listenStopped(): void {}
-  testAlertArrived(): void {}
-  alertEnded(): void {
-    this.log.push("alertEnded");
-  }
-  pauseChanged(untilWallMs: number | null): void {
-    this.log.push(`pause:${untilWallMs}`);
-  }
-}
 
 function setup() {
   const sink = new Sink();

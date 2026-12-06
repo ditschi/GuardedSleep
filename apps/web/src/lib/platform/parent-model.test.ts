@@ -1,67 +1,12 @@
 import type { DeviceStatus, LinkEvent, LinkState, LinkStatus } from "@guardedsleep/core-wasm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ParentMonitorState } from "../contract";
-import type { AlertSink, LinkSnapshot, NoiseKind, Notice } from "./alert-sink";
-import { ParentModel, type ParentEffects } from "./parent-model";
 import { preemptingAlerts } from "./talk-model";
-import { parentModelHarness } from "../../test/parent-model-harness";
+import { Effects, Sink, parentModelHarness } from "../../test/parent-model-harness";
 import { elapsedAt } from "../time";
 import { linkStatus } from "../../test/link-status";
 
 const status = linkStatus;
-
-class Sink implements AlertSink {
-  log: string[] = [];
-  snapshots: LinkSnapshot[] = [];
-  notices: Notice[] = [];
-  noise: Array<[NoiseKind, boolean]> = [];
-  linkState(s: LinkSnapshot): void {
-    this.snapshots.push(s);
-    this.log.push("linkState");
-  }
-  linkLost(downMs: number): void {
-    this.log.push(`linkLost:${downMs}`);
-  }
-  noiseAlert(kind: NoiseKind, probe: boolean): void {
-    this.noise.push([kind, probe]);
-    this.log.push("noiseAlert");
-  }
-  noiseEnded(): void {
-    this.log.push("noiseEnded");
-  }
-  vibrate(): void {
-    this.log.push("vibrate");
-  }
-  stopNoiseSound(): void {
-    this.log.push("stopNoiseSound");
-  }
-  notice(n: Notice): void {
-    this.notices.push(n);
-    this.log.push(`notice:${n.type}`);
-  }
-  clear(): void {
-    this.log.push("clear");
-  }
-}
-
-class Effects implements ParentEffects {
-  log: string[] = [];
-  muteRemote(muted: boolean): void {
-    this.log.push(`mute:${muted}`);
-  }
-  listenStopped(): void {
-    this.log.push("listenStopped");
-  }
-  testAlertArrived(wallMs: number): void {
-    this.log.push(`test:${wallMs}`);
-  }
-  alertEnded(): void {
-    this.log.push("alertEnded");
-  }
-  pauseChanged(untilWallMs: number | null): void {
-    this.log.push(`pause:${untilWallMs}`);
-  }
-}
 
 /** A `noise_alert` as the core sends it; `continued` is the core's verdict, never the model's. */
 function noiseAlert(o: { probe?: boolean; continued?: boolean; eventId?: number } = {}): LinkEvent {
