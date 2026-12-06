@@ -3,11 +3,13 @@ import type {
   AlarmToneDemo,
   AlarmToneDemoKind,
   BuildInviteResult,
+  DeviceStatus,
   InviteMailbox,
   LinkAction,
   LinkConfig,
   LinkInput,
   ParseInviteResult,
+  PeerSilence,
 } from "./types.js";
 import { isInviteErrorKey, isLinkAction } from "./types.js";
 
@@ -34,6 +36,7 @@ export interface RawCoreModule {
   alarmTones(): string;
   resolveAlarmTone(id: string): string;
   alarmToneDemo(id: string, kind: string): string;
+  peerSilence(statusJson: string): string;
   conformanceEval(caseJson: string): string;
 }
 
@@ -74,6 +77,11 @@ export interface CoreApi {
   resolveAlarmTone(id: string): AlarmTone;
   /** What the picker plays for tone `id`: segments in order and the gain (preview 0.5, test 1). */
   alarmToneDemo(id: string, kind: AlarmToneDemoKind): AlarmToneDemo;
+  /**
+   * The silence value the parent shows for a baby's status (`null`: no status yet) and whether
+   * the baby is a browser. The mapping lives once in the core.
+   */
+  peerSilence(status: DeviceStatus | null): PeerSilence;
   /** Evaluates one `vectors/conformance.json` case; the result is JSON, `{error}` for a bad case. */
   conformanceEval(caseJson: string): unknown;
 }
@@ -128,6 +136,7 @@ export function createCoreApi(mod: RawCoreModule, options: CoreOptions = {}): Co
     alarmTones: () => JSON.parse(mod.alarmTones()) as AlarmTone[],
     resolveAlarmTone: (id) => JSON.parse(mod.resolveAlarmTone(id)) as AlarmTone,
     alarmToneDemo: (id, kind) => JSON.parse(mod.alarmToneDemo(id, kind)) as AlarmToneDemo,
+    peerSilence: (status) => JSON.parse(mod.peerSilence(JSON.stringify(status))) as PeerSilence,
     conformanceEval: (caseJson) => JSON.parse(mod.conformanceEval(caseJson)) as unknown,
   };
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { causeHintOf, linkHintOf, qualityOf, withHint } from "./status-mapping";
+import type { CoreApi, DeviceStatus } from "@guardedsleep/core-wasm";
+import { loadCoreNode } from "@guardedsleep/core-wasm/node";
+import { causeHintOf, linkHintOf, peerStatusOf, qualityOf, withHint } from "./status-mapping";
 
 describe("calm hints", () => {
   it("map the core's hint keys and ignore unknown ones", () => {
@@ -52,5 +54,65 @@ describe("causeHintOf", () => {
     expect(causeHintOf("baby_unrecognised")).toBe("baby_unrecognised");
     expect(causeHintOf("toString")).toBeNull();
     expect(causeHintOf(null)).toBeNull();
+  });
+});
+
+describe("peerStatusOf", () => {
+  const core = loadCoreNode();
+  // The mapping lives in the core: the model asks it instead of keeping its own rules.
+  // spec: audio-monitoring/baby-phone-rings
+  it("takes the silence value and the web flag from the core", () => {
+    const fake: CoreApi["peerSilence"] = () => ({ status: "silent", web_client: true });
+    const peer = peerStatusOf({ ringer: "normal", dnd: "off", dnd_access: true }, fake);
+    expect(peer.silence).toBe("silent");
+    expect(peer.isWebClient).toBe(true);
+  });
+
+  const cases: Array<[string, DeviceStatus | null, string, boolean]> = [
+    // spec: audio-monitoring/baby-phone-on-vibrate
+    [
+      "baby-phone-on-vibrate",
+      { ringer: "vibrate", dnd: "off", dnd_access: true, quiet_active: false },
+      "may_buzz",
+      false,
+    ],
+    // spec: audio-monitoring/baby-phone-rings
+    ["baby-phone-rings", { ringer: "normal", dnd: "off", dnd_access: true }, "may_ring", false],
+    // spec: audio-monitoring/silent-ringer-without-the-rule
+    [
+      "silent-ringer-without-the-rule",
+      { ringer: "silent", dnd: "off", quiet_active: false },
+      "screen_may_light",
+      false,
+    ],
+    // spec: audio-monitoring/own-rule-active
+    [
+      "own-rule-active",
+      { ringer: "normal", dnd: "alarms_only", quiet_active: true },
+      "silent",
+      false,
+    ],
+    // spec: audio-monitoring/user-s-own-do-not-disturb
+    [
+      "user-s-own-do-not-disturb",
+      { ringer: "normal", dnd: "total", dnd_access: true },
+      "screen_may_light",
+      false,
+    ],
+    // spec: audio-monitoring/no-do-not-disturb-access
+    [
+      "no-do-not-disturb-access",
+      { ringer: "normal", dnd: "off", dnd_access: false },
+      "no_access",
+      false,
+    ],
+    // spec: audio-monitoring/web-baby
+    ["web-baby", {}, "unknown", true],
+    // spec: audio-monitoring/no-status-yet
+    ["no-status-yet", null, "unknown", false],
+  ];
+  it.each(cases)("%s through the real core", (_name, status, silence, web) => {
+    const peer = peerStatusOf(status, core.peerSilence);
+    expect([peer.silence, peer.isWebClient]).toEqual([silence, web]);
   });
 });

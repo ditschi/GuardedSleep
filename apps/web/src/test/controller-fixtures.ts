@@ -70,6 +70,7 @@ export class ScriptedCore {
   parseInvite: CoreApi["parseInvite"] = (text, now) => realCore.parseInvite(text, now);
   resolveAlarmTone: CoreApi["resolveAlarmTone"] = (id) => realCore.resolveAlarmTone(id);
   minNoiseThreshold: CoreApi["minNoiseThreshold"] = () => realCore.minNoiseThreshold();
+  peerSilence: CoreApi["peerSilence"] = (status) => realCore.peerSilence(status);
   types(): string[] {
     return this.inputs.map((i) => i.type);
   }
