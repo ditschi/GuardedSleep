@@ -309,6 +309,10 @@ pub(super) struct BabyAudio {
     pub(super) platform_status: DeviceStatus,
     pub(super) last_sent_status: Option<DeviceStatus>,
     pub(super) last_quiet_at: Option<u64>,
+    /// The platform has reported a status at least once.
+    pub(super) platform_status_seen: bool,
+    /// Clock value of the last status answer to a dropped quiet request.
+    pub(super) last_answer_at: Option<u64>,
 }
 
 impl BabyAudio {
@@ -331,6 +335,8 @@ impl BabyAudio {
             platform_status: DeviceStatus::default(),
             last_sent_status: None,
             last_quiet_at: None,
+            platform_status_seen: false,
+            last_answer_at: None,
         }
     }
 }

@@ -1,4 +1,4 @@
-import type { DeviceStatus, LinkEvent, LinkStatus } from "@guardedsleep/core-wasm";
+import type { CoreApi, DeviceStatus, LinkEvent, LinkStatus } from "@guardedsleep/core-wasm";
 import {
   defaultLinkUi,
   defaultParentMonitor,
@@ -59,6 +59,9 @@ export interface ParentModelDeps {
   sink: AlertSink;
   effects: ParentEffects;
   threshold: () => number;
+  /** The core's silence mapping. */
+  peerSilence: CoreApi["peerSilence"];
+  silenceRequestWindowMs: CoreApi["silenceRequestWindowMs"];
   onChange: (state: ParentMonitorState) => void;
 }
 
@@ -123,7 +126,7 @@ export class ParentModel {
   private appliedMuted: boolean | null = null;
 
   private peerStatus: DeviceStatus | null = null;
-  private readonly silence = new SilenceRequestTracker();
+  private readonly silence: SilenceRequestTracker;
 
   private missed: MissedEventsUi | null = null;
   private security = false;
@@ -139,6 +142,7 @@ export class ParentModel {
   private readonly sink: AlertSink;
   private readonly effects: ParentEffects;
   private readonly threshold: () => number;
+  private readonly peerSilence: CoreApi["peerSilence"];
   private readonly onChange: (state: ParentMonitorState) => void;
 
   private readonly handlers: EventHandlers = {
@@ -207,6 +211,8 @@ export class ParentModel {
     this.sink = deps.sink;
     this.effects = deps.effects;
     this.threshold = deps.threshold;
+    this.peerSilence = deps.peerSilence;
+    this.silence = new SilenceRequestTracker(deps.silenceRequestWindowMs());
     this.onChange = deps.onChange;
   }
 
@@ -621,7 +627,7 @@ export class ParentModel {
     return {
       ...defaultParentMonitor(),
       link: this.linkUi(now),
-      peer: peerStatusOf(this.peerStatus),
+      peer: peerStatusOf(this.peerStatus, this.peerSilence),
       babyThreshold: this.peerStatus?.noise_threshold ?? null,
       level: this.phase === "connected" ? this.meter(now) : 0,
       quietSinceWallMs: this.quiet.wall,

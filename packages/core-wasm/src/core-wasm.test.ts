@@ -278,6 +278,8 @@ describe("core-wasm wrapper", () => {
       customAlertSetting: () => "{}",
       alertSettingRisks: () => false,
       alertDelaysMs: () => "[]",
+      silenceRequestWindowMs: () => 11_000,
+      peerSilence: () => "{}",
     });
     expect(() => fake.createLink(config("baby")).handle(0, { type: "tick" })).toThrow(
       /unknown action/,

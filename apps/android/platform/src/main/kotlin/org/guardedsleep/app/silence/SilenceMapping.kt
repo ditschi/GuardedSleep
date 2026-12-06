@@ -3,49 +3,35 @@ package org.guardedsleep.app.silence
 import org.guardedsleep.app.ui.model.PeerStatusUi
 import org.guardedsleep.app.ui.model.SilenceStatus
 import uniffi.guardedsleep_core.DeviceStatus
-import uniffi.guardedsleep_core.Dnd
-import uniffi.guardedsleep_core.Ringer
+import uniffi.guardedsleep_core.SilenceStatus as BindingSilence
+import uniffi.guardedsleep_core.peerSilence
 
 /**
- * Raw baby `device_status` → the single value the parent sees (ADR-018 §3, alpha-ux-flows §3.12).
+ * Raw baby `device_status` → what the parent sees (ADR-018 §3). The mapping itself lives once in
+ * the core (`peer_silence`); this maps its enum onto the contract's own type.
  */
 object SilenceMapping {
-    /**
-     * A browser baby cannot read ringer, DND or access at all, so none of them is ever reported.
-     */
-    fun isWebClient(s: DeviceStatus?): Boolean =
-        s != null && s.ringer == null && s.dnd == null && s.dndAccess == null
-
-    fun silence(s: DeviceStatus?): SilenceStatus {
-        if (s == null || isWebClient(s)) return SilenceStatus.UNKNOWN
-        // Our own rule: alarms only, visual effects suppressed.
-        if (s.quietActive == true) return SilenceStatus.SILENT
-        val outcome = outcome(s)
-        val canMakeNoise = outcome == SilenceStatus.MAY_BUZZ || outcome == SilenceStatus.MAY_RING
-        return if (canMakeNoise && s.dndAccess == false) SilenceStatus.NO_ACCESS else outcome
-    }
-
-    private fun dndBlocks(s: DeviceStatus): Boolean = s.dnd == Dnd.ALARMS_ONLY || s.dnd == Dnd.TOTAL
-
-    private fun outcome(s: DeviceStatus): SilenceStatus =
-        when {
-            // The user's own Do Not Disturb silences sounds but does not promise a dark screen.
-            dndBlocks(s) -> SilenceStatus.SCREEN_MAY_LIGHT
-            s.ringer == Ringer.VIBRATE -> SilenceStatus.MAY_BUZZ
-            s.ringer == Ringer.NORMAL -> SilenceStatus.MAY_RING
-            s.ringer == Ringer.SILENT -> SilenceStatus.SCREEN_MAY_LIGHT
-            else -> SilenceStatus.UNKNOWN
+    private fun contractOf(s: BindingSilence): SilenceStatus =
+        when (s) {
+            BindingSilence.SILENT -> SilenceStatus.SILENT
+            BindingSilence.SCREEN_MAY_LIGHT -> SilenceStatus.SCREEN_MAY_LIGHT
+            BindingSilence.MAY_BUZZ -> SilenceStatus.MAY_BUZZ
+            BindingSilence.MAY_RING -> SilenceStatus.MAY_RING
+            BindingSilence.NO_ACCESS -> SilenceStatus.NO_ACCESS
+            BindingSilence.UNKNOWN -> SilenceStatus.UNKNOWN
         }
 
-    fun peerStatus(s: DeviceStatus?): PeerStatusUi =
-        PeerStatusUi(
+    fun peerStatus(s: DeviceStatus?): PeerStatusUi {
+        val silence = peerSilence(s)
+        return PeerStatusUi(
             batteryPct = s?.batteryPct?.toInt(),
             charging = s?.charging,
-            silence = silence(s),
+            silence = contractOf(silence.status),
             alarmsAllowed = s?.alarmsAllowed,
             nextAlarmMinutes = s?.nextAlarmMin?.toInt(),
             micSilent = s?.micSilent,
-            isWebClient = isWebClient(s),
+            isWebClient = silence.webClient,
             unitWarnings = s?.unitWarnings?.map { it.name.lowercase() }.orEmpty(),
         )
+    }
 }

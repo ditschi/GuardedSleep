@@ -8,6 +8,7 @@ import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.SilenceRequest
 import org.guardedsleep.app.ui.model.TalkUi
 
 /**
@@ -28,6 +29,15 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
         /** Two paired devices, both monitoring, the link verified. */
         fun pairedAndConnected(dir: File, babyDevSound: DevSoundHook? = null): Acceptance {
             val driver = TestPhonesDriver(TestPhones.create(dir, babyDevSound))
+            driver.pairAndConnect()
+            return Acceptance(driver)
+        }
+
+        /** As [pairedAndConnected], but the baby platform never has a device status to report. */
+        fun pairedWithoutBabyStatus(dir: File): Acceptance {
+            val phones = TestPhones.create(dir)
+            phones.setBabyStatusAvailable(false)
+            val driver = TestPhonesDriver(phones)
             driver.pairAndConnect()
             return Acceptance(driver)
         }
@@ -74,6 +84,18 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
             elapsed += LOUD_MS + QUIET_MS
         }
     }
+
+    fun pauses(duration: Duration) =
+        me.startPause(duration.inWholeMinutes.toInt(), undoExtended = false)
+
+    /** The parent asks the baby phone to silence itself. */
+    fun requestsSilence() = me.requestSilenceBaby()
+
+    /** The baby phone has no Do Not Disturb access. */
+    fun lacksDoNotDisturbAccess() = driver.doNotDisturbAccess(granted = false)
+
+    /** The system removed the baby phone's quiet-mode rule. */
+    fun losesQuietRule() = driver.removeQuietRule()
 
     fun networkDown() = driver.networkDown(role)
 
@@ -123,9 +145,47 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
         }
 
     fun hasRaisedFullNoiseAlerts(count: Int) =
-        check(driver.fullNoiseAlerts(role) == count) {
-            "$role raised ${driver.fullNoiseAlerts(role)} full noise alerts, expected $count"
+        check(driver.alertStarts(role).screens == count) {
+            "$role raised ${driver.alertStarts(role).screens} full noise alerts, expected $count"
         }
+
+    /**
+     * The alert sequence started once: one display alert, one vibration start, the warning tone.
+     */
+    fun hasStartedItsAlertOnce() {
+        val a = driver.alertStarts(role)
+        check(a.screens == 1 && a.vibrations == 1 && a.tones >= 1) {
+            "$role started $a, expected one display alert, one vibration start and the warning tone"
+        }
+    }
+
+    /** No display alert, vibration or warning tone started (a pause, or no noise). */
+    fun hasStartedNoAlertChannel() {
+        val a = driver.alertStarts(role)
+        check(a == AlertStarts(0, 0, 0)) { "$role started $a, expected no alert channel" }
+    }
+
+    fun seesSilenceRequest(state: SilenceRequest) =
+        check(me.parent.value.silenceRequest == state) {
+            "$role sees the silence request ${me.parent.value.silenceRequest}, not $state"
+        }
+
+    /** The baby screen says quiet mode was turned on by the parent device. */
+    fun seesQuietModeTurnedOnByParent() = checkQuietModeOwner(byParent = true)
+
+    /** The baby screen says plainly that quiet mode is on, without naming the parent. */
+    fun seesQuietModeTurnedOnByItself() = checkQuietModeOwner(byParent = false)
+
+    private fun checkQuietModeOwner(byParent: Boolean) {
+        val b = me.baby.value
+        check(b.silenceApplied == true) { "$role shows quiet mode off" }
+        check(b.silenceByParent == byParent) {
+            "$role shows quiet mode turned on by the parent: ${b.silenceByParent}, not $byParent"
+        }
+    }
+
+    fun seesMissedEventsNotice() =
+        check(me.parent.value.missed != null) { "$role sees no missed-events notice" }
 
     fun seesRoomActivity() =
         check(me.parent.value.roomActiveSinceWallMs != null) { "$role sees no room activity" }
@@ -207,9 +267,13 @@ interface AcceptanceDriver {
 
     fun noiseAlerts(role: Role): Int = unsupported("hasNoNoiseAlert")
 
-    fun fullNoiseAlerts(role: Role): Int = unsupported("hasRaisedFullNoiseAlerts")
+    fun alertStarts(role: Role): AlertStarts = unsupported("hasStartedItsAlertOnce")
 
     fun close() = Unit
+
+    fun doNotDisturbAccess(granted: Boolean): Unit = unsupported("lacksDoNotDisturbAccess")
+
+    fun removeQuietRule(): Unit = unsupported("losesQuietRule")
 
     fun noise(rms: Double?): Unit = unsupported("hearsNoise")
 
@@ -258,9 +322,17 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     override fun close() = phones.close()
 
-    override fun fullNoiseAlerts(role: Role): Int {
+    override fun doNotDisturbAccess(granted: Boolean) = phones.setBabyDoNotDisturbAccess(granted)
+
+    override fun removeQuietRule() = phones.setBabyQuiet(false)
+
+    override fun alertStarts(role: Role): AlertStarts {
         check(role == Role.PARENT) { "only the parent raises alerts" }
-        return phones.parentFullNoiseAlerts
+        return AlertStarts(
+            screens = phones.parentFullNoiseAlerts,
+            vibrations = phones.parentVibrations,
+            tones = phones.parentWarningTones,
+        )
     }
 
     override fun noise(rms: Double?) =
@@ -299,3 +371,6 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
         const val CONNECT_TIMEOUT_MS = 30_000L
     }
 }
+
+/** What the parent's alert sequence started: display alerts, vibration starts, warning tones. */
+data class AlertStarts(val screens: Int, val vibrations: Int, val tones: Int)

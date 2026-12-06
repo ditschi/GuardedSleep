@@ -253,9 +253,9 @@
         "battery": "This device: battery {percent}%",
         "batteryCharging": "This device: charging · {percent}%",
         "silence": {
-          "on": "Quiet mode is on",
+          "on": "Quiet mode is on. Calls and messages on this device stay silent until you stop monitoring.",
           "off": "Quiet mode is off — this device may ring",
-          "everydayPhone": "Quiet mode is on. Calls and messages on this device stay silent until you stop monitoring.",
+          "onByParent": "Quiet mode turned on by the parent device. Calls and messages stay silent until monitoring stops.",
           "restored": "This device was left in Quiet mode. Sounds are back on.",
           "noAccess": "Quiet mode access is off. Turn it on in Settings so calls and messages stay quiet."
         },
@@ -399,7 +399,8 @@
       },
       "silence": {
         "silent": "Baby device is in Quiet mode",
-        "alarmsStillRing": "Alarm clocks on it can still ring.",
+        "alarmsStillRing": "Alarm clocks and emergency alerts on it can still ring.",
+        "nextAlarm": "Next alarm clock on it in {time}",
         "screenMayLight": "Baby device is in Quiet mode, but its screen may light up",
         "mayVibrate": "Baby device may buzz",
         "mayRing": "Baby device may ring",

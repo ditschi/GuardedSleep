@@ -242,9 +242,9 @@
         "battery": "Den här enheten: batteri {percent}%",
         "batteryCharging": "Den här enheten: laddar · {percent}%",
         "silence": {
-          "on": "Tyst läge är på",
+          "on": "Tyst läge är på. Samtal och meddelanden på den här enheten förblir tysta tills du stoppar övervakningen.",
           "off": "Tyst läge är av: den här enheten kan ringa",
-          "everydayPhone": "Tyst läge är på. Samtal och meddelanden på den här enheten förblir tysta tills du slutar övervaka.",
+          "onByParent": "Tyst läge slogs på av förälderns enhet. Samtal och meddelanden förblir tysta tills övervakningen stoppas.",
           "restored": "Den här enheten stod kvar i tyst läge. Ljuden är på igen.",
           "noAccess": "Åtkomsten till tyst läge är av. Slå på den i Inställningar så att samtal och meddelanden förblir tysta."
         },
@@ -387,7 +387,8 @@
       },
       "silence": {
         "silent": "Babyenheten är i tyst läge",
-        "alarmsStillRing": "Väckarklockor på den kan fortfarande ringa.",
+        "alarmsStillRing": "Väckarklockor och nödlarm på den kan fortfarande ringa.",
+        "nextAlarm": "Nästa väckarklocka på den om {time}",
         "screenMayLight": "Babyenheten är i tyst läge, men skärmen kan tändas",
         "mayVibrate": "Babyenheten kan vibrera",
         "mayRing": "Babyenheten kan ringa",

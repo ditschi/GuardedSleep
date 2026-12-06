@@ -242,9 +242,9 @@
         "battery": "Acest dispozitiv: baterie {percent}%",
         "batteryCharging": "Acest dispozitiv: se încarcă · {percent}%",
         "silence": {
-          "on": "Modul silențios este activat",
+          "on": "Modul silențios este activat. Apelurile și mesajele de pe acest dispozitiv rămân silențioase până oprești monitorizarea.",
           "off": "Modul silențios este dezactivat: acest dispozitiv poate suna",
-          "everydayPhone": "Modul silențios este activat. Apelurile și mesajele de pe acest dispozitiv rămân silențioase până oprești monitorizarea.",
+          "onByParent": "Modul silențios a fost activat de dispozitivul părintelui. Apelurile și mesajele rămân silențioase până se oprește monitorizarea.",
           "restored": "Acest dispozitiv rămăsese în modul silențios. Sunetele sunt din nou active.",
           "noAccess": "Accesul la modul silențios este dezactivat. Activează-l în Setări ca apelurile și mesajele să rămână silențioase."
         },
@@ -387,7 +387,8 @@
       },
       "silence": {
         "silent": "Dispozitivul bebelușului este în modul silențios",
-        "alarmsStillRing": "Alarmele de ceas de pe el pot suna în continuare.",
+        "alarmsStillRing": "Alarmele de ceas și alertele de urgență de pe el pot suna în continuare.",
+        "nextAlarm": "Următoarea alarmă de pe el peste {time}",
         "screenMayLight": "Dispozitivul bebelușului este în modul silențios, dar ecranul se poate aprinde",
         "mayVibrate": "Dispozitivul bebelușului poate vibra",
         "mayRing": "Dispozitivul bebelușului poate suna",

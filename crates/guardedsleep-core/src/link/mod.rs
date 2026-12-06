@@ -82,6 +82,7 @@ pub use config::SEED_LEN;
 pub use constants::{
     ALERT_DELAYS_MS, ALERT_TONE_MS, MAX_HEARTBEAT_MS, MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS,
     MIN_NOISE_HOLD_MS, PAUSE_DEFAULT_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS,
+    SILENCE_REQUEST_WINDOW_MS,
 };
 pub use event::LinkEvent;
 pub use message_keys::message_keys;

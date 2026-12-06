@@ -242,9 +242,9 @@
         "battery": "Dieses Gerät: Akku {percent} %",
         "batteryCharging": "Dieses Gerät: lädt · {percent} %",
         "silence": {
-          "on": "Ruhemodus ist an",
+          "on": "Ruhemodus ist an. Anrufe und Nachrichten auf diesem Gerät bleiben stumm, bis Sie die Überwachung beenden.",
           "off": "Ruhemodus ist aus – dieses Gerät kann klingeln",
-          "everydayPhone": "Ruhemodus ist an. Anrufe und Nachrichten auf diesem Gerät bleiben still, bis Sie die Überwachung beenden.",
+          "onByParent": "Ruhemodus wurde vom Elterngerät eingeschaltet. Anrufe und Nachrichten bleiben stumm, bis die Überwachung beendet wird.",
           "restored": "Dieses Gerät war noch im Ruhemodus. Die Töne sind wieder an.",
           "noAccess": "Der Zugriff für den Ruhemodus ist aus. Aktivieren Sie ihn in den Einstellungen, damit Anrufe und Nachrichten still bleiben."
         },
@@ -387,7 +387,8 @@
       },
       "silence": {
         "silent": "Babygerät ist im Ruhemodus",
-        "alarmsStillRing": "Wecker darauf können weiterhin klingeln.",
+        "alarmsStillRing": "Wecker und Notfallwarnungen darauf können weiterhin klingeln.",
+        "nextAlarm": "Nächster Wecker darauf in {time}",
         "screenMayLight": "Babygerät ist im Ruhemodus, aber der Bildschirm kann aufleuchten",
         "mayVibrate": "Babygerät kann vibrieren",
         "mayRing": "Babygerät kann klingeln",

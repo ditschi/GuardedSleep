@@ -20,6 +20,7 @@ import {
   missedResultOf,
   outageStartElapsedMs,
   pruneDismissed,
+  silenceNotes,
   statusKindOf,
   type FullScreenKind,
 } from "./parent-view";
@@ -406,5 +407,41 @@ describe("statusHeadline", () => {
         "Nursery",
       ),
     ).toContain("update");
+  });
+});
+
+describe("silenceNotes", () => {
+  const t = createTranslator("en");
+  const peer = defaultParentMonitor().peer;
+  const states = [
+    "silent",
+    "screen_may_light",
+    "may_buzz",
+    "may_ring",
+    "no_access",
+    "unknown",
+  ] as const;
+
+  // spec: audio-monitoring/caveat-in-every-state
+  it.each(states)("always carries the alarm caveat, also for %s", (silence) => {
+    const notes = silenceNotes({ ...peer, silence }, t);
+    expect(notes.caveatKey).toBe("native.ui.silence.alarmsStillRing");
+    expect(t(notes.caveatKey)).toBe("Alarm clocks and emergency alerts on it can still ring.");
+  });
+
+  // spec: audio-monitoring/next-alarm-shown
+  it.each([
+    [90, "Next alarm clock on it in 1 h 30 min"],
+    [15, "Next alarm clock on it in 15 min"],
+    [120, "Next alarm clock on it in 2 h"],
+    [1440, "Next alarm clock on it in 24 h"],
+    [0, "Next alarm clock on it in 0 min"],
+  ])("writes %d minutes to the next alarm as one sentence", (minutes, text) => {
+    expect(silenceNotes({ ...peer, nextAlarmMinutes: minutes }, t).nextAlarm).toBe(text);
+  });
+
+  // spec: audio-monitoring/no-next-alarm
+  it("has no next-alarm line when none is reported", () => {
+    expect(silenceNotes({ ...peer, nextAlarmMinutes: null }, t).nextAlarm).toBeNull();
   });
 });

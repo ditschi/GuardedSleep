@@ -218,18 +218,48 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     val parentNoiseAlerts: Int
         get() = parentPhone.sink.noise.size
 
+    /** Times the parent phone's vibration channel started. */
+    val parentVibrations: Int
+        get() = parentPhone.sink.vibrations
+
+    /** Times the core's warning tone was due on the parent phone. */
+    val parentWarningTones: Int
+        get() = parentPhone.sink.warningTones
+
     /** Noise alerts of the parent phone that started a new event (full alert). */
     val parentFullNoiseAlerts: Int
         get() = parentPhone.sink.fullNoiseAlerts
+
+    /**
+     * The baby phone has (or lacks) Do Not Disturb access; without it quiet mode never turns on.
+     */
+    fun setBabyDoNotDisturbAccess(granted: Boolean) {
+        babyPhone.silence.access = granted
+    }
+
+    /** False: the baby platform has no device status to report (nothing is ever sent). */
+    fun setBabyStatusAvailable(available: Boolean) {
+        babyPhone.silence.statusAvailable = available
+    }
+
+    /** The baby phone reports this device state (ringer, Do Not Disturb, next alarm). */
+    fun setBabyDevice(device: BabyDevice) {
+        babyPhone.silence.device = device
+    }
+
+    /** The baby's quiet-mode rule is on or off (as if the baby switched it). */
+    fun setBabyQuiet(on: Boolean) {
+        babyPhone.silence.active = on
+    }
+
+    /** The parent phone's audio output changes, as its route watcher reports it. */
+    fun parentOutputChanged(output: OutputUi) = parentPhone.controller.onOutputChanged(output)
 
     /**
      * The alert setting the parent platform last sent to the core of its current run
      * (`LinkInput.SetAlertSetting`), or null while it sent none in this run. The platform records
      * what it sends in the parent state at the moment of the call.
      */
-    /** The parent phone's audio output changes, as its route watcher reports it. */
-    fun parentOutputChanged(output: OutputUi) = parentPhone.controller.onOutputChanged(output)
-
     val parentAlertSettingAtCore: AlertSettingUi?
         get() = parentPhone.controller.parent.value.alertSetting
 

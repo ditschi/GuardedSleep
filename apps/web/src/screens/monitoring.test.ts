@@ -13,7 +13,7 @@ import {
   resetScreenAfterEach,
 } from "../test/screen-fixtures";
 import { get } from "svelte/store";
-import { locale } from "../lib/i18n/store";
+import { locale, t } from "../lib/i18n/store";
 import { formatClock } from "../lib/ui/format";
 import { durationOf, elapsedAt } from "../lib/time";
 
@@ -143,6 +143,30 @@ describe("S09 parent monitor", () => {
     expect(screen.queryByTestId("parent_banner_silence")).toBeNull();
   });
 
+  // spec: audio-monitoring/caveat-in-every-state
+  // spec: audio-monitoring/next-alarm-shown
+  it("shows the alarm caveat and the next alarm under the silence state", async () => {
+    c.parent.update((p) => ({
+      ...p,
+      peer: { ...p.peer, silence: "silent", nextAlarmMinutes: 90 },
+    }));
+    open("/parent", c);
+    expect(await screen.findByTestId("parent_silence_caveat")).toHaveTextContent(
+      "Alarm clocks and emergency alerts on it can still ring.",
+    );
+    expect(screen.getByTestId("parent_silence_next_alarm")).toHaveTextContent(
+      "Next alarm clock on it in 1 h 30 min",
+    );
+  });
+
+  // spec: audio-monitoring/no-next-alarm
+  it("shows no next-alarm line when the baby device reports none", async () => {
+    c.parent.update((p) => ({ ...p, peer: { ...p.peer, silence: "may_ring" } }));
+    open("/parent", c);
+    expect(await screen.findByTestId("parent_silence_caveat")).toBeInTheDocument();
+    expect(screen.queryByTestId("parent_silence_next_alarm")).toBeNull();
+  });
+
   it("offers 'Fix' for a native baby device that may ring", async () => {
     c.parent.update((p) => ({ ...p, peer: { ...p.peer, silence: "may_ring" } }));
     open("/parent", c);
@@ -150,6 +174,25 @@ describe("S09 parent monitor", () => {
       "Baby device may ring",
     );
     await clickExpectingCall(c, "parent_banner_silence_action", ["requestSilenceBaby"]);
+  });
+
+  // spec: audio-monitoring/no-do-not-disturb-access-on-the-baby
+  it("words a pending silence request and its failure with the catalogue's copy", async () => {
+    c.parent.update((p) => ({
+      ...p,
+      peer: { ...p.peer, silence: "may_ring" },
+      silenceRequest: "pending",
+    }));
+    open("/parent", c);
+    const action = await screen.findByTestId("parent_banner_silence_action");
+    expect(action).toHaveTextContent(get(t)("native.ui.silence.pending"));
+    expect(action).toBeDisabled();
+    c.parent.update((p) => ({ ...p, silenceRequest: "failed" }));
+    const banner = await screen.findByTestId("parent_banner_silence");
+    await waitFor(() => expect(banner).toHaveTextContent(get(t)("native.ui.silence.failed")));
+    expect(screen.getByTestId("parent_banner_silence_action")).toHaveTextContent(
+      get(t)("native.ui.banner.fix"),
+    );
   });
 
   it("shows the baby battery with a bolt while it charges, and nothing while unknown", async () => {

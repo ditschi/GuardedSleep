@@ -8,6 +8,7 @@ import type {
 import type { MessageKey } from "../i18n/keys";
 import type { Translate } from "../i18n/translate";
 import type { GlyphName, Tone } from "./glyphs";
+import { formatMinutes } from "./format";
 import { coreMessageKey } from "./messages";
 import type { Instant } from "./ticker";
 import { durationBetween, durationOf, type DurationMs, type ElapsedMs } from "../time";
@@ -319,6 +320,23 @@ const SILENCE_STATE_KEY: Readonly<Record<SilenceStatus, MessageKey>> = {
  */
 export function silenceStateKey(peer: PeerStatusUi): MessageKey {
   return peer.isWebClient ? "webScreens.parent.quietUnknownWeb" : SILENCE_STATE_KEY[peer.silence];
+}
+
+/**
+ * The lines under the silence state: the alarm caveat holds in every state (quiet mode never
+ * covers alarm clocks or emergency alerts), the next alarm only when the baby device reports one.
+ */
+export function silenceNotes(
+  peer: PeerStatusUi,
+  t: Translate,
+): { caveatKey: MessageKey; nextAlarm: string | null } {
+  return {
+    caveatKey: "native.ui.silence.alarmsStillRing",
+    nextAlarm:
+      peer.nextAlarmMinutes === null
+        ? null
+        : t("native.ui.silence.nextAlarm", { time: formatMinutes(t, peer.nextAlarmMinutes) }),
+  };
 }
 
 /** Whether the baby device can be asked to silence itself (a browser baby device cannot). */

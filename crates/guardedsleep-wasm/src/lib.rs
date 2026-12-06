@@ -113,6 +113,12 @@ pub fn min_noise_threshold() -> f64 {
     guardedsleep_core::noise::MIN_NOISE_THRESHOLD
 }
 
+/// How long a parent waits for a quiet request to be answered before it shows a failure (ms).
+#[wasm_bindgen(js_name = silenceRequestWindowMs)]
+pub fn silence_request_window_ms() -> u32 {
+    u32::try_from(guardedsleep_core::link::SILENCE_REQUEST_WINDOW_MS).unwrap_or(u32::MAX)
+}
+
 #[wasm_bindgen(js_name = deriveRoomId)]
 pub fn derive_room_id(psk: &[u8]) -> String {
     guardedsleep_core::pairing::derive_room_id(psk)
@@ -198,6 +204,16 @@ pub fn alarm_tone_demo(id: &str, kind: &str) -> Result<String, JsError> {
         _ => return Err(JsError::new("not_our_code")),
     };
     serde_json::to_string(&guardedsleep_core::alarm_tone::alarm_tone_demo(id, kind))
+        .map_err(|_| JsError::new("not_our_code"))
+}
+
+/// JSON of the `PeerSilence` (`{status, web_client}`) for a baby's `DeviceStatus` as JSON, or
+/// `null` when no status arrived yet. Throws `not_our_code` for JSON that is not a status.
+#[wasm_bindgen(js_name = peerSilence)]
+pub fn peer_silence(status_json: &str) -> Result<String, JsError> {
+    let status: Option<guardedsleep_core::protocol::DeviceStatus> =
+        serde_json::from_str(status_json).map_err(|_| JsError::new("not_our_code"))?;
+    serde_json::to_string(&guardedsleep_core::protocol::peer_silence(status.as_ref()))
         .map_err(|_| JsError::new("not_our_code"))
 }
 

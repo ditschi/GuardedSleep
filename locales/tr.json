@@ -242,9 +242,9 @@
         "battery": "Bu cihaz: pil %{percent}",
         "batteryCharging": "Bu cihaz: şarj oluyor · %{percent}",
         "silence": {
-          "on": "Sessiz mod açık",
+          "on": "Sessiz mod açık. İzlemeyi durdurana kadar bu cihazdaki aramalar ve mesajlar sessiz kalır.",
           "off": "Sessiz mod kapalı — bu cihaz çalabilir",
-          "everydayPhone": "Sessiz mod açık. İzlemeyi durdurana kadar bu cihazdaki aramalar ve mesajlar sessiz kalır.",
+          "onByParent": "Sessiz modu ebeveyn cihazı açtı. İzleme durana kadar aramalar ve mesajlar sessiz kalır.",
           "restored": "Bu cihaz Sessiz modda kalmıştı. Sesler yeniden açıldı.",
           "noAccess": "Sessiz mod erişimi kapalı. Aramalar ve mesajlar sessiz kalsın diye Ayarlar'dan açın."
         },
@@ -387,7 +387,8 @@
       },
       "silence": {
         "silent": "Bebek cihazı Sessiz modda",
-        "alarmsStillRing": "Üzerindeki çalar saatler yine çalabilir.",
+        "alarmsStillRing": "Üzerindeki çalar saatler ve acil durum uyarıları yine çalabilir.",
+        "nextAlarm": "Üzerindeki bir sonraki çalar saat {time} sonra",
         "screenMayLight": "Bebek cihazı Sessiz modda ama ekranı yanabilir",
         "mayVibrate": "Bebek cihazı titreyebilir",
         "mayRing": "Bebek cihazı çalabilir",
