@@ -39,6 +39,8 @@
       "channelInfoDesc": "Note discrete, de exemplu după revenirea conexiunii.",
       "channelBaby": "Monitorizare",
       "channelBabyDesc": "Notă silențioasă că acest dispozitiv monitorizează.",
+      "channelPrompt": "Întrebări despre conexiune",
+      "channelPromptDesc": "Întreabă dacă să continue încercările cât timp dispozitivul bebelușului nu este conectat.",
       "babyMonitoring": "GuardedSleep monitorizează",
       "babyResume": "Atinge pentru a relua monitorizarea",
       "statusConnected": "Conectat la dispozitivul bebelușului",

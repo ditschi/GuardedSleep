@@ -39,6 +39,8 @@
       "channelInfoDesc": "Notes discrètes, par exemple au retour de la connexion.",
       "channelBaby": "Surveillance",
       "channelBabyDesc": "Note silencieuse indiquant que cet appareil surveille.",
+      "channelPrompt": "Questions de connexion",
+      "channelPromptDesc": "Demande s'il faut continuer d'essayer tant que l'appareil du bébé n'est pas connecté.",
       "babyMonitoring": "GuardedSleep surveille",
       "babyResume": "Touchez pour reprendre la surveillance",
       "statusConnected": "Connecté à l'appareil bébé",

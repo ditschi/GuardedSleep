@@ -39,6 +39,8 @@
       "channelInfoDesc": "Leise Hinweise, zum Beispiel wenn die Verbindung zurück ist.",
       "channelBaby": "Überwachung",
       "channelBabyDesc": "Stiller Hinweis, dass dieses Gerät überwacht.",
+      "channelPrompt": "Verbindungsfragen",
+      "channelPromptDesc": "Fragt, ob weiter versucht werden soll, solange das Babygerät nicht verbunden ist.",
       "babyMonitoring": "GuardedSleep überwacht",
       "babyResume": "Tippen, um die Überwachung fortzusetzen",
       "statusConnected": "Mit dem Babygerät verbunden",

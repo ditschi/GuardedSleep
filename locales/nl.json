@@ -39,6 +39,8 @@
       "channelInfoDesc": "Stille berichten, bijvoorbeeld nadat de verbinding terug is.",
       "channelBaby": "Bewaking",
       "channelBabyDesc": "Stil bericht dat dit apparaat aan het bewaken is.",
+      "channelPrompt": "Verbindingsvragen",
+      "channelPromptDesc": "Vraagt of er moet worden doorgeprobeerd zolang het babyapparaat niet verbonden is.",
       "babyMonitoring": "GuardedSleep is aan het bewaken",
       "babyResume": "Tik om de bewaking te hervatten",
       "statusConnected": "Verbonden met het babyapparaat",

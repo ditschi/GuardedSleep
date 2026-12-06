@@ -39,6 +39,8 @@
       "channelInfoDesc": "Catatan senyap, misalnya setelah koneksi pulih.",
       "channelBaby": "Pemantauan",
       "channelBabyDesc": "Catatan senyap bahwa perangkat ini sedang memantau.",
+      "channelPrompt": "Pertanyaan koneksi",
+      "channelPromptDesc": "Menanyakan apakah tetap mencoba selagi perangkat bayi belum terhubung.",
       "babyMonitoring": "GuardedSleep sedang memantau",
       "babyResume": "Ketuk untuk melanjutkan pemantauan",
       "statusConnected": "Terhubung ke perangkat bayi",

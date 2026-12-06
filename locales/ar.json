@@ -39,6 +39,8 @@
       "channelInfoDesc": "ملاحظات هادئة، مثل ما بعد عودة الاتصال.",
       "channelBaby": "المراقبة",
       "channelBabyDesc": "ملاحظة صامتة بأن هذا الجهاز يراقب.",
+      "channelPrompt": "أسئلة الاتصال",
+      "channelPromptDesc": "يسأل عمّا إذا كان يجب مواصلة المحاولة بينما جهاز الطفل غير متصل.",
       "babyMonitoring": "GuardedSleep يراقب",
       "babyResume": "اضغط لاستئناف المراقبة",
       "statusConnected": "متصل بجهاز الطفل",

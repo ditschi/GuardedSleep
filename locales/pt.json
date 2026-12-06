@@ -39,6 +39,8 @@
       "channelInfoDesc": "Notas discretas, por exemplo quando a conexão volta.",
       "channelBaby": "Monitoramento",
       "channelBabyDesc": "Nota silenciosa de que este dispositivo está monitorando.",
+      "channelPrompt": "Perguntas de ligação",
+      "channelPromptDesc": "Pergunta se deve continuar a tentar enquanto o aparelho do bebé não estiver ligado.",
       "babyMonitoring": "O GuardedSleep está monitorando",
       "babyResume": "Toque para retomar o monitoramento",
       "statusConnected": "Conectado ao dispositivo do bebê",

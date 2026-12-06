@@ -39,6 +39,8 @@
       "channelInfoDesc": "Tysta notiser, till exempel när anslutningen är tillbaka.",
       "channelBaby": "Övervakning",
       "channelBabyDesc": "Tyst notis om att den här enheten övervakar.",
+      "channelPrompt": "Anslutningsfrågor",
+      "channelPromptDesc": "Frågar om det ska fortsätta försöka medan babyenheten inte är ansluten.",
       "babyMonitoring": "GuardedSleep övervakar",
       "babyResume": "Tryck för att återuppta övervakningen",
       "statusConnected": "Ansluten till babyenheten",

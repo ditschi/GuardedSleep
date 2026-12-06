@@ -39,6 +39,8 @@
       "channelInfoDesc": "Tichá oznámení, například po obnovení spojení.",
       "channelBaby": "Sledování",
       "channelBabyDesc": "Tiché oznámení, že toto zařízení sleduje.",
+      "channelPrompt": "Otázky k připojení",
+      "channelPromptDesc": "Ptá se, zda se má dál zkoušet, dokud není zařízení miminka připojeno.",
       "babyMonitoring": "GuardedSleep sleduje",
       "babyResume": "Klepnutím obnovíte sledování",
       "statusConnected": "Připojeno k zařízení dítěte",

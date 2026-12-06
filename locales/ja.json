@@ -39,6 +39,8 @@
       "channelInfoDesc": "接続が戻ったときなどの静かな通知です。",
       "channelBaby": "見守り中",
       "channelBabyDesc": "この端末が見守り中であることを示す無音の通知です。",
+      "channelPrompt": "接続の確認",
+      "channelPromptDesc": "赤ちゃん側の端末が接続されていない間、試行を続けるかどうかを尋ねます。",
       "babyMonitoring": "GuardedSleep が見守り中です",
       "babyResume": "タップして見守りを再開",
       "statusConnected": "赤ちゃん用端末に接続中",

@@ -39,6 +39,8 @@
       "channelInfoDesc": "Avisos discretos, por ejemplo al volver la conexión.",
       "channelBaby": "Vigilancia",
       "channelBabyDesc": "Aviso silencioso de que este dispositivo está vigilando.",
+      "channelPrompt": "Preguntas de conexión",
+      "channelPromptDesc": "Pregunta si se debe seguir intentando mientras el dispositivo del bebé no esté conectado.",
       "babyMonitoring": "GuardedSleep está vigilando",
       "babyResume": "Toca para reanudar la vigilancia",
       "statusConnected": "Conectado al dispositivo del bebé",

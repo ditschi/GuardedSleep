@@ -39,6 +39,8 @@
       "channelInfoDesc": "Ciche powiadomienia, np. po powrocie połączenia.",
       "channelBaby": "Monitorowanie",
       "channelBabyDesc": "Ciche powiadomienie, że to urządzenie monitoruje.",
+      "channelPrompt": "Pytania o połączenie",
+      "channelPromptDesc": "Pyta, czy próbować dalej, dopóki urządzenie dziecka nie jest połączone.",
       "babyMonitoring": "GuardedSleep monitoruje",
       "babyResume": "Dotknij, aby wznowić monitorowanie",
       "statusConnected": "Połączono z urządzeniem dziecka",

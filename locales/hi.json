@@ -39,6 +39,8 @@
       "channelInfoDesc": "शांत सूचनाएँ, जैसे कनेक्शन लौटने के बाद।",
       "channelBaby": "निगरानी",
       "channelBabyDesc": "चुपचाप बताता है कि यह डिवाइस निगरानी कर रहा है।",
+      "channelPrompt": "कनेक्शन संबंधी सवाल",
+      "channelPromptDesc": "बच्चे का डिवाइस जुड़ा न होने पर पूछता है कि कोशिश जारी रखनी है या नहीं।",
       "babyMonitoring": "GuardedSleep निगरानी कर रहा है",
       "babyResume": "निगरानी फिर शुरू करने के लिए टैप करें",
       "statusConnected": "बच्चे के डिवाइस से जुड़ा है",

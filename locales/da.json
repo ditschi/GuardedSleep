@@ -39,6 +39,8 @@
       "channelInfoDesc": "Stille beskeder, for eksempel når forbindelsen er tilbage.",
       "channelBaby": "Overvågning",
       "channelBabyDesc": "Stille besked om, at denne enhed overvåger.",
+      "channelPrompt": "Forbindelsesspørgsmål",
+      "channelPromptDesc": "Spørger, om der skal fortsættes med at prøve, mens babyenheden ikke er forbundet.",
       "babyMonitoring": "GuardedSleep overvåger",
       "babyResume": "Tryk for at genoptage overvågningen",
       "statusConnected": "Forbundet til babyenheden",

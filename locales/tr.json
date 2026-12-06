@@ -39,6 +39,8 @@
       "channelInfoDesc": "Sessiz notlar, örneğin bağlantı geri geldikten sonra.",
       "channelBaby": "İzleme",
       "channelBabyDesc": "Bu cihazın izlediğini bildiren sessiz not.",
+      "channelPrompt": "Bağlantı soruları",
+      "channelPromptDesc": "Bebek cihazı bağlı değilken denemeye devam edilip edilmeyeceğini sorar.",
       "babyMonitoring": "GuardedSleep izliyor",
       "babyResume": "İzlemeyi sürdürmek için dokunun",
       "statusConnected": "Bebek cihazına bağlı",
