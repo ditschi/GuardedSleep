@@ -393,6 +393,16 @@ describe("events", () => {
     });
 
     // spec: audio-monitoring/web-shows-an-unknown-level
+    it("stays known for 400 ms of streaming audio without a heartbeat, then is unknown", () => {
+      t.connect();
+      t.model.onRemoteLevel(0.3, elapsedAt(t.time.now));
+      t.advance(400);
+      expect(t.state.levelKnown).toBe(true);
+      t.advance(1);
+      expect(t.state.levelKnown).toBe(false);
+    });
+
+    // spec: audio-monitoring/web-shows-an-unknown-level
     it("stays known while the parent talks, whatever the heartbeats carry", () => {
       t.connect();
       beat(0.1);

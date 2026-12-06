@@ -114,6 +114,19 @@ class ParentModelTest {
         assertFalse(model.state.value.levelKnown)
     }
 
+    // spec: audio-monitoring/heartbeat-missing-for-12-s
+    @Test
+    fun streamingAudioKeepsTheLevelKnownForFourHundredMillisecondsWithoutAHeartbeat() {
+        connected()
+        model.onRemoteLevel(0.3, clock.now)
+        clock.advance(400)
+        model.onTick(clock.now)
+        assertTrue(model.state.value.levelKnown)
+        clock.advance(1)
+        model.onTick(clock.now)
+        assertFalse(model.state.value.levelKnown)
+    }
+
     // spec: audio-monitoring/own-talk-keeps-the-strip
     @Test
     fun heartbeatsWithoutALevelDuringOwnTalkKeepTheLevelKnown() {
