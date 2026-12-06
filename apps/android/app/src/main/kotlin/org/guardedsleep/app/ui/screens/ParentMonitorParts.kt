@@ -136,7 +136,7 @@ private fun ColumnScope.MiddleStatus(frame: MonitorFrame, ui: MonitorUi, bars: L
     SoundStrip(
         SoundHistory(bars, p.babyThreshold ?: frame.settings.threshold),
         when {
-            !frame.connected -> StripState.OFFLINE
+            !frame.connected || !p.levelKnown -> StripState.OFFLINE
             p.peer.micSilent == true -> StripState.MIC_SILENT
             else -> StripState.LIVE
         },

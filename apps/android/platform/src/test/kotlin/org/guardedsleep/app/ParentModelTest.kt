@@ -69,7 +69,8 @@ class ParentModelTest {
     private fun heartbeat(active: Boolean) =
         model.onEvent(LinkEvent.PeerHeartbeat(1u, 0.01, active), clock.now)
 
-    private fun beat(rms: Double?) = model.onEvent(LinkEvent.PeerHeartbeat(1u, rms, false), clock.now)
+    private fun beat(rms: Double?) =
+        model.onEvent(LinkEvent.PeerHeartbeat(1u, rms, false), clock.now)
 
     // spec: audio-monitoring/heartbeat-without-a-level
     @Test
