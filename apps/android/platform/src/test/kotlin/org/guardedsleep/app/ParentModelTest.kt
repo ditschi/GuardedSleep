@@ -364,7 +364,8 @@ class ParentModelTest {
     fun aRestartedModelTreatsTheFirstContinuedAlertAsARunningEvent() {
         connected()
         // Fresh model, the core's event already runs: the alert is flagged `continued`.
-        // The model shows the running event; raising it is the core's call (a start), not the model's.
+        // The model shows the running event; raising it is the core's call (a start), not the
+        // model's.
         alert(eventId = 7UL, continued = true, started = false)
         assertTrue("no start seen, nothing raised", sink.noise.isEmpty())
         assertTrue("event active", model.state.value.noiseAlertActive)

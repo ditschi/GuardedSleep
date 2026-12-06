@@ -96,12 +96,15 @@ class ParentModel(
     private var eventActive = false
 
     /**
-     * The event the core started an alert for (`NoiseAlertStarted`, not a test). Only reports of this
-     * event raise the alert; the core emits no start during a pause, so a report then is display only.
+     * The event the core started an alert for (`NoiseAlertStarted`, not a test). Only reports of
+     * this event raise the alert; the core emits no start during a pause, so a report then is
+     * display only.
      */
     private var raisedEventId: ULong? = null
 
-    /** The start already raised the alert; the first report of that event must not raise it twice. */
+    /**
+     * The start already raised the alert; the first report of that event must not raise it twice.
+     */
     private var startRaised = false
     private var noiseSinceWall: Long? = null
     private var noiseLastWall: Long? = null
@@ -501,7 +504,8 @@ class ParentModel(
         missedStartWall = clock.wallMs()
         raisedEventId = e.eventId
         startRaised = true
-        // A soft start after a pause end has no NoiseAlert yet (no rms): raise it as a new, real alert.
+        // A soft start after a pause end has no NoiseAlert yet (no rms): raise it as a new, real
+        // alert.
         eventActive = true
         if (noiseSinceWall == null) noiseSinceWall = clock.wallMs()
         noiseLastWall = clock.wallMs()
@@ -598,7 +602,8 @@ class ParentModel(
         noiseLastWall = wall
         quiet.sinceWall = null
         applyMute()
-        // Only an event the core started raises; a report without a start (a pause) is display only.
+        // Only an event the core started raises; a report without a start (a pause) is display
+        // only.
         if (e.eventId == raisedEventId) {
             if (startRaised) startRaised = false else sink.noiseAlert(kind, e.probe)
         }
