@@ -424,6 +424,10 @@ pub enum LinkInput {
     SetMicrophoneAllowed {
         allowed: bool,
     },
+    /// Parent: whether the audio output is the phone speaker (default true).
+    SetSpeakerRoute {
+        speaker: bool,
+    },
     /// Parent: the answer to `measure_ambient`: the RMS of each 100 ms frame.
     AmbientFrames {
         values: Vec<f64>,

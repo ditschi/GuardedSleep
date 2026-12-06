@@ -47,6 +47,7 @@ pub(super) fn group_of(input: &LinkInput) -> Group {
         | LinkInput::SetAdaptStartVolume { .. }
         | LinkInput::SetFixedStartLevel { .. }
         | LinkInput::SetMicrophoneAllowed { .. }
+        | LinkInput::SetSpeakerRoute { .. }
         | LinkInput::AmbientFrames { .. }
         | LinkInput::AmbientUnavailable
         | LinkInput::StartPause { .. }

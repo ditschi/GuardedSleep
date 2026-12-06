@@ -206,6 +206,7 @@ impl Link {
             LinkInput::SetAdaptStartVolume { enabled } => self.watch.ambient.adapt = enabled,
             LinkInput::SetFixedStartLevel { step } => self.watch.ambient.fixed = step,
             LinkInput::SetMicrophoneAllowed { allowed } => self.watch.ambient.mic_allowed = allowed,
+            LinkInput::SetSpeakerRoute { speaker } => self.watch.ambient.off_speaker = !speaker,
             LinkInput::AmbientFrames { values } => self.on_ambient_answer(Some(&values)),
             LinkInput::AmbientUnavailable => self.on_ambient_answer(None),
             LinkInput::RequestQuiet => {

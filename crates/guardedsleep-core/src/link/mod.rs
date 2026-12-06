@@ -243,6 +243,12 @@ pub enum LinkInput {
     SetMicrophoneAllowed {
         allowed: bool,
     },
+    /// Parent: whether the phone's audio output is its own speaker (not headphones or Bluetooth).
+    /// Assumed true until told. Off the speaker nothing is measured and the audio starts at the
+    /// minimum step.
+    SetSpeakerRoute {
+        speaker: bool,
+    },
     /// Parent: the answer to `measure_ambient`: the RMS of each 100 ms frame of the window.
     AmbientFrames {
         values: Vec<f64>,

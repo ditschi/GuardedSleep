@@ -113,6 +113,8 @@ pub(super) struct Policy {
     pub(super) adapt: bool,
     pub(super) fixed: u8,
     pub(super) mic_allowed: bool,
+    /// Headphones or Bluetooth are the output (default: the speaker).
+    pub(super) off_speaker: bool,
     pub(super) last_request: Option<u64>,
 }
 
