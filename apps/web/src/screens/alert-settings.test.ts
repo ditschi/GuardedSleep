@@ -123,4 +123,15 @@ describe("session switch on the monitor", () => {
       c.alertPreset("screen_and_sound"),
     ]);
   });
+
+  // spec: parent-alerts/chip-in-warning-colours
+  it("shows the chip in warning colours with a dismiss button that hides it", async () => {
+    const c = await monitorOpen();
+    c.parent.update((p) => ({ ...p, alertSetting: c.alertPreset("vibrate_only") }));
+    const chip = await screen.findByTestId("alert_risky_chip");
+    expect(chip).toHaveAttribute("data-level", "warn");
+    await fireEvent.click(within(chip).getByTestId("alert_risky_dismiss_button"));
+    expect(c.calls).toContainEqual(["dismissRiskyChip"]);
+    await waitFor(() => expect(screen.queryByTestId("alert_risky_chip")).toBeNull());
+  });
 });

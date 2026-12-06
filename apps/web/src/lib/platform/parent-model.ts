@@ -629,6 +629,7 @@ export class ParentModel {
       noiseAlertActive: this.eventActive,
       listen: this.listen.mode,
       alertSetting: this.alertSetting,
+      riskyChipDismissed: false, // red stub (`risky-chip-warn-dismiss` 2.1)
       audioMuted: !this.audible(),
       pause: this.pause,
       softWindowUntilWallMs:

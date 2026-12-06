@@ -173,6 +173,8 @@ export interface ParentMonitorState {
   listen: ListenMode;
   /** The alert setting of this run as last handed to the core; null before the run sends one. */
   alertSetting: AlertSettingUi | null;
+  /** The parent dismissed the risky chip in this run (`risky-chip-warn-dismiss`); memory only. */
+  riskyChipDismissed: boolean;
   /** The one mute state of the baby's audio, exactly what the engine is told. */
   audioMuted: boolean;
   /** Noise alerts are paused (rendered from the core's pause events); null when not. */
@@ -615,6 +617,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     noiseAlertActive: false,
     listen: "off",
     alertSetting: null,
+    riskyChipDismissed: false,
     audioMuted: true,
     pause: null,
     softWindowUntilWallMs: null,
