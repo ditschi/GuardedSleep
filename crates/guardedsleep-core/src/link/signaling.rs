@@ -162,7 +162,10 @@ impl Link {
                 client_id,
                 room_id,
                 ice_servers,
-            } => self.on_welcome(id, client_id, room_id.as_deref(), ice_servers),
+            } => {
+                self.on_welcome(id, client_id, room_id.as_deref(), ice_servers);
+                self.confirm_candidate(id, out);
+            }
             ServerMessage::Members { peers } => self.on_members(id, peers, out),
             ServerMessage::Signal { from, payload } => {
                 self.on_relayed_signal(id, &from, &payload, out)
@@ -401,10 +404,11 @@ impl Link {
         let Some(m) = self.mb.get(id) else {
             return;
         };
-        match m.state {
-            MailboxState::Closed if now >= m.next_open_at => self.open_relay(id, out),
+        let (state, due, changed_at) = (m.state, now >= m.next_open_at, m.changed_at);
+        match state {
+            MailboxState::Closed if due && self.may_open(id) => self.open_relay(id, out),
             MailboxState::Opening
-                if now.saturating_sub(m.changed_at) >= SIGNALING_OPEN_TIMEOUT_MS =>
+                if now.saturating_sub(changed_at) >= SIGNALING_OPEN_TIMEOUT_MS =>
             {
                 self.signaling_down(id, true, out)
             }
