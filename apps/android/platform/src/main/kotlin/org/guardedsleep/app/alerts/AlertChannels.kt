@@ -41,29 +41,27 @@ object AlertChannels {
             .build()
 
     private fun ensureAlarmChannels(create: (ChannelSpec, NotificationChannel.() -> Unit) -> Unit) {
-        create(
-            ChannelSpec(
-                ALARM_NOISE,
-                R.string.native_notif_channel_noise,
-                R.string.native_notif_channel_noise_desc,
-                NotificationManager.IMPORTANCE_HIGH,
+        val alarms =
+            listOf(
+                ChannelSpec(
+                    ALARM_NOISE,
+                    R.string.native_notif_channel_noise,
+                    R.string.native_notif_channel_noise_desc,
+                    NotificationManager.IMPORTANCE_HIGH,
+                ),
+                ChannelSpec(
+                    ALARM_LINK,
+                    R.string.native_notif_channel_link,
+                    R.string.native_notif_channel_link_desc,
+                    NotificationManager.IMPORTANCE_HIGH,
+                ),
             )
-        ) {
-            setBypassDnd(true)
-            setSound(null, alarmAttributes)
-            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-        }
-        create(
-            ChannelSpec(
-                ALARM_LINK,
-                R.string.native_notif_channel_link,
-                R.string.native_notif_channel_link_desc,
-                NotificationManager.IMPORTANCE_HIGH,
-            )
-        ) {
-            setBypassDnd(true)
-            setSound(null, alarmAttributes)
-            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        for (spec in alarms) {
+            create(spec) {
+                setBypassDnd(true)
+                setSound(null, alarmAttributes)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            }
         }
     }
 

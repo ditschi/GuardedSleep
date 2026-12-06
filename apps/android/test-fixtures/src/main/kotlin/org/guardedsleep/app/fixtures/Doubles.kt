@@ -82,10 +82,8 @@ sealed interface SinkEvent {
 
     data object Cleared : SinkEvent
 
-    /**
-     * A chain tone at [atMs] (elapsed clock); [vibrate] is the vibration the platform asked for.
-     */
-    data class ChainTone(val atMs: Long, val urgent: Boolean, val vibrate: Boolean) : SinkEvent
+    /** A chain tone at [atMs] (elapsed clock); only the urgent one vibrates (AlertController). */
+    data class ChainTone(val atMs: Long, val urgent: Boolean) : SinkEvent
 
     data class ChainPrompt(val atMs: Long) : SinkEvent
 
@@ -187,8 +185,8 @@ class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
         log += SinkEvent.Cleared
     }
 
-    override fun chainTone(urgent: Boolean, vibrate: Boolean) {
-        log += SinkEvent.ChainTone(nowMs(), urgent, vibrate)
+    override fun chainTone(urgent: Boolean) {
+        log += SinkEvent.ChainTone(nowMs(), urgent)
     }
 
     override fun chainPrompt() {

@@ -243,15 +243,6 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
         }
     }
 
-    /** Every chain tone came with a short vibration if it was urgent and with none if soft. */
-    fun hasVibratedWithUrgentTonesOnly() {
-        val tones = feedback.chainTones
-        check(tones.isNotEmpty()) { "$role heard no chain tones" }
-        check(tones.all { it.vibrate == it.urgent }) {
-            "$role vibrated with soft tones or not with urgent ones: $tones"
-        }
-    }
-
     /** The device sounded no chain tone and no connection tone (the baby device never does). */
     fun hasHeardNothing() =
         check(feedback.chainTones.isEmpty() && feedback.chimes.isEmpty()) {

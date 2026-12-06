@@ -86,14 +86,6 @@ class FirstConnectionAcceptanceTest {
         )
     }
 
-    // spec: connection-status/vibration-with-the-urgent-tone-only
-    @Test
-    fun onlyTheUrgentToneVibrates() {
-        dadStartsWithoutTheBabyDevice()
-        world.passes(340.seconds)
-        world.parent.hasVibratedWithUrgentTonesOnly()
-    }
-
     // spec: connection-status/keep-trying-restarts-the-chain
     @Test
     fun keepTryingStartsTheChainAgain() {

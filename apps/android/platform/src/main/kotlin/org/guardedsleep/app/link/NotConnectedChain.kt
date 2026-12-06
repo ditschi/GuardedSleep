@@ -17,7 +17,7 @@ internal class NotConnectedChain(private val sink: AlertSink) {
     fun onTone(urgent: Boolean) {
         showNotification()
         // One short vibration with the urgent tone only; soft tones never vibrate.
-        sink.chainTone(urgent, vibrate = urgent)
+        sink.chainTone(urgent)
     }
 
     fun onPrompt() {

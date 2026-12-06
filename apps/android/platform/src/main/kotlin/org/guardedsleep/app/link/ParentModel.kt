@@ -255,15 +255,15 @@ class ParentModel(
         publish(now)
     }
 
-    /**
-     * The setting this run handed to the core (reset with the run, so a quick switch is not kept).
-     */
     /** "Keep trying": closes the question; the core restarts the chain. */
     @Synchronized
     fun keepTrying() {
         if (chain.keepTrying()) publish(ElapsedMs(clock.elapsedMs()))
     }
 
+    /**
+     * The setting this run handed to the core (reset with the run, so a quick switch is not kept).
+     */
     @Synchronized
     fun setAlertSetting(setting: AlertSettingUi) {
         alertSetting = setting

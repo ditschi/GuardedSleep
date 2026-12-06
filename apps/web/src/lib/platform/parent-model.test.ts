@@ -770,6 +770,8 @@ describe("the not-connected chain (quiet-until-first-connection)", () => {
     t.event(prompt);
     expect(t.state.connectionPrompt).toBe(true);
     t.connect();
+    // The core's chime follows the connected status on every parent connect; it closes the card.
+    t.event({ type: "connected_chime" });
     expect(t.state.connectionPrompt).toBe(false);
   });
 

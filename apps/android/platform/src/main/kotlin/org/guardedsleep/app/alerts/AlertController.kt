@@ -225,9 +225,10 @@ class AlertController(
 
     // The not-connected chain and the connection chime (`quiet-until-first-connection`): the core
     // decides every moment; here only the soft output, one vibration and the notifications.
-    override fun chainTone(urgent: Boolean, vibrate: Boolean) = onMain {
+    override fun chainTone(urgent: Boolean) = onMain {
         tones.playQuiet(if (urgent) urgentTone() else tone().soft)
-        if (vibrate) haptics.playQuiet(HapticPattern.SHORT)
+        // One short vibration with the urgent tone only; soft tones never vibrate.
+        if (urgent) haptics.playQuiet(HapticPattern.SHORT)
     }
 
     override fun chainPrompt() = onMain {

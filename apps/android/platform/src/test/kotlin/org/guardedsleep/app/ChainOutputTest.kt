@@ -3,6 +3,7 @@ package org.guardedsleep.app
 import android.app.Application
 import android.app.NotificationManager
 import android.media.AudioAttributes
+import android.os.Vibrator
 import androidx.test.core.app.ApplicationProvider
 import org.guardedsleep.app.alerts.AlertChannels
 import org.guardedsleep.app.alerts.AlertController
@@ -46,8 +47,7 @@ class ChainOutputTest {
         override fun create(samples: ShortArray, rate: Int): ToneVoice =
             Voice().also { alarm += it }
 
-        override fun createQuiet(clip: PcmClip): ToneVoice =
-            Voice().also { quiet += it }
+        override fun createQuiet(clip: PcmClip): ToneVoice = Voice().also { quiet += it }
     }
 
     private val app: Application = ApplicationProvider.getApplicationContext()
@@ -62,8 +62,8 @@ class ChainOutputTest {
     @Test
     fun theChainNotificationsNeverUseADoNotDisturbBypassChannel() {
         controller.notConnectedNotification(true)
-        controller.chainTone(urgent = false, vibrate = false)
-        controller.chainTone(urgent = true, vibrate = true)
+        controller.chainTone(urgent = false)
+        controller.chainTone(urgent = true)
         controller.chainPrompt()
         controller.connectedChime()
         idle()
@@ -81,11 +81,23 @@ class ChainOutputTest {
         )
     }
 
+    // spec: connection-status/vibration-with-the-urgent-tone-only
+    @Test
+    fun onlyTheUrgentChainToneVibrates() {
+        val vibrator = shadowOf(app.getSystemService(Vibrator::class.java))
+        controller.chainTone(urgent = false)
+        idle()
+        assertFalse("a soft tone never vibrates", vibrator.isVibrating)
+        controller.chainTone(urgent = true)
+        idle()
+        assertTrue("the urgent tone vibrates once", vibrator.isVibrating)
+    }
+
     // spec: connection-status/positive-tone-uses-the-soft-output
     @Test
     fun theChimeAndTheChainTonesPlayOnTheSoftOutputNotTheAlarmStream() {
-        controller.chainTone(urgent = false, vibrate = false)
-        controller.chainTone(urgent = true, vibrate = true)
+        controller.chainTone(urgent = false)
+        controller.chainTone(urgent = true)
         controller.connectedChime()
         idle()
         assertEquals("one voice per tone and chime", 3, voices.quiet.size)

@@ -292,10 +292,7 @@ export class ParentModel {
     const next = phaseOf(status.state);
     this.last = status;
     this.phase = next;
-    if (next === "connected") {
-      this.everConnected = true;
-      this.connectionPrompt = false;
-    }
+    if (next === "connected") this.everConnected = true;
     this.peerAbsentSince = status.cause === "peer_absent" ? (this.peerAbsentSince ?? now) : null;
     if (next === "connected" && prev !== "connected") this.onConnected(prev, now);
     else if (next !== "connected" && prev === "connected") this.onDisconnected();
