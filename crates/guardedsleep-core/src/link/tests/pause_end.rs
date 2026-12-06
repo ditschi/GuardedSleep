@@ -131,7 +131,7 @@ fn assert_no_tone_from_the_end(r: &Run) {
 
 #[test]
 // spec: parent-alerts/pause-ends-while-noise-continues
-// spec: parent-alerts/pause-ends-during-crying
+// spec: parent-alerts/snooze-ends-during-crying
 fn the_pause_ends_with_a_soft_alert_and_the_tone_follows_after_20_s_of_loud_time() {
     // The accumulator is seeded with the last loud report, 5 s before the end; the reports go on.
     let r = soft_end_with_noise_until(TEN_MINUTES_MS + 45_000, TEN_MINUTES_MS + 50_000);
