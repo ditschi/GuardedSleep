@@ -67,8 +67,6 @@ object WriterAllowlist {
                 "no journey ends an outage with the baby unit replaying its event log",
             "ParentMonitorState.missed.loudest" to
                 "no journey ends an outage with the baby unit replaying its event log",
-            "ParentMonitorState.noiseEscalatedAfterMin" to
-                "needs the discreet style and unacknowledged minutes (DiscreetAlertTest)",
             "ParentMonitorState.peer.nextAlarmMinutes" to
                 "the fake silence gateway reports no alarm clock",
             "ParentMonitorState.peer.unitWarnings" to

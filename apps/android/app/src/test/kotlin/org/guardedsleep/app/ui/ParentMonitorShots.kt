@@ -1,6 +1,5 @@
 package org.guardedsleep.app.ui
 
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
@@ -147,17 +146,9 @@ class ParentMonitorShots : ShotBase() {
                 peer = base.peer.copy(micSilent = true, batteryPct = 14, charging = false),
                 readiness = listOf(ReadinessIssue.ALARM_VOLUME_ZERO),
             ),
-            settings = s.copy(alertStyle = AlertStyle.DISCREET),
+            settings = s,
         )
     }
-
-    @Test
-    fun discreetIndicator() =
-        shoot(
-            "discreet_quiet",
-            base,
-            settings = SettingsState(alertStyle = AlertStyle.DISCREET),
-        )
 
     @Test
     fun connectedNoise() =

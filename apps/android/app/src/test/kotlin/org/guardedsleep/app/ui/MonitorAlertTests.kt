@@ -17,7 +17,6 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.LocalUiEnv
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PeerStatusUi
@@ -61,7 +60,7 @@ class MonitorAlertTests : ShotBase() {
         show { NoiseAlertScreen(c) {} }
         onNodeWithTag("noise_alert_template").assertIsDisplayed()
         onNodeWithTag("alert_title").assert(hasText(str(R.string.native_ui_alert_title)))
-        onNodeWithTag("alert_stop_sound").assertIsDisplayed()
+        onNodeWithTag("alert_stop_sound").assertDoesNotExist()
         val listen = onNodeWithTag("alert_listen").getUnclippedBoundsInRoot()
         val pause = onNodeWithTag("alert_pause_button").getUnclippedBoundsInRoot()
         assertTrue("Listen comes before the pause buttons", listen.top < pause.top)
@@ -72,25 +71,18 @@ class MonitorAlertTests : ShotBase() {
     @Test
     fun aTestAlertIsAConfirmationNotAWarning() = runComposeUiTest {
         var closed = false
-        val c =
-            connected(
-                ParentMonitorState(noiseIsTest = true, level = 0.8f),
-                SettingsState(alertStyle = AlertStyle.DISCREET, talkCoachSeen = true),
-            )
+        val c = connected(ParentMonitorState(noiseIsTest = true, level = 0.8f))
         show { NoiseAlertScreen(c) { closed = true } }
         onNodeWithTag("test_alert_template").assertIsDisplayed()
         onNodeWithTag("test_alert_title")
             .assert(hasText(str(R.string.native_ui_noise_alert_test_headline)))
-        onNodeWithTag("test_alert_style")
-            .assert(hasText(str(R.string.native_ui_probe_style_discreet)))
         onNodeWithTag("test_alert_silent").assertIsDisplayed()
-        // Never the child making sound: no counter, no pause buttons, no stop-sound button.
+        // Never the child making sound: no counter, no pause buttons.
         onNodeWithTag("noise_alert_template").assertDoesNotExist()
         onNodeWithTag("alert_since").assertDoesNotExist()
         onNodeWithTag("alert_pause_button").assertDoesNotExist()
         onNodeWithTag("test_alert_ok").performClick()
         assertTrue(closed)
-        assertTrue(c.calls.contains("stopAlertSound"))
     }
 
     @Test
@@ -114,7 +106,8 @@ class MonitorAlertTests : ShotBase() {
                     )
                 )
             show { NoiseAlertScreen(c) {} }
-            onNodeWithTag("alert_stop_sound").assertIsDisplayed()
+            onNodeWithTag("alert_listen").assertIsDisplayed()
+            onNodeWithTag("alert_pause_button").assertIsDisplayed()
         } finally {
             RuntimeEnvironment.setFontScale(1f)
         }

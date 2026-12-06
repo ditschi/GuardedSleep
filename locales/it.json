@@ -52,7 +52,6 @@
       "noiseText": "Il dispositivo del bambino sente un suono.",
       "noiseTestTitle": "Avviso di prova",
       "noiseTestText": "Questa è una prova. Il dispositivo del bambino resta in silenzio.",
-      "actionStopSound": "Ferma il suono",
       "actionPause": "Pausa 10 min",
       "actionChecking": "Sto controllando",
       "linkLostTitle": "Connessione persa",
@@ -227,8 +226,7 @@
         "start": "Avvia",
         "startConnection": "Avvia {name}",
         "openAtStart": "Apri all'avvio: {mode} · Cambia",
-        "privacy": "L'audio è cifrato tra i tuoi dispositivi. Nessun account, nessuna registrazione nel cloud.",
-        "vibrateOnly": "Gli avvisi di rumore faranno solo vibrare questo dispositivo."
+        "privacy": "L'audio è cifrato tra i tuoi dispositivi. Nessun account, nessuna registrazione nel cloud."
       },
       "baby": {
         "status": {
@@ -333,10 +331,6 @@
           "wakeLockOff": "Il dispositivo del bambino potrebbe addormentarsi: lo schermo non resta acceso",
           "resumedFromSleep": "Il dispositivo del bambino si è riattivato: potresti aver perso dei suoni",
           "micPermissionLost": "Il dispositivo del bambino ha perso l'accesso al microfono"
-        },
-        "discreet": {
-          "escalated": "Passato al suono: nessuna reazione da {minutes} min",
-          "offWarning": "Disattivato: una modalità solo vibrazione dimenticata può restare muta tutta la notte."
         }
       },
       "battery": {
@@ -470,11 +464,7 @@
         "ended": "Il suono è terminato.",
         "testBadge": "PROVA",
         "stopSound": "Ferma il suono",
-        "soundStopped": "Suono fermato",
-        "openApp": "Apri GuardedSleep",
-        "stopVibration": "Interrompi vibrazione",
-        "vibrationStopped": "Vibrazione interrotta",
-        "discreetHint": "Nessun suono finché non ascolti"
+        "openApp": "Apri GuardedSleep"
       },
       "settings": {
         "group": {
@@ -549,18 +539,6 @@
           "invalid": "L'indirizzo di inoltro deve iniziare con turn: o turns:."
         },
         "heartbeat": "Controllo della connessione ogni {seconds} s",
-        "alertStyle": {
-          "label": "Tipo di avviso",
-          "sound": "Suono: il suono del bambino viene riprodotto a ogni avviso",
-          "discreet": "Solo vibrazione: vibrazione e schermo, senza suono"
-        },
-        "discreetEscalation": {
-          "label": "Passa al suono se nessuno reagisce",
-          "m1": "Dopo 1 minuto",
-          "m2": "Dopo 2 minuti (consigliato)",
-          "m5": "Dopo 5 minuti",
-          "off": "Disattivato"
-        },
         "startMode": {
           "ask": "Chiedi ogni volta"
         },
@@ -736,10 +714,7 @@
       },
       "alertStyle": {
         "vibrateTitle": "Solo vibrazione",
-        "bodyNoSound": "Gli avvisi sonori non emettono suono.",
-        "bodyNever": "Gli avvisi sonori non emettono mai suono.",
-        "bodyAfterPause": "Dopo la pausa: prima vibrazione, suono dopo {minutes} min",
-        "turnSoundOn": "Attiva il suono"
+        "bodyNoSound": "Gli avvisi sonori non emettono suono."
       },
       "banner": {
         "fix": "Risolvi",
@@ -807,7 +782,6 @@
         "counterA11y": "{duration}, dalle {time}",
         "sentenceSound": "L'audio della stanza viene riprodotto su questo dispositivo.",
         "stopSoundSub": "Ferma il suono dell'avviso, il monitoraggio continua",
-        "stopVibrationSub": "Ferma la vibrazione, il monitoraggio continua",
         "testHeadline": "Avviso di prova ricevuto",
         "testSilent": "Il dispositivo del bambino è rimasto in silenzio."
       },

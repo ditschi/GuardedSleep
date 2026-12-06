@@ -23,7 +23,7 @@ class CompressedTestAlertTest {
     private val sink = RecordingSink()
     private val effects = RecordingEffects()
     private val vibrateOnly = AlertSettingUi(ChannelPlanUi(true, 0), ChannelPlanUi(false, 0))
-    private val model = ParentModel(clock, sink, effects, discreet = { true }) { 0.12 }
+    private val model = ParentModel(clock, sink, effects) { 0.12 }
 
     private fun event(e: LinkEvent) = model.onEvent(e, clock.now)
 

@@ -52,7 +52,6 @@
       "noiseText": "Das Babygerät hört ein Geräusch.",
       "noiseTestTitle": "Testalarm",
       "noiseTestText": "Das ist ein Test. Das Babygerät bleibt still.",
-      "actionStopSound": "Ton stoppen",
       "actionPause": "10 Min. pausieren",
       "actionChecking": "Ich schaue nach",
       "linkLostTitle": "Verbindung verloren",
@@ -227,8 +226,7 @@
         "start": "Starten",
         "startConnection": "{name} starten",
         "openAtStart": "Beim Start öffnen: {mode} · Ändern",
-        "privacy": "Der Ton ist zwischen Ihren Geräten verschlüsselt. Kein Konto, keine Aufnahme in der Cloud.",
-        "vibrateOnly": "Geräuschalarme vibrieren auf diesem Gerät nur."
+        "privacy": "Der Ton ist zwischen Ihren Geräten verschlüsselt. Kein Konto, keine Aufnahme in der Cloud."
       },
       "baby": {
         "status": {
@@ -333,10 +331,6 @@
           "wakeLockOff": "Babygerät kann einschlafen – Bildschirm wird nicht wachgehalten",
           "resumedFromSleep": "Babygerät war im Ruhezustand – Geräusche könnten verpasst worden sein",
           "micPermissionLost": "Babygerät hat den Mikrofonzugriff verloren"
-        },
-        "discreet": {
-          "escalated": "Auf Ton umgeschaltet: keine Reaktion seit {minutes} Min.",
-          "offWarning": "Aus: Ein vergessener Modus „Nur Vibration“ kann die ganze Nacht stumm bleiben."
         }
       },
       "battery": {
@@ -470,11 +464,7 @@
         "ended": "Das Geräusch ist vorbei.",
         "testBadge": "TEST",
         "stopSound": "Ton stoppen",
-        "soundStopped": "Ton gestoppt",
-        "openApp": "GuardedSleep öffnen",
-        "stopVibration": "Vibration beenden",
-        "vibrationStopped": "Vibration beendet",
-        "discreetHint": "Kein Ton, bis Sie zuhören"
+        "openApp": "GuardedSleep öffnen"
       },
       "settings": {
         "group": {
@@ -553,18 +543,6 @@
           "credentialsInvalid": "Geben Sie Benutzername und Passwort ein (je bis zu 256 Zeichen) oder keins von beiden."
         },
         "heartbeat": "Verbindungsprüfung alle {seconds} s",
-        "alertStyle": {
-          "label": "Alarmart",
-          "sound": "Ton: Der Ton des Kindes wird bei jedem Alarm abgespielt",
-          "discreet": "Nur Vibration: Vibration und Bildschirm, kein Ton"
-        },
-        "discreetEscalation": {
-          "label": "Auf Ton umschalten, wenn niemand reagiert",
-          "m1": "Nach 1 Minute",
-          "m2": "Nach 2 Minuten (empfohlen)",
-          "m5": "Nach 5 Minuten",
-          "off": "Aus"
-        },
         "startMode": {
           "ask": "Jedes Mal fragen"
         },
@@ -740,10 +718,7 @@
       },
       "alertStyle": {
         "vibrateTitle": "Nur Vibration",
-        "bodyNoSound": "Geräusch-Alarme machen keinen Ton.",
-        "bodyNever": "Geräusch-Alarme machen nie einen Ton.",
-        "bodyAfterPause": "Nach der Pause: erst Vibration, nach {minutes} Min. Ton",
-        "turnSoundOn": "Ton einschalten"
+        "bodyNoSound": "Geräusch-Alarme machen keinen Ton."
       },
       "banner": {
         "fix": "Beheben",
@@ -811,7 +786,6 @@
         "counterA11y": "{duration}, seit {time}",
         "sentenceSound": "Der Raumton wird auf diesem Gerät abgespielt.",
         "stopSoundSub": "Beendet den Alarmton, die Überwachung läuft weiter",
-        "stopVibrationSub": "Beendet die Vibration, die Überwachung läuft weiter",
         "testHeadline": "Testalarm empfangen",
         "testSilent": "Das Babygerät blieb still."
       },

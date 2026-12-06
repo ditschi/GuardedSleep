@@ -20,8 +20,6 @@ import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.pairing.TurnStore
 import org.guardedsleep.app.ui.model.AlarmTones
 import org.guardedsleep.app.ui.model.AlertOutput
-import org.guardedsleep.app.ui.model.AlertStyle
-import org.guardedsleep.app.ui.model.DiscreetEscalation
 import org.guardedsleep.app.ui.model.NightMode
 import org.guardedsleep.app.ui.model.NightOverride
 import org.guardedsleep.app.ui.model.NightSchedule
@@ -171,9 +169,6 @@ class SettingsRepository(
                 threshold = p[THRESHOLD] ?: defaults.threshold,
                 holdSeconds = p[HOLD] ?: defaults.holdSeconds,
                 alertOutput = enumOrNull<AlertOutput>(p[OUTPUT]) ?: defaults.alertOutput,
-                alertStyle = enumOrNull<AlertStyle>(p[STYLE]) ?: defaults.alertStyle,
-                discreetEscalation =
-                    enumOrNull<DiscreetEscalation>(p[ESCALATION]) ?: defaults.discreetEscalation,
                 defaultAlertSetting =
                     AlertSettingCodec.decode(p[ALERT_SETTING]) ?: defaults.defaultAlertSetting,
                 acknowledgedRiskyWarnings = AlertSettingCodec.decodeAll(p[ACKNOWLEDGED_WARNINGS]),
@@ -258,8 +253,6 @@ class SettingsRepository(
         set(THRESHOLD, c.threshold)
         set(HOLD, c.holdSeconds)
         set(OUTPUT, c.alertOutput.name)
-        set(STYLE, c.alertStyle.name)
-        set(ESCALATION, c.discreetEscalation.name)
         set(ALERT_SETTING, AlertSettingCodec.encode(c.defaultAlertSetting))
         set(ACKNOWLEDGED_WARNINGS, AlertSettingCodec.encodeAll(c.acknowledgedRiskyWarnings))
         set(GAIN, c.alertGainPct)
@@ -309,8 +302,6 @@ class SettingsRepository(
         val THRESHOLD = floatPreferencesKey("threshold")
         val HOLD = intPreferencesKey("hold_seconds")
         val OUTPUT = stringPreferencesKey("alert_output")
-        val STYLE = stringPreferencesKey("alert_style")
-        val ESCALATION = stringPreferencesKey("discreet_escalation")
         val ALERT_SETTING = stringPreferencesKey("default_alert_setting")
         val ACKNOWLEDGED_WARNINGS = stringSetPreferencesKey("acknowledged_risky_warnings")
         val GAIN = intPreferencesKey("alert_gain_pct")

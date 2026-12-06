@@ -221,28 +221,23 @@ class AlertController(
         )
     }
 
-    override fun noiseAlert(kind: NoiseKind, probe: Boolean, snoozed: Boolean, discreet: Boolean) =
-        onMain {
-            val plan = FeedbackPlans.forNoise(kind, snoozed, discreet)
-            if (!plan.notify) return@onMain
-            wakeLock.acquire()
-            // The child's audio is the alert; a preview must not run over it.
-            tones.stopDemo()
-            val title =
-                if (probe) R.string.native_notif_noise_test_title
-                else R.string.native_notif_noise_title
-            val text =
-                if (probe) R.string.native_notif_noise_test_text
-                else R.string.native_notif_noise_text
-            nm.notify(
-                NotificationIds.NOISE,
-                notifications.noise(NoiseNotice(title, text, plan.fullScreen, discreet)),
-            )
-            if (plan.repeatingHaptic) startNoiseHaptics()
-            else if (plan.shortHaptic) haptics.play(HapticPattern.SHORT)
-            flash.noise = true
-            flash.update()
-        }
+    override fun noiseAlert(kind: NoiseKind, probe: Boolean, snoozed: Boolean) = onMain {
+        // Snoozed noise is visual only; the haptics come from the core's channel event.
+        if (snoozed) return@onMain
+        wakeLock.acquire()
+        // The child's audio is the alert; a preview must not run over it.
+        tones.stopDemo()
+        val title =
+            if (probe) R.string.native_notif_noise_test_title else R.string.native_notif_noise_title
+        val text =
+            if (probe) R.string.native_notif_noise_test_text else R.string.native_notif_noise_text
+        nm.notify(
+            NotificationIds.NOISE,
+            notifications.noise(NoiseNotice(title, text, fullScreen = kind == NoiseKind.NEW)),
+        )
+        flash.noise = true
+        flash.update()
+    }
 
     override fun warningTone() = onMain { tones.playWarning(tone()) }
 
@@ -254,14 +249,7 @@ class AlertController(
         nm.cancel(NotificationIds.NOISE)
     }
 
-    override fun stopNoiseSound() = onMain {
-        wakeLock.release()
-        stopNoiseHaptics()
-        haptics.cancel()
-        // The core stops every channel on a pause, the flash with them.
-        flash.noise = false
-        flash.update()
-    }
+    override fun vibrate() = onMain { startNoiseHaptics() }
 
     override fun notice(notice: Notice) = onMain {
         when (notice) {

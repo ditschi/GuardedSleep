@@ -12,7 +12,7 @@ const val BANNER_LIMIT = 2
 
 /**
  * The kinds of banner, in the order they rank: the declaration order is the priority (security
- * first, "Vibrate only" last). The web client adds three browser kinds right below [READINESS].
+ * first, "Paused" last). The web client adds three browser kinds right below [READINESS].
  */
 enum class BannerKind {
     SECURITY,
@@ -23,7 +23,6 @@ enum class BannerKind {
     UNIT_WARNING,
     WEAK_CONNECTION,
     PAUSED,
-    VIBRATE_ONLY,
 }
 
 /** How loud a banner is; each new banner of [WARN] or higher is announced once. */
@@ -50,7 +49,6 @@ fun bannerLevel(kind: BannerKind): BannerLevel =
         BannerKind.UNIT_WARNING,
         BannerKind.WEAK_CONNECTION -> BannerLevel.WARN
         BannerKind.PAUSED -> BannerLevel.INFO
-        BannerKind.VIBRATE_ONLY -> BannerLevel.NOTE
     }
 
 /** Stable by rank: banners of one kind keep the order they were given in. */
@@ -68,7 +66,7 @@ private val UNIT_WARNING_BANNERS = listOf("page_hidden", "wake_lock_off", "resum
  * baby device last reported (battery, silence, warnings) count only while connected, so a banner
  * never states something the parent can no longer verify.
  */
-fun parentBanners(p: ParentMonitorState, alertStyle: AlertStyle, wallNowMs: Long): List<Banner> {
+fun parentBanners(p: ParentMonitorState, wallNowMs: Long): List<Banner> {
     val connected = p.link.phase == LinkPhase.CONNECTED
     return listOfNotNull(Banner(BannerKind.SECURITY).takeIf { p.securityWarning }) +
         micBanners(p.peer, connected) +
@@ -87,8 +85,7 @@ fun parentBanners(p: ParentMonitorState, alertStyle: AlertStyle, wallNowMs: Long
                 connected && p.link.quality == LinkQuality.POOR
             }
         ) +
-        listOfNotNull(Banner(BannerKind.PAUSED).takeIf { p.pausedAt(wallNowMs) }) +
-        listOfNotNull(Banner(BannerKind.VIBRATE_ONLY).takeIf { alertStyle == AlertStyle.DISCREET })
+        listOfNotNull(Banner(BannerKind.PAUSED).takeIf { p.pausedAt(wallNowMs) })
 }
 
 private fun micBanners(peer: PeerStatusUi, connected: Boolean): List<Banner> {

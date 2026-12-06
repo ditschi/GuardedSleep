@@ -102,7 +102,9 @@ interface MediaEngine {
     val rawCapture: Boolean
         get() = false
 
-    /** Parent: playout muted ("Stop sound") without stopping decode or the meter. */
+    /**
+     * Parent: playout muted (the model's single mute state) without stopping decode or the meter.
+     */
     fun setPlaybackMuted(muted: Boolean)
 
     /** Parent: alert gain in percent (25..150). */

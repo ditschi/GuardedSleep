@@ -23,7 +23,6 @@ object AlertIntents {
     const val KIND_NOISE = "noise"
     const val KIND_LINK = "link"
 
-    const val ACTION_STOP_SOUND = "org.guardedsleep.app.action.STOP_SOUND"
     const val ACTION_PAUSE = "org.guardedsleep.app.action.PAUSE"
     const val ACTION_ACK = "org.guardedsleep.app.action.ACK"
     const val ACTION_LISTEN = "org.guardedsleep.app.action.LISTEN"

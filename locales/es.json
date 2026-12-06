@@ -52,7 +52,6 @@
       "noiseText": "El dispositivo del bebé oye un sonido.",
       "noiseTestTitle": "Alerta de prueba",
       "noiseTestText": "Esto es una prueba. El dispositivo del bebé permanece en silencio.",
-      "actionStopSound": "Detener sonido",
       "actionPause": "Pausar 10 min",
       "actionChecking": "Estoy mirando",
       "linkLostTitle": "Conexión perdida",
@@ -227,8 +226,7 @@
         "start": "Iniciar",
         "startConnection": "Iniciar {name}",
         "openAtStart": "Abrir al iniciar: {mode} · Cambiar",
-        "privacy": "El sonido va cifrado entre sus dispositivos. Sin cuenta y sin grabación en la nube.",
-        "vibrateOnly": "Los avisos de ruido solo harán vibrar este dispositivo."
+        "privacy": "El sonido va cifrado entre sus dispositivos. Sin cuenta y sin grabación en la nube."
       },
       "baby": {
         "status": {
@@ -333,10 +331,6 @@
           "wakeLockOff": "El dispositivo del bebé puede dormirse — su pantalla no se mantiene encendida",
           "resumedFromSleep": "El dispositivo del bebé salió de la suspensión — pudo perderse algún sonido",
           "micPermissionLost": "El dispositivo del bebé perdió el acceso al micrófono"
-        },
-        "discreet": {
-          "escalated": "Cambiado a sonido: sin reacción durante {minutes} min",
-          "offWarning": "Desactivado: un modo solo vibración olvidado puede quedar en silencio toda la noche."
         }
       },
       "battery": {
@@ -470,11 +464,7 @@
         "ended": "El sonido ha parado.",
         "testBadge": "PRUEBA",
         "stopSound": "Detener sonido",
-        "soundStopped": "Sonido detenido",
-        "openApp": "Abrir GuardedSleep",
-        "stopVibration": "Detener vibración",
-        "vibrationStopped": "Vibración detenida",
-        "discreetHint": "Sin sonido hasta que escuches"
+        "openApp": "Abrir GuardedSleep"
       },
       "settings": {
         "group": {
@@ -553,18 +543,6 @@
           "credentialsInvalid": "Introduce el nombre de usuario y la contraseña (hasta 256 caracteres cada uno), o ninguno."
         },
         "heartbeat": "Comprobación de la conexión cada {seconds} s",
-        "alertStyle": {
-          "label": "Tipo de alerta",
-          "sound": "Sonido: se oye el sonido del niño en cada alerta",
-          "discreet": "Solo vibración: vibración y pantalla, sin sonido"
-        },
-        "discreetEscalation": {
-          "label": "Pasar a sonido si nadie reacciona",
-          "m1": "Tras 1 minuto",
-          "m2": "Tras 2 minutos (recomendado)",
-          "m5": "Tras 5 minutos",
-          "off": "Desactivado"
-        },
         "startMode": {
           "ask": "Preguntar cada vez"
         },
@@ -740,10 +718,7 @@
       },
       "alertStyle": {
         "vibrateTitle": "Solo vibración",
-        "bodyNoSound": "Las alertas de ruido no suenan.",
-        "bodyNever": "Las alertas de ruido nunca suenan.",
-        "bodyAfterPause": "Tras la pausa: primero vibración, sonido tras {minutes} min",
-        "turnSoundOn": "Activar el sonido"
+        "bodyNoSound": "Las alertas de ruido no suenan."
       },
       "banner": {
         "fix": "Arreglar",
@@ -811,7 +786,6 @@
         "counterA11y": "{duration}, desde las {time}",
         "sentenceSound": "El sonido de la habitación suena en este dispositivo.",
         "stopSoundSub": "Detiene el sonido de la alerta y sigue vigilando",
-        "stopVibrationSub": "Detiene la vibración y sigue vigilando",
         "testHeadline": "Alerta de prueba recibida",
         "testSilent": "El dispositivo del bebé permaneció en silencio."
       },

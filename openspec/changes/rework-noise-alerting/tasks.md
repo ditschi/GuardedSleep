@@ -43,7 +43,7 @@
 - [x] 5.3 Red then green: output routing and readiness; `spec: parent-alerts/headphones-are-the-output`, `spec: parent-alerts/bluetooth-speaker-is-named-not-called-headphones`, `spec: parent-alerts/usb-audio-is-the-output`, `spec: parent-alerts/headphones-disconnect`, `spec: parent-alerts/bluetooth-disconnects`, `spec: parent-alerts/device-name-stays-out-of-logs-and-messages`, `spec: parent-alerts/web-makes-no-route-claim`, `spec: parent-alerts/low-alarm-volume`, `spec: parent-alerts/silent-mode-and-do-not-disturb`. Commit. Android slugs done; `web-makes-no-route-claim` moves to 6.1 (web client).
 - [x] 5.4 Red then green: `spec: parent-alerts/unreacted-event-leaves-a-notification`, `spec: parent-alerts/reacted-event-leaves-none`, `spec: parent-alerts/flash-on-an-alert`; a JVM test that the level 3 connection alarm and the critical battery alert use the alarm channel with DND bypass, sound and vibration whatever the alert setting, a pause or the soft window (`parent-alerts` "Fault alerts stay on"). Commit.
 - [x] 5.5 Test alert with the active setting: `spec: parent-alerts/test-before-going-to-bed`, `spec: parent-alerts/test-in-discreet-style`, `spec: parent-alerts/test-compresses-the-delays`. Commit.
-- [ ] 5.6 Remove the old style, discreet, stop-sound code and keys (list in design.md); the literal lint must stay green. Commit.
+- [x] 5.6 Remove the old style, discreet, stop-sound code and keys (list in design.md); the literal lint must stay green. Commit.
 
 ## 6. Web client
 

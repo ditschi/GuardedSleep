@@ -124,7 +124,7 @@ class UiJourneyTest : JourneyHost() {
     }
 
     @Test
-    fun noiseAlertStopSoundPauseAndEndPause() {
+    fun noiseAlertPauseAndEndPause() {
         firstRunAndPair()
         // The baby unit's own detection settings travel to its state.
         phones.baby.updateSettings { it.copy(threshold = 0.2f, holdSeconds = 3) }
@@ -135,10 +135,7 @@ class UiJourneyTest : JourneyHost() {
         assertTrue(phones.parent.parent.value.noiseAlertActive)
         // The full-screen alert the notification opens.
         showAlert(AlertKind.NOISE)
-        awaitShown(Device.PARENT, "alert_stop_sound")
-        tap(Device.PARENT, "alert_stop_sound")
-        assertEquals(1, phones.parentSoundStops)
-        awaitShown(Device.PARENT, "alert_sound_stopped")
+        awaitShown(Device.PARENT, "alert_listen")
         // The monitor behind the alert has a Pause control with the same id: take the alert's.
         compose
             .onNode(
@@ -149,7 +146,6 @@ class UiJourneyTest : JourneyHost() {
             .performSemanticsAction(SemanticsActions.OnClick)
         step(0)
         assertNotNull(phones.parent.parent.value.pause)
-        assertNotShown(Device.PARENT, "alert_stop_sound")
         // Ending the pause from the monitor's banner.
         awaitShown(Device.PARENT, "pause_end_button")
         tap(Device.PARENT, "pause_end_button")

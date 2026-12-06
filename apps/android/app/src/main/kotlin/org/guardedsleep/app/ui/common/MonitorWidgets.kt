@@ -88,7 +88,6 @@ private fun bannerColors(kind: BannerKind): BannerColors {
         BannerKind.UNIT_WARNING,
         BannerKind.WEAK_CONNECTION -> BannerColors(safety.warnContainer, safety.warn)
         BannerKind.PAUSED -> BannerColors(scheme.surfaceContainerHighest, scheme.onSurface)
-        BannerKind.VIBRATE_ONLY -> BannerColors(safety.cautionContainer, safety.caution)
     }
 }
 

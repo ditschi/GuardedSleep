@@ -8,10 +8,10 @@ import org.guardedsleep.app.ui.model.CauseHint
 import org.guardedsleep.app.ui.model.LinkPhase
 
 enum class NoiseKind {
-    /** Full alert: notification, full-screen, vibration, child audio. */
+    /** Full alert: notification and full-screen (the channels start from the core's events). */
     NEW,
 
-    /** Same event continues within 2 minutes: audio resumes, one short haptic. */
+    /** Same event continues within 2 minutes: the notification is refreshed, no full-screen. */
     CONTINUE,
 }
 
@@ -55,12 +55,11 @@ interface AlertSink {
     /** `LinkLost`: escalation reached level 2 (once per outage). */
     fun linkLost(downMs: Long)
 
-    fun noiseAlert(kind: NoiseKind, probe: Boolean, snoozed: Boolean, discreet: Boolean = false)
+    /** The alert for the screen and the notification; the haptics start with [vibrate]. */
+    fun noiseAlert(kind: NoiseKind, probe: Boolean, snoozed: Boolean)
 
+    /** The event ended or was paused: every channel, the screen and the wake lock end. */
     fun noiseEnded()
-
-    /** "Stop sound": ends sound and vibration of the current noise event. */
-    fun stopNoiseSound()
 
     /** The core's warning tone of the alert sequence is due (the first one and every step). */
     fun warningTone() {}
@@ -69,7 +68,7 @@ interface AlertSink {
      * The core started the vibration channel of the running alert (`AlertChannelDue(vibration)`);
      * nothing else starts the haptics (`rework-noise-alerting` 5.6).
      */
-    fun vibrate() {}
+    fun vibrate()
 
     fun notice(notice: Notice)
 

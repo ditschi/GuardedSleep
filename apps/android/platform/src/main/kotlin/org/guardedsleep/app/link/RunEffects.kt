@@ -70,8 +70,8 @@ internal class PreemptingAlertSink(
         alerts.linkLost(downMs)
     }
 
-    override fun noiseAlert(kind: NoiseKind, probe: Boolean, snoozed: Boolean, discreet: Boolean) {
+    override fun noiseAlert(kind: NoiseKind, probe: Boolean, snoozed: Boolean) {
         preempt()
-        alerts.noiseAlert(kind, probe, snoozed, discreet)
+        alerts.noiseAlert(kind, probe, snoozed)
     }
 }

@@ -18,7 +18,6 @@ internal class ParentIntents(
     private val clock: Clock,
     private val talkGate: TalkGate,
     private val currentRun: () -> Run?,
-    private val isDiscreet: () -> Boolean,
 ) {
     private fun parentRun(): Run? = currentRun()?.takeIf { it.role == Role.PARENT }
 
@@ -42,12 +41,7 @@ internal class ParentIntents(
             r.runner.input(LinkInput.RequestProbe)
         } else {
             // Tested this phone only: the chain runs locally with the baby phone not involved.
-            alerts.noiseAlert(
-                NoiseKind.NEW,
-                probe = true,
-                snoozed = false,
-                discreet = isDiscreet(),
-            )
+            alerts.noiseAlert(NoiseKind.NEW, probe = true, snoozed = false)
             settingsRepo.update { it.copy(lastTestWallMs = clock.wallMs()) }
         }
     }
@@ -86,12 +80,6 @@ internal class ParentIntents(
 
     fun acknowledgeAlarm() {
         currentRun()?.runner?.input(LinkInput.AcknowledgeAlarm)
-    }
-
-    fun stopAlertSound() {
-        parentModel.stopAlertSound()
-        // The core's escalation timer counts this as the parent's reaction.
-        currentRun()?.runner?.input(LinkInput.AcknowledgeNoise)
     }
 
     fun requestSilenceBaby() {

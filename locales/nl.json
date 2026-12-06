@@ -52,7 +52,6 @@
       "noiseText": "Het babyapparaat hoort een geluid.",
       "noiseTestTitle": "Testmelding",
       "noiseTestText": "Dit is een test. Het babyapparaat blijft stil.",
-      "actionStopSound": "Geluid stoppen",
       "actionPause": "10 min pauzeren",
       "actionChecking": "Ik kijk",
       "linkLostTitle": "Verbinding verbroken",
@@ -227,8 +226,7 @@
         "start": "Starten",
         "startConnection": "{name} starten",
         "openAtStart": "Openen bij start: {mode} · Wijzigen",
-        "privacy": "Het geluid is versleuteld tussen je apparaten. Geen account, geen opname in de cloud.",
-        "vibrateOnly": "Geluidsmeldingen laten dit apparaat alleen trillen."
+        "privacy": "Het geluid is versleuteld tussen je apparaten. Geen account, geen opname in de cloud."
       },
       "baby": {
         "status": {
@@ -333,10 +331,6 @@
           "wakeLockOff": "Babyapparaat valt mogelijk in slaap: het scherm blijft niet aan",
           "resumedFromSleep": "Babyapparaat werd wakker uit slaap: geluiden zijn mogelijk gemist",
           "micPermissionLost": "Babyapparaat heeft geen microfoontoegang meer"
-        },
-        "discreet": {
-          "escalated": "Overgeschakeld op geluid: al {minutes} min geen reactie",
-          "offWarning": "Uit: een vergeten modus alleen trillen kan de hele nacht stil blijven."
         }
       },
       "battery": {
@@ -470,11 +464,7 @@
         "ended": "Het geluid is gestopt.",
         "testBadge": "TEST",
         "stopSound": "Geluid stoppen",
-        "soundStopped": "Geluid gestopt",
-        "openApp": "GuardedSleep openen",
-        "stopVibration": "Trilling stoppen",
-        "vibrationStopped": "Trilling gestopt",
-        "discreetHint": "Geen geluid tot je luistert"
+        "openApp": "GuardedSleep openen"
       },
       "settings": {
         "group": {
@@ -549,18 +539,6 @@
           "invalid": "Het relayadres moet beginnen met turn: of turns:."
         },
         "heartbeat": "Verbindingscontrole elke {seconds} s",
-        "alertStyle": {
-          "label": "Meldingstype",
-          "sound": "Geluid: het geluid van het kind wordt bij elke melding afgespeeld",
-          "discreet": "Alleen trillen: trillen en scherm, geen geluid"
-        },
-        "discreetEscalation": {
-          "label": "Op geluid overschakelen als niemand reageert",
-          "m1": "Na 1 minuut",
-          "m2": "Na 2 minuten (aanbevolen)",
-          "m5": "Na 5 minuten",
-          "off": "Uit"
-        },
         "startMode": {
           "ask": "Elke keer vragen"
         },
@@ -736,10 +714,7 @@
       },
       "alertStyle": {
         "vibrateTitle": "Alleen trillen",
-        "bodyNoSound": "Geluidsmeldingen maken geen geluid.",
-        "bodyNever": "Geluidsmeldingen maken nooit geluid.",
-        "bodyAfterPause": "Na de pauze: eerst trillen, na {minutes} min geluid",
-        "turnSoundOn": "Geluid aanzetten"
+        "bodyNoSound": "Geluidsmeldingen maken geen geluid."
       },
       "banner": {
         "fix": "Oplossen",
@@ -807,7 +782,6 @@
         "counterA11y": "{duration}, sinds {time}",
         "sentenceSound": "Het kamergeluid wordt op dit apparaat afgespeeld.",
         "stopSoundSub": "Stopt het meldingsgeluid, de bewaking blijft doorgaan",
-        "stopVibrationSub": "Stopt het trillen, de bewaking blijft doorgaan",
         "testHeadline": "Testmelding ontvangen",
         "testSilent": "Het babyapparaat bleef stil."
       },

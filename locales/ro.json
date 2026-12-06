@@ -52,7 +52,6 @@
       "noiseText": "Dispozitivul bebelușului aude un sunet.",
       "noiseTestTitle": "Alertă de test",
       "noiseTestText": "Este un test. Dispozitivul bebelușului rămâne liniștit.",
-      "actionStopSound": "Oprește sunetul",
       "actionPause": "Pauză de 10 min",
       "actionChecking": "Verific",
       "linkLostTitle": "Conexiune pierdută",
@@ -227,8 +226,7 @@
         "start": "Pornește",
         "startConnection": "Pornește {name}",
         "openAtStart": "Deschidere la pornire: {mode} · Schimbă",
-        "privacy": "Sunetul este criptat între dispozitivele tale. Fără cont, fără înregistrare în cloud.",
-        "vibrateOnly": "Alertele de zgomot vor face doar ca acest dispozitiv să vibreze."
+        "privacy": "Sunetul este criptat între dispozitivele tale. Fără cont, fără înregistrare în cloud."
       },
       "baby": {
         "status": {
@@ -333,10 +331,6 @@
           "wakeLockOff": "Dispozitivul bebelușului poate adormi: ecranul nu este ținut aprins",
           "resumedFromSleep": "Dispozitivul bebelușului s-a trezit din repaus: unele sunete pot fi ratate",
           "micPermissionLost": "Dispozitivul bebelușului a pierdut accesul la microfon"
-        },
-        "discreet": {
-          "escalated": "Trecut pe sunet: nicio reacție de {minutes} min",
-          "offWarning": "Dezactivat: un mod doar vibrație uitat poate rămâne mut toată noaptea."
         }
       },
       "battery": {
@@ -470,11 +464,7 @@
         "ended": "Sunetul s-a oprit.",
         "testBadge": "TEST",
         "stopSound": "Oprește sunetul",
-        "soundStopped": "Sunet oprit",
-        "openApp": "Deschide GuardedSleep",
-        "stopVibration": "Oprește vibrația",
-        "vibrationStopped": "Vibrația a fost oprită",
-        "discreetHint": "Fără sunet până când asculți"
+        "openApp": "Deschide GuardedSleep"
       },
       "settings": {
         "group": {
@@ -549,18 +539,6 @@
           "invalid": "Adresa releului trebuie să înceapă cu turn: sau turns:."
         },
         "heartbeat": "Verificarea conexiunii la fiecare {seconds} s",
-        "alertStyle": {
-          "label": "Tip de alertă",
-          "sound": "Sunet: sunetul copilului se aude la fiecare alertă",
-          "discreet": "Doar vibrație: vibrație și ecran, fără sunet"
-        },
-        "discreetEscalation": {
-          "label": "Treci pe sunet dacă nimeni nu reacționează",
-          "m1": "După 1 minut",
-          "m2": "După 2 minute (recomandat)",
-          "m5": "După 5 minute",
-          "off": "Dezactivat"
-        },
         "startMode": {
           "ask": "Întreabă de fiecare dată"
         },
@@ -736,10 +714,7 @@
       },
       "alertStyle": {
         "vibrateTitle": "Doar vibrație",
-        "bodyNoSound": "Alertele de zgomot nu fac sunet.",
-        "bodyNever": "Alertele de zgomot nu fac niciodată sunet.",
-        "bodyAfterPause": "După pauză: întâi vibrație, sunet după {minutes} min",
-        "turnSoundOn": "Pornește sunetul"
+        "bodyNoSound": "Alertele de zgomot nu fac sunet."
       },
       "banner": {
         "fix": "Rezolvă",
@@ -807,7 +782,6 @@
         "counterA11y": "{duration}, din {time}",
         "sentenceSound": "Sunetul camerei se redă pe acest dispozitiv.",
         "stopSoundSub": "Oprește sunetul alertei, monitorizarea continuă",
-        "stopVibrationSub": "Oprește vibrația, monitorizarea continuă",
         "testHeadline": "Alertă de test primită",
         "testSilent": "Dispozitivul copilului a rămas silențios."
       },

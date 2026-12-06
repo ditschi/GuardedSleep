@@ -52,7 +52,6 @@
       "noiseText": "宝宝设备听到了声音。",
       "noiseTestTitle": "测试提醒",
       "noiseTestText": "这是测试。宝宝设备保持安静。",
-      "actionStopSound": "停止声音",
       "actionPause": "暂停 10 分钟",
       "actionChecking": "我在查看",
       "linkLostTitle": "连接中断",
@@ -227,8 +226,7 @@
         "start": "开始",
         "startConnection": "开始{name}",
         "openAtStart": "启动时打开：{mode} · 更改",
-        "privacy": "声音在您的设备之间加密传输。无需账号，不在云端录音。",
-        "vibrateOnly": "噪音提醒在此设备上只会振动。"
+        "privacy": "声音在您的设备之间加密传输。无需账号，不在云端录音。"
       },
       "baby": {
         "status": {
@@ -333,10 +331,6 @@
           "wakeLockOff": "宝宝设备可能进入睡眠，其屏幕没有保持常亮",
           "resumedFromSleep": "宝宝设备刚从睡眠中唤醒，可能漏掉了声音",
           "micPermissionLost": "宝宝设备失去了麦克风权限"
-        },
-        "discreet": {
-          "escalated": "已切换为声音：{minutes} 分钟无人响应",
-          "offWarning": "关闭：忘记关闭的仅振动模式可能整晚保持无声。"
         }
       },
       "battery": {
@@ -470,11 +464,7 @@
         "ended": "声音已停止。",
         "testBadge": "测试",
         "stopSound": "停止声音",
-        "soundStopped": "声音已停止",
-        "openApp": "打开 GuardedSleep",
-        "stopVibration": "停止振动",
-        "vibrationStopped": "振动已停止",
-        "discreetHint": "开始收听前不播放声音"
+        "openApp": "打开 GuardedSleep"
       },
       "settings": {
         "group": {
@@ -549,18 +539,6 @@
           "invalid": "中继地址必须以 turn: 或 turns: 开头。"
         },
         "heartbeat": "每 {seconds} 秒检查一次连接",
-        "alertStyle": {
-          "label": "提醒方式",
-          "sound": "声音：每次提醒都播放孩子的声音",
-          "discreet": "仅振动：振动和屏幕提示，不播放声音"
-        },
-        "discreetEscalation": {
-          "label": "无人响应时切换为声音",
-          "m1": "1 分钟后",
-          "m2": "2 分钟后（推荐）",
-          "m5": "5 分钟后",
-          "off": "关闭"
-        },
         "startMode": {
           "ask": "每次询问"
         },
@@ -736,10 +714,7 @@
       },
       "alertStyle": {
         "vibrateTitle": "仅振动",
-        "bodyNoSound": "噪声提醒不会发出声音。",
-        "bodyNever": "噪声提醒永远不会发出声音。",
-        "bodyAfterPause": "暂停结束后：先振动，{minutes} 分钟后响铃",
-        "turnSoundOn": "开启声音"
+        "bodyNoSound": "噪声提醒不会发出声音。"
       },
       "banner": {
         "fix": "修复",
@@ -807,7 +782,6 @@
         "counterA11y": "{duration}，自 {time} 起",
         "sentenceSound": "房间声音正在此设备上播放。",
         "stopSoundSub": "停止提醒声音，继续监护",
-        "stopVibrationSub": "停止振动，继续监护",
         "testHeadline": "已收到测试提醒",
         "testSilent": "宝宝设备保持安静。"
       },

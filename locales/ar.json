@@ -52,7 +52,6 @@
       "noiseText": "جهاز الطفل يسمع صوتًا.",
       "noiseTestTitle": "تنبيه تجريبي",
       "noiseTestText": "هذا اختبار. يبقى جهاز الطفل صامتًا.",
-      "actionStopSound": "إيقاف الصوت",
       "actionPause": "إيقاف مؤقت 10 د",
       "actionChecking": "أتحقق الآن",
       "linkLostTitle": "انقطع الاتصال",
@@ -227,8 +226,7 @@
         "start": "ابدأ",
         "startConnection": "ابدأ {name}",
         "openAtStart": "الفتح عند البدء: {mode} · تغيير",
-        "privacy": "الصوت مشفّر بين أجهزتك. بلا حساب وبلا تسجيل في السحابة.",
-        "vibrateOnly": "ستكتفي تنبيهات الضوضاء بالاهتزاز على هذا الجهاز."
+        "privacy": "الصوت مشفّر بين أجهزتك. بلا حساب وبلا تسجيل في السحابة."
       },
       "baby": {
         "status": {
@@ -333,10 +331,6 @@
           "wakeLockOff": "قد ينام جهاز الطفل — شاشته غير مُبقاة قيد التشغيل",
           "resumedFromSleep": "استيقظ جهاز الطفل من النوم — قد تكون أصوات قد فاتتك",
           "micPermissionLost": "فقد جهاز الطفل إذن الميكروفون"
-        },
-        "discreet": {
-          "escalated": "تم التحويل إلى الصوت: لا استجابة منذ {minutes} د",
-          "offWarning": "إيقاف: قد يبقى وضع «اهتزاز فقط» المنسي صامتًا طوال الليل."
         }
       },
       "battery": {
@@ -470,11 +464,7 @@
         "ended": "توقف الصوت.",
         "testBadge": "تجريبي",
         "stopSound": "إيقاف الصوت",
-        "soundStopped": "تم إيقاف الصوت",
-        "openApp": "فتح GuardedSleep",
-        "stopVibration": "إيقاف الاهتزاز",
-        "vibrationStopped": "تم إيقاف الاهتزاز",
-        "discreetHint": "لا صوت حتى تستمع"
+        "openApp": "فتح GuardedSleep"
       },
       "settings": {
         "group": {
@@ -549,18 +539,6 @@
           "invalid": "يجب أن يبدأ عنوان الترحيل بـ turn: أو turns:."
         },
         "heartbeat": "فحص الاتصال كل {seconds} ث",
-        "alertStyle": {
-          "label": "نمط التنبيه",
-          "sound": "صوت: يُشغَّل صوت الطفل مع كل تنبيه",
-          "discreet": "اهتزاز فقط: اهتزاز وشاشة بلا صوت"
-        },
-        "discreetEscalation": {
-          "label": "التحويل إلى الصوت إذا لم يستجب أحد",
-          "m1": "بعد دقيقة",
-          "m2": "بعد دقيقتين (موصى به)",
-          "m5": "بعد 5 دقائق",
-          "off": "إيقاف"
-        },
         "startMode": {
           "ask": "اسأل في كل مرة"
         },
@@ -736,10 +714,7 @@
       },
       "alertStyle": {
         "vibrateTitle": "اهتزاز فقط",
-        "bodyNoSound": "تنبيهات الضجيج لا تُصدر صوتًا.",
-        "bodyNever": "تنبيهات الضجيج لا تُصدر صوتًا أبدًا.",
-        "bodyAfterPause": "بعد الإيقاف المؤقت: اهتزاز أولًا ثم صوت بعد {minutes} د",
-        "turnSoundOn": "تشغيل الصوت"
+        "bodyNoSound": "تنبيهات الضجيج لا تُصدر صوتًا."
       },
       "banner": {
         "fix": "إصلاح",
@@ -807,7 +782,6 @@
         "counterA11y": "{duration}، منذ {time}",
         "sentenceSound": "صوت الغرفة يُشغَّل على هذا الجهاز.",
         "stopSoundSub": "يوقف صوت التنبيه وتستمر المراقبة",
-        "stopVibrationSub": "يوقف الاهتزاز وتستمر المراقبة",
         "testHeadline": "تم استلام تنبيه الاختبار",
         "testSilent": "بقي جهاز الطفل صامتًا."
       },

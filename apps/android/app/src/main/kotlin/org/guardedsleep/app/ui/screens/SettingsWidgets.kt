@@ -25,12 +25,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.AppCard
 import org.guardedsleep.app.ui.common.Body
 import org.guardedsleep.app.ui.common.ControlLabel
-import org.guardedsleep.app.ui.model.AlertStyle
-import org.guardedsleep.app.ui.model.DiscreetEscalation
 import org.guardedsleep.app.ui.theme.LocalAppColors
 
 @Composable
@@ -128,70 +125,5 @@ internal fun <T> RadioGroup(
         ) {
             onChoose(option.value)
         }
-    }
-}
-
-private val AlertStyleOptions =
-    listOf(
-        ChoiceOption(
-            AlertStyle.SOUND,
-            R.string.native_ui_settings_alert_style_sound,
-            "alert_style_sound",
-        ),
-        ChoiceOption(
-            AlertStyle.DISCREET,
-            R.string.native_ui_settings_alert_style_discreet,
-            "alert_style_discreet",
-        ),
-    )
-
-/** The two alert styles with the ids shared with the web client; used in Settings and More. */
-@Composable
-internal fun AlertStyleChoice(style: AlertStyle, onChoose: (AlertStyle) -> Unit) {
-    RadioGroup(R.string.native_ui_settings_alert_style_label, AlertStyleOptions, style, onChoose)
-}
-
-private val DiscreetEscalationOptions =
-    listOf(
-        ChoiceOption(
-            DiscreetEscalation.ONE_MINUTE,
-            R.string.native_ui_settings_discreet_escalation_m1,
-            "discreet_escalation_1m",
-        ),
-        ChoiceOption(
-            DiscreetEscalation.TWO_MINUTES,
-            R.string.native_ui_settings_discreet_escalation_m2,
-            "discreet_escalation_2m",
-        ),
-        ChoiceOption(
-            DiscreetEscalation.FIVE_MINUTES,
-            R.string.native_ui_settings_discreet_escalation_m5,
-            "discreet_escalation_5m",
-        ),
-        ChoiceOption(
-            DiscreetEscalation.OFF,
-            R.string.native_ui_settings_discreet_escalation_off,
-            "discreet_escalation_off",
-        ),
-    )
-
-/** After how long an unacknowledged discreet noise event switches to sound; Off warns. */
-@Composable
-internal fun DiscreetEscalationChoice(
-    choice: DiscreetEscalation,
-    onChoose: (DiscreetEscalation) -> Unit,
-) {
-    RadioGroup(
-        R.string.native_ui_settings_discreet_escalation_label,
-        DiscreetEscalationOptions,
-        choice,
-        onChoose,
-    )
-    if (choice == DiscreetEscalation.OFF) {
-        Body(
-            stringResource(R.string.native_ui_parent_discreet_off_warning),
-            tag = "discreet_escalation_off_warning",
-            color = LocalAppColors.current.warn,
-        )
     }
 }

@@ -233,10 +233,6 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     val parentAlertSettingAtCore: AlertSettingUi?
         get() = parentPhone.controller.parent.value.alertSetting
 
-    /** Times the parent phone's alert sound was stopped. */
-    val parentSoundStops: Int
-        get() = parentPhone.sink.soundStopped
-
     /** Link-loss alarms the parent phone raised. */
     val parentLinkLostAlarms: Int
         get() = parentPhone.sink.lost.size

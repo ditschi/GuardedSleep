@@ -111,7 +111,7 @@ private fun rememberMonitorFrame(controller: AppController, ui: MonitorUi): Moni
     val elapsed by rememberElapsedNow()
     val wall by rememberWallNow()
     val paused = p.pausedAt(wall)
-    val ranked = rankBanners(parentBanners(p, settings.alertStyle, wall))
+    val ranked = rankBanners(parentBanners(p, wall))
     val specOf: @Composable (Banner) -> BannerSpec = { b ->
         bannerSpec(
             BannerContext(b, p, settings, wall, paused),

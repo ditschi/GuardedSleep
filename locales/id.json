@@ -52,7 +52,6 @@
       "noiseText": "Perangkat bayi mendengar suara.",
       "noiseTestTitle": "Peringatan uji",
       "noiseTestText": "Ini hanya uji coba. Perangkat bayi tetap senyap.",
-      "actionStopSound": "Hentikan suara",
       "actionPause": "Jeda 10 mnt",
       "actionChecking": "Saya periksa",
       "linkLostTitle": "Koneksi terputus",
@@ -227,8 +226,7 @@
         "start": "Mulai",
         "startConnection": "Mulai {name}",
         "openAtStart": "Buka saat dimulai: {mode} · Ubah",
-        "privacy": "Suara dienkripsi antar perangkat Anda. Tanpa akun, tanpa rekaman di cloud.",
-        "vibrateOnly": "Peringatan suara hanya akan menggetarkan perangkat ini."
+        "privacy": "Suara dienkripsi antar perangkat Anda. Tanpa akun, tanpa rekaman di cloud."
       },
       "baby": {
         "status": {
@@ -333,10 +331,6 @@
           "wakeLockOff": "Perangkat bayi mungkin tertidur — layarnya tidak dijaga tetap menyala",
           "resumedFromSleep": "Perangkat bayi bangun dari tidur — mungkin ada suara yang terlewat",
           "micPermissionLost": "Perangkat bayi kehilangan akses mikrofon"
-        },
-        "discreet": {
-          "escalated": "Beralih ke suara: tidak ada reaksi selama {minutes} mnt",
-          "offWarning": "Mati: mode hanya getar yang terlupa bisa tetap hening sepanjang malam."
         }
       },
       "battery": {
@@ -470,11 +464,7 @@
         "ended": "Suara telah berhenti.",
         "testBadge": "UJI",
         "stopSound": "Hentikan suara",
-        "soundStopped": "Suara dihentikan",
-        "openApp": "Buka GuardedSleep",
-        "stopVibration": "Hentikan getaran",
-        "vibrationStopped": "Getaran dihentikan",
-        "discreetHint": "Tanpa suara sampai Anda mendengarkan"
+        "openApp": "Buka GuardedSleep"
       },
       "settings": {
         "group": {
@@ -549,18 +539,6 @@
           "invalid": "Alamat relai harus diawali dengan turn: atau turns:."
         },
         "heartbeat": "Pemeriksaan koneksi setiap {seconds} dtk",
-        "alertStyle": {
-          "label": "Gaya peringatan",
-          "sound": "Suara: suara anak diputar pada setiap peringatan",
-          "discreet": "Hanya getar: getar dan layar, tanpa suara"
-        },
-        "discreetEscalation": {
-          "label": "Beralih ke suara jika tidak ada yang bereaksi",
-          "m1": "Setelah 1 menit",
-          "m2": "Setelah 2 menit (disarankan)",
-          "m5": "Setelah 5 menit",
-          "off": "Mati"
-        },
         "startMode": {
           "ask": "Tanya setiap kali"
         },
@@ -736,10 +714,7 @@
       },
       "alertStyle": {
         "vibrateTitle": "Hanya getar",
-        "bodyNoSound": "Peringatan kebisingan tidak berbunyi.",
-        "bodyNever": "Peringatan kebisingan tidak pernah berbunyi.",
-        "bodyAfterPause": "Setelah jeda: getar dulu, suara setelah {minutes} mnt",
-        "turnSoundOn": "Nyalakan suara"
+        "bodyNoSound": "Peringatan kebisingan tidak berbunyi."
       },
       "banner": {
         "fix": "Perbaiki",
@@ -807,7 +782,6 @@
         "counterA11y": "{duration}, sejak {time}",
         "sentenceSound": "Suara ruangan diputar di perangkat ini.",
         "stopSoundSub": "Menghentikan suara peringatan, pemantauan tetap berjalan",
-        "stopVibrationSub": "Menghentikan getaran, pemantauan tetap berjalan",
         "testHeadline": "Peringatan uji diterima",
         "testSilent": "Perangkat bayi tetap diam."
       },

@@ -16,7 +16,6 @@ import androidx.compose.ui.test.runAndroidComposeUiTest
 import androidx.compose.ui.test.runComposeUiTest
 import org.guardedsleep.app.fixtures.ConnectionUi
 import org.guardedsleep.app.ui.common.LocalUiEnv
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
@@ -286,33 +285,5 @@ class CalmSettingsTests : ShotBase() {
     fun theFirstStartShowsThePrivacyLine() = runComposeUiTest {
         show { RoleScreen(FakeAppController(app = AppState())) }
         onNodeWithTag("role_privacy_note").performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun vibrateOnlyIsRemindedUnderTheParentConnections() = runComposeUiTest {
-        val vibrate = SettingsState(alertStyle = AlertStyle.DISCREET)
-        val c = FakeAppController(app = parentApp, settings = vibrate)
-        show { HomeScreen(c, {}) }
-        onNodeWithTag("home_vibrate_only").performScrollTo().assertIsDisplayed()
-        // No prompt: Start still begins monitoring with one tap.
-        onNodeWithTag("home_connection_parent_1").performClick()
-        assertEquals(listOf("startConnection:PARENT:1"), c.calls)
-    }
-
-    @Test
-    fun noVibrateOnlyLineInSoundStyle() = runComposeUiTest {
-        show { HomeScreen(FakeAppController(app = parentApp), {}) }
-        onNodeWithTag("home_vibrate_only").assertDoesNotExist()
-    }
-
-    @Test
-    fun noVibrateOnlyLineWithoutParentConnections() = runComposeUiTest {
-        val c =
-            FakeAppController(
-                app = parentApp.copy(parentConnections = emptyList()),
-                settings = SettingsState(alertStyle = AlertStyle.DISCREET),
-            )
-        show { HomeScreen(c, {}) }
-        onNodeWithTag("home_vibrate_only").assertDoesNotExist()
     }
 }

@@ -304,10 +304,6 @@ class FakeAppController(
         calls += "acknowledgeAlarm"
     }
 
-    override fun stopAlertSound() {
-        calls += "stopAlertSound"
-    }
-
     override fun requestSilenceBaby() {
         calls += "requestSilenceBaby"
     }

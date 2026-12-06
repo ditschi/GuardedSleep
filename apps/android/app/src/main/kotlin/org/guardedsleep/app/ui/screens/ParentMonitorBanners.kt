@@ -37,7 +37,6 @@ import org.guardedsleep.app.ui.common.formatDurationWords
 import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.common.headlineOf
 import org.guardedsleep.app.ui.model.AlertOutput
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.Banner
 import org.guardedsleep.app.ui.model.BannerKind
@@ -99,7 +98,7 @@ internal fun bannerSpec(
     }
 }
 
-/** The banners about this phone's own state: unit warnings, a weak link, a pause, vibrate only. */
+/** The banners about this phone's own state: unit warnings, a weak link, a pause. */
 @Composable
 private fun stateBanner(ctx: BannerContext, controller: AppController): BannerSpec {
     val b = ctx.banner
@@ -113,8 +112,8 @@ private fun stateBanner(ctx: BannerContext, controller: AppController): BannerSp
             )
         BannerKind.WEAK_CONNECTION ->
             BannerSpec(b, stringResource(R.string.native_ui_link_weak), glyph = Glyph.BROKEN_LINK)
-        BannerKind.PAUSED -> pauseBannerSpec(ctx, controller)
-        else -> vibrateOnlyBanner(ctx, controller)
+        // The remaining kind, PAUSED; the other kinds never reach this function.
+        else -> pauseBannerSpec(ctx, controller)
     }
 }
 
@@ -164,26 +163,6 @@ private fun readinessBanner(
         if (issue == ReadinessIssue.PARENT_BATTERY_LOW) Glyph.BATTERY else Glyph.BELL,
         stringResource(R.string.native_ui_banner_fix).takeIf { action != null },
         action,
-    )
-}
-
-@Composable
-private fun vibrateOnlyBanner(ctx: BannerContext, controller: AppController): BannerSpec {
-    val minutes = ctx.settings.discreetEscalation.minutes
-    val bodyRes =
-        when {
-            minutes == null -> R.string.native_ui_alert_style_body_never
-            ctx.paused -> R.string.native_ui_alert_style_body_after_pause
-            else -> R.string.native_ui_alert_style_body_no_sound
-        }
-    val args = if (minutes != null && ctx.paused) arrayOf<Any>(minutes) else emptyArray()
-    return BannerSpec(
-        ctx.banner,
-        stringResource(R.string.native_ui_alert_style_vibrate_title),
-        stringResource(bodyRes, *args),
-        Glyph.ZZ,
-        stringResource(R.string.native_ui_alert_style_turn_sound_on),
-        { controller.updateSettings { it.copy(alertStyle = AlertStyle.SOUND) } },
     )
 }
 

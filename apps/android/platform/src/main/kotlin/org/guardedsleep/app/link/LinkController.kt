@@ -31,7 +31,6 @@ import org.guardedsleep.app.ui.model.AlarmTonePlayback
 import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AlertPresetUi
 import org.guardedsleep.app.ui.model.AlertSettingUi
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
@@ -128,18 +127,11 @@ class LinkController(
 
     private val parentEffects = ParentRunEffects(settingsRepo, alerts) { run }
 
-    private fun isDiscreet() = _settings.value.alertStyle == AlertStyle.DISCREET
-
     private val preemptingAlerts: AlertSink =
         PreemptingAlertSink(alerts, currentRun = { run }, talkActive = { parentModel.talkActive() })
 
     private val parentModel =
-        ParentModel(
-            clock,
-            preemptingAlerts,
-            parentEffects,
-            discreet = ::isDiscreet,
-        ) {
+        ParentModel(clock, preemptingAlerts, parentEffects) {
             _settings.value.threshold.toDouble()
         }
     private val babyModel = BabyModel(clock)
@@ -216,13 +208,8 @@ class LinkController(
         _settings.value = after
         babyModel.setSettings(after.threshold, after.holdSeconds)
         if (after.connectionAlarmTone != before.connectionAlarmTone) alerts.alarmToneChanged()
-        if (after.alertStyle != before.alertStyle) parentModel.onAlertStyleChanged()
         // The headphones item depends on the output setting: re-check now, not in five minutes.
         if (after.alertOutput != before.alertOutput) refreshReadiness()
-        if (after.escalationChangedFrom(before)) {
-            run?.takeIf { it.role == Role.PARENT }
-                ?.let { settingsSync.sendEscalation(it.runner, after) }
-        }
         val r = run ?: return
         if (after.onlyLocal != before.onlyLocal) restartForOnlyLocal(r)
         settingsSync.apply(r, before, after)
@@ -661,7 +648,6 @@ class LinkController(
                 it.setSpeakerOnly(s.alertOutput == AlertOutput.SPEAKER_ONLY)
             }
             parentIntents.restorePause(runner)
-            settingsSync.sendEscalation(runner, s)
             parentIntents.sendAlertSetting(s.defaultAlertSetting, runner)
             refreshReadiness()
         } else {
@@ -697,7 +683,6 @@ class LinkController(
             clock,
             talkGate,
             currentRun = { run },
-            isDiscreet = ::isDiscreet,
         )
 
     override fun setListen(mode: ListenMode) = parentIntents.setListen(mode)
@@ -714,8 +699,6 @@ class LinkController(
     override fun endPause() = parentIntents.endPause()
 
     override fun acknowledgeAlarm() = parentIntents.acknowledgeAlarm()
-
-    override fun stopAlertSound() = parentIntents.stopAlertSound()
 
     override fun requestSilenceBaby() = parentIntents.requestSilenceBaby()
 

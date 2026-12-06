@@ -62,7 +62,6 @@
       "noiseText": "The baby device hears a sound.",
       "noiseTestTitle": "Test alert",
       "noiseTestText": "This is a test. The baby device stays silent.",
-      "actionStopSound": "Stop sound",
       "actionPause": "Pause 10 min",
       "actionChecking": "I'm checking",
       "linkLostTitle": "Connection lost",
@@ -238,8 +237,7 @@
         "start": "Start",
         "startConnection": "Start {name}",
         "openAtStart": "Open at start: {mode} · Change",
-        "privacy": "Sound is encrypted between your devices. No account, no cloud recording.",
-        "vibrateOnly": "Noise alerts will only vibrate on this device."
+        "privacy": "Sound is encrypted between your devices. No account, no cloud recording."
       },
       "baby": {
         "status": {
@@ -344,10 +342,6 @@
           "wakeLockOff": "Baby device may fall asleep — its screen isn't kept on",
           "resumedFromSleep": "Baby device woke from sleep — sounds may have been missed",
           "micPermissionLost": "Baby device lost microphone access"
-        },
-        "discreet": {
-          "escalated": "Switched to sound: no reaction for {minutes} min",
-          "offWarning": "Off: a forgotten Vibrate only mode can stay silent all night."
         }
       },
       "battery": {
@@ -482,11 +476,7 @@
         "ended": "The sound has stopped.",
         "testBadge": "TEST",
         "stopSound": "Stop sound",
-        "soundStopped": "Sound stopped",
-        "openApp": "Open GuardedSleep",
-        "stopVibration": "Stop vibration",
-        "vibrationStopped": "Vibration stopped",
-        "discreetHint": "No sound until you listen"
+        "openApp": "Open GuardedSleep"
       },
       "settings": {
         "group": {
@@ -565,18 +555,6 @@
           "credentialsInvalid": "Enter both user name and password (up to 256 characters each), or neither."
         },
         "heartbeat": "Connection check every {seconds} s",
-        "alertStyle": {
-          "label": "Alert style",
-          "sound": "Sound: the child's sound plays with each alert",
-          "discreet": "Vibrate only: vibration and screen, no sound"
-        },
-        "discreetEscalation": {
-          "label": "Switch to sound if nobody reacts",
-          "m1": "After 1 minute",
-          "m2": "After 2 minutes (recommended)",
-          "m5": "After 5 minutes",
-          "off": "Off"
-        },
         "startMode": {
           "ask": "Ask every time"
         },
@@ -752,10 +730,7 @@
       },
       "alertStyle": {
         "vibrateTitle": "Vibrate only",
-        "bodyNoSound": "Noise alerts make no sound.",
-        "bodyNever": "Noise alerts never make a sound.",
-        "bodyAfterPause": "After the pause: vibrate first, sound after {minutes} min",
-        "turnSoundOn": "Turn sound on"
+        "bodyNoSound": "Noise alerts make no sound."
       },
       "banner": {
         "fix": "Fix",
@@ -823,7 +798,6 @@
         "counterA11y": "{duration}, since {time}",
         "sentenceSound": "The room sound is playing on this device.",
         "stopSoundSub": "Stops the alert sound, keeps monitoring",
-        "stopVibrationSub": "Stops the vibration, keeps monitoring",
         "testHeadline": "Test alert received",
         "testSilent": "The baby device stayed silent."
       },

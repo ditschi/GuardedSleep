@@ -1,6 +1,5 @@
 package org.guardedsleep.app
 
-import org.guardedsleep.app.alerts.FeedbackPlans
 import org.guardedsleep.app.alerts.NoiseKind
 import org.guardedsleep.app.alerts.Notice
 import org.guardedsleep.app.config.AlertPolicy
@@ -301,24 +300,19 @@ class ParentModelTest {
         clock.advance(119_000) // inside the former 120 s Android join window
         alert(eventId = 2UL)
         assertEquals(NoiseKind.NEW, sink.noise.last().first)
-        val plan = FeedbackPlans.forNoise(sink.noise.last().first, false)
-        assertTrue("full-screen alert", plan.fullScreen)
-        assertTrue("repeating vibration", plan.repeatingHaptic)
+        assertEquals("the alert alone starts no channel", 0, sink.vibrations)
     }
 
     // spec: parent-alerts/noise-just-before-the-event-ends
     @Test
-    fun noiseJustBeforeTheEventEndsContinuesWithOneShortVibrationAndNoFullScreen() {
+    fun noiseJustBeforeTheEventEndsContinuesTheEventWithoutANewAlertOrVibration() {
         connected()
         alert()
         clock.advance(119_999)
         model.onTick(clock.now)
         alert(continued = true)
         assertEquals(NoiseKind.CONTINUE, sink.noise.last().first)
-        val plan = FeedbackPlans.forNoise(NoiseKind.CONTINUE, false)
-        assertTrue("short vibration", plan.shortHaptic)
-        assertFalse("no full-screen alert", plan.fullScreen)
-        assertFalse("no repeating vibration", plan.repeatingHaptic)
+        assertEquals("a report starts no channel", 0, sink.vibrations)
     }
 
     @Test

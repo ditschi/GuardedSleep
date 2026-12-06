@@ -21,8 +21,5 @@ internal fun SettingsState.keepingTurnOf(before: SettingsState): SettingsState =
         connectionAlarmTone = AlarmTones.normalize(connectionAlarmTone),
     )
 
-internal fun SettingsState.escalationChangedFrom(before: SettingsState): Boolean =
-    alertStyle != before.alertStyle || discreetEscalation != before.discreetEscalation
-
 internal fun SettingsState.noiseGateChangedFrom(before: SettingsState): Boolean =
     threshold != before.threshold || holdSeconds != before.holdSeconds

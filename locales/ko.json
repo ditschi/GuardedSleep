@@ -52,7 +52,6 @@
       "noiseText": "아기 기기가 소리를 감지했어요.",
       "noiseTestTitle": "테스트 알림",
       "noiseTestText": "테스트예요. 아기 기기는 조용히 있어요.",
-      "actionStopSound": "소리 끄기",
       "actionPause": "10분 일시 중지",
       "actionChecking": "확인하고 있어요",
       "linkLostTitle": "연결이 끊겼어요",
@@ -227,8 +226,7 @@
         "start": "시작",
         "startConnection": "{name} 시작",
         "openAtStart": "시작할 때 열기: {mode} · 변경",
-        "privacy": "소리는 기기 사이에서 암호화돼요. 계정도, 클라우드 녹음도 없어요.",
-        "vibrateOnly": "소리 알림은 이 기기에서 진동만 해요."
+        "privacy": "소리는 기기 사이에서 암호화돼요. 계정도, 클라우드 녹음도 없어요."
       },
       "baby": {
         "status": {
@@ -333,10 +331,6 @@
           "wakeLockOff": "아기 기기가 절전 상태가 될 수 있어요. 화면이 켜진 상태로 유지되지 않아요",
           "resumedFromSleep": "아기 기기가 절전에서 깨어났어요. 소리를 놓쳤을 수 있어요",
           "micPermissionLost": "아기 기기의 마이크 접근 권한이 사라졌어요"
-        },
-        "discreet": {
-          "escalated": "소리로 전환됨: {minutes}분 동안 반응 없음",
-          "offWarning": "끔: 진동만 모드를 잊으면 밤새 소리가 나지 않을 수 있어요."
         }
       },
       "battery": {
@@ -470,11 +464,7 @@
         "ended": "소리가 멈췄어요.",
         "testBadge": "테스트",
         "stopSound": "소리 끄기",
-        "soundStopped": "소리를 껐어요",
-        "openApp": "GuardedSleep 열기",
-        "stopVibration": "진동 중지",
-        "vibrationStopped": "진동이 중지됨",
-        "discreetHint": "듣기 전까지 소리 없음"
+        "openApp": "GuardedSleep 열기"
       },
       "settings": {
         "group": {
@@ -549,18 +539,6 @@
           "invalid": "중계 주소는 turn: 또는 turns:로 시작해야 해요."
         },
         "heartbeat": "{seconds}초마다 연결 확인",
-        "alertStyle": {
-          "label": "알림 방식",
-          "sound": "소리: 알림마다 아이의 소리를 재생",
-          "discreet": "진동만: 진동과 화면, 소리 없음"
-        },
-        "discreetEscalation": {
-          "label": "아무도 반응하지 않으면 소리로 전환",
-          "m1": "1분 후",
-          "m2": "2분 후(권장)",
-          "m5": "5분 후",
-          "off": "끔"
-        },
         "startMode": {
           "ask": "매번 묻기"
         },
@@ -736,10 +714,7 @@
       },
       "alertStyle": {
         "vibrateTitle": "진동만",
-        "bodyNoSound": "소리 알림이 소리를 내지 않아요.",
-        "bodyNever": "소리 알림이 절대 소리를 내지 않아요.",
-        "bodyAfterPause": "일시 중지 후: 먼저 진동, {minutes}분 뒤에 소리",
-        "turnSoundOn": "소리 켜기"
+        "bodyNoSound": "소리 알림이 소리를 내지 않아요."
       },
       "banner": {
         "fix": "해결",
@@ -807,7 +782,6 @@
         "counterA11y": "{duration}, {time}부터",
         "sentenceSound": "방 소리가 이 기기에서 재생되고 있어요.",
         "stopSoundSub": "알림 소리를 멈추고 계속 지켜봐요",
-        "stopVibrationSub": "진동을 멈추고 계속 지켜봐요",
         "testHeadline": "테스트 알림을 받았습니다",
         "testSilent": "아기 기기는 조용했습니다."
       },

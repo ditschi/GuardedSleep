@@ -107,7 +107,7 @@ private fun StopSheet(
 }
 
 /**
- * Monitor options: the alert style, the test alert, Settings and, after an automatic start, the way
+ * Monitor options: the night mode, the test alert, Settings and, after an automatic start, the way
  * back to Home. There is no connection switch while monitoring; Stop monitoring sits apart, below a
  * gap and a rule, and always confirms.
  */
@@ -123,10 +123,6 @@ private fun MoreSheet(
         stringResource(R.string.native_ui_common_more),
         { ui.sheet = null },
     ) {
-        AlertStyleChoice(frame.settings.alertStyle) { style ->
-            controller.updateSettings { it.copy(alertStyle = style) }
-        }
-        Spacer(Modifier.height(8.dp))
         NightChoices(frame.settings.nightMode, controller)
         Spacer(Modifier.height(8.dp))
         SecondaryButton(

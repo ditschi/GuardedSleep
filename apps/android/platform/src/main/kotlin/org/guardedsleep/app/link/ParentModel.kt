@@ -4,7 +4,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.guardedsleep.app.alerts.AlertGain
 import org.guardedsleep.app.alerts.AlertSink
-import org.guardedsleep.app.alerts.FeedbackPlans
 import org.guardedsleep.app.alerts.LinkSnapshot
 import org.guardedsleep.app.alerts.NoiseKind
 import org.guardedsleep.app.alerts.Notice
@@ -27,6 +26,7 @@ import org.guardedsleep.app.ui.model.SoundEventUi
 import org.guardedsleep.app.ui.model.TalkPermission
 import org.guardedsleep.app.ui.model.TalkUi
 import org.guardedsleep.app.ui.model.TalkUnavailable
+import uniffi.guardedsleep_core.AlertChannel
 import uniffi.guardedsleep_core.DeviceStatus
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkStatus
@@ -38,7 +38,7 @@ import uniffi.guardedsleep_core.Talker
 
 /** Side effects of the parent model that are not alerts. */
 interface ParentEffects {
-    /** Playout of the received baby audio (Stop sound, snoozed noise). */
+    /** Playout of the received baby audio: the one derived mute state of the model. */
     fun muteRemote(muted: Boolean)
 
     /** Listen was switched off by the model (60 min limit, outage reset). */
@@ -71,8 +71,6 @@ class ParentModel(
     private val clock: Clock,
     private val sink: AlertSink,
     private val effects: ParentEffects,
-    /** The discreet alert style is on: noise alerts play no audio until the parent listens. */
-    private val discreet: () -> Boolean = { false },
     private val threshold: () -> Double,
 ) {
     private val _state = MutableStateFlow(ParentMonitorState())
@@ -110,10 +108,14 @@ class ParentModel(
     private var heartbeatRms = 0.0
     private var heartbeatAt = ElapsedMs.NEVER
 
-    /** The running event switched to sound after this many minutes (the core's escalation). */
-    private var escalatedAfterMin: Int? = null
-    /** "Stop sound" or "Stop vibration" was used since the last noise alert. */
-    private var soundStopped = false
+    /**
+     * The step the sound channel of the running, unreacted event has reached; null before its first
+     * volume step and after a pause, the end of the event or the reaction.
+     */
+    private var soundStep: Int? = null
+
+    /** What the engine was last told, so a tick does not repeat it; null after a reset. */
+    private var appliedMuted: Boolean? = null
 
     private var listen = ListenMode.OFF
     private var monitoringSince: ElapsedMs? = null
@@ -142,7 +144,8 @@ class ParentModel(
             on<LinkEvent.AlarmAcknowledged> { _, now -> publishLink(now) }
             on<LinkEvent.Hint> { e, _ -> onHint(e) }
             on<LinkEvent.NoiseAlert> { e, _ -> onNoise(e) }
-            on<LinkEvent.NoiseEscalated> { e, _ -> onEscalated(e.afterMs.toLong()) }
+            // The escalation is gone from the platform; the core stops emitting it in 6.2.
+            onIgnored<LinkEvent.NoiseEscalated>()
             on<LinkEvent.NoiseEnded> { e, _ -> onNoiseEnded(e) }
             on<LinkEvent.PeerHeartbeat> { e, now -> onHeartbeat(e, now) }
             on<LinkEvent.ListenChanged> { e, now -> onListenChanged(e.enabled, now) }
@@ -168,9 +171,7 @@ class ParentModel(
             onIgnored<LinkEvent.ParentConnected>()
             onIgnored<LinkEvent.MailboxesUpdated>()
             onIgnored<LinkEvent.Failed>()
-            // The haptics still follow the feedback plan of `sink.noiseAlert`; the per-channel
-            // start is wired when the old style code goes (5.6).
-            onIgnored<LinkEvent.AlertChannelDue>()
+            on<LinkEvent.AlertChannelDue> { e, _ -> onChannelDue(e.channel) }
             // The core decides when; the platform only plays (no timer here).
             on<LinkEvent.AlertToneDue> { e, _ -> effects.alertTone(e.index.toInt()) }
             on<LinkEvent.AlertVolumeStep> { e, _ -> onVolumeStep(e.index.toInt()) }
@@ -196,7 +197,8 @@ class ParentModel(
         noiseLastWall = null
         missedStartWall = null
         testEventId = null
-        clearNoiseEventFlags()
+        soundStep = null
+        appliedMuted = null
         remoteLevel = 0.0
         heartbeatRms = 0.0
         heartbeatAt = ElapsedMs.NEVER
@@ -261,20 +263,47 @@ class ParentModel(
     /** Core clock end to wall clock, from the instant [now] on the same clock. */
     private fun wallOf(coreMs: Long, now: ElapsedMs): Long = clock.wallMs() + (coreMs - now.value)
 
+    /** Only the core starts a channel: the haptics here, the sound by its tone and steps. */
+    private fun onChannelDue(channel: AlertChannel) {
+        when (channel) {
+            AlertChannel.VIBRATION -> sink.vibrate()
+            // The warning tone and the first volume step follow as events of their own.
+            AlertChannel.SOUND -> Unit
+        }
+    }
+
     /** The child's audio starts at step 0, right after the tone, and steps up from there. */
     private fun onVolumeStep(index: Int) {
-        if (!alertRuns() || soundStopped) return
-        effects.alertGain(AlertGain.pctForStep(index))
-        effects.muteRemote(false)
+        if (!alertRuns()) return
+        soundStep = index
+        // While listening the gain is the user's own; Listen off returns to this step.
+        if (listen == ListenMode.OFF) effects.alertGain(AlertGain.pctForStep(index))
+        applyMute()
+    }
+
+    /**
+     * The one mute state: audible while the sound channel of the running event has started or the
+     * parent listens (also the core's 10 s listen after a talk). A loud report never changes it.
+     */
+    private fun audible(): Boolean =
+        soundStep != null || listen != ListenMode.OFF || talk.afterListenUntil != null
+
+    private fun applyMute() {
+        val muted = !audible()
+        if (muted == appliedMuted) return
+        appliedMuted = muted
+        effects.muteRemote(muted)
     }
 
     /** A real event or the core's test event plays its alert. */
     private fun alertRuns(): Boolean = eventActive || testEventId != null
 
     private fun onPauseStarted(e: LinkEvent.PauseStarted, now: ElapsedMs) {
+        // The core stops every channel on a pause: sound, haptics, screen and wake lock end.
+        soundStep = null
         effects.alertEnded()
-        // The core stops the channels on a pause: the haptics, the screen and the wake lock end.
-        sink.stopNoiseSound()
+        sink.noiseEnded()
+        applyMute()
         val until = wallOf(e.untilMs.toLong(), now)
         pause =
             PauseUi(
@@ -362,11 +391,10 @@ class ParentModel(
         }
         if (enabled && listen == ListenMode.OFF) {
             talk.afterListenUntil = now + AlertPolicy.TALK_AFTER_LISTEN_MS
-            effects.muteRemote(false)
         } else if (!enabled && talk.afterListenUntil != null) {
             talk.afterListenUntil = null
-            if (listen == ListenMode.OFF) applyNoisePlayout(NoiseKind.CONTINUE, true)
         }
+        applyMute()
     }
 
     @Synchronized
@@ -416,10 +444,11 @@ class ParentModel(
     private fun onNoiseEnded(e: LinkEvent.NoiseEnded) {
         if (e.eventId == testEventId) return onTestEnded()
         eventActive = false
+        soundStep = null
         val quietForMs = e.endedMs.toLong() - e.lastLoudMs.toLong()
         quiet.sinceWall = if (phase == LinkPhase.CONNECTED) clock.wallMs() - quietForMs else null
-        clearNoiseEventFlags()
         effects.alertEnded()
+        applyMute()
         sink.noiseEnded()
         // The core decides what a reaction is (`reacted`); no alert started means nothing to miss.
         missedStartWall?.takeIf { !e.reacted }?.let { sink.notice(Notice.MissedAlert(it)) }
@@ -429,7 +458,9 @@ class ParentModel(
     /** The test ended (by itself or by a reaction): no event, no quiet time and no missed alert. */
     private fun onTestEnded() {
         testEventId = null
+        soundStep = null
         effects.alertEnded()
+        applyMute()
         sink.noiseEnded()
     }
 
@@ -455,35 +486,16 @@ class ParentModel(
         if (phase != LinkPhase.CONNECTED && mode != ListenMode.OFF) return false
         if (mode == ListenMode.ON && listen != ListenMode.ON) listenSince = now
         listen = mode
-        if (mode != ListenMode.OFF) talk.afterListenUntil = null
-        if (mode != ListenMode.OFF) effects.muteRemote(false)
-        // Discreet: ending Listen must not let a running event's audio leak back in.
-        else if (discreet() && escalatedAfterMin == null) effects.muteRemote(true)
+        if (mode != ListenMode.OFF) {
+            talk.afterListenUntil = null
+            // Listen plays at the user's own gain, never at a step of the alert.
+            effects.alertEnded()
+        } else {
+            soundStep?.let { effects.alertGain(AlertGain.pctForStep(it)) }
+        }
+        applyMute()
         publish(now)
         return true
-    }
-
-    /** The alert style changed: switching to discreet silences playout at once unless listening. */
-    @Synchronized
-    fun onAlertStyleChanged() {
-        if (discreet()) {
-            if (listen == ListenMode.OFF && escalatedAfterMin == null) effects.muteRemote(true)
-        } else if (playsBackToSound()) {
-            // Back to sound during a running event: the audio starts at once.
-            effects.muteRemote(false)
-        }
-    }
-
-    private fun playsBackToSound(): Boolean {
-        if (!eventActive || soundStopped) return false
-        return pause == null
-    }
-
-    @Synchronized
-    fun stopAlertSound() {
-        soundStopped = true
-        effects.muteRemote(true)
-        sink.stopNoiseSound()
     }
 
     /** The talk button went down: the last result is stale now. */
@@ -532,11 +544,11 @@ class ParentModel(
     private fun onTest(e: LinkEvent.NoiseAlert) {
         effects.testAlertArrived(clock.wallMs())
         val kind = if (eventActive) NoiseKind.CONTINUE else NoiseKind.NEW
-        val plays = FeedbackPlans.forNoise(kind, e.snoozed, discreet()).playAudio
-        effects.muteRemote(!plays && listen == ListenMode.OFF)
-        sink.noiseAlert(kind, true, e.snoozed, discreet())
+        applyMute()
+        sink.noiseAlert(kind, true, e.snoozed)
     }
 
+    /** The screen and the notification; the haptics and the sound start from the core's events. */
     private fun onNoise(e: LinkEvent.NoiseAlert) {
         if (e.probe) return onTest(e)
         val wall = clock.wallMs()
@@ -545,42 +557,10 @@ class ParentModel(
         if (kind == NoiseKind.NEW || noiseSinceWall == null) {
             noiseSinceWall = wall
         }
-        if (kind == NoiseKind.NEW) escalatedAfterMin = null
-        soundStopped = false
         noiseLastWall = wall
         quiet.sinceWall = null
-        // Snoozed or discreet noise stays visual: the baby still streams, but nothing plays until
-        // the parent listens.
-        applyNoisePlayout(kind, e.snoozed)
-        sink.noiseAlert(kind, e.probe, e.snoozed, sinkDiscreet())
-    }
-
-    /** Discreet and not yet switched to sound by the core's escalation. */
-    private fun sinkDiscreet(): Boolean = discreet() && escalatedAfterMin == null
-
-    private fun playsAudio(kind: NoiseKind, snoozed: Boolean): Boolean =
-        FeedbackPlans.forNoise(kind, snoozed, sinkDiscreet()).playAudio
-
-    /** Mutes the received audio unless the plan plays it or the parent is listening. */
-    private fun applyNoisePlayout(kind: NoiseKind, snoozed: Boolean) {
-        // A new alert keeps the child's audio silent through the warning tone: the core's first
-        // volume step unmutes it (`parent-alerts` "Alert sequence"). A continued event has no tone
-        // and resumes at the step it had reached.
-        val waitsForTone = kind == NoiseKind.NEW && playsAudio(kind, snoozed)
-        effects.muteRemote((waitsForTone || !playsAudio(kind, snoozed)) && listen == ListenMode.OFF)
-    }
-
-    private fun clearNoiseEventFlags() {
-        escalatedAfterMin = null
-        soundStopped = false
-    }
-
-    /** The core's escalation timer fired: the audio plays as in the sound style. */
-    private fun onEscalated(afterMs: Long) {
-        // Ignores an escalation that arrives after NoiseEnded.
-        if (!eventActive) return
-        escalatedAfterMin = (afterMs / 60_000L).toInt().coerceAtLeast(1)
-        effects.muteRemote(false)
+        applyMute()
+        sink.noiseAlert(kind, e.probe, e.snoozed)
     }
 
     private fun onTalkChanged(state: TalkState, now: ElapsedMs) {
@@ -690,7 +670,7 @@ class ParentModel(
                     },
                 ownBatteryPct = ownBatteryPct,
                 noiseIsTest = testEventId != null && !eventActive,
-                noiseEscalatedAfterMin = escalatedAfterMin.takeIf { eventActive },
+                audioMuted = !audible(),
                 talk = talkAvailability(now),
                 talkEnd = talk.end,
                 talkPermission = talk.permission,

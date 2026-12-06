@@ -83,6 +83,9 @@ class LinkRunner(
     private lateinit var link: CoreLink
     private var media: MediaEngine? = null
 
+    /** Media requests that came before the engine exists; applied in order on its creation. */
+    private val pendingMedia = mutableListOf<(MediaEngine) -> Unit>()
+
     /** One socket per mailbox id, opened and closed only on the core's actions. */
     private class MailboxSocket(val gen: Int, val transport: SignalingTransport)
 
@@ -131,7 +134,13 @@ class LinkRunner(
                 config.pinnedParent?.bytes?.fill(0)
             }
         media = mediaFactory()
-        media?.let { setUpTalk(it) }
+        media?.let {
+            // Silent until the model asks for sound (one mute state); then what it asked for early.
+            it.setPlaybackMuted(true)
+            pendingMedia.forEach { action -> action(it) }
+            pendingMedia.clear()
+            setUpTalk(it)
+        }
         PocLog.event("session_start", "role" to config.role.name.lowercase())
         dispatch(LinkInput.Start(entropy.toULong()))
         reportWallClock()
@@ -227,7 +236,10 @@ class LinkRunner(
         dispatch(LinkInput.SetRawCapture(m.rawCapture))
     }
 
-    fun media(action: (MediaEngine) -> Unit) = post { media?.let(action) }
+    fun media(action: (MediaEngine) -> Unit) = post {
+        val engine = media
+        if (engine != null) action(engine) else if (!tornDown) pendingMedia += action
+    }
 
     /**
      * Runs a task on the core thread (used by the controller for model changes that need ordering).

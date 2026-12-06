@@ -28,12 +28,11 @@ internal object NotificationIds {
     const val MISSED_ALERT = 2011
 }
 
-/** A noise alert: its texts, whether it may take the screen and whether it offers to listen. */
+/** A noise alert: its texts and whether it may take the screen. */
 internal data class NoiseNotice(
     @StringRes val title: Int,
     @StringRes val text: Int,
     val fullScreen: Boolean,
-    val discreet: Boolean,
 )
 
 /** The string resources of a plain notice's title and body. */
@@ -70,7 +69,7 @@ internal class AlertNotifications(
         Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || nm.canUseFullScreenIntent()
 
     fun noise(n: NoiseNotice): Notification {
-        val (title, text, fullScreen, discreet) = n
+        val (title, text, fullScreen) = n
         val builder =
             NotificationCompat.Builder(context, AlertChannels.ALARM_NOISE)
                 .setSmallIcon(NotificationIcons.forRole(role()))
@@ -84,22 +83,15 @@ internal class AlertNotifications(
                 .setContentIntent(activity(NOISE_TARGET))
                 .addAction(
                     0,
-                    context.getString(R.string.native_notif_action_stop_sound),
-                    receiver(AlertIntents.ACTION_STOP_SOUND),
-                )
-                .addAction(
-                    0,
                     context.getString(R.string.native_notif_action_pause),
                     receiver(AlertIntents.ACTION_PAUSE),
                 )
-        // Discreet: the child's audio is off, so the notification offers to listen (Android shows
-        // at most three actions).
-        if (discreet)
-            builder.addAction(
-                0,
-                context.getString(R.string.native_notif_action_listen),
-                receiver(AlertIntents.ACTION_LISTEN),
-            )
+        // The sound may not have started yet, so the notification always offers to listen.
+        builder.addAction(
+            0,
+            context.getString(R.string.native_notif_action_listen),
+            receiver(AlertIntents.ACTION_LISTEN),
+        )
         // Without the permission (Android 14+) the notification still appears as a heads-up.
         if (fullScreen && canFullScreen()) builder.setFullScreenIntent(activity(NOISE_TARGET), true)
         return builder.build()

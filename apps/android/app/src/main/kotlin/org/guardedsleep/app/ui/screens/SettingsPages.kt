@@ -30,7 +30,6 @@ import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.common.rememberLanguageChoices
 import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlertOutput
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.Sensitivity
@@ -174,14 +173,6 @@ internal class AlertsActions(val onOpenAlarmTone: () -> Unit, val onTestAlert: (
 internal fun AlertsPage(controller: AppController, s: SettingsState, actions: AlertsActions) {
     Section(null, "settings_group_alerts") {
         DefaultAlertSettingPicker(controller, s.defaultAlertSetting)
-        AlertStyleChoice(s.alertStyle) { style ->
-            controller.updateSettings { st -> st.copy(alertStyle = style) }
-        }
-        if (s.alertStyle == AlertStyle.DISCREET) {
-            DiscreetEscalationChoice(s.discreetEscalation) { choice ->
-                controller.updateSettings { st -> st.copy(discreetEscalation = choice) }
-            }
-        }
         AlarmToneRow(s.connectionAlarmTone, actions.onOpenAlarmTone)
         AlertOutputChoice(controller, s.alertOutput)
         AlertGainSlider(controller, s.alertGainPct)

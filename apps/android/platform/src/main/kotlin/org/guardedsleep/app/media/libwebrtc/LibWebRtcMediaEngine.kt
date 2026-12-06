@@ -49,7 +49,8 @@ class LibWebRtcMediaEngine(
     private val remoteWindow = RmsWindow()
     private val remoteTracks = CopyOnWriteArrayList<AudioTrack>()
     @Volatile private var gain = 1.0
-    @Volatile private var speakerMuted = false
+    // Muted until the parent model asks for sound (one mute state, `rework-noise-alerting`).
+    @Volatile private var speakerMuted = true
     @Volatile private var ducked = false
     @Volatile private var talkMicFailed: () -> Unit = {}
     private val chime = ChimePlayer()
