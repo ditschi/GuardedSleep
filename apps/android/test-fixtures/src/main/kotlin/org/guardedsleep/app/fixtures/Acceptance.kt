@@ -136,8 +136,8 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
         }
 
     fun hasRaisedFullNoiseAlerts(count: Int) =
-        check(driver.fullNoiseAlerts(role) == count) {
-            "$role raised ${driver.fullNoiseAlerts(role)} full noise alerts, expected $count"
+        check(driver.alertStarts(role).screens == count) {
+            "$role raised ${driver.alertStarts(role).screens} full noise alerts, expected $count"
         }
 
     /**
@@ -258,8 +258,6 @@ interface AcceptanceDriver {
 
     fun noiseAlerts(role: Role): Int = unsupported("hasNoNoiseAlert")
 
-    fun fullNoiseAlerts(role: Role): Int = unsupported("hasRaisedFullNoiseAlerts")
-
     fun alertStarts(role: Role): AlertStarts = unsupported("hasStartedItsAlertOnce")
 
     fun close() = Unit
@@ -317,7 +315,7 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     override fun doNotDisturbAccess(granted: Boolean) = phones.setBabyDoNotDisturbAccess(granted)
 
-    override fun removeQuietRule() = phones.removeBabyQuietRule()
+    override fun removeQuietRule() = phones.setBabyQuiet(false)
 
     override fun alertStarts(role: Role): AlertStarts {
         check(role == Role.PARENT) { "only the parent raises alerts" }
@@ -326,11 +324,6 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
             vibrations = phones.parentVibrations,
             tones = phones.parentWarningTones,
         )
-    }
-
-    override fun fullNoiseAlerts(role: Role): Int {
-        check(role == Role.PARENT) { "only the parent raises alerts" }
-        return phones.parentFullNoiseAlerts
     }
 
     override fun noise(rms: Double?) =

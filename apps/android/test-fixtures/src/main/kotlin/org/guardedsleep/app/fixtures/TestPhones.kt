@@ -247,11 +247,6 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         babyPhone.silence.active = on
     }
 
-    /** The system removed the baby's quiet-mode rule behind the app's back. */
-    fun removeBabyQuietRule() {
-        babyPhone.silence.active = false
-    }
-
     /** The parent phone's audio output changes, as its route watcher reports it. */
     fun parentOutputChanged(output: OutputUi) = parentPhone.controller.onOutputChanged(output)
 

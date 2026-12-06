@@ -106,13 +106,14 @@ export function qualityOf(prev: InboundAudioStats, next: InboundAudioStats): Lin
 }
 
 /** The contract's silence values and the core's must stay the same set (compile-time check). */
-export type SilenceStatusesMatch = [SilenceStatus] extends [CoreSilenceStatus]
+type SilenceStatusesMatch = [SilenceStatus] extends [CoreSilenceStatus]
   ? [CoreSilenceStatus] extends [SilenceStatus]
     ? true
     : never
   : never;
 // A mismatch makes this assignment fail to compile.
-export const silenceStatusesMatch: SilenceStatusesMatch = true;
+const silenceStatusesMatch: SilenceStatusesMatch = true;
+void silenceStatusesMatch;
 
 /** The silence value and the web flag come from the core (`peerSilence`), once for every client. */
 export function peerStatusOf(

@@ -32,7 +32,7 @@ export function formatClock(wallMs: number, locale: string): string {
   return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(wallMs);
 }
 
-/** Whole minutes (at least one) as "2 min", "2 h", "1 h 5 min". */
+/** Whole minutes as "2 min", "2 h", "1 h 5 min"; callers clamp the lower bound themselves. */
 function wholeMinutes(t: Translate, minutes: number): string {
   if (minutes < 60) return t("native.ui.common.durationMin", { minutes });
   const hours = Math.floor(minutes / 60);
