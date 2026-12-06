@@ -1,0 +1,43 @@
+---
+// Top bar shared by the landing page and the Starlight pages. The GitHub icon is the last link
+// of the bar at every width (spec: GitHub icon in the navigation).
+import { GITHUB_URL, LANGS, LANG_NAMES, UI, href, pathIn, type Lang } from "../i18n/ui";
+import GithubIcon from "./GithubIcon.astro";
+import { sectionLinks } from "../landing/sections";
+interface Props { lang: Lang; landing?: boolean }
+const { lang, landing = false } = Astro.props;
+const t = UI[lang];
+const home = href(lang, "/");
+const anchor = (id: string) => (landing ? `#${id}` : `${home}#${id}`);
+const anchors = sectionLinks(lang);
+const pathname = Astro.url.pathname;
+---
+<header class="nav" data-testid="site-nav">
+  <div class="wrap">
+    <a class="brand" href={landing ? "#top" : home} aria-label={t.home}><img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width="32" height="32" /><span>GuardedSleep</span></a>
+    <ul aria-label={t.navPrimary}>
+      {landing && anchors.map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}
+      <li><a href={href(lang, "/docs/")}>{t.navDocs}</a></li>
+      <li><a href={href(lang, "/faq/")}>{t.navFaq}</a></li>
+    </ul>
+    <slot name="search" />
+    <a class="btn primary getit" href={anchor("get")}>{t.navGet}</a>
+    <details class="menu"><summary>{t.navMenu}</summary><nav aria-label={`${t.navPrimary} (small screens)`}>
+      <a href={anchor("get")}>{t.navGet}</a>
+      {landing && anchors.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
+      <a href={href(lang, "/docs/")}>{t.navDocs}</a>
+      <a href={href(lang, "/faq/")}>{t.navFaq}</a>
+    </nav></details>
+    <details class="lang" data-testid="language-switcher"><summary aria-label={t.navLanguage}>{lang.toUpperCase()}</summary>
+      <ul>{LANGS.map((l) => <li><a href={pathIn(l, pathname)} lang={l} hreflang={l} aria-current={l === lang ? "true" : undefined}>{LANG_NAMES[l]}</a></li>)}</ul>
+    </details>
+    <a class="gh" data-testid="github-link" href={GITHUB_URL} aria-label={t.navGithub}><GithubIcon /></a>
+  </div>
+</header>
+<script>
+  // Small screens: close the menus on Escape, on a click outside, and after a link was followed.
+  const menus = [...document.querySelectorAll<HTMLDetailsElement>("details.menu, details.lang")];
+  const closeAll = (except?: Element) => menus.forEach((m) => { if (m !== except) m.open = false; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAll(); });
+  document.addEventListener("click", (e) => closeAll((e.target as Element).closest?.("details.menu, details.lang") ?? undefined));
+</script>

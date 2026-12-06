@@ -1,0 +1,9 @@
+---
+import Search from "@astrojs/starlight/components/Search.astro";
+import SiteNav from "../SiteNav.astro";
+import { langOf } from "../../i18n/ui";
+const lang = langOf(Astro.url.pathname);
+---
+<SiteNav lang={lang}>
+  <Search slot="search" />
+</SiteNav>

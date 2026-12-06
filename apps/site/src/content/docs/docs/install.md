@@ -1,0 +1,5 @@
+---
+title: docs/install
+---
+
+Placeholder.

@@ -1,0 +1,13 @@
+---
+import Landing from "../../components/Landing.astro";
+import LandingLayout from "../../layouts/LandingLayout.astro";
+import { LANGS, type Lang } from "../../i18n/ui";
+
+export function getStaticPaths() {
+  return LANGS.filter((l) => l !== "en").map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+---
+<LandingLayout lang={lang} title="GuardedSleep" description="GuardedSleep">
+  <Landing lang={lang} />
+</LandingLayout>

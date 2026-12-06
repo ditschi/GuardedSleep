@@ -1,0 +1,7 @@
+---
+// Always show the alpha notice at the top of every Starlight page, ignoring page frontmatter.
+import AlphaNotice from "../AlphaNotice.astro";
+import { langOf } from "../../i18n/ui";
+const lang = langOf(Astro.url.pathname);
+---
+<AlphaNotice lang={lang} />
