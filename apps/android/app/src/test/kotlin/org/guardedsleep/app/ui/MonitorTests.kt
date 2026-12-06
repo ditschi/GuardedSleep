@@ -189,7 +189,7 @@ class MonitorTests : ShotBase() {
     fun theDockOffersListenTalkPauseAndMoreAtLeast72dpHigh() = runComposeUiTest {
         val c = connected()
         show { ParentMonitorScreen(c, {}) }
-        listOf("parent_talk", "parent_snooze", "parent_overflow").forEach {
+        listOf("parent_talk", "alert_pause_button", "parent_overflow").forEach {
             val h =
                 onNodeWithTag(it).assertIsDisplayed().getUnclippedBoundsInRoot().let { b ->
                     b.bottom - b.top
@@ -245,12 +245,12 @@ class MonitorTests : ShotBase() {
             show { ParentMonitorScreen(c, {}) }
             // The German tile says "Pausieren"; the full label stays the accessibility label.
             onNode(
-                    hasText("Pausieren") and hasAnyAncestor(hasTestTag("parent_snooze")),
+                    hasText("Pausieren") and hasAnyAncestor(hasTestTag("alert_pause_button")),
                     useUnmergedTree = true,
                 )
                 .assertExists()
-            onNodeWithTag("parent_snooze").assertIsDisplayed()
-            onNodeWithTag("parent_snooze")
+            onNodeWithTag("alert_pause_button").assertIsDisplayed()
+            onNodeWithTag("alert_pause_button")
                 .assertContentDescriptionContains("pausieren", substring = true, ignoreCase = true)
         } finally {
             RuntimeEnvironment.setQualifiers("+en")

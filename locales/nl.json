@@ -52,8 +52,7 @@
       "noiseText": "Het babyapparaat hoort een geluid.",
       "noiseTestTitle": "Testmelding",
       "noiseTestText": "Dit is een test. Het babyapparaat blijft stil.",
-      "actionStopSound": "Geluid stoppen",
-      "actionSnooze10": "10 min pauzeren",
+      "actionPause": "10 min pauzeren",
       "actionChecking": "Ik kijk",
       "linkLostTitle": "Verbinding verbroken",
       "linkLostText": "Geen verbinding met het babyapparaat. Ga nu bij het kind kijken.",
@@ -227,8 +226,7 @@
         "start": "Starten",
         "startConnection": "{name} starten",
         "openAtStart": "Openen bij start: {mode} · Wijzigen",
-        "privacy": "Het geluid is versleuteld tussen je apparaten. Geen account, geen opname in de cloud.",
-        "vibrateOnly": "Geluidsmeldingen laten dit apparaat alleen trillen."
+        "privacy": "Het geluid is versleuteld tussen je apparaten. Geen account, geen opname in de cloud."
       },
       "baby": {
         "status": {
@@ -315,7 +313,6 @@
         "roomActiveSince": "Activiteit in de kamer sinds {time}",
         "soundSince": "Geluid gehoord · sinds {time}",
         "soundAt": "Geluid om {time} · duurde {duration}",
-        "soundSnoozed": "Geluid om {time} · geluidsmeldingen gepauzeerd",
         "lastHeard": "Laatste contact {time}",
         "noContactYet": "Nog geen contact",
         "monitoringNow": "Bewaken",
@@ -333,10 +330,6 @@
           "wakeLockOff": "Babyapparaat valt mogelijk in slaap: het scherm blijft niet aan",
           "resumedFromSleep": "Babyapparaat werd wakker uit slaap: geluiden zijn mogelijk gemist",
           "micPermissionLost": "Babyapparaat heeft geen microfoontoegang meer"
-        },
-        "discreet": {
-          "escalated": "Overgeschakeld op geluid: al {minutes} min geen reactie",
-          "offWarning": "Uit: een vergeten modus alleen trillen kan de hele nacht stil blijven."
         }
       },
       "battery": {
@@ -353,33 +346,28 @@
         "stateOn": "Luistert",
         "stateOff": "Luistert niet"
       },
-      "snooze": {
+      "pause": {
         "button": "Geluidsmeldingen pauzeren",
-        "title": "Geluidsmeldingen pauzeren",
-        "help": "Verbindings- en batterijmeldingen komen nog steeds.",
         "minutes": "{minutes} min",
         "end": "Pauze beëindigen",
         "tile": "Geluidsmeldingen pauzeren",
         "tilePaused": "Gepauzeerd",
-        "pauseMinutes": "{minutes} min pauzeren",
-        "resume": "Hervatten",
-        "bannerTitle": "Geluidsmeldingen gepauzeerd tot {time}",
-        "bannerBody": "Verbindings- en batterijmeldingen komen nog steeds",
         "snackbar": "Geluidsmeldingen {minutes} min gepauzeerd",
-        "undo": "Ongedaan maken"
+        "undo": "Ongedaan maken",
+        "bannerUntil": "Gepauzeerd tot {time}, of na {minutes} min stilte",
+        "bannerGentle": "Zachte meldingen tot {time}",
+        "noiseIndicatorQuiet": "Tot nu toe stil",
+        "noiseIndicatorNoise": "Geluid gehoord tijdens de pauze"
       },
       "probe": {
         "button": "Testmelding",
         "title": "Test je meldingen",
-        "body": "Dit speelt een testgeluid af op dit apparaat. Het babyapparaat blijft stil.",
+        "body": "Dit voert je melding uit op dit apparaat met verkorte timing, dus de test duurt ongeveer 20 seconden. Het babyapparaat blijft stil.",
         "output": "Meldingen klinken via: {output}",
         "run": "Test uitvoeren",
         "running": "Test wordt uitgevoerd…",
         "question": "Heb je het gehoord en gevoeld?",
-        "localOnly": "Alleen dit apparaat is getest: het babyapparaat is niet verbonden.",
-        "styleSound": "Meldingstype: geluid",
-        "styleDiscreet": "Meldingsstijl: alleen trillen",
-        "bodyDiscreet": "Dit apparaat trilt en toont de melding zonder geluid. Het babyapparaat blijft stil."
+        "localOnly": "Alleen dit apparaat is getest: het babyapparaat is niet verbonden."
       },
       "readiness": {
         "title": "Komen meldingen bij je aan?",
@@ -468,12 +456,7 @@
         "title": "Het kind maakt geluid",
         "ended": "Het geluid is gestopt.",
         "testBadge": "TEST",
-        "stopSound": "Geluid stoppen",
-        "soundStopped": "Geluid gestopt",
-        "openApp": "GuardedSleep openen",
-        "stopVibration": "Trilling stoppen",
-        "vibrationStopped": "Trilling gestopt",
-        "discreetHint": "Geen geluid tot je luistert"
+        "openApp": "GuardedSleep openen"
       },
       "settings": {
         "group": {
@@ -494,8 +477,8 @@
         "silenceAccessOk": "Toegang tot de stille modus staat aan.",
         "outputLabel": "Meldingsgeluid klinkt via",
         "output": {
-          "default": "Koptelefoon als die is aangesloten, anders luidspreker",
-          "speaker": "Alleen luidspreker"
+          "default": "Systeemstandaard",
+          "speaker": "Altijd via de luidspreker van de telefoon"
         },
         "gain": "Extra luide meldingen: {percent}%",
         "version": "Versie {version} ({commit}, {date})",
@@ -548,18 +531,6 @@
           "invalid": "Het relayadres moet beginnen met turn: of turns:."
         },
         "heartbeat": "Verbindingscontrole elke {seconds} s",
-        "alertStyle": {
-          "label": "Meldingstype",
-          "sound": "Geluid: het geluid van het kind wordt bij elke melding afgespeeld",
-          "discreet": "Alleen trillen: trillen en scherm, geen geluid"
-        },
-        "discreetEscalation": {
-          "label": "Op geluid overschakelen als niemand reageert",
-          "m1": "Na 1 minuut",
-          "m2": "Na 2 minuten (aanbevolen)",
-          "m5": "Na 5 minuten",
-          "off": "Uit"
-        },
         "startMode": {
           "ask": "Elke keer vragen"
         },
@@ -733,17 +704,6 @@
         "batteryChargingA11y": "Batterij babyapparaat {percent} procent, wordt opgeladen",
         "batteryShort": "{percent}%"
       },
-      "alertStyle": {
-        "chipSound": "Melding: geluid",
-        "chipVibrate": "Melding: alleen trillen",
-        "chipA11ySound": "Meldingen bij geluid: geluid. Wijzigen",
-        "chipA11yVibrate": "Meldingen bij geluid: alleen trillen. Wijzigen",
-        "vibrateTitle": "Alleen trillen",
-        "bodyNoSound": "Geluidsmeldingen maken geen geluid.",
-        "bodyNever": "Geluidsmeldingen maken nooit geluid.",
-        "bodyAfterPause": "Na de pauze: eerst trillen, na {minutes} min geluid",
-        "turnSoundOn": "Geluid aanzetten"
-      },
       "banner": {
         "fix": "Oplossen",
         "more": "+{count} meer",
@@ -787,6 +747,18 @@
           "neverTested": {
             "title": "Geen recente testmelding",
             "body": "Voer een test uit om zeker te zijn dat meldingen je bereiken."
+          },
+          "silentMode": {
+            "title": "De telefoon staat op stil",
+            "body": "Zet het geluid aan om meldingen te horen."
+          },
+          "dndOn": {
+            "title": "Niet storen staat aan",
+            "body": "Meldingen kunnen worden gedempt. Zet het uit of sta GuardedSleep toe."
+          },
+          "bluetooth": {
+            "title": "Meldingen klinken via Bluetooth",
+            "body": "Schakel over naar de telefoonluidspreker als dat apparaat uit of weg kan zijn."
           }
         }
       },
@@ -797,8 +769,6 @@
         "counterLabel": "sinds {time}",
         "counterA11y": "{duration}, sinds {time}",
         "sentenceSound": "Het kamergeluid wordt op dit apparaat afgespeeld.",
-        "stopSoundSub": "Stopt het meldingsgeluid, de bewaking blijft doorgaan",
-        "stopVibrationSub": "Stopt het trillen, de bewaking blijft doorgaan",
         "testHeadline": "Testmelding ontvangen",
         "testSilent": "Het babyapparaat bleef stil."
       },
@@ -835,6 +805,54 @@
           "title": "Toegang tot Niet storen",
           "why": "Zodat meldingen op het ouderapparaat doorkomen en het babyapparaat 's nachts stil blijft."
         }
+      },
+      "alertSetting": {
+        "title": "Meldingsinstelling",
+        "presetSoundVibration": "Geluid en trillen",
+        "presetVibrateFirst": "Eerst trillen, geluid na 1 minuut",
+        "presetScreenSound": "Scherm en geluid",
+        "presetVibrateOnly": "Alleen trillen",
+        "presetScreenOnly": "Alleen scherm",
+        "defaultLabel": "Standaard bij elke start",
+        "defaultConfirm": "Deze standaard gebruiken",
+        "defaultKeep": "Oude standaard houden",
+        "riskyTitle": "Geen geluid: u hoort het misschien niet",
+        "riskyBody": "Deze telefoon maakt geen geluid bij lawaai. Gebruik dit alleen als u wakker bent.",
+        "stateLine": "Meldingen: {effects}",
+        "stateLineDelayed": "{channel} na {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "scherm",
+        "channelVibration": "trillen",
+        "channelSound": "geluid",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Overschakelen naar {setting}",
+        "chipTitle": "Meldingsinstelling wijzigen",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Aangepast",
+        "customVibration": "Trillen",
+        "customSound": "Geluid",
+        "customSave": "Toepassen",
+        "customNeedsNow": "Zet trillen of geluid op ‘Direct’ om toe te passen.",
+        "delayOff": "Uit",
+        "delayNow": "Direct",
+        "delayAfter30": "Na 30 s",
+        "delayAfter60": "Na 1 min",
+        "delayAfterOther": "Na {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Meldingen via de koptelefoon",
+        "lineUsb": "Meldingen via USB-audio",
+        "lineBluetooth": "Meldingen via Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Meldingen via een Bluetooth-apparaat",
+        "fallbackHeadphones": "Koptelefoon losgekoppeld, meldingen nu via de telefoonluidspreker",
+        "fallbackBluetooth": "Bluetooth losgekoppeld, meldingen nu via de telefoonluidspreker"
+      },
+      "softAlert": {
+        "description": "Als een pauze eindigt doordat het stil was in de kamer, begint de volgende geluidsmelding een tijdje zacht: eerst scherm en trillen, toon en audio alleen als het geluid doorgaat. Zet het uit om meteen volledig gewaarschuwd te worden.",
+        "switch": "Zachte melding na een pauze",
+        "window": "Zachte melding duurt"
       }
     }
   },

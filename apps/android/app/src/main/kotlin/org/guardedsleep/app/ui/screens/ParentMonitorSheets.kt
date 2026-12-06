@@ -33,9 +33,7 @@ import org.guardedsleep.app.ui.common.SheetOverlay
 import org.guardedsleep.app.ui.common.StopDialogKind
 import org.guardedsleep.app.ui.common.StopMonitoringDialog
 import org.guardedsleep.app.ui.common.formatMinutes
-import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.model.AlertOutput
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.NightMode
 import org.guardedsleep.app.ui.model.NightSchedule
@@ -72,7 +70,6 @@ private fun InfoSheet(
     val dismiss = { ui.sheet = null }
     when (sheet) {
         ParentSheet.SILENCE -> SilenceSheet(frame.p, controller, dismiss)
-        ParentSheet.SNOOZE -> SnoozeSheet(frame, controller, ui)
         ParentSheet.PROBE -> ProbeSheet(frame, controller, ui)
         ParentSheet.READINESS ->
             ReadinessSheet(
@@ -83,6 +80,8 @@ private fun InfoSheet(
             )
         ParentSheet.HELP -> HelpSheet(dismiss)
         ParentSheet.BANNERS -> BannerListSheet(frame.banners.folded, dismiss)
+        ParentSheet.ALERT_SETTING ->
+            AlertSettingSheet(controller, frame.runningAlertSetting, dismiss)
         else -> Unit
     }
 }
@@ -109,7 +108,7 @@ private fun StopSheet(
 }
 
 /**
- * Monitor options: the alert style, the test alert, Settings and, after an automatic start, the way
+ * Monitor options: the night mode, the test alert, Settings and, after an automatic start, the way
  * back to Home. There is no connection switch while monitoring; Stop monitoring sits apart, below a
  * gap and a rule, and always confirms.
  */
@@ -125,10 +124,6 @@ private fun MoreSheet(
         stringResource(R.string.native_ui_common_more),
         { ui.sheet = null },
     ) {
-        AlertStyleChoice(frame.settings.alertStyle) { style ->
-            controller.updateSettings { it.copy(alertStyle = style) }
-        }
-        Spacer(Modifier.height(8.dp))
         NightChoices(frame.settings.nightMode, controller)
         Spacer(Modifier.height(8.dp))
         SecondaryButton(
@@ -284,51 +279,6 @@ private fun SilenceApplyButton(full: Boolean, onApply: () -> Unit) {
     )
 }
 
-@Composable
-private fun SnoozeSheet(frame: MonitorFrame, controller: AppController, ui: MonitorUi) {
-    val dismiss = { ui.sheet = null }
-    // A pause was started; Undo is offered only when no noise event ran at its start.
-    val onStarted = { minutes: Int ->
-        ui.sheet = null
-        ui.undoMinutes = minutes.takeIf { !frame.p.noiseAlertActive }
-    }
-    SheetOverlay("sheet_snooze", stringResource(R.string.native_ui_snooze_title), dismiss) {
-        Body(stringResource(R.string.native_ui_snooze_help))
-        SnoozeChoice(10, controller, onStarted)
-        SnoozeChoice(30, controller, onStarted)
-        if (frame.snoozed) {
-            SecondaryButton(
-                ControlLabel(stringResource(R.string.native_ui_snooze_end), "sheet_snooze_end"),
-                {
-                    controller.cancelSnooze()
-                    dismiss()
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Body(
-                stringResource(
-                    R.string.native_ui_snooze_banner_title,
-                    formatTime(frame.p.snoozedUntilWallMs ?: 0L),
-                )
-            )
-        }
-    }
-}
-
-@Composable
-private fun SnoozeChoice(minutes: Int, controller: AppController, onStarted: (Int) -> Unit) {
-    PrimaryButton(
-        ControlLabel(
-            stringResource(R.string.native_ui_snooze_minutes, minutes.toString()),
-            "sheet_snooze_$minutes",
-        ),
-        {
-            controller.snooze(minutes)
-            onStarted(minutes)
-        },
-    )
-}
-
 /** The test alert's three steps: explain and run, wait five seconds, ask what the parent felt. */
 private enum class ProbeStage {
     INTRO,
@@ -352,7 +302,7 @@ private fun ProbeSheet(frame: MonitorFrame, controller: AppController, ui: Monit
     ) {
         when (stage) {
             ProbeStage.INTRO ->
-                ProbeIntro(frame) {
+                ProbeIntro(frame, controller) {
                     controller.requestTestAlert()
                     stage = ProbeStage.RUNNING
                 }
@@ -364,17 +314,12 @@ private fun ProbeSheet(frame: MonitorFrame, controller: AppController, ui: Monit
 }
 
 @Composable
-private fun ProbeIntro(frame: MonitorFrame, onRun: () -> Unit) {
-    val discreet = frame.settings.alertStyle == AlertStyle.DISCREET
+private fun ProbeIntro(frame: MonitorFrame, controller: AppController, onRun: () -> Unit) {
+    Body(stringResource(R.string.native_ui_probe_body))
     Body(
         stringResource(
-            if (discreet) R.string.native_ui_probe_body_discreet else R.string.native_ui_probe_body
-        )
-    )
-    Body(
-        stringResource(
-            if (discreet) R.string.native_ui_probe_style_discreet
-            else R.string.native_ui_probe_style_sound
+            R.string.native_ui_probe_setting,
+            alertSettingName(controller, frame.runningAlertSetting),
         ),
         tag = "sheet_probe_style",
     )
@@ -438,6 +383,9 @@ private val ReadinessLines =
         ReadinessIssue.DND_BYPASS_MISSING to R.string.native_ui_readiness_dnd,
         ReadinessIssue.BATTERY_OPTIMIZED to R.string.native_ui_readiness_battery,
         ReadinessIssue.HEADPHONES_CONNECTED to R.string.native_ui_readiness_headphones,
+        ReadinessIssue.SILENT_MODE to R.string.native_ui_banner_ready_silent_mode_title,
+        ReadinessIssue.DND_ON to R.string.native_ui_banner_ready_dnd_on_title,
+        ReadinessIssue.BLUETOOTH_OUTPUT to R.string.native_ui_banner_ready_bluetooth_title,
         ReadinessIssue.PARENT_BATTERY_LOW to R.string.native_ui_battery_parent_low_generic,
         ReadinessIssue.NEVER_TESTED to R.string.native_ui_readiness_never_tested,
     )
@@ -453,6 +401,9 @@ private val ReadinessFixLabels =
         ReadinessIssue.DND_BYPASS_MISSING to R.string.native_ui_readiness_fix_dnd,
         ReadinessIssue.BATTERY_OPTIMIZED to R.string.native_ui_readiness_fix_battery,
         ReadinessIssue.HEADPHONES_CONNECTED to R.string.native_ui_common_change,
+        ReadinessIssue.BLUETOOTH_OUTPUT to R.string.native_ui_common_change,
+        ReadinessIssue.SILENT_MODE to R.string.native_ui_banner_fix,
+        ReadinessIssue.DND_ON to R.string.native_ui_banner_fix,
     )
 
 @Composable

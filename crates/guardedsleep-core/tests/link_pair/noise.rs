@@ -5,49 +5,54 @@ use guardedsleep_core::link::{LinkAction, LinkEvent, LinkInput, SILENCE_REQUEST_
 use guardedsleep_core::protocol::{DeviceStatus, Ringer};
 use serde_json::json;
 
-/// The alerts since mark `m` with this `snoozed` flag; `probe` restricts them to probe or
-/// level alerts, `None` counts both.
-fn alerts_since(w: &World, m: usize, probe: Option<bool>, snoozed: bool) -> usize {
+/// The alerts since mark `m`; `probe` restricts them to probe or level alerts, `None` counts
+/// both.
+fn alerts_since(w: &World, m: usize, probe: Option<bool>) -> usize {
     w.count_events(PARENT, m, |e| {
-        matches!(e, LinkEvent::NoiseAlert { probe: p, snoozed: s, .. }
-            if *s == snoozed && probe.is_none_or(|want| *p == want))
+        matches!(e, LinkEvent::NoiseAlert { probe: p, .. } if probe.is_none_or(|want| *p == want))
+    })
+}
+
+/// The alerts the parent raised since mark `m`.
+fn started_since(w: &World, m: usize) -> usize {
+    w.count_events(PARENT, m, |e| {
+        matches!(e, LinkEvent::NoiseAlertStarted { .. })
     })
 }
 
 #[test]
-fn snooze_suppresses_noise_alerts_only_and_marks_them() {
+fn a_pause_suppresses_noise_alerts_only() {
     let mut w = World::connected();
-    snooze_for(&mut w, 20_000);
+    pause_for(&mut w, 20_000);
     let m = w.mark(PARENT);
     loud(&mut w, 1_000);
-    assert!(alerts_since(&w, m, None, true) >= 1);
-    assert_eq!(alerts_since(&w, m, None, false), 0);
-    // Probe alerts are user-initiated and never snoozed.
+    assert!(alerts_since(&w, m, None) >= 1, "the report still arrives");
+    assert_eq!(started_since(&w, m), 0, "but raises no alert");
+    // Probe alerts are user-initiated and never paused.
     quiet(&mut w, 1_000);
     let m = w.mark(PARENT);
     w.input(PARENT, LinkInput::RequestProbe);
-    assert_eq!(alerts_since(&w, m, Some(true), false), 1);
+    assert_eq!(alerts_since(&w, m, Some(true)), 1);
     // Link escalation ignores snooze completely.
     w.set_net(BABY, false);
     w.advance(70_000);
     assert!(w.status(PARENT).level >= 2);
     assert!(w.count_events(PARENT, 0, is_link_lost) >= 1);
-    // After the snooze ends, alerts are normal again.
+    // After the pause ends, alerts are normal again.
     w.set_net(BABY, true);
     w.advance(30_000);
     quiet(&mut w, 1_000);
     let m = w.mark(PARENT);
     loud(&mut w, 1_000);
-    assert!(alerts_since(&w, m, None, false) >= 1);
+    assert!(alerts_since(&w, m, None) >= 1);
 }
 
 #[test]
-fn probe_makes_the_baby_send_a_tone_and_a_probe_alert() {
+fn probe_makes_the_baby_send_a_probe_alert_and_play_nothing() {
     let mut w = World::connected();
     let m = w.mark(PARENT);
     w.input(PARENT, LinkInput::RequestProbe);
-    assert_eq!(w.nodes[BABY].probe_tones, 1);
-    assert_eq!(w.nodes[BABY].mic_calls, vec![true]);
+    assert!(w.nodes[BABY].mic_calls.is_empty());
     assert_eq!(
         w.count_events(PARENT, m, |e| matches!(
             e,
@@ -55,11 +60,12 @@ fn probe_makes_the_baby_send_a_tone_and_a_probe_alert() {
         )),
         1
     );
-    w.advance(2_500);
     assert_eq!(
-        w.nodes[BABY].mic_calls,
-        vec![true, false],
-        "mic closes after the tone"
+        w.count_events(PARENT, m, |e| matches!(
+            e,
+            LinkEvent::NoiseAlertStarted { test: true, .. }
+        )),
+        1
     );
 }
 
@@ -69,7 +75,6 @@ fn probe_before_verification_does_nothing() {
     w.start(PARENT, 2);
     w.input(PARENT, LinkInput::RequestProbe);
     w.input(PARENT, LinkInput::RequestQuiet);
-    assert_eq!(w.nodes[BABY].probe_tones, 0);
     assert_eq!(w.nodes[BABY].apply_quiet_calls, 0);
 }
 

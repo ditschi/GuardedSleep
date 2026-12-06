@@ -73,6 +73,10 @@ export class ScriptedCore {
   peerSilence: CoreApi["peerSilence"] = (status) => realCore.peerSilence(status);
   silenceRequestWindowMs: CoreApi["silenceRequestWindowMs"] = () =>
     realCore.silenceRequestWindowMs();
+  alertPresetSetting: CoreApi["alertPresetSetting"] = (p) => realCore.alertPresetSetting(p);
+  customAlertSetting: CoreApi["customAlertSetting"] = (v, s) => realCore.customAlertSetting(v, s);
+  alertSettingRisks: CoreApi["alertSettingRisks"] = (s) => realCore.alertSettingRisks(s);
+  alertDelaysMs: CoreApi["alertDelaysMs"] = () => realCore.alertDelaysMs();
   types(): string[] {
     return this.inputs.map((i) => i.type);
   }
@@ -87,17 +91,33 @@ export const emitStatus = (
 
 export class RecordingSink implements AlertSink {
   log: string[] = [];
-  noise: Array<[NoiseKind, boolean, boolean]> = [];
+  noise: Array<[NoiseKind, boolean]> = [];
   linkState(_s: LinkSnapshot): void {
     this.log.push("linkState");
   }
-  linkLost(): void {}
-  noiseAlert(kind: NoiseKind, probe: boolean, snoozed: boolean): void {
-    this.noise.push([kind, probe, snoozed]);
+  linkLost(): void {
+    this.log.push("linkLost");
   }
-  noiseEnded(): void {}
-  stopNoiseSound(): void {}
-  notice(_n: Notice): void {}
+  noiseAlert(kind: NoiseKind, probe: boolean): void {
+    this.log.push("noiseAlert");
+    this.noise.push([kind, probe]);
+  }
+  noiseEnded(): void {
+    this.log.push("noiseEnded");
+  }
+  vibrations = 0;
+  vibrate(): void {
+    this.log.push("vibrate");
+    this.vibrations++;
+  }
+  notices: Notice[] = [];
+  stopNoiseSound(): void {
+    this.log.push("stopNoiseSound");
+  }
+  notice(n: Notice): void {
+    this.log.push("notice");
+    this.notices.push(n);
+  }
   clear(): void {
     this.log.push("clear");
   }
@@ -166,6 +186,7 @@ export function setup(
     page: options.page,
     tones: options.tones,
     battery: options.battery,
+    alertStorage: window.localStorage,
   });
   return { controller, time, core, medias, media, ctx, gate, alerts, network };
 }

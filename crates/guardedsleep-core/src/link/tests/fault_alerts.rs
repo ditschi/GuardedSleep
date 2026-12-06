@@ -1,0 +1,123 @@
+//! Fault alerts stay on (`rework-noise-alerting`, requirement "Fault alerts stay on"): the
+//! connection levels, `LinkLost` and the baby battery warnings come out the same whatever the
+//! alert setting, a pause or the soft alert window. Each run is compared with an unpaused run on
+//! the default setting.
+
+use super::alert_sequence::{NOW, Run};
+use super::common::{at, clocked};
+use super::pause::pause_ended;
+use super::pause_end::paused_monitor;
+use super::soft_window::{a_run, soft_windows};
+use crate::link::*;
+use crate::protocol::{DataMessage, DeviceStatus};
+
+/// The last contact with the baby; the link is lost from here on.
+const LAST_CONTACT_MS: u64 = 130_000;
+/// Long enough to pass level 3 (180 s without contact).
+const OUTAGE_MS: u64 = 200_000;
+const OFF: ChannelPlan = ChannelPlan {
+    on: false,
+    delay_ms: 0,
+};
+
+/// The connection events from level 1 up and `LinkLost`, with their times.
+fn connection_events(r: &Run) -> Vec<(u64, LinkEvent)> {
+    r.timeline
+        .iter()
+        .filter(|(_, e)| match e {
+            LinkEvent::Status { status } => status.level >= 1,
+            LinkEvent::LinkLost { .. } => true,
+            _ => false,
+        })
+        .cloned()
+        .collect()
+}
+
+/// Contact until `LAST_CONTACT_MS`, then none until the link is at level 3.
+fn lose_the_link(r: &mut Run) -> Vec<(u64, LinkEvent)> {
+    r.quiet_reports_every_10_s();
+    r.advance_to(LAST_CONTACT_MS);
+    r.connected = false;
+    r.advance_to(LAST_CONTACT_MS + OUTAGE_MS);
+    let events = connection_events(r);
+    assert!(
+        events
+            .iter()
+            .any(|(_, e)| matches!(e, LinkEvent::Status { status } if status.level == 3)),
+        "level 3 was reached: {events:?}"
+    );
+    assert!(
+        events
+            .iter()
+            .any(|(_, e)| matches!(e, LinkEvent::LinkLost { .. })),
+        "{events:?}"
+    );
+    events
+}
+
+fn unpaused_default() -> Vec<(u64, LinkEvent)> {
+    lose_the_link(&mut Run::quiet(&[(NOW, NOW)]))
+}
+
+#[test]
+// spec: parent-alerts/connection-lost-during-a-pause-failure
+fn level_3_during_a_pause_gives_the_same_connection_alarm_as_without_one() {
+    let mut r = paused_monitor();
+    assert_eq!(lose_the_link(&mut r), unpaused_default());
+    // The pause itself ends with the link loss, at level 1.
+    let ended = pause_ended(&r);
+    assert!(
+        matches!(ended.as_slice(), [(_, PauseEndReason::LinkLoss)]),
+        "{ended:?}"
+    );
+}
+
+#[test]
+// spec: parent-alerts/connection-lost-with-a-screen-only-setting-failure
+fn level_3_with_a_screen_only_setting_gives_the_same_connection_alarm_as_the_default() {
+    assert_eq!(
+        lose_the_link(&mut Run::quiet(&[(OFF, OFF)])),
+        unpaused_default()
+    );
+}
+
+#[test]
+// not a scenario of its own: the soft window is a third way a quiet alert style could leak in
+fn level_3_inside_the_soft_window_gives_the_same_connection_alarm_as_without_one() {
+    // A quiet end opened the window at about 2 minutes; the link is lost at 130 s, inside it.
+    let (mut r, _) = a_run(&[(NOW, NOW)]);
+    assert!(!soft_windows(&r).is_empty());
+    let from_window = lose_the_link(&mut r);
+    assert_eq!(from_window, unpaused_default());
+}
+
+/// The baby reports `pct` percent battery at `now` and the events of that message.
+fn battery_report(r: &mut Run, pct: u8, now: u64) -> Vec<LinkEvent> {
+    r.advance_to(now - 1);
+    let mut out = Vec::new();
+    let status = DeviceStatus {
+        battery_pct: Some(pct),
+        ..Default::default()
+    };
+    clocked(&mut r.l, at(now)).on_peer_message(DataMessage::DeviceStatus(status), &mut out);
+    out.into_iter()
+        .filter_map(|a| match a {
+            LinkAction::Emit { event } => Some(event),
+            _ => None,
+        })
+        .filter(|e| matches!(e, LinkEvent::LowBattery { .. }))
+        .collect()
+}
+
+#[test]
+// spec: parent-alerts/baby-battery-critical-during-a-pause-failure
+fn a_critical_battery_during_a_pause_is_reported_as_without_one() {
+    let expected = vec![LinkEvent::LowBattery {
+        pct: 3,
+        critical: true,
+    }];
+    let mut free = Run::quiet(&[(NOW, NOW)]);
+    assert_eq!(battery_report(&mut free, 3, 5_000), expected);
+    let mut paused = paused_monitor();
+    assert_eq!(battery_report(&mut paused, 3, 5_000), expected);
+}

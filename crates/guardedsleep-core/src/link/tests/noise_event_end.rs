@@ -59,12 +59,6 @@ fn ended_of(evs: &[LinkEvent]) -> Vec<(u64, u64, u64, bool)> {
         .collect()
 }
 
-fn escalated(evs: &[LinkEvent]) -> usize {
-    evs.iter()
-        .filter(|e| matches!(e, LinkEvent::NoiseEscalated { .. }))
-        .count()
-}
-
 #[test]
 fn alerts_carry_a_counting_event_id_and_continued() {
     let mut l = parent();
@@ -75,23 +69,27 @@ fn alerts_carry_a_counting_event_id_and_continued() {
 }
 
 #[test]
-fn a_probe_alert_reports_whether_an_event_runs_and_starts_none() {
+fn a_probe_alert_starts_a_test_event_unless_a_real_one_runs() {
     let mut l = parent();
     let idle = alert_of(&probe(&mut l, at(0)));
     assert!(!idle.1);
-    assert!(l.watch.event.is_none());
-    alert_of(&noise(&mut l, at(1_000)));
+    assert!(l.watch.event.as_ref().is_some_and(|e| e.is_test()));
+    // A real event replaces the test; a test then continues the real event and starts none.
+    let (real, _) = alert_of(&noise(&mut l, at(1_000)));
+    assert_ne!(real, idle.0);
     let probe = alert_of(&probe(&mut l, at(2_000)));
-    assert!(probe.1);
+    assert_eq!(probe, (real, true));
+    assert!(l.watch.event.as_ref().is_some_and(|e| !e.is_test()));
 }
 
 #[test]
-fn a_snoozed_alert_carries_continued_too() {
+fn a_paused_alert_carries_continued_too() {
     let mut l = parent();
     l.handle(
         0,
-        LinkInput::SetSnooze {
-            until_ms: Some(1_000_000),
+        LinkInput::StartPause {
+            duration_ms: 1_000_000,
+            undo_extended: false,
         },
     );
     assert!(!alert_of(&noise(&mut l, at(0))).1);
@@ -116,22 +114,14 @@ fn noise_at_120_000_ms_without_a_tick_ends_the_old_event_and_starts_a_new_one() 
 }
 
 #[test]
-fn noise_at_239_000_ms_starts_a_new_event_with_a_fresh_escalation() {
+fn noise_at_239_000_ms_starts_a_new_event() {
     // spec: parent-alerts/noise-after-the-event-ended-failure
     let mut l = parent();
-    l.handle(
-        0,
-        LinkInput::SetNoiseEscalation {
-            after_ms: Some(30_000),
-        },
-    );
     let (id, _) = alert_of(&noise(&mut l, at(0)));
-    assert_eq!(escalated(&tick(&mut l, at(30_000))), 1);
     let ended = tick(&mut l, at(120_000));
     assert_eq!(ended_of(&ended), vec![(id, 0, 120_000, false)]);
     let evs = noise(&mut l, at(239_000));
     assert_eq!(alert_of(&evs), (id + 1, false));
-    assert_eq!(escalated(&tick(&mut l, at(269_000))), 1);
 }
 
 #[test]
@@ -158,16 +148,17 @@ fn an_acknowledged_event_ends_as_reacted() {
 }
 
 #[test]
-fn a_quiet_snoozed_event_cleared_by_the_snooze_end_emits_noise_ended() {
+fn a_quiet_paused_event_cleared_by_the_snooze_end_emits_noise_ended() {
     let mut l = parent();
     l.handle(
         0,
-        LinkInput::SetSnooze {
-            until_ms: Some(1_000_000),
+        LinkInput::StartPause {
+            duration_ms: 1_000_000,
+            undo_extended: false,
         },
     );
     let (id, _) = alert_of(&noise(&mut l, at(0)));
-    let evs = events(l.handle(20_000, LinkInput::SetSnooze { until_ms: None }));
+    let evs = events(l.handle(20_000, LinkInput::EndPause));
     let ended = ended_of(&evs);
     assert_eq!(ended.len(), 1, "{evs:?}");
     assert_eq!((ended[0].0, ended[0].1, ended[0].3), (id, 0, true));
@@ -179,12 +170,13 @@ fn a_loud_snooze_end_keeps_the_event_running_without_noise_ended() {
     let mut l = parent();
     l.handle(
         0,
-        LinkInput::SetSnooze {
-            until_ms: Some(1_000_000),
+        LinkInput::StartPause {
+            duration_ms: 1_000_000,
+            undo_extended: false,
         },
     );
     alert_of(&noise(&mut l, at(0)));
-    let evs = events(l.handle(1_000, LinkInput::SetSnooze { until_ms: None }));
+    let evs = events(l.handle(1_000, LinkInput::EndPause));
     assert!(ended_of(&evs).is_empty(), "{evs:?}");
     assert!(l.watch.event.is_some());
 }

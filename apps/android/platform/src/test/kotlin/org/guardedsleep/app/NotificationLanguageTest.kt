@@ -34,8 +34,7 @@ class NotificationLanguageTest {
     private fun text(n: Notification) = n.extras.getString(Notification.EXTRA_TEXT)
 
     private fun postedNoiseAlarm(language: String?): Notification {
-        AlertController(app, FakeEntryPoints) { language }
-            .noiseAlert(NoiseKind.NEW, probe = false, snoozed = false)
+        AlertController(app, FakeEntryPoints) { language }.noiseAlert(NoiseKind.NEW, probe = false)
         val nm = app.getSystemService(NotificationManager::class.java)
         return shadowOf(nm).allNotifications.single()
     }

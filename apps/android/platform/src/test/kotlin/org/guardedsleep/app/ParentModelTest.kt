@@ -1,6 +1,5 @@
 package org.guardedsleep.app
 
-import org.guardedsleep.app.alerts.FeedbackPlans
 import org.guardedsleep.app.alerts.NoiseKind
 import org.guardedsleep.app.alerts.Notice
 import org.guardedsleep.app.config.AlertPolicy
@@ -18,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkState
+import uniffi.guardedsleep_core.PauseEndReason
 import uniffi.guardedsleep_core.TalkEndReason
 import uniffi.guardedsleep_core.TalkState
 
@@ -31,8 +31,23 @@ class ParentModelTest {
         eventId: ULong = 1UL,
         continued: Boolean = false,
         probe: Boolean = false,
-        snoozed: Boolean = false,
-    ) = model.onEvent(LinkEvent.NoiseAlert(0.4, probe, snoozed, eventId, continued), clock.now)
+        started: Boolean = true,
+    ) {
+        // The core announces every alert event with a start before its first report.
+        if (needsStart(eventId, continued, probe || !started)) {
+            startedIds += eventId
+            model.onEvent(LinkEvent.NoiseAlertStarted(eventId, false, false), clock.now)
+        }
+        model.onEvent(LinkEvent.NoiseAlert(0.4, probe, eventId, continued), clock.now)
+    }
+
+    private val startedIds = mutableSetOf<ULong>()
+
+    /** A real report opens its event with a start unless it continues one already announced. */
+    private fun needsStart(eventId: ULong, continued: Boolean, skip: Boolean): Boolean {
+        if (skip) return false
+        return !continued || eventId !in startedIds
+    }
 
     private fun st(s: LinkState, level: Int = 0, cause: String? = null, ack: Long? = null) {
         model.onStatus(status(s, level, cause = cause, ack = ack), clock.now)
@@ -250,7 +265,7 @@ class ParentModelTest {
     }
 
     @Test
-    fun noiseEventsAndSnooze() {
+    fun noiseEventsAndPause() {
         // spec: parent-alerts/baby-fusses-again-after-a-minute
         connected()
         alert()
@@ -264,12 +279,56 @@ class ParentModelTest {
         assertEquals(NoiseKind.CONTINUE, sink.noise.last().first)
         assertEquals(eventStart, model.state.value.noiseSinceWallMs)
 
-        model.snooze(10)
-        assertNotNull(model.state.value.snoozedUntilWallMs)
-        alert(continued = true, snoozed = true)
-        assertEquals(true, sink.noise.last().third)
+        model.onEvent(
+            LinkEvent.PauseStarted(
+                untilMs = (clock.now.value + 600_000L).toULong(),
+                undoUntilMs = null,
+            ),
+            clock.now,
+        )
+        assertNotNull(model.state.value.pause)
+        val raised = sink.noise.size
+        alert(continued = true)
+        assertEquals("a pause raises nothing", raised, sink.noise.size)
         assertEquals(true, effects.muted.last())
     }
+
+    @Test
+    fun aSoftAlertAfterAPauseEndRaisesTheAlertFromTheStartEventAlone() {
+        // spec: noise-alerting (the core decides; a start without a following NoiseAlert is raised)
+        connected()
+        pauseFor600s()
+        model.onEvent(LinkEvent.PauseEnded(PauseEndReason.QUIET), clock.now)
+        val raised = sink.noise.size
+        model.onEvent(LinkEvent.NoiseAlertStarted(2UL, true, false), clock.now)
+        assertEquals("the start raises the alert", raised + 1, sink.noise.size)
+    }
+
+    @Test
+    fun aNoiseReportDuringAPauseRaisesNothingBecauseNoAlertStarted() {
+        connected()
+        pauseFor600s()
+        alert(eventId = 5UL, started = false)
+        assertTrue("no start, no alert", sink.noise.isEmpty())
+    }
+
+    // spec: parent-alerts/gentle-alerts-banner
+    @Test
+    fun theOpenSoftWindowReachesTheContractAsAWallClockEnd() {
+        connected()
+        assertNull(model.state.value.softWindowUntilWallMs)
+        model.onEvent(LinkEvent.SoftWindowOpened((clock.now.value + 300_000L).toULong()), clock.now)
+        assertEquals(clock.wall + 300_000L, model.state.value.softWindowUntilWallMs)
+    }
+
+    private fun pauseFor600s() =
+        model.onEvent(
+            LinkEvent.PauseStarted(
+                untilMs = (clock.now.value + 600_000L).toULong(),
+                undoUntilMs = null,
+            ),
+            clock.now,
+        )
 
     @Test
     fun noiseEndsWhenTheCoreSaysSo() {
@@ -295,32 +354,29 @@ class ParentModelTest {
         clock.advance(119_000) // inside the former 120 s Android join window
         alert(eventId = 2UL)
         assertEquals(NoiseKind.NEW, sink.noise.last().first)
-        val plan = FeedbackPlans.forNoise(sink.noise.last().first, false)
-        assertTrue("full-screen alert", plan.fullScreen)
-        assertTrue("repeating vibration", plan.repeatingHaptic)
+        assertEquals("the alert alone starts no channel", 0, sink.vibrations)
     }
 
     // spec: parent-alerts/noise-just-before-the-event-ends
     @Test
-    fun noiseJustBeforeTheEventEndsContinuesWithOneShortVibrationAndNoFullScreen() {
+    fun noiseJustBeforeTheEventEndsContinuesTheEventWithoutANewAlertOrVibration() {
         connected()
         alert()
         clock.advance(119_999)
         model.onTick(clock.now)
         alert(continued = true)
         assertEquals(NoiseKind.CONTINUE, sink.noise.last().first)
-        val plan = FeedbackPlans.forNoise(NoiseKind.CONTINUE, false)
-        assertTrue("short vibration", plan.shortHaptic)
-        assertFalse("no full-screen alert", plan.fullScreen)
-        assertFalse("no repeating vibration", plan.repeatingHaptic)
+        assertEquals("a report starts no channel", 0, sink.vibrations)
     }
 
     @Test
     fun aRestartedModelTreatsTheFirstContinuedAlertAsARunningEvent() {
         connected()
         // Fresh model, the core's event already runs: the alert is flagged `continued`.
-        alert(eventId = 7UL, continued = true)
-        assertEquals(NoiseKind.CONTINUE, sink.noise.last().first)
+        // The model shows the running event; raising it is the core's call (a start), not the
+        // model's.
+        alert(eventId = 7UL, continued = true, started = false)
+        assertTrue("no start seen, nothing raised", sink.noise.isEmpty())
         assertTrue("event active", model.state.value.noiseAlertActive)
         assertNotNull(model.state.value.noiseSinceWallMs)
     }
@@ -354,6 +410,7 @@ class ParentModelTest {
     @Test
     fun aProbeLeavesTheSoundHistoryAndTheNoiseEventAlone() {
         connected()
+        model.onEvent(LinkEvent.NoiseAlertStarted(1UL, false, true), clock.now)
         alert(probe = true)
         val s = model.state.value
         assertTrue(s.noiseIsTest)
@@ -363,10 +420,11 @@ class ParentModelTest {
         assertFalse(s.noiseAlertActive)
         assertEquals(null, s.noiseSinceWallMs)
         // It still runs the real alert chain, once, as a test.
-        assertEquals(listOf(Triple(NoiseKind.NEW, true, false)), sink.noise)
-        // The test ends by itself and stops its notification.
-        clock.advance(31_000)
-        model.onTick(clock.now)
+        assertEquals(listOf(Pair(NoiseKind.NEW, true)), sink.noise)
+        // The core ends the test by itself; the notification stops, no missed alert is left.
+        clock.advance(18_000)
+        model.onEvent(LinkEvent.NoiseEnded(1UL, 0UL, 18_000UL, false), clock.now)
+        assertEquals(emptyList<Notice>(), sink.notices)
         assertFalse(model.state.value.noiseIsTest)
         assertEquals(1, sink.ended)
         assertEquals(null, model.state.value.lastSound)
@@ -381,7 +439,7 @@ class ParentModelTest {
         assertTrue(s.noiseAlertActive)
         assertFalse(s.noiseIsTest)
         assertTrue(s.lastSound != null)
-        assertEquals(Triple(NoiseKind.NEW, false, false), sink.noise.last())
+        assertEquals(Pair(NoiseKind.NEW, false), sink.noise.last())
     }
 
     @Test

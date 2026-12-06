@@ -96,14 +96,12 @@ impl Link {
     }
 
     pub(super) fn apply_mic(&mut self, out: &mut Vec<LinkAction>) {
-        let now = self.now;
-        let probing = self.audio.probe_until.is_some_and(|u| now < u);
         // The microphone path opens only for a trusted attempt: verified at the DTLS level and,
         // where a parent is pinned, after the parent proved the secret. A noisy room with no such
         // attempt (an outage, an attempt that has not proven itself) leaves it closed.
         self.note_trust(self.live_verified());
-        let enabled = (self.audio.parent_listen || self.audio.noise_streaming || probing)
-            && self.live_verified();
+        let enabled =
+            (self.audio.parent_listen || self.audio.noise_streaming) && self.live_verified();
         if enabled != self.audio.mic_enabled {
             self.audio.mic_enabled = enabled;
             out.push(LinkAction::SetMicEnabled { enabled });
@@ -159,10 +157,6 @@ impl Link {
     pub(super) fn mic_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
         if self.cfg.role != Role::Baby {
             return;
-        }
-        let now = self.now;
-        if self.audio.probe_until.is_some_and(|until| now >= until) {
-            self.audio.probe_until = None;
         }
         self.apply_mic(out);
         if self.mic_gone_silent() {

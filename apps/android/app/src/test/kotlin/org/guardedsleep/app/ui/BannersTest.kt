@@ -1,6 +1,5 @@
 package org.guardedsleep.app.ui
 
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.BabyBattery
 import org.guardedsleep.app.ui.model.Banner
 import org.guardedsleep.app.ui.model.BannerKind
@@ -10,6 +9,7 @@ import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
 import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
+import org.guardedsleep.app.ui.model.PauseUi
 import org.guardedsleep.app.ui.model.PeerStatusUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.SilenceStatus
@@ -36,11 +36,11 @@ class BannersTest {
                     b(BannerKind.MIC_SILENT),
                     b(BannerKind.READINESS),
                     b(BannerKind.BABY_BATTERY_LOW),
-                    b(BannerKind.VIBRATE_ONLY),
+                    b(BannerKind.PAUSED),
                 )
             )
         assertEquals(listOf(BannerKind.MIC_SILENT, BannerKind.READINESS), kinds(s.shown))
-        assertEquals(listOf(BannerKind.BABY_BATTERY_LOW, BannerKind.VIBRATE_ONLY), kinds(s.folded))
+        assertEquals(listOf(BannerKind.BABY_BATTERY_LOW, BannerKind.PAUSED), kinds(s.folded))
     }
 
     @Test
@@ -48,46 +48,35 @@ class BannersTest {
         val s =
             rankBanners(
                 listOf(
-                    b(BannerKind.VIBRATE_ONLY),
+                    b(BannerKind.PAUSED),
                     b(BannerKind.BABY_BATTERY_LOW),
                     b(BannerKind.READINESS),
                     b(BannerKind.MIC_SILENT),
                 )
             )
         assertEquals(listOf(BannerKind.MIC_SILENT, BannerKind.READINESS), kinds(s.shown))
-        assertEquals(listOf(BannerKind.BABY_BATTERY_LOW, BannerKind.VIBRATE_ONLY), kinds(s.folded))
+        assertEquals(listOf(BannerKind.BABY_BATTERY_LOW, BannerKind.PAUSED), kinds(s.folded))
     }
 
     @Test
     fun oneTwoAndThreeBanners() {
         assertEquals(1, rankBanners(listOf(b(BannerKind.PAUSED))).shown.size)
         assertEquals(0, rankBanners(listOf(b(BannerKind.PAUSED))).folded.size)
-        val two = rankBanners(listOf(b(BannerKind.PAUSED), b(BannerKind.VIBRATE_ONLY)))
+        val two = rankBanners(listOf(b(BannerKind.PAUSED), b(BannerKind.WEAK_CONNECTION)))
         assertEquals(2, two.shown.size)
         assertEquals(0, two.folded.size)
         val three =
             rankBanners(
-                listOf(b(BannerKind.PAUSED), b(BannerKind.VIBRATE_ONLY), b(BannerKind.SECURITY))
+                listOf(b(BannerKind.PAUSED), b(BannerKind.WEAK_CONNECTION), b(BannerKind.SECURITY))
             )
-        assertEquals(listOf(BannerKind.SECURITY, BannerKind.PAUSED), kinds(three.shown))
-        assertEquals(listOf(BannerKind.VIBRATE_ONLY), kinds(three.folded))
+        assertEquals(listOf(BannerKind.SECURITY, BannerKind.WEAK_CONNECTION), kinds(three.shown))
+        assertEquals(listOf(BannerKind.PAUSED), kinds(three.folded))
     }
 
     @Test
-    fun pauseRanksAboveVibrateOnlyAndWeakConnectionAbovePause() {
-        val s =
-            rankBanners(
-                listOf(
-                    b(BannerKind.VIBRATE_ONLY),
-                    b(BannerKind.PAUSED),
-                    b(BannerKind.WEAK_CONNECTION),
-                ),
-                limit = 3,
-            )
-        assertEquals(
-            listOf(BannerKind.WEAK_CONNECTION, BannerKind.PAUSED, BannerKind.VIBRATE_ONLY),
-            kinds(s.shown),
-        )
+    fun weakConnectionRanksAbovePause() {
+        val s = rankBanners(listOf(b(BannerKind.PAUSED), b(BannerKind.WEAK_CONNECTION)), limit = 3)
+        assertEquals(listOf(BannerKind.WEAK_CONNECTION, BannerKind.PAUSED), kinds(s.shown))
     }
 
     @Test
@@ -119,7 +108,6 @@ class BannersTest {
         assertEquals(BannerLevel.WARN, bannerLevel(BannerKind.MIC_SILENT))
         assertEquals(BannerLevel.WARN, bannerLevel(BannerKind.READINESS))
         assertEquals(BannerLevel.INFO, bannerLevel(BannerKind.PAUSED))
-        assertEquals(BannerLevel.NOTE, bannerLevel(BannerKind.VIBRATE_ONLY))
     }
 
     // ---- which notices the state has ------------------------------------------------------
@@ -130,22 +118,18 @@ class BannersTest {
         peer: PeerStatusUi = PeerStatusUi(),
         link: LinkUi = connected,
         readiness: List<ReadinessIssue> = emptyList(),
-        snoozedUntil: Long? = null,
+        pausedUntil: Long? = null,
         security: Boolean = false,
     ) =
         ParentMonitorState(
             link = link,
             peer = peer,
             readiness = readiness,
-            snoozedUntilWallMs = snoozedUntil,
+            pause = pausedUntil?.let { PauseUi(untilWallMs = it) },
             securityWarning = security,
         )
 
-    private fun ids(
-        p: ParentMonitorState,
-        style: AlertStyle = AlertStyle.SOUND,
-        now: Long = 1_000L,
-    ) = parentBanners(p, style, now).map { it.id }
+    private fun ids(p: ParentMonitorState, now: Long = 1_000L) = parentBanners(p, now).map { it.id }
 
     @Test
     fun aQuietConnectedMonitorHasNoBanner() {
@@ -227,10 +211,9 @@ class BannersTest {
     }
 
     @Test
-    fun pauseAndVibrateOnly() {
-        assertEquals(listOf("paused"), ids(state(snoozedUntil = 5_000L), now = 1_000L))
-        assertEquals(emptyList<String>(), ids(state(snoozedUntil = 5_000L), now = 5_000L))
-        assertEquals(listOf("vibrate_only"), ids(state(), AlertStyle.DISCREET))
+    fun pause() {
+        assertEquals(listOf("paused"), ids(state(pausedUntil = 5_000L), now = 1_000L))
+        assertEquals(emptyList<String>(), ids(state(pausedUntil = 5_000L), now = 5_000L))
     }
 
     // ---- level history ---------------------------------------------------------------------

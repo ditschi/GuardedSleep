@@ -14,16 +14,11 @@
   let { onclose }: { onclose: () => void } = $props();
 
   const controller = useController();
-  const { app, parent, settings } = controller;
+  const { app, parent } = controller;
 
   const stripText = $derived(
     statusHeadline($t, statusKindOf($parent.link), $parent.link, connectionName($app.peerName)),
   );
-
-  function ok(): void {
-    controller.stopAlertSound();
-    onclose();
-  }
 </script>
 
 <AlertTemplate
@@ -33,12 +28,6 @@
   headlineId="test-alert-title"
   headlineTestid="test_alert_title"
   testid="parent_test_alert"
-  sentence={$t(
-    $settings.alertStyle === "discreet"
-      ? "native.ui.probe.styleDiscreet"
-      : "native.ui.probe.styleSound",
-  )}
-  sentenceTestid="test_alert_style"
 >
   {#snippet strip()}
     <Glyph name="alert" />
@@ -48,6 +37,6 @@
     <p data-testid="test_alert_silent">{$t("native.ui.noiseAlert.testSilent")}</p>
   {/snippet}
   {#snippet action()}
-    <Button block testid="test_alert_ok" onclick={ok}>{$t("native.ui.common.ok")}</Button>
+    <Button block testid="test_alert_ok" onclick={onclose}>{$t("native.ui.common.ok")}</Button>
   {/snippet}
 </AlertTemplate>

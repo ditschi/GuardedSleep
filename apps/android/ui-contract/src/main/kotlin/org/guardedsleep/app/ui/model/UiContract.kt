@@ -80,7 +80,7 @@ data class LinkUi(
      * scan.
      */
     val stalePairingHint: Boolean = false,
-    /** Calm hints currently raised by the core; the UI renders them later (tasks 5.3, 6.2). */
+    /** Calm hints currently raised by the core, shown by the UI as notes. */
     val hints: Set<LinkHint> = emptySet(),
 )
 
@@ -127,10 +127,19 @@ enum class ReadinessIssue {
     HEADPHONES_CONNECTED,
     NEVER_TESTED,
     /**
-     * A hint, ranked below every failing item: the alarm volume is above zero but below half
-     * (`parent-alerts` "Readiness on the monitor").
+     * A hint, ranked below every failing item: the alarm volume is above zero but at or below 30
+     * percent of its range (`parent-alerts` "Readiness covers the alert path").
      */
     ALARM_VOLUME_LOW,
+
+    /** The phone is on silent (`parent-alerts` "Readiness covers the alert path"). */
+    SILENT_MODE,
+
+    /** Do Not Disturb is on. */
+    DND_ON,
+
+    /** The alert follows the system route and a Bluetooth output is connected. */
+    BLUETOOTH_OUTPUT,
 }
 
 /** Listen is a tap toggle (`audio-monitoring` "Listen mode"); there is no hold or lock state. */
@@ -303,18 +312,30 @@ data class ParentMonitorState(
     val quietSinceWallMs: Long? = null,
     val noiseAlertActive: Boolean = false,
     /**
+     * The alert setting of this monitoring run as the parent platform last handed it to the core;
+     * null before the run sends one. The quick switch changes it, never the stored default.
+     */
+    val alertSetting: AlertSettingUi? = null,
+    /**
      * Start of the current room activity (`audio-monitoring` "Room activity is calm"); null while
      * the room is not active, the link is down or it is unknown.
      */
     val roomActiveSinceWallMs: Long? = null,
     val listen: ListenMode = ListenMode.OFF,
     /**
+     * The one mute state of the baby's audio, exactly what the engine is told: audible only while
+     * the sound channel of the running event has started or Listen is on (`rework-noise-alerting`
+     * 5.6). Muted before anything plays.
+     */
+    val audioMuted: Boolean = true,
+    /**
      * Start of this monitoring run on the elapsed clock, for "Monitoring for {duration}"; null
      * before the run starts.
      */
     val monitoringSinceElapsedMs: Long? = null,
-    val snoozedUntilWallMs: Long? = null,
     val readiness: List<ReadinessIssue> = emptyList(),
+    /** The alert output now and the hint after it fell back (Android only; web claims none). */
+    val output: OutputUi = OutputUi(),
     val silenceRequest: SilenceRequest = SilenceRequest.IDLE,
     val missed: MissedEventsUi? = null,
     /**
@@ -334,11 +355,6 @@ data class ParentMonitorState(
     val lastSound: SoundEventUi? = null,
     /** Parent phone's own battery percent, for "Your phone is at {percent}". */
     val ownBatteryPct: Int? = null,
-    /**
-     * The running noise event switched from discreet to sound after this many minutes without a
-     * reaction (the core's `noise_escalated`); null otherwise.
-     */
-    val noiseEscalatedAfterMin: Int? = null,
     /** Talk-back (`add-talk-back`). */
     val talk: TalkUi = TalkUi.Idle,
     /** How the last talk ended; null before the first and after the next press. */
@@ -356,7 +372,32 @@ data class ParentMonitorState(
     val talkMicSilent: Boolean = false,
     /** The 10 s listen after a talk runs until then ("tap to keep listening"). */
     val afterTalkListenUntilElapsedMs: Long? = null,
+    /**
+     * Noise alerts are paused (`rework-noise-alerting`); null when they are not. Rendered from the
+     * core's pause events, never decided here.
+     */
+    val pause: PauseUi? = null,
+    /**
+     * The gentle-alert window after a pause is open until then (wall clock); null when it is not.
+     * Rendered from the core's `SoftWindowOpened` (and the restored window), never decided here.
+     */
+    val softWindowUntilWallMs: Long? = null,
 )
+
+/**
+ * A running pause of noise alerts: it ends at [untilWallMs] or after [quietMs] of quiet; the Undo
+ * is offered until [undoUntilWallMs] (null: none, a pause from an alert has acknowledged it).
+ */
+data class PauseUi(
+    val untilWallMs: Long,
+    val quietMs: Long = 120_000L,
+    val undoUntilWallMs: Long? = null,
+    /** Loud sound was heard during the pause; shown by the noise indicator. */
+    val noiseSeen: Boolean = false,
+)
+
+/** True while a pause is running at [wallNowMs]. */
+fun ParentMonitorState.pausedAt(wallNowMs: Long): Boolean = (pause?.untilWallMs ?: 0L) > wallNowMs
 
 /** The baby device's battery levels that matter (`parent-alerts` "Baby battery warnings"). */
 object BabyBattery {
@@ -454,26 +495,6 @@ enum class AlertOutput {
 }
 
 /**
- * How a noise alert reaches the parent (alert style setting): "Sound" plays the child's audio with
- * every alert, "Discreet" vibrates and shows the alert but plays no audio until the parent listens.
- */
-enum class AlertStyle {
-    SOUND,
-    DISCREET,
-}
-
-/**
- * After how many minutes an unacknowledged discreet noise event switches to sound; [OFF] never does
- * (the settings warn that a forgotten discreet mode can then stay silent all night).
- */
-enum class DiscreetEscalation(val minutes: Int?) {
-    ONE_MINUTE(1),
-    TWO_MINUTES(2),
-    FIVE_MINUTES(5),
-    OFF(null),
-}
-
-/**
  * Night mode choice (`ui-appearance` "Night mode"): off, on, or by the daily time window
  * ([NightSchedule]). A presentation preference kept on the device; the core never sees it.
  */
@@ -497,9 +518,21 @@ data class SettingsState(
     val threshold: Float = Sensitivity.DEFAULT_THRESHOLD,
     val holdSeconds: Int = 5,
     val alertOutput: AlertOutput = AlertOutput.DEFAULT,
-    val alertStyle: AlertStyle = AlertStyle.SOUND,
-    val discreetEscalation: DiscreetEscalation = DiscreetEscalation.TWO_MINUTES,
+    /**
+     * Parent: the default alert setting every start of monitoring uses (`parent-alerts` "Default
+     * alert setting"). Stays on this device. Sound and vibration is the built-in default.
+     */
+    val defaultAlertSetting: AlertSettingUi = AlertSettingUi.SOUND_AND_VIBRATION,
+    /**
+     * Parent: the risky settings whose warning the parent has seen (`parent-alerts` "Risky setting
+     * warning": once per setting, not at every start). Stays on this device.
+     */
+    val acknowledgedRiskyWarnings: Set<AlertSettingUi> = emptySet(),
     val alertGainPct: Int = 100,
+    /** Parent: the soft alert after a pause that ended through quiet (`parent-alerts`). */
+    val softAlertEnabled: Boolean = true,
+    /** Parent: how long the soft window lasts after that end: 5, 10, 20 or 30 minutes. */
+    val softAlertWindowMin: Int = 10,
     val silenceWhileMonitoring: Boolean = true,
     val advancedEnabled: Boolean = false,
     val signalingUrls: List<String> = emptyList(),
@@ -522,6 +555,11 @@ data class SettingsState(
     val talkVolumePct: Int = TalkVolumeSteps.DEFAULT_PCT,
     /** Baby: a soft chime announces a talk. */
     val talkChime: Boolean = true,
+    /**
+     * Parent: the screen flash accompanies noise alerts and fault alerts (`parent-alerts` "Screen
+     * flash option"); off unless the parent turns it on. Stays on this device.
+     */
+    val flashEnabled: Boolean = false,
     /** Parent: the one-time "hold to talk" coach mark was shown. */
     val talkCoachSeen: Boolean = false,
     /**
@@ -793,6 +831,27 @@ interface AppController {
 
     fun updateSettings(transform: (SettingsState) -> SettingsState)
 
+    /** The core's setting for [preset] (the UI never rebuilds the presets). */
+    fun alertPreset(preset: AlertPresetUi): AlertSettingUi
+
+    /** The delays (milliseconds) a Custom channel offers besides Off, from the core; 0 is Now. */
+    fun alertDelaysMs(): List<Long>
+
+    /**
+     * The core's check of a Custom setting: the setting, or null while the core refuses it (no
+     * channel is Now). The UI never decides validity itself.
+     */
+    fun customAlertSetting(vibration: ChannelPlanUi, sound: ChannelPlanUi): AlertSettingUi?
+
+    /** Whether the core counts [setting] as risky (a late or missing sound or vibration). */
+    fun alertSettingRisky(setting: AlertSettingUi): Boolean
+
+    /**
+     * Parent: switches the running session to [setting] now. It is not stored; the next start uses
+     * [SettingsState.defaultAlertSetting] again.
+     */
+    fun switchSessionAlertSetting(setting: AlertSettingUi)
+
     /**
      * Saves the one TURN server of this device. An empty [url] removes it. An empty [password]
      * keeps the saved one while [url] and [username] are unchanged.
@@ -806,13 +865,22 @@ interface AppController {
 
     fun requestTestAlert()
 
-    fun snooze(minutes: Int)
+    /**
+     * Pauses noise alerts for [minutes]; the core owns the end, the undo window and the
+     * breakthrough. [undoExtended] is set while a screen reader is active (longer Undo window).
+     */
+    fun startPause(minutes: Int, undoExtended: Boolean)
 
-    fun cancelSnooze()
+    /** The banner picks a new duration, counted from now. */
+    fun changePause(minutes: Int)
+
+    /** Undo a pause that started with no running event, within the core's undo window. */
+    fun undoPause()
+
+    /** Ends the pause at once. */
+    fun endPause()
 
     fun acknowledgeAlarm()
-
-    fun stopAlertSound()
 
     fun requestSilenceBaby()
 
@@ -864,6 +932,12 @@ interface AppController {
     // Connection alarm tone (`add-connection-alarm-tone`).
     /** Parent: what the picker plays now. */
     val alarmTonePlayback: StateFlow<AlarmTonePlayback>
+
+    /**
+     * Parent: the screen flash is lit now (`parent-alerts` "Screen flash option"). The platform
+     * blinks it at 1 Hz while an alert runs; the UI draws a full-screen bright layer while true.
+     */
+    val flashLit: StateFlow<Boolean>
 
     /**
      * Whether night mode is on now (`ui-appearance` "Night mode"): the setting resolved against the

@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { type LinkUi } from "../lib/contract";
 import { type FakeController } from "../lib/contract/fake-controller";
@@ -30,15 +31,14 @@ describe("S10 noise alert", () => {
     startNoise();
   }
 
-  it("takes over the page with title, start time, meter and the stop action", async () => {
+  it("takes over the page with title, start time, meter and the pause", async () => {
     await noiseStarts();
     const alert = await screen.findByRole("alertdialog");
     expect(alert).toHaveAccessibleName("The child is making sound");
     expect(screen.getByTestId("alert_since")).toHaveTextContent(/since \d/);
     expect(screen.getByTestId("parent_noise_alert")).toHaveAttribute("data-palette", "noise");
-    expect(screen.getByTestId("alert_stop_sound")).toHaveTextContent(
-      "Stops the alert sound, keeps monitoring",
-    );
+    expect(screen.getByTestId("alert_pause_button")).toHaveTextContent("Pause noise alerts");
+    expect(screen.queryByTestId("alert_close")).toBeNull();
     expect(screen.getByTestId("alert_meter")).toHaveAccessibleName("Sound level: loud");
     expect(screen.queryByTestId("parent_headline")).toBeNull();
     await waitFor(() => expect(screen.getByTestId("alert_title")).toHaveFocus());
@@ -51,24 +51,18 @@ describe("S10 noise alert", () => {
     startNoise();
     await screen.findByRole("alertdialog");
     expect(document.title).toBe("Sound detected");
-    await fireEvent.click(screen.getByTestId("alert_stop_sound"));
+    await fireEvent.click(screen.getByTestId("alert_pause_button"));
     await waitFor(() => expect(document.title).toBe(before));
   });
 
-  it("stops the sound and returns to the monitor", async () => {
+  it("pauses for 10 minutes from the alert and returns to the monitor", async () => {
     await noiseStarts();
-    await fireEvent.click(await screen.findByTestId("alert_stop_sound"));
-    expect(c.calls).toContainEqual(["stopAlertSound"]);
+    await fireEvent.click(await screen.findByTestId("alert_pause_button"));
+    expect(c.calls).toContainEqual(["startPause", 10, false]);
     expect(await screen.findByTestId("parent_headline")).toBeInTheDocument();
     expect(screen.queryByRole("alertdialog")).toBeNull();
-  });
-
-  it("snoozes for 10 or 30 minutes and stops the sound", async () => {
-    await noiseStarts();
-    await fireEvent.click(await screen.findByTestId("alert_snooze_30"));
-    expect(c.calls).toContainEqual(["snooze", 30]);
-    expect(c.calls).toContainEqual(["stopAlertSound"]);
-    await screen.findByTestId("parent_headline");
+    // The core offers no Undo for a pause started from a running alert.
+    expect(screen.queryByTestId("pause_undo_button")).toBeNull();
   });
 
   it("shows a test alert as a calm confirmation, never as the child making sound", async () => {
@@ -76,14 +70,12 @@ describe("S10 noise alert", () => {
     await screen.findByTestId("parent_headline");
     c.parent.update((p) => ({ ...p, noiseIsTest: true }));
     expect(await screen.findByTestId("test_alert_title")).toHaveTextContent("Test alert received");
-    expect(screen.getByTestId("test_alert_style")).toHaveTextContent("Alert style: Sound");
     expect(screen.getByTestId("test_alert_silent")).toHaveTextContent(
       "The baby device stayed silent.",
     );
     expect(screen.queryByTestId("alert_since")).toBeNull();
-    expect(screen.queryByTestId("alert_stop_sound")).toBeNull();
+    expect(screen.queryByTestId("alert_pause_button")).toBeNull();
     await fireEvent.click(screen.getByTestId("test_alert_ok"));
-    expect(c.calls).toContainEqual(["stopAlertSound"]);
     expect(await screen.findByTestId("parent_headline")).toBeInTheDocument();
   });
 
@@ -99,9 +91,10 @@ describe("S10 noise alert", () => {
 
   it("shows the alert again for the next noise event", async () => {
     await noiseStarts();
-    await fireEvent.click(await screen.findByTestId("alert_stop_sound"));
+    await fireEvent.click(await screen.findByTestId("alert_pause_button"));
     await screen.findByTestId("parent_headline");
     c.parent.update((p) => ({ ...p, noiseAlertActive: false }));
+    await tick();
     startNoise();
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
   });

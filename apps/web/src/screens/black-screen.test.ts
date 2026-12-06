@@ -105,7 +105,7 @@ describe("black screen and alerts", () => {
     c.parent.update((p) => ({ ...p, noiseAlertActive: true, noiseSinceWallMs: Date.now() }));
     expect(await screen.findByTestId("alert_title")).toBeInTheDocument();
     expect(screen.queryByTestId("black_screen")).toBeNull();
-    await fireEvent.click(screen.getByTestId("alert_stop_sound"));
+    await fireEvent.click(screen.getByTestId("alert_pause_button"));
     await screen.findByTestId("parent_headline");
     expect(isOpen()).toBe(false);
   });

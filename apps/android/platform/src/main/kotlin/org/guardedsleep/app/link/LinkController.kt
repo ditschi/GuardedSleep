@@ -19,7 +19,6 @@ import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.TurnStore
-import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.readiness.DeviceCheckRequest
 import org.guardedsleep.app.readiness.DeviceChecker
 import org.guardedsleep.app.readiness.ReadinessChecker
@@ -30,13 +29,16 @@ import org.guardedsleep.app.silence.SilenceGateway
 import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
 import org.guardedsleep.app.ui.model.AlertOutput
-import org.guardedsleep.app.ui.model.AlertStyle
+import org.guardedsleep.app.ui.model.AlertPresetUi
+import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.ChannelPlanUi
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.ListenMode
+import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.PairingError
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.PairingState
@@ -77,6 +79,8 @@ class LinkController(
     private val deviceName: () -> String = { "" },
     /** Parent: microphone permission and unlocked device, asked before every `set_talk`. */
     private val talkGate: TalkGate = TalkGate.Open,
+    /** Sees every input handed to a run's core; tests only. */
+    private val inputTap: (LinkInput) -> Unit = {},
     private val chimePreview: TalkChimePreview = TalkChimePreview {},
     /** Offset of the local time zone at an instant, for the night mode window; tests replace it. */
     private val localOffsetMs: (Long) -> Long = NightClock::systemOffsetMs,
@@ -123,20 +127,13 @@ class LinkController(
     override val baby: StateFlow<BabyMonitorState>
         get() = babyModel.state
 
-    private val parentEffects = ParentRunEffects(settingsRepo) { run }
-
-    private fun isDiscreet() = _settings.value.alertStyle == AlertStyle.DISCREET
+    private val parentEffects = ParentRunEffects(settingsRepo, alerts) { run }
 
     private val preemptingAlerts: AlertSink =
         PreemptingAlertSink(alerts, currentRun = { run }, talkActive = { parentModel.talkActive() })
 
     private val parentModel =
-        ParentModel(
-            clock,
-            preemptingAlerts,
-            parentEffects,
-            discreet = ::isDiscreet,
-        ) {
+        ParentModel(clock, preemptingAlerts, parentEffects) {
             _settings.value.threshold.toDouble()
         }
     private val babyModel = BabyModel(clock)
@@ -152,7 +149,16 @@ class LinkController(
         babyModel.setSettings(_settings.value.threshold, _settings.value.holdSeconds)
         babySilence.publishInactive()
         babyModel.setSilenceRestoredNotice(silence.restoreLeftover())
-        parentModel.restoreSnooze(settingsRepo.current.snoozeUntilWallMs)
+        showStoredParentState()
+    }
+
+    /**
+     * The pause and the soft window of an earlier run, shown again after a start or role change.
+     */
+    private fun showStoredParentState() {
+        val s = settingsRepo.current
+        parentModel.showStoredPause(s.pauseUntilWallMs, s.pauseNoiseSeen)
+        parentModel.showStoredSoftWindow(s.softWindowUntilWallMs)
     }
 
     // ---- app ---------------------------------------------------------------------------------
@@ -161,17 +167,17 @@ class LinkController(
 
     /**
      * Makes [role] the session role. Both pairings are kept: a role change never forgets one, and
-     * the start mode stays as it is. The parent's in-memory snooze is dropped on a change; the
+     * the start mode stays as it is. The parent's in-memory pause is dropped on a change; the
      * persisted one belongs to its role and comes back with it.
      */
     private fun enterRole(role: Role) {
         if (settingsRepo.current.role != role) {
             settingsRepo.update { it.copy(role = null) }
-            parentModel.cancelSnooze()
+            parentModel.clearPause()
             settingsRepo.update { it.copy(role = role) }
         }
-        parentModel.restoreSnooze(settingsRepo.current.snoozeUntilWallMs)
-        invalidateDeviceCheck()
+        showStoredParentState()
+        deviceCheck.invalidate()
         refreshApp()
     }
 
@@ -213,16 +219,12 @@ class LinkController(
         _settings.value = after
         babyModel.setSettings(after.threshold, after.holdSeconds)
         if (after.connectionAlarmTone != before.connectionAlarmTone) alerts.alarmToneChanged()
-        if (after.alertStyle != before.alertStyle) parentModel.onAlertStyleChanged()
         // The headphones item depends on the output setting: re-check now, not in five minutes.
         if (after.alertOutput != before.alertOutput) refreshReadiness()
-        if (after.escalationChangedFrom(before)) {
-            run?.takeIf { it.role == Role.PARENT }
-                ?.let { settingsSync.sendEscalation(it.runner, after) }
-        }
         val r = run ?: return
         if (after.onlyLocal != before.onlyLocal) restartForOnlyLocal(r)
         settingsSync.apply(r, before, after)
+        parentIntents.softAlertChanged(r, before, after)
     }
 
     /**
@@ -265,10 +267,15 @@ class LinkController(
         babySilence.deactivate()
         pairings.forget(role, id)
         settingsRepo.update {
-            it.copy(peerName = null, snoozeUntilWallMs = null, pairingId = null)
+            it.copy(
+                peerName = null,
+                pauseUntilWallMs = null,
+                pauseNoiseSeen = false,
+                pairingId = null,
+            )
         }
-        parentModel.cancelSnooze()
-        invalidateDeviceCheck()
+        parentModel.clearPause()
+        deviceCheck.invalidate()
         refreshApp()
     }
 
@@ -318,7 +325,7 @@ class LinkController(
      */
     fun onForeground() {
         val started = autoStartOnce()
-        if (!started && shouldResumeHost()) startHost()
+        if (!started && shouldResumeHost()) foreground.start()
         refreshReadiness()
     }
 
@@ -366,32 +373,13 @@ class LinkController(
             parentModel.setReadiness(readiness.check(), readiness.ownBatteryPct())
     }
 
-    private fun startHost() = foreground.start()
+    /** The alert output changed (`OutputWatcher`); the monitor names it. */
+    fun onOutputChanged(output: OutputUi) = parentModel.setOutput(output)
 
     /** MonitorService reports whether it is in the foreground. */
     fun onServiceRunning(running: Boolean) = foreground.onServiceRunning(running)
 
     // ---- device check ------------------------------------------------------------------------
-
-    /**
-     * The relay mailboxes the check probes: the active pairing's stored set, else the set a new
-     * invite would carry. LAN mailboxes are not probed (they exist only while a session runs).
-     */
-    private fun deviceCheckMailboxUrls(): List<String> {
-        val store = connections.activeStoreOrNull()
-        val stored = store?.load()
-        val set =
-            when {
-                stored != null -> stored.mailboxes
-                // A saved record that cannot be read now has a set we cannot know: probe nothing.
-                store?.exists() == true -> emptyList()
-                else -> storedMailboxesFor(inviteUrls(_settings.value))
-            }
-        return set.filter { it.kind == "relay" }.map { it.url }
-    }
-
-    /** Drops a running check and its result (role, pairing or run changed). */
-    private fun invalidateDeviceCheck() = deviceCheck.invalidate()
 
     private val deviceCheckRunner = deviceChecker?.let {
         DeviceCheckRunner(deviceCheck, it, deviceCheckIo, ::refreshApp)
@@ -402,7 +390,7 @@ class LinkController(
         if (settingsRepo.current.role != Role.BABY) return
         runner.run(force) {
             DeviceCheckRequest(
-                mailboxUrls = deviceCheckMailboxUrls(),
+                mailboxUrls = deviceCheckMailboxUrls(connections, _settings.value),
                 sampleMic = run == null,
                 threshold = _settings.value.threshold.toDouble(),
             )
@@ -541,7 +529,7 @@ class LinkController(
         val id = settingsRepo.current.role?.let(connections::activeId)?.value
         settingsRepo.update { it.copy(monitoringActive = true, pairingId = id ?: it.pairingId) }
         refreshApp()
-        startHost()
+        foreground.start()
     }
 
     /** What [ensureRun] found. */
@@ -613,6 +601,20 @@ class LinkController(
             )
         )
 
+    override fun alertPreset(preset: AlertPresetUi): AlertSettingUi =
+        AlertSettingSync.preset(preset)
+
+    override fun alertDelaysMs(): List<Long> = AlertSettingSync.delaysMs()
+
+    override fun customAlertSetting(vibration: ChannelPlanUi, sound: ChannelPlanUi) =
+        AlertSettingSync.custom(vibration, sound)
+
+    override fun alertSettingRisky(setting: AlertSettingUi): Boolean =
+        AlertSettingSync.risky(setting)
+
+    override fun switchSessionAlertSetting(setting: AlertSettingUi) =
+        parentIntents.sendAlertSetting(setting)
+
     private fun startRun(spec: RunSpec) {
         val role = spec.role
         val pending = spec.pending
@@ -621,7 +623,7 @@ class LinkController(
         if (role == Role.BABY) autoStartPending = false
         stopRun(userStop = false)
         // The run takes the microphone: a running device check stops sampling and is dropped.
-        invalidateDeviceCheck()
+        deviceCheck.invalidate()
         val s = _settings.value
         val config =
             buildLinkConfig(spec, s, if (role == Role.PARENT) deviceName() else "", newSeed())
@@ -647,6 +649,7 @@ class LinkController(
                 deviceStatus = if (role == Role.BABY) babySilence::deviceStatus else null,
                 applyQuiet = if (role == Role.BABY) babySilence::applyQuietNow else null,
                 entropy = random.nextLong(),
+                inputTap = inputTap,
             )
         r.runner = runner
         synchronized(this) { run = r }
@@ -662,10 +665,9 @@ class LinkController(
                 it.setPlaybackGainPct(s.alertGainPct)
                 it.setSpeakerOnly(s.alertOutput == AlertOutput.SPEAKER_ONLY)
             }
-            parentModel.snoozeUntilElapsedMs()?.let {
-                runner.input(LinkInput.SetSnooze(it.toULong()))
-            }
-            settingsSync.sendEscalation(runner, s)
+            parentIntents.restorePause(runner)
+            parentIntents.sendAlertSetting(s.defaultAlertSetting, runner)
+            parentIntents.startSoftAlert(runner, s)
             refreshReadiness()
         } else {
             settingsSync.sendTalkBack(runner, s)
@@ -700,20 +702,22 @@ class LinkController(
             clock,
             talkGate,
             currentRun = { run },
-            isDiscreet = ::isDiscreet,
         )
 
     override fun setListen(mode: ListenMode) = parentIntents.setListen(mode)
 
     override fun requestTestAlert() = parentIntents.requestTestAlert()
 
-    override fun snooze(minutes: Int) = parentIntents.snooze(minutes)
+    override fun startPause(minutes: Int, undoExtended: Boolean) =
+        parentIntents.startPause(minutes, undoExtended)
 
-    override fun cancelSnooze() = parentIntents.cancelSnooze()
+    override fun changePause(minutes: Int) = parentIntents.changePause(minutes)
+
+    override fun undoPause() = parentIntents.undoPause()
+
+    override fun endPause() = parentIntents.endPause()
 
     override fun acknowledgeAlarm() = parentIntents.acknowledgeAlarm()
-
-    override fun stopAlertSound() = parentIntents.stopAlertSound()
 
     override fun requestSilenceBaby() = parentIntents.requestSilenceBaby()
 
@@ -742,14 +746,13 @@ class LinkController(
     // entries added by ui-journey-tests task 4.1.
     override fun dismissCoach() = Unit
 
-    override fun dismissTalkCoach() {
-        updateSettings { it.copy(talkCoachSeen = true) }
-    }
+    override fun dismissTalkCoach() = updateSettings { it.copy(talkCoachSeen = true) }
 
     // ---- baby intents ------------------------------------------------------------------------
 
-    override val alarmTonePlayback: StateFlow<AlarmTonePlayback>
-        get() = alerts.alarmTonePlayback
+    override val alarmTonePlayback: StateFlow<AlarmTonePlayback> by alerts::alarmTonePlayback
+
+    override val flashLit: StateFlow<Boolean> by alerts::flashLit
 
     override val nightActive: Flow<Boolean> =
         NightClock.active(_settings, clock::wallMs, localOffsetMs)
@@ -805,7 +808,7 @@ class LinkController(
             override fun pairingCompleted(slot: ConnectionId) {
                 settingsRepo.update { it.copy(monitoringActive = true, pairingId = slot.value) }
                 refreshApp()
-                startHost()
+                foreground.start()
             }
 
             override fun refreshReadiness() = this@LinkController.refreshReadiness()

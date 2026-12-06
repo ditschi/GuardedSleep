@@ -16,22 +16,17 @@ pub(super) const ACK_MS: u64 = 300_000;
 pub(super) const LISTEN_RESUME_MS: u64 = 60_000;
 /// A parent noise event ends after this long without a loud signal (the 2-minute quiet rule).
 pub(super) const NOISE_EVENT_QUIET_MS: u64 = 120_000;
-/// A snoozed event restarts when the snooze ends only if the noise was loud this recently: the
-/// same "still loud at snooze end" window as the platforms' `ParentModel` (3 s). The core sees
-/// the level only through noise alerts and heartbeats, so one heartbeat interval is added (see
-/// `noise_recent_ms`); a bare 3 s would drop nearly every sustained event at snooze end.
-pub(super) const NOISE_RECENT_MS: u64 = 3_000;
-/// Smallest accepted noise escalation delay.
-pub(super) const MIN_NOISE_ESCALATION_MS: u64 = 1_000;
 pub(super) const QUIET_RATE_MS: u64 = 10_000;
 /// How long a parent waits for the baby to apply a quiet request before it shows a failure: the
 /// baby's rate limit plus 1 s, so a second tap after a failure lands after the baby's `>=` check.
 /// One copy for Kotlin and TypeScript (`audio-monitoring`, "Request while the link is down").
 pub const SILENCE_REQUEST_WINDOW_MS: u64 = QUIET_RATE_MS + 1_000;
 pub(super) const MIC_SILENT_MS: u64 = 30_000;
+/// Every delay and volume step interval of a test alert shrinks to this, a delay of 0 stays 0
+/// (`rework-noise-alerting`, requirement "Test alert").
+pub(super) const TEST_COMPRESS_MS: u64 = 3_000;
 /// A level older than this is not sent (`audio-monitoring`, "a stale level is never sent").
 pub(super) const LEVEL_STALE_MS: u64 = 3_000;
-pub(super) const PROBE_TONE_MS: u64 = 2_000;
 pub(super) const MEDIA_BLOCKED_AFTER: u32 = 3;
 pub(super) const FIRST_PAIRING_MISMATCHES: u32 = 2;
 pub(super) const ALERT_LOG_CAP: usize = 128;
@@ -84,3 +79,46 @@ pub(super) const LOW_BATTERY_PCT: u8 = 15;
 pub(super) const CRITICAL_BATTERY_PCT: u8 = 5;
 pub const MIN_HEARTBEAT_MS: u64 = 5_000;
 pub const MAX_HEARTBEAT_MS: u64 = 15_000;
+
+/// The warning tone before the live audio and at every volume step.
+pub const ALERT_TONE_MS: u64 = 2_000;
+pub(super) const VOLUME_STEPS: u8 = 5;
+pub(super) const VOLUME_STEP_MS: u64 = 20_000;
+/// Full volume comes at the latest this long after the sound channel starts.
+pub(super) const FULL_VOLUME_BOUND_MS: u64 = 90_000;
+/// A channel starts only while the last loud report is at most this old: the 3 s "noise recent"
+/// window plus the 10 s heartbeat interval (the core sees the level only through reports).
+pub(super) const STILL_LOUD_MS: u64 = 13_000;
+// The last step starts within the bound (tone included).
+const _: () =
+    assert!(ALERT_TONE_MS + (VOLUME_STEPS as u64 - 1) * VOLUME_STEP_MS <= FULL_VOLUME_BOUND_MS);
+
+/// A test alert ends this long after its last step at the latest: the longest delay, the steps
+/// after the first one, and one more interval of audio at full volume.
+pub(super) const TEST_BOUND_MS: u64 = 30_000;
+const _: () = assert!((VOLUME_STEPS as u64 + 1) * TEST_COMPRESS_MS <= TEST_BOUND_MS);
+
+/// The delays a custom channel offers besides Off: Now, after 30 s, after 1 minute.
+pub const ALERT_DELAYS_MS: [u64; 3] = [0, 30_000, 60_000];
+
+/// The pause a tap starts (10 minutes) and how long its Undo is offered (8 s).
+pub const PAUSE_DEFAULT_MS: u64 = 600_000;
+pub const PAUSE_UNDO_MS: u64 = 8_000;
+/// The longer Undo window for a screen reader (the platform says so through `undo_extended`).
+pub const PAUSE_UNDO_A11Y_MS: u64 = 30_000;
+/// The longest pause: start, change and restore end it no later than this after the input.
+pub(super) const PAUSE_MAX_MS: u64 = 1_800_000;
+
+/// A pause breaks through (ends, soft alert follows) when this much loud time accumulated within
+/// the span (`rework-noise-alerting`, design D5).
+pub(super) const BREAKTHROUGH_LOUD_MS: u64 = 60_000;
+pub(super) const BREAKTHROUGH_SPAN_MS: u64 = 120_000;
+
+/// After a pause ended through quiet, a new alert is soft for this window (default 10 minutes);
+/// its tone and audio start when `SOFT_LOUD_MS` of loud time accumulated within
+/// `SOFT_LOUD_SPAN_MS` (`rework-noise-alerting`, "Soft alert window").
+pub const SOFT_LOUD_MS: u64 = 20_000;
+pub const SOFT_LOUD_SPAN_MS: u64 = 60_000;
+pub const SOFT_WINDOW_MS: u64 = 600_000;
+/// The windows the setting offers: 5, 10, 20 and 30 minutes.
+pub const SOFT_WINDOW_CHOICES_MS: [u64; 4] = [300_000, 600_000, 1_200_000, 1_800_000];

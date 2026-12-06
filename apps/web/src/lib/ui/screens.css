@@ -820,6 +820,12 @@
   .gs-notice__title {
     font-weight: 700;
   }
+  .gs-notice__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gs-space-2);
+    margin-top: var(--gs-space-2);
+  }
   .gs-notice__body {
     font-size: 0.9375rem;
   }

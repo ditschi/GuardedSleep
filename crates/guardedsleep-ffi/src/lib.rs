@@ -115,6 +115,64 @@ pub fn message_keys() -> Vec<String> {
         .collect()
 }
 
+/// Why a custom alert setting is refused (`guardedsleep_core::link::AlertSettingError`). Kotlin
+/// sees it as `AlertSettingRefusedException`.
+#[derive(Debug, uniffi::Error)]
+pub enum AlertSettingRefused {
+    NoChannelNow,
+    DelayNotOffered,
+}
+
+impl std::fmt::Display for AlertSettingRefused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            AlertSettingRefused::NoChannelNow => "no_channel_now",
+            AlertSettingRefused::DelayNotOffered => "delay_not_offered",
+        })
+    }
+}
+
+/// The plans of one of the five alert presets.
+#[uniffi::export]
+pub fn alert_preset_setting(
+    preset: guardedsleep_core::link::AlertPreset,
+) -> guardedsleep_core::link::AlertSetting {
+    preset.setting()
+}
+
+/// Validates a custom alert setting; the settings UI calls it before `SetAlertSetting`.
+#[uniffi::export]
+pub fn custom_alert_setting(
+    vibration: guardedsleep_core::link::ChannelPlan,
+    sound: guardedsleep_core::link::ChannelPlan,
+) -> Result<guardedsleep_core::link::AlertSetting, AlertSettingRefused> {
+    use guardedsleep_core::link::{AlertSetting, AlertSettingError};
+    AlertSetting::custom(vibration, sound).map_err(|e| match e {
+        AlertSettingError::NoChannelNow => AlertSettingRefused::NoChannelNow,
+        AlertSettingError::DelayNotOffered => AlertSettingRefused::DelayNotOffered,
+    })
+}
+
+/// Whether a setting is risky: no sound, so the parent is assumed to be awake. The platform shows
+/// the warning once per setting.
+#[uniffi::export]
+pub fn alert_setting_risks(setting: guardedsleep_core::link::AlertSetting) -> bool {
+    setting.risks()
+}
+
+/// The delays (milliseconds) a custom channel offers besides Off.
+#[uniffi::export]
+pub fn alert_delays_ms() -> Vec<u64> {
+    guardedsleep_core::link::ALERT_DELAYS_MS.to_vec()
+}
+
+/// Length (milliseconds) of the warning tone that starts the alert sound; the child's audio follows
+/// it. The platform renders exactly this long instead of a second literal.
+#[uniffi::export]
+pub fn alert_tone_ms() -> u64 {
+    guardedsleep_core::link::ALERT_TONE_MS
+}
+
 /// Lowest noise-gate threshold any message or setting may carry (linear RMS, about -56 dBFS). The
 /// clients clamp their slider and stored value with it instead of a second literal.
 #[uniffi::export]

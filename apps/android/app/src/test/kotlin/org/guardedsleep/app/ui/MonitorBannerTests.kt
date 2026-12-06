@@ -18,7 +18,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.LocalUiEnv
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PeerStatusUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
@@ -47,72 +46,50 @@ class MonitorBannerTests : ShotBase() {
 
     // ---- banners (3.4, 3.5, 3.6) ----------------------------------------------------------
 
-    private val fourNotices =
+    private val threeNotices =
         ParentMonitorState(
             peer = PeerStatusUi(micSilent = true, batteryPct = 14, charging = false),
             readiness = listOf(ReadinessIssue.ALARM_VOLUME_ZERO),
         )
 
     @Test
-    fun fourNoticesShowTwoBannersAndAPlusTwoMoreRow() = runComposeUiTest {
-        val c =
-            connected(
-                fourNotices,
-                SettingsState(alertStyle = AlertStyle.DISCREET, talkCoachSeen = true),
-            )
+    fun threeNoticesShowTwoBannersAndAPlusOneMoreRow() = runComposeUiTest {
+        val c = connected(threeNotices)
         show { ParentMonitorScreen(c, {}) }
         onNodeWithTag("parent_banner_mic_silent").assertIsDisplayed()
         onNodeWithTag("parent_banner_alarm_volume_zero").assertIsDisplayed()
         onNodeWithTag("parent_banner_baby_battery_low").assertDoesNotExist()
-        onNodeWithTag("parent_banner_vibrate_only").assertDoesNotExist()
         onNodeWithTag("parent_banner_more")
             .assertIsDisplayed()
-            .assertContentDescriptionContains("2", substring = true)
+            .assertContentDescriptionContains("1", substring = true)
         onNodeWithTag("parent_banner_more").performClick()
         onNodeWithTag("sheet_banners").assertIsDisplayed()
         onNodeWithTag("parent_banner_baby_battery_low").assertExists()
-        onNodeWithTag("parent_banner_vibrate_only").assertExists()
     }
 
+    // spec: parent-alerts/gentle-alerts-banner
     @Test
-    fun indicatorFoldedTheChipReturnsToItsLabelledForm() = runComposeUiTest {
-        val c =
-            connected(
-                fourNotices,
-                SettingsState(alertStyle = AlertStyle.DISCREET, talkCoachSeen = true),
-            )
+    fun theOpenSoftWindowShowsTheGentleAlertsBanner() = runComposeUiTest {
+        val c = connected(ParentMonitorState(softWindowUntilWallMs = WALL + 10 * 60_000L))
         show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("tool_alert_chip")
-            .assert(hasText(str(R.string.native_ui_alert_style_chip_vibrate)))
+        onNodeWithTag("gentle_alerts_banner").assertIsDisplayed()
     }
 
     @Test
-    fun theChipIsIconOnlyWhileItsBannerShows() = runComposeUiTest {
-        val c =
-            connected(
-                ParentMonitorState(),
-                SettingsState(alertStyle = AlertStyle.DISCREET, talkCoachSeen = true),
-            )
+    fun noGentleAlertsBannerWithoutAnOpenSoftWindow() = runComposeUiTest {
+        val c = connected(ParentMonitorState())
         show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("parent_banner_vibrate_only").assertIsDisplayed()
-        onNodeWithTag("tool_alert_chip")
-            .assert(hasText(str(R.string.native_ui_alert_style_chip_vibrate)).not())
+        onNodeWithTag("gentle_alerts_banner").assertDoesNotExist()
     }
 
     @Test
-    fun warningBannersAreLiveRegionsAndNotesAreNot() = runComposeUiTest {
-        val c =
-            connected(
-                ParentMonitorState(peer = PeerStatusUi(micSilent = true)),
-                SettingsState(alertStyle = AlertStyle.DISCREET, talkCoachSeen = true),
-            )
+    fun warningBannersAreLiveRegions() = runComposeUiTest {
+        val c = connected(ParentMonitorState(peer = PeerStatusUi(micSilent = true)))
         show { ParentMonitorScreen(c, {}) }
         onNodeWithTag("parent_banner_mic_silent")
             .assert(
                 SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
             )
-        onNodeWithTag("parent_banner_vibrate_only")
-            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
     }
 
     @Test
@@ -133,6 +110,7 @@ class MonitorBannerTests : ShotBase() {
         onNodeWithTag("parent_banner_never_tested").assertDoesNotExist()
     }
 
+    // spec: parent-alerts/low-alarm-volume
     @Test
     fun theLowVolumeHintShowsWhenNothingElseFails() = runComposeUiTest {
         val c = connected(ParentMonitorState(readiness = listOf(ReadinessIssue.ALARM_VOLUME_LOW)))
@@ -144,37 +122,8 @@ class MonitorBannerTests : ShotBase() {
                     substring = true,
                 )
             )
-    }
-
-    @Test
-    fun vibrateOnlyBannerSaysNoSoundAndOffersTurnSoundOn() = runComposeUiTest {
-        val c =
-            connected(
-                settings = SettingsState(alertStyle = AlertStyle.DISCREET, talkCoachSeen = true)
-            )
-        show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("parent_banner_vibrate_only")
-            .assert(hasText(str(R.string.native_ui_alert_style_vibrate_title), substring = true))
-            .assert(hasText(str(R.string.native_ui_alert_style_body_no_sound), substring = true))
-        onNodeWithTag("parent_banner_vibrate_only_action").performClick()
-        waitForIdle()
-        assertEquals(AlertStyle.SOUND, c.settingsFlow.value.alertStyle)
-    }
-
-    @Test
-    fun withEscalationOffTheBannerSaysNoiseAlertsNeverMakeASound() = runComposeUiTest {
-        val c =
-            connected(
-                settings =
-                    SettingsState(
-                        alertStyle = AlertStyle.DISCREET,
-                        discreetEscalation = org.guardedsleep.app.ui.model.DiscreetEscalation.OFF,
-                        talkCoachSeen = true,
-                    )
-            )
-        show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("parent_banner_vibrate_only")
-            .assert(hasText(str(R.string.native_ui_alert_style_body_never), substring = true))
+        // The hint offers a way to raise the volume: the fix button opens the sound settings.
+        onNodeWithTag("parent_banner_alarm_volume_low_action").assertIsDisplayed()
     }
 
     // ---- pause (3.6) ----------------------------------------------------------------------
@@ -183,28 +132,17 @@ class MonitorBannerTests : ShotBase() {
     fun pausedByMistakeUndoEndsThePause() = runComposeUiTest {
         val c = connected()
         show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("parent_snooze").performClick()
-        onNodeWithTag("sheet_snooze_10").performClick()
+        onNodeWithTag("alert_pause_button").performClick()
         onNodeWithTag("parent_pause_snackbar").assertIsDisplayed()
-        onNodeWithTag("parent_banner_paused").assertIsDisplayed()
-        onNodeWithTag("parent_pause_undo").performClick()
+        onNodeWithTag("pause_banner").assertIsDisplayed()
+        onNodeWithTag("pause_undo_button").performClick()
         waitForIdle()
-        assertEquals(listOf("snooze:10", "cancelSnooze"), c.calls.filter { it.contains("nooze") })
+        assertEquals(
+            listOf("startPause:10:false", "undoPause"),
+            c.calls.filter { it.contains("Pause") },
+        )
         onNodeWithTag("parent_pause_snackbar").assertDoesNotExist()
-        onNodeWithTag("parent_banner_paused").assertDoesNotExist()
-    }
-
-    @Test
-    fun theUndoGoesAwayAfterEightSeconds() = runComposeUiTest {
-        val c = connected()
-        show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("parent_snooze").performClick()
-        onNodeWithTag("sheet_snooze_30").performClick()
-        onNodeWithTag("parent_pause_snackbar").assertIsDisplayed()
-        mainClock.advanceTimeBy(8_500)
-        onNodeWithTag("parent_pause_snackbar").assertDoesNotExist()
-        // The pause itself stays.
-        assertTrue(c.calls.none { it == "cancelSnooze" })
+        onNodeWithTag("pause_banner").assertDoesNotExist()
     }
 
     @Test
@@ -215,42 +153,22 @@ class MonitorBannerTests : ShotBase() {
                     noiseAlertActive = true,
                     noiseSinceWallMs = WALL - 5_000L,
                     level = 0.6f,
-                ),
-                SettingsState(alertStyle = AlertStyle.DISCREET, talkCoachSeen = true),
+                )
             )
         show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("parent_snooze").performClick()
-        onNodeWithTag("sheet_snooze_10").performClick()
+        onNodeWithTag("alert_pause_button").performClick()
         waitForIdle()
         onNodeWithTag("parent_pause_snackbar").assertDoesNotExist()
-        assertTrue(c.calls.contains("snooze:10"))
+        assertTrue(c.calls.contains("startPause:10:false"))
     }
 
     @Test
-    fun aPauseFromARunningVibrateOnlyAlertOffersNoUndoAndClosesTheAlert() = runComposeUiTest {
+    fun aPauseFromARunningAlertOffersNoUndoAndClosesTheAlert() = runComposeUiTest {
         var closed = false
-        val c =
-            connected(
-                ParentMonitorState(noiseAlertActive = true, level = 0.8f),
-                SettingsState(alertStyle = AlertStyle.DISCREET, talkCoachSeen = true),
-            )
+        val c = connected(ParentMonitorState(noiseAlertActive = true, level = 0.8f))
         show { NoiseAlertScreen(c) { closed = true } }
-        onNodeWithTag("alert_snooze_10").performClick()
+        onNodeWithTag("alert_pause_button").performClick()
         assertTrue(closed)
         onNodeWithTag("parent_pause_snackbar").assertDoesNotExist()
-    }
-
-    @Test
-    fun theOldStoredDiscreetValueRendersAsVibrateOnly() = runComposeUiTest {
-        // The stored identifier is unchanged ("discreet"); only the copy says Vibrate only.
-        val c =
-            connected(
-                settings =
-                    SettingsState(alertStyle = AlertStyle.valueOf("DISCREET"), talkCoachSeen = true)
-            )
-        show { ParentMonitorScreen(c, {}) }
-        onNodeWithTag("parent_banner_vibrate_only")
-            .assert(hasText(str(R.string.native_ui_alert_style_vibrate_title), substring = true))
-        assertEquals("Vibrate only", str(R.string.native_ui_alert_style_vibrate_title))
     }
 }

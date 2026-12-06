@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { onDestroy, untrack } from "svelte";
+  import AlertSettingChip from "../lib/ui/AlertSettingChip.svelte";
+  import RiskyChip from "../lib/ui/RiskyChip.svelte";
+  import { undoOffered } from "../lib/ui/alert-setting-view";
+  import { untrack } from "svelte";
   import { useController } from "../lib/contract";
   import type { MessageKey } from "../lib/i18n/keys";
   import { locale, t } from "../lib/i18n/store";
@@ -126,8 +129,6 @@
           time: clock(headline.atWallMs),
           duration: formatDuration($t, headline.durationMs),
         });
-      case "sound_snoozed":
-        return $t("native.ui.parent.soundSnoozed", { time: clock(headline.atWallMs) });
       case "last_heard":
         return $t("native.ui.parent.lastHeard", { time: clock(headline.atWallMs) });
       case "cant_hear":
@@ -158,8 +159,15 @@
       : null,
   );
 
-  const snoozeActive = $derived(
-    $parent.snoozedUntilWallMs !== null && $parent.snoozedUntilWallMs > $everySecond.wallMs,
+  const pauseActive = $derived(
+    $parent.pause !== null && $parent.pause.untilWallMs > $everySecond.wallMs,
+  );
+  // The Undo window is the core's (`undoUntilWallMs`); a pause from a running alert has none.
+  const undoShown = $derived(undoOffered($parent.pause, $everySecond.wallMs));
+  const pausedMinutes = $derived(
+    $parent.pause === null
+      ? 0
+      : Math.max(1, Math.round(($parent.pause.untilWallMs - $everySecond.wallMs) / 60_000)),
   );
 
   const missedText = $derived.by(() => {
@@ -219,7 +227,6 @@
 
   // ---- sheets ----------------------------------------------------------------------------
 
-  let snoozeOpen = $state(false);
   let probeOpen = $state(false);
   let moreOpen = $state(false);
   let stopOpen = $state(false);
@@ -229,37 +236,8 @@
   let localOnly = $state(false);
   let awaitingTest = $state(false);
 
-  // The pause can be undone for a few seconds, but only when it starts from the monitor; a pause
-  // started from a running alert (the alert screen) is final. The window is presentation: it ends
-  // when a noise event starts, the pause ends or the time is up.
-  const UNDO_MS = 8_000;
-  let undoMinutes = $state<number | null>(null);
-  let undoTimer: ReturnType<typeof setTimeout> | null = null;
-  function clearUndo(): void {
-    if (undoTimer !== null) clearTimeout(undoTimer);
-    undoTimer = null;
-    undoMinutes = null;
-  }
-  onDestroy(clearUndo);
-  $effect(() => {
-    if (undoMinutes !== null && ($parent.noiseAlertActive || !snoozeActive)) clearUndo();
-  });
-
-  function snooze(minutes: number): void {
-    const noiseRunning = $parent.noiseAlertActive;
-    controller.snooze(minutes);
-    snoozeOpen = false;
-    clearUndo();
-    if (!noiseRunning) {
-      undoMinutes = minutes;
-      undoTimer = setTimeout(clearUndo, UNDO_MS);
-    }
-  }
-
-  function undoSnooze(): void {
-    controller.cancelSnooze();
-    clearUndo();
-  }
+  /** One tap pauses for the default time; the banner then changes the duration. */
+  const PAUSE_TAP_MINUTES = 10;
 
   let talkHint = $state<TalkHint | null>(null);
 
@@ -321,7 +299,7 @@
     onkeydowncapture={unlockOnFirstTap}
   >
     <!-- Tool row: the DOM order is the tab order (night, black screen, then settings); the gear is
-         laid out first and stays fixed. The alert chip exists on Android only. -->
+         laid out first and stays fixed. The alert setting chip sits under it. -->
     <div class="gs-tools" data-testid="parent_tools">
       <button
         type="button"
@@ -359,6 +337,13 @@
         <Glyph name="settings" />
       </button>
     </div>
+
+    {#if $parent.alertSetting !== null}
+      <AlertSettingChip running={$parent.alertSetting} />
+      {#if controller.alertSettingRisky($parent.alertSetting)}
+        <RiskyChip />
+      {/if}
+    {/if}
 
     <BannerStack ontest={() => (probeOpen = true)} />
 
@@ -459,11 +444,11 @@
       </Card>
     {/if}
 
-    {#if undoMinutes !== null}
+    {#if undoShown}
       <div class="gs-snackbar" role="status" data-testid="parent_pause_snackbar">
-        <span>{$t("native.ui.snooze.snackbar", { minutes: undoMinutes })}</span>
-        <Button variant="text" testid="parent_pause_undo" onclick={undoSnooze}>
-          {$t("native.ui.snooze.undo")}
+        <span>{$t("native.ui.pause.snackbar", { minutes: pausedMinutes })}</span>
+        <Button variant="text" testid="pause_undo_button" onclick={() => controller.undoPause()}>
+          {$t("native.ui.pause.undo")}
         </Button>
       </div>
     {/if}
@@ -497,17 +482,17 @@
           type="button"
           class="gs-tile"
           data-kind="pause"
-          data-paused={snoozeActive || undefined}
-          data-testid="parent_snooze"
-          aria-label={snoozeActive
-            ? `${$t("native.ui.snooze.button")}, ${$t("native.ui.snooze.tilePaused")}`
-            : $t("native.ui.snooze.button")}
-          onclick={() => (snoozeOpen = true)}
+          data-paused={pauseActive || undefined}
+          data-testid="alert_pause_button"
+          aria-label={pauseActive
+            ? `${$t("native.ui.pause.button")}, ${$t("native.ui.pause.tilePaused")}`
+            : $t("native.ui.pause.button")}
+          onclick={() => controller.startPause(PAUSE_TAP_MINUTES, false)}
         >
           <Glyph name="snooze" />
           <span class="gs-tile__text">
             <span class="gs-tile__label">
-              {$t(snoozeActive ? "native.ui.snooze.tilePaused" : "native.ui.snooze.tile")}
+              {$t(pauseActive ? "native.ui.pause.tilePaused" : "native.ui.pause.tile")}
             </span>
           </span>
         </button>
@@ -563,33 +548,6 @@
         {$t("native.ui.common.ok")}
       </Button>
     {/if}
-  {/snippet}
-</Dialog>
-
-<Dialog status bind:open={snoozeOpen} title={$t("native.ui.snooze.title")} testid="sheet_snooze">
-  <p>{$t("native.ui.snooze.help")}</p>
-  {#snippet actions()}
-    <Button variant="text" onclick={() => (snoozeOpen = false)}>
-      {$t("native.ui.common.cancel")}
-    </Button>
-    {#if snoozeActive}
-      <Button
-        variant="outline"
-        testid="sheet_snooze_end"
-        onclick={() => {
-          controller.cancelSnooze();
-          snoozeOpen = false;
-        }}
-      >
-        {$t("native.ui.snooze.end")}
-      </Button>
-    {/if}
-    <Button variant="tonal" testid="sheet_snooze_10" onclick={() => snooze(10)}>
-      {$t("native.ui.snooze.minutes", { minutes: 10 })}
-    </Button>
-    <Button variant="tonal" testid="sheet_snooze_30" onclick={() => snooze(30)}>
-      {$t("native.ui.snooze.minutes", { minutes: 30 })}
-    </Button>
   {/snippet}
 </Dialog>
 

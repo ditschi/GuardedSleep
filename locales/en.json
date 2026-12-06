@@ -62,8 +62,7 @@
       "noiseText": "The baby device hears a sound.",
       "noiseTestTitle": "Test alert",
       "noiseTestText": "This is a test. The baby device stays silent.",
-      "actionStopSound": "Stop sound",
-      "actionSnooze10": "Pause 10 min",
+      "actionPause": "Pause 10 min",
       "actionChecking": "I'm checking",
       "linkLostTitle": "Connection lost",
       "linkLostText": "No connection to the baby device. Check on the child now.",
@@ -75,6 +74,7 @@
       "missedCount": "Sounds while disconnected: {count} (not monitored for {duration}).",
       "missedNone": "No sounds while disconnected (not monitored for {duration}).",
       "missedUnknown": "We don't know what happened while disconnected (not monitored for {duration}).",
+      "missedAlert": "Noise {time}, no reaction",
       "batteryLowTitle": "Baby device battery low",
       "batteryLowText": "Baby device battery {percent}% — plug it in.",
       "batteryCriticalTitle": "Baby device battery almost empty",
@@ -237,8 +237,7 @@
         "start": "Start",
         "startConnection": "Start {name}",
         "openAtStart": "Open at start: {mode} · Change",
-        "privacy": "Sound is encrypted between your devices. No account, no cloud recording.",
-        "vibrateOnly": "Noise alerts will only vibrate on this device."
+        "privacy": "Sound is encrypted between your devices. No account, no cloud recording."
       },
       "baby": {
         "status": {
@@ -325,7 +324,6 @@
         "roomActiveSince": "Activity in the room since {time}",
         "soundSince": "Sound detected · since {time}",
         "soundAt": "Sound at {time} · lasted {duration}",
-        "soundSnoozed": "Sound at {time} · noise alerts paused",
         "lastHeard": "Last contact {time}",
         "noContactYet": "No contact yet",
         "monitoringNow": "Monitoring",
@@ -343,10 +341,6 @@
           "wakeLockOff": "Baby device may fall asleep — its screen isn't kept on",
           "resumedFromSleep": "Baby device woke from sleep — sounds may have been missed",
           "micPermissionLost": "Baby device lost microphone access"
-        },
-        "discreet": {
-          "escalated": "Switched to sound: no reaction for {minutes} min",
-          "offWarning": "Off: a forgotten Vibrate only mode can stay silent all night."
         }
       },
       "battery": {
@@ -363,33 +357,29 @@
         "stateOn": "Listening",
         "stateOff": "Not listening"
       },
-      "snooze": {
+      "pause": {
         "button": "Pause noise alerts",
-        "title": "Pause noise alerts",
-        "help": "Connection and battery alerts still come.",
         "minutes": "{minutes} min",
         "end": "End pause",
         "tile": "Pause noise alerts",
         "tilePaused": "Paused",
-        "pauseMinutes": "Pause {minutes} min",
-        "resume": "Resume",
-        "bannerTitle": "Noise alerts paused until {time}",
-        "bannerBody": "Connection and battery alerts still come",
         "snackbar": "Noise alerts paused for {minutes} min",
-        "undo": "Undo"
+        "undo": "Undo",
+        "bannerUntil": "Paused until {time}, or after {minutes} min of quiet",
+        "bannerGentle": "Gentle alerts until {time}",
+        "noiseIndicatorQuiet": "Quiet so far",
+        "noiseIndicatorNoise": "Noise heard during the pause"
       },
       "probe": {
         "button": "Test alert",
         "title": "Test your alerts",
-        "body": "This plays a test sound on this device. The baby device stays silent.",
+        "body": "This runs your alert on this device with the timing shortened, so the test takes about 20 seconds. The baby device stays silent.",
+        "setting": "Alert setting: {setting}",
         "output": "Alerts play on: {output}",
         "run": "Run test",
         "running": "Running the test…",
         "question": "Did you hear and feel it?",
-        "localOnly": "Tested this device only — the baby device is not connected.",
-        "styleSound": "Alert style: Sound",
-        "styleDiscreet": "Alert style: Vibrate only",
-        "bodyDiscreet": "This vibrates and shows the alert on this device without sound. The baby device stays silent."
+        "localOnly": "Tested this device only — the baby device is not connected."
       },
       "readiness": {
         "title": "Can alerts reach you?",
@@ -478,12 +468,7 @@
         "title": "The child is making sound",
         "ended": "The sound has stopped.",
         "testBadge": "TEST",
-        "stopSound": "Stop sound",
-        "soundStopped": "Sound stopped",
-        "openApp": "Open GuardedSleep",
-        "stopVibration": "Stop vibration",
-        "vibrationStopped": "Vibration stopped",
-        "discreetHint": "No sound until you listen"
+        "openApp": "Open GuardedSleep"
       },
       "settings": {
         "group": {
@@ -504,8 +489,8 @@
         "silenceAccessOk": "Quiet mode access is on.",
         "outputLabel": "Alert sound plays on",
         "output": {
-          "default": "Headphones if connected, otherwise speaker",
-          "speaker": "Speaker only"
+          "default": "System default",
+          "speaker": "Always on the phone speaker"
         },
         "gain": "Extra loud alerts: {percent}%",
         "version": "Version {version} ({commit}, {date})",
@@ -562,18 +547,6 @@
           "credentialsInvalid": "Enter both user name and password (up to 256 characters each), or neither."
         },
         "heartbeat": "Connection check every {seconds} s",
-        "alertStyle": {
-          "label": "Alert style",
-          "sound": "Sound: the child's sound plays with each alert",
-          "discreet": "Vibrate only: vibration and screen, no sound"
-        },
-        "discreetEscalation": {
-          "label": "Switch to sound if nobody reacts",
-          "m1": "After 1 minute",
-          "m2": "After 2 minutes (recommended)",
-          "m5": "After 5 minutes",
-          "off": "Off"
-        },
         "startMode": {
           "ask": "Ask every time"
         },
@@ -748,17 +721,6 @@
         "batteryChargingA11y": "Baby device battery {percent} percent, charging",
         "batteryShort": "{percent}%"
       },
-      "alertStyle": {
-        "chipSound": "Alert: Sound",
-        "chipVibrate": "Alert: Vibrate only",
-        "chipA11ySound": "Alerts for sounds: Sound. Change",
-        "chipA11yVibrate": "Alerts for sounds: Vibrate only. Change",
-        "vibrateTitle": "Vibrate only",
-        "bodyNoSound": "Noise alerts make no sound.",
-        "bodyNever": "Noise alerts never make a sound.",
-        "bodyAfterPause": "After the pause: vibrate first, sound after {minutes} min",
-        "turnSoundOn": "Turn sound on"
-      },
       "banner": {
         "fix": "Fix",
         "more": "+{count} more",
@@ -802,6 +764,18 @@
           "neverTested": {
             "title": "No recent test alert",
             "body": "Run a test to be sure alerts reach you."
+          },
+          "silentMode": {
+            "title": "Phone is on silent",
+            "body": "Turn the sound on so you hear alerts."
+          },
+          "dndOn": {
+            "title": "Do Not Disturb is on",
+            "body": "Alerts may be silenced. Turn it off or allow GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Alerts will play on Bluetooth",
+            "body": "Switch alerts to the phone speaker if that device may be off or away."
           }
         }
       },
@@ -812,8 +786,6 @@
         "counterLabel": "since {time}",
         "counterA11y": "{duration}, since {time}",
         "sentenceSound": "The room sound is playing on this device.",
-        "stopSoundSub": "Stops the alert sound, keeps monitoring",
-        "stopVibrationSub": "Stops the vibration, keeps monitoring",
         "testHeadline": "Test alert received",
         "testSilent": "The baby device stayed silent."
       },
@@ -850,6 +822,58 @@
           "title": "Do Not Disturb access",
           "why": "Lets alerts get through on the parent device, and keeps the baby device quiet at night."
         }
+      },
+      "alertSetting": {
+        "title": "Alert setting",
+        "presetSoundVibration": "Sound and vibration",
+        "presetVibrateFirst": "Vibrate first, sound after 1 minute",
+        "presetScreenSound": "Screen and sound",
+        "presetVibrateOnly": "Vibrate only",
+        "presetScreenOnly": "Screen only",
+        "defaultLabel": "Default for each start",
+        "defaultConfirm": "Use this default",
+        "defaultKeep": "Keep the old default",
+        "riskyTitle": "No sound: you may sleep through it",
+        "riskyBody": "This phone will not make a sound for noise. Use it only while you are awake.",
+        "stateLine": "Alerts: {effects}",
+        "stateLineDelayed": "{channel} after {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "screen",
+        "channelVibration": "vibration",
+        "channelSound": "sound",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Switch to {setting}",
+        "chipTitle": "Change alert setting",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Custom",
+        "customVibration": "Vibration",
+        "customSound": "Sound",
+        "customSave": "Apply",
+        "customNeedsNow": "Set vibration or sound to Now to apply.",
+        "delayOff": "Off",
+        "delayNow": "Now",
+        "delayAfter30": "After 30 s",
+        "delayAfter60": "After 1 min",
+        "delayAfterOther": "After {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Alerts on headphones",
+        "lineUsb": "Alerts on USB audio",
+        "lineBluetooth": "Alerts on Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Alerts on a Bluetooth device",
+        "fallbackHeadphones": "Headphones disconnected, alerts now on the phone speaker",
+        "fallbackBluetooth": "Bluetooth disconnected, alerts now on the phone speaker"
+      },
+      "flash": {
+        "title": "Flash the screen",
+        "description": "The screen flashes during alerts, also when the connection is lost"
+      },
+      "softAlert": {
+        "description": "When a pause ends because the room was quiet, the next noise alert starts gently for a while: screen and vibration first, tone and audio only if the noise goes on. Switch it off to be alerted in full at once.",
+        "switch": "Gentle alert after a pause",
+        "window": "Gentle alert lasts"
       }
     }
   },

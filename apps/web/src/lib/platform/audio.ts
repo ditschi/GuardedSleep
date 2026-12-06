@@ -136,10 +136,8 @@ export interface MicCapture {
   /** The outgoing stream (its track is `sendonly` in the offer). */
   readonly stream: MediaStream;
   readonly track: MediaStreamTrack;
-  /** Gate the outgoing audio; closed until the core opens it for noise, listen or probe. */
+  /** Gate the outgoing audio; closed until the core opens it for noise or listen. */
   setEnabled(enabled: boolean): void;
-  /** Mix a test tone into the outgoing stream; never played locally, never in the level. */
-  playProbeTone(durationMs: number): void;
   /** RMS of the real microphone since the last call; null when none. */
   drainRms(): number | null;
   release(): void;
@@ -178,7 +176,6 @@ export async function openMicCapture(deps: MicDeps): Promise<MicCapture> {
   gate.connect(destination);
   const [track] = destination.stream.getAudioTracks();
   if (!track) throw new Error("no outgoing audio track");
-  let probeStop: Cancel | null = null;
 
   return {
     stream: destination.stream,
@@ -186,30 +183,8 @@ export async function openMicCapture(deps: MicDeps): Promise<MicCapture> {
     setEnabled(enabled) {
       gate.gain.value = enabled ? 1 : 0;
     },
-    playProbeTone(durationMs) {
-      probeStop?.();
-      const osc = ctx.createOscillator();
-      const level = ctx.createGain();
-      osc.frequency.value = PROBE_FREQ_HZ;
-      level.gain.value = PROBE_AMPLITUDE;
-      osc.connect(level);
-      level.connect(destination);
-      osc.start();
-      const end = (): void => {
-        osc.stop();
-        osc.disconnect();
-        level.disconnect();
-        probeStop = null;
-      };
-      const cancel = deps.timers.after(end, durationMs);
-      probeStop = () => {
-        cancel();
-        end();
-      };
-    },
     drainRms: () => meter.drain(),
     release() {
-      probeStop?.();
       meter.stop();
       source.disconnect();
       gate.disconnect();
@@ -317,6 +292,9 @@ export function tonePlanForLink(snapshot: LinkSnapshot): TonePlan {
   return { toneEveryMs: null, continuousAlarm: true };
 }
 
+/** Vibrate, pause, vibrate: short enough not to be mistaken for a call. */
+const VIBRATION_PATTERN_MS = [400, 200, 400];
+
 export interface AlertPlayerDeps {
   gate: SoundGate;
   timers: Timers;
@@ -324,6 +302,8 @@ export interface AlertPlayerDeps {
   resolveTone(id: string): AlarmTone;
   /** The core's `alarm_tone_demo`: the preview or test sequence of a tone. */
   alarmToneDemo(id: string, kind: AlarmToneDemoKind): AlarmToneDemo;
+  /** `navigator.vibrate` where the browser has it; absent elsewhere (no haptics, no error). */
+  vibrate?(pattern: number[]): boolean;
 }
 
 /** The oscillator and envelope of one sounding sine, kept so a preview can be cut short. */
@@ -389,13 +369,22 @@ export class AlertPlayer implements AlertSink, AlarmToneControl {
 
   linkLost(): void {}
 
-  noiseAlert(_kind: NoiseKind, probe: boolean, _snoozed: boolean): void {
+  noiseAlert(_kind: NoiseKind, probe: boolean): void {
     // The baby's audio is the alert. A test alert without a link has no audio: play the bundled
     // test tone so the chain can still be heard on this device.
     if (probe) this.testTone();
   }
 
   noiseEnded(): void {}
+
+  /** The core's vibration channel is due: one haptic pattern, nothing where the browser has none. */
+  vibrate(): void {
+    try {
+      this.deps.vibrate?.(VIBRATION_PATTERN_MS);
+    } catch {
+      // A browser may refuse haptics (no user activation yet); the other channels still run.
+    }
+  }
 
   stopNoiseSound(): void {}
 

@@ -1,71 +1,19 @@
 import type { DeviceStatus, LinkEvent, LinkState, LinkStatus } from "@guardedsleep/core-wasm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ParentMonitorState } from "../contract";
-import type { AlertSink, LinkSnapshot, NoiseKind, Notice } from "./alert-sink";
-import { ParentModel, type ParentEffects } from "./parent-model";
-import { FakeTime } from "../../test/fake-time";
+import { preemptingAlerts } from "./talk-model";
+import { Effects, Sink, parentModelHarness } from "../../test/parent-model-harness";
 import { elapsedAt } from "../time";
 import { linkStatus } from "../../test/link-status";
-import { realCore } from "../../test/controller-fixtures";
 
 const status = linkStatus;
 
-class Sink implements AlertSink {
-  log: string[] = [];
-  snapshots: LinkSnapshot[] = [];
-  notices: Notice[] = [];
-  noise: Array<[NoiseKind, boolean, boolean]> = [];
-  linkState(s: LinkSnapshot): void {
-    this.snapshots.push(s);
-    this.log.push("linkState");
-  }
-  linkLost(downMs: number): void {
-    this.log.push(`linkLost:${downMs}`);
-  }
-  noiseAlert(kind: NoiseKind, probe: boolean, snoozed: boolean): void {
-    this.noise.push([kind, probe, snoozed]);
-    this.log.push("noiseAlert");
-  }
-  noiseEnded(): void {
-    this.log.push("noiseEnded");
-  }
-  stopNoiseSound(): void {
-    this.log.push("stopNoiseSound");
-  }
-  notice(n: Notice): void {
-    this.notices.push(n);
-    this.log.push(`notice:${n.type}`);
-  }
-  clear(): void {
-    this.log.push("clear");
-  }
-}
-
-class Effects implements ParentEffects {
-  log: string[] = [];
-  muteRemote(muted: boolean): void {
-    this.log.push(`mute:${muted}`);
-  }
-  listenStopped(): void {
-    this.log.push("listenStopped");
-  }
-  testAlertArrived(wallMs: number): void {
-    this.log.push(`test:${wallMs}`);
-  }
-  snoozeEnded(): void {
-    this.log.push("snoozeEnded");
-  }
-}
-
 /** A `noise_alert` as the core sends it; `continued` is the core's verdict, never the model's. */
-function noiseAlert(
-  o: { probe?: boolean; snoozed?: boolean; continued?: boolean; eventId?: number } = {},
-): LinkEvent {
+function noiseAlert(o: { probe?: boolean; continued?: boolean; eventId?: number } = {}): LinkEvent {
   return {
     type: "noise_alert",
     rms: 0.5,
     probe: o.probe ?? false,
-    snoozed: o.snoozed ?? false,
     event_id: o.eventId ?? 1,
     continued: o.continued ?? false,
   };
@@ -82,20 +30,20 @@ function noiseEnded(lastLoudMs: number, endedMs: number, eventId = 1): LinkEvent
   };
 }
 
+/** A real report opens its event with a start unless it continues one that was already announced. */
+function needsStart(
+  e: { probe: boolean; continued: boolean; event_id: number },
+  seen: Set<number>,
+) {
+  if (e.probe) return false;
+  return !e.continued || !seen.has(e.event_id);
+}
+
 function setup(threshold = 0.12) {
-  const time = new FakeTime();
   const sink = new Sink();
   const effects = new Effects();
-  let state: ParentMonitorState | null = null;
-  const model = new ParentModel({
-    clock: time,
-    sink,
-    effects,
-    threshold: () => threshold,
-    peerSilence: (status) => realCore.peerSilence(status),
-    silenceRequestWindowMs: () => realCore.silenceRequestWindowMs(),
-    onChange: (s) => (state = s),
-  });
+  const h = parentModelHarness(sink, effects, threshold);
+  const { time, model } = h;
   /** Moves the clock and delivers the elapsed ticks the controller would deliver. */
   const advance = (ms: number): void => {
     for (let left = ms; left > 0; left -= 250) {
@@ -104,7 +52,18 @@ function setup(threshold = 0.12) {
     }
   };
   const connect = (): void => model.onStatus(status("connected"), time.elapsedMs());
-  const event = (e: LinkEvent): void => model.onEvent(e, time.elapsedMs());
+  const startedIds = new Set<number>();
+  const event = (e: LinkEvent): void => {
+    // The core announces every alert event with a start before its first report.
+    if (e.type === "noise_alert" && needsStart(e, startedIds)) {
+      startedIds.add(e.event_id);
+      model.onEvent(
+        { type: "noise_alert_started", event_id: e.event_id, soft: false, test: false },
+        time.elapsedMs(),
+      );
+    }
+    model.onEvent(e, time.elapsedMs());
+  };
   return {
     time,
     sink,
@@ -114,8 +73,7 @@ function setup(threshold = 0.12) {
     connect,
     event,
     get state(): ParentMonitorState {
-      if (!state) throw new Error("nothing published yet");
-      return state;
+      return h.state;
     },
   };
 }
@@ -295,15 +253,16 @@ describe("events", () => {
   });
 
   describe("noise_alert", () => {
-    it("starts an event: active, since, sink gets a new full alert, audio is not muted", () => {
+    it("starts an event: active, since, sink gets a new full alert, the alert itself does not unmute", () => {
       t.advance(1_000);
       t.event(noiseAlert());
       expect(t.state.noiseAlertActive).toBe(true);
       expect(t.state.noiseSinceWallMs).toBe(t.time.wallMs());
       expect(t.state.quietSinceWallMs).toBeNull();
       expect(t.state.noiseIsTest).toBe(false);
-      expect(t.sink.noise).toEqual([["new", false, false]]);
-      expect(t.effects.log.at(-1)).toBe("mute:false");
+      expect(t.sink.noise).toEqual([["new", false]]);
+      // The audio plays only from the sound channel of the core, not from the loud report.
+      expect(t.effects.log.at(-1)).toBe("mute:true");
     });
 
     it("a probe is a test alert: it records the test time, not a sound event", () => {
@@ -315,7 +274,7 @@ describe("events", () => {
       expect(t.state.lastSound).toBeNull();
       expect(t.state.noiseSinceWallMs).toBeNull();
       // The same sink call as a real alert, flagged as a test.
-      expect(t.sink.noise).toEqual([["new", true, false]]);
+      expect(t.sink.noise).toEqual([["new", true]]);
       t.advance(31_000);
       t.model.onTick(elapsedAt(t.time.now));
       expect(t.state.noiseIsTest).toBe(false);
@@ -328,16 +287,7 @@ describe("events", () => {
       expect(t.state.noiseAlertActive).toBe(true);
       expect(t.state.noiseIsTest).toBe(false);
       expect(t.state.lastSound).not.toBeNull();
-      expect(t.sink.noise.at(-1)).toEqual(["new", false, false]);
-    });
-
-    it("snoozed noise stays visual: the playout is muted unless the parent listens", () => {
-      t.event(noiseAlert({ snoozed: true }));
-      expect(t.effects.log.at(-1)).toBe("mute:true");
-      expect(t.state.noiseAlertActive).toBe(true);
-      t.model.setListen("on", elapsedAt(t.time.now));
-      t.event(noiseAlert({ snoozed: true }));
-      expect(t.effects.log.at(-1)).toBe("mute:false");
+      expect(t.sink.noise.at(-1)).toEqual(["new", false]);
     });
 
     it("the core's continued flag picks the alert kind", () => {
@@ -356,7 +306,7 @@ describe("events", () => {
       expect(t.sink.log).toContain("noiseEnded");
       t.advance(119_000);
       t.event(noiseAlert({ continued: false, eventId: 2 }));
-      expect(t.sink.noise.at(-1)).toEqual(["new", false, false]);
+      expect(t.sink.noise.at(-1)).toEqual(["new", false]);
       expect(t.state.noiseAlertActive).toBe(true);
     });
 
@@ -368,11 +318,11 @@ describe("events", () => {
       expect(t.sink.noise.at(-1)?.[0]).toBe("continue");
     });
 
-    it("a restarted model continues the core's running event", () => {
+    it("a restarted model shows the core's running event but raises nothing without a start", () => {
       const fresh = setup();
       fresh.connect();
-      fresh.event(noiseAlert({ continued: true, eventId: 7 }));
-      expect(fresh.sink.noise).toEqual([["continue", false, false]]);
+      fresh.model.onEvent(noiseAlert({ continued: true, eventId: 7 }), fresh.time.elapsedMs());
+      expect(fresh.sink.noise).toEqual([]);
       expect(fresh.state.noiseAlertActive).toBe(true);
     });
 
@@ -649,34 +599,6 @@ describe("events", () => {
     });
   });
 
-  describe("snooze", () => {
-    it("stores the end on both clocks and ends by itself", () => {
-      t.model.snooze(10);
-      expect(t.state.snoozedUntilWallMs).toBe(t.time.wallMs() + 600_000);
-      expect(t.model.snoozeUntilElapsedMs()).toBe(t.time.now + 600_000);
-      t.advance(601_000);
-      expect(t.state.snoozedUntilWallMs).toBeNull();
-      expect(t.effects.log).toContain("snoozeEnded");
-    });
-
-    it("cancel ends it at once", () => {
-      t.model.snooze(30);
-      t.model.cancelSnooze();
-      expect(t.state.snoozedUntilWallMs).toBeNull();
-      expect(t.model.snoozeUntilElapsedMs()).toBeNull();
-    });
-
-    it("noise that is still going when the snooze ends alerts immediately", () => {
-      t.model.snooze(10);
-      t.advance(598_000);
-      t.event(noiseAlert({ snoozed: true }));
-      t.model.onRemoteLevel(0.5, elapsedAt(t.time.now));
-      t.sink.noise.length = 0;
-      t.advance(3_000);
-      expect(t.sink.noise).toEqual([["new", false, false]]);
-    });
-  });
-
   it("link quality follows the packet loss of the last stats interval", () => {
     t.model.onInboundStats({ packetsReceived: 100, packetsLost: 0 }, elapsedAt(t.time.now));
     t.model.onInboundStats({ packetsReceived: 300, packetsLost: 2 }, elapsedAt(t.time.now));
@@ -691,12 +613,6 @@ describe("events", () => {
     t.model.onStatus(status("reconnecting", { level: 1 }), elapsedAt(t.time.now));
     t.connect();
     expect(t.state.link.quality).toBe("unknown");
-  });
-
-  it("stop sound mutes the playout and tells the sink", () => {
-    t.model.stopAlertSound();
-    expect(t.effects.log).toContain("mute:true");
-    expect(t.sink.log).toContain("stopNoiseSound");
   });
 
   it("monitoring since is set when the run starts and cleared at reset", () => {
@@ -754,14 +670,59 @@ describe("events", () => {
     expect(t.state.ownBatteryPct).toBe(40);
   });
 
-  it("reset forgets the run but keeps readiness and the snooze", () => {
+  it("reset forgets the run but keeps readiness", () => {
     t.model.setReadiness(["never_tested"]);
-    t.model.snooze(10);
     t.event(noiseAlert());
     t.model.reset();
     expect(t.state.noiseAlertActive).toBe(false);
     expect(t.state.link.phase).toBe("idle");
     expect(t.state.readiness).toEqual(["never_tested"]);
-    expect(t.state.snoozedUntilWallMs).not.toBeNull();
+  });
+});
+
+describe("the gentle-alert window", () => {
+  // spec: parent-alerts/gentle-alerts-banner
+  it("reaches the contract as a wall-clock end when the core opens it", () => {
+    const t = setup();
+    t.connect();
+    expect(t.state.softWindowUntilWallMs).toBeNull();
+    t.event({ type: "soft_window_opened", until_ms: t.time.elapsedMs() + 300_000 });
+    expect(t.state.softWindowUntilWallMs).toBe(t.time.wallMs() + 300_000);
+  });
+});
+
+describe("the core decides when an alert is raised", () => {
+  const pauseStarted: LinkEvent = {
+    type: "pause_started",
+    until_ms: 600_000,
+    undo_until_ms: null,
+  };
+
+  it("raises the alert on a soft start after a pause end, without any noise_alert", () => {
+    const t = setup();
+    t.connect();
+    t.event(pauseStarted);
+    t.event({ type: "pause_ended", reason: "quiet" });
+    t.event({ type: "noise_alert_started", event_id: 2, soft: true, test: false });
+    expect(t.sink.log.filter((l) => l === "noiseAlert")).toHaveLength(1);
+  });
+
+  it("raises nothing for a noise report during a pause (no start)", () => {
+    const t = setup();
+    t.connect();
+    t.event(pauseStarted);
+    // Straight to the model: the core sends no start during a pause.
+    t.model.onEvent(noiseAlert({ eventId: 5 }), t.time.elapsedMs());
+    expect(t.sink.noise).toEqual([]);
+  });
+
+  it("does not end an active talk for a noise report during a pause", () => {
+    const onSound = vi.fn();
+    const sink = preemptingAlerts(new Sink(), onSound);
+    const h = parentModelHarness(sink, new Effects(), 0.12);
+    h.model.onStatus(status("connected"), h.time.elapsedMs());
+    h.model.onEvent(pauseStarted, h.time.elapsedMs());
+    h.model.onEvent(noiseAlert({ eventId: 5 }), h.time.elapsedMs());
+    expect(onSound).not.toHaveBeenCalled();
   });
 });

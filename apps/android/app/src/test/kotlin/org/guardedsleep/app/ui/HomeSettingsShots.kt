@@ -2,7 +2,6 @@ package org.guardedsleep.app.ui
 
 import org.guardedsleep.app.fixtures.ConnectionUi
 import org.guardedsleep.app.ui.model.AlertOutput
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.ConnectionUi
@@ -53,15 +52,6 @@ class HomeSettingsShots : ShotBase() {
         }
         shot("home/returning_font2", ShotLook(fontScale = 2f)) {
             HomeScreen(FakeAppController(app = returning), {})
-        }
-        shot("home/returning_vibrate_only") {
-            HomeScreen(
-                FakeAppController(
-                    app = returning,
-                    settings = SettingsState(alertStyle = AlertStyle.DISCREET),
-                ),
-                {},
-            )
         }
         // One role only: the other role's header offers "Set up new devices".
         shot("home/parent_only") {

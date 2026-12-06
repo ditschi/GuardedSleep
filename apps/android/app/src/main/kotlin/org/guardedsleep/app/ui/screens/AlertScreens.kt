@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
-import org.guardedsleep.app.ui.common.AdaptiveButtonRow
 import org.guardedsleep.app.ui.common.AlertAction
 import org.guardedsleep.app.ui.common.AlertActionSpec
 import org.guardedsleep.app.ui.common.AlertCounter
@@ -31,6 +30,7 @@ import org.guardedsleep.app.ui.common.ControlLabel
 import org.guardedsleep.app.ui.common.Glyph
 import org.guardedsleep.app.ui.common.ListenButton
 import org.guardedsleep.app.ui.common.ListenUi
+import org.guardedsleep.app.ui.common.PAUSE_TAP_MINUTES
 import org.guardedsleep.app.ui.common.QuietButton
 import org.guardedsleep.app.ui.common.ScreenRoot
 import org.guardedsleep.app.ui.common.SecondaryButton
@@ -43,12 +43,12 @@ import org.guardedsleep.app.ui.common.rememberWallNow
 import org.guardedsleep.app.ui.common.spokenDuration
 import org.guardedsleep.app.ui.common.statusHeadlineText
 import org.guardedsleep.app.ui.common.statusKindOf
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.theme.AlertPalette
 import org.guardedsleep.app.ui.theme.LocalSafetyColors
+import org.guardedsleep.app.wiring.ScreenReader
 
 /** Brings the app to the front, as the "open the app" and test-alert actions do. */
 internal fun openApp(ctx: Context) {
@@ -92,36 +92,25 @@ private fun rememberTestSeen(p: ParentMonitorState): Boolean {
     return testSeen
 }
 
-/** What the real alert says right now: ended, discreet (vibration only) and sound stopped. */
+/** What the real alert says right now: ended, and whether the sound channel is on at all. */
 private class NoiseAlertFacts(
     val palette: AlertPalette,
     val ended: Boolean,
-    val discreet: Boolean,
-    val soundStopped: Boolean,
-    val escalatedAfter: Int?,
+    val soundOn: Boolean,
 ) {
     val labelRes =
         when {
-            ended || soundStopped -> R.string.native_ui_noise_alert_label_stopped
-            discreet -> R.string.native_ui_noise_alert_label_vibrate
-            else -> R.string.native_ui_noise_alert_label_sound
+            ended -> R.string.native_ui_noise_alert_label_stopped
+            soundOn -> R.string.native_ui_noise_alert_label_sound
+            else -> R.string.native_ui_noise_alert_label_vibrate
         }
+    /** No sentence while only the vibration runs: "room sound is playing" would be wrong. */
     val sentenceRes =
         when {
             ended -> R.string.native_ui_alert_ended
-            discreet -> R.string.native_ui_alert_discreet_hint
-            else -> R.string.native_ui_noise_alert_sentence_sound
+            soundOn -> R.string.native_ui_noise_alert_sentence_sound
+            else -> null
         }
-    val sentenceTag = if (discreet && !ended) "alert_discreet_hint" else "alert_sentence"
-    val stopRes =
-        if (discreet) R.string.native_ui_alert_stop_vibration
-        else R.string.native_ui_alert_stop_sound
-    val stopSubRes =
-        if (discreet) R.string.native_ui_noise_alert_stop_vibration_sub
-        else R.string.native_ui_noise_alert_stop_sound_sub
-    val stoppedNoteRes =
-        if (discreet) R.string.native_ui_alert_vibration_stopped
-        else R.string.native_ui_alert_sound_stopped
 }
 
 @Composable
@@ -129,16 +118,11 @@ private fun RealNoiseAlert(controller: AppController, p: ParentMonitorState, onC
     val app = controller.app.collectAsState().value
     val settings = controller.settings.collectAsState().value
     val wall by rememberWallNow()
-    var soundStopped by remember { mutableStateOf(false) }
-    val escalatedAfter = p.noiseEscalatedAfterMin
     val facts =
         NoiseAlertFacts(
             palette = LocalSafetyColors.current.noise,
             ended = !p.noiseAlertActive,
-            // Once the core switched the event to sound, the screen speaks of sound again.
-            discreet = settings.alertStyle == AlertStyle.DISCREET && escalatedAfter == null,
-            soundStopped = soundStopped,
-            escalatedAfter = escalatedAfter,
+            soundOn = p.alertSetting?.sound?.on ?: true,
         )
     val palette = facts.palette
     val stripText = statusHeadlineText(statusKindOf(p.link), p.link, customPeerName(app.peerName))
@@ -154,7 +138,10 @@ private fun RealNoiseAlert(controller: AppController, p: ParentMonitorState, onC
             details =
                 AlertDetails(
                     counter = noiseCounter(p.noiseSinceWallMs ?: wall, wall),
-                    sentence = AlertSentence(stringResource(facts.sentenceRes), facts.sentenceTag),
+                    sentence =
+                        facts.sentenceRes?.let {
+                            AlertSentence(stringResource(it), "alert_sentence")
+                        },
                 ),
             slots =
                 AlertSlots(
@@ -162,14 +149,9 @@ private fun RealNoiseAlert(controller: AppController, p: ParentMonitorState, onC
                     body = { NoiseAlertBody(facts, SoundReading(p.level, threshold)) },
                     quiet = { NoiseQuietControls(controller, p, onClose) },
                     action =
-                        if (facts.soundStopped && !facts.ended) null
-                        else {
-                            {
-                                NoiseAlertAction(facts, controller, onClose) {
-                                    soundStopped = true
-                                }
-                            }
-                        },
+                        if (facts.ended) {
+                            { NoiseAlertAction(facts, onClose) }
+                        } else null,
                 ),
         )
     }
@@ -193,21 +175,7 @@ private fun noiseCounter(since: Long, wall: Long): AlertCounter {
 
 @Composable
 private fun NoiseAlertBody(facts: NoiseAlertFacts, reading: SoundReading) {
-    val palette = facts.palette
     SoundMeter(reading, live = true, alarm = true, tag = "alert_meter")
-    if (facts.escalatedAfter != null && !facts.ended) {
-        AlertNote(
-            stringResource(
-                R.string.native_ui_parent_discreet_escalated,
-                facts.escalatedAfter.toString(),
-            ),
-            "alert_escalated",
-            palette,
-        )
-    }
-    if (facts.soundStopped && !facts.ended) {
-        AlertNote(stringResource(facts.stoppedNoteRes), "alert_sound_stopped", palette)
-    }
 }
 
 @Composable
@@ -224,10 +192,7 @@ private fun NoiseQuietControls(
             tag = "alert_listen",
             compact = true,
         )
-        AdaptiveButtonRow {
-            SnoozeButton(10, controller, onClose)
-            SnoozeButton(30, controller, onClose)
-        }
+        PauseButton(controller, onClose)
         QuietButton(
             ControlLabel(stringResource(R.string.native_ui_alert_open_app), "alert_open_app"),
             {
@@ -238,67 +203,44 @@ private fun NoiseQuietControls(
     }
 }
 
+/**
+ * One tap pauses for the default time; the screen-reader flag lengthens the core's undo window. The
+ * banner then changes the duration.
+ */
 @Composable
-private fun SnoozeButton(minutes: Int, controller: AppController, onClose: () -> Unit) {
+private fun PauseButton(controller: AppController, onClose: () -> Unit) {
+    val ctx = LocalContext.current
     SecondaryButton(
-        ControlLabel(
-            stringResource(R.string.native_ui_snooze_pause_minutes, minutes.toString()),
-            "alert_snooze_$minutes",
-        ),
+        ControlLabel(stringResource(R.string.native_ui_pause_button), "alert_pause_button"),
         {
-            controller.snooze(minutes)
+            controller.startPause(PAUSE_TAP_MINUTES, ScreenReader.active(ctx))
             onClose()
         },
     )
 }
 
-/** "OK" once the alert ended, else the pinned stop action (the caller hides it after the stop). */
+/** "OK" once the alert ended; while it runs the alert has Listen, Pause and Open instead. */
 @Composable
-private fun NoiseAlertAction(
-    facts: NoiseAlertFacts,
-    controller: AppController,
-    onClose: () -> Unit,
-    onStopped: () -> Unit,
-) {
-    if (facts.ended) {
-        AlertAction(
-            AlertActionSpec(stringResource(R.string.native_ui_common_ok), "alert_close"),
-            facts.palette,
-            onClose,
-        )
-        return
-    }
+private fun NoiseAlertAction(facts: NoiseAlertFacts, onClose: () -> Unit) {
     AlertAction(
-        AlertActionSpec(
-            stringResource(facts.stopRes),
-            "alert_stop_sound",
-            sub = stringResource(facts.stopSubRes),
-        ),
+        AlertActionSpec(stringResource(R.string.native_ui_common_ok), "alert_close"),
         facts.palette,
-        {
-            onStopped()
-            controller.stopAlertSound()
-        },
+        onClose,
     )
 }
 
 /**
  * The test variant of the noise alert: the same template, palette, channel and full-screen path as
- * a real alert, but the words of a confirmation. The baby device stayed silent; OK ends the test
- * (sound and vibration stop) and returns to the app, where the "did you hear and feel it?" question
- * of the test sheet waits.
+ * a real alert, but the words of a confirmation. The baby device stayed silent; OK returns to the
+ * app, where the "did you hear and feel it?" question of the test sheet waits.
  */
 @Composable
 private fun TestAlertContent(controller: AppController, onClose: () -> Unit) {
     val app = controller.app.collectAsState().value
     val p = controller.parent.collectAsState().value
-    val settings = controller.settings.collectAsState().value
     val ctx = LocalContext.current
     val palette = LocalSafetyColors.current.noise
     val stripText = statusHeadlineText(statusKindOf(p.link), p.link, customPeerName(app.peerName))
-    val styleRes =
-        if (settings.alertStyle == AlertStyle.DISCREET) R.string.native_ui_probe_style_discreet
-        else R.string.native_ui_probe_style_sound
     ScreenRoot("parent_test_alert", background = palette.background) {
         AlertTemplate(
             AlertFrame("test_alert_template", palette),
@@ -307,10 +249,6 @@ private fun TestAlertContent(controller: AppController, onClose: () -> Unit) {
                 stringResource(R.string.native_ui_noise_alert_test_headline),
                 "test_alert_title",
             ),
-            details =
-                AlertDetails(
-                    sentence = AlertSentence(stringResource(styleRes), "test_alert_style")
-                ),
             slots =
                 AlertSlots(
                     strip = { AlertStripLine(palette, Glyph.LINK, stripText) },
@@ -329,7 +267,6 @@ private fun TestAlertContent(controller: AppController, onClose: () -> Unit) {
                             ),
                             palette,
                             {
-                                controller.stopAlertSound()
                                 openApp(ctx)
                                 onClose()
                             },

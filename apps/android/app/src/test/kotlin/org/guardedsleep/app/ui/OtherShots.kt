@@ -7,7 +7,6 @@ import org.guardedsleep.app.fixtures.ConnectionUi
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.common.RowState
 import org.guardedsleep.app.ui.common.UiEnv
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.CauseHint
@@ -23,7 +22,6 @@ import org.guardedsleep.app.ui.model.PairingState
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PeerStatusUi
 import org.guardedsleep.app.ui.model.Role
-import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.BabyKioskScreen
 import org.guardedsleep.app.ui.screens.BabyMonitorScreen
@@ -408,34 +406,7 @@ class AlertShots : ShotBase() {
     fun noise() {
         noise("sounding", base)
         noise("test", base.copy(noiseIsTest = true, noiseAlertActive = false))
-        shot("alert/test_discreet", ShotLook(locale = "en")) {
-            NoiseAlertScreen(
-                FakeAppController(
-                    parent = base.copy(noiseIsTest = true, noiseAlertActive = false),
-                    settings = SettingsState(alertStyle = AlertStyle.DISCREET),
-                ),
-                {},
-            )
-        }
         noise("ended", base.copy(noiseAlertActive = false, level = 0.02f))
-        shot("alert/escalated", ShotLook(locale = "en")) {
-            NoiseAlertScreen(
-                FakeAppController(
-                    parent = base.copy(noiseEscalatedAfterMin = 2),
-                    settings = SettingsState(alertStyle = AlertStyle.DISCREET),
-                ),
-                {},
-            )
-        }
-        shot("alert/discreet", ShotLook(locale = "en")) {
-            NoiseAlertScreen(
-                FakeAppController(
-                    parent = base,
-                    settings = SettingsState(alertStyle = AlertStyle.DISCREET),
-                ),
-                {},
-            )
-        }
         noise("sounding", base, "de")
     }
 

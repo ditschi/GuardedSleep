@@ -23,10 +23,17 @@ object AlertIntents {
     const val KIND_NOISE = "noise"
     const val KIND_LINK = "link"
 
-    const val ACTION_STOP_SOUND = "org.guardedsleep.app.action.STOP_SOUND"
-    const val ACTION_SNOOZE_10 = "org.guardedsleep.app.action.SNOOZE_10"
+    const val ACTION_PAUSE = "org.guardedsleep.app.action.PAUSE"
     const val ACTION_ACK = "org.guardedsleep.app.action.ACK"
     const val ACTION_LISTEN = "org.guardedsleep.app.action.LISTEN"
+}
+
+/** Whether a screen reader is active; it asks the core for the longer pause Undo window. */
+object ScreenReader {
+    fun active(context: android.content.Context): Boolean =
+        (context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE)
+                as? android.view.accessibility.AccessibilityManager)
+            ?.isTouchExplorationEnabled == true
 }
 
 /** What the platform components (monitor service) need from the process-wide object graph. */

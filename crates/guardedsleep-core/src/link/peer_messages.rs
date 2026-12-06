@@ -2,7 +2,7 @@
 //! (`send_app`). Which messages a device acts on depends on its role.
 
 use super::LinkAction;
-use super::constants::{CRITICAL_BATTERY_PCT, LOW_BATTERY_PCT, PROBE_TONE_MS, QUIET_RATE_MS};
+use super::constants::{CRITICAL_BATTERY_PCT, LOW_BATTERY_PCT, QUIET_RATE_MS};
 use super::event::{LinkEvent, emit};
 use super::proofs::ParentName;
 use super::state::Link;
@@ -129,11 +129,6 @@ impl Link {
     /// Baby: the parent asks for one synthetic alert.
     fn on_probe_test(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
-        out.push(LinkAction::SendProbeTone {
-            duration_ms: PROBE_TONE_MS,
-        });
-        self.audio.probe_until = Some(now + PROBE_TONE_MS);
-        self.apply_mic(out);
         self.send_app(
             &DataMessage::NoiseAlert {
                 rms: self.audio.gate.last_rms(),
@@ -171,21 +166,20 @@ impl Link {
         self.flush_status(out);
     }
 
-    /// Parent: a noise alert starts or continues a noise event; a probe alert only shows.
+    /// Parent: a noise alert starts or continues a noise event; a probe alert starts a test event.
     fn on_peer_noise_alert(&mut self, rms: f64, probe: bool, out: &mut Vec<LinkAction>) {
-        let snoozed = !probe && self.snooze_active();
+        self.watch.last_report = Some(self.now);
+        let paused = !probe && self.pause_active();
         let (event_id, continued) = if probe {
-            let running = self.running_event_id();
-            (running.unwrap_or(0), running.is_some())
+            self.on_test_alert(out)
         } else {
-            self.on_noise_alert(snoozed, out)
+            self.on_noise_alert(paused, out)
         };
         emit(
             out,
             LinkEvent::NoiseAlert {
                 rms,
                 probe,
-                snoozed,
                 event_id,
                 continued,
             },
@@ -200,6 +194,7 @@ impl Link {
             loud,
             active,
         } = hb;
+        self.watch.last_report = Some(self.now);
         if self.heartbeat_is_loud(rms, loud) {
             self.extend_event(out);
         }

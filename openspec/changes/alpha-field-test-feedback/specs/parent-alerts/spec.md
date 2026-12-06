@@ -14,6 +14,11 @@ The parent SHALL be able to run a test alert. The time of the last test SHALL be
 - **WHEN** the parent runs a test alert while the alert style is "Vibrate only"
 - **THEN** the test sheet says the style is "Vibrate only", the phone vibrates and shows the test confirmation, and no audio plays
 
+#### Scenario: Test compresses the delays
+
+- **WHEN** the parent runs a test alert while the active setting is "Vibrate first" with sound after 1 minute
+- **THEN** the tone plays 3 s after the test starts and the test ends within 30 s
+
 #### Scenario: Test on a locked phone
 
 - **WHEN** the parent runs a test alert and locks the phone before it arrives

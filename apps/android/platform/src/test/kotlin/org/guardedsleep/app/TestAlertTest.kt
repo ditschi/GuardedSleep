@@ -30,7 +30,7 @@ class TestAlertTest {
     private fun raise(probe: Boolean): Notification {
         manager.cancelAll()
         AlertController(app, FakeEntryPoints, role = { Role.PARENT })
-            .noiseAlert(NoiseKind.NEW, probe = probe, snoozed = false)
+            .noiseAlert(NoiseKind.NEW, probe = probe)
         return nm.allNotifications.single()
     }
 

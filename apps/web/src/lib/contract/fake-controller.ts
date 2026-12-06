@@ -1,4 +1,7 @@
+import { loadCoreNode } from "@guardedsleep/core-wasm/node";
+import type { CoreApi } from "@guardedsleep/core-wasm";
 import { writable, type Writable } from "svelte/store";
+import { settingFromCore, settingToCore } from "../platform/alert-setting-wire";
 import type { AppController } from "./controller";
 import { ScanError, type CodeScanner, type ScanFailure } from "./scanner";
 import {
@@ -32,6 +35,7 @@ export interface FakeController extends AppController {
   readonly pageGuard: Writable<PageGuardState>;
   readonly webTalk: Writable<WebTalkState>;
   readonly alarmTonePlayback: Writable<AlarmTonePlayback>;
+  readonly flashLit: Writable<boolean>;
   /** Every action call as `[method, ...args]`, oldest first. */
   readonly calls: Array<[string, ...unknown[]]>;
 }
@@ -48,7 +52,18 @@ type Stores = Pick<
   | "pageGuard"
   | "webTalk"
   | "alarmTonePlayback"
+  | "flashLit"
 >;
+
+/** The undo window of a pause and its quiet rule, as the core's defaults give them. */
+// The core's windows (`PAUSE_UNDO_MS`, `PAUSE_UNDO_A11Y_MS`), only so the Undo can be seen in tests.
+const FAKE_UNDO_MS = 8_000;
+const FAKE_UNDO_A11Y_MS = 30_000;
+const FAKE_PAUSE_QUIET_MS = 120_000;
+
+let core: CoreApi | null = null;
+/** The real core for the pure questions (presets, delays, risk); loaded once, tests only. */
+const testCore = (): CoreApi => (core ??= loadCoreNode());
 
 /** Records one action call as `[method, ...args]`. */
 type Log = (name: string, ...args: unknown[]) => void;
@@ -154,27 +169,70 @@ function settingsActions({ settings }: Stores, log: Log) {
   } satisfies Partial<AppController>;
 }
 
-/** The parent monitor: listen, snooze, alerts, restored and missed notices, the page guard. */
+/** The alert presets: the fake asks the real core, never a table. */
+function alertPresetActions() {
+  return {
+    alertPreset(preset) {
+      return settingFromCore(testCore().alertPresetSetting(preset));
+    },
+    alertDelaysMs() {
+      return testCore().alertDelaysMs();
+    },
+    customAlertSetting(vibration, sound) {
+      const wire = settingToCore({ vibration, sound });
+      const result = testCore().customAlertSetting(wire.vibration, wire.sound);
+      return result.ok ? settingFromCore(result.setting) : null;
+    },
+    alertSettingRisky(setting) {
+      return testCore().alertSettingRisks(settingToCore(setting));
+    },
+  } satisfies Partial<AppController>;
+}
+
+/** The parent monitor: listen, pause, alerts, restored and missed notices, the page guard. */
 function parentActions({ parent, pageGuard }: Stores, log: Log) {
   return {
+    ...alertPresetActions(),
     setListen(mode) {
       log("setListen", mode);
       parent.update((s) => ({ ...s, listen: mode }));
     },
     requestTestAlert: stub(log, "requestTestAlert"),
-    snooze(minutes) {
-      log("snooze", minutes);
-      parent.update((s) => ({ ...s, snoozedUntilWallMs: Date.now() + minutes * 60_000 }));
+    startPause(minutes, undoExtended) {
+      log("startPause", minutes, undoExtended);
+      const at = Date.now();
+      parent.update((s) => ({
+        ...s,
+        pause: {
+          untilWallMs: at + minutes * 60_000,
+          quietMs: FAKE_PAUSE_QUIET_MS,
+          // Like the core: none when the pause starts from a running noise event.
+          undoUntilWallMs: s.noiseAlertActive
+            ? null
+            : at + (undoExtended ? FAKE_UNDO_A11Y_MS : FAKE_UNDO_MS),
+          noiseSeen: false,
+        },
+      }));
     },
-    cancelSnooze() {
-      log("cancelSnooze");
-      parent.update((s) => ({ ...s, snoozedUntilWallMs: null }));
+    changePause(minutes) {
+      log("changePause", minutes);
+      parent.update((s) =>
+        s.pause ? { ...s, pause: { ...s.pause, untilWallMs: Date.now() + minutes * 60_000 } } : s,
+      );
+    },
+    undoPause() {
+      log("undoPause");
+      parent.update((s) => ({ ...s, pause: null }));
+    },
+    endPause() {
+      log("endPause");
+      parent.update((s) => ({ ...s, pause: null }));
+    },
+    switchSessionAlertSetting(setting) {
+      log("switchSessionAlertSetting", setting);
+      parent.update((s) => ({ ...s, alertSetting: setting }));
     },
     acknowledgeAlarm: stub(log, "acknowledgeAlarm"),
-    stopAlertSound() {
-      log("stopAlertSound");
-      parent.update((s) => ({ ...s, noiseAlertActive: false }));
-    },
     requestSilenceBaby: stub(log, "requestSilenceBaby"),
     tryReconnectNow: stub(log, "tryReconnectNow"),
     dismissMissedEvents() {
@@ -251,7 +309,7 @@ function talkActions({ parent, settings, alarmTonePlayback }: Stores, log: Log) 
 
 /**
  * In-memory controller with the state transitions that need no platform: choosing a role,
- * starting and stopping monitoring, settings updates, snooze. Everything else only records the
+ * starting and stopping monitoring, settings updates, pause. Everything else only records the
  * call. The real controller (group 4) replaces it behind the same interface.
  */
 export function createFakeController(): FakeController {
@@ -266,6 +324,7 @@ export function createFakeController(): FakeController {
     pageGuard: writable<PageGuardState>({ wakeLock: "off", hidden: false, away: null }),
     webTalk: writable(defaultWebTalk()),
     alarmTonePlayback: writable<AlarmTonePlayback>({ kind: "idle" }),
+    flashLit: writable(false),
   };
   const calls: Array<[string, ...unknown[]]> = [];
   const log: Log = (name, ...args) => {

@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -31,7 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.theme.LocalAppColors
 
@@ -106,25 +104,16 @@ fun DockTiles(
 
 // ---- pause snackbar ----------------------------------------------------------------------------
 
-/** How long the Undo of a pause is offered. */
-const val PAUSE_UNDO_MS = 8_000L
+/** One tap on the Pause control pauses for this many minutes (`parent-alerts`). */
+const val PAUSE_TAP_MINUTES = 10
 
 /**
- * "Noise alerts paused for {minutes} min" with Undo, shown for [PAUSE_UNDO_MS] (design section 8).
- * The screen offers it only when the pause starts while no noise event runs, because in the core a
- * pause acknowledges a running event and Undo could not restore that.
+ * "Noise alerts paused for {minutes} min" with Undo. The core decides whether and how long the Undo
+ * is offered (`PauseStarted.undo_until_ms`, longer with a screen reader); the screen shows it while
+ * the contract says so (design section 8).
  */
 @Composable
-fun PauseSnackbar(
-    minutes: Int,
-    onUndo: () -> Unit,
-    onTimeout: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    LaunchedEffect(minutes) {
-        delay(PAUSE_UNDO_MS)
-        onTimeout()
-    }
+fun PauseSnackbar(minutes: Int, onUndo: () -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier
@@ -137,7 +126,7 @@ fun PauseSnackbar(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
-            stringResource(R.string.native_ui_snooze_snackbar, minutes),
+            stringResource(R.string.native_ui_pause_snackbar, minutes),
             Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
@@ -148,11 +137,11 @@ fun PauseSnackbar(
                 .widthIn(min = MinTouch)
                 .clickable(role = Role.Button, onClick = onUndo)
                 .padding(horizontal = 14.dp)
-                .testTag("parent_pause_undo"),
+                .testTag("pause_undo_button"),
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                stringResource(R.string.native_ui_snooze_undo),
+                stringResource(R.string.native_ui_pause_undo),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.ExtraBold,
                 color = scheme.inverseOnSurface,
@@ -167,7 +156,7 @@ fun PauseSnackbar(
 @Composable
 fun pauseTileLabel(paused: Boolean): String =
     stringResource(
-        if (paused) R.string.native_ui_snooze_tile_paused else R.string.native_ui_snooze_tile
+        if (paused) R.string.native_ui_pause_tile_paused else R.string.native_ui_pause_tile
     )
 
 /** The quiet line under the strip: Quiet mode and the last test. */

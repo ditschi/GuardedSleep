@@ -1,5 +1,9 @@
 import type {
   AlarmTone,
+  AlertPreset,
+  AlertSetting,
+  AlertSettingError,
+  ChannelPlan,
   AlarmToneDemo,
   AlarmToneDemoKind,
   BuildInviteResult,
@@ -39,7 +43,15 @@ export interface RawCoreModule {
   alarmToneDemo(id: string, kind: string): string;
   peerSilence(statusJson: string): string;
   conformanceEval(caseJson: string): string;
+  alertPresetSetting(preset: string): string;
+  customAlertSetting(vibration: string, sound: string): string;
+  alertSettingRisks(setting: string): boolean;
+  alertDelaysMs(): string;
 }
+
+/** A Custom alert setting the core accepted, or the reason it refused (`AlertSettingError`). */
+export type CustomAlertResult =
+  { ok: true; setting: AlertSetting } | { ok: false; error: AlertSettingError };
 
 export interface CoreLink {
   /** `nowMs` must be monotonic (see `LinkDriver`). Throws a typed error on malformed core output. */
@@ -87,6 +99,14 @@ export interface CoreApi {
   peerSilence(status: DeviceStatus | null): PeerSilence;
   /** Evaluates one `vectors/conformance.json` case; the result is JSON, `{error}` for a bad case. */
   conformanceEval(caseJson: string): unknown;
+  /** The setting of one of the five presets; the delays are the core's (`vibrate_first`: 1 min). */
+  alertPresetSetting(preset: AlertPreset): AlertSetting;
+  /** Validates a Custom setting; refused when no channel starts at Now or a delay is not offered. */
+  customAlertSetting(vibration: ChannelPlan, sound: ChannelPlan): CustomAlertResult;
+  /** True for a setting without sound: the parent can miss it, so the UI warns. */
+  alertSettingRisks(setting: AlertSetting): boolean;
+  /** The delays (ms) a custom channel offers besides Off, from Now to one minute. */
+  alertDelaysMs(): number[];
 }
 
 export interface CoreOptions {
@@ -100,20 +120,7 @@ export interface CoreOptions {
 export function createCoreApi(mod: RawCoreModule, options: CoreOptions = {}): CoreApi {
   const allowDevLoopback = options.allowDevLoopback ?? false;
   return {
-    createLink(config) {
-      const raw = new mod.WasmLink(JSON.stringify(config));
-      return {
-        handle(nowMs, input) {
-          const out: unknown = JSON.parse(raw.handle(nowMs, JSON.stringify(input)));
-          if (!Array.isArray(out) || !out.every(isLinkAction)) {
-            throw new Error("core returned an unknown action shape");
-          }
-          return out;
-        },
-        roomId: () => raw.roomId(),
-        free: () => raw.free(),
-      };
-    },
+    createLink: (config) => wrapLink(new mod.WasmLink(JSON.stringify(config))),
     messageKeys: () => JSON.parse(mod.messageKeys()) as string[],
     deriveRoomId: (psk) => mod.deriveRoomId(psk),
     minNoiseThreshold: () => mod.minNoiseThreshold(),
@@ -142,7 +149,41 @@ export function createCoreApi(mod: RawCoreModule, options: CoreOptions = {}): Co
     alarmToneDemo: (id, kind) => JSON.parse(mod.alarmToneDemo(id, kind)) as AlarmToneDemo,
     peerSilence: (status) => JSON.parse(mod.peerSilence(JSON.stringify(status))) as PeerSilence,
     conformanceEval: (caseJson) => JSON.parse(mod.conformanceEval(caseJson)) as unknown,
+    alertPresetSetting: (preset) => JSON.parse(mod.alertPresetSetting(preset)) as AlertSetting,
+    customAlertSetting: (vibration, sound) =>
+      toCustomResult(() =>
+        mod.customAlertSetting(JSON.stringify(vibration), JSON.stringify(sound)),
+      ),
+    alertSettingRisks: (setting) => mod.alertSettingRisks(JSON.stringify(setting)),
+    alertDelaysMs: () => JSON.parse(mod.alertDelaysMs()) as number[],
   };
+}
+
+type RawLink = InstanceType<RawCoreModule["WasmLink"]>;
+
+function wrapLink(raw: RawLink): CoreLink {
+  return {
+    handle(nowMs, input) {
+      const out: unknown = JSON.parse(raw.handle(nowMs, JSON.stringify(input)));
+      if (!Array.isArray(out) || !out.every(isLinkAction)) {
+        throw new Error("core returned an unknown action shape");
+      }
+      return out;
+    },
+    roomId: () => raw.roomId(),
+    free: () => raw.free(),
+  };
+}
+
+/** The core throws its snake_case error key; anything else is a genuine failure. */
+function toCustomResult(build: () => string): CustomAlertResult {
+  try {
+    return { ok: true, setting: JSON.parse(build()) as AlertSetting };
+  } catch (e) {
+    const key = e instanceof Error ? e.message : e;
+    if (key === "no_channel_now" || key === "delay_not_offered") return { ok: false, error: key };
+    throw e;
+  }
 }
 
 interface RawInviteResult {

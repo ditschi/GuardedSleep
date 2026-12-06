@@ -41,7 +41,6 @@ import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.common.Title
 import org.guardedsleep.app.ui.common.connectionLabel
 import org.guardedsleep.app.ui.common.rememberMicrophoneGranted
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.ConnectionUi
@@ -173,7 +172,7 @@ fun HomeScreen(
                     Role.PARENT,
                     app.parentConnections,
                     canAdd = app.canAddParentPairing,
-                    vibrateOnly = settings.alertStyle == AlertStyle.DISCREET,
+                    riskyDefault = controller.alertSettingRisky(settings.defaultAlertSetting),
                 ),
             )
             HomeRole(
@@ -217,8 +216,8 @@ private class HomeRoleSpec(
     val role: Role,
     val connections: List<ConnectionUi>,
     val canAdd: Boolean,
-    /** `parent-alerts` "Vibrate-only reminder at start": a line under the connections. */
-    val vibrateOnly: Boolean = false,
+    /** The stored default alert setting has no sound (`rework-noise-alerting` Home line). */
+    val riskyDefault: Boolean = false,
     /** The baby unit has no microphone permission: show the warning, not the start rows. */
     val micNeeded: Boolean = false,
 )
@@ -234,10 +233,10 @@ private fun HomeRole(controller: AppController, spec: HomeRoleSpec) {
     val micBlocked = !isParent && spec.micNeeded && !rememberMicrophoneGranted()
     if (!isParent) BabyPermissionCards(tag = "home_baby_gate")
     RoleConnections(controller, spec, micBlocked)
-    if (spec.vibrateOnly && spec.connections.isNotEmpty()) {
+    if (spec.riskyDefault && spec.connections.isNotEmpty()) {
         Body(
-            stringResource(R.string.native_ui_home_vibrate_only),
-            tag = "home_vibrate_only",
+            stringResource(R.string.native_ui_alert_setting_risky_title),
+            tag = "home_alert_risky",
             color = LocalAppColors.current.warn,
         )
     }

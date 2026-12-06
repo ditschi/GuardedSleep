@@ -44,14 +44,10 @@ class MonitorToolRowTests : ShotBase() {
 
     // ---- tool row (3.3) -------------------------------------------------------------------
 
-    private fun toolRow(
-        night: NightMode?,
-        vibrateOnly: Boolean = false,
-        iconOnly: Boolean = false,
-    ) =
+    private fun toolRow(night: NightMode?, label: String = "Alerts: screen, vibration, sound") =
         @Composable {
             ToolRow(
-                alert = AlertChipSpec(vibrateOnly, iconOnly, {}),
+                alert = AlertChipSpec(label, "$label. Change alert setting", {}),
                 night = night?.let { it to {} },
                 onSettings = {},
             )
@@ -75,7 +71,7 @@ class MonitorToolRowTests : ShotBase() {
                     try {
                         rowAt(scale, locale, toolRow(NightMode.ON))
                         val chip =
-                            onNodeWithTag("tool_alert_chip")
+                            onNodeWithTag("alert_setting_chip")
                                 .assertIsDisplayed()
                                 .getUnclippedBoundsInRoot()
                         val night =
@@ -141,11 +137,11 @@ class MonitorToolRowTests : ShotBase() {
     }
 
     @Test
-    fun theAlertChipIsLabelledWhileNoBannerCoversVibrateOnly() = runComposeUiTest {
-        show(toolRow(null, vibrateOnly = true, iconOnly = false))
-        onNodeWithTag("tool_alert_chip")
-            .assert(hasText(str(R.string.native_ui_alert_style_chip_vibrate)))
-        onNodeWithTag("tool_alert_chip")
-            .assertContentDescriptionContains(str(R.string.native_ui_alert_style_chip_a11y_vibrate))
+    fun theAlertChipShowsTheWholeSentenceAndSpeaksItWithTheAction() = runComposeUiTest {
+        val label = "Alerts: screen, vibration, sound after 1 minute, and a long tail to wrap"
+        show(toolRow(null, label))
+        onNodeWithTag("alert_state_line").assert(hasText(label))
+        onNodeWithTag("alert_setting_chip")
+            .assertContentDescriptionContains("Change alert setting", substring = true)
     }
 }

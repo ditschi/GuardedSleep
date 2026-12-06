@@ -52,8 +52,7 @@
       "noiseText": "El dispositivo del bebé oye un sonido.",
       "noiseTestTitle": "Alerta de prueba",
       "noiseTestText": "Esto es una prueba. El dispositivo del bebé permanece en silencio.",
-      "actionStopSound": "Detener sonido",
-      "actionSnooze10": "Pausar 10 min",
+      "actionPause": "Pausar 10 min",
       "actionChecking": "Estoy mirando",
       "linkLostTitle": "Conexión perdida",
       "linkLostText": "Sin conexión con el dispositivo del bebé. Vaya a ver al niño ahora.",
@@ -227,8 +226,7 @@
         "start": "Iniciar",
         "startConnection": "Iniciar {name}",
         "openAtStart": "Abrir al iniciar: {mode} · Cambiar",
-        "privacy": "El sonido va cifrado entre sus dispositivos. Sin cuenta y sin grabación en la nube.",
-        "vibrateOnly": "Los avisos de ruido solo harán vibrar este dispositivo."
+        "privacy": "El sonido va cifrado entre sus dispositivos. Sin cuenta y sin grabación en la nube."
       },
       "baby": {
         "status": {
@@ -315,7 +313,6 @@
         "roomActiveSince": "Actividad en la habitación desde {time}",
         "soundSince": "Sonido detectado · desde las {time}",
         "soundAt": "Sonido a las {time} · duró {duration}",
-        "soundSnoozed": "Sonido a las {time} · alertas de ruido en pausa",
         "lastHeard": "Último contacto a las {time}",
         "noContactYet": "Aún sin contacto",
         "monitoringNow": "Vigilando",
@@ -333,10 +330,6 @@
           "wakeLockOff": "El dispositivo del bebé puede dormirse — su pantalla no se mantiene encendida",
           "resumedFromSleep": "El dispositivo del bebé salió de la suspensión — pudo perderse algún sonido",
           "micPermissionLost": "El dispositivo del bebé perdió el acceso al micrófono"
-        },
-        "discreet": {
-          "escalated": "Cambiado a sonido: sin reacción durante {minutes} min",
-          "offWarning": "Desactivado: un modo solo vibración olvidado puede quedar en silencio toda la noche."
         }
       },
       "battery": {
@@ -353,33 +346,28 @@
         "stateOn": "Escuchando",
         "stateOff": "Sin escuchar"
       },
-      "snooze": {
+      "pause": {
         "button": "Pausar alertas de ruido",
-        "title": "Pausar alertas de ruido",
-        "help": "Las alertas de conexión y de batería siguen llegando.",
         "minutes": "{minutes} min",
         "end": "Terminar pausa",
         "tile": "Pausar alertas de ruido",
         "tilePaused": "En pausa",
-        "pauseMinutes": "Pausar {minutes} min",
-        "resume": "Reanudar",
-        "bannerTitle": "Alertas de ruido en pausa hasta las {time}",
-        "bannerBody": "Las alertas de conexión y de batería siguen llegando",
         "snackbar": "Alertas de ruido en pausa durante {minutes} min",
-        "undo": "Deshacer"
+        "undo": "Deshacer",
+        "bannerUntil": "En pausa hasta las {time}, o tras {minutes} min de silencio",
+        "bannerGentle": "Alertas suaves hasta las {time}",
+        "noiseIndicatorQuiet": "Tranquilo hasta ahora",
+        "noiseIndicatorNoise": "Se oyó ruido durante la pausa"
       },
       "probe": {
         "button": "Alerta de prueba",
         "title": "Pruebe sus alertas",
-        "body": "Se reproduce un sonido de prueba en este dispositivo. El dispositivo del bebé permanece en silencio.",
+        "body": "Se ejecuta tu alerta en este dispositivo con los tiempos acortados, así que la prueba dura unos 20 segundos. El dispositivo del bebé permanece en silencio.",
         "output": "Las alertas suenan en: {output}",
         "run": "Iniciar prueba",
         "running": "Realizando la prueba…",
         "question": "¿Lo oyó y lo sintió?",
-        "localOnly": "Solo se probó este dispositivo — el dispositivo del bebé no está conectado.",
-        "styleSound": "Tipo de alerta: sonido",
-        "styleDiscreet": "Estilo de alerta: solo vibración",
-        "bodyDiscreet": "Este dispositivo vibra y muestra la alerta sin sonido. El dispositivo del bebé permanece en silencio."
+        "localOnly": "Solo se probó este dispositivo — el dispositivo del bebé no está conectado."
       },
       "readiness": {
         "title": "¿Le llegarán las alertas?",
@@ -468,12 +456,7 @@
         "title": "El niño está haciendo ruido",
         "ended": "El sonido ha parado.",
         "testBadge": "PRUEBA",
-        "stopSound": "Detener sonido",
-        "soundStopped": "Sonido detenido",
-        "openApp": "Abrir GuardedSleep",
-        "stopVibration": "Detener vibración",
-        "vibrationStopped": "Vibración detenida",
-        "discreetHint": "Sin sonido hasta que escuches"
+        "openApp": "Abrir GuardedSleep"
       },
       "settings": {
         "group": {
@@ -494,8 +477,8 @@
         "silenceAccessOk": "El acceso al modo silencio está activado.",
         "outputLabel": "El sonido de alerta suena en",
         "output": {
-          "default": "Auriculares si están conectados; si no, altavoz",
-          "speaker": "Solo altavoz"
+          "default": "Predeterminado del sistema",
+          "speaker": "Siempre en el altavoz del teléfono"
         },
         "gain": "Alertas extra fuertes: {percent} %",
         "version": "Versión {version} ({commit}, {date})",
@@ -552,18 +535,6 @@
           "credentialsInvalid": "Introduce el nombre de usuario y la contraseña (hasta 256 caracteres cada uno), o ninguno."
         },
         "heartbeat": "Comprobación de la conexión cada {seconds} s",
-        "alertStyle": {
-          "label": "Tipo de alerta",
-          "sound": "Sonido: se oye el sonido del niño en cada alerta",
-          "discreet": "Solo vibración: vibración y pantalla, sin sonido"
-        },
-        "discreetEscalation": {
-          "label": "Pasar a sonido si nadie reacciona",
-          "m1": "Tras 1 minuto",
-          "m2": "Tras 2 minutos (recomendado)",
-          "m5": "Tras 5 minutos",
-          "off": "Desactivado"
-        },
         "startMode": {
           "ask": "Preguntar cada vez"
         },
@@ -737,17 +708,6 @@
         "batteryChargingA11y": "Batería del dispositivo del bebé: {percent} por ciento, cargando",
         "batteryShort": "{percent} %"
       },
-      "alertStyle": {
-        "chipSound": "Alerta: sonido",
-        "chipVibrate": "Alerta: solo vibración",
-        "chipA11ySound": "Alertas de ruido: sonido. Cambiar",
-        "chipA11yVibrate": "Alertas de ruido: solo vibración. Cambiar",
-        "vibrateTitle": "Solo vibración",
-        "bodyNoSound": "Las alertas de ruido no suenan.",
-        "bodyNever": "Las alertas de ruido nunca suenan.",
-        "bodyAfterPause": "Tras la pausa: primero vibración, sonido tras {minutes} min",
-        "turnSoundOn": "Activar el sonido"
-      },
       "banner": {
         "fix": "Arreglar",
         "more": "+{count} más",
@@ -791,6 +751,18 @@
           "neverTested": {
             "title": "Sin alerta de prueba reciente",
             "body": "Haga una prueba para asegurarse de que las alertas le llegan."
+          },
+          "silentMode": {
+            "title": "El teléfono está en silencio",
+            "body": "Activa el sonido para oír las alertas."
+          },
+          "dndOn": {
+            "title": "No molestar está activado",
+            "body": "Las alertas pueden silenciarse. Desactívalo o permite GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Las alertas sonarán por Bluetooth",
+            "body": "Cambia al altavoz del teléfono si ese dispositivo puede estar apagado o lejos."
           }
         }
       },
@@ -801,8 +773,6 @@
         "counterLabel": "desde las {time}",
         "counterA11y": "{duration}, desde las {time}",
         "sentenceSound": "El sonido de la habitación suena en este dispositivo.",
-        "stopSoundSub": "Detiene el sonido de la alerta y sigue vigilando",
-        "stopVibrationSub": "Detiene la vibración y sigue vigilando",
         "testHeadline": "Alerta de prueba recibida",
         "testSilent": "El dispositivo del bebé permaneció en silencio."
       },
@@ -839,6 +809,54 @@
           "title": "Acceso a No molestar",
           "why": "Permite que las alertas lleguen al dispositivo de los padres y mantiene en silencio el del bebé por la noche."
         }
+      },
+      "alertSetting": {
+        "title": "Ajuste de alertas",
+        "presetSoundVibration": "Sonido y vibración",
+        "presetVibrateFirst": "Primero vibración, sonido tras 1 minuto",
+        "presetScreenSound": "Pantalla y sonido",
+        "presetVibrateOnly": "Solo vibración",
+        "presetScreenOnly": "Solo pantalla",
+        "defaultLabel": "Valor predeterminado en cada inicio",
+        "defaultConfirm": "Usar este valor predeterminado",
+        "defaultKeep": "Mantener el valor anterior",
+        "riskyTitle": "Sin sonido: podrías no oírlo",
+        "riskyBody": "Este teléfono no sonará con el ruido. Úsalo solo mientras estés despierto.",
+        "stateLine": "Alertas: {effects}",
+        "stateLineDelayed": "{channel} tras {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "pantalla",
+        "channelVibration": "vibración",
+        "channelSound": "sonido",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Cambiar a {setting}",
+        "chipTitle": "Cambiar el ajuste de alertas",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Personalizado",
+        "customVibration": "Vibración",
+        "customSound": "Sonido",
+        "customSave": "Aplicar",
+        "customNeedsNow": "Pon la vibración o el sonido en «Ahora» para aplicar.",
+        "delayOff": "Desactivado",
+        "delayNow": "Ahora",
+        "delayAfter30": "Tras 30 s",
+        "delayAfter60": "Tras 1 min",
+        "delayAfterOther": "Tras {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Alertas por los auriculares",
+        "lineUsb": "Alertas por audio USB",
+        "lineBluetooth": "Alertas por Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Alertas por un dispositivo Bluetooth",
+        "fallbackHeadphones": "Auriculares desconectados, alertas ahora en el altavoz del teléfono",
+        "fallbackBluetooth": "Bluetooth desconectado, alertas ahora en el altavoz del teléfono"
+      },
+      "softAlert": {
+        "description": "Cuando una pausa termina porque la habitación estaba tranquila, la siguiente alerta de ruido empieza de forma suave durante un tiempo: primero pantalla y vibración, y el tono y el audio solo si el ruido continúa. Desactívela para recibir la alerta completa de inmediato.",
+        "switch": "Alerta suave tras una pausa",
+        "window": "Duración de la alerta suave"
       }
     }
   },

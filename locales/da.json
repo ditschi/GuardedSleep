@@ -52,8 +52,7 @@
       "noiseText": "Babyenheden hører en lyd.",
       "noiseTestTitle": "Testalarm",
       "noiseTestText": "Det her er en test. Babyenheden forbliver stille.",
-      "actionStopSound": "Stop lyden",
-      "actionSnooze10": "Pause i 10 min",
+      "actionPause": "Pause i 10 min",
       "actionChecking": "Jeg tjekker",
       "linkLostTitle": "Forbindelsen blev afbrudt",
       "linkLostText": "Ingen forbindelse til babyenheden. Tjek til barnet nu.",
@@ -227,8 +226,7 @@
         "start": "Start",
         "startConnection": "Start {name}",
         "openAtStart": "Åbn ved start: {mode} · Skift",
-        "privacy": "Lyden er krypteret mellem dine enheder. Ingen konto, ingen optagelse i skyen.",
-        "vibrateOnly": "Støjalarmer vibrerer kun på denne enhed."
+        "privacy": "Lyden er krypteret mellem dine enheder. Ingen konto, ingen optagelse i skyen."
       },
       "baby": {
         "status": {
@@ -315,7 +313,6 @@
         "roomActiveSince": "Aktivitet i rummet siden {time}",
         "soundSince": "Lyd registreret · siden {time}",
         "soundAt": "Lyd kl. {time} · varede {duration}",
-        "soundSnoozed": "Lyd kl. {time} · lydalarmer på pause",
         "lastHeard": "Sidste kontakt {time}",
         "noContactYet": "Ingen kontakt endnu",
         "monitoringNow": "Overvåger",
@@ -333,10 +330,6 @@
           "wakeLockOff": "Babyenheden falder muligvis i søvn: skærmen holdes ikke tændt",
           "resumedFromSleep": "Babyenheden vågnede af dvale: lyde kan være gået tabt",
           "micPermissionLost": "Babyenheden mistede adgangen til mikrofonen"
-        },
-        "discreet": {
-          "escalated": "Skiftet til lyd: ingen reaktion i {minutes} min",
-          "offWarning": "Fra: en glemt tilstand med kun vibration kan forblive lydløs hele natten."
         }
       },
       "battery": {
@@ -353,33 +346,28 @@
         "stateOn": "Lytter",
         "stateOff": "Lytter ikke"
       },
-      "snooze": {
+      "pause": {
         "button": "Sæt lydalarmer på pause",
-        "title": "Sæt lydalarmer på pause",
-        "help": "Alarmer om forbindelse og batteri kommer stadig.",
         "minutes": "{minutes} min",
         "end": "Afslut pausen",
         "tile": "Sæt lydalarmer på pause",
         "tilePaused": "På pause",
-        "pauseMinutes": "Pause i {minutes} min",
-        "resume": "Genoptag",
-        "bannerTitle": "Lydalarmer på pause til kl. {time}",
-        "bannerBody": "Alarmer om forbindelse og batteri kommer stadig",
         "snackbar": "Lydalarmer på pause i {minutes} min",
-        "undo": "Fortryd"
+        "undo": "Fortryd",
+        "bannerUntil": "På pause til {time}, eller efter {minutes} min ro",
+        "bannerGentle": "Bløde alarmer til {time}",
+        "noiseIndicatorQuiet": "Roligt indtil nu",
+        "noiseIndicatorNoise": "Der blev hørt støj under pausen"
       },
       "probe": {
         "button": "Testalarm",
         "title": "Test dine alarmer",
-        "body": "Afspiller en testlyd på denne enhed. Babyenheden forbliver stille.",
+        "body": "Kører din alarm på denne enhed med forkortet timing, så testen tager omkring 20 sekunder. Babyenheden forbliver stille.",
         "output": "Alarmer afspilles på: {output}",
         "run": "Kør test",
         "running": "Kører testen…",
         "question": "Hørte og mærkede du den?",
-        "localOnly": "Kun denne enhed blev testet: babyenheden er ikke forbundet.",
-        "styleSound": "Alarmtype: lyd",
-        "styleDiscreet": "Alarmtype: kun vibration",
-        "bodyDiscreet": "Denne enhed vibrerer og viser alarmen uden lyd. Babyenheden forbliver stille."
+        "localOnly": "Kun denne enhed blev testet: babyenheden er ikke forbundet."
       },
       "readiness": {
         "title": "Når alarmerne frem til dig?",
@@ -468,12 +456,7 @@
         "title": "Barnet laver lyd",
         "ended": "Lyden er stoppet.",
         "testBadge": "TEST",
-        "stopSound": "Stop lyden",
-        "soundStopped": "Lyden er stoppet",
-        "openApp": "Åbn GuardedSleep",
-        "stopVibration": "Stop vibration",
-        "vibrationStopped": "Vibration stoppet",
-        "discreetHint": "Ingen lyd, før du lytter"
+        "openApp": "Åbn GuardedSleep"
       },
       "settings": {
         "group": {
@@ -494,8 +477,8 @@
         "silenceAccessOk": "Adgang til stille tilstand er slået til.",
         "outputLabel": "Alarmlyden afspilles på",
         "output": {
-          "default": "Hovedtelefoner hvis tilsluttet, ellers højttaler",
-          "speaker": "Kun højttaler"
+          "default": "Systemstandard",
+          "speaker": "Altid i telefonens højttaler"
         },
         "gain": "Ekstra høje alarmer: {percent}%",
         "version": "Version {version} ({commit}, {date})",
@@ -548,18 +531,6 @@
           "invalid": "Relæadressen skal starte med turn: eller turns:."
         },
         "heartbeat": "Forbindelsestjek hvert {seconds} s",
-        "alertStyle": {
-          "label": "Alarmtype",
-          "sound": "Lyd: barnets lyd afspilles ved hver alarm",
-          "discreet": "Kun vibration: vibration og skærm, ingen lyd"
-        },
-        "discreetEscalation": {
-          "label": "Skift til lyd, hvis ingen reagerer",
-          "m1": "Efter 1 minut",
-          "m2": "Efter 2 minutter (anbefalet)",
-          "m5": "Efter 5 minutter",
-          "off": "Fra"
-        },
         "startMode": {
           "ask": "Spørg hver gang"
         },
@@ -733,17 +704,6 @@
         "batteryChargingA11y": "Batteri i babyenheden {percent} procent, oplader",
         "batteryShort": "{percent} %"
       },
-      "alertStyle": {
-        "chipSound": "Alarm: lyd",
-        "chipVibrate": "Alarm: kun vibration",
-        "chipA11ySound": "Alarmer ved lyd: lyd. Skift",
-        "chipA11yVibrate": "Alarmer ved lyd: kun vibration. Skift",
-        "vibrateTitle": "Kun vibration",
-        "bodyNoSound": "Lydalarmer giver ingen lyd.",
-        "bodyNever": "Lydalarmer giver aldrig lyd.",
-        "bodyAfterPause": "Efter pausen: først vibration, lyd efter {minutes} min",
-        "turnSoundOn": "Slå lyd til"
-      },
       "banner": {
         "fix": "Ret",
         "more": "+{count} mere",
@@ -787,6 +747,18 @@
           "neverTested": {
             "title": "Ingen nylig testalarm",
             "body": "Kør en test for at være sikker på, at alarmerne når dig."
+          },
+          "silentMode": {
+            "title": "Telefonen er på lydløs",
+            "body": "Slå lyden til, så du hører alarmer."
+          },
+          "dndOn": {
+            "title": "Forstyr ikke er slået til",
+            "body": "Alarmer kan blive gjort lydløse. Slå det fra, eller tillad GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Alarmer afspilles via Bluetooth",
+            "body": "Skift til telefonens højttaler, hvis enheden kan være slukket eller væk."
           }
         }
       },
@@ -797,8 +769,6 @@
         "counterLabel": "siden {time}",
         "counterA11y": "{duration}, siden {time}",
         "sentenceSound": "Rummets lyd afspilles på denne enhed.",
-        "stopSoundSub": "Stopper alarmlyden, overvågningen fortsætter",
-        "stopVibrationSub": "Stopper vibrationen, overvågningen fortsætter",
         "testHeadline": "Testalarm modtaget",
         "testSilent": "Babyenheden forblev stille."
       },
@@ -835,6 +805,54 @@
           "title": "Adgang til Forstyr ikke",
           "why": "Lader alarmer nå forældreenheden og holder babyenheden stille om natten."
         }
+      },
+      "alertSetting": {
+        "title": "Alarmindstilling",
+        "presetSoundVibration": "Lyd og vibration",
+        "presetVibrateFirst": "Først vibration, lyd efter 1 minut",
+        "presetScreenSound": "Skærm og lyd",
+        "presetVibrateOnly": "Kun vibration",
+        "presetScreenOnly": "Kun skærm",
+        "defaultLabel": "Standard ved hver start",
+        "defaultConfirm": "Brug som standard",
+        "defaultKeep": "Behold den gamle standard",
+        "riskyTitle": "Ingen lyd: du kan sove igennem",
+        "riskyBody": "Denne telefon giver ikke lyd ved støj. Brug det kun, mens du er vågen.",
+        "stateLine": "Alarmer: {effects}",
+        "stateLineDelayed": "{channel} efter {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "skærm",
+        "channelVibration": "vibration",
+        "channelSound": "lyd",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Skift til {setting}",
+        "chipTitle": "Ændr alarmindstilling",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Tilpasset",
+        "customVibration": "Vibration",
+        "customSound": "Lyd",
+        "customSave": "Brug",
+        "customNeedsNow": "Sæt vibration eller lyd til »Straks« for at bruge.",
+        "delayOff": "Fra",
+        "delayNow": "Straks",
+        "delayAfter30": "Efter 30 s",
+        "delayAfter60": "Efter 1 min",
+        "delayAfterOther": "Efter {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Alarmer i hovedtelefonerne",
+        "lineUsb": "Alarmer via USB-lyd",
+        "lineBluetooth": "Alarmer via Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Alarmer via en Bluetooth-enhed",
+        "fallbackHeadphones": "Hovedtelefoner afbrudt, alarmer nu i telefonens højttaler",
+        "fallbackBluetooth": "Bluetooth afbrudt, alarmer nu i telefonens højttaler"
+      },
+      "softAlert": {
+        "description": "Når en pause slutter, fordi der var stille i rummet, starter den næste støjalarm blødt i et stykke tid: først skærm og vibration, lyd og audio kun hvis støjen fortsætter. Slå den fra for at blive alarmeret fuldt ud med det samme.",
+        "switch": "Blød alarm efter en pause",
+        "window": "Blød alarm varer"
       }
     }
   },

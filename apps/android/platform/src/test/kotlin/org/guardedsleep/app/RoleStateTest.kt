@@ -62,7 +62,7 @@ class RoleStateTest {
         assertEquals(Role.BABY, repo.current.defaultRole)
         // The unsuffixed values are that role's.
         assertEquals("Old parent", repo.current.peerName)
-        assertEquals(7L, repo.current.snoozeUntilWallMs)
+        assertEquals(7L, repo.current.pauseUntilWallMs)
 
         repo.update { it.copy(onboardingDone = true) }
         runBlocking { ds.edit {} }
@@ -92,10 +92,10 @@ class RoleStateTest {
         val ds = dataStore()
         val repo = SettingsRepository(ds, scope)
         repo.update { it.copy(role = Role.PARENT, defaultRole = Role.PARENT) }
-        repo.update { it.copy(peerName = "Lena", snoozeUntilWallMs = 5L, lastTestWallMs = 9L) }
+        repo.update { it.copy(peerName = "Lena", pauseUntilWallMs = 5L, lastTestWallMs = 9L) }
         repo.update { it.copy(role = Role.BABY) }
         assertNull(repo.current.peerName)
-        assertNull(repo.current.snoozeUntilWallMs)
+        assertNull(repo.current.pauseUntilWallMs)
         assertNull(repo.current.lastTestWallMs)
         repo.update { it.copy(peerName = "Parent phone") }
         runBlocking { ds.edit {} }
@@ -105,7 +105,7 @@ class RoleStateTest {
         assertEquals("Parent phone", restarted.current.peerName)
         restarted.update { it.copy(role = Role.PARENT) }
         assertEquals("Lena", restarted.current.peerName)
-        assertEquals(5L, restarted.current.snoozeUntilWallMs)
+        assertEquals(5L, restarted.current.pauseUntilWallMs)
         assertEquals(9L, restarted.current.lastTestWallMs)
         assertEquals(Role.PARENT, restarted.current.defaultRole)
     }
