@@ -3,6 +3,7 @@ import type {
   AlarmTone,
   AlarmToneDemo,
   AlarmToneDemoKind,
+  ChainToneKind,
   ToneSegment,
 } from "@guardedsleep/core-wasm";
 import { writable, type Readable } from "svelte/store";
@@ -302,6 +303,10 @@ export interface AlertPlayerDeps {
   resolveTone(id: string): AlarmTone;
   /** The core's `alarm_tone_demo`: the preview or test sequence of a tone. */
   alarmToneDemo(id: string, kind: AlarmToneDemoKind): AlarmToneDemo;
+  /** The core's `urgent_tone`: the fixed tone of the 5-minute prompt. */
+  urgentTone(): readonly ToneSegment[];
+  /** The core's `connected_chime`: the short positive tone on a connection. */
+  connectedChime(): readonly ToneSegment[];
   /** `navigator.vibrate` where the browser has it; absent elsewhere (no haptics, no error). */
   vibrate?(pattern: number[]): boolean;
 }
@@ -368,6 +373,26 @@ export class AlertPlayer implements AlertSink, AlarmToneControl {
   }
 
   linkLost(): void {}
+
+  /**
+   * The not-connected chain's tone (`connection-status`): soft on the soft output, urgent the fixed
+   * core recipe whatever tone pair is chosen. One shot, never a loop; the model asks for the one
+   * short vibration of the urgent tone.
+   */
+  chainTone(kind: ChainToneKind): void {
+    this.playOnce(kind === "urgent" ? this.deps.urgentTone() : this.tone.soft);
+  }
+
+  /** The short positive tone on a connection, on the soft output and without vibration. */
+  connectedChime(): void {
+    this.playOnce(this.deps.connectedChime());
+  }
+
+  private playOnce(segments: readonly ToneSegment[]): void {
+    if (!this.deps.gate.unlocked) return;
+    this.stopDemo();
+    this.schedule(segments, 1);
+  }
 
   noiseAlert(_kind: NoiseKind, probe: boolean): void {
     // The baby's audio is the alert. A test alert without a link has no audio: play the bundled

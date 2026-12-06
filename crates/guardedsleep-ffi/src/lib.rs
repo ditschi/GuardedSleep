@@ -302,6 +302,18 @@ pub fn alarm_tones() -> Vec<guardedsleep_core::alarm_tone::AlarmTone> {
     guardedsleep_core::alarm_tone::alarm_tones()
 }
 
+/// The urgent tone of the not-connected chain (fixed; the tone pair does not change it).
+#[uniffi::export]
+pub fn urgent_tone() -> Vec<guardedsleep_core::alarm_tone::ToneSegment> {
+    guardedsleep_core::alarm_tone::urgent_tone()
+}
+
+/// The positive tone on connection: 3 rising notes, quieter than the soft tone.
+#[uniffi::export]
+pub fn connected_chime() -> Vec<guardedsleep_core::alarm_tone::ToneSegment> {
+    guardedsleep_core::alarm_tone::connected_chime()
+}
+
 /// The tone for a stored id; an unknown, empty or overlong value gives `classic` (never silent).
 #[uniffi::export]
 pub fn resolve_alarm_tone(id: String) -> guardedsleep_core::alarm_tone::AlarmTone {
@@ -333,5 +345,20 @@ mod release_surface {
             let got = super::conformance_eval(case);
             assert!(got.contains("unknown kind"), "{kind}: {got}");
         }
+    }
+}
+
+// The chain tones reach Kotlin unchanged: the urgent tone is audible and the chime is quieter.
+#[cfg(test)]
+mod chain_tones {
+    #[test]
+    fn urgent_tone_and_chime_are_not_empty_and_the_chime_is_quieter() {
+        let loud = |t: &[guardedsleep_core::alarm_tone::ToneSegment]| {
+            t.iter().map(|s| s.peak()).fold(0.0_f64, f64::max)
+        };
+        let urgent = super::urgent_tone();
+        let chime = super::connected_chime();
+        assert!(!urgent.is_empty() && !chime.is_empty());
+        assert!(loud(&chime) < loud(&urgent));
     }
 }

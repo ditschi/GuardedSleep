@@ -39,6 +39,8 @@
       "channelInfoDesc": "Stille berichten, bijvoorbeeld nadat de verbinding terug is.",
       "channelBaby": "Bewaking",
       "channelBabyDesc": "Stil bericht dat dit apparaat aan het bewaken is.",
+      "channelPrompt": "Verbindingsvragen",
+      "channelPromptDesc": "Vraagt of er moet worden doorgeprobeerd zolang het babyapparaat niet verbonden is.",
       "babyMonitoring": "GuardedSleep is aan het bewaken",
       "babyResume": "Tik om de bewaking te hervatten",
       "statusConnected": "Verbonden met het babyapparaat",
@@ -79,7 +81,13 @@
       "publicTitle": "GuardedSleep-alarm",
       "fgsMissingTitle": "Geen bewaking op de achtergrond",
       "fgsMissingText": "Open GuardedSleep om de bewaking op de achtergrond weer aan te zetten.",
-      "actionListen": "Luisteren"
+      "actionListen": "Luisteren",
+      "notConnectedTitle": "Geen bewaking",
+      "notConnectedText": "Geen verbinding met het babyapparaat.",
+      "promptTitle": "Tijd om te handelen, of stop het toezicht",
+      "promptText": "Het babyapparaat is nog niet verbonden. Blijven proberen of de bewaking stoppen?",
+      "actionKeepTrying": "Blijf proberen",
+      "actionStopMonitoring": "Bewaking stoppen"
     },
     "ui": {
       "common": {

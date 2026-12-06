@@ -1,3 +1,4 @@
+import type { CoreApi } from "@guardedsleep/core-wasm";
 import { loadCore } from "@guardedsleep/core-wasm/web";
 // Vite emits the wasm file and hands over its URL; the glue code would otherwise guess it.
 import wasmUrl from "@guardedsleep/core-wasm/pkg/guardedsleep_wasm_bg.wasm?url";
@@ -46,6 +47,12 @@ function entropy53(): number {
   return (hi & 0x1f_ffff) * 2 ** 32 + lo;
 }
 
+/** The tone recipes the alert player takes from the core. */
+function alertTones(core: CoreApi) {
+  const { alarmToneDemo, urgentTone, connectedChime } = core;
+  return { resolveTone: core.resolveAlarmTone, alarmToneDemo, urgentTone, connectedChime };
+}
+
 /**
  * Builds the real controller on the browser APIs: the WASM core, WebSocket, RTCPeerConnection and
  * Web Audio. The only place that wires the platform together; `main.ts` calls it and hands the
@@ -83,8 +90,7 @@ export async function createWebApp(): Promise<AppController> {
   const alerts = new AlertPlayer({
     gate,
     timers,
-    resolveTone: core.resolveAlarmTone,
-    alarmToneDemo: core.alarmToneDemo,
+    ...alertTones(core),
     // Absent in desktop browsers and iOS Safari: the player then does nothing.
     vibrate: typeof navigator.vibrate === "function" ? (p) => navigator.vibrate(p) : undefined,
   });

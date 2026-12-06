@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.guardedsleep.app.alerts.AlertSink
 import org.guardedsleep.app.config.DebugOptions
-import org.guardedsleep.app.config.PairingPolicy
 import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.IceConfig
@@ -95,10 +94,13 @@ class LinkController(
     private val turnIo: ExecutorService = Executors.newSingleThreadExecutor { r ->
         Thread(r, "gs-turn-io").apply { isDaemon = true }
     },
+    /** The connected-since-start flag is written (and cleared) here, off the core thread. */
+    private val persistIo: ExecutorService = ConnectedFlagKeeper.newIo(),
     /** Dev builds: the sound collector (`spike-sound-classification`); null in release builds. */
     private val devSound: DevSoundHook? = null,
 ) : AppController {
     private val devSoundRelay = DevSoundRelay(devSound)
+    private val connectedFlag = ConnectedFlagKeeper(persistIo, pairings) { run }
 
     override val devSettings: DevSettings? = devSoundRelay.settings
 
@@ -442,7 +444,9 @@ class LinkController(
         if (settingsRepo.current.monitoringActive) stopMonitoring()
         cancelPairing()
         stopRun(userStop = true)
-        val invite = newBabyInvite()
+        // The baby's own choice for a NEW invite: the settings list (Advanced or the build
+        // default).
+        val invite = BabyInvite.create(inviteUrls(_settings.value), random, clock)
         if (invite == null) {
             _pairing.value = PairingState(PairingPhase.FAILED, error = PairingError.UNREACHABLE)
             return
@@ -463,20 +467,6 @@ class LinkController(
                 isPending = true,
             )
         )
-    }
-
-    /** A fresh invite, or null when there is no mailbox or the core refuses these addresses. */
-    private fun newBabyInvite(): BabyInvite? {
-        // The baby's own choice for a NEW invite: the settings list (Advanced or the build
-        // default); with the off switch on the core's rule leaves the project server out.
-        val urls = inviteUrls(_settings.value)
-        if (urls.isEmpty()) return null
-        val psk = ByteArray(PairingPolicy.PSK_BYTES).also(random::nextBytes)
-        val now = ElapsedMs(clock.elapsedMs())
-        val payload = PairingPayload.create(psk, urls, clock.wallMs())
-        // The core refuses an invite for these addresses (e.g. a public ws:// address).
-        val text = payload.toInviteText() ?: return null
-        return BabyInvite(text, PendingPairing.forInvite(payload, urls, now))
     }
 
     override fun refreshPairingCode() = startPairing()
@@ -527,6 +517,7 @@ class LinkController(
         }
         // The session's connection stays fixed while monitoring runs, also over a restart.
         val id = settingsRepo.current.role?.let(connections::activeId)?.value
+        connectedFlag.userStarts(run != null)
         settingsRepo.update { it.copy(monitoringActive = true, pairingId = id ?: it.pairingId) }
         refreshApp()
         foreground.start()
@@ -561,7 +552,7 @@ class LinkController(
             PairingLoad.Absent -> EnsureRun.NO_PAIRING
             PairingLoad.Unreadable -> EnsureRun.UNREADABLE
             is PairingLoad.Loaded -> {
-                resumeRun(role, slot, r.pairing)
+                resumeRun(role, slot, connectedFlag.resumed(role, slot, r.pairing))
                 EnsureRun.RUNNING
             }
         }
@@ -576,8 +567,10 @@ class LinkController(
     override fun stopMonitoring() {
         // The next start preselects the default connection again.
         autoStarted = false
+        val ended = settingsRepo.current.role?.let { it to connections.activeId(it) }
         settingsRepo.update { it.copy(monitoringActive = false, pairingId = null) }
         stopRun(userStop = true)
+        connectedFlag.userStops(ended)
         // PAIRED outlives the pairing it reports: left in place, the next screen after "Stop" would
         // be the pairing screen again instead of the home (found by the UI journeys).
         if (_pairing.value?.phase == PairingPhase.PAIRED) _pairing.value = null
@@ -598,6 +591,7 @@ class LinkController(
                 stored.pairedBefore,
                 monitoring = monitoring,
                 isPending = false,
+                connectedSinceStart = stored.connectedSinceStart,
             )
         )
 
@@ -651,6 +645,7 @@ class LinkController(
                 deviceStatus = if (role == Role.BABY) babySilence::deviceStatus else null,
                 applyQuiet = if (role == Role.BABY) babySilence::applyQuietNow else null,
                 entropy = random.nextLong(),
+                connectedFlag = connectedFlag.writerFor(r),
                 inputTap = inputTap,
             )
         r.runner = runner
@@ -724,6 +719,8 @@ class LinkController(
     override fun requestSilenceBaby() = parentIntents.requestSilenceBaby()
 
     override fun tryReconnectNow() = parentIntents.tryReconnectNow()
+
+    override fun keepTrying() = parentIntents.keepTrying()
 
     override fun dismissMissedEvents() = parentModel.dismissMissed()
 

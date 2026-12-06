@@ -19,7 +19,7 @@ mod tests;
 pub use demo::{DEMO_PAUSE_MS, PREVIEW_CYCLES, PREVIEW_GAIN, TEST_MS, alarm_tone_demo};
 pub use id::AlarmToneId;
 pub use model::{TonePartial, ToneSegment};
-pub use recipes::{alarm_tones, resolve_alarm_tone};
+pub use recipes::{alarm_tones, connected_chime, resolve_alarm_tone, urgent_tone};
 
 // The three types below live here, not in submodules, so they keep their paths in the API
 // snapshots of the bindings.

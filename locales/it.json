@@ -39,6 +39,8 @@
       "channelInfoDesc": "Note discrete, ad esempio quando la connessione torna.",
       "channelBaby": "Monitoraggio",
       "channelBabyDesc": "Nota silenziosa: questo dispositivo sta monitorando.",
+      "channelPrompt": "Domande sulla connessione",
+      "channelPromptDesc": "Chiede se continuare a provare finché il dispositivo del bambino non è connesso.",
       "babyMonitoring": "GuardedSleep sta monitorando",
       "babyResume": "Tocca per riprendere il monitoraggio",
       "statusConnected": "Connesso al dispositivo del bambino",
@@ -79,7 +81,13 @@
       "publicTitle": "Allarme GuardedSleep",
       "fgsMissingTitle": "Nessun monitoraggio in background",
       "fgsMissingText": "Apri GuardedSleep per riattivare il monitoraggio in background.",
-      "actionListen": "Ascolta"
+      "actionListen": "Ascolta",
+      "notConnectedTitle": "Nessuna sorveglianza",
+      "notConnectedText": "Nessuna connessione con il dispositivo del bambino.",
+      "promptTitle": "Agisci ora, o termina il monitoraggio",
+      "promptText": "Il dispositivo del bambino non è ancora connesso. Continuare a provare o interrompere la sorveglianza?",
+      "actionKeepTrying": "Continua a provare",
+      "actionStopMonitoring": "Interrompi la sorveglianza"
     },
     "ui": {
       "common": {

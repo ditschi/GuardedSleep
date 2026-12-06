@@ -39,6 +39,8 @@
       "channelInfoDesc": "Leise Hinweise, zum Beispiel wenn die Verbindung zurück ist.",
       "channelBaby": "Überwachung",
       "channelBabyDesc": "Stiller Hinweis, dass dieses Gerät überwacht.",
+      "channelPrompt": "Verbindungsfragen",
+      "channelPromptDesc": "Fragt, ob weiter versucht werden soll, solange das Babygerät nicht verbunden ist.",
       "babyMonitoring": "GuardedSleep überwacht",
       "babyResume": "Tippen, um die Überwachung fortzusetzen",
       "statusConnected": "Mit dem Babygerät verbunden",
@@ -79,7 +81,13 @@
       "publicTitle": "GuardedSleep-Alarm",
       "fgsMissingTitle": "Keine Überwachung im Hintergrund",
       "fgsMissingText": "Öffnen Sie GuardedSleep, um die Überwachung im Hintergrund wieder einzuschalten.",
-      "actionListen": "Zuhören"
+      "actionListen": "Zuhören",
+      "notConnectedTitle": "Keine Überwachung",
+      "notConnectedText": "Keine Verbindung zum Babygerät.",
+      "promptTitle": "Jetzt handeln oder die Überwachung beenden",
+      "promptText": "Das Babygerät ist noch nicht verbunden. Weiter versuchen oder die Überwachung beenden?",
+      "actionKeepTrying": "Weiter versuchen",
+      "actionStopMonitoring": "Überwachung beenden"
     },
     "ui": {
       "common": {

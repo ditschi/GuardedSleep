@@ -146,6 +146,7 @@ pub fn guardedsleep_ffi::alert_setting_risks(guardedsleep_core::link::alert_sequ
 pub fn guardedsleep_ffi::alert_tone_ms() -> u64
 pub fn guardedsleep_ffi::build_invite(alloc::vec::Vec<u8>, alloc::vec::Vec<guardedsleep_core::invite::InviteMailbox>, u64, bool) -> core::result::Result<alloc::string::String, guardedsleep_ffi::InviteError>
 pub fn guardedsleep_ffi::conformance_eval(alloc::string::String) -> alloc::string::String
+pub fn guardedsleep_ffi::connected_chime() -> alloc::vec::Vec<guardedsleep_core::alarm_tone::model::ToneSegment>
 pub fn guardedsleep_ffi::custom_alert_setting(guardedsleep_core::link::ChannelPlan, guardedsleep_core::link::ChannelPlan) -> core::result::Result<guardedsleep_core::link::alert_sequence::AlertSetting, guardedsleep_ffi::AlertSettingRefused>
 pub fn guardedsleep_ffi::default_link_config(guardedsleep_core::protocol::Role, alloc::string::String, alloc::vec::Vec<u8>) -> guardedsleep_core::link::LinkConfig
 pub fn guardedsleep_ffi::default_session_config(guardedsleep_core::protocol::Role, alloc::string::String, core::option::Option<alloc::string::String>) -> guardedsleep_core::session::SessionConfig
@@ -158,3 +159,4 @@ pub fn guardedsleep_ffi::parse_invite(alloc::string::String, u64, bool) -> core:
 pub fn guardedsleep_ffi::peer_silence(core::option::Option<guardedsleep_core::protocol::device_status::DeviceStatus>) -> guardedsleep_core::protocol::silence::PeerSilence
 pub fn guardedsleep_ffi::resolve_alarm_tone(alloc::string::String) -> guardedsleep_core::alarm_tone::AlarmTone
 pub fn guardedsleep_ffi::silence_request_window_ms() -> i64
+pub fn guardedsleep_ffi::urgent_tone() -> alloc::vec::Vec<guardedsleep_core::alarm_tone::model::ToneSegment>

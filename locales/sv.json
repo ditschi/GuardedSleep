@@ -39,6 +39,8 @@
       "channelInfoDesc": "Tysta notiser, till exempel när anslutningen är tillbaka.",
       "channelBaby": "Övervakning",
       "channelBabyDesc": "Tyst notis om att den här enheten övervakar.",
+      "channelPrompt": "Anslutningsfrågor",
+      "channelPromptDesc": "Frågar om det ska fortsätta försöka medan babyenheten inte är ansluten.",
       "babyMonitoring": "GuardedSleep övervakar",
       "babyResume": "Tryck för att återuppta övervakningen",
       "statusConnected": "Ansluten till babyenheten",
@@ -79,7 +81,13 @@
       "publicTitle": "GuardedSleep-larm",
       "fgsMissingTitle": "Övervakar inte i bakgrunden",
       "fgsMissingText": "Öppna GuardedSleep för att slå på bakgrundsövervakningen igen.",
-      "actionListen": "Lyssna"
+      "actionListen": "Lyssna",
+      "notConnectedTitle": "Ingen övervakning",
+      "notConnectedText": "Ingen anslutning till babyenheten.",
+      "promptTitle": "Dags att agera, eller avsluta övervakningen",
+      "promptText": "Babyenheten är inte ansluten än. Fortsätta försöka eller avsluta övervakningen?",
+      "actionKeepTrying": "Fortsätt försöka",
+      "actionStopMonitoring": "Avsluta övervakningen"
     },
     "ui": {
       "common": {

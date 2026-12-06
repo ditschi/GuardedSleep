@@ -39,6 +39,8 @@
       "channelInfoDesc": "Catatan senyap, misalnya setelah koneksi pulih.",
       "channelBaby": "Pemantauan",
       "channelBabyDesc": "Catatan senyap bahwa perangkat ini sedang memantau.",
+      "channelPrompt": "Pertanyaan koneksi",
+      "channelPromptDesc": "Menanyakan apakah tetap mencoba selagi perangkat bayi belum terhubung.",
       "babyMonitoring": "GuardedSleep sedang memantau",
       "babyResume": "Ketuk untuk melanjutkan pemantauan",
       "statusConnected": "Terhubung ke perangkat bayi",
@@ -79,7 +81,13 @@
       "publicTitle": "Alarm GuardedSleep",
       "fgsMissingTitle": "Tidak memantau di latar belakang",
       "fgsMissingText": "Buka GuardedSleep untuk menyalakan kembali pemantauan di latar belakang.",
-      "actionListen": "Dengarkan"
+      "actionListen": "Dengarkan",
+      "notConnectedTitle": "Tidak memantau",
+      "notConnectedText": "Tidak ada koneksi ke perangkat bayi.",
+      "promptTitle": "Saatnya bertindak, atau akhiri pemantauan",
+      "promptText": "Perangkat bayi belum terhubung. Terus mencoba atau hentikan pemantauan?",
+      "actionKeepTrying": "Terus mencoba",
+      "actionStopMonitoring": "Hentikan pemantauan"
     },
     "ui": {
       "common": {

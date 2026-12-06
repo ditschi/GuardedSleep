@@ -33,11 +33,22 @@ class Haptics(context: Context) {
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
 
+    /** The not-connected chain's vibration: a notification, not an alarm. */
+    private val quietAttributes =
+        AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+
+    fun play(pattern: HapticPattern) = vibrate(pattern, attributes)
+
+    fun playQuiet(pattern: HapticPattern) = vibrate(pattern, quietAttributes)
+
     @Suppress("DEPRECATION")
-    fun play(pattern: HapticPattern) {
+    private fun vibrate(pattern: HapticPattern, with: AudioAttributes) {
         val v = vibrator ?: return
         if (!v.hasVibrator()) return
-        runCatching { v.vibrate(VibrationEffect.createWaveform(pattern.timings, -1), attributes) }
+        runCatching { v.vibrate(VibrationEffect.createWaveform(pattern.timings, -1), with) }
     }
 
     fun cancel() {

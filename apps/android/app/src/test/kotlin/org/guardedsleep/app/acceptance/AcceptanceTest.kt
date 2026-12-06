@@ -1,6 +1,7 @@
 package org.guardedsleep.app.acceptance
 
 import java.io.File
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -23,6 +24,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 
 /** The Kotlin acceptance DSL (`dev-toolchain` "Shared acceptance vocabulary"), layer 1. */
 @RunWith(RobolectricTestRunner::class)
@@ -265,6 +267,63 @@ class AcceptanceTest {
         world.parent.hasOneConnectionPerAttempt()
     }
 
+    /** The baby device is gone for good (never restarted), the parent's run starts afresh. */
+    private fun parentResumesAfterTheProcessDied() {
+        world.parent.isKilled()
+        world.baby.isKilled()
+        world.parent.restarts()
+        world.passes(200.seconds)
+    }
+
+    // spec: link-supervision/app-killed-in-the-night-failure-guard
+    @Test
+    fun aResumedRunAfterAKilledProcessEscalatesFullyWhenTheBabyIsUnreachable() {
+        world.passes(1.hours)
+        parentResumesAfterTheProcessDied()
+        world.parent.seesLevel(3)
+        world.parent.hasLinkLostAlarm()
+    }
+
+    // spec: link-supervision/killed-right-after-connecting-failure-guard
+    @Test
+    fun aProcessKilledOneSecondAfterConnectedResumesAndEscalatesFully() {
+        world.passes(1.seconds)
+        parentResumesAfterTheProcessDied()
+        world.parent.seesLevel(3)
+        world.parent.hasLinkLostAlarm()
+    }
+
+    // spec: link-supervision/new-evening-new-quiet-phase
+    @Test
+    fun aNewStartAfterStopIsQuietUntilItsFirstConnection() {
+        world.parent.stops()
+        world.passes(1.minutes)
+        world.baby.isKilled()
+        world.parent.starts()
+        world.passes(200.seconds)
+        world.parent.seesLevel(1)
+        world.parent.hasNoAlarm()
+    }
+
+    // spec: link-supervision/killed-right-after-connecting-failure-guard
+    @Test
+    fun aFailingSealedWriteIsRetriedBrieflyLoggedOnceAndConnectedStillShows() {
+        world.parent.stops()
+        world.passes(1.minutes)
+        ShadowLog.clear()
+        world.parent.sealedWriteFails()
+        world.parent.starts()
+        world.parent.eventuallySees(LinkPhase.CONNECTED, within = 60.seconds)
+        world.passes(15.seconds)
+        world.parent.hasTriedTheSealedWrite(1..3, within = 10.seconds)
+        val lines =
+            ShadowLog.getLogs().map { it.msg.orEmpty() }.filter { it.startsWith(PERSIST_FAILED) }
+        // One line, fixed text: no pairing, device or error detail goes into it.
+        assertEquals(lines.toString(), 1, lines.size)
+        assertTrue(lines.single(), Regex("$PERSIST_FAILED t=\\d+").matches(lines.single()))
+        world.parent.sees(LinkPhase.CONNECTED)
+    }
+
     // spec: dev-toolchain/new-dsl-action
     @Test
     fun everyPublicDslActionIsDefinedInTheGlossary() {
@@ -307,6 +366,9 @@ class AcceptanceTest {
     private companion object {
         /** The baby heartbeat interval; activity reaches the parent within one. */
         val HEARTBEAT_INTERVAL = 10.seconds
+
+        /** The log event a failed write of the connected flag leaves (a fixed name, no fields). */
+        const val PERSIST_FAILED = "persist_connected_failed"
     }
 
     private fun repoRoot(): File {

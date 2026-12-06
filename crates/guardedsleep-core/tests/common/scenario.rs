@@ -15,7 +15,7 @@ impl World {
 
     /// Media never opens, both devices started: every attempt stays unanswered.
     pub fn blocked_media() -> Self {
-        let mut w = World::pair(&PSK_A, &PSK_A);
+        let mut w = World::resumed_pair(&PSK_A, &PSK_A);
         w.block_media = true;
         w.start_both();
         w

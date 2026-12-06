@@ -51,6 +51,7 @@ internal fun linkConfig(c: JSONObject) =
         allowDevLoopback = c.optBoolean("allow_dev_loopback", false),
         onlyLocal = c.optBoolean("only_local", false),
         projectHost = c.optString("project_host", "").ifEmpty { null },
+        connectedSinceStart = c.optBoolean("connected_since_start", false),
     )
 
 private fun plan(p: JSONObject) = ChannelPlan(p.getBoolean("on"), p.getLong("delay_ms").toULong())

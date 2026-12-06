@@ -134,6 +134,11 @@ internal class ParentIntents(
         currentRun()?.runner?.input(LinkInput.NetworkAvailable)
     }
 
+    fun keepTrying() {
+        parentModel.keepTrying()
+        currentRun()?.runner?.input(LinkInput.KeepTrying)
+    }
+
     fun acknowledgePeerStopped() {
         val r = parentRun() ?: return
         // The core decides: it stops only while the link is still `peer_stopped`. The run ends when

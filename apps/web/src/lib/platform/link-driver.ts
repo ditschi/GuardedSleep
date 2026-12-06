@@ -72,6 +72,8 @@ export interface LinkDriverOptions {
   deviceStatus?: () => DeviceStatus;
   /** Baby: apply the silence rule, return the fresh state. */
   applyQuiet?: () => DeviceStatus;
+  /** The core saw the first verified connection of this start; the page keeps it in memory. */
+  onConnectedOnce?: () => void;
 }
 
 /**
@@ -240,6 +242,8 @@ export class LinkDriver {
       this.o.media.playTalkChime(a.level, () =>
         this.dispatch({ type: "talk_chime_done", attempt: a.attempt }),
       ),
+    // Memory only (the controller): a reload is a new page and starts quietly, nothing is stored.
+    persist_connected: () => this.o.onConnectedOnce?.(),
     set_talk_playback: (a, now) =>
       this.o.media.setTalkPlayback(
         a.enabled,

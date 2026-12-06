@@ -270,7 +270,7 @@ describe("tonePlanForLink", () => {
 });
 
 /** An alert player on a fake audio context and a manual clock. */
-function make() {
+function make(vibrate?: (pattern: number[]) => boolean) {
   const ctx = new FakeAudioContext();
   const gate = gateOf(ctx);
   const time = new FakeTime();
@@ -279,6 +279,9 @@ function make() {
     timers: time,
     resolveTone: core.resolveAlarmTone,
     alarmToneDemo: core.alarmToneDemo,
+    urgentTone: core.urgentTone,
+    connectedChime: core.connectedChime,
+    vibrate,
   });
   return { ctx, gate, time, player };
 }
@@ -569,6 +572,59 @@ describe("web media engine", () => {
   });
 });
 
+describe("AlertPlayer not-connected chain", () => {
+  const freqsOf = (segments: ReadonlyArray<{ partials: ReadonlyArray<{ freq_hz: number }> }>) =>
+    segments.flatMap((s) => s.partials.map((p) => p.freq_hz));
+  const oscFreqs = (ctx: FakeAudioContext): number[] =>
+    ctx.oscillators.map((o) => o.frequency.value);
+
+  // spec: connection-status/dad-forgot-the-baby-device
+  it("plays the soft tone for a soft chain tone, at once and without starting a loop", async () => {
+    const { ctx, gate, time, player } = make();
+    await gate.unlock();
+    player.chainTone("soft");
+    expect(oscFreqs(ctx)).toEqual(freqsOf(core.resolveAlarmTone("classic").soft));
+    expect(time.pending()).toBe(0);
+  });
+
+  // spec: connection-status/urgent-tone-ignores-the-tone-pair
+  it("plays the same fixed urgent tone whatever tone pair is chosen", async () => {
+    const urgent = freqsOf(core.urgentTone());
+    const first = make();
+    await first.gate.unlock();
+    first.player.chainTone("urgent");
+    const second = make();
+    await second.gate.unlock();
+    const other = core.alarmTones().find((t) => t.id !== "classic");
+    second.player.setAlarmTone(other?.id ?? "classic");
+    second.player.chainTone("urgent");
+    expect(oscFreqs(first.ctx)).toEqual(urgent);
+    expect(oscFreqs(second.ctx)).toEqual(urgent);
+  });
+
+  // spec: connection-status/positive-tone-uses-the-soft-output
+  it("plays the core's chime once, with no vibration and no alarm loop", async () => {
+    const vibrations: number[][] = [];
+    const { ctx, gate, time, player } = make((p) => {
+      vibrations.push(p);
+      return true;
+    });
+    await gate.unlock();
+    player.connectedChime();
+    expect(oscFreqs(ctx)).toEqual(freqsOf(core.connectedChime()));
+    expect(vibrations).toEqual([]);
+    expect(time.pending()).toBe(0);
+  });
+
+  it("makes no sound for a chain tone or chime before the unlock gesture", () => {
+    const { ctx, player } = make();
+    player.chainTone("soft");
+    player.chainTone("urgent");
+    player.connectedChime();
+    expect(ctx.oscillators).toHaveLength(0);
+  });
+});
+
 describe("AlertPlayer vibration", () => {
   const make2 = (vibrate?: (pattern: number[]) => boolean) => {
     const core = loadCoreNode();
@@ -579,6 +635,8 @@ describe("AlertPlayer vibration", () => {
       timers: time,
       resolveTone: core.resolveAlarmTone,
       alarmToneDemo: core.alarmToneDemo,
+      urgentTone: core.urgentTone,
+      connectedChime: core.connectedChime,
       vibrate,
     });
   };

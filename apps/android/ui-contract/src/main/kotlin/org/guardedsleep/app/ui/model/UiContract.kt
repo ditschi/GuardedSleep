@@ -355,6 +355,11 @@ data class ParentMonitorState(
      */
     val restoredAfterMs: Long? = null,
     val securityWarning: Boolean = false,
+    /**
+     * The 5-minute prompt card ("Keep trying", "Stop monitoring") is shown: no connection yet since
+     * the user started monitoring and the core's chain reached its urgent step.
+     */
+    val connectionPrompt: Boolean = false,
     /** UI-pass additions (defaults keep the platform layer source compatible). */
     val noiseSinceWallMs: Long? = null,
     val noiseIsTest: Boolean = false,
@@ -902,6 +907,12 @@ interface AppController {
     fun requestSilenceBaby()
 
     fun tryReconnectNow()
+
+    /**
+     * Parent: "Keep trying" on the prompt of a run that has not connected yet. The core restarts
+     * its tone chain; the transport and the orange clock stay as they are.
+     */
+    fun keepTrying()
 
     fun dismissMissedEvents()
 

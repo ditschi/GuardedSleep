@@ -1,3 +1,4 @@
+import type { ChainToneKind } from "@guardedsleep/core-wasm";
 import type { ParentMonitorState } from "../lib/contract";
 import type { AlertSink, LinkSnapshot, NoiseKind, Notice } from "../lib/platform/alert-sink";
 import { ParentModel, type ParentEffects } from "../lib/platform/parent-model";
@@ -56,6 +57,12 @@ export class Sink implements AlertSink {
   notice(n: Notice): void {
     this.notices.push(n);
     this.log.push(`notice:${n.type}`);
+  }
+  chainTone(kind: ChainToneKind): void {
+    this.log.push(`chainTone:${kind}`);
+  }
+  connectedChime(): void {
+    this.log.push("connectedChime");
   }
   clear(): void {
     this.log.push("clear");
