@@ -33,6 +33,12 @@ interface ToneVoice {
 
 fun interface ToneVoiceFactory {
     fun create(samples: ShortArray, rate: Int): ToneVoice?
+
+    /**
+     * A voice on the soft output (notification volume, no alarm stream) for the not-connected chain
+     * and the connection chime; the default is the alarm voice.
+     */
+    fun createQuiet(samples: ShortArray, rate: Int): ToneVoice? = create(samples, rate)
 }
 
 /** Plays on the alarm stream, so the user's alarm volume and DND-alarm rules apply. */

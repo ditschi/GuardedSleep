@@ -9,6 +9,9 @@ import android.media.AudioTrack
  * [SpeakerRoute].
  */
 internal object AlarmAudioTrack {
+    /** The usage of the soft output: the notification volume, never the alarm stream. */
+    const val QUIET_USAGE = AudioAttributes.USAGE_NOTIFICATION
+
     /**
      * A static-mode track for [sampleCount] 16-bit samples at [rate] Hz; the caller writes them.
      */

@@ -49,6 +49,8 @@
       "channelInfoDesc": "Quiet notes, for example after the connection returns.",
       "channelBaby": "Monitoring",
       "channelBabyDesc": "Silent note that this device is monitoring.",
+      "channelPrompt": "Connection questions",
+      "channelPromptDesc": "Asks whether to keep trying while the baby device is not connected.",
       "babyMonitoring": "GuardedSleep is monitoring",
       "babyResume": "Tap to resume monitoring",
       "statusConnected": "Connected to the baby device",
