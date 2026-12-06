@@ -248,7 +248,7 @@ class AlarmToneTest {
         alerts.previewAlarmTone(AlarmToneId("low"))
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(AlarmTonePlayback.Preview(AlarmToneId("low")), alerts.alarmTonePlayback.value)
-        alerts.noiseAlert(NoiseKind.NEW, probe = false, snoozed = false)
+        alerts.noiseAlert(NoiseKind.NEW, probe = false)
         assertEquals(AlarmTonePlayback.Idle, alerts.alarmTonePlayback.value)
         assertTrue(voices.made.single().stopped)
     }

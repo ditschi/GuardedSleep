@@ -51,7 +51,6 @@ pub(super) fn group_of(input: &LinkInput) -> Group {
         | LinkInput::RestorePause { .. }
         | LinkInput::SetSoftAlert { .. }
         | LinkInput::RestoreSoftWindow { .. }
-        | LinkInput::SetNoiseEscalation { .. }
         | LinkInput::AcknowledgeNoise
         | LinkInput::RequestQuiet => Group::Parent,
         LinkInput::SetTalk { .. }

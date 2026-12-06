@@ -3,7 +3,6 @@ package org.guardedsleep.app.ui.common
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
-import org.guardedsleep.app.ui.model.pausedAt
 
 /*
  * What the parent's status bar and connection alerts show, derived from the contract model.
@@ -154,9 +153,6 @@ sealed interface Headline {
     /** The baby device's microphone delivers only silence: never "All quiet". */
     data object CantHear : NoContactKind
 
-    /** A running noise event while noise alerts are paused. */
-    data class SoundPaused(val sinceWallMs: Long) : SoundKind
-
     data class SoundSince(val sinceWallMs: Long) : SoundKind
 
     data class RoomActive(val sinceWallMs: Long) : CalmKind
@@ -169,10 +165,10 @@ sealed interface Headline {
 }
 
 /**
- * The hero line, in this order: not connected, microphone silent, a running sound (paused or not),
- * room activity, quiet since, the last sound, plain monitoring. Never "All quiet" while
- * disconnected, while the microphone is silent or after a recovery whose report is incomplete (the
- * model leaves `quietSinceWallMs` null then). The web client's `headlineOf` has the same order.
+ * The hero line, in this order: not connected, microphone silent, a running sound, room activity,
+ * quiet since, the last sound, plain monitoring. Never "All quiet" while disconnected, while the
+ * microphone is silent or after a recovery whose report is incomplete (the model leaves
+ * `quietSinceWallMs` null then). The web client's `headlineOf` has the same order.
  */
 fun headlineOf(p: ParentMonitorState, elapsedNow: Long, wallNow: Long): Headline {
     val connected = p.link.phase == LinkPhase.CONNECTED
@@ -182,9 +178,7 @@ fun headlineOf(p: ParentMonitorState, elapsedNow: Long, wallNow: Long): Headline
     }
     if (p.peer.micSilent == true) return Headline.CantHear
     if (p.noiseAlertActive) {
-        val since = p.noiseSinceWallMs ?: wallNow
-        val paused = p.pausedAt(wallNow)
-        return if (paused) Headline.SoundPaused(since) else Headline.SoundSince(since)
+        return Headline.SoundSince(p.noiseSinceWallMs ?: wallNow)
     }
     p.roomActiveSinceWallMs?.let {
         return Headline.RoomActive(it)

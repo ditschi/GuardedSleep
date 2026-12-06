@@ -324,7 +324,6 @@
         "roomActiveSince": "Activity in the room since {time}",
         "soundSince": "Sound detected · since {time}",
         "soundAt": "Sound at {time} · lasted {duration}",
-        "soundSnoozed": "Sound at {time} · noise alerts paused",
         "lastHeard": "Last contact {time}",
         "noContactYet": "No contact yet",
         "monitoringNow": "Monitoring",

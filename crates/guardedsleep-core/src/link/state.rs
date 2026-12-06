@@ -51,7 +51,6 @@ pub(super) struct NoiseEvent {
     pub(super) acked: bool,
     /// Snoozed when it began or snoozed since; restarts when the snooze ends.
     pub(super) snooze_acked: bool,
-    pub(super) escalated: bool,
     /// A test alert (`TEST_COMPRESS_MS`): it ends by itself at `test_end`, so a test has no loud
     /// reports and no expiry by quiet.
     pub(super) test_end: Option<u64>,
@@ -275,12 +274,10 @@ pub(super) struct ParentWatch {
     /// The last report of any kind from the baby (heartbeat or noise alert): a quiet end needs
     /// the reports to be coming in.
     pub(super) last_report: Option<u64>,
-    pub(super) escalate_after: Option<u64>,
     /// The parent's alert setting (default: sound and vibration, both at once).
     pub(super) setting: super::alert_sequence::AlertSetting,
     /// The soft alert after a pause that ended through quiet.
     pub(super) soft: super::soft_window::SoftAlert,
-    pub(super) armed_at: u64,
     pub(super) event: Option<NoiseEvent>,
     /// The id of the last event that began.
     pub(super) last_event_id: u64,

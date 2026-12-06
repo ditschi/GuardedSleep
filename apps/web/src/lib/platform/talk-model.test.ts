@@ -20,9 +20,9 @@ describe("preemptingAlerts", () => {
     const inner = sink();
     const onSound = vi.fn();
     const alerts = preemptingAlerts(inner, onSound);
-    alerts.noiseAlert("new", false, false);
+    alerts.noiseAlert("new", false);
     expect(onSound).toHaveBeenCalledTimes(1);
-    expect(inner.noiseAlert).toHaveBeenCalledWith("new", false, false);
+    expect(inner.noiseAlert).toHaveBeenCalledWith("new", false);
     alerts.notice({ type: "peer_stopped" });
     expect(onSound).toHaveBeenCalledTimes(2);
     alerts.linkState({
@@ -38,7 +38,6 @@ describe("preemptingAlerts", () => {
   it("stays quiet for events that make no sound", () => {
     const onSound = vi.fn();
     const alerts = preemptingAlerts(sink(), onSound);
-    alerts.noiseAlert("new", false, true);
     alerts.notice({ type: "low_battery", pct: 10, critical: false });
     alerts.linkState({
       phase: "connected",

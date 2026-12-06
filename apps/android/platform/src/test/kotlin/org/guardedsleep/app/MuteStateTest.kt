@@ -29,7 +29,7 @@ class MuteStateTest {
 
     private fun startEvent() {
         event(LinkEvent.NoiseAlertStarted(1UL, false, false))
-        event(LinkEvent.NoiseAlert(0.4, false, false, 1UL, false))
+        event(LinkEvent.NoiseAlert(0.4, false, 1UL, false))
     }
 
     private fun startSound() {
@@ -47,7 +47,7 @@ class MuteStateTest {
         startEvent()
         startSound()
         pause()
-        event(LinkEvent.NoiseAlert(0.4, false, false, 1UL, true))
+        event(LinkEvent.NoiseAlert(0.4, false, 1UL, true))
         assertEquals(true, effects.muted.last())
         assertEquals(true, model.state.value.audioMuted)
     }
@@ -101,7 +101,7 @@ class MuteStateTest {
                 "pause" to { pause() },
                 "listen on, paused" to { model.setListen(ListenMode.ON, clock.now) },
                 "listen off, paused" to { model.setListen(ListenMode.OFF, clock.now) },
-                "report" to { event(LinkEvent.NoiseAlert(0.4, false, false, 1UL, true)) },
+                "report" to { event(LinkEvent.NoiseAlert(0.4, false, 1UL, true)) },
                 "ended" to { event(LinkEvent.NoiseEnded(1UL, 0UL, 90_000UL, true)) },
             )
         for ((name, step) in steps) {

@@ -313,7 +313,6 @@
         "roomActiveSince": "Odada {time} saatinden beri hareket var",
         "soundSince": "Ses algılandı · {time} saatinden beri",
         "soundAt": "Saat {time} civarında ses · {duration} sürdü",
-        "soundSnoozed": "Saat {time} civarında ses · ses uyarıları duraklatıldı",
         "lastHeard": "Son temas: {time}",
         "noContactYet": "Henüz temas yok",
         "monitoringNow": "İzleniyor",

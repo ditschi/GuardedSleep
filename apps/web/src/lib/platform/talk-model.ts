@@ -395,9 +395,9 @@ export function preemptingAlerts(inner: AlertSink, onSound: () => void): AlertSi
       inner.linkState(snapshot);
     },
     linkLost: (downMs) => inner.linkLost(downMs),
-    noiseAlert(kind, probe, snoozed) {
-      if (!snoozed) onSound();
-      inner.noiseAlert(kind, probe, snoozed);
+    noiseAlert(kind, probe) {
+      onSound();
+      inner.noiseAlert(kind, probe);
     },
     noiseEnded: () => inner.noiseEnded(),
     vibrate: () => inner.vibrate(),

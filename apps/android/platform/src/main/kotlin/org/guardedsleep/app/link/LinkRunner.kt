@@ -444,7 +444,7 @@ class LinkRunner(
 
     private fun logEvent(event: LinkEvent) {
         when (event) {
-            is LinkEvent.NoiseAlert -> if (!event.snoozed) logNoise(event)
+            is LinkEvent.NoiseAlert -> logNoise(event)
             is LinkEvent.TalkChanged -> pocTalk(event.state)
             is LinkEvent.SecurityWarning -> PocLog.event("security_warning", "key" to event.key)
             is LinkEvent.LinkLost ->

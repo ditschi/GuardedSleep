@@ -56,7 +56,7 @@ interface AlertSink {
     fun linkLost(downMs: Long)
 
     /** The alert for the screen and the notification; the haptics start with [vibrate]. */
-    fun noiseAlert(kind: NoiseKind, probe: Boolean, snoozed: Boolean)
+    fun noiseAlert(kind: NoiseKind, probe: Boolean)
 
     /** The event ended or was paused: every channel, the screen and the wake lock end. */
     fun noiseEnded()

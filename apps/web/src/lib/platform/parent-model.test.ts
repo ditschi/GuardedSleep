@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { ParentMonitorState } from "../contract";
 import type { AlertSink, LinkSnapshot, NoiseKind, Notice } from "./alert-sink";
 import { ParentModel, type ParentEffects } from "./parent-model";
-import { FakeTime } from "../../test/fake-time";
+import { parentModelHarness } from "../../test/parent-model-harness";
 import { elapsedAt } from "../time";
 import { linkStatus } from "../../test/link-status";
 
@@ -13,7 +13,7 @@ class Sink implements AlertSink {
   log: string[] = [];
   snapshots: LinkSnapshot[] = [];
   notices: Notice[] = [];
-  noise: Array<[NoiseKind, boolean, boolean]> = [];
+  noise: Array<[NoiseKind, boolean]> = [];
   linkState(s: LinkSnapshot): void {
     this.snapshots.push(s);
     this.log.push("linkState");
@@ -21,8 +21,8 @@ class Sink implements AlertSink {
   linkLost(downMs: number): void {
     this.log.push(`linkLost:${downMs}`);
   }
-  noiseAlert(kind: NoiseKind, probe: boolean, snoozed: boolean): void {
-    this.noise.push([kind, probe, snoozed]);
+  noiseAlert(kind: NoiseKind, probe: boolean): void {
+    this.noise.push([kind, probe]);
     this.log.push("noiseAlert");
   }
   noiseEnded(): void {
@@ -63,14 +63,11 @@ class Effects implements ParentEffects {
 }
 
 /** A `noise_alert` as the core sends it; `continued` is the core's verdict, never the model's. */
-function noiseAlert(
-  o: { probe?: boolean; snoozed?: boolean; continued?: boolean; eventId?: number } = {},
-): LinkEvent {
+function noiseAlert(o: { probe?: boolean; continued?: boolean; eventId?: number } = {}): LinkEvent {
   return {
     type: "noise_alert",
     rms: 0.5,
     probe: o.probe ?? false,
-    snoozed: o.snoozed ?? false,
     event_id: o.eventId ?? 1,
     continued: o.continued ?? false,
   };
@@ -88,17 +85,10 @@ function noiseEnded(lastLoudMs: number, endedMs: number, eventId = 1): LinkEvent
 }
 
 function setup(threshold = 0.12) {
-  const time = new FakeTime();
   const sink = new Sink();
   const effects = new Effects();
-  let state: ParentMonitorState | null = null;
-  const model = new ParentModel({
-    clock: time,
-    sink,
-    effects,
-    threshold: () => threshold,
-    onChange: (s) => (state = s),
-  });
+  const h = parentModelHarness(sink, effects, threshold);
+  const { time, model } = h;
   /** Moves the clock and delivers the elapsed ticks the controller would deliver. */
   const advance = (ms: number): void => {
     for (let left = ms; left > 0; left -= 250) {
@@ -117,8 +107,7 @@ function setup(threshold = 0.12) {
     connect,
     event,
     get state(): ParentMonitorState {
-      if (!state) throw new Error("nothing published yet");
-      return state;
+      return h.state;
     },
   };
 }
@@ -305,7 +294,7 @@ describe("events", () => {
       expect(t.state.noiseSinceWallMs).toBe(t.time.wallMs());
       expect(t.state.quietSinceWallMs).toBeNull();
       expect(t.state.noiseIsTest).toBe(false);
-      expect(t.sink.noise).toEqual([["new", false, false]]);
+      expect(t.sink.noise).toEqual([["new", false]]);
       // The audio plays only from the sound channel of the core, not from the loud report.
       expect(t.effects.log.at(-1)).toBe("mute:true");
     });
@@ -319,7 +308,7 @@ describe("events", () => {
       expect(t.state.lastSound).toBeNull();
       expect(t.state.noiseSinceWallMs).toBeNull();
       // The same sink call as a real alert, flagged as a test.
-      expect(t.sink.noise).toEqual([["new", true, false]]);
+      expect(t.sink.noise).toEqual([["new", true]]);
       t.advance(31_000);
       t.model.onTick(elapsedAt(t.time.now));
       expect(t.state.noiseIsTest).toBe(false);
@@ -332,7 +321,7 @@ describe("events", () => {
       expect(t.state.noiseAlertActive).toBe(true);
       expect(t.state.noiseIsTest).toBe(false);
       expect(t.state.lastSound).not.toBeNull();
-      expect(t.sink.noise.at(-1)).toEqual(["new", false, false]);
+      expect(t.sink.noise.at(-1)).toEqual(["new", false]);
     });
 
     it("the core's continued flag picks the alert kind", () => {
@@ -351,7 +340,7 @@ describe("events", () => {
       expect(t.sink.log).toContain("noiseEnded");
       t.advance(119_000);
       t.event(noiseAlert({ continued: false, eventId: 2 }));
-      expect(t.sink.noise.at(-1)).toEqual(["new", false, false]);
+      expect(t.sink.noise.at(-1)).toEqual(["new", false]);
       expect(t.state.noiseAlertActive).toBe(true);
     });
 
@@ -367,7 +356,7 @@ describe("events", () => {
       const fresh = setup();
       fresh.connect();
       fresh.event(noiseAlert({ continued: true, eventId: 7 }));
-      expect(fresh.sink.noise).toEqual([["continue", false, false]]);
+      expect(fresh.sink.noise).toEqual([["continue", false]]);
       expect(fresh.state.noiseAlertActive).toBe(true);
     });
 

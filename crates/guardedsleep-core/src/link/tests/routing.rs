@@ -132,10 +132,6 @@ fn device_cases() -> Vec<InputCase> {
                 undo_extended: false,
             },
         ),
-        case(
-            "set_noise_escalation",
-            LinkInput::SetNoiseEscalation { after_ms: None },
-        ),
         case("acknowledge_noise", LinkInput::AcknowledgeNoise),
         case("request_quiet", LinkInput::RequestQuiet),
         case(

@@ -183,19 +183,14 @@ export type Headline =
   | { kind: "room_active"; sinceWallMs: number }
   | { kind: "sound_since"; sinceWallMs: number }
   | { kind: "sound_at"; atWallMs: number; durationMs: DurationMs }
-  | { kind: "sound_snoozed"; atWallMs: number }
   | { kind: "last_heard"; atWallMs: number }
   | { kind: "cant_hear" }
   | { kind: "no_contact" }
   | { kind: "monitoring" };
 
-/** A running noise event: "sound since", or the paused variant while a pause runs. */
+/** A running noise event: "sound since", paused or not. */
 function alertHeadline(p: ParentMonitorState, now: Instant): Headline {
-  const since = p.noiseSinceWallMs ?? now.wallMs;
-  const paused = p.pause !== null && p.pause.untilWallMs > now.wallMs;
-  return paused
-    ? { kind: "sound_snoozed", atWallMs: since }
-    : { kind: "sound_since", sinceWallMs: since };
+  return { kind: "sound_since", sinceWallMs: p.noiseSinceWallMs ?? now.wallMs };
 }
 
 /**

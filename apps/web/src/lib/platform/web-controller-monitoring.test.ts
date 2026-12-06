@@ -341,7 +341,7 @@ describe("WebController: contract state from the core", () => {
     const t = setup();
     t.controller.chooseRole("parent");
     t.controller.requestTestAlert();
-    expect(t.alerts.noise).toEqual([["new", true, false]]);
+    expect(t.alerts.noise).toEqual([["new", true]]);
     expect(get(t.controller.settings).lastTestWallMs).toBe(t.time.wallMs());
   });
 
@@ -355,7 +355,6 @@ describe("WebController: contract state from the core", () => {
           type: "noise_alert",
           rms: 0.5,
           probe: true,
-          snoozed: false,
           event_id: 1,
           continued: false,
         },

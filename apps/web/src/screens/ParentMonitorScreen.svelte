@@ -128,8 +128,6 @@
           time: clock(headline.atWallMs),
           duration: formatDuration($t, headline.durationMs),
         });
-      case "sound_snoozed":
-        return $t("native.ui.parent.soundSnoozed", { time: clock(headline.atWallMs) });
       case "last_heard":
         return $t("native.ui.parent.lastHeard", { time: clock(headline.atWallMs) });
       case "cant_hear":

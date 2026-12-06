@@ -147,7 +147,7 @@ export class ParentModel {
     },
     peer_stopped: () => this.sink.notice({ type: "peer_stopped" }),
     alarm_acknowledged: (_e, now) => this.publishLink(now),
-    noise_alert: (e, now) => this.onNoise(e.probe, e.snoozed, e.continued, now),
+    noise_alert: (e, now) => this.onNoise(e.probe, e.continued, now),
     peer_heartbeat: (e, now) => {
       this.heartbeatRms = e.rms ?? 0;
       this.heartbeatAt = now;
@@ -168,9 +168,6 @@ export class ParentModel {
     },
     // Baby-side gate echo; the parent learns the real threshold from peer_status.
     // The pin and the mailbox set are kept by the controller, not shown.
-    // The discreet style is not offered in the browser, so the delay is never set and the
-    // core's escalation event never comes; the browser always plays the child's audio.
-    noise_escalated: () => {},
     // Only the core starts a channel: the haptics here, the sound by its volume steps. The
     // browser plays the baby's audio as the alert, so the warning tone has nothing to play.
     alert_channel_due: (e) => {
@@ -496,16 +493,16 @@ export class ParentModel {
    * full-screen path as a real alert, but no sound event, so the monitor never says "Sound
    * detected" for it and a real alert during the test still raises as usual.
    */
-  private onTest(snoozed: boolean, now: ElapsedMs): void {
+  private onTest(now: ElapsedMs): void {
     this.testUntilElapsed = elapsedAt(now + TEST_ALERT_MS);
     this.effects.testAlertArrived(this.clock.wallMs());
     this.applyMute();
-    this.sink.noiseAlert(this.eventActive ? "continue" : "new", true, snoozed);
+    this.sink.noiseAlert(this.eventActive ? "continue" : "new", true);
   }
 
-  private onNoise(probe: boolean, snoozed: boolean, continued: boolean, now: ElapsedMs): void {
+  private onNoise(probe: boolean, continued: boolean, now: ElapsedMs): void {
     if (probe) {
-      this.onTest(snoozed, now);
+      this.onTest(now);
       return;
     }
     const wall = this.clock.wallMs();
@@ -517,7 +514,7 @@ export class ParentModel {
     this.noiseLastWall = wall;
     this.quiet.clear();
     this.applyMute();
-    this.sink.noiseAlert(kind, probe, snoozed);
+    this.sink.noiseAlert(kind, probe);
   }
 
   private onPeerStatus(s: DeviceStatus, now: ElapsedMs): void {

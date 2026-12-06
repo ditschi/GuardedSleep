@@ -313,7 +313,6 @@
         "roomActiveSince": "{time} से कमरे में हलचल है",
         "soundSince": "आवाज़ सुनाई दी · {time} से",
         "soundAt": "{time} पर आवाज़ · {duration} तक रही",
-        "soundSnoozed": "{time} पर आवाज़ · आवाज़ की सूचनाएँ रुकी हैं",
         "lastHeard": "आखिरी संपर्क {time}",
         "noContactYet": "अभी तक संपर्क नहीं",
         "monitoringNow": "निगरानी जारी है",

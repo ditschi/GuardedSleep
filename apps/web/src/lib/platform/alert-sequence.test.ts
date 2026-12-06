@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ParentMonitorState } from "../contract";
 import type { AlertSink, LinkSnapshot, NoiseKind, Notice } from "./alert-sink";
 import { ParentModel, type ParentEffects } from "./parent-model";
-import { FakeTime } from "../../test/fake-time";
+import { parentModelHarness } from "../../test/parent-model-harness";
 import { linkStatus } from "../../test/link-status";
 
 /*
@@ -17,7 +17,7 @@ class Sink implements AlertSink {
   notices: Notice[] = [];
   linkState(_s: LinkSnapshot): void {}
   linkLost(): void {}
-  noiseAlert(_kind: NoiseKind, _probe: boolean, _snoozed: boolean): void {
+  noiseAlert(_kind: NoiseKind, _probe: boolean): void {
     this.log.push("noiseAlert");
   }
   noiseEnded(): void {
@@ -44,7 +44,6 @@ class Effects implements ParentEffects {
   }
   listenStopped(): void {}
   testAlertArrived(): void {}
-  snoozeEnded(): void {}
   alertEnded(): void {
     this.log.push("alertEnded");
   }
@@ -54,17 +53,10 @@ class Effects implements ParentEffects {
 }
 
 function setup() {
-  const time = new FakeTime();
   const sink = new Sink();
   const effects = new Effects();
-  let state: ParentMonitorState | null = null;
-  const model = new ParentModel({
-    clock: time,
-    sink,
-    effects,
-    threshold: () => 0.12,
-    onChange: (s) => (state = s),
-  });
+  const h = parentModelHarness(sink, effects, 0.12);
+  const { time, model } = h;
   model.onStatus(linkStatus("connected"), time.elapsedMs());
   const event = (e: LinkEvent): void => model.onEvent(e, time.elapsedMs());
   return {
@@ -74,8 +66,7 @@ function setup() {
     model,
     event,
     get state(): ParentMonitorState {
-      if (!state) throw new Error("nothing published yet");
-      return state;
+      return h.state;
     },
     /** What the engine was last told: true = muted. Nothing told means the initial mute. */
     get muted(): boolean {
@@ -96,7 +87,6 @@ const loud = (eventId = 1): LinkEvent => ({
   type: "noise_alert",
   rms: 0.5,
   probe: false,
-  snoozed: false,
   event_id: eventId,
   continued: false,
 });

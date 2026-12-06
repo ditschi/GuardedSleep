@@ -313,7 +313,6 @@
         "roomActiveSince": "Activiteit in de kamer sinds {time}",
         "soundSince": "Geluid gehoord · sinds {time}",
         "soundAt": "Geluid om {time} · duurde {duration}",
-        "soundSnoozed": "Geluid om {time} · geluidsmeldingen gepauzeerd",
         "lastHeard": "Laatste contact {time}",
         "noContactYet": "Nog geen contact",
         "monitoringNow": "Bewaken",

@@ -313,7 +313,6 @@
         "roomActiveSince": "Activitate în cameră din {time}",
         "soundSince": "Sunet detectat · de la {time}",
         "soundAt": "Sunet la {time} · a durat {duration}",
-        "soundSnoozed": "Sunet la {time} · alerte de zgomot în pauză",
         "lastHeard": "Ultimul contact {time}",
         "noContactYet": "Niciun contact încă",
         "monitoringNow": "Monitorizare",

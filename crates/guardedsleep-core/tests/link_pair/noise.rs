@@ -5,28 +5,34 @@ use guardedsleep_core::link::{LinkAction, LinkEvent, LinkInput};
 use guardedsleep_core::protocol::{DeviceStatus, Ringer};
 use serde_json::json;
 
-/// The alerts since mark `m` with this `snoozed` flag; `probe` restricts them to probe or
-/// level alerts, `None` counts both.
-fn alerts_since(w: &World, m: usize, probe: Option<bool>, snoozed: bool) -> usize {
+/// The alerts since mark `m`; `probe` restricts them to probe or level alerts, `None` counts
+/// both.
+fn alerts_since(w: &World, m: usize, probe: Option<bool>) -> usize {
     w.count_events(PARENT, m, |e| {
-        matches!(e, LinkEvent::NoiseAlert { probe: p, snoozed: s, .. }
-            if *s == snoozed && probe.is_none_or(|want| *p == want))
+        matches!(e, LinkEvent::NoiseAlert { probe: p, .. } if probe.is_none_or(|want| *p == want))
+    })
+}
+
+/// The alerts the parent raised since mark `m`.
+fn started_since(w: &World, m: usize) -> usize {
+    w.count_events(PARENT, m, |e| {
+        matches!(e, LinkEvent::NoiseAlertStarted { .. })
     })
 }
 
 #[test]
-fn snooze_suppresses_noise_alerts_only_and_marks_them() {
+fn a_pause_suppresses_noise_alerts_only() {
     let mut w = World::connected();
     snooze_for(&mut w, 20_000);
     let m = w.mark(PARENT);
     loud(&mut w, 1_000);
-    assert!(alerts_since(&w, m, None, true) >= 1);
-    assert_eq!(alerts_since(&w, m, None, false), 0);
+    assert!(alerts_since(&w, m, None) >= 1, "the report still arrives");
+    assert_eq!(started_since(&w, m), 0, "but raises no alert");
     // Probe alerts are user-initiated and never snoozed.
     quiet(&mut w, 1_000);
     let m = w.mark(PARENT);
     w.input(PARENT, LinkInput::RequestProbe);
-    assert_eq!(alerts_since(&w, m, Some(true), false), 1);
+    assert_eq!(alerts_since(&w, m, Some(true)), 1);
     // Link escalation ignores snooze completely.
     w.set_net(BABY, false);
     w.advance(70_000);
@@ -38,7 +44,7 @@ fn snooze_suppresses_noise_alerts_only_and_marks_them() {
     quiet(&mut w, 1_000);
     let m = w.mark(PARENT);
     loud(&mut w, 1_000);
-    assert!(alerts_since(&w, m, None, false) >= 1);
+    assert!(alerts_since(&w, m, None) >= 1);
 }
 
 #[test]

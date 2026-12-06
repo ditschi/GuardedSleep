@@ -109,7 +109,7 @@ class RecordingEffects : ParentEffects {
         log += Effect.TestAlert
     }
 
-    override fun pauseChanged(untilWallMs: Long?) {
+    override fun pauseChanged(untilWallMs: Long?, noiseSeen: Boolean) {
         log += Effect.PauseChanged(untilWallMs)
     }
 

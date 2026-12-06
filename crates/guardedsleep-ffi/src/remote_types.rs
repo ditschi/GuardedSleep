@@ -443,12 +443,6 @@ pub enum LinkInput {
     RestoreSoftWindow {
         until_ms: u64,
     },
-    /// Parent: the delay after which a noise event nobody acknowledged raises `noise_escalated`;
-    /// `None` (or a delay under 1 s) switches the timer off. The core does not know why the
-    /// platform sets it. A delay set in the middle of an event counts from that moment.
-    SetNoiseEscalation {
-        after_ms: Option<u64>,
-    },
     /// Parent: the user reacted to the current noise event (Stop sound, Stop vibration). Listen
     /// and snooze acknowledge through their own inputs.
     AcknowledgeNoise,
@@ -600,14 +594,13 @@ pub enum LinkEvent {
     AlarmAcknowledged {
         until_ms: u64,
     },
-    /// Parent: noise alert from the baby. `snoozed` alerts are for the log only.
+    /// Parent: noise alert from the baby.
     NoiseAlert {
         rms: f64,
         probe: bool,
-        snoozed: bool,
         /// The event this alert belongs to (0 for a probe while no event runs).
         event_id: u64,
-        /// An event was already running: no new full alert, no new escalation count.
+        /// An event was already running: no new full alert.
         continued: bool,
     },
     /// Parent: the noise event is over; `ended_ms` is the core's clock when it noticed.
@@ -616,11 +609,6 @@ pub enum LinkEvent {
         last_loud_ms: u64,
         ended_ms: u64,
         reacted: bool,
-    },
-    /// Parent: the current noise event stayed unacknowledged for the configured delay
-    /// (`SetNoiseEscalation`). Emitted once per event.
-    NoiseEscalated {
-        after_ms: u64,
     },
     /// Parent: a channel of the alert is due (vibration, sound); once per channel and event.
     AlertChannelDue {

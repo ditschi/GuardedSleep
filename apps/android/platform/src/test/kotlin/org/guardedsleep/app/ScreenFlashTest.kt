@@ -63,7 +63,7 @@ class ScreenFlashTest {
     @Test
     fun theFlashBlinksWhileANoiseAlertRunsAndStopsWhenItEnds() {
         val controller = controller(enabled = true)
-        controller.noiseAlert(NoiseKind.NEW, probe = false, snoozed = false)
+        controller.noiseAlert(NoiseKind.NEW, probe = false)
         run(3_000)
         assertTrue("the torch lit while the alert ran", true in torch.states)
         assertTrue("and went dark again in between", false in torch.states)
@@ -79,7 +79,7 @@ class ScreenFlashTest {
     @Test
     fun theFlashIsOffUnlessTheParentTurnedItOn() {
         val controller = controller(enabled = false)
-        controller.noiseAlert(NoiseKind.NEW, probe = false, snoozed = false)
+        controller.noiseAlert(NoiseKind.NEW, probe = false)
         controller.linkLost(downMs = 60_000)
         run(3_000)
         assertTrue("the torch was never used: ${torch.states}", torch.states.isEmpty())

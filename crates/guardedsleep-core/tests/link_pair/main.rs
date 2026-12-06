@@ -4,7 +4,6 @@
 mod common;
 
 mod dtls;
-mod escalation;
 mod handshake;
 mod happy_path;
 mod liveness;
@@ -12,6 +11,7 @@ mod loss;
 mod misc;
 mod missed_events;
 mod noise;
+mod noise_event_lifetime;
 mod noise_gate;
 mod noise_notice;
 mod outage;

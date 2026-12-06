@@ -38,7 +38,7 @@ class AlertChannelsTest {
     /** What the core emits when a real event starts: the event, then the alert for the screen. */
     private fun startEvent() {
         event(LinkEvent.NoiseAlertStarted(1UL, false, false))
-        event(LinkEvent.NoiseAlert(0.4, false, false, 1UL, false))
+        event(LinkEvent.NoiseAlert(0.4, false, 1UL, false))
     }
 
     private fun startSound() {
@@ -58,7 +58,7 @@ class AlertChannelsTest {
         event(LinkEvent.AlertChannelDue(1UL, AlertChannel.VIBRATION))
         assertEquals(1, sink.vibrations)
         clock.advance(59_000)
-        event(LinkEvent.NoiseAlert(0.4, false, false, 1UL, true))
+        event(LinkEvent.NoiseAlert(0.4, false, 1UL, true))
         assertEquals(emptyList<String>(), effects.alertPlayed)
         neverAudible()
         assertTrue(model.state.value.audioMuted)
@@ -82,7 +82,7 @@ class AlertChannelsTest {
         event(LinkEvent.AlertChannelDue(1UL, AlertChannel.VIBRATION))
         repeat(10) {
             clock.advance(30_000)
-            event(LinkEvent.NoiseAlert(0.4, false, false, 1UL, true))
+            event(LinkEvent.NoiseAlert(0.4, false, 1UL, true))
         }
         assertEquals(1, sink.vibrations)
         assertEquals(emptyList<String>(), effects.alertPlayed)
@@ -97,7 +97,7 @@ class AlertChannelsTest {
         startEvent()
         repeat(10) {
             clock.advance(30_000)
-            event(LinkEvent.NoiseAlert(0.4, false, false, 1UL, true))
+            event(LinkEvent.NoiseAlert(0.4, false, 1UL, true))
         }
         assertTrue(model.state.value.noiseAlertActive)
         assertEquals(0, sink.vibrations)
@@ -120,7 +120,7 @@ class AlertChannelsTest {
         assertEquals("ended", effects.alertPlayed.last())
         // The core starts nothing after Listen: at 60 s no channel, no tone, no step arrives.
         clock.advance(30_000)
-        event(LinkEvent.NoiseAlert(0.4, false, false, 1UL, true))
+        event(LinkEvent.NoiseAlert(0.4, false, 1UL, true))
         assertEquals(listOf("ended"), effects.alertPlayed)
         assertEquals(false, effects.muted.last())
     }

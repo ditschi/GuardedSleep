@@ -1,28 +1,14 @@
-//! The parent's noise event and the controls that act on it: listening, snoozing, the
-//! escalation delay and the acknowledgement.
+//! The parent's noise event and the controls that act on it: listening, pausing and the
+//! acknowledgement.
 
 use super::alert_sequence::AlertProgress;
-use super::constants::{
-    MIN_NOISE_ESCALATION_MS, NOISE_EVENT_QUIET_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS, STILL_LOUD_MS,
-};
+use super::constants::{NOISE_EVENT_QUIET_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS, STILL_LOUD_MS};
 use super::event::{LinkEvent, emit};
 use super::state::{Link, NoiseEvent, Pause};
 use super::{LinkAction, PauseEndReason};
 use crate::protocol::{DataMessage, Role};
 
 impl NoiseEvent {
-    /// Nobody reacted to the event yet and it has not raised `noise_escalated`. A test never
-    /// escalates: nobody is meant to react to it.
-    fn awaits_escalation(&self) -> bool {
-        if self.is_test() {
-            return false;
-        }
-        if self.acked || self.snooze_acked {
-            return false;
-        }
-        !self.escalated
-    }
-
     /// A loud report keeps the event alive and counts for a soft alert's loud time.
     pub(super) fn note_loud(&mut self, now: u64) {
         self.last_loud = now;
@@ -147,7 +133,6 @@ impl Link {
             // Already listening: the parent is on it. A test runs its alert regardless.
             acked: self.watch.listen_intent && !test,
             snooze_acked: snoozed,
-            escalated: false,
             test_end,
             alert,
         });
@@ -182,7 +167,6 @@ impl Link {
                 last_loud: e.last_loud,
                 acked: self.watch.listen_intent,
                 snooze_acked: false,
-                escalated: false,
                 test_end: None,
                 alert,
             };
@@ -247,7 +231,7 @@ impl Link {
         }
     }
 
-    /// Ends a quiet event and raises `noise_escalated`; the pause ends first.
+    /// Ends a quiet event; the pause ends first.
     pub(super) fn noise_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
         if self.cfg.role != Role::Parent {
             return;
@@ -260,24 +244,7 @@ impl Link {
             self.end_event(out);
             return;
         }
-        self.escalate_noise_event(out);
         self.alert_housekeeping(out);
-    }
-
-    /// An event nobody reacted to for the configured delay raises `noise_escalated`, once.
-    fn escalate_noise_event(&mut self, out: &mut Vec<LinkAction>) {
-        let Some(after) = self.watch.escalate_after else {
-            return;
-        };
-        let (now, armed_at) = (self.now, self.watch.armed_at);
-        let Some(event) = self.watch.event.as_mut() else {
-            return;
-        };
-        let waited = now.saturating_sub(event.started.max(armed_at));
-        if event.awaits_escalation() && waited >= after {
-            event.escalated = true;
-            emit(out, LinkEvent::NoiseEscalated { after_ms: after });
-        }
     }
 
     /// Parent: the listen intent changed. Listening acknowledges the running event.
@@ -406,17 +373,6 @@ impl Link {
             PauseEndReason::Duration | PauseEndReason::Breakthrough
         );
         self.restart_snoozed_noise_event(soft, out);
-    }
-
-    /// Parent: the delay after which an unacknowledged event raises `noise_escalated`; a delay
-    /// under one second switches the timer off. A delay set in the middle of an event counts from
-    /// that moment.
-    pub(super) fn on_set_noise_escalation(&mut self, after_ms: Option<u64>) {
-        let after_ms = after_ms.filter(|d| *d >= MIN_NOISE_ESCALATION_MS);
-        if after_ms != self.watch.escalate_after {
-            self.watch.escalate_after = after_ms;
-            self.watch.armed_at = self.now;
-        }
     }
 
     /// Parent: the user reacted to the current noise event.

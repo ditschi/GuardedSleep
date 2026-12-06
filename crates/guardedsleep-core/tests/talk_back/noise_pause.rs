@@ -139,15 +139,9 @@ fn heartbeat_gate_loud() -> String {
 }
 
 /// The parent has a snoozed noise event; loud heartbeats arrive while the baby says whether its
-/// noise detection is paused. Returns the number of escalations after the snooze ended.
-fn escalations_after_snooze(baby_paused: bool, beat: fn() -> String) -> usize {
+/// noise detection is paused. Returns the alerts started after the pause ended.
+fn alerts_after_pause(baby_paused: bool, beat: fn() -> String) -> usize {
     let mut w = talk_world();
-    w.input(
-        PARENT,
-        LinkInput::SetNoiseEscalation {
-            after_ms: Some(1_000),
-        },
-    );
     level(&mut w, 1_000, 0.6, None);
     assert_eq!(noise_alerts(&w), 1);
     room(&mut w, 200, 0.01);
@@ -172,53 +166,46 @@ fn escalations_after_snooze(baby_paused: bool, beat: fn() -> String) -> usize {
     let mark = w.mark(PARENT);
     room(&mut w, 20_000, 0.01);
     w.count_events(PARENT, mark, |e| {
-        matches!(e, LinkEvent::NoiseEscalated { .. })
+        matches!(e, LinkEvent::NoiseAlertStarted { .. })
     })
 }
 
 #[test]
 fn levels_from_the_pause_do_not_extend_a_noise_event_on_the_parent() {
     // Control: loud heartbeats of a baby that is not paused keep the event alive; when the snooze
-    // ends it restarts and, unacknowledged, escalates.
-    assert_eq!(escalations_after_snooze(false, || heartbeat(0.9)), 1);
+    // ends it restarts with an alert.
+    assert_eq!(alerts_after_pause(false, || heartbeat(0.9)), 1);
     // While the baby says that its detection is paused, the same heartbeats are ignored: the event
     // is long over when the snooze ends.
-    assert_eq!(escalations_after_snooze(true, || heartbeat(0.9)), 0);
+    assert_eq!(alerts_after_pause(true, || heartbeat(0.9)), 0);
 }
 
 #[test]
 fn a_loud_gate_in_a_heartbeat_follows_the_same_talk_pause_rule() {
     // Control: a loud gate keeps the event alive like a loud level.
-    assert_eq!(escalations_after_snooze(false, heartbeat_gate_loud), 1);
+    assert_eq!(alerts_after_pause(false, heartbeat_gate_loud), 1);
     // The snooze ends during a talk: the parent's own voice must not raise an alert through it.
-    assert_eq!(escalations_after_snooze(true, heartbeat_gate_loud), 0);
+    assert_eq!(alerts_after_pause(true, heartbeat_gate_loud), 0);
 }
 
 #[test]
 fn a_talk_press_acknowledges_the_running_noise_event() {
-    let escalations = |press_talk: bool| {
+    let reacted = |press_talk: bool| {
         let mut w = talk_world();
-        w.input(
-            PARENT,
-            LinkInput::SetNoiseEscalation {
-                after_ms: Some(5_000),
-            },
-        );
         level(&mut w, 1_000, 0.6, None);
         level(&mut w, 2_000, 0.6, None);
         if press_talk {
             press(&mut w);
             release(&mut w);
         }
-        level(&mut w, 20_000, 0.6, None);
-        w.nodes[PARENT]
-            .events
-            .iter()
-            .filter(|e| matches!(e, LinkEvent::NoiseEscalated { .. }))
-            .count()
+        level(&mut w, 150_000, 0.01, None);
+        w.nodes[PARENT].events.iter().find_map(|e| match e {
+            LinkEvent::NoiseEnded { reacted, .. } => Some(*reacted),
+            _ => None,
+        })
     };
-    assert_eq!(escalations(false), 1);
-    assert_eq!(escalations(true), 0);
+    assert_eq!(reacted(false), Some(false));
+    assert_eq!(reacted(true), Some(true));
 }
 
 #[test]

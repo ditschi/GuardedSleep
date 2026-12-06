@@ -66,34 +66,6 @@ fn only_the_parent_snoozes_and_requests() {
 }
 
 #[test]
-fn only_the_parent_runs_the_escalation_timer() {
-    let (mut b, _) = started(Role::Baby);
-    b.handle(
-        1,
-        LinkInput::SetNoiseEscalation {
-            after_ms: Some(60_000),
-        },
-    );
-    assert!(b.watch.escalate_after.is_none());
-    let (mut p, _) = started(Role::Parent);
-    p.handle(
-        1,
-        LinkInput::SetNoiseEscalation {
-            after_ms: Some(500),
-        },
-    );
-    assert_eq!(p.watch.escalate_after, None, "under one second is off");
-    p.handle(
-        2,
-        LinkInput::SetNoiseEscalation {
-            after_ms: Some(60_000),
-        },
-    );
-    assert_eq!(p.watch.escalate_after, Some(60_000));
-    assert_eq!(p.watch.armed_at, 2);
-}
-
-#[test]
 fn listening_acknowledges_a_starting_event_and_the_snooze_restart_window() {
     let (mut p, _) = started(Role::Parent);
     p.handle(1, LinkInput::SetListen { enabled: true });

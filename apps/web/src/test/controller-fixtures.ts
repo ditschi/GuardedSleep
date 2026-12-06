@@ -88,16 +88,16 @@ export const emitStatus = (
 
 export class RecordingSink implements AlertSink {
   log: string[] = [];
-  noise: Array<[NoiseKind, boolean, boolean]> = [];
+  noise: Array<[NoiseKind, boolean]> = [];
   linkState(_s: LinkSnapshot): void {
     this.log.push("linkState");
   }
   linkLost(): void {
     this.log.push("linkLost");
   }
-  noiseAlert(kind: NoiseKind, probe: boolean, snoozed: boolean): void {
+  noiseAlert(kind: NoiseKind, probe: boolean): void {
     this.log.push("noiseAlert");
-    this.noise.push([kind, probe, snoozed]);
+    this.noise.push([kind, probe]);
   }
   noiseEnded(): void {
     this.log.push("noiseEnded");

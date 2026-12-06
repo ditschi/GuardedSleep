@@ -262,12 +262,6 @@ pub enum LinkInput {
     RestoreSoftWindow {
         until_ms: u64,
     },
-    /// Parent: the delay after which a noise event nobody acknowledged raises `noise_escalated`;
-    /// `None` (or a delay under 1 s) switches the timer off. The core does not know why the
-    /// platform sets it. A delay set in the middle of an event counts from that moment.
-    SetNoiseEscalation {
-        after_ms: Option<u64>,
-    },
     /// Parent: the user reacted to the current noise event (Stop sound, Stop vibration). Listen
     /// and snooze acknowledge through their own inputs.
     AcknowledgeNoise,

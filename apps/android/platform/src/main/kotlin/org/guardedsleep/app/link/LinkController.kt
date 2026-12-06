@@ -147,7 +147,10 @@ class LinkController(
         babyModel.setSettings(_settings.value.threshold, _settings.value.holdSeconds)
         babySilence.publishInactive()
         babyModel.setSilenceRestoredNotice(silence.restoreLeftover())
-        parentModel.showStoredPause(settingsRepo.current.snoozeUntilWallMs)
+        parentModel.showStoredPause(
+            settingsRepo.current.snoozeUntilWallMs,
+            settingsRepo.current.snoozeNoiseSeen,
+        )
     }
 
     // ---- app ---------------------------------------------------------------------------------
@@ -165,7 +168,10 @@ class LinkController(
             parentModel.clearPause()
             settingsRepo.update { it.copy(role = role) }
         }
-        parentModel.showStoredPause(settingsRepo.current.snoozeUntilWallMs)
+        parentModel.showStoredPause(
+            settingsRepo.current.snoozeUntilWallMs,
+            settingsRepo.current.snoozeNoiseSeen,
+        )
         deviceCheck.invalidate()
         refreshApp()
     }
@@ -255,7 +261,12 @@ class LinkController(
         babySilence.deactivate()
         pairings.forget(role, id)
         settingsRepo.update {
-            it.copy(peerName = null, snoozeUntilWallMs = null, pairingId = null)
+            it.copy(
+                peerName = null,
+                snoozeUntilWallMs = null,
+                snoozeNoiseSeen = false,
+                pairingId = null,
+            )
         }
         parentModel.clearPause()
         deviceCheck.invalidate()

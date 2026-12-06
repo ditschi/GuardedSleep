@@ -25,8 +25,13 @@ internal class ParentRunEffects(
         settingsRepo.update { it.copy(lastTestWallMs = wallMs) }
     }
 
-    override fun pauseChanged(untilWallMs: Long?) {
-        settingsRepo.update { it.copy(snoozeUntilWallMs = untilWallMs) }
+    override fun pauseChanged(untilWallMs: Long?, noiseSeen: Boolean) {
+        settingsRepo.update {
+            it.copy(
+                snoozeUntilWallMs = untilWallMs,
+                snoozeNoiseSeen = untilWallMs != null && noiseSeen,
+            )
+        }
     }
 
     // The tone belongs to a run: a stopped link plays nothing.
@@ -70,8 +75,8 @@ internal class PreemptingAlertSink(
         alerts.linkLost(downMs)
     }
 
-    override fun noiseAlert(kind: NoiseKind, probe: Boolean, snoozed: Boolean) {
+    override fun noiseAlert(kind: NoiseKind, probe: Boolean) {
         preempt()
-        alerts.noiseAlert(kind, probe, snoozed)
+        alerts.noiseAlert(kind, probe)
     }
 }

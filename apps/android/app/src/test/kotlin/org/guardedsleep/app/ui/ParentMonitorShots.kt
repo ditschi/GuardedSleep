@@ -174,19 +174,6 @@ class ParentMonitorShots : ShotBase() {
         )
 
     @Test
-    fun noiseSnoozed() =
-        shoot(
-            "noise_snoozed",
-            base.copy(
-                level = 0.6f,
-                noiseAlertActive = true,
-                noiseSinceWallMs = WALL - 20_000,
-                quietSinceWallMs = null,
-                pause = PauseUi(untilWallMs = WALL + 7 * 60_000L, noiseSeen = true),
-            ),
-        )
-
-    @Test
     fun linkPhasesAndLevels() {
         shoot("link_connecting", ParentMonitorState(link = link(LinkPhase.CONNECTING)))
         for (lvl in 0..3) {

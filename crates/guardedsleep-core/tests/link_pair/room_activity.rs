@@ -274,12 +274,6 @@ fn ten_minutes_of_activity_start_no_alarm_and_leave_no_missed_event() {
     // spec: audio-monitoring/activity-is-no-alarm
     let mut w = World::connected();
     long_hold(&mut w);
-    w.input(
-        PARENT,
-        LinkInput::SetNoiseEscalation {
-            after_ms: Some(60_000),
-        },
-    );
     let m = w.mark(PARENT);
     for _ in 0..60 {
         burst_round(&mut w);
@@ -296,11 +290,10 @@ fn ten_minutes_of_activity_start_no_alarm_and_leave_no_missed_event() {
     }
     let events = w.events_since(PARENT, m);
     assert!(
-        !events.iter().any(|e| matches!(
-            e,
-            LinkEvent::NoiseAlert { .. } | LinkEvent::NoiseEscalated { .. }
-        )),
-        "no noise event, no escalation"
+        !events
+            .iter()
+            .any(|e| matches!(e, LinkEvent::NoiseAlert { .. })),
+        "no noise event"
     );
     let missed = events.iter().find_map(|e| match e {
         LinkEvent::MissedEvents { count, .. } => Some(*count),

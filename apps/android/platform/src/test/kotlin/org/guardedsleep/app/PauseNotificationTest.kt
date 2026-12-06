@@ -30,7 +30,7 @@ class PauseNotificationTest {
     private fun noiseNotification(): Notification {
         manager.cancelAll()
         AlertController(app, FakeEntryPoints, role = { Role.PARENT })
-            .noiseAlert(NoiseKind.NEW, probe = false, snoozed = false)
+            .noiseAlert(NoiseKind.NEW, probe = false)
         return shadowOf(manager).allNotifications.single()
     }
 

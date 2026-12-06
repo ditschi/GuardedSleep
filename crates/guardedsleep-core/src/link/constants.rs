@@ -16,8 +16,6 @@ pub(super) const ACK_MS: u64 = 300_000;
 pub(super) const LISTEN_RESUME_MS: u64 = 60_000;
 /// A parent noise event ends after this long without a loud signal (the 2-minute quiet rule).
 pub(super) const NOISE_EVENT_QUIET_MS: u64 = 120_000;
-/// Smallest accepted noise escalation delay.
-pub(super) const MIN_NOISE_ESCALATION_MS: u64 = 1_000;
 pub(super) const QUIET_RATE_MS: u64 = 10_000;
 pub(super) const MIC_SILENT_MS: u64 = 30_000;
 /// Every delay and volume step interval of a test alert shrinks to this, a delay of 0 stays 0

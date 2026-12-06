@@ -114,7 +114,6 @@ describe("WebController: talk-back, parent", () => {
                 type: "noise_alert",
                 rms: 0.5,
                 probe: false,
-                snoozed: false,
                 event_id: 1,
                 continued: false,
               },

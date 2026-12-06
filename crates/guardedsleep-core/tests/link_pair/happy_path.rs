@@ -53,11 +53,7 @@ fn happy_path_connects_and_exchanges_heartbeats_status_and_noise() {
     assert!(
         w.count_events(PARENT, m, |e| matches!(
             e,
-            LinkEvent::NoiseAlert {
-                probe: false,
-                snoozed: false,
-                ..
-            }
+            LinkEvent::NoiseAlert { probe: false, .. }
         )) >= 1
     );
     assert_eq!(w.nodes[BABY].mic_calls.first(), Some(&true));

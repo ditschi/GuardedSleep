@@ -313,7 +313,6 @@
         "roomActiveSince": "Aktivitet i rummet sedan {time}",
         "soundSince": "Ljud upptäckt · sedan {time}",
         "soundAt": "Ljud kl. {time} · varade i {duration}",
-        "soundSnoozed": "Ljud kl. {time} · ljudlarm pausade",
         "lastHeard": "Senaste kontakt {time}",
         "noContactYet": "Ingen kontakt än",
         "monitoringNow": "Övervakar",

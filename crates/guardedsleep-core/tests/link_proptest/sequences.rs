@@ -133,8 +133,6 @@ fn device_input() -> impl Strategy<Value = LinkInput> {
         (0u64..500_000).prop_map(|duration_ms| LinkInput::ChangePause { duration_ms }),
         Just(LinkInput::EndPause),
         Just(LinkInput::UndoPause),
-        prop::option::of(0u64..500_000)
-            .prop_map(|after_ms| LinkInput::SetNoiseEscalation { after_ms }),
         Just(LinkInput::AcknowledgeNoise),
         Just(LinkInput::QuietApplied {
             state: DeviceStatus::default()

@@ -30,8 +30,7 @@ class ParentModelTest {
         eventId: ULong = 1UL,
         continued: Boolean = false,
         probe: Boolean = false,
-        snoozed: Boolean = false,
-    ) = model.onEvent(LinkEvent.NoiseAlert(0.4, probe, snoozed, eventId, continued), clock.now)
+    ) = model.onEvent(LinkEvent.NoiseAlert(0.4, probe, eventId, continued), clock.now)
 
     private fun st(s: LinkState, level: Int = 0, cause: String? = null, ack: Long? = null) {
         model.onStatus(status(s, level, cause = cause, ack = ack), clock.now)
@@ -271,8 +270,9 @@ class ParentModelTest {
             clock.now,
         )
         assertNotNull(model.state.value.pause)
-        alert(continued = true, snoozed = true)
-        assertEquals(true, sink.noise.last().third)
+        val raised = sink.noise.size
+        alert(continued = true)
+        assertEquals("a pause raises nothing", raised, sink.noise.size)
         assertEquals(true, effects.muted.last())
     }
 
@@ -364,7 +364,7 @@ class ParentModelTest {
         assertFalse(s.noiseAlertActive)
         assertEquals(null, s.noiseSinceWallMs)
         // It still runs the real alert chain, once, as a test.
-        assertEquals(listOf(Triple(NoiseKind.NEW, true, false)), sink.noise)
+        assertEquals(listOf(Pair(NoiseKind.NEW, true)), sink.noise)
         // The core ends the test by itself; the notification stops, no missed alert is left.
         clock.advance(18_000)
         model.onEvent(LinkEvent.NoiseEnded(1UL, 0UL, 18_000UL, false), clock.now)
@@ -383,7 +383,7 @@ class ParentModelTest {
         assertTrue(s.noiseAlertActive)
         assertFalse(s.noiseIsTest)
         assertTrue(s.lastSound != null)
-        assertEquals(Triple(NoiseKind.NEW, false, false), sink.noise.last())
+        assertEquals(Pair(NoiseKind.NEW, false), sink.noise.last())
     }
 
     @Test

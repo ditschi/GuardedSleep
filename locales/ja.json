@@ -313,7 +313,6 @@
         "roomActiveSince": "{time}から部屋で動きがあります",
         "soundSince": "音を検知 · {time}から",
         "soundAt": "{time}に音 · {duration}続きました",
-        "soundSnoozed": "{time}に音 · 音のアラートは一時停止中",
         "lastHeard": "最終接続：{time}",
         "noContactYet": "まだ接続していません",
         "monitoringNow": "見守り中",

@@ -48,7 +48,6 @@ sealed interface SinkEvent {
     data class NoiseAlert(
         val kind: NoiseKind,
         val probe: Boolean,
-        val snoozed: Boolean,
     ) : SinkEvent
 
     data object NoiseEnded : SinkEvent
@@ -75,9 +74,9 @@ class RecordingSink : AlertSink {
     val lost: List<Long>
         get() = of<SinkEvent.LinkLost>().map { it.downMs }
 
-    /** (kind, probe, snoozed) of each noise alert. */
-    val noise: List<Triple<NoiseKind, Boolean, Boolean>>
-        get() = of<SinkEvent.NoiseAlert>().map { Triple(it.kind, it.probe, it.snoozed) }
+    /** (kind, probe) of each noise alert. */
+    val noise: List<Pair<NoiseKind, Boolean>>
+        get() = of<SinkEvent.NoiseAlert>().map { Pair(it.kind, it.probe) }
 
     /** Real (non-probe) alerts that opened a new event: full-screen, audio, repeating vibration. */
     val fullNoiseAlerts: Int
@@ -110,8 +109,8 @@ class RecordingSink : AlertSink {
         log += SinkEvent.LinkLost(downMs)
     }
 
-    override fun noiseAlert(kind: NoiseKind, probe: Boolean, snoozed: Boolean) {
-        log += SinkEvent.NoiseAlert(kind, probe, snoozed)
+    override fun noiseAlert(kind: NoiseKind, probe: Boolean) {
+        log += SinkEvent.NoiseAlert(kind, probe)
     }
 
     override fun vibrate() {

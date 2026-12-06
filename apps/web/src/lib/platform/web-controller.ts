@@ -614,7 +614,7 @@ export class WebController implements AppController {
       driver.input({ type: "request_probe" });
     } else {
       // Tested this device only: the chain runs locally with the baby device not involved.
-      this.alerts.noiseAlert("new", true, false);
+      this.alerts.noiseAlert("new", true);
       this.updateSettingsState({ lastTestWallMs: this.deps.clock.wallMs() });
     }
   }

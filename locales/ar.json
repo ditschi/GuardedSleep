@@ -313,7 +313,6 @@
         "roomActiveSince": "نشاط في الغرفة منذ {time}",
         "soundSince": "تم رصد صوت · منذ {time}",
         "soundAt": "صوت في {time} · استمر {duration}",
-        "soundSnoozed": "صوت في {time} · تنبيهات الضجيج متوقفة مؤقتًا",
         "lastHeard": "آخر اتصال {time}",
         "noContactYet": "لا اتصال بعد",
         "monitoringNow": "المراقبة جارية",

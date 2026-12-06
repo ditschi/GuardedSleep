@@ -202,7 +202,6 @@ impl Link {
             LinkInput::SetAlertSetting { vibration, sound } => {
                 self.on_set_alert_setting(vibration, sound)
             }
-            LinkInput::SetNoiseEscalation { after_ms } => self.on_set_noise_escalation(after_ms),
             LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
             LinkInput::RequestQuiet => {
                 self.send_app(&DataMessage::QuietRequest, out);

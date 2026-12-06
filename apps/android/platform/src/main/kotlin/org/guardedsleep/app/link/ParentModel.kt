@@ -47,8 +47,11 @@ interface ParentEffects {
     /** A probe event arrived: the user's alert chain has just been exercised. */
     fun testAlertArrived(wallMs: Long)
 
-    /** The pause changed: its wall-clock end for the restart restore, null when it is over. */
-    fun pauseChanged(untilWallMs: Long?)
+    /**
+     * The pause changed: its wall-clock end and whether loud noise was seen during it, for the
+     * restart restore; null when it is over.
+     */
+    fun pauseChanged(untilWallMs: Long?, noiseSeen: Boolean = false)
 
     /** The warning tone of the alert sequence is due (index 0 at the start, then every step). */
     fun alertTone(index: Int) = Unit
@@ -145,7 +148,6 @@ class ParentModel(
             on<LinkEvent.Hint> { e, _ -> onHint(e) }
             on<LinkEvent.NoiseAlert> { e, _ -> onNoise(e) }
             // The escalation is gone from the platform; the core stops emitting it in 6.2.
-            onIgnored<LinkEvent.NoiseEscalated>()
             on<LinkEvent.NoiseEnded> { e, _ -> onNoiseEnded(e) }
             on<LinkEvent.PeerHeartbeat> { e, now -> onHeartbeat(e, now) }
             on<LinkEvent.ListenChanged> { e, now -> onListenChanged(e.enabled, now) }
@@ -248,8 +250,13 @@ class ParentModel(
      * `RestorePause`); an expired one is dropped.
      */
     @Synchronized
-    fun showStoredPause(untilWallMs: Long?) {
-        pause = untilWallMs?.takeIf { it > clock.wallMs() }?.let { PauseUi(untilWallMs = it) }
+    fun showStoredPause(untilWallMs: Long?, noiseSeen: Boolean = false) {
+        pause =
+            untilWallMs
+                ?.takeIf { it > clock.wallMs() }
+                ?.let {
+                    PauseUi(untilWallMs = it, noiseSeen = noiseSeen)
+                }
         publish(ElapsedMs(clock.elapsedMs()))
     }
 
@@ -311,13 +318,19 @@ class ParentModel(
                 undoUntilWallMs = e.undoUntilMs?.let { wallOf(it.toLong(), now) },
                 noiseSeen = pause?.noiseSeen == true,
             )
-        effects.pauseChanged(until)
+        effects.pauseChanged(until, pause?.noiseSeen == true)
     }
 
     private fun onPauseChanged(e: LinkEvent.PauseChanged, now: ElapsedMs) {
         val until = wallOf(e.untilMs.toLong(), now)
         pause = pause?.copy(untilWallMs = until) ?: PauseUi(untilWallMs = until)
-        effects.pauseChanged(until)
+        effects.pauseChanged(until, pause?.noiseSeen == true)
+    }
+
+    /** Loud noise during the pause is stored with it, so a restart shows it again. */
+    private fun markNoiseSeen(p: PauseUi) {
+        pause = p.copy(noiseSeen = true)
+        effects.pauseChanged(p.untilWallMs, true)
     }
 
     private fun onPauseEnded() {
@@ -404,7 +417,7 @@ class ParentModel(
         if (rms >= threshold()) {
             if (eventActive) noiseLastWall = clock.wallMs()
             // Display only: the core decides what a loud report means for the pause.
-            pause?.takeIf { !it.noiseSeen }?.let { pause = it.copy(noiseSeen = true) }
+            pause?.takeIf { !it.noiseSeen }?.let { markNoiseSeen(it) }
         }
         publish(now)
     }
@@ -545,7 +558,7 @@ class ParentModel(
         effects.testAlertArrived(clock.wallMs())
         val kind = if (eventActive) NoiseKind.CONTINUE else NoiseKind.NEW
         applyMute()
-        sink.noiseAlert(kind, true, e.snoozed)
+        sink.noiseAlert(kind, true)
     }
 
     /** The screen and the notification; the haptics and the sound start from the core's events. */
@@ -560,7 +573,9 @@ class ParentModel(
         noiseLastWall = wall
         quiet.sinceWall = null
         applyMute()
-        sink.noiseAlert(kind, e.probe, e.snoozed)
+        // A pause shows the event but raises nothing; the haptics come from the core's channel
+        // event.
+        if (pause == null) sink.noiseAlert(kind, e.probe)
     }
 
     private fun onTalkChanged(state: TalkState, now: ElapsedMs) {

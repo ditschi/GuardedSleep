@@ -59,12 +59,6 @@ fn ended_of(evs: &[LinkEvent]) -> Vec<(u64, u64, u64, bool)> {
         .collect()
 }
 
-fn escalated(evs: &[LinkEvent]) -> usize {
-    evs.iter()
-        .filter(|e| matches!(e, LinkEvent::NoiseEscalated { .. }))
-        .count()
-}
-
 #[test]
 fn alerts_carry_a_counting_event_id_and_continued() {
     let mut l = parent();
@@ -89,7 +83,7 @@ fn a_probe_alert_starts_a_test_event_unless_a_real_one_runs() {
 }
 
 #[test]
-fn a_snoozed_alert_carries_continued_too() {
+fn a_paused_alert_carries_continued_too() {
     let mut l = parent();
     l.handle(
         0,
@@ -120,22 +114,14 @@ fn noise_at_120_000_ms_without_a_tick_ends_the_old_event_and_starts_a_new_one() 
 }
 
 #[test]
-fn noise_at_239_000_ms_starts_a_new_event_with_a_fresh_escalation() {
+fn noise_at_239_000_ms_starts_a_new_event() {
     // spec: parent-alerts/noise-after-the-event-ended-failure
     let mut l = parent();
-    l.handle(
-        0,
-        LinkInput::SetNoiseEscalation {
-            after_ms: Some(30_000),
-        },
-    );
     let (id, _) = alert_of(&noise(&mut l, at(0)));
-    assert_eq!(escalated(&tick(&mut l, at(30_000))), 1);
     let ended = tick(&mut l, at(120_000));
     assert_eq!(ended_of(&ended), vec![(id, 0, 120_000, false)]);
     let evs = noise(&mut l, at(239_000));
     assert_eq!(alert_of(&evs), (id + 1, false));
-    assert_eq!(escalated(&tick(&mut l, at(269_000))), 1);
 }
 
 #[test]

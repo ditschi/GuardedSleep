@@ -80,10 +80,6 @@ fn device_inputs() -> Vec<LinkInput> {
             undo_extended: false,
         },
         LinkInput::EndPause,
-        LinkInput::SetNoiseEscalation {
-            after_ms: Some(120_000),
-        },
-        LinkInput::SetNoiseEscalation { after_ms: None },
         LinkInput::AcknowledgeNoise,
         LinkInput::RequestQuiet,
         LinkInput::QuietApplied {
@@ -133,7 +129,6 @@ fn surface_types_round_trip_through_their_json_contract() {
         event: LinkEvent::NoiseAlert {
             rms: 0.5,
             probe: false,
-            snoozed: true,
             event_id: 2,
             continued: true,
         },

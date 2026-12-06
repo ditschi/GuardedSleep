@@ -289,7 +289,7 @@ describe("AlertPlayer", () => {
   it("makes no sound before the unlock gesture", () => {
     const { ctx, time, player } = make();
     player.linkState(snapshot({ level: 3 }));
-    player.noiseAlert("new", true, false);
+    player.noiseAlert("new", true);
     player.notice({ type: "peer_stopped" });
     time.advance(30_000);
     expect(ctx.oscillators).toHaveLength(0);
@@ -332,10 +332,10 @@ describe("AlertPlayer", () => {
   it("noise adds no tone (the baby's audio is the alert); a test alert plays the test tone", async () => {
     const { ctx, gate, player } = make();
     await gate.unlock();
-    player.noiseAlert("new", false, false);
-    player.noiseAlert("continue", false, false);
+    player.noiseAlert("new", false);
+    player.noiseAlert("continue", false);
     expect(ctx.oscillators).toHaveLength(0);
-    player.noiseAlert("new", true, false);
+    player.noiseAlert("new", true);
     expect(freqs(ctx)).toEqual([1000]);
   });
 
@@ -476,7 +476,7 @@ describe("AlertPlayer connection alarm tone", () => {
     player.notice({ type: "peer_stopped" });
     expect(get(player.playback)).toEqual({ kind: "idle" });
     player.preview("chime");
-    player.noiseAlert("new", true, false);
+    player.noiseAlert("new", true);
     expect(get(player.playback)).toEqual({ kind: "idle" });
 
     player.linkState(snapshot({ level: 3 }));

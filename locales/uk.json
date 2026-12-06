@@ -313,7 +313,6 @@
         "roomActiveSince": "Активність у кімнаті з {time}",
         "soundSince": "Виявлено звук · з {time}",
         "soundAt": "Звук о {time} · тривав {duration}",
-        "soundSnoozed": "Звук о {time} · сповіщення про шум призупинено",
         "lastHeard": "Останній зв’язок: {time}",
         "noContactYet": "Зв’язку ще не було",
         "monitoringNow": "Триває нагляд",

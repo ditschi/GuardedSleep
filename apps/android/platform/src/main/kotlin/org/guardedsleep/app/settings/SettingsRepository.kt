@@ -20,6 +20,8 @@ import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.pairing.TurnStore
 import org.guardedsleep.app.ui.model.AlarmTones
 import org.guardedsleep.app.ui.model.AlertOutput
+import org.guardedsleep.app.ui.model.AlertSettingUi
+import org.guardedsleep.app.ui.model.ChannelPlanUi
 import org.guardedsleep.app.ui.model.NightMode
 import org.guardedsleep.app.ui.model.NightOverride
 import org.guardedsleep.app.ui.model.NightSchedule
@@ -47,6 +49,7 @@ data class RoleLocal(
     val snoozeUntilWallMs: Long? = null,
     val lastTestWallMs: Long? = null,
     val pairingId: String? = null,
+    val snoozeNoiseSeen: Boolean = false,
 )
 
 data class PersistedState(
@@ -70,6 +73,10 @@ data class PersistedState(
     val peerName: String? = null,
     /** Snooze end as wall clock; converted to the monotonic clock when a run starts. */
     val snoozeUntilWallMs: Long? = null,
+    /**
+     * Loud noise was reported during the stored pause: the pause shows it again after a restart.
+     */
+    val snoozeNoiseSeen: Boolean = false,
     val lastTestWallMs: Long? = null,
     /**
      * The saved pairing this session uses (a local id, not secret): chosen by the user, kept while
@@ -81,7 +88,8 @@ data class PersistedState(
     val parked: Map<Role, RoleLocal> = emptyMap(),
     val silence: SilenceMarker = SilenceMarker(),
 ) {
-    internal fun local() = RoleLocal(peerName, snoozeUntilWallMs, lastTestWallMs, pairingId)
+    internal fun local() =
+        RoleLocal(peerName, snoozeUntilWallMs, lastTestWallMs, pairingId, snoozeNoiseSeen)
 }
 
 /**
@@ -98,6 +106,7 @@ class SettingsRepository(
         MutableStateFlow(
             runBlocking {
                 migrateLegacyTurn()
+                migrateAlertStyle()
                 read(store.data.first())
             }
         )
@@ -126,6 +135,7 @@ class SettingsRepository(
         return next.copy(
             peerName = incoming.peerName,
             snoozeUntilWallMs = incoming.snoozeUntilWallMs,
+            snoozeNoiseSeen = incoming.snoozeNoiseSeen,
             lastTestWallMs = incoming.lastTestWallMs,
             pairingId = incoming.pairingId,
             parked = parked,
@@ -153,6 +163,31 @@ class SettingsRepository(
             .isSuccess
         // A failed move keeps the key, so the next start retries.
         if (kept) store.edit { it.remove(TURN) }
+    }
+
+    /**
+     * The old alert style and escalation delay become a preset once (`rework-noise-alerting` design
+     * D7): Sound is Sound and vibration, Vibrate only is the preset Vibrate only (its risky warning
+     * still shows once). The delay maps to nothing and is dropped. A setting the user already chose
+     * under the new model wins.
+     */
+    private suspend fun migrateAlertStyle() {
+        val p = store.data.first()
+        val style = p[ALERT_STYLE]
+        if (style == null && p[DISCREET_ESCALATION] == null) return
+        store.edit {
+            if (it[ALERT_SETTING] == null) {
+                val setting =
+                    if (style == DISCREET_STYLE) {
+                        AlertSettingUi(ChannelPlanUi(true, 0), ChannelPlanUi(false, 0))
+                    } else {
+                        AlertSettingUi.SOUND_AND_VIBRATION
+                    }
+                it[ALERT_SETTING] = AlertSettingCodec.encode(setting)
+            }
+            it.remove(ALERT_STYLE)
+            it.remove(DISCREET_ESCALATION)
+        }
     }
 
     /** A stored enum name, or null when absent or from an unknown (older or newer) version. */
@@ -220,6 +255,7 @@ class SettingsRepository(
                 snoozeUntilWallMs = p[snoozeKey(r)] ?: SNOOZE.takeIf { r == role }?.let { p[it] },
                 lastTestWallMs = p[lastTestKey(r)] ?: LAST_TEST.takeIf { r == role }?.let { p[it] },
                 pairingId = p[pairingKey(r)],
+                snoozeNoiseSeen = p[snoozeNoiseSeenKey(r)] ?: false,
             )
         val active = role?.let(::local) ?: RoleLocal()
         return PersistedState(
@@ -233,6 +269,7 @@ class SettingsRepository(
             monitoringActive = p[MONITORING] ?: false,
             peerName = active.peerName,
             snoozeUntilWallMs = active.snoozeUntilWallMs,
+            snoozeNoiseSeen = active.snoozeNoiseSeen,
             lastTestWallMs = active.lastTestWallMs,
             pairingId = active.pairingId,
             parked = Role.entries.filter { it != role }.associateWith(::local),
@@ -288,6 +325,7 @@ class SettingsRepository(
             val l = locals[r] ?: RoleLocal()
             set(peerKey(r), l.peerName)
             set(snoozeKey(r), l.snoozeUntilWallMs)
+            set(snoozeNoiseSeenKey(r), l.snoozeNoiseSeen)
             set(lastTestKey(r), l.lastTestWallMs)
             set(pairingKey(r), l.pairingId)
         }
@@ -329,16 +367,24 @@ class SettingsRepository(
         val DEFAULT_ROLE = stringPreferencesKey("default_role")
         // Stored for "Ask every time", so an absent key still means "update from a single role".
         const val ASK = "ask"
+        private const val DISCREET_STYLE = "DISCREET"
         val ONBOARDING = booleanPreferencesKey("onboarding_done")
         val PERMISSIONS_INTRO = booleanPreferencesKey("permissions_intro_done")
         val MONITORING = booleanPreferencesKey("monitoring_active")
         val PEER_NAME = stringPreferencesKey("peer_name")
         val SNOOZE = longPreferencesKey("snooze_until_wall")
         val LAST_TEST = longPreferencesKey("last_test_wall")
+        // The alert style and its escalation delay of the model before `rework-noise-alerting`:
+        // read once by the migration, then removed.
+        val ALERT_STYLE = stringPreferencesKey("alert_style")
+        val DISCREET_ESCALATION = stringPreferencesKey("discreet_escalation")
 
         fun peerKey(r: Role) = stringPreferencesKey("peer_name_${r.name.lowercase()}")
 
         fun snoozeKey(r: Role) = longPreferencesKey("snooze_until_wall_${r.name.lowercase()}")
+
+        fun snoozeNoiseSeenKey(r: Role) =
+            booleanPreferencesKey("snooze_noise_seen_${r.name.lowercase()}")
 
         fun lastTestKey(r: Role) = longPreferencesKey("last_test_wall_${r.name.lowercase()}")
 

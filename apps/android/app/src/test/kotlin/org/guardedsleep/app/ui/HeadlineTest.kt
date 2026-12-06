@@ -50,17 +50,12 @@ class HeadlineTest {
     }
 
     @Test
-    fun aRunningSoundIsPausedWhileNoiseAlertsAre() {
+    fun aRunningSoundIsTheSameWhileNoiseAlertsArePaused() {
         val running = ParentMonitorState(noiseAlertActive = true, noiseSinceWallMs = WALL - 5_000)
         assertEquals(Headline.SoundSince(WALL - 5_000), head(connected(running)))
         assertEquals(
-            Headline.SoundPaused(WALL - 5_000),
-            head(connected(running.copy(pause = PauseUi(untilWallMs = WALL + 60_000)))),
-        )
-        // A pause that has ended no longer counts.
-        assertEquals(
             Headline.SoundSince(WALL - 5_000),
-            head(connected(running.copy(pause = PauseUi(untilWallMs = WALL)))),
+            head(connected(running.copy(pause = PauseUi(untilWallMs = WALL + 60_000)))),
         )
     }
 

@@ -86,7 +86,6 @@ export const LINK_EVENT_TYPES = {
   peer_stopped: true,
   alarm_acknowledged: true,
   noise_alert: true,
-  noise_escalated: true,
   alert_channel_due: true,
   alert_tone_due: true,
   alert_volume_step: true,

@@ -221,9 +221,7 @@ class AlertController(
         )
     }
 
-    override fun noiseAlert(kind: NoiseKind, probe: Boolean, snoozed: Boolean) = onMain {
-        // Snoozed noise is visual only; the haptics come from the core's channel event.
-        if (snoozed) return@onMain
+    override fun noiseAlert(kind: NoiseKind, probe: Boolean) = onMain {
         wakeLock.acquire()
         // The child's audio is the alert; a preview must not run over it.
         tones.stopDemo()

@@ -166,7 +166,6 @@ impl Link {
             LinkEvent::NoiseAlert {
                 rms,
                 probe,
-                snoozed,
                 event_id,
                 continued,
             },

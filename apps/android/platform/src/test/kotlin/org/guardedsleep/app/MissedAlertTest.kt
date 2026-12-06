@@ -34,7 +34,7 @@ class MissedAlertTest {
 
     private fun runEvent(reacted: Boolean): Long {
         model.onEvent(LinkEvent.NoiseAlertStarted(1UL, false, false), clock.now)
-        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false, 1UL, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, 1UL, false), clock.now)
         val started = clock.wall
         clock.advance(30_000)
         model.onEvent(

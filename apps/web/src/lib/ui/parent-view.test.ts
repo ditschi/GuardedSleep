@@ -220,7 +220,7 @@ describe("headlineOf", () => {
     });
   });
 
-  it("names a running sound as paused while noise alerts are paused", () => {
+  it("names a running sound the same while noise alerts are paused", () => {
     expect(
       head(
         connected({
@@ -229,7 +229,7 @@ describe("headlineOf", () => {
           pause: PAUSE_FOR_A_MINUTE,
         }),
       ),
-    ).toEqual({ kind: "sound_snoozed", atWallMs: now.wall - 5_000 });
+    ).toEqual({ kind: "sound_since", sinceWallMs: now.wall - 5_000 });
   });
 
   it("names the last sound even while noise alerts are paused and no event runs", () => {

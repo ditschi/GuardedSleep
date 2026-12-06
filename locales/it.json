@@ -313,7 +313,6 @@
         "roomActiveSince": "Attività nella stanza dalle {time}",
         "soundSince": "Suono rilevato · da {time}",
         "soundAt": "Suono alle {time} · durata {duration}",
-        "soundSnoozed": "Suono alle {time} · avvisi sonori in pausa",
         "lastHeard": "Ultimo contatto {time}",
         "noContactYet": "Ancora nessun contatto",
         "monitoringNow": "Monitoraggio",

@@ -41,7 +41,7 @@ internal class ParentIntents(
             r.runner.input(LinkInput.RequestProbe)
         } else {
             // Tested this phone only: the chain runs locally with the baby phone not involved.
-            alerts.noiseAlert(NoiseKind.NEW, probe = true, snoozed = false)
+            alerts.noiseAlert(NoiseKind.NEW, probe = true)
             settingsRepo.update { it.copy(lastTestWallMs = clock.wallMs()) }
         }
     }
@@ -72,7 +72,10 @@ internal class ParentIntents(
         val remainingMs = untilWall - clock.wallMs()
         if (remainingMs <= 0) return
         runner.input(
-            LinkInput.RestorePause(clock.elapsedMs().toULong() + remainingMs.toULong(), false)
+            LinkInput.RestorePause(
+                clock.elapsedMs().toULong() + remainingMs.toULong(),
+                settingsRepo.current.snoozeNoiseSeen,
+            )
         )
     }
 

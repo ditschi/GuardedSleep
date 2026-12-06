@@ -313,7 +313,6 @@
         "roomActiveSince": "Aktivita v místnosti od {time}",
         "soundSince": "Zachycen zvuk · od {time}",
         "soundAt": "Zvuk v {time} · trval {duration}",
-        "soundSnoozed": "Zvuk v {time} · zvukové výstrahy pozastaveny",
         "lastHeard": "Poslední kontakt {time}",
         "noContactYet": "Zatím bez kontaktu",
         "monitoringNow": "Sledování",

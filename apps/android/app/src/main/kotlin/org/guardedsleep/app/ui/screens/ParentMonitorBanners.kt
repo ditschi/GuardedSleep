@@ -312,11 +312,6 @@ private fun noContactText(headline: Headline.NoContactKind): String =
 @Composable
 private fun soundText(headline: Headline.SoundKind): String =
     when (headline) {
-        is Headline.SoundPaused ->
-            stringResource(
-                R.string.native_ui_parent_sound_snoozed,
-                formatTime(headline.sinceWallMs),
-            )
         is Headline.SoundSince ->
             stringResource(R.string.native_ui_parent_sound_since, formatTime(headline.sinceWallMs))
     }

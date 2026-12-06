@@ -313,7 +313,6 @@
         "roomActiveSince": "Bewegung im Zimmer seit {time}",
         "soundSince": "Geräusch erkannt · seit {time}",
         "soundAt": "Geräusch um {time} · dauerte {duration}",
-        "soundSnoozed": "Geräusch um {time} · Geräusch-Alarme pausiert",
         "lastHeard": "Letzte Verbindung um {time}",
         "noContactYet": "Noch kein Kontakt",
         "monitoringNow": "Überwachung läuft",

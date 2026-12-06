@@ -34,13 +34,13 @@ class AlertWakeLockTest {
     @Test
     fun theCpuStaysAwakeForTheWholeAlert() {
         // The screen part of the scenario is in AlertScreenOnTest (app).
-        controller.noiseAlert(NoiseKind.NEW, probe = false, snoozed = false)
+        controller.noiseAlert(NoiseKind.NEW, probe = false)
         idle()
         assertNotNull("the alert takes a wake lock", ShadowPowerManager.getLatestWakeLock())
         assertTrue("held at the alert start", held())
         for (minute in 1..5) {
             idle(60_000)
-            controller.noiseAlert(NoiseKind.CONTINUE, probe = false, snoozed = false)
+            controller.noiseAlert(NoiseKind.CONTINUE, probe = false)
             assertTrue("still held after $minute min of noise", held())
         }
     }
@@ -48,7 +48,7 @@ class AlertWakeLockTest {
     @Test
     fun theWakeLockIsReleasedWhenTheAlertEnds() {
         // spec: parent-alerts/wake-lock-released-at-the-alert-end
-        controller.noiseAlert(NoiseKind.NEW, probe = false, snoozed = false)
+        controller.noiseAlert(NoiseKind.NEW, probe = false)
         idle()
         assertTrue("held during the alert", held())
         controller.noiseEnded()
@@ -61,7 +61,7 @@ class AlertWakeLockTest {
         // spec: parent-alerts/wake-lock-released-at-the-alert-end
         val clock = FakeClock()
         val model = ParentModel(clock, controller, RecordingEffects()) { 0.12 }
-        model.onEvent(LinkEvent.NoiseAlert(0.4, false, false, 1UL, false), clock.now)
+        model.onEvent(LinkEvent.NoiseAlert(0.4, false, 1UL, false), clock.now)
         idle()
         assertTrue("held during the alert", held())
         model.onEvent(

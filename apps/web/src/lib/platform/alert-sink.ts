@@ -35,7 +35,7 @@ export interface AlertSink {
   linkState(snapshot: LinkSnapshot): void;
   /** `link_lost`: escalation reached level 2 (once per outage). */
   linkLost(downMs: number): void;
-  noiseAlert(kind: NoiseKind, probe: boolean, snoozed: boolean): void;
+  noiseAlert(kind: NoiseKind, probe: boolean): void;
   noiseEnded(): void;
   /** The core's `alert_channel_due(vibration)`: one haptic pattern, `navigator.vibrate` if any. */
   vibrate(): void;

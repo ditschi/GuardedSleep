@@ -313,7 +313,6 @@
         "roomActiveSince": "房间内自 {time} 起有动静",
         "soundSince": "听到声音 · 自 {time} 起",
         "soundAt": "{time} 有声音 · 持续 {duration}",
-        "soundSnoozed": "{time} 有声音 · 噪声提醒已暂停",
         "lastHeard": "上次联系：{time}",
         "noContactYet": "尚未联系",
         "monitoringNow": "监护中",
