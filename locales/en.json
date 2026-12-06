@@ -90,7 +90,7 @@
       "actionListen": "Listen",
       "notConnectedTitle": "Not monitoring",
       "notConnectedText": "No connection to the baby device.",
-      "promptTitle": "Still no connection",
+      "promptTitle": "Time to act now, or end monitoring",
       "promptText": "The baby device is not connected yet. Keep trying or stop monitoring?",
       "actionKeepTrying": "Keep trying",
       "actionStopMonitoring": "Stop monitoring"

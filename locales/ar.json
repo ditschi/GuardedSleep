@@ -79,7 +79,7 @@
       "actionListen": "استماع",
       "notConnectedTitle": "المراقبة متوقفة",
       "notConnectedText": "لا يوجد اتصال بجهاز الطفل.",
-      "promptTitle": "لا يزال لا يوجد اتصال",
+      "promptTitle": "حان وقت التصرف، أو أنهِ المراقبة",
       "promptText": "جهاز الطفل غير متصل بعد. هل تواصل المحاولة أم توقف المراقبة؟",
       "actionKeepTrying": "واصل المحاولة",
       "actionStopMonitoring": "إيقاف المراقبة"

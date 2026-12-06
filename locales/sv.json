@@ -79,7 +79,7 @@
       "actionListen": "Lyssna",
       "notConnectedTitle": "Ingen övervakning",
       "notConnectedText": "Ingen anslutning till babyenheten.",
-      "promptTitle": "Fortfarande ingen anslutning",
+      "promptTitle": "Dags att agera, eller avsluta övervakningen",
       "promptText": "Babyenheten är inte ansluten än. Fortsätta försöka eller avsluta övervakningen?",
       "actionKeepTrying": "Fortsätt försöka",
       "actionStopMonitoring": "Avsluta övervakningen"

@@ -79,7 +79,7 @@
       "actionListen": "Escuchar",
       "notConnectedTitle": "Sin vigilancia",
       "notConnectedText": "Sin conexión con el dispositivo del bebé.",
-      "promptTitle": "Sigue sin conexión",
+      "promptTitle": "Actúa ya, o termina la supervisión",
       "promptText": "El dispositivo del bebé aún no está conectado. ¿Seguir intentándolo o detener la vigilancia?",
       "actionKeepTrying": "Seguir intentando",
       "actionStopMonitoring": "Detener la vigilancia"

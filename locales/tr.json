@@ -79,7 +79,7 @@
       "actionListen": "Dinle",
       "notConnectedTitle": "İzleme yapılmıyor",
       "notConnectedText": "Bebek cihazıyla bağlantı yok.",
-      "promptTitle": "Hâlâ bağlantı yok",
+      "promptTitle": "Şimdi harekete geçin veya izlemeyi bitirin",
       "promptText": "Bebek cihazı henüz bağlanmadı. Denemeye devam edilsin mi, yoksa izleme durdurulsun mu?",
       "actionKeepTrying": "Denemeye devam et",
       "actionStopMonitoring": "İzlemeyi durdur"

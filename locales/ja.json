@@ -79,7 +79,7 @@
       "actionListen": "聞く",
       "notConnectedTitle": "見守りは停止中です",
       "notConnectedText": "赤ちゃん用端末に接続できません。",
-      "promptTitle": "まだ接続できていません",
+      "promptTitle": "今すぐ対応するか、見守りを終了してください",
       "promptText": "赤ちゃん用端末がまだ接続されていません。接続を試し続けますか、それとも見守りを停止しますか？",
       "actionKeepTrying": "試し続ける",
       "actionStopMonitoring": "見守りを停止"

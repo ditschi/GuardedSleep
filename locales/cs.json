@@ -79,7 +79,7 @@
       "actionListen": "Poslouchat",
       "notConnectedTitle": "Nesleduje se",
       "notConnectedText": "Žádné spojení s dětským zařízením.",
-      "promptTitle": "Stále žádné spojení",
+      "promptTitle": "Je čas jednat, nebo ukončit sledování",
       "promptText": "Dětské zařízení ještě není připojeno. Zkoušet dál, nebo ukončit sledování?",
       "actionKeepTrying": "Zkoušet dál",
       "actionStopMonitoring": "Ukončit sledování"

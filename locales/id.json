@@ -79,7 +79,7 @@
       "actionListen": "Dengarkan",
       "notConnectedTitle": "Tidak memantau",
       "notConnectedText": "Tidak ada koneksi ke perangkat bayi.",
-      "promptTitle": "Masih belum terhubung",
+      "promptTitle": "Saatnya bertindak, atau akhiri pemantauan",
       "promptText": "Perangkat bayi belum terhubung. Terus mencoba atau hentikan pemantauan?",
       "actionKeepTrying": "Terus mencoba",
       "actionStopMonitoring": "Hentikan pemantauan"

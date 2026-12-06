@@ -79,7 +79,7 @@
       "actionListen": "Zuhören",
       "notConnectedTitle": "Keine Überwachung",
       "notConnectedText": "Keine Verbindung zum Babygerät.",
-      "promptTitle": "Weiterhin keine Verbindung",
+      "promptTitle": "Jetzt handeln oder die Überwachung beenden",
       "promptText": "Das Babygerät ist noch nicht verbunden. Weiter versuchen oder die Überwachung beenden?",
       "actionKeepTrying": "Weiter versuchen",
       "actionStopMonitoring": "Überwachung beenden"

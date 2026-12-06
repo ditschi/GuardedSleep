@@ -79,7 +79,7 @@
       "actionListen": "Ouvir",
       "notConnectedTitle": "Sem monitorização",
       "notConnectedText": "Sem ligação ao dispositivo do bebé.",
-      "promptTitle": "Ainda sem ligação",
+      "promptTitle": "Aja agora, ou termine a monitorização",
       "promptText": "O dispositivo do bebé ainda não está ligado. Continuar a tentar ou parar a monitorização?",
       "actionKeepTrying": "Continuar a tentar",
       "actionStopMonitoring": "Parar a monitorização"

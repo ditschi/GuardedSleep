@@ -79,7 +79,7 @@
       "actionListen": "Ascolta",
       "notConnectedTitle": "Nessuna sorveglianza",
       "notConnectedText": "Nessuna connessione con il dispositivo del bambino.",
-      "promptTitle": "Ancora nessuna connessione",
+      "promptTitle": "Agisci ora, o termina il monitoraggio",
       "promptText": "Il dispositivo del bambino non è ancora connesso. Continuare a provare o interrompere la sorveglianza?",
       "actionKeepTrying": "Continua a provare",
       "actionStopMonitoring": "Interrompi la sorveglianza"

@@ -79,7 +79,7 @@
       "actionListen": "Lyt",
       "notConnectedTitle": "Ingen overvågning",
       "notConnectedText": "Ingen forbindelse til babyenheden.",
-      "promptTitle": "Stadig ingen forbindelse",
+      "promptTitle": "Tid til at handle, eller afslut overvågningen",
       "promptText": "Babyenheden er endnu ikke forbundet. Fortsæt med at prøve eller stop overvågningen?",
       "actionKeepTrying": "Fortsæt med at prøve",
       "actionStopMonitoring": "Stop overvågningen"

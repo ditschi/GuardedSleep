@@ -79,7 +79,7 @@
       "actionListen": "Ascultă",
       "notConnectedTitle": "Nu se monitorizează",
       "notConnectedText": "Nicio conexiune cu dispozitivul bebelușului.",
-      "promptTitle": "Încă nu există conexiune",
+      "promptTitle": "E timpul să acționezi sau să închei monitorizarea",
       "promptText": "Dispozitivul bebelușului nu este încă conectat. Încerci în continuare sau oprești monitorizarea?",
       "actionKeepTrying": "Continuă să încerci",
       "actionStopMonitoring": "Oprește monitorizarea"

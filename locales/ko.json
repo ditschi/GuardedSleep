@@ -79,7 +79,7 @@
       "actionListen": "듣기",
       "notConnectedTitle": "모니터링 중이 아닙니다",
       "notConnectedText": "아기 기기에 연결되지 않았습니다.",
-      "promptTitle": "아직 연결되지 않았습니다",
+      "promptTitle": "지금 조치하거나 모니터링을 종료하세요",
       "promptText": "아기 기기가 아직 연결되지 않았습니다. 계속 시도할까요, 아니면 모니터링을 중지할까요?",
       "actionKeepTrying": "계속 시도",
       "actionStopMonitoring": "모니터링 중지"

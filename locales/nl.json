@@ -79,7 +79,7 @@
       "actionListen": "Luisteren",
       "notConnectedTitle": "Geen bewaking",
       "notConnectedText": "Geen verbinding met het babyapparaat.",
-      "promptTitle": "Nog steeds geen verbinding",
+      "promptTitle": "Tijd om te handelen, of stop het toezicht",
       "promptText": "Het babyapparaat is nog niet verbonden. Blijven proberen of de bewaking stoppen?",
       "actionKeepTrying": "Blijf proberen",
       "actionStopMonitoring": "Bewaking stoppen"
