@@ -144,6 +144,11 @@ class ParentModel(
             onIgnored<LinkEvent.ParentPinned>()
             onIgnored<LinkEvent.ParentConnected>()
             onIgnored<LinkEvent.MailboxesUpdated>()
+            // The not-connected chain and the connection chime: played and shown by a later slice
+            // of quiet-until-first-connection (the core already emits them).
+            onIgnored<LinkEvent.ChainTone>()
+            onIgnored<LinkEvent.ChainPrompt>()
+            onIgnored<LinkEvent.ConnectedChime>()
             onIgnored<LinkEvent.Failed>()
         }
 

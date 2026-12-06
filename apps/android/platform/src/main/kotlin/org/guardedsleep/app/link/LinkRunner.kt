@@ -370,6 +370,9 @@ class LinkRunner(
             }
             on<LinkAction.SetTalkPlayback> { a, now -> setTalkPlayback(a, now) }
             on<LinkAction.Emit> { a, now -> emit(a.event, now) }
+            // Stored by the controller once the first-connection slice of
+            // quiet-until-first-connection lands; the core already emits it.
+            onIgnored<LinkAction.PersistConnected>()
         }
 
     private fun execute(action: LinkAction, now: ElapsedMs) {
