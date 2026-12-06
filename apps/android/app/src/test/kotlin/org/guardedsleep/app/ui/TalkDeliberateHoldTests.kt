@@ -84,6 +84,7 @@ class TalkDeliberateHoldTests : ShotBase() {
     @Test
     fun aPressOf400msSendsNothingAndShowsTheHint() = runComposeUiTest {
         val rec = tile(reduceMotion = false)
+        mainClock.autoAdvance = false
         onNodeWithTag("parent_talk").performTouchInput { down(center) }
         mainClock.advanceTimeBy(400)
         onNodeWithTag("parent_talk").performTouchInput { up() }
@@ -96,6 +97,7 @@ class TalkDeliberateHoldTests : ShotBase() {
     @Test
     fun aPressOf500msRequestsTheTalk() = runComposeUiTest {
         val rec = tile(reduceMotion = false)
+        mainClock.autoAdvance = false
         onNodeWithTag("parent_talk").performTouchInput { down(center) }
         mainClock.advanceTimeBy(520)
         assertEquals(listOf(true), rec.presses)
@@ -108,6 +110,7 @@ class TalkDeliberateHoldTests : ShotBase() {
     @Test
     fun aRingFillsFromThePressAndOneTickIsFeltAtThePress() = runComposeUiTest {
         val rec = tile(reduceMotion = false)
+        mainClock.autoAdvance = false
         onNodeWithTag("parent_talk_ring").assertDoesNotExist()
         onNodeWithTag("parent_talk").performTouchInput { down(center) }
         waitForIdle()
@@ -120,7 +123,7 @@ class TalkDeliberateHoldTests : ShotBase() {
         val later = ringProgress() ?: -1f
         assertTrue("ring must keep filling ($half -> $later)", later > half)
         onNodeWithTag("parent_talk").performTouchInput { up() }
-        waitForIdle()
+        mainClock.advanceTimeBy(32)
         onNodeWithTag("parent_talk_ring").assertDoesNotExist()
     }
 
@@ -128,6 +131,7 @@ class TalkDeliberateHoldTests : ShotBase() {
     @Test
     fun withReducedMotionTheRingIsStatic() = runComposeUiTest {
         tile(reduceMotion = true)
+        mainClock.autoAdvance = false
         onNodeWithTag("parent_talk").performTouchInput { down(center) }
         mainClock.advanceTimeBy(100)
         onNodeWithTag("parent_talk_ring").assertExists()

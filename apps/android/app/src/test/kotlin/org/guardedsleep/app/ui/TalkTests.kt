@@ -62,7 +62,7 @@ class TalkTests : ShotBase() {
         val c = controller()
         show { ParentMonitorScreen(c, {}) }
         onNodeWithTag("parent_talk").performTouchInput { down(center) }
-        mainClock.advanceTimeBy(400)
+        mainClock.advanceTimeBy(600)
         onNodeWithTag("parent_talk").performTouchInput { up() }
         waitForIdle()
         assertEquals(listOf("setTalk:true", "setTalk:false"), talkCalls(c))
@@ -86,7 +86,7 @@ class TalkTests : ShotBase() {
         val c = controller()
         show { ParentMonitorScreen(c, {}) }
         onNodeWithTag("parent_talk").performTouchInput { down(center) }
-        mainClock.advanceTimeBy(400)
+        mainClock.advanceTimeBy(600)
         onNodeWithTag("parent_talk").performTouchInput { cancel() }
         waitForIdle()
         assertEquals(listOf("setTalk:true", "setTalk:false"), talkCalls(c))

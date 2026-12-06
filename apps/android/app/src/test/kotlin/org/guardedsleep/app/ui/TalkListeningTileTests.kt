@@ -88,7 +88,7 @@ class TalkListeningTileTests : ShotBase() {
         val presses = mutableListOf<Boolean>()
         tile(listening(), nowMs = 12_000, presses = presses)
         onNodeWithTag("parent_talk").performTouchInput { down(center) }
-        mainClock.advanceTimeBy(400)
+        mainClock.advanceTimeBy(600)
         onNodeWithTag("parent_talk").performTouchInput { up() }
         waitForIdle()
         assertEquals(listOf(true, false), presses)
