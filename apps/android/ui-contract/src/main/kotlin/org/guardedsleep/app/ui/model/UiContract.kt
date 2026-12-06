@@ -323,6 +323,11 @@ data class ParentMonitorState(
      */
     val alertSetting: AlertSettingUi? = null,
     /**
+     * The parent dismissed the risky chip in this monitoring run (`risky-chip-warn-dismiss`). Held
+     * in memory only and cleared at the next start; never stored.
+     */
+    val riskyChipDismissed: Boolean = false,
+    /**
      * Start of the current room activity (`audio-monitoring` "Room activity is calm"); null while
      * the room is not active, the link is down or it is unknown.
      */
@@ -857,6 +862,12 @@ interface AppController {
      * [SettingsState.defaultAlertSetting] again.
      */
     fun switchSessionAlertSetting(setting: AlertSettingUi)
+
+    /**
+     * Parent: hides the risky chip for the running monitoring run only. It changes no setting, is
+     * never stored and ends at the next start.
+     */
+    fun dismissRiskyChip()
 
     /**
      * Saves the one TURN server of this device. An empty [url] removes it. An empty [password]

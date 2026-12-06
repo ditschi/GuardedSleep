@@ -125,6 +125,8 @@ export interface AppController {
   alertSettingRisky(setting: AlertSettingUi): boolean;
   /** Switches the running session to the setting now; not stored. */
   switchSessionAlertSetting(setting: AlertSettingUi): void;
+  /** Hides the risky chip for the running monitoring run only; never stored. */
+  dismissRiskyChip(): void;
   acknowledgeAlarm(): void;
   requestSilenceBaby(): void;
   tryReconnectNow(): void;

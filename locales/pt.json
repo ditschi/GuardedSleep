@@ -152,7 +152,7 @@
         "safety": {
           "body": "Mantenha este dispositivo no carregador, em uma superfície estável, fora do alcance da criança. Não use um dispositivo com bateria estufada ou danificada."
         },
-        "parentSinglePointOfFailure": "Os alertas deste bebé chegam apenas a este dispositivo. Mantenha-o carregado, por perto e com o som ligado.",
+        "parentSinglePointOfFailure": "Os alertas desta criança chegam apenas a este dispositivo. Mantenha-o carregado, por perto e com o som ligado.",
         "chargingTip": "Dica: se este dispositivo tiver \"ligar a tela ao carregar\", desative essa opção para a tela ficar escura.",
         "deviceCheck": {
           "checking": "Verificando este dispositivo…",
@@ -841,6 +841,7 @@
         "chipSwitch": "Mudar para {setting}",
         "chipTitle": "Alterar a definição dos alertas",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Ocultar",
         "presetCustom": "Personalizado",
         "customVibration": "Vibração",
         "customSound": "Som",

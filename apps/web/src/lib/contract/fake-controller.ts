@@ -233,6 +233,10 @@ function parentActions({ parent, pageGuard }: Stores, log: Log) {
       log("switchSessionAlertSetting", setting);
       parent.update((s) => ({ ...s, alertSetting: setting }));
     },
+    dismissRiskyChip() {
+      log("dismissRiskyChip");
+      parent.update((s) => ({ ...s, riskyChipDismissed: true }));
+    },
     acknowledgeAlarm: stub(log, "acknowledgeAlarm"),
     requestSilenceBaby: stub(log, "requestSilenceBaby"),
     tryReconnectNow: stub(log, "tryReconnectNow"),

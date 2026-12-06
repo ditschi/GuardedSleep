@@ -609,6 +609,8 @@ class LinkController(
     override fun switchSessionAlertSetting(setting: AlertSettingUi) =
         parentIntents.sendAlertSetting(setting)
 
+    override fun dismissRiskyChip() = parentModel.dismissRiskyChip()
+
     private fun startRun(spec: RunSpec) {
         val role = spec.role
         val pending = spec.pending

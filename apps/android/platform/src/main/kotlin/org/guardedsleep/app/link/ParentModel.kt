@@ -37,39 +37,6 @@ import uniffi.guardedsleep_core.TalkState
 import uniffi.guardedsleep_core.TalkStatus
 import uniffi.guardedsleep_core.Talker
 
-/** Side effects of the parent model that are not alerts. */
-interface ParentEffects {
-    /** Playout of the received baby audio: the one derived mute state of the model. */
-    fun muteRemote(muted: Boolean)
-
-    /** Listen was switched off by the model (60 min limit, outage reset). */
-    fun listenStopped()
-
-    /** A probe event arrived: the user's alert chain has just been exercised. */
-    fun testAlertArrived(wallMs: Long)
-
-    /**
-     * The pause changed: its wall-clock end and whether loud noise was seen during it, for the
-     * restart restore; null when it is over.
-     */
-    fun pauseChanged(untilWallMs: Long?, noiseSeen: Boolean = false)
-
-    /** The core opened a soft alert window: its wall-clock end, for the restart restore. */
-    fun softWindowOpened(untilWallMs: Long) = Unit
-
-    /** The warning tone of the alert sequence is due (index 0 at the start, then every step). */
-    fun alertTone(index: Int) = Unit
-
-    /**
-     * The live audio of the alert starts or steps up: [pct] percent of the user's alert gain (the
-     * core's step, mapped).
-     */
-    fun alertGain(pct: Int) = Unit
-
-    /** The alert ended or was paused: the playback gain returns to the user's alert gain. */
-    fun alertEnded() = Unit
-}
-
 /**
  * Maps the core's status and events onto [ParentMonitorState] (ADR-017 §7, alpha-ux-flows §3).
  * Touched by the core thread (events, ticks) and the UI thread (intents), hence synchronized.
@@ -148,6 +115,7 @@ class ParentModel(
     private var peerStatusAt = ElapsedMs.ZERO
 
     private var alertSetting: AlertSettingUi? = null
+    private var riskyChipDismissed = false
     private var security = false
     private var hints: Set<LinkHint> = emptySet()
     private var readiness: List<ReadinessIssue> = emptyList()
@@ -243,6 +211,7 @@ class ParentModel(
         talk.reset()
         silenceRequest.reset()
         alertSetting = null
+        riskyChipDismissed = false
         security = false
         hints = emptySet()
         lastSnapshot = null
@@ -268,6 +237,15 @@ class ParentModel(
     @Synchronized
     fun setAlertSetting(setting: AlertSettingUi) {
         alertSetting = setting
+        // Every switch shows the chip again when the new setting is risky.
+        riskyChipDismissed = false
+        publish(ElapsedMs(clock.elapsedMs()))
+    }
+
+    /** The parent hides the risky chip for this run; memory only, cleared by the next start. */
+    @Synchronized
+    fun dismissRiskyChip() {
+        riskyChipDismissed = true
         publish(ElapsedMs(clock.elapsedMs()))
     }
 
@@ -758,6 +736,7 @@ class ParentModel(
                 noiseAlertActive = eventActive,
                 alertSetting = alertSetting,
                 connectionPrompt = chain.prompt,
+                riskyChipDismissed = riskyChipDismissed,
                 listen = listen,
                 monitoringSinceElapsedMs = monitoringSince?.value,
                 pause = pause,

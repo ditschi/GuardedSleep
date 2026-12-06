@@ -6,6 +6,8 @@ import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.tile.TileTapResult
 import org.guardedsleep.app.tile.tapTile
+import org.guardedsleep.app.ui.model.AlertPresetUi
+import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.CauseHint
 import org.guardedsleep.app.ui.model.LinkPhase
@@ -147,6 +149,19 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
         chainSinceMs = driver.elapsedMs()
     }
 
+    /** The parent stores [preset] as the default for every start (Settings > Alerts). */
+    fun choosesDefaultAlertSetting(preset: AlertPresetUi) {
+        val setting = me.alertPreset(preset)
+        me.updateSettings { it.copy(defaultAlertSetting = setting) }
+    }
+
+    /** The parent switches the running session to [preset] (the quick switch); it is not stored. */
+    fun switchesAlertSetting(preset: AlertPresetUi) =
+        me.switchSessionAlertSetting(me.alertPreset(preset))
+
+    /** The parent taps dismiss on the risky chip. */
+    fun dismissesRiskyChip() = me.dismissRiskyChip()
+
     // Observations
 
     private val link
@@ -205,6 +220,23 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
         check(me.parent.value.talk == state) {
             "$role sees talk ${me.parent.value.talk}, not $state"
         }
+
+    /** The running setting is the one the core defines for [preset]. */
+    fun hasAlertSetting(preset: AlertPresetUi) =
+        check(runningAlertSetting() == me.alertPreset(preset)) {
+            "$role runs ${runningAlertSetting()}, not $preset"
+        }
+
+    /** The risky chip is shown: a setting without sound runs and the chip was not dismissed. */
+    fun seesRiskyChip() = check(riskyChipShown()) { "$role sees no risky chip" }
+
+    fun seesNoRiskyChip() = check(!riskyChipShown()) { "$role sees the risky chip" }
+
+    private fun runningAlertSetting(): AlertSettingUi =
+        me.parent.value.alertSetting ?: me.settings.value.defaultAlertSetting
+
+    private fun riskyChipShown() =
+        me.alertSettingRisky(runningAlertSetting()) && !me.parent.value.riskyChipDismissed
 
     fun seesPeerStopped() = sees(LinkPhase.PEER_STOPPED)
 

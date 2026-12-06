@@ -152,7 +152,7 @@
         "safety": {
           "body": "Bu cihazı şarjda, sağlam bir yüzeyde ve çocuğun erişemeyeceği yerde tutun. Pili şişmiş veya hasarlı bir cihazı kullanmayın."
         },
-        "parentSinglePointOfFailure": "Bu bebeğin uyarıları yalnızca bu cihaza gelir. Şarjlı, yakınında ve sesi açık tutun.",
+        "parentSinglePointOfFailure": "Bu çocuğun uyarıları yalnızca bu cihaza gelir. Şarjlı, yakınında ve sesi açık tutun.",
         "chargingTip": "İpucu: Bu cihazda \"şarjdayken ekranı uyandır\" seçeneği varsa kapatın, ekran karanlık kalsın.",
         "deviceCheck": {
           "checking": "Bu cihaz kontrol ediliyor…",
@@ -841,6 +841,7 @@
         "chipSwitch": "{setting} ayarına geç",
         "chipTitle": "Uyarı ayarını değiştir",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Gizle",
         "presetCustom": "Özel",
         "customVibration": "Titreşim",
         "customSound": "Ses",

@@ -1,6 +1,7 @@
 use super::*;
 use crate::critical::Pattern;
 
+mod german_name;
 mod load;
 mod validate;
 
