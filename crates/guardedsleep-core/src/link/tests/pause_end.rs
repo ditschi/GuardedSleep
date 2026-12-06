@@ -240,3 +240,15 @@ fn a_pause_on_the_monitor_ends_through_quiet_only_after_noise() {
         vec![PauseEndReason::Quiet]
     );
 }
+
+#[test]
+fn a_noise_exactly_at_the_end_of_the_pause_is_not_paused() {
+    let mut r = paused_monitor();
+    r.noise_alert_at(at(600_000));
+    assert_eq!(
+        r.tones().first(),
+        Some(&(600_000, 0)),
+        "{:?}",
+        r.alert_events()
+    );
+}

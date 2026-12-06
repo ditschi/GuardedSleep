@@ -113,4 +113,22 @@ mod tests {
         reports(&mut acc, 0, 20_000);
         assert!(acc.reached(20_000));
     }
+
+    #[test]
+    fn touching_stretches_merge_into_one() {
+        let mut acc = LoudAccumulator::new(60_000, 120_000);
+        reports(&mut acc, 0, 20_000);
+        assert_eq!(acc.stretches, vec![(0, 20_000)]);
+    }
+
+    #[test]
+    fn a_stretch_that_ends_exactly_where_the_span_starts_is_dropped() {
+        let mut acc = LoudAccumulator::new(60_000, 120_000);
+        acc.report(0);
+        acc.report(5_000);
+        assert_eq!(acc.stretches, vec![(0, 5_000)]);
+        // The span of this report starts at 5 s: the old stretch ends there and counts nothing.
+        acc.report(125_000);
+        assert!(acc.stretches.is_empty(), "{:?}", acc.stretches);
+    }
 }

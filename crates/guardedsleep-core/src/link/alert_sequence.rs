@@ -225,11 +225,10 @@ impl SequenceClock {
         let old_end = self.window_end;
         let new_end = last_loud.saturating_add(STILL_LOUD_MS);
         self.elapsed += now.min(old_end).saturating_sub(self.polled_at);
-        if new_end > old_end {
-            let from = self.polled_at.max(old_end).max(last_loud);
-            self.elapsed += now.min(new_end).saturating_sub(from);
-            self.window_end = new_end;
-        }
+        // Nothing counts here when the newer window ends no later than the old one.
+        let from = self.polled_at.max(old_end).max(last_loud);
+        self.elapsed += now.min(new_end).saturating_sub(from);
+        self.window_end = old_end.max(new_end);
         self.polled_at = now;
     }
 }
@@ -302,7 +301,6 @@ impl NoiseEvent {
         } else {
             poll.setting
         };
-        let poll = Poll { setting, ..poll };
         if now.saturating_sub(poll.last_loud) > STILL_LOUD_MS {
             return;
         }
@@ -359,5 +357,50 @@ impl Link {
         };
         e.start_due_channels(poll, out);
         e.advance_sequence(poll, out);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn poll(now: u64, last_loud: u64) -> Poll {
+        Poll {
+            now,
+            last_loud,
+            setting: AlertSetting {
+                vibration: ON_NOW,
+                sound: ON_NOW,
+            },
+        }
+    }
+
+    #[test]
+    fn the_refusals_have_their_snake_case_keys() {
+        assert_eq!(AlertSettingError::NoChannelNow.as_str(), "no_channel_now");
+        assert_eq!(
+            AlertSettingError::DelayNotOffered.as_str(),
+            "delay_not_offered"
+        );
+    }
+
+    #[test]
+    fn the_sequence_clock_counts_the_window_a_newer_report_opened() {
+        // Started at 0 with a report at 0: the window ends at STILL_LOUD_MS.
+        let mut clock = SequenceClock::started(poll(0, 0));
+        // The next report at 30 s came after a gap; polled at 35 s, 5 s of its window passed.
+        clock.advance(poll(35_000, 30_000));
+        assert_eq!(clock.elapsed, STILL_LOUD_MS + 5_000);
+        assert_eq!(clock.window_end, 30_000 + STILL_LOUD_MS);
+    }
+
+    #[test]
+    fn the_sequence_clock_freezes_when_the_reports_stop() {
+        let mut clock = SequenceClock::started(poll(0, 0));
+        clock.advance(poll(60_000, 0));
+        assert_eq!(clock.elapsed, STILL_LOUD_MS);
+        clock.advance(poll(90_000, 0));
+        assert_eq!(clock.elapsed, STILL_LOUD_MS);
+        assert_eq!(clock.window_end, STILL_LOUD_MS);
     }
 }

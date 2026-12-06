@@ -12,7 +12,7 @@ pub(super) struct SoftAlert {
     enabled: bool,
     window_ms: u64,
     /// The end of the open window, on the core clock.
-    until: Option<u64>,
+    pub(super) until: Option<u64>,
 }
 
 impl Default for SoftAlert {

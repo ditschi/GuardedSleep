@@ -250,3 +250,16 @@ fn a_test_during_a_real_event_does_not_start_one() {
         1
     );
 }
+
+#[test]
+fn a_second_test_replaces_the_running_test() {
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    test_alert_at(&mut r, 0);
+    test_alert_at(&mut r, 1_000);
+    assert_eq!(
+        count(&r, |e| matches!(e, LinkEvent::NoiseAlertStarted { .. })),
+        2,
+        "{:?}",
+        r.alert_events()
+    );
+}

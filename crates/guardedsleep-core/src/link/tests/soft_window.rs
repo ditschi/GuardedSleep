@@ -78,14 +78,27 @@ fn tones_from(r: &Run, from: MonoMs) -> Vec<(u64, u64)> {
         .collect()
 }
 
+/// The alerts that started at or after `from_ms`, as `(time, event, soft)`.
+fn alerts_from(r: &Run, from: MonoMs) -> Vec<(u64, u64, bool)> {
+    alerts_started(r)
+        .into_iter()
+        .filter(|(t, _, _)| *t >= from.as_millis())
+        .collect()
+}
+
+/// The channels that became due at or after `from_ms`.
+fn due_from(r: &Run, from: MonoMs) -> Vec<(u64, AlertChannel)> {
+    r.channels_due()
+        .into_iter()
+        .filter(|(t, _)| *t >= from.as_millis())
+        .collect()
+}
+
 /// The alert that started at `from_ms` is a normal one: the tone plays at once.
 #[track_caller]
 fn assert_normal_alert_at(r: &Run, from: MonoMs) {
     let from_ms = from.as_millis();
-    let started: Vec<_> = alerts_started(r)
-        .into_iter()
-        .filter(|(t, _, _)| *t >= from_ms)
-        .collect();
+    let started = alerts_from(r, from);
     assert!(
         matches!(started.as_slice(), [(t, _, false)] if *t == from_ms),
         "{started:?} {:?}",
@@ -113,10 +126,7 @@ fn noise_after_a_quiet_end_starts_soft_and_the_tone_comes_after_20_s_of_loud_tim
     assert_eq!(soft_windows(&r), vec![(ended, ended + SOFT_WINDOW_MS)]);
     let start = ended + TWO_MINUTES_MS;
     loud(&mut r, span(start, start + 33_000, 1_000));
-    let started: Vec<_> = alerts_started(&r)
-        .into_iter()
-        .filter(|(t, _, _)| *t >= start)
-        .collect();
+    let started = alerts_from(&r, at(start));
     assert!(
         matches!(started.as_slice(), [(t, _, true)] if *t == start),
         "{started:?}"
@@ -141,11 +151,7 @@ fn a_noise_of_15_s_after_a_quiet_end_never_plays_tone_or_audio() {
     r.advance_to(start + 100_000);
     assert_eq!(tones_from(&r, at(start)), vec![]);
     assert!(r.steps().iter().all(|(t, _)| *t < start), "{:?}", r.steps());
-    let due: Vec<_> = r
-        .channels_due()
-        .into_iter()
-        .filter(|(t, _)| *t >= start)
-        .collect();
+    let due = due_from(&r, at(start));
     assert_eq!(due, vec![(start, AlertChannel::Vibration)]);
 }
 
@@ -274,4 +280,70 @@ fn a_window_that_is_not_offered_is_ignored() {
     );
     let ended = quiet_end(&mut r);
     assert_eq!(soft_windows(&r), vec![(ended, ended + SOFT_WINDOW_MS)]);
+}
+
+#[test]
+fn a_noise_exactly_at_the_end_of_the_window_runs_the_normal_sequence() {
+    let (mut r, ended) = a_run(&[(NOW, NOW)]);
+    let start = ended + SOFT_WINDOW_MS;
+    r.noise_alert_at(at(start));
+    r.advance_to(start + 3_000);
+    assert_normal_alert_at(&r, at(start));
+}
+
+#[test]
+fn a_soft_alert_vibrates_at_once_even_when_the_setting_has_no_vibration() {
+    let off = ChannelPlan {
+        on: false,
+        delay_ms: 0,
+    };
+    let (mut r, ended) = a_run(&[(off, NOW)]);
+    let start = ended + TWO_MINUTES_MS;
+    loud(&mut r, span(start, start + 3_000, 1_000));
+    let due = due_from(&r, at(start));
+    assert_eq!(due, vec![(start, AlertChannel::Vibration)]);
+}
+
+#[test]
+fn switching_the_setting_off_closes_the_window_for_good() {
+    let (mut r, ended) = a_run(&[(NOW, NOW)]);
+    let at_ms = ended + 1_000;
+    let setting = |enabled| LinkInput::SetSoftAlert {
+        enabled,
+        window_ms: SOFT_WINDOW_MS,
+    };
+    r.input_at(at(at_ms), setting(false));
+    // Switching on again does not bring the closed window back.
+    r.input_at(at(at_ms + 1_000), setting(true));
+    let start = at_ms + 60_000;
+    r.noise_alert_at(at(start));
+    r.advance_to(start + 3_000);
+    assert_normal_alert_at(&r, at(start));
+}
+
+#[test]
+fn changing_the_window_keeps_an_open_window() {
+    let (mut r, ended) = a_run(&[(NOW, NOW)]);
+    r.input_at(
+        at(ended + 1_000),
+        LinkInput::SetSoftAlert {
+            enabled: true,
+            window_ms: 300_000,
+        },
+    );
+    let start = ended + TWO_MINUTES_MS;
+    r.noise_alert_at(at(start));
+    r.advance_to(start + 3_000);
+    let started = alerts_from(&r, at(start));
+    assert!(
+        matches!(started.as_slice(), [(t, _, true)] if *t == start),
+        "{started:?}"
+    );
+}
+
+#[test]
+fn a_restored_window_that_ends_right_now_restores_nothing() {
+    let mut r = Run::quiet(&[(NOW, NOW)]);
+    r.input_at(at(1_000), LinkInput::RestoreSoftWindow { until_ms: 1_000 });
+    assert_eq!(r.l.watch.soft.until, None);
 }
