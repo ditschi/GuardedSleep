@@ -154,7 +154,21 @@ impl Link {
         if due {
             self.audio.last_quiet_at = Some(now);
             out.push(LinkAction::ApplyQuiet);
+        } else {
+            self.answer_quiet_request(out);
         }
+    }
+
+    /// Baby: a request the rate limit dropped still gets the current status, so the parent sees
+    /// `quiet_active` at once. Not before the platform reported a first status (an empty one would
+    /// read as a web client) and at most once per clock value.
+    fn answer_quiet_request(&mut self, out: &mut Vec<LinkAction>) {
+        if !self.audio.platform_status_seen || self.audio.last_answer_at == Some(self.now) {
+            return;
+        }
+        self.audio.last_answer_at = Some(self.now);
+        self.audio.last_sent_status = None;
+        self.flush_status(out);
     }
 
     /// Parent: a noise alert starts or continues a noise event; a probe alert only shows.
@@ -221,18 +235,18 @@ impl Link {
         self.stop_peer(out);
     }
 
-    /// Parent: the baby's phone state. Emits what changed: the status, a pause of noise detection,
+    /// Parent: the baby's phone state. Emits the status (always), a pause of noise detection,
     /// a charger pulled out, and the battery levels.
     fn on_peer_status(&mut self, status: DeviceStatus, out: &mut Vec<LinkAction>) {
         let previous = self.watch.peer_status.replace(status.clone());
-        if previous.as_ref() != Some(&status) {
-            emit(
-                out,
-                LinkEvent::PeerStatus {
-                    status: status.clone(),
-                },
-            );
-        }
+        // Every status is an event, also an unchanged one: it is the baby's answer to a quiet
+        // request, and the parent's request state ends on it.
+        emit(
+            out,
+            LinkEvent::PeerStatus {
+                status: status.clone(),
+            },
+        );
         let was_paused = previous
             .as_ref()
             .is_some_and(|p| p.noise_paused == Some(true));

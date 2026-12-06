@@ -19,3 +19,4 @@ pub fn guardedsleep_wasm::min_noise_threshold() -> f64
 pub fn guardedsleep_wasm::parse_invite(&str, f64, bool) -> alloc::string::String
 pub fn guardedsleep_wasm::peer_silence(&str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::resolve_alarm_tone(&str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
+pub fn guardedsleep_wasm::silence_request_window_ms() -> u32

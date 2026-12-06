@@ -194,6 +194,14 @@ fn parent_quiet_answers(w: &World, m: usize) -> Vec<Option<bool>> {
         .collect()
 }
 
+fn device_statuses_sent(w: &World, n: usize) -> usize {
+    w.nodes[n]
+        .data_sent
+        .iter()
+        .filter(|(_, m)| m["type"] == "device_status")
+        .count()
+}
+
 /// A connected pair whose baby platform has reported a first status.
 fn connected_with_status() -> World {
     let mut w = World::connected();
@@ -266,9 +274,16 @@ fn request_while_the_link_is_down_sends_nothing() {
     let mut w = connected_with_status();
     w.set_net(PARENT, false);
     w.advance(30_000);
-    let before = w.sent_of(PARENT, "quiet_request").len();
+    let count = |w: &World| {
+        w.nodes[PARENT]
+            .data_sent
+            .iter()
+            .filter(|(_, m)| m["type"] == "quiet_request")
+            .count()
+    };
+    let before = count(&w);
     w.input(PARENT, LinkInput::RequestQuiet);
-    assert_eq!(w.sent_of(PARENT, "quiet_request").len(), before);
+    assert_eq!(count(&w), before);
 }
 
 #[test]
@@ -277,6 +292,7 @@ fn request_before_the_first_platform_status_gets_no_answer() {
     let mut w = World::connected();
     w.input(PARENT, LinkInput::RequestQuiet);
     let m = w.mark(PARENT);
+    let before = device_statuses_sent(&w, BABY);
     w.advance(5_000);
     w.input(PARENT, LinkInput::RequestQuiet);
     assert_eq!(w.nodes[BABY].apply_quiet_calls, 1);
@@ -286,11 +302,10 @@ fn request_before_the_first_platform_status_gets_no_answer() {
             .all(|q| q.is_none() || *q == Some(false)),
         "no answer built from an empty platform status"
     );
-    let sent = w.sent_of(BABY, "device_status");
-    assert!(
-        sent.iter()
-            .all(|(m, _)| m["ringer"].is_null() || !m["ringer"].is_string()),
-        "no status with an absent ringer follows the not-due request"
+    assert_eq!(
+        device_statuses_sent(&w, BABY),
+        before,
+        "no status follows the not-due request"
     );
 }
 
@@ -301,13 +316,25 @@ fn two_requests_in_one_tick_give_one_answer() {
     w.input(PARENT, LinkInput::RequestQuiet);
     w.status_input(BABY, quiet_on());
     w.advance(1_000);
-    let before = w.sent_of(BABY, "device_status").len();
+    let before = device_statuses_sent(&w, BABY);
     let text = json!({"type":"quiet_request","v":3}).to_string();
     w.inject_data(BABY, &text);
     w.inject_data(BABY, &text);
     assert_eq!(
-        w.sent_of(BABY, "device_status").len(),
+        device_statuses_sent(&w, BABY),
         before + 1,
         "two not-due requests at one clock value, one answer"
     );
+}
+
+#[test]
+fn a_repeated_identical_status_reaches_the_parent_as_an_event() {
+    // spec: audio-monitoring/request-while-quiet-mode-is-already-on
+    let mut w = connected_with_status();
+    w.status_input(BABY, quiet_on());
+    let m = w.mark(PARENT);
+    w.advance(11_000);
+    w.input(PARENT, LinkInput::RequestQuiet);
+    w.input(BABY, LinkInput::QuietApplied { state: quiet_on() });
+    assert_eq!(parent_quiet_answers(&w, m), vec![Some(true)]);
 }

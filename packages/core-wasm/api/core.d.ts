@@ -452,6 +452,11 @@ export function peerSilence(status_json: string): string;
  */
 export function resolveAlarmTone(id: string): string;
 
+/**
+ * How long a parent waits for a quiet request to be answered before it shows a failure (ms).
+ */
+export function silenceRequestWindowMs(): number;
+
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
@@ -469,6 +474,7 @@ export interface InitOutput {
     readonly parseInvite: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly peerSilence: (a: number, b: number, c: number) => void;
     readonly resolveAlarmTone: (a: number, b: number, c: number) => void;
+    readonly silenceRequestWindowMs: () => number;
     readonly wasmlink_handle: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly wasmlink_new: (a: number, b: number, c: number) => void;
     readonly wasmlink_roomId: (a: number, b: number) => void;

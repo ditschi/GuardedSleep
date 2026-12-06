@@ -75,6 +75,12 @@ pub fn min_noise_threshold() -> f64 {
     guardedsleep_core::noise::MIN_NOISE_THRESHOLD
 }
 
+/// How long a parent waits for a quiet request to be answered before it shows a failure (ms).
+#[wasm_bindgen(js_name = silenceRequestWindowMs)]
+pub fn silence_request_window_ms() -> u32 {
+    u32::try_from(guardedsleep_core::link::SILENCE_REQUEST_WINDOW_MS).unwrap_or(u32::MAX)
+}
+
 #[wasm_bindgen(js_name = deriveRoomId)]
 pub fn derive_room_id(psk: &[u8]) -> String {
     guardedsleep_core::pairing::derive_room_id(psk)
