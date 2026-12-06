@@ -556,13 +556,13 @@ class LinkConnectionsTest : LinkHarness() {
     }
 
     @Test
-    fun theSnoozeAndPeerNameBelongToTheirRole() {
+    fun thePauseAndPeerNameBelongToTheirRole() {
         val u = unit("perrole", Role.PARENT)
-        u.settings.update { it.copy(peerName = "Lena", snoozeUntilWallMs = 42L) }
+        u.settings.update { it.copy(peerName = "Lena", pauseUntilWallMs = 42L) }
         u.controller.chooseRole(Role.BABY)
         assertNull(u.controller.app.value.peerName)
         u.controller.chooseRole(Role.PARENT)
         assertEquals("Lena", u.controller.app.value.peerName)
-        assertEquals(42L, u.settings.current.snoozeUntilWallMs)
+        assertEquals(42L, u.settings.current.pauseUntilWallMs)
     }
 }

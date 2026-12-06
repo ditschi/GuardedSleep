@@ -253,6 +253,9 @@ class FakeAttempt(val net: FakeNet, val listener: AttemptListener, val baby: Boo
 class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
     val mic = CopyOnWriteArrayList<Boolean>()
 
+    /** Every `setPlaybackMuted` call in order; the first one is the state the engine starts in. */
+    val muteCalls = CopyOnWriteArrayList<Boolean>()
+
     init {
         net.medias += this
     }
@@ -277,9 +280,9 @@ class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
         mic += enabled
     }
 
-    override fun startProbeTone(durationMs: Long) = Unit
-
-    override fun setPlaybackMuted(muted: Boolean) = Unit
+    override fun setPlaybackMuted(muted: Boolean) {
+        muteCalls += muted
+    }
 
     override fun setPlaybackGainPct(pct: Int) {
         net.gainCalls += baby to pct

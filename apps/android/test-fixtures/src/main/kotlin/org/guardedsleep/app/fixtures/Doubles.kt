@@ -48,13 +48,11 @@ sealed interface SinkEvent {
     data class NoiseAlert(
         val kind: NoiseKind,
         val probe: Boolean,
-        val snoozed: Boolean,
-        val discreet: Boolean,
     ) : SinkEvent
 
     data object NoiseEnded : SinkEvent
 
-    data object SoundStopped : SinkEvent
+    data object Vibrated : SinkEvent
 
     data class NoticeShown(val notice: Notice) : SinkEvent
 
@@ -76,16 +74,13 @@ class RecordingSink : AlertSink {
     val lost: List<Long>
         get() = of<SinkEvent.LinkLost>().map { it.downMs }
 
-    /** (kind, probe, snoozed) of each noise alert. */
-    val noise: List<Triple<NoiseKind, Boolean, Boolean>>
-        get() = of<SinkEvent.NoiseAlert>().map { Triple(it.kind, it.probe, it.snoozed) }
+    /** (kind, probe) of each noise alert. */
+    val noise: List<Pair<NoiseKind, Boolean>>
+        get() = of<SinkEvent.NoiseAlert>().map { Pair(it.kind, it.probe) }
 
     /** Real (non-probe) alerts that opened a new event: full-screen, audio, repeating vibration. */
     val fullNoiseAlerts: Int
         get() = of<SinkEvent.NoiseAlert>().count { it.kind == NoiseKind.NEW && !it.probe }
-
-    val noiseDiscreet: List<Boolean>
-        get() = of<SinkEvent.NoiseAlert>().map { it.discreet }
 
     val notices: List<Notice>
         get() = of<SinkEvent.NoticeShown>().map { it.notice }
@@ -96,8 +91,8 @@ class RecordingSink : AlertSink {
     val ended: Int
         get() = count(SinkEvent.NoiseEnded)
 
-    val soundStopped: Int
-        get() = count(SinkEvent.SoundStopped)
+    val vibrations: Int
+        get() = count(SinkEvent.Vibrated)
 
     val cleared: Int
         get() = count(SinkEvent.Cleared)
@@ -114,16 +109,16 @@ class RecordingSink : AlertSink {
         log += SinkEvent.LinkLost(downMs)
     }
 
-    override fun noiseAlert(kind: NoiseKind, probe: Boolean, snoozed: Boolean, discreet: Boolean) {
-        log += SinkEvent.NoiseAlert(kind, probe, snoozed, discreet)
+    override fun noiseAlert(kind: NoiseKind, probe: Boolean) {
+        log += SinkEvent.NoiseAlert(kind, probe)
+    }
+
+    override fun vibrate() {
+        log += SinkEvent.Vibrated
     }
 
     override fun noiseEnded() {
         log += SinkEvent.NoiseEnded
-    }
-
-    override fun stopNoiseSound() {
-        log += SinkEvent.SoundStopped
     }
 
     override fun notice(notice: Notice) {

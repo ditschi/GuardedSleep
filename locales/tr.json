@@ -52,8 +52,7 @@
       "noiseText": "Bebek cihazı bir ses duyuyor.",
       "noiseTestTitle": "Test uyarısı",
       "noiseTestText": "Bu bir testtir. Bebek cihazı sessiz kalır.",
-      "actionStopSound": "Sesi durdur",
-      "actionSnooze10": "10 dk duraklat",
+      "actionPause": "10 dk duraklat",
       "actionChecking": "Bakıyorum",
       "linkLostTitle": "Bağlantı koptu",
       "linkLostText": "Bebek cihazıyla bağlantı yok. Hemen çocuğa bakın.",
@@ -227,8 +226,7 @@
         "start": "Başlat",
         "startConnection": "{name} başlat",
         "openAtStart": "Açılışta aç: {mode} · Değiştir",
-        "privacy": "Ses cihazlarınız arasında şifrelenir. Hesap yok, bulutta kayıt yok.",
-        "vibrateOnly": "Gürültü uyarıları bu cihazda yalnızca titreşecek."
+        "privacy": "Ses cihazlarınız arasında şifrelenir. Hesap yok, bulutta kayıt yok."
       },
       "baby": {
         "status": {
@@ -315,7 +313,6 @@
         "roomActiveSince": "Odada {time} saatinden beri hareket var",
         "soundSince": "Ses algılandı · {time} saatinden beri",
         "soundAt": "Saat {time} civarında ses · {duration} sürdü",
-        "soundSnoozed": "Saat {time} civarında ses · ses uyarıları duraklatıldı",
         "lastHeard": "Son temas: {time}",
         "noContactYet": "Henüz temas yok",
         "monitoringNow": "İzleniyor",
@@ -333,10 +330,6 @@
           "wakeLockOff": "Bebek cihazı uykuya geçebilir — ekranı açık tutulmuyor",
           "resumedFromSleep": "Bebek cihazı uykudan uyandı — sesler kaçırılmış olabilir",
           "micPermissionLost": "Bebek cihazı mikrofon erişimini kaybetti"
-        },
-        "discreet": {
-          "escalated": "Sese geçildi: {minutes} dk tepki yok",
-          "offWarning": "Kapalı: unutulan yalnızca titreşim modu bütün gece sessiz kalabilir."
         }
       },
       "battery": {
@@ -353,33 +346,28 @@
         "stateOn": "Dinleniyor",
         "stateOff": "Dinlenmiyor"
       },
-      "snooze": {
+      "pause": {
         "button": "Ses uyarılarını duraklat",
-        "title": "Ses uyarılarını duraklat",
-        "help": "Bağlantı ve pil uyarıları yine gelir.",
         "minutes": "{minutes} dk",
         "end": "Duraklatmayı bitir",
         "tile": "Ses uyarılarını duraklat",
         "tilePaused": "Duraklatıldı",
-        "pauseMinutes": "{minutes} dk duraklat",
-        "resume": "Devam et",
-        "bannerTitle": "Ses uyarıları {time} saatine kadar duraklatıldı",
-        "bannerBody": "Bağlantı ve pil uyarıları yine gelir",
         "snackbar": "Ses uyarıları {minutes} dk duraklatıldı",
-        "undo": "Geri al"
+        "undo": "Geri al",
+        "bannerUntil": "{time} saatine kadar veya {minutes} dk sessizlikten sonra duraklatıldı",
+        "bannerGentle": "{time} saatine kadar yumuşak uyarılar",
+        "noiseIndicatorQuiet": "Şimdiye kadar sessiz",
+        "noiseIndicatorNoise": "Duraklatma sırasında ses duyuldu"
       },
       "probe": {
         "button": "Test uyarısı",
         "title": "Uyarılarınızı test edin",
-        "body": "Bu, bu cihazda bir test sesi çalar. Bebek cihazı sessiz kalır.",
+        "body": "Uyarınızı bu cihazda kısaltılmış sürelerle çalıştırır, bu yüzden test yaklaşık 20 saniye sürer. Bebek cihazı sessiz kalır.",
         "output": "Uyarılar şurada çalar: {output}",
         "run": "Testi başlat",
         "running": "Test çalışıyor…",
         "question": "Duydunuz ve hissettiniz mi?",
-        "localOnly": "Yalnızca bu cihaz test edildi — bebek cihazı bağlı değil.",
-        "styleSound": "Uyarı biçimi: ses",
-        "styleDiscreet": "Uyarı tarzı: yalnızca titreşim",
-        "bodyDiscreet": "Bu cihaz sessizce titreşir ve uyarıyı gösterir. Bebek cihazı sessiz kalır."
+        "localOnly": "Yalnızca bu cihaz test edildi — bebek cihazı bağlı değil."
       },
       "readiness": {
         "title": "Uyarılar size ulaşır mı?",
@@ -467,12 +455,7 @@
         "title": "Çocuk ses çıkarıyor",
         "ended": "Ses durdu.",
         "testBadge": "TEST",
-        "stopSound": "Sesi durdur",
-        "soundStopped": "Ses durduruldu",
-        "openApp": "GuardedSleep'i aç",
-        "stopVibration": "Titreşimi durdur",
-        "vibrationStopped": "Titreşim durduruldu",
-        "discreetHint": "Dinleyene kadar ses yok"
+        "openApp": "GuardedSleep'i aç"
       },
       "settings": {
         "group": {
@@ -493,8 +476,8 @@
         "silenceAccessOk": "Sessiz mod erişimi açık.",
         "outputLabel": "Uyarı sesi şurada çalar",
         "output": {
-          "default": "Bağlıysa kulaklık, değilse hoparlör",
-          "speaker": "Yalnızca hoparlör"
+          "default": "Sistem varsayılanı",
+          "speaker": "Her zaman telefon hoparlöründe"
         },
         "gain": "Ekstra yüksek uyarılar: %{percent}",
         "version": "Sürüm {version} ({commit}, {date})",
@@ -547,18 +530,6 @@
           "invalid": "Aktarma adresi turn: veya turns: ile başlamalıdır."
         },
         "heartbeat": "Her {seconds} sn'de bir bağlantı kontrolü",
-        "alertStyle": {
-          "label": "Uyarı biçimi",
-          "sound": "Ses: her uyarıda çocuğun sesi çalınır",
-          "discreet": "Yalnızca titreşim: titreşim ve ekran, ses yok"
-        },
-        "discreetEscalation": {
-          "label": "Kimse tepki vermezse sese geç",
-          "m1": "1 dakika sonra",
-          "m2": "2 dakika sonra (önerilen)",
-          "m5": "5 dakika sonra",
-          "off": "Kapalı"
-        },
         "startMode": {
           "ask": "Her seferinde sor"
         },
@@ -732,17 +703,6 @@
         "batteryChargingA11y": "Bebek cihazı pili yüzde {percent}, şarj oluyor",
         "batteryShort": "%{percent}"
       },
-      "alertStyle": {
-        "chipSound": "Uyarı: ses",
-        "chipVibrate": "Uyarı: yalnızca titreşim",
-        "chipA11ySound": "Ses uyarıları: ses. Değiştir",
-        "chipA11yVibrate": "Ses uyarıları: yalnızca titreşim. Değiştir",
-        "vibrateTitle": "Yalnızca titreşim",
-        "bodyNoSound": "Ses uyarıları ses çıkarmaz.",
-        "bodyNever": "Ses uyarıları asla ses çıkarmaz.",
-        "bodyAfterPause": "Duraklatmadan sonra: önce titreşim, {minutes} dk sonra ses",
-        "turnSoundOn": "Sesi aç"
-      },
       "banner": {
         "fix": "Düzelt",
         "more": "+{count} tane daha",
@@ -786,6 +746,18 @@
           "neverTested": {
             "title": "Yakın zamanda test uyarısı yok",
             "body": "Uyarıların size ulaştığından emin olmak için test yapın."
+          },
+          "silentMode": {
+            "title": "Telefon sessizde",
+            "body": "Uyarıları duymak için sesi açın."
+          },
+          "dndOn": {
+            "title": "Rahatsız Etmeyin açık",
+            "body": "Uyarılar sessize alınabilir. Kapatın veya GuardedSleep'e izin verin."
+          },
+          "bluetooth": {
+            "title": "Uyarılar Bluetooth üzerinden çalar",
+            "body": "Cihaz kapalı veya uzakta olabilirse telefon hoparlörüne geçin."
           }
         }
       },
@@ -796,8 +768,6 @@
         "counterLabel": "{time} saatinden beri",
         "counterA11y": "{duration}, {time} saatinden beri",
         "sentenceSound": "Oda sesi bu cihazda çalınıyor.",
-        "stopSoundSub": "Uyarı sesini durdurur, izleme sürer",
-        "stopVibrationSub": "Titreşimi durdurur, izleme sürer",
         "testHeadline": "Test uyarısı alındı",
         "testSilent": "Bebek cihazı sessiz kaldı."
       },
@@ -834,6 +804,54 @@
           "title": "Rahatsız Etme erişimi",
           "why": "Uyarıların ebeveyn cihazına ulaşmasını sağlar ve bebek cihazını geceleri sessiz tutar."
         }
+      },
+      "alertSetting": {
+        "title": "Uyarı ayarı",
+        "presetSoundVibration": "Ses ve titreşim",
+        "presetVibrateFirst": "Önce titreşim, 1 dakika sonra ses",
+        "presetScreenSound": "Ekran ve ses",
+        "presetVibrateOnly": "Yalnızca titreşim",
+        "presetScreenOnly": "Yalnızca ekran",
+        "defaultLabel": "Her başlangıçta varsayılan",
+        "defaultConfirm": "Bu varsayılanı kullan",
+        "defaultKeep": "Eski varsayılanı koru",
+        "riskyTitle": "Ses yok: duymayabilirsiniz",
+        "riskyBody": "Bu telefon gürültüde ses çıkarmaz. Yalnızca uyanıkken kullanın.",
+        "stateLine": "Uyarılar: {effects}",
+        "stateLineDelayed": "{delay} sonra {channel}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "ekran",
+        "channelVibration": "titreşim",
+        "channelSound": "ses",
+        "delay30": "30 sn",
+        "delay60": "1 dk",
+        "chipSwitch": "{setting} ayarına geç",
+        "chipTitle": "Uyarı ayarını değiştir",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Özel",
+        "customVibration": "Titreşim",
+        "customSound": "Ses",
+        "customSave": "Uygula",
+        "customNeedsNow": "Uygulamak için titreşimi veya sesi “Hemen” olarak ayarlayın.",
+        "delayOff": "Kapalı",
+        "delayNow": "Hemen",
+        "delayAfter30": "30 sn sonra",
+        "delayAfter60": "1 dk sonra",
+        "delayAfterOther": "{seconds} sn sonra",
+        "delaySecondsOther": "{seconds} sn"
+      },
+      "output": {
+        "lineHeadphones": "Uyarılar kulaklıkta çalar",
+        "lineUsb": "Uyarılar USB ses üzerinden çalar",
+        "lineBluetooth": "Uyarılar Bluetooth üzerinden çalar: {name}",
+        "lineBluetoothUnnamed": "Uyarılar bir Bluetooth cihazında çalar",
+        "fallbackHeadphones": "Kulaklık bağlantısı kesildi, uyarılar artık telefon hoparlöründe",
+        "fallbackBluetooth": "Bluetooth bağlantısı kesildi, uyarılar artık telefon hoparlöründe"
+      },
+      "softAlert": {
+        "description": "Oda sessiz olduğu için bir duraklatma bittiğinde, sonraki gürültü uyarısı bir süre yumuşak başlar: önce ekran ve titreşim, ses ve ses akışı yalnızca gürültü sürerse. Hemen tam uyarı almak için kapatın.",
+        "switch": "Duraklatma sonrası yumuşak uyarı",
+        "window": "Yumuşak uyarı süresi"
       }
     }
   },

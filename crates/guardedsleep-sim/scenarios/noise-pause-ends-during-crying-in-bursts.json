@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "noise-pause-ends-during-crying-in-bursts",
-  "description": "Noise alerts are snoozed until 60 s while the child cries in bursts of 3 s with a 1 s breath, so the gate stays loud. The snooze ends while a heartbeat may fall into a breath; the parent still treats the noise as ongoing and the unacknowledged event escalates.",
+  "description": "Noise alerts are paused until 60 s while the child cries in bursts of 3 s with a 1 s breath, so the gate stays loud. The pause ends while a heartbeat may fall into a breath; the parent still treats the noise as ongoing and the event starts its alert.",
   "seed": 1,
   "peers": [
     {
@@ -33,17 +33,9 @@
       "do": "input",
       "peer": "parent",
       "input": {
-        "type": "set_noise_escalation",
-        "after_ms": 5000
-      }
-    },
-    {
-      "at": 2000,
-      "do": "input",
-      "peer": "parent",
-      "input": {
-        "type": "set_snooze",
-        "until_ms": 60000
+        "type": "start_pause",
+        "duration_ms": 58000,
+        "undo_extended": false
       }
     },
     {
@@ -274,7 +266,7 @@
     },
     {
       "peer": "parent",
-      "event": "noise_escalated",
+      "event": "noise_alert_started",
       "within_ms": [60000, 80000],
       "count": 1
     }

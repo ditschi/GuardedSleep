@@ -30,7 +30,6 @@ import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.common.rememberLanguageChoices
 import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlertOutput
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.Sensitivity
@@ -173,17 +172,18 @@ internal class AlertsActions(val onOpenAlarmTone: () -> Unit, val onTestAlert: (
 @Composable
 internal fun AlertsPage(controller: AppController, s: SettingsState, actions: AlertsActions) {
     Section(null, "settings_group_alerts") {
-        AlertStyleChoice(s.alertStyle) { style ->
-            controller.updateSettings { st -> st.copy(alertStyle = style) }
-        }
-        if (s.alertStyle == AlertStyle.DISCREET) {
-            DiscreetEscalationChoice(s.discreetEscalation) { choice ->
-                controller.updateSettings { st -> st.copy(discreetEscalation = choice) }
-            }
-        }
+        DefaultAlertSettingPicker(controller, s.defaultAlertSetting)
         AlarmToneRow(s.connectionAlarmTone, actions.onOpenAlarmTone)
         AlertOutputChoice(controller, s.alertOutput)
         AlertGainSlider(controller, s.alertGainPct)
+        SwitchRow(
+            ControlLabel(stringResource(R.string.native_ui_flash_title), "alert_flash_switch"),
+            s.flashEnabled,
+        ) { on ->
+            controller.updateSettings { st -> st.copy(flashEnabled = on) }
+        }
+        Body(stringResource(R.string.native_ui_flash_description))
+        SoftAlertSetting(controller, s)
         SecondaryButton(
             ControlLabel(stringResource(R.string.native_ui_probe_button), "settings_test_alert"),
             actions.onTestAlert,

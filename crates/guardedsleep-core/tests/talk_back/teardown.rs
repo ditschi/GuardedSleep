@@ -169,11 +169,17 @@ fn an_alert_a_failed_microphone_and_a_switch_off_end_the_talk() {
 fn a_test_alert_is_unavailable_while_a_talk_runs() {
     let mut w = talk_world();
     start_talk(&mut w, 0.01);
+    let m = w.mark(PARENT);
+    let probes = |w: &World| {
+        w.count_events(PARENT, m, |e| {
+            matches!(e, LinkEvent::NoiseAlert { probe: true, .. })
+        })
+    };
     w.input(PARENT, LinkInput::RequestProbe);
-    assert_eq!(w.nodes[BABY].probe_tones, 0);
+    assert_eq!(probes(&w), 0);
     release(&mut w);
     w.input(PARENT, LinkInput::RequestProbe);
-    assert_eq!(w.nodes[BABY].probe_tones, 1);
+    assert_eq!(probes(&w), 1);
 }
 
 #[test]

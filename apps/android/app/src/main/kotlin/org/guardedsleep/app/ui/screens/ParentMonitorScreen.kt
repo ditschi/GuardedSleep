@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,7 +27,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.AlertChipSpec
 import org.guardedsleep.app.ui.common.BannerSpec
 import org.guardedsleep.app.ui.common.BatteryReading
@@ -41,11 +42,9 @@ import org.guardedsleep.app.ui.common.ToolRow
 import org.guardedsleep.app.ui.common.customPeerName
 import org.guardedsleep.app.ui.common.rememberElapsedNow
 import org.guardedsleep.app.ui.common.rememberWallNow
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.AppState
 import org.guardedsleep.app.ui.model.Banner
-import org.guardedsleep.app.ui.model.BannerKind
 import org.guardedsleep.app.ui.model.LevelHistory
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LocalInstant
@@ -54,11 +53,11 @@ import org.guardedsleep.app.ui.model.NightSchedule
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.parentBanners
+import org.guardedsleep.app.ui.model.pausedAt
 import org.guardedsleep.app.ui.model.rankBanners
 
 enum class ParentSheet {
     SILENCE,
-    SNOOZE,
     PROBE,
     READINESS,
     HELP,
@@ -66,21 +65,17 @@ enum class ParentSheet {
     STOP,
     CHOOSE_OTHER,
     BANNERS,
+    ALERT_SETTING,
 }
 
 /** Bars of the last minute in the sound strip: one per second. */
 private const val STRIP_BARS = 60
 
-/** What the monitor local state remembers: the open sheet, the talk hint and the pause Undo. */
+/** What the monitor local state remembers: the open sheet and the talk hint. */
 @Stable
 internal class MonitorUi(initialSheet: ParentSheet?) {
     var sheet by mutableStateOf(initialSheet)
     var talkHint by mutableStateOf<Int?>(null)
-
-    /**
-     * Minutes of a pause that may still be undone; set only when no noise event ran at its start.
-     */
-    var undoMinutes by mutableStateOf<Int?>(null)
 }
 
 /** What the monitor knows this frame: the contract, the two clocks, the banners and the strip. */
@@ -93,8 +88,11 @@ internal class MonitorFrame(
     val banners: BannerSpecs,
 ) {
     val connected = p.link.phase == LinkPhase.CONNECTED
+
+    /** The session's setting; the stored default until the platform has sent one. */
+    val runningAlertSetting = p.alertSetting ?: settings.defaultAlertSetting
     val clocks = Clocks(elapsed, wall)
-    val snoozed = ((p.snoozedUntilWallMs ?: 0L) - wall) > 0
+    val paused = p.pausedAt(wall)
     val acknowledged = (p.link.acknowledgedUntilElapsedMs ?: 0L) > elapsed
     val name = customPeerName(app.peerName)
 
@@ -112,11 +110,11 @@ private fun rememberMonitorFrame(controller: AppController, ui: MonitorUi): Moni
     val settings = controller.settings.collectAsState().value
     val elapsed by rememberElapsedNow()
     val wall by rememberWallNow()
-    val snoozed = ((p.snoozedUntilWallMs ?: 0L) - wall) > 0
-    val ranked = rankBanners(parentBanners(p, settings.alertStyle, wall))
+    val paused = p.pausedAt(wall)
+    val ranked = rankBanners(parentBanners(p, wall))
     val specOf: @Composable (Banner) -> BannerSpec = { b ->
         bannerSpec(
-            BannerContext(b, p, settings, wall, snoozed),
+            BannerContext(b, p, settings, wall, paused),
             controller,
             onSilence = { ui.sheet = ParentSheet.SILENCE },
             onProbe = { ui.sheet = ParentSheet.PROBE },
@@ -156,10 +154,6 @@ fun ParentMonitorScreen(
     val ui = remember { MonitorUi(initialSheet) }
     val frame = rememberMonitorFrame(controller, ui)
     val bars = rememberStripBars(frame, levelHistory)
-    // A pause that ends, or a noise event that starts, takes its Undo away.
-    LaunchedEffect(frame.p.noiseAlertActive, frame.snoozed) {
-        if (frame.p.noiseAlertActive || !frame.snoozed) ui.undoMinutes = null
-    }
     TalkInterruptEffect { controller.interruptTalk() }
     ScreenRoot("parent_monitor") {
         Column(Modifier.fillMaxSize()) {
@@ -181,7 +175,8 @@ private fun MonitorTopBars(
     onSettings: () -> Unit,
 ) {
     val p = frame.p
-    val vibrateOnly = frame.settings.alertStyle == AlertStyle.DISCREET
+    val line = alertStateLine(frame.runningAlertSetting)
+    val change = stringResource(R.string.native_ui_alert_setting_chip_title)
     StatusBar(
         p.link,
         frame.name,
@@ -195,11 +190,9 @@ private fun MonitorTopBars(
     ToolRow(
         alert =
             AlertChipSpec(
-                vibrateOnly = vibrateOnly,
-                iconOnly =
-                    vibrateOnly &&
-                        frame.banners.shown.any { it.banner.kind == BannerKind.VIBRATE_ONLY },
-                onClick = { ui.sheet = ParentSheet.MORE },
+                label = line,
+                a11y = stringResource(R.string.native_ui_alert_setting_chip_a11y, line, change),
+                onClick = { ui.sheet = ParentSheet.ALERT_SETTING },
             ),
         night = nightControl(frame, controller),
         onSettings = onSettings,

@@ -242,22 +242,32 @@ describe("WebController: contract state from the core", () => {
     expect(sent).toEqual({ type: "device_status", status: {} });
   });
 
-  it("listen, snooze, acknowledge, silence and probe become core inputs", async () => {
+  it("listen, pause, acknowledge, silence and probe become core inputs", async () => {
     const t = setup();
     await pairedParent(t);
     t.controller.setListen("on");
-    t.controller.snooze(10);
-    t.controller.cancelSnooze();
+    t.controller.startPause(10, false);
+    t.controller.endPause();
     t.controller.acknowledgeAlarm();
     t.controller.requestSilenceBaby();
     t.controller.requestTestAlert();
     const inputs = t.core.inputs.filter((i) => i.type !== "tick" && i.type !== "start");
+    // The setting goes to the core when the session starts and again before a probe, which is
+    // judged against what is running.
+    const setting = {
+      type: "set_alert_setting",
+      vibration: { on: true, delay_ms: 0 },
+      sound: { on: true, delay_ms: 0 },
+    };
     expect(inputs).toEqual([
+      setting,
+      { type: "set_soft_alert", enabled: true, window_ms: 600_000 },
       { type: "set_listen", enabled: true },
-      { type: "set_snooze", until_ms: t.time.now + 600_000 },
-      { type: "set_snooze", until_ms: null },
+      { type: "start_pause", duration_ms: 600_000, undo_extended: false },
+      { type: "end_pause" },
       { type: "acknowledge_alarm" },
       { type: "request_quiet" },
+      setting,
       { type: "request_probe" },
     ]);
     expect(get(t.controller.parent).listen).toBe("on");
@@ -332,7 +342,7 @@ describe("WebController: contract state from the core", () => {
     const t = setup();
     t.controller.chooseRole("parent");
     t.controller.requestTestAlert();
-    expect(t.alerts.noise).toEqual([["new", true, false]]);
+    expect(t.alerts.noise).toEqual([["new", true]]);
     expect(get(t.controller.settings).lastTestWallMs).toBe(t.time.wallMs());
   });
 
@@ -346,7 +356,6 @@ describe("WebController: contract state from the core", () => {
           type: "noise_alert",
           rms: 0.5,
           probe: true,
-          snoozed: false,
           event_id: 1,
           continued: false,
         },
@@ -418,11 +427,9 @@ describe("WebController: contract state from the core", () => {
     expect(t.medias[0]?.calls).toContain("gain:130");
   });
 
-  it("stop sound mutes the playout; the missed summary can be dismissed", async () => {
+  it("the missed summary can be dismissed", async () => {
     const t = setup();
     await pairedParent(t);
-    t.controller.stopAlertSound();
-    expect(t.medias[0]?.calls).toContain("muted:true");
     t.core.script = () => [
       {
         type: "emit",

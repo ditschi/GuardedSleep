@@ -3,9 +3,11 @@ package org.guardedsleep.app.link
 import org.guardedsleep.app.alerts.AlertSink
 import org.guardedsleep.app.alerts.NoiseKind
 import org.guardedsleep.app.settings.SettingsRepository
+import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TalkPermission
 import uniffi.guardedsleep_core.LinkInput
 
@@ -17,9 +19,15 @@ internal class ParentIntents(
     private val clock: Clock,
     private val talkGate: TalkGate,
     private val currentRun: () -> Run?,
-    private val isDiscreet: () -> Boolean,
 ) {
     private fun parentRun(): Run? = currentRun()?.takeIf { it.role == Role.PARENT }
+
+    /** Hands the alert setting of the session to the core and shows it; parent runs only. */
+    fun sendAlertSetting(setting: AlertSettingUi, runner: LinkRunner? = parentRun()?.runner) {
+        runner ?: return
+        AlertSettingSync.send(runner, setting)
+        parentModel.setAlertSetting(setting)
+    }
 
     fun setListen(mode: ListenMode) {
         val r = currentRun() ?: return
@@ -34,38 +42,86 @@ internal class ParentIntents(
             r.runner.input(LinkInput.RequestProbe)
         } else {
             // Tested this phone only: the chain runs locally with the baby phone not involved.
-            alerts.noiseAlert(
-                NoiseKind.NEW,
-                probe = true,
-                snoozed = false,
-                discreet = isDiscreet(),
-            )
+            alerts.noiseAlert(NoiseKind.NEW, probe = true)
             settingsRepo.update { it.copy(lastTestWallMs = clock.wallMs()) }
         }
     }
 
-    fun snooze(minutes: Int) {
-        val wallUntil = parentModel.snooze(minutes)
-        settingsRepo.update { it.copy(snoozeUntilWallMs = wallUntil) }
-        parentModel.snoozeUntilElapsedMs()?.let {
-            currentRun()?.runner?.input(LinkInput.SetSnooze(it.toULong()))
+    /** The core owns the end, the undo window and the breakthrough; this only asks. */
+    fun startPause(minutes: Int, undoExtended: Boolean) {
+        currentRun()?.runner?.input(LinkInput.StartPause(minutesMs(minutes), undoExtended))
+    }
+
+    fun changePause(minutes: Int) {
+        currentRun()?.runner?.input(LinkInput.ChangePause(minutesMs(minutes)))
+    }
+
+    fun undoPause() {
+        currentRun()?.runner?.input(LinkInput.UndoPause)
+    }
+
+    fun endPause() {
+        currentRun()?.runner?.input(LinkInput.EndPause)
+    }
+
+    /**
+     * A stored pause continues in a new link run: the wall-clock end is converted to the core's
+     * clock (an expired one is not restored).
+     */
+    fun restorePause(runner: LinkRunner) {
+        val untilWall = settingsRepo.current.pauseUntilWallMs ?: return
+        val remainingMs = untilWall - clock.wallMs()
+        if (remainingMs <= 0) return
+        runner.input(
+            LinkInput.RestorePause(
+                clock.elapsedMs().toULong() + remainingMs.toULong(),
+                settingsRepo.current.pauseNoiseSeen,
+            )
+        )
+    }
+
+    /** A new parent run: the setting first, then a stored open window, if any. */
+    fun startSoftAlert(runner: LinkRunner, s: SettingsState) {
+        sendSoftAlert(runner, s)
+        restoreSoftWindow(runner)
+        parentModel.showStoredSoftWindow(settingsRepo.current.softWindowUntilWallMs)
+    }
+
+    /** The core is told again as soon as the setting changes (parent runs only). */
+    fun softAlertChanged(r: Run, before: SettingsState, after: SettingsState) {
+        if (r.role == Role.PARENT && after.softAlertChangedFrom(before)) {
+            sendSoftAlert(r.runner, after)
         }
     }
 
-    fun cancelSnooze() {
-        parentModel.cancelSnooze()
-        settingsRepo.update { it.copy(snoozeUntilWallMs = null) }
-        currentRun()?.runner?.input(LinkInput.SetSnooze(null))
+    /** The soft alert setting goes to the core at every parent link start and on every change. */
+    private fun sendSoftAlert(runner: LinkRunner, s: SettingsState) {
+        runner.input(LinkInput.SetSoftAlert(s.softAlertEnabled, minutesMs(s.softAlertWindowMin)))
+        // Switching off closes the core's window; the stored end goes with it.
+        if (!s.softAlertEnabled) settingsRepo.update { it.copy(softWindowUntilWallMs = null) }
+        parentModel.showStoredSoftWindow(settingsRepo.current.softWindowUntilWallMs)
     }
+
+    /**
+     * A stored open soft window continues in a new link run: the wall-clock end is converted to the
+     * core's clock; an expired one is dropped, not restored.
+     */
+    private fun restoreSoftWindow(runner: LinkRunner) {
+        val untilWall = settingsRepo.current.softWindowUntilWallMs ?: return
+        val remainingMs = untilWall - clock.wallMs()
+        if (remainingMs <= 0) {
+            settingsRepo.update { it.copy(softWindowUntilWallMs = null) }
+            return
+        }
+        runner.input(
+            LinkInput.RestoreSoftWindow(clock.elapsedMs().toULong() + remainingMs.toULong())
+        )
+    }
+
+    private fun minutesMs(minutes: Int): ULong = (minutes * 60_000L).toULong()
 
     fun acknowledgeAlarm() {
         currentRun()?.runner?.input(LinkInput.AcknowledgeAlarm)
-    }
-
-    fun stopAlertSound() {
-        parentModel.stopAlertSound()
-        // The core's escalation timer counts this as the parent's reaction.
-        currentRun()?.runner?.input(LinkInput.AcknowledgeNoise)
     }
 
     fun requestSilenceBaby() {

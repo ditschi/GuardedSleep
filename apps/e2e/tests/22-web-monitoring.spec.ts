@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { withPairedDual } from "./utils/dual-test";
-import { expectNoAxeViolations, waitForBarKind, withBanner } from "./utils/web";
+import { expectNoAxeViolations, pauseThenEnd, waitForBarKind } from "./utils/web";
 
 /**
  * Monitoring screens of apps/web (task 6.1): baby status, mic level and keep-awake advice; parent
@@ -37,7 +37,7 @@ test("monitoring screens with fake media: content, a11y, listen, stop", async ()
     await expect(listen).toBeEnabled();
     const box = await listen.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(72);
-    for (const id of ["parent_snooze", "tool_settings", "parent_overflow"]) {
+    for (const id of ["alert_pause_button", "tool_settings", "parent_overflow"]) {
       const target = await parent.getByTestId(id).boundingBox();
       expect(target?.height ?? 0, id).toBeGreaterThanOrEqual(48);
       expect(target?.width ?? 0, id).toBeGreaterThanOrEqual(48);
@@ -52,15 +52,11 @@ test("monitoring screens with fake media: content, a11y, listen, stop", async ()
     await parent.keyboard.press("Enter");
     await expect(listen).toHaveAttribute("data-listen", "off");
 
-    // Pause through the sheet (with the Undo snackbar), then end the pause again.
-    await parent.getByTestId("parent_snooze").click();
-    await parent.getByTestId("sheet_snooze_10").click();
-    await withBanner(parent, "paused", (card) => expect(card).toBeVisible());
-    await expect(parent.getByTestId("parent_pause_snackbar")).toBeVisible();
-    await parent.getByTestId("parent_snooze").click();
-    await expectNoAxeViolations(parent);
-    await parent.getByTestId("sheet_snooze_end").click();
-    await expect(parent.getByTestId("parent_banner_paused")).toHaveCount(0);
+    // One tap pauses (with the Undo snackbar), then the banner ends the pause again.
+    await pauseThenEnd(parent, async () => {
+      await expect(parent.getByTestId("parent_pause_snackbar")).toBeVisible();
+      await expectNoAxeViolations(parent);
+    });
 
     // Stop is inside More and asks first.
     await parent.getByTestId("parent_overflow").click();

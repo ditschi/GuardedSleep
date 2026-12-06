@@ -37,7 +37,6 @@ import org.guardedsleep.app.ui.common.formatDurationWords
 import org.guardedsleep.app.ui.common.formatTime
 import org.guardedsleep.app.ui.common.headlineOf
 import org.guardedsleep.app.ui.model.AlertOutput
-import org.guardedsleep.app.ui.model.AlertStyle
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.Banner
 import org.guardedsleep.app.ui.model.BannerKind
@@ -56,7 +55,7 @@ internal class BannerContext(
     val p: ParentMonitorState,
     val settings: SettingsState,
     val wall: Long,
-    val snoozed: Boolean,
+    val paused: Boolean,
 )
 
 /** The banner of the stack as copy plus action; the readiness fixes open the matching setting. */
@@ -99,7 +98,7 @@ internal fun bannerSpec(
     }
 }
 
-/** The banners about this phone's own state: unit warnings, a weak link, a pause, vibrate only. */
+/** The banners about this phone's own state: unit warnings, a weak link, a pause. */
 @Composable
 private fun stateBanner(ctx: BannerContext, controller: AppController): BannerSpec {
     val b = ctx.banner
@@ -113,19 +112,17 @@ private fun stateBanner(ctx: BannerContext, controller: AppController): BannerSp
             )
         BannerKind.WEAK_CONNECTION ->
             BannerSpec(b, stringResource(R.string.native_ui_link_weak), glyph = Glyph.BROKEN_LINK)
-        BannerKind.PAUSED ->
+        BannerKind.GENTLE_ALERTS ->
             BannerSpec(
                 b,
                 stringResource(
-                    R.string.native_ui_snooze_banner_title,
-                    formatTime(ctx.p.snoozedUntilWallMs ?: ctx.wall),
+                    R.string.native_ui_pause_banner_gentle,
+                    formatTime(ctx.p.softWindowUntilWallMs ?: ctx.wall),
                 ),
-                stringResource(R.string.native_ui_snooze_banner_body),
-                Glyph.PAUSE,
-                stringResource(R.string.native_ui_snooze_resume),
-                { controller.cancelSnooze() },
+                glyph = Glyph.PAUSE,
             )
-        else -> vibrateOnlyBanner(ctx, controller)
+        // The remaining kind, PAUSED; the other kinds never reach this function.
+        else -> pauseBannerSpec(ctx, controller)
     }
 }
 
@@ -178,26 +175,6 @@ private fun readinessBanner(
     )
 }
 
-@Composable
-private fun vibrateOnlyBanner(ctx: BannerContext, controller: AppController): BannerSpec {
-    val minutes = ctx.settings.discreetEscalation.minutes
-    val bodyRes =
-        when {
-            minutes == null -> R.string.native_ui_alert_style_body_never
-            ctx.snoozed -> R.string.native_ui_alert_style_body_after_pause
-            else -> R.string.native_ui_alert_style_body_no_sound
-        }
-    val args = if (minutes != null && ctx.snoozed) arrayOf<Any>(minutes) else emptyArray()
-    return BannerSpec(
-        ctx.banner,
-        stringResource(R.string.native_ui_alert_style_vibrate_title),
-        stringResource(bodyRes, *args),
-        Glyph.ZZ,
-        stringResource(R.string.native_ui_alert_style_turn_sound_on),
-        { controller.updateSettings { it.copy(alertStyle = AlertStyle.SOUND) } },
-    )
-}
-
 /** The notices folded into "+N more", listed in rank order. */
 @Composable
 internal fun BannerListSheet(folded: List<BannerSpec>, onDismiss: () -> Unit) {
@@ -219,6 +196,8 @@ private val ReadinessSettingsIntents: Map<ReadinessIssue, (Context) -> Intent> =
         ReadinessIssue.ALARM_VOLUME_ZERO to { SystemSettings.soundSettings() },
         ReadinessIssue.ALARM_VOLUME_LOW to { SystemSettings.soundSettings() },
         ReadinessIssue.DND_BYPASS_MISSING to { SystemSettings.dndAccess() },
+        ReadinessIssue.SILENT_MODE to { SystemSettings.soundSettings() },
+        ReadinessIssue.DND_ON to { SystemSettings.dndAccess() },
         ReadinessIssue.BATTERY_OPTIMIZED to SystemSettings::batteryOptimization,
     )
 
@@ -239,7 +218,8 @@ internal fun readinessFixAction(
         intent != null -> {
             { SystemSettings.launch(ctx, intent(ctx)) }
         }
-        issue == ReadinessIssue.HEADPHONES_CONNECTED -> {
+        issue == ReadinessIssue.HEADPHONES_CONNECTED ||
+            issue == ReadinessIssue.BLUETOOTH_OUTPUT -> {
             {
                 controller.updateSettings { it.copy(alertOutput = AlertOutput.SPEAKER_ONLY) }
             }
@@ -275,6 +255,15 @@ private val ReadinessBannerCopy =
         ReadinessIssue.HEADPHONES_CONNECTED to
             (R.string.native_ui_banner_ready_headphones_title to
                 R.string.native_ui_banner_ready_headphones_body),
+        ReadinessIssue.SILENT_MODE to
+            (R.string.native_ui_banner_ready_silent_mode_title to
+                R.string.native_ui_banner_ready_silent_mode_body),
+        ReadinessIssue.DND_ON to
+            (R.string.native_ui_banner_ready_dnd_on_title to
+                R.string.native_ui_banner_ready_dnd_on_body),
+        ReadinessIssue.BLUETOOTH_OUTPUT to
+            (R.string.native_ui_banner_ready_bluetooth_title to
+                R.string.native_ui_banner_ready_bluetooth_body),
         ReadinessIssue.NEVER_TESTED to
             (R.string.native_ui_banner_ready_never_tested_title to
                 R.string.native_ui_banner_ready_never_tested_body),
@@ -332,11 +321,6 @@ private fun noContactText(headline: Headline.NoContactKind): String =
 @Composable
 private fun soundText(headline: Headline.SoundKind): String =
     when (headline) {
-        is Headline.SoundPaused ->
-            stringResource(
-                R.string.native_ui_parent_sound_snoozed,
-                formatTime(headline.sinceWallMs),
-            )
         is Headline.SoundSince ->
             stringResource(R.string.native_ui_parent_sound_since, formatTime(headline.sinceWallMs))
     }

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import DefaultAlertSettingPicker from "../lib/ui/DefaultAlertSettingPicker.svelte";
+  import SoftAlertSetting from "../lib/ui/SoftAlertSetting.svelte";
   import { get } from "svelte/store";
   import {
     snapTalkVolume,
@@ -432,6 +434,7 @@
     </p>
     <div class="gs-group" data-testid="settings_alerts">
       <span class="gs-group__title">{$t("native.ui.settings.group.alerts")}</span>
+      <DefaultAlertSettingPicker />
       <a
         class="gs-link-row"
         href="/settings/alarm-tone"
@@ -448,6 +451,13 @@
           )}
         </span>
       </a>
+      <SoftAlertSetting />
+    </div>
+  {:else}
+    <!-- Before a role is chosen the parent's default alert setting can already be picked. -->
+    <div class="gs-group" data-testid="settings_alerts">
+      <span class="gs-group__title">{$t("native.ui.settings.group.alerts")}</span>
+      <DefaultAlertSettingPicker />
     </div>
   {/if}
 

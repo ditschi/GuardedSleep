@@ -49,6 +49,18 @@ export const READINESS_WORDS: Readonly<Record<ReadinessIssue, BannerWords>> = {
     title: "native.ui.banner.ready.neverTested.title",
     body: "native.ui.banner.ready.neverTested.body",
   },
+  silent_mode: {
+    title: "native.ui.banner.ready.silentMode.title",
+    body: "native.ui.banner.ready.silentMode.body",
+  },
+  dnd_on: {
+    title: "native.ui.banner.ready.dndOn.title",
+    body: "native.ui.banner.ready.dndOn.body",
+  },
+  bluetooth_output: {
+    title: "native.ui.banner.ready.bluetooth.title",
+    body: "native.ui.banner.ready.bluetooth.body",
+  },
 };
 
 /** The silence banner's title; a status without a warning has none. */

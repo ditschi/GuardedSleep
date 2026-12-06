@@ -150,6 +150,12 @@ describe("missedResultOf", () => {
 
 describe("headlineOf", () => {
   const now = { elapsed: 100_000, wall: 1_800_000_000_000 };
+  const PAUSE_FOR_A_MINUTE = {
+    untilWallMs: now.wall + 60_000,
+    quietMs: 120_000,
+    undoUntilWallMs: null,
+    noiseSeen: false,
+  };
   const head = (p: ParentMonitorState) =>
     headlineOf(p, { elapsedMs: elapsedAt(now.elapsed), wallMs: now.wall });
 
@@ -214,21 +220,21 @@ describe("headlineOf", () => {
     });
   });
 
-  it("names a running sound as paused while noise alerts are paused", () => {
+  it("names a running sound the same while noise alerts are paused", () => {
     expect(
       head(
         connected({
           noiseAlertActive: true,
           noiseSinceWallMs: now.wall - 5_000,
-          snoozedUntilWallMs: now.wall + 60_000,
+          pause: PAUSE_FOR_A_MINUTE,
         }),
       ),
-    ).toEqual({ kind: "sound_snoozed", atWallMs: now.wall - 5_000 });
+    ).toEqual({ kind: "sound_since", sinceWallMs: now.wall - 5_000 });
   });
 
   it("names the last sound even while noise alerts are paused and no event runs", () => {
     const lastSound = { atWallMs: now.wall - 90_000, durationMs: durationOf(30_000) };
-    expect(head(connected({ lastSound, snoozedUntilWallMs: now.wall + 60_000 }))).toEqual({
+    expect(head(connected({ lastSound, pause: PAUSE_FOR_A_MINUTE }))).toEqual({
       kind: "sound_at",
       atWallMs: lastSound.atWallMs,
       durationMs: durationOf(30_000),

@@ -52,8 +52,7 @@
       "noiseText": "Das Babygerät hört ein Geräusch.",
       "noiseTestTitle": "Testalarm",
       "noiseTestText": "Das ist ein Test. Das Babygerät bleibt still.",
-      "actionStopSound": "Ton stoppen",
-      "actionSnooze10": "10 Min. pausieren",
+      "actionPause": "10 Min. pausieren",
       "actionChecking": "Ich schaue nach",
       "linkLostTitle": "Verbindung verloren",
       "linkLostText": "Keine Verbindung zum Babygerät. Sehen Sie jetzt nach dem Kind.",
@@ -227,8 +226,7 @@
         "start": "Starten",
         "startConnection": "{name} starten",
         "openAtStart": "Beim Start öffnen: {mode} · Ändern",
-        "privacy": "Der Ton ist zwischen Ihren Geräten verschlüsselt. Kein Konto, keine Aufnahme in der Cloud.",
-        "vibrateOnly": "Geräuschalarme vibrieren auf diesem Gerät nur."
+        "privacy": "Der Ton ist zwischen Ihren Geräten verschlüsselt. Kein Konto, keine Aufnahme in der Cloud."
       },
       "baby": {
         "status": {
@@ -315,7 +313,6 @@
         "roomActiveSince": "Bewegung im Zimmer seit {time}",
         "soundSince": "Geräusch erkannt · seit {time}",
         "soundAt": "Geräusch um {time} · dauerte {duration}",
-        "soundSnoozed": "Geräusch um {time} · Geräusch-Alarme pausiert",
         "lastHeard": "Letzte Verbindung um {time}",
         "noContactYet": "Noch kein Kontakt",
         "monitoringNow": "Überwachung läuft",
@@ -333,10 +330,6 @@
           "wakeLockOff": "Babygerät kann einschlafen – Bildschirm wird nicht wachgehalten",
           "resumedFromSleep": "Babygerät war im Ruhezustand – Geräusche könnten verpasst worden sein",
           "micPermissionLost": "Babygerät hat den Mikrofonzugriff verloren"
-        },
-        "discreet": {
-          "escalated": "Auf Ton umgeschaltet: keine Reaktion seit {minutes} Min.",
-          "offWarning": "Aus: Ein vergessener Modus „Nur Vibration“ kann die ganze Nacht stumm bleiben."
         }
       },
       "battery": {
@@ -353,33 +346,28 @@
         "stateOn": "Hört zu",
         "stateOff": "Hört nicht zu"
       },
-      "snooze": {
+      "pause": {
         "button": "Alarme bei Geräuschen pausieren",
-        "title": "Geräusch-Alarme pausieren",
-        "help": "Verbindungs- und Akku-Alarme kommen weiterhin.",
         "minutes": "{minutes} Min.",
         "end": "Pause beenden",
         "tile": "Pausieren",
         "tilePaused": "Pausiert",
-        "pauseMinutes": "{minutes} Min. pausieren",
-        "resume": "Fortsetzen",
-        "bannerTitle": "Geräusch-Alarme pausiert bis {time}",
-        "bannerBody": "Verbindungs- und Akku-Alarme kommen weiterhin",
         "snackbar": "Geräusch-Alarme für {minutes} Min. pausiert",
-        "undo": "Rückgängig"
+        "undo": "Rückgängig",
+        "bannerUntil": "Pausiert bis {time} oder nach {minutes} Min. Ruhe",
+        "bannerGentle": "Sanfte Alarme bis {time}",
+        "noiseIndicatorQuiet": "Bisher ruhig",
+        "noiseIndicatorNoise": "Während der Pause wurde Lärm gehört"
       },
       "probe": {
         "button": "Testen",
         "title": "Alarme testen",
-        "body": "Das spielt einen Testton auf diesem Gerät ab. Das Babygerät bleibt stumm.",
+        "body": "Hier läuft Ihr Alarm auf diesem Gerät mit verkürzten Zeiten ab, der Test dauert etwa 20 Sekunden. Das Babygerät bleibt stumm.",
         "output": "Alarme laufen über: {output}",
         "run": "Test starten",
         "running": "Test läuft …",
         "question": "Haben Sie es gehört und gespürt?",
-        "localOnly": "Nur dieses Gerät getestet — das Babygerät ist nicht verbunden.",
-        "styleSound": "Alarmart: Ton",
-        "styleDiscreet": "Alarmart: Nur Vibration",
-        "bodyDiscreet": "Dieses Gerät vibriert und zeigt den Alarm ohne Ton an. Das Babygerät bleibt stumm."
+        "localOnly": "Nur dieses Gerät getestet — das Babygerät ist nicht verbunden."
       },
       "readiness": {
         "title": "Erreichen Sie die Alarme?",
@@ -467,12 +455,7 @@
         "title": "Das Kind macht Geräusche",
         "ended": "Das Geräusch ist vorbei.",
         "testBadge": "TEST",
-        "stopSound": "Ton stoppen",
-        "soundStopped": "Ton gestoppt",
-        "openApp": "GuardedSleep öffnen",
-        "stopVibration": "Vibration beenden",
-        "vibrationStopped": "Vibration beendet",
-        "discreetHint": "Kein Ton, bis Sie zuhören"
+        "openApp": "GuardedSleep öffnen"
       },
       "settings": {
         "group": {
@@ -493,8 +476,8 @@
         "silenceAccessOk": "Zugriff für den Ruhemodus ist aktiv.",
         "outputLabel": "Alarmton wird abgespielt über",
         "output": {
-          "default": "Kopfhörer, falls verbunden, sonst Lautsprecher",
-          "speaker": "Nur Lautsprecher"
+          "default": "Systemstandard",
+          "speaker": "Immer über den Handylautsprecher"
         },
         "gain": "Alarme extra laut: {percent} %",
         "version": "Version {version} ({commit}, {date})",
@@ -551,18 +534,6 @@
           "credentialsInvalid": "Geben Sie Benutzername und Passwort ein (je bis zu 256 Zeichen) oder keins von beiden."
         },
         "heartbeat": "Verbindungsprüfung alle {seconds} s",
-        "alertStyle": {
-          "label": "Alarmart",
-          "sound": "Ton: Der Ton des Kindes wird bei jedem Alarm abgespielt",
-          "discreet": "Nur Vibration: Vibration und Bildschirm, kein Ton"
-        },
-        "discreetEscalation": {
-          "label": "Auf Ton umschalten, wenn niemand reagiert",
-          "m1": "Nach 1 Minute",
-          "m2": "Nach 2 Minuten (empfohlen)",
-          "m5": "Nach 5 Minuten",
-          "off": "Aus"
-        },
         "startMode": {
           "ask": "Jedes Mal fragen"
         },
@@ -736,17 +707,6 @@
         "batteryChargingA11y": "Akku des Babygeräts {percent} Prozent, wird geladen",
         "batteryShort": "{percent} %"
       },
-      "alertStyle": {
-        "chipSound": "Alarm: Ton",
-        "chipVibrate": "Alarm: Nur Vibration",
-        "chipA11ySound": "Alarme bei Geräuschen: Ton. Ändern",
-        "chipA11yVibrate": "Alarme bei Geräuschen: Nur Vibration. Ändern",
-        "vibrateTitle": "Nur Vibration",
-        "bodyNoSound": "Geräusch-Alarme machen keinen Ton.",
-        "bodyNever": "Geräusch-Alarme machen nie einen Ton.",
-        "bodyAfterPause": "Nach der Pause: erst Vibration, nach {minutes} Min. Ton",
-        "turnSoundOn": "Ton einschalten"
-      },
       "banner": {
         "fix": "Beheben",
         "more": "+{count} weitere",
@@ -790,6 +750,18 @@
           "neverTested": {
             "title": "Kein aktueller Testalarm",
             "body": "Starten Sie einen Test, damit Alarme Sie sicher erreichen."
+          },
+          "silentMode": {
+            "title": "Das Handy ist stumm geschaltet",
+            "body": "Schalten Sie den Ton ein, damit Sie Alarme hören."
+          },
+          "dndOn": {
+            "title": "Bitte nicht stören ist an",
+            "body": "Alarme werden evtl. unterdrückt. Schalten Sie es aus oder erlauben Sie GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Alarme laufen über Bluetooth",
+            "body": "Wechseln Sie zum Handylautsprecher, falls das Gerät aus oder außer Reichweite sein kann."
           }
         }
       },
@@ -800,8 +772,6 @@
         "counterLabel": "seit {time}",
         "counterA11y": "{duration}, seit {time}",
         "sentenceSound": "Der Raumton wird auf diesem Gerät abgespielt.",
-        "stopSoundSub": "Beendet den Alarmton, die Überwachung läuft weiter",
-        "stopVibrationSub": "Beendet die Vibration, die Überwachung läuft weiter",
         "testHeadline": "Testalarm empfangen",
         "testSilent": "Das Babygerät blieb still."
       },
@@ -838,6 +808,54 @@
           "title": "Zugriff auf „Nicht stören“",
           "why": "Damit Alarme am Elterngerät durchkommen und das Babygerät nachts still bleibt."
         }
+      },
+      "alertSetting": {
+        "title": "Alarmeinstellung",
+        "presetSoundVibration": "Ton und Vibration",
+        "presetVibrateFirst": "Erst Vibration, Ton nach 1 Minute",
+        "presetScreenSound": "Bildschirm und Ton",
+        "presetVibrateOnly": "Nur Vibration",
+        "presetScreenOnly": "Nur Bildschirm",
+        "defaultLabel": "Standard für jeden Start",
+        "defaultConfirm": "Diesen Standard verwenden",
+        "defaultKeep": "Alten Standard behalten",
+        "riskyTitle": "Kein Ton: Sie könnten es verschlafen",
+        "riskyBody": "Dieses Telefon macht bei Geräuschen keinen Ton. Nutzen Sie das nur, solange Sie wach sind.",
+        "stateLine": "Alarme: {effects}",
+        "stateLineDelayed": "{channel} nach {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "Bildschirm",
+        "channelVibration": "Vibration",
+        "channelSound": "Ton",
+        "delay30": "30 s",
+        "delay60": "1 Min.",
+        "chipSwitch": "Umstellen auf {setting}",
+        "chipTitle": "Alarmeinstellung ändern",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Benutzerdefiniert",
+        "customVibration": "Vibration",
+        "customSound": "Ton",
+        "customSave": "Übernehmen",
+        "customNeedsNow": "Stellen Sie Vibration oder Ton auf „Sofort“, um zu übernehmen.",
+        "delayOff": "Aus",
+        "delayNow": "Sofort",
+        "delayAfter30": "Nach 30 s",
+        "delayAfter60": "Nach 1 Min.",
+        "delayAfterOther": "Nach {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Alarme über Kopfhörer",
+        "lineUsb": "Alarme über USB-Audio",
+        "lineBluetooth": "Alarme über Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Alarme über ein Bluetooth-Gerät",
+        "fallbackHeadphones": "Kopfhörer getrennt, Alarme jetzt über den Handylautsprecher",
+        "fallbackBluetooth": "Bluetooth getrennt, Alarme jetzt über den Handylautsprecher"
+      },
+      "softAlert": {
+        "description": "Endet eine Pause, weil es im Raum ruhig war, beginnt der nächste Geräuschalarm eine Zeit lang sanft: zuerst Bildschirm und Vibration, Signalton und Audio erst, wenn die Geräusche anhalten. Schalten Sie die Funktion aus, um sofort mit allem alarmiert zu werden.",
+        "switch": "Sanfter Alarm nach einer Pause",
+        "window": "Sanfter Alarm dauert"
       }
     }
   },

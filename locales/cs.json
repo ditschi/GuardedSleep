@@ -52,8 +52,7 @@
       "noiseText": "Zařízení dítěte slyší zvuk.",
       "noiseTestTitle": "Zkušební výstraha",
       "noiseTestText": "Toto je zkouška. Zařízení dítěte zůstává tiché.",
-      "actionStopSound": "Vypnout zvuk",
-      "actionSnooze10": "Pozastavit na 10 min",
+      "actionPause": "Pozastavit na 10 min",
       "actionChecking": "Jdu se podívat",
       "linkLostTitle": "Spojení ztraceno",
       "linkLostText": "Žádné spojení se zařízením dítěte. Jděte se hned podívat na dítě.",
@@ -227,8 +226,7 @@
         "start": "Spustit",
         "startConnection": "Spustit {name}",
         "openAtStart": "Otevření při spuštění: {mode} · Změnit",
-        "privacy": "Zvuk je mezi vašimi zařízeními šifrovaný. Žádný účet, žádné nahrávání v cloudu.",
-        "vibrateOnly": "Výstrahy na hluk budou na tomto zařízení jen vibrovat."
+        "privacy": "Zvuk je mezi vašimi zařízeními šifrovaný. Žádný účet, žádné nahrávání v cloudu."
       },
       "baby": {
         "status": {
@@ -315,7 +313,6 @@
         "roomActiveSince": "Aktivita v místnosti od {time}",
         "soundSince": "Zachycen zvuk · od {time}",
         "soundAt": "Zvuk v {time} · trval {duration}",
-        "soundSnoozed": "Zvuk v {time} · zvukové výstrahy pozastaveny",
         "lastHeard": "Poslední kontakt {time}",
         "noContactYet": "Zatím bez kontaktu",
         "monitoringNow": "Sledování",
@@ -333,10 +330,6 @@
           "wakeLockOff": "Zařízení dítěte může usnout: displej se neudržuje zapnutý",
           "resumedFromSleep": "Zařízení dítěte se probudilo ze spánku: zvuky mohly uniknout",
           "micPermissionLost": "Zařízení dítěte ztratilo přístup k mikrofonu"
-        },
-        "discreet": {
-          "escalated": "Přepnuto na zvuk: žádná reakce {minutes} min",
-          "offWarning": "Vypnuto: zapomenutý režim jen vibrace může zůstat tichý celou noc."
         }
       },
       "battery": {
@@ -353,33 +346,28 @@
         "stateOn": "Poslouchá se",
         "stateOff": "Neposlouchá se"
       },
-      "snooze": {
+      "pause": {
         "button": "Pozastavit zvukové výstrahy",
-        "title": "Pozastavit zvukové výstrahy",
-        "help": "Výstrahy o připojení a baterii stále chodí.",
         "minutes": "{minutes} min",
         "end": "Ukončit pauzu",
         "tile": "Pozastavit zvukové výstrahy",
         "tilePaused": "Pozastaveno",
-        "pauseMinutes": "Pozastavit na {minutes} min",
-        "resume": "Pokračovat",
-        "bannerTitle": "Zvukové výstrahy pozastaveny do {time}",
-        "bannerBody": "Výstrahy o připojení a baterii stále chodí",
         "snackbar": "Zvukové výstrahy pozastaveny na {minutes} min",
-        "undo": "Zpět"
+        "undo": "Zpět",
+        "bannerUntil": "Pozastaveno do {time} nebo po {minutes} min ticha",
+        "bannerGentle": "Jemná upozornění do {time}",
+        "noiseIndicatorQuiet": "Zatím ticho",
+        "noiseIndicatorNoise": "Během pauzy byl slyšet hluk"
       },
       "probe": {
         "button": "Zkušební výstraha",
         "title": "Vyzkoušejte své výstrahy",
-        "body": "Přehraje zkušební zvuk na tomto zařízení. Zařízení dítěte zůstane tiché.",
+        "body": "Spustí vaše upozornění na tomto zařízení se zkrácenými časy, takže test trvá asi 20 sekund. Zařízení dítěte zůstane tiché.",
         "output": "Výstrahy hrají na: {output}",
         "run": "Spustit zkoušku",
         "running": "Zkouška běží…",
         "question": "Slyšeli a cítili jste ji?",
-        "localOnly": "Vyzkoušeno jen toto zařízení: zařízení dítěte není připojeno.",
-        "styleSound": "Typ upozornění: zvuk",
-        "styleDiscreet": "Styl výstrahy: jen vibrace",
-        "bodyDiscreet": "Toto zařízení vibruje a zobrazí upozornění bez zvuku. Zařízení dítěte zůstane tiché."
+        "localOnly": "Vyzkoušeno jen toto zařízení: zařízení dítěte není připojeno."
       },
       "readiness": {
         "title": "Dorazí k vám výstrahy?",
@@ -467,12 +455,7 @@
         "title": "Dítě vydává zvuk",
         "ended": "Zvuk utichl.",
         "testBadge": "TEST",
-        "stopSound": "Vypnout zvuk",
-        "soundStopped": "Zvuk vypnut",
-        "openApp": "Otevřít GuardedSleep",
-        "stopVibration": "Zastavit vibrace",
-        "vibrationStopped": "Vibrace zastaveny",
-        "discreetHint": "Bez zvuku, dokud nezačnete poslouchat"
+        "openApp": "Otevřít GuardedSleep"
       },
       "settings": {
         "group": {
@@ -493,8 +476,8 @@
         "silenceAccessOk": "Přístup k tichému režimu je zapnutý.",
         "outputLabel": "Zvuk výstrahy hraje na",
         "output": {
-          "default": "Sluchátka, pokud jsou připojená, jinak reproduktor",
-          "speaker": "Jen reproduktor"
+          "default": "Výchozí nastavení systému",
+          "speaker": "Vždy z reproduktoru telefonu"
         },
         "gain": "Extra hlasité výstrahy: {percent} %",
         "version": "Verze {version} ({commit}, {date})",
@@ -547,18 +530,6 @@
           "invalid": "Adresa předávacího serveru musí začínat turn: nebo turns:."
         },
         "heartbeat": "Kontrola spojení každých {seconds} s",
-        "alertStyle": {
-          "label": "Typ upozornění",
-          "sound": "Zvuk: zvuk dítěte se přehraje při každém upozornění",
-          "discreet": "Jen vibrace: vibrace a displej, bez zvuku"
-        },
-        "discreetEscalation": {
-          "label": "Přepnout na zvuk, pokud nikdo nereaguje",
-          "m1": "Po 1 minutě",
-          "m2": "Po 2 minutách (doporučeno)",
-          "m5": "Po 5 minutách",
-          "off": "Vypnuto"
-        },
         "startMode": {
           "ask": "Ptát se pokaždé"
         },
@@ -732,17 +703,6 @@
         "batteryChargingA11y": "Baterie zařízení dítěte {percent} procent, nabíjí se",
         "batteryShort": "{percent} %"
       },
-      "alertStyle": {
-        "chipSound": "Výstraha: zvuk",
-        "chipVibrate": "Výstraha: jen vibrace",
-        "chipA11ySound": "Výstrahy na zvuky: zvuk. Změnit",
-        "chipA11yVibrate": "Výstrahy na zvuky: jen vibrace. Změnit",
-        "vibrateTitle": "Jen vibrace",
-        "bodyNoSound": "Zvukové výstrahy nevydávají zvuk.",
-        "bodyNever": "Zvukové výstrahy nikdy nevydávají zvuk.",
-        "bodyAfterPause": "Po pauze: nejdřív vibrace, zvuk po {minutes} min",
-        "turnSoundOn": "Zapnout zvuk"
-      },
       "banner": {
         "fix": "Opravit",
         "more": "+{count} dalších",
@@ -786,6 +746,18 @@
           "neverTested": {
             "title": "Žádná nedávná zkušební výstraha",
             "body": "Spusťte zkoušku, abyste měli jistotu, že výstrahy dorazí."
+          },
+          "silentMode": {
+            "title": "Telefon je ztlumený",
+            "body": "Zapněte zvuk, abyste upozornění slyšeli."
+          },
+          "dndOn": {
+            "title": "Nerušit je zapnuto",
+            "body": "Upozornění mohou být ztlumena. Vypněte to nebo povolte GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Upozornění zazní přes Bluetooth",
+            "body": "Přepněte na reproduktor telefonu, pokud může být zařízení vypnuté nebo daleko."
           }
         }
       },
@@ -796,8 +768,6 @@
         "counterLabel": "od {time}",
         "counterA11y": "{duration}, od {time}",
         "sentenceSound": "Zvuk místnosti se přehrává v tomto zařízení.",
-        "stopSoundSub": "Zastaví zvuk výstrahy, sledování pokračuje",
-        "stopVibrationSub": "Zastaví vibrace, sledování pokračuje",
         "testHeadline": "Zkušební upozornění přijato",
         "testSilent": "Dětské zařízení zůstalo ticho."
       },
@@ -834,6 +804,54 @@
           "title": "Přístup k režimu Nerušit",
           "why": "Upozornění se dostanou na rodičovské zařízení a dětské zařízení v noci mlčí."
         }
+      },
+      "alertSetting": {
+        "title": "Nastavení upozornění",
+        "presetSoundVibration": "Zvuk a vibrace",
+        "presetVibrateFirst": "Nejdřív vibrace, zvuk po 1 minutě",
+        "presetScreenSound": "Displej a zvuk",
+        "presetVibrateOnly": "Jen vibrace",
+        "presetScreenOnly": "Jen displej",
+        "defaultLabel": "Výchozí při každém spuštění",
+        "defaultConfirm": "Použít jako výchozí",
+        "defaultKeep": "Ponechat původní výchozí",
+        "riskyTitle": "Bez zvuku: můžete to přespat",
+        "riskyBody": "Tento telefon při hluku nevydá zvuk. Používejte to jen, dokud jste vzhůru.",
+        "stateLine": "Upozornění: {effects}",
+        "stateLineDelayed": "{channel} po {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "displej",
+        "channelVibration": "vibrace",
+        "channelSound": "zvuk",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Přepnout na {setting}",
+        "chipTitle": "Změnit nastavení upozornění",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Vlastní",
+        "customVibration": "Vibrace",
+        "customSound": "Zvuk",
+        "customSave": "Použít",
+        "customNeedsNow": "Nastavte vibrace nebo zvuk na „Hned“, aby šlo nastavení použít.",
+        "delayOff": "Vypnuto",
+        "delayNow": "Hned",
+        "delayAfter30": "Po 30 s",
+        "delayAfter60": "Po 1 min",
+        "delayAfterOther": "Po {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Upozornění ve sluchátkách",
+        "lineUsb": "Upozornění přes USB audio",
+        "lineBluetooth": "Upozornění přes Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Upozornění přes zařízení Bluetooth",
+        "fallbackHeadphones": "Sluchátka odpojena, upozornění nyní v reproduktoru telefonu",
+        "fallbackBluetooth": "Bluetooth odpojen, upozornění nyní v reproduktoru telefonu"
+      },
+      "softAlert": {
+        "description": "Když pauza skončí, protože v místnosti bylo ticho, další upozornění na hluk se nějakou dobu spustí jemně: nejprve displej a vibrace, tón a zvuk jen tehdy, když hluk pokračuje. Vypněte to, pokud chcete být upozorněni hned naplno.",
+        "switch": "Jemné upozornění po pauze",
+        "window": "Jemné upozornění trvá"
       }
     }
   },

@@ -73,7 +73,7 @@ export interface LinkUi {
   quality: LinkQuality;
   /** The baby device has been absent for over 10 minutes: a re-paired baby needs a new scan. */
   stalePairingHint: boolean;
-  /** Calm hints currently raised by the core; the UI renders them later (tasks 5.3, 6.2). */
+  /** Calm hints currently raised by the core; the banner stack renders them. */
   hints: LinkHint[];
 }
 
@@ -103,12 +103,46 @@ export type ReadinessIssue =
   | "parent_battery_low"
   | "headphones_connected"
   | "never_tested"
-  | "alarm_volume_low";
+  | "alarm_volume_low"
+  | "silent_mode"
+  | "dnd_on"
+  | "bluetooth_output";
 
 /** Listen is a tap toggle (`redesign-calm-ui` "Listen is a tap toggle"): on until the next tap. */
 export type ListenMode = "off" | "on";
 
 export type SilenceRequest = "idle" | "pending" | "applied" | "failed";
+
+/**
+ * One channel of an alert setting (`rework-noise-alerting`, mirrors `ChannelPlanUi` and the core's
+ * `ChannelPlan`): whether it plays and after how long. The display is always on and has no plan.
+ */
+export interface ChannelPlanUi {
+  on: boolean;
+  delayMs: number;
+}
+
+/** The alert setting as the UI shows it and the platform hands it to the core. */
+export interface AlertSettingUi {
+  vibration: ChannelPlanUi;
+  sound: ChannelPlanUi;
+}
+
+/** The presets the picker offers, in order; the core defines their values. */
+export type AlertPresetUi =
+  "sound_and_vibration" | "vibrate_first" | "screen_and_sound" | "vibrate_only" | "screen_only";
+
+/**
+ * A running pause of noise alerts (mirrors `PauseUi`): it ends at `untilWallMs` or after `quietMs`
+ * of quiet; the Undo is offered until `undoUntilWallMs` (null: none).
+ */
+export interface PauseUi {
+  untilWallMs: number;
+  quietMs: number;
+  undoUntilWallMs: number | null;
+  /** Loud sound was heard during the pause; shown by the noise indicator. */
+  noiseSeen: boolean;
+}
 
 export interface MissedEventsUi {
   downMs: number;
@@ -137,7 +171,14 @@ export interface ParentMonitorState {
   roomActiveSinceWallMs: number | null;
   noiseAlertActive: boolean;
   listen: ListenMode;
-  snoozedUntilWallMs: number | null;
+  /** The alert setting of this run as last handed to the core; null before the run sends one. */
+  alertSetting: AlertSettingUi | null;
+  /** The one mute state of the baby's audio, exactly what the engine is told. */
+  audioMuted: boolean;
+  /** Noise alerts are paused (rendered from the core's pause events); null when not. */
+  pause: PauseUi | null;
+  /** The gentle-alert window after a pause is open until then (wall clock); null when not. */
+  softWindowUntilWallMs: number | null;
   readiness: ReadinessIssue[];
   silenceRequest: SilenceRequest;
   missed: MissedEventsUi | null;
@@ -151,8 +192,8 @@ export interface ParentMonitorState {
   lastSound: SoundEventUi | null;
   /** The parent device's own battery percent, for "Your device is at {percent}". */
   ownBatteryPct: number | null;
-  /** Android only: the core switched a discreet event to sound; always null in the browser. */
-  noiseEscalatedAfterMin: number | null;
+  /** Android only: where the alert audio goes now; the browser names no route (always null). */
+  output: null;
   /** Talk-back (`add-talk-back`). */
   talk: TalkUi;
   talkEnd: TalkEnd | null;
@@ -400,13 +441,6 @@ export type Theme = "dark" | "light" | "system";
 
 export type AlertOutput = "default" | "speaker_only";
 
-/**
- * Mirrors `AlertStyle` and `DiscreetEscalation` of UiContract.kt. The browser does not offer the
- * discreet style (it cannot vibrate), so it always keeps "sound" and never reads these values.
- */
-export type AlertStyle = "sound" | "discreet";
-export type DiscreetEscalation = "one_minute" | "two_minutes" | "five_minutes" | "off";
-
 export interface SettingsState {
   theme: Theme;
   /** null = follow the browser language. */
@@ -414,9 +448,17 @@ export interface SettingsState {
   threshold: number;
   holdSeconds: number;
   alertOutput: AlertOutput;
-  alertStyle: AlertStyle;
-  discreetEscalation: DiscreetEscalation;
+  /** The default alert setting every start of monitoring uses; stays on this device. */
+  defaultAlertSetting: AlertSettingUi;
+  /** The risky settings whose warning was seen (once per setting). */
+  acknowledgedRiskyWarnings: AlertSettingUi[];
   alertGainPct: number;
+  /** Parent: the soft alert after a pause that ended through quiet (`parent-alerts`). */
+  softAlertEnabled: boolean;
+  /** Parent: how long the soft window lasts after that end: 5, 10, 20 or 30 minutes. */
+  softAlertWindowMin: number;
+  /** Android only: the screen flash option; the browser has none (always false). */
+  flashEnabled: boolean;
   silenceWhileMonitoring: boolean;
   advancedEnabled: boolean;
   signalingUrls: string[];
@@ -557,6 +599,12 @@ export function defaultPeerStatus(): PeerStatusUi {
   };
 }
 
+/** The built-in default, "Sound and vibration" (both channels at once). */
+export const SOUND_AND_VIBRATION: AlertSettingUi = {
+  vibration: { on: true, delayMs: 0 },
+  sound: { on: true, delayMs: 0 },
+};
+
 export function defaultParentMonitor(): ParentMonitorState {
   return {
     link: defaultLinkUi(),
@@ -566,7 +614,10 @@ export function defaultParentMonitor(): ParentMonitorState {
     roomActiveSinceWallMs: null,
     noiseAlertActive: false,
     listen: "off",
-    snoozedUntilWallMs: null,
+    alertSetting: null,
+    audioMuted: true,
+    pause: null,
+    softWindowUntilWallMs: null,
     readiness: [],
     silenceRequest: "idle",
     missed: null,
@@ -577,7 +628,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     babyThreshold: null,
     lastSound: null,
     ownBatteryPct: null,
-    noiseEscalatedAfterMin: null,
+    output: null,
     monitoringSinceElapsedMs: null,
     ...defaultParentTalkFields(),
   };
@@ -616,9 +667,12 @@ export function defaultSettings(): SettingsState {
     threshold: DEFAULT_THRESHOLD,
     holdSeconds: 5,
     alertOutput: "default",
-    alertStyle: "sound",
-    discreetEscalation: "two_minutes",
+    defaultAlertSetting: SOUND_AND_VIBRATION,
+    acknowledgedRiskyWarnings: [],
     alertGainPct: 100,
+    softAlertEnabled: true,
+    softAlertWindowMin: 10,
+    flashEnabled: false,
     silenceWhileMonitoring: true,
     advancedEnabled: false,
     signalingUrls: [],

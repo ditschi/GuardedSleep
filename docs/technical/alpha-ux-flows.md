@@ -475,7 +475,6 @@ Every screen: states, primary action, at-a-glance content, test IDs, message key
 | `parent_headline`          | `parent.allQuietSince`                   | All quiet since {time}                                                  |
 |                            | `parent.soundSince`                      | Sound detected · since {time}                                           |
 |                            | `parent.soundAt`                         | Sound at {time} · lasted {duration}                                     |
-|                            | `parent.soundSnoozed`                    | Sound at {time} · alerts snoozed                                        |
 |                            | `parent.lastHeard`                       | Last heard {time}                                                       |
 | `parent_meter`             | `parent.meterA11y`                       | Sound level: {level}                                                    |
 |                            | `parent.level.quiet` / `.some` / `.loud` | quiet / some sound / loud                                               |

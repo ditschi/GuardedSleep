@@ -10,6 +10,7 @@ import uniffi.guardedsleep_core.LinkInput
 /** What the parent model asks the platform to do: media mute, listen stop and persisted choices. */
 internal class ParentRunEffects(
     private val settingsRepo: SettingsRepository,
+    private val alerts: AlertSink,
     private val currentRun: () -> Run?,
 ) : ParentEffects {
     override fun muteRemote(muted: Boolean) {
@@ -24,8 +25,33 @@ internal class ParentRunEffects(
         settingsRepo.update { it.copy(lastTestWallMs = wallMs) }
     }
 
-    override fun snoozeEnded() {
-        settingsRepo.update { it.copy(snoozeUntilWallMs = null) }
+    override fun pauseChanged(untilWallMs: Long?, noiseSeen: Boolean) {
+        settingsRepo.update {
+            it.copy(
+                pauseUntilWallMs = untilWallMs,
+                pauseNoiseSeen = untilWallMs != null && noiseSeen,
+            )
+        }
+    }
+
+    override fun softWindowOpened(untilWallMs: Long) {
+        settingsRepo.update { it.copy(softWindowUntilWallMs = untilWallMs) }
+    }
+
+    // The tone belongs to a run: a stopped link plays nothing.
+    override fun alertTone(index: Int) {
+        if (currentRun() != null) alerts.warningTone()
+    }
+
+    // The user's gain scales the highest step; the lower steps are fixed fractions of it.
+    override fun alertGain(pct: Int) {
+        val gain = settingsRepo.flow.value.settings.alertGainPct * pct / 100
+        currentRun()?.runner?.media { it.setPlaybackGainPct(gain) }
+    }
+
+    override fun alertEnded() {
+        val gain = settingsRepo.flow.value.settings.alertGainPct
+        currentRun()?.runner?.media { it.setPlaybackGainPct(gain) }
     }
 }
 
@@ -53,8 +79,8 @@ internal class PreemptingAlertSink(
         alerts.linkLost(downMs)
     }
 
-    override fun noiseAlert(kind: NoiseKind, probe: Boolean, snoozed: Boolean, discreet: Boolean) {
+    override fun noiseAlert(kind: NoiseKind, probe: Boolean) {
         preempt()
-        alerts.noiseAlert(kind, probe, snoozed, discreet)
+        alerts.noiseAlert(kind, probe)
     }
 }

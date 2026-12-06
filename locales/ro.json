@@ -52,8 +52,7 @@
       "noiseText": "Dispozitivul bebelușului aude un sunet.",
       "noiseTestTitle": "Alertă de test",
       "noiseTestText": "Este un test. Dispozitivul bebelușului rămâne liniștit.",
-      "actionStopSound": "Oprește sunetul",
-      "actionSnooze10": "Pauză de 10 min",
+      "actionPause": "Pauză de 10 min",
       "actionChecking": "Verific",
       "linkLostTitle": "Conexiune pierdută",
       "linkLostText": "Nicio conexiune cu dispozitivul bebelușului. Du-te să vezi cum e copilul.",
@@ -227,8 +226,7 @@
         "start": "Pornește",
         "startConnection": "Pornește {name}",
         "openAtStart": "Deschidere la pornire: {mode} · Schimbă",
-        "privacy": "Sunetul este criptat între dispozitivele tale. Fără cont, fără înregistrare în cloud.",
-        "vibrateOnly": "Alertele de zgomot vor face doar ca acest dispozitiv să vibreze."
+        "privacy": "Sunetul este criptat între dispozitivele tale. Fără cont, fără înregistrare în cloud."
       },
       "baby": {
         "status": {
@@ -315,7 +313,6 @@
         "roomActiveSince": "Activitate în cameră din {time}",
         "soundSince": "Sunet detectat · de la {time}",
         "soundAt": "Sunet la {time} · a durat {duration}",
-        "soundSnoozed": "Sunet la {time} · alerte de zgomot în pauză",
         "lastHeard": "Ultimul contact {time}",
         "noContactYet": "Niciun contact încă",
         "monitoringNow": "Monitorizare",
@@ -333,10 +330,6 @@
           "wakeLockOff": "Dispozitivul bebelușului poate adormi: ecranul nu este ținut aprins",
           "resumedFromSleep": "Dispozitivul bebelușului s-a trezit din repaus: unele sunete pot fi ratate",
           "micPermissionLost": "Dispozitivul bebelușului a pierdut accesul la microfon"
-        },
-        "discreet": {
-          "escalated": "Trecut pe sunet: nicio reacție de {minutes} min",
-          "offWarning": "Dezactivat: un mod doar vibrație uitat poate rămâne mut toată noaptea."
         }
       },
       "battery": {
@@ -353,33 +346,28 @@
         "stateOn": "Se ascultă",
         "stateOff": "Nu se ascultă"
       },
-      "snooze": {
+      "pause": {
         "button": "Pune în pauză alertele de zgomot",
-        "title": "Pune în pauză alertele de zgomot",
-        "help": "Alertele de conexiune și de baterie vin în continuare.",
         "minutes": "{minutes} min",
         "end": "Încheie pauza",
         "tile": "Pune în pauză alertele de zgomot",
         "tilePaused": "În pauză",
-        "pauseMinutes": "Pauză de {minutes} min",
-        "resume": "Reia",
-        "bannerTitle": "Alerte de zgomot în pauză până la {time}",
-        "bannerBody": "Alertele de conexiune și de baterie vin în continuare",
         "snackbar": "Alerte de zgomot în pauză pentru {minutes} min",
-        "undo": "Anulează"
+        "undo": "Anulează",
+        "bannerUntil": "În pauză până la {time}, sau după {minutes} min de liniște",
+        "bannerGentle": "Alerte blânde până la {time}",
+        "noiseIndicatorQuiet": "Liniște până acum",
+        "noiseIndicatorNoise": "S-a auzit zgomot în timpul pauzei"
       },
       "probe": {
         "button": "Alertă de test",
         "title": "Testează-ți alertele",
-        "body": "Redă un sunet de test pe acest dispozitiv. Dispozitivul bebelușului rămâne liniștit.",
+        "body": "Rulează alerta ta pe acest dispozitiv cu timpii scurtați, așa că testul durează aproximativ 20 de secunde. Dispozitivul bebelușului rămâne liniștit.",
         "output": "Alertele sună pe: {output}",
         "run": "Rulează testul",
         "running": "Se rulează testul…",
         "question": "Ai auzit și ai simțit alerta?",
-        "localOnly": "S-a testat doar acest dispozitiv: dispozitivul bebelușului nu este conectat.",
-        "styleSound": "Tip de alertă: sunet",
-        "styleDiscreet": "Stil alertă: doar vibrație",
-        "bodyDiscreet": "Acest dispozitiv vibrează și arată alerta fără sunet. Dispozitivul bebelușului rămâne tăcut."
+        "localOnly": "S-a testat doar acest dispozitiv: dispozitivul bebelușului nu este conectat."
       },
       "readiness": {
         "title": "Ajung alertele la tine?",
@@ -467,12 +455,7 @@
         "title": "Copilul face zgomot",
         "ended": "Sunetul s-a oprit.",
         "testBadge": "TEST",
-        "stopSound": "Oprește sunetul",
-        "soundStopped": "Sunet oprit",
-        "openApp": "Deschide GuardedSleep",
-        "stopVibration": "Oprește vibrația",
-        "vibrationStopped": "Vibrația a fost oprită",
-        "discreetHint": "Fără sunet până când asculți"
+        "openApp": "Deschide GuardedSleep"
       },
       "settings": {
         "group": {
@@ -493,8 +476,8 @@
         "silenceAccessOk": "Accesul la modul silențios este activat.",
         "outputLabel": "Sunetul alertei se aude pe",
         "output": {
-          "default": "Căști dacă sunt conectate, altfel difuzor",
-          "speaker": "Doar difuzor"
+          "default": "Implicit sistem",
+          "speaker": "Mereu pe difuzorul telefonului"
         },
         "gain": "Alerte extra puternice: {percent}%",
         "version": "Versiunea {version} ({commit}, {date})",
@@ -547,18 +530,6 @@
           "invalid": "Adresa releului trebuie să înceapă cu turn: sau turns:."
         },
         "heartbeat": "Verificarea conexiunii la fiecare {seconds} s",
-        "alertStyle": {
-          "label": "Tip de alertă",
-          "sound": "Sunet: sunetul copilului se aude la fiecare alertă",
-          "discreet": "Doar vibrație: vibrație și ecran, fără sunet"
-        },
-        "discreetEscalation": {
-          "label": "Treci pe sunet dacă nimeni nu reacționează",
-          "m1": "După 1 minut",
-          "m2": "După 2 minute (recomandat)",
-          "m5": "După 5 minute",
-          "off": "Dezactivat"
-        },
         "startMode": {
           "ask": "Întreabă de fiecare dată"
         },
@@ -732,17 +703,6 @@
         "batteryChargingA11y": "Bateria dispozitivului bebelușului: {percent} la sută, se încarcă",
         "batteryShort": "{percent}%"
       },
-      "alertStyle": {
-        "chipSound": "Alertă: sunet",
-        "chipVibrate": "Alertă: doar vibrație",
-        "chipA11ySound": "Alerte pentru sunete: sunet. Schimbă",
-        "chipA11yVibrate": "Alerte pentru sunete: doar vibrație. Schimbă",
-        "vibrateTitle": "Doar vibrație",
-        "bodyNoSound": "Alertele de zgomot nu fac sunet.",
-        "bodyNever": "Alertele de zgomot nu fac niciodată sunet.",
-        "bodyAfterPause": "După pauză: întâi vibrație, sunet după {minutes} min",
-        "turnSoundOn": "Pornește sunetul"
-      },
       "banner": {
         "fix": "Rezolvă",
         "more": "+{count} în plus",
@@ -786,6 +746,18 @@
           "neverTested": {
             "title": "Nicio alertă de test recentă",
             "body": "Rulează un test ca să fii sigur că alertele te ajung."
+          },
+          "silentMode": {
+            "title": "Telefonul este pe silențios",
+            "body": "Pornește sunetul ca să auzi alertele."
+          },
+          "dndOn": {
+            "title": "Nu deranja este activat",
+            "body": "Alertele pot fi reduse la tăcere. Dezactivează-l sau permite GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Alertele vor suna prin Bluetooth",
+            "body": "Treci la difuzorul telefonului dacă dispozitivul poate fi oprit sau departe."
           }
         }
       },
@@ -796,8 +768,6 @@
         "counterLabel": "din {time}",
         "counterA11y": "{duration}, din {time}",
         "sentenceSound": "Sunetul camerei se redă pe acest dispozitiv.",
-        "stopSoundSub": "Oprește sunetul alertei, monitorizarea continuă",
-        "stopVibrationSub": "Oprește vibrația, monitorizarea continuă",
         "testHeadline": "Alertă de test primită",
         "testSilent": "Dispozitivul copilului a rămas silențios."
       },
@@ -834,6 +804,54 @@
           "title": "Acces la Nu deranja",
           "why": "Lasă alertele să ajungă la dispozitivul părintelui și ține dispozitivul copilului liniștit noaptea."
         }
+      },
+      "alertSetting": {
+        "title": "Setarea alertelor",
+        "presetSoundVibration": "Sunet și vibrație",
+        "presetVibrateFirst": "Mai întâi vibrație, sunet după 1 minut",
+        "presetScreenSound": "Ecran și sunet",
+        "presetVibrateOnly": "Doar vibrație",
+        "presetScreenOnly": "Doar ecran",
+        "defaultLabel": "Implicit la fiecare pornire",
+        "defaultConfirm": "Folosește această setare implicită",
+        "defaultKeep": "Păstrează setarea veche",
+        "riskyTitle": "Fără sunet: ați putea dormi netulburat",
+        "riskyBody": "Acest telefon nu va suna la zgomot. Folosiți-l doar cât timp sunteți treaz.",
+        "stateLine": "Alerte: {effects}",
+        "stateLineDelayed": "{channel} după {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "ecran",
+        "channelVibration": "vibrație",
+        "channelSound": "sunet",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Treceți la {setting}",
+        "chipTitle": "Schimbă setarea alertelor",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Personalizat",
+        "customVibration": "Vibrație",
+        "customSound": "Sunet",
+        "customSave": "Aplică",
+        "customNeedsNow": "Setați vibrația sau sunetul pe „Imediat” pentru a aplica.",
+        "delayOff": "Oprit",
+        "delayNow": "Imediat",
+        "delayAfter30": "După 30 s",
+        "delayAfter60": "După 1 min",
+        "delayAfterOther": "După {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Alerte în căști",
+        "lineUsb": "Alerte prin audio USB",
+        "lineBluetooth": "Alerte prin Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Alerte pe un dispozitiv Bluetooth",
+        "fallbackHeadphones": "Căști deconectate, alertele sunt acum pe difuzorul telefonului",
+        "fallbackBluetooth": "Bluetooth deconectat, alertele sunt acum pe difuzorul telefonului"
+      },
+      "softAlert": {
+        "description": "Când o pauză se termină pentru că în cameră a fost liniște, următoarea alertă de zgomot începe blând pentru un timp: mai întâi ecranul și vibrația, sunetul și audio doar dacă zgomotul continuă. Dezactivați-o pentru a fi alertat complet imediat.",
+        "switch": "Alertă blândă după o pauză",
+        "window": "Alerta blândă durează"
       }
     }
   },

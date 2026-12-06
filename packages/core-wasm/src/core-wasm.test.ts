@@ -180,6 +180,21 @@ describe("core-wasm wrapper", () => {
       for (const tone of core.alarmTones()) expect(core.resolveAlarmTone(tone.id)).toEqual(tone);
     });
 
+    it("gives the alert presets, delays, risks and Custom validation of the core", () => {
+      const first = core.alertPresetSetting("vibrate_first");
+      expect(first.sound).toEqual({ on: true, delay_ms: 60_000 });
+      expect(core.alertDelaysMs()[0]).toBe(0);
+      expect(core.alertSettingRisks(core.alertPresetSetting("screen_only"))).toBe(true);
+      expect(core.alertSettingRisks(core.alertPresetSetting("sound_and_vibration"))).toBe(false);
+      const later = { on: true, delay_ms: 30_000 };
+      expect(core.customAlertSetting(later, later)).toEqual({ ok: false, error: "no_channel_now" });
+      const now = { on: true, delay_ms: 0 };
+      expect(core.customAlertSetting(now, later)).toEqual({
+        ok: true,
+        setting: { vibration: now, sound: later },
+      });
+    });
+
     it("builds the preview and test sequences of a tone", () => {
       const tone = core.resolveAlarmTone("chime");
       const ms = (segments: { ms: number }[]): number => segments.reduce((n, s) => n + s.ms, 0);
@@ -259,6 +274,10 @@ describe("core-wasm wrapper", () => {
       resolveAlarmTone: () => "{}",
       alarmToneDemo: () => "{}",
       conformanceEval: () => "{}",
+      alertPresetSetting: () => "{}",
+      customAlertSetting: () => "{}",
+      alertSettingRisks: () => false,
+      alertDelaysMs: () => "[]",
     });
     expect(() => fake.createLink(config("baby")).handle(0, { type: "tick" })).toThrow(
       /unknown action/,

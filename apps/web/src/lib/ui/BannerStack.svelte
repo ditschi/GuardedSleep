@@ -1,6 +1,6 @@
 <script lang="ts">
   import { useController } from "../contract";
-  import type { ReadinessIssue } from "../contract";
+  import type { PauseUi, ReadinessIssue } from "../contract";
   import { locale, t } from "../i18n/store";
   import { READINESS_WORDS, SILENCE_TITLE, UNIT_WARNING_KEYS } from "./banner-copy";
   import {
@@ -16,6 +16,7 @@
   import { formatClock, formatDuration } from "./format";
   import { keepOpenDismissed } from "./browser-notes";
   import Glyph from "./Glyph.svelte";
+  import { pauseBannerLine } from "./alert-setting-view";
   import { canRequestSilence } from "./parent-view";
   import { everySecond } from "./ticker";
 
@@ -34,16 +35,18 @@
 
   let { ontest }: Props = $props();
 
+  /** The pause banner's duration choices (`parent-alerts` "Banner changes the duration"). */
+  const PAUSE_DURATIONS: readonly number[] = [5, 10, 30];
+
   const controller = useController();
   const { parent, pageGuard } = controller;
 
-  // The browser always keeps the "sound" alert style (it cannot vibrate).
   // The plain "keep this page open" note can be put away for this page's life (see
   // `keepOpenDismissed`): it would otherwise hold one of the two places all night. Its warning
   // variants (wake lock lost) cannot.
   const ranked = $derived(
     rankBanners([
-      ...parentBanners($parent, "sound", $everySecond.wallMs),
+      ...parentBanners($parent, $everySecond.wallMs),
       ...browserBanners($pageGuard).filter(
         (b) => !(b.id === "browser_keep_open" && $keepOpenDismissed),
       ),
@@ -97,16 +100,18 @@
       case "weak_connection":
         return { title: $t("native.ui.link.weak"), body: null };
       case "paused":
+        return p.pause === null
+          ? null
+          : {
+              title: pauseBannerLine(p.pause, formatClock(p.pause.untilWallMs, $locale), $t),
+              body: null,
+            };
+      case "gentle_alerts":
         return {
-          title: $t("native.ui.snooze.bannerTitle", {
-            time: formatClock(p.snoozedUntilWallMs ?? $everySecond.wallMs, $locale),
+          title: $t("native.ui.pause.bannerGentle", {
+            time: formatClock(p.softWindowUntilWallMs ?? 0, $locale),
           }),
-          body: $t("native.ui.snooze.bannerBody"),
-        };
-      case "vibrate_only":
-        return {
-          title: $t("native.ui.alertStyle.vibrateTitle"),
-          body: $t("native.ui.alertStyle.bodyNoSound"),
+          body: null,
         };
       // The gate's panel covers the monitor; it never has a card.
       case "browser_sound_gate":
@@ -159,8 +164,6 @@
               disabled: p.silenceRequest === "pending",
             }
           : null;
-      case "paused":
-        return { label: $t("native.ui.snooze.resume"), run: () => controller.cancelSnooze() };
       case "browser_keep_open":
         if (b.id.endsWith("lost")) {
           return {
@@ -183,6 +186,31 @@
   );
 </script>
 
+<!-- The duration choices and End of a running pause; the core decides everything else. -->
+{#snippet pauseControls(pause: PauseUi)}
+  <p class="gs-notice__body" data-testid="pause_noise_indicator">
+    {$t(
+      pause.noiseSeen
+        ? "native.ui.pause.noiseIndicatorNoise"
+        : "native.ui.pause.noiseIndicatorQuiet",
+    )}
+  </p>
+  <div class="gs-notice__actions">
+    {#each PAUSE_DURATIONS as minutes (minutes)}
+      <Button
+        variant="outline"
+        testid={`pause_duration_${minutes}`}
+        onclick={() => controller.changePause(minutes)}
+      >
+        {$t("native.ui.pause.minutes", { minutes })}
+      </Button>
+    {/each}
+    <Button variant="outline" testid="pause_end_button" onclick={() => controller.endPause()}>
+      {$t("native.ui.pause.end")}
+    </Button>
+  </div>
+{/snippet}
+
 {#snippet card(b: Banner, live: boolean)}
   {@const words = wordsOf(b)}
   {@const action = actionOf(b)}
@@ -196,7 +224,11 @@
         ? b.id.slice("browser_keep_open".length + 1) || undefined
         : undefined}
       data-away={b.kind === "browser_away" ? $pageGuard.away?.kind : undefined}
-      data-testid={`parent_banner_${b.id}`}
+      data-testid={b.kind === "paused"
+        ? "pause_banner"
+        : b.kind === "gentle_alerts"
+          ? "gentle_alerts_banner"
+          : `parent_banner_${b.id}`}
       role={!live
         ? undefined
         : level === "alert"
@@ -215,6 +247,9 @@
           >
             {words.body}
           </p>
+        {/if}
+        {#if b.kind === "paused" && $parent.pause !== null}
+          {@render pauseControls($parent.pause)}
         {/if}
       </div>
       {#if action}

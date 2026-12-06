@@ -52,8 +52,7 @@
       "noiseText": "Babyenheten hör ett ljud.",
       "noiseTestTitle": "Testlarm",
       "noiseTestText": "Det här är ett test. Babyenheten förblir tyst.",
-      "actionStopSound": "Stoppa ljudet",
-      "actionSnooze10": "Pausa 10 min",
+      "actionPause": "Pausa 10 min",
       "actionChecking": "Jag tittar",
       "linkLostTitle": "Anslutningen bröts",
       "linkLostText": "Ingen anslutning till babyenheten. Titta till barnet nu.",
@@ -227,8 +226,7 @@
         "start": "Starta",
         "startConnection": "Starta {name}",
         "openAtStart": "Öppna vid start: {mode} · Ändra",
-        "privacy": "Ljudet är krypterat mellan dina enheter. Inget konto, ingen inspelning i molnet.",
-        "vibrateOnly": "Bullerlarm får bara den här enheten att vibrera."
+        "privacy": "Ljudet är krypterat mellan dina enheter. Inget konto, ingen inspelning i molnet."
       },
       "baby": {
         "status": {
@@ -315,7 +313,6 @@
         "roomActiveSince": "Aktivitet i rummet sedan {time}",
         "soundSince": "Ljud upptäckt · sedan {time}",
         "soundAt": "Ljud kl. {time} · varade i {duration}",
-        "soundSnoozed": "Ljud kl. {time} · ljudlarm pausade",
         "lastHeard": "Senaste kontakt {time}",
         "noContactYet": "Ingen kontakt än",
         "monitoringNow": "Övervakar",
@@ -333,10 +330,6 @@
           "wakeLockOff": "Babyenheten kan somna: skärmen hålls inte på",
           "resumedFromSleep": "Babyenheten vaknade ur viloläge: ljud kan ha missats",
           "micPermissionLost": "Babyenheten förlorade åtkomst till mikrofonen"
-        },
-        "discreet": {
-          "escalated": "Bytt till ljud: ingen reaktion på {minutes} min",
-          "offWarning": "Av: ett bortglömt läge med bara vibration kan vara tyst hela natten."
         }
       },
       "battery": {
@@ -353,33 +346,28 @@
         "stateOn": "Lyssnar",
         "stateOff": "Lyssnar inte"
       },
-      "snooze": {
+      "pause": {
         "button": "Pausa ljudlarm",
-        "title": "Pausa ljudlarm",
-        "help": "Anslutnings- och batterilarm kommer fortfarande.",
         "minutes": "{minutes} min",
         "end": "Avsluta pausen",
         "tile": "Pausa ljudlarm",
         "tilePaused": "Pausad",
-        "pauseMinutes": "Pausa {minutes} min",
-        "resume": "Återuppta",
-        "bannerTitle": "Ljudlarm pausade till {time}",
-        "bannerBody": "Anslutnings- och batterilarm kommer fortfarande",
         "snackbar": "Ljudlarm pausade i {minutes} min",
-        "undo": "Ångra"
+        "undo": "Ångra",
+        "bannerUntil": "Pausad till {time}, eller efter {minutes} min tystnad",
+        "bannerGentle": "Mjuka larm till {time}",
+        "noiseIndicatorQuiet": "Tyst hittills",
+        "noiseIndicatorNoise": "Ljud hördes under pausen"
       },
       "probe": {
         "button": "Testlarm",
         "title": "Testa dina larm",
-        "body": "Spelar ett testljud på den här enheten. Babyenheten förblir tyst.",
+        "body": "Kör din avisering på den här enheten med förkortade tider, så testet tar ungefär 20 sekunder. Babyenheten förblir tyst.",
         "output": "Larmen spelas på: {output}",
         "run": "Kör test",
         "running": "Kör testet…",
         "question": "Hörde och kände du det?",
-        "localOnly": "Bara den här enheten testades: babyenheten är inte ansluten.",
-        "styleSound": "Larmtyp: ljud",
-        "styleDiscreet": "Larmstil: bara vibration",
-        "bodyDiscreet": "Den här enheten vibrerar och visar larmet utan ljud. Barnenheten förblir tyst."
+        "localOnly": "Bara den här enheten testades: babyenheten är inte ansluten."
       },
       "readiness": {
         "title": "Når larmen fram till dig?",
@@ -467,12 +455,7 @@
         "title": "Barnet låter",
         "ended": "Ljudet har tystnat.",
         "testBadge": "TEST",
-        "stopSound": "Stoppa ljudet",
-        "soundStopped": "Ljudet stoppat",
-        "openApp": "Öppna GuardedSleep",
-        "stopVibration": "Stoppa vibrationen",
-        "vibrationStopped": "Vibrationen stoppad",
-        "discreetHint": "Inget ljud förrän du lyssnar"
+        "openApp": "Öppna GuardedSleep"
       },
       "settings": {
         "group": {
@@ -493,8 +476,8 @@
         "silenceAccessOk": "Åtkomsten till tyst läge är på.",
         "outputLabel": "Larmljudet spelas i",
         "output": {
-          "default": "Hörlurar om anslutna, annars högtalare",
-          "speaker": "Endast högtalare"
+          "default": "Systemstandard",
+          "speaker": "Alltid i telefonens högtalare"
         },
         "gain": "Extra höga larm: {percent}%",
         "version": "Version {version} ({commit}, {date})",
@@ -547,18 +530,6 @@
           "invalid": "Reläadressen måste börja med turn: eller turns:."
         },
         "heartbeat": "Anslutningskontroll var {seconds} s",
-        "alertStyle": {
-          "label": "Larmtyp",
-          "sound": "Ljud: barnets ljud spelas upp vid varje larm",
-          "discreet": "Bara vibration: vibration och skärm, inget ljud"
-        },
-        "discreetEscalation": {
-          "label": "Byt till ljud om ingen reagerar",
-          "m1": "Efter 1 minut",
-          "m2": "Efter 2 minuter (rekommenderas)",
-          "m5": "Efter 5 minuter",
-          "off": "Av"
-        },
         "startMode": {
           "ask": "Fråga varje gång"
         },
@@ -732,17 +703,6 @@
         "batteryChargingA11y": "Batteri i babyenheten {percent} procent, laddar",
         "batteryShort": "{percent} %"
       },
-      "alertStyle": {
-        "chipSound": "Larm: ljud",
-        "chipVibrate": "Larm: bara vibration",
-        "chipA11ySound": "Larm vid ljud: ljud. Ändra",
-        "chipA11yVibrate": "Larm vid ljud: bara vibration. Ändra",
-        "vibrateTitle": "Bara vibration",
-        "bodyNoSound": "Ljudlarm låter inte.",
-        "bodyNever": "Ljudlarm låter aldrig.",
-        "bodyAfterPause": "Efter pausen: först vibration, ljud efter {minutes} min",
-        "turnSoundOn": "Slå på ljud"
-      },
       "banner": {
         "fix": "Åtgärda",
         "more": "+{count} till",
@@ -786,6 +746,18 @@
           "neverTested": {
             "title": "Inget nytt testlarm",
             "body": "Kör ett test för att vara säker på att larmen når dig."
+          },
+          "silentMode": {
+            "title": "Telefonen är tyst",
+            "body": "Slå på ljudet så att du hör larm."
+          },
+          "dndOn": {
+            "title": "Stör ej är på",
+            "body": "Larm kan tystas. Stäng av det eller tillåt GuardedSleep."
+          },
+          "bluetooth": {
+            "title": "Larm spelas via Bluetooth",
+            "body": "Byt till telefonens högtalare om enheten kan vara avstängd eller borta."
           }
         }
       },
@@ -796,8 +768,6 @@
         "counterLabel": "sedan {time}",
         "counterA11y": "{duration}, sedan {time}",
         "sentenceSound": "Rummets ljud spelas upp på den här enheten.",
-        "stopSoundSub": "Stoppar larmljudet, övervakningen fortsätter",
-        "stopVibrationSub": "Stoppar vibrationen, övervakningen fortsätter",
         "testHeadline": "Testlarm mottaget",
         "testSilent": "Barnenheten förblev tyst."
       },
@@ -834,6 +804,54 @@
           "title": "Åtkomst till Stör ej",
           "why": "Låter larm nå föräldraenheten och håller barnenheten tyst på natten."
         }
+      },
+      "alertSetting": {
+        "title": "Larminställning",
+        "presetSoundVibration": "Ljud och vibration",
+        "presetVibrateFirst": "Först vibration, ljud efter 1 minut",
+        "presetScreenSound": "Skärm och ljud",
+        "presetVibrateOnly": "Bara vibration",
+        "presetScreenOnly": "Bara skärm",
+        "defaultLabel": "Standard vid varje start",
+        "defaultConfirm": "Använd som standard",
+        "defaultKeep": "Behåll den gamla standarden",
+        "riskyTitle": "Inget ljud: du kan missa det",
+        "riskyBody": "Den här telefonen låter inte vid oljud. Använd det bara medan du är vaken.",
+        "stateLine": "Larm: {effects}",
+        "stateLineDelayed": "{channel} efter {delay}",
+        "stateLineSeparator": ", ",
+        "channelScreen": "skärm",
+        "channelVibration": "vibration",
+        "channelSound": "ljud",
+        "delay30": "30 s",
+        "delay60": "1 min",
+        "chipSwitch": "Byt till {setting}",
+        "chipTitle": "Ändra larminställning",
+        "chipA11y": "{state}. {change}",
+        "presetCustom": "Anpassad",
+        "customVibration": "Vibration",
+        "customSound": "Ljud",
+        "customSave": "Använd",
+        "customNeedsNow": "Sätt vibration eller ljud till ”Direkt” för att använda.",
+        "delayOff": "Av",
+        "delayNow": "Direkt",
+        "delayAfter30": "Efter 30 s",
+        "delayAfter60": "Efter 1 min",
+        "delayAfterOther": "Efter {seconds} s",
+        "delaySecondsOther": "{seconds} s"
+      },
+      "output": {
+        "lineHeadphones": "Larm i hörlurarna",
+        "lineUsb": "Larm via USB-ljud",
+        "lineBluetooth": "Larm via Bluetooth: {name}",
+        "lineBluetoothUnnamed": "Larm via en Bluetooth-enhet",
+        "fallbackHeadphones": "Hörlurarna är frånkopplade, larm nu i telefonens högtalare",
+        "fallbackBluetooth": "Bluetooth är frånkopplat, larm nu i telefonens högtalare"
+      },
+      "softAlert": {
+        "description": "När en paus slutar för att det var tyst i rummet startar nästa ljudlarm mjukt under en stund: först skärm och vibration, ton och ljud bara om ljudet fortsätter. Stäng av det för att larmas fullt ut direkt.",
+        "switch": "Mjukt larm efter en paus",
+        "window": "Mjukt larm varar"
       }
     }
   },

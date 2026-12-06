@@ -79,9 +79,14 @@ class LinkRunner(
     /** Baby: switch the phone to silent, return the fresh state. */
     private val applyQuiet: (() -> DeviceStatus)? = null,
     private val entropy: Long,
+    /** Sees every input the platform hands to the core (tests assert what the core was told). */
+    private val inputTap: (LinkInput) -> Unit = {},
 ) {
     private lateinit var link: CoreLink
     private var media: MediaEngine? = null
+
+    /** Media requests that came before the engine exists; applied in order on its creation. */
+    private val pendingMedia = mutableListOf<(MediaEngine) -> Unit>()
 
     /** One socket per mailbox id, opened and closed only on the core's actions. */
     private class MailboxSocket(val gen: Int, val transport: SignalingTransport)
@@ -131,7 +136,13 @@ class LinkRunner(
                 config.pinnedParent?.bytes?.fill(0)
             }
         media = mediaFactory()
-        media?.let { setUpTalk(it) }
+        media?.let {
+            // Silent until the model asks for sound (one mute state); then what it asked for early.
+            it.setPlaybackMuted(true)
+            pendingMedia.forEach { action -> action(it) }
+            pendingMedia.clear()
+            setUpTalk(it)
+        }
         PocLog.event("session_start", "role" to config.role.name.lowercase())
         dispatch(LinkInput.Start(entropy.toULong()))
         reportWallClock()
@@ -178,6 +189,7 @@ class LinkRunner(
 
     fun input(input: LinkInput) = post {
         if (closing) return@post
+        inputTap(input)
         // Warm capture: the talk microphone is created at the press, attached only at the grant.
         if (input is LinkInput.SetTalk && input.pressed) media?.prepareTalkCapture()
         dispatch(input)
@@ -227,7 +239,10 @@ class LinkRunner(
         dispatch(LinkInput.SetRawCapture(m.rawCapture))
     }
 
-    fun media(action: (MediaEngine) -> Unit) = post { media?.let(action) }
+    fun media(action: (MediaEngine) -> Unit) = post {
+        val engine = media
+        if (engine != null) action(engine) else if (!tornDown) pendingMedia += action
+    }
 
     /**
      * Runs a task on the core thread (used by the controller for model changes that need ordering).
@@ -361,7 +376,6 @@ class LinkRunner(
             on<LinkAction.SendData> { a, _ -> attempts[AttemptId(a.attempt)]?.sendData(a.text) }
             on<LinkAction.SetMicEnabled> { a, _ -> media?.setMicEnabled(a.enabled) }
             on<LinkAction.ApplyQuiet> { _, _ -> applyQuietNow() }
-            on<LinkAction.SendProbeTone> { a, _ -> media?.startProbeTone(a.durationMs.toLong()) }
             on<LinkAction.SetTalkMic> { a, _ -> setTalkMic(AttemptId(a.attempt), a.enabled) }
             on<LinkAction.SetPlaybackDucked> { a, _ -> media?.setPlaybackDucked(a.ducked) }
             on<LinkAction.PlayTalkChime> { a, _ ->
@@ -433,7 +447,7 @@ class LinkRunner(
 
     private fun logEvent(event: LinkEvent) {
         when (event) {
-            is LinkEvent.NoiseAlert -> if (!event.snoozed) logNoise(event)
+            is LinkEvent.NoiseAlert -> logNoise(event)
             is LinkEvent.TalkChanged -> pocTalk(event.state)
             is LinkEvent.SecurityWarning -> PocLog.event("security_warning", "key" to event.key)
             is LinkEvent.LinkLost ->

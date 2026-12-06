@@ -5,7 +5,6 @@ import java.nio.ByteOrder
 import org.guardedsleep.app.media.CaptureTap
 import org.guardedsleep.app.media.PcmFormat
 import org.guardedsleep.app.media.PcmSink
-import org.guardedsleep.app.media.ProbeTone
 import org.guardedsleep.app.media.RmsWindow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,7 +27,6 @@ class CaptureTapSinkTest {
         val tap =
             CaptureTap(
                 RmsWindow(),
-                ProbeTone(),
                 PcmSink { b, ch, rate ->
                     seen = b.remaining()
                     assertEquals(1, ch)
@@ -46,7 +44,6 @@ class CaptureTapSinkTest {
         val tap =
             CaptureTap(
                 RmsWindow(),
-                ProbeTone(),
                 PcmSink { _, _, _ ->
                     calls++
                     throw IllegalStateException("boom")
@@ -64,14 +61,14 @@ class CaptureTapSinkTest {
     fun theSinkDoesNotChangeTheLevelTheCoreSees() {
         val withSink = RmsWindow()
         val without = RmsWindow()
-        CaptureTap(withSink, ProbeTone(), PcmSink { _, _, _ -> }).onBuffer(pcm(), format, 960, 1)
-        CaptureTap(without, ProbeTone()).onBuffer(pcm(), format, 960, 1)
+        CaptureTap(withSink, PcmSink { _, _, _ -> }).onBuffer(pcm(), format, 960, 1)
+        CaptureTap(without).onBuffer(pcm(), format, 960, 1)
         assertNotNull(withSink.drain())
         assertEquals(
             without.drain()!!,
-            CaptureTap(RmsWindow(), ProbeTone()).let {
+            CaptureTap(RmsWindow()).let {
                 val w = RmsWindow()
-                CaptureTap(w, ProbeTone()).onBuffer(pcm(), format, 960, 1)
+                CaptureTap(w).onBuffer(pcm(), format, 960, 1)
                 w.drain()!!
             },
             0.0,

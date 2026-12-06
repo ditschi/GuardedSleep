@@ -57,10 +57,8 @@ export interface MediaEngine {
    * unchanged. Credentials in it live only as long as the attempt: never logged, never stored.
    */
   createAttempt(offerer: boolean, listener: AttemptListener, iceServers: IceServer[]): AttemptPort;
-  /** Baby: gate the outgoing track (the core opens it for noise, listen and probe). */
+  /** Baby: gate the outgoing track (the core opens it for noise and listen). */
   setMicEnabled(enabled: boolean): void;
-  /** Baby: mix a synthetic test tone into the outgoing stream; never played locally. */
-  startProbeTone(durationMs: number): void;
   /** Parent: playout muted ("Stop sound") without stopping decode or the meter. */
   setPlaybackMuted(muted: boolean): void;
   /** Parent: playback gain in percent (25..150). */
