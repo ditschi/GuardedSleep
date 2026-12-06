@@ -2,7 +2,9 @@
 //! acknowledgement.
 
 use super::alert_sequence::AlertProgress;
-use super::constants::{NOISE_EVENT_QUIET_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS, STILL_LOUD_MS};
+use super::constants::{
+    NOISE_EVENT_QUIET_MS, PAUSE_MAX_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS, STILL_LOUD_MS,
+};
 use super::event::{LinkEvent, emit};
 use super::state::{Link, NoiseEvent, Pause};
 use super::{LinkAction, PauseEndReason};
@@ -280,7 +282,7 @@ impl Link {
         if self.end_test_by_reaction(out) {
             return;
         }
-        let until = self.now.saturating_add(duration_ms);
+        let until = self.now.saturating_add(duration_ms.min(PAUSE_MAX_MS));
         let mut undo_until = None;
         let mut last_loud = None;
         if let Some(e) = self.watch.event.as_mut() {
@@ -316,6 +318,8 @@ impl Link {
         if until_ms <= self.now {
             return;
         }
+        // A stored end time is never trusted past the limit, counted from the restart.
+        let until_ms = until_ms.min(self.now.saturating_add(PAUSE_MAX_MS));
         let last_loud = noise_seen.then_some(self.now);
         self.watch.pause = Some(Pause::new(until_ms, None, last_loud));
         emit(
@@ -332,7 +336,7 @@ impl Link {
         if !self.snooze_active() {
             return;
         }
-        let until_ms = self.now.saturating_add(duration_ms);
+        let until_ms = self.now.saturating_add(duration_ms.min(PAUSE_MAX_MS));
         if let Some(p) = self.watch.pause.as_mut() {
             p.until = until_ms;
             p.undo_until = None;
