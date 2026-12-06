@@ -1,10 +1,28 @@
 ---
 import type { Lang } from "../i18n/ui";
+import { APK_URL, IS_DEV_CHANNEL, REPO_FINGERPRINT, REPO_LINK, REPO_URL } from "../data/downloads";
+import { qrSvg } from "../data/qr";
+import { TWO_DEVICES } from "../data/install-copy";
 import en from "../landing/en.html?raw";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 // Each language has its own fragment (copy is data, design D4); a missing one falls back to English.
 const fragments: Record<string, string> = { en };
-const html = fragments[lang] ?? en;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const ext =
+  '<svg class="ext" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M9 2h5v5M14 2 7.5 8.5M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr"> (external link)</span>';
+// Download targets come from src/data/downloads.ts only; the fragments carry tokens, never URLs.
+const tokens: Record<string, string> = {
+  APK_URL,
+  REPO_LINK,
+  REPO_URL,
+  FINGERPRINT: REPO_FINGERPRINT,
+  BASE: base,
+  EXT: ext,
+  TESTER: IS_DEV_CHANNEL ? 'data-testid="tester-option"' : "",
+  TWO_DEVICES,
+  QR: await qrSvg(REPO_LINK, "QR code of the F-Droid repository link for GuardedSleep Dev"),
+};
+const html = (fragments[lang] ?? en).replace(/\{\{(\w+)\}\}/g, (_, key: string) => tokens[key] ?? "");
 ---
 <Fragment set:html={html} />
