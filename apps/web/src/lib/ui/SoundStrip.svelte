@@ -3,6 +3,7 @@
   import { t } from "../i18n/store";
   import { LevelHistory } from "./level-history";
   import { meterFraction } from "./sensitivity";
+  import type { StripState } from "./parent-view";
   import { everySecond } from "./ticker";
 
   /**
@@ -16,19 +17,18 @@
   type Props = {
     /** Live level 0..1. */
     level: number;
-    connected: boolean;
-    /** False while the level is unknown: hatched, with the no-sound text, never calm bars. */
-    levelKnown: boolean;
+    /** The look (`stripStateOf`): "unknown" is hatched with the no-sound text, never calm bars. */
+    look: StripState;
     /** The baby device's noise threshold 0..1, drawn as the dashed line when known. */
     threshold: number | null;
-    micSilent: boolean;
     /** Accessible name ("Sound level: quiet"). */
     label: string;
     testid?: string;
   };
 
-  let { level, connected, levelKnown, threshold, micSilent, label, testid }: Props = $props();
+  let { level, look, threshold, label, testid }: Props = $props();
 
+  const connected = $derived(look !== "offline");
   const history = new LevelHistory();
   let bars = $state<number[]>(new Array(60).fill(0));
 
@@ -49,13 +49,7 @@
   <div
     class="gs-strip"
     data-testid={testid}
-    data-state={!connected
-      ? "offline"
-      : micSilent
-        ? "mic_silent"
-        : !levelKnown
-          ? "unknown"
-          : "live"}
+    data-state={look}
     role="meter"
     aria-valuemin="0"
     aria-valuemax="1"
@@ -71,23 +65,21 @@
           style:height={`${Math.max(2, Math.round(meterFraction(bar) * 100))}%`}
         ></span>
       {/each}
-      {#if line !== null && connected && !micSilent && levelKnown}
+      {#if line !== null && look === "live"}
         <span class="gs-strip__line" style:bottom={`${line * 100}%`}></span>
       {/if}
     </div>
-    {#if !connected}
-      <span class="gs-strip__center" aria-hidden="true">{$t("native.ui.monitor.noSound")}</span>
-    {:else if micSilent}
+    {#if look === "mic_silent"}
       <span class="gs-strip__center" aria-hidden="true">
         {$t("native.ui.monitor.micSilentStrip")}
       </span>
-    {:else if !levelKnown}
+    {:else if look !== "live"}
       <span class="gs-strip__center" aria-hidden="true">{$t("native.ui.monitor.noSound")}</span>
     {/if}
   </div>
   <div class="gs-strip__captions" aria-hidden="true">
     <span>{$t("native.ui.monitor.lastMinute")}</span>
-    {#if line !== null && connected && !micSilent && levelKnown}
+    {#if line !== null && look === "live"}
       <span class="gs-strip__line-label">{$t("native.ui.monitor.alertLine")}</span>
     {/if}
     <span>{$t("native.ui.monitor.now")}</span>

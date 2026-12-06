@@ -704,16 +704,22 @@ class ParentModel(
         return maxOf(remoteLevel, hb).coerceIn(0.0, 1.0).toFloat()
     }
 
-    private fun heartbeatFresh(now: ElapsedMs): Boolean =
-        heartbeatAt != ElapsedMs.NEVER && now - heartbeatAt < HEARTBEAT_VISIBLE_MS
+    /** Whether [at] is within [ms] of [now]; NEVER never is (its difference would overflow). */
+    private fun within(at: ElapsedMs, now: ElapsedMs, ms: Long, inclusive: Boolean): Boolean {
+        if (at == ElapsedMs.NEVER) return false
+        return if (inclusive) now - at <= ms else now - at < ms
+    }
+
+    private fun heartbeatFresh(now: ElapsedMs) =
+        within(heartbeatAt, now, HEARTBEAT_VISIBLE_MS, inclusive = false)
 
     /**
-     * False when nothing says what the room sounds like: no heartbeat with a level in the last
-     * 12 s and no audio streaming. The parent's own talk keeps it known (the baby sends no level
-     * during the noise pause). `audio-monitoring` "The parent shows an unknown level".
+     * False when nothing says what the room sounds like: no heartbeat with a level in the last 12 s
+     * and no audio streaming. The parent's own talk keeps it known (the baby sends no level during
+     * the noise pause). `audio-monitoring` "The parent shows an unknown level".
      */
     private fun levelKnown(now: ElapsedMs): Boolean {
-        val streaming = remoteAt != ElapsedMs.NEVER && now - remoteAt <= STALE_AUDIO_MS
+        val streaming = within(remoteAt, now, STALE_AUDIO_MS, inclusive = true)
         val beat = heartbeatRms != null && heartbeatFresh(now)
         return talk.isActive() || streaming || beat
     }

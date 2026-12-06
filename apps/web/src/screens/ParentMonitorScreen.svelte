@@ -38,6 +38,7 @@
     headlineOf,
     pruneDismissed,
     silenceStateKey,
+    stripStateOf,
     type FullScreenKind,
   } from "../lib/ui/parent-view";
   import { everySecond } from "../lib/ui/ticker";
@@ -139,16 +140,20 @@
     }
   });
 
-  const micSilent = $derived(connected && $parent.peer.micSilent === true);
-  const stripLabel = $derived(
-    !connected
-      ? $t("native.ui.monitor.noSound")
-      : micSilent
-        ? $t("native.ui.monitor.micSilentStrip")
-        : !$parent.levelKnown
-          ? $t("native.ui.monitor.noSound")
-          : $t("native.ui.parent.meterA11y", { level: $t(levelWordKey($parent.level)) }),
+  const stripState = $derived(
+    stripStateOf(connected, $parent.peer.micSilent === true, $parent.levelKnown),
   );
+  const stripLabel = $derived.by(() => {
+    switch (stripState) {
+      case "offline":
+      case "unknown":
+        return $t("native.ui.monitor.noSound");
+      case "mic_silent":
+        return $t("native.ui.monitor.micSilentStrip");
+      case "live":
+        return $t("native.ui.parent.meterA11y", { level: $t(levelWordKey($parent.level)) });
+    }
+  });
   // "Monitoring for 1 h 27 min": from the run start the platform reports, while connected.
   const monitoringFor = $derived(
     connected && $parent.monitoringSinceElapsedMs !== null
@@ -402,10 +407,8 @@
 
       <SoundStrip
         level={$parent.level}
-        {connected}
-        levelKnown={$parent.levelKnown}
+        look={stripState}
         threshold={$parent.babyThreshold}
-        {micSilent}
         label={stripLabel}
         testid="parent_meter"
       />

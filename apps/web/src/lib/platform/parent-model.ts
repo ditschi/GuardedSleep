@@ -598,8 +598,12 @@ export class ParentModel {
     return this.peerAbsentSince !== null && now - this.peerAbsentSince > STALE_PAIRING_MS;
   }
 
+  private heartbeatFresh(now: ElapsedMs): boolean {
+    return now - this.heartbeatAt < HEARTBEAT_VISIBLE_MS;
+  }
+
   private meter(now: ElapsedMs): number {
-    const hb = now - this.heartbeatAt < HEARTBEAT_VISIBLE_MS ? (this.heartbeatRms ?? 0) : 0;
+    const hb = this.heartbeatFresh(now) ? (this.heartbeatRms ?? 0) : 0;
     return Math.min(1, Math.max(0, Math.max(this.remoteLevel, hb)));
   }
 
@@ -611,7 +615,7 @@ export class ParentModel {
    */
   private levelKnown(now: ElapsedMs): boolean {
     const streaming = now - this.remoteAt <= STALE_AUDIO_MS;
-    const beat = this.heartbeatRms !== null && now - this.heartbeatAt < HEARTBEAT_VISIBLE_MS;
+    const beat = this.heartbeatRms !== null && this.heartbeatFresh(now);
     return this.talking || streaming || beat;
   }
 

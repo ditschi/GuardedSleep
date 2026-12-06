@@ -21,6 +21,7 @@ import {
   outageStartElapsedMs,
   pruneDismissed,
   statusKindOf,
+  stripStateOf,
   type FullScreenKind,
 } from "./parent-view";
 import { durationOf, elapsedAt } from "../time";
@@ -412,5 +413,19 @@ describe("statusHeadline", () => {
         "Nursery",
       ),
     ).toContain("update");
+  });
+});
+
+describe("stripStateOf", () => {
+  // spec: audio-monitoring/web-shows-an-unknown-level
+  it.each([
+    [false, false, false, "offline"],
+    [false, true, false, "offline"],
+    [true, true, false, "mic_silent"],
+    [true, true, true, "mic_silent"],
+    [true, false, false, "unknown"],
+    [true, false, true, "live"],
+  ] as const)("connected %s, mic silent %s, level known %s is %s", (c, m, k, state) => {
+    expect(stripStateOf(c, m, k)).toBe(state);
   });
 });

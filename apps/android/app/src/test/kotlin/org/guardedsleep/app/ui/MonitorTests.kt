@@ -157,9 +157,7 @@ class MonitorTests : ShotBase() {
     @Test
     fun anUnknownLevelShowsTheNoSoundStripAndNoAllQuiet() = runComposeUiTest {
         val c =
-            connected(
-                ParentMonitorState(levelKnown = false, quietSinceWallMs = WALL - 3_600_000L)
-            )
+            connected(ParentMonitorState(levelKnown = false, quietSinceWallMs = WALL - 3_600_000L))
         show { ParentMonitorScreen(c, {}) }
         onNodeWithTag("parent_strip_note").assertIsDisplayed()
         onNodeWithTag("parent_strip_alert_line").assertDoesNotExist()

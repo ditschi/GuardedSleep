@@ -193,6 +193,20 @@ function alertHeadline(p: ParentMonitorState, now: Instant): Headline {
   return { kind: "sound_since", sinceWallMs: p.noiseSinceWallMs ?? now.wallMs };
 }
 
+/** The sound strip's look, in the order of Android's `StripState` choice (`ParentMonitorParts.kt`). */
+export type StripState = "offline" | "mic_silent" | "unknown" | "live";
+
+export function stripStateOf(
+  connected: boolean,
+  micSilent: boolean,
+  levelKnown: boolean,
+): StripState {
+  if (!connected) return "offline";
+  if (micSilent) return "mic_silent";
+  if (!levelKnown) return "unknown";
+  return "live";
+}
+
 /**
  * Never "All quiet" while the link is not connected (alpha-ux-flows.md section 5, row 2), and never
  * while the baby device's microphone hears nothing: a silent room and a dead microphone look the
@@ -213,8 +227,9 @@ export function headlineOf(p: ParentMonitorState, now: Instant): Headline {
   if (p.roomActiveSinceWallMs !== null) {
     return { kind: "room_active", sinceWallMs: p.roomActiveSinceWallMs };
   }
-  if (p.quietSinceWallMs !== null && p.levelKnown)
+  if (p.quietSinceWallMs !== null && p.levelKnown) {
     return { kind: "all_quiet", sinceWallMs: p.quietSinceWallMs };
+  }
   if (p.lastSound !== null) {
     return { kind: "sound_at", atWallMs: p.lastSound.atWallMs, durationMs: p.lastSound.durationMs };
   }
