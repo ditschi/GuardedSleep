@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import org.guardedsleep.app.alerts.StatusNotifier
 import org.guardedsleep.app.service.MonitorService
+import org.guardedsleep.app.service.ServiceTypes
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.wiring.PlatformServices
 import org.guardedsleep.app.wiring.PlatformServicesProvider
@@ -91,5 +92,69 @@ class MonitorServiceTest : LinkHarness() {
         await("the stored pairing resumed monitoring") { restarted.controller.app.value.monitoring }
         val manager = app.getSystemService(NotificationManager::class.java)
         assertEquals(1, manager.activeNotifications.count { it.id == StatusNotifier.ID_STATUS })
+    }
+
+    /** The type of the last `startForeground`; the shadow keeps it in a private field. */
+    private fun typeOf(service: MonitorService): Int =
+        org.robolectric.shadows.ShadowService::class
+            .java
+            .getDeclaredField("foregroundServiceType")
+            .apply { isAccessible = true }
+            .getInt(shadowOf(service))
+
+    private fun parentService(adapt: Boolean, permitted: Boolean): Pair<Unit2, MonitorService> {
+        if (permitted) shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        val (_, parent) = pair()
+        parent.controller.startMonitoring()
+        parent.controller.setAdaptStartVolume(adapt)
+        serve(parent)
+        val service = Robolectric.buildService(MonitorService::class.java).create().get()
+        service.onStartCommand(Intent(app, MonitorService::class.java), 0, 1)
+        return parent to service
+    }
+
+    @Test
+    fun theParentServiceHasTheMicrophoneTypeOnlyWithSettingAndPermission() {
+        // spec: parent-alerts/service-type-follows-setting-and-permission
+        val both = ServiceTypes.MEDIA or ServiceTypes.MIC
+        assertEquals(
+            both,
+            typeOf(parentService(adapt = true, permitted = true).second),
+        )
+        assertEquals(
+            ServiceTypes.MEDIA,
+            typeOf(parentService(adapt = true, permitted = false).second),
+        )
+        assertEquals(
+            ServiceTypes.MEDIA,
+            typeOf(parentService(adapt = false, permitted = true).second),
+        )
+    }
+
+    @Test
+    fun turningTheSettingOffWhileRunningDropsTheMicrophoneType() {
+        // spec: parent-alerts/setting-turned-off-while-running
+        val (parent, service) = parentService(adapt = true, permitted = true)
+        assertEquals(ServiceTypes.MEDIA or ServiceTypes.MIC, typeOf(service))
+        parent.controller.setAdaptStartVolume(false)
+        await("the type fell back") {
+            typeOf(service) == ServiceTypes.MEDIA
+        }
+    }
+
+    @Test
+    fun theSettingIsStoredOnThisDeviceOnly() {
+        // spec: parent-alerts/turn-off
+        val (_, before) = pair()
+        before.controller.setAdaptStartVolume(true)
+        val restarted =
+            unit(
+                "adapt-restarted",
+                null,
+                UnitOptions(settings = before.settings, pairings = before.pairings),
+            )
+        assertEquals(true, restarted.controller.settings.value.adaptStartVolume)
+        // Not in the pairing material (the sealed entry holds no such flag).
+        assertEquals(false, before.pairings.toString().contains("adapt", ignoreCase = true))
     }
 }

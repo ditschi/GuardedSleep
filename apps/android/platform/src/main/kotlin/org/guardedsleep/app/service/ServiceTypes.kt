@@ -1,0 +1,28 @@
+package org.guardedsleep.app.service
+
+import android.annotation.SuppressLint
+import android.content.pm.ServiceInfo
+
+/**
+ * The foreground service types of the monitor service (`parent-alerts` "Service type follows
+ * setting and permission"). The parent holds `microphone` only while the adapt setting is on and
+ * the permission is granted, so the microphone indicator and the privacy dashboard show a use only
+ * for that.
+ */
+@SuppressLint("InlinedApi")
+internal object ServiceTypes {
+    const val MEDIA = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+    const val MIC = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+
+    /** The parent's type for the setting and the permission as they are now. */
+    fun parent(adaptOn: Boolean, micPermitted: Boolean): Int = MEDIA
+
+    /** The type to switch a running service to, or null: unchanged, or an alert is in flight. */
+    fun restartTarget(current: Int, wanted: Int, alertActive: Boolean): Int? = null
+
+    /** Starts with [wanted]; a refusal retries once with [base]. Returns the type that held. */
+    fun startWithFallback(wanted: Int, base: Int, start: (Int) -> Unit): Int {
+        start(wanted)
+        return wanted
+    }
+}
