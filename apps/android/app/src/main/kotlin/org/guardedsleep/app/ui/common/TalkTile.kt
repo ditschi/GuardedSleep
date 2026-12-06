@@ -11,7 +11,9 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -42,7 +44,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
@@ -196,6 +200,8 @@ fun TalkTile(
     TalkHaptics(p, clocks)
     val look = talkLook(talk, clocks, p.afterTalkListenUntilElapsedMs)
     val idleLabel = stringResource(R.string.native_ui_talk_idle)
+    val startLabel = stringResource(R.string.native_ui_talk_start_action)
+    val stopLabel = stringResource(R.string.native_ui_talk_stop_action)
     val handlersState = rememberUpdatedState(handlers)
     val enabledState = rememberUpdatedState(enabled)
     val holding = remember { mutableStateOf(false) }
@@ -211,6 +217,18 @@ fun TalkTile(
                     // Constant while talking: a changing description would be announced.
                     stateDescription = idleLabel
                     if (!enabled) disabled()
+                    // A screen reader cannot hold: named actions talk and stop without a hold.
+                    customActions =
+                        listOf(
+                            CustomAccessibilityAction(startLabel) {
+                                if (enabledState.value) handlersState.value.onPress(true)
+                                enabledState.value
+                            },
+                            CustomAccessibilityAction(stopLabel) {
+                                handlersState.value.onPress(false)
+                                true
+                            },
+                        )
                 }
                 .pointerInput(Unit) {
                     awaitEachGesture {
@@ -228,6 +246,29 @@ fun TalkTile(
             TalkTileText(look)
         }
         if (holding.value) HoldRing(Modifier.matchParentSize(), look.content)
+        if (talk is TalkUi.Talking) {
+            StopButton(Modifier.align(Alignment.CenterEnd)) { handlersState.value.onPress(false) }
+        }
+    }
+}
+
+/** Ends a talk without a release, for a screen-reader user (48 dp or more). */
+@Composable
+private fun StopButton(modifier: Modifier, onStop: () -> Unit) {
+    Box(
+        modifier
+            .padding(end = 8.dp)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .clickable(role = Role.Button, onClick = onStop)
+            .testTag("parent_talk_stop"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            stringResource(R.string.native_ui_talk_stop_button),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onTertiary,
+        )
     }
 }
 
