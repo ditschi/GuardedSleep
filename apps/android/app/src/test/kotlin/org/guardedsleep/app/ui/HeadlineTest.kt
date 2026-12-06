@@ -77,6 +77,13 @@ class HeadlineTest {
         assertEquals(Headline.AllQuiet(WALL - 60_000), head(connected(p)))
     }
 
+    // spec: audio-monitoring/unknown-level-is-not-all-quiet
+    @Test
+    fun anUnknownLevelNeverSaysAllQuiet() {
+        val p = ParentMonitorState(levelKnown = false, quietSinceWallMs = WALL - 60_000)
+        assertEquals(Headline.Monitoring, head(connected(p)))
+    }
+
     @Test
     fun theLastSoundWhileQuietIsNotEarned() {
         val p = ParentMonitorState(lastSound = SoundEventUi(WALL - 90_000, 30_000))
