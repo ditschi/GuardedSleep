@@ -111,6 +111,12 @@ describe("durations in words", () => {
     [72_900, "1 minute 12 seconds"],
   ]);
 
+  // spec: i18n/duration-in-a-restored-notice
+  it("writes 108 s as '1 min 48 s' and speaks it as '1 minute 48 seconds'", () => {
+    expect(formatDurationWords(t, durationOf(108_000))).toBe("1 min 48 s");
+    expect(spokenDuration(t, durationOf(108_000))).toBe("1 minute 48 seconds");
+  });
+
   it("speaks German with the right plural", () => {
     const de = createTranslator("de");
     expect(spokenDuration(de, durationOf(62_000))).toBe("1 Minute 2 Sekunden");
