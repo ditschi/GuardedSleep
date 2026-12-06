@@ -12,6 +12,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runAndroidComposeUiTest
 import org.guardedsleep.app.ui.common.LocalUiEnv
+import org.guardedsleep.app.ui.model.PairingPhase
+import org.guardedsleep.app.ui.model.PairingState
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.junit.Test
 
@@ -62,6 +64,18 @@ class SettingsNavigationTests : ShotBase() {
             onNodeWithTag("home_settings").performClick()
             onNodeWithTag("settings_group_connections").assertIsDisplayed()
             onNodeWithTag("settings_group_alerts").assertDoesNotExist()
+        }
+
+    // A guard next to the scenario: only Settings and the pages reached from it are closed.
+    @Test
+    fun monitoringEndingDoesNotDismissAScan() =
+        runAndroidComposeUiTest<ComponentActivity> {
+            val c = root(BabyApp.copy(permissionsIntroDone = true, monitoring = true))
+            c.pairingFlow.value = PairingState(PairingPhase.SHOWING_CODE, CODE, ELAPSED + 60_000L)
+            c.appFlow.value = c.appFlow.value.copy(monitoring = false)
+            waitForIdle()
+
+            onNodeWithTag("baby_pair_title").assertIsDisplayed()
         }
 
     // spec: device-setup/back-after-the-open-at-start-link

@@ -126,6 +126,9 @@ private class Navigation(
         entryPage = SettingsPage.OPEN_AT_START
         overlay = Overlay.SETTINGS
     }
+
+    val inSettings: Boolean
+        get() = overlay != Overlay.NONE
 }
 
 @Composable
@@ -202,7 +205,10 @@ private fun AppNavigator(controller: AppController) {
 private fun CloseSettingsWhenMonitoringEnds(monitoring: Boolean, nav: Navigation) {
     var was by remember { mutableStateOf(monitoring) }
     LaunchedEffect(monitoring) {
-        if (was && !monitoring) nav.closeSettings()
+        // Settings, the tone picker and the set-up check are all reached from Settings; a scan or
+        // another screen is not ours to dismiss.
+        val ended = was && !monitoring
+        if (ended && nav.inSettings) nav.closeSettings()
         was = monitoring
     }
 }
