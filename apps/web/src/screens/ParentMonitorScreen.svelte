@@ -37,6 +37,7 @@
     fullScreenOf,
     headlineOf,
     pruneDismissed,
+    silenceNotes,
     silenceStateKey,
     stripStateOf,
     type FullScreenKind,
@@ -140,6 +141,7 @@
     }
   });
 
+  const notes = $derived(silenceNotes($parent.peer, $t));
   const stripState = $derived(
     stripStateOf(connected, $parent.peer.micSilent === true, $parent.levelKnown),
   );
@@ -436,6 +438,10 @@
         <p class="gs-meta" data-testid="parent_meta">
           {#if connected}
             <span data-testid="parent_silence_state">{$t(silenceStateKey($parent.peer))}</span>
+            <span data-testid="parent_silence_caveat">{$t(notes.caveatKey)}</span>
+            {#if notes.nextAlarm !== null}
+              <span data-testid="parent_silence_next_alarm">{notes.nextAlarm}</span>
+            {/if}
           {/if}
           {#if $settings.lastTestWallMs !== null}
             <span data-testid="parent_last_test">

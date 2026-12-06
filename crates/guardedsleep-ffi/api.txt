@@ -156,5 +156,7 @@ pub fn guardedsleep_ffi::filter_only_local(alloc::vec::Vec<guardedsleep_core::in
 pub fn guardedsleep_ffi::message_keys() -> alloc::vec::Vec<alloc::string::String>
 pub fn guardedsleep_ffi::min_noise_threshold() -> f64
 pub fn guardedsleep_ffi::parse_invite(alloc::string::String, u64, bool) -> core::result::Result<guardedsleep_ffi::ParsedInvite, guardedsleep_ffi::InviteError>
+pub fn guardedsleep_ffi::peer_silence(core::option::Option<guardedsleep_core::protocol::device_status::DeviceStatus>) -> guardedsleep_core::protocol::silence::PeerSilence
 pub fn guardedsleep_ffi::resolve_alarm_tone(alloc::string::String) -> guardedsleep_core::alarm_tone::AlarmTone
+pub fn guardedsleep_ffi::silence_request_window_ms() -> i64
 pub fn guardedsleep_ffi::urgent_tone() -> alloc::vec::Vec<guardedsleep_core::alarm_tone::model::ToneSegment>

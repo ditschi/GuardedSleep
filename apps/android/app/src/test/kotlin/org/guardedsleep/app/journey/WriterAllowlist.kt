@@ -71,6 +71,9 @@ object WriterAllowlist {
                 "the fake silence gateway reports no alarm clock",
             "ParentMonitorState.peer.unitWarnings" to
                 "the baby unit's own warnings come from device facts the fakes keep healthy",
+            "BabyMonitorState.silenceByParent" to
+                "quiet mode turned on by the parent device is $NOT_DRIVEN; proven by the " +
+                    "acceptance scenarios and BabySilenceLineTests",
             "ParentMonitorState.silenceRequest" to
                 "\"silence the baby unit\" from the parent is $NOT_DRIVEN",
         )

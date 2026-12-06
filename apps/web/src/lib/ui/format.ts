@@ -32,17 +32,26 @@ export function formatClock(wallMs: number, locale: string): string {
   return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(wallMs);
 }
 
-/** "45 s", "2 min", "1 h 5 min": the catalogue's duration messages, never below one second. */
-export function formatDuration(t: Translate, ms: DurationMs): string {
-  const seconds = Math.max(1, Math.round(ms / 1000));
-  if (seconds < 60) return t("native.ui.common.durationSec", { seconds });
-  const minutes = Math.floor(seconds / 60);
+/** Whole minutes as "2 min", "2 h", "1 h 5 min"; callers clamp the lower bound themselves. */
+function wholeMinutes(t: Translate, minutes: number): string {
   if (minutes < 60) return t("native.ui.common.durationMin", { minutes });
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return rest === 0
     ? t("native.ui.common.durationHour", { hours })
     : t("native.ui.common.durationHourMin", { hours, minutes: rest });
+}
+
+/** "45 s", "2 min", "1 h 5 min": the catalogue's duration messages, never below one second. */
+export function formatDuration(t: Translate, ms: DurationMs): string {
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  if (seconds < 60) return t("native.ui.common.durationSec", { seconds });
+  return wholeMinutes(t, Math.floor(seconds / 60));
+}
+
+/** "0 min", "15 min", "2 h", "1 h 30 min": whole minutes through the catalogue's duration messages. */
+export function formatMinutes(t: Translate, total: number): string {
+  return wholeMinutes(t, Math.max(0, Math.round(total)));
 }
 
 /**

@@ -98,6 +98,7 @@ Concept and goals of ADR-013 are decided. The UX review of the ambient bar, the 
 
 ### audio-monitoring
 
+- `IDEA` Close the `baby_trusted` hole: when a link becomes trusted the baby sends its status before the platform has reported one, so a native baby can briefly look like a web client to the parent (no ringer, Do Not Disturb or access reported). Found by the review of `complete-scenarios-audio-monitoring` (2026-12-06); that change guards only the answer to silence requests. A separate change decides the fix (for example no status until the first platform status).
 - `IDEA` Talk-back in full duplex (a call), left out of `add-talk-back`: needs echo cancellation against the raw capture of the noise gate.
 - `IDEA` Talk-back to several baby devices at once (a parent with two children), left out of `add-talk-back`.
 - `IDEA` "Tap to talk" as an accessibility setting for talk-back (tap starts, tap or the 30 s limit stops), not chosen by the owner on 2026-11-11 because accidental taps make sound in the baby room.

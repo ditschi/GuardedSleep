@@ -34,6 +34,7 @@ import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.PlaybackResult
 import uniffi.guardedsleep_core.TalkAudible
 import uniffi.guardedsleep_core.TalkState
+import uniffi.guardedsleep_core.silenceRequestWindowMs
 
 /**
  * Maps the core's status and events onto [ParentMonitorState] (ADR-017 §7, alpha-ux-flows §3).
@@ -43,6 +44,8 @@ class ParentModel(
     private val clock: Clock,
     private val sink: AlertSink,
     private val effects: ParentEffects,
+    /** The silence request window; the core owns the number. */
+    silenceWindowMs: Long = silenceRequestWindowMs().toLong(),
     private val threshold: () -> Double,
 ) {
     private val _state = MutableStateFlow(ParentMonitorState())
@@ -62,7 +65,7 @@ class ParentModel(
     /** The wall-clock end of the open gentle-alert window; the core decides when one opens. */
     private var softUntilWall: Long? = null
     private val talk = TalkTracker()
-    private val silenceRequest = SilenceRequestState()
+    private val silenceRequest = SilenceRequestState(silenceWindowMs)
 
     /** A noise event runs: set by every non-probe alert, cleared by the core's `NoiseEnded`. */
     private var eventActive = false

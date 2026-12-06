@@ -180,6 +180,22 @@ pub fn min_noise_threshold() -> f64 {
     guardedsleep_core::noise::MIN_NOISE_THRESHOLD
 }
 
+/// How long a parent waits for a quiet request to be answered before it shows a failure (ms).
+/// Signed because Kotlin's `Long` is the natural duration type; the value is 11 000.
+#[uniffi::export]
+pub fn silence_request_window_ms() -> i64 {
+    i64::try_from(guardedsleep_core::link::SILENCE_REQUEST_WINDOW_MS).unwrap_or(i64::MAX)
+}
+
+/// The silence value and the web-client flag for a baby's status (`None`: no status yet). The
+/// mapping lives in the core so Android and the web client agree.
+#[uniffi::export]
+pub fn peer_silence(
+    status: Option<guardedsleep_core::protocol::DeviceStatus>,
+) -> guardedsleep_core::protocol::PeerSilence {
+    guardedsleep_core::protocol::peer_silence(status.as_ref())
+}
+
 #[uniffi::export]
 pub fn derive_room_id(psk: Vec<u8>) -> String {
     guardedsleep_core::pairing::derive_room_id(&psk)

@@ -446,6 +446,11 @@ data class BabyMonitorState(
     val threshold: Float = Sensitivity.DEFAULT_THRESHOLD,
     val holdSeconds: Int = 5,
     val silenceApplied: Boolean? = null,
+    /**
+     * Quiet mode was turned on by the parent's request, not by this device (platform memory only:
+     * lost on a process restart, cleared when quiet mode ends or monitoring stops).
+     */
+    val silenceByParent: Boolean = false,
     val dndAccess: Boolean = false,
     val kioskLocked: Boolean = false,
     /** A previous DND rule was restored after a crash; show the notice once. */

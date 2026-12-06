@@ -255,9 +255,9 @@
         "battery": "Cet appareil : batterie {percent} %",
         "batteryCharging": "Cet appareil : en charge · {percent} %",
         "silence": {
-          "on": "Mode silencieux activé",
+          "on": "Le mode silencieux est activé. Les appels et les messages sur cet appareil restent silencieux jusqu'à l'arrêt de la surveillance.",
           "off": "Mode silencieux désactivé : cet appareil peut sonner",
-          "everydayPhone": "Mode silencieux activé. Les appels et messages sur cet appareil restent silencieux jusqu'à l'arrêt de la surveillance.",
+          "onByParent": "Le mode silencieux a été activé par l'appareil du parent. Les appels et les messages restent silencieux jusqu'à l'arrêt de la surveillance.",
           "restored": "Cet appareil était resté en mode silencieux. Les sons sont rétablis.",
           "noAccess": "L'accès au mode silencieux est désactivé. Activez-le dans les réglages pour que les appels et messages restent silencieux."
         },
@@ -406,7 +406,8 @@
       },
       "silence": {
         "silent": "L'appareil bébé est en mode silencieux",
-        "alarmsStillRing": "Les réveils dessus peuvent quand même sonner.",
+        "alarmsStillRing": "Les réveils et les alertes d'urgence dessus peuvent quand même sonner.",
+        "nextAlarm": "Prochain réveil dessus dans {time}",
         "screenMayLight": "L'appareil bébé est en mode silencieux, mais son écran peut s'allumer",
         "mayVibrate": "L'appareil bébé peut vibrer",
         "mayRing": "L'appareil bébé peut sonner",

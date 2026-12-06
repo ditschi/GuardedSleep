@@ -126,6 +126,22 @@ impl Link {
         s
     }
 
+    /// Baby: the platform reports its state. An answer to a quiet request goes out even when
+    /// nothing changed, because the parent's request ends on it.
+    pub(super) fn on_platform_status(
+        &mut self,
+        status: DeviceStatus,
+        answers_request: bool,
+        out: &mut Vec<LinkAction>,
+    ) {
+        self.audio.platform_status = status;
+        self.audio.platform_status_seen = true;
+        if answers_request {
+            self.audio.last_sent_status = None;
+        }
+        self.flush_status(out);
+    }
+
     pub(super) fn flush_status(&mut self, out: &mut Vec<LinkAction>) {
         if self.cfg.role != Role::Baby || !self.live_verified() {
             return;

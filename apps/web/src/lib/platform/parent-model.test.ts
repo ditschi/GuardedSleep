@@ -505,10 +505,29 @@ describe("events", () => {
       expect(t.state.silenceRequest).toBe("idle");
     });
 
-    it("fails a silence request that is not answered within 10 s", () => {
+    // spec: audio-monitoring/no-do-not-disturb-access-on-the-baby
+    it("fails a silence request at the core's window and not a millisecond before", () => {
       t.model.requestSilence(elapsedAt(t.time.now));
-      t.advance(10_500);
+      t.advance(10_750);
+      expect(t.state.silenceRequest).toBe("pending");
+      t.advance(250);
       expect(t.state.silenceRequest).toBe("failed");
+    });
+
+    // spec: audio-monitoring/failed-request-answer-and-a-wait-for-the-window
+    it("leaves a pending request pending when the answer says quiet mode is off", () => {
+      t.model.requestSilence(elapsedAt(t.time.now));
+      t.event({ type: "peer_status", status: { ...base, quiet_active: false } });
+      const seen = new Set<string>();
+      for (let ms = 0; ms < 10_500; ms += 250) {
+        t.advance(250);
+        seen.add(t.state.silenceRequest);
+      }
+      expect(t.state.silenceRequest).toBe("pending");
+      t.advance(500);
+      seen.add(t.state.silenceRequest);
+      expect(t.state.silenceRequest).toBe("failed");
+      expect(seen.has("applied")).toBe(false);
     });
   });
 

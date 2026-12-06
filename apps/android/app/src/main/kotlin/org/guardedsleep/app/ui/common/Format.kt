@@ -43,6 +43,17 @@ fun formatDuration(ms: Long): String {
     }
 }
 
+/** `{time}` for a whole number of minutes: "0 min", "15 min", "2 h", "1 h 30 min". */
+@Composable
+fun formatMinutes(minutes: Int): String {
+    val m = minutes.coerceAtLeast(0)
+    return when {
+        m < 60 -> stringResource(R.string.native_ui_common_duration_min, m)
+        m % 60 == 0 -> stringResource(R.string.native_ui_common_duration_hour, m / 60)
+        else -> stringResource(R.string.native_ui_common_duration_hour_min, m / 60, m % 60)
+    }
+}
+
 /**
  * `{duration}` in running text: "48 s", "1 min 48 s", "2 min" (durations in words, never `m:ss`;
  * `redesign-calm-ui` design section 8).

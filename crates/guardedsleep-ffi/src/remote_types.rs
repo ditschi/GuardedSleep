@@ -15,8 +15,8 @@ use guardedsleep_core::link::{
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::{
-    DeviceStatus, Dnd, IceCandidate, PlaybackResult, Ringer, Role, TalkAudible, TalkDenyReason,
-    TalkStatus, Talker, UnitWarning,
+    DeviceStatus, Dnd, IceCandidate, PeerSilence, PlaybackResult, Ringer, Role, SilenceStatus,
+    TalkAudible, TalkDenyReason, TalkStatus, Talker, UnitWarning,
 };
 use guardedsleep_core::session::{Action, Input, SessionConfig, SessionEvent, SessionState};
 use guardedsleep_core::talk::{TalkEndReason, TalkLevel, TalkState};
@@ -103,6 +103,24 @@ pub enum Dnd {
     Priority,
     Total,
     Unknown,
+}
+
+/// The one silence value the parent sees (`peer_silence`).
+#[uniffi::remote(Enum)]
+pub enum SilenceStatus {
+    Silent,
+    ScreenMayLight,
+    MayBuzz,
+    MayRing,
+    NoAccess,
+    Unknown,
+}
+
+/// The parent's view of the baby's silence: the value and whether the baby is a browser.
+#[uniffi::remote(Record)]
+pub struct PeerSilence {
+    pub status: SilenceStatus,
+    pub web_client: bool,
 }
 
 /// Why a baby unit may stop monitoring reliably (mainly a web/laptop baby). Variant order is the

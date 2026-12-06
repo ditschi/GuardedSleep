@@ -2,6 +2,7 @@ package org.guardedsleep.app.acceptance
 
 import java.io.File
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.fixtures.Acceptance
@@ -11,6 +12,7 @@ import org.guardedsleep.app.fixtures.UnsupportedActionException
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.SilenceRequest
 import org.guardedsleep.app.ui.model.StartVolumeUi
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -100,6 +102,139 @@ class AcceptanceTest {
         world.passes(230.seconds)
         noiseBurst()
         world.parent.hasRaisedFullNoiseAlerts(2)
+    }
+
+    // spec: audio-monitoring/baby-still-crying-when-the-link-comes-up
+    @Test
+    fun aBabyStillCryingWhenTheLinkComesUpMakesTheParentAlert() {
+        world.parent.stops()
+        world.passes(5.seconds)
+        world.baby.hearsNoise()
+        world.passes(3.seconds)
+        world.parent.starts()
+        world.parent.eventuallySees(LinkPhase.CONNECTED, within = 120.seconds)
+        world.passes(10.seconds)
+        world.parent.seesNoiseAlert()
+    }
+
+    // spec: audio-monitoring/noise-through-an-outage
+    @Test
+    fun noiseThroughAnOutageGivesTheMissedEventsNoticeTheAlertAndOneSound() {
+        world.baby.networkDown()
+        world.passes(45.seconds)
+        world.baby.hearsNoise()
+        world.passes(3.seconds)
+        world.baby.networkUp()
+        world.parent.eventuallySees(LinkPhase.CONNECTED, within = 120.seconds)
+        world.passes(10.seconds)
+        world.parent.seesMissedEventsNotice()
+        world.parent.seesNoiseAlert()
+        world.parent.hasStartedItsAlertOnce()
+    }
+
+    // spec: audio-monitoring/paused-parent
+    @Test
+    fun aPausedParentGetsNoAlertChannelWhenTheRoomTurnsLoud() {
+        world.parent.pauses(10.minutes)
+        world.baby.hearsNoise()
+        world.passes(8.seconds)
+        world.parent.hasStartedNoAlertChannel()
+    }
+
+    // spec: audio-monitoring/no-do-not-disturb-access-on-the-baby
+    @Test
+    fun aRequestToABabyWithoutAccessFailsAtTheEndOfTheWindowNotBefore() {
+        world.baby.lacksDoNotDisturbAccess()
+        world.parent.requestsSilence()
+        world.passes(10_999.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.PENDING)
+        world.passes(1.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.FAILED)
+    }
+
+    // spec: audio-monitoring/request-while-the-link-is-down
+    @Test
+    fun aRequestWhileTheParentNetworkIsDownFailsAtTheEndOfTheWindow() {
+        world.parent.networkDown()
+        world.passes(30.seconds)
+        world.parent.requestsSilence()
+        world.passes(10_999.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.PENDING)
+        world.passes(1.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.FAILED)
+        world.parent.networkUp()
+    }
+
+    // spec: audio-monitoring/request-that-is-not-accepted-still-gets-an-answer
+    @Test
+    fun aSecondRequestFiveSecondsAfterAnAppliedOneIsAnsweredAtOnce() {
+        world.parent.requestsSilence()
+        world.passes(1.seconds)
+        world.parent.seesSilenceRequest(SilenceRequest.APPLIED)
+        world.passes(10.seconds)
+        world.parent.seesSilenceRequest(SilenceRequest.IDLE)
+        world.parent.requestsSilence()
+        world.passes(5.seconds)
+        world.parent.requestsSilence()
+        world.parent.seesSilenceRequest(SilenceRequest.PENDING)
+        world.passes(1.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.APPLIED)
+    }
+
+    // spec: audio-monitoring/failed-request-answer-and-a-wait-for-the-window
+    @Test
+    fun anAnswerWithoutQuietModeLeavesTheRequestPendingUntilTheWindowEnds() {
+        world.baby.lacksDoNotDisturbAccess()
+        world.parent.requestsSilence()
+        world.passes(11.seconds)
+        world.parent.seesSilenceRequest(SilenceRequest.FAILED)
+        world.parent.requestsSilence()
+        world.passes(10_999.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.PENDING)
+        world.passes(1.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.FAILED)
+    }
+
+    // spec: audio-monitoring/request-before-the-first-platform-status
+    @Test
+    fun aRequestBeforeTheBabyReportedAnyStatusStaysPendingUntilTheWindowEnds() {
+        world.close()
+        world = Acceptance.pairedWithoutBabyStatus(tmp.newFolder("phones-no-status"))
+        world.parent.requestsSilence()
+        world.passes(10_999.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.PENDING)
+        world.passes(1.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.FAILED)
+    }
+
+    // spec: audio-monitoring/silence-lost-during-the-night
+    @Test
+    fun aRequestAfterTheSystemRemovedTheQuietRuleIsAppliedInTheSameTick() {
+        world.baby.losesQuietRule()
+        world.parent.requestsSilence()
+        world.parent.seesSilenceRequest(SilenceRequest.PENDING)
+        world.passes(1.milliseconds)
+        world.parent.seesSilenceRequest(SilenceRequest.APPLIED)
+        world.baby.seesQuietModeTurnedOnByParent()
+    }
+
+    // spec: audio-monitoring/quiet-mode-switched-on-at-the-baby-phone-itself
+    @Test
+    fun quietModeSwitchedOnAtTheBabyPhoneNamesNoParent() {
+        world.baby.seesQuietModeTurnedOnByItself()
+    }
+
+    // spec: audio-monitoring/request-while-quiet-mode-is-already-on
+    @Test
+    fun aRequestWhileQuietModeIsAlreadyOnStillEndsAsApplied() {
+        world.parent.requestsSilence()
+        world.passes(1.seconds)
+        world.parent.seesSilenceRequest(SilenceRequest.APPLIED)
+        world.passes(10.seconds)
+        world.parent.requestsSilence()
+        world.passes(1.seconds)
+        world.parent.seesSilenceRequest(SilenceRequest.APPLIED)
+        world.baby.seesQuietModeTurnedOnByItself()
     }
 
     // spec: audio-monitoring/activity-is-no-alarm

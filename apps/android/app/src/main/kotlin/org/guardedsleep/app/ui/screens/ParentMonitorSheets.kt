@@ -34,6 +34,7 @@ import org.guardedsleep.app.ui.common.SecondaryButton
 import org.guardedsleep.app.ui.common.SheetOverlay
 import org.guardedsleep.app.ui.common.StopDialogKind
 import org.guardedsleep.app.ui.common.StopMonitoringDialog
+import org.guardedsleep.app.ui.common.formatMinutes
 import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.NightMode
@@ -204,7 +205,7 @@ private fun SilenceSheet(p: ParentMonitorState, controller: AppController, onDis
     val s = p.effectiveSilence()
     val title = stringResource(silenceTitleRes(p))
     SheetOverlay("sheet_silence", title, onDismiss) {
-        SilenceExplanation(s, p.peer.isWebClient)
+        SilenceExplanation(s, p.peer.isWebClient, p.peer.nextAlarmMinutes)
         SilenceRequestNote(p.silenceRequest)
         val canApply =
             s == SilenceStatus.SCREEN_MAY_LIGHT ||
@@ -219,9 +220,8 @@ private fun SilenceSheet(p: ParentMonitorState, controller: AppController, onDis
 }
 
 @Composable
-private fun SilenceExplanation(status: SilenceStatus, webClient: Boolean) {
+private fun SilenceExplanation(status: SilenceStatus, webClient: Boolean, nextAlarmMin: Int?) {
     when (status) {
-        SilenceStatus.SILENT -> Body(stringResource(R.string.native_ui_silence_alarms_still_ring))
         SilenceStatus.NO_ACCESS ->
             Body(
                 stringResource(R.string.native_ui_silence_no_access),
@@ -237,6 +237,17 @@ private fun SilenceExplanation(status: SilenceStatus, webClient: Boolean) {
             }
         }
         else -> Unit
+    }
+    // Quiet mode never covers alarm clocks or emergency alerts, so this holds in every state.
+    Body(
+        stringResource(R.string.native_ui_silence_alarms_still_ring),
+        tag = "sheet_silence_caveat",
+    )
+    if (nextAlarmMin != null) {
+        Body(
+            stringResource(R.string.native_ui_silence_next_alarm, formatMinutes(nextAlarmMin)),
+            tag = "sheet_silence_next_alarm",
+        )
     }
 }
 

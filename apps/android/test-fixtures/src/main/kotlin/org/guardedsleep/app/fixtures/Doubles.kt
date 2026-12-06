@@ -76,6 +76,8 @@ sealed interface SinkEvent {
 
     data object Vibrated : SinkEvent
 
+    data object WarningTone : SinkEvent
+
     data class NoticeShown(val notice: Notice) : SinkEvent
 
     data class BackgroundProtection(val lost: Boolean) : SinkEvent
@@ -146,6 +148,10 @@ class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
     val vibrations: Int
         get() = count(SinkEvent.Vibrated)
 
+    /** Times the core's warning tone of the alert sequence was due. */
+    val warningTones: Int
+        get() = count(SinkEvent.WarningTone)
+
     val cleared: Int
         get() = count(SinkEvent.Cleared)
 
@@ -167,6 +173,10 @@ class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
 
     override fun vibrate() {
         log += SinkEvent.Vibrated
+    }
+
+    override fun warningTone() {
+        log += SinkEvent.WarningTone
     }
 
     override fun noiseEnded() {

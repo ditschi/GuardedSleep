@@ -255,9 +255,9 @@
         "battery": "Perangkat ini: baterai {percent}%",
         "batteryCharging": "Perangkat ini: mengisi daya · {percent}%",
         "silence": {
-          "on": "Mode tenang aktif",
+          "on": "Mode senyap aktif. Panggilan dan pesan di perangkat ini tetap senyap sampai Anda menghentikan pemantauan.",
           "off": "Mode tenang mati — perangkat ini dapat berdering",
-          "everydayPhone": "Mode tenang aktif. Panggilan dan pesan di perangkat ini tetap senyap sampai Anda berhenti memantau.",
+          "onByParent": "Mode senyap diaktifkan oleh perangkat orang tua. Panggilan dan pesan tetap senyap sampai pemantauan dihentikan.",
           "restored": "Perangkat ini tertinggal dalam mode tenang. Suara sudah dikembalikan.",
           "noAccess": "Akses mode tenang mati. Nyalakan di Pengaturan agar panggilan dan pesan tetap senyap."
         },
@@ -406,7 +406,8 @@
       },
       "silence": {
         "silent": "Perangkat bayi dalam mode tenang",
-        "alarmsStillRing": "Jam alarm di perangkat itu tetap dapat berbunyi.",
+        "alarmsStillRing": "Jam alarm dan peringatan darurat di perangkat itu tetap dapat berbunyi.",
+        "nextAlarm": "Alarm berikutnya di perangkat itu dalam {time}",
         "screenMayLight": "Perangkat bayi dalam mode tenang, tetapi layarnya dapat menyala",
         "mayVibrate": "Perangkat bayi dapat bergetar",
         "mayRing": "Perangkat bayi dapat berdering",
