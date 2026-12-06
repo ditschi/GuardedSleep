@@ -5,6 +5,53 @@ description: Straight answers, including the awkward ones.
 
 import { TWO_DEVICES } from "../../data/install-copy";
 
-<h2 id="q-install">How do I get it?</h2>
+<h2 id="q1">Can I use it to monitor my child today?</h2>
 
-There is no release yet. For testers there is a development build, and the [install page](../docs/install/) has the download and the F-Droid repository. {TWO_DEVICES}
+**No, and please do not.** GuardedSleep is in early alpha: it is not released, and it has not been tested with real families. Keep using the monitor or the routine you trust until we say otherwise. We will be clear when that day comes.
+
+<h2 id="q2">Which devices does it work on?</h2>
+
+There is a native Android app and a web client that runs in a browser and can be installed like an app. There is no iPhone app and we are not promising one. On an iPhone the web client has limits: do not expect reliable background alarms. You need two devices: one stays by the baby, one stays with you.
+
+<h2 id="q3">How is this different from leaving a phone call running?</h2>
+
+A call makes you listen all evening, and a dropped call sounds exactly like a sleeping child. GuardedSleep stays quiet until your child makes noise, and it is built so that a lost connection raises an alarm. You can tell quiet from broken.
+
+<h2 id="q-video">Can I use video?</h2>
+
+**Not today, and not as a permanent livestream, on purpose.** A moving picture that is always there pulls your eyes to a screen. At dinner, with your partner, with friends or with your other children, you are in the room but only half in the moment, and part of you stays on alert.
+
+An audio monitor that stays quiet until something matters lets you be present. You can enjoy the people in front of you, knowing the parent device will tap your shoulder when it counts. That is the kind of evening we want to make possible.
+
+Video is an idea for a much later phase, not a promise.
+
+<h2 id="q4">What happens if the connection drops?</h2>
+
+The two devices exchange small heartbeats all the time. If they stop, the parent device warns you first, then escalates to red with vibration and an audible alarm. Afterwards a report shows how long monitoring was down and what noise you missed. We would rather wake you for nothing than let you believe it is quiet when it is not.
+
+<h2 id="q5">Will it get through silent mode and Do Not Disturb?</h2>
+
+That is the design: a muted device misses everything, so alerts are built to get through. It is also one of the things we need real-world testing for, which is another reason we say not to rely on it yet.
+
+<div data-lan-copy>
+<h2 id="q6">Does it work without internet?</h2>
+
+Yes. It works over the internet, and it also works on the same Wi-Fi with no internet at all, between two Android devices or between an Android device and a computer.
+
+</div>
+
+<h2 id="q-server">What does the project server see?</h2>
+
+By default your devices meet through the GuardedSleep project server. It sees network addresses while it connects your devices, and the times you use it. It never writes addresses to a log, so it keeps no IP logs, and it never reads your baby's sound. If two devices cannot connect directly, an encrypted relay on the same project server may carry the audio, and it still cannot read it. Each device has an off switch for it, and you can run your own server instead.
+
+<h2 id="q8">Is the sound recorded or stored anywhere?</h2>
+
+No. There is no recording and no cloud storage, and the sound never goes through a third-party service. It is encrypted between your two devices.
+
+<h2 id="q9">Do I need an account, and what does it cost?</h2>
+
+No account, no email address, no ads, no tracking. GuardedSleep is free software under the AGPL-3.0-or-later, so you can read the code and check these claims.
+
+<h2 id="q-install">How will I get it?</h2>
+
+There is no release yet. For testers there is a development build, and the [install page](../docs/install/) has the download and the F-Droid repository. {TWO_DEVICES} It is not a release, so please do not rely on it for a child. At the first alpha we plan Google Play and a signed release APK from GitHub. Later we hope to be available via IzzyOnDroid. If you want to help, the [source is on GitHub](https://github.com/ditschi/GuardedSleep).

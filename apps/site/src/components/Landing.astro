@@ -26,3 +26,7 @@ const tokens: Record<string, string> = {
 const html = (fragments[lang] ?? en).replace(/\{\{(\w+)\}\}/g, (_, key: string) => tokens[key] ?? "");
 ---
 <Fragment set:html={html} />
+
+<script>
+  import "../scripts/landing";
+</script>

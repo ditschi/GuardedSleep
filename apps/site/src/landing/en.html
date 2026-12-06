@@ -35,6 +35,186 @@
   </div>
 </section>
 
+<!-- PROBLEM / STAKES -->
+<section class="stakes" aria-labelledby="prob-h">
+  <div class="wrap">
+    <p class="eyebrow">The problem</p>
+    <h2 id="prob-h">A call is <em>not</em> a monitor.</h2>
+    <div class="twin">
+      <div class="card ok"><span class="k">A sleeping child</span>
+        <div class="viz live" aria-hidden="true"><span style="--h:22%;--d:0"></span><span style="--h:30%;--d:1"></span><span style="--h:18%;--d:2"></span><span style="--h:36%;--d:3"></span><span style="--h:26%;--d:4"></span><span style="--h:44%;--d:5"></span><span style="--h:32%;--d:6"></span><span style="--h:24%;--d:7"></span><span style="--h:52%;--d:8"></span><span style="--h:38%;--d:9"></span><span style="--h:28%;--d:10"></span><span style="--h:20%;--d:11"></span><span style="--h:34%;--d:12"></span><span style="--h:48%;--d:13"></span><span style="--h:26%;--d:14"></span><span style="--h:18%;--d:15"></span><span style="--h:40%;--d:16"></span><span style="--h:30%;--d:17"></span><span style="--h:22%;--d:18"></span><span style="--h:16%;--d:19"></span><span style="--h:28%;--d:20"></span><span style="--h:20%;--d:21"></span><span style="--h:14%;--d:22"></span><span style="--h:24%;--d:23"></span><span style="--h:18%;--d:24"></span><span style="--h:12%;--d:25"></span><span style="--h:20%;--d:26"></span><span style="--h:14%;--d:27"></span></div>
+        <h3>Quiet, and fine.</h3><p>The link is alive, and the room is calm.</p></div>
+      <div class="card alt"><span class="k">A dropped call</span>
+        <div class="viz flat" aria-hidden="true"><svg viewBox="0 0 300 60" preserveAspectRatio="none"><line x1="0" y1="30" x2="300" y2="30"/><g transform="translate(150 30)"><circle r="13"/><path d="M-5,-5 L5,5 M5,-5 L-5,5"/></g></svg></div>
+        <h3>Quiet, and broken.</h3><p>It sounds exactly the same, and nobody tells you.</p></div>
+      <p class="twin-resolve"><strong>GuardedSleep tells the two apart.</strong> The devices exchange small heartbeats all the time. If they stop, the parent device does not stay calm.</p>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO -->
+<section class="demo" id="how" aria-labelledby="how-h">
+  <div class="wrap">
+    <div class="demo-head">
+      <div><p class="eyebrow">How it works</p><h2 id="how-h">Cut the link.<br><em>See what happens.</em></h2></div>
+      <p class="lede">Two devices, one encrypted link, a heartbeat between them. Try it yourself. This is a simulation, and every state is also written out below it, so nothing depends on the animation.</p>
+    </div>
+    <figure class="stage" id="hero-stage">
+      <div class="stage-bar">
+        <span>live diagram · simulated</span>
+        <span class="status" id="hero-status" data-k="listen" role="status" aria-live="off"><i></i><span>Link healthy · listening</span></span>
+      </div>
+      <div id="hero-dia"><svg class="dia" data-testid="diagram" data-animating="true" viewBox="0 0 960 440" data-phase="listen" data-route="net" role="img" aria-label="Connection diagram: a baby unit with an input meter and a parent unit are linked by an encrypted connection. A mailbox introduces them using sealed messages. Noise travels from baby to parent. If the link is lost, the parent unit raises an alarm.">
+  <defs><pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#8FA3B3" opacity=".22"/></pattern></defs>
+  <rect class="grid-bg" width="960" height="440"/>
+  <path class="path sig p-sigA" d="M150,160 C150,86 250,76 360,76"/>
+  <path class="path sig p-sigB" d="M600,76 C710,76 810,86 810,160"/>
+  <g class="wifi"><path d="M300,346 Q480,412 660,346"/><path d="M350,356 Q480,398 610,356" opacity=".5"/><text x="480" y="428" text-anchor="middle">SAME WI-FI</text></g>
+  <path class="path link-glow p-link" d="M250,270 L710,270"/>
+  <path class="path link-ok p-link" d="M250,270 L710,270"/>
+  <path class="path link-flow p-link" d="M250,270 L710,270"/>
+  <path class="path link-comet p-link" pathLength="100" d="M250,270 L710,270"/>
+  <path class="path link-bad" d="M250,270 L710,270"/>
+  <text class="minor linklbl" x="480" y="236" text-anchor="middle" fill="#A8BAC8" font-size="19">ENCRYPTED LINK · HEARTBEAT</text>
+  <g class="brk" transform="translate(480 270)"><circle r="24"/><path d="M-9,-9 L9,9 M9,-9 L-9,9"/></g>
+  <text class="alarm-note" x="480" y="326" text-anchor="middle">NO HEARTBEAT → ALARM</text>
+  <g class="node mail"><rect class="body" x="360" y="26" width="240" height="100" rx="18"/><text class="lbl" x="480" y="70" text-anchor="middle" style="font-size:25px">MAILBOX</text><text class="sub minor" x="480" y="102" text-anchor="middle" style="font-size:17px">sealed messages only</text></g>
+  <g class="node baby"><rect class="body" x="50" y="160" width="200" height="230" rx="26"/>
+    <g class="ico" transform="translate(150 222) scale(1.5)"><rect x="-7" y="-20" width="14" height="24" rx="7"/><path d="M-15,-2 a15,15 0 0 0 30,0"/><path d="M0,13 v8"/></g>
+    <text class="lbl" x="150" y="296" text-anchor="middle">BABY</text><text class="sub minor" x="150" y="322" text-anchor="middle">listens</text>
+    <g class="mtr" transform="translate(78 346)"><line class="mtr-base" x1="0" x2="144" y1="34" y2="34"/></g></g>
+  <g class="node parent"><g class="vib"><rect class="body" x="710" y="160" width="200" height="230" rx="26"/>
+    <g class="ico" transform="translate(810 222) scale(1.5)"><path d="M-14,10 L14,10 L9,3 L9,-8 A9,9 0 0 0 -9,-8 L-9,3 Z"/><path d="M-4,17 a4,4 0 0 0 8,0"/></g>
+    <text class="lbl" x="810" y="296" text-anchor="middle">PARENT</text><text class="sub minor" x="810" y="322" text-anchor="middle">alerts</text></g></g>
+  <rect class="ring r1" x="710" y="160" width="200" height="230" rx="26"/>
+  <rect class="ring r2" x="710" y="160" width="200" height="230" rx="26"/>
+  <g class="hb"><circle r="7"/><circle r="7"/><circle r="7"/><circle r="7"/><circle r="7"/></g>
+  <g class="pulse"><circle class="halo" r="24"/><circle class="core" r="10"/></g>
+  <g class="env"><rect x="-9" y="-6" width="18" height="12" rx="3"/></g>
+</svg></div>
+      <div class="controls js-only" role="group" aria-label="Diagram controls">
+        <div class="seg" role="group" aria-label="Connection route">
+          <button type="button" data-route="net" aria-pressed="true">Internet</button>
+          <button type="button" data-route="lan" aria-pressed="false" data-lan-copy>Local Wi-Fi</button>
+        </div>
+        <button type="button" class="tbtn" data-act="noise">Make noise</button>
+        <button type="button" class="tbtn danger" data-act="cut">Cut the link</button>
+        <button type="button" class="tbtn" data-act="restore">Restore link</button>
+        <span class="spacer"></span>
+        <button type="button" class="tbtn" id="auto">Pause auto demo</button>
+      </div>
+      <ol class="legend">
+        <li><b>1 · Noise</b>A cream pulse travels from the baby unit to the parent unit. The parent device vibrates and lights up.</li>
+        <li><b>2 · Link lost</b>Heartbeats stop and the line breaks. The parent unit escalates to an alarm instead of staying silent.</li>
+        <li data-lan-copy><b>3 · Two routes</b>Over the internet a mailbox introduces the devices. On the same Wi-Fi they find each other directly, with no server and no internet, and the toggle shows that route.</li>
+      </ol>
+    </figure>
+
+    <div class="three">
+      <div><span class="n" aria-hidden="true">01</span><span class="nl">Pair</span><h3>Two devices, one QR scan</h3><p>Install on two devices and pair them with one QR scan in the same room. One stays by your baby, one stays with you. No phone number, no messenger, no sign-up.</p></div>
+      <div><span class="n" aria-hidden="true">02</span><span class="nl">Listen</span><h3>Baby device listens, quietly</h3><p>It never plays a sound or vibrates next to your child. Your parent device stays free for everything else.</p></div>
+      <div><span class="n" aria-hidden="true">03</span><span class="nl">Trust</span><h3>Noise buzzes. Silence is checked.</h3><p>The parent device buzzes when your child makes noise. The two devices keep checking on each other.</p></div>
+    </div>
+
+    <div class="routes" id="routes">
+      <div class="route net"><svg class="rv" viewBox="0 0 320 120" aria-hidden="true" focusable="false"><path class="d" d="M52,70 C52,34 110,30 140,30"/><path class="d" d="M268,70 C268,34 210,30 180,30"/><rect class="mb" x="130" y="12" width="60" height="36" rx="9"/><path class="s" d="M76,92 H244"/><rect class="ph" x="30" y="60" width="44" height="58" rx="9"/><rect class="ph" x="246" y="60" width="44" height="58" rx="9"/></svg>
+        <span class="k">route A · internet · works today</span><h3>Over the internet</h3>
+        <p>The devices find each other through a mailbox, by default the GuardedSleep project server, or your own. Then they talk over an encrypted link.</p>
+        <ul><li>Next room, garden or a party at the neighbours: both devices just need internet</li><li>Audio flows only when there is noise or when you choose to listen, otherwise just tiny heartbeats</li></ul></div>
+            <div class="route lan" data-lan-copy><svg class="rv" viewBox="0 0 320 120" aria-hidden="true" focusable="false"><path class="w" d="M96,34 Q160,-4 224,34"/><path class="w" d="M116,48 Q160,22 204,48"/><rect class="ph" x="70" y="60" width="44" height="58" rx="9"/><rect class="ph" x="206" y="60" width="44" height="58" rx="9"/><path class="s" d="M118,92 H202"/></svg>
+        <span class="k">route B · local wi-fi · works</span><h3 data-lan-copy>Same Wi-Fi, no internet</h3>
+        <p>On the same Wi-Fi the devices link up without any server and without internet, between two Android devices or an Android Android device and a PC.</p>
+        <ul><li>Holiday home with weak signal</li><li>Nothing leaves your home network</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- EVENING -->
+<section class="evening band" id="evening" aria-labelledby="eve-h">
+  <svg class="wave top" viewBox="0 0 1200 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0,42 L0,22 Q75,0 150,22 T300,22 T450,22 T600,22 T750,22 T900,22 T1050,22 T1200,22 L1200,42 Z"/></svg>
+  <svg class="wm" viewBox="0 0 400 360" aria-hidden="true" focusable="false"><defs><mask id="wmm"><rect width="400" height="360" fill="#fff"/><circle cx="238" cy="124" r="118" fill="#000"/></mask></defs><circle cx="190" cy="150" r="130" mask="url(#wmm)"/><path class="w" d="M20,300 Q70,262 120,300 T220,300 T320,300 T420,300" fill="none"/><path class="w" d="M20,336 Q70,298 120,336 T220,336 T320,336 T420,336" fill="none"/></svg>
+  <div class="wrap">
+    <p class="eyebrow">For the parent who wants an evening at home</p>
+    <h2 id="eve-h">Enjoy the evening.<br><em>A second pair of ears.</em></h2>
+    <p class="lede">In the kitchen, in the garden, in front of the TV in another room. You are close enough to step in, but you do not have to sit and listen. That is the whole idea: GuardedSleep is for the times you could go to your child within minutes. If you cannot step in, a monitor does not help, and it is not meant for that. It is a second pair of ears, never a replacement for an adult being around.</p>
+    <ol class="timeline">
+      <li><div class="t">6<small>PM</small></div><h3>Cooking</h3><p>Your child is asleep. The baby device sits by the cot and listens. The parent device stays in your pocket, and you cook in peace.</p></li>
+      <li><div class="t">8<small>PM</small></div><h3>The TV, in another room</h3><p>A small cry, and the parent device buzzes and lights up. A level meter shows how loud it is, so you can decide whether to go now or wait a moment.</p></li>
+      <li><div class="t">9<small>PM</small></div><h3>The toilet, or the basement</h3><p>You walk into a room with no reception. The parent device notices the lost link: a warning on screen after about 20 seconds, then vibration and a full-screen alert after about a minute. You know you are not covered, and you step back out.</p></li>
+      <li><div class="t">9:10<small>PM</small></div><h3>Back in reach</h3><p>The link is back. A report shows how long monitoring was down and what noise you missed.</p></li>
+    </ol>
+    <div class="scene" id="loud-room">
+      <div class="scene-head"><span class="k">A loud room</span><h3>The parent device on the table is your signal</h3></div>
+      <div class="scene-body">
+        <p>At a party at home or with the neighbours you will not hear a thing. Put the parent device on a table where you can see it. When your child makes noise, or the link is lost, the device does not wait for you to notice. You get vibration, the screen turns on with the level meter, and a lost link shows in alarm colours (a full-screen alert, where your device allows it). A lit screen stands out in a room, even from across the dance floor, if you glance that way. Walk over, see what is going on, and hold Listen to hear the room.</p>
+        <ul>
+          <li><b>Choose the Discreet alert style</b> for noisy company: the device vibrates and lights up, but your child&rsquo;s cry is not played across the party until you tap Listen, or until two minutes pass with no reaction (the default), when it switches to sound.</li>
+          <li><b>If the app is on screen</b>, a bar at the top is green while the link is healthy, then orange, then red if the link is lost.</li>
+        </ul>
+        <p class="honest"><b>What we have not built:</b> a table mode that stays lit and can be read from afar. Today the screen changes when something happens, not all evening. In a loud room, leave the parent device where you will notice a buzz and a lit screen.</p>
+      </div>
+    </div>
+    <p class="disclaimer">Only for moments when you can step in. How it is designed to behave. Not a recording of the app, and not a real family: no family uses GuardedSleep yet.</p>
+  </div>
+  <svg class="wave bot" viewBox="0 0 1200 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0,42 L0,22 Q75,0 150,22 T300,22 T450,22 T600,22 T750,22 T900,22 T1050,22 T1200,22 L1200,42 Z"/></svg>
+</section>
+
+<!-- ALARM STORY -->
+<section class="alarm" id="alarm" aria-labelledby="alarm-h">
+  <div class="wrap"><div class="flatline" id="flatline" role="img" aria-label="A heartbeat line with regular spikes goes flat and turns red: a lost connection is never silent.">
+    <svg viewBox="0 0 1200 160" preserveAspectRatio="xMidYMid slice" focusable="false" aria-hidden="true">
+      <path class="fl-live" d="M0,80 H60 l14,-6 l12,-56 l14,112 l12,-72 l10,22 l8,0 H230 l14,-6 l12,-56 l14,112 l12,-72 l10,22 l8,0 H400 l14,-6 l12,-56 l14,112 l12,-72 l10,22 l8,0 H600"/>
+      <path class="fl-flat" pathLength="1" d="M600,80 H1200"/>
+      <g class="fl-x" transform="translate(600 80)"><circle r="20"/><path d="M-7,-7 L7,7 M7,-7 L-7,7"/></g>
+    </svg>
+    <div class="fl-cap"><span class="a">heartbeat · link alive</span><span class="b">no heartbeat · alarm</span></div>
+  </div>
+</div>
+  <div class="wrap alarm-grid">
+    <div>
+      <p class="eyebrow">The one thing a call cannot do</p>
+      <h2 id="alarm-h">A lost connection<br>is <em>never</em> silent.</h2>
+      <p class="lede">GuardedSleep keeps checking. If the heartbeat stops, the parent device warns you, and keeps escalating until you act.</p>
+      <p class="quiet"><q>All quiet since 21:40</q> is shown only while the connection is alive.</p>
+      <p class="proven"><b>What is proven so far:</b> alerts are designed to get through silent mode and Do Not Disturb, and the emulator gate covers that. It is not yet verified on real devices.</p>
+    </div>
+    <ol class="esc">
+      <li><div class="chips"><span class="sc warn">Warn</span></div><h3>A first, quiet warning</h3><p>Warning colours on the parent screen. A short hiccup can recover on its own, and you will see that it did.</p></li>
+      <li><div class="chips"><span class="sc esc">Escalate</span><span class="sc red">Red</span></div><h3>Orange, then red with vibration</h3><p>Each step is stronger than the last, so it cannot be missed.</p></li>
+      <li><div class="chips"><span class="sc red">Alarm</span></div><h3>An audible alarm, designed to get through Do Not Disturb</h3><p>Silence is never allowed to pass for sleep.</p></li>
+      <li><div class="chips"><span class="sc rep">Report</span></div><h3>After it recovers, an honest report</h3><p>You see how long your child was not monitored, and which noises were missed meanwhile.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- COMPARE -->
+<section class="compare" id="compare" aria-labelledby="cmp-h">
+  <div class="wrap">
+    <p class="eyebrow">Compared, honestly</p>
+    <h2 id="cmp-h" style="max-width:none">Against a call, and against a baby monitor.</h2>
+    <p class="lede">What a parent needs, set against the two things parents use today. Where the others are simply better, the table says so.</p>
+    <div class="tblwrap">
+      <table class="cmp">
+        <caption>Phone call versus dedicated baby monitor versus GuardedSleep</caption>
+        <thead><tr><th scope="col">What you need</th><th scope="col">Phone call</th><th scope="col">Baby monitor</th><th scope="col" class="gs">GuardedSleep</th></tr></thead>
+        <tbody>
+<tr><th scope="row">Notice noise without listening</th><td data-l="Phone call"><span class="m n" aria-hidden="true">&times;</span><span class="sr">No: </span>Headset all evening</td><td data-l="Baby monitor"><span class="m y" aria-hidden="true">&#10003;</span><span class="sr">Yes: </span>Yes</td><td class="gs" data-l="GuardedSleep"><span class="m y" aria-hidden="true">&#10003;</span><span class="sr">Yes: </span>Vibration, screen, level meter</td></tr>
+<tr><th scope="row">Know when the connection is lost</th><td data-l="Phone call"><span class="m n" aria-hidden="true">&times;</span><span class="sr">No: </span>Sounds like silence</td><td data-l="Baby monitor"><span class="m p" aria-hidden="true">~</span><span class="sr">Partly or by design: </span>A beep out of range</td><td class="gs" data-l="GuardedSleep"><span class="m p" aria-hidden="true">~</span><span class="sr">Partly or by design: </span>By design: escalating alarm, missed-noise report</td></tr>
+<tr><th scope="row">Distance</th><td data-l="Phone call"><span class="m y" aria-hidden="true">&#10003;</span><span class="sr">Yes: </span>Unlimited</td><td data-l="Baby monitor"><span class="m n" aria-hidden="true">&times;</span><span class="sr">No: </span>A few rooms</td><td class="gs" data-l="GuardedSleep"><span class="m y" aria-hidden="true">&#10003;</span><span class="sr">Yes: </span>Wherever both devices are online</td></tr>
+<tr><th scope="row">Works without internet</th><td data-l="Phone call"><span class="m n" aria-hidden="true">&times;</span><span class="sr">No: </span>No</td><td data-l="Baby monitor"><span class="m y" aria-hidden="true">&#10003;</span><span class="sr">Yes: </span>Yes</td><td class="gs" data-l="GuardedSleep" data-lan-copy><span class="m y" aria-hidden="true">&#10003;</span><span class="sr">Yes: </span>Yes, on the same Wi-Fi</td></tr>
+<tr><th scope="row">Alerts through silent mode and Do Not Disturb</th><td data-l="Phone call"><span class="m n" aria-hidden="true">&times;</span><span class="sr">No: </span>No</td><td data-l="Baby monitor"><span class="m p" aria-hidden="true">~</span><span class="sr">Partly or by design: </span>On its own device</td><td class="gs" data-l="GuardedSleep"><span class="m p" aria-hidden="true">~</span><span class="sr">Partly or by design: </span>Designed to, covered by the emulator gate, not yet verified on real devices</td></tr>
+<tr><th scope="row">Extra hardware</th><td data-l="Phone call"><span class="m y" aria-hidden="true">&#10003;</span><span class="sr">Yes: </span>None</td><td data-l="Baby monitor"><span class="m n" aria-hidden="true">&times;</span><span class="sr">No: </span>Two devices to charge</td><td class="gs" data-l="GuardedSleep"><span class="m y" aria-hidden="true">&#10003;</span><span class="sr">Yes: </span>None, an old Android device will do</td></tr>
+<tr><th scope="row">Setup</th><td data-l="Phone call"><span class="m y" aria-hidden="true">&#10003;</span><span class="sr">Yes: </span>None</td><td data-l="Baby monitor"><span class="m y" aria-hidden="true">&#10003;</span><span class="sr">Yes: </span>Switch it on</td><td class="gs" data-l="GuardedSleep"><span class="m p" aria-hidden="true">~</span><span class="sr">Partly or by design: </span>Install on two devices, pair with one QR scan</td></tr>
+<tr><th scope="row">Talk back to the child</th><td data-l="Phone call"><span class="m y" aria-hidden="true">&#10003;</span><span class="sr">Yes: </span>Yes</td><td data-l="Baby monitor"><span class="m p" aria-hidden="true">~</span><span class="sr">Partly or by design: </span>Often</td><td class="gs" data-l="GuardedSleep"><span class="m n" aria-hidden="true">&times;</span><span class="sr">No: </span>Not built</td></tr>
+<tr><th scope="row">Privacy</th><td data-l="Phone call"><span class="m p" aria-hidden="true">~</span><span class="sr">Partly or by design: </span>Depends on the messenger</td><td data-l="Baby monitor"><span class="m p" aria-hidden="true">~</span><span class="sr">Partly or by design: </span>Radio can be overheard</td><td class="gs" data-l="GuardedSleep"><span class="m y" aria-hidden="true">&#10003;</span><span class="sr">Yes: </span>End-to-end encrypted</td></tr>
+<tr class="maturity"><th scope="row">Maturity</th><td data-l="Phone call"><span class="m y" aria-hidden="true">&#10003;</span><span class="sr">Yes: </span>Proven</td><td data-l="Baby monitor"><span class="m y" aria-hidden="true">&#10003;</span><span class="sr">Yes: </span>Proven</td><td class="gs" data-l="GuardedSleep"><span class="m n" aria-hidden="true">&times;</span><span class="sr">No: </span>Early alpha, untested with real families</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="keyline">&#10003; yes &nbsp; ~ partly, or by design and not yet proven &nbsp; &times; no. GuardedSleep's marks describe what is built or designed, not what is proven in real use. Source: <a href="https://github.com/ditschi/GuardedSleep/blob/main/docs/concept/why-guardedsleep.md">Why GuardedSleep?{{EXT}}</a></p>
+    <p class="fair"><strong>Where a call or a monitor is simply better:</strong> setup, where there is nothing to install, and talking back to the child. And both have years of real use behind them. We do not, yet.</p>
+  </div>
+</section>
 <section class="privacy" id="privacy" aria-labelledby="priv-h">
   <div class="wrap">
     <p class="eyebrow">Privacy by construction</p>
@@ -174,6 +354,70 @@
   </div>
 </section>
 
+<div class="honest-break" aria-hidden="true"><span>The honest part</span></div>
+<section class="ledger band" id="status" aria-labelledby="led-h">
+  <svg class="wave top" viewBox="0 0 1200 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0,42 L0,22 Q75,0 150,22 T300,22 T450,22 T600,22 T750,22 T900,22 T1050,22 T1200,22 L1200,42 Z"/></svg>
+  <div class="wrap">
+    <p class="eyebrow">Where we are, said plainly</p>
+    <h2 id="led-h">What exists. <em>What does not.</em></h2>
+    <p class="lede">We would rather tell you now than have you find out at 3 AM. Early alpha: it is being built in the open, and it has not been tested on real families.</p>
+    <div class="ledger-grid">
+      <div class="ledger-col yes"><h3>Exists today</h3>
+        <ul>
+          <li>A native Android app<small>A dev test build to download, or build from source</small></li>
+          <li>A web client (PWA)<small>Runs in a browser, on the same Rust core</small></li>
+          <li>An alarm when the connection is lost<small>Heartbeats, escalation, missed-noise report</small></li>
+          <li>End-to-end encrypted link<small>Paired by QR code</small></li>
+          <li>A self-hostable signaling server<small>Written in Rust</small></li>
+          <li>Open source<small>AGPL-3.0-or-later</small></li>
+        </ul></div>
+      <div class="ledger-col no"><h3>Does not exist</h3>
+        <ul>
+          <li>An iOS app<small>Not built. Not promised.</small></li>
+          <li>Cloud recording<small>Nothing is recorded or stored in the cloud.</small></li>
+          <li>Accounts<small>No phone number, no email address.</small></li>
+          <li>Telemetry and analytics<small>Not in the app, not on this site.</small></li>
+          <li>Ads<small>None. Changing that would need a public project decision.</small></li>
+          <li>Lullabies and white noise<small>Not built, and not planned.</small></li>
+        </ul></div>
+    </div>
+    <p class="ledger-plan"><b>Planned, not finished:</b> the first releases on Google Play and as a GitHub APK.</p>
+
+    <details class="spec">
+      <summary>For the curious: the spec sheet</summary>
+      <div class="inner">
+        <p>We use the same three tags as the repository itself. Built means in a spec today; it does not mean tested on real families.</p>
+        <div class="board">
+          <div class="col"><header><span class="tag built">Built</span><span class="s">in specs today</span></header>
+            <ul>
+              <li>Pairing by QR code<small>pairing</small></li>
+              <li>Heartbeats and escalating alarm on a lost link<small>link-supervision</small></li>
+              <li>Noise alerts, level meter, missed-noise report<small>audio-monitoring · parent-alerts</small></li>
+              <li>Native Android client<small>apps/android</small></li>
+              <li>Web client (PWA) on the same Rust core<small>web-client</small></li>
+              <li>Signaling mailboxes and a self-hostable Rust server<small>signaling-relay</small></li>
+              <li data-lan-copy>Offline Wi-Fi without any server<small>add-offline-lan</small></li>
+              <li>About 20 interface languages, machine-translated and marked as such<small>i18n</small></li></ul></div>
+          <div class="col"><header><span class="tag decided">Decided</span><span class="s">not built yet</span></header>
+            <ul>
+              <li>The project server as the default mailbox<small>target: alpha · alpha-connection-model</small></li>
+              <li>Push-to-talk to the baby unit, half duplex, with limits<small>target: alpha · add-talk-back</small></li>
+              <li>Google Play and a signed GitHub release APK<small>target: alpha</small></li>
+              <li>Dev F-Droid repository for debug builds<small>live for testers · add-dev-fdroid-repo, not yet in the specs</small></li>
+              <li>IzzyOnDroid listing<small>target: beta</small></li></ul></div>
+          <div class="col"><header><span class="tag idea">Idea / deferred</span><span class="s">no promise</span></header>
+            <ul>
+              <li>iOS app<small>deferred, phase 2</small></li>
+              <li>More than one parent device<small>deferred, phase 2</small></li>
+              <li>Remote pairing by invite code<small>deferred, phase 2</small></li>
+              <li>Installable desktop app<small>idea · today: PWA and local PC mode</small></li>
+              <li>On-device sound categorisation<small>idea · research spike only</small></li></ul></div>
+        </div>
+      </div>
+    </details>
+  </div>
+  <svg class="wave bot" viewBox="0 0 1200 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0,42 L0,22 Q75,0 150,22 T300,22 T450,22 T600,22 T750,22 T900,22 T1050,22 T1200,22 L1200,42 Z"/></svg>
+</section>
 <section id="get" class="getit-sec" aria-labelledby="get-h">
   <div class="wrap">
     <p class="eyebrow">Get it</p>
@@ -233,5 +477,34 @@
         </figure>
       </div>
     </details>
+  </div>
+</section>
+<!-- NOT THERE YET -->
+<section class="notyet" id="notyet" aria-labelledby="ny-h">
+  <div class="wrap">
+    <span class="badge">Early alpha</span>
+    <h2 id="ny-h">We are not there yet.</h2>
+    <p class="lede">A baby monitor you can trust has to be earned, and we have not earned it yet. Until we say otherwise, please keep using the monitor or the routine you trust.</p>
+    <div class="cols3">
+      <div class="card"><h3>What we are building</h3><p>A monitor where a quiet parent device means a quiet room, built in the open, for the devices you already own, and without handing your child&rsquo;s sound to anyone.</p></div>
+      <div class="card"><h3>What it is not, today</h3><ul><li>Not released</li><li>Not tested on real families</li><li>Not something to rely on for a child</li><li>Changing without notice: protocols and data formats move</li></ul></div>
+      <div class="card"><h3>How you can help</h3><ul><li>Try it on spare devices</li><li>Read the code</li><li>Tell us what breaks</li><li>Check a translation in your language</li></ul>
+        <div class="links" style="margin-top:18px"><a class="btn primary" href="https://github.com/ditschi/GuardedSleep/issues">Open an issue{{EXT}}</a><a class="btn" href="https://github.com/ditschi/GuardedSleep">View source{{EXT}}</a></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CLOSING GRID -->
+<section class="closing" aria-labelledby="cl-h">
+  <div class="wrap">
+    <h2 id="cl-h">Read on, or look under the hood.</h2>
+    <div class="cgrid">
+      <a href="{{BASE}}docs/"><b>Documentation</b><span>Start here, whoever you are</span></a>
+      <a href="{{BASE}}faq/"><b>FAQ</b><span>Eleven straight answers, including the awkward ones</span></a>
+      <a href="https://github.com/ditschi/GuardedSleep"><b>Source code{{EXT}}</b><span>AGPL-3.0-or-later on GitHub</span></a>
+      <a href="https://github.com/ditschi/GuardedSleep/issues"><b>Report an issue{{EXT}}</b><span>What helps most right now</span></a>
+      <a href="https://github.com/ditschi/GuardedSleep/blob/main/LICENSE"><b>Licence{{EXT}}</b><span>Free software, for good</span></a>
+      <a href="https://github.com/ditschi/GuardedSleep/tree/main/locales"><b>Translations{{EXT}}</b><span>About 20 languages, machine-translated and marked</span></a>
+    </div>
   </div>
 </section>
