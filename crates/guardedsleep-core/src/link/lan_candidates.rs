@@ -6,7 +6,7 @@ use super::LinkAction;
 use super::event::{LinkEvent, emit};
 use super::state::Link;
 use crate::invite::{InviteMailbox, MAX_MAILBOXES, validate_mailboxes};
-use crate::mailbox::{MailboxId, MailboxKind};
+use crate::mailbox::{MailboxId, MailboxKind, Sighting};
 use crate::protocol::Role;
 
 /// The canonical `l:` entry of a reported address, only if it is an RFC 1918 or unique-local
@@ -33,7 +33,10 @@ impl Link {
             return;
         }
         if let Some(entry) = lan_entry(host, port, self.cfg.allow_dev_loopback) {
-            self.mb.add_candidate(&entry.url);
+            self.mb.add_candidate(&Sighting {
+                url: &entry.url,
+                at: self.now,
+            });
         }
     }
 
@@ -41,7 +44,7 @@ impl Link {
     /// works, and each opening spends one try of the per-minute budget.
     pub(super) fn may_open(&mut self, id: MailboxId) -> bool {
         let is_candidate = self.mb.get(id).is_some_and(|m| m.candidate);
-        !is_candidate || (!self.mb.any_joined() && self.mb.take_lan_try(self.now))
+        !is_candidate || (!self.mb.any_joined() && self.mb.take_candidate_try(id, self.now))
     }
 
     /// A candidate that admitted us is no candidate any more: its address joins the pairing's
