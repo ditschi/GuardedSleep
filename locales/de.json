@@ -476,8 +476,8 @@
         "silenceAccessOk": "Zugriff für den Ruhemodus ist aktiv.",
         "outputLabel": "Alarmton wird abgespielt über",
         "output": {
-          "default": "Kopfhörer, falls verbunden, sonst Lautsprecher",
-          "speaker": "Nur Lautsprecher"
+          "default": "Systemstandard",
+          "speaker": "Immer über den Handylautsprecher"
         },
         "gain": "Alarme extra laut: {percent} %",
         "version": "Version {version} ({commit}, {date})",
@@ -829,7 +829,7 @@
         "channelSound": "Ton",
         "delay30": "30 s",
         "delay60": "1 Min.",
-        "chipSwitch": "Auf Ton und Vibration umstellen",
+        "chipSwitch": "Umstellen auf {setting}",
         "chipTitle": "Alarmeinstellung ändern",
         "chipA11y": "{state}. {change}",
         "presetCustom": "Benutzerdefiniert",

@@ -476,8 +476,8 @@
         "silenceAccessOk": "Åtkomsten till tyst läge är på.",
         "outputLabel": "Larmljudet spelas i",
         "output": {
-          "default": "Hörlurar om anslutna, annars högtalare",
-          "speaker": "Endast högtalare"
+          "default": "Systemstandard",
+          "speaker": "Alltid i telefonens högtalare"
         },
         "gain": "Extra höga larm: {percent}%",
         "version": "Version {version} ({commit}, {date})",
@@ -825,7 +825,7 @@
         "channelSound": "ljud",
         "delay30": "30 s",
         "delay60": "1 min",
-        "chipSwitch": "Byt till ljud och vibration",
+        "chipSwitch": "Byt till {setting}",
         "chipTitle": "Ändra larminställning",
         "chipA11y": "{state}. {change}",
         "presetCustom": "Anpassad",

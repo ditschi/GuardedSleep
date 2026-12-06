@@ -476,8 +476,8 @@
         "silenceAccessOk": "El acceso al modo silencio está activado.",
         "outputLabel": "El sonido de alerta suena en",
         "output": {
-          "default": "Auriculares si están conectados; si no, altavoz",
-          "speaker": "Solo altavoz"
+          "default": "Predeterminado del sistema",
+          "speaker": "Siempre en el altavoz del teléfono"
         },
         "gain": "Alertas extra fuertes: {percent} %",
         "version": "Versión {version} ({commit}, {date})",
@@ -829,7 +829,7 @@
         "channelSound": "sonido",
         "delay30": "30 s",
         "delay60": "1 min",
-        "chipSwitch": "Cambiar a sonido y vibración",
+        "chipSwitch": "Cambiar a {setting}",
         "chipTitle": "Cambiar el ajuste de alertas",
         "chipA11y": "{state}. {change}",
         "presetCustom": "Personalizado",

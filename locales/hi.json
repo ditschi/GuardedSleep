@@ -476,8 +476,8 @@
         "silenceAccessOk": "शांत मोड की पहुँच चालू है।",
         "outputLabel": "सूचना की आवाज़ यहाँ बजे",
         "output": {
-          "default": "हेडफ़ोन जुड़ा हो तो हेडफ़ोन, वरना स्पीकर",
-          "speaker": "सिर्फ़ स्पीकर"
+          "default": "सिस्टम डिफ़ॉल्ट",
+          "speaker": "हमेशा फ़ोन के स्पीकर पर"
         },
         "gain": "सूचनाओं की अतिरिक्त तेज़ आवाज़: {percent}%",
         "version": "संस्करण {version} ({commit}, {date})",
@@ -825,7 +825,7 @@
         "channelSound": "आवाज़",
         "delay30": "30 सेकंड",
         "delay60": "1 मिनट",
-        "chipSwitch": "आवाज़ और कंपन पर स्विच करें",
+        "chipSwitch": "{setting} पर स्विच करें",
         "chipTitle": "अलर्ट सेटिंग बदलें",
         "chipA11y": "{state}। {change}",
         "presetCustom": "कस्टम",

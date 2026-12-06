@@ -476,8 +476,8 @@
         "silenceAccessOk": "L'accès au mode silencieux est activé.",
         "outputLabel": "Le son d'alerte est lu sur",
         "output": {
-          "default": "Écouteurs s'ils sont connectés, sinon haut-parleur",
-          "speaker": "Haut-parleur uniquement"
+          "default": "Par défaut du système",
+          "speaker": "Toujours sur le haut-parleur du téléphone"
         },
         "gain": "Alarmes extra fortes : {percent} %",
         "version": "Version {version} ({commit}, {date})",
@@ -829,7 +829,7 @@
         "channelSound": "son",
         "delay30": "30 s",
         "delay60": "1 min",
-        "chipSwitch": "Passer à son et vibration",
+        "chipSwitch": "Passer à {setting}",
         "chipTitle": "Modifier le réglage des alertes",
         "chipA11y": "{state}. {change}",
         "presetCustom": "Personnalisé",

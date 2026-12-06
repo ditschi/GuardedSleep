@@ -476,8 +476,8 @@
         "silenceAccessOk": "安静模式权限已开启。",
         "outputLabel": "提醒声音播放位置",
         "output": {
-          "default": "已连接耳机时用耳机，否则用扬声器",
-          "speaker": "仅扬声器"
+          "default": "系统默认",
+          "speaker": "始终使用手机扬声器"
         },
         "gain": "加强提醒音量：{percent}%",
         "version": "版本 {version}（{commit}，{date}）",
@@ -825,7 +825,7 @@
         "channelSound": "声音",
         "delay30": "30 秒",
         "delay60": "1 分钟",
-        "chipSwitch": "切换为声音和振动",
+        "chipSwitch": "切换到{setting}",
         "chipTitle": "更改提醒设置",
         "chipA11y": "{state}。{change}",
         "presetCustom": "自定义",

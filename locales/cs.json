@@ -476,8 +476,8 @@
         "silenceAccessOk": "Přístup k tichému režimu je zapnutý.",
         "outputLabel": "Zvuk výstrahy hraje na",
         "output": {
-          "default": "Sluchátka, pokud jsou připojená, jinak reproduktor",
-          "speaker": "Jen reproduktor"
+          "default": "Výchozí nastavení systému",
+          "speaker": "Vždy z reproduktoru telefonu"
         },
         "gain": "Extra hlasité výstrahy: {percent} %",
         "version": "Verze {version} ({commit}, {date})",
@@ -825,7 +825,7 @@
         "channelSound": "zvuk",
         "delay30": "30 s",
         "delay60": "1 min",
-        "chipSwitch": "Přepnout na zvuk a vibrace",
+        "chipSwitch": "Přepnout na {setting}",
         "chipTitle": "Změnit nastavení upozornění",
         "chipA11y": "{state}. {change}",
         "presetCustom": "Vlastní",

@@ -476,8 +476,8 @@
         "silenceAccessOk": "إذن الوضع الهادئ مفعّل.",
         "outputLabel": "يُشغَّل صوت التنبيه على",
         "output": {
-          "default": "سماعات الرأس إن وُصلت، وإلا السماعة الخارجية",
-          "speaker": "السماعة الخارجية فقط"
+          "default": "الإعداد الافتراضي للنظام",
+          "speaker": "دائمًا عبر مكبّر صوت الهاتف"
         },
         "gain": "تنبيهات أعلى صوتًا: {percent}%",
         "version": "الإصدار {version} ({commit}، {date})",
@@ -825,7 +825,7 @@
         "channelSound": "الصوت",
         "delay30": "30 ثانية",
         "delay60": "دقيقة",
-        "chipSwitch": "التبديل إلى صوت واهتزاز",
+        "chipSwitch": "التبديل إلى {setting}",
         "chipTitle": "تغيير إعداد التنبيه",
         "chipA11y": "{state}. {change}",
         "presetCustom": "مخصّص",

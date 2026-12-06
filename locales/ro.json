@@ -476,8 +476,8 @@
         "silenceAccessOk": "Accesul la modul silențios este activat.",
         "outputLabel": "Sunetul alertei se aude pe",
         "output": {
-          "default": "Căști dacă sunt conectate, altfel difuzor",
-          "speaker": "Doar difuzor"
+          "default": "Implicit sistem",
+          "speaker": "Mereu pe difuzorul telefonului"
         },
         "gain": "Alerte extra puternice: {percent}%",
         "version": "Versiunea {version} ({commit}, {date})",
@@ -825,7 +825,7 @@
         "channelSound": "sunet",
         "delay30": "30 s",
         "delay60": "1 min",
-        "chipSwitch": "Treceți la sunet și vibrație",
+        "chipSwitch": "Treceți la {setting}",
         "chipTitle": "Schimbă setarea alertelor",
         "chipA11y": "{state}. {change}",
         "presetCustom": "Personalizat",

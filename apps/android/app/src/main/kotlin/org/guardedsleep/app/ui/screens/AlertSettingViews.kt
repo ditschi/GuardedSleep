@@ -28,7 +28,6 @@ import org.guardedsleep.app.ui.common.SheetOverlay
 import org.guardedsleep.app.ui.model.AlertPresetUi
 import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.AppController
-import org.guardedsleep.app.ui.theme.SafetyColors
 
 /** A preset as the picker lists it: the value, its label and the slug of the stable test id. */
 private class PresetRow(val preset: AlertPresetUi, @StringRes val label: Int, val slug: String)
@@ -157,22 +156,28 @@ internal fun ColumnScope.AlertSettingRisk(controller: AppController, running: Al
 
 @Composable
 private fun RiskyChip(controller: AppController) {
-    AppCard(Modifier.testTag("alert_risky_chip"), container = SafetyColors.warnContainer) {
+    // The safe default when it has sound, else Sound and vibration; a neutral card, not a banner.
+    val default = controller.settings.collectAsState().value.defaultAlertSetting
+    val target =
+        if (controller.alertSettingRisky(default)) {
+            controller.alertPreset(AlertPresetUi.SOUND_AND_VIBRATION)
+        } else {
+            default
+        }
+    AppCard(Modifier.testTag("alert_risky_chip")) {
         Text(
             stringResource(R.string.native_ui_alert_setting_risky_title),
-            color = SafetyColors.warn,
             style = MaterialTheme.typography.titleMedium,
         )
         SecondaryButton(
             ControlLabel(
-                stringResource(R.string.native_ui_alert_setting_chip_switch),
+                stringResource(
+                    R.string.native_ui_alert_setting_chip_switch,
+                    alertSettingName(controller, target),
+                ),
                 "alert_risky_switch_button",
             ),
-            {
-                controller.switchSessionAlertSetting(
-                    controller.alertPreset(AlertPresetUi.SOUND_AND_VIBRATION)
-                )
-            },
+            { controller.switchSessionAlertSetting(target) },
         )
     }
 }

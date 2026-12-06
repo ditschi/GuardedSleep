@@ -476,8 +476,8 @@
         "silenceAccessOk": "조용 모드 접근이 켜져 있어요.",
         "outputLabel": "알림음 재생 위치",
         "output": {
-          "default": "헤드폰이 연결되어 있으면 헤드폰, 아니면 스피커",
-          "speaker": "스피커만"
+          "default": "시스템 기본값",
+          "speaker": "항상 휴대폰 스피커로"
         },
         "gain": "알림 음량 추가 확대: {percent}%",
         "version": "버전 {version} ({commit}, {date})",
@@ -825,7 +825,7 @@
         "channelSound": "소리",
         "delay30": "30초",
         "delay60": "1분",
-        "chipSwitch": "소리와 진동으로 전환",
+        "chipSwitch": "{setting}(으)로 전환",
         "chipTitle": "알림 설정 변경",
         "chipA11y": "{state}. {change}",
         "presetCustom": "사용자 지정",

@@ -476,8 +476,8 @@
         "silenceAccessOk": "Adgang til stille tilstand er slået til.",
         "outputLabel": "Alarmlyden afspilles på",
         "output": {
-          "default": "Hovedtelefoner hvis tilsluttet, ellers højttaler",
-          "speaker": "Kun højttaler"
+          "default": "Systemstandard",
+          "speaker": "Altid i telefonens højttaler"
         },
         "gain": "Ekstra høje alarmer: {percent}%",
         "version": "Version {version} ({commit}, {date})",
@@ -825,7 +825,7 @@
         "channelSound": "lyd",
         "delay30": "30 s",
         "delay60": "1 min",
-        "chipSwitch": "Skift til lyd og vibration",
+        "chipSwitch": "Skift til {setting}",
         "chipTitle": "Ændr alarmindstilling",
         "chipA11y": "{state}. {change}",
         "presetCustom": "Tilpasset",

@@ -476,8 +476,8 @@
         "silenceAccessOk": "Sessiz mod erişimi açık.",
         "outputLabel": "Uyarı sesi şurada çalar",
         "output": {
-          "default": "Bağlıysa kulaklık, değilse hoparlör",
-          "speaker": "Yalnızca hoparlör"
+          "default": "Sistem varsayılanı",
+          "speaker": "Her zaman telefon hoparlöründe"
         },
         "gain": "Ekstra yüksek uyarılar: %{percent}",
         "version": "Sürüm {version} ({commit}, {date})",
@@ -825,7 +825,7 @@
         "channelSound": "ses",
         "delay30": "30 sn",
         "delay60": "1 dk",
-        "chipSwitch": "Ses ve titreşime geç",
+        "chipSwitch": "{setting} ayarına geç",
         "chipTitle": "Uyarı ayarını değiştir",
         "chipA11y": "{state}. {change}",
         "presetCustom": "Özel",

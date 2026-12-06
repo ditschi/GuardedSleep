@@ -476,8 +476,8 @@
         "silenceAccessOk": "Dostęp do trybu ciszy jest włączony.",
         "outputLabel": "Dźwięk alertu gra na",
         "output": {
-          "default": "Słuchawki, jeśli podłączone, w przeciwnym razie głośnik",
-          "speaker": "Tylko głośnik"
+          "default": "Domyślne ustawienie systemu",
+          "speaker": "Zawsze przez głośnik telefonu"
         },
         "gain": "Alerty ekstra głośne: {percent}%",
         "version": "Wersja {version} ({commit}, {date})",
@@ -825,7 +825,7 @@
         "channelSound": "dźwięk",
         "delay30": "30 s",
         "delay60": "1 min",
-        "chipSwitch": "Przełącz na dźwięk i wibracje",
+        "chipSwitch": "Przełącz na {setting}",
         "chipTitle": "Zmień ustawienie alertów",
         "chipA11y": "{state}. {change}",
         "presetCustom": "Własne",

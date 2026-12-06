@@ -476,8 +476,8 @@
         "silenceAccessOk": "Akses mode tenang aktif.",
         "outputLabel": "Suara peringatan diputar di",
         "output": {
-          "default": "Headphone jika terhubung, jika tidak speaker",
-          "speaker": "Hanya speaker"
+          "default": "Default sistem",
+          "speaker": "Selalu di speaker ponsel"
         },
         "gain": "Peringatan ekstra keras: {percent}%",
         "version": "Versi {version} ({commit}, {date})",
@@ -825,7 +825,7 @@
         "channelSound": "suara",
         "delay30": "30 dtk",
         "delay60": "1 mnt",
-        "chipSwitch": "Beralih ke suara dan getar",
+        "chipSwitch": "Beralih ke {setting}",
         "chipTitle": "Ubah pengaturan peringatan",
         "chipA11y": "{state}. {change}",
         "presetCustom": "Khusus",

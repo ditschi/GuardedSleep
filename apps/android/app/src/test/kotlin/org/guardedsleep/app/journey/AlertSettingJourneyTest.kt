@@ -79,6 +79,22 @@ class AlertSettingJourneyTest : JourneyHost() {
         storedDefaultIs(Preset.VIBRATE_ONLY)
     }
 
+    // spec: parent-alerts/hint-on-the-monitor-one-tap-to-switch
+    @Test
+    fun theChipOffersTheDefaultWhenTheDefaultHasSound() {
+        firstRunAndPair()
+        stopMonitoring(Device.PARENT)
+        parentChoosesTheDefault(Preset.SCREEN_AND_SOUND)
+        startFromHome(Device.PARENT)
+        awaitConnected()
+        parentSwitchesInTwoTaps(Preset.VIBRATE_ONLY)
+        coreRunsTheSetting(Preset.VIBRATE_ONLY)
+
+        parentTapsTheRiskyChip()
+
+        coreRunsTheSetting(Preset.SCREEN_AND_SOUND)
+    }
+
     // spec: parent-alerts/two-taps-to-vibrate-only
     @Test
     fun theStateChipAndOnePresetSwitchToVibrateOnly() {

@@ -476,8 +476,8 @@
         "silenceAccessOk": "静音モードへのアクセスはオンです。",
         "outputLabel": "アラート音の再生先",
         "output": {
-          "default": "ヘッドホン接続時はヘッドホン、それ以外はスピーカー",
-          "speaker": "スピーカーのみ"
+          "default": "システムの既定",
+          "speaker": "常に本体スピーカー"
         },
         "gain": "アラートを大きくする：{percent}%",
         "version": "バージョン {version}（{commit}、{date}）",
@@ -825,7 +825,7 @@
         "channelSound": "音",
         "delay30": "30秒",
         "delay60": "1分",
-        "chipSwitch": "音とバイブレーションに切り替え",
+        "chipSwitch": "{setting}に切り替える",
         "chipTitle": "通知の設定を変更",
         "chipA11y": "{state}。{change}",
         "presetCustom": "カスタム",

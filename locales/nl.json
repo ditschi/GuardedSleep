@@ -476,8 +476,8 @@
         "silenceAccessOk": "Toegang tot de stille modus staat aan.",
         "outputLabel": "Meldingsgeluid klinkt via",
         "output": {
-          "default": "Koptelefoon als die is aangesloten, anders luidspreker",
-          "speaker": "Alleen luidspreker"
+          "default": "Systeemstandaard",
+          "speaker": "Altijd via de luidspreker van de telefoon"
         },
         "gain": "Extra luide meldingen: {percent}%",
         "version": "Versie {version} ({commit}, {date})",
@@ -825,7 +825,7 @@
         "channelSound": "geluid",
         "delay30": "30 s",
         "delay60": "1 min",
-        "chipSwitch": "Overschakelen naar geluid en trillen",
+        "chipSwitch": "Overschakelen naar {setting}",
         "chipTitle": "Meldingsinstelling wijzigen",
         "chipA11y": "{state}. {change}",
         "presetCustom": "Aangepast",

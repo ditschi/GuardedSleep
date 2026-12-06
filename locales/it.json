@@ -476,8 +476,8 @@
         "silenceAccessOk": "L'accesso alla modalità silenziosa è attivo.",
         "outputLabel": "Il suono dell'avviso esce da",
         "output": {
-          "default": "Cuffie se collegate, altrimenti altoparlante",
-          "speaker": "Solo altoparlante"
+          "default": "Predefinito di sistema",
+          "speaker": "Sempre sull'altoparlante del telefono"
         },
         "gain": "Avvisi extra forti: {percent}%",
         "version": "Versione {version} ({commit}, {date})",
@@ -825,7 +825,7 @@
         "channelSound": "suono",
         "delay30": "30 s",
         "delay60": "1 min",
-        "chipSwitch": "Passa a suono e vibrazione",
+        "chipSwitch": "Passa a {setting}",
         "chipTitle": "Cambia l'impostazione degli avvisi",
         "chipA11y": "{state}. {change}",
         "presetCustom": "Personalizzato",

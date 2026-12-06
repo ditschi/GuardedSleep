@@ -476,8 +476,8 @@
         "silenceAccessOk": "O acesso ao modo silencioso está ativado.",
         "outputLabel": "O som do alerta toca em",
         "output": {
-          "default": "Fones de ouvido, se conectados; senão, alto-falante",
-          "speaker": "Somente alto-falante"
+          "default": "Padrão do sistema",
+          "speaker": "Sempre no altifalante do telefone"
         },
         "gain": "Alertas extra altos: {percent}%",
         "version": "Versão {version} ({commit}, {date})",
@@ -825,7 +825,7 @@
         "channelSound": "som",
         "delay30": "30 s",
         "delay60": "1 min",
-        "chipSwitch": "Mudar para som e vibração",
+        "chipSwitch": "Mudar para {setting}",
         "chipTitle": "Alterar a definição dos alertas",
         "chipA11y": "{state}. {change}",
         "presetCustom": "Personalizado",
