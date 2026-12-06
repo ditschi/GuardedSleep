@@ -64,7 +64,7 @@ pub fn quiet(w: &mut World, ms: u64) {
     baby_level(w, ms, 0.01);
 }
 
-/// The parent snoozes noise alerts for the next `ms`.
+/// The parent pauses noise alerts for the next `ms`.
 pub fn pause_for(w: &mut World, ms: u64) {
     w.input(
         PARENT,

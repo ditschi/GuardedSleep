@@ -452,7 +452,7 @@ pub enum LinkInput {
         until_ms: u64,
     },
     /// Parent: the user reacted to the current noise event (Stop sound, Stop vibration). Listen
-    /// and snooze acknowledge through their own inputs.
+    /// and pause acknowledge through their own inputs.
     AcknowledgeNoise,
     /// Parent: ask the baby phone to go silent. There is no remote "off".
     RequestQuiet,

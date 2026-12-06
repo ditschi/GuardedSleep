@@ -2,7 +2,7 @@
 
 ### Requirement: The parent shows an unknown level apart from silence
 
-The parent SHALL treat a heartbeat without `rms`, and a last heartbeat older than 12 s while no audio streams, as an unknown level, not as 0. The sound strip SHALL show the no-sound look while the level is unknown. The strip SHALL NOT switch to that look while the parent itself is talking. "All quiet since" SHALL NOT be shown while the level is unknown. The browser parent SHALL behave the same, with the same texts.
+The parent SHALL treat a heartbeat without `rms`, and a last heartbeat older than 12 s while no audio streams, as an unknown level, not as 0. The sound strip SHALL show the hatched no-sound look while the level is unknown. The strip SHALL NOT switch to that look while the parent itself is talking. "All quiet since" SHALL NOT be shown while the level is unknown. The browser parent SHALL behave the same, with the same texts.
 
 #### Scenario: Heartbeat without a level
 
@@ -28,6 +28,11 @@ The parent SHALL treat a heartbeat without `rms`, and a last heartbeat older tha
 
 - **WHEN** the level has been unknown since 70.0 s and no noise event ran
 - **THEN** "All quiet since" is not shown
+
+#### Scenario: Before the first heartbeat
+
+- **WHEN** the parent is connected and has received no heartbeat and no level yet
+- **THEN** the level counts as unknown and the strip shows the hatched no-sound look
 
 #### Scenario: Web shows an unknown level
 

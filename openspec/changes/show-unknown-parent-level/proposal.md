@@ -20,4 +20,4 @@ This was group 2 and 3 of `fix-field-test-audio`; it was split out on 2026-12-06
 
 ## Impact
 
-`apps/android` (`platform` `ParentModel.kt`, `ui-contract` `UiContract.kt`, `app` `SoundStrip.kt`), `apps/web` (`parent-model.ts`, `SoundStrip.svelte`), `locales/*.json` (one new key), JVM, Compose and Vitest tests. No core or protocol change. Tier T0, after `rework-noise-alerting`.
+`apps/android` (`platform` `ParentModel.kt`, `ui-contract` `UiContract.kt`, `app` `SoundStrip.kt`), `apps/web` (`parent-model.ts`, `SoundStrip.svelte`), `locales/*.json` (no new key; reuses the no-sound text), JVM, Compose and Vitest tests. No core or protocol change. Tier T0, after `rework-noise-alerting`.

@@ -6,25 +6,28 @@ An action the driver does not support fails as "unsupported action: <name>" and 
 
 ## Actions
 
-| Term               | DSL                 | Meaning                                                                                  |
-| ------------------ | ------------------- | ---------------------------------------------------------------------------------------- |
-| start              | `starts`            | The device starts monitoring.                                                            |
-| stop               | `stops`             | The device stops monitoring on purpose.                                                  |
-| acknowledge        | `acknowledgesAlarm` | The parent acknowledges the link-lost alarm ("I'm checking").                            |
-| listen             | `listens`           | The parent turns listening on.                                                           |
-| talk               | `talks`             | The parent presses push-to-talk. Not supported by the JVM driver yet.                    |
-| noise level        | `hearsNoise`        | The baby's microphone hears noise at a given level.                                      |
-| noise stops        | `noiseStops`        | The baby's microphone hears the quiet room again.                                        |
-| short sounds       | `hearsShortSounds`  | The baby hears short repeated sounds for a duration, each far below any noise hold time. |
-| network down       | `networkDown`       | One device loses its network; every live connection fails and none is made.              |
-| network up         | `networkUp`         | The device's network is back; the cores' next attempts connect.                          |
-| network drop       | `losesNetwork`      | The device's network is off for a duration (time passes), then back.                     |
-| kill               | `isKilled`          | The device's process is killed without a clean stop; the saved files stay.               |
-| restart            | `restarts`          | The app starts again over its saved files.                                               |
-| sealed write fails | `sealedWriteFails`  | The device's sealed pairing record cannot be written from now on.                        |
-| time passes        | `passes`            | Time moves on for both devices.                                                          |
-| keep trying        | `keepsTrying`       | The parent taps Keep trying on the prompt; the tone chain counts from now on.            |
-| end of test        | `close`             | The devices stop monitoring and the harness is released.                                 |
+| Term               | DSL                     | Meaning                                                                                  |
+| ------------------ | ----------------------- | ---------------------------------------------------------------------------------------- |
+| start              | `starts`                | The device starts monitoring.                                                            |
+| stop               | `stops`                 | The device stops monitoring on purpose.                                                  |
+| acknowledge        | `acknowledgesAlarm`     | The parent acknowledges the link-lost alarm ("I'm checking").                            |
+| listen             | `listens`               | The parent turns listening on.                                                           |
+| talk               | `talks`                 | The parent presses push-to-talk. Not supported by the JVM driver yet.                    |
+| noise level        | `hearsNoise`            | The baby's microphone hears noise at a given level.                                      |
+| noise stops        | `noiseStops`            | The baby's microphone hears the quiet room again.                                        |
+| short sounds       | `hearsShortSounds`      | The baby hears short repeated sounds for a duration, each far below any noise hold time. |
+| network down       | `networkDown`           | One device loses its network; every live connection fails and none is made.              |
+| network up         | `networkUp`             | The device's network is back; the cores' next attempts connect.                          |
+| network drop       | `losesNetwork`          | The device's network is off for a duration (time passes), then back.                     |
+| kill               | `isKilled`              | The device's process is killed without a clean stop; the saved files stay.               |
+| restart            | `restarts`              | The app starts again over its saved files.                                               |
+| sealed write fails | `sealedWriteFails`      | The device's sealed pairing record cannot be written from now on.                        |
+| time passes        | `passes`                | Time moves on for both devices.                                                          |
+| keep trying        | `keepsTrying`           | The parent taps Keep trying on the prompt; the tone chain counts from now on.            |
+| tile tap           | `tapsQuickSettingsTile` | The parent taps the Quick Settings tile (a screen reader may be active).                 |
+| lock screen        | `locksScreen`           | The device is locked; a tile tap waits for the unlock.                                   |
+| unlock             | `unlocks`               | The device is unlocked; what waited for it runs.                                         |
+| end of test        | `close`                 | The devices stop monitoring and the harness is released.                                 |
 
 ## Observations
 
@@ -61,3 +64,7 @@ An action the driver does not support fails as "unsupported action: <name>" and 
 | no not-connected notification | `seesNoNotConnectedNotification` | The persistent not-monitoring notification is not up.                                   |
 | cause hint                    | `seesCause`                      | The troubleshooter opens with the given cause.                                          |
 | outage since start            | `seesOutageSinceStart`           | The outage clock still counts from the last start; Keep trying does not reset it.       |
+| pause runs                    | `seesPauseFor`                   | A pause of noise alerts runs, with this much time left.                                 |
+| pause undo                    | `seesUndoFor`                    | The pause offers Undo for this much longer.                                             |
+| no pause                      | `seesNoPause`                    | No pause of noise alerts runs.                                                          |
+| app opened                    | `seesAppOpened`                  | The app was opened by a tile tap (monitor with the pause banner, or Home).              |

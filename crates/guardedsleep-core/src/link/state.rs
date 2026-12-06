@@ -268,7 +268,7 @@ impl Pause {
     }
 }
 
-/// The parent's view of the baby: listen intent, snooze, the noise event and the baby's status.
+/// The parent's view of the baby: listen intent, pause, the noise event and the baby's status.
 #[derive(Default)]
 pub(super) struct ParentWatch {
     pub(super) listen_intent: bool,

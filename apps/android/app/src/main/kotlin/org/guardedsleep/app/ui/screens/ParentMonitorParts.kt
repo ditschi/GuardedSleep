@@ -168,6 +168,7 @@ private fun ColumnScope.MiddleStatus(frame: MonitorFrame, ui: MonitorUi, bars: L
         when {
             !frame.connected -> StripState.OFFLINE
             p.peer.micSilent == true -> StripState.MIC_SILENT
+            !p.levelKnown -> StripState.UNKNOWN
             else -> StripState.LIVE
         },
     )

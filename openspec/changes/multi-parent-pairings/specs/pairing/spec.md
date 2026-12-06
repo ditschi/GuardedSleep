@@ -13,31 +13,24 @@ A pairing SHALL connect exactly one baby unit and one parent unit. The invite SH
 
 #### Scenario: Second parent device
 
-- **WHEN** a baby unit with one saved parent pairing adds a second parent device
+- **WHEN** a baby unit that holds a parent pairing is paired with a second parent device
 - **THEN** it shows a new invite with a fresh PSK, and the first pairing keeps its PSK, room and pin
 
-## ADDED Requirements
+### Requirement: One stored pairing per role
 
-### Requirement: Saved pairings and connection names
+A device SHALL store each pairing as an independent pairing with its own PSK, invite and pins, under every other requirement of this capability, and only pairings of the current role SHALL be used. The baby unit SHALL hold at most 2 parent pairings, one per parent device, and SHALL refuse a third before monitoring starts.
 
-A device SHALL keep at most 2 saved pairings per role, each stored and encrypted as an independent pairing. Every saved pairing SHALL have a local connection name of 1 to 30 characters, by default the peer's device name where the device learns one, that the user can change. The name SHALL be stored encrypted with its pairing and SHALL NOT be sent to any peer, relay or log. Forgetting SHALL delete exactly one saved pairing.
+#### Scenario: Both directions paired
 
-#### Scenario: Third pairing
-
-- **WHEN** a device already holds 2 saved pairings in its current role
-- **THEN** it offers no further pairing until one is forgotten
+- **WHEN** a device holds a pairing as baby unit and a pairing as parent unit
+- **THEN** only the pairing of the current role is used
 
 #### Scenario: Forget one parent device
 
-- **WHEN** the user forgets one of two parent pairings on the baby unit
-- **THEN** that pairing is deleted and the other parent still connects without a new scan
+- **WHEN** the baby unit holds two parent pairings and one is forgotten
+- **THEN** monitoring stops as for any forget and only that pairing is deleted; the other pairing stays saved
 
-#### Scenario: Default name on the parent unit
+#### Scenario: Third parent device
 
-- **WHEN** a parent unit saves a pairing, whose protocol carries no baby device name
-- **THEN** the connection shows a numbered default such as "Baby unit 1" until the user renames it
-
-#### Scenario: Renamed connection
-
-- **WHEN** the user renames a connection to "Home – old phone"
-- **THEN** the name is shown in lists and status lines on this device, and no message to the peer contains it
+- **WHEN** the baby unit holds two parent pairings and asks for a third invite
+- **THEN** no invite is created, the saved pairings are unchanged and monitoring can start with the two

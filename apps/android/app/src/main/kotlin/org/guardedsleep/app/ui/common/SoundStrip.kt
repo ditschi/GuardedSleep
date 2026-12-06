@@ -40,6 +40,8 @@ enum class StripState {
     OFFLINE,
     /** `mic_silent`: hatched, with "Microphone silent". */
     MIC_SILENT,
+    /** The baby sent no level: hatched, with "No sound coming in" (not a microphone claim). */
+    UNKNOWN,
 }
 
 /** The last minute of bars (oldest first, 0..1) against the alert threshold. */
@@ -77,7 +79,8 @@ private fun stripColors(): StripColors {
 private fun stripNote(state: StripState): String? =
     when (state) {
         StripState.LIVE -> null
-        StripState.OFFLINE -> stringResource(R.string.native_ui_monitor_no_sound)
+        StripState.OFFLINE,
+        StripState.UNKNOWN -> stringResource(R.string.native_ui_monitor_no_sound)
         StripState.MIC_SILENT -> stringResource(R.string.native_ui_monitor_mic_silent_strip)
     }
 
@@ -113,7 +116,9 @@ fun SoundStrip(
     ) {
         Box(Modifier.fillMaxWidth().height(150.dp)) {
             Canvas(Modifier.fillMaxWidth().height(150.dp)) {
-                if (state == StripState.MIC_SILENT) drawHatch(colors.hatch)
+                if (state == StripState.MIC_SILENT || state == StripState.UNKNOWN) {
+                    drawHatch(colors.hatch)
+                }
                 drawBars(history, live, colors)
             }
             if (note != null) StripNote(note, colors.base, Modifier.align(Alignment.Center))

@@ -1,6 +1,6 @@
 //! `Link`: one monitoring relationship from `start` to `stop` (ADR-017 §2-§11). It owns the
 //! mailbox set (the relay mailbox, `mailbox`), the sessions of the sealed signaling envelope, the
-//! (at most one) live `Attempt`, liveness, escalation, listen intent, snooze, peer status and the
+//! (at most one) live `Attempt`, liveness, escalation, listen intent, pause, peer status and the
 //! baby's missed-event buffer. Platforms talk only to the
 //! `Link`: they feed [`LinkInput`]s with a **monotonic** millisecond clock (it must keep running
 //! in deep sleep; `Date.now()` clamped to never go backwards on the web) and execute the returned
@@ -267,7 +267,7 @@ pub enum LinkInput {
         until_ms: u64,
     },
     /// Parent: the user reacted to the current noise event (Stop sound, Stop vibration). Listen
-    /// and snooze acknowledge through their own inputs.
+    /// and pause acknowledge through their own inputs.
     AcknowledgeNoise,
     /// Parent: ask the baby phone to go silent. There is no remote "off".
     RequestQuiet,

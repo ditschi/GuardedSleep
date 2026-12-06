@@ -40,7 +40,7 @@ fn talk_inputs_belong_to_their_role_and_need_a_link() {
 }
 
 #[test]
-fn only_the_parent_snoozes_and_requests() {
+fn only_the_parent_pauses_and_requests() {
     let (mut l, _) = started(Role::Baby);
     l.handle(
         1,
@@ -66,12 +66,12 @@ fn only_the_parent_snoozes_and_requests() {
 }
 
 #[test]
-fn listening_acknowledges_a_starting_event_and_the_snooze_restart_window() {
+fn listening_acknowledges_a_starting_event_and_the_pause_restart_window() {
     let (mut p, _) = started(Role::Parent);
     p.handle(1, LinkInput::SetListen { enabled: true });
     clocked(&mut p, at(10)).on_noise_alert(false, &mut Vec::new());
     assert!(p.watch.event.as_ref().unwrap().acked);
-    // Snooze restart: loud within the window restarts (acknowledged only by listening),
+    // Pause restart: loud within the window restarts (acknowledged only by listening),
     // an older event is over.
     let (mut p, _) = started(Role::Parent);
     clocked(&mut p, at(10)).on_noise_alert(true, &mut Vec::new());
