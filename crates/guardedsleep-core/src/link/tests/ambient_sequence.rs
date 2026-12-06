@@ -109,3 +109,15 @@ fn noise_within_two_minutes_continues_the_event_without_a_new_request() {
     s.run_to(90_000);
     assert_eq!(s.requests(), vec![0]);
 }
+
+#[test]
+// spec: parent-alerts/measure-before-the-tone
+fn a_talk_that_holds_the_microphone_is_never_measured_over() {
+    let mut s = Scene::adapting();
+    s.l.hold_talk_for_test();
+    s.noise(0);
+    s.run_to(3_000);
+    assert_eq!(s.requests(), Vec::<u64>::new());
+    // The sound still starts, at the fixed level: the platform ends the talk when it plays.
+    assert_eq!(s.sound_due(), vec![0]);
+}

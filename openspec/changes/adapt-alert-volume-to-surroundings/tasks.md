@@ -23,9 +23,9 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 
 ## 3. Slice: Measure before the tone, Sound after a delay, Sound is off, Already listening, Headphones connected, Event continues (core, simulation)
 
-- [ ] 3.1 Red: `gs-scenario` simulation: the action order at an alert start (measure first, then the warning tone and audio; vibration and screen at once); no measurement while audio plays, with a non-speaker output, or on a continuing event. Also: preset "Vibrate first" measures at 60 s, not at the start; sound off never measures. Markers `measure-before-the-tone`, `sound-after-a-delay`, `sound-is-off`, `already-listening`, `headphones-connected`, `event-continues`. Needs the platform status input for the output kind; real signature, behaviour missing.
-- [ ] 3.2 Green: sequencing in the core; the `ParentAlerts` status carries the output kind.
-- [ ] 3.3 Commit with the test green
+- [x] 3.1 Red: `gs-scenario` simulation: the action order at an alert start (measure first, then the warning tone and audio; vibration and screen at once); no measurement while audio plays, with a non-speaker output, or on a continuing event. Also: preset "Vibrate first" measures at 60 s, not at the start; sound off never measures. Markers `measure-before-the-tone`, `sound-after-a-delay`, `sound-is-off`, `already-listening`, `headphones-connected`, `event-continues`. Needs the platform status input for the output kind; real signature, behaviour missing.
+- [x] 3.2 Green: sequencing in the core; the `ParentAlerts` status carries the output kind.
+- [x] 3.3 Commit with the test green
 
 ## 4. Slice: Adapted start reaches full volume sooner, Tone repeats at the step level (core, simulation)
 

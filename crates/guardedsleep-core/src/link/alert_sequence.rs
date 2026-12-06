@@ -254,6 +254,8 @@ struct Poll {
     ask: bool,
     /// The start step without a usable measurement.
     fixed: u8,
+    /// Headphones or Bluetooth: the audio starts at the minimum step.
+    off_speaker: bool,
 }
 
 impl AlertProgress {
@@ -334,7 +336,7 @@ impl NoiseEvent {
                 return;
             }
             // A soft alert starts at the minimum step, a test or a blocked request at the fixed one.
-            Phase::Idle if self.alert.soft.is_soft() => 0,
+            Phase::Idle if self.alert.soft.is_soft() || poll.off_speaker => 0,
             Phase::Idle => poll.fixed,
             Phase::Waiting { asked_at } if poll.now.saturating_sub(asked_at) >= ANSWER_LIMIT_MS => {
                 poll.fixed
@@ -398,6 +400,7 @@ impl Link {
             // Never while talk-back holds the microphone.
             ask: policy.may_ask(now) && !talking,
             fixed: policy.fixed,
+            off_speaker: policy.off_speaker,
         };
         let before = e.alert.ambient;
         e.start_due_channels(poll, out);
@@ -426,6 +429,7 @@ mod tests {
             },
             ask: false,
             fixed: 0,
+            off_speaker: false,
         }
     }
 

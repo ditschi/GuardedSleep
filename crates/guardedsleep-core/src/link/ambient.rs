@@ -123,6 +123,7 @@ impl Policy {
     pub(super) fn may_ask(&self, now: u64) -> bool {
         self.adapt
             && self.mic_allowed
+            && !self.off_speaker
             && self
                 .last_request
                 .is_none_or(|at| now.saturating_sub(at) >= REQUEST_GAP_MS)
