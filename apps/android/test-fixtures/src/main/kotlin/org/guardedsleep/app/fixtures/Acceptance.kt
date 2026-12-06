@@ -91,6 +91,9 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
 
     fun isKilled() = driver.kill(role)
 
+    /** From now on the device's sealed pairing record cannot be written. */
+    fun sealedWriteFails() = driver.failSealedWrites(role, fail = true)
+
     fun restarts() = driver.restart(role)
 
     // Observations
@@ -177,6 +180,17 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
             "$role has ${driver.liveAttempts(role)} open connections"
         }
 
+    /**
+     * The device tried the failing sealed write [times] often, all within [within] of the first.
+     */
+    fun hasTriedTheSealedWrite(times: IntRange, within: Duration) {
+        val at = driver.failedSealedWriteTimesMs(role)
+        check(at.size in times) { "$role tried the sealed write ${at.size} times, not $times" }
+        check(at.isEmpty() || at.max() - at.min() <= within.inWholeMilliseconds) {
+            "$role kept trying the sealed write for more than $within"
+        }
+    }
+
     private var attemptsAtRestore = 0
 
     private companion object {
@@ -229,6 +243,10 @@ interface AcceptanceDriver {
     fun kill(role: Role): Unit = unsupported("isKilled")
 
     fun restart(role: Role): Unit = unsupported("restarts")
+
+    fun failSealedWrites(role: Role, fail: Boolean): Unit = unsupported("sealedWriteFails")
+
+    fun failedSealedWriteTimesMs(role: Role): List<Long> = unsupported("hasTriedTheSealedWrite")
 }
 
 /** [AcceptanceDriver] over the two-device harness. */
@@ -275,6 +293,12 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     override fun attemptsCreated(role: Role) = phones.attemptsCreated(role)
 
     override fun liveAttempts(role: Role) = phones.liveAttempts(role)
+
+    override fun kill(role: Role) = phones.killDevice(role)
+
+    override fun failSealedWrites(role: Role, fail: Boolean) = phones.failSealedWrites(role, fail)
+
+    override fun failedSealedWriteTimesMs(role: Role) = phones.failedSealedWriteTimesMs(role)
 
     override fun restart(role: Role) =
         if (role == Role.BABY) phones.restartBaby() else phones.restartParent()

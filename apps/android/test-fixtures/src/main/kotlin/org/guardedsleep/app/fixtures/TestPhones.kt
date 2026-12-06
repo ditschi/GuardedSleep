@@ -46,6 +46,11 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         val sink = RecordingSink()
         val silence = FakeSilence()
         val deviceEnv = FakeDeviceCheckEnv()
+
+        /** Seals this phone's pairing record; can be told to fail its writes. */
+        val cipher = FlakyCipher { scheduler.elapsedMs() }
+        private val executors = CopyOnWriteArrayList<java.util.concurrent.ExecutorService>()
+        private val transports = CopyOnWriteArrayList<FakeTransport>()
         private var scope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob())
         lateinit var controller: LinkController
             private set
@@ -63,6 +68,16 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
         lateinit var pairings: RolePairings
             private set
 
+        /**
+         * The process dies: no clean stop, nothing told to the peer. The run's executor is gone,
+         * its sockets and attempts are closed, and the saved files stay as they were.
+         */
+        fun kill() {
+            executors.forEach { it.shutdownNow() }
+            transports.forEach { it.close() }
+            net.fakeAttempts.filter { it.baby == (role == Role.BABY) }.forEach { it.close() }
+        }
+
         /** An app start: a new controller over the files the last one left, then `onForeground`. */
         fun boot(first: Boolean) {
             if (!first) scope.cancel()
@@ -78,7 +93,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
 
         private fun build(): LinkController {
             lateinit var c: LinkController
-            pairings = rolePairings(dir, role, defaults = DefaultPairingMarker.Files(dir))
+            pairings = rolePairings(dir, role, cipher, defaults = DefaultPairingMarker.Files(dir))
             c =
                 LinkController(
                     settingsRepo = testSettings(dir, scope = scope),
@@ -89,7 +104,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
                     signaling =
                         SignalingFactory { url, l ->
                             net.openedUrls += url.raw
-                            FakeTransport(net, l)
+                            FakeTransport(net, l).also { transports += it }
                         },
                     mediaFactory = { r, _ ->
                         FakeMedia(net, r == Role.BABY).also {
@@ -138,7 +153,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
                             }
                         },
                     clock = scheduler,
-                    newExecutor = { scheduler.executor() },
+                    newExecutor = { scheduler.executor().also { executors += it } },
                     random = random,
                     deviceChecker = DeviceChecker(deviceEnv, InlineExecutorService()),
                     deviceCheckIo = scheduler.executor(),
@@ -314,6 +329,17 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
      * after monitoring was stopped, since the old controller is not shut down.
      */
     fun restartBaby() = babyPhone.boot(first = false)
+
+    /** The device's process dies without a clean stop; [restartBaby] or [restartParent] resumes. */
+    fun killDevice(role: Role) = phone(role).kill()
+
+    /** The device's sealed pairing record cannot be written until [failSealedWrites] is false. */
+    fun failSealedWrites(role: Role, fail: Boolean) {
+        phone(role).cipher.failing = fail
+    }
+
+    /** Sealed writes the device tried while they failed, as the virtual times they were tried. */
+    fun failedSealedWriteTimesMs(role: Role): List<Long> = phone(role).cipher.failedAtMs
 
     /** As [restartBaby], for the parent app. */
     fun restartParent() = parentPhone.boot(first = false)

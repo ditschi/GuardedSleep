@@ -39,6 +39,25 @@ class FakeCipher : PairingCipher {
     }
 }
 
+/** As [FakeCipher], but its writes fail on demand and every failed try is recorded. */
+class FlakyCipher(private val nowMs: () -> Long) : PairingCipher {
+    private val inner = FakeCipher()
+    @Volatile var failing = false
+    val failedAtMs = java.util.concurrent.CopyOnWriteArrayList<Long>()
+
+    override fun encrypt(plain: ByteArray): ByteArray {
+        if (failing) {
+            failedAtMs += nowMs()
+            error("sealed write failed")
+        }
+        return inner.encrypt(plain)
+    }
+
+    override fun decrypt(sealed: ByteArray) = inner.decrypt(sealed)
+
+    override fun deleteKey() = inner.deleteKey()
+}
+
 /** Everything an [AlertSink] was told, in the order it happened. */
 sealed interface SinkEvent {
     data class LinkState(val snapshot: LinkSnapshot) : SinkEvent

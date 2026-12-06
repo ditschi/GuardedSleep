@@ -6,23 +6,24 @@ An action the driver does not support fails as "unsupported action: <name>" and 
 
 ## Actions
 
-| Term         | DSL                 | Meaning                                                                                   |
-| ------------ | ------------------- | ----------------------------------------------------------------------------------------- |
-| start        | `starts`            | The device starts monitoring.                                                             |
-| stop         | `stops`             | The device stops monitoring on purpose.                                                   |
-| acknowledge  | `acknowledgesAlarm` | The parent acknowledges the link-lost alarm ("I'm checking").                             |
-| listen       | `listens`           | The parent turns listening on.                                                            |
-| talk         | `talks`             | The parent presses push-to-talk. Not supported by the JVM driver yet.                     |
-| noise level  | `hearsNoise`        | The baby's microphone hears noise at a given level.                                       |
-| noise stops  | `noiseStops`        | The baby's microphone hears the quiet room again.                                         |
-| short sounds | `hearsShortSounds`  | The baby hears short repeated sounds for a duration, each far below any noise hold time.  |
-| network down | `networkDown`       | One device loses its network; every live connection fails and none is made.               |
-| network up   | `networkUp`         | The device's network is back; the cores' next attempts connect.                           |
-| network drop | `losesNetwork`      | The device's network is off for a duration (time passes), then back.                      |
-| kill         | `isKilled`          | The device's process is killed without a clean stop. Not supported by the JVM driver yet. |
-| restart      | `restarts`          | The app starts again over its saved files.                                                |
-| time passes  | `passes`            | Time moves on for both devices.                                                           |
-| end of test  | `close`             | The devices stop monitoring and the harness is released.                                  |
+| Term               | DSL                 | Meaning                                                                                  |
+| ------------------ | ------------------- | ---------------------------------------------------------------------------------------- |
+| start              | `starts`            | The device starts monitoring.                                                            |
+| stop               | `stops`             | The device stops monitoring on purpose.                                                  |
+| acknowledge        | `acknowledgesAlarm` | The parent acknowledges the link-lost alarm ("I'm checking").                            |
+| listen             | `listens`           | The parent turns listening on.                                                           |
+| talk               | `talks`             | The parent presses push-to-talk. Not supported by the JVM driver yet.                    |
+| noise level        | `hearsNoise`        | The baby's microphone hears noise at a given level.                                      |
+| noise stops        | `noiseStops`        | The baby's microphone hears the quiet room again.                                        |
+| short sounds       | `hearsShortSounds`  | The baby hears short repeated sounds for a duration, each far below any noise hold time. |
+| network down       | `networkDown`       | One device loses its network; every live connection fails and none is made.              |
+| network up         | `networkUp`         | The device's network is back; the cores' next attempts connect.                          |
+| network drop       | `losesNetwork`      | The device's network is off for a duration (time passes), then back.                     |
+| kill               | `isKilled`          | The device's process is killed without a clean stop; the saved files stay.               |
+| restart            | `restarts`          | The app starts again over its saved files.                                               |
+| sealed write fails | `sealedWriteFails`  | The device's sealed pairing record cannot be written from now on.                        |
+| time passes        | `passes`            | Time moves on for both devices.                                                          |
+| end of test        | `close`             | The devices stop monitoring and the harness is released.                                 |
 
 ## Observations
 
@@ -45,4 +46,5 @@ An action the driver does not support fails as "unsupported action: <name>" and 
 | pairing verified   | `seesPairingVerified`         | The device has a verified link to its paired peer.                                 |
 | failure or warning | `seesWarning`                 | The device shows a terminal failure or a security warning.                         |
 | talk state         | `seesTalk`                    | The parent's talk button is in the given state.                                    |
+| sealed write tries | `hasTriedTheSealedWrite`      | The device tried the failing sealed write this often, all within a time span.      |
 | peer stopped       | `seesPeerStopped`             | The device shows that the peer stopped on purpose, not that the link was lost.     |
