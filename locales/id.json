@@ -858,6 +858,19 @@
         "description": "Saat jeda berakhir karena ruangan tenang, peringatan suara berikutnya dimulai dengan lembut selama beberapa waktu: layar dan getar dulu, nada dan audio hanya jika suara berlanjut. Matikan agar langsung diperingatkan penuh.",
         "switch": "Peringatan lembut setelah jeda",
         "window": "Lama peringatan lembut"
+      },
+      "adaptVolume": {
+        "description": "Saat alarm mulai, perangkat mendengarkan ruangan selama satu detik dan mulai lebih pelan di ruangan yang tenang dan lebih keras di ruangan yang bising. Suara tidak pernah direkam atau disimpan.",
+        "switch": "Sesuaikan volume alarm dengan ruangan",
+        "disclosure": "Browser Anda meminta mikrofon satu kali dan mengingat jawaban Anda untuk situs ini. Halaman ini hanya memakainya selama satu detik saat alarm dimulai.",
+        "revokeHelp": "Untuk mencabut izin, buka pengaturan situs di browser Anda (ikon di samping alamat) dan setel Mikrofon ke Blokir.",
+        "deniedHelp": "Mikrofon diblokir. Untuk mengizinkannya, buka pengaturan situs di browser Anda (ikon di samping alamat), setel Mikrofon ke Izinkan, lalu aktifkan ini lagi.",
+        "androidDisclosure": "Android menampilkan indikator mikrofon hanya saat aplikasi mendengarkan ruangan ketika alarm dimulai. Untuk mencabut izin, gunakan tombol di bawah.",
+        "refused": "Mikrofon tidak diizinkan, jadi volume alarm tetap.",
+        "systemSettings": "Buka pengaturan aplikasi",
+        "notAllowed": "Mikrofon tidak lagi diizinkan, jadi volume alarm tetap. Izinkan di pengaturan aplikasi agar volume bisa disesuaikan lagi.",
+        "offer": "Alarm bisa dimulai lebih pelan di ruangan yang tenang dan lebih keras di ruangan yang bising. Anda bisa mengaktifkannya di Pengaturan, Alarm.",
+        "offerDismiss": "Mengerti"
       }
     }
   },

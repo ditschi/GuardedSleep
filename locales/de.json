@@ -862,6 +862,19 @@
         "description": "Endet eine Pause, weil es im Raum ruhig war, beginnt der nächste Geräuschalarm eine Zeit lang sanft: zuerst Bildschirm und Vibration, Signalton und Audio erst, wenn die Geräusche anhalten. Schalten Sie die Funktion aus, um sofort mit allem alarmiert zu werden.",
         "switch": "Sanfter Alarm nach einer Pause",
         "window": "Sanfter Alarm dauert"
+      },
+      "adaptVolume": {
+        "description": "Wenn ein Alarm beginnt, hört das Gerät eine Sekunde lang in den Raum und startet in einem ruhigen Raum leiser und in einem lauten lauter. Der Ton wird nie aufgenommen oder gespeichert.",
+        "switch": "Alarmlautstärke an den Raum anpassen",
+        "disclosure": "Ihr Browser fragt einmal nach dem Mikrofon und merkt sich Ihre Antwort für diese Seite. Diese Seite nutzt es nur für die eine Sekunde, in der ein Alarm beginnt.",
+        "revokeHelp": "Um die Berechtigung zurückzunehmen, öffnen Sie die Website-Einstellungen Ihres Browsers (das Symbol neben der Adresse) und stellen Sie Mikrofon auf Blockieren.",
+        "deniedHelp": "Das Mikrofon ist blockiert. Um es zu erlauben, öffnen Sie die Website-Einstellungen Ihres Browsers (das Symbol neben der Adresse), stellen Sie Mikrofon auf Zulassen und schalten Sie dies wieder ein.",
+        "androidDisclosure": "Android zeigt die Mikrofonanzeige nur für den Moment, in dem die App beim Beginn eines Alarms in den Raum hört. Um die Berechtigung zurückzunehmen, nutzen Sie die Schaltfläche unten.",
+        "refused": "Das Mikrofon wurde nicht erlaubt, daher bleibt die Alarmlautstärke fest.",
+        "systemSettings": "App-Einstellungen öffnen",
+        "notAllowed": "Das Mikrofon ist nicht mehr erlaubt, daher bleibt die Alarmlautstärke fest. Erlauben Sie es in den App-Einstellungen, um die Lautstärke wieder anzupassen.",
+        "offer": "Alarme können in einem ruhigen Raum leiser und in einem lauten lauter beginnen. Sie können das unter Einstellungen, Alarme einschalten.",
+        "offerDismiss": "Verstanden"
       }
     }
   },

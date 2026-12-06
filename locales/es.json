@@ -862,6 +862,19 @@
         "description": "Cuando una pausa termina porque la habitación estaba tranquila, la siguiente alerta de ruido empieza de forma suave durante un tiempo: primero pantalla y vibración, y el tono y el audio solo si el ruido continúa. Desactívela para recibir la alerta completa de inmediato.",
         "switch": "Alerta suave tras una pausa",
         "window": "Duración de la alerta suave"
+      },
+      "adaptVolume": {
+        "description": "Cuando empieza una alerta, el dispositivo escucha la habitación durante un segundo y empieza más bajo en una habitación tranquila y más alto en una ruidosa. El sonido nunca se graba ni se guarda.",
+        "switch": "Adaptar el volumen de la alerta a la habitación",
+        "disclosure": "Tu navegador pide el micrófono una vez y recuerda tu respuesta para este sitio. Esta página lo usa solo durante ese segundo en que empieza una alerta.",
+        "revokeHelp": "Para retirar el permiso, abre los ajustes del sitio en tu navegador (el icono junto a la dirección) y pon Micrófono en Bloquear.",
+        "deniedHelp": "El micrófono está bloqueado. Para permitirlo, abre los ajustes del sitio en tu navegador (el icono junto a la dirección), pon Micrófono en Permitir y vuelve a activar esto.",
+        "androidDisclosure": "Android muestra el indicador del micrófono solo durante el instante en que la app escucha la habitación al empezar una alerta. Para retirar el permiso, usa el botón de abajo.",
+        "refused": "No se permitió el micrófono, así que el volumen de la alerta se queda fijo.",
+        "systemSettings": "Abrir los ajustes de la app",
+        "notAllowed": "El micrófono ya no está permitido, así que el volumen de la alerta se queda fijo. Permítelo en los ajustes de la app para volver a adaptar el volumen.",
+        "offer": "Las alertas pueden empezar más bajas en una habitación tranquila y más altas en una ruidosa. Puedes activarlo en Ajustes, Alertas.",
+        "offerDismiss": "Entendido"
       }
     }
   },
