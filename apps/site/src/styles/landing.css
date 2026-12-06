@@ -1314,6 +1314,9 @@ svg[data-route="lan"] .wifi {
 .ledger h2 {
   color: var(--ink);
 }
+.ledger h2 em {
+  color: var(--sage-text);
+}
 .ledger .lede {
   color: var(--inksub);
 }

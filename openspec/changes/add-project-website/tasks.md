@@ -34,7 +34,7 @@ Briefs for the `implementer` sub-agent. Layer rule for every slice: `apps/site` 
 
 ## 6. Slice: Landing page content
 
-- [ ] 6.1 Red: `apps/e2e/tests/site-landing.spec.ts` with the markers:
+- [x] 6.1 Red: `apps/e2e/tests/site-landing.spec.ts` with the markers:
   - `visitor-scrolls-the-landing-page`: the ledger is the section directly before "Try it today", after the pitch, examples, comparison and privacy sections.
   - `visitor-without-internet-at-home`: the connection copy names internet and the same Wi-Fi without internet as working; the elements carry `data-lan-copy`.
   - `visitor-asks-about-video`: the FAQ entry `#q-video` exists, and no ledger or feature list item says "no video".
@@ -44,8 +44,8 @@ Briefs for the `implementer` sub-agent. Layer rule for every slice: `apps/site` 
 
   Confirm red
 
-- [ ] 6.2 Green: build the remaining v5 landing sections in their v5 order with the owner-feedback copy from the mockup: hero, connection diagram (static fallback), how it works, problem, evening, loud room, alarm escalation, comparison, privacy, ledger, Try it today, "We are not there yet", closing links. Use the LAN copy in its "works" form. Also build the FAQ entries, including "Can I use video?". The connection diagram takes alarm colours from the safety palette only. Verify: 6.1 passes and the 5.1 layout checks still pass
-- [ ] 6.3 Commit with the test green
+- [x] 6.2 Green: build the remaining v5 landing sections in their v5 order with the owner-feedback copy from the mockup: hero, connection diagram (static fallback), how it works, problem, evening, loud room, alarm escalation, comparison, privacy, ledger, Try it today, "We are not there yet", closing links. Use the LAN copy in its "works" form. Also build the FAQ entries, including "Can I use video?". The connection diagram takes alarm colours from the safety palette only. Verify: 6.1 passes and the 5.1 layout checks still pass
+- [x] 6.3 Commit with the test green
 
 ## 7. Slice: German, French and Spanish
 
