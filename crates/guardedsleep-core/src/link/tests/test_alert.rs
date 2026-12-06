@@ -62,7 +62,7 @@ fn the_baby_phone_stays_silent_during_a_test() {
 }
 
 #[test]
-// spec: parent-alerts/test-in-discreet-style
+// spec: parent-alerts/test-with-vibrate-only
 fn a_test_in_the_discreet_style_vibrates_without_a_tone_or_audio() {
     let off = ChannelPlan {
         on: false,
