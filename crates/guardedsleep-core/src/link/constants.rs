@@ -24,6 +24,10 @@ pub(super) const NOISE_RECENT_MS: u64 = 3_000;
 /// Smallest accepted noise escalation delay.
 pub(super) const MIN_NOISE_ESCALATION_MS: u64 = 1_000;
 pub(super) const QUIET_RATE_MS: u64 = 10_000;
+/// How long a parent waits for the baby to apply a quiet request before it shows a failure: the
+/// baby's rate limit plus 1 s, so a second tap after a failure lands after the baby's `>=` check.
+/// One copy for Kotlin and TypeScript (`audio-monitoring`, "Request while the link is down").
+pub const SILENCE_REQUEST_WINDOW_MS: u64 = QUIET_RATE_MS + 1_000;
 pub(super) const MIC_SILENT_MS: u64 = 30_000;
 /// A level older than this is not sent (`audio-monitoring`, "a stale level is never sent").
 pub(super) const LEVEL_STALE_MS: u64 = 3_000;
