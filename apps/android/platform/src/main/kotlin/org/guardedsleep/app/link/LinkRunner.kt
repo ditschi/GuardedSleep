@@ -384,6 +384,9 @@ class LinkRunner(
             }
             on<LinkAction.SetTalkPlayback> { a, now -> setTalkPlayback(a, now) }
             on<LinkAction.Emit> { a, now -> emit(a.event, now) }
+            // The copies for the user's own outputs get their handler with the output slices of
+            // add-local-alert-outputs.
+            onIgnored<LinkAction.Output>()
         }
 
     private fun execute(action: LinkAction, now: ElapsedMs) {

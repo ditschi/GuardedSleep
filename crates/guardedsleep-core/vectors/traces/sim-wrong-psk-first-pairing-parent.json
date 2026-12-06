@@ -574,7 +574,8 @@
             "next_level_at_ms": 180000
           }
         }
-      }
+      },
+      { "type": "output", "event": { "type": "connection_alarm", "stage": 2 } }
     ],
     [],
     [],

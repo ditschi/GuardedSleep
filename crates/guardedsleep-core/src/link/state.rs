@@ -365,4 +365,6 @@ pub struct Link {
     pub(super) audio: BabyAudio,
     /// Talk-back, both roles (`talk_flow.rs`).
     pub(super) talk: TalkCore,
+    /// Parent: maps alert events to the copies for the user's outputs (`handle.rs`).
+    pub(super) outputs: crate::output::OutputMapper,
 }

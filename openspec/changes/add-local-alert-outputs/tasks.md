@@ -6,13 +6,13 @@ Every slice: the implementer writes the red acceptance test with the `spec: aler
 
 - [x] 0.1 `rework-noise-alerting` is applied (`NoiseAlertStarted`, `AlertVolumeStep`, `NoiseAlertEnded { reacted }`, `PauseStarted` in `crates/guardedsleep-core/src/link/event.rs`). Verify with `grep` on `origin/main`. Verified on origin/main (93095dcd).
 - [ ] 0.2 `add-offline-lan` task 2.2 is applied (permissive network security config, guarded connection factory, Kotlin address check, lint against direct construction, release-APK assertion). Verify: the factory and its lint test exist on `origin/main`. Open: not built (no `LanOnly`, no guarded factory). Provisional planner decision, for owner review: slice 2 builds `AddressClass` standalone in `platform`; `add-offline-lan` adopts it later for `LanOnly`. Slices 3+ stay blocked.
-- [ ] 0.3 Locate the level meter's 0–100 mapping; if it lives in the platform, slice 1 moves it into the core. Finding: it lives in the Kotlin `ui-contract` (`meterFraction` in `UiContract.kt`: -60 to -10 dBFS onto 0..1). Slice 1 adds `meter_level(rms) -> u8` to the core with the same scale; making Kotlin delegate to it is not done yet.
+- [ ] 0.3 Locate the level meter's 0–100 mapping; if it lives in the platform, slice 1 moves it into the core. Finding: it lives in the Kotlin `ui-contract` (`meterFraction` in `UiContract.kt`: -60 to -10 dBFS onto 0..1). Slice 1 adds `meter_level(rms) -> u8` to the core with the same scale; making Kotlin delegate to it is not done yet (follow-up: `ui-contract` must not depend on `core-bindings`, so the delegation needs a design decision; the core and ffi function exist).
 
 ## 1. Slice (core): Noise alert started payload, Volume step payload, Alert ended by Pause, Connection alarm stage payload, Baby battery low payload, Test event payload, Payload carries no identifying data
 
 - [x] 1.1 Red (implementer brief): Rust unit tests and vectors in `crates/guardedsleep-core` for a pure mapping from link events to `OutputEvent` and `render_output_json(event, ts_ms) -> String`: the six payloads of the spec byte for byte, a closed field set per event type (schema test over every type), `LowBattery { pct: 10, critical: false }` → one `baby_battery_low`, no event for a tone repeat. A `gs-scenario` trace asserts that the output effect follows the alert effects of the same input. Markers: `noise-alert-started-payload`, `volume-step-payload`, `alert-ended-by-pause`, `connection-alarm-stage-payload`, `baby-battery-low-payload`, `test-event-payload`, `payload-carries-no-identifying-data-failure`. Stop after red.
-- [ ] 1.2 Green: the mapping (design D1; level through the meter mapping), `ffi` export of `OutputEvent` and the renderer, `just api-snapshot`. Verify: tests, `just api-check`, the sim canary.
-- [ ] 1.3 Commit.
+- [x] 1.2 Green: the mapping (design D1; level through the meter mapping), `ffi` export of `OutputEvent` and the renderer, `just api-snapshot`. Verify: tests, `just api-check`, the sim canary.
+- [x] 1.3 Commit.
 
 ## 2. Slice (platform): Private address allowed in clear, Local host name allowed in clear, ULA broker allowed in clear, Tailscale address counts as local, Tailscale name counts as local, Internet destination over HTTPS after the warning, Internet destination in clear refused, Loopback refused
 

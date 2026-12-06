@@ -728,7 +728,8 @@
       {
         "type": "emit",
         "event": { "type": "pause_started", "until_ms": 603000, "undo_until_ms": 11000 }
-      }
+      },
+      { "type": "output", "event": { "type": "pause_started", "in_ms": 600000 } }
     ],
     [],
     [],
@@ -1030,7 +1031,8 @@
       {
         "type": "emit",
         "event": { "type": "alert_channel_due", "event_id": 1, "channel": "vibration" }
-      }
+      },
+      { "type": "output", "event": { "type": "noise_alert_started", "level": 100 } }
     ],
     [
       {
