@@ -228,24 +228,7 @@ export class WebController implements AppController {
     // at once on this existing input and decides everything else itself.
     this.page.onResumed(() => this.run?.driver?.input({ type: "network_available" }));
     this.alerts = preemptingAlerts(deps.alerts, () => this.talkControls.preempt());
-    this.parentModel = new ParentModel({
-      clock: deps.clock,
-      sink: this.alerts,
-      effects: {
-        muteRemote: (muted) => this.run?.driver?.media((m) => m.setPlaybackMuted(muted)),
-        listenStopped: () => this.run?.driver?.input({ type: "set_listen", enabled: false }),
-        testAlertArrived: (wallMs) => this.updateSettingsState({ lastTestWallMs: wallMs }),
-        // Listen and the alert share one playout: after an alert ends it returns to the user's gain.
-        alertEnded: () =>
-          this.run?.driver?.media((m) => m.setPlaybackGainPct(this.settingsState.alertGainPct)),
-        // The core owns the pause and its end; the browser schedules nothing for it.
-        pauseChanged: () => undefined,
-      },
-      threshold: () => this.settingsState.threshold,
-      onChange: (state) => {
-        this.parentState.setBase(state);
-      },
-    });
+    this.parentModel = this.createParentModel(deps);
     this.babyModel = new BabyModel(deps.clock, (state) => {
       this.babyState.setBase(state);
     });
@@ -257,17 +240,7 @@ export class WebController implements AppController {
       mic: deps.talkMic,
       currentRun: () => this.run,
     });
-    this.adaptVolume = new AdaptStartVolume({
-      mic: deps.talkMic,
-      set: (patch) => {
-        const { adaptMicDenied, ...settings } = patch;
-        if (adaptMicDenied !== undefined)
-          this.webTalkStore.update((w) => ({ ...w, adaptMicDenied }));
-        if (Object.keys(settings).length > 0) this.updateSettingsState(settings);
-      },
-      driver: () => (this.run?.role === "parent" ? (this.run.driver ?? null) : null),
-      enabled: () => this.settingsState.adaptStartVolume,
-    });
+    this.adaptVolume = this.createAdaptVolume(deps);
     this.talkModel.setBrowserSupported(deps.talkMic?.supported ?? false);
     this.webTalkStore.set({
       ...defaultWebTalk(),
@@ -299,6 +272,43 @@ export class WebController implements AppController {
     this.watchPage();
     this.watchSound();
     this.watchBattery();
+  }
+
+  /** The parent's model, wired to the run's driver and the settings. */
+  private createParentModel(deps: ControllerDeps): ParentModel {
+    return new ParentModel({
+      clock: deps.clock,
+      sink: this.alerts,
+      effects: {
+        muteRemote: (muted) => this.run?.driver?.media((m) => m.setPlaybackMuted(muted)),
+        listenStopped: () => this.run?.driver?.input({ type: "set_listen", enabled: false }),
+        testAlertArrived: (wallMs) => this.updateSettingsState({ lastTestWallMs: wallMs }),
+        // Listen and the alert share one playout: after an alert ends it returns to the user's gain.
+        alertEnded: () =>
+          this.run?.driver?.media((m) => m.setPlaybackGainPct(this.settingsState.alertGainPct)),
+        // The core owns the pause and its end; the browser schedules nothing for it.
+        pauseChanged: () => undefined,
+      },
+      threshold: () => this.settingsState.threshold,
+      onChange: (state) => {
+        this.parentState.setBase(state);
+      },
+    });
+  }
+
+  /** The adapt-start-volume setting: the permission at the switch, the measurement for the core. */
+  private createAdaptVolume(deps: ControllerDeps): AdaptStartVolume {
+    return new AdaptStartVolume({
+      mic: deps.talkMic,
+      set: (patch) => {
+        const { adaptMicDenied, ...settings } = patch;
+        if (adaptMicDenied !== undefined)
+          this.webTalkStore.update((w) => ({ ...w, adaptMicDenied }));
+        if (Object.keys(settings).length > 0) this.updateSettingsState(settings);
+      },
+      driver: () => (this.run?.role === "parent" ? (this.run.driver ?? null) : null),
+      enabled: () => this.settingsState.adaptStartVolume,
+    });
   }
 
   /** The default setting and the warnings seen come back from this device's storage. */

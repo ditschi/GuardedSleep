@@ -1,6 +1,8 @@
 //! A parent device for the ambient-start tests: the real `Link`, a clock that ticks every 100 ms,
 //! loud reports of one noise event every 5 s and a log of every action with its time.
 
+// aihealth: disable=primitive_obsession -- a scene counts milliseconds and volume step indices; the core's own clock type is not visible to the tests
+
 use super::common::*;
 use crate::link::*;
 
@@ -24,27 +26,14 @@ pub(super) fn live(level: f64) -> Vec<f64> {
 impl Scene {
     /// A parent with the adaptation on and the microphone allowed.
     pub(super) fn adapting() -> Scene {
-        let mut l = parent();
-        l.handle(0, LinkInput::SetAdaptStartVolume { enabled: true });
-        l.handle(0, LinkInput::SetMicrophoneAllowed { allowed: true });
-        Scene {
-            l,
-            log: Vec::new(),
-            now: 0,
-            next_loud: None,
-        }
+        Scene::with_link(parent())
     }
 
     /// A parent with the adaptation off (the default) and the microphone allowed.
     pub(super) fn plain() -> Scene {
         let mut l = parent();
         l.handle(0, LinkInput::SetMicrophoneAllowed { allowed: true });
-        Scene {
-            l,
-            log: Vec::new(),
-            now: 0,
-            next_loud: None,
-        }
+        Scene::started(l)
     }
 
     /// The local user asks for a test alert; the baby's answer comes with [`Scene::probe_alert`].
@@ -86,6 +75,10 @@ impl Scene {
     pub(super) fn with_link(mut l: Link) -> Scene {
         l.handle(0, LinkInput::SetAdaptStartVolume { enabled: true });
         l.handle(0, LinkInput::SetMicrophoneAllowed { allowed: true });
+        Scene::started(l)
+    }
+
+    fn started(l: Link) -> Scene {
         Scene {
             l,
             log: Vec::new(),

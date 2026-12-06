@@ -203,15 +203,23 @@ impl Link {
                 self.on_set_alert_setting(vibration, sound)
             }
             LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
+            LinkInput::RequestQuiet => {
+                self.send_app(&DataMessage::QuietRequest, out);
+            }
+            _ => self.parent_ambient_input(input, out),
+        }
+    }
+
+    /// The start-volume controls and the room measurement (`adapt-alert-volume-to-surroundings`);
+    /// anything else goes on to the pause controls.
+    fn parent_ambient_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        match input {
             LinkInput::SetAdaptStartVolume { enabled } => self.watch.ambient.adapt = enabled,
             LinkInput::SetFixedStartLevel { step } => self.watch.ambient.fixed = step,
             LinkInput::SetMicrophoneAllowed { allowed } => self.watch.ambient.mic_allowed = allowed,
             LinkInput::SetSpeakerRoute { speaker } => self.watch.ambient.off_speaker = !speaker,
             LinkInput::AmbientFrames { values } => self.on_ambient_answer(Some(&values)),
             LinkInput::AmbientUnavailable => self.on_ambient_answer(None),
-            LinkInput::RequestQuiet => {
-                self.send_app(&DataMessage::QuietRequest, out);
-            }
             _ => self.parent_pause_input(input, out),
         }
     }

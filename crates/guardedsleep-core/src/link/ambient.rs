@@ -2,6 +2,8 @@
 //! (`adapt-alert-volume-to-surroundings`). Pure: frames in, a step out. The level and the band
 //! are held in memory only until the alert starts and are never printed (hand-written `Debug`).
 
+// aihealth: disable=primitive_obsession -- the measurement is RMS frames, a core clock reading and volume step counts; a newtype per number would only rename them
+
 use std::fmt;
 
 use serde::{Deserialize, Serialize};

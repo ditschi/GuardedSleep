@@ -37,8 +37,8 @@ struct Outcome {
     steps: Vec<u8>,
 }
 
-/// An alert at 0 ms; one tick per millisecond until 4 s; the reply goes in before that tick.
-fn run(setup: Setup) -> Outcome {
+/// A parent with the settings of `setup` applied.
+fn configured(setup: &Setup) -> Link {
     let mut l = parent();
     l.handle(
         0,
@@ -55,30 +55,43 @@ fn run(setup: Setup) -> Outcome {
     if let Some(step) = setup.fixed {
         l.handle(0, LinkInput::SetFixedStartLevel { step });
     }
+    l
+}
+
+/// The platform's answer to the request, if it gives one.
+fn reply_input(reply: &Reply) -> Option<LinkInput> {
+    match reply {
+        Reply::Frames(values) => Some(LinkInput::AmbientFrames {
+            values: values.clone(),
+        }),
+        Reply::Unavailable => Some(LinkInput::AmbientUnavailable),
+        Reply::Nothing => None,
+    }
+}
+
+/// An alert at 0 ms; one tick per millisecond until 4 s; the reply goes in before that tick.
+fn run(setup: Setup) -> Outcome {
+    let mut l = configured(&setup);
     let mut out = Vec::new();
     clocked(&mut l, at(0)).on_peer_message(alert_message(at(0), false), &mut out);
     let mut all: Vec<(u64, LinkAction)> = out.into_iter().map(|a| (0, a)).collect();
     for now in 1..=4_000u64 {
-        if now == setup.answer_at {
-            let input = match &setup.reply {
-                Reply::Frames(values) => Some(LinkInput::AmbientFrames {
-                    values: values.clone(),
-                }),
-                Reply::Unavailable => Some(LinkInput::AmbientUnavailable),
-                Reply::Nothing => None,
-            };
-            if let Some(input) = input {
-                all.extend(l.handle(now, input).into_iter().map(|a| (now, a)));
-            }
+        if let Some(input) = reply_input(&setup.reply).filter(|_| now == setup.answer_at) {
+            all.extend(l.handle(now, input).into_iter().map(|a| (now, a)));
         }
         all.extend(l.handle(now, LinkInput::Tick).into_iter().map(|a| (now, a)));
     }
+    outcome_of(&all)
+}
+
+/// What the actions say about the request, the sound and the steps.
+fn outcome_of(all: &[(u64, LinkAction)]) -> Outcome {
     let mut outcome = Outcome {
         requested: vec![],
         sound_due: vec![],
         steps: vec![],
     };
-    for (t, action) in &all {
+    for (t, action) in all {
         match action {
             LinkAction::MeasureAmbient { .. } => outcome.requested.push(*t),
             LinkAction::Emit {

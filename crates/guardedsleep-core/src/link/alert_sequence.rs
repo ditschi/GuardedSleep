@@ -331,24 +331,8 @@ impl NoiseEvent {
     /// The sound is due: ask once for the measurement (it holds the sound back for at most
     /// `ANSWER_LIMIT_MS`) or start at the step that needs none.
     fn start_sound(&mut self, poll: Poll, out: &mut Vec<LinkAction>) {
-        let start = match self.alert.ambient {
-            Phase::Idle
-                if poll.ask
-                    && !self.alert.soft.is_soft()
-                    && (!self.is_test() || self.alert.local_test) =>
-            {
-                emit_measure(out);
-                self.alert.ambient = Phase::Waiting { asked_at: poll.now };
-                return;
-            }
-            // A soft alert starts at the minimum step, a test or a blocked request at the fixed one.
-            Phase::Idle if self.alert.soft.is_soft() || poll.off_speaker => 0,
-            Phase::Idle => poll.fixed,
-            Phase::Waiting { asked_at } if poll.now.saturating_sub(asked_at) >= ANSWER_LIMIT_MS => {
-                poll.fixed
-            }
-            Phase::Waiting { .. } => return,
-            Phase::Answered(step) => step.step,
+        let Some(start) = self.sound_start_step(poll, out) else {
+            return;
         };
         let start = start.min(VOLUME_STEPS - 1);
         if self.alert.local_test {
@@ -363,6 +347,32 @@ impl NoiseEvent {
         let event_id = self.id;
         let channel = AlertChannel::Sound;
         emit(out, LinkEvent::AlertChannelDue { event_id, channel });
+    }
+
+    /// The step the sound starts at, or `None` while it waits for the measurement (asking for it
+    /// on the first call).
+    fn sound_start_step(&mut self, poll: Poll, out: &mut Vec<LinkAction>) -> Option<u8> {
+        match self.alert.ambient {
+            Phase::Idle if self.may_measure(poll) => {
+                emit_measure(out);
+                self.alert.ambient = Phase::Waiting { asked_at: poll.now };
+                None
+            }
+            // A soft alert starts at the minimum step, a test or a blocked request at the fixed one.
+            Phase::Idle if self.alert.soft.is_soft() || poll.off_speaker => Some(0),
+            Phase::Idle => Some(poll.fixed),
+            Phase::Waiting { asked_at } if poll.now.saturating_sub(asked_at) >= ANSWER_LIMIT_MS => {
+                Some(poll.fixed)
+            }
+            Phase::Waiting { .. } => None,
+            Phase::Answered(step) => Some(step.step),
+        }
+    }
+
+    /// The measurement may be asked for: the parent allowed it, the alert is not soft, and it is a
+    /// real alert or the local test of this very feature.
+    fn may_measure(&self, poll: Poll) -> bool {
+        poll.ask && !self.alert.soft.is_soft() && (!self.is_test() || self.alert.local_test)
     }
 
     /// What the local test alert says: the band, or that the capture gave nothing usable (no

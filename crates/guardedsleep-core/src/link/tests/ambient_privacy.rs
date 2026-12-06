@@ -95,18 +95,29 @@ fn no_action_event_or_debug_text_carries_a_frame_value() {
     s.run_to(30_000);
     let mut texts: Vec<String> = s.log.iter().map(|(_, a)| format!("{a:?}")).collect();
     texts.push(input_text);
+    assert_no_frame_value_in(&texts);
+    let sent: Vec<&str> = s
+        .log
+        .iter()
+        .filter_map(|(_, a)| match a {
+            LinkAction::SendData { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    for text in sent {
+        assert!(
+            !text.contains("ambient") && !text.contains("2718"),
+            "sent to the baby"
+        );
+    }
+}
+
+/// No marked frame value shows in any of the log texts.
+fn assert_no_frame_value_in(texts: &[String]) {
     for v in marked_frames() {
         let digits = format!("{v}").replace("0.", "");
-        for t in &texts {
+        for t in texts {
             assert!(!t.contains(&digits), "a frame value shows in a log text");
-        }
-    }
-    for a in s.log.iter().map(|(_, a)| a) {
-        if let LinkAction::SendData { text, .. } = a {
-            assert!(
-                !text.contains("ambient") && !text.contains("2718"),
-                "sent to the baby"
-            );
         }
     }
 }
