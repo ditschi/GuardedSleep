@@ -1,4 +1,4 @@
-//! Loud time within a span (`rework-noise-alerting`, design D4): the breakthrough of a pause
+//! Loud time within a span (`rework-noise-alerting`, design D5): the breakthrough of a pause
 //! counts 60 s within 2 minutes, the soft alert window will count 20 s within 60 s. The span
 //! between two consecutive loud reports counts as loud when the gap is at most `STILL_LOUD_MS`;
 //! a longer gap counts nothing.

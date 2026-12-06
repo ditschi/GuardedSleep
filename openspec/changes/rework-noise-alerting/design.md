@@ -67,6 +67,8 @@ The reviews (critical: needs rework; UX: approved with concerns; persona walk-th
 
 ### D5 Pause state
 
+The pause is capped at 30 minutes (`PAUSE_MAX_MS`, 1 800 000 ms in the core): start, change and restore all end it no later than that after the input, so a restored or hand-edited end time cannot silence the parent for longer.
+
 - A: keep `SetSnooze { until_ms }` and add quiet ending in the platform.
   - Pros: smaller diff.
   - Cons: the quiet rule, the 13 s rule, the breakthrough and "no data is not quiet" would live in the platform.
@@ -154,13 +156,13 @@ New keys in `locales/en.json` under `native.ui` and `native.notif` (and the web 
 
 - Alert setting: `alertSetting.title`, `.presetSoundVibration`, `.presetVibrateFirst`, `.presetScreenSound`, `.presetVibrateOnly`, `.presetScreenOnly`, `.presetCustom`, `.customVibration`, `.customSound`, `.delayOff`, `.delayNow`, `.delayAfter30`, `.delayAfter60`, `.customNeedsNow*`, `.defaultLabel`, `.defaultConfirm*`, `.riskyTitle*`, `.riskyBody*`, `.stateLine*`, `.stateLineDelayed*`, `.chipSwitch*`, `.chipTitle` (22).
 - Pause: `pause.button*`, `.minutes`, `.end`, `.tile`, `.tilePaused`, `.snackbar`, `.undo`, `.bannerUntil*`, `.bannerGentle*` ("Gentle alerts until {time}"), `.noiseIndicatorQuiet*`, `.noiseIndicatorNoise*`, `native.notif.actionPause*`. No `.announce` key: the spec names no announcement.
-- Soft alert: `softAlert.title`, `.description`, `.switch`, `.window` (4).
-- Output and readiness: `output.lineWired`, `.lineUsb`, `.lineBluetooth` (with the device name placeholder), `.fallbackWired*`, `.fallbackBluetooth*` (the two fallback hints are `critical`), `readiness.alarmVolumeZero`, `readiness.dnd` and the other `readiness.*` hints (as built).
-- Missed alert and flash: `native.notif.missed*`, `flash.title`, `flash.description` (3).
+- Soft alert: `softAlert.description`, `.switch`, `.window` (3). There is no `softAlert.title`: the switch label titles the section.
+- Output and readiness: `output.lineHeadphones`, `.lineUsb`, `.lineBluetooth` (with the device name placeholder), `.lineBluetoothUnnamed`, `.fallbackHeadphones`, `.fallbackBluetooth` (the two fallback hints are `critical`), `readiness.alarmVolumeZero`, `readiness.dnd` and the other `readiness.*` hints (as built).
+- Missed alert and flash: `native.notif.missedAlert` (not `critical` on purpose: the notification is a summary after the event, not an alarm), `flash.title`, `flash.description` (3).
 
 Removed: `native.ui.parent.discreet.*`, `native.ui.settings.alertStyle.*`, `native.ui.settings.discreetEscalation.*`, `native.ui.probe.styleDiscreet`, `native.ui.probe.bodyDiscreet`, `native.ui.alert.discreetHint`, `native.ui.home.vibrateOnly`, `native.ui.parent.soundSnoozed`, `native.notif.actionStopSound`, and `native.ui.snooze.*` (renamed to `pause.*`). No copy names a cause of the noise; German keeps the formal address and "Pausieren" with a full accessibility label. The state line is a sentence, not a name: "Alerts: screen, vibration, sound".
 
-Stable test ids (snake_case, shared by Android and web, 33): `alert_setting_chip`, `alert_setting_sheet`, `alert_setting_option_<preset>` (one per preset: `sound_and_vibration`, `vibrate_first`, `screen_and_sound`, `vibrate_only`, `screen_only`, `custom`), `alert_setting_default_picker`, `alert_setting_default_confirm`, `alert_custom_vibration`, `alert_custom_sound`, `alert_custom_<channel>_<choice>` (channel `vibration` or `sound`, choice `off`, `now`, `after_30`, `after_60`), `alert_custom_save`, `alert_custom_needs_now`, `alert_risky_warning`, `alert_risky_chip`, `alert_risky_switch_button`, `alert_state_line`, `alert_pause_button`, `pause_banner`, `pause_duration_5`, `pause_duration_10`, `pause_duration_30`, `pause_end_button`, `pause_undo_button`, `soft_alert_switch`, `soft_alert_window`, `soft_alert_explainer`, `alert_flash_switch`, `alert_output_line`, `alert_output_fallback_hint`, `readiness_alarm_low`, `readiness_silent_mode`, `readiness_dnd`, `readiness_bluetooth`, `missed_alert_notification`, `pause_noise_indicator`.
+Stable test ids (snake_case, shared by Android and web): `alert_setting_chip`, `alert_setting_sheet`, `alert_setting_option_<preset>` (one per preset: `sound_and_vibration`, `vibrate_first`, `screen_and_sound`, `vibrate_only`, `screen_only`, `custom`), `alert_setting_default_picker`, `alert_setting_default_confirm`, `alert_custom_vibration`, `alert_custom_sound`, `alert_custom_<channel>_<choice>` (channel `vibration` or `sound`, choice `off`, `now`, `after_30`, `after_60`), `alert_custom_save`, `alert_custom_needs_now`, `alert_risky_warning`, `alert_risky_chip`, `alert_risky_switch_button`, `alert_state_line`, `alert_pause_button`, `pause_banner`, `pause_duration_<minutes>` (5, 10, 30), `pause_end_button`, `pause_undo_button`, `soft_alert_switch`, `soft_alert_window`, `soft_alert_explainer`, `alert_flash_switch`, `alert_output_line`, `alert_output_fallback_hint`, `pause_noise_indicator`, `gentle_alerts_banner`. The readiness items and the missed alert notification have no test id of their own: the platform tests assert the `ReadinessIssue` values and the posted notification text.
 
 ## Privacy and security effect
 

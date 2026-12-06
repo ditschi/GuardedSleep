@@ -8,6 +8,7 @@ import org.guardedsleep.app.fixtures.testSettings
 import org.guardedsleep.app.readiness.AndroidReadinessEnv
 import org.guardedsleep.app.readiness.ReadinessChecker
 import org.guardedsleep.app.readiness.ReadinessEnv
+import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -37,6 +38,7 @@ class ReadinessAlertPathTest {
         var max: Int = 10,
         var silent: Boolean = false,
         var dnd: Boolean = false,
+        var bluetooth: Boolean = false,
     ) : ReadinessEnv {
         override fun notificationsEnabled() = true
 
@@ -55,6 +57,8 @@ class ReadinessAlertPathTest {
         override fun ownCharging() = false
 
         override fun headphonesConnected() = false
+
+        override fun bluetoothConnected() = bluetooth
 
         override fun silentMode() = silent
 
@@ -83,6 +87,21 @@ class ReadinessAlertPathTest {
         assertTrue("do not disturb listed: $found", ReadinessIssue.DND_ON in found)
         val quiet = issues(Env())
         assertFalse(ReadinessIssue.SILENT_MODE in quiet || ReadinessIssue.DND_ON in quiet)
+    }
+
+    @Test
+    fun aBluetoothOutputIsNamedUnlessTheAlertIsPinnedToTheSpeaker() {
+        // spec: parent-alerts/bluetooth-output-at-start
+        val env = Env(bluetooth = true)
+        assertTrue(ReadinessIssue.BLUETOOTH_OUTPUT in issues(env))
+        assertFalse(ReadinessIssue.BLUETOOTH_OUTPUT in issues(Env()))
+        settings.update {
+            it.copy(settings = it.settings.copy(alertOutput = AlertOutput.SPEAKER_ONLY))
+        }
+        assertFalse(
+            "pinned to the speaker, Bluetooth does not matter",
+            ReadinessIssue.BLUETOOTH_OUTPUT in issues(env),
+        )
     }
 
     @Test

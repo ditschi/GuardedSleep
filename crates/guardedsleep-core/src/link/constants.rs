@@ -106,7 +106,7 @@ pub const PAUSE_UNDO_A11Y_MS: u64 = 30_000;
 pub(super) const PAUSE_MAX_MS: u64 = 1_800_000;
 
 /// A pause breaks through (ends, soft alert follows) when this much loud time accumulated within
-/// the span (`rework-noise-alerting`, design D4).
+/// the span (`rework-noise-alerting`, design D5).
 pub(super) const BREAKTHROUGH_LOUD_MS: u64 = 60_000;
 pub(super) const BREAKTHROUGH_SPAN_MS: u64 = 120_000;
 

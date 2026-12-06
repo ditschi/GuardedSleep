@@ -19,8 +19,8 @@ Wording rule from the owner: the app detects noise (loudness) only, never what i
 - **Direct fixes:** a missed-alert notification, a test alert compressed to 3 s, pause and soft window end times kept across restarts, a screen flash option with a one-time risky warning for hearing-impaired parents, and connection, baby-unit and battery alerts on all channels.
 - **Removed:** alert style, "Vibrate only" escalation, "Stop sound" / "Stop vibration", the stop-for-event dialog, free per-channel delays and named profiles (the latter now a backlog `IDEA`).
 - **Core (Rust):** alert decisions (channel starts, tone repeats, volume step index, pause state and end, breakthrough, soft window) live in `guardedsleep-core`; platforms render and play. Names are in `design.md`.
-- **Copy:** 47 new keys in 20 locales (21 `critical`), 29 stable test ids shared by Android and web, obsolete discreet / snooze keys removed.
-- **Spec size:** 37 requirements (7 modified, 22 added, 8 removed) with 85 scenarios in `parent-alerts`.
+- **Copy:** 47 new keys in 20 locales (21 `critical`), 29 stable test id families shared by Android and web, obsolete discreet / snooze keys removed.
+- **Spec size:** 39 requirements (7 modified, 23 added, 9 removed) with 96 scenarios in `parent-alerts`, plus one removed requirement in `link-supervision`.
 
 **Tier:** T0 (alpha).
 

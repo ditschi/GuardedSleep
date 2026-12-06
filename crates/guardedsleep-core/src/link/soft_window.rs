@@ -1,4 +1,4 @@
-//! The soft alert window (`rework-noise-alerting`, design D4 and D6): after a pause ended
+//! The soft alert window (`rework-noise-alerting`, design D5 and D6): after a pause ended
 //! through quiet, a new noise alert is soft for a while, and the parent can switch that off or
 //! choose the length.
 

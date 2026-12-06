@@ -557,6 +557,12 @@ The readiness check at start SHALL also report silent mode, Do Not Disturb, an a
 - **WHEN** the phone is on silent and Do Not Disturb is on
 - **THEN** the readiness check lists both
 
+#### Scenario: Bluetooth output at start
+
+- **WHEN** the parent starts monitoring with a Bluetooth output connected and the output set to "System default"
+- **THEN** the readiness check names the Bluetooth output and offers to change the alert output
+- **AND** with the output set to "Always on the phone speaker" it does not
+
 ### Requirement: Missed alert notification
 
 When an event ends without a reaction, the parent unit SHALL post a notification with the time, such as "Noise 03:02, no reaction".
