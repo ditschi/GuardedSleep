@@ -380,7 +380,13 @@
         "run": "Testi başlat",
         "running": "Test çalışıyor…",
         "question": "Duydunuz ve hissettiniz mi?",
-        "localOnly": "Yalnızca bu cihaz test edildi — bebek cihazı bağlı değil."
+        "localOnly": "Yalnızca bu cihaz test edildi — bebek cihazı bağlı değil.",
+        "volumeQuiet": "Bu odada uyarı sessiz başlardı.",
+        "volumeNormal": "Bu odada uyarı normal ses düzeyinde başlardı.",
+        "volumeLoud": "Bu odada uyarı yüksek sesle başlardı.",
+        "volumeVeryLoud": "Bu odada uyarı çok yüksek sesle başlardı.",
+        "volumeNotWorking": "Mikrofon çalışmıyor, bu yüzden başlangıç ses düzeyi odaya göre ayarlanamadı.",
+        "volumeFixed": "Başlangıç ses düzeyi sabittir; odaya göre ayarlanmaz."
       },
       "readiness": {
         "title": "Uyarılar size ulaşır mı?",
@@ -867,6 +873,19 @@
         "description": "Oda sessiz olduğu için bir duraklatma bittiğinde, sonraki gürültü uyarısı bir süre yumuşak başlar: önce ekran ve titreşim, ses ve ses akışı yalnızca gürültü sürerse. Hemen tam uyarı almak için kapatın.",
         "switch": "Duraklatma sonrası yumuşak uyarı",
         "window": "Yumuşak uyarı süresi"
+      },
+      "adaptVolume": {
+        "description": "Bir alarm başladığında cihaz odayı bir saniye dinler; sessiz bir odada daha kısık, gürültülü bir odada daha yüksek sesle başlar. Ses hiçbir zaman kaydedilmez veya saklanmaz.",
+        "switch": "Alarm sesini odaya göre ayarla",
+        "disclosure": "Tarayıcınız mikrofonu bir kez sorar ve yanıtınızı bu site için hatırlar. Bu sayfa onu yalnızca bir alarmın başladığı o bir saniye için kullanır.",
+        "revokeHelp": "İzni geri almak için tarayıcınızın site ayarlarını açın (adresin yanındaki simge) ve Mikrofon'u Engelle olarak ayarlayın.",
+        "deniedHelp": "Mikrofon engellendi. İzin vermek için tarayıcınızın site ayarlarını açın (adresin yanındaki simge), Mikrofon'u İzin ver olarak ayarlayın ve bunu yeniden açın.",
+        "androidDisclosure": "Android, mikrofon göstergesini yalnızca uygulamanın bir alarm başlarken odayı dinlediği an için gösterir. İzni geri almak için aşağıdaki düğmeyi kullanın.",
+        "refused": "Mikrofona izin verilmedi, bu yüzden alarm sesi sabit kalır.",
+        "systemSettings": "Uygulama ayarlarını aç",
+        "notAllowed": "Mikrofona artık izin verilmiyor, bu yüzden alarm sesi sabit kalır. Sesi yeniden ayarlamak için uygulama ayarlarında izin verin.",
+        "offer": "Alarmlar sessiz bir odada daha kısık, gürültülü bir odada daha yüksek sesle başlayabilir. Bunu Ayarlar, Alarmlar bölümünden açabilirsiniz.",
+        "offerDismiss": "Anladım"
       }
     }
   },

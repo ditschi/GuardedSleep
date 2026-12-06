@@ -380,7 +380,13 @@
         "run": "Rulează testul",
         "running": "Se rulează testul…",
         "question": "Ai auzit și ai simțit alerta?",
-        "localOnly": "S-a testat doar acest dispozitiv: dispozitivul bebelușului nu este conectat."
+        "localOnly": "S-a testat doar acest dispozitiv: dispozitivul bebelușului nu este conectat.",
+        "volumeQuiet": "În această cameră o alertă ar începe încet.",
+        "volumeNormal": "În această cameră o alertă ar începe cu volum normal.",
+        "volumeLoud": "În această cameră o alertă ar începe tare.",
+        "volumeVeryLoud": "În această cameră o alertă ar începe foarte tare.",
+        "volumeNotWorking": "Microfonul nu funcționează, deci volumul de pornire nu a putut fi adaptat camerei.",
+        "volumeFixed": "Volumul de pornire este fix și nu este adaptat camerei."
       },
       "readiness": {
         "title": "Ajung alertele la tine?",
@@ -867,6 +873,19 @@
         "description": "Când o pauză se termină pentru că în cameră a fost liniște, următoarea alertă de zgomot începe blând pentru un timp: mai întâi ecranul și vibrația, sunetul și audio doar dacă zgomotul continuă. Dezactivați-o pentru a fi alertat complet imediat.",
         "switch": "Alertă blândă după o pauză",
         "window": "Alerta blândă durează"
+      },
+      "adaptVolume": {
+        "description": "Când începe o alertă, dispozitivul ascultă camera o secundă și pornește mai încet într-o cameră liniștită și mai tare într-una zgomotoasă. Sunetul nu este niciodată înregistrat sau păstrat.",
+        "switch": "Adaptează volumul alertei la cameră",
+        "disclosure": "Browserul îți cere o dată microfonul și își amintește răspunsul pentru acest site. Pagina îl folosește doar în acea secundă în care începe o alertă.",
+        "revokeHelp": "Ca să retragi permisiunea, deschide setările site-ului în browser (pictograma de lângă adresă) și setează Microfon pe Blocare.",
+        "deniedHelp": "Microfonul este blocat. Ca să îl permiți, deschide setările site-ului în browser (pictograma de lângă adresă), setează Microfon pe Permite și pornește din nou această opțiune.",
+        "androidDisclosure": "Android arată indicatorul microfonului doar în momentul în care aplicația ascultă camera la începutul unei alerte. Ca să retragi permisiunea, folosește butonul de mai jos.",
+        "refused": "Microfonul nu a fost permis, așa că volumul alertei rămâne fix.",
+        "systemSettings": "Deschide setările aplicației",
+        "notAllowed": "Microfonul nu mai este permis, așa că volumul alertei rămâne fix. Permite-l în setările aplicației ca să adaptezi din nou volumul.",
+        "offer": "Alertele pot începe mai încet într-o cameră liniștită și mai tare într-una zgomotoasă. Poți activa asta la Setări, Alerte.",
+        "offerDismiss": "Am înțeles"
       }
     }
   },

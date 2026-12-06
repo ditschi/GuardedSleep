@@ -380,7 +380,13 @@
         "run": "Executar teste",
         "running": "Executando o teste…",
         "question": "Você ouviu e sentiu o alerta?",
-        "localOnly": "Só este dispositivo foi testado: o dispositivo do bebê não está conectado."
+        "localOnly": "Só este dispositivo foi testado: o dispositivo do bebê não está conectado.",
+        "volumeQuiet": "Neste quarto um alerta começaria baixo.",
+        "volumeNormal": "Neste quarto um alerta começaria com volume normal.",
+        "volumeLoud": "Neste quarto um alerta começaria alto.",
+        "volumeVeryLoud": "Neste quarto um alerta começaria muito alto.",
+        "volumeNotWorking": "O microfone não está a funcionar, por isso o volume inicial não pôde ser ajustado ao quarto.",
+        "volumeFixed": "O volume inicial é fixo e não é ajustado ao quarto."
       },
       "readiness": {
         "title": "Os alertas chegam até você?",
@@ -867,6 +873,19 @@
         "description": "Quando uma pausa termina porque o quarto estava silencioso, o próximo alerta de ruído começa de forma suave durante algum tempo: primeiro ecrã e vibração, e o som e o áudio só se o ruído continuar. Desative para ser alertado por completo de imediato.",
         "switch": "Alerta suave após uma pausa",
         "window": "Duração do alerta suave"
+      },
+      "adaptVolume": {
+        "description": "Quando um alerta começa, o dispositivo ouve o quarto durante um segundo e começa mais baixo num quarto silencioso e mais alto num barulhento. O som nunca é gravado nem guardado.",
+        "switch": "Adaptar o volume do alerta ao quarto",
+        "disclosure": "O seu navegador pede o microfone uma vez e lembra-se da resposta para este site. Esta página só o usa durante esse segundo em que um alerta começa.",
+        "revokeHelp": "Para retirar a permissão, abra as definições do site no navegador (o ícone junto ao endereço) e defina Microfone como Bloquear.",
+        "deniedHelp": "O microfone está bloqueado. Para o permitir, abra as definições do site no navegador (o ícone junto ao endereço), defina Microfone como Permitir e ative isto de novo.",
+        "androidDisclosure": "O Android mostra o indicador do microfone só no momento em que a app ouve o quarto no início de um alerta. Para retirar a permissão, use o botão abaixo.",
+        "refused": "O microfone não foi permitido, por isso o volume do alerta fica fixo.",
+        "systemSettings": "Abrir as definições da app",
+        "notAllowed": "O microfone já não está permitido, por isso o volume do alerta fica fixo. Permita-o nas definições da app para voltar a adaptar o volume.",
+        "offer": "Os alertas podem começar mais baixos num quarto silencioso e mais altos num barulhento. Pode ativar isto em Definições, Alertas.",
+        "offerDismiss": "Entendido"
       }
     }
   },

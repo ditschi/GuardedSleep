@@ -398,6 +398,12 @@ class FakeAppController(
     override val alarmTonePlayback: StateFlow<AlarmTonePlayback>
         get() = playbackFlow
 
+    override fun setAdaptStartVolume(enabled: Boolean) {
+        updateSettings { it.copy(adaptStartVolume = enabled) }
+    }
+
+    override fun closeTestSheet() {}
+
     override fun previewAlarmTone(id: AlarmToneId) {
         calls += "previewAlarmTone:$id"
         playbackFlow.value = AlarmTonePlayback.Preview(id)

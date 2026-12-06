@@ -23,6 +23,7 @@ import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.link.SystemClockSource
 import org.guardedsleep.app.link.TalkGate
 import org.guardedsleep.app.media.AndroidTalkChimePreview
+import org.guardedsleep.app.media.AudioRecordAmbientCapture
 import org.guardedsleep.app.media.OutputWatcher
 import org.guardedsleep.app.media.SpeakerRoute
 import org.guardedsleep.app.media.libwebrtc.LibWebRtcMediaEngine
@@ -149,6 +150,7 @@ class AppGraph(context: Context) : PlatformServices {
             chimePreview = AndroidTalkChimePreview(app),
             deviceChecker = DeviceChecker(AndroidDeviceCheckEnv(app)),
             devSound = devSound,
+            ambientCaptures = AudioRecordAmbientCapture.factory(app),
         )
 
     init {

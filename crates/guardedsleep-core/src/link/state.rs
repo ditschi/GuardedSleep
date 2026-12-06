@@ -281,6 +281,8 @@ pub(super) struct ParentWatch {
     /// The soft alert after a pause that ended through quiet.
     pub(super) soft: super::soft_window::SoftAlert,
     pub(super) event: Option<NoiseEvent>,
+    /// The start-step settings and the limiter of the measurement.
+    pub(super) ambient: super::ambient::Policy,
     /// The id of the last event that began.
     pub(super) last_event_id: u64,
     pub(super) peer_status: Option<DeviceStatus>,

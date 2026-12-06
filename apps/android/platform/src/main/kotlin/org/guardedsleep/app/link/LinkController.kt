@@ -11,6 +11,7 @@ import org.guardedsleep.app.alerts.AlertSink
 import org.guardedsleep.app.config.DebugOptions
 import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.diag.PocLog
+import org.guardedsleep.app.media.AmbientCaptureFactory
 import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.pairing.PairingLoad
@@ -27,7 +28,6 @@ import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.silence.SilenceGateway
 import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
-import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AlertPresetUi
 import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.AppController
@@ -78,6 +78,9 @@ class LinkController(
     private val deviceName: () -> String = { "" },
     /** Parent: microphone permission and unlocked device, asked before every `set_talk`. */
     private val talkGate: TalkGate = TalkGate.Open,
+    /** Parent: opens the microphone for the start-volume measurement; null measures nothing. */
+    private val ambientCaptures: AmbientCaptureFactory? = null,
+    private val ambientExecutor: (() -> java.util.concurrent.Executor)? = null,
     /** Sees every input handed to a run's core; tests only. */
     private val inputTap: (LinkInput) -> Unit = {},
     private val chimePreview: TalkChimePreview = TalkChimePreview {},
@@ -109,6 +112,10 @@ class LinkController(
     // Declared before `init`, which already publishes the app state.
     private val deviceCheck = DeviceCheckState(clock)
     private val appLock = Any()
+    private val adapt = AdaptStartVolume(ambientCaptures, ambientExecutor)
+
+    /** Counts the times the app came to the foreground (the service re-reads the permission). */
+    val foregrounds: StateFlow<Int> = adapt.foregrounds
 
     private val foreground = ForegroundGuard(host, alerts, settingsRepo, ::refreshApp)
     private val connections = ConnectionBook(settingsRepo, pairings)
@@ -227,6 +234,8 @@ class LinkController(
         if (after.onlyLocal != before.onlyLocal) restartForOnlyLocal(r)
         settingsSync.apply(r, before, after)
         parentIntents.softAlertChanged(r, before, after)
+        if (r.role == Role.PARENT && after.adaptStartVolume != before.adaptStartVolume)
+            adapt.sendSetting(r.runner, after.adaptStartVolume)
     }
 
     /**
@@ -326,6 +335,7 @@ class LinkController(
      * readiness.
      */
     fun onForeground() {
+        adapt.onForeground()
         val started = autoStartOnce()
         if (!started && shouldResumeHost()) foreground.start()
         refreshReadiness()
@@ -376,7 +386,21 @@ class LinkController(
     }
 
     /** The alert output changed (`OutputWatcher`); the monitor names it. */
-    fun onOutputChanged(output: OutputUi) = parentModel.setOutput(output)
+    fun onOutputChanged(output: OutputUi) {
+        parentModel.setOutput(output)
+        val r = synchronized(this) { run }
+        adapt.onOutput(output, r?.takeIf { it.role == Role.PARENT }?.runner)
+    }
+
+    /**
+     * The setting "Adapt start volume to surroundings", off by default and stored on this device
+     * only; [updateSettings] tells the core and the service when it changes.
+     */
+    override fun setAdaptStartVolume(enabled: Boolean) = updateSettings {
+        it.copy(adaptStartVolume = enabled)
+    }
+
+    override fun closeTestSheet() = parentModel.setTestStartVolume(null)
 
     /** MonitorService reports whether it is in the foreground. */
     fun onServiceRunning(running: Boolean) = foreground.onServiceRunning(running)
@@ -457,16 +481,7 @@ class LinkController(
                 codePayload = invite.text,
                 expiresAtElapsedMs = invite.pending.expiresAt?.value,
             )
-        startRun(
-            RunSpec(
-                Role.BABY,
-                slot,
-                invite.pending,
-                pairedBefore = false,
-                monitoring = false,
-                isPending = true,
-            )
-        )
+        startRun(RunSpec.pairing(Role.BABY, slot, invite.pending))
     }
 
     override fun refreshPairingCode() = startPairing()
@@ -491,16 +506,7 @@ class LinkController(
                 // pairing.
                 val pending =
                     PendingPairing.forScannedCode(parsed.payload, ElapsedMs(clock.elapsedMs()))
-                startRun(
-                    RunSpec(
-                        Role.PARENT,
-                        slot,
-                        pending,
-                        pairedBefore = false,
-                        monitoring = false,
-                        isPending = true,
-                    )
-                )
+                startRun(RunSpec.pairing(Role.PARENT, slot, pending))
             }
         }
     }
@@ -633,6 +639,7 @@ class LinkController(
                 monitoring,
                 pairings,
             )
+        val flight = AlertFlight { clock.elapsedMs() }
         val ice = buildIceConfig(pending.turn, turnSettings.credentials, DebugOptions.relayOnly)
         val runner =
             LinkRunner(
@@ -647,6 +654,9 @@ class LinkController(
                 entropy = random.nextLong(),
                 connectedFlag = connectedFlag.writerFor(r),
                 inputTap = inputTap,
+                ambient = adapt.measurer(role == Role.PARENT, flight),
+                flight = flight,
+                ambientExecutor = adapt.executor,
             )
         r.runner = runner
         synchronized(this) { run = r }
@@ -658,13 +668,8 @@ class LinkController(
         runner.start()
         foreground.publishAlert()
         if (role == Role.PARENT) {
-            runner.media {
-                it.setPlaybackGainPct(s.alertGainPct)
-                it.setSpeakerOnly(s.alertOutput == AlertOutput.SPEAKER_ONLY)
-            }
-            parentIntents.restorePause(runner)
-            parentIntents.sendAlertSetting(s.defaultAlertSetting, runner)
-            parentIntents.startSoftAlert(runner, s)
+            parentIntents.onRunStarted(runner, s)
+            adapt.send(runner, s.adaptStartVolume)
             refreshReadiness()
         } else {
             settingsSync.sendTalkBack(runner, s)

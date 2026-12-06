@@ -23,9 +23,9 @@ import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PauseUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.SoundEventUi
+import org.guardedsleep.app.ui.model.StartVolumeUi
 import org.guardedsleep.app.ui.model.TalkPermission
 import org.guardedsleep.app.ui.model.TalkUi
-import org.guardedsleep.app.ui.model.TalkUnavailable
 import uniffi.guardedsleep_core.AlertChannel
 import uniffi.guardedsleep_core.ChainToneKind
 import uniffi.guardedsleep_core.DeviceStatus
@@ -34,8 +34,6 @@ import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.PlaybackResult
 import uniffi.guardedsleep_core.TalkAudible
 import uniffi.guardedsleep_core.TalkState
-import uniffi.guardedsleep_core.TalkStatus
-import uniffi.guardedsleep_core.Talker
 import uniffi.guardedsleep_core.silenceRequestWindowMs
 
 /**
@@ -178,6 +176,7 @@ class ParentModel(
             on<LinkEvent.PauseChanged> { e, now -> onPauseChanged(e, now) }
             on<LinkEvent.PauseEnded> { _, _ -> onPauseEnded() }
             on<LinkEvent.NoiseAlertStarted> { e, _ -> onEventStarted(e) }
+            on<LinkEvent.StartVolumeTested> { e, _ -> setTestStartVolume(startVolumeUi(e.word)) }
             on<LinkEvent.SoftWindowOpened> { e, now ->
                 val until = wallOf(e.untilMs.toLong(), now)
                 softUntilWall = until
@@ -185,8 +184,22 @@ class ParentModel(
             }
         }
 
+    /**
+     * The start volume the local test alert chose, in words, for the test sheet only. Memory only:
+     * no saved state, cleared when the sheet closes and when a run ends (`parent-alerts` "The
+     * measurer holds nothing").
+     */
+    private var testStartVolume: StartVolumeUi? = null
+
+    @Synchronized
+    fun setTestStartVolume(word: StartVolumeUi?) {
+        testStartVolume = word
+        publish(ElapsedMs(clock.elapsedMs()))
+    }
+
     @Synchronized
     fun reset() {
+        testStartVolume = null
         phase = LinkPhase.IDLE
         last = null
         quality = LinkQuality.UNKNOWN
@@ -640,28 +653,12 @@ class ParentModel(
         return quiet.awaitingMissedUntil == null
     }
 
-    /** What the baby device's status says about talking, while no talk runs. */
-    private fun talkAvailability(now: ElapsedMs): TalkUi {
-        if (talk.ui != TalkUi.Idle) return talk.ui
-        if (phase != LinkPhase.CONNECTED) return TalkUi.Unavailable(TalkUnavailable.NOT_CONNECTED)
-        val s = peerStatus ?: return TalkUi.Idle
-        val retry = s.talkRetryInMs?.toLong()?.takeIf { it > 0 }?.let { peerStatusAt + it }
-        return when {
-            s.talk == TalkStatus.OFF -> TalkUi.Unavailable(TalkUnavailable.OFF)
-            s.talk == TalkStatus.UNSUPPORTED -> TalkUi.Unavailable(TalkUnavailable.UNSUPPORTED)
-            s.talk == TalkStatus.MUTED -> TalkUi.Unavailable(TalkUnavailable.MUTED)
-            s.talker == Talker.OTHER -> TalkUi.Unavailable(TalkUnavailable.OTHER_TALKING)
-            retry != null && now < retry ->
-                TalkUi.Unavailable(TalkUnavailable.COOLDOWN, retry.value)
-            else -> TalkUi.Idle
-        }
-    }
+    private fun talkAvailability(now: ElapsedMs): TalkUi =
+        if (talk.ui != TalkUi.Idle) talk.ui
+        else TalkMapping.availability(phase == LinkPhase.CONNECTED, peerStatus, peerStatusAt, now)
 
-    private fun noisePause(): NoisePause? {
-        if (!talk.noisePaused) return null
-        return if (talk.isActive() || peerStatus?.talker == Talker.YOU) NoisePause.YOU
-        else NoisePause.OTHER
-    }
+    private fun noisePause(): NoisePause? =
+        TalkMapping.noisePause(talk.noisePaused, talk.isActive(), peerStatus?.talker)
 
     private fun onPeerStatus(s: DeviceStatus, now: ElapsedMs) {
         peerStatus = s
@@ -746,6 +743,7 @@ class ParentModel(
                 softWindowUntilWallMs = softUntilWall?.takeIf { it > clock.wallMs() },
                 readiness = readiness,
                 output = output,
+                testStartVolume = testStartVolume,
                 silenceRequest = silenceRequest.request,
                 missed = quiet.missed,
                 restoredAfterMs = quiet.restoredAfterMs,

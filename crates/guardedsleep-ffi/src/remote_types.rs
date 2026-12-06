@@ -10,7 +10,7 @@ use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
     AlertChannel, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan, LinkAction, LinkConfig,
-    LinkEvent, LinkInput, LinkState, LinkStatus, PauseEndReason,
+    LinkEvent, LinkInput, LinkState, LinkStatus, PauseEndReason, StartVolumeWord,
 };
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::pairing::ParentSecret;
@@ -50,6 +50,16 @@ pub enum PauseEndReason {
     Undo,
     Breakthrough,
     LinkLoss,
+}
+
+#[uniffi::remote(Enum)]
+pub enum StartVolumeWord {
+    Fixed,
+    NotWorking,
+    Quiet,
+    Normal,
+    Loud,
+    VeryLoud,
 }
 
 #[uniffi::remote(Enum)]
@@ -438,6 +448,28 @@ pub enum LinkInput {
     },
     /// Parent: ask the baby for one synthetic alert.
     RequestProbe,
+    /// Parent: the device setting "Adapt start volume to surroundings".
+    SetAdaptStartVolume {
+        enabled: bool,
+    },
+    /// Parent: the fixed start step, used without a usable measurement.
+    SetFixedStartLevel {
+        step: u8,
+    },
+    /// Parent: whether the microphone permission is granted.
+    SetMicrophoneAllowed {
+        allowed: bool,
+    },
+    /// Parent: whether the audio output is the phone speaker (default true).
+    SetSpeakerRoute {
+        speaker: bool,
+    },
+    /// Parent: the answer to `measure_ambient`: the RMS of each 100 ms frame.
+    AmbientFrames {
+        values: Vec<f64>,
+    },
+    /// Parent: the measurement failed.
+    AmbientUnavailable,
     /// Parent: pause noise alerts for `duration_ms` from now (the alert or the monitor). It
     /// acknowledges a running event. `undo_extended` asks for the longer Undo window (screen
     /// reader); the core picks the length.
@@ -579,6 +611,10 @@ pub enum LinkAction {
         attempt: u32,
         ducked: bool,
     },
+    /// Parent: measure the room for `window_ms`, answer with `ambient_frames`.
+    MeasureAmbient {
+        window_ms: u64,
+    },
     /// Baby: play the talk chime at `level`, then report `talk_chime_done`.
     PlayTalkChime {
         attempt: u32,
@@ -656,6 +692,11 @@ pub enum LinkEvent {
     AlertVolumeStep {
         event_id: u64,
         index: u8,
+    },
+    /// Parent: the local test alert decided its start volume; `word` is for the test sheet only.
+    StartVolumeTested {
+        event_id: u64,
+        word: StartVolumeWord,
     },
     /// Parent: noise alerts are paused until `until_ms`; `undo_until_ms` is set only when no
     /// event was running (a pause from an alert has acknowledged it, so no Undo).

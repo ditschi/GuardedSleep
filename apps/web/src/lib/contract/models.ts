@@ -212,6 +212,8 @@ export interface ParentMonitorState {
   afterTalkListenUntilElapsedMs: ElapsedMs | null;
   /** The core-clock time at which this monitoring run started; null before the first run. */
   monitoringSinceElapsedMs: ElapsedMs | null;
+  /** The start volume a test alert named; the browser sheet does not show it (always null). */
+  testStartVolume: null;
   /** The 5-minute question "Keep trying or stop?" is open (`quiet-until-first-connection`). */
   connectionPrompt: boolean;
 }
@@ -442,10 +444,12 @@ export interface BabyTalkFields {
 export interface WebTalkState {
   micUnsupported: boolean;
   soundSuspended: boolean;
+  /** The browser refused the microphone for this page; the adapt setting shows how to allow it. */
+  adaptMicDenied: boolean;
 }
 
 export function defaultWebTalk(): WebTalkState {
-  return { micUnsupported: false, soundSuspended: false };
+  return { micUnsupported: false, soundSuspended: false, adaptMicDenied: false };
 }
 
 export type Theme = "dark" | "light" | "system";
@@ -468,6 +472,13 @@ export interface SettingsState {
   softAlertEnabled: boolean;
   /** Parent: how long the soft window lasts after that end: 5, 10, 20 or 30 minutes. */
   softAlertWindowMin: number;
+  /**
+   * Parent: "Adapt start volume to surroundings" (`web-client`). Memory only on the web: the browser
+   * keeps the permission, the page never stores the switch or a level.
+   */
+  adaptStartVolume: boolean;
+  /** The offer on the test sheet was dismissed; the browser sheet has no offer (always false). */
+  adaptOfferDismissed: boolean;
   /** Android only: the screen flash option; the browser has none (always false). */
   flashEnabled: boolean;
   silenceWhileMonitoring: boolean;
@@ -643,6 +654,7 @@ export function defaultParentMonitor(): ParentMonitorState {
     ownBatteryPct: null,
     output: null,
     monitoringSinceElapsedMs: null,
+    testStartVolume: null,
     connectionPrompt: false,
     ...defaultParentTalkFields(),
   };
@@ -687,6 +699,8 @@ export function defaultSettings(): SettingsState {
     alertGainPct: 100,
     softAlertEnabled: true,
     softAlertWindowMin: 10,
+    adaptStartVolume: false,
+    adaptOfferDismissed: false,
     flashEnabled: false,
     silenceWhileMonitoring: true,
     advancedEnabled: false,

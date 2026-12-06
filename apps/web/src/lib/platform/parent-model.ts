@@ -163,6 +163,8 @@ export class ParentModel {
       this.sink.notice({ type: "security_warning" });
     },
     peer_stopped: () => this.sink.notice({ type: "peer_stopped" }),
+    // Measured on the web by the parent only; the baby page never shows the word.
+    start_volume_tested: () => {},
     chain_tone: (e) => {
       this.sink.chainTone(e.tone);
       // One short vibration with the urgent tone only; soft tones never vibrate.

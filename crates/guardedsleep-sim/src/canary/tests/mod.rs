@@ -123,3 +123,26 @@ fn an_empty_set_finds_nothing() {
             .is_empty()
     );
 }
+
+#[test]
+// spec: parent-alerts/level-never-leaves-the-device-failure
+fn a_planted_ambient_value_is_found_as_text_and_as_bytes_and_a_clean_log_passes() {
+    let mut set = CanarySet::new();
+    set.add_ambient_values(&[0.083711, 0.084123]);
+    assert!(
+        set.scan("log", b"level 0.083711 here", Scope::Log)
+            .iter()
+            .any(|h| h.canary.starts_with("ambient_text_"))
+    );
+    let raw = 0.084123f64.to_le_bytes();
+    let mut text = b"x".to_vec();
+    text.extend_from_slice(hex(&raw, Case::Lower).as_bytes());
+    assert!(
+        !set.scan("log", &text, Scope::Log).is_empty(),
+        "the hex form of the raw bytes is found"
+    );
+    assert!(
+        set.scan("log", b"AmbientFrames(<redacted>)", Scope::Log)
+            .is_empty()
+    );
+}

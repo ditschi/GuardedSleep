@@ -132,4 +132,17 @@ internal class RunSpec(
     val isPending: Boolean,
     /** The link verified once since the user started monitoring (kept across a restart). */
     val connectedSinceStart: Boolean = false,
-)
+) {
+    companion object {
+        /** A first pairing: not monitoring, nothing saved until the first verification. */
+        fun pairing(role: Role, slot: ConnectionId, pending: PendingPairing) =
+            RunSpec(
+                role,
+                slot,
+                pending,
+                pairedBefore = false,
+                monitoring = false,
+                isPending = true,
+            )
+    }
+}

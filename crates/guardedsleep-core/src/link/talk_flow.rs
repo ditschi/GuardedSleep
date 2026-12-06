@@ -316,6 +316,16 @@ impl Link {
         self.end_parent_talk_locally(TalkEndReason::Alert, false, out);
     }
 
+    /// A parent talk that holds the microphone, without the handshake (tests of what else the
+    /// talk blocks).
+    #[cfg(test)]
+    pub(super) fn hold_talk_for_test(&mut self) {
+        self.talk.parent = Some(ParentTalk {
+            id: 1,
+            phase: ParentPhase::Talking { until: u64::MAX },
+        });
+    }
+
     /// Whether a parent talk runs (a test alert is unavailable meanwhile).
     pub(super) fn parent_talking(&self) -> bool {
         self.talk.parent.is_some()

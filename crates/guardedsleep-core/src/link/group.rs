@@ -45,6 +45,12 @@ pub(super) fn group_of(input: &LinkInput) -> Group {
         LinkInput::SetListen { .. }
         | LinkInput::RequestProbe
         | LinkInput::SetAlertSetting { .. }
+        | LinkInput::SetAdaptStartVolume { .. }
+        | LinkInput::SetFixedStartLevel { .. }
+        | LinkInput::SetMicrophoneAllowed { .. }
+        | LinkInput::SetSpeakerRoute { .. }
+        | LinkInput::AmbientFrames { .. }
+        | LinkInput::AmbientUnavailable
         | LinkInput::StartPause { .. }
         | LinkInput::ChangePause { .. }
         | LinkInput::EndPause

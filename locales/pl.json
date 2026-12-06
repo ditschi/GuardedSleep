@@ -380,7 +380,13 @@
         "run": "Uruchom test",
         "running": "Trwa test…",
         "question": "Czy go słyszysz i czujesz?",
-        "localOnly": "Przetestowano tylko to urządzenie: urządzenie dziecka nie jest połączone."
+        "localOnly": "Przetestowano tylko to urządzenie: urządzenie dziecka nie jest połączone.",
+        "volumeQuiet": "W tym pokoju alarm zacząłby się cicho.",
+        "volumeNormal": "W tym pokoju alarm zacząłby się z normalną głośnością.",
+        "volumeLoud": "W tym pokoju alarm zacząłby się głośno.",
+        "volumeVeryLoud": "W tym pokoju alarm zacząłby się bardzo głośno.",
+        "volumeNotWorking": "Mikrofon nie działa, więc głośności początkowej nie dało się dopasować do pokoju.",
+        "volumeFixed": "Głośność początkowa jest stała i nie jest dopasowywana do pokoju."
       },
       "readiness": {
         "title": "Czy alerty do Ciebie dotrą?",
@@ -867,6 +873,19 @@
         "description": "Gdy przerwa kończy się, ponieważ w pokoju było cicho, kolejny alert o hałasie przez jakiś czas zaczyna się łagodnie: najpierw ekran i wibracja, a dźwięk i audio tylko wtedy, gdy hałas trwa. Wyłącz, aby od razu dostać pełny alert.",
         "switch": "Łagodny alert po przerwie",
         "window": "Łagodny alert trwa"
+      },
+      "adaptVolume": {
+        "description": "Gdy zaczyna się alarm, urządzenie przez sekundę słucha pokoju i startuje ciszej w cichym pokoju, a głośniej w hałaśliwym. Dźwięk nigdy nie jest nagrywany ani przechowywany.",
+        "switch": "Dopasuj głośność alarmu do pokoju",
+        "disclosure": "Przeglądarka jednorazowo zapyta o mikrofon i zapamięta Twoją odpowiedź dla tej witryny. Ta strona używa go tylko przez tę jedną sekundę, gdy zaczyna się alarm.",
+        "revokeHelp": "Aby cofnąć zgodę, otwórz ustawienia witryny w przeglądarce (ikona obok adresu) i ustaw Mikrofon na Blokuj.",
+        "deniedHelp": "Mikrofon jest zablokowany. Aby go zezwolić, otwórz ustawienia witryny w przeglądarce (ikona obok adresu), ustaw Mikrofon na Zezwalaj i włącz to ponownie.",
+        "androidDisclosure": "Android pokazuje wskaźnik mikrofonu tylko w chwili, gdy aplikacja słucha pokoju na początku alarmu. Aby cofnąć zgodę, użyj przycisku poniżej.",
+        "refused": "Mikrofon nie został dozwolony, więc głośność alarmu pozostaje stała.",
+        "systemSettings": "Otwórz ustawienia aplikacji",
+        "notAllowed": "Mikrofon nie jest już dozwolony, więc głośność alarmu pozostaje stała. Zezwól na niego w ustawieniach aplikacji, aby znów dopasowywać głośność.",
+        "offer": "Alarmy mogą zaczynać się ciszej w cichym pokoju i głośniej w hałaśliwym. Możesz to włączyć w Ustawienia, Alarmy.",
+        "offerDismiss": "Rozumiem"
       }
     }
   },
