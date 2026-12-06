@@ -17,7 +17,7 @@ Every slice: the implementer writes the red acceptance test with the `spec: aler
 ## 2. Slice (platform): Private address allowed in clear, Local host name allowed in clear, ULA broker allowed in clear, Tailscale address counts as local, Tailscale name counts as local, Internet destination over HTTPS after the warning, Internet destination in clear refused, Loopback refused
 
 - [x] 2.1 Red (implementer brief): JVM table test in `apps/android/platform/src/test` for `AddressClass.of(InetAddress)` over the full D2 table (IPv4-mapped, NAT64, 6to4, Teredo, scope ids, `0.0.0.0`, broadcast, `169.254/16`) and for the save-time check of the `AlertOutput` policy with a fake resolver (URL parser rejects userinfo and backslashes; an unresolvable name is "not reachable"). Markers for the eight scenarios. The `LanOnly` policy of `add-offline-lan` must keep passing its own tests. Stop after red.
-- [ ] 2.2 Green: `AddressClass` shared by `LanOnly` and `AlertOutput`; the warning state "once per new host". Verify: tests, `add-offline-lan` tests unchanged.
+- [x] 2.2 Green: `AddressClass` shared by `LanOnly` and `AlertOutput`; the warning state "once per new host". Verify: tests, `add-offline-lan` tests unchanged.
 - [ ] 2.3 Commit.
 
 ## 3. Slice (platform): Host name moves to a public address, Encrypted local host moves to the internet, Redirect is not followed

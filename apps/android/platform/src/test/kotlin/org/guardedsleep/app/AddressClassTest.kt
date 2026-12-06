@@ -217,6 +217,8 @@ class AddressClassTest {
                 "http://192.168.1.20\\@evil.com/hook",
                 "http://192.168.1.20:80a/hook",
                 "http://192.168.1.20:99999/hook",
+                "http://2130706433/hook",
+                "http://0x7f.1/hook",
                 "ftp://192.168.1.20/hook",
                 "192.168.1.20",
             )) assertEquals(u, SaveResult.Refused(RefusalReason.InvalidUrl), literalOnly.check(u))
