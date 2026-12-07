@@ -160,8 +160,16 @@ export interface SoundEventUi {
   durationMs: DurationMs;
 }
 
+/** The other parent device of a baby unit with more than one parent pairing. */
+export type OtherParentUi = "connected" | "absent";
+
 export interface ParentMonitorState {
   link: LinkUi;
+  /**
+   * Whether the other parent device is connected; null with one parent pairing, before the baby
+   * says, and while this link is not connected.
+   */
+  otherParent: OtherParentUi | null;
   peer: PeerStatusUi;
   /** Live level 0..1 of the received baby audio (meter). */
   level: number;
@@ -630,6 +638,7 @@ export const SOUND_AND_VIBRATION: AlertSettingUi = {
 export function defaultParentMonitor(): ParentMonitorState {
   return {
     link: defaultLinkUi(),
+    otherParent: null,
     peer: defaultPeerStatus(),
     level: 0,
     levelKnown: true,
