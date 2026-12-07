@@ -973,7 +973,7 @@ interface AppController {
     fun acknowledgeAlarm()
 
     /** "I'm going to the baby": claim the running noise event (screen button and notification). */
-    fun claimNoise() {}
+    fun claimNoise()
 
     fun requestSilenceBaby()
 
