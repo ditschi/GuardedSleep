@@ -8,9 +8,10 @@
 // `select` needs the `gh` CLI and GH_TOKEN with `actions: read`. `assemble` validates everything
 // before it writes the output tree, so a refused deploy leaves nothing behind.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
 
 const ARTIFACT = "dev-fdroid-repo";
 const INDEX = "dev/repo/index-v1.jar";
@@ -51,8 +52,8 @@ function* walk(dir, prefix = "") {
   }
 }
 
-function lanCopyPages(siteDir) {
-  return [...walk(siteDir)]
+function lanCopyPages(siteDir, files) {
+  return files
     .filter((f) => f.endsWith(".html"))
     .filter((f) => readFileSync(join(siteDir, f), "utf8").includes("data-lan-copy"));
 }
@@ -67,13 +68,14 @@ export function assemble({ siteDir, repoDir, outDir, mode, offlineLanChange }) {
       `the ${ARTIFACT} artifact has no fdroid/${INDEX}, refusing to deploy without it`,
     );
   }
-  const intruders = [...walk(siteDir)].filter((f) => f === "fdroid" || f.startsWith("fdroid/"));
+  const files = [...walk(siteDir)];
+  const intruders = files.filter((f) => f === "fdroid" || f.startsWith("fdroid/"));
   if (intruders.length > 0) {
     throw new Error(
       `the site must not ship files under fdroid/: ${intruders.slice(0, 3).join(", ")}`,
     );
   }
-  if (existsSync(lanChange) && lanCopyPages(siteDir).length > 0) {
+  if (existsSync(lanChange) && lanCopyPages(siteDir, files).length > 0) {
     if (mode === "deploy") throw new Error(LAN_MESSAGE);
     warnings.push(`warning: ${LAN_MESSAGE}`);
   }
@@ -104,21 +106,37 @@ function selectFromGitHub(repository) {
   return pickArtifact(candidates, { repository });
 }
 
-function options(argv) {
-  const out = {};
-  for (let i = 0; i < argv.length; i += 2) out[argv[i].replace(/^--/, "")] = argv[i + 1];
-  return out;
+const USAGE =
+  "usage: pages-assemble.mjs select --repository owner/name | " +
+  "assemble --site <dir> --repo <dir> --out <dir> [--mode deploy|pr]";
+
+/** Parses the options of a command; a missing value, a missing option or an unknown one throws the usage. */
+function options(rest, names, required) {
+  let values;
+  try {
+    ({ values } = parseArgs({
+      args: rest,
+      options: Object.fromEntries(names.map((name) => [name, { type: "string" }])),
+      strict: true,
+    }));
+  } catch (error) {
+    throw new Error(`${error.message}. ${USAGE}`);
+  }
+  const missing = required.filter((name) => !values[name]);
+  if (missing.length > 0) throw new Error(`missing --${missing.join(", --")}. ${USAGE}`);
+  return values;
 }
 
 function main(argv) {
   const [command, ...rest] = argv;
-  const opts = options(rest);
   try {
     if (command === "select") {
+      const opts = options(rest, ["repository"], ["repository"]);
       const picked = selectFromGitHub(opts.repository);
       // key=value lines, appended to $GITHUB_OUTPUT by the workflow.
       process.stdout.write(`id=${picked.id}\nrun_id=${picked.workflow_run.id}\n`);
     } else if (command === "assemble") {
+      const opts = options(rest, ["site", "repo", "out", "mode"], ["site", "repo", "out"]);
       const { warnings } = assemble({
         siteDir: opts.site,
         repoDir: opts.repo,
@@ -127,7 +145,7 @@ function main(argv) {
       });
       for (const w of warnings) console.warn(w);
     } else {
-      throw new Error("usage: pages-assemble.mjs select|assemble ...");
+      throw new Error(USAGE);
     }
   } catch (error) {
     console.error(`::error::${error.message}`);
@@ -135,9 +153,6 @@ function main(argv) {
   }
 }
 
-if (
-  process.argv[1] &&
-  statSync(process.argv[1]).ino === statSync(fileURLToPath(import.meta.url)).ino
-) {
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   main(process.argv.slice(2));
 }
