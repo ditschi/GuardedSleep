@@ -1,8 +1,8 @@
 //! The relay admission key and MAC.
 
 use crate::pairing::{
-    AdmissionChallenge, AdmissionKey, admission_mac, derive_admission_key, encode_psk,
-    verify_admission,
+    AdmissionChallenge, AdmissionKey, admission_mac, derive_admission_key,
+    derive_admission_key_from_b64url, encode_psk, verify_admission,
 };
 use crate::protocol::Role;
 
@@ -79,4 +79,14 @@ fn admission_mac_depends_on_nothing_but_key_nonce_and_role() {
         a,
         admission_mac(&key, &challenge(nonce, Role::Baby)).unwrap()
     );
+}
+
+#[test]
+fn admission_key_from_a_base64url_psk_matches_the_bytes_derivation() {
+    let psk = [7u8; 32];
+    assert_eq!(
+        derive_admission_key_from_b64url(&encode_psk(&psk)),
+        Some(derive_admission_key(&psk))
+    );
+    assert_eq!(derive_admission_key_from_b64url("not base64url!"), None);
 }
