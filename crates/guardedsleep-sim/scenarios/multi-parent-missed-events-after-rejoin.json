@@ -96,10 +96,7 @@
       "where": {
         "link": 1
       },
-      "within_ms": [
-        340000,
-        400000
-      ],
+      "within_ms": [340000, 400000],
       "count": 1
     },
     {
@@ -108,10 +105,7 @@
       "where": {
         "probe": false
       },
-      "within_ms": [
-        400000,
-        420000
-      ],
+      "within_ms": [400000, 420000],
       "count_min": 1
     },
     {
@@ -122,10 +116,7 @@
     {
       "peer": "parent-b",
       "event": "missed_events",
-      "within_ms": [
-        500000,
-        700000
-      ],
+      "within_ms": [500000, 700000],
       "count": 1
     },
     {
@@ -134,10 +125,7 @@
       "where": {
         "probe": false
       },
-      "within_ms": [
-        500000,
-        700000
-      ]
+      "within_ms": [500000, 700000]
     }
   ]
 }
