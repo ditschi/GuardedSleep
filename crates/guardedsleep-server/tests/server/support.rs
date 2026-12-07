@@ -11,7 +11,9 @@ use guardedsleep_server::turn::IceConfig;
 use guardedsleep_server::{RunningServer, start};
 use serde_json::Value;
 
-pub use crate::common::{Client, ROOM_V3, Request, hello, http_get, http_request};
+pub use crate::common::{
+    Client, PAGE_COOKIE, PAGE_TOKEN, ROOM_V3, Request, hello, http_get, http_request,
+};
 pub use serde_json::json;
 
 /// Flags that bind the server to an ephemeral loopback port.
@@ -39,7 +41,8 @@ pub async fn try_run_with(
     let ice = IceConfig::from_lookup(|k| env.get(k).cloned()).unwrap();
     let cfg = Config::new(Cli::parse_from(argv), limits)
         .unwrap()
-        .with_ice(ice);
+        .with_ice(ice)
+        .with_page_token(PAGE_TOKEN);
     start(tweak(cfg)).await
 }
 

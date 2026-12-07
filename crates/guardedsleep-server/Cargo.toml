@@ -20,6 +20,9 @@ clap = { version = "4.6.7", features = ["derive", "env"] }
 # Local mode only: the loopback bridge relays frames between the browser and a LAN listener.
 # Both were dev-dependencies already, so the lockfile gains no crate. https://docs.rs/tokio-tungstenite
 futures-util = "0.3.34"
+# Constant-time comparison of the page token (already in the lockfile through the RustCrypto
+# crates, no new crate). https://docs.rs/ctutils
+ctutils = "0.4.8"
 getrandom = "0.4.3"
 guardedsleep-core = { version = "0.0.1", path = "../guardedsleep-core" }
 guardedsleep-relay = { version = "0.0.1", path = "../guardedsleep-relay" }

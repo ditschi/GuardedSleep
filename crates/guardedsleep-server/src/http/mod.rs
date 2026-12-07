@@ -29,6 +29,7 @@ mod lan_guard;
 mod lan_info;
 mod loopback;
 mod origin;
+mod page_token;
 mod response;
 mod session;
 
@@ -43,6 +44,7 @@ use endpoint::endpoint;
 use lan_guard::LanPolicy;
 use lan_info::lan_info;
 use loopback::guard;
+pub use page_token::PageToken;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -63,6 +65,8 @@ pub struct AppState {
     /// The shared mDNS browse behind `GET /lan/candidates` (loopback listener of local mode, and
     /// only when the server has discovery).
     pub(crate) candidates: Option<Arc<Browser>>,
+    /// The per-run token the loopback API requires (loopback listener of local mode only).
+    pub(crate) page_token: Option<Arc<PageToken>>,
 }
 
 /// The static web UI and the Content-Security-Policy it is served with.
@@ -96,7 +100,8 @@ pub fn public_router(state: AppState) -> Router {
     Router::new().fallback(endpoint).with_state(state)
 }
 
-/// Loopback listener of local mode: Host/Origin guard, key registration, UI and signaling.
+/// Loopback listener of local mode: Host/Origin guard, page token, key registration, UI and
+/// signaling.
 pub fn loopback_router(state: AppState) -> Router {
     Router::new()
         .route(
@@ -108,6 +113,10 @@ pub fn loopback_router(state: AppState) -> Router {
         .route("/lan-bridge", get(bridge))
         .layer(DefaultBodyLimit::max(256))
         .fallback(endpoint)
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            page_token::guard,
+        ))
         .layer(middleware::from_fn_with_state(state.clone(), guard))
         .with_state(state)
 }

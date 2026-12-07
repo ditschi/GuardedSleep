@@ -42,6 +42,9 @@ pub struct Config {
     pub lan_allow_loopback: bool,
     /// Where `GET /lan` takes its address from; only tests leave [`LanAddressSource::Detect`].
     pub lan_address: LanAddressSource,
+    /// Test seam: the page token instead of a random one, so tests can send the cookie. `None` in
+    /// production.
+    pub page_token: Option<String>,
     /// Page lease timing of the loopback admission API; tests swap the clock.
     pub lease: LeaseConfig,
     /// mDNS for local mode (`add-offline-lan` task 3.6). `None` (the default): no discovery. The
@@ -58,6 +61,7 @@ impl Config {
             ice: IceConfig::default(),
             lan_allow_loopback: false,
             lan_address: LanAddressSource::Detect,
+            page_token: None,
             lease: LeaseConfig::default(),
             discovery: None,
         })
@@ -72,6 +76,12 @@ impl Config {
     /// Test seam, see [`Config::lan_address`].
     pub fn with_lan_address(mut self, address: Option<std::net::IpAddr>) -> Self {
         self.lan_address = address.map_or(LanAddressSource::NoAddress, LanAddressSource::Fixed);
+        self
+    }
+
+    /// Test seam, see [`Config::page_token`].
+    pub fn with_page_token(mut self, token: &str) -> Self {
+        self.page_token = Some(token.to_owned());
         self
     }
 

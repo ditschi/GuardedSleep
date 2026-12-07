@@ -11,6 +11,7 @@ use std::io;
 use std::net::SocketAddr;
 use std::time::Duration;
 
+use guardedsleep_core::pairing::AdmissionKey;
 use std::sync::Arc;
 use tokio::net::TcpListener;
 use tokio::sync::{Mutex, watch};
@@ -19,6 +20,7 @@ use tokio::task::JoinHandle;
 use crate::config::{Config, LanAddressSource};
 use crate::discovery::{self, Discovery};
 use crate::http::{AppState, lan_router};
+use crate::hub::KeyError;
 use crate::lan_address;
 use crate::lease::Leases;
 use crate::listeners::serve;
@@ -37,6 +39,12 @@ struct Open {
 #[derive(Default)]
 struct Inner {
     open: Option<Open>,
+}
+
+/// Why a registration was refused.
+pub(crate) enum Refused {
+    Key(KeyError),
+    Bind,
 }
 
 pub(crate) struct LanGate {
@@ -80,12 +88,24 @@ impl LanGate {
         address.map(|ip| (ip.to_string(), self.bind.port()))
     }
 
-    /// A key was registered under `handle`: binds the port if this is the first one. The caller
-    /// withdraws the key again when this fails, so a refused bind leaves nothing half-registered.
-    pub(crate) async fn key_added(&self, handle: &str) -> io::Result<()> {
+    /// Registers the key under `handle` and binds the port if this is the first one, all under the
+    /// `inner` lock that the sweeper takes too: a `PUT` that renews a key whose lease is about to
+    /// run out can no more lose the key to the sweeper than a fresh one. A refused bind leaves
+    /// nothing half-registered (the page sees a failure, not a pairing nobody can reach).
+    pub(crate) async fn register(&self, handle: &str, key: AdmissionKey) -> Result<(), Refused> {
         let mut g = self.inner.lock().await;
+        self.base
+            .hub
+            .set_admission_key(handle, key)
+            .map_err(Refused::Key)?;
         if g.open.is_none() {
-            g.open = Some(self.open().await?);
+            match self.open().await {
+                Ok(open) => g.open = Some(open),
+                Err(_) => {
+                    self.base.hub.remove_admission_key(handle);
+                    return Err(Refused::Bind);
+                }
+            }
         }
         // Also the renewal: the page repeats this call about every 10 s.
         self.leases.renew(handle);
@@ -112,11 +132,17 @@ impl LanGate {
         }
     }
 
-    /// Drops the keys whose lease ran out, exactly like a `DELETE` each.
+    /// Drops the keys whose lease ran out, exactly like a `DELETE` each. The staleness is judged
+    /// under the `inner` lock, after any `register` in flight has renewed its key.
     async fn drop_expired(&self) {
+        let mut g = self.inner.lock().await;
         for handle in self.leases.take_expired() {
             self.base.hub.remove_admission_key(&handle);
-            self.key_removed(&handle).await;
+        }
+        if self.leases.is_empty()
+            && let Some(open) = g.open.take()
+        {
+            self.shut(open).await;
         }
     }
 

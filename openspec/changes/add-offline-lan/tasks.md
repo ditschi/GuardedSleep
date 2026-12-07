@@ -27,6 +27,7 @@ Alpha (T0), after `alpha-connection-model`. Each task is a brief for the `implem
 - [x] 3.7 Alarm safety on a laptop parent: test tone with confirmation, Screen Wake Lock, power and lid copy, reachability self-test before "monitoring started"; all copy in `locales/*.json`. Verify: Vitest, Playwright.
 - [x] 3.8 A hidden Advanced diagnostic display of the address.
 - [x] 3.9 Page lease on the loopback API (owner, 2026-12-07): the idempotent `PUT /admission/<handle>` renews the lease of a key; the page renews every 10 s; a key without renewal for 30 s is dropped like a `DELETE`, and the last one closes the LAN port. Verify: server tests with a controllable clock (30 s without renewal, renewal keeps it), Vitest for the page timer.
+- [x] 3.10 Per-run page token on the loopback API (owner, 2026-12-07): random 256-bit token at every start, handed out once as a `SameSite=Strict; HttpOnly` cookie on the first navigation to the UI; `/admission`, `/lan`, `/lan/candidates` and `/lan-bridge` answer 403 without it (constant-time compare); never logged, not in a URL, LAN port untouched. Verify: server tests (403 without or with a wrong cookie on every route, cookie issued once to a navigation only), unit tests of the compare.
 
 ## 4. Verification
 

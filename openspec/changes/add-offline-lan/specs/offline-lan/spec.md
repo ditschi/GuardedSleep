@@ -76,6 +76,20 @@ The local binary SHALL treat each registered admission key as held by a page tha
 - **WHEN** the page renews its lease every 10 seconds
 - **THEN** its keys stay registered and the LAN port stays open
 
+### Requirement: Per-run page token on the loopback API
+
+The local binary SHALL draw a random token of at least 128 bits at every start and hand it out once, as a `SameSite=Strict; HttpOnly` cookie, to the first browser navigation to the served UI. The admission API, `/lan`, `/lan/candidates` and `/lan-bridge` SHALL answer 403 without it (constant-time compare). The token SHALL NOT be logged, put in a URL or required on the LAN port (owner decision 2026-12-07).
+
+#### Scenario: Local process without the cookie
+
+- **WHEN** another process on the PC, or another OS user, calls `PUT` or `DELETE /admission/<handle>`, `GET /lan`, `GET /lan/candidates` or opens `/lan-bridge` without the cookie, or with a wrong one
+- **THEN** the request is refused with 403 and no key is registered, removed or held
+
+#### Scenario: Browser opens the app
+
+- **WHEN** the browser the binary opened requests the UI for the first time after the start
+- **THEN** the response sets the cookie, a later request without it gets none, and the page's own requests carry it
+
 ### Requirement: PC as baby unit
 
 The local binary SHALL report one private address over a loopback endpoint (the default-route interface; no Docker, VPN or link-local address) and the web client SHALL feed it to the core as the baby's own listener address, so it appears in the invite and in the mailbox update. The baby SHALL never open a socket to its own address.

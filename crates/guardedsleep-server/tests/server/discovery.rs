@@ -133,7 +133,8 @@ impl Sse {
     async fn open(l: &Local, headers: &[(&str, &str)]) -> Sse {
         let mut stream = TcpStream::connect(l.srv.ui_addrs[0]).await.unwrap();
         let host = host_of(l);
-        let mut req = format!("GET /lan/candidates HTTP/1.1\r\nHost: {host}\r\n");
+        let mut req =
+            format!("GET /lan/candidates HTTP/1.1\r\nHost: {host}\r\nCookie: {PAGE_COOKIE}\r\n");
         for (k, v) in headers {
             req.push_str(&format!("{k}: {v}\r\n"));
         }

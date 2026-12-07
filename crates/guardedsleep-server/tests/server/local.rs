@@ -535,24 +535,183 @@ async fn a_key_nobody_renews_for_30_seconds_is_dropped_and_the_last_one_closes_t
     std::fs::remove_dir_all(l.dir).unwrap();
 }
 
-// spec: offline-lan/page-still-open
-#[tokio::test]
-async fn renewing_every_10_seconds_keeps_the_key_and_the_port() {
-    let (lease, now) = manual_lease();
-    let l = start_with("lease-renew", true, lease).await;
+/// A run of renewals: `rounds` of them, each `step` of lease time after the last.
+struct Renewals {
+    name: &'static str,
+    lease: (LeaseConfig, Arc<Mutex<Instant>>),
+    step: Duration,
+    rounds: usize,
+}
+
+/// Starts a local server with a key registered, runs the renewals, calls `after_each` after every
+/// one, and returns the server.
+async fn renewed(run: Renewals, mut after_each: impl AsyncFnMut(&Local, &AdmissionKey)) -> Local {
+    let Renewals {
+        name,
+        lease: (lease, now),
+        step,
+        rounds,
+    } = run;
+    let l = start_with(name, true, lease).await;
     let key = derive_admission_key(&PSK);
     assert_eq!(register(&l, ROOM_V3, &key.to_b64url()).await, 204);
-    for _ in 0..6 {
-        advance(&now, Duration::from_secs(10));
+    for _ in 0..rounds {
+        advance(&now, step);
         assert_eq!(
             register(&l, ROOM_V3, &key.to_b64url()).await,
             204,
             "renewal"
         );
-        tokio::time::sleep(Duration::from_millis(60)).await;
+        after_each(&l, &key).await;
     }
+    l
+}
+
+/// A `PUT` that renews a key whose lease has just run out must never lose the key to the sweeper:
+/// the registration and the expiry run under one lock. The sweeper ticks every millisecond here,
+/// so the old order (key set outside the lock, lease renewed inside) lost keys within a few rounds.
+#[tokio::test]
+async fn a_renewing_put_that_races_the_sweeper_keeps_its_key() {
+    let (mut lease, now) = manual_lease();
+    lease.sweep = Duration::from_millis(1);
+    let run = Renewals {
+        name: "lease-race",
+        lease: (lease, now),
+        step: Duration::from_secs(30),
+        rounds: 200,
+    };
+    let l = renewed(run, async |l, key| {
+        assert!(
+            lan_listens(l).await,
+            "the port stays open for a renewed key"
+        );
+        let _parent = admitted(l, key, Role::Parent).await;
+    })
+    .await;
+    l.srv.shutdown().await;
+    std::fs::remove_dir_all(l.dir).unwrap();
+}
+
+// spec: offline-lan/page-still-open
+#[tokio::test]
+async fn renewing_every_10_seconds_keeps_the_key_and_the_port() {
+    let run = Renewals {
+        name: "lease-renew",
+        lease: manual_lease(),
+        step: Duration::from_secs(10),
+        rounds: 6,
+    };
+    let l = renewed(run, async |_, _| {
+        tokio::time::sleep(Duration::from_millis(60)).await
+    })
+    .await;
     assert!(lan_listens(&l).await, "60 s later the port is still open");
+    let key = derive_admission_key(&PSK);
     let _parent = admitted(&l, &key, Role::Parent).await;
+    l.srv.shutdown().await;
+    std::fs::remove_dir_all(l.dir).unwrap();
+}
+
+/// A request of the loopback API with the cookie of the test's choosing (empty: none).
+async fn api_call(l: &Local, method: &str, path: &str, cookie: &str) -> u16 {
+    let host = format!("localhost:{}", l.ui.port());
+    let request = Request {
+        method,
+        path,
+        headers: &[("Host", &host), ("Cookie", cookie)],
+        body: b"",
+    };
+    http_request(l.ui, &request).await.0
+}
+
+// spec: offline-lan/local-process-without-the-cookie
+#[tokio::test]
+async fn the_loopback_api_refuses_a_process_without_the_page_token() {
+    let l = local("page-token-refused").await;
+    let key = derive_admission_key(&PSK).to_b64url();
+    for cookie in [
+        "",
+        "gs_page=wrong",
+        "gs_page=test-page-toke",
+        "other=test-page-token",
+    ] {
+        let room = format!("/admission/{ROOM_V3}");
+        assert_eq!(
+            api_call(&l, "PUT", &room, cookie).await,
+            403,
+            "PUT {cookie:?}"
+        );
+        assert_eq!(
+            api_call(&l, "DELETE", &room, cookie).await,
+            403,
+            "DELETE {cookie:?}"
+        );
+        assert_eq!(
+            api_call(&l, "GET", "/lan", cookie).await,
+            403,
+            "/lan {cookie:?}"
+        );
+        assert_eq!(
+            api_call(&l, "GET", "/lan/candidates", cookie).await,
+            403,
+            "/lan/candidates {cookie:?}"
+        );
+        let host = format!("localhost:{}", l.ui.port());
+        let refused = Client::try_connect_with_cookie(
+            l.ui,
+            "/lan-bridge",
+            Some(&format!("http://{host}")),
+            Some(cookie),
+        )
+        .await;
+        assert!(refused.is_err(), "/lan-bridge {cookie:?}");
+    }
+    assert!(!lan_listens(&l).await, "a refused PUT opens nothing");
+    // The same calls with the cookie work, and nothing was registered by the refused ones.
+    assert_eq!(register(&l, ROOM_V3, &key).await, 204);
+    assert_eq!(unregister(&l, ROOM_V3).await, 204);
+    l.srv.shutdown().await;
+    std::fs::remove_dir_all(l.dir).unwrap();
+}
+
+// spec: offline-lan/browser-opens-the-app
+#[tokio::test]
+async fn the_first_navigation_gets_the_cookie_once_and_nothing_else_does() {
+    let l = local("page-token-issue").await;
+    let host = format!("localhost:{}", l.ui.port());
+    let get = |accept: &'static str| {
+        let host = host.clone();
+        async move {
+            http_get(
+                l.ui,
+                "/",
+                &[("Host", &host), ("Cookie", ""), ("Accept", accept)],
+            )
+            .await
+        }
+    };
+    let (status, headers, _) = get("application/json").await;
+    assert_eq!(status, 200);
+    assert!(
+        !headers.contains("set-cookie"),
+        "only a navigation gets it: {headers}"
+    );
+    let (status, headers, _) = get("text/html,application/xhtml+xml").await;
+    assert_eq!(status, 200);
+    assert!(
+        headers.contains("set-cookie: gs_page=test-page-token; samesite=strict; httponly; path=/"),
+        "{headers}"
+    );
+    assert!(headers.contains("cache-control: no-store"), "{headers}");
+    assert!(
+        !headers.contains("secure"),
+        "plain http on loopback: {headers}"
+    );
+    let (_, headers, _) = get("text/html").await;
+    assert!(
+        !headers.contains("set-cookie"),
+        "handed out once: {headers}"
+    );
     l.srv.shutdown().await;
     std::fs::remove_dir_all(l.dir).unwrap();
 }

@@ -11,7 +11,7 @@ use tokio::task::JoinHandle;
 
 use crate::candidates::Browser;
 use crate::config::Config;
-use crate::http::{AppState, Bridge, WebUi, loopback_router, public_router};
+use crate::http::{AppState, Bridge, PageToken, WebUi, loopback_router, public_router};
 use crate::hub::Hub;
 use crate::lan::LanGate;
 
@@ -92,6 +92,7 @@ impl Wiring<'_> {
             lan: None,
             bridge: None,
             candidates: None,
+            page_token: None,
         }
     }
 
@@ -133,6 +134,17 @@ impl Wiring<'_> {
         })
     }
 
+    /// The token of this run: the test seam's, else a fresh one. Without randomness local mode does
+    /// not start, because a loopback API without its token would be open to every local process.
+    fn page_token(&self) -> io::Result<PageToken> {
+        match &self.cfg.page_token {
+            Some(fixed) => Ok(PageToken::fixed(fixed)),
+            None => PageToken::generate().ok_or_else(|| {
+                io::Error::other("cannot draw the page token from the system generator")
+            }),
+        }
+    }
+
     async fn loopback_ui(
         &self,
         web: Option<WebUi>,
@@ -153,6 +165,7 @@ impl Wiring<'_> {
             self.cfg.lan_allow_loopback,
         )));
         state.candidates = self.cfg.discovery.clone().map(Browser::new);
+        state.page_token = Some(Arc::new(self.page_token()?));
         let app = loopback_router(state);
         let mut tasks = vec![self.serve(v4, app.clone())];
         if let Some(v6) = bind_ui_ipv6(port).await? {
