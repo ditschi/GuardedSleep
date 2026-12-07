@@ -402,7 +402,8 @@
           "notifications": "Ativar alertas",
           "dnd": "Permitir alertas com Não perturbe",
           "battery": "Permitir uso em segundo plano"
-        }
+        },
+        "outputFailed": "Falha na entrega à casa inteligente"
       },
       "silence": {
         "silent": "O dispositivo do bebê está em modo silencioso",
@@ -585,6 +586,50 @@
           "autoHint": "O dispositivo dos pais inicia o monitoramento com a conexão escolhida, uma vez a cada abertura do app.",
           "autoNone": "Não conectar automaticamente",
           "defaultTitle": "Conexão padrão"
+        },
+        "smartHome": {
+          "title": "Casa inteligente",
+          "intro": "Envia um evento a um webhook ou a um broker MQTT quando um alerta começa, quando reages e quando termina. Este telemóvel continua a ser o alarme: o envio é feito com o melhor esforço e um evento pode chegar mais do que uma vez.",
+          "help": "Usa HTTPS com um certificado de confiança se o URL contiver um token. Os endereços em 100.64.0.0/10 (Tailscale, alguns operadores móveis) contam como locais. Um nome .local só funciona se este telemóvel o conseguir resolver; caso contrário, introduz o endereço IP.",
+          "webhook": "URL do webhook",
+          "mqtt": {
+            "host": "Endereço do broker MQTT",
+            "port": "Porta",
+            "tls": "Cifrar com TLS",
+            "user": "Nome de utilizador",
+            "password": "Palavra-passe",
+            "passwordSaved": "Palavra-passe guardada. Deixa vazio para a manter.",
+            "prefix": "Prefixo do tópico",
+            "discovery": "Deteção do Home Assistant"
+          },
+          "warning": {
+            "title": "Enviar alertas para fora da rede doméstica?",
+            "body": "Os alertas vão sair da tua rede doméstica. O operador deste endereço vê quando ocorrem alertas e quando reages.",
+            "confirm": "Enviar alertas para lá"
+          },
+          "refusal": {
+            "invalidAddress": "Este endereço não é válido.",
+            "notReachable": "Não é possível alcançar este endereço a partir daqui.",
+            "internetInClear": "Os endereços fora da rede doméstica exigem HTTPS ou TLS.",
+            "loopback": "Este telemóvel não pode ser o destino."
+          },
+          "failure": {
+            "notReachable": "não estava acessível",
+            "timeout": "não respondeu a tempo",
+            "notLocalNotEncrypted": "não é local nem cifrado",
+            "certificateError": "tem um certificado inutilizável",
+            "certificateUntrusted": "tem um certificado em que este telemóvel não confia",
+            "certificateChanged": "tem um certificado diferente do que aceitaste",
+            "rejected": "recusou o evento"
+          },
+          "testEvent": "Enviar evento de teste",
+          "delivered": "foi entregue",
+          "fingerprint": "Impressão digital do certificado (SHA-256): {fingerprint}",
+          "trust": "Confiar neste certificado",
+          "lastFailure": "Última entrega falhada às {time}",
+          "result": "{target}: {result}",
+          "targetWebhook": "Webhook",
+          "targetMqtt": "MQTT"
         }
       },
       "fgsMissing": {
@@ -781,6 +826,10 @@
           "bluetooth": {
             "title": "Os alertas tocarão por Bluetooth",
             "body": "Mude para o alto-falante do telefone se esse aparelho puder estar desligado ou longe."
+          },
+          "outputFailed": {
+            "title": "Falha na entrega à casa inteligente",
+            "body": "O último evento de alerta não chegou à tua casa inteligente. Vê Definições, Avançado, Casa inteligente."
           }
         }
       },

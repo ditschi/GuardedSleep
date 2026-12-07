@@ -267,6 +267,9 @@ private val ReadinessBannerCopy =
         ReadinessIssue.NEVER_TESTED to
             (R.string.native_ui_banner_ready_never_tested_title to
                 R.string.native_ui_banner_ready_never_tested_body),
+        ReadinessIssue.OUTPUT_DELIVERY_FAILED to
+            (R.string.native_ui_banner_ready_output_failed_title to
+                R.string.native_ui_banner_ready_output_failed_body),
     )
 
 @Composable

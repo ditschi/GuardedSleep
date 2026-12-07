@@ -75,7 +75,9 @@ interface AlertOutputsVerbs : DeviceContext {
             driver.advance(1.seconds.inWholeMilliseconds)
             if (me.settings.value.smartHome.lastFailureWallMs != null) {
                 val after = driver.alertStarts(role)
-                check(after == before) { "$role started $after when the delivery failed, had $before" }
+                check(after == before) {
+                    "$role started $after when the delivery failed, had $before"
+                }
                 return
             }
         }

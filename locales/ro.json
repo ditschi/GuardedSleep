@@ -402,7 +402,8 @@
           "notifications": "Activează alertele",
           "dnd": "Permite alertele în modul Nu deranja",
           "battery": "Permite rularea în fundal"
-        }
+        },
+        "outputFailed": "Livrarea către casa inteligentă a eșuat"
       },
       "silence": {
         "silent": "Dispozitivul bebelușului este în modul silențios",
@@ -585,6 +586,50 @@
           "autoHint": "Dispozitivul părintelui pornește monitorizarea cu conexiunea aleasă, o dată la fiecare deschidere a aplicației.",
           "autoNone": "Fără conectare automată",
           "defaultTitle": "Conexiunea implicită"
+        },
+        "smartHome": {
+          "title": "Casă inteligentă",
+          "intro": "Trimite un eveniment către un webhook sau un broker MQTT când începe o alertă, când reacționezi și când se termină. Acest telefon rămâne alarma: livrarea se face în limita posibilităților, iar un eveniment poate ajunge de mai multe ori.",
+          "help": "Folosește HTTPS cu un certificat de încredere dacă URL-ul conține un token. Adresele din 100.64.0.0/10 (Tailscale, unii operatori mobili) sunt considerate locale. Un nume .local funcționează doar dacă acest telefon îl poate rezolva; altfel introdu adresa IP.",
+          "webhook": "URL webhook",
+          "mqtt": {
+            "host": "Adresa brokerului MQTT",
+            "port": "Port",
+            "tls": "Criptează cu TLS",
+            "user": "Nume de utilizator",
+            "password": "Parolă",
+            "passwordSaved": "Parolă salvată. Lasă gol pentru a o păstra.",
+            "prefix": "Prefix de subiect",
+            "discovery": "Descoperire Home Assistant"
+          },
+          "warning": {
+            "title": "Trimiți alertele în afara rețelei de acasă?",
+            "body": "Alertele vor părăsi rețeaua ta de acasă. Operatorul acestei adrese vede când au loc alertele și când reacționezi.",
+            "confirm": "Trimite alertele acolo"
+          },
+          "refusal": {
+            "invalidAddress": "Această adresă nu este validă.",
+            "notReachable": "Această adresă nu poate fi accesată de aici.",
+            "internetInClear": "Adresele din afara rețelei de acasă necesită HTTPS sau TLS.",
+            "loopback": "Acest telefon nu poate fi destinația."
+          },
+          "failure": {
+            "notReachable": "nu a putut fi accesat",
+            "timeout": "nu a răspuns la timp",
+            "notLocalNotEncrypted": "nu este local și nu este criptat",
+            "certificateError": "are un certificat inutilizabil",
+            "certificateUntrusted": "are un certificat în care acest telefon nu are încredere",
+            "certificateChanged": "are alt certificat decât cel în care ai avut încredere",
+            "rejected": "a refuzat evenimentul"
+          },
+          "testEvent": "Trimite eveniment de test",
+          "delivered": "a fost livrat",
+          "fingerprint": "Amprenta certificatului (SHA-256): {fingerprint}",
+          "trust": "Ai încredere în acest certificat",
+          "lastFailure": "Ultima livrare a eșuat la {time}",
+          "result": "{target}: {result}",
+          "targetWebhook": "Webhook",
+          "targetMqtt": "MQTT"
         }
       },
       "fgsMissing": {
@@ -781,6 +826,10 @@
           "bluetooth": {
             "title": "Alertele vor suna prin Bluetooth",
             "body": "Treci la difuzorul telefonului dacă dispozitivul poate fi oprit sau departe."
+          },
+          "outputFailed": {
+            "title": "Livrarea către casa inteligentă a eșuat",
+            "body": "Ultimul eveniment de alertă nu a ajuns la casa ta inteligentă. Vezi Setări, Avansat, Casă inteligentă."
           }
         }
       },

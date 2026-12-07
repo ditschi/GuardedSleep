@@ -402,7 +402,8 @@
           "notifications": "Nyalakan peringatan",
           "dnd": "Izinkan peringatan saat Jangan Ganggu",
           "battery": "Izinkan penggunaan di latar belakang"
-        }
+        },
+        "outputFailed": "Pengiriman ke rumah pintar gagal"
       },
       "silence": {
         "silent": "Perangkat bayi dalam mode tenang",
@@ -585,6 +586,50 @@
           "autoHint": "Perangkat orang tua memulai pemantauan dengan koneksi yang dipilih, sekali setiap aplikasi dibuka.",
           "autoNone": "Jangan hubungkan otomatis",
           "defaultTitle": "Koneksi default"
+        },
+        "smartHome": {
+          "title": "Rumah pintar",
+          "intro": "Mengirim peristiwa ke webhook atau broker MQTT saat peringatan dimulai, saat Anda bereaksi, dan saat peringatan berakhir. Alarm tetap ponsel ini: pengiriman berdasarkan upaya terbaik dan satu peristiwa bisa tiba lebih dari sekali.",
+          "help": "Gunakan HTTPS dengan sertifikat tepercaya jika URL berisi token. Alamat dalam 100.64.0.0/10 (Tailscale, beberapa operator seluler) dianggap lokal. Nama .local hanya berfungsi jika ponsel ini dapat me-resolve-nya; jika tidak, masukkan alamat IP.",
+          "webhook": "URL webhook",
+          "mqtt": {
+            "host": "Alamat broker MQTT",
+            "port": "Port",
+            "tls": "Enkripsi dengan TLS",
+            "user": "Nama pengguna",
+            "password": "Kata sandi",
+            "passwordSaved": "Kata sandi tersimpan. Biarkan kosong untuk mempertahankannya.",
+            "prefix": "Awalan topik",
+            "discovery": "Penemuan Home Assistant"
+          },
+          "warning": {
+            "title": "Kirim peringatan ke luar jaringan rumah?",
+            "body": "Peringatan akan keluar dari jaringan rumah Anda. Operator alamat ini melihat kapan peringatan terjadi dan kapan Anda bereaksi.",
+            "confirm": "Kirim peringatan ke sana"
+          },
+          "refusal": {
+            "invalidAddress": "Alamat ini tidak valid.",
+            "notReachable": "Alamat ini tidak dapat dijangkau dari sini.",
+            "internetInClear": "Alamat di luar jaringan rumah memerlukan HTTPS atau TLS.",
+            "loopback": "Ponsel ini sendiri tidak bisa menjadi tujuan."
+          },
+          "failure": {
+            "notReachable": "tidak dapat dijangkau",
+            "timeout": "tidak menjawab tepat waktu",
+            "notLocalNotEncrypted": "tidak lokal dan tidak terenkripsi",
+            "certificateError": "memiliki sertifikat yang tidak dapat dipakai",
+            "certificateUntrusted": "memiliki sertifikat yang tidak dipercaya ponsel ini",
+            "certificateChanged": "memiliki sertifikat yang berbeda dari yang Anda percayai",
+            "rejected": "menolak peristiwa"
+          },
+          "testEvent": "Kirim peristiwa uji",
+          "delivered": "terkirim",
+          "fingerprint": "Sidik jari sertifikat (SHA-256): {fingerprint}",
+          "trust": "Percayai sertifikat ini",
+          "lastFailure": "Pengiriman terakhir gagal pada {time}",
+          "result": "{target}: {result}",
+          "targetWebhook": "Webhook",
+          "targetMqtt": "MQTT"
         }
       },
       "fgsMissing": {
@@ -781,6 +826,10 @@
           "bluetooth": {
             "title": "Peringatan akan diputar lewat Bluetooth",
             "body": "Beralih ke speaker ponsel jika perangkat itu mungkin mati atau jauh."
+          },
+          "outputFailed": {
+            "title": "Pengiriman ke rumah pintar gagal",
+            "body": "Peristiwa peringatan terakhir tidak sampai ke rumah pintar Anda. Lihat Pengaturan, Lanjutan, Rumah pintar."
           }
         }
       },

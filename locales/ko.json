@@ -402,7 +402,8 @@
           "notifications": "알림 켜기",
           "dnd": "방해 금지 중 알림 허용",
           "battery": "백그라운드 사용 허용"
-        }
+        },
+        "outputFailed": "스마트 홈 전송 실패"
       },
       "silence": {
         "silent": "아기 기기가 조용 모드예요",
@@ -585,6 +586,50 @@
           "autoHint": "부모 기기는 앱을 열 때마다 한 번, 선택한 연결로 지켜보기를 시작해요.",
           "autoNone": "자동으로 연결하지 않기",
           "defaultTitle": "기본 연결"
+        },
+        "smartHome": {
+          "title": "스마트 홈",
+          "intro": "알림이 시작될 때, 사용자가 반응할 때, 알림이 끝날 때 웹훅 또는 MQTT 브로커로 이벤트를 보냅니다. 경보는 계속 이 휴대폰이 담당합니다. 전송은 최선형이며 같은 이벤트가 여러 번 도착할 수 있습니다.",
+          "help": "URL에 토큰이 들어 있으면 신뢰할 수 있는 인증서가 있는 HTTPS를 사용하세요. 100.64.0.0/10 주소(Tailscale, 일부 이동통신사)는 로컬로 간주합니다. .local 이름은 이 휴대폰이 해석할 수 있을 때만 작동하며, 그렇지 않으면 IP 주소를 입력하세요.",
+          "webhook": "웹훅 URL",
+          "mqtt": {
+            "host": "MQTT 브로커 주소",
+            "port": "포트",
+            "tls": "TLS로 암호화",
+            "user": "사용자 이름",
+            "password": "비밀번호",
+            "passwordSaved": "비밀번호가 저장되었습니다. 유지하려면 비워 두세요.",
+            "prefix": "토픽 접두사",
+            "discovery": "Home Assistant 검색"
+          },
+          "warning": {
+            "title": "홈 네트워크 밖으로 알림을 보낼까요?",
+            "body": "알림이 홈 네트워크 밖으로 나갑니다. 이 주소의 운영자는 알림이 언제 발생하고 사용자가 언제 반응하는지 볼 수 있습니다.",
+            "confirm": "그곳으로 알림 보내기"
+          },
+          "refusal": {
+            "invalidAddress": "이 주소는 올바르지 않습니다.",
+            "notReachable": "여기서는 이 주소에 연결할 수 없습니다.",
+            "internetInClear": "홈 네트워크 밖의 주소에는 HTTPS 또는 TLS가 필요합니다.",
+            "loopback": "이 휴대폰 자체는 대상이 될 수 없습니다."
+          },
+          "failure": {
+            "notReachable": "에 연결할 수 없었습니다",
+            "timeout": "이(가) 제시간에 응답하지 않았습니다",
+            "notLocalNotEncrypted": "은(는) 로컬이 아니고 암호화되지 않았습니다",
+            "certificateError": "의 인증서를 사용할 수 없습니다",
+            "certificateUntrusted": "의 인증서를 이 휴대폰이 신뢰하지 않습니다",
+            "certificateChanged": "의 인증서가 신뢰한 인증서와 다릅니다",
+            "rejected": "이(가) 이벤트를 거부했습니다"
+          },
+          "testEvent": "테스트 이벤트 보내기",
+          "delivered": "에 전달되었습니다",
+          "fingerprint": "인증서 지문 (SHA-256): {fingerprint}",
+          "trust": "이 인증서 신뢰",
+          "lastFailure": "마지막 전송이 {time}에 실패했습니다",
+          "result": "{target}: {result}",
+          "targetWebhook": "Webhook",
+          "targetMqtt": "MQTT"
         }
       },
       "fgsMissing": {
@@ -781,6 +826,10 @@
           "bluetooth": {
             "title": "알림이 블루투스로 재생됩니다",
             "body": "기기가 꺼져 있거나 멀리 있을 수 있다면 휴대전화 스피커로 전환하세요."
+          },
+          "outputFailed": {
+            "title": "스마트 홈 전송 실패",
+            "body": "마지막 알림 이벤트가 스마트 홈에 도달하지 못했습니다. 설정, 고급, 스마트 홈을 확인하세요."
           }
         }
       },

@@ -402,7 +402,8 @@
           "notifications": "Włącz alerty",
           "dnd": "Zezwól na alerty w trybie Nie przeszkadzać",
           "battery": "Zezwól na działanie w tle"
-        }
+        },
+        "outputFailed": "Dostarczenie do inteligentnego domu nie powiodło się"
       },
       "silence": {
         "silent": "Urządzenie dziecka jest w trybie ciszy",
@@ -585,6 +586,50 @@
           "autoHint": "Urządzenie rodzica rozpoczyna monitorowanie z wybranym połączeniem, raz przy każdym otwarciu aplikacji.",
           "autoNone": "Nie łącz automatycznie",
           "defaultTitle": "Domyślne połączenie"
+        },
+        "smartHome": {
+          "title": "Inteligentny dom",
+          "intro": "Wysyła zdarzenie do webhooka lub brokera MQTT, gdy alarm się zaczyna, gdy reagujesz i gdy się kończy. Ten telefon nadal jest alarmem: dostarczanie odbywa się w miarę możliwości, a zdarzenie może dotrzeć więcej niż raz.",
+          "help": "Użyj HTTPS z zaufanym certyfikatem, gdy adres URL zawiera token. Adresy z zakresu 100.64.0.0/10 (Tailscale, niektórzy operatorzy komórkowi) są uznawane za lokalne. Nazwa .local działa tylko, jeśli ten telefon potrafi ją rozwiązać; w przeciwnym razie wpisz adres IP.",
+          "webhook": "Adres URL webhooka",
+          "mqtt": {
+            "host": "Adres brokera MQTT",
+            "port": "Port",
+            "tls": "Szyfruj przez TLS",
+            "user": "Nazwa użytkownika",
+            "password": "Hasło",
+            "passwordSaved": "Hasło zapisane. Zostaw puste, aby je zachować.",
+            "prefix": "Prefiks tematu",
+            "discovery": "Wykrywanie Home Assistant"
+          },
+          "warning": {
+            "title": "Wysyłać alarmy poza sieć domową?",
+            "body": "Alarmy opuszczą Twoją sieć domową. Operator tego adresu widzi, kiedy występują alarmy i kiedy reagujesz.",
+            "confirm": "Wysyłaj alarmy tam"
+          },
+          "refusal": {
+            "invalidAddress": "Ten adres jest nieprawidłowy.",
+            "notReachable": "Ten adres jest stąd nieosiągalny.",
+            "internetInClear": "Adresy poza siecią domową wymagają HTTPS lub TLS.",
+            "loopback": "Sam ten telefon nie może być celem."
+          },
+          "failure": {
+            "notReachable": "był nieosiągalny",
+            "timeout": "nie odpowiedział na czas",
+            "notLocalNotEncrypted": "nie jest lokalny i nie jest szyfrowany",
+            "certificateError": "ma certyfikat, którego nie można użyć",
+            "certificateUntrusted": "ma certyfikat, któremu ten telefon nie ufa",
+            "certificateChanged": "ma inny certyfikat niż ten, któremu zaufano",
+            "rejected": "odrzucił zdarzenie"
+          },
+          "testEvent": "Wyślij zdarzenie testowe",
+          "delivered": "został dostarczony",
+          "fingerprint": "Odcisk certyfikatu (SHA-256): {fingerprint}",
+          "trust": "Zaufaj temu certyfikatowi",
+          "lastFailure": "Ostatnie dostarczenie nie powiodło się o {time}",
+          "result": "{target}: {result}",
+          "targetWebhook": "Webhook",
+          "targetMqtt": "MQTT"
         }
       },
       "fgsMissing": {
@@ -781,6 +826,10 @@
           "bluetooth": {
             "title": "Alerty zabrzmią przez Bluetooth",
             "body": "Przełącz na głośnik telefonu, jeśli to urządzenie może być wyłączone lub daleko."
+          },
+          "outputFailed": {
+            "title": "Dostarczenie do inteligentnego domu nie powiodło się",
+            "body": "Ostatnie zdarzenie alarmu nie dotarło do Twojego inteligentnego domu. Zobacz Ustawienia, Zaawansowane, Inteligentny dom."
           }
         }
       },

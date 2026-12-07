@@ -19,6 +19,7 @@ import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.LocalInstant
+import org.guardedsleep.app.ui.model.MqttEntry
 import org.guardedsleep.app.ui.model.NightSchedule
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.PairingState
@@ -26,11 +27,10 @@ import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PauseUi
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
-import org.guardedsleep.app.ui.model.TurnSaveResult
-import org.guardedsleep.app.ui.model.MqttEntry
 import org.guardedsleep.app.ui.model.SmartHomeSaveResult
 import org.guardedsleep.app.ui.model.SmartHomeTarget
 import org.guardedsleep.app.ui.model.SmartHomeTestOutcome
+import org.guardedsleep.app.ui.model.TurnSaveResult
 import org.guardedsleep.app.ui.model.TurnServerEntry
 
 /**
@@ -280,7 +280,10 @@ class FakeAppController(
     /** What "Send test event" answers. */
     var smartHomeTests: List<SmartHomeTestOutcome> = emptyList()
 
-    override suspend fun saveWebhookOutput(url: String, confirmedHost: String?): SmartHomeSaveResult {
+    override suspend fun saveWebhookOutput(
+        url: String,
+        confirmedHost: String?,
+    ): SmartHomeSaveResult {
         calls += "saveWebhookOutput:$url:$confirmedHost"
         return savedUnlessWarned(confirmedHost) {
             it.copy(smartHome = it.smartHome.copy(webhookUrl = url))
