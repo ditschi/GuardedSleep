@@ -21,6 +21,7 @@ use crate::hub::Hub;
 use crate::lan::LanGate;
 
 mod admission;
+mod bridge;
 mod endpoint;
 mod lan_guard;
 mod lan_info;
@@ -33,6 +34,8 @@ pub(crate) use origin::ProxyPolicy;
 pub use origin::origin_allowed;
 
 use admission::{register_key, unregister_key};
+pub(crate) use bridge::Bridge;
+use bridge::bridge;
 use endpoint::endpoint;
 use lan_guard::LanPolicy;
 use lan_info::lan_info;
@@ -52,6 +55,8 @@ pub struct AppState {
     /// Opens and closes the LAN signaling port with the registered keys (loopback listener of
     /// local mode only).
     pub(crate) lan: Option<Arc<LanGate>>,
+    /// The loopback bridge to LAN listeners (loopback listener of local mode only).
+    pub(crate) bridge: Option<Arc<Bridge>>,
 }
 
 /// The static web UI and the Content-Security-Policy it is served with.
@@ -93,6 +98,7 @@ pub fn loopback_router(state: AppState) -> Router {
             put(register_key).delete(unregister_key),
         )
         .route("/lan", get(lan_info))
+        .route("/lan-bridge", get(bridge))
         .layer(DefaultBodyLimit::max(256))
         .fallback(endpoint)
         .layer(middleware::from_fn_with_state(state.clone(), guard))

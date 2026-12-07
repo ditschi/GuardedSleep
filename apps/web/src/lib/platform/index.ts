@@ -10,6 +10,7 @@ import { loopbackAllowed, projectServerEnabled, projectServerMailboxUrl } from "
 import { createClock, createTimers } from "./clock";
 import { browserDeviceName } from "./device-name";
 import { fetchLanAddress, onLoopbackOrigin } from "./lan-address";
+import { connectedUrl, withLanBridge } from "./lan-bridge";
 import { createPageWatch, type WakeLockApi } from "./page-watch";
 import { createQrScanner, type BarcodeDetectorCtor } from "./qr-scanner";
 import { cspAllows, defaultMailboxUrls, deploymentConnectSources } from "./mailbox-policy";
@@ -111,7 +112,10 @@ export async function createWebApp(): Promise<AppController> {
     clock,
     page,
     timers,
-    signaling: createWebSocketSignaling(WebSocket as unknown as WebSocketCtor),
+    signaling: withLanBridge(
+      createWebSocketSignaling(WebSocket as unknown as WebSocketCtor),
+      window.location,
+    ),
     createMedia: (role, userIceServers) =>
       createWebMediaEngine(role, {
         PeerConnection: RTCPeerConnection,
@@ -147,8 +151,11 @@ export async function createWebApp(): Promise<AppController> {
       host: PROJECT_SERVER.host,
       enabled: projectServerEnabled(import.meta.env),
     },
+    // A LAN mailbox in local mode is reached through the loopback bridge, so that is the socket
+    // the policy has to let through (it is 'self').
     connectAllowed: (url) =>
-      connectSources === null || cspAllows(connectSources, window.location, url),
+      connectSources === null ||
+      cspAllows(connectSources, window.location, connectedUrl(url, window.location)),
     lanAddress: onLoopbackOrigin(window.location) ? () => fetchLanAddress(fetch) : undefined,
     deviceName: () => browserDeviceName(navigator),
     allowDevLoopback,

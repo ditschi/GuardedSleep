@@ -17,6 +17,9 @@ path = "src/main.rs"
 axum = { version = "0.8.9", features = ["ws"] }
 base64 = "0.23"
 clap = { version = "4.6.7", features = ["derive", "env"] }
+# Local mode only: the loopback bridge relays frames between the browser and a LAN listener.
+# Both were dev-dependencies already, so the lockfile gains no crate. https://docs.rs/tokio-tungstenite
+futures-util = "0.3.34"
 getrandom = "0.4.3"
 guardedsleep-core = { version = "0.0.1", path = "../guardedsleep-core" }
 guardedsleep-relay = { version = "0.0.1", path = "../guardedsleep-relay" }
@@ -39,10 +42,7 @@ tokio = { version = "1.54.0", features = [
 serde_json = "1.0.154"
 tower = { version = "0.5.3", features = ["util"] }
 tower-http = { version = "0.7.1", features = ["fs"] }
+tokio-tungstenite = "0.30.0"
 
 [lints]
 workspace = true
-
-[dev-dependencies]
-futures-util = "0.3.34"
-tokio-tungstenite = "0.30.0"
