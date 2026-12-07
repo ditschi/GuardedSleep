@@ -42,6 +42,7 @@ class MappingTest {
             null,
             null,
             null,
+            null,
         )
 
     @Test
