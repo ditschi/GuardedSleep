@@ -163,6 +163,15 @@ export interface SoundEventUi {
 /** The other parent device of a baby unit with more than one parent pairing. */
 export type OtherParentUi = "connected" | "absent";
 
+/** The answer to this phone's own claim (`parent-alerts` "Claim delivered", "Claim not delivered"). */
+export type ClaimResultUi = "delivered" | "not_delivered";
+
+/** The other parent claimed the event; `name` is null when the baby unit holds no pairing name. */
+export interface ClaimedElsewhereUi {
+  sinceWallMs: number;
+  name: string | null;
+}
+
 export interface ParentMonitorState {
   link: LinkUi;
   /**
@@ -183,6 +192,15 @@ export interface ParentMonitorState {
   /** Start of the baby room's current activity; null when not active or the link is down. */
   roomActiveSinceWallMs: number | null;
   noiseAlertActive: boolean;
+  /**
+   * The "I'm going to the baby" claim is offered: a real noise alert runs, a second parent device
+   * is connected and no claim waits for its answer.
+   */
+  claimOffered: boolean;
+  /** The answer to this phone's claim; null before a claim and after the event ends. */
+  claimResult: ClaimResultUi | null;
+  /** Set while another parent's claim silences this phone's tone and vibration. */
+  claimedElsewhere: ClaimedElsewhereUi | null;
   listen: ListenMode;
   /** The alert setting of this run as last handed to the core; null before the run sends one. */
   alertSetting: AlertSettingUi | null;
@@ -645,6 +663,9 @@ export function defaultParentMonitor(): ParentMonitorState {
     quietSinceWallMs: null,
     roomActiveSinceWallMs: null,
     noiseAlertActive: false,
+    claimOffered: false,
+    claimResult: null,
+    claimedElsewhere: null,
     listen: "off",
     alertSetting: null,
     riskyChipDismissed: false,
