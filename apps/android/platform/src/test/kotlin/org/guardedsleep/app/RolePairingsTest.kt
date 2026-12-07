@@ -64,6 +64,33 @@ class RolePairingsTest {
         assertEquals("two", pairings.store(Role.BABY, ConnectionId("2")).load()?.pskB64url)
     }
 
+    // spec: pairing/second-parent-device
+    // Guard for built behaviour: a baby unit with one parent pairing hands out the next slot, and
+    // saving a fresh pairing there leaves the first one (PSK, mailboxes, pin) as it was.
+    @Test
+    fun aSecondParentDeviceGetsAFreshSlotAndLeavesTheFirstPairingUntouched() {
+        val first = pairing("one")
+        pairings.store(Role.BABY, ConnectionId("1")).save(first)
+        assertEquals(ConnectionId("2"), pairings.freeId(Role.BABY))
+
+        pairings.store(Role.BABY, ConnectionId("2")).save(pairing("two"))
+
+        assertEquals(first, pairings.store(Role.BABY, ConnectionId("1")).load())
+        assertEquals("two", pairings.store(Role.BABY, ConnectionId("2")).load()?.pskB64url)
+    }
+
+    // spec: pairing/forget-one-parent-device
+    // Guard for built behaviour: forgetting one of two parent pairings of a baby unit deletes that
+    // pairing and its key only.
+    @Test
+    fun forgettingOneOfTwoParentPairingsOfABabyUnitKeepsTheOther() {
+        saveTwo(Role.BABY)
+        pairings.forget(Role.BABY, ConnectionId("1"))
+        assertEquals(listOf(ConnectionId("2")), pairings.savedIds(Role.BABY))
+        assertNull(pairings.store(Role.BABY, ConnectionId("1")).load())
+        assertEquals("two", pairings.store(Role.BABY, ConnectionId("2")).load()?.pskB64url)
+    }
+
     @Test
     fun theFirstSavedPairingIsTheDefaultUntilTheUserPicksAnother() {
         saveTwo()
