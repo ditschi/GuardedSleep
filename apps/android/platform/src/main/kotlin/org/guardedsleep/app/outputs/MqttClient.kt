@@ -1,5 +1,3 @@
-// RED STAGE STUBS (add-local-alert-outputs 6.1): the real codec and client come with 6.2. Every
-// function below compiles and does nothing, so the tests fail by assertion.
 package org.guardedsleep.app.outputs
 
 import java.io.Closeable
@@ -23,7 +21,9 @@ data class MqttConfig(
     /** The random install id of design D8; it is the only identifier in topics and unique ids. */
     val installId: String,
 ) {
-    override fun toString() = "MqttConfig(${endpoint.tls}, prefix=$prefix, discovery=$discovery)"
+    // Never the host, login or install id: the text may reach a log.
+    override fun toString() =
+        "MqttConfig(tls=${endpoint.tls}, prefix=$prefix, discovery=$discovery)"
 }
 
 data class MqttMessage(val topic: String, val payload: String, val retained: Boolean)
@@ -36,72 +36,232 @@ interface MqttLink : Closeable {
     fun setReadTimeout(ms: Int)
 }
 
-/** Opens a connection to the broker; production uses the guarded factory (`GuardedMqttTransport`). */
+/**
+ * Opens a connection to the broker; production uses the guarded factory (`GuardedMqttTransport`).
+ */
 fun interface MqttTransport {
     @Throws(IOException::class) fun open(endpoint: MqttEndpoint): MqttLink
 }
 
-/** One MQTT control packet: [type] is the high nibble, [flags] the low nibble of byte 1. */
-class MqttPacket(val type: Int, val flags: Int, val body: ByteArray)
-
-/** The peer sent something the bounded parser refuses. */
-class MqttProtocolException(message: String) : IOException(message)
-
-/** The bounded MQTT 3.1.1 packet reader (design D4: remaining length at most 4 bytes, 4 KiB). */
-object MqttPackets {
-    const val MAX_PACKET_BYTES = 4096
-
-    fun read(input: InputStream): MqttPacket = MqttPacket(0, 0, ByteArray(0))
-}
-
-object MqttTopics {
-    const val DEFAULT_PREFIX = "guardedsleep"
-
-    /** No `+`, `#`, NUL or leading `$`, at most 64 characters, not `homeassistant` (design D4). */
-    fun isValidPrefix(prefix: String): Boolean = true
-}
-
-/** The Home Assistant discovery documents of one config (retained, QoS 1). */
-object MqttDiscovery {
-    fun messages(config: MqttConfig): List<MqttMessage> = emptyList()
-}
-
 /**
- * The publish-only MQTT 3.1.1 client (design D4): persistent connection with a retained last will,
- * QoS 1 events, retained state, availability and discovery. Reconnects at most once a minute.
+ * The publish-only MQTT 3.1.1 client (design D4): a persistent connection with a retained last
+ * will, QoS 1 events, retained state, availability and discovery. It reconnects only on the next
+ * event and at most once a minute, never in a loop. Calls block (a try is bounded by [ackTimeout]
+ * per packet) and belong on the output executor. Failures come from the fixed enum only.
  */
 class MqttClient(
     private val transport: MqttTransport,
     private val clock: Clock,
     private val ackTimeout: Duration = 5.seconds,
 ) {
-    /** CONNECT, then retained availability `online`, discovery (if on) and state `idle`. */
-    fun connect(config: MqttConfig): SendOutcome = SendOutcome.Failed(FailureReason.NotReachable)
+    private var config: MqttConfig? = null
+    private var link: MqttLink? = null
+    private var lastAttemptMs: Long? = null
+    private var lastIoMs = 0L
+    private var packetId = 0
+    private var state = IDLE
+
+    /** CONNECT, then retained availability `online`, discovery (if on) and state. */
+    @Synchronized
+    fun connect(config: MqttConfig): SendOutcome {
+        this.config = config
+        dropLink()
+        return establish()
+    }
 
     /** One event at QoS 1, not retained; delivered when its PUBACK (same packet id) arrived. */
-    fun publishEvent(body: String): SendOutcome = SendOutcome.Failed(FailureReason.NotReachable)
+    @Synchronized
+    fun publishEvent(body: String): SendOutcome {
+        val cfg = config ?: return NOT_REACHABLE
+        return connected()
+            ?: guarded { publishAcked(MqttTopics.event(cfg), body, retained = false) }
+    }
 
     /** The retained state: idle, alert, paused or connection_alarm. */
-    fun publishState(state: String): SendOutcome = SendOutcome.Failed(FailureReason.NotReachable)
+    @Synchronized
+    fun publishState(state: String): SendOutcome {
+        val cfg = config ?: return NOT_REACHABLE
+        this.state = state
+        val wasConnected = link != null
+        connected()?.let {
+            return it
+        }
+        // A new connection published the state with its announcements.
+        if (!wasConnected) return SendOutcome.Delivered
+        return guarded { publishAcked(MqttTopics.state(cfg), state, retained = true) }
+    }
 
     /**
      * Another config (or null: output off): the old retained state, availability and discovery
-     * messages are cleared first, then the connection ends and the new one starts.
+     * messages are cleared first, then the connection ends and the new one starts at once.
      */
-    fun reconfigure(config: MqttConfig?): SendOutcome =
-        SendOutcome.Failed(FailureReason.NotReachable)
+    @Synchronized
+    fun reconfigure(config: MqttConfig?): SendOutcome {
+        val old = this.config
+        if (old != null && link != null) {
+            runCatching {
+                MqttTopics.retained(old).forEach { publishAcked(it, "", retained = true) }
+                sendDisconnect()
+            }
+        }
+        dropLink()
+        this.config = config
+        state = IDLE
+        return if (config == null) SendOutcome.Delivered else establish()
+    }
 
-    /** A clean DISCONNECT (the broker drops the last will). */
-    fun close() = Unit
-}
+    /**
+     * PINGREQ when the connection was quiet for half the keep-alive; true while a connection
+     * stands. The caller schedules it; a dead connection is left to the next event.
+     */
+    @Synchronized
+    fun keepAlive(): Boolean {
+        val l = link ?: return false
+        if (clock.elapsedMs() - lastIoMs < PING_AFTER_MS) return true
+        return try {
+            l.output.write(MqttPackets.pingRequest())
+            l.output.flush()
+            l.setReadTimeout(ackTimeout.inWholeMilliseconds.toInt())
+            repeat(MAX_PACKETS_PER_WAIT) {
+                if (MqttPackets.read(l.input).type == MqttPackets.PINGRESP) {
+                    lastIoMs = clock.elapsedMs()
+                    return true
+                }
+            }
+            dropLink()
+            false
+        } catch (_: IOException) {
+            dropLink()
+            false
+        }
+    }
 
-/** The production transport: sockets from the guarded factory, the D7 trust per destination. */
-class GuardedMqttTransport(
-    private val connections: org.guardedsleep.app.net.GuardedConnections,
-    private val dns: okhttp3.Dns,
-    private val confirmedHosts: () -> Set<String>,
-    /** The pinned leaf SHA-256 (lower-case hex) of a destination key `mqtts://host:port`. */
-    private val pinFor: (String) -> String? = { null },
-) : MqttTransport {
-    override fun open(endpoint: MqttEndpoint): MqttLink = throw IOException("not implemented")
+    /**
+     * Monitoring ended: `offline` retained, then a clean DISCONNECT (the broker drops the will).
+     */
+    @Synchronized
+    fun close() {
+        val cfg = config
+        if (cfg != null && link != null) {
+            runCatching {
+                publishAcked(MqttTopics.availability(cfg), OFFLINE, retained = true)
+                sendDisconnect()
+            }
+        }
+        dropLink()
+    }
+
+    /** Failure when there is no connection and none may start now; null when one stands. */
+    private fun connected(): SendOutcome? {
+        if (link != null) return null
+        val last = lastAttemptMs
+        if (last != null && clock.elapsedMs() - last < MIN_RECONNECT_MS) return NOT_REACHABLE
+        return establish().takeIf { it is SendOutcome.Failed }
+    }
+
+    private fun establish(): SendOutcome {
+        val cfg = config ?: return NOT_REACHABLE
+        lastAttemptMs = clock.elapsedMs()
+        return try {
+            val opened = transport.open(cfg.endpoint)
+            try {
+                opened.setReadTimeout(ackTimeout.inWholeMilliseconds.toInt())
+                val code = handshake(opened, cfg)
+                if (code != 0) {
+                    opened.close()
+                    return SendOutcome.Failed(FailureReason.Rejected(code))
+                }
+                link = opened
+                announce(cfg)
+                SendOutcome.Delivered
+            } catch (e: IOException) {
+                opened.close()
+                throw e
+            }
+        } catch (e: IOException) {
+            dropLink()
+            SendOutcome.Failed(classifyFailure(e))
+        }
+    }
+
+    /** CONNECT and the CONNACK return code. */
+    private fun handshake(opened: MqttLink, cfg: MqttConfig): Int {
+        opened.output.write(
+            MqttPackets.connect(
+                "gs-${cfg.installId}",
+                cfg.user,
+                cfg.password,
+                MqttTopics.availability(cfg),
+                OFFLINE,
+            )
+        )
+        opened.output.flush()
+        val ack = MqttPackets.read(opened.input)
+        if (ack.type != MqttPackets.CONNACK || ack.body.size != 2) {
+            throw MqttProtocolException("no CONNACK")
+        }
+        lastIoMs = clock.elapsedMs()
+        return ack.body[1].toInt() and 0xFF
+    }
+
+    private fun announce(cfg: MqttConfig) {
+        publishAcked(MqttTopics.availability(cfg), ONLINE, retained = true)
+        if (cfg.discovery) {
+            MqttDiscovery.messages(cfg).forEach { publishAcked(it.topic, it.payload, it.retained) }
+        }
+        publishAcked(MqttTopics.state(cfg), state, retained = true)
+    }
+
+    /** Runs [block] on the open connection; any I/O error ends the connection. */
+    private fun guarded(block: () -> Unit): SendOutcome =
+        try {
+            block()
+            SendOutcome.Delivered
+        } catch (e: IOException) {
+            dropLink()
+            SendOutcome.Failed(classifyFailure(e))
+        }
+
+    /** PUBLISH at QoS 1 and wait for the PUBACK of the same packet id. */
+    private fun publishAcked(topic: String, payload: String, retained: Boolean) {
+        val l = link ?: throw IOException("not connected")
+        packetId = packetId % MAX_PACKET_ID + 1
+        val id = packetId
+        l.setReadTimeout(ackTimeout.inWholeMilliseconds.toInt())
+        l.output.write(MqttPackets.publish(topic, payload, retained, id))
+        l.output.flush()
+        repeat(MAX_PACKETS_PER_WAIT) {
+            val ack = MqttPackets.read(l.input)
+            if (ack.type == MqttPackets.PUBACK && ack.body.size == 2 && ackedId(ack) == id) {
+                lastIoMs = clock.elapsedMs()
+                return
+            }
+        }
+        throw MqttProtocolException("no PUBACK")
+    }
+
+    private fun ackedId(ack: MqttPacket) =
+        ((ack.body[0].toInt() and 0xFF) shl 8) or (ack.body[1].toInt() and 0xFF)
+
+    private fun sendDisconnect() {
+        val l = link ?: return
+        l.output.write(MqttPackets.disconnect())
+        l.output.flush()
+    }
+
+    private fun dropLink() {
+        runCatching { link?.close() }
+        link = null
+    }
+
+    companion object {
+        const val ONLINE = "online"
+        const val OFFLINE = "offline"
+        const val IDLE = "idle"
+        private const val MIN_RECONNECT_MS = 60_000L
+        private const val PING_AFTER_MS = 30_000L
+        private const val MAX_PACKET_ID = 65_535
+        private const val MAX_PACKETS_PER_WAIT = 8
+        private val NOT_REACHABLE = SendOutcome.Failed(FailureReason.NotReachable)
+    }
 }

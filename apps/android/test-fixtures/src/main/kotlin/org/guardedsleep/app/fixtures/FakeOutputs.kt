@@ -1,7 +1,7 @@
 package org.guardedsleep.app.fixtures
 
-import java.util.concurrent.CopyOnWriteArrayList
 import java.net.ConnectException
+import java.util.concurrent.CopyOnWriteArrayList
 import org.guardedsleep.app.link.Clock
 import org.guardedsleep.app.outputs.MqttEndpoint
 import org.guardedsleep.app.outputs.MqttLink
@@ -46,7 +46,7 @@ data class MqttTry(val atMs: Long, val alertsStarted: Int)
 class FakeMqttTransport(
     private val clock: Clock,
     private val alertsStarted: () -> Int = { 0 },
-    @Volatile var down: Boolean = false,
+    @Volatile var down: Boolean = true,
 ) : MqttTransport {
     private val log = CopyOnWriteArrayList<MqttTry>()
 

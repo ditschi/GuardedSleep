@@ -277,8 +277,13 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     override fun webhookTries() = phones.outputSender.tries
 
     override fun turnOnMqtt(host: String, port: Int) {
-        phones.parentMqtt.connect(
-            MqttConfig(MqttEndpoint(host, port, tls = false), "user", "secret", installId = "a".repeat(26))
+        phones.parentMqttOutput.configure(
+            MqttConfig(
+                MqttEndpoint(host, port, tls = false),
+                "user",
+                "secret",
+                installId = "a".repeat(26),
+            )
         )
     }
 

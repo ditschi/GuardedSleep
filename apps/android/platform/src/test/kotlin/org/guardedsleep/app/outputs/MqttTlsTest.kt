@@ -45,7 +45,9 @@ class MqttTlsTest {
         }
 
     private fun tlsBroker(cert: HeldCertificate) =
-        FakeMqttBroker(tls = HandshakeCertificates.Builder().heldCertificate(cert).build().sslContext())
+        FakeMqttBroker(
+                tls = HandshakeCertificates.Builder().heldCertificate(cert).build().sslContext()
+            )
             .also { brokers += it }
 
     private fun publiclyValid(cert: HeldCertificate): GuardedConnections.TestTrust {
@@ -58,18 +60,23 @@ class MqttTlsTest {
             private fun redirected() =
                 object : Socket() {
                     override fun connect(endpoint: SocketAddress, timeout: Int) =
-                        super.connect(InetSocketAddress(InetAddress.getLoopbackAddress(), broker.port), timeout)
+                        super.connect(
+                            InetSocketAddress(InetAddress.getLoopbackAddress(), broker.port),
+                            timeout,
+                        )
                 }
 
             override fun createSocket(): Socket = redirected()
 
             override fun createSocket(h: String, p: Int): Socket = redirected()
 
-            override fun createSocket(h: String, p: Int, a: InetAddress, lp: Int): Socket = redirected()
+            override fun createSocket(h: String, p: Int, a: InetAddress, lp: Int): Socket =
+                redirected()
 
             override fun createSocket(h: InetAddress, p: Int): Socket = redirected()
 
-            override fun createSocket(h: InetAddress, p: Int, a: InetAddress, lp: Int) = redirected()
+            override fun createSocket(h: InetAddress, p: Int, a: InetAddress, lp: Int) =
+                redirected()
         }
 
     private fun client(
@@ -122,7 +129,10 @@ class MqttTlsTest {
             outcome,
         )
         broker.awaitIdle()
-        assertTrue("neither the user name nor the password reached the peer", broker.events.isEmpty())
+        assertTrue(
+            "neither the user name nor the password reached the peer",
+            broker.events.isEmpty(),
+        )
     }
 
     // spec: alert-outputs/self-signed-certificate-trusted-once

@@ -55,8 +55,11 @@ class FakeMqttBroker(
     private val pubackIdOffset: Int = 0,
 ) : Closeable {
     private val server: ServerSocket =
-        (tls?.serverSocketFactory ?: ServerSocketFactory.getDefault())
-            .createServerSocket(0, 5, InetAddress.getLoopbackAddress())
+        (tls?.serverSocketFactory ?: ServerSocketFactory.getDefault()).createServerSocket(
+            0,
+            5,
+            InetAddress.getLoopbackAddress(),
+        )
     private val sockets = CopyOnWriteArrayList<Socket>()
     private val accepted = AtomicInteger()
     private val open = AtomicInteger()
@@ -124,7 +127,9 @@ class FakeMqttBroker(
                 when (first shr 4) {
                     CONNECT -> {
                         connect = parseConnect(body).also(events::add)
-                        output.write(rawConnack ?: byteArrayOf(0x20, 0x02, 0x00, connackCode.toByte()))
+                        output.write(
+                            rawConnack ?: byteArrayOf(0x20, 0x02, 0x00, connackCode.toByte())
+                        )
                         output.flush()
                     }
                     PUBLISH -> {
@@ -203,7 +208,15 @@ class FakeMqttBroker(
         val user = if (flags and USER != 0) r.string() else null
         val password = if (flags and PASSWORD != 0) r.string() else null
         return BrokerEvent.Connect(
-            protocol, level, flags, keepAlive, clientId, willTopic, willPayload, user, password,
+            protocol,
+            level,
+            flags,
+            keepAlive,
+            clientId,
+            willTopic,
+            willPayload,
+            user,
+            password,
         )
     }
 
@@ -228,6 +241,7 @@ class FakeMqttBroker(
         const val CLEAN_SESSION = 0x02
 
         /** A CONNACK whose remaining length takes 5 bytes (MQTT allows 4). */
-        val OVERSIZED_CONNACK = byteArrayOf(0x20, 0x80.toByte(), 0x80.toByte(), 0x80.toByte(), 0x80.toByte(), 0x01)
+        val OVERSIZED_CONNACK =
+            byteArrayOf(0x20, 0x80.toByte(), 0x80.toByte(), 0x80.toByte(), 0x80.toByte(), 0x01)
     }
 }

@@ -57,6 +57,22 @@ fun interface OutputSender {
     fun send(destination: OutputDestination, body: String): SendOutcome
 }
 
+/** Where the parent's link runner sends the copies of its alert events (design D1). */
+interface OutputSink {
+    /** A non-blocking offer of one event body. */
+    fun offer(body: String)
+
+    /** Monitoring stopped or the role changed: queued events are dropped. */
+    fun stop()
+}
+
+/** Several outputs (webhook, MQTT) behind one sink: each queues and retries on its own. */
+class OutputFanOut(private vararg val sinks: OutputSink) : OutputSink {
+    override fun offer(body: String) = sinks.forEach { it.offer(body) }
+
+    override fun stop() = sinks.forEach { it.stop() }
+}
+
 /**
  * The delivery queue of one output (design D6): at most 50 events (the oldest are dropped), each
  * tried at 0, 5 and 15 s after it was queued, dropped when monitoring stops or the destination
@@ -70,7 +86,9 @@ class OutputDelivery(
     private val testBody: () -> String = {
         renderOutputJson(OutputEvent.Test, clock.wallMs().toULong())
     },
-) {
+    /** The output's name in the debug log, a fixed word (never a host or URL). */
+    private val label: String = "webhook",
+) : OutputSink {
     private class Entry(val body: String, val destination: OutputDestination, val queuedAtMs: Long)
 
     private val lock = Any()
@@ -86,7 +104,7 @@ class OutputDelivery(
     }
 
     /** A non-blocking offer of one event body; tries run on the executor. */
-    fun offer(body: String) {
+    override fun offer(body: String) {
         val entry =
             synchronized(lock) {
                 val target = destination ?: return
@@ -111,7 +129,7 @@ class OutputDelivery(
     }
 
     /** Monitoring stopped or the role changed: the queue is dropped. */
-    fun stop() = synchronized(lock) { queue.clear() }
+    override fun stop() = synchronized(lock) { queue.clear() }
 
     /** "Send test event": one try, no retry, the outcome is the result shown to the parent. */
     fun sendTest(): SendOutcome {
@@ -124,7 +142,7 @@ class OutputDelivery(
     /** Output kind and failure class only; the URL, host and exception text never reach a log. */
     private fun logFailure(outcome: SendOutcome) {
         if (outcome is SendOutcome.Failed) {
-            runCatching { Log.w(TAG, "webhook: ${outcome.reason.text}") }
+            runCatching { Log.w(TAG, "$label: ${outcome.reason.text}") }
         }
     }
 

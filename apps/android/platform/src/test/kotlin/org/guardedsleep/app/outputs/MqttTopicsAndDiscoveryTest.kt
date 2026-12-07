@@ -30,14 +30,21 @@ class MqttTopicsAndDiscoveryTest {
     @Test
     fun wildcardsNulDollarAndReservedPrefixesAreRefused() {
         listOf("a+b", "#", "a/#", "a\u0000b", "\$SYS", "\$x/y", "x".repeat(65), "homeassistant")
-            .forEach { assertFalse("'${it.replace('\u0000', '0')}' is invalid", MqttTopics.isValidPrefix(it)) }
+            .forEach {
+                assertFalse(
+                    "'${it.replace('\u0000', '0')}' is invalid",
+                    MqttTopics.isValidPrefix(it),
+                )
+            }
     }
 
     // spec: alert-outputs/topics-and-discovery
     @Test
     fun theDiscoveryDocumentsMatchTheSnapshot() {
         val golden =
-            checkNotNull(javaClass.getResource("/mqtt/discovery-default.json")).readText().replace("ID", id)
+            checkNotNull(javaClass.getResource("/mqtt/discovery-default.json"))
+                .readText()
+                .replace("ID", id)
         val expected = JSONArray(golden)
 
         val actual = MqttDiscovery.messages(config())
@@ -47,7 +54,11 @@ class MqttTopicsAndDiscoveryTest {
             val want = expected.getJSONObject(i)
             assertEquals(want.getString("topic"), actual[i].topic)
             assertEquals(want.getBoolean("retained"), actual[i].retained)
-            assertEquals(actual[i].topic, plain(want.getJSONObject("payload")), plain(JSONObject(actual[i].payload)))
+            assertEquals(
+                actual[i].topic,
+                plain(want.getJSONObject("payload")),
+                plain(JSONObject(actual[i].payload)),
+            )
         }
     }
 

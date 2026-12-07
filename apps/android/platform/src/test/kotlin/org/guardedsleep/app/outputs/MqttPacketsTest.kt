@@ -33,7 +33,8 @@ class MqttPacketsTest {
     // spec: alert-outputs/topics-and-discovery
     @Test
     fun aRemainingLengthOfFiveBytesIsRefusedWithoutReadingMore() {
-        val stream = ByteArrayInputStream(bytes(0x30, 0x80, 0x80, 0x80, 0x80, 0x01) + ByteArray(100))
+        val stream =
+            ByteArrayInputStream(bytes(0x30, 0x80, 0x80, 0x80, 0x80, 0x01) + ByteArray(100))
 
         expectRefused(stream)
 

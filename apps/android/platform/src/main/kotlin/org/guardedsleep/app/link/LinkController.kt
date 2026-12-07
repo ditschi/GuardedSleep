@@ -14,7 +14,7 @@ import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.AmbientCaptureFactory
 import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.MediaEngine
-import org.guardedsleep.app.outputs.OutputDelivery
+import org.guardedsleep.app.outputs.OutputSink
 import org.guardedsleep.app.pairing.PairingLoad
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.RolePairings
@@ -104,7 +104,7 @@ class LinkController(
     /** Dev builds: the sound collector (`spike-sound-classification`); null in release builds. */
     private val devSound: DevSoundHook? = null,
     /** Parent: the delivery queue of the user's outputs (`add-local-alert-outputs`). */
-    private val outputs: OutputDelivery? = null,
+    private val outputs: OutputSink? = null,
 ) : AppController {
     private val devSoundRelay = DevSoundRelay(devSound)
     private val connectedFlag = ConnectedFlagKeeper(persistIo, pairings) { run }

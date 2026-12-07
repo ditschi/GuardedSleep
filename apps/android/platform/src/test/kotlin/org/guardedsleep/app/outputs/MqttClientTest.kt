@@ -1,6 +1,5 @@
 package org.guardedsleep.app.outputs
 
-import java.io.IOException
 import java.net.ConnectException
 import java.net.InetAddress
 import java.net.Socket
@@ -83,11 +82,18 @@ class MqttClientTest {
         assertEquals("offline", connect.willPayload)
         assertEquals(
             "user, password, will retain, will QoS 1, will, clean session",
-            FakeMqttBroker.USER or FakeMqttBroker.PASSWORD or FakeMqttBroker.WILL_RETAIN or
-                0x08 or FakeMqttBroker.WILL or FakeMqttBroker.CLEAN_SESSION,
+            FakeMqttBroker.USER or
+                FakeMqttBroker.PASSWORD or
+                FakeMqttBroker.WILL_RETAIN or
+                0x08 or
+                FakeMqttBroker.WILL or
+                FakeMqttBroker.CLEAN_SESSION,
             connect.flags,
         )
-        assertTrue("keep-alive 60 s or less: 1.5 x is the 90 s of the spec", connect.keepAliveS in 1..60)
+        assertTrue(
+            "keep-alive 60 s or less: 1.5 x is the 90 s of the spec",
+            connect.keepAliveS in 1..60,
+        )
     }
 
     // spec: alert-outputs/parent-device-disappears
@@ -124,7 +130,10 @@ class MqttClientTest {
         assertEquals(SendOutcome.Delivered, client.publishEvent("""{"event":"test","ts":"u"}"""))
 
         val events = broker.publishes.filter { it.topic == "guardedsleep/$id/event" }
-        assertEquals(listOf("""{"event":"test","ts":"t"}""", """{"event":"test","ts":"u"}"""), events.map { it.payload })
+        assertEquals(
+            listOf("""{"event":"test","ts":"t"}""", """{"event":"test","ts":"u"}"""),
+            events.map { it.payload },
+        )
         assertTrue(events.all { it.qos == 1 && !it.retain })
         val ids = events.map { it.packetId }
         assertTrue("non-zero packet ids", ids.all { it != null && it != 0 })
@@ -135,11 +144,12 @@ class MqttClientTest {
     fun aPubackWithAnotherPacketIdIsNotDelivery() {
         val broker = broker(pubackIdOffset = 1)
         val client = client(broker)
-        assertEquals(SendOutcome.Delivered, client.connect(config(broker)))
-
-        val outcome = client.publishEvent("""{"event":"test"}""")
+        // The retained announcements of a connect are acknowledged by the same rule.
+        val outcome = client.connect(config(broker))
 
         assertTrue("delivered only by the matching id: $outcome", outcome is SendOutcome.Failed)
+        val event = client.publishEvent("""{"event":"test"}""")
+        assertTrue("no connection stands after a wrong PUBACK: $event", event is SendOutcome.Failed)
     }
 
     // spec: alert-outputs/topics-and-discovery
@@ -169,7 +179,10 @@ class MqttClientTest {
         assertEquals(SendOutcome.Delivered, client.publishState("alert"))
 
         val last = broker.publishes.last()
-        assertEquals(BrokerEvent.Publish("guardedsleep/$id/state", "alert", 1, true, last.packetId), last)
+        assertEquals(
+            BrokerEvent.Publish("guardedsleep/$id/state", "alert", 1, true, last.packetId),
+            last,
+        )
     }
 
     @Test
@@ -199,7 +212,11 @@ class MqttClientTest {
             topics().toSet(),
             cleared.filter { it.payload.isEmpty() && it.retain }.map { it.topic }.toSet(),
         )
-        assertEquals("nothing else is published", cleared.size, cleared.count { it.payload.isEmpty() })
+        assertEquals(
+            "nothing else is published",
+            cleared.size,
+            cleared.count { it.payload.isEmpty() },
+        )
         assertEquals("the clearing comes before DISCONNECT", BrokerEvent.Disconnect, after.last())
     }
 
@@ -222,7 +239,10 @@ class MqttClientTest {
                 it.payload.isEmpty() && it.retain
             }
         assertEquals(topics("guardedsleep").toSet(), clearedFirst.map { it.topic }.toSet())
-        assertEquals("home/baby/$id/availability", (after[firstConnect] as BrokerEvent.Connect).willTopic)
+        assertEquals(
+            "home/baby/$id/availability",
+            (after[firstConnect] as BrokerEvent.Connect).willTopic,
+        )
     }
 
     // spec: alert-outputs/output-turned-off-clears-the-broker
@@ -241,9 +261,12 @@ class MqttClientTest {
                 it.payload.isEmpty() && it.retain
             }
         assertEquals(topics().toSet(), cleared.map { it.topic }.toSet())
-        assertTrue("no discovery document is announced afterwards",
-            broker.events.drop(before).filterIsInstance<BrokerEvent.Publish>()
-                .none { it.topic.startsWith("homeassistant/") && it.payload.isNotEmpty() })
+        assertTrue(
+            "no discovery document is announced afterwards",
+            broker.events.drop(before).filterIsInstance<BrokerEvent.Publish>().none {
+                it.topic.startsWith("homeassistant/") && it.payload.isNotEmpty()
+            },
+        )
     }
 
     @Test

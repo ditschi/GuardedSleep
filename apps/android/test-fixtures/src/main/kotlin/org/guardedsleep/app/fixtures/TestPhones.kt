@@ -10,14 +10,16 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.link.LinkController
-import org.guardedsleep.app.outputs.MqttClient
 import org.guardedsleep.app.link.MonitorHost
 import org.guardedsleep.app.link.NetworkWatcher
 import org.guardedsleep.app.link.OwnBattery
 import org.guardedsleep.app.link.ReadinessProvider
 import org.guardedsleep.app.media.AmbientCapture
 import org.guardedsleep.app.media.AmbientCaptureFactory
+import org.guardedsleep.app.outputs.MqttClient
+import org.guardedsleep.app.outputs.MqttOutput
 import org.guardedsleep.app.outputs.OutputDelivery
+import org.guardedsleep.app.outputs.OutputFanOut
 import org.guardedsleep.app.pairing.DefaultPairingMarker
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
@@ -54,6 +56,8 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     /** The parent's MQTT client over a transport whose broker can be down (not yet wired). */
     val mqttTransport = FakeMqttTransport(scheduler, alertsStarted = { parentNoiseAlerts })
     val parentMqtt = MqttClient(mqttTransport, scheduler)
+    val parentMqttOutput = MqttOutput(parentMqtt, scheduler.executor(), scheduler)
+    private val parentSinks = OutputFanOut(parentOutputs, parentMqttOutput)
 
     /** What the parent phone's microphone hears when the app measures its surroundings. */
     @Volatile private var ambientRms = 0.01
@@ -209,7 +213,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
                     deviceChecker = DeviceChecker(deviceEnv, InlineExecutorService()),
                     deviceCheckIo = scheduler.executor(),
                     turnIo = scheduler.executor(),
-                    outputs = parentOutputs.takeIf { role == Role.PARENT },
+                    outputs = parentSinks.takeIf { role == Role.PARENT },
                     persistIo = scheduler.executor(),
                 )
             return c

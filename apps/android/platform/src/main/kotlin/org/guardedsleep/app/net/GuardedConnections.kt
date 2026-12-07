@@ -1,8 +1,11 @@
 package org.guardedsleep.app.net
 
+import java.net.InetSocketAddress
 import java.net.Proxy
+import java.net.Socket
 import java.util.concurrent.TimeUnit
 import javax.net.SocketFactory
+import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.X509TrustManager
 import kotlin.time.Duration
@@ -99,6 +102,44 @@ internal constructor(
     }
 
     /**
+     * A connected TCP socket to [target] for a raw protocol (MQTT), after the same address check as
+     * [httpClient] (every resolved address against [policy], at this connection) and only to the
+     * checked addresses. A TLS target is handshaken here with [DestinationTrust] and the leaf
+     * [pin], if any: the trust decision falls before the caller can write a byte. Without a pin the
+     * host name is checked (`endpointIdentificationAlgorithm = "HTTPS"`); a pin passes whatever the
+     * name (D7). Throws [java.io.IOException]; the socket is closed on every failure.
+     */
+    fun openSocket(
+        target: SocketTarget,
+        policy: AddressPolicy,
+        dns: Dns,
+        pin: CertificatePin?,
+        timeout: Duration,
+    ): Socket {
+        val timeoutMs = timeout.inWholeMilliseconds.toInt()
+        val plain = socketFactory.createSocket()
+        try {
+            val addresses = GuardedDns(policy, dns).lookup(target.host)
+            plain.connect(InetSocketAddress(addresses.first(), target.port), timeoutMs)
+            plain.soTimeout = timeoutMs
+            if (!target.tls) return plain
+            val trust = DestinationTrust(pin, tls?.manager ?: DestinationTrust.systemAnchors())
+            val secured =
+                tlsContext(trust).socketFactory.createSocket(plain, target.host, target.port, true)
+                    as SSLSocket
+            if (pin == null) {
+                secured.sslParameters =
+                    secured.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
+            }
+            secured.startHandshake()
+            return secured
+        } catch (e: java.io.IOException) {
+            plain.close()
+            throw e
+        }
+    }
+
+    /**
      * Opens a WebSocket to [url], or returns null (nothing connected, [listener] never called) when
      * the URL is refused or malformed. A [readTimeout] of zero waits for ever.
      */
@@ -126,6 +167,9 @@ internal constructor(
         const val AUTHORITY_END = "/?#"
     }
 }
+
+/** Where [GuardedConnections.openSocket] connects; [tls] wraps the connection in TLS. */
+class SocketTarget(val host: String, val port: Int, val tls: Boolean)
 
 /** What [GuardedConnections.postJson] sends and how long the whole call may take. */
 class JsonPost(val url: HttpUrl, val json: String, val timeout: Duration)
