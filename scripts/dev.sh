@@ -9,6 +9,9 @@
 # throwaway certificate of the test CA in target/dev-tls/. An own relay is an `r:` (wss) mailbox
 # like in release, so the invite carries hello + room id (openspec add-offline-lan, design
 # "TLS for the test servers"). Browsers accept the certificate once: open https://127.0.0.1:8788/health.
+# Both the plain server and the TLS front listen on loopback only. `DEV_TLS_LAN=1 just dev` opens
+# them to the LAN for a physical phone (the plain server keeps its default 0.0.0.0 bind, the front
+# listens on every interface); the certificate already names this machine's private addresses.
 # The server is built with scripts/cargo.sh (host cargo or the build image) and the binary runs on
 # the host, so ports are reachable without Docker networking.
 set -euo pipefail
@@ -35,6 +38,8 @@ export PORT
 tls_dir="$(scripts/dev-tls-cert.sh)"
 
 scripts/cargo.sh build -q -p guardedsleep-server
+# GS_BIND: crates/guardedsleep-server/src/config/cli.rs (default 0.0.0.0).
+if [ "${DEV_TLS_LAN:-0}" != "1" ]; then export GS_BIND=127.0.0.1; fi
 STUN_DISABLED="${STUN_DISABLED:-1}" target/debug/guardedsleep-server &
 node scripts/dev-tls-front.mjs --listen "$TLS_PORT" --target "$PORT" \
   --cert "$tls_dir/leaf.crt" --key "$tls_dir/leaf.key" &
