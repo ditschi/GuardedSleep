@@ -10,11 +10,15 @@ Every slice: the implementer writes the red acceptance test with the `spec: aler
 
 ## 1. Slice (core): Noise alert started payload, Volume step payload, Alert ended by Pause, Connection alarm stage payload, Baby battery low payload, Test event payload, Payload carries no identifying data
 
+Scenarios: `alert-outputs/noise-alert-started-payload`, `alert-outputs/volume-step-payload`, `alert-outputs/alert-ended-by-pause`, `alert-outputs/connection-alarm-stage-payload`, `alert-outputs/baby-battery-low-payload`, `alert-outputs/test-event-payload`, `alert-outputs/payload-carries-no-identifying-data-failure`
+
 - [x] 1.1 Red (implementer brief): Rust unit tests and vectors in `crates/guardedsleep-core` for a pure mapping from link events to `OutputEvent` and `render_output_json(event, ts_ms) -> String`: the six payloads of the spec byte for byte, a closed field set per event type (schema test over every type), `LowBattery { pct: 10, critical: false }` → one `baby_battery_low`, no event for a tone repeat. A `gs-scenario` trace asserts that the output effect follows the alert effects of the same input. Markers: `noise-alert-started-payload`, `volume-step-payload`, `alert-ended-by-pause`, `connection-alarm-stage-payload`, `baby-battery-low-payload`, `test-event-payload`, `payload-carries-no-identifying-data-failure`. Stop after red.
 - [x] 1.2 Green: the mapping (design D1; level through the meter mapping), `ffi` export of `OutputEvent` and the renderer, `just api-snapshot`. Verify: tests, `just api-check`, the sim canary.
 - [x] 1.3 Commit.
 
 ## 2. Slice (platform): Private address allowed in clear, Local host name allowed in clear, ULA broker allowed in clear, Tailscale address counts as local, Tailscale name counts as local, Internet destination over HTTPS after the warning, Internet destination in clear refused, Loopback refused
+
+Scenarios: `alert-outputs/private-address-allowed-in-clear`, `alert-outputs/local-host-name-allowed-in-clear`, `alert-outputs/ula-broker-allowed-in-clear`, `alert-outputs/tailscale-address-counts-as-local`, `alert-outputs/tailscale-name-counts-as-local`, `alert-outputs/internet-destination-over-https-after-the-warning`, `alert-outputs/internet-destination-in-clear-refused-failure`, `alert-outputs/loopback-refused-failure`
 
 - [x] 2.1 Red (implementer brief): JVM table test in `apps/android/platform/src/test` for `PrivateAddressCheck.classify(InetAddress)` over the full D2 table (IPv4-mapped, NAT64, 6to4, Teredo, scope ids, `0.0.0.0`, broadcast, `169.254/16`) and for the save-time check of the `AlertOutput` policy with a fake resolver (URL parser rejects userinfo and backslashes; an unresolvable name is "not reachable"). Markers for the eight scenarios. The `LanOnly` policy of `add-offline-lan` must keep passing its own tests. Stop after red.
 - [x] 2.2 Green: `PrivateAddressCheck` shared by `LanOnly` and `AlertOutput` (`HostClass.isLanOnly` / `isLocal`); the warning state "once per new host". Verify: tests, `add-offline-lan` tests unchanged.
@@ -22,9 +26,11 @@ Every slice: the implementer writes the red acceptance test with the `spec: aler
 
 ## 3. Slice (platform): Host name moves to a public address, Encrypted local host moves to the internet, Redirect is not followed
 
+Scenarios: `alert-outputs/host-name-moves-to-a-public-address-attack`, `alert-outputs/encrypted-local-host-moves-to-the-internet-attack`, `alert-outputs/redirect-is-not-followed-attack`
+
 - [x] 3.1 Red (implementer brief): JVM tests with OkHttp `mockwebserver3` and a fake resolver that answers differently on the second call: the custom `Dns` refuses the set, `NO_PROXY`, the stored host class needs a new warning, a 302 is a failure "rejected 302" and nothing reaches the redirect target. Extend the factory lint to `OkHttpClient.Builder`, `SSLSocketFactory.createSocket`, `URL.openConnection`, `HttpURLConnection` and `DatagramSocket`; add the config test that fails on `<certificates src="user">`. Markers for the three scenarios. Stop after red.
 - [x] 3.2 Green: the `AlertOutput` policy (design D3), `HttpsOnly` as the factory default if `add-offline-lan` did not make it so. Verify: tests, the lint test.
-- [ ] 3.3 Commit.
+- [x] 3.3 Commit.
 
 ## 4. Slice (platform): Webhook times out during an alert, Long outage fills the queue, Destination edited while events are queued, Test event reports the result
 
