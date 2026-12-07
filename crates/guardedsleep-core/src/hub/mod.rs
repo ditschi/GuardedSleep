@@ -318,6 +318,12 @@ impl BabyHub {
         self.links.get(usize::from(link.0)).and_then(Link::status)
     }
 
+    /// The id of the latest noise event of this run, the same on every link (`None` before the
+    /// first event of a run).
+    pub fn current_event(&self) -> Option<NoiseEventRef> {
+        self.links.first().and_then(Link::current_event)
+    }
+
     pub fn status(&self) -> Option<&HubStatus> {
         self.last_status.as_ref()
     }

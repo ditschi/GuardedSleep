@@ -78,3 +78,27 @@ fn a_rejoin_request_without_a_released_link_does_nothing() {
         "nothing is released, so nothing opens: {link_actions:?}"
     );
 }
+
+fn loud_event(hub: &mut BabyHub, at: u64) -> guardedsleep_core::protocol::NoiseEventRef {
+    hub.handle(at, HubInput::AudioLevel { rms: 0.01 });
+    for step in 1..=20 {
+        hub.handle(at + step * 100, HubInput::AudioLevel { rms: 0.9 });
+    }
+    hub.current_event()
+        .expect("a loud room makes a noise event")
+}
+
+// spec: link-supervision/same-event-on-both-parents
+// The ids of a run are numbered by one counter under that run's nonce, and a restart draws
+// another nonce, so an id never repeats across restarts ("Shared noise gate and event ids").
+#[test]
+fn event_ids_carry_a_nonce_of_each_start_and_never_repeat_across_restarts() {
+    let mut hub = BabyHub::new(two_pairings()).expect("two pairings are a valid hub");
+    hub.handle(0, HubInput::Start { entropy: 3 });
+    let first = loud_event(&mut hub, 10_000);
+    hub.handle(60_000, HubInput::Stop);
+    hub.handle(70_000, HubInput::Start { entropy: 4 });
+    let second = loud_event(&mut hub, 80_000);
+    assert_eq!(first.seq, second.seq, "each run counts from its own start");
+    assert_ne!(first.nonce, second.nonce, "a restart draws another nonce");
+}

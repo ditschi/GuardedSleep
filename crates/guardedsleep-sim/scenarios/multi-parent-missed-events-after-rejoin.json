@@ -1,0 +1,143 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-missed-events-after-rejoin",
+  "description": "B's phone is away and its link is released; the room gets loud meanwhile. When B rejoins, the shared alert log gives B that event in its missed-events list, and it does not ring.",
+  "spec": "link-supervision/missed-events-after-rejoin",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby-a",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 500
+      }
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 3000
+    },
+    {
+      "at": 40000,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 400000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.6,
+      "for_ms": 8000
+    },
+    {
+      "at": 408000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 60000
+    },
+    {
+      "at": 450000,
+      "do": "network_up",
+      "peer": "parent-b"
+    },
+    {
+      "at": 500000,
+      "do": "reopen_join",
+      "peer": "parent-a"
+    },
+    {
+      "at": 700000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_link_released",
+      "where": {
+        "link": 1
+      },
+      "within_ms": [
+        340000,
+        400000
+      ],
+      "count": 1
+    },
+    {
+      "peer": "parent-a",
+      "event": "noise_alert",
+      "where": {
+        "probe": false
+      },
+      "within_ms": [
+        400000,
+        420000
+      ],
+      "count_min": 1
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 600000
+    },
+    {
+      "peer": "parent-b",
+      "event": "missed_events",
+      "within_ms": [
+        500000,
+        700000
+      ],
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "never": "noise_alert",
+      "where": {
+        "probe": false
+      },
+      "within_ms": [
+        500000,
+        700000
+      ]
+    }
+  ]
+}
