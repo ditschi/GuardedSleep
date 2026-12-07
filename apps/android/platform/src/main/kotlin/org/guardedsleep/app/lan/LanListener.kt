@@ -40,7 +40,8 @@ class LanListener(
     @Synchronized
     override fun open(): LanAddress? {
         session?.let {
-            return it.address
+            // The socket stays bound on every interface; only the host we name can change.
+            return hostAddress()?.let { host -> LanAddress(host, it.address.port) }
         }
         val host = hostAddress() ?: return null
         locks.acquire()

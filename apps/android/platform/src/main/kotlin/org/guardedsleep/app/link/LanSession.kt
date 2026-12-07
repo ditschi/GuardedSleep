@@ -50,10 +50,13 @@ internal class LanSession(
         run.runner.input(LinkInput.LanListener(address.host, address.port.toUShort()))
     }
 
-    /** The default network changed: the core learns the new address. */
+    /** The default network changed: the core learns the new address, or that none is left. */
     fun networkChanged(run: Run) {
         if (!listening || run.role != Role.BABY) return
-        lan.open()?.let { run.runner.input(LinkInput.LanListener(it.host, it.port.toUShort())) }
+        val input =
+            lan.open()?.let { LinkInput.LanListener(it.host, it.port.toUShort()) }
+                ?: LinkInput.LanListenerStopped
+        run.runner.input(input)
     }
 
     /** Monitoring stopped: the baby's [run], if any, hears first, then the listener closes. */
