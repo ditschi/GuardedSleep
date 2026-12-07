@@ -26,6 +26,9 @@ pub struct Config {
     /// Test seam: let loopback peers use the LAN port. Production never sets it, so the private
     /// range rule stays whole (tests connect from 127.0.0.1, the only address they have).
     pub lan_allow_loopback: bool,
+    /// Test seam: the address `GET /lan` starts from instead of the host's default route
+    /// (`Some(None)`: the host has none). `None` in production.
+    pub lan_address: Option<Option<std::net::IpAddr>>,
 }
 
 impl Config {
@@ -36,12 +39,19 @@ impl Config {
             limits,
             ice: IceConfig::default(),
             lan_allow_loopback: false,
+            lan_address: None,
         })
     }
 
     /// Test seam, see [`Config::lan_allow_loopback`].
     pub fn with_lan_loopback_peers(mut self) -> Self {
         self.lan_allow_loopback = true;
+        self
+    }
+
+    /// Test seam, see [`Config::lan_address`].
+    pub fn with_lan_address(mut self, address: Option<std::net::IpAddr>) -> Self {
+        self.lan_address = Some(address);
         self
     }
 

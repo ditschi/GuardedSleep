@@ -27,6 +27,7 @@ pub mod csp;
 pub mod http;
 pub mod hub;
 mod lan;
+mod lan_address;
 mod listeners;
 pub mod stun;
 pub mod turn;

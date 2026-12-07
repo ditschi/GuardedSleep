@@ -23,6 +23,9 @@ guardedsleep-relay = { version = "0.0.1", path = "../guardedsleep-relay" }
 # HMAC-SHA1 only here, to sign coturn REST credentials (design alpha-connection-model section 7);
 # `just deny` bans sha1 from the core and relay graphs. Same hmac line as guardedsleep-core.
 hmac = "0.13"
+# Interface list for `GET /lan` (local mode): std cannot enumerate interfaces. Server crate only,
+# `just deny` keeps it out of the core and relay graphs. https://docs.rs/if-addrs
+if-addrs = "0.15.0"
 secrecy = "0.10.3"
 sha1 = "0.11.0"
 tokio = { version = "1.54.0", features = [

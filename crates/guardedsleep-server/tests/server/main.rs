@@ -4,6 +4,7 @@
 mod common;
 
 mod ice;
+mod lan_address;
 mod local;
 mod signaling;
 mod stun;

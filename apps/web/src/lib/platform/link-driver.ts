@@ -28,6 +28,7 @@ import type { AmbientMeasurer } from "./ambient-measurer";
 import { AttemptSet, type TalkMicRef } from "./attempt-set";
 import { MailboxSockets } from "./mailbox-sockets";
 import { durationOf } from "../time";
+import type { LanAddress } from "./lan-address";
 
 type ActionOf<K extends LinkAction["type"]> = Extract<LinkAction, { type: K }>;
 type ActionHandlers = { [K in LinkAction["type"]]: (action: ActionOf<K>, now: ElapsedMs) => void };
@@ -77,6 +78,11 @@ export interface LinkDriverOptions {
   applyQuiet?: () => DeviceStatus;
   /** The core saw the first verified connection of this start; the page keeps it in memory. */
   onConnectedOnce?: () => void;
+  /**
+   * Baby in local mode: the PC's own private LAN address, fed to the core as `lan_listener` so it
+   * goes into the invite and the mailbox update. The core never opens its own address.
+   */
+  lanAddress?: () => Promise<LanAddress | null>;
 }
 
 /**
@@ -136,6 +142,7 @@ export class LinkDriver {
     }
     this.dispatch({ type: "start", entropy: this.o.entropy });
     this.reportWallClock();
+    if (this.isBaby) void this.feedLanAddress();
     this.every(() => {
       this.dispatch({ type: "tick" });
       this.reportWallClock();
@@ -186,6 +193,14 @@ export class LinkDriver {
 
   input(input: LinkInput): void {
     if (!this.closing) this.dispatch(input);
+  }
+
+  /** Asks once for the PC's own address; an answer after the run ended is dropped. */
+  private async feedLanAddress(): Promise<void> {
+    const address = await this.o.lanAddress?.();
+    if (!address) return;
+    if (this.closing || this.tornDown) return;
+    this.dispatch({ type: "lan_listener", host: address.host, port: address.port });
   }
 
   /** The core's request: the measurer answers once, with ten values or none. */

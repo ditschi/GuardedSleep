@@ -9,6 +9,7 @@ import { PROJECT_SERVER } from "../public-lists/generated/public-lists";
 import { loopbackAllowed, projectServerEnabled, projectServerMailboxUrl } from "./build-mode";
 import { createClock, createTimers } from "./clock";
 import { browserDeviceName } from "./device-name";
+import { fetchLanAddress, onLoopbackOrigin } from "./lan-address";
 import { createPageWatch, type WakeLockApi } from "./page-watch";
 import { createQrScanner, type BarcodeDetectorCtor } from "./qr-scanner";
 import { cspAllows, defaultMailboxUrls, deploymentConnectSources } from "./mailbox-policy";
@@ -148,6 +149,7 @@ export async function createWebApp(): Promise<AppController> {
     },
     connectAllowed: (url) =>
       connectSources === null || cspAllows(connectSources, window.location, url),
+    lanAddress: onLoopbackOrigin(window.location) ? () => fetchLanAddress(fetch) : undefined,
     deviceName: () => browserDeviceName(navigator),
     allowDevLoopback,
   });

@@ -9,7 +9,7 @@
 
 use std::collections::HashSet;
 use std::io;
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
 
 use tokio::net::TcpListener;
@@ -17,6 +17,7 @@ use tokio::sync::{Mutex, watch};
 use tokio::task::JoinHandle;
 
 use crate::http::{AppState, lan_router};
+use crate::lan_address;
 use crate::listeners::serve;
 
 /// How long closing waits for sockets to leave before the listener task is cut off.
@@ -39,17 +40,39 @@ pub(crate) struct LanGate {
     base: AppState,
     bind: SocketAddr,
     allow_loopback_peers: bool,
+    /// Test seam: a fixed answer for `GET /lan` instead of the host's default route.
+    address: Option<Option<IpAddr>>,
     inner: Mutex<Inner>,
 }
 
 impl LanGate {
-    pub(crate) fn new(base: AppState, bind: SocketAddr, allow_loopback_peers: bool) -> Self {
+    pub(crate) fn new(
+        base: AppState,
+        bind: SocketAddr,
+        allow_loopback_peers: bool,
+        address: Option<Option<IpAddr>>,
+    ) -> Self {
         Self {
             base,
             bind,
             allow_loopback_peers,
+            address,
             inner: Mutex::new(Inner::default()),
         }
+    }
+
+    /// The private address a PC baby shows in its invite, with the LAN port this gate binds, or
+    /// none when the machine has no suitable address. The lookup is a few syscalls, kept off the
+    /// async workers.
+    pub(crate) async fn report(&self) -> Option<(String, u16)> {
+        let address = match self.address {
+            Some(fixed) => fixed.and_then(lan_address::accept),
+            None => tokio::task::spawn_blocking(lan_address::detect)
+                .await
+                .ok()
+                .flatten(),
+        };
+        address.map(|ip| (ip.to_string(), self.bind.port()))
     }
 
     /// A key was registered under `handle`: binds the port if this is the first one. The caller

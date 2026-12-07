@@ -123,6 +123,7 @@ impl Wiring<'_> {
             self.state(None, None),
             bind,
             self.cfg.lan_allow_loopback,
+            self.cfg.lan_address,
         ));
         let (ui_addrs, tasks) = self.loopback_ui(web, &lan).await?;
         Ok(Bound {

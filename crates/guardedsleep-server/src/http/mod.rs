@@ -12,7 +12,7 @@ use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::http::HeaderValue;
 use axum::middleware;
-use axum::routing::put;
+use axum::routing::{get, put};
 use tokio::sync::watch;
 use tower_http::services::{ServeDir, ServeFile};
 
@@ -23,6 +23,7 @@ use crate::lan::LanGate;
 mod admission;
 mod endpoint;
 mod lan_guard;
+mod lan_info;
 mod loopback;
 mod origin;
 mod response;
@@ -34,6 +35,7 @@ pub use origin::origin_allowed;
 use admission::{register_key, unregister_key};
 use endpoint::endpoint;
 use lan_guard::LanPolicy;
+use lan_info::lan_info;
 use loopback::guard;
 
 #[derive(Clone)]
@@ -90,6 +92,7 @@ pub fn loopback_router(state: AppState) -> Router {
             "/admission/{handle}",
             put(register_key).delete(unregister_key),
         )
+        .route("/lan", get(lan_info))
         .layer(DefaultBodyLimit::max(256))
         .fallback(endpoint)
         .layer(middleware::from_fn_with_state(state.clone(), guard))
