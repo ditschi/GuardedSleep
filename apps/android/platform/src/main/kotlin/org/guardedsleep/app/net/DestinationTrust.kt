@@ -2,6 +2,7 @@
 // authType is a JDK String; they cannot take a domain type
 package org.guardedsleep.app.net
 
+import android.annotation.SuppressLint
 import java.net.Socket
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -28,7 +29,12 @@ fun leafFingerprint(leaf: X509Certificate): String =
     MessageDigest.getInstance("SHA-256").digest(leaf.encoded).joinToString("") { "%02x".format(it) }
 
 /** What the server presented in the handshake. */
-private class Presented(val chain: Array<X509Certificate>, val authType: String)
+private class Presented(
+    val chain: Array<X509Certificate>,
+    val authType: String,
+    val socket: Socket? = null,
+    val engine: SSLEngine? = null,
+)
 
 /**
  * The trust decision of one destination (add-local-alert-outputs D7). With a [pin] only the leaf's
@@ -38,6 +44,10 @@ private class Presented(val chain: Array<X509Certificate>, val authType: String)
  * OkHttp's verifier, or the default verifier on a raw `SSLSocket` (MQTT), skipped for a pin.
  * Exceptions carry only the public fingerprint, never a host or address.
  */
+// Unpinned destinations delegate to the platform default trust manager; pinned ones compare only
+// the
+// leaf SHA-256 (design D7 of add-local-alert-outputs, accepted after the security review).
+@SuppressLint("CustomX509TrustManager")
 class DestinationTrust(
     private val pin: CertificatePin?,
     private val anchors: X509TrustManager = systemAnchors(),
@@ -59,9 +69,24 @@ class DestinationTrust(
             return
         }
         try {
-            anchors.checkServerTrusted(chain, authType)
+            delegate(presented)
         } catch (_: CertificateException) {
             throw CertificateUntrustedException(fingerprint)
+        }
+    }
+
+    /**
+     * The whole chain check is the platform's: the socket or engine overload when the anchors take
+     * one, so the network security config and endpoint identification still apply.
+     */
+    private fun delegate(p: Presented) {
+        val extended = anchors as? X509ExtendedTrustManager
+        when {
+            extended != null && p.socket != null ->
+                extended.checkServerTrusted(p.chain, p.authType, p.socket)
+            extended != null && p.engine != null ->
+                extended.checkServerTrusted(p.chain, p.authType, p.engine)
+            else -> anchors.checkServerTrusted(p.chain, p.authType)
         }
     }
 
@@ -69,13 +94,13 @@ class DestinationTrust(
         verify(Presented(chain, authType))
 
     override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, s: Socket?) =
-        verify(Presented(chain, authType))
+        verify(Presented(chain, authType, socket = s))
 
     override fun checkServerTrusted(
         chain: Array<X509Certificate>,
         authType: String,
         engine: SSLEngine?,
-    ) = verify(Presented(chain, authType))
+    ) = verify(Presented(chain, authType, engine = engine))
 
     // Never called for a client: this is a client-only trust; refuse rather than guess.
     override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) =
