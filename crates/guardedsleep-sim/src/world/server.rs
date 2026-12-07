@@ -96,6 +96,9 @@ impl World {
             .conns
             .insert(sock, Conn::accepted(a, epoch, role));
         self.queue_to_client(a, sock, ToClient::Opened);
+        if self.is_lan_relay() {
+            self.send_challenge(sock);
+        }
     }
 
     pub(super) fn server_send(&mut self, sock: SockIx, v: Value) {
@@ -149,6 +152,7 @@ impl World {
         match msg["type"].as_str().unwrap_or("") {
             "ping" => self.server_send(sock, json!({"type":"pong"})),
             "hello" => self.server_hello(sock, &msg),
+            "admit" => self.server_admit(sock, &msg),
             "signal" => self.server_signal(sock, &msg, frame.spoof),
             _ => self.server_error(sock, "BAD_JSON"),
         }

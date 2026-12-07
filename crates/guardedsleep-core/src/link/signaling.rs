@@ -8,9 +8,11 @@ use super::constants::{
 };
 use super::inbound::Origin;
 use super::state::Link;
-use crate::mailbox::{MailboxId, MailboxState};
+use crate::mailbox::{MailboxId, MailboxKind, MailboxState};
+use crate::pairing::{AdmissionChallenge, admission_mac, derive_admission_key};
 use crate::protocol::{
-    IceServersFrame, Member, ServerMessage, encode_hello, encode_ping, parse_server_message,
+    IceServersFrame, Member, ServerMessage, encode_admit, encode_hello, encode_ping,
+    parse_challenge, parse_server_message,
 };
 use serde_json::Value;
 
@@ -49,6 +51,8 @@ impl Link {
         m.known_peers.clear();
         m.peer_client = None;
         m.here_sent = 0;
+        m.admit_sent = false;
+        m.hello_sent = false;
     }
 
     pub(super) fn close_all_relays(&mut self, out: &mut Vec<LinkAction>) {
@@ -78,10 +82,18 @@ impl Link {
             m.last_rx = now;
             m.last_ping = now;
         }
-        out.push(LinkAction::mailbox_send(
-            id,
-            encode_hello(self.cfg.role, &self.room),
-        ));
+        // A LAN mailbox is a Required relay: it speaks first with a `challenge`, and `admit`
+        // (without a room id) replaces `hello`.
+        if self
+            .mb
+            .get(id)
+            .is_some_and(|m| m.kind == MailboxKind::Relay)
+        {
+            out.push(LinkAction::mailbox_send(
+                id,
+                encode_hello(self.cfg.role, &self.room),
+            ));
+        }
         // A request already travelling over another mailbox stays valid (`Parallel mailboxes`).
         let kept = self.flow.outstanding.take().filter(|_| self.peer_ready());
         self.immediate_retry();
@@ -140,6 +152,9 @@ impl Link {
         text: &str,
         out: &mut Vec<LinkAction>,
     ) {
+        if self.on_challenge(id, text, out) {
+            return;
+        }
         let Some(msg) = self.accept_frame(id, text) else {
             return;
         };
@@ -148,7 +163,9 @@ impl Link {
                 client_id,
                 room_id,
                 ice_servers,
-            } => self.on_welcome(id, client_id, &room_id, ice_servers),
+            } => {
+                self.on_welcome(id, client_id, room_id.as_deref(), ice_servers);
+            }
             ServerMessage::Members { peers } => self.on_members(id, peers, out),
             ServerMessage::Signal { from, payload } => {
                 self.on_relayed_signal(id, &from, &payload, out)
@@ -171,22 +188,61 @@ impl Link {
         parse_server_message(text)
     }
 
-    /// The relay accepted our `hello`: the mailbox is joined, if it is our room.
+    /// A LAN mailbox's `challenge`: answer it once per connection with `admit`, proving the PSK
+    /// without naming a room. Returns whether the frame was such a challenge (one on a relay
+    /// mailbox is dropped like any other junk).
+    fn on_challenge(&mut self, id: MailboxId, text: &str, out: &mut Vec<LinkAction>) -> bool {
+        let role = self.cfg.role;
+        let Some(m) = self.mb.get_mut(id) else {
+            return false;
+        };
+        if m.kind != MailboxKind::Lan || m.state != MailboxState::Open {
+            return false;
+        }
+        let Some(nonce) = parse_challenge(text) else {
+            return false;
+        };
+        m.last_rx = self.now;
+        if !m.admit_sent
+            && let Some(mac) = admission_mac(
+                &derive_admission_key(&self.psk),
+                &AdmissionChallenge {
+                    nonce: &nonce,
+                    role,
+                },
+            )
+        {
+            m.admit_sent = true;
+            out.push(LinkAction::mailbox_send(id, encode_admit(role, &mac)));
+        }
+        true
+    }
+
+    /// The relay accepted our `hello` or `admit`: the mailbox is joined. A relay names our room;
+    /// a LAN relay's `welcome` carries none (the admission key already identified the pairing),
+    /// so a LAN mailbox that sent `admit` joins without one, and a room id it does name must
+    /// still be ours.
     fn on_welcome(
         &mut self,
         id: MailboxId,
         client_id: String,
-        room_id: &str,
+        room_id: Option<&str>,
         ice_servers: Option<Vec<String>>,
     ) {
         let Some(m) = self.mb.get_mut(id) else {
             return;
         };
-        if m.state != MailboxState::Open || room_id != self.room {
+        let room_ok = match (m.kind, room_id) {
+            (_, Some(r)) => r == self.room,
+            (MailboxKind::Lan, None) => m.admit_sent,
+            (MailboxKind::Relay, None) => false,
+        };
+        if m.state != MailboxState::Open || !room_ok {
             return;
         }
         m.ice.on_welcome(m.host.as_ref(), ice_servers);
         m.state = MailboxState::Joined;
+        m.changed_at = self.now;
         m.client_id = Some(client_id);
         m.failures = 0;
         m.unsupported = false;
@@ -349,15 +405,35 @@ impl Link {
         let Some(m) = self.mb.get(id) else {
             return;
         };
-        match m.state {
-            MailboxState::Closed if now >= m.next_open_at => self.open_relay(id, out),
+        let (state, due, changed_at) = (m.state, now >= m.next_open_at, m.changed_at);
+        match state {
+            MailboxState::Closed if due && self.may_open(id) => self.open_relay(id, out),
             MailboxState::Opening
-                if now.saturating_sub(m.changed_at) >= SIGNALING_OPEN_TIMEOUT_MS =>
+                if now.saturating_sub(changed_at) >= SIGNALING_OPEN_TIMEOUT_MS =>
             {
                 self.signaling_down(id, true, out)
             }
-            MailboxState::Open | MailboxState::Joined => self.keep_alive(id, out),
+            MailboxState::Joined if self.unproven_candidate_expired(id) => {
+                self.close_relay(id, out)
+            }
+            MailboxState::Open | MailboxState::Joined => {
+                self.lan_hello_fallback(id, out);
+                self.keep_alive(id, out)
+            }
             _ => {}
+        }
+    }
+
+    /// An Open-mode relay never sends a `challenge`; a LAN mailbox that heard none within the
+    /// grace introduces itself with `hello` like a relay mailbox (once per connection).
+    fn lan_hello_fallback(&mut self, id: MailboxId, out: &mut Vec<LinkAction>) {
+        let (now, role) = (self.now, self.cfg.role);
+        let Some(m) = self.mb.get_mut(id) else {
+            return;
+        };
+        if m.awaits_challenge(now) {
+            m.hello_sent = true;
+            out.push(LinkAction::mailbox_send(id, encode_hello(role, &self.room)));
         }
     }
 

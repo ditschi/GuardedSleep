@@ -8,6 +8,7 @@
 
 use clap::Parser;
 use guardedsleep_server::RunningServer;
+use guardedsleep_server::browser;
 use guardedsleep_server::config::{Cli, Config, Limits};
 use guardedsleep_server::turn::IceConfig;
 
@@ -44,6 +45,16 @@ fn announce_listeners(server: &RunningServer) {
     }
 }
 
+/// The URL is printed too, so a failed launch (no desktop session) still tells the user where to go.
+fn open_browser(server: &RunningServer) {
+    let Some(ui) = server.ui_addrs.first() else {
+        return;
+    };
+    let url = browser::ui_url(ui.port());
+    println!("open {url} in your browser");
+    browser::open(&url);
+}
+
 #[tokio::main]
 async fn main() {
     let cli = Cli::parse();
@@ -54,12 +65,16 @@ async fn main() {
             1
         });
     }
+    let cfg_opens_browser = cli.local && cli.serve_web.is_some() && !cli.no_open;
     let cfg = load_config(cli).unwrap_or_else(|e| fail(&e));
     announce_turn(&cfg);
     let server = guardedsleep_server::start(cfg)
         .await
         .unwrap_or_else(|e| fail(&e.to_string()));
     announce_listeners(&server);
+    if cfg_opens_browser {
+        open_browser(&server);
+    }
     wait_for_stop().await;
     server.shutdown().await;
 }

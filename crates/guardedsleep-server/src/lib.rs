@@ -21,6 +21,7 @@
     )
 )]
 
+pub mod browser;
 pub mod config;
 pub mod csp;
 pub mod http;

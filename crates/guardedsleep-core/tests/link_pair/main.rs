@@ -7,6 +7,7 @@ mod chain;
 mod dtls;
 mod handshake;
 mod happy_path;
+mod lan_listener;
 mod liveness;
 mod loss;
 mod misc;
