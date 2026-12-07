@@ -319,6 +319,11 @@ pub(super) struct BabyAudio {
     pub(super) claim_ack: Option<super::claim::ClaimAck>,
     /// Hub member only: a trusted parent sent `reopen_join` that the hub has not taken yet.
     pub(super) rejoin_asked: bool,
+    /// Hub member only: the hub runs the one noise gate; this link gets its outcome and holds
+    /// the level samples and gate restarts the hub has not taken yet.
+    pub(super) hub_gated: bool,
+    pub(super) gate_sample: Option<f64>,
+    pub(super) gate_restart: bool,
     pub(super) alert_log: VecDeque<(u64, f64)>,
     pub(super) alert_log_dropped_t: Option<u64>,
     /// Hub member only: the hub seeded the events since this link was released (`since`, and
@@ -358,6 +363,9 @@ impl BabyAudio {
             other_parent: None,
             claim_ack: None,
             rejoin_asked: false,
+            hub_gated: false,
+            gate_sample: None,
+            gate_restart: false,
             alert_log: VecDeque::new(),
             alert_log_dropped_t: None,
             released_seed: None,

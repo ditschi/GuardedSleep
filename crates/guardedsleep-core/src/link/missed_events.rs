@@ -52,11 +52,6 @@ impl Link {
         }
     }
 
-    /// The level and time of the newest event this link logged.
-    pub(crate) fn last_alert(&self) -> Option<(u64, f64)> {
-        self.audio.alert_log.back().copied()
-    }
-
     /// Hub: a link that was released since `since` takes the hub's events of that time into its
     /// log, for the missed-events report of its next trusted connection. Call it after the start.
     pub(crate) fn seed_missed(&mut self, since: u64, events: &[(u64, f64)], complete: bool) {

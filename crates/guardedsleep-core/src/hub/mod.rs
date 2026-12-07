@@ -30,15 +30,19 @@
 use serde::{Deserialize, Serialize};
 
 use crate::link::{
-    CLAIM_TTL_MS, ClaimAck, Link, LinkAction, LinkConfig, LinkInput, LinkState, LinkStatus,
+    CLAIM_TTL_MS, ClaimAck, GateOutcome, Link, LinkAction, LinkConfig, LinkInput, LinkState,
+    LinkStatus,
 };
+use crate::noise::GateChange;
 use crate::protocol::{DataMessage, NoiseEventRef, OtherParent, Role};
 use crate::session::ConfigError;
 use crate::talk::TalkArbiter;
 
+mod gate;
 mod grace;
 mod log;
 mod probe;
+use gate::HubGate;
 use grace::{At, Grace, Step, View};
 pub use grace::{
     JOIN_WINDOW_MS, PARENT_GRACE_MS, REJOIN_WINDOW_MS, RELEASED_PROBE_EVERY_MS,
@@ -46,6 +50,11 @@ pub use grace::{
 };
 use log::AlertLog;
 use probe::ProbeWindow;
+
+/// The nonce of the event ids of one run, drawn from the run's entropy.
+fn hub_nonce(entropy: u64) -> u32 {
+    u32::try_from((entropy ^ (entropy >> 32)) & 0xFFFF_FFFF).unwrap_or(0)
+}
 
 /// The hub's cap of parent links open at a time (design section 2).
 pub const MAX_PARENT_LINKS: usize = 2;
@@ -245,6 +254,8 @@ pub struct BabyHub {
     held: Vec<bool>,
     /// Which links are released, and the grace periods running.
     grace: Grace,
+    /// The one noise gate of the hub and its event ids.
+    gate: HubGate,
     /// The noise events of the run, for the links that were released while they happened.
     alerts: AlertLog,
     /// Since when each link is released (until it is trusted again).
@@ -272,6 +283,7 @@ impl BabyHub {
             return Err(ConfigError::InvalidHub);
         }
         let mut links: Vec<Link> = Vec::with_capacity(cfg.links.len());
+        let mut gate_params = None;
         for lc in cfg.links {
             let mut link = Link::new(lc)?;
             // Two links with one room would be one pairing twice.
@@ -279,9 +291,13 @@ impl BabyHub {
                 return Err(ConfigError::InvalidHub);
             }
             link.join_hub(0);
+            link.defer_gate_to_hub();
+            gate_params.get_or_insert_with(|| link.gate_params());
             links.push(link);
         }
+        let gate_params = gate_params.ok_or(ConfigError::InvalidHub)?;
         Ok(Self {
+            gate: HubGate::new(gate_params),
             other_parent: vec![None; links.len()],
             claim: None,
             probe: ProbeWindow::default(),
@@ -329,7 +345,14 @@ impl BabyHub {
     /// The id of the latest noise event of this run, the same on every link (`None` before the
     /// first event of a run).
     pub fn current_event(&self) -> Option<NoiseEventRef> {
-        self.links.iter().find_map(Link::current_event)
+        self.gate.event()
+    }
+
+    /// The id of the noise event one link holds (`None` before its first event of a run).
+    pub fn link_event(&self, link: LinkId) -> Option<NoiseEventRef> {
+        self.links
+            .get(usize::from(link.0))
+            .and_then(Link::current_event)
     }
 
     pub fn status(&self) -> Option<&HubStatus> {
@@ -346,9 +369,12 @@ impl BabyHub {
             HubInput::AudioLevel { rms } => {
                 self.alerts.sample(now_ms);
                 self.drive_all(now_ms, &LinkInput::AudioLevel { rms }, &mut out);
-                self.log_noise();
+                self.run_gate(now_ms, &mut out);
             }
-            HubInput::Shared { input } => self.drive_all(now_ms, &input, &mut out),
+            HubInput::Shared { input } => {
+                self.drive_all(now_ms, &input, &mut out);
+                self.follow_gate_settings(&input);
+            }
             HubInput::Link { link, input } => self.drive(link, now_ms, input, &mut out),
         }
         if self.running {
@@ -378,6 +404,7 @@ impl BabyHub {
         }
         self.entropy = entropy;
         self.restarts = 0;
+        self.gate.restart(hub_nonce(entropy));
         self.start_links(now_ms, entropy, out);
     }
 
@@ -439,14 +466,62 @@ impl BabyHub {
                 let seed = self.entropy ^ self.restarts.wrapping_mul(0xD1B5_4A32_D192_ED03);
                 self.drive(id, now, LinkInput::Start { entropy: seed }, out);
                 self.seed_missed(id, now);
+                self.join_gate(id, out);
             }
         }
     }
 
-    /// Notes the noise event the links just started, once for the hub.
-    fn log_noise(&mut self) {
-        let alert = self.links.iter().find_map(Link::last_alert);
-        self.alerts.note(self.current_event(), alert);
+    /// The hub's gate takes the samples the links handed over (a talk that ended restarts its
+    /// hold time) and fans its outcome out to every running link; a new event is logged once.
+    fn run_gate(&mut self, now: u64, out: &mut Vec<HubAction>) {
+        let mut sample = None;
+        let mut restart = false;
+        for link in &mut self.links {
+            restart |= link.take_gate_restart();
+            sample = sample.or(link.take_gate_sample());
+        }
+        if restart {
+            self.gate.restart_hold(now);
+        }
+        let Some(rms) = sample else {
+            return;
+        };
+        let outcome = self.gate.sample(now, rms);
+        if let Some(GateChange::Loud { rms }) = outcome.change {
+            self.alerts.note(outcome.event, Some((now, rms)));
+        }
+        for i in 0..self.links.len() {
+            let Ok(n) = u8::try_from(i) else { continue };
+            self.apply_gate(LinkId(n), outcome, out);
+        }
+    }
+
+    /// A link that starts takes the state of the gate, so it joins an open event.
+    fn join_gate(&mut self, id: LinkId, out: &mut Vec<HubAction>) {
+        let state = self.gate.state();
+        self.apply_gate(id, state, out);
+    }
+
+    fn apply_gate(&mut self, id: LinkId, outcome: GateOutcome, out: &mut Vec<HubAction>) {
+        let now = self.links.get(usize::from(id.0)).map_or(0, Link::now_ms);
+        let Some(actions) = self.run_link(id, |link| {
+            link.is_active().then(|| link.apply_hub_gate(outcome))
+        }) else {
+            return;
+        };
+        for action in actions.into_iter().flatten() {
+            self.route(id, now, action, out);
+        }
+    }
+
+    /// The gate settings a link took (a valid `set_noise_gate`) are the hub gate's.
+    fn follow_gate_settings(&mut self, input: &LinkInput) {
+        if !matches!(input, LinkInput::SetNoiseGate { .. }) {
+            return;
+        }
+        if let Some(link) = self.links.iter().find(|l| l.is_active()) {
+            self.gate.set_params(link.gate_params());
+        }
     }
 
     /// A link that restarts after its release takes the events it missed (the platform asks for
@@ -479,7 +554,7 @@ impl BabyHub {
     /// One nonce per run for every link (the shared id of a noise event) and a seed of its own
     /// per link, so that no two links draw the same random bytes.
     fn start_links(&mut self, now: u64, entropy: u64, out: &mut Vec<HubAction>) {
-        let nonce = u32::try_from((entropy ^ (entropy >> 32)) & 0xFFFF_FFFF).unwrap_or(0);
+        let nonce = hub_nonce(entropy);
         for i in 0..self.links.len() {
             let Ok(n) = u8::try_from(i) else { continue };
             if let Some(link) = self.links.get_mut(i) {

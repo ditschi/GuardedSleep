@@ -34,7 +34,7 @@ Rough size (implementer, one slice at a time): a L, b M, c M, d S (superseded by
 ## 4. Slice d: noise gate and missed events
 
 - [x] 4.1 (built in #203 stack) Red: "Missed events after rejoin" and "Same event on both parents" (shared gate, event ids with per-start nonce). (sim scenario `multi-parent-missed-events-after-rejoin`; "Same event" already covered by the slice a scenario plus a nonce-per-start guard in `baby_hub.rs`)
-- [x] 4.2 Shared gate and alert log in the hub; the claim itself is slice g. (hub `AlertLog` records each event once; a released link restarts with the events since its release and sends them in the existing `missed_events` message after re-verify, never as a `noise_alert`; the gate computation itself still runs per link on the same samples)
+- [x] 4.2 Shared gate and alert log in the hub; the claim itself is slice g. (hub `AlertLog` records each event once; a released link restarts with the events since its release and sends them in the existing `missed_events` message after re-verify, never as a `noise_alert`; one hub gate runs on each level sample and fans the outcome and event id out to every running link, a link that starts mid-noise joins the open event)
 
 ## 5. Slice e: other-parent line and touch-wake count (Android and web)
 

@@ -102,3 +102,38 @@ fn event_ids_carry_a_nonce_of_each_start_and_never_repeat_across_restarts() {
     assert_eq!(first.seq, second.seq, "each run counts from its own start");
     assert_ne!(first.nonce, second.nonce, "a restart draws another nonce");
 }
+
+// spec: link-supervision/same-event-on-both-parents
+// One gate for the hub: a link that starts while the room is already loud joins the open event
+// with its id; it neither opens an event of its own later nor has none.
+#[test]
+fn a_link_that_starts_while_the_room_is_loud_gets_the_open_event_id() {
+    use guardedsleep_core::hub::LinkResume;
+    let mut hub = BabyHub::new(two_pairings()).expect("two pairings are a valid hub");
+    // A resumes in its grace period; B was trusted and released, so its probe opens it at
+    // the start and again 10 minutes later.
+    hub.set_resume(&[
+        LinkResume {
+            in_grace: true,
+            trusted_in_session: true,
+        },
+        LinkResume {
+            in_grace: false,
+            trusted_in_session: true,
+        },
+    ]);
+    hub.handle(0, HubInput::Start { entropy: 3 });
+    let mut now = 590_000;
+    hub.handle(now, HubInput::AudioLevel { rms: 0.01 });
+    let probe_at = 600_000;
+    while now < probe_at {
+        now += 100;
+        hub.handle(now, HubInput::AudioLevel { rms: 0.9 });
+    }
+    let open = hub.link_event(LinkId(0)).expect("A's gate opened an event");
+    assert_eq!(
+        hub.link_event(LinkId(1)),
+        Some(open),
+        "B started mid-noise and shares A's open event"
+    );
+}

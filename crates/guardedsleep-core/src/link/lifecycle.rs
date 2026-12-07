@@ -11,6 +11,11 @@ use crate::mailbox::MailboxState;
 use crate::protocol::{DataMessage, Role, SignalPayload};
 
 impl Link {
+    /// A link that is running (not released, not stopped).
+    pub(crate) fn is_active(&self) -> bool {
+        self.mode == Mode::Running
+    }
+
     /// Starts a run: the state is rebuilt around the live CSPRNG, keeping what survives a stop.
     pub(super) fn on_start(&mut self, entropy: u64, out: &mut Vec<LinkAction>) {
         let now = self.now;
@@ -34,6 +39,7 @@ impl Link {
         // Hub members keep the hub's nonce of this run across the rebuild.
         fresh.hub_nonce = self.hub_nonce;
         fresh.audio.event_nonce = self.hub_nonce;
+        fresh.audio.hub_gated = self.audio.hub_gated;
         fresh.started_at = now;
         fresh.chain.t0 = now;
         fresh.outage.last_success_at = now;
