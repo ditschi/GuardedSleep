@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Assembles the GitHub Pages site: the built project website plus the dev F-Droid repository, so
-// that every deploy carries both (add-project-website, design D2 and D7).
+// that every deploy carries both (add-project-website, design D2 and D7). While the local Wi-Fi
+// copy is unbuilt, a deploy carries the repository alone.
 //
 //   node scripts/lib/pages-assemble.mjs select  --repository owner/name        # prints id= and run_id=
 //   node scripts/lib/pages-assemble.mjs assemble --site <dir> --repo <dir> --out <dir> --mode deploy|pr
@@ -75,13 +76,19 @@ export function assemble({ siteDir, repoDir, outDir, mode, offlineLanChange }) {
       `the site must not ship files under fdroid/: ${intruders.slice(0, 3).join(", ")}`,
     );
   }
+  let withSite = true;
   if (existsSync(lanChange) && lanCopyPages(siteDir, files).length > 0) {
-    if (mode === "deploy") throw new Error(LAN_MESSAGE);
-    warnings.push(`warning: ${LAN_MESSAGE}`);
+    // A deploy ships the repository alone, so testers keep getting dev builds (owner, 2026-12-07).
+    withSite = mode !== "deploy";
+    warnings.push(
+      withSite
+        ? `warning: ${LAN_MESSAGE}`
+        : `warning: ${LAN_MESSAGE}; deploying the dev F-Droid repository without the site`,
+    );
   }
 
   mkdirSync(outDir, { recursive: true });
-  cpSync(siteDir, outDir, { recursive: true });
+  if (withSite) cpSync(siteDir, outDir, { recursive: true });
   cpSync(repoDir, join(outDir, "fdroid"), { recursive: true });
   return { warnings };
 }
