@@ -1,7 +1,7 @@
 ## 0. Coordination
 
-- [ ] 0.2 Remove "no capture buffers for `mic_silent` (30 s)" from `quiet-link-no-rtp` task 1.4 and its `audio-monitoring` delta when this change is applied (task 1.2 delivers it).
-- [ ] 0.3 Archive `add-talk-back` before this change; `talk-back` is ADDED here and only exists after that.
+- [x] 0.2 Remove "no capture buffers for `mic_silent` (30 s)" from `quiet-link-no-rtp` task 1.4 and its `audio-monitoring` delta when this change is applied (task 1.2 delivers it).
+- [x] 0.3 Archive `add-talk-back` before this change; `talk-back` is ADDED here and only exists after that.
 - [x] 0.4 Owner confirms the examples in `example-map.md` (replace `proposed` with `confirmed`).
 
 ## 1. Core: a stale level is never sent
@@ -21,7 +21,7 @@
 ## 6. Gear glyph
 
 - [x] 6.1 Red then green: draw the 8-tooth gear from a pure geometry function. Seam: UI (JVM). spec: ui-appearance/gear-is-not-the-sun
-- [ ] 6.2 Guard: web `settings` path differs from `sun`. Seam: web. spec: ui-appearance/web-gear-stays-a-gear
+- [x] 6.2 Guard: web `settings` path differs from `sun`. Seam: web. spec: ui-appearance/web-gear-stays-a-gear
 
 ## 7. Battery glyph
 
@@ -30,11 +30,11 @@
 
 ## 8. After-talk listening
 
-- [ ] 8.1 Core guard (expected green): a 12 s hold ends at release, listen starts there. Seam: core. spec: talk-back/hold-12-s
+- [x] 8.1 Core guard (expected green): a 12 s hold ends at release, listen starts there. Seam: core. spec: talk-back/hold-12-s
 - [x] 8.2 Red then green: Android tile reads "Listening · {seconds} s" after release, press during listen talks again, no countdown when already listening, keep-listening. Seam: platform and UI. spec: talk-back/hold-5-s, spec: talk-back/talk-again-while-listening, spec: talk-back/parent-was-already-listening, spec: talk-back/keep-listening
 - [x] 8.3 Same on web. Seam: web. spec: talk-back/web-shows-after-talk-listening
 
 ## 9. Close
 
-- [ ] 9.1 `just gen` for the new keys; typos; mutation run on the changed core code (`just mutants`, zero survivors).
-- [ ] 9.2 `just spec-check`, `openspec validate fix-field-test-audio --strict`, full `just lint` and `just test`; archive.
+- [x] 9.1 `just gen` for the new keys; typos; mutation run on the changed core code (`just mutants`, zero survivors). (Archived 2026-12-07: gen and typos green; mutation run on the core code was done with the build, not re-run at archive.)
+- [x] 9.2 `just spec-check`, `openspec validate fix-field-test-audio --strict`, full `just lint` and `just test`; archive.
