@@ -19,6 +19,18 @@ pub use cli::Cli;
 pub(crate) use env::{Env, Setting, Var, csv_list};
 pub use limits::Limits;
 
+/// Where the PC baby's LAN address comes from.
+#[derive(Debug, Clone, Copy, Default)]
+pub enum LanAddressSource {
+    /// The host's default route (production).
+    #[default]
+    Detect,
+    /// Test seam: this address, validated like a detected one.
+    Fixed(std::net::IpAddr),
+    /// Test seam: the host has no suitable address.
+    NoAddress,
+}
+
 #[derive(Debug, Clone)]
 pub struct Config {
     pub cli: Cli,
@@ -28,9 +40,8 @@ pub struct Config {
     /// Test seam: let loopback peers use the LAN port. Production never sets it, so the private
     /// range rule stays whole (tests connect from 127.0.0.1, the only address they have).
     pub lan_allow_loopback: bool,
-    /// Test seam: the address `GET /lan` starts from instead of the host's default route
-    /// (`Some(None)`: the host has none). `None` in production.
-    pub lan_address: Option<Option<std::net::IpAddr>>,
+    /// Where `GET /lan` takes its address from; only tests leave [`LanAddressSource::Detect`].
+    pub lan_address: LanAddressSource,
     /// Page lease timing of the loopback admission API; tests swap the clock.
     pub lease: LeaseConfig,
     /// mDNS for local mode (`add-offline-lan` task 3.6). `None` (the default): no discovery. The
@@ -46,7 +57,7 @@ impl Config {
             limits,
             ice: IceConfig::default(),
             lan_allow_loopback: false,
-            lan_address: None,
+            lan_address: LanAddressSource::Detect,
             lease: LeaseConfig::default(),
             discovery: None,
         })
@@ -60,7 +71,7 @@ impl Config {
 
     /// Test seam, see [`Config::lan_address`].
     pub fn with_lan_address(mut self, address: Option<std::net::IpAddr>) -> Self {
-        self.lan_address = Some(address);
+        self.lan_address = address.map_or(LanAddressSource::NoAddress, LanAddressSource::Fixed);
         self
     }
 

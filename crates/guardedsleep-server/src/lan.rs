@@ -9,7 +9,7 @@
 
 use std::collections::HashSet;
 use std::io;
-use std::net::{IpAddr, SocketAddr};
+use std::net::SocketAddr;
 use std::time::Duration;
 
 use std::sync::Arc;
@@ -17,7 +17,7 @@ use tokio::net::TcpListener;
 use tokio::sync::{Mutex, watch};
 use tokio::task::JoinHandle;
 
-use crate::config::Config;
+use crate::config::{Config, LanAddressSource};
 use crate::discovery::{self, Discovery};
 use crate::http::{AppState, lan_router};
 use crate::lan_address;
@@ -46,8 +46,7 @@ pub(crate) struct LanGate {
     base: AppState,
     bind: SocketAddr,
     allow_loopback_peers: bool,
-    /// Test seam: a fixed answer for `GET /lan` instead of the host's default route.
-    address: Option<Option<IpAddr>>,
+    address: LanAddressSource,
     inner: Mutex<Inner>,
     leases: Leases,
     /// mDNS, when the server was given one (local mode of the binary).
@@ -73,8 +72,9 @@ impl LanGate {
     /// async workers.
     pub(crate) async fn report(&self) -> Option<(String, u16)> {
         let address = match self.address {
-            Some(fixed) => fixed.and_then(lan_address::accept),
-            None => tokio::task::spawn_blocking(lan_address::detect)
+            LanAddressSource::Fixed(ip) => lan_address::accept(ip),
+            LanAddressSource::NoAddress => None,
+            LanAddressSource::Detect => tokio::task::spawn_blocking(lan_address::detect)
                 .await
                 .ok()
                 .flatten(),
