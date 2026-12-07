@@ -3,6 +3,7 @@ package org.guardedsleep.app
 import java.util.concurrent.CopyOnWriteArrayList
 import org.guardedsleep.app.lan.LanAddress
 import org.guardedsleep.app.lan.LanHost
+import org.guardedsleep.app.link.NetworkWatcher
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.PairingPayload.Companion.Result
 import org.guardedsleep.app.ui.model.PairingPhase
@@ -13,7 +14,7 @@ import org.junit.Test
 import uniffi.guardedsleep_core.LinkInput
 
 /** A recording [LanHost]: what the controller asked of the listener and the discovery. */
-internal class FakeLan(private val address: LanAddress? = LanAddress("192.168.1.20", 47800)) :
+internal class FakeLan(@Volatile var address: LanAddress? = LanAddress("192.168.1.20", 47800)) :
     LanHost {
     val calls = CopyOnWriteArrayList<String>()
     @Volatile var found: ((LanAddress) -> Unit)? = null
@@ -41,6 +42,19 @@ internal class FakeLan(private val address: LanAddress? = LanAddress("192.168.1.
     override fun stopBrowse() {
         calls += "stopBrowse"
     }
+}
+
+/** A [NetworkWatcher] the test fires by hand. */
+internal class FakeNetwork : NetworkWatcher {
+    @Volatile private var onAvailable: () -> Unit = {}
+
+    override fun start(onAvailable: () -> Unit) {
+        this.onAvailable = onAvailable
+    }
+
+    override fun stop() = Unit
+
+    fun changed() = onAvailable()
 }
 
 /** The controller's use of the LAN host (`add-offline-lan` 2.1 and 2.3). */
@@ -114,6 +128,37 @@ class LanControllerTest : LinkHarness() {
         scheduler.runUntilIdle()
         assertEquals("close", babyLan.calls.last())
         assertTrue(taps.any { it is LinkInput.LanListenerStopped })
+    }
+
+    // spec: offline-lan/address-change-while-verified
+    @Test
+    fun aChangedAddressReachesTheCoreAndALostOneStopsTheListener() {
+        val lan = FakeLan()
+        val net = FakeNetwork()
+        val taps = CopyOnWriteArrayList<LinkInput>()
+        val baby =
+            unit(
+                "lan-net-baby",
+                Role.BABY,
+                UnitOptions(lan = lan, network = net, inputTap = { taps += it }),
+            )
+        pairUp(baby, unit("lan-net-parent", Role.PARENT))
+        baby.controller.startMonitoring()
+        await("monitoring") { baby.controller.app.value.monitoring }
+        lan.address = LanAddress("192.168.1.77", 47800)
+        net.changed()
+        scheduler.runUntilIdle()
+        assertTrue(
+            "the core learns the new host: $taps",
+            taps.any { it is LinkInput.LanListener && it.host == "192.168.1.77" },
+        )
+        lan.address = null
+        net.changed()
+        scheduler.runUntilIdle()
+        assertTrue(
+            "the core hears the address is gone: $taps",
+            taps.any { it is LinkInput.LanListenerStopped },
+        )
     }
 
     // spec: offline-lan/router-restart-offline

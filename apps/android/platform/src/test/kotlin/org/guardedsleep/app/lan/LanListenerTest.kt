@@ -33,13 +33,14 @@ class LanListenerTest {
         default: Int,
         fallback: Int,
         peerAllowed: (String) -> Boolean = { true },
+        host: () -> String? = { "127.0.0.1" },
     ): LanListener =
         LanListener(
                 connections = GuardedConnections(),
                 defaultPort = default,
                 fallbackPort = fallback,
                 peerAllowed = peerAllowed,
-                hostAddress = { "127.0.0.1" },
+                hostAddress = host,
             )
             .also { opened += it }
 
@@ -75,6 +76,18 @@ class LanListenerTest {
             sb.append(b.toChar())
         }
         return sb.toString()
+    }
+
+    // spec: offline-lan/address-change-while-verified
+    @Test
+    fun openingAgainReadsTheCurrentHostAndKeepsThePort() {
+        var host: String? = "192.168.1.20"
+        val l = listener(freePort(), freePort(), host = { host })
+        val first = l.openOrFail()
+        host = "192.168.1.77"
+        assertEquals(LanAddress("192.168.1.77", first.port), l.open())
+        host = null
+        assertEquals(null, l.open())
     }
 
     // spec: offline-lan/monitoring-stops
