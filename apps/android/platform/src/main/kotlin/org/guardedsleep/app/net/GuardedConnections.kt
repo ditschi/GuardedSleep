@@ -1,6 +1,5 @@
 package org.guardedsleep.app.net
 
-import java.net.Proxy
 import java.util.concurrent.TimeUnit
 import javax.net.SocketFactory
 import kotlin.time.Duration
@@ -43,7 +42,8 @@ class GuardedConnections internal constructor(private val socketFactory: SocketF
     fun httpClient(
         policy: AddressPolicy = AddressPolicy.LanOnly,
         dns: Dns = Dns.SYSTEM,
-    ): OkHttpClient = TODO("slice 3: $policy $dns $socketFactory ${Proxy.NO_PROXY}")
+    ): OkHttpClient =
+        OkHttpClient.Builder().dns(dns).socketFactory(socketFactory).build() // red stub: no check
 
     /**
      * Opens a WebSocket to [url], or returns null (nothing connected, [listener] never called) when
