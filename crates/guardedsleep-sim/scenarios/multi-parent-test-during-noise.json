@@ -124,7 +124,7 @@
         "link": 1,
         "enabled": true
       },
-      "within_ms": [32700, 35000]
+      "within_ms": [32700, 35350]
     },
     {
       "peer": "baby-a",
@@ -133,7 +133,7 @@
         "link": 1,
         "enabled": true
       },
-      "within_ms": [35100, 36200],
+      "within_ms": [35350, 36200],
       "count_min": 1
     }
   ]

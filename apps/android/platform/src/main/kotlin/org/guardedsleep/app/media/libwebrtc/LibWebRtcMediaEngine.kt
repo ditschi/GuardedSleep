@@ -28,6 +28,7 @@ import org.webrtc.MediaConstraints
 import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
 import org.webrtc.audio.JavaAudioDeviceModule
+import uniffi.guardedsleep_core.LinkAction
 
 /**
  * libwebrtc for one monitoring run: one factory and audio device module, one send track (baby).
@@ -237,6 +238,8 @@ class LibWebRtcMediaEngine(
         track?.setEnabled(enabled)
     }
 
+    override fun startProbeTone(tone: LinkAction.ProbeTone) = captureTap.startProbeTone(tone)
+
     override fun setPlaybackMuted(muted: Boolean) {
         speakerMuted = muted
         if (role == Role.PARENT) adm.setSpeakerMute(muted || ducked)
@@ -253,7 +256,7 @@ class LibWebRtcMediaEngine(
         // settings in `AppGraph`, the only writer.
     }
 
-    override fun drainMicRms(): Double? = micWindow.drain()
+    override fun drainMicRms(): Double? = captureTap.drainRms()
 
     override fun drainRemoteRms(): Double? = remoteWindow.drain()
 

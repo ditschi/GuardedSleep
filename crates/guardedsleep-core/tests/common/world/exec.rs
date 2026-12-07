@@ -30,6 +30,7 @@ impl World {
             | LinkAction::PlayTalkChime { .. }
             | LinkAction::SetTalkPlayback { .. }
             | LinkAction::SetMicEnabled { .. }
+            | LinkAction::ProbeTone { .. }
             | LinkAction::ApplyQuiet
             | LinkAction::MeasureAmbient { .. }
             | LinkAction::PersistConnected
@@ -74,6 +75,7 @@ impl World {
     fn exec_platform(&mut self, n: usize, a: LinkAction) {
         match a {
             LinkAction::SetMicEnabled { enabled } => self.nodes[n].mic_calls.push(enabled),
+            LinkAction::ProbeTone { hz, ms, rms } => self.nodes[n].probe_tones.push((hz, ms, rms)),
             LinkAction::ApplyQuiet => self.nodes[n].apply_quiet_calls += 1,
             LinkAction::Emit { event } => self.emit(n, event),
             // Like a platform: store the flag, so that a restarted run (`restart`) is configured

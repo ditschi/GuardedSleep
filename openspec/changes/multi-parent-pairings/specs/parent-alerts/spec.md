@@ -18,12 +18,12 @@ Only Pause, Listen or a going-to-the-baby claim SHALL count as a reaction to a n
 
 ### Requirement: Test alert
 
-The parent SHALL be able to run a test alert. The baby unit SHALL inject a digital test event into its alert pipeline and SHALL write a probe tone of 3 seconds into the audio stream of the asking parent's link only, without playing anything on the baby phone. The parent SHALL run the noise alert of the active setting labelled as a test and name that setting, with every delay and volume step interval compressed to 3 seconds, then ask whether the user heard and felt it. The time of the last test SHALL be stored.
+The parent SHALL be able to run a test alert. The baby unit SHALL inject a digital test event into its alert pipeline and SHALL open the microphone of the asking parent's link only for the 3 seconds of a probe tone and write the tone into that audio stream, so the asking parent hears 3 seconds of room audio together with the tone, without playing anything on the baby phone. The parent SHALL run the noise alert of the active setting labelled as a test and name that setting, with every delay and volume step interval compressed to 3 seconds, then ask whether the user heard and felt it. The time of the last test SHALL be stored.
 
 #### Scenario: Test before going to bed
 
 - **WHEN** the parent runs a test alert while connected
-- **THEN** the parent phone runs the full alert marked as a test, the parent hears the probe tone in the baby audio, and the baby phone stays silent
+- **THEN** the parent phone runs the full alert marked as a test, the parent hears 3 seconds of room audio together with the probe tone, and the baby phone stays silent
 
 #### Scenario: Test with a vibrate-only setting
 

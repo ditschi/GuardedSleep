@@ -91,6 +91,9 @@ export class FakeMedia implements MediaEngine {
   setMicEnabled(enabled: boolean): void {
     this.calls.push(`mic:${enabled}`);
   }
+  startProbeTone(hz: number, ms: number, rms: number): void {
+    this.calls.push(`tone:${hz}:${ms}:${rms}`);
+  }
   setPlaybackMuted(muted: boolean): void {
     this.calls.push(`muted:${muted}`);
   }

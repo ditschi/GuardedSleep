@@ -87,7 +87,8 @@ pub use config::SEED_LEN;
 pub use constants::{
     ALERT_DELAYS_MS, ALERT_TONE_MS, CLAIM_RESULT_TIMEOUT_MS, CLAIM_TTL_MS, MAX_HEARTBEAT_MS,
     MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS, MIN_NOISE_HOLD_MS, PAUSE_DEFAULT_MS, PAUSE_UNDO_A11Y_MS,
-    PAUSE_UNDO_MS, SILENCE_REQUEST_WINDOW_MS,
+    PAUSE_UNDO_MS, PROBE_TAIL_MS, PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS,
+    SILENCE_REQUEST_WINDOW_MS,
 };
 pub use event::LinkEvent;
 // (ChainToneKind is defined below with the other binding types.)
@@ -417,6 +418,14 @@ pub enum LinkAction {
     },
     SetMicEnabled {
         enabled: bool,
+    },
+    /// Baby: write a sine of `hz` and `rms` for `ms` into the audio of this link, on top of the
+    /// real microphone (never to a speaker). The platform measures the level for the gate before
+    /// it mixes the tone in. A test alert starts it; the values are the core's constants.
+    ProbeTone {
+        hz: u32,
+        ms: u64,
+        rms: f64,
     },
     /// Baby: switch the phone to silent (ringer / DND), then answer with `quiet_applied`.
     ApplyQuiet,

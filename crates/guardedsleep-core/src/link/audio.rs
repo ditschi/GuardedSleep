@@ -113,8 +113,9 @@ impl Link {
         // where a parent is pinned, after the parent proved the secret. A noisy room with no such
         // attempt (an outage, an attempt that has not proven itself) leaves it closed.
         self.note_trust(self.live_verified());
-        let enabled =
-            (self.audio.parent_listen || self.audio.noise_streaming) && self.live_verified();
+        let probing = self.audio.probe_until.is_some_and(|until| self.now < until);
+        let enabled = (self.audio.parent_listen || self.audio.noise_streaming || probing)
+            && self.live_verified();
         if enabled != self.audio.mic_enabled {
             self.audio.mic_enabled = enabled;
             out.push(LinkAction::SetMicEnabled { enabled });

@@ -4,12 +4,7 @@
 
 use super::LinkId;
 
-/// Frequency, length and RMS of the probe tone, and the quiet time after it before another link
-/// may send audio again. The platforms render the tone with the values of the core's action.
-pub const PROBE_TONE_HZ: u32 = 1000;
-pub const PROBE_TONE_MS: u64 = 3000;
-pub const PROBE_TONE_RMS: f64 = 0.25;
-pub const PROBE_TAIL_MS: u64 = 300;
+use crate::link::{PROBE_TAIL_MS, PROBE_TONE_MS};
 
 /// Who runs the tone and until when the other links stay closed (the tone's end plus the tail).
 #[derive(Debug, Default)]
@@ -21,23 +16,31 @@ pub(super) struct ProbeWindow {
 impl ProbeWindow {
     /// A test starts its tone. A tone that is running is not restarted.
     pub(super) fn start(&mut self, owner: LinkId, now: u64) {
-        let _ = (owner, now);
+        if self.owner.is_none() {
+            self.owner = Some(owner);
+            self.until = now.saturating_add(PROBE_TONE_MS + PROBE_TAIL_MS);
+        }
     }
 
     /// Whether `link` is held closed at `now`: any link but the owner, until the window ends.
     pub(super) fn holds(&self, link: LinkId, now: u64) -> bool {
-        let _ = (link, now);
-        false
+        self.owner.is_some_and(|o| o != link) && now < self.until
     }
 
-    /// The owner's link dropped: the tone stops, the tail still holds the other links.
-    pub(super) fn owner_dropped(&mut self, now: u64) {
-        let _ = now;
+    /// The owner's link closed its audio (the tone ended or the link dropped): the tail still
+    /// holds the other links, and never longer than the window was.
+    pub(super) fn owner_closed(&mut self, owner: LinkId, now: u64) {
+        if self.owner == Some(owner) {
+            self.until = self.until.min(now.saturating_add(PROBE_TAIL_MS));
+        }
     }
 
     /// Whether the window is over at `now` and the held links may open (true once, then idle).
     pub(super) fn take_end(&mut self, now: u64) -> bool {
-        let _ = now;
+        if self.owner.is_some() && now >= self.until {
+            self.owner = None;
+            return true;
+        }
         false
     }
 
@@ -90,7 +93,7 @@ mod tests {
     fn the_owner_dropping_shortens_the_window_to_the_tail() {
         let mut w = ProbeWindow::default();
         w.start(A, 1_000);
-        w.owner_dropped(2_000);
+        w.owner_closed(A, 2_000);
         assert!(w.holds(B, 2_000 + PROBE_TAIL_MS - 1));
         assert!(!w.holds(B, 2_000 + PROBE_TAIL_MS));
     }

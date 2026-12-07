@@ -245,6 +245,7 @@ export class LinkDriver {
       this.attempts.get(a.attempt)?.sendData(a.text);
     },
     set_mic_enabled: (a) => this.o.media.setMicEnabled(a.enabled),
+    probe_tone: (a) => this.o.media.startProbeTone(a.hz, a.ms, a.rms),
     apply_quiet: () => this.applyQuietNow(),
     measure_ambient: () => void this.measureAmbient(),
     set_talk_mic: (a) => this.attempts.setTalkMic(a),

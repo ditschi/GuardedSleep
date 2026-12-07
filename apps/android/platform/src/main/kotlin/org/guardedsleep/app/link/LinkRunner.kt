@@ -401,6 +401,7 @@ class LinkRunner(
             }
             on<LinkAction.SendData> { a, _ -> attempts[AttemptId(a.attempt)]?.sendData(a.text) }
             on<LinkAction.SetMicEnabled> { a, _ -> media?.setMicEnabled(a.enabled) }
+            on<LinkAction.ProbeTone> { a, _ -> media?.startProbeTone(a) }
             on<LinkAction.ApplyQuiet> { _, _ -> applyQuietNow() }
             on<LinkAction.MeasureAmbient> { a, _ -> measureAmbient(a.windowMs.toLong()) }
             on<LinkAction.SetTalkMic> { a, _ -> setTalkMic(AttemptId(a.attempt), a.enabled) }

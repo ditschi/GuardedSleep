@@ -1,6 +1,7 @@
 package org.guardedsleep.app.media
 
 import uniffi.guardedsleep_core.IceCandidate
+import uniffi.guardedsleep_core.LinkAction
 
 /**
  * Callbacks of one peer connection. Called on WebRTC threads; the receiver must hop to its
@@ -97,6 +98,12 @@ interface MediaEngine {
 
     /** Baby: gate the outgoing track (the core opens it for noise and listen). */
     fun setMicEnabled(enabled: Boolean)
+
+    /**
+     * Baby: write the core's probe tone (`hz`, `ms`, `rms`) into the captured audio, never to a
+     * speaker. The level the gate sees is measured before the tone is mixed in.
+     */
+    fun startProbeTone(tone: LinkAction.ProbeTone)
 
     /** True when the baby microphone is captured without voice processing (design §2). */
     val rawCapture: Boolean
