@@ -595,7 +595,7 @@ class LinkController(
         monitoring: Boolean = true,
         resuming: Boolean = false,
     ) =
-        RunSpec.stored(role, slot, stored, clock.elapsedMs(), resuming).let {
+        RunSpec.stored(role, slot, stored, clock.elapsedMs()).resumingFrom(stored, resuming).let {
             startRun(if (monitoring) it else it.withoutMonitoring())
         }
 

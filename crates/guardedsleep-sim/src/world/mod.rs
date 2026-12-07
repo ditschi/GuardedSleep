@@ -277,25 +277,31 @@ impl World {
             .iter()
             .map(|h| vec![LinkResume::default(); h.members.len()])
             .collect();
-        let mut any = vec![false; bits.len()];
-        for spec in peers.iter().filter(|p| p.resume.is_some()) {
-            let Some((h, id)) = self.actor_ix(&spec.id).and_then(|a| self.actors[a].hub) else {
-                continue;
-            };
-            let r = spec.resume.unwrap_or_default();
-            if let Some(slot) = bits.get_mut(h).and_then(|b| b.get_mut(usize::from(id.0))) {
-                *slot = LinkResume {
-                    in_grace: r.in_grace,
-                    trusted_in_session: r.trusted_in_session,
-                };
-                any[h] = true;
-            }
+        let with_bits: Vec<usize> = peers
+            .iter()
+            .filter(|p| p.resume.is_some())
+            .filter_map(|p| self.place_resume(p, &mut bits))
+            .collect();
+        for h in with_bits {
+            self.hubs[h].hub.set_resume(&bits[h]);
         }
-        for (h, resume) in bits.into_iter().enumerate() {
-            if any[h] {
-                self.hubs[h].hub.set_resume(&resume);
-            }
-        }
+    }
+
+    /// Writes one peer's bits into its hub's list; the hub's index, or none for a peer that is no
+    /// hub member.
+    fn place_resume(
+        &self,
+        spec: &crate::scenario::PeerSpec,
+        bits: &mut [Vec<LinkResume>],
+    ) -> Option<usize> {
+        let (h, id) = self.actor_ix(&spec.id).and_then(|a| self.actors[a].hub)?;
+        let r = spec.resume.unwrap_or_default();
+        let slot = bits.get_mut(h)?.get_mut(usize::from(id.0))?;
+        *slot = LinkResume {
+            in_grace: r.in_grace,
+            trusted_in_session: r.trusted_in_session,
+        };
+        Some(h)
     }
 
     pub fn actor_ix(&self, name: &str) -> Option<usize> {

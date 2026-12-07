@@ -38,7 +38,7 @@ use crate::talk::TalkArbiter;
 
 mod grace;
 mod probe;
-use grace::{Grace, Step, View};
+use grace::{At, Grace, Step, View};
 pub use grace::{
     JOIN_WINDOW_MS, PARENT_GRACE_MS, REJOIN_WINDOW_MS, RELEASED_PROBE_EVERY_MS,
     RELEASED_PROBE_OPEN_MS,
@@ -354,9 +354,9 @@ impl BabyHub {
         self.claim = None;
         self.reset_probe();
         self.other_parent.fill(None);
-        self.grace.clear(now_ms);
+        self.grace.clear(At(now_ms));
         if let Some(resume) = self.resume.take() {
-            self.grace.resume(now_ms, &resume);
+            self.grace.resume(At(now_ms), &resume);
         }
         self.entropy = entropy;
         self.restarts = 0;
@@ -383,7 +383,7 @@ impl BabyHub {
                 peer_stopped: link_state(l) == HubLinkState::PeerStopped,
             })
             .collect();
-        for step in self.grace.observe(now, &views) {
+        for step in self.grace.observe(At(now), &views) {
             self.run_step(step, now, out);
         }
     }
@@ -393,7 +393,7 @@ impl BabyHub {
         if !self.running {
             return;
         }
-        for step in self.grace.reopen_join(now) {
+        for step in self.grace.reopen_join(At(now)) {
             self.run_step(step, now, out);
         }
     }

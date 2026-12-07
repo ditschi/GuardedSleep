@@ -63,11 +63,7 @@ internal class ConnectedFlagKeeper(
         resuming = !userStart
         if (!userStart) return stored
         clear(role, slot)
-        return stored.copy(
-            connectedSinceStart = false,
-            resumeInGrace = false,
-            trustedInSession = false,
-        )
+        return stored.withoutSessionState()
     }
 
     /**
@@ -112,15 +108,7 @@ internal class ConnectedFlagKeeper(
             io.execute {
                 for (store in stores) {
                     runCatching {
-                        store.update {
-                            if (it.connectedSinceStart || it.resumeInGrace || it.trustedInSession)
-                                it.copy(
-                                    connectedSinceStart = false,
-                                    resumeInGrace = false,
-                                    trustedInSession = false,
-                                )
-                            else null
-                        }
+                        store.update { if (it.hasSessionState) it.withoutSessionState() else null }
                     }
                 }
             }

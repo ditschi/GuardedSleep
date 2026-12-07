@@ -92,6 +92,13 @@ data class StoredPairing(
     val resumeInGrace: Boolean = false,
     val trustedInSession: Boolean = false,
 ) {
+    /** Something that only a user start, a user stop or forgetting ends. */
+    val hasSessionState: Boolean
+        get() = connectedSinceStart || resumeInGrace || trustedInSession
+
+    fun withoutSessionState() =
+        copy(connectedSinceStart = false, resumeInGrace = false, trustedInSession = false)
+
     // The PSK, the parent secret and the connection name must never reach logs through string
     // templates.
     override fun toString(): String =

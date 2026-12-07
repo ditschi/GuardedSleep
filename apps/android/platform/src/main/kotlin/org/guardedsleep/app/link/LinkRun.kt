@@ -146,6 +146,21 @@ internal class RunSpec(
     fun withoutMonitoring() =
         RunSpec(role, slot, pending, pairedBefore, false, isPending, connectedSinceStart, resume)
 
+    /** This run as a resume after a restart (when [on]): it starts from [stored]'s hub bits. */
+    fun resumingFrom(stored: StoredPairing, on: Boolean) =
+        if (!on) this
+        else
+            RunSpec(
+                role,
+                slot,
+                pending,
+                pairedBefore,
+                monitoring,
+                isPending,
+                connectedSinceStart,
+                LinkResume(stored.resumeInGrace, stored.trustedInSession),
+            )
+
     companion object {
         /** A first pairing: not monitoring, nothing saved until the first verification. */
         fun pairing(role: Role, slot: ConnectionId, pending: PendingPairing) =
@@ -164,7 +179,6 @@ internal class RunSpec(
             slot: ConnectionId,
             stored: StoredPairing,
             nowMs: Long,
-            resuming: Boolean = false,
         ) =
             RunSpec(
                 role,
@@ -174,9 +188,6 @@ internal class RunSpec(
                 monitoring = true,
                 isPending = false,
                 connectedSinceStart = stored.connectedSinceStart,
-                resume =
-                    if (resuming) LinkResume(stored.resumeInGrace, stored.trustedInSession)
-                    else null,
             )
     }
 }

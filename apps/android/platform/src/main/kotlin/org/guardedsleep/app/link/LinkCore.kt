@@ -151,7 +151,8 @@ internal fun hubPeerRuns(
     if (spec.role == Role.BABY && spec.monitoring) {
         otherParentPairings(pairings, spec.slot).map { (slot, stored) ->
             val peer =
-                RunSpec.stored(spec.role, slot, stored, clock.elapsedMs(), spec.resume != null)
+                RunSpec.stored(spec.role, slot, stored, clock.elapsedMs())
+                    .resumingFrom(stored, spec.resume != null)
             Run(nextId(), spec.role, slot, null, true, pairings).also { it.resume = peer.resume } to
                 peer
         }
