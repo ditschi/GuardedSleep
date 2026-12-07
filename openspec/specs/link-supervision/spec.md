@@ -192,7 +192,7 @@ The `Link` SHALL expose exactly the states `connecting` (never verified in this 
 
 ### Requirement: Escalation levels
 
-While not connected, the core SHALL emit an escalation level from `now − last_alive`: level 0 from 0 s, level 1 from 20 s, level 2 from `alarm_after_ms` (default 60 s) with the `link_lost` alarm, and level 3 from 180 s. Before the link has been connected once since monitoring started, it SHALL emit level 1 at most and run the not-connected chain instead. Platforms SHALL only map the emitted level to feedback.
+While not connected, the core SHALL emit an escalation level from `now − last_alive`: level 0 from 0 s, level 1 from 20 s, level 2 from `alarm_after_ms` (default 60 s) with the `link_lost` alarm, and level 3 from 180 s. Until the link first connects, it SHALL emit level 1 at most and run the not-connected chain. Platforms SHALL only map the level to feedback.
 
 #### Scenario: Short outage
 
