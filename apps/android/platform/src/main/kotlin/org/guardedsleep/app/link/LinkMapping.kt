@@ -5,10 +5,21 @@ import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
 import org.guardedsleep.app.ui.model.LinkUi
+import org.guardedsleep.app.ui.model.OtherParentUi
+import uniffi.guardedsleep_core.OtherParent
 import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
 
 object LinkMapping {
+    /** The line's value; null for a single pairing and for a baby that does not tell. */
+    fun otherParent(state: OtherParent?): OtherParentUi? =
+        when (state) {
+            OtherParent.CONNECTED -> OtherParentUi.CONNECTED
+            OtherParent.ABSENT -> OtherParentUi.ABSENT
+            OtherParent.NONE,
+            null -> null
+        }
+
     fun phase(state: LinkState): LinkPhase =
         when (state) {
             LinkState.CONNECTING -> LinkPhase.CONNECTING

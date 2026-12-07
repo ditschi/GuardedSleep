@@ -8,6 +8,8 @@ import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
 import org.guardedsleep.app.ui.model.LinkUi
+import org.guardedsleep.app.ui.model.ParentDevicesUi
+import uniffi.guardedsleep_core.HubStatus
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkStatus
 
@@ -70,6 +72,15 @@ class BabyModel(private val clock: Clock) {
             is LinkEvent.Hint -> onHint(event)
             else -> Unit
         }
+    }
+
+    /** The hub's count; shown only while two parent pairings exist. */
+    @Synchronized
+    fun onParentDevices(status: HubStatus) {
+        val devices =
+            if (status.total >= 2u) ParentDevicesUi(status.connected.toInt(), status.total.toInt())
+            else null
+        _state.value = _state.value.copy(parentDevices = devices)
     }
 
     private fun onParentConnected(event: LinkEvent.ParentConnected, now: ElapsedMs) {

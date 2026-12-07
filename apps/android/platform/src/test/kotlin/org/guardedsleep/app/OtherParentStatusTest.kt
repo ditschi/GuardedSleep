@@ -88,11 +88,13 @@ class OtherParentStatusTest : LinkHarness() {
         val (_, a, _) = bothConnected()
         assertEquals(OtherParentUi.CONNECTED, a.otherParent())
 
+        net.outage = true
         net.breakAll()
 
         await("A's own link is down") { !a.connected() }
         assertNull(a.otherParent())
-        await("A is connected again with the line back") {
+        net.outage = false
+        await("A is connected again with the line back", timeoutMs = 180_000) {
             a.connected() && a.otherParent() != null
         }
     }

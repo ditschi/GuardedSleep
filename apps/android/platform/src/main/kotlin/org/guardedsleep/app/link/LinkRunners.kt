@@ -51,9 +51,13 @@ internal class RunnerAssembly(
         val hub =
             if (others.isEmpty()) null
             else
-                babyHubOrNull(listOf(config) + others.map { it.second }) { bits ->
-                    connectedFlag.persistResume(runs, bits)
-                }
+                babyHubOrNull(
+                    listOf(config) + others.map { it.second },
+                    onResume = { bits -> connectedFlag.persistResume(runs, bits) },
+                    onStatus = { s ->
+                        if (host.isCurrent(primary)) host.babyModel.onParentDevices(s)
+                    },
+                )
         hub?.setResume(runs.map { it.resume ?: LinkResume(false, false) })
 
         fun runnerFor(run: Run, cfg: LinkConfig, index: Int) =
