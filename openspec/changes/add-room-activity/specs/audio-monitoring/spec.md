@@ -82,7 +82,7 @@ While connected, the baby room is active and no noise alert runs, the parent scr
 
 ### Requirement: Parent monitoring screen
 
-While connected, the parent screen SHALL show a live level meter, the baby unit's battery and charging state, and "All quiet since {time}" when there was no recent noise and the room activity line (requirement "Room activity line") is not shown. "All quiet" SHALL NOT be shown while disconnected, and after a recovery only when the missed-events report covers the whole outage.
+While connected, the parent screen SHALL show the last minute of sound against the alert threshold line, the baby unit's battery and charging state, and "All quiet since {time}" when there was no recent noise and the room activity line (requirement "Room activity line") is not shown. "All quiet" SHALL NOT be shown while disconnected, while the microphone is silent or the baby unit stopped, or after a recovery unless the missed-events report covers the whole outage; after a talk it SHALL restart.
 
 #### Scenario: Reconnected after the baby process restarted
 

@@ -2,21 +2,16 @@
 
 ## MODIFIED Requirements
 
-### Requirement: Escalation acknowledgment
+### Requirement: Reaction to an alert
 
-Listen, Stop sound or Stop vibration, Snooze and a talk press SHALL acknowledge a discreet noise event, and a new event after the 2-minute quiet rule SHALL restart the count.
+Only Pause, Listen or a talk press SHALL count as a reaction to a noise alert. Until a reaction or the end of the event, the alert SHALL continue its steps and repeat its tone. Opening the app or unlocking the phone SHALL NOT be a reaction.
 
-#### Scenario: Escalated event ends listening
+#### Scenario: Opening the app is no reaction (failure)
 
-- **WHEN** the event switched to sound and the parent then ends Listen
-- **THEN** the audio keeps playing until the event ends
-
-#### Scenario: Parent reacts in time
-
-- **WHEN** the parent taps Stop vibration after 1 minute
-- **THEN** the audio does not start for that event
+- **WHEN** an alert runs and the parent unlocks the phone and opens the app without tapping Pause or Listen
+- **THEN** the steps and the repeating tone continue
 
 #### Scenario: Parent talks to the crying child
 
-- **WHEN** a discreet noise event is running and the parent presses the talk button
-- **THEN** the event counts as acknowledged and does not escalate to sound
+- **WHEN** a noise alert is running and the parent presses the talk button
+- **THEN** the event counts as acknowledged and no channel that has not started yet starts

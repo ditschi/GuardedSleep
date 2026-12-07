@@ -327,7 +327,7 @@ The `Link` SHALL keep retrying while monitoring is on. From escalation level 2 i
 
 ### Requirement: Link states
 
-The `Link` SHALL expose exactly the states `connecting` (never verified in this run), `connected`, `reconnecting`, `peer_stopped`, `failed_needs_user{key}` and `stopped`, and SHALL expose `last_alive_ms` so the UI can show how long the peer has been unreachable. Before the first verification escalation SHALL count from the start of the run. In `failed_needs_user` only `stop` SHALL have an effect.
+The `Link` SHALL expose exactly the states `connecting` (never verified in this run), `connected`, `reconnecting`, `peer_stopped`, `failed_needs_user{key}` and `stopped`, and SHALL expose `last_alive_ms`, `down_since_ms` and `next_level_at_ms` so the UI can show how long the peer has been unreachable and when the next escalation level starts, without its own thresholds. Before the first verification escalation SHALL count from the start of the run. In `failed_needs_user` only `stop` SHALL have an effect.
 
 #### Scenario: First start
 
@@ -388,14 +388,29 @@ While not connected, the core SHALL emit an escalation level from `now − last_
 - **WHEN** an outage lasts 10 minutes and then recovers
 - **THEN** exactly one `link_lost` and exactly one `link_restored` are emitted
 
+#### Scenario: Baby device not started
+
+- **WHEN** dad starts monitoring at 20:00:00 and the baby device is not started
+- **THEN** the core emits level 1 at 20:00:20, soft chain tones at 20:00:15, 20:00:30, 20:00:45, 20:01:00, 20:01:15, 20:01:30, 20:01:45 and 20:02:00, then at 20:02:30, 20:03:00, 20:03:30, 20:04:00 and 20:04:30, the urgent tone with the prompt at 20:05:00 and the urgent tone at 20:05:30, and never level 2 or 3
+
+#### Scenario: Connected later
+
+- **WHEN** the baby device starts at 20:07 after dad started monitoring at 20:00
+- **THEN** the link connects and the chain ends
+
+#### Scenario: Mum loses the connection after connecting
+
+- **WHEN** mum's link connected at 21:00 and loses the connection at 23:00
+- **THEN** level 1 follows at 23:00:20, level 2 at 23:01:00 and level 3 at 23:03:00
+
 ### Requirement: Escalation feedback per device
 
-Colours per level SHALL follow `connection-status`. The parent SHALL render level 1 visual only with a low-priority notification, level 2 with repeating vibration, a full-screen alert and a soft tone every 10 s, and level 3 as an audible alarm on the alarm stream with DND bypass. The baby SHALL show only a visual indicator and SHALL never use sound or vibration.
+The parent SHALL render level 0 blue and silent and level 1 orange, visual only, with a low-priority notification; levels 2 and 3 follow "Parent alarm levels 2 and 3". The baby SHALL show no mark at level 0, a dashed edge at level 1 and a slow dim frame pulse from level 2 (`connection-status`), and SHALL never use sound or vibration.
 
 #### Scenario: Baby side during a long outage
 
 - **WHEN** the baby's link reaches level 3
-- **THEN** the baby shows only the dim red pulse, plays no sound and starts no vibration
+- **THEN** the baby still shows only the dim frame pulse, plays no sound and starts no vibration
 
 #### Scenario: Short drop stays calm
 

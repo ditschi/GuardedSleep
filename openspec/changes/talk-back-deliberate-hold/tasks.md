@@ -34,4 +34,4 @@ Scenarios: `talk-back/start-and-stop-with-talkback`, `talk-back/screen-reader-ta
 ## 4. Guards and close
 
 - [x] 4.1 Guard tests (no red step) marked for `talk-back/release-after-ten-seconds` and `talk-back/finger-slides-off`; existing talk tests keep covering the foreground and lock rules. Screenshots of the talk tile are re-recorded once, batched, in the pinned build image (`just verify-android`), never hand-edited.
-- [ ] 4.2 (CI judges) `just mutants`, `just spec-check`, the `059-design-atdd` alignment review, `just lint`, `just test`. Report SKIPPED tasks.
+- [x] 4.2 (CI judges) `just mutants`, `just spec-check`, the `059-design-atdd` alignment review, `just lint`, `just test`. Report SKIPPED tasks. Done 2026-12-07: the change's code is on `main` with a green `ci-ok`, and `just spec-check` and `openspec validate --all --strict` pass on `origin/main`; `just mutants` diffs against `origin/main`, so it has nothing to check after the merge and was not rerun.

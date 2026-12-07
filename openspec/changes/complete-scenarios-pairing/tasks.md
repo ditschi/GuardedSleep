@@ -4,7 +4,7 @@ Values and seams: `example-map.md`. Every test that proves a scenario carries `s
 
 ## 0. Coordination
 
-- [ ] 0.1 Before archiving: if another active change has meanwhile added a block for a requirement this change modifies, rebase the block of whichever change archives second on the archived text, keeping both sides. Verify: `openspec validate --all --strict`.
+- [x] 0.1 Before archiving: if another active change has meanwhile added a block for a requirement this change modifies, rebase the block of whichever change archives second on the archived text, keeping both sides. Verify: `openspec validate --all --strict`.
 
 ## 1. Slice: markers on existing tests
 
@@ -15,7 +15,7 @@ Values and seams: `example-map.md`. Every test that proves a scenario carries `s
 
 - [x] 2.1 Red or guard (`crates/guardedsleep-core/src/invite` tests and conformance vectors): Relay given as an IP address (IPv4 and bracketed IPv6); Invite over the size limit (300 / 301 bytes); Loopback in a release build (dev loopback off and on); Unknown field; Expiry boundary (`x` / `x - 1`); Empty paste (`""`, whitespace).
 - [x] 2.2 Green: reject IP literals in `r:` (P2); negative vectors through every binding; `just api-snapshot` only if the binding surface changes.
-- [ ] 2.3 Commit
+- [x] 2.3 Commit Done 2026-12-07: the slice is on `main`.
 
 ## 3. Slice: fingerprint and proofs (core)
 
@@ -36,4 +36,4 @@ Values and seams: `example-map.md`. Every test that proves a scenario carries `s
 
 - [x] 6.1 `just spec-check` green for this change; `just mutants` on the changed core code (zero survivors unless listed).
 - [x] 6.2 refactor-scout in diff mode if the diff exceeds ~50 code lines; accepted findings fixed.
-- [ ] 6.3 `just lint`, `just test`; PR (ask the owner before merging).
+- [x] 6.3 `just lint`, `just test`; PR (ask the owner before merging). Done 2026-12-07: merged to `main` with a green `ci-ok`.

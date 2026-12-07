@@ -37,4 +37,4 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: audio-m
 
 - [x] 6.1 `just spec-check`, `just mutants` (zero survivors in the changed core code), `059-design-atdd` review
 - [x] 6.2 refactor-scout in diff mode, accepted findings fixed
-- [ ] 6.3 `just lint`, `just test`; PR (ask the owner before merging)
+- [x] 6.3 `just lint`, `just test`; PR (ask the owner before merging) Done 2026-12-07: merged to `main` with a green `ci-ok`.

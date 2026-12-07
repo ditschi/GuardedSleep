@@ -6,8 +6,8 @@ Verify per seam (each with a timeout): core slices `scripts/cargo.sh test -p gua
 
 ## 0. Coordination
 
-- [ ] 0.1 Before archiving: for every requirement this change MODIFIES that another active change also MODIFIES (list in design, "Risks"), rebase the block of whichever change archives second on the archived text, keeping both sides. Verify: `openspec validate --all --strict`; the merged requirement contains both.
-- [ ] 0.2 After `alpha-field-test-feedback` is archived: put markers for its scenarios of "Acknowledging a deliberate stop" on `acknowledging_a_deliberate_baby_stop_stops_the_parent`, `an_acknowledgment_while_the_restarted_babys_attempt_is_in_progress_keeps_monitoring` and `a_stale_peer_stopped_acknowledgment_keeps_monitoring`.
+- [x] 0.1 Before archiving: for every requirement this change MODIFIES that another active change also MODIFIES (list in design, "Risks"), rebase the block of whichever change archives second on the archived text, keeping both sides. Verify: `openspec validate --all --strict`; the merged requirement contains both.
+- [x] 0.2 After `alpha-field-test-feedback` is archived: put markers for its scenarios of "Acknowledging a deliberate stop" on `acknowledging_a_deliberate_baby_stop_stops_the_parent`, `an_acknowledgment_while_the_restarted_babys_attempt_is_in_progress_keeps_monitoring` and `a_stale_peer_stopped_acknowledgment_keeps_monitoring`. Done early on 2026-12-07 (spec-check reads markers for scenarios of active changes): `baby-stopped-on-purpose` and `baby-restarted-before-the-tap-failure`.
 - [x] 0.3 `059-design-atdd` review of map, specs, design and these tasks; record the outcome in design. Verify: outcome "ready".
 
 ## 1. Slice: markers on existing tests whose values already match

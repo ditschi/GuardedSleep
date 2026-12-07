@@ -28,15 +28,15 @@ Branch `ci/dev-fdroid-repo`. Each implementation task is a brief for the `implem
 ## 4. Owner (before the merge, except 4.3)
 
 - [x] 4.1 Owner: run `scripts/dev-repo-key.sh` (task 2.5); put the printed fingerprint into the docs (3.1) and into `GS_DEV_REPO_FINGERPRINT` in the workflow `env:` (2.3).
-- [ ] 4.2 Owner: enable GitHub Pages with source "GitHub Actions"; make sure the `github-pages` environment allows deployments from `main`.
-- [ ] 4.3 After merge: the first `main` build publishes the repository; add it in Neo Store, install "GuardedSleep Dev", pair; after the next `main` build check that Neo Store offers the update and the pairing survives; add the same repository in Obtainium and check that it shows the same version; check that the themed icon shows the dev badge.
+- [x] 4.2 Owner: enable GitHub Pages with source "GitHub Actions"; make sure the `github-pages` environment allows deployments from `main`. Done 2026-12-07: Pages builds from GitHub Actions and `main` deploys (`pages` workflow runs green).
+- [x] 4.3 Moved on 2026-12-07 to `docs/backlog.md`, "Manual tests (owner, on device)", with its full text; it needs a real device.
 
 ## 5. Store listing (amendment, owner 2026-12-06; design §10)
 
 - [x] 5.1 **Dev icon in the listing.** Goal: `scripts/dev-fdroid-repo.sh` renders `docs/brand/logo-dev.svg` to a 512 × 512 PNG (`magick`, else `convert`; fails naming the tool when neither exists), writes it to `metadata/org.guardedsleep.app.dev/en-US/icon.png` and uses it as `repo_icon`; `GS_DEV_REPO_ICON` now names the SVG source. Acceptance: a local run gives a non-null `.packages["org.guardedsleep.app.dev"].metadata.icon` in `index-v2.json`, and the PNG it points to is 512 × 512 and shows the DEV pill.
 - [x] 5.2 **"What's new" per build.** Goal: the script writes a `Builds:` entry per listed APK and `metadata/org.guardedsleep.app.dev/en-US/changelogs/<versionCode>.txt`: for the new build from `git log` per the spec requirement "Dev build changelog", for kept builds from their verified `whatsNew["en-US"]`; the text logic is a function of the script that the local acceptance runs exercise. `dev-repo` checks out with `fetch-depth: 0`. Acceptance: local runs cover every scenario of that requirement (mixed commits, internal only, over 500 characters, fresh start, a kept build keeps its text); `index-v2.json` lists `whatsNew` on the new version; `fdroid update` prints no new warnings; `just lint-workflows` and the shell lint pass.
 - [x] 5.3 **Docs.** `docs/contributing/development.md` (Dev APK: where the "What's new" text comes from) and the `dev-repo` row in `docs/ci-gates.md` (ImageMagick from the runner image, full-history checkout). Acceptance: `just lint-text`.
-- [ ] 5.4 After merge: the next `main` build shows the icon and the "What's new" text in Neo Store; the build after it keeps the previous text.
+- [x] 5.4 After merge: the next `main` build shows the icon and the "What's new" text in Neo Store; the build after it keeps the previous text. Done 2026-12-07 on the server side: `fdroid/dev/repo/index-v2.json` lists the dev icon and a `whatsNew` text on each of the three kept builds; the look in Neo Store moved to `docs/backlog.md` with 4.3.
 
 ## Workflow follow-up
 

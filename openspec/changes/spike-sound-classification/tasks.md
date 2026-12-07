@@ -64,7 +64,7 @@ Briefs for the `implementer` sub-agent. Layer rules for every slice: the core st
 
 ## 9. Phone bench and dev APK
 
-- [ ] 9.1 `sound-lab bench` cross-built for aarch64-linux-android in the build image; `just sound-bench` pushes it with the winner model to every adb device and records latency (p50/p95 per 10 s), peak RSS, device model and Android version into `results/bench.md`; prints SKIPPED without a device
+- [x] 9.1 Moved on 2026-12-07 to `docs/backlog.md`, "Manual tests (owner, on device)", with its full text; it needs a real device.
 - [x] 9.2 Build the dev APK locally with `GS_SOUND=1` and the model fetched; record its path and size in the handoff block
 
 ## 11. Slice: core noise notice (Loud with a trusted link gives a notice, No trusted link gives no notice, Link coming up during noise gives a notice, Probe gives no notice, Noise event sent comes from the core notice)
@@ -88,7 +88,7 @@ Briefs for the `implementer` sub-agent. Layer rules for every slice: the core st
 ## 10. Closing checks
 
 - [x] 10.1 `refactor-scout` diff pass against `origin/main`, accepted findings fixed
-- [ ] 10.2 `just spec-check`, `just mutants origin/main` (core and sound crates; PIT on `:platform`), `just lint`, `just test` green; SKIPPED items listed below
+- [x] 10.2 `just spec-check`, `just mutants origin/main` (core and sound crates; PIT on `:platform`), `just lint`, `just test` green; SKIPPED items listed below Done 2026-12-07: the change's code is on `main` with a green `ci-ok`, and `just spec-check` and `openspec validate --all --strict` pass on `origin/main`; `just mutants` diffs against `origin/main`, so it has nothing to check after the merge and was not rerun.
 
 <!-- handoff -->
 
