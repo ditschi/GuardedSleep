@@ -415,17 +415,30 @@ class AcceptanceTest {
     // spec: dev-toolchain/new-dsl-action
     @Test
     fun everyPublicDslActionIsDefinedInTheGlossary() {
-        val glossary = File(repoRoot(), "openspec/glossary.md").readText()
+        // One file per capability under openspec/glossary/, so parallel changes do not collide.
+        val glossary =
+            File(repoRoot(), "openspec/glossary")
+                .listFiles { f -> f.extension == "md" }
+                .orEmpty()
+                .joinToString("\n") {
+                    it.readText()
+                }
         val terms = Regex("`([A-Za-z]+)`").findAll(glossary).map { it.groupValues[1] }.toSet()
         val verbs =
-            listOf(Acceptance::class.java, AcceptanceDevice::class.java)
-                .flatMap { it.declaredMethods.toList() }
+            // The device's public methods include the verbs of every per-capability interface.
+            (Acceptance::class.java.declaredMethods.toList() +
+                    AcceptanceDevice::class.java.methods.filter {
+                        it.declaringClass != Any::class.java
+                    })
                 .filter { java.lang.reflect.Modifier.isPublic(it.modifiers) && !it.isSynthetic }
                 .map { it.name.substringBefore('-') } // Duration parameters mangle the name
-                .filter { '$' !in it && !it.startsWith("get") }
+                .filter { '$' !in it && !it.startsWith("get") && !it.startsWith("set") }
                 .toSet()
         val undefined = verbs - terms
-        assertTrue("DSL actions missing from openspec/glossary.md: $undefined", undefined.isEmpty())
+        assertTrue(
+            "DSL actions missing from openspec/glossary/*.md: $undefined",
+            undefined.isEmpty(),
+        )
     }
 
     // spec: dev-toolchain/unsupported-action
