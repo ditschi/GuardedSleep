@@ -14,6 +14,7 @@ Thumbs.db
 node_modules/
 dist/
 dist-e2e/
+dist-local/
 build/
 .svelte-kit/
 # Astro generated types and cache (apps/site)
