@@ -60,7 +60,7 @@ Every LAN relay, the phone listener and the PC relay alike, SHALL use the relay 
 #### Scenario: Silent advertiser on a LAN address
 
 - **WHEN** a `lan` mailbox connects to a host that sends no challenge
-- **THEN** the client sends no `hello` and no room id, and closes the mailbox as failed
+- **THEN** the client sends nothing at all: no `hello`, no `admit` and no room id
 
 #### Scenario: Own relay over TLS keeps hello
 
