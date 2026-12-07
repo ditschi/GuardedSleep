@@ -53,10 +53,11 @@ Rough size (implementer, one slice at a time): a L, b M, c M, d S (superseded by
 
 ## 8. Slice h: baby-side probe tone (design 4.1; size S-M)
 
-- [ ] 8.1 Red: sim scenarios `multi-parent-test-during-noise` ("Test during noise", "Noise alert during another link's probe") and an arbiter-style unit test for `probe_until` plus the 300 ms tail; a core test that the tone RMS never reaches the gate. Stop at red.
-- [ ] 8.2 Core: `Action::ProbeTone { link, ms }` from `on_probe_test`, hub `probe_until`, `set_mic` holds other links closed until the tail has passed, cleared on A's drop and restart; message keys only. Binding mirrors (ffi `remote_types.rs`, wasm/web `types.ts`, Kotlin `DispatchCoverageTest`).
-- [ ] 8.3 Android: `CaptureTap` renders the tone after measuring the real RMS (not debug-only), stops on the action or link drop; JVM test with a fake clock. `parent-alerts` "Test alert" delta in `specs/`: the baby phone stays silent, the tone only enters the audio stream of the asking parent.
-- [ ] 8.4 Web baby: not applicable (the web client is parent-only for now); say so in the PR.
+- [ ] 8.1 Red: sim scenario `multi-parent-test-during-noise` ("Test during noise", "Noise alert during another link's probe"); a unit test for the hub probe window (`probe_until` plus the 300 ms tail); a guard test that a test never feeds the gate (`noise_alert{probe:true}` carries the room level, no real event). Stop at red.
+- [ ] 8.2 Core: `PROBE_TONE_*` constants, `ProbeTone { link, hz, ms, rms }` from `on_probe_test` (the asking link's microphone path opens for the tone), hub probe window that holds every other link closed until the tail has passed and releases it, cleared on A's drop and restart; message keys only. The existing test `the_baby_phone_stays_silent_during_a_test` is amended to "plays nothing, no speaker". Binding mirrors (ffi `remote_types.rs`, wasm/web `types.ts`, Kotlin `DispatchCoverageTest`), `just api-snapshot`.
+- [ ] 8.3 Android: `CaptureTap` renders the tone after measuring the real RMS (not debug-only), with the action's values; stops on link drop; JVM test with a fake clock that the measured RMS excludes the tone. Builds `:platform`.
+- [ ] 8.4 Web baby: the capture path mixes the same tone the same way (measure first, values from the core action through the wasm binding); Vitest that the measured RMS excludes the tone. Runs `svelte-check`.
+- [ ] 8.5 `parent-alerts` "Test alert" delta in `specs/` (the baby phone plays nothing; the tone enters only the asking parent's audio stream).
 
 ## Workflow follow-up
 

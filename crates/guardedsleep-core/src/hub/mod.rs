@@ -36,6 +36,9 @@ use crate::protocol::{DataMessage, NoiseEventRef, OtherParent, Role};
 use crate::session::ConfigError;
 use crate::talk::TalkArbiter;
 
+mod probe;
+pub use probe::{PROBE_TAIL_MS, PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS};
+
 /// The hub's cap of parent links open at a time (design section 2).
 pub const MAX_PARENT_LINKS: usize = 2;
 

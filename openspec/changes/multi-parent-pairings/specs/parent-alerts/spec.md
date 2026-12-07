@@ -16,6 +16,30 @@ Only Pause, Listen or a going-to-the-baby claim SHALL count as a reaction to a n
 - **WHEN** parent A claims "I'm going to the baby" and parent B's alert for the same event is running
 - **THEN** B's tone and vibration stop, B's screen alert and escalation level continue, and Listen stays one tap away
 
+### Requirement: Test alert
+
+The parent SHALL be able to run a test alert. The baby unit SHALL inject a digital test event into its alert pipeline and SHALL write a probe tone of 3 seconds into the audio stream of the asking parent's link only, without playing anything on the baby phone. The parent SHALL run the noise alert of the active setting labelled as a test and name that setting, with every delay and volume step interval compressed to 3 seconds, then ask whether the user heard and felt it. The time of the last test SHALL be stored.
+
+#### Scenario: Test before going to bed
+
+- **WHEN** the parent runs a test alert while connected
+- **THEN** the parent phone runs the full alert marked as a test, the parent hears the probe tone in the baby audio, and the baby phone stays silent
+
+#### Scenario: Test with a vibrate-only setting
+
+- **WHEN** the parent runs a test alert while the active setting is "Vibrate only"
+- **THEN** the test sheet names "Vibrate only", the phone vibrates and shows the test alert, and no alert tone plays
+
+#### Scenario: Test compresses the delays
+
+- **WHEN** the parent runs a test alert while the active setting is "Vibrate first" with sound after 1 minute
+- **THEN** the tone plays 3 s after the test starts and the test ends within 30 s
+
+#### Scenario: Test does not count as noise
+
+- **WHEN** the parent runs a test alert in a quiet room
+- **THEN** the baby unit raises no noise event and the probe tone does not move its noise level
+
 ## ADDED Requirements
 
 ### Requirement: Going-to-the-baby claim
