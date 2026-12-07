@@ -17,6 +17,7 @@ import org.guardedsleep.app.fixtures.ManualScheduler
 import org.guardedsleep.app.fixtures.RecordingSink
 import org.guardedsleep.app.fixtures.rolePairings
 import org.guardedsleep.app.fixtures.testSettings
+import org.guardedsleep.app.lan.LanHost
 import org.guardedsleep.app.link.Clock
 import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.link.MonitorHost
@@ -104,7 +105,7 @@ internal class UnitOptions(
     val clock: Clock? = null,
     val readiness: ReadinessProvider = ReadinessProvider { emptyList() },
     val inputTap: (uniffi.guardedsleep_core.LinkInput) -> Unit = {},
-    val lan: org.guardedsleep.app.lan.LanHost = org.guardedsleep.app.lan.LanHost.None,
+    val lan: LanHost = LanHost.None,
 )
 
 internal class Unit2(

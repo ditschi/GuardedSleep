@@ -1,13 +1,13 @@
 package org.guardedsleep.app.lan
 
 import java.io.InputStream
+import java.util.Base64
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import org.guardedsleep.app.net.GuardedConnections
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -17,7 +17,7 @@ class LanListenerTest {
     private companion object {
         // RFC 6455 §1.3 sample key, built at runtime so the secret scanner does not flag the literal.
         val SAMPLE_WS_KEY: String =
-            java.util.Base64.getEncoder().encodeToString("the sample nonce".toByteArray())
+            Base64.getEncoder().encodeToString("the sample nonce".toByteArray())
     }
 
     private val opened = mutableListOf<LanListener>()
@@ -29,15 +29,21 @@ class LanListenerTest {
         squatters.forEach { it.close() }
     }
 
-    private fun listener(default: Int, fallback: Int): LanListener =
+    private fun listener(
+        default: Int,
+        fallback: Int,
+        peerAllowed: (String) -> Boolean = { true },
+    ): LanListener =
         LanListener(
                 connections = GuardedConnections(),
                 defaultPort = default,
                 fallbackPort = fallback,
-                peerAllowed = { true },
+                peerAllowed = peerAllowed,
                 hostAddress = { "127.0.0.1" },
             )
             .also { opened += it }
+
+    private fun LanListener.openOrFail(): LanAddress = checkNotNull(open()) { "a listener address" }
 
     private fun freePort(): Int = ServerSocket(0).use { it.localPort }
 
@@ -45,8 +51,8 @@ class LanListenerTest {
         runCatching { Socket().use { it.connect(InetSocketAddress("127.0.0.1", port), 500) } }
             .isSuccess
 
-    /** Upgrades to a WebSocket and returns the socket, or null when it is refused. */
-    private fun upgrade(port: Int): Socket? {
+    /** Sends a WebSocket upgrade request; the caller reads the answer. */
+    private fun upgrade(port: Int): Socket {
         val s = Socket()
         s.connect(InetSocketAddress("127.0.0.1", port), 1000)
         s.soTimeout = 7000
@@ -74,7 +80,7 @@ class LanListenerTest {
     @Test
     fun closingTheListenerRefusesTheSocketAgain() {
         val l = listener(freePort(), freePort())
-        val address = assertNotNull("a listener address", l.open())
+        val address = l.openOrFail()
         assertTrue(connectable(address.port))
         l.close()
         assertTrue("the port is closed", !connectable(address.port))
@@ -84,26 +90,53 @@ class LanListenerTest {
     fun aTakenDefaultPortFallsBackToTheSecondPort() {
         val taken = ServerSocket(0).also { squatters += it }
         val fallback = freePort()
-        val address = assertNotNull(listener(taken.localPort, fallback).open())
+        val address = listener(taken.localPort, fallback).openOrFail()
         assertEquals(fallback, address.port)
+    }
+
+    /** The text of the first (unmasked, short) server frame, or null when the socket ends first. */
+    private fun readTextFrame(input: InputStream): String? {
+        val opcode = input.read()
+        val len = input.read()
+        if (opcode < 0 || len < 0) return null
+        val payload = ByteArray(len and 0x7f)
+        var got = 0
+        while (got < payload.size) {
+            val n = input.read(payload, got, payload.size - got)
+            if (n < 0) return null
+            got += n
+        }
+        return String(payload, Charsets.UTF_8)
     }
 
     // spec: offline-lan/unpaired-device-connects-to-the-listener
     @Test
     fun anUnpairedDeviceIsChallengedAndClosedWithinFiveSeconds() {
         val l = listener(freePort(), freePort())
-        val address = assertNotNull(l.open())
-        val s = upgrade(address.port) ?: fail("no socket").let { return }
-        s.use {
+        val address = l.openOrFail()
+        upgrade(address.port).use {
             assertTrue(readHead(it.getInputStream()).startsWith("HTTP/1.1 101"))
             val started = System.nanoTime()
-            // A challenge frame comes first; then silence until the relay closes the socket.
+            val first = readTextFrame(it.getInputStream())
+            assertTrue("a challenge frame first: $first", first?.contains("\"type\":\"challenge\"") == true)
+            // Then silence until the relay closes the socket.
             var end = false
             while (!end) {
                 end = runCatching { it.getInputStream().read() < 0 }.getOrDefault(true)
             }
             val seconds = (System.nanoTime() - started) / 1e9
             assertTrue("closed after $seconds s", seconds < 6.0)
+        }
+    }
+
+    // spec: offline-lan/unpaired-device-connects-to-the-listener
+    @Test
+    fun aPeerOutsideThePrivateRangesIsClosedWithoutAnUpgrade() {
+        val l = listener(freePort(), freePort(), peerAllowed = { false })
+        val address = l.openOrFail()
+        upgrade(address.port).use {
+            val head = runCatching { readHead(it.getInputStream()) }.getOrDefault("")
+            assertTrue("no 101 for a refused peer: $head", !head.startsWith("HTTP/1.1 101"))
         }
     }
 }

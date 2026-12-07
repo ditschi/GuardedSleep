@@ -4,6 +4,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import org.guardedsleep.app.lan.LanAddress
 import org.guardedsleep.app.lan.LanHost
 import org.guardedsleep.app.pairing.PairingPayload
+import org.guardedsleep.app.pairing.PairingPayload.Companion.Result
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
@@ -46,7 +47,7 @@ internal class FakeLan(private val address: LanAddress? = LanAddress("192.168.1.
 class LanControllerTest : LinkHarness() {
     private fun inviteUrls(baby: Unit2): List<String> {
         val code = baby.controller.pairing.value!!.codePayload!!
-        val ok = PairingPayload.parse(code, scheduler.wallMs()) as PairingPayload.Companion.Result.Ok
+        val ok = PairingPayload.parse(code, scheduler.wallMs()) as Result.Ok
         return ok.payload.signalingUrls
     }
 
