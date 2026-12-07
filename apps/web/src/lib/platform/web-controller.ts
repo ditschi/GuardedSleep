@@ -343,13 +343,13 @@ export class WebController implements AppController {
     });
   }
 
-  /** A page that leaves the front must not keep the microphone: the talk ends at once. */
   /** One read of the PC's own address for the Advanced readout; the value is never logged. */
   private async readLanAddress(): Promise<void> {
     const address = await this.deps.lanAddress?.();
     if (address) this.lanAddressStore.set(formatLanAddress(address));
   }
 
+  /** A page that leaves the front must not keep the microphone: the talk ends at once. */
   private watchPage(): void {
     this.page.state.subscribe((guard) => {
       if (guard.hidden) this.talkControls.interrupt();
