@@ -1,0 +1,86 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-parent-returns-by-itself",
+  "description": "Both parents are connected and B's phone loses the network, so B's link is released after 5 minutes (grace). B was trusted in the session, so its link opens its mailboxes for 60 s every 10 minutes: B's network returns 8 minutes after it dropped and B reconnects at the next opening, within 10 minutes of its return, without anyone touching the baby unit.",
+  "spec": "link-supervision/parent-returns-by-itself",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 40000,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 520000,
+      "do": "network_up",
+      "peer": "parent-b"
+    },
+    {
+      "at": 1300000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_link_released",
+      "where": {
+        "link": 1
+      },
+      "within_ms": [300000, 420000],
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 1150000
+    },
+    {
+      "peer": "parent-a",
+      "never": "link_lost"
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 1300000
+    }
+  ]
+}

@@ -40,6 +40,11 @@ impl World {
         if id != LinkId(0) && !matches!(input, HubInput::Link { .. }) {
             return;
         }
+        self.deliver_hub_input(h, a, input);
+    }
+
+    /// Feeds a hub input to hub `h`; `a` is the actor that asked.
+    pub(super) fn deliver_hub_input(&mut self, h: usize, a: ActorIx, input: HubInput) {
         let now = self.now;
         let Some(slot) = self.hubs.get_mut(h) else {
             return;

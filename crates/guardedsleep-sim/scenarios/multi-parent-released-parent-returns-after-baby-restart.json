@@ -1,0 +1,86 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-released-parent-returns-after-baby-restart",
+  "description": "B was trusted and released, then the baby process died and resumes: B's link starts released with its probe due at once, so it opens its mailboxes for 60 s at the start and again 10 minutes later. B's phone is back only at 200 s, misses the first opening and connects at the second.",
+  "spec": "link-supervision/released-parent-returns-after-baby-restart",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "resume": {
+        "in_grace": true,
+        "trusted_in_session": true
+      }
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "resume": {
+        "in_grace": false,
+        "trusted_in_session": true
+      }
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 200000,
+      "do": "network_up",
+      "peer": "parent-b"
+    },
+    {
+      "at": 900000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 100000
+    },
+    {
+      "peer": "baby-b",
+      "joined": true,
+      "within_ms": [0, 60000]
+    },
+    {
+      "peer": "baby-b",
+      "joined": false,
+      "within_ms": [90000, 590000]
+    },
+    {
+      "peer": "baby-b",
+      "joined": true,
+      "within_ms": [600000, 670000]
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 800000
+    }
+  ]
+}

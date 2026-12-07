@@ -1047,6 +1047,7 @@ pub enum HubInput {
     Start { entropy: u64 },
     Stop,
     Tick,
+    ReopenJoin,
     AudioLevel { rms: f64 },
     Shared { input: LinkInput },
     Link { link: LinkId, input: LinkInput },

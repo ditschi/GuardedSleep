@@ -79,6 +79,10 @@ pub enum HubInput {
     /// Stops monitoring on purpose: every link announces it and closes.
     Stop,
     Tick,
+    /// Opens every released link's mailboxes for 2 minutes, from the unlocked baby unit's UI or
+    /// for a `reopen_join` message of a trusted parent (`multi-parent-pairings`, "Rejoin
+    /// limits"). STUB (slice c, task 3.2): not handled yet, so nothing happens.
+    ReopenJoin,
     /// The shared microphone's level; every link's gate sees the same samples.
     AudioLevel {
         rms: f64,
@@ -196,6 +200,17 @@ pub struct HubStatus {
     pub links: Vec<HubLinkStatus>,
 }
 
+/// What the platform persisted about one pairing before the baby process died
+/// (`multi-parent-pairings`, design section 2 "Resume"). Two non-secret bits.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct LinkResume {
+    /// The link was trusted or in its grace period when the process died: it starts in grace.
+    pub in_grace: bool,
+    /// The link was trusted at some point of the session (cleared only by a user start, stop or
+    /// forget): a released link with it keeps its probe.
+    pub trusted_in_session: bool,
+}
+
 /// One or two links, all of them baby links.
 fn is_valid_hub_shape(cfg: &HubConfig) -> bool {
     let n = cfg.links.len();
@@ -264,6 +279,12 @@ impl BabyHub {
         })
     }
 
+    /// The persisted resume bits of the links (in link order), to be set before the start that
+    /// resumes a session after process death. STUB (slice c, task 3.2): ignored.
+    pub fn set_resume(&mut self, resume: &[LinkResume]) {
+        let _ = resume;
+    }
+
     /// Whether monitoring is on (between `start` and `stop`).
     pub fn is_running(&self) -> bool {
         self.running
@@ -293,6 +314,7 @@ impl BabyHub {
             HubInput::Start { entropy } => self.on_start(now_ms, entropy, &mut out),
             HubInput::Stop => self.on_stop(now_ms, &mut out),
             HubInput::Tick => self.drive_all(now_ms, &LinkInput::Tick, &mut out),
+            HubInput::ReopenJoin => {}
             HubInput::AudioLevel { rms } => {
                 self.drive_all(now_ms, &LinkInput::AudioLevel { rms }, &mut out);
             }

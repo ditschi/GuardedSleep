@@ -1,0 +1,84 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-never-trusted-link-stays-closed-after-restart",
+  "description": "After a baby restart, a link never trusted in the session stays closed: A resumes in grace and connects, B has neither resume bit, and B's phone comes up at 100 s without the baby unit opening a mailbox for it.",
+  "spec": "link-supervision/released-parent-returns-after-baby-restart",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "resume": {
+        "in_grace": true,
+        "trusted_in_session": true
+      }
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 100000,
+      "do": "network_up",
+      "peer": "parent-b"
+    },
+    {
+      "at": 800000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 60000
+    },
+    {
+      "peer": "baby-b",
+      "joined": false,
+      "within_ms": [20000, 800000]
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_status",
+      "where": {
+        "status": {
+          "link_states": {
+            "1": "connected"
+          }
+        }
+      },
+      "within_ms": [20000, 800000]
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 800000
+    }
+  ]
+}

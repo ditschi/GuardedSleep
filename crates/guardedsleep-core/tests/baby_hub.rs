@@ -62,3 +62,19 @@ fn monitoring_starts_with_the_two_saved_pairings_whatever_was_asked_for_a_third(
         "both pairings are monitored"
     );
 }
+
+// Guard (slice c, "Rejoin limits"): with no released link a rejoin request does nothing.
+#[test]
+fn a_rejoin_request_without_a_released_link_does_nothing() {
+    let mut hub = BabyHub::new(two_pairings()).expect("two pairings are a valid hub");
+    hub.handle(0, HubInput::Start { entropy: 3 });
+    let actions = hub.handle(5_000, HubInput::ReopenJoin);
+    let link_actions: Vec<&HubAction> = actions
+        .iter()
+        .filter(|a| !matches!(a, HubAction::Emit { .. }))
+        .collect();
+    assert!(
+        link_actions.is_empty(),
+        "nothing is released, so nothing opens: {link_actions:?}"
+    );
+}
