@@ -53,9 +53,17 @@ internal constructor(
      * returns the status code. The call is made here because only this file may start one
      * (`ConnectionFactoryGuardTest`). Throws [java.io.IOException] when nothing answered.
      */
-    fun postJson(post: JsonPost, policy: AddressPolicy, dns: Dns): Int {
+    fun postJson(
+        post: JsonPost,
+        policy: AddressPolicy,
+        dns: Dns,
+        pin: CertificatePin? = null,
+    ): Int {
         val client =
-            httpClient(policy, dns).newBuilder().callTimeout(post.timeout.toJavaDuration()).build()
+            httpClient(policy, dns, pin)
+                .newBuilder()
+                .callTimeout(post.timeout.toJavaDuration())
+                .build()
         val request =
             Request.Builder()
                 .url(post.url)
@@ -67,21 +75,28 @@ internal constructor(
     /**
      * An HTTP client that resolves through [dns] and checks every resolved address against [policy]
      * at each new connection (never only at save time), connects only to the checked addresses,
-     * uses no proxy and follows no redirect.
+     * uses no proxy and follows no redirect. TLS trust is [DestinationTrust] with the leaf [pin] of
+     * the destination, if any.
      */
     fun httpClient(
         policy: AddressPolicy = AddressPolicy.LanOnly,
         dns: Dns = Dns.SYSTEM,
-    ): OkHttpClient =
-        OkHttpClient.Builder()
+        pin: CertificatePin? = null,
+    ): OkHttpClient {
+        val trust = DestinationTrust(pin, tls?.manager ?: DestinationTrust.systemAnchors())
+        return OkHttpClient.Builder()
             .dns(GuardedDns(policy, dns))
             .socketFactory(socketFactory)
             // A system proxy would resolve the name itself, past the check.
             .proxy(Proxy.NO_PROXY)
             .followRedirects(false)
             .followSslRedirects(false)
-            .apply { tls?.let { sslSocketFactory(it.factory, it.manager) } }
+            .sslSocketFactory(tlsContext(trust).socketFactory, trust)
+            // A pinned leaf is accepted whatever its host name (D7); without a pin the default
+            // verifier stays.
+            .apply { if (pin != null) hostnameVerifier { _, _ -> true } }
             .build()
+    }
 
     /**
      * Opens a WebSocket to [url], or returns null (nothing connected, [listener] never called) when

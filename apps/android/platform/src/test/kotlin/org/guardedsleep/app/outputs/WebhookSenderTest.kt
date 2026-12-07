@@ -13,6 +13,7 @@ import okhttp3.Dns
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.guardedsleep.app.net.GuardedConnections
+import org.guardedsleep.app.net.leafFingerprint
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -177,13 +178,18 @@ class WebhookSenderTest {
     }
 
     @Test
-    fun anUntrustedCertificateIsACertificateErrorAndNoRequestIsSent() {
+    fun anUntrustedCertificateStopsAfterTheHandshakeWithItsFingerprint() {
         startTls()
         ok()
         val outcome =
             sender("203.0.113.5", confirmed = setOf(host))
                 .send(OutputDestination("https://$host/hook"), body)
-        assertEquals(SendOutcome.Failed(FailureReason.CertificateError), outcome)
+        assertEquals(
+            SendOutcome.Failed(
+                FailureReason.CertificateUntrusted(leafFingerprint(held.certificate))
+            ),
+            outcome,
+        )
         assertEquals(0, server.requestCount)
     }
 }
