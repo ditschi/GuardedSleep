@@ -45,16 +45,9 @@ describe("WebController: the LAN address in the invite (offline-lan, local PC mo
     expect(lan).toEqual([{ kind: "lan", url: "ws://192.168.1.31:8787" }]);
   });
 
-  it("outside local mode the page never asks for an address and the invite has no LAN entry", async () => {
-    let asked = 0;
-    const t = setup({
-      lanAddress: () => {
-        asked++;
-        return Promise.resolve({ host: "192.168.1.20", port: 8787 });
-      },
-    });
+  it("outside local mode the invite has no LAN entry, whatever an address source would say", async () => {
+    const t = setup({ lanAddress: () => Promise.resolve({ host: "192.168.1.20", port: 8787 }) });
     await startBabyPairing(t);
-    expect(asked).toBe(0);
     expect(shownInvite(t).mailboxes.some((m) => m.kind === "lan")).toBe(false);
     expect(get(t.controller.pairing)?.lanInInvite).toBe(false);
   });

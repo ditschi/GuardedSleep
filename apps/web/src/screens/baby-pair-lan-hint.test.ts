@@ -10,15 +10,15 @@ const INVITE = JSON.stringify({ v: 4, k: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 function openBabyPair(options: { localMode: boolean; lanInInvite: boolean }) {
   const controller = createFakeController();
   Object.assign(controller, { localMode: options.localMode });
+  window.history.replaceState(null, "", "/baby/pair");
+  render(App, { controller });
   controller.pairing.set(
     makePairingState("showing_code", {
       codePayload: INVITE,
-      expiresAtElapsedMs: elapsedAt(300_000),
+      expiresAtElapsedMs: elapsedAt(Date.now() + 272_000),
       lanInInvite: options.lanInInvite,
     }),
   );
-  window.history.replaceState(null, "", "/baby/pair");
-  render(App, { controller });
 }
 
 describe("baby pairing screen: honest offline copy (local PC mode)", () => {
