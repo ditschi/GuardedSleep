@@ -5,15 +5,12 @@ import java.io.InterruptedIOException
 import javax.net.ssl.SSLException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.toJavaDuration
 import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.guardedsleep.app.net.AddressPolicy
 import org.guardedsleep.app.net.AddressRefusedException
 import org.guardedsleep.app.net.GuardedConnections
+import org.guardedsleep.app.net.JsonPost
 
 /**
  * The webhook output (design D5): one `POST` of the JSON body through the guarded client, each try
@@ -38,22 +35,10 @@ class WebhookSender(
                 encrypted = url.isHttps,
                 warningConfirmed = url.host in confirmedHosts(),
             )
-        val client =
-            connections
-                .httpClient(policy, dns)
-                .newBuilder()
-                .callTimeout(callTimeout.toJavaDuration())
-                .build()
-        val request =
-            Request.Builder()
-                .url(url)
-                .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
-                .build()
         return try {
-            client.newCall(request).execute().use { response ->
-                if (response.isSuccessful) SendOutcome.Delivered
-                else SendOutcome.Failed(FailureReason.Rejected(response.code))
-            }
+            val code = connections.postJson(JsonPost(url, body, callTimeout), policy, dns)
+            if (code in 200..299) SendOutcome.Delivered
+            else SendOutcome.Failed(FailureReason.Rejected(code))
         } catch (e: IOException) {
             SendOutcome.Failed(classify(e))
         }

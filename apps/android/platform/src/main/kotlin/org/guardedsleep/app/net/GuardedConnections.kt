@@ -6,9 +6,13 @@ import javax.net.SocketFactory
 import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.X509TrustManager
 import kotlin.time.Duration
+import kotlin.time.toJavaDuration
 import okhttp3.Dns
+import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 
@@ -42,6 +46,22 @@ internal constructor(
             url.substring(scheme.length + SCHEME_SEPARATOR).takeWhile { it !in AUTHORITY_END }
         val host = UrlAuthority.hostOf(authority) ?: return false
         return scheme in TLS_SCHEMES || PrivateAddressCheck.isPrivateLiteral(host)
+    }
+
+    /**
+     * One `POST` of [post] through [httpClient] with [policy], bounded as a whole by its timeout;
+     * returns the status code. The call is made here because only this file may start one
+     * (`ConnectionFactoryGuardTest`). Throws [java.io.IOException] when nothing answered.
+     */
+    fun postJson(post: JsonPost, policy: AddressPolicy, dns: Dns): Int {
+        val client =
+            httpClient(policy, dns).newBuilder().callTimeout(post.timeout.toJavaDuration()).build()
+        val request =
+            Request.Builder()
+                .url(post.url)
+                .post(post.json.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+        return client.newCall(request).execute().use { it.code }
     }
 
     /**
@@ -91,3 +111,6 @@ internal constructor(
         const val AUTHORITY_END = "/?#"
     }
 }
+
+/** What [GuardedConnections.postJson] sends and how long the whole call may take. */
+class JsonPost(val url: HttpUrl, val json: String, val timeout: Duration)
