@@ -1,6 +1,7 @@
 package org.guardedsleep.app.outputs
 
 import java.io.IOException
+import java.io.InterruptedIOException
 import javax.net.ssl.SSLException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -63,6 +64,7 @@ class WebhookSender(
             .forEach {
                 if (it is AddressRefusedException) return FailureReason.NotLocalNotEncrypted
                 if (it is SSLException) return FailureReason.CertificateError
+                if (it is InterruptedIOException) return FailureReason.Timeout
             }
         return FailureReason.NotReachable
     }

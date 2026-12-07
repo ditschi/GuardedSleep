@@ -1,5 +1,6 @@
 package org.guardedsleep.app.outputs
 
+import android.util.Log
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import org.guardedsleep.app.link.Clock
@@ -11,13 +12,28 @@ data class OutputDestination(val url: String)
 
 /** Why a send failed; each case has its own text in Settings (design D9). */
 sealed interface FailureReason {
-    data object NotReachable : FailureReason
+    /** Fixed lowercase words for the debug log (design D8): never built from an exception. */
+    val text: String
 
-    data object NotLocalNotEncrypted : FailureReason
+    data object NotReachable : FailureReason {
+        override val text = "not reachable"
+    }
 
-    data object CertificateError : FailureReason
+    data object Timeout : FailureReason {
+        override val text = "timeout"
+    }
 
-    data class Rejected(val code: Int) : FailureReason
+    data object NotLocalNotEncrypted : FailureReason {
+        override val text = "not local and not encrypted"
+    }
+
+    data object CertificateError : FailureReason {
+        override val text = "certificate error"
+    }
+
+    data class Rejected(val code: Int) : FailureReason {
+        override val text = "rejected"
+    }
 }
 
 sealed interface SendOutcome {
@@ -74,7 +90,7 @@ class OutputDelivery(
 
     private fun attempt(entry: Entry, tryNo: Int) {
         if (synchronized(lock) { entry !in queue }) return
-        val outcome = sender.send(entry.destination, entry.body)
+        val outcome = sender.send(entry.destination, entry.body).also(::logFailure)
         val next = RETRY_AT_MS.getOrNull(tryNo)
         if (outcome is SendOutcome.Delivered || next == null) {
             synchronized(lock) { queue.remove(entry) }
@@ -92,10 +108,18 @@ class OutputDelivery(
         val target =
             synchronized(lock) { destination }
                 ?: return SendOutcome.Failed(FailureReason.NotReachable)
-        return sender.send(target, testBody())
+        return sender.send(target, testBody()).also(::logFailure)
+    }
+
+    /** Output kind and failure class only; the URL, host and exception text never reach a log. */
+    private fun logFailure(outcome: SendOutcome) {
+        if (outcome is SendOutcome.Failed) {
+            runCatching { Log.w(TAG, "webhook: ${outcome.reason.text}") }
+        }
     }
 
     private companion object {
+        const val TAG = "GsOutputs"
         const val MAX_QUEUED = 50
 
         /** Delay of the second and third try after the event was queued (the first is at once). */
