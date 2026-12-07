@@ -57,6 +57,16 @@ Every LAN relay, the phone listener and the PC relay alike, SHALL use the relay 
 - **WHEN** someone captures all LAN traffic of a pairing and monitoring session
 - **THEN** they find no room id, PSK, SDP or ICE candidate
 
+#### Scenario: Silent advertiser on a LAN address
+
+- **WHEN** a `lan` mailbox connects to a host that sends no challenge
+- **THEN** the client sends no `hello` and no room id, and closes the mailbox as failed
+
+#### Scenario: Own relay over TLS keeps hello
+
+- **WHEN** a typed own relay or a test server is reached over `wss://`
+- **THEN** it is an `r:` mailbox and joins with `hello` and the room id, never through the LAN admission path
+
 ### Requirement: LAN address in the invite
 
 The invite SHALL carry the LAN signaling address reported by the listener or the server as a LAN mailbox with an RFC 1918 or RFC 4193 address, next to the pairing's internet mailboxes, so the parent needs no manual input; the page SHALL never report the address itself.

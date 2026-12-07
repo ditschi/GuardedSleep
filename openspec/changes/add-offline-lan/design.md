@@ -62,7 +62,8 @@ Retargeted to the alpha on 2026-10-23. The findings of the critical review of `a
 - **Parser tests:** IPv4-mapped IPv6 (`::ffff:8.8.8.8`), NAT64 `64:ff9b::/96`, decimal and octal IPv4 forms, zone ids, `0.0.0.0`, `127/8`, and ULA `fc00::/7` versus `fd00::/8`.
 - **The check:** one platform check before every connection admits only RFC 1918 and RFC 4193 (ULA) literal addresses. It refuses link-local addresses, 100.64/10 and host names.
 - **What it supersedes:** ADR-018's "release builds disable cleartext".
-- **Other own relays:** a `ws://` own relay toward a private address is treated as a `lan` mailbox and needs Required admission. An Open-mode LAN Docker relay is refused in release builds; the documented power-user path uses `wss://` or Required mode.
+- **Other own relays (owner, 2026-12-07):** an own relay a user types or a test stack serves is always `wss://` and stays an `r:` mailbox with `hello` and the room id (Open mode). The `l:` entry, `ws://` and the nonce `challenge` belong only to a LAN listener learned from the unit itself (QR, NSD, mailbox update). There is no `w:` prefix and no grammar change. The test servers therefore serve TLS like release (next bullet). An Open-mode LAN Docker relay is refused in release builds; the documented power-user path uses `wss://`.
+- **TLS for the test servers (owner, 2026-12-07):** the dev server (`just dev`), the e2e stack and the gate signaling server are fronted by a TLS endpoint with a throwaway self-signed certificate generated at start into `target/` (never committed, AGENTS.md section 7.7). Playwright ignores certificate errors in its web project; the Android debug and dev builds alone trust the test CA through `debug-overrides` in the network security config, so the release config stays unchanged (a test on the release config pins it). Invites and configured mailboxes in dev, e2e and gate use the `wss://` URL, so they parse as `r:`.
 
 ### Android permissions
 
@@ -86,6 +87,9 @@ A browser parent without microphone permission hides its host candidates behind 
 - **LAN address in the sealed `here` (Option 1; owner, 2026-12-07):** `here` is variable JSON in the padded class it shares with Control, so it was cheaper than first costed. It is still deferred, because mailboxes are closed while verified, so `here` carries nothing then. It may be added later if the sim shows slow recovery.
 - **A new sealed message class for the address (Option 2):** its class code would be visible in clear to relay operators.
 - **A random NSD port only**: the parent cannot recover after an address change without internet.
+- **A `hello` fallback when a `lan` mailbox hears no challenge (owner, 2026-12-07):** a silent advertiser would receive `hello` with the room id in clear, the leak the admission design removes. Reverted.
+- **Required admission in dev, e2e and gate:** the apps cannot register admission keys with a plain dev relay, so the mode would never be exercised.
+- **A `w:` prefix for a plain-ws own relay:** a protocol path that exists only for tests, and a grammar change in the core. Test servers use TLS instead.
 
 ## Risks / Trade-offs
 
