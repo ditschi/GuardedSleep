@@ -1,9 +1,14 @@
 package org.guardedsleep.app.fixtures
 
 import java.io.File
+import kotlin.math.absoluteValue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.devsound.DevSoundHook
+import org.guardedsleep.app.outputs.FailureReason
+import org.guardedsleep.app.outputs.OutputDestination
+import org.guardedsleep.app.outputs.SendOutcome
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
@@ -93,7 +98,36 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
 
     fun restarts() = driver.restart(role)
 
+    /** The parent turns the webhook output on for [url]. */
+    fun turnsOnWebhook(url: String) = driver.turnOnWebhook(url)
+
+    /** The webhook does not answer: every try fails as not reachable. */
+    fun webhookDoesNotAnswer() =
+        driver.webhookAnswers(SendOutcome.Failed(FailureReason.NotReachable))
+
     // Observations
+
+    /**
+     * The webhook was tried at these delays after its first try (each within [tolerance]), and the
+     * first try came after the local alert started. Only the first event's tries count.
+     */
+    fun seesWebhookTriesAfter(delays: List<Duration>, tolerance: Duration = 1.seconds) {
+        // Later events of the alert (volume steps) have tries of their own; the first one is
+        // judged.
+        val all = driver.webhookTries()
+        val tries = all.filter { it.body == all.firstOrNull()?.body }
+        val first = tries.firstOrNull()?.atMs
+        val seen = tries.map { (it.atMs - (first ?: 0)).milliseconds }
+        check(
+            seen.size == delays.size &&
+                seen.zip(delays).all { (a, b) -> (a - b).absoluteValue <= tolerance }
+        ) {
+            "webhook tries at $seen, expected $delays"
+        }
+        check(tries.firstOrNull()?.alertsStarted ?: 0 > 0) {
+            "the first try came before the local alert"
+        }
+    }
 
     private val link
         get() = if (role == Role.BABY) me.baby.value.link else me.parent.value.link
@@ -229,6 +263,12 @@ interface AcceptanceDriver {
     fun kill(role: Role): Unit = unsupported("isKilled")
 
     fun restart(role: Role): Unit = unsupported("restarts")
+
+    fun turnOnWebhook(url: String): Unit = unsupported("turnsOnWebhook")
+
+    fun webhookAnswers(outcome: SendOutcome): Unit = unsupported("webhookDoesNotAnswer")
+
+    fun webhookTries(): List<SendTry> = unsupported("seesWebhookTriesAfter")
 }
 
 /** [AcceptanceDriver] over the two-device harness. */
@@ -278,6 +318,14 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     override fun restart(role: Role) =
         if (role == Role.BABY) phones.restartBaby() else phones.restartParent()
+
+    override fun turnOnWebhook(url: String) = phones.parentOutputs.configure(OutputDestination(url))
+
+    override fun webhookAnswers(outcome: SendOutcome) {
+        phones.outputSender.outcome = outcome
+    }
+
+    override fun webhookTries() = phones.outputSender.tries
 
     /** The headless version of the pasted-code journey. */
     fun pairAndConnect() {

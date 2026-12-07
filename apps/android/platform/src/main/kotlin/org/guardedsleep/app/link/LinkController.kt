@@ -14,6 +14,7 @@ import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.MediaEngine
+import org.guardedsleep.app.outputs.OutputDelivery
 import org.guardedsleep.app.pairing.PairingLoad
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.RolePairings
@@ -97,6 +98,8 @@ class LinkController(
     },
     /** Dev builds: the sound collector (`spike-sound-classification`); null in release builds. */
     private val devSound: DevSoundHook? = null,
+    /** Parent: the delivery queue of the user's outputs (`add-local-alert-outputs`). */
+    private val outputs: OutputDelivery? = null,
 ) : AppController {
     private val devSoundRelay = DevSoundRelay(devSound)
 
@@ -650,6 +653,7 @@ class LinkController(
                 applyQuiet = if (role == Role.BABY) babySilence::applyQuietNow else null,
                 entropy = random.nextLong(),
                 inputTap = inputTap,
+                outputs = outputs.takeIf { role == Role.PARENT },
             )
         r.runner = runner
         synchronized(this) { run = r }
@@ -678,6 +682,7 @@ class LinkController(
     private fun stopRun(userStop: Boolean) {
         val r = synchronized(this) { run.also { run = null } } ?: return
         network.stop()
+        outputs?.stop()
         if (userStop) r.runner.stop() else r.runner.abort()
         parentModel.reset()
         babyModel.reset()

@@ -14,6 +14,7 @@ import org.guardedsleep.app.link.MonitorHost
 import org.guardedsleep.app.link.NetworkWatcher
 import org.guardedsleep.app.link.OwnBattery
 import org.guardedsleep.app.link.ReadinessProvider
+import org.guardedsleep.app.outputs.OutputDelivery
 import org.guardedsleep.app.pairing.DefaultPairingMarker
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
@@ -42,6 +43,10 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     private val parentMedia = CopyOnWriteArrayList<FakeMedia>()
     @Volatile private var noiseRms: Double? = null
     @Volatile private var babyPlugged = true
+
+    /** The parent's outputs (`add-local-alert-outputs`): the real queue over a fake sender. */
+    val outputSender = FakeOutputSender(scheduler, alertsStarted = { parentNoiseAlerts })
+    val parentOutputs = OutputDelivery(outputSender, scheduler.executor(), scheduler)
 
     private inner class Phone(val role: Role, val dir: File, seed: Long) {
         val random = RecordingRandom(seed)
@@ -145,6 +150,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
                     deviceChecker = DeviceChecker(deviceEnv, InlineExecutorService()),
                     deviceCheckIo = scheduler.executor(),
                     turnIo = scheduler.executor(),
+                    outputs = parentOutputs.takeIf { role == Role.PARENT },
                 )
             return c
         }

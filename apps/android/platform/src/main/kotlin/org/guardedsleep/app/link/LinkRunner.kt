@@ -19,6 +19,7 @@ import org.guardedsleep.app.media.TalkLease
 import org.guardedsleep.app.media.TalkPlayout
 import org.guardedsleep.app.media.TalkReceiverStats
 import org.guardedsleep.app.media.TalkSpeaker
+import org.guardedsleep.app.outputs.OutputDelivery
 import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.signaling.SignalingFrame
 import org.guardedsleep.app.signaling.SignalingListener
@@ -36,6 +37,7 @@ import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.Role
 import uniffi.guardedsleep_core.TalkState
+import uniffi.guardedsleep_core.renderOutputJson
 
 /** Called on the `gs-core` thread. */
 interface LinkListener {
@@ -81,6 +83,8 @@ class LinkRunner(
     private val entropy: Long,
     /** Sees every input the platform hands to the core (tests assert what the core was told). */
     private val inputTap: (LinkInput) -> Unit = {},
+    /** Parent: the user's own outputs; null when none is configured (baby, tests). */
+    private val outputs: OutputDelivery? = null,
 ) {
     private lateinit var link: CoreLink
     private var media: MediaEngine? = null
@@ -384,9 +388,10 @@ class LinkRunner(
             }
             on<LinkAction.SetTalkPlayback> { a, now -> setTalkPlayback(a, now) }
             on<LinkAction.Emit> { a, now -> emit(a.event, now) }
-            // The copies for the user's own outputs get their handler with the output slices of
-            // add-local-alert-outputs.
-            onIgnored<LinkAction.Output>()
+            // After the alert effects of the same input (the core orders them); never awaited.
+            on<LinkAction.Output> { a, _ ->
+                outputs?.offer(renderOutputJson(a.event, clock.wallMs().toULong()))
+            }
         }
 
     private fun execute(action: LinkAction, now: ElapsedMs) {
