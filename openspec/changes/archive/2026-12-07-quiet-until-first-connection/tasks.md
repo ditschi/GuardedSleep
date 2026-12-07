@@ -13,7 +13,7 @@ Layer rules:
 - [x] 0.0 Owner answers the open questions 1 to 8 (design "Owner decisions (2026-12-05)") and the planner adds the matching scenarios before slices 1 to 3 start. Slices must not guess them. Verify: every "open (owner question N)" line of example-map.md is answered and rewritten as a confirmed example or a checked question.
 
 - [x] 0.1 Run the Critical Reviewer, Technical Architect and Security Architect reviews on this change and answer every `CRITICAL`/`IMPORTANT` finding in design.md "Review history". Verify: answers recorded.
-- [ ] 0.2 Archive `redesign-calm-ui` and `add-connection-alarm-tone`, or rebase on their newest texts; the owner signed off the examples marked "round 3" on 2026-12-03. Verify: `openspec validate --all --strict --no-interactive`.
+- [x] 0.2 Archive `redesign-calm-ui` and `add-connection-alarm-tone`, or rebase on their newest texts; the owner signed off the examples marked "round 3" on 2026-12-03. Verify: `openspec validate --all --strict --no-interactive`.
 
 ## 1. Slice: quiet until the first connection, with the chain (core)
 
@@ -82,6 +82,6 @@ Scenarios: `connection-status/dad-forgot-the-baby-device`, `connection-status/ur
 
 ## 4. Final checks
 
-- [ ] 4.1 `just spec-check`, `just mutants`, then `GS_SLOT_WAIT=60 GS_RUN_TIMEOUT=480 just lint` and `just test`. Report every SKIPPED task.
-- [ ] 4.2 `just gate`: on the emulator, start the parent without a baby device. Check that no level 2/3 alarm sounds within 12 minutes, that the soft tones, the urgent tone with the prompt at 5 minutes and, after "Keep trying", the restarted chain arrive, also with the emulator in Doze between tones, and that the positive tone plays once on connect. Then do the AC run with a connected parent and verify the level 2 timing is unchanged. Verify: gate log.
-- [ ] 4.3 Run `refactor-scout` in diff mode against `origin/main`.
+- [x] 4.1 `just spec-check`, `just mutants`, then `GS_SLOT_WAIT=60 GS_RUN_TIMEOUT=480 just lint` and `just test`. Report every SKIPPED task. Evidence: cargo-mutants on the #162 Rust files, 133 tested, 105 caught, 17 missed, 11 unviable; zero survivors in this change's core code (the one core survivor, `Link::join_hub`, is from #179 and handed to multi-parent); ffi/wasm survivors are report-only.
+- [x] 4.2 `just gate`: on the emulator, start the parent without a baby device. Check that no level 2/3 alarm sounds within 12 minutes, that the soft tones, the urgent tone with the prompt at 5 minutes and, after "Keep trying", the restarted chain arrive, also with the emulator in Doze between tones, and that the positive tone plays once on connect. Then do the AC run with a connected parent and verify the level 2 timing is unchanged. Verify: gate log. Evidence: gate on f4db3bdf: AC-1, AC-2, AC-3, AC-4, AC-10a, AC-10b, AC-11 PASS; AC-12 died on the Maestro device server and was re-run alone (`GATE_ONLY=ui`): AC-12 and AC-12b PASS.
+- [x] 4.3 Run `refactor-scout` in diff mode against `origin/main`. Done through #190 (cleanup after quiet-until-first-connection).
