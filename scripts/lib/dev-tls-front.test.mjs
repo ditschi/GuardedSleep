@@ -106,6 +106,28 @@ test("the test CA lives at most 90 days; the directory and the keys are private"
   for (const k of ["ca.key", "leaf.key"]) assert.equal(statSync(join(dir, k)).mode & 0o777, 0o600);
 });
 
+test("the TLS front binds loopback only by default and every interface with lan", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dev-tls-"));
+  assert.equal(makeCa(dir).status, 0);
+  const opts = {
+    port: 0,
+    targetPort: 1,
+    cert: readFileSync(join(dir, "leaf.crt")),
+    key: readFileSync(join(dir, "leaf.key")),
+  };
+  const loopback = await startTlsFront(opts);
+  const lan = await startTlsFront({ ...opts, lan: true });
+  try {
+    const hosts = loopback.boundAddresses().map((a) => a.address);
+    assert.ok(hosts.length > 0);
+    for (const h of hosts) assert.ok(["127.0.0.1", "::1"].includes(h), `bound ${h}`);
+    assert.ok(["::", "0.0.0.0"].includes(lan.address().address));
+  } finally {
+    loopback.close();
+    lan.close();
+  }
+});
+
 test("an old CA without name constraints is replaced; a constrained one is kept", () => {
   const dir = mkdtempSync(join(tmpdir(), "dev-tls-ca-"));
   openssl(["ecparam", "-name", "prime256v1", "-genkey", "-noout", "-out", join(dir, "ca.key")]);

@@ -141,7 +141,9 @@ running gs-gate-signaling || {
 # The TLS front (scripts/dev-tls-front.mjs, Node built-ins only) runs in the same network namespace as
 # the emulators and the signaling container: with rootless Docker the host cannot reach either. The test
 # CA persists in target/dev-tls (the APK trusts it, see GS_TEST_CA in scripts/gradle.sh); the leaf is new
-# per run. Nothing generated is committed.
+# per run. Nothing generated is committed. The front listens on loopback only (its default): the apps
+# dial wss://localhost through `adb reverse`, which connects to localhost in this namespace, and nothing
+# in the gate uses 10.0.2.2:TLS_PORT (only TURN does). Set DEV_TLS_LAN=1 for the front only if that changes.
 "$ROOT/scripts/dev-tls-cert.sh" >/dev/null
 docker run -d --name gs-gate-tls --network host -v "$ROOT/target/dev-tls:/tls:ro" \
 	-v "$ROOT/scripts/dev-tls-front.mjs:/front.mjs:ro" "$NODE_IMAGE" \
