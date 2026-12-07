@@ -56,6 +56,7 @@ fn parse_versioned(raw: &str, version: WireVersion) -> Option<DataMessage> {
     }
     monitoring
         .or_else(|| parse_state(&o))
+        .or_else(|| parse_hub(&o))
         .or_else(|| parse_pairing(&o))
         .or_else(|| parse_talk(&o))
 }
@@ -138,6 +139,21 @@ fn parse_mailboxes(o: &Map<String, Value>) -> Option<DataMessage> {
         .map(|m| serde_json::from_value::<InviteMailbox>(m.clone()).ok())
         .collect::<Option<Vec<_>>>()?;
     Some(DataMessage::Mailboxes { mailboxes })
+}
+
+/// v3 kinds between a parent and a baby hub (`multi-parent-pairings`).
+fn parse_hub(o: &Map<String, Value>) -> Option<DataMessage> {
+    match kind_of(o)? {
+        "noise_ack" => Some(DataMessage::NoiseAck {
+            event: parse_event_ref(o.get("event")?)?,
+        }),
+        "noise_acked_elsewhere" => Some(DataMessage::NoiseAckedElsewhere {
+            event: parse_event_ref(o.get("event")?)?,
+            since: as_uint(o.get("since")?)?,
+        }),
+        "reopen_join" => Some(DataMessage::ReopenJoin),
+        _ => None,
+    }
 }
 
 /// v3 kinds of the parent pin and the proofs.

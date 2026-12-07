@@ -32,6 +32,7 @@ mod data;
 mod device_name;
 mod device_status;
 mod fields;
+mod other_parent;
 mod role;
 mod scalars;
 mod server_message;
@@ -71,6 +72,7 @@ pub use device_status::{
     DeviceStatus, Dnd, MAX_NEXT_ALARM_MIN, MAX_UNIT_WARNINGS, NEXT_ALARM_STEP_MIN, Ringer,
     UnitWarning,
 };
+pub use other_parent::OtherParent;
 pub use server_message::{IceServersFrame, Member, ServerMessage, parse_server_message};
 pub use signal::{
     IceCandidate, MAX_BUNDLED_CANDIDATES, SignalPayload, parse_signal_payload, signal_payload_json,

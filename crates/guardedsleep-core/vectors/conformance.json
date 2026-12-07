@@ -2164,6 +2164,74 @@
     "expect": null
   },
   {
+    "name": "data v3: noise_ack",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_ack\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2}}",
+    "expect": {
+      "type": "noise_ack",
+      "event": {
+        "nonce": 7,
+        "seq": 2
+      }
+    }
+  },
+  {
+    "name": "data v3: noise_ack without event",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_ack\",\"v\":3}",
+    "expect": null
+  },
+  {
+    "name": "data v3: noise_acked_elsewhere",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_acked_elsewhere\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2},\"since\":61000}",
+    "expect": {
+      "type": "noise_acked_elsewhere",
+      "event": {
+        "nonce": 7,
+        "seq": 2
+      },
+      "since": 61000
+    }
+  },
+  {
+    "name": "data v3: noise_acked_elsewhere without since",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_acked_elsewhere\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2}}",
+    "expect": null
+  },
+  {
+    "name": "data v3: reopen_join",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"reopen_join\",\"v\":3}",
+    "expect": {
+      "type": "reopen_join"
+    }
+  },
+  {
+    "name": "data v3: reopen_join with v2 envelope",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"reopen_join\",\"v\":2}",
+    "expect": null
+  },
+  {
+    "name": "data v3: device_status other_parent absent",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"device_status\",\"v\":3,\"other_parent\":\"absent\"}",
+    "expect": {
+      "type": "device_status",
+      "other_parent": "absent"
+    }
+  },
+  {
+    "name": "data v3: device_status other_parent unknown word is left out",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"device_status\",\"v\":3,\"other_parent\":\"x\"}",
+    "expect": {
+      "type": "device_status"
+    }
+  },
+  {
     "name": "derive room: 32-byte test PSK",
     "kind": "derive_room",
     "psk_b64url": "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA",

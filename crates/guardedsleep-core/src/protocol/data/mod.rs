@@ -52,6 +52,18 @@ pub enum DataMessage {
     ProbeTest {
         t: f64,
     },
+    /// Parent to baby: "I'm going to the baby" for the running noise event (`multi-parent-pairings`).
+    NoiseAck {
+        event: NoiseEventRef,
+    },
+    /// Baby to the other parent: the event was claimed; `since` is the claim time on the hub clock
+    /// in milliseconds.
+    NoiseAckedElsewhere {
+        event: NoiseEventRef,
+        since: u64,
+    },
+    /// Parent to baby: open the released links for a rejoin window again.
+    ReopenJoin,
     PairProof {
         mac: String,
     },
