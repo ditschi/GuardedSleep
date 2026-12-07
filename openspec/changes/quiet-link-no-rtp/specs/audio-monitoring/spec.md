@@ -28,16 +28,11 @@ The baby unit SHALL send audio only while the noise gate is loud, the parent is 
 
 ### Requirement: Microphone health
 
-The core SHALL report `mic_silent` when the baby unit has received only digital silence, or no capture buffers at all, for 30 seconds while monitoring, and the parent SHALL show it.
+The core SHALL report `mic_silent` when the baby unit has received only digital silence for 30 seconds while monitoring, and the parent SHALL show it.
 
 #### Scenario: Microphone blocked by another app
 
 - **WHEN** the baby phone delivers only digital silence for 30 seconds
-- **THEN** the parent sees that the baby unit's microphone hears nothing
-
-#### Scenario: Capture stopped
-
-- **WHEN** no capture buffers reach the core for 30 seconds while monitoring
 - **THEN** the parent sees that the baby unit's microphone hears nothing
 
 ## ADDED Requirements
