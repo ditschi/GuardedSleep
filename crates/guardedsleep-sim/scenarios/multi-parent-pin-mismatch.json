@@ -1,0 +1,98 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-pin-mismatch",
+  "description": "A baby unit with two saved parent pairings runs one hub. Parent B's phone is gone and a device that holds B's pairing key but not B's pinned secret joins B's room. The hub reports B's link as needs_pair_again, not as a connected parent and not as an outage that is retried, while A's link stays connected and unaffected.",
+  "spec": "connection-status/pin-mismatch",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 40000,
+      "do": "kill_process",
+      "peer": "parent-b"
+    },
+    {
+      "at": 60000,
+      "do": "stranger_join",
+      "mode": "wrong_psk",
+      "id": "stranger-b"
+    },
+    {
+      "at": 120000,
+      "do": "stranger_leave",
+      "peer": "stranger-b"
+    },
+    {
+      "at": 150000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "baby-b",
+      "event": "hub_status",
+      "where": {
+        "status": {
+          "connected": 1,
+          "total": 2,
+          "link_states": {
+            "0": "needs_pair_again",
+            "1": "connected"
+          }
+        }
+      },
+      "within_ms": [60000, 120000],
+      "count_min": 1
+    },
+    {
+      "peer": "baby-b",
+      "never": "hub_link_released"
+    },
+    {
+      "peer": "parent-a",
+      "never": "link_lost"
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 150000
+    }
+  ]
+}
