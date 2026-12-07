@@ -14,6 +14,7 @@ import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.AmbientCaptureFactory
 import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.MediaEngine
+import org.guardedsleep.app.outputs.OutputDelivery
 import org.guardedsleep.app.pairing.PairingLoad
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.RolePairings
@@ -102,6 +103,8 @@ class LinkController(
     private val persistIo: ExecutorService = ConnectedFlagKeeper.newIo(),
     /** Dev builds: the sound collector (`spike-sound-classification`); null in release builds. */
     private val devSound: DevSoundHook? = null,
+    /** Parent: the delivery queue of the user's outputs (`add-local-alert-outputs`). */
+    private val outputs: OutputDelivery? = null,
 ) : AppController {
     private val devSoundRelay = DevSoundRelay(devSound)
     private val connectedFlag = ConnectedFlagKeeper(persistIo, pairings) { run }
@@ -657,28 +660,22 @@ class LinkController(
     /** The runner of [r], and for a baby with several parent pairings one per other pairing. */
     private fun assembleRunners(r: Run, spec: RunSpec, config: LinkConfig, s: SettingsState) {
         val role = spec.role
-        val others = hubPeers(pairings, spec)
         val ice =
             buildIceConfig(spec.pending.turn, turnSettings.credentials, DebugOptions.relayOnly)
         runnerAssembly.assemble(
             r,
             config,
             { mediaFactory(role, ice) },
-            others.map { (slot, stored) ->
-                Run(++runCounter, role, slot, null, spec.monitoring, pairings) to
-                    buildLinkConfig(
-                        RunSpec.stored(role, slot, stored, clock.elapsedMs()),
-                        s,
-                        "",
-                        newSeed(),
-                    )
-            },
+            hubPeerRuns(pairings, spec, clock) { ++runCounter }
+                .map { (run, peer) ->
+                    run to buildLinkConfig(peer, s, "", newSeed())
+                },
         )
     }
 
     private val runnerAssembly by lazy {
         RunnerAssembly(
-            RunnerDeps(signaling, clock, random, inputTap, newExecutor, adapt),
+            RunnerDeps(signaling, clock, random, inputTap, newExecutor, adapt, outputs),
             connectedFlag,
             runHost,
             recorder,
@@ -697,6 +694,7 @@ class LinkController(
             babySilence.deactivate()
         }
         alerts.clear()
+        outputs?.stop()
     }
 
     /** A fresh seed for every run: the core derives every nonce from it. */

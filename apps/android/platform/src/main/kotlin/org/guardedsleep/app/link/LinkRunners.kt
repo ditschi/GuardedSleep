@@ -3,6 +3,7 @@ package org.guardedsleep.app.link
 import java.security.SecureRandom
 import java.util.concurrent.ScheduledExecutorService
 import org.guardedsleep.app.media.MediaEngine
+import org.guardedsleep.app.outputs.OutputDelivery
 import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.ui.model.Role
 import uniffi.guardedsleep_core.LinkConfig
@@ -16,6 +17,8 @@ internal class RunnerDeps(
     val inputTap: (LinkInput) -> Unit,
     val newExecutor: () -> ScheduledExecutorService,
     val adapt: AdaptStartVolume,
+    /** Parent: the user's own outputs; null for a baby and in tests. */
+    val outputs: OutputDelivery? = null,
 )
 
 /**
@@ -62,6 +65,7 @@ internal class RunnerAssembly(
                     ambient = deps.adapt.measurer(role == Role.PARENT, flight),
                     flight = flight,
                     ambientExecutor = deps.adapt.executor,
+                    outputs = deps.outputs.takeIf { role == Role.PARENT },
                     seat = hub?.seats?.get(index),
                 )
                 .also { hub?.attach(index, it::deliver) }

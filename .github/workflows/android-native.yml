@@ -21,9 +21,9 @@
 # 14.1); the gate keeps testing the model-free debug APK. The `dev-apk` job re-signs that dev build with
 # a fixed dev key and publishes it to the rolling `android-dev` pre-release (add-dev-apk-prerelease). The
 # `dev-repo` job then builds the signed dev F-Droid repository with fdroidserver, in its own
-# environment without the APK key or a write token, and `dev-pages` deploys it (add-dev-fdroid-repo).
-# This workflow owns the whole GitHub Pages site: every deploy replaces it, so anything else served
-# from Pages must be assembled into the same deploy (docs/ci-gates.md).
+# environment without the APK key or a write token, and uploads it as the artifact `dev-fdroid-repo`
+# (add-dev-fdroid-repo). The `pages` workflow owns GitHub Pages: it assembles that artifact and the
+# project website into every deploy (add-project-website, docs/ci-gates.md).
 #
 # Path-filtered workflows cannot be required checks, so this workflow is not part of `ci-ok`.
 name: android-native
@@ -483,28 +483,10 @@ jobs:
       - name: Remove the repository keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/dev-repo.p12" "$RUNNER_TEMP/repo-work/keystore.p12" "$RUNNER_TEMP/repo-work/fdroid/config.yml"
-      # The site root, so the repository is served at /fdroid/dev/repo and not at /.
-      # https://github.com/actions/upload-pages-artifact#inputs
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      # The `pages` workflow merges this tree into the site and deploys it, so the repository is served
+      # at /fdroid/dev/repo. https://github.com/actions/upload-artifact#inputs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: ${{ runner.temp }}/repo-work/site
-
-  dev-pages:
-    name: deploy dev F-Droid repository (GitHub Pages)
-    needs: dev-repo
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    # A job has one environment and the deployment must run in github-pages. The two permissions
-    # belong to this job only. https://github.com/actions/deploy-pages#usage
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    permissions:
-      pages: write
-      id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    steps:
-      - id: deploy
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+          name: dev-fdroid-repo
+          path: ${{ runner.temp }}/repo-work/site/fdroid
+          if-no-files-found: error

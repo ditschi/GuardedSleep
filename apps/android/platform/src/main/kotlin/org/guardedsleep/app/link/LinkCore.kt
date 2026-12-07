@@ -124,6 +124,15 @@ internal fun Run.missesHub(pairings: RolePairings) =
 /**
  * The other parent pairings a monitoring baby run adds to its hub (none for a parent or a check).
  */
-internal fun hubPeers(pairings: RolePairings, spec: RunSpec) =
-    if (spec.role == Role.BABY && spec.monitoring) otherParentPairings(pairings, spec.slot)
-    else emptyList()
+internal fun hubPeerRuns(
+    pairings: RolePairings,
+    spec: RunSpec,
+    clock: Clock,
+    nextId: () -> Int,
+): List<Pair<Run, RunSpec>> =
+    if (spec.role == Role.BABY && spec.monitoring) {
+        otherParentPairings(pairings, spec.slot).map { (slot, stored) ->
+            Run(nextId(), spec.role, slot, null, true, pairings) to
+                RunSpec.stored(spec.role, slot, stored, clock.elapsedMs())
+        }
+    } else emptyList()
