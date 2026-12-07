@@ -16,31 +16,60 @@ import org.json.JSONObject
 class OutputSettingsStore(file: File, cipher: PairingCipher) {
     private val sealed = SealedJsonFile(file, cipher)
 
+    private class State(val url: String, val hosts: Set<String>, val pins: Map<String, String>)
+
     @get:Synchronized
     val webhookUrl: String?
-        get() = load()?.first
+        get() = load()?.url
 
     @get:Synchronized
     val confirmedHosts: Set<String>
-        get() = load()?.second.orEmpty()
+        get() = load()?.hosts.orEmpty()
 
     /**
      * Saves the URL; confirmations of any other host are forgotten, an edit of the host asks again.
+     * A pin survives only for the same scheme, host and port.
      */
     @Synchronized
     fun saveWebhook(url: String, confirmedHost: String? = null) {
         val host = hostOf(url)
-        val kept = (load()?.second.orEmpty() + setOfNotNull(confirmedHost)).filter { it == host }
-        sealed.write(JSONObject().put("u", url).put("h", JSONArray(kept)))
+        val old = load()
+        val hosts = (old?.hosts.orEmpty() + setOfNotNull(confirmedHost)).filter { it == host }
+        val key = destinationKey(url)
+        write(State(url, hosts.toSet(), old?.pins.orEmpty().filterKeys { it == key }))
+    }
+
+    /** The pinned leaf fingerprint (lower-case hex SHA-256) for [url]'s destination, or null. */
+    @Synchronized fun pinFor(url: String): String? = load()?.pins?.get(destinationKey(url))
+
+    /** Pins [sha256] for the saved webhook's destination; any other URL is ignored. */
+    @Synchronized
+    fun trustCertificate(url: String, sha256: String) {
+        val key = destinationKey(url) ?: return
+        val state = load()?.takeIf { destinationKey(it.url) == key } ?: return
+        write(State(state.url, state.hosts, mapOf(key to sha256.lowercase())))
     }
 
     /** Output turned off: the file and the key are deleted. */
     @Synchronized fun clear() = sealed.clear()
 
-    private fun load(): Pair<String, Set<String>>? {
+    private fun write(s: State) =
+        sealed.write(
+            JSONObject()
+                .put("u", s.url)
+                .put("h", JSONArray(s.hosts.toList()))
+                .put("p", JSONObject(s.pins))
+        )
+
+    private fun load(): State? {
         val o = (sealed.read() as? SealedRead.Value)?.json ?: return null
         val hosts = o.optJSONArray("h") ?: JSONArray()
-        return o.getString("u") to (0 until hosts.length()).map { hosts.getString(it) }.toSet()
+        val pins = o.optJSONObject("p") ?: JSONObject()
+        return State(
+            o.getString("u"),
+            (0 until hosts.length()).map { hosts.getString(it) }.toSet(),
+            pins.keys().asSequence().associateWith { pins.getString(it) },
+        )
     }
 
     private fun hostOf(url: String): String? = runCatching { URI(url).host }.getOrNull()
