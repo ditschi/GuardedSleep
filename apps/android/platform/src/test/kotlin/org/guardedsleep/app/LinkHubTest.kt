@@ -5,6 +5,7 @@ import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -16,6 +17,7 @@ import org.junit.Test
 class LinkHubTest : LinkHarness() {
     private val one = ConnectionId("1")
     private val two = ConnectionId("2")
+    private val LOUD_RMS = 0.5
 
     private fun psk(n: Int) = PairingPayload.b64(ByteArray(32) { n.toByte() })
 
@@ -51,6 +53,13 @@ class LinkHubTest : LinkHarness() {
         return trio
     }
 
+    private fun awaitBothConnected(a: Unit2, b: Unit2) {
+        await("both parents connected") {
+            a.controller.parent.value.link.phase == LinkPhase.CONNECTED &&
+                b.controller.parent.value.link.phase == LinkPhase.CONNECTED
+        }
+    }
+
     // spec: link-supervision/two-parent-pairings
     @Test
     fun bothParentsOfABabyWithTwoPairingsConnectAtTheSameTime() {
@@ -66,10 +75,7 @@ class LinkHubTest : LinkHarness() {
     @Test
     fun theBabyOpensOneMicrophoneForBothLinks() {
         val (baby, a, b) = monitoringTrio()
-        await("both parents connected") {
-            a.controller.parent.value.link.phase == LinkPhase.CONNECTED &&
-                b.controller.parent.value.link.phase == LinkPhase.CONNECTED
-        }
+        awaitBothConnected(a, b)
         assertEquals(
             "one capture engine on the baby, never one per pairing",
             1,
@@ -77,14 +83,57 @@ class LinkHubTest : LinkHarness() {
         )
     }
 
+    // spec: audio-monitoring/parent-a-listens
+    @Test
+    fun onlyTheListeningParentsLinkSendsAudioInAQuietRoom() {
+        val (baby, a, b) = babyAndTwoParents()
+        baby.controller.startMonitoring()
+        a.controller.startMonitoring()
+        await("parent A connected") { a.controller.parent.value.link.phase == LinkPhase.CONNECTED }
+        val linkOfA = net.liveAttempts.single { it.baby && it.peer != null }
+        b.controller.startMonitoring()
+        await("parent B connected") { b.controller.parent.value.link.phase == LinkPhase.CONNECTED }
+        await("both baby attempts have a peer") {
+            net.liveAttempts.count { it.baby && it.peer != null } == 2
+        }
+
+        a.controller.setListen(ListenMode.ON)
+
+        await("A's sender opens") { linkOfA.sending.lastOrNull() == true }
+        val linkOfB = net.liveAttempts.single { it.baby && it !== linkOfA }
+        assertEquals("B's sender stays closed", false, linkOfB.sending.lastOrNull())
+    }
+
+    // spec: audio-monitoring/reconnect-during-noise
+    @Test
+    fun aReconnectingLinkStartsSilentEvenWhileTheRoomIsLoud() {
+        val (_, a, b) = monitoringTrio()
+        awaitBothConnected(a, b)
+        net.medias.filter { it.baby }.forEach { it.micRms = LOUD_RMS }
+        val before = net.liveAttempts.filter { it.baby }.toSet()
+        await("both links follow the noise gate") {
+            before.all { it.sending.lastOrNull() == true }
+        }
+
+        net.breakAll()
+
+        await("both links reconnect with new attempts") {
+            net.liveAttempts.count { it.baby && it !in before } == 2
+        }
+        val fresh = net.liveAttempts.filter { it.baby && it !in before }
+        fresh.forEach {
+            assertEquals("a new attempt starts with its sender closed", false, it.sending.first())
+        }
+        await("the trusted new attempts follow the noise gate") {
+            fresh.all { it.sending.lastOrNull() == true }
+        }
+    }
+
     // Guard for the platform wiring: a link's audio is its own sender, never the shared track.
     @Test
     fun everyBabyAttemptStartsWithItsOwnSenderClosed() {
         val (_, a, b) = monitoringTrio()
-        await("both parents connected") {
-            a.controller.parent.value.link.phase == LinkPhase.CONNECTED &&
-                b.controller.parent.value.link.phase == LinkPhase.CONNECTED
-        }
+        awaitBothConnected(a, b)
         val babyAttempts = net.liveAttempts.filter { it.baby }
         assertEquals(2, babyAttempts.size)
         babyAttempts.forEach { assertEquals(false, it.sending.firstOrNull()) }
