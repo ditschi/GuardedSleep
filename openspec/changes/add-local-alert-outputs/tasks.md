@@ -55,9 +55,9 @@ Scenarios: `alert-outputs/webhook-times-out-during-an-alert`, `alert-outputs/lon
 
 ## 7. Slice (platform): Backup rules exclude the output settings, Failed send logs no secret
 
-- [ ] 7.1 Red (implementer brief): a JVM test that parses `backup_rules.xml` and `data_extraction_rules.xml` and asserts both exclude the outputs' sealed file and DataStore file; a test that a failed send (timeout and refused connection with an exception whose message holds the host) logs and shows only the enum text; extend the log canary input with a known password and webhook URL. Markers for the two scenarios. Stop after red.
-- [ ] 7.2 Green: storage (D8) with its own Keystore alias, the XML rules, the failure enum. Verify: tests, canary.
-- [ ] 7.3 Commit.
+- [x] 7.1 Red (implementer brief): a JVM test that parses `backup_rules.xml` and `data_extraction_rules.xml` and asserts both exclude the outputs' sealed file and DataStore file; a test that a failed send (timeout and refused connection with an exception whose message holds the host) logs and shows only the enum text; extend the log canary input with a known password and webhook URL. Markers for the two scenarios. Stop after red.
+- [x] 7.2 Green: storage (D8) with its own Keystore alias, the XML rules, the failure enum. Verify: tests, canary. Result: the backup rules already exclude the whole `file` domain (no XML change, guard test `BackupRulesTest`); the D8 DataStore is not built, the settings live only in the sealed `OutputSettingsStore`; failure enum with text and `CanarySet::add_webhook_output` added.
+- [x] 7.3 Commit.
 
 ## 8. Slice (app and platform): First failed alert event shows the time, Failed output appears in the readiness list
 
