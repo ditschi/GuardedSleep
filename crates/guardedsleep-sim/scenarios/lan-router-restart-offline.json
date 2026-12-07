@@ -1,0 +1,68 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "lan-router-restart-offline",
+  "description": "No internet: both units meet on the baby's LAN listener at the address of the pairing. The router restarts and hands the baby a new address; its old address leads nowhere. The baby app restarts its listener on the new address and the parent, whose stored address is stale, finds it through local discovery and is admitted. Monitoring recovers without pairing again, and the baby's mailbox update then replaces the stale entry.",
+  "spec": "offline-lan/router-restart-offline",
+  "seed": 1,
+  "lan_relays": [{ "relay": 0, "address": "192.168.1.20:8787" }],
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby",
+      "mailboxes": [{ "kind": "lan", "url": "ws://192.168.1.20:8787" }]
+    },
+    {
+      "id": "parent",
+      "role": "parent",
+      "mailboxes": [{ "kind": "lan", "url": "ws://192.168.1.20:8787" }]
+    }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    { "at": 30000, "do": "lan_readdress", "relay": 0, "address": "192.168.1.30:8787" },
+    {
+      "at": 31000,
+      "do": "restart_process",
+      "peer": "baby",
+      "mailboxes": [{ "kind": "lan", "url": "ws://192.168.1.30:8787" }]
+    },
+    {
+      "at": 40000,
+      "do": "input",
+      "peer": "parent",
+      "input": { "type": "lan_candidate", "host": "192.168.1.30", "port": 8787 }
+    },
+    {
+      "at": 60000,
+      "do": "input",
+      "peer": "parent",
+      "input": { "type": "lan_candidate", "host": "192.168.1.30", "port": 8787 }
+    },
+    { "at": 120000, "do": "end" }
+  ],
+  "assert": [
+    { "peer": "parent", "state": "connected", "at_ms": 25000 },
+    { "peer": "parent", "state": "connected", "at_ms": 115000 },
+    { "peer": "baby", "state": "connected", "at_ms": 115000 },
+    {
+      "peer": "parent",
+      "note": "the discovered listener admitted the parent: its address joins the stored one",
+      "event": "mailboxes_updated",
+      "where": {
+        "mailboxes": [
+          { "kind": "lan", "url": "ws://192.168.1.20:8787" },
+          { "kind": "lan", "url": "ws://192.168.1.30:8787" }
+        ]
+      },
+      "within_ms": [40000, 90000],
+      "count": 1
+    },
+    {
+      "peer": "parent",
+      "event": "mailboxes_updated",
+      "where": { "mailboxes": [{ "kind": "lan", "url": "ws://192.168.1.30:8787" }] },
+      "within_ms": [31000, 120000],
+      "count_min": 1
+    }
+  ]
+}

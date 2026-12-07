@@ -19,13 +19,14 @@ struct Local {
     dir: std::path::PathBuf,
 }
 
+/// The admit frame of a joiner: it names no room.
+fn admit_frame(role: Role, mac: &str) -> serde_json::Value {
+    json!({"type":"admit","role":role.as_str(),"protocolVersion":3,"mac":mac})
+}
+
 /// The answer of `key`'s holder to a connection's `nonce`.
 fn answer(key: &AdmissionKey, nonce: &str, role: Role) -> String {
-    let challenge = AdmissionChallenge {
-        nonce,
-        role,
-        room_id: ROOM_V3,
-    };
+    let challenge = AdmissionChallenge { nonce, role };
     admission_mac(key, &challenge).unwrap()
 }
 
@@ -144,10 +145,7 @@ async fn local_mode_admits_only_joiners_that_hold_the_registered_key() {
     let mut bad = Client::connect(l.lan, "/").await;
     let nonce = bad.recv().await["nonce"].as_str().unwrap().to_owned();
     let mac = answer(&derive_admission_key(&[6; 32]), &nonce, Role::Parent);
-    bad.send(
-        json!({"type":"admit","role":"parent","roomId":ROOM_V3,"protocolVersion":3,"mac":mac}),
-    )
-    .await;
+    bad.send(admit_frame(Role::Parent, &mac)).await;
     assert_eq!(bad.recv().await["code"], "ADMISSION_FAILED");
     assert_eq!(bad.close_code().await, Some(1008));
 
@@ -161,8 +159,7 @@ async fn local_mode_admits_only_joiners_that_hold_the_registered_key() {
     let mut good = Client::connect(l.lan, "/").await;
     let nonce = good.recv().await["nonce"].as_str().unwrap().to_owned();
     let mac = answer(&key, &nonce, Role::Parent);
-    let admit =
-        json!({"type":"admit","role":"parent","roomId":ROOM_V3,"protocolVersion":3,"mac":mac});
+    let admit = admit_frame(Role::Parent, &mac);
     good.send(admit.clone()).await;
     assert_eq!(good.recv().await["type"], "welcome");
     let mut replay = Client::connect(l.lan, "/").await;
@@ -183,8 +180,7 @@ async fn local_mode_admits_only_joiners_that_hold_the_registered_key() {
     let mut late = Client::connect(l.lan, "/").await;
     let nonce = late.recv().await["nonce"].as_str().unwrap().to_owned();
     let mac = answer(&key, &nonce, Role::Baby);
-    late.send(json!({"type":"admit","role":"baby","roomId":ROOM_V3,"protocolVersion":3,"mac":mac}))
-        .await;
+    late.send(admit_frame(Role::Baby, &mac)).await;
     assert_eq!(late.recv().await["code"], "ADMISSION_FAILED");
     l.srv.shutdown().await;
     std::fs::remove_dir_all(l.dir).unwrap();
@@ -202,6 +198,99 @@ async fn unauthenticated_lan_sockets_are_closed_after_five_seconds() {
         waited >= Duration::from_secs(4) && waited < Duration::from_secs(8),
         "{waited:?}"
     );
+    l.srv.shutdown().await;
+    std::fs::remove_dir_all(l.dir).unwrap();
+}
+
+/// Connects, answers the nonce with `key` and returns the client after its welcome.
+async fn admitted(l: &Local, key: &AdmissionKey, role: Role) -> Client {
+    let mut c = Client::connect(l.lan, "/").await;
+    let nonce = c.recv().await["nonce"].as_str().unwrap().to_owned();
+    c.send(admit_frame(role, &answer(key, &nonce, role))).await;
+    assert_eq!(c.recv().await["type"], "welcome");
+    c
+}
+
+#[tokio::test]
+async fn no_lan_frame_carries_a_room_id() {
+    let l = local("noroom").await;
+    let key = derive_admission_key(&PSK);
+    assert_eq!(register(&l, ROOM_V3, &key.to_b64url()).await, 204);
+    let mut parent = admitted(&l, &key, Role::Parent).await;
+    let mut baby = admitted(&l, &key, Role::Baby).await;
+    // The parent hears about the baby: a `peer` and a `members` frame.
+    parent.recv().await;
+    parent.recv().await;
+    for client in [&parent, &baby] {
+        assert!(client.seen.len() >= 2, "{:?}", client.seen);
+        for text in &client.seen {
+            assert!(!text.contains("roomId"), "{text}");
+            assert!(!text.contains(ROOM_V3), "{text}");
+        }
+    }
+    baby.send(json!({"type":"signal","payload":{"x":1}})).await;
+    while parent.recv().await["type"] != "signal" {}
+    assert!(parent.seen.iter().all(|t| !t.contains("roomId")));
+    l.srv.shutdown().await;
+    std::fs::remove_dir_all(l.dir).unwrap();
+}
+
+#[tokio::test]
+async fn four_pairings_fit_and_the_fifth_is_refused_with_507_until_one_is_removed() {
+    let l = local("fifth").await;
+    let handles = [
+        "AAAAAAAAAAAAAAAAAAAAAA",
+        "BBBBBBBBBBBBBBBBBBBBBB",
+        "CCCCCCCCCCCCCCCCCCCCCC",
+        "DDDDDDDDDDDDDDDDDDDDDD",
+        "EEEEEEEEEEEEEEEEEEEEEE",
+    ];
+    for (n, handle) in (1u8..).zip(&handles[..4]) {
+        let key = derive_admission_key(&[n; 32]);
+        assert_eq!(register(&l, handle, &key.to_b64url()).await, 204);
+    }
+    let fifth = derive_admission_key(&[5; 32]);
+    assert_eq!(register(&l, handles[4], &fifth.to_b64url()).await, 507);
+    // Re-registering a known handle is not a fifth pairing.
+    let first = derive_admission_key(&[1; 32]);
+    assert_eq!(register(&l, handles[0], &first.to_b64url()).await, 204);
+    // The fourth key admits into its own pairing.
+    let fourth = derive_admission_key(&[4; 32]);
+    let _parent = admitted(&l, &fourth, Role::Parent).await;
+    let host = format!("localhost:{}", l.ui.port());
+    let unregister = Request {
+        method: "DELETE",
+        path: &format!("/admission/{}", handles[0]),
+        headers: &[("Host", &host)],
+        body: b"",
+    };
+    assert_eq!(http_request(l.ui, &unregister).await.0, 204);
+    assert_eq!(register(&l, handles[4], &fifth.to_b64url()).await, 204);
+    l.srv.shutdown().await;
+    std::fs::remove_dir_all(l.dir).unwrap();
+}
+
+#[tokio::test]
+async fn the_newest_parent_replaces_the_old_parent_socket() {
+    let l = local("replace").await;
+    let key = derive_admission_key(&PSK);
+    assert_eq!(register(&l, ROOM_V3, &key.to_b64url()).await, 204);
+    let mut old = admitted(&l, &key, Role::Parent).await;
+    let mut baby = admitted(&l, &key, Role::Baby).await;
+    let mut newest = admitted(&l, &key, Role::Parent).await;
+    assert_eq!(old.close_code().await, Some(1001));
+    // The room works with the new parent.
+    newest
+        .send(json!({"type":"signal","payload":{"x":2}}))
+        .await;
+    let mut relayed = None;
+    while let Some(m) = baby.next().await {
+        if m["type"] == "signal" {
+            relayed = Some(m);
+            break;
+        }
+    }
+    assert!(relayed.is_some(), "the baby heard from the new parent");
     l.srv.shutdown().await;
     std::fs::remove_dir_all(l.dir).unwrap();
 }

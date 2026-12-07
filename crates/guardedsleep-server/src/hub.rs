@@ -69,9 +69,9 @@ pub fn client_key(ip: IpAddr) -> ClientKey {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum KeyError {
-    /// The relay holds a different key for this room; remove it first.
+    /// The relay holds a different key under this handle; remove it first.
     Conflict,
-    /// The relay holds too many rooms.
+    /// The relay holds as many pairings as it allows.
     Full,
 }
 
@@ -136,22 +136,20 @@ impl Hub {
         self.dispatch(&mut g, fx);
     }
 
-    /// Registers the admission key of a room. The same key again is accepted; a different key for a
-    /// room that already has one is refused until the room is removed.
-    pub fn set_admission_key(&self, room_id: &str, key: AdmissionKey) -> Result<(), KeyError> {
+    /// Registers the admission key of a pairing under a handle. The same key again is accepted; a
+    /// different key under a known handle is refused until the handle is removed.
+    pub fn set_admission_key(&self, handle: &str, key: AdmissionKey) -> Result<(), KeyError> {
         let mut g = self.lock();
-        if g.relay.admission_key_matches(room_id, &key) == Some(false) {
+        if g.relay.admission_key_matches(handle, &key) == Some(false) {
             return Err(KeyError::Conflict);
         }
-        if g.relay.set_admission_key(room_id, key) {
-            Ok(())
-        } else {
-            Err(KeyError::Full)
-        }
+        g.relay
+            .set_admission_key(handle, key)
+            .map_err(|_| KeyError::Full)
     }
 
-    pub fn remove_admission_key(&self, room_id: &str) {
-        self.lock().relay.remove_admission_key(room_id);
+    pub fn remove_admission_key(&self, handle: &str) {
+        self.lock().relay.remove_admission_key(handle);
     }
 
     /// Performs relay effects. A socket whose outbox is full is dropped like a closed one, which

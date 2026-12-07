@@ -23,7 +23,7 @@ impl Session {
             return;
         };
         match msg {
-            ServerMessage::Welcome { room_id, .. } => self.on_welcome(&room_id, out),
+            ServerMessage::Welcome { room_id, .. } => self.on_welcome(room_id.as_deref(), out),
             ServerMessage::Peer { peer_id: Some(id) } => self.on_peer(id, out),
             ServerMessage::Peer { peer_id: None } => self.on_peer_left(out),
             ServerMessage::Signal { payload, .. } => self.on_signal(&payload, out),
@@ -32,8 +32,8 @@ impl Session {
         }
     }
 
-    fn on_welcome(&mut self, room_id: &str, out: &mut Vec<Action>) {
-        if room_id == self.cfg.room_id {
+    fn on_welcome(&mut self, room_id: Option<&str>, out: &mut Vec<Action>) {
+        if room_id == Some(self.cfg.room_id.as_str()) {
             self.signaling.joined = true;
             emit_state(out, SessionState::Joined);
         }

@@ -18,24 +18,25 @@ pub enum ClientMessage {
         room_id: String,
         protocol_version: u64,
     },
+    /// No room id: the relay learns the pairing from the key that verifies `mac`.
     Admit {
         role: Role,
-        room_id: String,
         protocol_version: u64,
         /// 64 lowercase hex characters.
         mac: String,
     },
     Signal {
-        room_id: String,
+        /// Required on a relay that serves rooms by id; a relay that admits by key ignores it, so
+        /// a LAN client never has to know or send one.
+        room_id: Option<String>,
         to: Option<String>,
         payload: Value,
     },
 }
 
-/// What `hello` and `admit` share: who joins which room under which protocol version.
+/// What `hello` and `admit` share: who joins under which protocol version.
 struct Join {
     role: Role,
-    room_id: String,
     protocol_version: u64,
 }
 
@@ -61,22 +62,21 @@ pub fn parse_client_message(raw: &str) -> Option<ClientMessage> {
 }
 
 fn parse_join(o: &Map<String, Value>) -> Option<Join> {
-    let room_id = o.get("roomId")?.as_str()?;
-    if !valid_room_id(room_id) {
-        return None;
-    }
     Some(Join {
         role: Role::parse(o.get("role")?)?,
-        room_id: room_id.to_owned(),
         protocol_version: protocol_version_of(o.get("protocolVersion")?)?,
     })
 }
 
 fn parse_hello(o: &Map<String, Value>) -> Option<ClientMessage> {
+    let room_id = o.get("roomId")?.as_str()?;
+    if !valid_room_id(room_id) {
+        return None;
+    }
     let join = parse_join(o)?;
     Some(ClientMessage::Hello {
         role: join.role,
-        room_id: join.room_id,
+        room_id: room_id.to_owned(),
         protocol_version: join.protocol_version,
     })
 }
@@ -87,17 +87,17 @@ fn parse_admit(o: &Map<String, Value>) -> Option<ClientMessage> {
     let lowercase_hex = mac.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
     (mac.len() == 64 && lowercase_hex).then(|| ClientMessage::Admit {
         role: join.role,
-        room_id: join.room_id,
         protocol_version: join.protocol_version,
         mac: mac.to_owned(),
     })
 }
 
 fn parse_signal(o: &Map<String, Value>) -> Option<ClientMessage> {
-    let room_id = o.get("roomId")?.as_str()?;
-    if !valid_room_id(room_id) {
-        return None;
-    }
+    let room_id = match o.get("roomId") {
+        None => None,
+        Some(Value::String(r)) if valid_room_id(r) => Some(r.clone()),
+        Some(_) => return None,
+    };
     let payload = o.get("payload")?.clone();
     let to = match o.get("to") {
         None => None,
@@ -105,7 +105,7 @@ fn parse_signal(o: &Map<String, Value>) -> Option<ClientMessage> {
         Some(_) => return None,
     };
     Some(ClientMessage::Signal {
-        room_id: room_id.to_owned(),
+        room_id,
         to,
         payload,
     })

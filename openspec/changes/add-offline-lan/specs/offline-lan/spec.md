@@ -68,16 +68,49 @@ The invite SHALL carry the LAN signaling address reported by the listener or the
 
 ### Requirement: Recovery after a LAN address change
 
-The baby unit SHALL announce its current LAN address inside its sealed presence over every working mailbox. Without internet, the parent unit SHALL browse local discovery and try admission against each GuardedSleep listener it finds, at most four per minute, with the timing owned by the core.
+The baby unit SHALL send its current LAN address as the `l:` entry of the mailbox update over the verified DataChannel, after each verification and whenever the address changes while verified. While no mailbox works, the parent unit SHALL browse local discovery and try admission against each GuardedSleep listener it finds, at most four per minute, with the timing owned by the core; a listener that admits it and then proves itself as the paired peer's replaces the stored LAN entry.
+
+#### Scenario: Address change while verified
+
+- **WHEN** the baby unit gets a new LAN address while it is verified with the parent
+- **THEN** it sends a mailbox update with the new `l:` entry over the DataChannel, and the parent stores it
 
 #### Scenario: Router restart offline
 
 - **WHEN** the router restarts without internet and the baby unit gets a new address
 - **THEN** the parent unit finds the listener through discovery and monitoring recovers without re-pairing
 
+### Requirement: A discovered listener is proven by the peer
+
+The parent unit SHALL store a discovered listener's address only after the paired peer has sent an authenticated sealed message on it, because admission proves the client to the listener and never the listener to the client. A discovered listener that stays joined without such a message for about ten seconds SHALL be closed, and it SHALL NOT keep other candidates from being tried. The baby unit SHALL never open a socket to its own listener address.
+
+#### Scenario: Rogue responder welcomes without checking the proof
+
+- **WHEN** a rogue device on the Wi-Fi answers the parent's admission with a bare `welcome`
+- **THEN** its address is not stored, it is closed after about ten seconds, and the parent still reaches the real listener
+
+### Requirement: Discovery limits and residual exposure
+
+The core SHALL try discovered listeners fairly: the pairing's stored port first, then the others in rotation, so a fake responder cannot use up the four slots and the per-minute budget. Discovery SHALL be documented as revealing to anyone on the same network the service type, port and host of a GuardedSleep unit and when it is active; nothing derived from the PSK SHALL be advertised.
+
+#### Scenario: Fake responder floods discovery
+
+- **WHEN** a rogue device advertises many GuardedSleep services
+- **THEN** the pairing's stored port is tried first and the remaining tries rotate across candidates, so the real listener is reached within a few minutes
+
+#### Scenario: Nosy guest sees that a unit exists
+
+- **WHEN** a guest browses NSD on the same network
+- **THEN** they can tell that a GuardedSleep unit exists and when it is active, and learn nothing derived from the PSK
+
 ### Requirement: Honest offline copy
 
 The app SHALL say plainly that a laptop without internet needs the local GuardedSleep app running, and SHALL never imply that an ordinary browser tab works offline.
+
+#### Scenario: Recovery is impossible
+
+- **WHEN** local discovery is blocked and the baby unit's address changed while offline, or the network isolates clients
+- **THEN** the app says so plainly, suggests a DHCP reservation for the baby unit or pairing again, and says that client isolation makes a local connection impossible
 
 #### Scenario: Laptop without internet
 

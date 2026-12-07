@@ -9,12 +9,7 @@ pub const CONNS: u8 = 6;
 pub enum Op {
     Connect(u8, u8),
     Hello(u8, bool, usize),
-    Admit {
-        conn: u8,
-        baby: bool,
-        room: usize,
-        good: bool,
-    },
+    Admit { conn: u8, baby: bool, good: bool },
     Signal(u8, usize),
     Garbage(u8),
     Close(u8),
@@ -27,14 +22,11 @@ pub fn op() -> impl Strategy<Value = Op> {
     prop_oneof![
         (c.clone(), 0u8..3).prop_map(|(c, k)| Op::Connect(c, k)),
         (c.clone(), any::<bool>(), 0usize..2).prop_map(|(c, b, r)| Op::Hello(c, b, r)),
-        (c.clone(), any::<bool>(), 0usize..2, any::<bool>()).prop_map(
-            |(conn, baby, room, good)| Op::Admit {
-                conn,
-                baby,
-                room,
-                good
-            }
-        ),
+        (c.clone(), any::<bool>(), any::<bool>()).prop_map(|(conn, baby, good)| Op::Admit {
+            conn,
+            baby,
+            good
+        }),
         (c.clone(), 0usize..2).prop_map(|(c, r)| Op::Signal(c, r)),
         c.clone().prop_map(Op::Garbage),
         c.clone().prop_map(Op::Close),
