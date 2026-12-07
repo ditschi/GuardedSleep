@@ -148,7 +148,10 @@ impl World {
 
     fn exec_mailbox(&mut self, a: ActorIx, act: LinkAction) {
         match act {
-            LinkAction::OpenMailbox { id, .. } => self.open_mailbox(a, id),
+            LinkAction::OpenMailbox { id, kind, url } => {
+                let relay = self.relay_of(kind, id, &url);
+                self.connect(a, id, relay);
+            }
             LinkAction::CloseMailbox { id } => self.close_mailbox(a, id),
             LinkAction::MailboxSend { id, frame } => self.client_send_on(a, id, frame, None),
             _ => {}

@@ -49,6 +49,9 @@ impl Link {
         let Some(opened) = self.open_sealed(origin, bytes, out) else {
             return;
         };
+        // Only a sealed message of the paired peer proves the address: `welcome` proves nothing
+        // about the relay (admission proves the client to the relay, not the reverse).
+        self.confirm_candidate(origin.relay, out);
         self.note_sender(origin, &opened);
         if let Some(reply) = &opened.reply {
             self.send_reply_everywhere(reply, out);

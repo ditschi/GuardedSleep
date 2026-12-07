@@ -17,6 +17,8 @@ pub const ROOM_V3: &str = "AAAAAAAAAAAAAAAAAAAAAA";
 
 pub struct Client {
     ws: WebSocketStream<MaybeTlsStream<TcpStream>>,
+    /// The raw text of every message received so far, for assertions on the wire format.
+    pub seen: Vec<String>,
 }
 
 impl Client {
@@ -38,7 +40,10 @@ impl Client {
         let (ws, _) = timeout(STEP, connect_async(req))
             .await
             .expect("handshake timed out")?;
-        Ok(Client { ws })
+        Ok(Client {
+            ws,
+            seen: Vec::new(),
+        })
     }
 
     pub async fn send(&mut self, v: Value) {
@@ -52,7 +57,11 @@ impl Client {
     pub async fn next(&mut self) -> Option<Value> {
         loop {
             match timeout(STEP, self.ws.next()).await.expect("recv timed out") {
-                Some(Ok(Message::Text(t))) => return Some(serde_json::from_str(&t).unwrap()),
+                Some(Ok(Message::Text(t))) => {
+                    let value = serde_json::from_str(&t).unwrap();
+                    self.seen.push(t.to_string());
+                    return Some(value);
+                }
                 Some(Ok(Message::Close(_))) | Some(Err(_)) | None => return None,
                 Some(Ok(_)) => {}
             }

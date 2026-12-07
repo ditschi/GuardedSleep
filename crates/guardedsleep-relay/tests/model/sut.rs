@@ -32,7 +32,9 @@ impl Sut {
             },
             DeterministicEntropy::new(42),
         );
-        assert!(relay.set_admission_key(ROOMS[0], derive_admission_key(&PSK)));
+        relay
+            .set_admission_key(ROOMS[0], derive_admission_key(&PSK))
+            .unwrap();
         Self {
             relay,
             model: Model::new(required),
@@ -50,12 +52,7 @@ impl Sut {
         match *op {
             Op::Connect(c, k) => self.connect(u64::from(c), k),
             Op::Hello(c, baby, room) => self.hello(u64::from(c), baby, room),
-            Op::Admit {
-                conn,
-                baby,
-                room,
-                good,
-            } => self.admit(u64::from(conn), baby, room, good),
+            Op::Admit { conn, baby, good } => self.admit(u64::from(conn), baby, good),
             Op::Signal(c, room) => self.feed(u64::from(c), signal_frame(room).as_bytes()),
             Op::Garbage(c) => self.feed(u64::from(c), b"\xff{{"),
             Op::Close(c) => self.close(u64::from(c)),
@@ -83,44 +80,36 @@ impl Sut {
         self.feed(conn, hello_frame(role, room).as_bytes());
     }
 
-    fn admit(&mut self, conn: u64, baby: bool, room: usize, good: bool) {
+    /// The joiner names no room; the registered key seats it in the pairing's room (index 0).
+    fn admit(&mut self, conn: u64, baby: bool, good: bool) {
         let role = role_of(baby);
-        let mac = self.answer_mac(conn, role, room, good);
-        self.expect_valid_answer(conn, room, good);
-        self.model.pending.insert(conn, (role, room));
-        self.feed(conn, admit_frame(role, room, &mac).as_bytes());
+        let mac = self.answer_mac(conn, role, good);
+        self.expect_valid_answer(conn, good);
+        self.model.pending.insert(conn, (role, 0));
+        self.feed(conn, admit_frame(role, &mac).as_bytes());
     }
 
     /// The answer to the connection's nonce, or a made-up one when it has none.
-    fn answer_mac(&self, conn: u64, role: Role, room: usize, good: bool) -> String {
+    fn answer_mac(&self, conn: u64, role: Role, good: bool) -> String {
         let Some(nonce) = self.model.nonce.get(&conn) else {
             return "0".repeat(64);
         };
         let psk = if good { PSK } else { WRONG_PSK };
-        let challenge = AdmissionChallenge {
-            nonce,
-            role,
-            room_id: ROOMS[room],
-        };
+        let challenge = AdmissionChallenge { nonce, role };
         admission_mac(&derive_admission_key(&psk), &challenge).unwrap()
     }
 
-    /// Spends the connection's nonce; only the first, correct answer for the keyed room of a
-    /// connection that has not joined may admit it.
-    fn expect_valid_answer(&mut self, conn: u64, room: usize, good: bool) {
+    /// Spends the connection's nonce; only the first, correct answer of a connection that has not
+    /// joined may admit it.
+    fn expect_valid_answer(&mut self, conn: u64, good: bool) {
         if !self.model.live.contains(&conn) {
             return;
         }
         let first_answer = self.model.nonce.remove(&conn).is_some();
         let correct_first_answer = good && first_answer;
-        if correct_first_answer && self.may_join_keyed_room(conn, room) {
+        if correct_first_answer && !self.model.joined.contains_key(&conn) {
             self.model.valid_answers.insert(conn);
         }
-    }
-
-    /// Only the first room has a key, and a connection that joined already cannot join again.
-    fn may_join_keyed_room(&self, conn: u64, room: usize) -> bool {
-        room == 0 && !self.model.joined.contains_key(&conn)
     }
 
     pub fn close(&mut self, conn: u64) {

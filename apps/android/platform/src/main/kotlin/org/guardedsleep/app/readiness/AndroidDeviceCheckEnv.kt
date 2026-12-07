@@ -5,12 +5,13 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import kotlin.time.Duration
+import org.guardedsleep.app.net.GuardedConnections
 
 /** The real phone behind the baby device check, one part per thing it asks about. */
-class AndroidDeviceCheckEnv(context: Context) :
+class AndroidDeviceCheckEnv(context: Context, connections: GuardedConnections) :
     PhonePermissions by AndroidPhonePermissions(context),
     PowerState by AndroidPowerState(context),
-    DeviceProbes by AndroidDeviceProbes(),
+    DeviceProbes by AndroidDeviceProbes(connections),
     DeviceCheckEnv
 
 private class AndroidPhonePermissions(private val context: Context) : PhonePermissions {
@@ -32,8 +33,8 @@ private class AndroidPowerState(context: Context) : PowerState {
     override fun batteryOptimizationIgnored(): Boolean = battery.optimizationIgnored()
 }
 
-private class AndroidDeviceProbes : DeviceProbes {
-    private val probe = MailboxProbe(DeviceChecker.PROBE_TIMEOUT)
+private class AndroidDeviceProbes(connections: GuardedConnections) : DeviceProbes {
+    private val probe = MailboxProbe(connections, DeviceChecker.PROBE_TIMEOUT)
 
     override fun sampleMicRms(duration: Duration, cancelled: () -> Boolean): Double? =
         MicLevelSampler.sampleRms(duration, cancelled)
