@@ -18,7 +18,7 @@ Only Pause, Listen or a going-to-the-baby claim SHALL count as a reaction to a n
 
 ### Requirement: Test alert
 
-The parent SHALL be able to run a test alert. The baby unit SHALL inject a digital test event into its alert pipeline and SHALL open the microphone of the asking parent's link only for the 3 seconds of a probe tone and write the tone into that audio stream, so the asking parent hears 3 seconds of room audio together with the tone, without playing anything on the baby phone. The parent SHALL run the noise alert of the active setting labelled as a test and name that setting, with every delay and volume step interval compressed to 3 seconds, then ask whether the user heard and felt it. The time of the last test SHALL be stored.
+The parent SHALL be able to run a test alert. The baby unit SHALL inject a digital test event into its alert pipeline and SHALL open the asking parent's link microphone only for a 3-second probe tone written into that audio stream, playing nothing on the baby phone. The parent SHALL run the active setting's noise alert labelled as a test, name that setting, compress every delay and volume step interval to 3 seconds, ask whether the user heard and felt it, and store the time of the last test.
 
 #### Scenario: Test before going to bed
 
