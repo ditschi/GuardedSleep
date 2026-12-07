@@ -23,12 +23,7 @@ internal object AlarmAudioTrack {
 
     private fun build(sampleCount: Int, rate: Int, usage: Int): AudioTrack =
         AudioTrack.Builder()
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(usage)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            )
+            .setAudioAttributes(sonificationAttributes(usage))
             .setAudioFormat(
                 AudioFormat.Builder()
                     .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
@@ -40,3 +35,10 @@ internal object AlarmAudioTrack {
             .setTransferMode(AudioTrack.MODE_STATIC)
             .build()
 }
+
+/** The attributes of every alarm-side sound and vibration; only the [usage] differs. */
+internal fun sonificationAttributes(usage: Int): AudioAttributes =
+    AudioAttributes.Builder()
+        .setUsage(usage)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
