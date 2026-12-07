@@ -134,6 +134,7 @@ impl Link {
                 rms: self.audio.gate.last_rms(),
                 t: now as f64,
                 probe: true,
+                event: None,
             },
             out,
         );
@@ -330,6 +331,7 @@ impl Link {
             rms,
             t: self.now as f64,
             probe: false,
+            event: self.audio.event,
         };
         if self.send_app(&msg, out) {
             emit(out, LinkEvent::NoiseAlertSent { rms });

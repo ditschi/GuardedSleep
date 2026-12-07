@@ -95,12 +95,21 @@ fn monitoring_fields(m: &DataMessage) -> Option<Map<String, Value>> {
             "listen",
             [("enabled", Some((*enabled).into()))],
         )),
-        DataMessage::NoiseAlert { rms, t, probe } => Some(message_with(
+        DataMessage::NoiseAlert {
+            rms,
+            t,
+            probe,
+            event,
+        } => Some(message_with(
             "noise_alert",
             [
                 ("rms", Some(json_number(*rms))),
                 ("t", Some(json_number(*t))),
                 ("probe", probe.then_some(Value::Bool(true))),
+                (
+                    "event",
+                    event.map(|e| json!({ "nonce": e.nonce, "seq": e.seq })),
+                ),
             ],
         )),
         DataMessage::ProbeTest { t } => {

@@ -144,6 +144,7 @@ pub fn alert_message(now: MonoMs, probe: bool) -> DataMessage {
         rms: 0.5,
         t: now.as_millis() as f64,
         probe,
+        event: None,
     }
 }
 

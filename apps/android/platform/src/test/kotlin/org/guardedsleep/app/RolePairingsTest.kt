@@ -52,6 +52,18 @@ class RolePairingsTest {
         assertEquals(ConnectionId("1"), pairings.freeId(Role.BABY))
     }
 
+    // spec: pairing/third-parent-device
+    // Guard for built behaviour: the baby unit's store hands out no third slot, so no third invite
+    // is created and the two saved pairings stay as they were.
+    @Test
+    fun aBabyUnitWithTwoParentPairingsGetsNoThirdInvite() {
+        saveTwo(Role.BABY)
+        assertNull("no slot for a third invite", pairings.freeId(Role.BABY))
+        assertEquals(listOf(ConnectionId("1"), ConnectionId("2")), pairings.savedIds(Role.BABY))
+        assertEquals("one", pairings.store(Role.BABY, ConnectionId("1")).load()?.pskB64url)
+        assertEquals("two", pairings.store(Role.BABY, ConnectionId("2")).load()?.pskB64url)
+    }
+
     @Test
     fun theFirstSavedPairingIsTheDefaultUntilTheUserPicksAnother() {
         saveTwo()

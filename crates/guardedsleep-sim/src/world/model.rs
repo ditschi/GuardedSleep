@@ -22,6 +22,10 @@ pub struct Actor {
     pub name: String,
     pub role: Role,
     pub link: Option<Link>,
+    /// The baby hub this actor's link lives in, and its id there (`link` is then `None`).
+    pub hub: Option<(usize, LinkId)>,
+    /// `(nonce, seq)` of every real noise alert this actor received on the wire.
+    pub wire_events: Vec<(u32, u32)>,
     pub cfg: LinkConfig,
     pub raw: Option<RawState>,
     /// A mailbox set the next `restart_process` configures the new run with.
@@ -56,6 +60,17 @@ pub struct Actor {
     pub(super) wall_offset_s: i64,
 }
 
+/// A baby hub of the scenario and the actors that stand for its links, in link order.
+pub struct HubSlot {
+    pub hub: BabyHub,
+    pub members: Vec<ActorIx>,
+}
+
+/// Whether a core (a link of its own or one inside a hub) runs for this actor.
+pub fn is_linked(actor: &Actor) -> bool {
+    actor.link.is_some() || actor.hub.is_some()
+}
+
 impl Actor {
     pub(super) fn new(name: &str, role: Role, cfg: LinkConfig, room: String) -> Self {
         let (sdp_dir, talk_dir) = match role {
@@ -66,6 +81,8 @@ impl Actor {
             name: name.to_owned(),
             role,
             link: None,
+            hub: None,
+            wire_events: Vec::new(),
             cfg,
             raw: None,
             pending_mailboxes: None,

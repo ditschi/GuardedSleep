@@ -31,6 +31,9 @@ impl Link {
         fresh.mode = Mode::Running;
         fresh.has_started = true;
         fresh.rng = SplitMix64(entropy);
+        // Hub members keep the hub's nonce of this run across the rebuild.
+        fresh.hub_nonce = self.hub_nonce;
+        fresh.audio.event_nonce = self.hub_nonce;
         fresh.started_at = now;
         fresh.chain.t0 = now;
         fresh.outage.last_success_at = now;
