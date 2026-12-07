@@ -29,26 +29,25 @@ async function parentReceives(
 describe("WebController: project server details for the screens", () => {
   it("hands the operator details over when the build uses the project server", () => {
     const t = setup({ projectServer });
-    expect((get(t.controller.settings) as Record<string, unknown>).projectServer).toEqual(INFO);
+    expect(get(t.controller.settings).projectServer).toEqual(INFO);
   });
 
   it("keeps them while 'Only same Wi-Fi or my own server' is on (the screen says it is off)", () => {
     const t = setup({ projectServer });
     t.controller.updateSettings((s) => ({ ...s, onlyLocal: true }));
-    expect((get(t.controller.settings) as Record<string, unknown>).projectServer).toEqual(INFO);
+    expect(get(t.controller.settings).projectServer).toEqual(INFO);
   });
 
   it("is null when the build does not enable it, or has none", () => {
     for (const options of [{ projectServer: { ...projectServer, enabled: false } }, {}]) {
       const t = setup(options);
-      expect((get(t.controller.settings) as Record<string, unknown>).projectServer).toBeNull();
+      expect(get(t.controller.settings).projectServer).toBeNull();
     }
   });
 });
 
 describe("WebController: a peer that still announces the project server", () => {
-  const flag = (t: ReturnType<typeof setup>): unknown =>
-    (get(t.controller.app) as Record<string, unknown>).onlyLocalPeerHint;
+  const flag = (t: ReturnType<typeof setup>): unknown => get(t.controller.app).onlyLocalPeerHint;
 
   it("raises the hint when the switch is on and the invite named the project server", async () => {
     const t = setup({ projectServer });

@@ -222,7 +222,7 @@
   <KeepAwakeNotice />
 
   {#if $baby.securityWarning}
-    <Banner tone="bad" message={$t("native.ui.baby.securityBody")} testid="baby_security_warning" />
+    <Banner tone="bad" message={$t("core.unknownParentAttempt")} testid="baby_security_warning" />
   {/if}
 
   {#if $baby.micSilent}

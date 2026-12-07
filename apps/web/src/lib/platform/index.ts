@@ -2,7 +2,7 @@ import type { CoreApi } from "@guardedsleep/core-wasm";
 import { loadCore } from "@guardedsleep/core-wasm/web";
 // Vite emits the wasm file and hands over its URL; the glue code would otherwise guess it.
 import wasmUrl from "@guardedsleep/core-wasm/pkg/guardedsleep_wasm_bg.wasm?url";
-import type { AppController, CodeScanner } from "../contract";
+import type { AppController, CodeScanner, ProjectServerInfo } from "../contract";
 import { AlertPlayer, createSoundGate } from "./audio";
 import { watchBattery, type BatteryManagerLike } from "./battery";
 import { PROJECT_SERVER } from "../public-lists/generated/public-lists";
@@ -164,12 +164,7 @@ export async function createWebApp(): Promise<AppController> {
       mailboxUrl: projectServerMailboxUrl(),
       host: PROJECT_SERVER.host,
       enabled: projectServerEnabled(import.meta.env),
-      info: {
-        operator: PROJECT_SERVER.operator,
-        country: PROJECT_SERVER.country,
-        privacyPolicy: PROJECT_SERVER.privacyPolicy,
-        imprint: PROJECT_SERVER.imprint,
-      },
+      info: projectServerInfo(),
     },
     // A LAN mailbox in local mode is reached through the loopback bridge, so that is the socket
     // the policy has to let through (it is 'self').
@@ -214,4 +209,11 @@ function storageOrUndefined(): Storage | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** The disclosure facts; none while the vetted list lacks the two policy links. */
+function projectServerInfo(): ProjectServerInfo | undefined {
+  const { operator, country, privacyPolicy, imprint } = PROJECT_SERVER;
+  if (privacyPolicy === null || imprint === null) return undefined;
+  return { operator, country, privacyPolicy, imprint };
 }

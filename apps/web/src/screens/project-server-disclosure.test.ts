@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import App from "../App.svelte";
-import { makePairingState } from "../lib/contract";
+import { makePairingState, type ConnectionPath } from "../lib/contract";
 import { createFakeController, type FakeController } from "../lib/contract/fake-controller";
 import { locale } from "../lib/i18n/store";
 import { elapsedAt } from "../lib/time";
@@ -255,7 +255,7 @@ describe("baby monitor: who is connected", () => {
 });
 
 describe("parent: connection details name the last path", () => {
-  it.each([["lan"], ["internet"], ["relayed"]])("shows '%s'", async (path) => {
+  it.each<[ConnectionPath]>([["lan"], ["internet"], ["relayed"]])("shows '%s'", async (path) => {
     const c = parentController();
     c.parent.update((p) => ({ ...p, connectionPath: path }));
     openAt("/parent", c);
