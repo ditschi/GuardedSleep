@@ -131,6 +131,8 @@ class SilenceController(
             noisePaused = null,
             talkRetryInMs = null,
             talkAudible = null,
+            // The hub fills other_parent itself; the UI comes with the claim slice.
+            otherParent = null,
         )
     }
 
