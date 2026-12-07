@@ -11,6 +11,8 @@ import org.guardedsleep.app.config.AlertPolicy
 import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.silence.SilenceMapping
 import org.guardedsleep.app.ui.model.AlertSettingUi
+import org.guardedsleep.app.ui.model.ClaimResultUi
+import org.guardedsleep.app.ui.model.ClaimedElsewhereUi
 import org.guardedsleep.app.ui.model.LinkHint
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
@@ -18,6 +20,7 @@ import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.MissedEventsUi
 import org.guardedsleep.app.ui.model.NoisePause
+import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PauseUi
@@ -69,6 +72,15 @@ class ParentModel(
 
     /** A noise event runs: set by every non-probe alert, cleared by the core's `NoiseEnded`. */
     private var eventActive = false
+
+    /** This parent sent the claim for the running event: no second tap, and its answer shows. */
+    private var claimSent = false
+    private var claimResult: ClaimResultUi? = null
+
+    /** The other parent device claimed the running event (`NoiseClaimedElsewhere`). */
+    private var claimedElsewhere: ClaimedElsewhereUi? = null
+    private var claimedEventId: ULong? = null
+    private var claimOfferedToSink = false
 
     /**
      * The event the core started an alert for (`NoiseAlertStarted`, not a test). Only reports of
@@ -143,6 +155,9 @@ class ParentModel(
             on<LinkEvent.ListenChanged> { e, now -> onListenChanged(e.enabled, now) }
             on<LinkEvent.NoisePaused> { e, _ -> talk.noisePaused = e.paused }
             on<LinkEvent.PeerStatus> { e, now -> onPeerStatus(e.status, now) }
+            on<LinkEvent.NoiseClaimResult> { e, _ -> onClaimResult(e) }
+            on<LinkEvent.NoiseClaimedElsewhere> { e, _ -> onClaimedElsewhere(e) }
+            on<LinkEvent.NoiseClaimEnded> { e, _ -> onClaimEnded(e) }
             on<LinkEvent.LowBattery> { e, _ ->
                 sink.notice(Notice.LowBattery(e.pct.toInt(), e.critical))
             }
@@ -155,10 +170,6 @@ class ParentModel(
             // Shown nowhere on the parent: baby-side only (`TalkActive`), a gate echo (the parent
             // learns the real threshold from `peer_status`), persisted by the controller
             // (`ParentPinned`, `ParentConnected`, `MailboxesUpdated`) or carried by the status.
-            // The claim UI comes with 7.3 (`multi-parent-pairings`).
-            onIgnored<LinkEvent.NoiseClaimResult>()
-            onIgnored<LinkEvent.NoiseClaimedElsewhere>()
-            onIgnored<LinkEvent.NoiseClaimEnded>()
             onIgnored<LinkEvent.TalkActive>()
             onIgnored<LinkEvent.NoiseGateChanged>()
             onIgnored<LinkEvent.NoiseAlertSent>()
@@ -214,6 +225,7 @@ class ParentModel(
         peerAbsentSince = null
         chain.reset()
         eventActive = false
+        clearClaim()
         raisedEventId = null
         startRaised = false
         noiseSinceWall = null
@@ -341,7 +353,9 @@ class ParentModel(
      * parent listens (also the core's 10 s listen after a talk). A loud report never changes it.
      */
     private fun audible(): Boolean =
-        soundStep != null || listen != ListenMode.OFF || talk.afterListenUntil != null
+        (soundStep != null && claimedElsewhere == null) ||
+            listen != ListenMode.OFF ||
+            talk.afterListenUntil != null
 
     private fun applyMute() {
         val muted = !audible()
@@ -508,6 +522,7 @@ class ParentModel(
     private fun onNoiseEnded(e: LinkEvent.NoiseEnded) {
         if (e.eventId == testEventId) return onTestEnded()
         eventActive = false
+        clearClaim()
         raisedEventId = null
         startRaised = false
         soundStep = null
@@ -545,6 +560,7 @@ class ParentModel(
         noiseLastWall = clock.wallMs()
         quiet.sinceWall = null
         applyMute()
+        syncClaimOffer()
         sink.noiseAlert(NoiseKind.NEW, false)
     }
 
@@ -639,8 +655,80 @@ class ParentModel(
         // Only an event the core started raises; a report without a start (a pause) is display
         // only.
         if (e.eventId == raisedEventId) {
+            syncClaimOffer()
             if (startRaised) startRaised = false else sink.noiseAlert(kind, e.probe)
         }
+    }
+
+    /**
+     * The claim is offered for a real, running alert while the other parent device is connected and
+     * none was sent; the core checks the same again (`claim_offered`). `multi-parent-pairings` 7.3.
+     */
+    private fun claimOffered(): Boolean =
+        eventActive &&
+            testEventId == null &&
+            !claimSent &&
+            phase == LinkPhase.CONNECTED &&
+            LinkMapping.otherParent(peerStatus?.otherParent) == OtherParentUi.CONNECTED
+
+    /** The notification learns of the offer before it is built or when it changes. */
+    private fun syncClaimOffer() {
+        val offered = claimOffered()
+        if (offered == claimOfferedToSink) return
+        claimOfferedToSink = offered
+        sink.claimOffered(offered)
+    }
+
+    /** False when nothing is offered (no second tap, no claim without an alert). */
+    @Synchronized
+    fun claimSent(now: ElapsedMs): Boolean {
+        if (!claimOffered()) return false
+        claimSent = true
+        claimResult = null
+        syncClaimOffer()
+        publish(now)
+        return true
+    }
+
+    private fun onClaimResult(e: LinkEvent.NoiseClaimResult) {
+        if (e.eventId != raisedEventId) return
+        claimResult = if (e.delivered) ClaimResultUi.DELIVERED else ClaimResultUi.NOT_DELIVERED
+    }
+
+    /**
+     * The other parent device is going to the baby: this phone goes quiet, its screen says so and
+     * Listen stays. The claimer's name does not travel in v1, so the line names the device. The
+     * core's `sinceMs` counts on the hub clock, which this phone cannot map to its wall clock; the
+     * time shown is when the claim arrived here.
+     */
+    private fun onClaimedElsewhere(e: LinkEvent.NoiseClaimedElsewhere) {
+        if (e.eventId != raisedEventId) return
+        claimedEventId = e.eventId
+        claimedElsewhere = ClaimedElsewhereUi(sinceWallMs = clock.wallMs())
+        applyMute()
+        sink.claimedElsewhere(true)
+    }
+
+    /** The claim ended (claimer gone or expired) while the event runs: the alert resumes. */
+    private fun onClaimEnded(e: LinkEvent.NoiseClaimEnded) {
+        if (e.eventId != claimedEventId) return
+        endClaimedElsewhere()
+    }
+
+    private fun endClaimedElsewhere() {
+        if (claimedElsewhere == null) return
+        claimedElsewhere = null
+        claimedEventId = null
+        applyMute()
+        sink.claimedElsewhere(false)
+    }
+
+    /** Claim state belongs to one event: the end of the event clears all of it. */
+    private fun clearClaim() {
+        claimSent = false
+        claimResult = null
+        endClaimedElsewhere()
+        syncClaimOffer()
     }
 
     private fun onTalkChanged(state: TalkState, now: ElapsedMs) {
@@ -668,6 +756,7 @@ class ParentModel(
         peerStatus = s
         peerStatusAt = now
         silenceRequest.onPeerStatus(s.quietActive, now)
+        syncClaimOffer()
     }
 
     private fun onMissed(e: LinkEvent.MissedEvents) {
@@ -740,6 +829,9 @@ class ParentModel(
                 quietSinceWallMs = quiet.sinceWall,
                 roomActiveSinceWallMs = roomActiveSinceWall,
                 noiseAlertActive = eventActive,
+                claimOffered = claimOffered(),
+                claimResult = claimResult,
+                claimedElsewhere = claimedElsewhere,
                 alertSetting = alertSetting,
                 connectionPrompt = chain.prompt,
                 riskyChipDismissed = riskyChipDismissed,

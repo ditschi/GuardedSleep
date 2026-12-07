@@ -87,7 +87,8 @@
       "promptTitle": "Je čas jednat, nebo ukončit sledování",
       "promptText": "Dětské zařízení ještě není připojeno. Zkoušet dál, nebo ukončit sledování?",
       "actionKeepTrying": "Zkoušet dál",
-      "actionStopMonitoring": "Ukončit sledování"
+      "actionStopMonitoring": "Ukončit sledování",
+      "actionClaim": "Jdu já"
     },
     "ui": {
       "common": {
@@ -796,7 +797,12 @@
         "counterA11y": "{duration}, od {time}",
         "sentenceSound": "Zvuk místnosti se přehrává v tomto zařízení.",
         "testHeadline": "Zkušební upozornění přijato",
-        "testSilent": "Dětské zařízení zůstalo ticho."
+        "testSilent": "Dětské zařízení zůstalo ticho.",
+        "claimAction": "Jdu k miminku",
+        "claimDelivered": "Druhé rodičovské zařízení ví, že jdete.",
+        "claimNotDelivered": "Druhé rodičovské zařízení se nepodařilo zastihnout. Obě zařízení dál upozorňují.",
+        "otherGoingToBaby": "{name} jde k miminku · {time}",
+        "otherParentDefaultName": "Druhé rodičovské zařízení"
       },
       "batteryAlert": {
         "label": "Baterie zařízení dítěte",
