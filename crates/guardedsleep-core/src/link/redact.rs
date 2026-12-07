@@ -115,7 +115,8 @@ impl LinkAction {
             LinkAction::OpenMailbox { .. }
             | LinkAction::MailboxSend { .. }
             | LinkAction::CloseMailbox { .. }
-            | LinkAction::Emit { .. } => Printer::Transport,
+            | LinkAction::Emit { .. }
+            | LinkAction::Output { .. } => Printer::Transport,
             LinkAction::CreateAttempt { .. }
             | LinkAction::CloseAttempt { .. }
             | LinkAction::CreateOffer { .. }

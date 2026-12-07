@@ -35,20 +35,32 @@ See proposal.md (Why) and the specs (`alert-outputs`, `parent-alerts`). Facts th
   - Cons: a second interpretation of alert state outside the core (AGENTS.md §5.1).
 - Recommendation: A for events and the event JSON. The Home Assistant discovery documents, the retained state and availability are MQTT transport details and stay in `platform` (JVM snapshot test), so the core surface is only `OutputEvent` plus `render_output_json`. A soft alert sends the same `noise_alert_started` payload (no `soft` field: the owner's payload is type, time, level, step).
 
+#### D1 as built (slice 1)
+
+- **Where:** `crates/guardedsleep-core/src/output/`; `Link::handle` appends `LinkAction::Output { event }` for the parent role after every other action of the same input. The platform renders with `render_output_json(event, ts_ms)` and its wall clock. The `ffi` also exports `meter_level(rms) -> u8` (the 0 to 100 scale: -60 to -10 dBFS), so the Kotlin meter can delegate to it.
+- **Key order** of every payload: `event`, `ts`, then the fields in the order of the spec (`level`; `step`, `level`; `reacted`; `until`; `stage`; `percent`, `critical`). `until` of `pause_started` is the time stamp plus the pause length, as UTC ISO 8601. The renderer writes the text by hand because `serde_json` would sort the keys.
+- **Alert ended by Pause:** the core does not end the noise event when a pause starts (it ends later through quiet or expiry). The mapper therefore sends `noise_alert_ended` with `reacted: true` right before `pause_started` when an alert is open, and sends nothing for the core's later `NoiseEnded` of that event.
+- **Connection alarm stage (assumption):** the stage is the connection escalation level (core `Status.level`, 2 or 3). An event goes out when the level rises to 2 or higher, once per level; a level below 2 starts over. Level 1 is the calm "connecting" stage and no alarm.
+- **Volume step:** `step` is the core's step index (`AlertVolumeStep.index`); a tone repeat inside a step is no event.
+- **Compressed test alert (provisional planner decision, owner review open):** a test alert (`NoiseAlertStarted { test: true }`) produces no output. Alternative: send it as the `test` event. The `test` event of the spec stays the one the user triggers from Settings.
+- **Level:** the level of the latest noise report (`NoiseAlert.rms`) through `meter_level`; the report of the same batch counts for the start event that precedes it.
+
 ### D2 Destination check
 
 - A: a pure core function `classify(scheme, resolved addresses)` with vectors.
   - Pros: cross-binding vectors.
   - Cons: a new `ffi` surface and IP address classes in the core for an Android-only feature; `add-offline-lan` already plans its check in Kotlin, so two places would exist anyway.
-- B: one Kotlin `AddressClass` object in `platform` (pure, table test), used by both policies of the factory (D3).
-  - Pros: one place next to the sockets; shared with `add-offline-lan`, so the two rules cannot drift; no binding surface.
+- B: one Kotlin classifier in `platform`, built on the guarded connection factory of `add-offline-lan` (`PrivateAddressCheck` in `app.net`, used by `GuardedConnections`), used by both policies (D3).
+  - Pros: one place next to the sockets; the LAN rule and the output rule cannot drift; no binding surface.
   - Cons: no Rust vectors (the table test takes their role).
-- Recommendation: B (Critical Reviewer finding 5). `AddressClass.of(InetAddress)` works on the raw bytes, never on a parsed string, and returns `Private`, `Shared` (100.64.0.0/10), `LinkLocal`, `Ula`, `Internet` or `Refused`. The table:
+- Recommendation: B (Critical Reviewer finding 5; rebuilt on the merged factory, owner decision 2026-12-07). `PrivateAddressCheck.classify(InetAddress)` works on the raw bytes, never on a parsed string, and returns a `HostClass`: `Private`, `Shared` (100.64.0.0/10), `LinkLocal`, `Ula`, `Internet` or `Refused`. `PrivateAddressCheck.isPrivateLiteral(host)` (the strict string rule of `LanOnly`, unchanged) and `classify` share the range predicates, so there is one classifier; `HostClass.isLanOnly` (`Private`, `Ula`) is the `LanOnly` view and `HostClass.isLocal` the `AlertOutput` view. The table:
   - IPv4 private 10/8, 172.16/12, 192.168/16 → `Private`; 100.64/10 → `Shared`; 169.254/16 → `LinkLocal`.
   - IPv4 refused: 0/8, 127/8, 224/4, 240/4, 255.255.255.255; documentation ranges 192.0.2/24, 198.51.100/24, 203.0.113/24 are `Internet` in production and used as public test addresses.
   - IPv6: fc00::/7 → `Ula`; fe80::/10 → `LinkLocal` only with a scope id, else `Refused`; ::, ::1, ff00::/8, fec0::/10 → `Refused`; IPv4-mapped ::ffff:a.b.c.d → classified as its IPv4 address; 64:ff9b::/96, 64:ff9b:1::/48, 2002::/16, 2001::/32 → `Internet`.
   - The `alert-outputs` policy: local = `Private`, `Shared`, `LinkLocal`, `Ula`; a host name is local only when **every** resolved address is local. The LAN listener policy of `add-offline-lan`: `Private` and `Ula` literals only.
   - URL parsing rejects userinfo (`http://192.168.1.20@evil.com`), backslashes and non-numeric ports. `.local` names work only where the system resolver resolves them; otherwise the help text says to use the address.
+
+- Discarded (built first, replaced by B on the merged factory): the same classifier as a standalone `AddressClass` object in `platform`, written while the guarded factory did not exist yet, with `add-offline-lan` to adopt it later. Two classifiers (`PrivateAddressCheck` and `AddressClass`) would have drifted.
 
 ### D3 Connection factory and cleartext
 
@@ -109,7 +121,7 @@ The platform keeps per output, in memory, the time of the last failed alert even
 - **§7.8 amendment:** "The guarded factory has policies: `HttpsOnly` (default), `LanOnly` (the LAN listener: RFC 1918 and ULA literals) and `AlertOutput` (`alert-outputs`: also 100.64.0.0/10, link-local and host names that resolve only to local addresses). The extra ranges apply to outputs only."
 - **What leaves the device:** only to the parent-entered destination, only the event fields of the spec. The timing reveals sleep pattern, reaction and pause; the internet warning says so ("The operator of this address sees when alerts happen and when you react"), and the help text recommends HTTPS plus a trusted certificate when a URL carries a token, and notes that 100.64.0.0/10 also covers carrier CGNAT.
 - **What stays:** no PSK, pairing or room id, device names, IPs or audio in any payload (spec, schema test, canary); secrets sealed with their own hardware-backed key, never backed up (§7.2 spirit).
-- **Layers:** core (event mapping and event JSON; sans-IO, `serde_json` already present), `ffi` (`OutputEvent`, api snapshot), `platform` (`AddressClass`, factory policy, MQTT, webhook, queue, trust manager, storage, discovery documents), `app` (settings screen, dialogs from contract models only).
+- **Layers:** core (event mapping and event JSON; sans-IO, `serde_json` already present), `ffi` (`OutputEvent`, api snapshot), `platform` (`PrivateAddressCheck.classify`, factory policy, MQTT, webhook, queue, trust manager, storage, discovery documents), `app` (settings screen, dialogs from contract models only).
 
 ## Role reviews
 
@@ -125,7 +137,7 @@ Critical Reviewer:
 | C2      | Event list wider than the confirmed examples                          | Accepted: `sound_started`, `pause_ended`, `baby_device_stopped`, separate `battery_critical` dropped; `test` payload proposed                                     |
 | C3      | No 0–100 level in the core events; `soft` not covered                 | Accepted: level from the noise event's last report through the meter mapping (Context, D1); no `soft` field                                                       |
 | C4      | Connecting to a literal conflicts with TLS host names and OkHttp      | Accepted: custom `Dns`, `NO_PROXY`, TLS against the original name (D3)                                                                                            |
-| I5      | Destination check in the core is costly                               | Accepted: Kotlin `AddressClass` shared with `add-offline-lan` (D2 B); event mapping stays in the core                                                             |
+| I5      | Destination check in the core is costly                               | Accepted: Kotlin `PrivateAddressCheck.classify` shared with `add-offline-lan` (D2 B); event mapping stays in the core                                             |
 | I6      | Home Assistant discovery is scope creep                               | Kept, because the owner confirmed it; discovery moves to `platform`, with clearing and availability scenarios. Confirmed by the owner (2026-12-05)                |
 | I7      | Own MQTT client too big; connect per event                            | Disagreement with the Security finding on stale state: D4 A capped (persistent connection with last will); B documented. D4 A confirmed by the owner (2026-12-05) |
 | I8      | "Whichever lands first" is no plan                                    | Accepted: `add-offline-lan` 2.2 first (D3, tasks 0)                                                                                                               |
@@ -167,6 +179,8 @@ Security/Privacy Architect:
 - [Permissive cleartext config in release] → one factory with an HTTPS-only default, a lint over all socket and HTTP entry points, tests for every policy.
 - [Automations trust a copy as if it were the alarm] → help text: the parent device is the alarm; the output is best effort and may repeat an event.
 
+D3 seam (owner decision 2026-12-07): `GuardedConnections.httpClient(policy: AddressPolicy = LanOnly, dns: Dns = Dns.SYSTEM)`. `AddressPolicy` is a closed sealed type (`LanOnly`, `AlertOutput(savedLocal, encrypted, warningConfirmed)`) with no "any" or "public" variant. The wrapping `Dns` classifies every resolved address on every new connection (not only at save time), so a name that moves to a public address is refused; the refusal is an `AddressRefusedException` from the resolver, thrown before any socket exists. The client has `Proxy.NO_PROXY` and no redirects. An `internal` constructor takes a `SocketFactory` so a JVM test can reach a `MockWebServer` on loopback whatever address the check admitted. `ConnectionFactoryGuardTest` keeps failing on construction outside the factory. Test dependency: `mockwebserver3` (JUnit-neutral, version ref of okhttp).
+
 ## Discarded alternatives
 
 - Baby device as sender (rejected by the owner, 2026-12-05): it lacks the reaction and pause state, and a second sender would double events.
@@ -178,3 +192,4 @@ Security/Privacy Architect:
 - System trust first, pin as fallback (first draft of D7): a public certificate could take over a pinned destination.
 - SPKI pinning: survives renewals silently, but the parent trusted "this certificate".
 - Platform-side event mapping (D1 B), core destination check (D2 A), network security config domains (D3 B), connect per event (D4 B), HiveMQ and Paho (D4 C, D).
+- A separate factory for alert outputs (D3 seam): a second place that builds clients would let the two rules drift and weaken the one-factory lint; one factory with a closed policy type keeps a single guarded place.

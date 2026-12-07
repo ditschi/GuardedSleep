@@ -16,6 +16,7 @@ use guardedsleep_core::link::{
     LinkEvent, LinkInput, LinkState, LinkStatus, PauseEndReason, StartVolumeWord,
 };
 use guardedsleep_core::mailbox::MailboxKind;
+use guardedsleep_core::output::OutputEvent;
 use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::{
     DeviceStatus, Dnd, IceCandidate, OtherParent, PeerSilence, PlaybackResult, Ringer, Role,
@@ -663,6 +664,37 @@ pub enum LinkAction {
     Emit {
         event: LinkEvent,
     },
+    /// Parent: a copy of an alert event for the user's own outputs, after the alert effects of
+    /// the same input. Render it with `render_output_json` and the platform's wall clock.
+    Output {
+        event: OutputEvent,
+    },
+}
+
+#[uniffi::remote(Enum)]
+pub enum OutputEvent {
+    NoiseAlertStarted {
+        level: u8,
+    },
+    VolumeStep {
+        step: u8,
+        level: u8,
+    },
+    NoiseAlertEnded {
+        reacted: bool,
+    },
+    /// The pause ends `in_ms` after the event.
+    PauseStarted {
+        in_ms: u64,
+    },
+    ConnectionAlarm {
+        stage: u8,
+    },
+    BabyBatteryLow {
+        percent: u8,
+        critical: bool,
+    },
+    Test,
 }
 
 #[uniffi::remote(Enum)]

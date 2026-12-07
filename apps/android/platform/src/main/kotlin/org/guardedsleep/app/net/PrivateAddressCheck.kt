@@ -8,7 +8,9 @@ package org.guardedsleep.app.net
  * loopback, the unspecified address, IPv4-mapped and NAT64 forms (the first segment is not
  * `fc00::/7`), decimal, octal and hex IPv4 forms, and zone ids.
  *
- * Pure parsing, no resolver: a host name is refused by its syntax, never looked up.
+ * Pure parsing, no resolver: a host name is refused by its syntax, never looked up. The range
+ * predicates come from [AddressClassifier], the one classifier that the `AlertOutput` policy also
+ * uses on resolved addresses (add-local-alert-outputs D2).
  */
 object PrivateAddressCheck {
     /** [host] is the bare host of a URL, with or without the brackets of an IPv6 literal. */
@@ -20,9 +22,7 @@ object PrivateAddressCheck {
 
     private fun isRfc1918(host: String): Boolean {
         val octets = parseIpv4(host) ?: return false
-        val a = octets[0]
-        val b = octets[1]
-        return a == 10 || (a == 172 && b in 16..31) || (a == 192 && b == 168)
+        return AddressClassifier.isRfc1918(octets[0], octets[1])
     }
 
     /** The four octets of a canonical dotted-decimal IPv4 literal; null for anything else. */
@@ -45,7 +45,7 @@ object PrivateAddressCheck {
 
     private fun isUniqueLocal(text: String): Boolean {
         val first = firstSegment(text) ?: return false
-        return first and 0xfe00 == 0xfc00
+        return AddressClassifier.isUniqueLocal(first)
     }
 
     /**

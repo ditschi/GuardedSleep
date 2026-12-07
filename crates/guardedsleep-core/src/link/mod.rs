@@ -482,6 +482,11 @@ pub enum LinkAction {
     Emit {
         event: LinkEvent,
     },
+    /// Parent: a copy of an alert event for the user's outputs. It comes after every alert
+    /// effect of the same input; the platform renders it with its wall clock.
+    Output {
+        event: crate::output::OutputEvent,
+    },
 }
 
 /// Which tone of the not-connected chain.

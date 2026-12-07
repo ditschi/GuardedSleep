@@ -141,7 +141,8 @@ impl World {
             | LinkAction::SetMicEnabled { .. }
             | LinkAction::MeasureAmbient { .. }
             | LinkAction::ApplyQuiet
-            | LinkAction::PersistConnected => {}
+            | LinkAction::PersistConnected
+            | LinkAction::Output { .. } => {}
         }
     }
 
