@@ -27,6 +27,11 @@ while IFS= read -r entry; do
 		echo "FAIL release-check — classifier file '$entry' in release APK"
 		listing_found=1
 		;;
+	res/raw/gs_test_ca*)
+		# The test CA of the wss test servers (scripts/dev-tls-cert.sh) is for the gate's debug APK only.
+		echo "FAIL release-check — test CA '$entry' in release APK"
+		listing_found=1
+		;;
 	esac
 done < <(unzip -Z1 "$APK")
 if [[ "${RELEASE_CHECK_LISTING_ONLY:-}" == "1" ]]; then

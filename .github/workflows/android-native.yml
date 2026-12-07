@@ -222,6 +222,8 @@ jobs:
       contents: read
     env:
       GS_SOUND: "1"
+      # No GS_TEST_CA here on purpose: this APK is published, so it must not embed the test CA (the
+      # dev-apk job asserts it with scripts/poc/no-test-ca-check.sh).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -318,6 +320,9 @@ jobs:
           # Phones run arm64 only: drop the x86_64 libraries (emulator gate only) from a copy, align
           # (16 KB pages for the stored entries) and sign last, since alignment breaks signatures.
           # https://developer.android.com/guide/practices/page-sizes
+          # The dev APK must not trust the test CA of the wss test servers (GS_TEST_CA is set on the gate
+          # job only; dev-apk-build leaves it unset): fail the publish if it is embedded anyway.
+          scripts/poc/no-test-ca-check.sh "$WORK/in/guardedsleep-debug.apk"
           cp "$WORK/in/guardedsleep-debug.apk" "$WORK/arm64.apk"
           zip -q -d "$WORK/arm64.apk" 'lib/x86_64/*'
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -P 16 -f 4 "$WORK/arm64.apk" "$WORK/aligned.apk"
