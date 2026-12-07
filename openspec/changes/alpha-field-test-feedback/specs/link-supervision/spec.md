@@ -9,6 +9,21 @@ The parent core SHALL track its current noise event from non-probe noise alerts 
 - **WHEN** an escalated event ended after 2 quiet minutes and noise returns
 - **THEN** a new event starts and escalates only after the delay passes again
 
+#### Scenario: Quiet boundary
+
+- **WHEN** the last loud signal arrived at L and the next noise alert arrives at L + 119 999 or at L + 120 000
+- **THEN** at L + 119 999 it belongs to the same event and starts no new alert sequence, and at L + 120 000 a new event starts
+
+#### Scenario: Loud heartbeat extends the event
+
+- **WHEN** loud baby heartbeats keep arriving without a new noise alert
+- **THEN** the event stays open and its alert sequence continues
+
+#### Scenario: Short knocks never reach the parent
+
+- **WHEN** two sounds of under 1 s each occur 30 s apart in the baby's room
+- **THEN** no noise alert is sent and no noise event starts
+
 #### Scenario: Crying in bursts after a pause ends (failure guard)
 
 - **WHEN** noise alerts were paused, the child keeps crying in bursts with the gate loud throughout, and the pause ends while a heartbeat falls into a breath between bursts

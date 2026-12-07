@@ -165,6 +165,7 @@ fn a_verified_link_holds_no_mailbox_and_the_stop_goes_over_the_data_channel() {
 
 #[test]
 fn acknowledging_a_deliberate_baby_stop_stops_the_parent() {
+    // spec: link-supervision/baby-stopped-on-purpose
     let mut w = World::connected();
     w.stop(BABY);
     w.advance(3_000);
@@ -177,6 +178,7 @@ fn acknowledging_a_deliberate_baby_stop_stops_the_parent() {
 
 #[test]
 fn an_acknowledgment_while_the_restarted_babys_attempt_is_in_progress_keeps_monitoring() {
+    // spec: link-supervision/baby-restarted-before-the-tap-failure
     let mut w = World::connected();
     w.stop(BABY);
     w.advance(3_000);
@@ -195,6 +197,7 @@ fn an_acknowledgment_while_the_restarted_babys_attempt_is_in_progress_keeps_moni
 
 #[test]
 fn a_stale_peer_stopped_acknowledgment_keeps_monitoring() {
+    // spec: link-supervision/baby-restarted-before-the-tap-failure
     let mut w = World::connected();
     // Ignored while connected, and on the baby side.
     w.input(PARENT, LinkInput::AcknowledgePeerStopped);

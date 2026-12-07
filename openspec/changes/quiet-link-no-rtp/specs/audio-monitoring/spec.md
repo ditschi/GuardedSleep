@@ -4,7 +4,7 @@
 
 ### Requirement: Audio only on demand
 
-The baby unit SHALL send audio only while the noise gate is loud, the parent is listening, or a test alert runs. Otherwise it SHALL detach the microphone track from the audio sender, so no RTP packets are sent, and SHALL keep the track disabled as well, so a failed detach can only send silence. Capture SHALL keep running while the track is detached, so the noise gate keeps hearing the room. Audio SHALL flow only from the baby unit to the parent unit, encrypted by DTLS-SRTP.
+The baby unit SHALL send audio only while the noise gate is loud, the parent is listening, or a test alert runs. Otherwise it SHALL detach the microphone track from the audio sender, so no RTP packets are sent, and SHALL keep the track disabled as well, so a failed detach can only send silence. Capture SHALL keep running while the track is detached, so the noise gate keeps hearing the room.
 
 #### Scenario: Quiet night
 
@@ -21,18 +21,18 @@ The baby unit SHALL send audio only while the noise gate is loud, the parent is 
 - **WHEN** the noise gate turns loud after an hour without audio
 - **THEN** the first audio packet leaves the baby unit within 250 ms of the gate change
 
+#### Scenario: Parent not talking
+
+- **WHEN** the parent is monitoring and does not hold the talk button
+- **THEN** the parent unit sends no audio and its microphone is closed
+
 ### Requirement: Microphone health
 
-The core SHALL report `mic_silent` when the baby unit has received only digital silence, or no capture buffers at all, for 30 seconds while monitoring, and the parent SHALL show it.
+The core SHALL report `mic_silent` when the baby unit has received only digital silence for 30 seconds while monitoring, and the parent SHALL show it.
 
 #### Scenario: Microphone blocked by another app
 
 - **WHEN** the baby phone delivers only digital silence for 30 seconds
-- **THEN** the parent sees that the baby unit's microphone hears nothing
-
-#### Scenario: Capture stopped
-
-- **WHEN** no capture buffers reach the core for 30 seconds while monitoring
 - **THEN** the parent sees that the baby unit's microphone hears nothing
 
 ## ADDED Requirements

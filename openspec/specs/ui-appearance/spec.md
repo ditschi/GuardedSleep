@@ -76,12 +76,17 @@ Both clients SHALL use the bundled Plus Jakarta Sans typeface with tabular numer
 
 ### Requirement: Touch targets and gesture alternatives
 
-Every interactive control SHALL be at least 48 dp in both dimensions, and every gesture SHALL have an alternative: Listen is a toggle, Talk keeps the hold alternative of the platform screen reader (`talk-back`), kiosk unlocking has an accessibility action with confirmation, and every sheet has a visible Close button.
+Every interactive control SHALL be at least 48 dp in both dimensions, and every gesture SHALL have an alternative: Listen is a toggle, Talk has the screen-reader actions "Start talking" and "Stop talking" and a visible Stop button while talking (`talk-back`), kiosk unlocking has an accessibility action with confirmation, and every sheet has a visible Close button.
 
 #### Scenario: Switch access user
 
 - **WHEN** a parent using switch access opens the More sheet
 - **THEN** a Close button of at least 48 dp closes it without a drag gesture
+
+#### Scenario: Stop button size
+
+- **WHEN** a talk runs for a screen-reader user
+- **THEN** the Stop button is at least 48 dp in both dimensions
 
 ### Requirement: Large text layout
 
@@ -100,3 +105,17 @@ While monitoring, back on the monitor SHALL move the app to the background witho
 
 - **WHEN** the parent presses back on the monitor screen
 - **THEN** the app goes to the background and monitoring continues
+
+### Requirement: The settings gear is a gear
+
+The settings symbol SHALL be drawn as a gear with 8 teeth around a ring with a hub hole of radius 3 on a 24 grid, and SHALL NOT draw rays. Android SHALL NOT keep a sun symbol it does not show; the web sun (used on the baby screens) SHALL keep its disc with straight rays and SHALL NOT draw the same outline as the gear.
+
+#### Scenario: Gear is not the sun
+
+- **WHEN** the Android gear symbol is built
+- **THEN** it has 8 teeth and a hub hole of radius 3 and no rays, and the Android glyph set has no sun
+
+#### Scenario: Web gear stays a gear
+
+- **WHEN** the web glyph set is read
+- **THEN** the settings glyph path differs from the sun glyph path

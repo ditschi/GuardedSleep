@@ -284,6 +284,8 @@
         "rowParent": "Ebeveyn cihazı",
         "rowLastTalk": "Son konuşma",
         "rowThisDevice": "Bu cihaz",
+        "rowParentDevices": "Ebeveyn cihazları",
+        "parentDevicesValue": "{total} cihazdan {connected} tanesi bağlı",
         "connectionValue": "{name} · bebek cihazı",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Henüz yok",
@@ -767,6 +769,8 @@
         "noSound": "Hiç ses gelmiyor",
         "micSilentStrip": "Mikrofon sessiz",
         "alertsTested": "Uyarılar test edildi {time}",
+        "otherParentConnected": "Diğer ebeveyn cihazı: bağlı",
+        "otherParentAbsent": "Diğer ebeveyn cihazı: bağlı değil",
         "batteryA11y": "Bebek cihazı pili yüzde {percent}",
         "batteryChargingA11y": "Bebek cihazı pili yüzde {percent}, şarj oluyor",
         "batteryShort": "%{percent}"

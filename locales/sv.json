@@ -284,6 +284,8 @@
         "rowParent": "Föräldraenhet",
         "rowLastTalk": "Senaste samtal",
         "rowThisDevice": "Den här enheten",
+        "rowParentDevices": "Föräldraenheter",
+        "parentDevicesValue": "{connected} av {total} anslutna",
         "connectionValue": "{name} · barnenhet",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Inget ännu",
@@ -767,6 +769,8 @@
         "noSound": "Inget ljud kommer in",
         "micSilentStrip": "Mikrofonen är tyst",
         "alertsTested": "Larm testade {time}",
+        "otherParentConnected": "Den andra föräldraenheten: ansluten",
+        "otherParentAbsent": "Den andra föräldraenheten: inte ansluten",
         "batteryA11y": "Batteri i babyenheten {percent} procent",
         "batteryChargingA11y": "Batteri i babyenheten {percent} procent, laddar",
         "batteryShort": "{percent} %"

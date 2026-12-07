@@ -51,6 +51,7 @@ import org.guardedsleep.app.ui.common.pauseTileLabel
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
+import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.theme.StateColors
 import org.guardedsleep.app.wiring.ScreenReader
 
@@ -175,6 +176,19 @@ private fun ColumnScope.MiddleStatus(frame: MonitorFrame, ui: MonitorUi, bars: L
     metaText(p, frame.settings, frame.connected)?.let {
         MetaLine(it, { ui.sheet = ParentSheet.SILENCE })
     }
+    p.otherParent?.let { OtherParentLine(it) }
+}
+
+/** A quiet line about the other parent device; it never touches the ambient bar. */
+@Composable
+private fun OtherParentLine(state: OtherParentUi) {
+    Body(
+        stringResource(
+            if (state == OtherParentUi.CONNECTED) R.string.native_ui_monitor_other_parent_connected
+            else R.string.native_ui_monitor_other_parent_absent
+        ),
+        tag = "other_parent_line",
+    )
 }
 
 /** A link that has stopped for good: the peer ended it or only pairing again can help. */

@@ -284,6 +284,8 @@
         "rowParent": "Forældreenhed",
         "rowLastTalk": "Seneste samtale",
         "rowThisDevice": "Denne enhed",
+        "rowParentDevices": "Forælderenheder",
+        "parentDevicesValue": "{connected} af {total} forbundet",
         "connectionValue": "{name} · babyenhed",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Ingen endnu",
@@ -767,6 +769,8 @@
         "noSound": "Ingen lyd kommer ind",
         "micSilentStrip": "Mikrofonen er tavs",
         "alertsTested": "Alarmer testet {time}",
+        "otherParentConnected": "Den anden forælderenhed: forbundet",
+        "otherParentAbsent": "Den anden forælderenhed: ikke forbundet",
         "batteryA11y": "Batteri i babyenheden {percent} procent",
         "batteryChargingA11y": "Batteri i babyenheden {percent} procent, oplader",
         "batteryShort": "{percent} %"

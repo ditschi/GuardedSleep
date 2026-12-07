@@ -284,6 +284,8 @@
         "rowParent": "جهاز الوالدين",
         "rowLastTalk": "آخر حديث",
         "rowThisDevice": "هذا الجهاز",
+        "rowParentDevices": "أجهزة الوالدين",
+        "parentDevicesValue": "{connected} من {total} متصل",
         "connectionValue": "{name} · جهاز الطفل",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "لا يوجد بعد",
@@ -767,6 +769,8 @@
         "noSound": "لا يصل أي صوت",
         "micSilentStrip": "الميكروفون صامت",
         "alertsTested": "اختُبرت التنبيهات {time}",
+        "otherParentConnected": "جهاز الوالد الآخر: متصل",
+        "otherParentAbsent": "جهاز الوالد الآخر: غير متصل",
         "batteryA11y": "بطارية جهاز الطفل {percent} بالمئة",
         "batteryChargingA11y": "بطارية جهاز الطفل {percent} بالمئة، قيد الشحن",
         "batteryShort": "{percent}%"

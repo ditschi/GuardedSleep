@@ -284,6 +284,8 @@
         "rowParent": "Rodičovské zařízení",
         "rowLastTalk": "Poslední hovor",
         "rowThisDevice": "Toto zařízení",
+        "rowParentDevices": "Rodičovská zařízení",
+        "parentDevicesValue": "Připojeno {connected} z {total}",
         "connectionValue": "{name} · dětské zařízení",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Zatím žádný",
@@ -767,6 +769,8 @@
         "noSound": "Žádný zvuk nepřichází",
         "micSilentStrip": "Mikrofon je tichý",
         "alertsTested": "Výstrahy vyzkoušeny {time}",
+        "otherParentConnected": "Druhé rodičovské zařízení: připojeno",
+        "otherParentAbsent": "Druhé rodičovské zařízení: nepřipojeno",
         "batteryA11y": "Baterie zařízení dítěte {percent} procent",
         "batteryChargingA11y": "Baterie zařízení dítěte {percent} procent, nabíjí se",
         "batteryShort": "{percent} %"

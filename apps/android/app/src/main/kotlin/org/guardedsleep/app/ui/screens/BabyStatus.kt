@@ -35,6 +35,7 @@ import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.LastTalkUi
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkUi
+import org.guardedsleep.app.ui.model.ParentDevicesUi
 import org.guardedsleep.app.ui.model.Sensitivity
 import org.guardedsleep.app.ui.theme.LocalAppColors
 import org.guardedsleep.app.ui.theme.StateColors
@@ -171,6 +172,22 @@ internal fun parentDeviceValue(b: BabyMonitorState, app: AppState): String =
     b.parentName?.takeIf { it.isNotEmpty() }
         ?: app.peerName?.takeIf { it.isNotEmpty() }
         ?: stringResource(R.string.native_ui_common_parent_unit_default)
+
+/** "Parent devices: 1 of 2 connected"; only when the baby unit has more than one pairing. */
+@Composable
+internal fun ParentDevicesRow(devices: ParentDevicesUi) {
+    InfoRow(
+        InfoLine(
+            stringResource(R.string.native_ui_kiosk_row_parent_devices),
+            stringResource(
+                R.string.native_ui_kiosk_parent_devices_value,
+                devices.connected.toString(),
+                devices.total.toString(),
+            ),
+            "baby_parent_devices",
+        )
+    )
+}
 
 @Composable
 internal fun lastTalkValue(last: LastTalkUi?): String =

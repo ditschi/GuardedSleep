@@ -284,6 +284,8 @@
         "rowParent": "अभिभावक डिवाइस",
         "rowLastTalk": "पिछली बातचीत",
         "rowThisDevice": "यह डिवाइस",
+        "rowParentDevices": "अभिभावक डिवाइस",
+        "parentDevicesValue": "{total} में से {connected} कनेक्टेड",
         "connectionValue": "{name} · शिशु डिवाइस",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "अभी तक नहीं",
@@ -767,6 +769,8 @@
         "noSound": "कोई आवाज़ नहीं आ रही",
         "micSilentStrip": "माइक्रोफ़ोन शांत",
         "alertsTested": "सूचनाएँ जाँची गईं {time}",
+        "otherParentConnected": "दूसरा अभिभावक डिवाइस: कनेक्टेड",
+        "otherParentAbsent": "दूसरा अभिभावक डिवाइस: कनेक्ट नहीं है",
         "batteryA11y": "बच्चे के डिवाइस की बैटरी {percent} प्रतिशत",
         "batteryChargingA11y": "बच्चे के डिवाइस की बैटरी {percent} प्रतिशत, चार्ज हो रही है",
         "batteryShort": "{percent}%"

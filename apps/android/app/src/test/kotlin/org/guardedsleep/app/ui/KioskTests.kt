@@ -30,6 +30,7 @@ import org.guardedsleep.app.ui.model.BabyMonitorState
 import org.guardedsleep.app.ui.model.ConnectionUi
 import org.guardedsleep.app.ui.model.LastTalkUi
 import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.ParentDevicesUi
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.BabyKioskScreen
@@ -213,6 +214,18 @@ class KioskTests : ShotBase() {
         onNodeWithTag("baby_kiosk_substatus").assertTextEquals("Listening · Travel cot")
         onNodeWithTag("baby_kiosk_dims_in")
             .assertTextEquals("This screen dims in 45 s. Touch it any time to see this again.")
+    }
+
+    @Test
+    fun theTouchWakePanelCountsTheConnectedParentDevices() = runComposeUiTest {
+        val b = BabyMonitorState(link = Connected, parentDevices = ParentDevicesUi(1, 2))
+        showKioskActivity(b)
+        onNodeWithTag("baby_kiosk").performTouchInput {
+            down(center)
+            up()
+        }
+        waitForIdle()
+        onNodeWithTag("baby_parent_devices").assertTextEquals("Parent devices", "1 of 2 connected")
     }
 
     @Test

@@ -162,8 +162,16 @@ export interface SoundEventUi {
   durationMs: DurationMs;
 }
 
+/** The other parent device of a baby unit with more than one parent pairing. */
+export type OtherParentUi = "connected" | "absent";
+
 export interface ParentMonitorState {
   link: LinkUi;
+  /**
+   * Whether the other parent device is connected; null with one parent pairing, before the baby
+   * says, and while this link is not connected.
+   */
+  otherParent: OtherParentUi | null;
   peer: PeerStatusUi;
   /** Live level 0..1 of the received baby audio (meter). */
   level: number;
@@ -220,6 +228,12 @@ export interface ParentMonitorState {
   connectionPrompt: boolean;
 }
 
+/** How many parent devices a baby unit with several parent pairings has connected. */
+export interface ParentDevicesUi {
+  connected: number;
+  total: number;
+}
+
 export interface BabyMonitorState {
   link: LinkUi;
   micLevel: number;
@@ -261,6 +275,8 @@ export interface BabyMonitorState {
   parentTalking: boolean;
   /** The last finished talk of this run, local only. */
   lastTalk: LastTalkUi | null;
+  /** "1 of 2 connected" on the Android touch-wake panel; the web baby never fills it. */
+  parentDevices: ParentDevicesUi | null;
 }
 
 export type PairingPhase =
@@ -657,6 +673,7 @@ export const SOUND_AND_VIBRATION: AlertSettingUi = {
 export function defaultParentMonitor(): ParentMonitorState {
   return {
     link: defaultLinkUi(),
+    otherParent: null,
     peer: defaultPeerStatus(),
     level: 0,
     levelKnown: true,
@@ -711,6 +728,7 @@ export function defaultBabyMonitor(): BabyMonitorState {
     chargerSeen: false,
     parentTalking: false,
     lastTalk: null,
+    parentDevices: null,
   };
 }
 

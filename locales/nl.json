@@ -284,6 +284,8 @@
         "rowParent": "Oudertoestel",
         "rowLastTalk": "Laatst gesproken",
         "rowThisDevice": "Dit toestel",
+        "rowParentDevices": "Ouderapparaten",
+        "parentDevicesValue": "{connected} van {total} verbonden",
         "connectionValue": "{name} · babytoestel",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Nog niet",
@@ -767,6 +769,8 @@
         "noSound": "Er komt geen geluid binnen",
         "micSilentStrip": "Microfoon stil",
         "alertsTested": "Meldingen getest {time}",
+        "otherParentConnected": "Ander ouderapparaat: verbonden",
+        "otherParentAbsent": "Ander ouderapparaat: niet verbonden",
         "batteryA11y": "Batterij babyapparaat {percent} procent",
         "batteryChargingA11y": "Batterij babyapparaat {percent} procent, wordt opgeladen",
         "batteryShort": "{percent}%"

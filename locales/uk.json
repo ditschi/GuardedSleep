@@ -284,6 +284,8 @@
         "rowParent": "Пристрій батьків",
         "rowLastTalk": "Остання розмова",
         "rowThisDevice": "Цей пристрій",
+        "rowParentDevices": "Батьківські пристрої",
+        "parentDevicesValue": "Підключено {connected} з {total}",
         "connectionValue": "{name} · пристрій дитини",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Ще не було",
@@ -767,6 +769,8 @@
         "noSound": "Звук не надходить",
         "micSilentStrip": "Мікрофон мовчить",
         "alertsTested": "Сповіщення перевірено {time}",
+        "otherParentConnected": "Інший батьківський пристрій: підключено",
+        "otherParentAbsent": "Інший батьківський пристрій: не підключено",
         "batteryA11y": "Батарея пристрою дитини {percent} відсотків",
         "batteryChargingA11y": "Батарея пристрою дитини {percent} відсотків, заряджається",
         "batteryShort": "{percent} %"

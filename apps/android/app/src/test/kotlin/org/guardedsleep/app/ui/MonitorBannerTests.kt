@@ -12,12 +12,14 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.LocalUiEnv
+import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PeerStatusUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
@@ -51,6 +53,19 @@ class MonitorBannerTests : ShotBase() {
             peer = PeerStatusUi(micSilent = true, batteryPct = 14, charging = false),
             readiness = listOf(ReadinessIssue.ALARM_VOLUME_ZERO),
         )
+
+    @Test
+    fun theOtherParentLineSaysTheOtherDeviceIsNotConnected() = runComposeUiTest {
+        val c = connected(ParentMonitorState(otherParent = OtherParentUi.ABSENT))
+        show { ParentMonitorScreen(c, {}) }
+        onNodeWithTag("other_parent_line").assertTextEquals("Other parent device: not connected")
+    }
+
+    @Test
+    fun theOtherParentLineIsAbsentWithoutASecondParent() = runComposeUiTest {
+        show { ParentMonitorScreen(connected(ParentMonitorState()), {}) }
+        onNodeWithTag("other_parent_line").assertDoesNotExist()
+    }
 
     @Test
     fun threeNoticesShowTwoBannersAndAPlusOneMoreRow() = runComposeUiTest {
