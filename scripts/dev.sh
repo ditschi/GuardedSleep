@@ -4,6 +4,11 @@
 # Used by `just dev` and by the Playwright webServer (apps/e2e/playwright.config.ts).
 #   PORT=18787 just dev      # the signaling server reads PORT (Vite stays on 5173)
 #   STUN_DISABLED=0 just dev # also start the STUN responder (UDP 3478); off by default in dev
+# The server speaks plain ws:// on PORT (8787) for the tools that probe it; clients use
+# wss://localhost:TLS_PORT (PORT + 1, 8788) instead, a TLS front (scripts/dev-tls-front.mjs) with a
+# throwaway certificate of the test CA in target/dev-tls/. An own relay is an `r:` (wss) mailbox
+# like in release, so the invite carries hello + room id (openspec add-offline-lan, design
+# "TLS for the test servers"). Browsers accept the certificate once: open https://127.0.0.1:8788/health.
 # The server is built with scripts/cargo.sh (host cargo or the build image) and the binary runs on
 # the host, so ports are reachable without Docker networking.
 set -euo pipefail
@@ -24,8 +29,16 @@ fi
 # shellcheck disable=SC2154 # rc is assigned inside the trap string itself
 trap 'rc=$?; trap "" TERM; trap - EXIT INT; kill 0 2>/dev/null; exit "$rc"' EXIT INT TERM
 
+PORT="${PORT:-8787}"
+TLS_PORT="${TLS_PORT:-$((PORT + 1))}"
+export PORT
+tls_dir="$(scripts/dev-tls-cert.sh)"
+
 scripts/cargo.sh build -q -p guardedsleep-server
 STUN_DISABLED="${STUN_DISABLED:-1}" target/debug/guardedsleep-server &
-pnpm --filter @guardedsleep/web dev &
+node scripts/dev-tls-front.mjs --listen "$TLS_PORT" --target "$PORT" \
+  --cert "$tls_dir/leaf.crt" --key "$tls_dir/leaf.key" &
+# The page offers this address by default (apps/web/src/lib/platform/build-mode.ts).
+VITE_GS_DEV_SIGNALING_URL="wss://localhost:$TLS_PORT" pnpm --filter @guardedsleep/web dev &
 
 wait -n

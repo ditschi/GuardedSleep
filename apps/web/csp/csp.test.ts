@@ -57,7 +57,7 @@ describe("buildCsp", () => {
     expect(buildCsp({ meta: true })).not.toContain("frame-ancestors");
     const dev = buildCsp({ dev: true, meta: true });
     expect(dev).toContain("style-src 'self' 'unsafe-inline'");
-    expect(dev).toContain("connect-src 'self' ws://localhost:* ws://127.0.0.1:*");
+    expect(dev).toContain("connect-src 'self' ws://localhost:* ws://127.0.0.1:* wss://localhost:*");
     expect(dev).toContain("require-trusted-types-for 'script'");
     expect(buildCsp()).not.toContain("unsafe-inline");
   });

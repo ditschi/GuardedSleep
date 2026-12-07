@@ -185,7 +185,9 @@ From the repository root, after `just setup`:
 just dev
 ```
 
-This builds and runs the Rust signaling server (`crates/guardedsleep-server`, default port **8787**, `PORT` overrides it; the STUN responder is off in dev, `STUN_DISABLED=0` turns it on) and the Vite dev server (`apps/web`, default **5173**) in parallel; Ctrl-C stops both (`scripts/dev.sh`). Open e.g. `/baby?room=demo` and `/parent?room=demo` in two browser contexts to exercise pairing.
+This builds and runs the Rust signaling server (`crates/guardedsleep-server`, default port **8787**, `PORT` overrides it; the STUN responder is off in dev, `STUN_DISABLED=0` turns it on) and the Vite dev server (`apps/web`, default **5173**) in parallel; Ctrl-C stops everything (`scripts/dev.sh`).
+
+**TLS for the dev server.** Clients reach the signaling server over `wss://localhost:8788` (`PORT + 1`; `TLS_PORT` overrides it), like a release client reaches an own relay: a TLS front (`scripts/dev-tls-front.mjs`, Node built-ins only; the Rust server links no TLS and stays that way) terminates TLS and forwards to the plain server on 8787, which stays for probes such as `just smoke`. `scripts/dev-tls-cert.sh` (openssl CLI) writes a test CA once and a fresh leaf per start into `target/dev-tls/` (ignored by version control; `ca.crt` is the file an Android debug build trusts); the leaf names `localhost`, `127.0.0.1`, `::1`, `10.0.2.2` and this machine's private LAN addresses. Use the host name `localhost`, not an IP: an own relay is an `r:` mailbox and the invite grammar refuses an IP literal there. For manual use the browser must accept the certificate once: open `https://127.0.0.1:8788/health` and proceed. Playwright ignores the certificate (`ignoreHTTPSErrors`, `apps/e2e/playwright.config.ts`). Open e.g. `/baby?room=demo` and `/parent?room=demo` in two browser contexts to exercise pairing.
 
 **PWA:** `vite dev` does not enable the service worker (`devOptions.enabled: false`). To test installability and precaching, build and preview the web app:
 

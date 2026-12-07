@@ -8,9 +8,9 @@ Playwright tests that spin up **two Chromium instances** (baby + parent) against
 - `pnpm install` at repo root (installs Playwright in this workspace)
 - First run: `pnpm --filter @guardedsleep/e2e exec playwright install chromium` (CI uses `--with-deps`)
 
-Playwright starts `just dev` with **`PORT=18787`** for the signaling server so it does not fight a developer stack on **8787**. The pages learn that address from `E2E_SIGNALING_URL` (set in `playwright.config.ts`): the baby device through the settings screen, the parent device from the pairing code.
+Playwright starts `just dev` with **`PORT=18787`** for the signaling server so it does not fight a developer stack on **8787**. The server is reached over TLS, like release: `just dev` starts a TLS front (`scripts/dev-tls-front.mjs`) on the next port (**18788**) with a throwaway certificate of a test CA (`scripts/dev-tls-cert.sh`, `target/dev-tls/`), and `playwright.config.ts` sets `ignoreHTTPSErrors`. The pages learn that address, `wss://localhost:18788`, from `E2E_SIGNALING_URL` (set in `playwright.config.ts`; a host name, because an own relay is an `r:` mailbox and the invite grammar refuses an IP there): the baby device through the settings screen, the parent device from the pairing code.
 
-To reuse an already-running dev stack (you must use the **same** signaling port as in `E2E_SIGNALING_URL`), set `PW_REUSE_EXISTING_SERVER=1` when running Playwright.
+To reuse an already-running dev stack (you must use the same signaling port, the TLS port being that port + 1), set `PW_REUSE_EXISTING_SERVER=1` when running Playwright.
 
 ## Commands
 

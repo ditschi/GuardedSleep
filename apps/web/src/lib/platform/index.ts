@@ -6,7 +6,12 @@ import type { AppController, CodeScanner } from "../contract";
 import { AlertPlayer, createSoundGate } from "./audio";
 import { watchBattery, type BatteryManagerLike } from "./battery";
 import { PROJECT_SERVER } from "../public-lists/generated/public-lists";
-import { loopbackAllowed, projectServerEnabled, projectServerMailboxUrl } from "./build-mode";
+import {
+  devSignalingUrl,
+  loopbackAllowed,
+  projectServerEnabled,
+  projectServerMailboxUrl,
+} from "./build-mode";
 import { createClock, createTimers } from "./clock";
 import { browserDeviceName } from "./device-name";
 import { createPageWatch, type WakeLockApi } from "./page-watch";
@@ -140,7 +145,12 @@ export async function createWebApp(): Promise<AppController> {
       const unit_warnings = page.unitWarnings();
       return { ...battery.deviceStatus(), ...(unit_warnings.length > 0 ? { unit_warnings } : {}) };
     },
-    defaultMailboxUrls: () => defaultMailboxUrls(window.location, import.meta.env.DEV),
+    defaultMailboxUrls: () => {
+      // The TLS front of `just dev` (scripts/dev.sh): wss on a host name, so the mailbox is an `r:`
+      // entry (hello and room id); the invite grammar refuses an IP literal there.
+      const dev = devSignalingUrl(import.meta.env);
+      return dev === null ? defaultMailboxUrls(window.location) : [dev];
+    },
     projectServer: {
       mailboxUrl: projectServerMailboxUrl(),
       host: PROJECT_SERVER.host,

@@ -78,7 +78,7 @@ export async function launchDualContexts(opts: {
     ...(opts.locale ? { locale: opts.locale } : {}),
   });
 
-  const signalWs = opts.signalUrl ?? process.env.E2E_SIGNALING_URL ?? "ws://127.0.0.1:18787";
+  const signalWs = opts.signalUrl ?? process.env.E2E_SIGNALING_URL ?? "wss://localhost:18788";
   // addInitScript takes exactly one argument: pass an object, extra positional args are dropped.
   const seedStorage = ({ url, prefs }: { url: string; prefs: string }) => {
     localStorage.setItem("guardedsleep:signaling-url", url);
