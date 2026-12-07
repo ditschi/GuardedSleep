@@ -1,0 +1,688 @@
+## MODIFIED Requirements
+
+### Requirement: Supervision lives only in the core Link
+
+The Rust core `Link` SHALL own the state of every mailbox, attempts, liveness, escalation, listen intent, snooze, peer status and the missed-event buffer. Platforms SHALL talk only to the `Link` and SHALL NOT run their own reconnect loops, mailbox failover or timer-based alarms; they open, close and feed the mailboxes the `Link` asks for. A `Link` SHALL NOT be constructed without a valid 32-byte PSK.
+
+#### Scenario: Link without a PSK
+
+- **WHEN** a platform constructs a `Link` with the PSK `""`, `"%%%"` (not base64url), 16 bytes or 33 bytes
+- **THEN** construction fails with `InvalidPsk` and no `create_attempt` is ever emitted, while exactly 32 bytes are accepted
+
+#### Scenario: Platform loses the network
+
+- **WHEN** the parent device loses its network for 40 s during connected monitoring and the network then returns
+- **THEN** the platform reports `network_available` exactly once, a new attempt starts within 1 s, and the platform opens exactly as many peer connections as the core emitted `create_attempt`
+
+#### Scenario: Wi-Fi to mobile data
+
+- **WHEN** the parent or the baby switches from Wi-Fi to mobile data at t = 20 s with a 1.5 s gap in which the old path dies silently
+- **THEN** both sides detect the loss by liveness at most 25.5 s after the last DataChannel message, are `connected` again by t = 40 s, reach at most level 1, raise no `link_lost`, and report `link_restored` with `down_ms` below 30 000
+
+### Requirement: Recovery is a new attempt, at most one live
+
+Each recovery SHALL create a fresh `Attempt` (one peer connection with new DTLS certificates and its own pairing proof); an `Attempt` SHALL never retry itself. The `Link` SHALL keep at most one live attempt, always emitting `close_attempt` before `create_attempt`, and SHALL drop inputs that carry the handle of a closed attempt. Both sides SHALL remember the wire `aid`s of their last 8 closed attempts and drop signaling that carries one of them.
+
+#### Scenario: Late callback from a closed attempt
+
+- **WHEN** the baby loses its network for 60 s after connecting and a DataChannel message and the peer-connection state `connected` then arrive for the old handle
+- **THEN** both inputs are dropped: no `send_data`, no event, and the state is unchanged
+
+#### Scenario: Replacing a failed attempt
+
+- **WHEN** the live attempt of either device fails by liveness 25 001 ms after the last message
+- **THEN** the next action list holds `close_attempt` for the old handle before `create_attempt` with a handle never used before, and two attempts are never live at once
+
+#### Scenario: A failed attempt is never resumed
+
+- **WHEN** attempt 1 failed, attempt 2 is in progress with its own `aid` and pairing proof, and an offer, answer or ICE candidate carrying attempt 1's `aid` arrives late
+- **THEN** it neither restarts attempt 1 nor replaces or binds to attempt 2
+
+### Requirement: A verified attempt is closed only by its own failure
+
+A verified attempt SHALL be closed only when its peer connection reports `failed` or `closed`, its DataChannel closes, its liveness timeout expires, or an authenticated stop notice arrives. Nothing received through signaling (a new offer, a new `aid`, a membership change, unauthenticated stops) SHALL close a verified attempt. Remote ICE candidates SHALL be ignored once an attempt is verified.
+
+#### Scenario: Forged offer against a verified attempt
+
+- **WHEN** a signaling frame reaches the verified parent with an offer carrying a new `aid` from the baby's client id or from a stranger, or reaches the verified baby with `request_offer` from a stranger or the parent's client id
+- **THEN** 500 ms after each frame the same attempt handle is still live, the link is `connected` and nothing failed
+
+#### Scenario: Parent process restarts while the baby is verified
+
+- **WHEN** the parent process restarts at t0 while the baby holds a verified attempt and no mailbox
+- **THEN** the baby's liveness timeout closes the old attempt, the baby offers again at most 27 s after t0, both devices are `connected` again, neither exceeds level 1, and no `link_lost` is raised
+
+#### Scenario: Room membership changes
+
+- **WHEN** during a verified connection a `members` list without the peer arrives, followed by one with a new baby client id
+- **THEN** the verified attempt stays open, the link stays `connected`, and no event or new attempt follows
+
+#### Scenario: Unauthenticated stop
+
+- **WHEN** a `stop_notice` without a valid seal arrives from a stranger or from the real peer's client id
+- **THEN** there is no `peer_stopped`, the attempt stays open and the link stays `connected`
+
+#### Scenario: Late ICE after verification
+
+- **WHEN** the real peer sends an ICE candidate with exactly the verified attempt's `aid`
+- **THEN** no `add_ice_candidate` is emitted
+
+### Requirement: Offer direction
+
+Only the baby SHALL create offers, and only when it has no live verified attempt and a parent is present: the pinned parent (or, before pinning, any parent) has a confirmed current session (announced with `here` on any mailbox) and, for a relay mailbox, is a member of that relay's room with the client id the session last spoke from.
+
+#### Scenario: Parent session not confirmed yet
+
+- **WHEN** a parent answers `here` with a challenge but its confirming echo is lost
+- **THEN** the baby creates no attempt, repeats its challenge after 5 s, and starts the attempt within 1 s of the echo that then arrives
+
+#### Scenario: Member that never answers
+
+- **WHEN** a parent client is in the room but never answers
+- **THEN** the baby creates no attempt for 400 s and sends `here` at 5 s, 15 s and 60 s, then every 5 minutes
+
+#### Scenario: Parent client left the room
+
+- **WHEN** the parent's session was confirmed from client id `p` and the members list then shows only another parent client `p2` without a confirmed session
+- **THEN** the baby creates no offer until `p2` confirms the session with `here`, and offers within 1 s after that
+
+#### Scenario: Only an unverified baby offers
+
+- **WHEN** 300 random runs drive a parent and a baby
+- **THEN** the parent never emits `create_offer`, and a baby with a verified attempt never emits `create_offer`
+
+### Requirement: Offer request
+
+The parent SHALL send `request_offer` to the baby's current session when it starts or recovers without a live attempt. An offer answering a request SHALL carry `re` set to that request's id. An offer whose `re` matches the parent's open request SHALL take the request id; any other authenticated offer SHALL get a fresh `aid` and leave the request open. The open request SHALL be dropped once an attempt verifies.
+
+#### Scenario: Both sides start at the same time
+
+- **WHEN** the parent and the baby start in the same tick at t = 0 and the baby's offer without `re` crosses the parent's request
+- **THEN** by t = 10 s both are `connected`, the parent has exactly one verified attempt and no other attempt stays open
+
+#### Scenario: Request lost (failure)
+
+- **WHEN** the parent's `request_offer` is dropped
+- **THEN** the baby offers unasked after 2.5 s, the parent builds the attempt with a fresh `aid`, both are `connected` by t = 10 s, and the level stays 0
+
+#### Scenario: Offer answers an older request
+
+- **WHEN** the parent has request `r2` open and an offer with `re = r1` arrives
+- **THEN** the parent builds an attempt with a fresh `aid`, keeps `r2` open until a matching offer arrives or an attempt verifies, and then drops it
+
+### Requirement: Offer grace period
+
+A baby that sees a parent present SHALL wait a short grace period (2.5 s) for that parent's `request_offer` before it offers unasked, so that a clean setup builds one attempt per side.
+
+#### Scenario: Clean setup builds one attempt
+
+- **WHEN** a baby and a parent start together over the project server alone, over the project server and an own relay, or with an own relay that is down for the whole run, and nothing else fails
+- **THEN** each core emits exactly one `create_attempt` and is `connected` within 10 s, without a replaced attempt
+
+### Requirement: Accepted signaling senders
+
+Offers and candidates SHALL be accepted only from envelopes that authenticate under the pairing's envelope key, carry the peer's role and the receiver's current session, and, once the pairing is pinned, a valid pin tag of the peer role. The wire `aid` SHALL only filter stale candidates and SHALL never be a trust decision.
+
+#### Scenario: Stranger in the room
+
+- **WHEN** a client without the pairing key sends the parent an offer through any mailbox
+- **THEN** the parent emits no `create_attempt` and its state does not change
+
+#### Scenario: Envelope from an old session
+
+- **WHEN** the baby confirmed a new session and a correctly sealed offer from the previous session arrives
+- **THEN** the offer is dropped
+
+#### Scenario: Reflected envelope
+
+- **WHEN** a device's own offer comes back to it with its own role
+- **THEN** it is dropped
+
+#### Scenario: PSK holder after pinning
+
+- **WHEN** after pinning a device that knows the PSK but has no valid parent pin tag sends an offer
+- **THEN** it is dropped
+
+#### Scenario: Known aid from a stranger
+
+- **WHEN** a stranger sends an ICE candidate with exactly the `aid` of the live unverified attempt
+- **THEN** no `add_ice_candidate` is emitted
+
+### Requirement: Deterministic attempt identity
+
+Attempts SHALL be identified by a local `u32` handle between core and platform and by a 128-bit wire `aid` drawn from a PRNG seeded by `start{entropy}`, so that recorded traces replay deterministically. Envelope nonces, session nonces and the parent secret SHALL come from a separate cryptographic generator seeded by 32 random bytes in the `Link` configuration, freshly drawn by the platform for every run; only simulation traces with test keys SHALL record that seed.
+
+#### Scenario: Trace replay
+
+- **WHEN** every committed simulation trace is replayed with its recorded `start` entropy and seed
+- **THEN** each replay produces identical `aid` values, envelope nonces and actions
+
+#### Scenario: Missing seed
+
+- **WHEN** a platform constructs a `Link` with a seed of 0, 1, 31, 33 or 64 bytes, or with a configuration without the seed field
+- **THEN** construction fails with `InvalidSeed`, or the configuration does not parse
+
+### Requirement: Bidirectional heartbeat
+
+Both sides SHALL send `heartbeat` over the DataChannel every `heartbeat_interval_ms` (default 10 s, configurable 5–15 s). The heartbeat `t` field SHALL be opaque to the receiver. `last_alive` SHALL be the time of the last DataChannel message from the peer, and all escalation timing SHALL be measured from it.
+
+#### Scenario: Baby learns whether a parent listens
+
+- **WHEN** from t = 20 s the parent's heartbeats stop reaching the baby while the baby's direction stays intact
+- **THEN** the baby detects the loss 25 001 ms after the last message from the parent, as the parent would
+
+#### Scenario: Heartbeat interval bounds
+
+- **WHEN** a platform configures an interval of 4 999, 5 000, 15 000 or 15 001 ms
+- **THEN** 4 999 and 15 001 are configuration errors, and 5 000 and 15 000 are valid with liveness 15 s and 35 s
+
+#### Scenario: Opaque t
+
+- **WHEN** a heartbeat arrives with `t` set to `"x"`, `-1` or a time one hour in the future
+- **THEN** it keeps `last_alive` current like a normal heartbeat and changes neither the state nor the clock
+
+### Requirement: Loss detection
+
+A verified attempt SHALL be considered lost when its peer connection is `failed` or `closed`, its DataChannel closes, or no DataChannel message arrives for `liveness_ms = 2 × interval + 5 s` (25 s default, 35 s maximum). The `disconnected` state alone, absence from a relay room and the closing of mailboxes SHALL NOT count as loss.
+
+#### Scenario: Peer goes silent
+
+- **WHEN** the last DataChannel message from the peer arrived at T and none follows
+- **THEN** at T + 25 000 ms the link is still `connected`, and at T + 25 001 ms the `Link` emits `close_attempt` and moves to `reconnecting` at level 1, on either device
+
+#### Scenario: Disconnected alone is not loss
+
+- **WHEN** the peer connection reports `disconnected` for 20 s while heartbeats keep arriving
+- **THEN** the link stays `connected` with no `close_attempt`, and if silence follows the `disconnected` report, the loss comes only at 25 001 ms after the last message
+
+#### Scenario: Peer connection fails or DataChannel closes
+
+- **WHEN** the peer connection reports `failed` or `closed`, or the DataChannel closes
+- **THEN** the same input yields `close_attempt` and the state `reconnecting`
+
+#### Scenario: Signaling server restarts while connected
+
+- **WHEN** the signaling server restarts while an attempt is verified
+- **THEN** the verified attempt and the link state stay unchanged and no mailbox is opened
+
+### Requirement: Configuration invariants
+
+The `Link` SHALL reject a configuration where `heartbeat_interval_ms` is outside 5–15 s, where `liveness_ms > alarm_after_ms − 20 s`, or where `alarm_after_ms` is not below the level-3 threshold (180 s).
+
+#### Scenario: Alarm at the level-3 threshold
+
+- **WHEN** a platform configures `alarm_after_ms` = 180 000 or 179 999
+- **THEN** 180 000 is rejected and 179 999 is valid
+
+#### Scenario: Alarm too close to liveness
+
+- **WHEN** a platform configures an interval of 5 s (liveness 15 s) with `alarm_after_ms` = 34 999 or 35 000
+- **THEN** 34 999 is rejected and 35 000 is valid
+
+### Requirement: Attempt scheduling
+
+Delays before a new attempt SHALL be 0, 1, 2, 4, 8 s and then 15 s (cap); after 10 minutes without success the cap SHALL rise to 30 s. The backoff SHALL reset after a verified attempt and SHALL reset with an immediate retry on `network_available`, when a mailbox reopens, and when the peer announces a new session. An attempt not verified within 20 s SHALL be abandoned.
+
+#### Scenario: Wi-Fi returns
+
+- **WHEN** the platform reports `network_available` during a 15 s backoff wait
+- **THEN** `create_attempt` is emitted in the same input, after 0 ms
+
+#### Scenario: Backoff schedule
+
+- **WHEN** successive attempts stay unanswered and are abandoned after 20 s each
+- **THEN** the gaps before the following attempts are 0, 1, 2, 4, 8, 15 and 15 s
+
+#### Scenario: Long outage cap
+
+- **WHEN** attempts have failed for more than 10 minutes
+- **THEN** the gaps are 30 s, and a verified attempt resets them to 0
+
+#### Scenario: Unverified attempt is abandoned
+
+- **WHEN** an attempt is created and never verifies
+- **THEN** it is still open 19 999 ms after `create_attempt` and closed with `close_attempt` at 20 000 ms
+
+#### Scenario: Other reset triggers
+
+- **WHEN** during a 15 s wait a mailbox reopens, or the peer confirms a new session
+- **THEN** a new attempt starts immediately in both cases
+
+### Requirement: Error classification
+
+A relay's errors `BABY_TAKEN`, `PARENT_CAP`, `NOT_JOINED` and `SIGNAL_TARGET_REQUIRED` SHALL be retryable at the mailbox layer. `UNSUPPORTED_PROTOCOL` as the reply to `hello` SHALL close only that mailbox. When every relay refuses it, a link that never verified its PSK SHALL end in `failed_needs_user{update_required}`; once paired before, the link SHALL set the sticky `update_required` hint, retry signaling every 30 s and never be terminal. After `welcome` the error SHALL be ignored.
+
+#### Scenario: Stale baby socket
+
+- **WHEN** a reconnecting baby is refused with `BABY_TAKEN` because its old socket is still registered
+- **THEN** the `Link` retries and joins once server liveness has removed the old socket
+
+#### Scenario: Outdated own relay while the project server works
+
+- **WHEN** an own relay answers `hello` with `UNSUPPORTED_PROTOCOL` while the project server reaches the peer
+- **THEN** only that mailbox closes, no `update_required` hint is set, the link becomes `connected` over the project server, and the own relay is retried every 30 s
+
+#### Scenario: Every relay refuses at first pairing
+
+- **WHEN** every relay answers `hello` with `UNSUPPORTED_PROTOCOL` on a link that never verified its PSK
+- **THEN** the link ends in `failed_needs_user{update_required}`
+
+#### Scenario: Relay rejects after loss
+
+- **WHEN** a link that was paired before loses its attempt and every relay then answers `hello` with `UNSUPPORTED_PROTOCOL`
+- **THEN** the sticky `update_required` hint is set, signaling is retried every 30 s, level 3 comes at 180 s, and the link is never terminal
+
+#### Scenario: Signal target required
+
+- **WHEN** a relay answers a send with `SIGNAL_TARGET_REQUIRED`
+- **THEN** the mailbox stays open, the message is delivered again on the next send, and the link state does not change
+
+### Requirement: Pairing mismatch handling
+
+On a first pairing (the PSK never verified, `paired_before = false`) two consecutive mismatches of the pairing proof or the DTLS fingerprint binding SHALL end in `failed_needs_user` with key `pairing_key_mismatch`. After a successful pairing a mismatch SHALL never be terminal: it SHALL close that attempt, emit `security_warning`, and delay the next attempt by at least 15 s. `paired_before` SHALL be persisted by the platform so the rule survives a process restart.
+
+#### Scenario: Certificate mismatch at first pairing
+
+- **WHEN** both devices hold PSK A with `paired_before = false` and a man in the middle swaps the DTLS certificate, so attempts 1 and 2 fail with `dtls_fingerprint_mismatch`
+- **THEN** within 10 s both reach `failed_needs_user{pairing_key_mismatch}` without `security_warning`, make no further attempt in the next 60 s, and reach `stopped` on `stop`
+
+#### Scenario: Wrong code at first pairing
+
+- **WHEN** the baby holds PSK A and the parent PSK B
+- **THEN** after 70 s both are `connecting` at level 2 with cause `peer_absent`, no attempt and no mismatch event occurred, and only `here` was sent
+
+#### Scenario: One mismatch, then success
+
+- **WHEN** on a first pairing attempt 1 fails the pairing proof and attempt 2 verifies
+- **THEN** the link is `connected` and was never `failed_needs_user`
+
+#### Scenario: Spoofed mismatch after pairing
+
+- **WHEN** with `paired_before = true` three pairing-proof mismatches happen in a row
+- **THEN** each closes its attempt, the baby emits one `security_warning` per mismatch, the parent shows `wrong_key_attempt`, consecutive attempts are at least 15 s apart, and the link is never terminal
+
+#### Scenario: Mismatch after a restart
+
+- **WHEN** a link verified once, the process restarts with the persisted `paired_before = true`, and two mismatches follow
+- **THEN** the link is not terminal and retries at least 15 s apart
+
+### Requirement: Never give up while monitoring
+
+The `Link` SHALL keep retrying while monitoring is on. From escalation level 2 it SHALL surface a troubleshooter while retrying, with the cause hint `server_unreachable` (no mailbox opens), `peer_absent` (at least one mailbox open, no current `here` or room membership of the peer), or `media_blocked` (offer and answer done, no verification after 3 attempts). "Try now" SHALL send `network_available` to the `Link`, which resets the backoff.
+
+#### Scenario: Peer never arrives
+
+- **WHEN** the parent starts alone with an open mailbox and no `here` arrives
+- **THEN** level 2 with cause `peer_absent` comes 60 s after start and level 3 at 180 s, `here` keeps going at 5 s, 15 s and 60 s and then every 5 minutes for at least 10 minutes, and the link never reaches `failed_needs_user`
+
+#### Scenario: Project server unreachable
+
+- **WHEN** the project server is the only mailbox and it cannot be reached
+- **THEN** the cause is `server_unreachable` from level 2 and the mailbox is reopened on the normal backoff, at most 15 s apart
+
+#### Scenario: Media blocked
+
+- **WHEN** offer and answer complete but media is blocked
+- **THEN** after 3 unverified attempts and from level 2 the cause is `media_blocked`
+
+### Requirement: Link states
+
+The `Link` SHALL expose exactly the states `connecting` (never verified in this run), `connected`, `reconnecting`, `peer_stopped`, `failed_needs_user{key}` and `stopped`, and SHALL expose `last_alive_ms`, `down_since_ms` and `next_level_at_ms` so the UI can show how long the peer has been unreachable and when the next escalation level starts, without its own thresholds. Before the first verification escalation SHALL count from the start of the run. In `failed_needs_user` only `stop` SHALL have an effect.
+
+#### Scenario: First start
+
+- **WHEN** a link starts and no peer arrives for 70 s
+- **THEN** its state is `connecting` and never `reconnecting`, `last_alive_ms` is empty, and level 2 came 60 s after start
+
+#### Scenario: Last contact during an outage
+
+- **WHEN** the last message arrived at T and a 90 s outage follows
+- **THEN** the state is `reconnecting` and `last_alive_ms` is T for the whole outage
+
+#### Scenario: Terminal state accepts only stop (failure)
+
+- **WHEN** a link in `failed_needs_user` receives `network_available`, mailbox frames, attempt callbacks and ticks for 10 minutes, then `stop`
+- **THEN** none of the earlier inputs produces an action or changes the state, and `stop` yields `stopped`
+
+### Requirement: Escalation levels
+
+While not connected, the core SHALL emit an escalation level from `now − last_alive`: level 0 from 0 s, level 1 from 20 s, level 2 from `alarm_after_ms` (default 60 s) with the `link_lost` alarm, and level 3 from 180 s, and exactly one `link_lost` and one `link_restored` per outage. Until the link first connects, it SHALL emit level 1 at most and run the not-connected chain. Platforms SHALL only map the level to feedback. On real devices an outage between 30 s and 60 s MAY end either way.
+
+#### Scenario: Short outage
+
+- **WHEN** the baby's Wi-Fi is off for 20 s
+- **THEN** the link recovers at level 1 at most and raises no `link_lost`
+
+#### Scenario: Long outage
+
+- **WHEN** the baby's Wi-Fi is off for 90 s
+- **THEN** level 2 is raised at the latest at `last_alive` + 62 s with one `link_lost`, and `link_restored` follows recovery
+
+#### Scenario: Grey zone
+
+- **WHEN** an outage lasts 45 s in the core
+- **THEN** the level reaches 1, no `link_lost` is raised, and `link_restored` follows recovery
+
+#### Scenario: Baby device not started
+
+- **WHEN** dad starts monitoring at 20:00:00 and the baby device is not started
+- **THEN** the core emits level 1 at 20:00:20, soft chain tones at 20:00:15, 20:00:30, 20:00:45, 20:01:00, 20:01:15, 20:01:30, 20:01:45 and 20:02:00, then at 20:02:30, 20:03:00, 20:03:30, 20:04:00 and 20:04:30, the urgent tone with the prompt at 20:05:00 and the urgent tone at 20:05:30, and never level 2 or 3
+
+#### Scenario: Connected later
+
+- **WHEN** the baby device starts at 20:07 after dad started monitoring at 20:00
+- **THEN** the link connects and the chain ends
+
+#### Scenario: Mum loses the connection after connecting
+
+- **WHEN** mum's link connected at 21:00 and loses the connection at 23:00
+- **THEN** level 1 follows at 23:00:20, level 2 at 23:01:00 and level 3 at 23:03:00
+
+#### Scenario: Level thresholds
+
+- **WHEN** `now − last_alive` is 19 999, 20 000, 59 999, 60 000, 179 999 or 180 000 ms
+- **THEN** the levels are 0, 1, 1, 2, 2 and 3
+
+#### Scenario: One alarm per outage
+
+- **WHEN** an outage lasts 10 minutes and then recovers
+- **THEN** exactly one `link_lost` and exactly one `link_restored` are emitted
+
+#### Scenario: Baby device not started
+
+- **WHEN** dad starts monitoring at 20:00:00 and the baby device is not started
+- **THEN** the core emits level 1 at 20:00:20, soft chain tones at 20:00:15, 20:00:30, 20:00:45, 20:01:00, 20:01:15, 20:01:30, 20:01:45 and 20:02:00, then at 20:02:30, 20:03:00, 20:03:30, 20:04:00 and 20:04:30, the urgent tone with the prompt at 20:05:00 and the urgent tone at 20:05:30, and never level 2 or 3
+
+#### Scenario: Connected later
+
+- **WHEN** the baby device starts at 20:07 after dad started monitoring at 20:00
+- **THEN** the link connects and the chain ends
+
+#### Scenario: Mum loses the connection after connecting
+
+- **WHEN** mum's link connected at 21:00 and loses the connection at 23:00
+- **THEN** level 1 follows at 23:00:20, level 2 at 23:01:00 and level 3 at 23:03:00
+
+### Requirement: Escalation feedback per device
+
+The parent SHALL render level 0 blue and silent and level 1 orange, visual only, with a low-priority notification; levels 2 and 3 follow "Parent alarm levels 2 and 3". The baby SHALL show no mark at level 0, a dashed edge at level 1 and a slow dim frame pulse from level 2 (`connection-status`), and SHALL never use sound or vibration.
+
+#### Scenario: Baby side during a long outage
+
+- **WHEN** the baby's link reaches level 3
+- **THEN** the baby still shows only the dim frame pulse, plays no sound and starts no vibration
+
+#### Scenario: Short drop stays calm
+
+- **WHEN** the parent's link has been down for 10 seconds
+- **THEN** the parent shows the blue reconnecting state without sound, vibration or an alert notification, and the baby shows no mark
+
+### Requirement: Deliberate stop is not an outage
+
+`stop` SHALL send a stop notice over the DataChannel and over every open mailbox before closing. On an authenticated stop notice for the current session the peer link SHALL close the verified attempt and go to `peer_stopped`: the parent raises one non-repeating alert, the baby shows a calm grey state, and no escalation runs. The link SHALL then reopen its mailboxes, create no attempt toward the stopped peer, and wait until the peer announces a new session that confirms.
+
+#### Scenario: Baby is stopped on purpose
+
+- **WHEN** the baby user stops monitoring and later starts it again
+- **THEN** the parent shows exactly one "baby unit stopped monitoring" alert, stays at level 0 for 300 s without `link_lost`, makes no attempt toward the stopped baby for 30 s, and is `connected` within 20 s of the restart without `link_lost` or `link_restored`
+
+#### Scenario: Parent is stopped on purpose
+
+- **WHEN** the parent user stops monitoring
+- **THEN** the baby is `peer_stopped` at level 0
+
+#### Scenario: Stop notice lost (failure)
+
+- **WHEN** the baby is stopped while its network is already gone, so the notice never reaches the parent
+- **THEN** the parent treats it as an outage: `reconnecting`, level 2 at the latest at `last_alive` + 62 s and `link_lost`
+
+### Requirement: Authenticated signaling stop
+
+A stop notice sent through a mailbox SHALL be a sealed envelope bound to the receiver's current session (`signaling-mailboxes`). Stop notices that fail authentication, name another recipient session, come from a sender session that is not the peer's current confirmed session, or repeat an envelope id SHALL be ignored, so a mailbox cannot mute escalation, including by replaying a stored stop after a restart.
+
+#### Scenario: Relay forges a stop
+
+- **WHEN** a mailbox injects a stop notice that does not authenticate
+- **THEN** the parent ignores it and raises level 2 at the latest at `last_alive` + 62 s
+
+#### Scenario: Stored stop after a restart
+
+- **WHEN** a relay serves an authentic stop notice from an earlier session to a restarted parent
+- **THEN** the parent ignores it and raises level 2 at the latest at `last_alive` + 62 s
+
+#### Scenario: Stored stop from a retired sender session
+
+- **WHEN** a mailbox injects an authentic stop from a baby session that has since been replaced by a new one
+- **THEN** the parent ignores it and raises level 2 at the latest at `last_alive` + 62 s
+
+#### Scenario: Replayed stop
+
+- **WHEN** a real stop was delivered and the same envelope id arrives again after the restart
+- **THEN** nothing changes
+
+#### Scenario: Stop for another session
+
+- **WHEN** a real stop addressed to an earlier parent session arrives
+- **THEN** the parent ignores it
+
+### Requirement: Acknowledge and snooze
+
+The parent input `acknowledge_alarm` SHALL silence sound and vibration of levels 2 and 3 for 5 minutes while the state stays red and the level holds at 2, even past 180 s; if the link is still down afterwards the level SHALL jump straight to 3. The input SHALL be ignored below level 2 and on the baby, and cleared on recovery. Snooze SHALL affect noise alerts only, never escalation levels 1–3.
+
+#### Scenario: Parent is checking
+
+- **WHEN** the parent acknowledges a level-2 alarm after 80 s of outage and the link stays down
+- **THEN** the link stays at level 2, silent and red, until acknowledgment + 299 999 ms, and reaches level 3 at acknowledgment + 300 000 ms
+
+#### Scenario: Acknowledge below level 2 (failure)
+
+- **WHEN** the parent acknowledges at 10 s of outage, at level 0
+- **THEN** the input is ignored and no `alarm_acknowledged` follows
+
+#### Scenario: Acknowledge on the baby
+
+- **WHEN** the baby receives `acknowledge_alarm`
+- **THEN** it has no effect
+
+#### Scenario: Acknowledgment cleared on recovery
+
+- **WHEN** an acknowledged outage recovers and a new outage follows
+- **THEN** level 2 alarms normally at 60 s of the new outage
+
+#### Scenario: Snooze never mutes escalation (failure)
+
+- **WHEN** a noise snooze of 10 minutes is active and the link fails
+- **THEN** level 2 and `link_lost` still come at 60 s
+
+### Requirement: Restoration
+
+After a verified attempt following level ≥ 1 the `Link` SHALL emit `link_restored{down_ms}` and stop alarm sound and vibration, and the parent SHALL show how long the baby was not monitored. `down_ms` SHALL run from `last_alive` to the new verification. Listen intent SHALL be re-sent after recovery if `down_ms` is below 60 000 and reset to off otherwise.
+
+#### Scenario: Listen mode after a short outage
+
+- **WHEN** the parent was listening and the link recovers after 30 s
+- **THEN** listening resumes without a new tap, the baby's microphone is on again, and no `listen_changed` is emitted
+
+#### Scenario: Listen mode after a long outage (failure)
+
+- **WHEN** the parent was listening and the link recovers after 90 s
+- **THEN** listening is off, exactly one `listen_changed{false}` is emitted, and the baby's microphone is off
+
+#### Scenario: 60-second boundary
+
+- **WHEN** the parent was listening and the link recovers with `down_ms` 59 999 or 60 000
+- **THEN** listening resumes at 59 999 and is reset at 60 000
+
+#### Scenario: Restored reports down time
+
+- **WHEN** the last DataChannel message arrived at T and the next attempt verifies at T + 97 500 ms
+- **THEN** the `Link` emits `link_restored{down_ms: 97500}` and alarm output ends
+
+### Requirement: Missed events
+
+The baby SHALL buffer noise events while not connected (count, maximum level, relative offsets; never audio) and send `missed_events{complete}` after verification. `complete` SHALL be true only when audio samples covered the whole outage without a gap above 2 000 ms. The parent SHALL show a count only when `complete`.
+
+#### Scenario: Baby process restarted during the outage
+
+- **WHEN** the baby process restarts while the link is down
+- **THEN** the missed-events report is sent with `complete = false` and the parent shows only the unmonitored duration
+
+#### Scenario: Noise during a fully covered outage
+
+- **WHEN** an outage of at least 30 s has continuous samples and at least one loud event
+- **THEN** the report has `complete = true`, a count of at least 1 and a maximum level of at least 0.5, and carries no audio
+
+#### Scenario: Audio gap boundary (failure)
+
+- **WHEN** the largest sample gap during the outage is 2 000 ms or 2 001 ms
+- **THEN** the report is `complete = true` at 2 000 ms and `complete = false` at 2 001 ms
+
+#### Scenario: No samples at all (failure)
+
+- **WHEN** no audio sample arrives during the outage
+- **THEN** the report is `complete = false`
+
+### Requirement: Signaling transport liveness
+
+On a relay mailbox, clients SHALL send an application `ping` every 15 s and treat a socket without any message for 35 s as dead. Mailbox loss while an attempt is verified SHALL NOT count as monitoring loss.
+
+#### Scenario: Signaling drops, media continues
+
+- **WHEN** a mailbox socket dies during the probe of a verified link
+- **THEN** the link state stays `connected`
+
+#### Scenario: Half-open relay socket in a browser
+
+- **WHEN** while the link is down a relay socket stops delivering without closing
+- **THEN** it is still open 34 999 ms after its last message, and at 35 000 ms the core emits `close_mailbox` and opens it again
+
+#### Scenario: Ping cadence
+
+- **WHEN** a mailbox stays open and quiet
+- **THEN** exactly one `ping` is sent every 15 000 ms
+
+### Requirement: Clock and time jumps
+
+The core clock SHALL be monotonic milliseconds that include deep sleep (Android `SystemClock.elapsedRealtime()`; web `Date.now()` clamped never to go backwards), ticked at least every 500 ms while monitoring. Doze gaps SHALL be treated as time jumps. An input with an earlier time than the previous one SHALL count as the previous time.
+
+#### Scenario: Ten-minute Doze gap
+
+- **WHEN** the next tick arrives 600 000 ms after the previous one and the peer's next message arrives within the liveness window
+- **THEN** the link stays `connected` and raises no `link_lost`
+
+#### Scenario: Ten-minute Doze gap, peer gone (failure)
+
+- **WHEN** the same gap occurs and no message from the peer follows
+- **THEN** the link escalates as normal and recovers once the peer returns
+
+#### Scenario: Clock runs backwards (failure)
+
+- **WHEN** an input carries a smaller time than the previous one
+- **THEN** the core treats it as the previous time with no jump in level or timers, and the web clock never returns a smaller value
+
+### Requirement: Wall clock input
+
+The platform SHALL report the wall clock in Unix seconds at start, every 60 seconds and after a time change. The core SHALL use it only for the invite expiry, the pin window and the clock comparison with the peer, never for liveness, escalation or any mailbox. Clocks count as skewed when they differ by more than 600 s.
+
+#### Scenario: Wall clock jumps by an hour
+
+- **WHEN** the wall clock of a verified link jumps by +3 600 s or −3 600 s
+- **THEN** liveness and the level are unchanged, no `open_mailbox` and no event follow
+
+#### Scenario: Clocks of the two devices disagree
+
+- **WHEN** a `here` of the peer's confirmed session carries a wall clock 601 s or 600 s from this device's
+- **THEN** at 601 s both devices raise the `clock_skew` hint and at 600 s neither does, and signaling and escalation are unaffected
+
+### Requirement: Process death
+
+The parent foreground service SHALL be sticky and resume monitoring from the persisted, encrypted pairing. When the OS kills the baby process, the baby SHALL post a "tap to resume monitoring" notification where possible, and the parent SHALL escalate as usual meanwhile. The parent setup screen SHALL state that alerts arrive only on this parent device, the single point of failure for alerting.
+
+#### Scenario: OS kills the baby process
+
+- **WHEN** the baby process is force-stopped
+- **THEN** the parent raises `link_lost` at most 75 s later and level 3 at 180 s, held until the baby app runs again
+
+#### Scenario: Baby cannot restart monitoring (failure)
+
+- **WHEN** the baby service starts without a readable pairing or its foreground service is refused
+- **THEN** it posts exactly one `babyResume` notification and ends, while the parent role never posts it
+
+#### Scenario: Parent service is sticky
+
+- **WHEN** the parent service runs with a valid pairing, and later after `stop`
+- **THEN** it returns `START_STICKY` and monitoring runs again, and after `stop` it returns `START_NOT_STICKY`
+
+#### Scenario: Onboarding names the single point of failure
+
+- **WHEN** the user sets up a parent device on Android or the web
+- **THEN** the setup screen shows one catalogue sentence that alerts arrive only on this parent device, found by test id
+
+### Requirement: Sans-IO interface contract
+
+The `Link` SHALL be driven only through serde-JSON inputs and actions (snake_case, `type`-tagged); `LinkInput` and `LinkAction` in `crates/guardedsleep-core/src/link/mod.rs` are the contract for every binding. The core SHALL export `message_keys()` so the i18n check can verify that each key exists in `locales/en.json`.
+
+#### Scenario: Baby SDP would receive audio
+
+- **WHEN** the baby platform reports a local description whose first audio m-line is `sendrecv`, `recvonly` or `inactive`
+- **THEN** the attempt ends with `baby_sdp_bad_direction` and no offer leaves the device
+
+#### Scenario: Baby SDP would send on the talk line
+
+- **WHEN** the baby platform reports a local description whose second audio m-line is not `recvonly`
+- **THEN** the core refuses it and the attempt does not proceed
+
+#### Scenario: Parent SDP would send on the monitoring line
+
+- **WHEN** the parent platform reports a local description whose first audio m-line is not `recvonly`
+- **THEN** the core refuses it and the attempt does not proceed
+
+#### Scenario: Parent without talk support
+
+- **WHEN** the parent's answer marks the talk line `inactive` or rejects it
+- **THEN** the attempt verifies as usual and the baby unit denies talk requests on it as not supported
+
+#### Scenario: Answer would send on the monitoring line (failure)
+
+- **WHEN** the parent's answer marks the monitoring line `sendrecv` or `sendonly`
+- **THEN** the baby core fails the attempt
+
+### Requirement: Noise event lifecycle in the core
+
+The parent core SHALL track its current noise event from non-probe noise alerts and loud peer heartbeats, both already filtered by the baby's noise gate hold time. The event SHALL end 120 000 ms after the last loud signal, and the next noise alert SHALL start a new event with a fresh count and no acknowledgment.
+
+#### Scenario: New event after quiet
+
+- **WHEN** an event ended after 2 quiet minutes and noise returns
+- **THEN** a new event starts with a fresh alert sequence and no reaction
+
+#### Scenario: Quiet boundary
+
+- **WHEN** the last loud signal arrived at L and the next noise alert arrives at L + 119 999 or at L + 120 000
+- **THEN** at L + 119 999 it belongs to the same event and starts no new alert sequence, and at L + 120 000 a new event starts
+
+#### Scenario: Loud heartbeat extends the event
+
+- **WHEN** loud baby heartbeats keep arriving without a new noise alert
+- **THEN** the event stays open and its alert sequence continues
+
+#### Scenario: Short knocks never reach the parent
+
+- **WHEN** two sounds of under 1 s each occur 30 s apart in the baby's room
+- **THEN** no noise alert is sent and no noise event starts
+
+## ADDED Requirements
+
+### Requirement: Answers name their offer
+
+An answer SHALL carry `re` set to the `aid` of the offer it answers, and the baby SHALL drop an answer whose `re` does not match the `aid` of its live attempt. There is no fallback for answers without `re`.
+
+#### Scenario: Late answer for a replaced attempt
+
+- **WHEN** the baby's attempt 2 is waiting for its answer and an answer with `re` set to attempt 1's `aid` arrives first
+- **THEN** the baby drops it, binds the answer with attempt 2's `aid`, and attempt 2 verifies without timing out
+
+#### Scenario: Answer without re (failure)
+
+- **WHEN** an authenticated answer without `re` reaches the baby
+- **THEN** the baby drops it and its live attempt stays waiting

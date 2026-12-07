@@ -22,12 +22,37 @@ While monitoring, the baby unit SHALL capture audio continuously and analyse it 
 
 ### Requirement: Ongoing noise when the link comes up
 
-When a link to the parent becomes trusted (the first link or a recovery) while the noise gate is loud, the baby unit SHALL send a noise event at once, in addition to the missed-events report.
+When a link to the parent becomes trusted (the first link or a recovery) while the noise gate is loud, the baby unit SHALL send a noise event in the same tick (the same core clock value), after the missed-events report. The missed-events report and the live noise event SHALL both reach the parent; neither replaces the other. The baby unit SHALL send nothing extra while the gate is quiet, and SHALL send one event, not one per tick, while the room stays loud on a trusted link.
 
 #### Scenario: Baby still crying when the link comes up
 
-- **WHEN** the noise gate turned loud while no trusted link existed and the level is still above the threshold when the link becomes trusted
-- **THEN** the baby unit sends a noise event with its level to the parent right away, and the parent alerts
+- **WHEN** the noise gate turned loud at level 0.5 while no trusted link existed and the gate is still loud when the link becomes trusted
+- **THEN** the baby unit sends exactly one noise event with level 0.5 to the parent, the parent receives it with `probe` false, and the parent alerts
+
+#### Scenario: Noise stopped before the link comes up
+
+- **WHEN** the gate was loud, then turned quiet, and the link becomes trusted afterwards
+- **THEN** the parent receives no noise event
+
+#### Scenario: Hold time not over when the link comes up
+
+- **WHEN** a loud level has begun but the gate is not yet loud when the link becomes trusted
+- **THEN** the baby unit sends no event at trust, and exactly one noise event follows when the gate turns loud
+
+#### Scenario: Noise through an outage
+
+- **WHEN** the baby loses its network for 45 s, hears level 0.5 for 3 s during the outage, still hears it when the network returns, and the link recovers
+- **THEN** the parent receives the missed-events report and then the noise event (level 0.5) in the same tick, in that order; the missed-events notice and the noise alert are both visible in the parent's state, and the parent alerts once: the active alert setting's channel sequence starts once
+
+#### Scenario: Paused parent
+
+- **WHEN** the parent has paused noise alerts for 10 minutes, the room turns loud on a trusted link, and the pause is still active (under 2 minutes since the last loud report, inside the 10 minutes, the connection never down)
+- **THEN** the parent receives the noise event and starts no alert channel for it (no display alert, vibration or sound)
+
+#### Scenario: Loud room on a trusted link
+
+- **WHEN** the room stays at level 0.5 for 60 s on a trusted link
+- **THEN** the parent receives exactly one noise event, from the quiet-to-loud change
 
 ### Requirement: Sensitivity settings
 
@@ -40,12 +65,27 @@ The baby unit SHALL let the user set the threshold with a slider and a live leve
 
 ### Requirement: Audio only on demand
 
-The baby unit SHALL send audio only while the noise gate is loud, the parent is listening, or a test alert runs; otherwise the pre-negotiated audio track SHALL stay muted. Audio SHALL flow only from the baby unit to the parent unit, encrypted by DTLS-SRTP.
+The baby unit SHALL send audio only while the noise gate is loud, the parent is listening, or a test alert runs. Otherwise it SHALL detach the microphone track from the audio sender, so no RTP packets are sent, and SHALL keep the track disabled as well, so a failed detach can only send silence. Capture SHALL keep running while the track is detached, so the noise gate keeps hearing the room.
 
 #### Scenario: Quiet night
 
 - **WHEN** the room is quiet and the parent is not listening
-- **THEN** no audio from the baby unit is sent
+- **THEN** the baby unit sends no RTP packets, and the noise gate keeps receiving microphone buffers
+
+#### Scenario: Noise after a quiet hour is detected
+
+- **WHEN** the room was quiet for an hour with the track detached and a baby cries
+- **THEN** the core raises the noise event within the hold time
+
+#### Scenario: Audio starts quickly after a quiet hour
+
+- **WHEN** the noise gate turns loud after an hour without audio
+- **THEN** the first audio packet leaves the baby unit within 250 ms of the gate change
+
+#### Scenario: Parent not talking
+
+- **WHEN** the parent is monitoring and does not hold the talk button
+- **THEN** the parent unit sends no audio and its microphone is closed
 
 ### Requirement: Listen mode
 
@@ -63,7 +103,7 @@ The parent SHALL start listening with one tap on Listen and stop it with another
 
 ### Requirement: Parent monitoring screen
 
-While connected, the parent screen SHALL show the last minute of sound against the alert threshold line, the baby unit's battery and charging state, and "All quiet since {time}" when there was no recent noise. "All quiet" SHALL NOT be shown while disconnected, while the microphone is silent or the baby unit stopped, or after a recovery unless the missed-events report covers the whole outage; after a talk it SHALL restart.
+While connected, the parent screen SHALL show the last minute of sound against the alert threshold line, the baby unit's battery and charging state, and "All quiet since {time}" when there was no recent noise and the room activity line (requirement "Room activity line") is not shown. "All quiet" SHALL NOT be shown while disconnected, while the microphone is silent or the baby unit stopped, or after a recovery unless the missed-events report covers the whole outage; after a talk it SHALL restart.
 
 #### Scenario: Reconnected after the baby process restarted
 
@@ -91,36 +131,299 @@ The core SHALL report `mic_silent` when the baby unit has received only digital 
 
 ### Requirement: Silent baby unit
 
-GuardedSleep SHALL never produce sound, vibration or haptics on the baby unit: no audio playout (the baby's SDP must be send-only), only silent minimum-importance notification channels, no alert sounds and no text-to-speech.
+GuardedSleep SHALL never produce sound, vibration or haptics on the baby unit, with one exception: while a talk granted to a trusted parent runs, the baby unit SHALL play the talk chime and the parent's voice (`talk-back`). Outside a granted talk there SHALL be no audio playout, only silent minimum-importance notification channels, no alert sounds and no text-to-speech, and the baby unit SHALL never vibrate.
 
 #### Scenario: Parent talks into the phone
 
-- **WHEN** the parent phone's microphone picks up sound during listening
+- **WHEN** the parent phone's microphone picks up sound during listening without the talk button held
 - **THEN** nothing is played on the baby unit
+
+#### Scenario: Talk audio after the talk ended (failure)
+
+- **WHEN** audio from the parent still arrives after the talk ended
+- **THEN** the baby unit plays none of it
 
 ### Requirement: Baby phone Do Not Disturb
 
-With a one-time Do Not Disturb access grant, the baby unit SHALL activate, while monitoring, an automatic rule that allows alarms only and suppresses visual interruptions; this SHALL be on by default once access is granted. Stopping SHALL restore the user's own mode, and a rule left over after a crash SHALL be removed at the next start and the user told.
+With a one-time Do Not Disturb access grant, the baby unit SHALL activate, while monitoring, an automatic rule that allows alarms only and suppresses visual interruptions; this SHALL be on by default once access is granted. Talk-back SHALL stay audible while the rule is active, and the rule SHALL still silence calls, messages and other apps. Stopping SHALL restore the user's own mode, and a rule left over after a crash SHALL be removed at the next start and the user told.
 
 #### Scenario: App crashed with the rule active
 
 - **WHEN** the app starts and finds its rule still active without monitoring
 - **THEN** it removes the rule and tells the user that sounds are back on
 
+#### Scenario: Talk while the rule is active
+
+- **WHEN** the rule is active and a parent's talk is granted
+- **THEN** the chime and the parent's voice play, and a message arriving meanwhile stays silent
+
 ### Requirement: Silence status on the parent
 
-The baby unit SHALL report its ringer mode (vibrate counts as not silent), Do Not Disturb state, whether alarms are allowed, the time to the next alarm clock, its Do Not Disturb access, `mic_silent`, battery and charging. The parent SHALL show one silence value with a fix, and always the caveat that alarms and emergency alerts on the baby phone can still sound.
+The baby unit SHALL report its ringer mode (vibrate counts as not silent), Do Not Disturb state and access, whether alarms are allowed, the time to the next alarm clock, `mic_silent`, battery and charging. The Rust core SHALL derive from that report the one silence value the parent shows and whether the baby is a web client; no platform SHALL recompute it. The parent SHALL show that value with a fix, always the alarm caveat, and the next alarm clock when reported.
 
 #### Scenario: Baby phone on vibrate
 
-- **WHEN** the baby phone is on vibrate without the app's rule
-- **THEN** the parent sees that the baby phone may buzz, with how to fix it
+- **WHEN** the baby phone reports ringer vibrate, Do Not Disturb off, access granted and the app's rule off
+- **THEN** the core derives `may_buzz` and the parent shows the may-buzz state with the apply button
+
+#### Scenario: Baby phone rings
+
+- **WHEN** the baby phone reports ringer normal, Do Not Disturb off, access granted and the app's rule off
+- **THEN** the core derives `may_ring` and the parent shows the may-ring state with the apply button
+
+#### Scenario: Silent ringer without the rule
+
+- **WHEN** the baby phone reports ringer silent, Do Not Disturb off and the app's rule off
+- **THEN** the core derives `screen_may_light` and the parent shows the screen-may-light state with the apply button
+
+#### Scenario: Own rule active
+
+- **WHEN** the baby phone reports the app's rule active, whatever its ringer and Do Not Disturb
+- **THEN** the core derives `silent` and the parent shows the quiet state without an apply button
+
+#### Scenario: User's own Do Not Disturb
+
+- **WHEN** the baby phone reports Do Not Disturb alarms-only or total, without the app's rule
+- **THEN** the core derives `screen_may_light`, whatever the ringer
+
+#### Scenario: No Do Not Disturb access
+
+- **WHEN** the baby phone reports ringer normal or vibrate and no Do Not Disturb access, without the app's rule
+- **THEN** the core derives `no_access`, and the parent shows the no-access state with the hint to turn the access on and no apply button, while ringer silent without access stays `screen_may_light`
+
+#### Scenario: Web baby
+
+- **WHEN** the baby is a browser and reports none of ringer, Do Not Disturb and Do Not Disturb access
+- **THEN** the core derives `unknown` and marks the baby as a web client, the parent shows the web hint and no apply button, and a report with any of the three present is never a web client
+
+#### Scenario: No status yet
+
+- **WHEN** no device status has arrived from the baby unit
+- **THEN** the core derives `unknown`, the baby is not marked as a web client, and the parent shows no apply button
+
+#### Scenario: Caveat in every state
+
+- **WHEN** the baby's silence value is `silent`, `screen_may_light`, `may_buzz`, `may_ring`, `no_access` or `unknown`
+- **THEN** the silence sheet on Android and the silence block on the web parent show "Alarm clocks and emergency alerts on it can still ring."
+
+#### Scenario: Next alarm shown
+
+- **WHEN** the baby reports 90 minutes to the next alarm clock
+- **THEN** the parent's silence sheet shows "Next alarm clock on it in 1 h 30 min", and for 15, 120, 1440 and 0 minutes the same sentence with "15 min", "2 h", "24 h" and "0 min", the time written by the platform's locale-aware duration formatter
+
+#### Scenario: No next alarm
+
+- **WHEN** the baby reports no next alarm clock
+- **THEN** the parent shows no next-alarm line
 
 ### Requirement: Remote silence request
 
-The parent SHALL be able to request silencing on the baby unit, but never to turn it off. A request SHALL be accepted only on a verified attempt, at most once every 10 seconds, and SHALL be shown on the baby unit's screen. When the baby phone is also someone's everyday phone, the baby screen SHALL say that calls and messages stay silent until monitoring stops.
+The parent SHALL be able to request silencing, but never to turn it off. The baby SHALL accept a request only on a verified attempt, at most every 10 seconds, and SHALL answer each request with its current state, at most once per core tick. The parent SHALL show a request as failed when quiet mode is not reported within the core's 11 second window. While quiet mode is on, the baby screen SHALL show one line saying so, naming the parent when it turned it on.
 
 #### Scenario: Silence lost during the night
 
 - **WHEN** the baby unit lost its silence rule and the parent requests silencing
-- **THEN** the baby unit re-applies the rule and shows that the parent requested it
+- **THEN** the baby unit re-applies the rule in the same tick, the parent shows "Turning on Quiet mode…" and then, once the baby reports it, the silent state in that same tick, and the baby screen shows one line, "Quiet mode turned on by the parent device. Calls and messages stay silent until monitoring stops."
+
+#### Scenario: Parent cannot turn quiet mode off
+
+- **WHEN** quiet mode is on at the baby unit and the parent looks for a way to end it, or keeps requesting silencing
+- **THEN** the parent offers no control that ends quiet mode, the only quiet message the parent sends is the request to silence, and quiet mode on the baby stays as the baby set it
+
+#### Scenario: Quiet mode switched on at the baby phone itself
+
+- **WHEN** the user turns the rule on at the baby phone while monitoring
+- **THEN** the baby screen shows one line, "Quiet mode is on. Calls and messages on this device stay silent until you stop monitoring.", without mentioning the parent and without a second line about an everyday phone
+
+#### Scenario: Requests exactly 10 s apart
+
+- **WHEN** the parent requests silencing at t0, at t0 + 9 999 ms and at t0 + 10 000 ms on a verified attempt
+- **THEN** the baby unit applies the rule at t0 and at t0 + 10 000 ms, and does not apply the request at t0 + 9 999 ms nor lets it move the 10 s timer
+
+#### Scenario: Request that is not accepted still gets an answer
+
+- **WHEN** quiet mode is on after the request at t0 and the parent requests again at t0 + 5 000 ms
+- **THEN** the baby unit does not apply the second request, sends its current status with quiet mode on in the same tick, and the parent's second request ends as applied in that tick
+
+#### Scenario: No Do Not Disturb access on the baby
+
+- **WHEN** the baby unit has no Do Not Disturb access and the parent requests silencing at t0
+- **THEN** the baby unit reports quiet mode off, the parent still shows "Turning on Quiet mode…" at t0 + 10 999 ms, and at t0 + 11 000 ms it shows "Couldn't turn on Quiet mode on the baby device." with the manual hint
+
+#### Scenario: Request while the link is down
+
+- **WHEN** the parent's network has been down for 30 s and the parent requests silencing
+- **THEN** nothing is sent, and the parent shows the request as pending and as failed at exactly 11 000 ms, the core's window with no number of its own in Kotlin or TypeScript
+
+#### Scenario: Request while quiet mode is already on
+
+- **WHEN** quiet mode is on and a request arrives that the rate limit accepts
+- **THEN** quiet mode stays on, the baby answers with its unchanged state, the parent ends as applied, and the baby screen keeps its line unchanged, without claiming that the parent turned quiet mode on
+
+#### Scenario: Rate limit across a recovery
+
+- **WHEN** a request is accepted at t0 on one attempt, the link recovers on a new attempt and another request arrives at t0 + 5 000 ms
+- **THEN** the baby unit does not apply it and answers with its current state, because the rate limit belongs to the link and not to the attempt
+
+#### Scenario: Request before the first platform status
+
+- **WHEN** a verified parent requests silencing before the baby's platform has reported its first status
+- **THEN** the baby unit sends no status answer, so the parent is not told that the baby is a web client, and the request fails at 11 000 ms like any unanswered one
+
+#### Scenario: Two requests in one tick
+
+- **WHEN** two requests reach the baby unit at the same core clock value, for instance after a recovery
+- **THEN** the baby unit sends at most one status answer in that tick
+
+#### Scenario: Failed request, answer, and a wait for the window
+
+- **WHEN** the first request failed because the baby has no Do Not Disturb access, and the baby answers a later request (accepted or not) with quiet mode off
+- **THEN** the parent keeps showing the request as pending until the 11 000 ms window ends, and does not show it as applied
+
+### Requirement: Noise event notice on the baby
+
+Each time the baby unit's core sends a noise event to the parent (not a connection probe), it SHALL also tell its own platform, with the same level. The notice means the event was handed to a trusted link, not that the parent displayed it.
+
+#### Scenario: Loud with a trusted link gives a notice
+
+- **WHEN** the noise gate turns loud at level 0.2 while the link to the parent is trusted
+- **THEN** the core sends the noise event and emits a "noise event sent" notice with level 0.2 on the baby
+
+#### Scenario: No trusted link gives no notice
+
+- **WHEN** the noise gate turns loud while no link is trusted and turns quiet before a link becomes trusted
+- **THEN** the core sends no noise event and emits no notice
+
+#### Scenario: Link coming up during noise gives a notice
+
+- **WHEN** the noise gate turned loud while no link was trusted and is still loud when the link becomes trusted
+- **THEN** the core sends the noise event at that moment and emits the notice
+
+#### Scenario: Probe gives no notice
+
+- **WHEN** the core sends a connection-test noise message (probe)
+- **THEN** it emits no notice
+
+### Requirement: Room activity measure
+
+The baby core SHALL treat the room as active while at least 6 000 ms of the last 60 000 ms of samples were at or above the noise-gate threshold. A sample SHALL cover the time since the previous one, at most 1 000 ms; time without samples counts as quiet. A threshold change SHALL apply from the next sample and SHALL NOT switch activity by itself.
+
+#### Scenario: Two knocks against the cot
+
+- **WHEN** the baby hears two loud stretches of 300 ms each within 60 s
+- **THEN** the room is not active and the heartbeat carries no `active` field
+
+#### Scenario: Child walks around
+
+- **WHEN** 6 000 ms of the last 60 000 ms were loud, spread over many short sounds
+- **THEN** the room is active
+- **AND** with 5 900 ms loud it is not
+
+#### Scenario: Room quiet again
+
+- **WHEN** the last loud sample came at L
+- **THEN** the room stops being active as soon as the window holds less than 6 000 ms loud, at the latest at L + 60 000 ms
+
+#### Scenario: Threshold changed
+
+- **WHEN** the threshold changes while samples keep their level
+- **THEN** activity is evaluated with the new threshold from the next sample, and the change alone switches nothing
+
+#### Scenario: Sample gap counts as quiet (failure)
+
+- **WHEN** no samples arrive for a while, for example after a restart or during a talk pause
+- **THEN** the gap counts as quiet and no sample covers more than 1 000 ms
+
+### Requirement: Room activity transport
+
+While the room is active the baby heartbeat SHALL carry `active: true`; an absent field means false, and a change SHALL NOT send an extra heartbeat. The parent core SHALL report the flag with each peer heartbeat and SHALL treat the room as not active while the link is down. A heartbeat from a parent SHALL NOT carry activity to the baby.
+
+#### Scenario: Activity reaches the parent
+
+- **WHEN** the baby room is active
+- **THEN** the next baby heartbeat carries `active: true` and the parent core emits `peer_heartbeat` with `active: true`, within one heartbeat interval
+
+#### Scenario: Activity ends with the link
+
+- **WHEN** the parent loses the link while the room was active
+- **THEN** the parent no longer reports the room active until a heartbeat arrives after recovery
+
+#### Scenario: Parent heartbeat with active is ignored (failure)
+
+- **WHEN** a parent heartbeat carries `active: true`
+- **THEN** the baby ignores the field
+
+### Requirement: Room activity is calm
+
+Activity SHALL NOT start an escalation, extend a noise event, appear in the missed-events report or produce sound, vibration or a notification.
+
+#### Scenario: Activity is no alarm
+
+- **WHEN** the room is active for 10 minutes without a noise alert
+- **THEN** no escalation, no noise event, no sound, vibration or notification follow, and the missed-events report does not count it
+
+### Requirement: Room activity line
+
+While connected, the baby room is active and no noise alert runs, the parent screen SHALL show the calm line "Activity in the room since {time}" (test id `room_activity`) in normal colours, never safety colours. A running noise alert SHALL take precedence over the activity line. The baby device SHALL NOT show the activity line.
+
+#### Scenario: Parent sees room activity
+
+- **WHEN** the baby room becomes active and no noise alert runs
+- **THEN** the parent screen shows "Activity in the room since {time}" instead of "All quiet since", without sound, vibration or notification
+
+#### Scenario: Noise alert takes precedence
+
+- **WHEN** a noise alert runs while the room is active
+- **THEN** the parent sees the alert, not the activity line
+- **AND** after the alert ends, with the room still active, the activity line returns
+
+#### Scenario: Baby shows nothing
+
+- **WHEN** the baby room is active
+- **THEN** the baby device shows no activity line
+
+### Requirement: Noise detection paused during talk-back
+
+The core SHALL NOT feed the baby unit's level into the noise gate from the start of a talk's chime until 2 seconds after its playback ended, so the baby unit's own speaker never raises a noise alert, a noise escalation or a `mic_silent` change. A noise event running at the start SHALL continue; no noise event SHALL start or end during the pause, and afterwards the gate SHALL start a fresh hold time.
+
+#### Scenario: Parent talks in a quiet room
+
+- **WHEN** a parent talks for 20 seconds at high volume in a quiet room
+- **THEN** no noise alert reaches any parent, during or after the talk
+
+#### Scenario: Baby starts crying during a talk (failure)
+
+- **WHEN** the baby starts crying during a 30-second talk and keeps crying
+- **THEN** a noise alert reaches the parents no later than the talk limit plus the 2-second tail plus the hold time after the cry started, and both parents saw that noise detection was paused
+
+#### Scenario: Baby already crying
+
+- **WHEN** a noise event is running and a parent starts talking
+- **THEN** the noise event continues without a new alert, and audio to the parents keeps flowing as before
+
+### Requirement: Paused levels do not reach the parent
+
+During a talk's noise pause the baby unit SHALL send heartbeats without a level and mark the pause in its status, and the parent SHALL NOT let levels from the pause extend or restart a noise event.
+
+#### Scenario: Talk does not keep a noise event alive (failure)
+
+- **WHEN** a noise event is running, the baby falls quiet and a parent then talks loudly for 30 seconds
+- **THEN** the levels during the talk neither extend the event nor restart its alert after a snooze ends
+
+### Requirement: Noise pause is bounded and shown
+
+The noise-detection pause of a talk SHALL never last longer than the talk limit plus the tail, all talk pauses together SHALL stay within the budget of `talk-back` "Talk cooldown and budget", and every trusted parent SHALL see that noise detection is paused while it lasts.
+
+#### Scenario: Other parent during a talk
+
+- **WHEN** parent A talks and parent B is connected
+- **THEN** B sees that noise detection is paused while A talks, and the note disappears after the tail
+
+### Requirement: Audio directions and encryption
+
+Audio from the baby unit SHALL flow only to the parent unit. Audio from the parent unit SHALL flow to the baby unit only while a talk granted by the baby unit runs (`talk-back`); otherwise the parent unit SHALL send no audio and keep its microphone closed. Both directions SHALL be encrypted by DTLS-SRTP.
+
+#### Scenario: Audio direction during a talk
+
+- **WHEN** a talk granted by the baby unit runs
+- **THEN** the parent unit's audio flows to the baby unit, the baby unit's audio still flows only to the parent unit, and both directions are encrypted by DTLS-SRTP
