@@ -13,9 +13,6 @@ use serde::{Deserialize, Serialize};
 use crate::ice::{RelayHost, RelayIce};
 use crate::protocol::Member;
 
-/// How long a LAN mailbox waits for a relay's `challenge` before it sends `hello` instead.
-const LAN_HELLO_GRACE_MS: u64 = 1_000;
-
 /// Identifies one mailbox of the set for the lifetime of a `Link`. A mailbox keeps its id across
 /// closing and reopening; the platform's socket for it does not (late events of a closed socket
 /// are the platform's to discard).
@@ -67,8 +64,6 @@ pub(crate) struct Mailbox {
     pub here_next_at: u64,
     /// A LAN mailbox answered its `challenge` with `admit` on this connection.
     pub admit_sent: bool,
-    /// A LAN mailbox that heard no `challenge` fell back to `hello` (an Open-mode relay).
-    pub hello_sent: bool,
     /// A LAN address the platform's service discovery reported and no admission has confirmed
     /// yet: it opens only inside the retry budget and only while no mailbox works.
     pub candidate: bool,
@@ -83,14 +78,6 @@ pub(crate) struct Mailbox {
 }
 
 impl Mailbox {
-    /// An open LAN mailbox that has neither answered a `challenge` nor said `hello` and has
-    /// waited `LAN_HELLO_GRACE_MS` for one.
-    pub fn awaits_challenge(&self, now: u64) -> bool {
-        let waited = now.saturating_sub(self.changed_at) >= LAN_HELLO_GRACE_MS;
-        let idle = !self.admit_sent && !self.hello_sent;
-        self.kind == MailboxKind::Lan && self.state == MailboxState::Open && idle && waited
-    }
-
     fn new(id: MailboxId, kind: MailboxKind, url: String) -> Self {
         Self {
             id,
@@ -116,7 +103,6 @@ impl Mailbox {
             here_next_at: 0,
             unsupported: false,
             admit_sent: false,
-            hello_sent: false,
             candidate: false,
             tried_at: None,
         }
