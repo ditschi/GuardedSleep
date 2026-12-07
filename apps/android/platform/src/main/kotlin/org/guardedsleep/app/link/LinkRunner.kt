@@ -36,7 +36,6 @@ import uniffi.guardedsleep_core.LinkAction
 import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkInput
-import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.Role
 import uniffi.guardedsleep_core.renderOutputJson
@@ -120,16 +119,15 @@ class LinkRunner(
      */
     private var persistingFlag = false
     private val heldEvents = mutableListOf<Pair<LinkEvent, ElapsedMs>>()
-    private var lastState: LinkState? = null
-    private var lastShape: Triple<LinkState, UByte, String?>? = null
+    private val gateLog = LinkGateLog()
+    private var lastTalkRtpLogAt = ElapsedMs.ZERO
+    private var lastTalkOutLogAt = ElapsedMs.ZERO
     private var lastSentStatus: DeviceStatus? = null
     private var lastSentStatusAt = ElapsedMs.ZERO
     private var lastWallMs = -1L
     /** Parent: the attempt whose talk sender carries the microphone, for the level poll. */
     private var talkMicAttempt: AttemptId? = null
     private var lastTalkMicPollAt = ElapsedMs.ZERO
-    private var lastTalkRtpLogAt = ElapsedMs.ZERO
-    private var lastTalkOutLogAt = ElapsedMs.ZERO
     private var lastWallElapsed = ElapsedMs.ZERO
 
     private val isBaby = config.role == Role.BABY
@@ -488,7 +486,7 @@ class LinkRunner(
 
     private fun emit(event: LinkEvent, now: ElapsedMs) {
         if (event is LinkEvent.Status) {
-            logStatus(event.status)
+            gateLog.status(event.status)
             listener.onStatus(event.status, now)
             return
         }
@@ -499,25 +497,6 @@ class LinkRunner(
         } catch (e: Exception) {
             if (event is LinkEvent.ParentPinned) throw PinNotPersisted() else throw e
         }
-    }
-
-    private fun logStatus(s: LinkStatus) {
-        val shape = Triple(s.state, s.level, s.cause)
-        if (shape == lastShape) return
-        PocLog.event(
-            "state",
-            "state" to s.state.name.lowercase(),
-            "level" to s.level,
-            "cause" to s.cause,
-        )
-        if (s.state == LinkState.CONNECTED && lastState != LinkState.CONNECTED) {
-            PocLog.event("pairing_verified")
-        }
-        if (s.state == LinkState.FAILED_NEEDS_USER && lastState != s.state) {
-            PocLog.event("failed", "reason" to (s.key ?: "failed_needs_user"))
-        }
-        lastShape = shape
-        lastState = s.state
     }
 
     /** Gate evidence for the baby: the talk receiver's packet counter, about once a second. */
