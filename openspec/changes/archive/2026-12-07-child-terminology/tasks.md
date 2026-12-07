@@ -2,7 +2,7 @@
 
 ## 0. Preconditions
 
-- [ ] 0.1 None beyond `main`.
+- [x] 0.1 None beyond `main`.
 
 ## 1. Slice: Baby outside the role name fails (failure), Child named as child, Device keeps its role name
 
@@ -12,4 +12,4 @@
 
 ## 2. Closing checks
 
-- [ ] 2.1 `just spec-check`, `just lint`, `just test` (background).
+- [x] 2.1 `just spec-check`, `just lint`, `just test` (background).

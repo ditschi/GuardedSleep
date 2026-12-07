@@ -1,7 +1,7 @@
 ## 0. Coordination
 
 - [x] 0.1 (verified on origin/main (93095dcd)) Start after `rework-noise-alerting` merges; it rewrites `ParentModel.kt`, `UiContract.kt`, `parent-model.ts`. Edit only `onHeartbeat`, `meter` and the new `levelKnown` field.
-- [ ] 0.2 Archive `fix-field-test-audio` first (it ADDS the `audio-monitoring` requirement "A stale level is never reported" this change builds on). Deferred to archive time: fix-field-test-audio archives first.
+- [x] 0.2 Archive `fix-field-test-audio` first (it ADDS the `audio-monitoring` requirement "A stale level is never reported" this change builds on). Deferred to archive time: fix-field-test-audio archives first.
 
 ## 1. Android parent: unknown level
 
@@ -14,4 +14,4 @@
 
 ## 3. Close
 
-- [ ] 3.1 `just spec-check`, `openspec validate show-unknown-parent-level --strict`, full `just lint` and `just test`; archive.
+- [x] 3.1 `just spec-check`, `openspec validate show-unknown-parent-level --strict`, full `just lint` and `just test`; archive.
