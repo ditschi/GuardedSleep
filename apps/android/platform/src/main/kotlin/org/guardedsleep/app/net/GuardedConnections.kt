@@ -1,5 +1,6 @@
 package org.guardedsleep.app.net
 
+import java.net.Proxy
 import java.util.concurrent.TimeUnit
 import javax.net.SocketFactory
 import kotlin.time.Duration
@@ -37,13 +38,20 @@ class GuardedConnections internal constructor(private val socketFactory: SocketF
     /**
      * An HTTP client that resolves through [dns] and checks every resolved address against [policy]
      * at each new connection (never only at save time), connects only to the checked addresses,
-     * uses no proxy and follows no redirect. Red stub of slice 3.
+     * uses no proxy and follows no redirect.
      */
     fun httpClient(
         policy: AddressPolicy = AddressPolicy.LanOnly,
         dns: Dns = Dns.SYSTEM,
     ): OkHttpClient =
-        OkHttpClient.Builder().dns(dns).socketFactory(socketFactory).build() // red stub: no check
+        OkHttpClient.Builder()
+            .dns(GuardedDns(policy, dns))
+            .socketFactory(socketFactory)
+            // A system proxy would resolve the name itself, past the check.
+            .proxy(Proxy.NO_PROXY)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .build()
 
     /**
      * Opens a WebSocket to [url], or returns null (nothing connected, [listener] never called) when

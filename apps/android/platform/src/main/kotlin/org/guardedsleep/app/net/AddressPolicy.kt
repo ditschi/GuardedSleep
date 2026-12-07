@@ -12,12 +12,15 @@ sealed interface AddressPolicy {
     data object LanOnly : AddressPolicy
 
     /**
-     * The alert output rule (D2): every address local ([HostClass.isLocal]). [savedLocal] is true
-     * when the destination was saved as local; an encrypted destination that now resolves to the
-     * internet sends only after the parent set [warningConfirmed].
+     * The alert output rule (D2): every address local ([HostClass.isLocal]). Only an [encrypted]
+     * destination may reach the internet at all; [savedLocal] is true when it was saved as local,
+     * and then it sends to the internet only after the parent set [warningConfirmed].
      */
-    data class AlertOutput(val savedLocal: Boolean, val warningConfirmed: Boolean = false) :
-        AddressPolicy
+    data class AlertOutput(
+        val savedLocal: Boolean,
+        val encrypted: Boolean = false,
+        val warningConfirmed: Boolean = false,
+    ) : AddressPolicy
 }
 
 /** Why the connection check refused a host; thrown from the resolver, so nothing was connected. */

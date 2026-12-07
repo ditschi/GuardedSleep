@@ -94,7 +94,8 @@ class AlertOutputConnectionTest {
         // spec: alert-outputs/encrypted-local-host-moves-to-the-internet-attack
         ok()
         val dns = Dns { listOf(InetAddress.getByName("203.0.113.5")) }
-        val unconfirmed = AddressPolicy.AlertOutput(savedLocal = true, warningConfirmed = false)
+        val unconfirmed =
+            AddressPolicy.AlertOutput(savedLocal = true, encrypted = true, warningConfirmed = false)
         val refused = refusal("https://ha.lan/api/webhook/gs", client(unconfirmed, dns))
         assertEquals(true, refused?.needsWarning)
         assertEquals("nothing is sent", 0, server.requestCount)

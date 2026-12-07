@@ -23,7 +23,7 @@ Every slice: the implementer writes the red acceptance test with the `spec: aler
 ## 3. Slice (platform): Host name moves to a public address, Encrypted local host moves to the internet, Redirect is not followed
 
 - [x] 3.1 Red (implementer brief): JVM tests with OkHttp `mockwebserver3` and a fake resolver that answers differently on the second call: the custom `Dns` refuses the set, `NO_PROXY`, the stored host class needs a new warning, a 302 is a failure "rejected 302" and nothing reaches the redirect target. Extend the factory lint to `OkHttpClient.Builder`, `SSLSocketFactory.createSocket`, `URL.openConnection`, `HttpURLConnection` and `DatagramSocket`; add the config test that fails on `<certificates src="user">`. Markers for the three scenarios. Stop after red.
-- [ ] 3.2 Green: the `AlertOutput` policy (design D3), `HttpsOnly` as the factory default if `add-offline-lan` did not make it so. Verify: tests, the lint test.
+- [x] 3.2 Green: the `AlertOutput` policy (design D3), `HttpsOnly` as the factory default if `add-offline-lan` did not make it so. Verify: tests, the lint test.
 - [ ] 3.3 Commit.
 
 ## 4. Slice (platform): Webhook times out during an alert, Long outage fills the queue, Destination edited while events are queued, Test event reports the result
