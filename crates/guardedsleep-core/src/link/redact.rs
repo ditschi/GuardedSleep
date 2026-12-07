@@ -95,6 +95,7 @@ impl fmt::Debug for LinkAction {
         match self.printer() {
             Printer::Transport => fmt_transport(self, f),
             Printer::Attempt => fmt_attempt(self, f),
+            Printer::Microphone => self.fmt_microphone(f),
             Printer::Device => fmt_device(self, f),
         }
     }
@@ -104,6 +105,7 @@ impl fmt::Debug for LinkAction {
 enum Printer {
     Transport,
     Attempt,
+    Microphone,
     Device,
 }
 
@@ -125,14 +127,14 @@ impl LinkAction {
             | LinkAction::AddIceCandidate { .. }
             | LinkAction::SendData { .. } => Printer::Attempt,
             LinkAction::SetMicEnabled { .. }
-            | LinkAction::ApplyQuiet
+            | LinkAction::MeasureAmbient { .. }
+            | LinkAction::ProbeTone { .. } => Printer::Microphone,
+            LinkAction::ApplyQuiet
             | LinkAction::PersistConnected
             | LinkAction::SetTalkMic { .. }
             | LinkAction::SetPlaybackDucked { .. }
             | LinkAction::PlayTalkChime { .. }
-            | LinkAction::SetTalkPlayback { .. }
-            | LinkAction::MeasureAmbient { .. }
-            | LinkAction::ProbeTone { .. } => Printer::Device,
+            | LinkAction::SetTalkPlayback { .. } => Printer::Device,
         }
     }
 }
@@ -199,18 +201,27 @@ fn fmt_attempt(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result {
     }
 }
 
-/// The actions on the phone's microphone, the quiet mode and the talk-back audio.
+impl LinkAction {
+    /// The actions on the phone's microphone.
+    fn fmt_microphone(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            LinkAction::SetMicEnabled { enabled } => {
+                variant(f, "SetMicEnabled", &[("enabled", enabled)])
+            }
+            LinkAction::MeasureAmbient { window_ms } => {
+                variant(f, "MeasureAmbient", &[("window_ms", window_ms)])
+            }
+            LinkAction::ProbeTone { hz, ms, rms } => {
+                variant(f, "ProbeTone", &[("hz", hz), ("ms", ms), ("rms", rms)])
+            }
+            _ => Ok(()),
+        }
+    }
+}
+
+/// The actions on the quiet mode and the talk-back audio.
 fn fmt_device(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result {
     match action {
-        LinkAction::SetMicEnabled { enabled } => {
-            variant(f, "SetMicEnabled", &[("enabled", enabled)])
-        }
-        LinkAction::MeasureAmbient { window_ms } => {
-            variant(f, "MeasureAmbient", &[("window_ms", window_ms)])
-        }
-        LinkAction::ProbeTone { hz, ms, rms } => {
-            variant(f, "ProbeTone", &[("hz", hz), ("ms", ms), ("rms", rms)])
-        }
         LinkAction::ApplyQuiet => variant(f, "ApplyQuiet", &[]),
         LinkAction::PersistConnected => variant(f, "PersistConnected", &[]),
         LinkAction::SetTalkMic { attempt, enabled } => variant(
