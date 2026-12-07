@@ -384,7 +384,7 @@ A test that proves a spec scenario SHALL carry the marker `spec: <capability>/<s
 
 ### Requirement: Spec check
 
-`just spec-check` SHALL run inside `just lint-text`. For an enforced change (workflow `spec-by-example`, or `x-spec-check: enforce` in its `.openspec.yaml`), it SHALL fail when the change adds a slug that already exists in that capability, and, once a task outside section 0 (coordination, numbered `0.x`) of its `tasks.md` is checked, when an added or modified scenario has no marked test. Other changes, enforced changes not yet started and main specs are reported only.
+`just spec-check` SHALL run inside `just lint-text` and, for an enforced change, fail on a duplicate added slug and on a required scenario without a marked test once a task outside section 0 is checked. A task MAY name the scenarios it delivers; the required scenarios are then those of ticked tasks, and all once every task is ticked.
 
 #### Scenario: Scenario without a test
 
@@ -405,6 +405,31 @@ A test that proves a spec scenario SHALL carry the marker `spec: <capability>/<s
 
 - **WHEN** an enforced change has no checked task outside section 0, or no `tasks.md`, and a scenario that no test marks
 - **THEN** `just spec-check` counts it in its report and exits 0
+
+#### Scenario: Ticked task names its scenarios
+
+- **WHEN** a ticked task names a scenario and no test carries its marker
+- **THEN** `just spec-check` fails and names that scenario, and only scenarios named by ticked tasks
+
+#### Scenario: Scenario of an open task
+
+- **WHEN** an unticked task names a scenario that no test marks
+- **THEN** `just spec-check` counts it in its report and exits 0
+
+#### Scenario: All tasks ticked
+
+- **WHEN** every task of an enforced change is ticked and a scenario has no marked test
+- **THEN** `just spec-check` fails and names it, whether or not a task named it
+
+#### Scenario: Archiving requires every scenario
+
+- **WHEN** `just spec-check --all` runs on an enforced change with an unmarked scenario
+- **THEN** it fails and names the scenario
+
+#### Scenario: Task names an unknown scenario
+
+- **WHEN** a task names a scenario that no delta spec of the change defines
+- **THEN** `just spec-check` fails and names the task and the scenario
 
 ### Requirement: Marker hygiene
 
@@ -544,3 +569,17 @@ The Kotlin `AppController` SHALL declare no default method bodies. Every leaf fi
 
 - **WHEN** a new UI state field is added that the platform never sets
 - **THEN** the journey suite fails until the platform writes it or an allowlist entry explains why
+
+### Requirement: UI journeys on two emulators
+
+The emulator gate SHALL run a pinned Maestro UI journey in which two emulators complete onboarding, use the gate's own signaling server and TURN set through the Settings UI, pair by pasting the baby's code into the parent, and run a test alert and a stop. No pairing code SHALL reach the gate's published output, and the log canary SHALL check it. The journey SHALL run wherever the gate runs and on the release commit; under `GS_STRICT=1` a missing Maestro SHALL fail the gate.
+
+#### Scenario: Release
+
+- **WHEN** a release tag is prepared
+- **THEN** a strict gate run on that commit, including the UI journey, is green
+
+#### Scenario: Gate without Maestro in CI
+
+- **WHEN** the gate runs with `GS_STRICT=1` and Maestro is not available
+- **THEN** the gate fails instead of skipping the UI checks

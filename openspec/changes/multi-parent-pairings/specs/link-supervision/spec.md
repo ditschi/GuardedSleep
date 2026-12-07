@@ -4,26 +4,41 @@
 
 ### Requirement: Never give up while monitoring
 
-The `Link` SHALL keep retrying while monitoring is on, except where the baby hub releases a link while another parent link is trusted. From escalation level 2 it SHALL surface a troubleshooter while retrying, with the cause hint `server_unreachable` (no mailbox opens), `peer_absent` (at least one mailbox open, no current `here` or room membership of the peer), or `media_blocked` (offer and answer done, no verification after 3 attempts). "Try now" SHALL reset the backoff.
+The `Link` SHALL keep retrying while monitoring is on, except where the baby hub releases a link while another parent link is trusted. From escalation level 2 it SHALL surface a troubleshooter while retrying, with the cause hint `server_unreachable` (no mailbox opens), `peer_absent` (at least one mailbox open, no current `here` or room membership of the peer), or `media_blocked` (offer and answer done, no verification after 3 attempts). "Try now" SHALL send `network_available` to the `Link`, which resets the backoff.
 
 #### Scenario: Peer never arrives
 
-- **WHEN** mailboxes are open but the other device announces no session past level 2
-- **THEN** the parent sees the troubleshooter with hint `peer_absent` while the link keeps retrying
+- **WHEN** the parent starts alone with an open mailbox and no `here` arrives
+- **THEN** level 2 with cause `peer_absent` comes 60 s after start and level 3 at 180 s, `here` keeps going at 5 s, 15 s and 60 s and then every 5 minutes for at least 10 minutes, and the link never reaches `failed_needs_user`
 
 #### Scenario: Project server unreachable
 
 - **WHEN** the project server is the only mailbox and it cannot be reached
-- **THEN** the parent sees the troubleshooter with hint `server_unreachable` and the link keeps retrying it on the normal backoff
+- **THEN** the cause is `server_unreachable` from level 2 and the mailbox is reopened on the normal backoff, at most 15 s apart
+
+#### Scenario: Media blocked
+
+- **WHEN** offer and answer complete but media is blocked
+- **THEN** after 3 unverified attempts and from level 2 the cause is `media_blocked`
 
 ### Requirement: Deliberate stop is not an outage
 
-`stop` SHALL send a stop notice over the DataChannel and over every open mailbox before closing. On an authenticated stop notice for the current session the peer link SHALL close the verified attempt and go to `peer_stopped`: the parent raises one non-repeating alert, the baby shows a calm grey state, and no escalation runs.
+`stop` SHALL send a stop notice over the DataChannel and over every open mailbox before closing. On an authenticated stop notice for the current session the peer link SHALL close the verified attempt and go to `peer_stopped`: the parent raises one non-repeating alert, the baby shows a calm grey state, and no escalation runs. The link SHALL then reopen its mailboxes, create no attempt toward the stopped peer, and wait until the peer announces a new session that confirms.
 
 #### Scenario: Baby is stopped on purpose
 
-- **WHEN** the baby user stops monitoring
-- **THEN** the parent shows one "baby unit stopped monitoring" alert and does not escalate
+- **WHEN** the baby user stops monitoring and later starts it again
+- **THEN** the parent shows exactly one "baby unit stopped monitoring" alert, stays at level 0 for 300 s without `link_lost`, makes no attempt toward the stopped baby for 30 s, and is `connected` within 20 s of the restart without `link_lost` or `link_restored`
+
+#### Scenario: Parent is stopped on purpose
+
+- **WHEN** the parent user stops monitoring
+- **THEN** the baby is `peer_stopped` at level 0
+
+#### Scenario: Stop notice lost (failure)
+
+- **WHEN** the baby is stopped while its network is already gone, so the notice never reaches the parent
+- **THEN** the parent treats it as an outage: `reconnecting`, level 2 at the latest at `last_alive` + 62 s and `link_lost`
 
 #### Scenario: One of two parents stops
 
@@ -32,12 +47,27 @@ The `Link` SHALL keep retrying while monitoring is on, except where the baby hub
 
 ### Requirement: Process death
 
-The parent foreground service SHALL be sticky and resume monitoring from the persisted, encrypted pairing. When the OS kills the baby process, the baby SHALL post a "tap to resume monitoring" notification where possible, and the parent SHALL escalate as usual meanwhile. Onboarding SHALL state that the parent phone is a single point of failure for alerting.
+The parent foreground service SHALL be sticky and resume monitoring from the persisted, encrypted pairing. When the OS kills the baby process, the baby SHALL post a "tap to resume monitoring" notification where possible, and the parent SHALL escalate as usual meanwhile. The parent setup screen SHALL state that alerts arrive only on this parent device, the single point of failure for alerting.
 
 #### Scenario: OS kills the baby process
 
-- **WHEN** Android kills the baby process and cannot restart the microphone service from the background
-- **THEN** the parent escalates through levels 1–3 until the baby app is reopened
+- **WHEN** the baby process is force-stopped
+- **THEN** the parent raises `link_lost` at most 75 s later and level 3 at 180 s, held until the baby app runs again
+
+#### Scenario: Baby cannot restart monitoring (failure)
+
+- **WHEN** the baby service starts without a readable pairing or its foreground service is refused
+- **THEN** it posts exactly one `babyResume` notification and ends, while the parent role never posts it
+
+#### Scenario: Parent service is sticky
+
+- **WHEN** the parent service runs with a valid pairing, and later after `stop`
+- **THEN** it returns `START_STICKY` and monitoring runs again, and after `stop` it returns `START_NOT_STICKY`
+
+#### Scenario: Onboarding names the single point of failure
+
+- **WHEN** the user sets up a parent device on Android or the web
+- **THEN** the setup screen shows one catalogue sentence that alerts arrive only on this parent device, found by test id
 
 #### Scenario: Resume with two parents
 

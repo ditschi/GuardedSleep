@@ -620,12 +620,32 @@ The parent foreground service SHALL be sticky and resume monitoring from the per
 
 ### Requirement: Sans-IO interface contract
 
-The `Link` SHALL be driven only through serde-JSON inputs and actions (snake_case, `type`-tagged); `LinkInput` and `LinkAction` in `crates/guardedsleep-core/src/link/mod.rs` are the contract for every binding. The core SHALL export `message_keys()` so the i18n check can verify that each key exists in `locales/en.json`. The first audio m-line of the baby's local SDP SHALL be `sendonly`, otherwise the core refuses it.
+The `Link` SHALL be driven only through serde-JSON inputs and actions (snake_case, `type`-tagged); `LinkInput` and `LinkAction` in `crates/guardedsleep-core/src/link/mod.rs` are the contract for every binding. The core SHALL export `message_keys()` so the i18n check can verify that each key exists in `locales/en.json`.
 
 #### Scenario: Baby SDP would receive audio
 
 - **WHEN** the baby platform reports a local description whose first audio m-line is `sendrecv`, `recvonly` or `inactive`
 - **THEN** the attempt ends with `baby_sdp_bad_direction` and no offer leaves the device
+
+#### Scenario: Baby SDP would send on the talk line
+
+- **WHEN** the baby platform reports a local description whose second audio m-line is not `recvonly`
+- **THEN** the core refuses it and the attempt does not proceed
+
+#### Scenario: Parent SDP would send on the monitoring line
+
+- **WHEN** the parent platform reports a local description whose first audio m-line is not `recvonly`
+- **THEN** the core refuses it and the attempt does not proceed
+
+#### Scenario: Parent without talk support
+
+- **WHEN** the parent's answer marks the talk line `inactive` or rejects it
+- **THEN** the attempt verifies as usual and the baby unit denies talk requests on it as not supported
+
+#### Scenario: Answer would send on the monitoring line (failure)
+
+- **WHEN** the parent's answer marks the monitoring line `sendrecv` or `sendonly`
+- **THEN** the baby core fails the attempt
 
 ### Requirement: Noise event lifecycle in the core
 
