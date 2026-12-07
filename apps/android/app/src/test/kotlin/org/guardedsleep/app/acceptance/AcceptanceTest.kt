@@ -477,4 +477,15 @@ class AcceptanceTest {
         while (d != null && !File(d, "openspec/config.yaml").exists()) d = d.parentFile
         return checkNotNull(d) { "repo root not found" }
     }
+
+    // spec: alert-outputs/webhook-times-out-during-an-alert
+    @Test
+    fun aWebhookThatDoesNotAnswerNeverDelaysTheAlertAndIsGivenUpAfterThreeTries() {
+        world.parent.turnsOnWebhook("http://192.168.1.20:8123/api/webhook/gs")
+        world.parent.webhookDoesNotAnswer()
+        world.baby.hearsNoise()
+        world.passes(30.seconds)
+        world.parent.seesNoiseAlert()
+        world.parent.seesWebhookTriesAfter(listOf(0.seconds, 5.seconds, 15.seconds))
+    }
 }

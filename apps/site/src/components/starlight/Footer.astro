@@ -1,0 +1,6 @@
+---
+import SiteFooter from "../SiteFooter.astro";
+import { langOf } from "../../i18n/ui";
+const lang = langOf(Astro.url.pathname);
+---
+<SiteFooter {lang} />

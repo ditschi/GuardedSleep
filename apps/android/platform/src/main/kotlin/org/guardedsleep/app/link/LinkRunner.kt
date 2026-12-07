@@ -20,8 +20,8 @@ import org.guardedsleep.app.media.InjectedAudio
 import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.media.TalkLease
 import org.guardedsleep.app.media.TalkPlayout
-import org.guardedsleep.app.media.TalkReceiverStats
 import org.guardedsleep.app.media.TalkSpeaker
+import org.guardedsleep.app.outputs.OutputDelivery
 import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.signaling.SignalingFrame
 import org.guardedsleep.app.signaling.SignalingListener
@@ -37,6 +37,7 @@ import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkInput
 import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.Role
+import uniffi.guardedsleep_core.renderOutputJson
 
 /** Called on the `gs-core` thread. */
 interface LinkListener {
@@ -91,6 +92,8 @@ class LinkRunner(
     private val ambientExecutor: (() -> Executor)? = null,
     /** Baby with several parent pairings: this runner's seat under the shared core hub. */
     private val seat: HubSeat? = null,
+    /** Parent: the user's own outputs; null when none is configured (baby, tests). */
+    private val outputs: OutputDelivery? = null,
 ) {
     private lateinit var link: LinkCore
     private var media: MediaEngine? = null
@@ -117,15 +120,13 @@ class LinkRunner(
      */
     private var persistingFlag = false
     private val heldEvents = mutableListOf<Pair<LinkEvent, ElapsedMs>>()
-    private val statusLog = StatusLog()
+    private val gateLog = LinkGateLog()
     private var lastSentStatus: DeviceStatus? = null
     private var lastSentStatusAt = ElapsedMs.ZERO
     private var lastWallMs = -1L
     /** Parent: the attempt whose talk sender carries the microphone, for the level poll. */
     private var talkMicAttempt: AttemptId? = null
     private var lastTalkMicPollAt = ElapsedMs.ZERO
-    private var lastTalkRtpLogAt = ElapsedMs.ZERO
-    private var lastTalkOutLogAt = ElapsedMs.ZERO
     private var lastWallElapsed = ElapsedMs.ZERO
 
     private val isBaby = config.role == Role.BABY
@@ -323,7 +324,9 @@ class LinkRunner(
         attempts[attempt]?.talkMicLevel { level ->
             if (level != null) post { listener.onTalkMicLevel(level, ElapsedMs(clock.elapsedMs())) }
         }
-        pocTalkOut(attempt)
+        if (gateLog.talkOutDue(now)) {
+            attempts[attempt]?.talkSendStats { gateLog.talkOut(it) }
+        }
     }
 
     /** Lease expiry, the level control and the outside-a-grant check of the talk line. */
@@ -339,7 +342,7 @@ class LinkRunner(
                         p.onTalkLevel(s.audioLevel, ElapsedMs(clock.elapsedMs()))?.let {
                             dispatch(LinkInput.TalkLevel(it))
                         }
-                        pocTalkRtp(s, true)
+                        gateLog.talkRtp(ElapsedMs(clock.elapsedMs()), s, true)
                     }
             }
         } else if (now - outsidePollAt >= TalkPolicy.OUTSIDE_POLL_MS) {
@@ -353,7 +356,7 @@ class LinkRunner(
                             s.packetsReceived,
                             ElapsedMs(clock.elapsedMs()),
                         )
-                        pocTalkRtp(s, false)
+                        gateLog.talkRtp(ElapsedMs(clock.elapsedMs()), s, false)
                     }
             }
         }
@@ -442,9 +445,10 @@ class LinkRunner(
                 else emit(a.event, now)
             }
             on<LinkAction.PersistConnected> { _, _ -> persistConnectedFlag() }
-            // The copies for the user's own outputs get their handler with the output slices of
-            // add-local-alert-outputs.
-            onIgnored<LinkAction.Output>()
+            // After the alert effects of the same input (the core orders them); never awaited.
+            on<LinkAction.Output> { a, _ ->
+                outputs?.offer(renderOutputJson(a.event, clock.wallMs().toULong()))
+            }
         }
 
     /** Starts the write; the held events are released when it finished or gave up. */
@@ -508,7 +512,7 @@ class LinkRunner(
 
     private fun emit(event: LinkEvent, now: ElapsedMs) {
         if (event is LinkEvent.Status) {
-            statusLog.log(event.status)
+            gateLog.status(event.status)
             listener.onStatus(event.status, now)
             return
         }
@@ -518,38 +522,6 @@ class LinkRunner(
             listener.onEvent(event, now)
         } catch (e: Exception) {
             if (event is LinkEvent.ParentPinned) throw PinNotPersisted() else throw e
-        }
-    }
-
-    /** Gate evidence for the baby: the talk receiver's packet counter, about once a second. */
-    private fun pocTalkRtp(s: TalkReceiverStats, leased: Boolean) {
-        val now = ElapsedMs(clock.elapsedMs())
-        if (now - lastTalkRtpLogAt < TalkPolicy.OUTSIDE_POLL_MS - 100) return
-        lastTalkRtpLogAt = now
-        PocLog.event("talk_rtp", "packets" to s.packetsReceived, "leased" to leased)
-        if (leased) {
-            PocLog.event(
-                "talk_rx",
-                "samples" to s.totalSamplesReceived,
-                "concealed" to s.concealedSamples,
-                "level" to "%.4f".format(s.audioLevel),
-            )
-        }
-    }
-
-    /** The parent's outbound talk audio, about once a second: packets sent and the source level. */
-    private fun pocTalkOut(attempt: AttemptId) {
-        val now = ElapsedMs(clock.elapsedMs())
-        if (now - lastTalkOutLogAt < TalkPolicy.OUTSIDE_POLL_MS - 100) return
-        lastTalkOutLogAt = now
-        attempts[attempt]?.talkSendStats { s ->
-            if (s != null) {
-                PocLog.event(
-                    "talk_out_level",
-                    "packets" to s.packetsSent,
-                    "level" to s.audioLevel?.let { "%.4f".format(it) },
-                )
-            }
         }
     }
 

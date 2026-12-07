@@ -1,0 +1,51 @@
+---
+title: Documentation
+description: Commencez ici, qui que vous soyez.
+---
+
+import ExtLink from "../../../../components/ExtLink.astro";
+import { GITHUB_URL } from "../../../../i18n/ui";
+
+GuardedSleep est une alpha précoce. Ces pages disent à quoi sert le projet et comment l'essayer. Le dépôt contient tout le reste.
+
+## L'essayer
+
+- [Installer la version de développement](./install/) sur deux appareils.
+- [Lire la FAQ](../faq/) pour les questions gênantes.
+
+## Comprendre l'idée
+
+Ces pages sont générées à partir des propres documents du projet, elles montrent donc toujours le texte actuel. Elles ne sont qu'en anglais.
+
+- [Le projet en bref](../idea/readme/)
+- [Pourquoi GuardedSleep](../idea/why-guardedsleep/)
+- [Vision et objectifs](../idea/vision/)
+- [Personas](../idea/personas/)
+
+## Pour les curieux techniques
+
+<ul data-testid="technical-links">
+  <li>
+    <ExtLink href={GITHUB_URL}>Code source</ExtLink>
+  </li>
+  <li>
+    <ExtLink href={`${GITHUB_URL}/blob/main/docs/technical/sw-architecture.md`}>
+      Aperçu de l'architecture
+    </ExtLink>
+  </li>
+  <li>
+    <ExtLink href={`${GITHUB_URL}/tree/main/openspec/specs`}>
+      Spécifications de ce qui est construit
+    </ExtLink>
+  </li>
+  <li>
+    <ExtLink href={`${GITHUB_URL}/blob/main/docs/contributing/development.md`}>
+      Guide de développement
+    </ExtLink>
+  </li>
+  <li>
+    <ExtLink href={`${GITHUB_URL}/blob/main/docs/backlog.md`}>
+      Backlog des idées prévues et rejetées
+    </ExtLink>
+  </li>
+</ul>
