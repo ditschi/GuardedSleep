@@ -28,6 +28,11 @@ import {
   type WebTalkState,
   type TurnSaveResult,
 } from "../contract";
+import {
+  SMART_HOME_UNAVAILABLE,
+  type SmartHomeSaveResult,
+  type SmartHomeTestOutcome,
+} from "../contract/smart-home";
 import { resolveTurnSave, turnSettings, type TurnEntry } from "../contract/turn";
 import type { AlarmToneControl, AlertSink } from "./alert-sink";
 import type { SoundGate } from "./audio";
@@ -486,6 +491,23 @@ export class WebController implements AppController {
     this.turn = null;
     this.updateSettingsState(turnSettings(null));
   }
+
+  // Smart home outputs are Android-only (spec alert-outputs): nothing is stored on the web.
+  saveWebhookOutput(): Promise<SmartHomeSaveResult> {
+    return Promise.resolve(SMART_HOME_UNAVAILABLE);
+  }
+
+  saveMqttOutput(): Promise<SmartHomeSaveResult> {
+    return Promise.resolve(SMART_HOME_UNAVAILABLE);
+  }
+
+  clearSmartHomeOutput(): void {}
+
+  sendSmartHomeTestEvent(): Promise<SmartHomeTestOutcome[]> {
+    return Promise.resolve([]);
+  }
+
+  trustSmartHomeCertificate(): void {}
 
   forgetPairing(): void {
     this.stopMonitoring();
