@@ -31,6 +31,16 @@ sealed interface FailureReason {
         override val text = "certificate error"
     }
 
+    /** First contact with an unknown certificate (D7 trust step): only the handshake happened. */
+    data class CertificateUntrusted(val sha256: String) : FailureReason {
+        override val text = "certificate not trusted yet"
+    }
+
+    /** A pinned destination presented another certificate (D7). */
+    data class CertificateChanged(val sha256: String) : FailureReason {
+        override val text = "certificate changed"
+    }
+
     data class Rejected(val code: Int) : FailureReason {
         override val text = "rejected"
     }

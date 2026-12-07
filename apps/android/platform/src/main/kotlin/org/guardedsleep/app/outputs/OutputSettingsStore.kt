@@ -34,6 +34,15 @@ class OutputSettingsStore(file: File, cipher: PairingCipher) {
         sealed.write(JSONObject().put("u", url).put("h", JSONArray(kept)))
     }
 
+    /** The pinned leaf fingerprint (lower-case hex SHA-256) for [url]'s destination, or null. */
+    @Synchronized fun pinFor(url: String): String? = null
+
+    /** Pins [sha256] for [url]'s destination (scheme, host, port); editing any of them drops it. */
+    @Synchronized
+    fun trustCertificate(url: String, sha256: String) {
+        // Stub (slice 5, red): the pin is not stored yet.
+    }
+
     /** Output turned off: the file and the key are deleted. */
     @Synchronized fun clear() = sealed.clear()
 

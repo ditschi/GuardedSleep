@@ -24,6 +24,8 @@ class WebhookSender(
     private val dns: Dns,
     private val confirmedHosts: () -> Set<String>,
     private val callTimeout: Duration = 5.seconds,
+    /** The pinned leaf SHA-256 (lower-case hex) of a destination key `scheme://host:port`. */
+    @Suppress("unused") private val pinFor: (String) -> String? = { null },
 ) : OutputSender {
     override fun send(destination: OutputDestination, body: String): SendOutcome {
         val url =
