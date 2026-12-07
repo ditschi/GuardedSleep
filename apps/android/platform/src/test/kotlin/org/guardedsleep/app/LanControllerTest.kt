@@ -51,6 +51,16 @@ class LanControllerTest : LinkHarness() {
         return ok.payload.signalingUrls
     }
 
+    /** The baby shows its invite, the parent submits it, and both reach the paired state. */
+    private fun pairUp(baby: Unit2, parent: Unit2) {
+        baby.controller.startPairing()
+        parent.controller.submitPairingCode(baby.controller.pairing.value!!.codePayload!!)
+        await("both paired", 8_000) {
+            baby.controller.pairing.value?.phase == PairingPhase.PAIRED &&
+                parent.controller.pairing.value?.phase == PairingPhase.PAIRED
+        }
+    }
+
     // spec: offline-lan/invite-shown
     @Test
     fun theInviteShownByTheBabyCarriesTheListenersLanAddress() {
@@ -90,14 +100,10 @@ class LanControllerTest : LinkHarness() {
     fun theBabyListensWhileMonitoringAndClosesWhenItStops() {
         val babyLan = FakeLan()
         val taps = CopyOnWriteArrayList<LinkInput>()
-        val baby = unit("lan-mon-baby", Role.BABY, UnitOptions(lan = babyLan, inputTap = { taps += it }))
+        val baby =
+            unit("lan-mon-baby", Role.BABY, UnitOptions(lan = babyLan, inputTap = { taps += it }))
         val parent = unit("lan-mon-parent", Role.PARENT)
-        baby.controller.startPairing()
-        parent.controller.submitPairingCode(baby.controller.pairing.value!!.codePayload!!)
-        await("both paired", 8_000) {
-            baby.controller.pairing.value?.phase == PairingPhase.PAIRED &&
-                parent.controller.pairing.value?.phase == PairingPhase.PAIRED
-        }
+        pairUp(baby, parent)
         baby.controller.startMonitoring()
         await("monitoring") { baby.controller.app.value.monitoring }
         assertTrue(
@@ -116,13 +122,9 @@ class LanControllerTest : LinkHarness() {
         val lan = FakeLan()
         val taps = CopyOnWriteArrayList<LinkInput>()
         val baby = unit("lan-p-baby", Role.BABY)
-        val parent = unit("lan-p-parent", Role.PARENT, UnitOptions(lan = lan, inputTap = { taps += it }))
-        baby.controller.startPairing()
-        parent.controller.submitPairingCode(baby.controller.pairing.value!!.codePayload!!)
-        await("both paired", 8_000) {
-            baby.controller.pairing.value?.phase == PairingPhase.PAIRED &&
-                parent.controller.pairing.value?.phase == PairingPhase.PAIRED
-        }
+        val parent =
+            unit("lan-p-parent", Role.PARENT, UnitOptions(lan = lan, inputTap = { taps += it }))
+        pairUp(baby, parent)
         parent.controller.startMonitoring()
         await("parent running") { parent.controller.app.value.monitoring }
         assertTrue("browse started: ${lan.calls}", "browse" in lan.calls)
