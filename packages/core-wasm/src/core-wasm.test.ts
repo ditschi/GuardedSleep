@@ -100,6 +100,15 @@ describe("core-wasm wrapper", () => {
     expect([...core.messageKeys()].sort()).toEqual([...LINK_MESSAGE_KEYS].sort());
   });
 
+  it("derives the relay admission key from a base64url PSK, and refuses a bad one", () => {
+    const psk = Uint8Array.from({ length: 32 }, (_, i) => i);
+    const key = core.deriveAdmissionKey(Buffer.from(psk).toString("base64url"));
+    expect(key).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    // A different purpose than the room id and never the PSK itself.
+    expect(key).not.toBe(Buffer.from(psk).toString("base64url"));
+    expect(() => core.deriveAdmissionKey("not base64url!")).toThrow();
+  });
+
   it("derives the room id from the PSK bytes", () => {
     const psk = Uint8Array.from({ length: 32 }, (_, i) => i);
     expect(core.deriveRoomId(psk)).toBe("FrcBBWi_uGBOkaphqPhl_w");
@@ -270,6 +279,7 @@ describe("core-wasm wrapper", () => {
       },
       messageKeys: () => "[]",
       deriveRoomId: () => "",
+      deriveAdmissionKey: () => "",
       minNoiseThreshold: () => 0.0015,
       parseInvite: () => "{}",
       buildInvite: () => "",
