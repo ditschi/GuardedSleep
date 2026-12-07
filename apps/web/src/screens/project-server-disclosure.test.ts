@@ -47,7 +47,6 @@ describe("settings: the project server disclosure", () => {
     c = createFakeController();
   });
 
-  // spec: device-setup/settings-in-basic-and-advanced
   it("Basic shows the one-sentence disclosure and a collapsed 'Who runs it?'", async () => {
     projectBuild(c);
     openAt("/settings", c);
