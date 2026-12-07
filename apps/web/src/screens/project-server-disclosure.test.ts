@@ -209,22 +209,14 @@ describe("the peer still announces the project server", () => {
 });
 
 describe("baby monitor: who is connected", () => {
-  it("names the connected parent device", async () => {
+  it.each([
+    ["names the connected parent device", "Anna's phone", "Connected to Anna's phone"],
+    ["falls back to the plain line without a name", "", "Connected to the parent device"],
+  ])("%s", async (_title, parentName, line) => {
     const c = babyController();
-    c.baby.update((b) => ({ ...b, parentName: "Anna's phone" }));
+    c.baby.update((b) => ({ ...b, parentName }));
     openAt("/baby", c);
-    expect(await screen.findByTestId("baby_connected_to")).toHaveTextContent(
-      "Connected to Anna's phone",
-    );
-  });
-
-  it("falls back to the plain line when the parent sent no name", async () => {
-    const c = babyController();
-    c.baby.update((b) => ({ ...b, parentName: "" }));
-    openAt("/baby", c);
-    expect(await screen.findByTestId("baby_connected_to")).toHaveTextContent(
-      "Connected to the parent device",
-    );
+    expect(await screen.findByTestId("baby_connected_to")).toHaveTextContent(line);
   });
 
   it("'Not my device' asks, and forgets the pairing on confirm", async () => {

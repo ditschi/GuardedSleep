@@ -160,12 +160,7 @@ export async function createWebApp(): Promise<AppController> {
       return { ...battery.deviceStatus(), ...(unit_warnings.length > 0 ? { unit_warnings } : {}) };
     },
     defaultMailboxUrls: ownMailboxUrls,
-    projectServer: {
-      mailboxUrl: projectServerMailboxUrl(),
-      host: PROJECT_SERVER.host,
-      enabled: projectServerEnabled(import.meta.env),
-      info: projectServerInfo(),
-    },
+    projectServer: projectServerDeps(),
     // A LAN mailbox in local mode is reached through the loopback bridge, so that is the socket
     // the policy has to let through (it is 'self').
     connectAllowed: (url) =>
@@ -209,6 +204,16 @@ function storageOrUndefined(): Storage | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** The project server as this build sees it: mailbox, host, release gate and disclosure facts. */
+function projectServerDeps() {
+  return {
+    mailboxUrl: projectServerMailboxUrl(),
+    host: PROJECT_SERVER.host,
+    enabled: projectServerEnabled(import.meta.env),
+    info: projectServerInfo(),
+  };
 }
 
 /** The disclosure facts; none while the vetted list lacks the two policy links. */
