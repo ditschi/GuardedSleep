@@ -49,7 +49,7 @@ class SoftAlertSettingTest : LinkHarness() {
         restartedParentWith(
             "restarted-soft",
             {
-                // Per role, like snooze_until_wall_<role>.
+                // Per role, like the stored pause key (snooze_until_wall_<role>).
                 this[longPreferencesKey("soft_window_until_wall_parent")] = untilWallMs
             },
             inputTap = { sent += it },

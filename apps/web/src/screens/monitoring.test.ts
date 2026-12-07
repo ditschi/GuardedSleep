@@ -13,7 +13,7 @@ import {
   resetScreenAfterEach,
 } from "../test/screen-fixtures";
 import { get } from "svelte/store";
-import { locale } from "../lib/i18n/store";
+import { locale, t } from "../lib/i18n/store";
 import { formatClock } from "../lib/ui/format";
 import { durationOf, elapsedAt } from "../lib/time";
 
@@ -112,6 +112,49 @@ describe("S09 parent monitor", () => {
     c = parentController();
   });
 
+  it("shows the connection question as a card with both actions while the baby device is absent", async () => {
+    // spec: connection-status/prompt-as-heads-up-and-card
+    // spec: connection-status/keep-trying-restarts-the-chain
+    // spec: connection-status/stop-monitoring-from-the-prompt
+    c.parent.update((p) => ({
+      ...p,
+      link: link({ phase: "connecting", level: 1 }),
+      connectionPrompt: true,
+    }));
+    open("/parent", c);
+    const card = await screen.findByTestId("parent_connection_prompt");
+    expect(card).toHaveTextContent(get(t)("native.notif.promptTitle"));
+    expect(screen.getByTestId("status_bar")).toHaveAttribute("data-tone", "orange");
+    await clickExpectingCall(c, "parent_prompt_keep_trying", ["keepTrying"]);
+    await clickExpectingCall(c, "parent_prompt_stop", ["stopMonitoring"]);
+    // Stops without a confirmation, like the notification action.
+    expect(screen.queryByTestId("dialog_stop")).toBeNull();
+    await waitFor(() => expect(window.location.pathname).toBe("/"));
+  });
+
+  it("opens the troubleshooter with the peer-absent cause from the orange state", async () => {
+    // spec: connection-status/help-before-the-first-connection
+    c.parent.update((p) => ({
+      ...p,
+      link: link({ phase: "connecting", level: 1, causeHint: "peer_absent" }),
+    }));
+    open("/parent", c);
+    expect(await screen.findByTestId("status_bar")).toHaveAttribute("data-tone", "orange");
+    await fireEvent.click(screen.getByTestId("parent_help_reconnect"));
+    const sheet = screen.getByTestId("sheet_help_reconnect");
+    expect(within(sheet).getByTestId("help_reconnect_cause")).toHaveTextContent(
+      get(t)("native.ui.connAlert.cause.peerAbsent.line"),
+    );
+    expect(sheet).toHaveTextContent(get(t)("native.ui.help.reconnect.step1"));
+  });
+
+  it("shows no connection question before the core asks for it", async () => {
+    c.parent.update((p) => ({ ...p, link: link({ phase: "connecting", level: 1 }) }));
+    open("/parent", c);
+    await screen.findByTestId("status_bar");
+    expect(screen.queryByTestId("parent_connection_prompt")).toBeNull();
+  });
+
   it("shows the status bar, the headline and the quiet meter", async () => {
     c.app.update((s) => ({ ...s, peerName: "Nursery" }));
     open("/parent", c);
@@ -143,6 +186,30 @@ describe("S09 parent monitor", () => {
     expect(screen.queryByTestId("parent_banner_silence")).toBeNull();
   });
 
+  // spec: audio-monitoring/caveat-in-every-state
+  // spec: audio-monitoring/next-alarm-shown
+  it("shows the alarm caveat and the next alarm under the silence state", async () => {
+    c.parent.update((p) => ({
+      ...p,
+      peer: { ...p.peer, silence: "silent", nextAlarmMinutes: 90 },
+    }));
+    open("/parent", c);
+    expect(await screen.findByTestId("parent_silence_caveat")).toHaveTextContent(
+      "Alarm clocks and emergency alerts on it can still ring.",
+    );
+    expect(screen.getByTestId("parent_silence_next_alarm")).toHaveTextContent(
+      "Next alarm clock on it in 1 h 30 min",
+    );
+  });
+
+  // spec: audio-monitoring/no-next-alarm
+  it("shows no next-alarm line when the baby device reports none", async () => {
+    c.parent.update((p) => ({ ...p, peer: { ...p.peer, silence: "may_ring" } }));
+    open("/parent", c);
+    expect(await screen.findByTestId("parent_silence_caveat")).toBeInTheDocument();
+    expect(screen.queryByTestId("parent_silence_next_alarm")).toBeNull();
+  });
+
   it("offers 'Fix' for a native baby device that may ring", async () => {
     c.parent.update((p) => ({ ...p, peer: { ...p.peer, silence: "may_ring" } }));
     open("/parent", c);
@@ -150,6 +217,39 @@ describe("S09 parent monitor", () => {
       "Baby device may ring",
     );
     await clickExpectingCall(c, "parent_banner_silence_action", ["requestSilenceBaby"]);
+  });
+
+  // spec: audio-monitoring/no-do-not-disturb-access-on-the-baby
+  it("words a pending silence request and its failure with the catalogue's copy", async () => {
+    c.parent.update((p) => ({
+      ...p,
+      peer: { ...p.peer, silence: "may_ring" },
+      silenceRequest: "pending",
+    }));
+    open("/parent", c);
+    const action = await screen.findByTestId("parent_banner_silence_action");
+    expect(action).toHaveTextContent(get(t)("native.ui.silence.pending"));
+    expect(action).toBeDisabled();
+    c.parent.update((p) => ({ ...p, silenceRequest: "failed" }));
+    const banner = await screen.findByTestId("parent_banner_silence");
+    await waitFor(() => expect(banner).toHaveTextContent(get(t)("native.ui.silence.failed")));
+    expect(screen.getByTestId("parent_banner_silence_action")).toHaveTextContent(
+      get(t)("native.ui.banner.fix"),
+    );
+  });
+
+  // spec: audio-monitoring/parent-cannot-turn-quiet-mode-off
+  it("offers no control that ends quiet mode on the baby device", async () => {
+    c.parent.update((p) => ({ ...p, peer: { ...p.peer, silence: "silent" } }));
+    open("/parent", c);
+    expect(await screen.findByTestId("parent_silence_state")).toBeInTheDocument();
+    expect(screen.queryByTestId("parent_banner_silence_action")).toBeNull();
+    const ids = [...document.querySelectorAll("[data-testid]")].map((e) =>
+      e.getAttribute("data-testid"),
+    );
+    expect(
+      ids.filter((id) => /silence.*(off|stop|disable|end|cancel|undo)/.test(id ?? "")),
+    ).toEqual([]);
   });
 
   it("shows the baby battery with a bolt while it charges, and nothing while unknown", async () => {

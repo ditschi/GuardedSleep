@@ -39,6 +39,8 @@
       "channelInfoDesc": "Sessiz notlar, örneğin bağlantı geri geldikten sonra.",
       "channelBaby": "İzleme",
       "channelBabyDesc": "Bu cihazın izlediğini bildiren sessiz not.",
+      "channelPrompt": "Bağlantı soruları",
+      "channelPromptDesc": "Bebek cihazı bağlı değilken denemeye devam edilip edilmeyeceğini sorar.",
       "babyMonitoring": "GuardedSleep izliyor",
       "babyResume": "İzlemeyi sürdürmek için dokunun",
       "statusConnected": "Bebek cihazına bağlı",
@@ -54,6 +56,11 @@
       "noiseTestText": "Bu bir testtir. Bebek cihazı sessiz kalır.",
       "actionPause": "10 dk duraklat",
       "actionChecking": "Bakıyorum",
+      "tileConnected": "Bağlı",
+      "tileConnecting": "Bağlanıyor",
+      "tileNoConnection": "Bağlantı yok",
+      "tilePausedUntil": "{time} saatine kadar duraklatıldı",
+      "tileNotMonitoring": "İzleme yok",
       "linkLostTitle": "Bağlantı koptu",
       "linkLostText": "Bebek cihazıyla bağlantı yok. Hemen çocuğa bakın.",
       "peerStoppedTitle": "Bebek cihazı izlemeyi durdurdu",
@@ -74,7 +81,13 @@
       "publicTitle": "GuardedSleep alarmı",
       "fgsMissingTitle": "Arka planda izlenmiyor",
       "fgsMissingText": "Arka planda izlemeyi yeniden açmak için GuardedSleep'i açın.",
-      "actionListen": "Dinle"
+      "actionListen": "Dinle",
+      "notConnectedTitle": "İzleme yapılmıyor",
+      "notConnectedText": "Bebek cihazıyla bağlantı yok.",
+      "promptTitle": "Şimdi harekete geçin veya izlemeyi bitirin",
+      "promptText": "Bebek cihazı henüz bağlanmadı. Denemeye devam edilsin mi, yoksa izleme durdurulsun mu?",
+      "actionKeepTrying": "Denemeye devam et",
+      "actionStopMonitoring": "İzlemeyi durdur"
     },
     "ui": {
       "common": {
@@ -139,7 +152,7 @@
         "safety": {
           "body": "Bu cihazı şarjda, sağlam bir yüzeyde ve çocuğun erişemeyeceği yerde tutun. Pili şişmiş veya hasarlı bir cihazı kullanmayın."
         },
-        "parentSinglePointOfFailure": "Bu bebeğin uyarıları yalnızca bu cihaza gelir. Şarjlı, yakınında ve sesi açık tutun.",
+        "parentSinglePointOfFailure": "Bu çocuğun uyarıları yalnızca bu cihaza gelir. Şarjlı, yakınında ve sesi açık tutun.",
         "chargingTip": "İpucu: Bu cihazda \"şarjdayken ekranı uyandır\" seçeneği varsa kapatın, ekran karanlık kalsın.",
         "deviceCheck": {
           "checking": "Bu cihaz kontrol ediliyor…",
@@ -242,9 +255,9 @@
         "battery": "Bu cihaz: pil %{percent}",
         "batteryCharging": "Bu cihaz: şarj oluyor · %{percent}",
         "silence": {
-          "on": "Sessiz mod açık",
+          "on": "Sessiz mod açık. İzlemeyi durdurana kadar bu cihazdaki aramalar ve mesajlar sessiz kalır.",
           "off": "Sessiz mod kapalı — bu cihaz çalabilir",
-          "everydayPhone": "Sessiz mod açık. İzlemeyi durdurana kadar bu cihazdaki aramalar ve mesajlar sessiz kalır.",
+          "onByParent": "Sessiz modu ebeveyn cihazı açtı. İzleme durana kadar aramalar ve mesajlar sessiz kalır.",
           "restored": "Bu cihaz Sessiz modda kalmıştı. Sesler yeniden açıldı.",
           "noAccess": "Sessiz mod erişimi kapalı. Aramalar ve mesajlar sessiz kalsın diye Ayarlar'dan açın."
         },
@@ -367,7 +380,13 @@
         "run": "Testi başlat",
         "running": "Test çalışıyor…",
         "question": "Duydunuz ve hissettiniz mi?",
-        "localOnly": "Yalnızca bu cihaz test edildi — bebek cihazı bağlı değil."
+        "localOnly": "Yalnızca bu cihaz test edildi — bebek cihazı bağlı değil.",
+        "volumeQuiet": "Bu odada uyarı sessiz başlardı.",
+        "volumeNormal": "Bu odada uyarı normal ses düzeyinde başlardı.",
+        "volumeLoud": "Bu odada uyarı yüksek sesle başlardı.",
+        "volumeVeryLoud": "Bu odada uyarı çok yüksek sesle başlardı.",
+        "volumeNotWorking": "Mikrofon çalışmıyor, bu yüzden başlangıç ses düzeyi odaya göre ayarlanamadı.",
+        "volumeFixed": "Başlangıç ses düzeyi sabittir; odaya göre ayarlanmaz."
       },
       "readiness": {
         "title": "Uyarılar size ulaşır mı?",
@@ -387,7 +406,8 @@
       },
       "silence": {
         "silent": "Bebek cihazı Sessiz modda",
-        "alarmsStillRing": "Üzerindeki çalar saatler yine çalabilir.",
+        "alarmsStillRing": "Üzerindeki çalar saatler ve acil durum uyarıları yine çalabilir.",
+        "nextAlarm": "Üzerindeki bir sonraki çalar saat {time} sonra",
         "screenMayLight": "Bebek cihazı Sessiz modda ama ekranı yanabilir",
         "mayVibrate": "Bebek cihazı titreyebilir",
         "mayRing": "Bebek cihazı çalabilir",
@@ -599,6 +619,9 @@
         "speaking": "Şimdi konuşun",
         "releaseIn": "Durdurmak için bırakın · {seconds} sn",
         "tapHint": "Konuşmak için düğmeyi basılı tutun",
+        "startAction": "Konuşmayı başlat",
+        "stopAction": "Konuşmayı durdur",
+        "stopButton": "Durdur",
         "lockHint": "Konuşma kilitlenemez",
         "afterListen": "{seconds} sn dinleniyor · dinlemeye devam için dokunun",
         "coach": "Çocuğunuzla konuşmak için basılı tutun.",
@@ -828,6 +851,7 @@
         "chipSwitch": "{setting} ayarına geç",
         "chipTitle": "Uyarı ayarını değiştir",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Gizle",
         "presetCustom": "Özel",
         "customVibration": "Titreşim",
         "customSound": "Ses",
@@ -852,6 +876,19 @@
         "description": "Oda sessiz olduğu için bir duraklatma bittiğinde, sonraki gürültü uyarısı bir süre yumuşak başlar: önce ekran ve titreşim, ses ve ses akışı yalnızca gürültü sürerse. Hemen tam uyarı almak için kapatın.",
         "switch": "Duraklatma sonrası yumuşak uyarı",
         "window": "Yumuşak uyarı süresi"
+      },
+      "adaptVolume": {
+        "description": "Bir alarm başladığında cihaz odayı bir saniye dinler; sessiz bir odada daha kısık, gürültülü bir odada daha yüksek sesle başlar. Ses hiçbir zaman kaydedilmez veya saklanmaz.",
+        "switch": "Alarm sesini odaya göre ayarla",
+        "disclosure": "Tarayıcınız mikrofonu bir kez sorar ve yanıtınızı bu site için hatırlar. Bu sayfa onu yalnızca bir alarmın başladığı o bir saniye için kullanır.",
+        "revokeHelp": "İzni geri almak için tarayıcınızın site ayarlarını açın (adresin yanındaki simge) ve Mikrofon'u Engelle olarak ayarlayın.",
+        "deniedHelp": "Mikrofon engellendi. İzin vermek için tarayıcınızın site ayarlarını açın (adresin yanındaki simge), Mikrofon'u İzin ver olarak ayarlayın ve bunu yeniden açın.",
+        "androidDisclosure": "Android, mikrofon göstergesini yalnızca uygulamanın bir alarm başlarken odayı dinlediği an için gösterir. İzni geri almak için aşağıdaki düğmeyi kullanın.",
+        "refused": "Mikrofona izin verilmedi, bu yüzden alarm sesi sabit kalır.",
+        "systemSettings": "Uygulama ayarlarını aç",
+        "notAllowed": "Mikrofona artık izin verilmiyor, bu yüzden alarm sesi sabit kalır. Sesi yeniden ayarlamak için uygulama ayarlarında izin verin.",
+        "offer": "Alarmlar sessiz bir odada daha kısık, gürültülü bir odada daha yüksek sesle başlayabilir. Bunu Ayarlar, Alarmlar bölümünden açabilirsiniz.",
+        "offerDismiss": "Anladım"
       }
     }
   },
@@ -917,6 +954,9 @@
     "talk": {
       "hold": "Konuşmak için basılı tutun",
       "holdHint": "Konuşmak için düğmeyi basılı tutun",
+      "startAction": "Konuşmayı başlat",
+      "stopAction": "Konuşmayı durdur",
+      "stopButton": "Durdur",
       "noLock": "Konuşma kilitlenemez",
       "requesting": "Bir saniye…",
       "speakNow": "Şimdi konuşun",

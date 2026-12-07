@@ -9,9 +9,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.guardedsleep.app.alerts.AlertSink
 import org.guardedsleep.app.config.DebugOptions
-import org.guardedsleep.app.config.PairingPolicy
 import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.diag.PocLog
+import org.guardedsleep.app.media.AmbientCaptureFactory
 import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.outputs.OutputDelivery
@@ -29,7 +29,6 @@ import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.silence.SilenceGateway
 import org.guardedsleep.app.ui.model.AlarmToneId
 import org.guardedsleep.app.ui.model.AlarmTonePlayback
-import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AlertPresetUi
 import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.AppController
@@ -80,6 +79,9 @@ class LinkController(
     private val deviceName: () -> String = { "" },
     /** Parent: microphone permission and unlocked device, asked before every `set_talk`. */
     private val talkGate: TalkGate = TalkGate.Open,
+    /** Parent: opens the microphone for the start-volume measurement; null measures nothing. */
+    private val ambientCaptures: AmbientCaptureFactory? = null,
+    private val ambientExecutor: (() -> java.util.concurrent.Executor)? = null,
     /** Sees every input handed to a run's core; tests only. */
     private val inputTap: (LinkInput) -> Unit = {},
     private val chimePreview: TalkChimePreview = TalkChimePreview {},
@@ -96,12 +98,15 @@ class LinkController(
     private val turnIo: ExecutorService = Executors.newSingleThreadExecutor { r ->
         Thread(r, "gs-turn-io").apply { isDaemon = true }
     },
+    /** The connected-since-start flag is written (and cleared) here, off the core thread. */
+    private val persistIo: ExecutorService = ConnectedFlagKeeper.newIo(),
     /** Dev builds: the sound collector (`spike-sound-classification`); null in release builds. */
     private val devSound: DevSoundHook? = null,
     /** Parent: the delivery queue of the user's outputs (`add-local-alert-outputs`). */
     private val outputs: OutputDelivery? = null,
 ) : AppController {
     private val devSoundRelay = DevSoundRelay(devSound)
+    private val connectedFlag = ConnectedFlagKeeper(persistIo, pairings) { run }
 
     override val devSettings: DevSettings? = devSoundRelay.settings
 
@@ -110,6 +115,10 @@ class LinkController(
     // Declared before `init`, which already publishes the app state.
     private val deviceCheck = DeviceCheckState(clock)
     private val appLock = Any()
+    private val adapt = AdaptStartVolume(ambientCaptures, ambientExecutor)
+
+    /** Counts the times the app came to the foreground (the service re-reads the permission). */
+    val foregrounds: StateFlow<Int> = adapt.foregrounds
 
     private val foreground = ForegroundGuard(host, alerts, settingsRepo, ::refreshApp)
     private val connections = ConnectionBook(settingsRepo, pairings)
@@ -228,6 +237,8 @@ class LinkController(
         if (after.onlyLocal != before.onlyLocal) restartForOnlyLocal(r)
         settingsSync.apply(r, before, after)
         parentIntents.softAlertChanged(r, before, after)
+        if (r.role == Role.PARENT && after.adaptStartVolume != before.adaptStartVolume)
+            adapt.sendSetting(r.runner, after.adaptStartVolume)
     }
 
     /**
@@ -327,6 +338,7 @@ class LinkController(
      * readiness.
      */
     fun onForeground() {
+        adapt.onForeground()
         val started = autoStartOnce()
         if (!started && shouldResumeHost()) foreground.start()
         refreshReadiness()
@@ -377,7 +389,21 @@ class LinkController(
     }
 
     /** The alert output changed (`OutputWatcher`); the monitor names it. */
-    fun onOutputChanged(output: OutputUi) = parentModel.setOutput(output)
+    fun onOutputChanged(output: OutputUi) {
+        parentModel.setOutput(output)
+        val r = synchronized(this) { run }
+        adapt.onOutput(output, r?.takeIf { it.role == Role.PARENT }?.runner)
+    }
+
+    /**
+     * The setting "Adapt start volume to surroundings", off by default and stored on this device
+     * only; [updateSettings] tells the core and the service when it changes.
+     */
+    override fun setAdaptStartVolume(enabled: Boolean) = updateSettings {
+        it.copy(adaptStartVolume = enabled)
+    }
+
+    override fun closeTestSheet() = parentModel.setTestStartVolume(null)
 
     /** MonitorService reports whether it is in the foreground. */
     fun onServiceRunning(running: Boolean) = foreground.onServiceRunning(running)
@@ -445,7 +471,9 @@ class LinkController(
         if (settingsRepo.current.monitoringActive) stopMonitoring()
         cancelPairing()
         stopRun(userStop = true)
-        val invite = newBabyInvite()
+        // The baby's own choice for a NEW invite: the settings list (Advanced or the build
+        // default).
+        val invite = BabyInvite.create(inviteUrls(_settings.value), random, clock)
         if (invite == null) {
             _pairing.value = PairingState(PairingPhase.FAILED, error = PairingError.UNREACHABLE)
             return
@@ -456,30 +484,7 @@ class LinkController(
                 codePayload = invite.text,
                 expiresAtElapsedMs = invite.pending.expiresAt?.value,
             )
-        startRun(
-            RunSpec(
-                Role.BABY,
-                slot,
-                invite.pending,
-                pairedBefore = false,
-                monitoring = false,
-                isPending = true,
-            )
-        )
-    }
-
-    /** A fresh invite, or null when there is no mailbox or the core refuses these addresses. */
-    private fun newBabyInvite(): BabyInvite? {
-        // The baby's own choice for a NEW invite: the settings list (Advanced or the build
-        // default); with the off switch on the core's rule leaves the project server out.
-        val urls = inviteUrls(_settings.value)
-        if (urls.isEmpty()) return null
-        val psk = ByteArray(PairingPolicy.PSK_BYTES).also(random::nextBytes)
-        val now = ElapsedMs(clock.elapsedMs())
-        val payload = PairingPayload.create(psk, urls, clock.wallMs())
-        // The core refuses an invite for these addresses (e.g. a public ws:// address).
-        val text = payload.toInviteText() ?: return null
-        return BabyInvite(text, PendingPairing.forInvite(payload, urls, now))
+        startRun(RunSpec.pairing(Role.BABY, slot, invite.pending))
     }
 
     override fun refreshPairingCode() = startPairing()
@@ -504,16 +509,7 @@ class LinkController(
                 // pairing.
                 val pending =
                     PendingPairing.forScannedCode(parsed.payload, ElapsedMs(clock.elapsedMs()))
-                startRun(
-                    RunSpec(
-                        Role.PARENT,
-                        slot,
-                        pending,
-                        pairedBefore = false,
-                        monitoring = false,
-                        isPending = true,
-                    )
-                )
+                startRun(RunSpec.pairing(Role.PARENT, slot, pending))
             }
         }
     }
@@ -530,6 +526,7 @@ class LinkController(
         }
         // The session's connection stays fixed while monitoring runs, also over a restart.
         val id = settingsRepo.current.role?.let(connections::activeId)?.value
+        connectedFlag.userStarts(run != null)
         settingsRepo.update { it.copy(monitoringActive = true, pairingId = id ?: it.pairingId) }
         refreshApp()
         foreground.start()
@@ -564,7 +561,7 @@ class LinkController(
             PairingLoad.Absent -> EnsureRun.NO_PAIRING
             PairingLoad.Unreadable -> EnsureRun.UNREADABLE
             is PairingLoad.Loaded -> {
-                resumeRun(role, slot, r.pairing)
+                resumeRun(role, slot, connectedFlag.resumed(role, slot, r.pairing))
                 EnsureRun.RUNNING
             }
         }
@@ -579,8 +576,10 @@ class LinkController(
     override fun stopMonitoring() {
         // The next start preselects the default connection again.
         autoStarted = false
+        val ended = settingsRepo.current.role?.let { it to connections.activeId(it) }
         settingsRepo.update { it.copy(monitoringActive = false, pairingId = null) }
         stopRun(userStop = true)
+        connectedFlag.userStops(ended)
         // PAIRED outlives the pairing it reports: left in place, the next screen after "Stop" would
         // be the pairing screen again instead of the home (found by the UI journeys).
         if (_pairing.value?.phase == PairingPhase.PAIRED) _pairing.value = null
@@ -601,6 +600,7 @@ class LinkController(
                 stored.pairedBefore,
                 monitoring = monitoring,
                 isPending = false,
+                connectedSinceStart = stored.connectedSinceStart,
             )
         )
 
@@ -617,6 +617,8 @@ class LinkController(
 
     override fun switchSessionAlertSetting(setting: AlertSettingUi) =
         parentIntents.sendAlertSetting(setting)
+
+    override fun dismissRiskyChip() = parentModel.dismissRiskyChip()
 
     private fun startRun(spec: RunSpec) {
         val role = spec.role
@@ -640,6 +642,7 @@ class LinkController(
                 monitoring,
                 pairings,
             )
+        val flight = AlertFlight { clock.elapsedMs() }
         val ice = buildIceConfig(pending.turn, turnSettings.credentials, DebugOptions.relayOnly)
         val runner =
             LinkRunner(
@@ -652,7 +655,11 @@ class LinkController(
                 deviceStatus = if (role == Role.BABY) babySilence::deviceStatus else null,
                 applyQuiet = if (role == Role.BABY) babySilence::applyQuietNow else null,
                 entropy = random.nextLong(),
+                connectedFlag = connectedFlag.writerFor(r),
                 inputTap = inputTap,
+                ambient = adapt.measurer(role == Role.PARENT, flight),
+                flight = flight,
+                ambientExecutor = adapt.executor,
                 outputs = outputs.takeIf { role == Role.PARENT },
             )
         r.runner = runner
@@ -665,13 +672,8 @@ class LinkController(
         runner.start()
         foreground.publishAlert()
         if (role == Role.PARENT) {
-            runner.media {
-                it.setPlaybackGainPct(s.alertGainPct)
-                it.setSpeakerOnly(s.alertOutput == AlertOutput.SPEAKER_ONLY)
-            }
-            parentIntents.restorePause(runner)
-            parentIntents.sendAlertSetting(s.defaultAlertSetting, runner)
-            parentIntents.startSoftAlert(runner, s)
+            parentIntents.onRunStarted(runner, s)
+            adapt.send(runner, s.adaptStartVolume)
             refreshReadiness()
         } else {
             settingsSync.sendTalkBack(runner, s)
@@ -682,7 +684,6 @@ class LinkController(
     private fun stopRun(userStop: Boolean) {
         val r = synchronized(this) { run.also { run = null } } ?: return
         network.stop()
-        outputs?.stop()
         if (userStop) r.runner.stop() else r.runner.abort()
         parentModel.reset()
         babyModel.reset()
@@ -690,6 +691,7 @@ class LinkController(
             babySilence.deactivate()
         }
         alerts.clear()
+        outputs?.stop()
     }
 
     /** A fresh seed for every run: the core derives every nonce from it. */
@@ -727,6 +729,8 @@ class LinkController(
     override fun requestSilenceBaby() = parentIntents.requestSilenceBaby()
 
     override fun tryReconnectNow() = parentIntents.tryReconnectNow()
+
+    override fun keepTrying() = parentIntents.keepTrying()
 
     override fun dismissMissedEvents() = parentModel.dismissMissed()
 

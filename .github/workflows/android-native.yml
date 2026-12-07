@@ -446,12 +446,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # uv (installs fdroidserver from the hash lock) and a JDK (jarsigner, keytool) from mise.toml.
+          # The "What's new" text is `git log` since the previous listed build, so the history is needed
+          # (the default is one commit): https://github.com/actions/checkout#usage
+          fetch-depth: 0
+      # uv (installs fdroidserver from the hash lock), a JDK (jarsigner, keytool) and node
+      # (scripts/lib/dev-whats-new.mjs) from mise.toml.
       - uses: ./.github/actions/setup-mise
         with:
-          install_args: "uv java"
+          install_args: "uv java node"
       # build-tools for aapt2 and apksigner.
       - uses: ./.github/actions/setup-android
+      # The runner image no longer ships ImageMagick; librsvg renders the dev icon (dev-fdroid-repo.sh).
+      # https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md
+      - name: Install rsvg-convert
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends librsvg2-bin
       - name: Install fdroidserver from the hash lock
         run: |
           set -euo pipefail

@@ -8,6 +8,7 @@ pub mod alarm_tone;
 pub mod attempt;
 pub mod conformance;
 pub mod envelope;
+pub mod hub;
 pub mod ice;
 pub mod invite;
 pub mod link;

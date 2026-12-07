@@ -39,6 +39,8 @@
       "channelInfoDesc": "Note discrete, ad esempio quando la connessione torna.",
       "channelBaby": "Monitoraggio",
       "channelBabyDesc": "Nota silenziosa: questo dispositivo sta monitorando.",
+      "channelPrompt": "Domande sulla connessione",
+      "channelPromptDesc": "Chiede se continuare a provare finché il dispositivo del bambino non è connesso.",
       "babyMonitoring": "GuardedSleep sta monitorando",
       "babyResume": "Tocca per riprendere il monitoraggio",
       "statusConnected": "Connesso al dispositivo del bambino",
@@ -54,6 +56,11 @@
       "noiseTestText": "Questa è una prova. Il dispositivo del bambino resta in silenzio.",
       "actionPause": "Pausa 10 min",
       "actionChecking": "Sto controllando",
+      "tileConnected": "Connesso",
+      "tileConnecting": "Connessione in corso",
+      "tileNoConnection": "Nessuna connessione",
+      "tilePausedUntil": "In pausa fino alle {time}",
+      "tileNotMonitoring": "Nessun monitoraggio",
       "linkLostTitle": "Connessione persa",
       "linkLostText": "Nessuna connessione al dispositivo del bambino. Controlla subito il bambino.",
       "peerStoppedTitle": "Monitoraggio interrotto",
@@ -74,7 +81,13 @@
       "publicTitle": "Allarme GuardedSleep",
       "fgsMissingTitle": "Nessun monitoraggio in background",
       "fgsMissingText": "Apri GuardedSleep per riattivare il monitoraggio in background.",
-      "actionListen": "Ascolta"
+      "actionListen": "Ascolta",
+      "notConnectedTitle": "Nessuna sorveglianza",
+      "notConnectedText": "Nessuna connessione con il dispositivo del bambino.",
+      "promptTitle": "Agisci ora, o termina il monitoraggio",
+      "promptText": "Il dispositivo del bambino non è ancora connesso. Continuare a provare o interrompere la sorveglianza?",
+      "actionKeepTrying": "Continua a provare",
+      "actionStopMonitoring": "Interrompi la sorveglianza"
     },
     "ui": {
       "common": {
@@ -242,9 +255,9 @@
         "battery": "Questo dispositivo: batteria {percent}%",
         "batteryCharging": "Questo dispositivo: in carica · {percent}%",
         "silence": {
-          "on": "Modalità silenziosa attiva",
+          "on": "La modalità silenziosa è attiva. Chiamate e messaggi su questo dispositivo restano silenziosi finché non interrompi il monitoraggio.",
           "off": "Modalità silenziosa non attiva: questo dispositivo potrebbe squillare",
-          "everydayPhone": "Modalità silenziosa attiva. Chiamate e messaggi su questo dispositivo restano silenziosi finché non interrompi il monitoraggio.",
+          "onByParent": "La modalità silenziosa è stata attivata dal dispositivo del genitore. Chiamate e messaggi restano silenziosi finché il monitoraggio non si interrompe.",
           "restored": "Questo dispositivo era rimasto in modalità silenziosa. I suoni sono di nuovo attivi.",
           "noAccess": "L'accesso alla modalità silenziosa è disattivato. Attivalo nelle Impostazioni per tenere silenziosi chiamate e messaggi."
         },
@@ -367,7 +380,13 @@
         "run": "Avvia la prova",
         "running": "Prova in corso…",
         "question": "Hai sentito e percepito l'avviso?",
-        "localOnly": "Provato solo questo dispositivo: il dispositivo del bambino non è connesso."
+        "localOnly": "Provato solo questo dispositivo: il dispositivo del bambino non è connesso.",
+        "volumeQuiet": "In questa stanza un avviso partirebbe piano.",
+        "volumeNormal": "In questa stanza un avviso partirebbe a volume normale.",
+        "volumeLoud": "In questa stanza un avviso partirebbe forte.",
+        "volumeVeryLoud": "In questa stanza un avviso partirebbe molto forte.",
+        "volumeNotWorking": "Il microfono non funziona, quindi il volume iniziale non ha potuto essere adattato alla stanza.",
+        "volumeFixed": "Il volume iniziale è fisso e non viene adattato alla stanza."
       },
       "readiness": {
         "title": "Gli avvisi ti raggiungono?",
@@ -387,7 +406,8 @@
       },
       "silence": {
         "silent": "Il dispositivo del bambino è in modalità silenziosa",
-        "alarmsStillRing": "Le sveglie su di esso possono ancora suonare.",
+        "alarmsStillRing": "Le sveglie e gli avvisi di emergenza su di esso possono ancora suonare.",
+        "nextAlarm": "Prossima sveglia su di esso tra {time}",
         "screenMayLight": "Il dispositivo del bambino è in modalità silenziosa, ma lo schermo potrebbe accendersi",
         "mayVibrate": "Il dispositivo del bambino potrebbe vibrare",
         "mayRing": "Il dispositivo del bambino potrebbe squillare",
@@ -599,6 +619,9 @@
         "speaking": "Parla ora",
         "releaseIn": "Rilascia per fermare · {seconds} s",
         "tapHint": "Tieni premuto il pulsante per parlare",
+        "startAction": "Inizia a parlare",
+        "stopAction": "Smetti di parlare",
+        "stopButton": "Stop",
         "lockHint": "Parlare non si può bloccare",
         "afterListen": "In ascolto per {seconds} s · tocca per continuare",
         "coach": "Tieni premuto per parlare al tuo bambino.",
@@ -828,6 +851,7 @@
         "chipSwitch": "Passa a {setting}",
         "chipTitle": "Cambia l'impostazione degli avvisi",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Nascondi",
         "presetCustom": "Personalizzato",
         "customVibration": "Vibrazione",
         "customSound": "Suono",
@@ -852,6 +876,19 @@
         "description": "Quando una pausa termina perché la stanza era tranquilla, il successivo avviso di rumore parte in modo delicato per un po': prima schermo e vibrazione, suono e audio solo se il rumore continua. Disattivalo per essere avvisato subito in modo completo.",
         "switch": "Avviso delicato dopo una pausa",
         "window": "Durata dell'avviso delicato"
+      },
+      "adaptVolume": {
+        "description": "Quando inizia un allarme, il dispositivo ascolta la stanza per un secondo e parte più piano in una stanza silenziosa e più forte in una rumorosa. Il suono non viene mai registrato né conservato.",
+        "switch": "Adatta il volume dell'allarme alla stanza",
+        "disclosure": "Il browser chiede una volta il microfono e ricorda la risposta per questo sito. Questa pagina lo usa solo per quel secondo in cui inizia un allarme.",
+        "revokeHelp": "Per revocare l'autorizzazione, apri le impostazioni del sito nel browser (l'icona accanto all'indirizzo) e imposta Microfono su Blocca.",
+        "deniedHelp": "Il microfono è bloccato. Per consentirlo, apri le impostazioni del sito nel browser (l'icona accanto all'indirizzo), imposta Microfono su Consenti e riattiva questa opzione.",
+        "androidDisclosure": "Android mostra l'indicatore del microfono solo per il momento in cui l'app ascolta la stanza all'inizio di un allarme. Per revocare l'autorizzazione, usa il pulsante qui sotto.",
+        "refused": "Il microfono non è stato consentito, quindi il volume dell'allarme resta fisso.",
+        "systemSettings": "Apri le impostazioni dell'app",
+        "notAllowed": "Il microfono non è più consentito, quindi il volume dell'allarme resta fisso. Consentilo nelle impostazioni dell'app per adattare di nuovo il volume.",
+        "offer": "Gli allarmi possono partire più piano in una stanza silenziosa e più forte in una rumorosa. Puoi attivarlo in Impostazioni, Allarmi.",
+        "offerDismiss": "Ho capito"
       }
     }
   },
@@ -917,6 +954,9 @@
     "talk": {
       "hold": "Tieni premuto per parlare",
       "holdHint": "Tieni premuto il pulsante per parlare",
+      "startAction": "Inizia a parlare",
+      "stopAction": "Smetti di parlare",
+      "stopButton": "Stop",
       "noLock": "Il parlato non si può bloccare",
       "requesting": "Un attimo…",
       "speakNow": "Parla ora",

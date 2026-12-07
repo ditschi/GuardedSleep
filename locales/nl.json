@@ -39,6 +39,8 @@
       "channelInfoDesc": "Stille berichten, bijvoorbeeld nadat de verbinding terug is.",
       "channelBaby": "Bewaking",
       "channelBabyDesc": "Stil bericht dat dit apparaat aan het bewaken is.",
+      "channelPrompt": "Verbindingsvragen",
+      "channelPromptDesc": "Vraagt of er moet worden doorgeprobeerd zolang het babyapparaat niet verbonden is.",
       "babyMonitoring": "GuardedSleep is aan het bewaken",
       "babyResume": "Tik om de bewaking te hervatten",
       "statusConnected": "Verbonden met het babyapparaat",
@@ -54,6 +56,11 @@
       "noiseTestText": "Dit is een test. Het babyapparaat blijft stil.",
       "actionPause": "10 min pauzeren",
       "actionChecking": "Ik kijk",
+      "tileConnected": "Verbonden",
+      "tileConnecting": "Verbinden",
+      "tileNoConnection": "Geen verbinding",
+      "tilePausedUntil": "Gepauzeerd tot {time}",
+      "tileNotMonitoring": "Niet aan het bewaken",
       "linkLostTitle": "Verbinding verbroken",
       "linkLostText": "Geen verbinding met het babyapparaat. Ga nu bij het kind kijken.",
       "peerStoppedTitle": "Bewaking gestopt",
@@ -74,7 +81,13 @@
       "publicTitle": "GuardedSleep-alarm",
       "fgsMissingTitle": "Geen bewaking op de achtergrond",
       "fgsMissingText": "Open GuardedSleep om de bewaking op de achtergrond weer aan te zetten.",
-      "actionListen": "Luisteren"
+      "actionListen": "Luisteren",
+      "notConnectedTitle": "Geen bewaking",
+      "notConnectedText": "Geen verbinding met het babyapparaat.",
+      "promptTitle": "Tijd om te handelen, of stop het toezicht",
+      "promptText": "Het babyapparaat is nog niet verbonden. Blijven proberen of de bewaking stoppen?",
+      "actionKeepTrying": "Blijf proberen",
+      "actionStopMonitoring": "Bewaking stoppen"
     },
     "ui": {
       "common": {
@@ -139,7 +152,7 @@
         "safety": {
           "body": "Laat dit apparaat aan de lader liggen, op een stabiel oppervlak, buiten het bereik van het kind. Gebruik geen apparaat met een opgezwollen of beschadigde batterij."
         },
-        "parentSinglePointOfFailure": "Meldingen voor deze baby komen alleen op dit apparaat aan. Houd het opgeladen, in de buurt en met het geluid aan.",
+        "parentSinglePointOfFailure": "Meldingen voor dit kind komen alleen op dit apparaat aan. Houd het opgeladen, in de buurt en met het geluid aan.",
         "chargingTip": "Tip: heeft dit apparaat \"scherm aan bij opladen\", zet dat dan uit zodat het scherm donker blijft.",
         "deviceCheck": {
           "checking": "Dit apparaat controleren…",
@@ -242,9 +255,9 @@
         "battery": "Dit apparaat: batterij {percent}%",
         "batteryCharging": "Dit apparaat: laadt op · {percent}%",
         "silence": {
-          "on": "Stille modus staat aan",
+          "on": "Stille modus staat aan. Gesprekken en berichten op dit apparaat blijven stil totdat je het bewaken stopt.",
           "off": "Stille modus staat uit: dit apparaat kan overgaan",
-          "everydayPhone": "Stille modus staat aan. Gesprekken en berichten op dit apparaat blijven stil tot je stopt met bewaken.",
+          "onByParent": "Stille modus is aangezet door het apparaat van de ouder. Gesprekken en berichten blijven stil totdat het bewaken stopt.",
           "restored": "Dit apparaat stond nog in de stille modus. Geluiden staan weer aan.",
           "noAccess": "Toegang tot de stille modus staat uit. Zet hem aan in Instellingen zodat gesprekken en berichten stil blijven."
         },
@@ -367,7 +380,13 @@
         "run": "Test uitvoeren",
         "running": "Test wordt uitgevoerd…",
         "question": "Heb je het gehoord en gevoeld?",
-        "localOnly": "Alleen dit apparaat is getest: het babyapparaat is niet verbonden."
+        "localOnly": "Alleen dit apparaat is getest: het babyapparaat is niet verbonden.",
+        "volumeQuiet": "In deze kamer zou een alarm zacht beginnen.",
+        "volumeNormal": "In deze kamer zou een alarm op normaal volume beginnen.",
+        "volumeLoud": "In deze kamer zou een alarm luid beginnen.",
+        "volumeVeryLoud": "In deze kamer zou een alarm heel luid beginnen.",
+        "volumeNotWorking": "De microfoon werkt niet, dus het beginvolume kon niet op de kamer worden afgestemd.",
+        "volumeFixed": "Het beginvolume is vast en wordt niet op de kamer afgestemd."
       },
       "readiness": {
         "title": "Komen meldingen bij je aan?",
@@ -387,7 +406,8 @@
       },
       "silence": {
         "silent": "Babyapparaat staat in de stille modus",
-        "alarmsStillRing": "Wekkers erop kunnen nog steeds afgaan.",
+        "alarmsStillRing": "Wekkers en noodmeldingen erop kunnen nog steeds afgaan.",
+        "nextAlarm": "Volgende wekker erop over {time}",
         "screenMayLight": "Babyapparaat staat in de stille modus, maar het scherm kan oplichten",
         "mayVibrate": "Babyapparaat kan trillen",
         "mayRing": "Babyapparaat kan overgaan",
@@ -599,6 +619,9 @@
         "speaking": "Praat nu",
         "releaseIn": "Laat los om te stoppen · {seconds} s",
         "tapHint": "Houd de knop ingedrukt om te praten",
+        "startAction": "Beginnen met praten",
+        "stopAction": "Stoppen met praten",
+        "stopButton": "Stop",
         "lockHint": "Praten kan niet worden vergrendeld",
         "afterListen": "Luistert nog {seconds} s · tik om te blijven luisteren",
         "coach": "Houd ingedrukt om met je kind te praten.",
@@ -828,6 +851,7 @@
         "chipSwitch": "Overschakelen naar {setting}",
         "chipTitle": "Meldingsinstelling wijzigen",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Verbergen",
         "presetCustom": "Aangepast",
         "customVibration": "Trillen",
         "customSound": "Geluid",
@@ -852,6 +876,19 @@
         "description": "Als een pauze eindigt doordat het stil was in de kamer, begint de volgende geluidsmelding een tijdje zacht: eerst scherm en trillen, toon en audio alleen als het geluid doorgaat. Zet het uit om meteen volledig gewaarschuwd te worden.",
         "switch": "Zachte melding na een pauze",
         "window": "Zachte melding duurt"
+      },
+      "adaptVolume": {
+        "description": "Als een alarm begint, luistert het apparaat een seconde naar de kamer en start zachter in een stille kamer en luider in een rumoerige. Het geluid wordt nooit opgenomen of bewaard.",
+        "switch": "Alarmvolume aanpassen aan de kamer",
+        "disclosure": "Je browser vraagt één keer om de microfoon en onthoudt je antwoord voor deze site. Deze pagina gebruikt hem alleen voor die ene seconde waarin een alarm begint.",
+        "revokeHelp": "Om de toestemming in te trekken, open je de site-instellingen van je browser (het pictogram naast het adres) en zet je Microfoon op Blokkeren.",
+        "deniedHelp": "De microfoon is geblokkeerd. Om hem toe te staan, open je de site-instellingen van je browser (het pictogram naast het adres), zet je Microfoon op Toestaan en schakel je dit weer in.",
+        "androidDisclosure": "Android toont de microfoonindicator alleen op het moment dat de app naar de kamer luistert als een alarm begint. Om de toestemming in te trekken, gebruik je de knop hieronder.",
+        "refused": "De microfoon is niet toegestaan, dus het alarmvolume blijft vast.",
+        "systemSettings": "App-instellingen openen",
+        "notAllowed": "De microfoon is niet meer toegestaan, dus het alarmvolume blijft vast. Sta hem toe in de app-instellingen om het volume weer aan te passen.",
+        "offer": "Alarmen kunnen zachter beginnen in een stille kamer en luider in een rumoerige. Je kunt dit aanzetten onder Instellingen, Alarmen.",
+        "offerDismiss": "Begrepen"
       }
     }
   },
@@ -917,6 +954,9 @@
     "talk": {
       "hold": "Ingedrukt houden om te praten",
       "holdHint": "Houd de knop ingedrukt om te praten",
+      "startAction": "Beginnen met praten",
+      "stopAction": "Stoppen met praten",
+      "stopButton": "Stop",
       "noLock": "Praten kan niet worden vergrendeld",
       "requesting": "Even geduld…",
       "speakNow": "Praat nu",

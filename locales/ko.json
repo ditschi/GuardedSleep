@@ -39,6 +39,8 @@
       "channelInfoDesc": "연결이 돌아온 뒤 등 조용히 알리는 메모예요.",
       "channelBaby": "지켜보는 중",
       "channelBabyDesc": "이 기기가 지켜보는 중임을 알리는 무음 메모예요.",
+      "channelPrompt": "연결 질문",
+      "channelPromptDesc": "아기 기기가 연결되지 않은 동안 계속 시도할지 묻습니다.",
       "babyMonitoring": "GuardedSleep이 지켜보는 중이에요",
       "babyResume": "탭해서 지켜보기 다시 시작",
       "statusConnected": "아기 기기에 연결됨",
@@ -54,6 +56,11 @@
       "noiseTestText": "테스트예요. 아기 기기는 조용히 있어요.",
       "actionPause": "10분 일시 중지",
       "actionChecking": "확인하고 있어요",
+      "tileConnected": "연결됨",
+      "tileConnecting": "연결 중",
+      "tileNoConnection": "연결 없음",
+      "tilePausedUntil": "{time}까지 일시중지",
+      "tileNotMonitoring": "모니터링 안 함",
       "linkLostTitle": "연결이 끊겼어요",
       "linkLostText": "아기 기기와 연결되지 않아요. 지금 바로 아이를 살펴보세요.",
       "peerStoppedTitle": "아기 기기가 지켜보기를 멈췄어요",
@@ -74,7 +81,13 @@
       "publicTitle": "GuardedSleep 경보",
       "fgsMissingTitle": "백그라운드에서 지켜보지 않아요",
       "fgsMissingText": "GuardedSleep을 열어 백그라운드 지켜보기를 다시 켜세요.",
-      "actionListen": "듣기"
+      "actionListen": "듣기",
+      "notConnectedTitle": "모니터링 중이 아닙니다",
+      "notConnectedText": "아기 기기에 연결되지 않았습니다.",
+      "promptTitle": "지금 조치하거나 모니터링을 종료하세요",
+      "promptText": "아기 기기가 아직 연결되지 않았습니다. 계속 시도할까요, 아니면 모니터링을 중지할까요?",
+      "actionKeepTrying": "계속 시도",
+      "actionStopMonitoring": "모니터링 중지"
     },
     "ui": {
       "common": {
@@ -139,7 +152,7 @@
         "safety": {
           "body": "이 기기는 충전기에 연결한 채 안정된 곳에, 아이의 손이 닿지 않게 두세요. 배터리가 부풀었거나 손상된 기기는 사용하지 마세요."
         },
-        "parentSinglePointOfFailure": "이 아기의 알림은 이 기기에만 도착합니다. 충전해 두고, 가까이에 두고, 소리를 켜 두세요.",
+        "parentSinglePointOfFailure": "이 아이의 알림은 이 기기에만 도착합니다. 충전해 두고, 가까이에 두고, 소리를 켜 두세요.",
         "chargingTip": "팁: 이 기기에 \"충전 시 화면 켜기\" 설정이 있다면 꺼서 화면이 어두운 상태로 유지되게 하세요.",
         "deviceCheck": {
           "checking": "이 기기를 확인하는 중…",
@@ -242,9 +255,9 @@
         "battery": "이 기기: 배터리 {percent}%",
         "batteryCharging": "이 기기: 충전 중 · {percent}%",
         "silence": {
-          "on": "조용 모드가 켜져 있어요",
+          "on": "조용한 모드가 켜져 있어요. 모니터링을 멈출 때까지 이 기기의 전화와 메시지는 조용해요.",
           "off": "조용 모드가 꺼져 있어요. 이 기기가 울릴 수 있어요",
-          "everydayPhone": "조용 모드가 켜져 있어요. 지켜보기를 멈출 때까지 이 기기의 전화와 메시지는 소리가 나지 않아요.",
+          "onByParent": "부모 기기가 조용한 모드를 켰어요. 모니터링이 멈출 때까지 전화와 메시지는 조용해요.",
           "restored": "이 기기가 조용 모드로 남아 있었어요. 소리를 다시 켰어요.",
           "noAccess": "조용 모드 접근이 꺼져 있어요. 전화와 메시지가 조용하도록 설정에서 켜세요."
         },
@@ -367,7 +380,13 @@
         "run": "테스트 실행",
         "running": "테스트하는 중…",
         "question": "소리가 들리고 진동이 느껴졌나요?",
-        "localOnly": "이 기기만 테스트했어요. 아기 기기는 연결되어 있지 않아요."
+        "localOnly": "이 기기만 테스트했어요. 아기 기기는 연결되어 있지 않아요.",
+        "volumeQuiet": "이 방에서는 알림이 작은 소리로 시작됩니다.",
+        "volumeNormal": "이 방에서는 알림이 보통 소리로 시작됩니다.",
+        "volumeLoud": "이 방에서는 알림이 큰 소리로 시작됩니다.",
+        "volumeVeryLoud": "이 방에서는 알림이 매우 큰 소리로 시작됩니다.",
+        "volumeNotWorking": "마이크가 작동하지 않아 시작 음량을 방에 맞출 수 없었습니다.",
+        "volumeFixed": "시작 음량은 고정되어 있으며 방에 맞춰 조정되지 않습니다."
       },
       "readiness": {
         "title": "알림이 잘 전달될까요?",
@@ -387,7 +406,8 @@
       },
       "silence": {
         "silent": "아기 기기가 조용 모드예요",
-        "alarmsStillRing": "아기 기기의 알람 시계는 계속 울릴 수 있어요.",
+        "alarmsStillRing": "아기 기기의 알람 시계와 긴급 알림은 계속 울릴 수 있어요.",
+        "nextAlarm": "아기 기기의 다음 알람까지 {time}",
         "screenMayLight": "아기 기기가 조용 모드이지만 화면이 켜질 수 있어요",
         "mayVibrate": "아기 기기가 진동할 수 있어요",
         "mayRing": "아기 기기가 울릴 수 있어요",
@@ -599,6 +619,9 @@
         "speaking": "지금 말하세요",
         "releaseIn": "놓으면 중지 · {seconds}초",
         "tapHint": "버튼을 길게 눌러 말하세요",
+        "startAction": "말하기 시작",
+        "stopAction": "말하기 중지",
+        "stopButton": "중지",
         "lockHint": "말하기는 잠글 수 없습니다",
         "afterListen": "{seconds}초 동안 듣는 중 · 눌러서 계속 듣기",
         "coach": "길게 눌러 아이에게 말해 보세요.",
@@ -828,6 +851,7 @@
         "chipSwitch": "{setting}(으)로 전환",
         "chipTitle": "알림 설정 변경",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "닫기",
         "presetCustom": "사용자 지정",
         "customVibration": "진동",
         "customSound": "소리",
@@ -852,6 +876,19 @@
         "description": "방이 조용해서 일시 중지가 끝나면, 다음 소음 알림은 한동안 부드럽게 시작됩니다. 먼저 화면과 진동으로 알리고, 소음이 계속될 때만 알림음과 오디오가 이어집니다. 끄면 즉시 모든 방식으로 알립니다.",
         "switch": "일시 중지 후 부드러운 알림",
         "window": "부드러운 알림 지속 시간"
+      },
+      "adaptVolume": {
+        "description": "알림이 시작되면 기기가 1초 동안 방의 소리를 듣고, 조용한 방에서는 더 작게, 시끄러운 방에서는 더 크게 시작합니다. 소리는 녹음되거나 저장되지 않습니다.",
+        "switch": "방에 맞춰 알림 음량 조절",
+        "disclosure": "브라우저가 마이크 권한을 한 번 묻고 이 사이트에 대한 답을 기억합니다. 이 페이지는 알림이 시작되는 그 1초 동안만 마이크를 사용합니다.",
+        "revokeHelp": "권한을 철회하려면 브라우저의 사이트 설정(주소 옆 아이콘)을 열고 마이크를 차단으로 설정하세요.",
+        "deniedHelp": "마이크가 차단되어 있습니다. 허용하려면 브라우저의 사이트 설정(주소 옆 아이콘)을 열어 마이크를 허용으로 설정한 다음 이 기능을 다시 켜세요.",
+        "androidDisclosure": "Android는 알림이 시작될 때 앱이 방의 소리를 듣는 순간에만 마이크 표시를 보여 줍니다. 권한을 철회하려면 아래 버튼을 사용하세요.",
+        "refused": "마이크가 허용되지 않아 알림 음량은 고정된 상태로 유지됩니다.",
+        "systemSettings": "앱 설정 열기",
+        "notAllowed": "마이크가 더 이상 허용되지 않아 알림 음량은 고정된 상태로 유지됩니다. 음량을 다시 조절하려면 앱 설정에서 허용하세요.",
+        "offer": "알림은 조용한 방에서는 더 작게, 시끄러운 방에서는 더 크게 시작할 수 있습니다. 설정의 알림에서 켤 수 있습니다.",
+        "offerDismiss": "확인"
       }
     }
   },
@@ -917,6 +954,9 @@
     "talk": {
       "hold": "길게 눌러 말하기",
       "holdHint": "버튼을 길게 눌러 말하세요",
+      "startAction": "말하기 시작",
+      "stopAction": "말하기 중지",
+      "stopButton": "중지",
       "noLock": "말하기는 잠글 수 없습니다",
       "requesting": "잠시만요…",
       "speakNow": "지금 말하세요",

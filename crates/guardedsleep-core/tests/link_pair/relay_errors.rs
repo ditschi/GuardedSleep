@@ -240,7 +240,7 @@ fn two_mismatches_after_a_restart_with_paired_before_are_not_terminal_and_15_s_a
 fn a_parent_alone_is_at_level_2_with_cause_peer_absent_at_60_s_and_level_3_at_180_s_and_never_failed()
  {
     // spec: link-supervision/peer-never-arrives
-    let mut w = World::pair(&PSK_A, &PSK_A);
+    let mut w = World::resumed_pair(&PSK_A, &PSK_A);
     w.start(PARENT, 2);
     let start = w.now;
     advance_ms_to(&mut w, start + 59_999);
@@ -286,7 +286,7 @@ fn here_to_a_member_that_never_confirms_goes_out_after_5_s_15_s_60_s_and_then_ev
 #[test]
 fn an_unreachable_project_server_is_reopened_on_the_backoff_at_most_15_s_after_each_close() {
     // spec: link-supervision/project-server-unreachable
-    let mut w = World::pair(&PSK_A, &PSK_A);
+    let mut w = World::resumed_pair(&PSK_A, &PSK_A);
     w.set_net(PARENT, false);
     w.start(PARENT, 2);
     let start = w.now;

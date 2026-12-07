@@ -39,6 +39,8 @@
       "channelInfoDesc": "Avisos discretos, por ejemplo al volver la conexión.",
       "channelBaby": "Vigilancia",
       "channelBabyDesc": "Aviso silencioso de que este dispositivo está vigilando.",
+      "channelPrompt": "Preguntas de conexión",
+      "channelPromptDesc": "Pregunta si se debe seguir intentando mientras el dispositivo del bebé no esté conectado.",
       "babyMonitoring": "GuardedSleep está vigilando",
       "babyResume": "Toca para reanudar la vigilancia",
       "statusConnected": "Conectado al dispositivo del bebé",
@@ -54,6 +56,11 @@
       "noiseTestText": "Esto es una prueba. El dispositivo del bebé permanece en silencio.",
       "actionPause": "Pausar 10 min",
       "actionChecking": "Estoy mirando",
+      "tileConnected": "Conectado",
+      "tileConnecting": "Conectando",
+      "tileNoConnection": "Sin conexión",
+      "tilePausedUntil": "En pausa hasta las {time}",
+      "tileNotMonitoring": "Sin vigilancia",
       "linkLostTitle": "Conexión perdida",
       "linkLostText": "Sin conexión con el dispositivo del bebé. Vaya a ver al niño ahora.",
       "peerStoppedTitle": "El dispositivo del bebé dejó de vigilar",
@@ -74,7 +81,13 @@
       "publicTitle": "Alarma de GuardedSleep",
       "fgsMissingTitle": "Sin vigilancia en segundo plano",
       "fgsMissingText": "Abre GuardedSleep para reactivar la vigilancia en segundo plano.",
-      "actionListen": "Escuchar"
+      "actionListen": "Escuchar",
+      "notConnectedTitle": "Sin vigilancia",
+      "notConnectedText": "Sin conexión con el dispositivo del bebé.",
+      "promptTitle": "Actúa ya, o termina la supervisión",
+      "promptText": "El dispositivo del bebé aún no está conectado. ¿Seguir intentándolo o detener la vigilancia?",
+      "actionKeepTrying": "Seguir intentando",
+      "actionStopMonitoring": "Detener la vigilancia"
     },
     "ui": {
       "common": {
@@ -139,7 +152,7 @@
         "safety": {
           "body": "Mantenga este dispositivo en el cargador, sobre una superficie estable y fuera del alcance del niño. No use un dispositivo con la batería hinchada o dañada."
         },
-        "parentSinglePointOfFailure": "Las alertas de este bebé llegan solo a este dispositivo. Manténgalo cargado, cerca y con el sonido activado.",
+        "parentSinglePointOfFailure": "Las alertas de este niño llegan solo a este dispositivo. Manténgalo cargado, cerca y con el sonido activado.",
         "chargingTip": "Consejo: si este dispositivo tiene la opción \"activar la pantalla al conectar el cargador\", desactívela para que la pantalla siga apagada.",
         "deviceCheck": {
           "checking": "Comprobando este dispositivo…",
@@ -242,9 +255,9 @@
         "battery": "Este dispositivo: batería {percent} %",
         "batteryCharging": "Este dispositivo: cargando · {percent} %",
         "silence": {
-          "on": "Modo silencio activado",
+          "on": "El modo silencio está activado. Las llamadas y los mensajes de este dispositivo permanecerán en silencio hasta que detengas la vigilancia.",
           "off": "Modo silencio desactivado: este dispositivo puede sonar",
-          "everydayPhone": "Modo silencio activado. Las llamadas y los mensajes de este dispositivo permanecen en silencio hasta que detenga la vigilancia.",
+          "onByParent": "El dispositivo de los padres activó el modo silencio. Las llamadas y los mensajes permanecerán en silencio hasta que se detenga la vigilancia.",
           "restored": "Este dispositivo se quedó en modo silencio. Los sonidos se han restablecido.",
           "noAccess": "El acceso al modo silencio está desactivado. Actívelo en Ajustes para que las llamadas y los mensajes no suenen."
         },
@@ -367,7 +380,13 @@
         "run": "Iniciar prueba",
         "running": "Realizando la prueba…",
         "question": "¿Lo oyó y lo sintió?",
-        "localOnly": "Solo se probó este dispositivo — el dispositivo del bebé no está conectado."
+        "localOnly": "Solo se probó este dispositivo — el dispositivo del bebé no está conectado.",
+        "volumeQuiet": "En esta habitación una alerta empezaría en voz baja.",
+        "volumeNormal": "En esta habitación una alerta empezaría con un volumen normal.",
+        "volumeLoud": "En esta habitación una alerta empezaría fuerte.",
+        "volumeVeryLoud": "En esta habitación una alerta empezaría muy fuerte.",
+        "volumeNotWorking": "El micrófono no funciona, así que el volumen inicial no se pudo ajustar a la habitación.",
+        "volumeFixed": "El volumen inicial es fijo; no se ajusta a la habitación."
       },
       "readiness": {
         "title": "¿Le llegarán las alertas?",
@@ -387,7 +406,8 @@
       },
       "silence": {
         "silent": "El dispositivo del bebé está en modo silencio",
-        "alarmsStillRing": "Las alarmas del dispositivo aún pueden sonar.",
+        "alarmsStillRing": "Las alarmas y los avisos de emergencia del dispositivo aún pueden sonar.",
+        "nextAlarm": "Próxima alarma en él dentro de {time}",
         "screenMayLight": "El dispositivo del bebé está en modo silencio, pero su pantalla puede encenderse",
         "mayVibrate": "El dispositivo del bebé puede vibrar",
         "mayRing": "El dispositivo del bebé puede sonar",
@@ -603,6 +623,9 @@
         "speaking": "Habla ahora",
         "releaseIn": "Suelta para parar · {seconds} s",
         "tapHint": "Mantén el botón para hablar",
+        "startAction": "Empezar a hablar",
+        "stopAction": "Dejar de hablar",
+        "stopButton": "Parar",
         "lockHint": "Hablar no se puede bloquear",
         "afterListen": "Escuchando {seconds} s · toca para seguir escuchando",
         "coach": "Mantén pulsado para hablar con tu hijo.",
@@ -832,6 +855,7 @@
         "chipSwitch": "Cambiar a {setting}",
         "chipTitle": "Cambiar el ajuste de alertas",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Ocultar",
         "presetCustom": "Personalizado",
         "customVibration": "Vibración",
         "customSound": "Sonido",
@@ -856,6 +880,19 @@
         "description": "Cuando una pausa termina porque la habitación estaba tranquila, la siguiente alerta de ruido empieza de forma suave durante un tiempo: primero pantalla y vibración, y el tono y el audio solo si el ruido continúa. Desactívela para recibir la alerta completa de inmediato.",
         "switch": "Alerta suave tras una pausa",
         "window": "Duración de la alerta suave"
+      },
+      "adaptVolume": {
+        "description": "Cuando empieza una alerta, el dispositivo escucha la habitación durante un segundo y empieza más bajo en una habitación tranquila y más alto en una ruidosa. El sonido nunca se graba ni se guarda.",
+        "switch": "Adaptar el volumen de la alerta a la habitación",
+        "disclosure": "Tu navegador pide el micrófono una vez y recuerda tu respuesta para este sitio. Esta página lo usa solo durante ese segundo en que empieza una alerta.",
+        "revokeHelp": "Para retirar el permiso, abre los ajustes del sitio en tu navegador (el icono junto a la dirección) y pon Micrófono en Bloquear.",
+        "deniedHelp": "El micrófono está bloqueado. Para permitirlo, abre los ajustes del sitio en tu navegador (el icono junto a la dirección), pon Micrófono en Permitir y vuelve a activar esto.",
+        "androidDisclosure": "Android muestra el indicador del micrófono solo durante el instante en que la app escucha la habitación al empezar una alerta. Para retirar el permiso, usa el botón de abajo.",
+        "refused": "No se permitió el micrófono, así que el volumen de la alerta se queda fijo.",
+        "systemSettings": "Abrir los ajustes de la app",
+        "notAllowed": "El micrófono ya no está permitido, así que el volumen de la alerta se queda fijo. Permítelo en los ajustes de la app para volver a adaptar el volumen.",
+        "offer": "Las alertas pueden empezar más bajas en una habitación tranquila y más altas en una ruidosa. Puedes activarlo en Ajustes, Alertas.",
+        "offerDismiss": "Entendido"
       }
     }
   },
@@ -906,6 +943,9 @@
     "talk": {
       "hold": "Mantén pulsado para hablar",
       "holdHint": "Mantén el botón para hablar",
+      "startAction": "Empezar a hablar",
+      "stopAction": "Dejar de hablar",
+      "stopButton": "Parar",
       "noLock": "Hablar no se puede bloquear",
       "requesting": "Un momento…",
       "speakNow": "Habla ahora",

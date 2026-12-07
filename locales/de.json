@@ -39,6 +39,8 @@
       "channelInfoDesc": "Leise Hinweise, zum Beispiel wenn die Verbindung zurück ist.",
       "channelBaby": "Überwachung",
       "channelBabyDesc": "Stiller Hinweis, dass dieses Gerät überwacht.",
+      "channelPrompt": "Verbindungsfragen",
+      "channelPromptDesc": "Fragt, ob weiter versucht werden soll, solange das Babygerät nicht verbunden ist.",
       "babyMonitoring": "GuardedSleep überwacht",
       "babyResume": "Tippen, um die Überwachung fortzusetzen",
       "statusConnected": "Mit dem Babygerät verbunden",
@@ -54,6 +56,11 @@
       "noiseTestText": "Das ist ein Test. Das Babygerät bleibt still.",
       "actionPause": "10 Min. pausieren",
       "actionChecking": "Ich schaue nach",
+      "tileConnected": "Verbunden",
+      "tileConnecting": "Verbindung wird aufgebaut",
+      "tileNoConnection": "Keine Verbindung",
+      "tilePausedUntil": "Pausiert bis {time}",
+      "tileNotMonitoring": "Keine Überwachung",
       "linkLostTitle": "Verbindung verloren",
       "linkLostText": "Keine Verbindung zum Babygerät. Sehen Sie jetzt nach dem Kind.",
       "peerStoppedTitle": "Babygerät hat die Überwachung beendet",
@@ -74,7 +81,13 @@
       "publicTitle": "GuardedSleep-Alarm",
       "fgsMissingTitle": "Keine Überwachung im Hintergrund",
       "fgsMissingText": "Öffnen Sie GuardedSleep, um die Überwachung im Hintergrund wieder einzuschalten.",
-      "actionListen": "Zuhören"
+      "actionListen": "Zuhören",
+      "notConnectedTitle": "Keine Überwachung",
+      "notConnectedText": "Keine Verbindung zum Babygerät.",
+      "promptTitle": "Jetzt handeln oder die Überwachung beenden",
+      "promptText": "Das Babygerät ist noch nicht verbunden. Weiter versuchen oder die Überwachung beenden?",
+      "actionKeepTrying": "Weiter versuchen",
+      "actionStopMonitoring": "Überwachung beenden"
     },
     "ui": {
       "common": {
@@ -139,7 +152,7 @@
         "safety": {
           "body": "Lassen Sie dieses Gerät am Ladegerät, auf einer stabilen Fläche und außerhalb der Reichweite des Kindes. Verwenden Sie kein Gerät mit aufgeblähtem oder beschädigtem Akku."
         },
-        "parentSinglePointOfFailure": "Meldungen für dieses Baby kommen nur auf diesem Gerät an. Halten Sie es geladen, in der Nähe und mit eingeschaltetem Ton.",
+        "parentSinglePointOfFailure": "Meldungen für dieses Kind kommen nur auf diesem Gerät an. Halten Sie es geladen, in der Nähe und mit eingeschaltetem Ton.",
         "chargingTip": "Tipp: Hat dieses Gerät die Funktion „Bildschirm beim Laden einschalten“, schalten Sie sie aus, damit der Bildschirm dunkel bleibt.",
         "deviceCheck": {
           "checking": "Dieses Gerät wird geprüft …",
@@ -242,9 +255,9 @@
         "battery": "Dieses Gerät: Akku {percent} %",
         "batteryCharging": "Dieses Gerät: lädt · {percent} %",
         "silence": {
-          "on": "Ruhemodus ist an",
+          "on": "Ruhemodus ist an. Anrufe und Nachrichten auf diesem Gerät bleiben stumm, bis Sie die Überwachung beenden.",
           "off": "Ruhemodus ist aus – dieses Gerät kann klingeln",
-          "everydayPhone": "Ruhemodus ist an. Anrufe und Nachrichten auf diesem Gerät bleiben still, bis Sie die Überwachung beenden.",
+          "onByParent": "Ruhemodus wurde vom Elterngerät eingeschaltet. Anrufe und Nachrichten bleiben stumm, bis die Überwachung beendet wird.",
           "restored": "Dieses Gerät war noch im Ruhemodus. Die Töne sind wieder an.",
           "noAccess": "Der Zugriff für den Ruhemodus ist aus. Aktivieren Sie ihn in den Einstellungen, damit Anrufe und Nachrichten still bleiben."
         },
@@ -367,7 +380,13 @@
         "run": "Test starten",
         "running": "Test läuft …",
         "question": "Haben Sie es gehört und gespürt?",
-        "localOnly": "Nur dieses Gerät getestet — das Babygerät ist nicht verbunden."
+        "localOnly": "Nur dieses Gerät getestet — das Babygerät ist nicht verbunden.",
+        "volumeQuiet": "In diesem Raum würde ein Alarm leise beginnen.",
+        "volumeNormal": "In diesem Raum würde ein Alarm in normaler Lautstärke beginnen.",
+        "volumeLoud": "In diesem Raum würde ein Alarm laut beginnen.",
+        "volumeVeryLoud": "In diesem Raum würde ein Alarm sehr laut beginnen.",
+        "volumeNotWorking": "Das Mikrofon funktioniert nicht, deshalb konnte die Startlautstärke nicht an den Raum angepasst werden.",
+        "volumeFixed": "Die Startlautstärke ist fest eingestellt und wird nicht an den Raum angepasst."
       },
       "readiness": {
         "title": "Erreichen Sie die Alarme?",
@@ -387,7 +406,8 @@
       },
       "silence": {
         "silent": "Babygerät ist im Ruhemodus",
-        "alarmsStillRing": "Wecker darauf können weiterhin klingeln.",
+        "alarmsStillRing": "Wecker und Notfallwarnungen darauf können weiterhin klingeln.",
+        "nextAlarm": "Nächster Wecker darauf in {time}",
         "screenMayLight": "Babygerät ist im Ruhemodus, aber der Bildschirm kann aufleuchten",
         "mayVibrate": "Babygerät kann vibrieren",
         "mayRing": "Babygerät kann klingeln",
@@ -603,6 +623,9 @@
         "speaking": "Jetzt sprechen",
         "releaseIn": "Loslassen zum Beenden · {seconds} s",
         "tapHint": "Taste halten, um zu sprechen",
+        "startAction": "Sprechen starten",
+        "stopAction": "Sprechen beenden",
+        "stopButton": "Stopp",
         "lockHint": "Sprechen lässt sich nicht sperren",
         "afterListen": "Hört {seconds} s zu · zum Weiterhören tippen",
         "coach": "Halten, um mit Ihrem Kind zu sprechen.",
@@ -832,6 +855,7 @@
         "chipSwitch": "Umstellen auf {setting}",
         "chipTitle": "Alarmeinstellung ändern",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Ausblenden",
         "presetCustom": "Benutzerdefiniert",
         "customVibration": "Vibration",
         "customSound": "Ton",
@@ -856,6 +880,19 @@
         "description": "Endet eine Pause, weil es im Raum ruhig war, beginnt der nächste Geräuschalarm eine Zeit lang sanft: zuerst Bildschirm und Vibration, Signalton und Audio erst, wenn die Geräusche anhalten. Schalten Sie die Funktion aus, um sofort mit allem alarmiert zu werden.",
         "switch": "Sanfter Alarm nach einer Pause",
         "window": "Sanfter Alarm dauert"
+      },
+      "adaptVolume": {
+        "description": "Wenn ein Alarm beginnt, hört das Gerät eine Sekunde lang in den Raum und startet in einem ruhigen Raum leiser und in einem lauten lauter. Der Ton wird nie aufgenommen oder gespeichert.",
+        "switch": "Alarmlautstärke an den Raum anpassen",
+        "disclosure": "Ihr Browser fragt einmal nach dem Mikrofon und merkt sich Ihre Antwort für diese Seite. Diese Seite nutzt es nur für die eine Sekunde, in der ein Alarm beginnt.",
+        "revokeHelp": "Um die Berechtigung zurückzunehmen, öffnen Sie die Website-Einstellungen Ihres Browsers (das Symbol neben der Adresse) und stellen Sie Mikrofon auf Blockieren.",
+        "deniedHelp": "Das Mikrofon ist blockiert. Um es zu erlauben, öffnen Sie die Website-Einstellungen Ihres Browsers (das Symbol neben der Adresse), stellen Sie Mikrofon auf Zulassen und schalten Sie dies wieder ein.",
+        "androidDisclosure": "Android zeigt die Mikrofonanzeige nur für den Moment, in dem die App beim Beginn eines Alarms in den Raum hört. Um die Berechtigung zurückzunehmen, nutzen Sie die Schaltfläche unten.",
+        "refused": "Das Mikrofon wurde nicht erlaubt, daher bleibt die Alarmlautstärke fest.",
+        "systemSettings": "App-Einstellungen öffnen",
+        "notAllowed": "Das Mikrofon ist nicht mehr erlaubt, daher bleibt die Alarmlautstärke fest. Erlauben Sie es in den App-Einstellungen, um die Lautstärke wieder anzupassen.",
+        "offer": "Alarme können in einem ruhigen Raum leiser und in einem lauten lauter beginnen. Sie können das unter Einstellungen, Alarme einschalten.",
+        "offerDismiss": "Verstanden"
       }
     }
   },
@@ -906,6 +943,9 @@
     "talk": {
       "hold": "Zum Sprechen halten",
       "holdHint": "Taste halten, um zu sprechen",
+      "startAction": "Sprechen starten",
+      "stopAction": "Sprechen beenden",
+      "stopButton": "Stopp",
       "noLock": "Sprechen lässt sich nicht sperren",
       "requesting": "Einen Moment…",
       "speakNow": "Jetzt sprechen",

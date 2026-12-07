@@ -1,4 +1,5 @@
 import type {
+  ChainToneKind,
   CoreApi,
   CoreLink,
   InviteMailbox,
@@ -70,6 +71,9 @@ export class ScriptedCore {
   parseInvite: CoreApi["parseInvite"] = (text, now) => realCore.parseInvite(text, now);
   resolveAlarmTone: CoreApi["resolveAlarmTone"] = (id) => realCore.resolveAlarmTone(id);
   minNoiseThreshold: CoreApi["minNoiseThreshold"] = () => realCore.minNoiseThreshold();
+  peerSilence: CoreApi["peerSilence"] = (status) => realCore.peerSilence(status);
+  silenceRequestWindowMs: CoreApi["silenceRequestWindowMs"] = () =>
+    realCore.silenceRequestWindowMs();
   alertPresetSetting: CoreApi["alertPresetSetting"] = (p) => realCore.alertPresetSetting(p);
   customAlertSetting: CoreApi["customAlertSetting"] = (v, s) => realCore.customAlertSetting(v, s);
   alertSettingRisks: CoreApi["alertSettingRisks"] = (s) => realCore.alertSettingRisks(s);
@@ -114,6 +118,12 @@ export class RecordingSink implements AlertSink {
   notice(n: Notice): void {
     this.log.push("notice");
     this.notices.push(n);
+  }
+  chainTone(kind: ChainToneKind): void {
+    this.log.push(`chainTone:${kind}`);
+  }
+  connectedChime(): void {
+    this.log.push("connectedChime");
   }
   clear(): void {
     this.log.push("clear");

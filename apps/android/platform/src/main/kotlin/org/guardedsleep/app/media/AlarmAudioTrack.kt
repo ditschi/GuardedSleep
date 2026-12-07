@@ -9,20 +9,21 @@ import android.media.AudioTrack
  * [SpeakerRoute].
  */
 internal object AlarmAudioTrack {
+    /** The usage of the soft output: the notification volume, never the alarm stream. */
+    const val QUIET_USAGE = AudioAttributes.USAGE_NOTIFICATION
+
     /**
      * A static-mode track for [sampleCount] 16-bit samples at [rate] Hz; the caller writes them.
      */
     fun staticMono(sampleCount: Int, rate: Int): AudioTrack =
-        build(sampleCount, rate).also(SpeakerRoute::apply)
+        build(sampleCount, rate, AudioAttributes.USAGE_ALARM).also(SpeakerRoute::apply)
 
-    private fun build(sampleCount: Int, rate: Int): AudioTrack =
+    /** The same on the soft output ([QUIET_USAGE]); the speaker route is the system's. */
+    fun quietMono(sampleCount: Int, rate: Int): AudioTrack = build(sampleCount, rate, QUIET_USAGE)
+
+    private fun build(sampleCount: Int, rate: Int, usage: Int): AudioTrack =
         AudioTrack.Builder()
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            )
+            .setAudioAttributes(sonificationAttributes(usage))
             .setAudioFormat(
                 AudioFormat.Builder()
                     .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
@@ -34,3 +35,10 @@ internal object AlarmAudioTrack {
             .setTransferMode(AudioTrack.MODE_STATIC)
             .build()
 }
+
+/** The attributes of every alarm-side sound and vibration; only the [usage] differs. */
+internal fun sonificationAttributes(usage: Int): AudioAttributes =
+    AudioAttributes.Builder()
+        .setUsage(usage)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()

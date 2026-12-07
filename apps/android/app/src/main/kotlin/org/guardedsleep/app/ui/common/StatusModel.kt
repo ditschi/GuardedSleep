@@ -167,8 +167,9 @@ sealed interface Headline {
 /**
  * The hero line, in this order: not connected, microphone silent, a running sound, room activity,
  * quiet since, the last sound, plain monitoring. Never "All quiet" while disconnected, while the
- * microphone is silent or after a recovery whose report is incomplete (the model leaves
- * `quietSinceWallMs` null then). The web client's `headlineOf` has the same order.
+ * microphone is silent, while the level is unknown or after a recovery whose report is incomplete
+ * (the model leaves `quietSinceWallMs` null then). The web client's `headlineOf` has the same
+ * order.
  */
 fun headlineOf(p: ParentMonitorState, elapsedNow: Long, wallNow: Long): Headline {
     val connected = p.link.phase == LinkPhase.CONNECTED
@@ -183,9 +184,11 @@ fun headlineOf(p: ParentMonitorState, elapsedNow: Long, wallNow: Long): Headline
     p.roomActiveSinceWallMs?.let {
         return Headline.RoomActive(it)
     }
-    p.quietSinceWallMs?.let {
-        return Headline.AllQuiet(it)
-    }
+    p.quietSinceWallMs
+        ?.takeIf { p.levelKnown }
+        ?.let {
+            return Headline.AllQuiet(it)
+        }
     p.lastSound?.let {
         return Headline.SoundAt(it.atWallMs, it.durationMs)
     }

@@ -5,12 +5,13 @@ use serde_json::{Value, json};
 use super::effects::{RelayEffect, send};
 use super::ids::{ClientId, ConnId};
 use super::refusal::{NOT_JOINED, ProtocolError, ROOM_MISMATCH};
-use super::{Entropy, Relay};
+use super::{Admission, Entropy, Relay};
 
 /// A `signal` message as the client sent it.
 #[derive(Debug)]
 pub(super) struct SignalRequest {
-    pub(super) room_id: String,
+    /// `None` when the client sent none; only an Open relay needs one.
+    pub(super) room_id: Option<String>,
     pub(super) to: Option<ClientId>,
     pub(super) payload: Value,
 }
@@ -51,7 +52,9 @@ impl<E: Entropy> Relay<E> {
             .get(conn)
             .and_then(|c| c.joined.as_ref())
             .ok_or(NOT_JOINED)?;
-        if request.room_id != joined.room {
+        // A Required relay seats by key and no client knows a room id, so none is checked there.
+        let names_the_room = request.room_id.as_deref() == Some(joined.room.as_str());
+        if self.cfg.admission == Admission::Open && !names_the_room {
             return Err(ROOM_MISMATCH);
         }
         let Some(room) = self.rooms.get(&joined.room) else {

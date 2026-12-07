@@ -1,7 +1,7 @@
-//! Snooze, probe, quiet request and microphone silence.
+//! Pause, probe, quiet request and microphone silence.
 
 use crate::common::*;
-use guardedsleep_core::link::{LinkAction, LinkEvent, LinkInput};
+use guardedsleep_core::link::{LinkAction, LinkEvent, LinkInput, SILENCE_REQUEST_WINDOW_MS};
 use guardedsleep_core::protocol::{DeviceStatus, Ringer};
 use serde_json::json;
 
@@ -33,7 +33,7 @@ fn a_pause_suppresses_noise_alerts_only() {
     let m = w.mark(PARENT);
     w.input(PARENT, LinkInput::RequestProbe);
     assert_eq!(alerts_since(&w, m, Some(true)), 1);
-    // Link escalation ignores snooze completely.
+    // Link escalation ignores the pause completely.
     w.set_net(BABY, false);
     w.advance(70_000);
     assert!(w.status(PARENT).level >= 2);
@@ -80,6 +80,7 @@ fn probe_before_verification_does_nothing() {
 
 #[test]
 fn quiet_request_needs_a_verified_attempt_and_is_rate_limited() {
+    // spec: audio-monitoring/requests-exactly-10-s-apart
     let mut w = World::pair(&PSK_A, &PSK_A);
     w.start(PARENT, 2);
     w.input(PARENT, LinkInput::RequestQuiet);
@@ -91,15 +92,18 @@ fn quiet_request_needs_a_verified_attempt_and_is_rate_limited() {
     );
     w.input(PARENT, LinkInput::RequestQuiet);
     assert_eq!(w.nodes[BABY].apply_quiet_calls, 1);
-    w.advance(5_000);
+    w.advance(9_999);
     w.input(PARENT, LinkInput::RequestQuiet);
     assert_eq!(
         w.nodes[BABY].apply_quiet_calls, 1,
-        "second request inside 10 s is dropped"
+        "a request 9 999 ms after the last is dropped"
     );
-    w.advance(6_000);
+    w.advance(1);
     w.input(PARENT, LinkInput::RequestQuiet);
-    assert_eq!(w.nodes[BABY].apply_quiet_calls, 2);
+    assert_eq!(
+        w.nodes[BABY].apply_quiet_calls, 2,
+        "the dropped request did not move the timer"
+    );
 
     // The platform answers; the parent sees the new state.
     let m = w.mark(PARENT);
@@ -174,4 +178,215 @@ fn near_zero_but_nonzero_audio_is_not_silent() {
         e,
         LinkEvent::PeerStatus { status } if status.mic_silent == Some(true)
     )));
+}
+
+fn quiet_on() -> DeviceStatus {
+    DeviceStatus {
+        quiet_active: Some(true),
+        ringer: Some(Ringer::Silent),
+        ..Default::default()
+    }
+}
+
+/// The `PeerStatus` events the parent got since `m`, as `quiet_active` values.
+fn parent_quiet_answers(w: &World, m: usize) -> Vec<Option<bool>> {
+    w.events_since(PARENT, m)
+        .iter()
+        .filter_map(|e| match e {
+            LinkEvent::PeerStatus { status } => Some(status.quiet_active),
+            _ => None,
+        })
+        .collect()
+}
+
+fn device_statuses_sent(w: &World, n: usize) -> usize {
+    w.nodes[n]
+        .data_sent
+        .iter()
+        .filter(|(_, m)| m["type"] == "device_status")
+        .count()
+}
+
+/// A connected pair whose baby platform has reported a first status.
+fn connected_with_status() -> World {
+    let mut w = World::connected();
+    w.status_input(BABY, DeviceStatus::default());
+    w
+}
+
+#[test]
+fn silence_request_window_is_the_rate_limit_plus_one_second() {
+    // spec: audio-monitoring/no-do-not-disturb-access-on-the-baby
+    assert_eq!(SILENCE_REQUEST_WINDOW_MS, 11_000);
+}
+
+#[test]
+fn request_that_is_not_accepted_still_gets_an_answer() {
+    // spec: audio-monitoring/request-that-is-not-accepted-still-gets-an-answer
+    let mut w = connected_with_status();
+    w.input(PARENT, LinkInput::RequestQuiet);
+    w.input(BABY, LinkInput::QuietApplied { state: quiet_on() });
+    w.advance(5_000);
+    let m = w.mark(PARENT);
+    w.input(PARENT, LinkInput::RequestQuiet);
+    assert_eq!(w.nodes[BABY].apply_quiet_calls, 1, "not applied twice");
+    assert_eq!(parent_quiet_answers(&w, m), vec![Some(true)]);
+}
+
+#[test]
+fn accepted_request_with_unchanged_state_still_answers() {
+    // spec: audio-monitoring/request-while-quiet-mode-is-already-on
+    let mut w = connected_with_status();
+    w.status_input(BABY, quiet_on());
+    w.advance(11_000);
+    w.input(PARENT, LinkInput::RequestQuiet);
+    assert_eq!(w.nodes[BABY].apply_quiet_calls, 1);
+    let m = w.mark(PARENT);
+    w.input(BABY, LinkInput::QuietApplied { state: quiet_on() });
+    assert_eq!(
+        parent_quiet_answers(&w, m),
+        vec![Some(true)],
+        "an unchanged state is still reported after a request"
+    );
+}
+
+#[test]
+fn rate_limit_belongs_to_the_link_not_the_attempt() {
+    // spec: audio-monitoring/rate-limit-across-a-recovery
+    let mut w = connected_with_status();
+    w.input(PARENT, LinkInput::RequestQuiet);
+    w.input(BABY, LinkInput::QuietApplied { state: quiet_on() });
+    let before = w.nodes[PARENT].link.live_attempt();
+    assert!(before.is_some(), "a live attempt before the outage");
+    // The peer connection fails: the core drops the attempt and recovers on a new one.
+    w.input(
+        PARENT,
+        LinkInput::AttemptPcState {
+            attempt: before.expect("live attempt"),
+            state: "failed".into(),
+        },
+    );
+    w.advance(5_000);
+    assert_eq!(
+        w.state(PARENT),
+        guardedsleep_core::link::LinkState::Connected
+    );
+    let after = w.nodes[PARENT].link.live_attempt();
+    assert!(after.is_some(), "a live attempt after the recovery");
+    assert_ne!(after, before, "the recovery made a new attempt");
+    let m = w.mark(PARENT);
+    w.input(PARENT, LinkInput::RequestQuiet);
+    assert_eq!(
+        w.nodes[BABY].apply_quiet_calls, 1,
+        "not applied on the new attempt"
+    );
+    assert!(parent_quiet_answers(&w, m).contains(&Some(true)));
+}
+
+#[test]
+fn request_while_the_link_is_down_sends_nothing() {
+    // spec: audio-monitoring/request-while-the-link-is-down
+    let mut w = connected_with_status();
+    w.set_net(PARENT, false);
+    w.advance(30_000);
+    let count = |w: &World| {
+        w.nodes[PARENT]
+            .data_sent
+            .iter()
+            .filter(|(_, m)| m["type"] == "quiet_request")
+            .count()
+    };
+    let before = count(&w);
+    w.input(PARENT, LinkInput::RequestQuiet);
+    assert_eq!(count(&w), before);
+}
+
+#[test]
+fn request_before_the_first_platform_status_gets_no_answer() {
+    // spec: audio-monitoring/request-before-the-first-platform-status
+    let mut w = World::connected();
+    let m = w.mark(PARENT);
+    let before = device_statuses_sent(&w, BABY);
+    w.input(PARENT, LinkInput::RequestQuiet);
+    // Unanswered up to 10 999 ms: the parent's window (11 000 ms) is what ends the request.
+    w.advance(10_999);
+    assert_eq!(
+        device_statuses_sent(&w, BABY),
+        before,
+        "no status answer is sent from an empty platform status"
+    );
+    assert!(
+        parent_quiet_answers(&w, m).is_empty(),
+        "the parent received no answer"
+    );
+    assert_eq!(
+        w.nodes[BABY].apply_quiet_calls, 1,
+        "the baby still applies the request, it just has no status to answer with"
+    );
+}
+
+#[test]
+fn two_requests_in_one_tick_give_one_answer() {
+    // spec: audio-monitoring/two-requests-in-one-tick
+    let mut w = connected_with_status();
+    w.input(PARENT, LinkInput::RequestQuiet);
+    w.status_input(BABY, quiet_on());
+    w.advance(1_000);
+    let before = device_statuses_sent(&w, BABY);
+    let text = json!({"type":"quiet_request","v":3}).to_string();
+    w.inject_data(BABY, &text);
+    w.inject_data(BABY, &text);
+    assert_eq!(
+        device_statuses_sent(&w, BABY),
+        before + 1,
+        "two not-due requests at one clock value, one answer"
+    );
+}
+
+#[test]
+fn a_repeated_identical_status_reaches_the_parent_as_an_event() {
+    // spec: audio-monitoring/request-while-quiet-mode-is-already-on
+    let mut w = connected_with_status();
+    w.status_input(BABY, quiet_on());
+    let m = w.mark(PARENT);
+    w.advance(11_000);
+    w.input(PARENT, LinkInput::RequestQuiet);
+    w.input(BABY, LinkInput::QuietApplied { state: quiet_on() });
+    assert_eq!(parent_quiet_answers(&w, m), vec![Some(true)]);
+}
+
+#[test]
+fn the_parent_only_ever_sends_the_request_to_silence() {
+    // spec: audio-monitoring/parent-cannot-turn-quiet-mode-off
+    let mut w = connected_with_status();
+    w.status_input(BABY, quiet_on());
+    for _ in 0..4 {
+        w.advance(11_000);
+        w.input(PARENT, LinkInput::RequestQuiet);
+        w.input(BABY, LinkInput::QuietApplied { state: quiet_on() });
+    }
+    let quiet_types: Vec<String> = w.nodes[PARENT]
+        .data_sent
+        .iter()
+        .filter_map(|(_, m)| m["type"].as_str())
+        .filter(|t| t.contains("quiet"))
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(
+        quiet_types,
+        vec!["quiet_request"; 4],
+        "no message that ends quiet mode"
+    );
+    assert_eq!(
+        w.nodes[BABY].apply_quiet_calls, 4,
+        "each request only asks to apply"
+    );
+    let m = w.mark(PARENT);
+    w.advance(15_000);
+    assert!(
+        parent_quiet_answers(&w, m)
+            .iter()
+            .all(|q| *q != Some(false)),
+        "the baby's quiet mode is never reported off because of the parent"
+    );
 }

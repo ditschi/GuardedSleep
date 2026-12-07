@@ -3,6 +3,7 @@ package org.guardedsleep.app.link
 import org.guardedsleep.app.alerts.AlertSink
 import org.guardedsleep.app.alerts.NoiseKind
 import org.guardedsleep.app.settings.SettingsRepository
+import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ListenMode
@@ -29,6 +30,17 @@ internal class ParentIntents(
         parentModel.setAlertSetting(setting)
     }
 
+    /** A parent run began: the stored session state goes to the media engine and the core. */
+    fun onRunStarted(runner: LinkRunner, s: SettingsState) {
+        runner.media {
+            it.setPlaybackGainPct(s.alertGainPct)
+            it.setSpeakerOnly(s.alertOutput == AlertOutput.SPEAKER_ONLY)
+        }
+        restorePause(runner)
+        sendAlertSetting(s.defaultAlertSetting, runner)
+        startSoftAlert(runner, s)
+    }
+
     fun setListen(mode: ListenMode) {
         val r = currentRun() ?: return
         if (parentModel.setListen(mode, ElapsedMs(clock.elapsedMs()))) {
@@ -39,7 +51,7 @@ internal class ParentIntents(
     fun requestTestAlert() {
         val r = currentRun()
         if (r != null && parentModel.state.value.link.phase == LinkPhase.CONNECTED) {
-            r.runner.input(LinkInput.RequestProbe)
+            r.runner.requestLocalTest()
         } else {
             // Tested this phone only: the chain runs locally with the baby phone not involved.
             alerts.noiseAlert(NoiseKind.NEW, probe = true)
@@ -132,6 +144,11 @@ internal class ParentIntents(
 
     fun tryReconnectNow() {
         currentRun()?.runner?.input(LinkInput.NetworkAvailable)
+    }
+
+    fun keepTrying() {
+        parentModel.keepTrying()
+        currentRun()?.runner?.input(LinkInput.KeepTrying)
     }
 
     fun acknowledgePeerStopped() {

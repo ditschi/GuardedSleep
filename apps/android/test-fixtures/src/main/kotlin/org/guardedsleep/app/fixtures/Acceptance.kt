@@ -1,19 +1,13 @@
 package org.guardedsleep.app.fixtures
 
 import java.io.File
-import kotlin.math.absoluteValue
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.devsound.DevSoundHook
-import org.guardedsleep.app.outputs.FailureReason
 import org.guardedsleep.app.outputs.OutputDestination
 import org.guardedsleep.app.outputs.SendOutcome
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
-import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.Role
-import org.guardedsleep.app.ui.model.TalkUi
 
 /**
  * Layer 2 of the acceptance tests (`dev-toolchain` "Acceptance tests at agreed seams"): domain
@@ -34,6 +28,19 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
         fun pairedAndConnected(dir: File, babyDevSound: DevSoundHook? = null): Acceptance {
             val driver = TestPhonesDriver(TestPhones.create(dir, babyDevSound))
             driver.pairAndConnect()
+            return Acceptance(driver).also {
+                // What happened while pairing is not part of the test's story.
+                it.baby.beginsHere()
+                it.parent.beginsHere()
+            }
+        }
+
+        /** As [pairedAndConnected], but the baby platform never has a device status to report. */
+        fun pairedWithoutBabyStatus(dir: File): Acceptance {
+            val phones = TestPhones.create(dir)
+            phones.setBabyStatusAvailable(false)
+            val driver = TestPhonesDriver(phones)
+            driver.pairAndConnect()
             return Acceptance(driver)
         }
 
@@ -42,182 +49,76 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
     }
 }
 
-/** One device (baby or parent) as the acceptance tests talk about it. */
-class AcceptanceDevice
-internal constructor(private val driver: AcceptanceDriver, private val role: Role) {
-    private val me: AppController
+/**
+ * What the per-capability verb interfaces (`Acceptance<Capability>.kt`) need from a device. The
+ * members are public only because Kotlin interface members cannot be internal: tests use the verbs,
+ * never these (the glossary test skips this interface).
+ */
+interface DeviceContext {
+    val driver: AcceptanceDriver
+    val role: Role
+
+    val me: AppController
         get() = driver.controller(role)
 
-    // Actions
+    val link
+        get() = if (role == Role.BABY) me.baby.value.link else me.parent.value.link
 
-    fun starts() = me.startMonitoring()
+    val feedback
+        get() = driver.feedback(role)
+
+    // The feedback verbs count from the device's last start (or restart), and the chain tones from
+    // the last "Keep trying", so a test reads like the owner's examples (20:00:15, 20:05:35, ...).
+    var runStartMs: Long
+    var chainSinceMs: Long
+    var attemptsAtRestore: Int
+    var locked: Boolean
+    var pendingUnlock: Runnable?
+    var appOpened: Boolean
+}
+
+internal const val POLL_MS = 100L
+internal const val TONE_TOLERANCE_MS = 1_000L
+internal const val NOISE_RMS = 0.3
+internal const val LOUD_MS = 400L
+internal const val QUIET_MS = 2_100L
+
+/**
+ * One device (baby or parent) as the acceptance tests talk about it. Its verbs live in one
+ * interface per capability, each in its own file, so parallel changes do not collide.
+ */
+class AcceptanceDevice
+internal constructor(override val driver: AcceptanceDriver, override val role: Role) :
+    DeviceContext,
+    LinkSupervisionVerbs,
+    ConnectionStatusVerbs,
+    ParentAlertsVerbs,
+    AudioMonitoringVerbs,
+    AlertOutputsVerbs {
+    override var runStartMs = 0L
+    override var chainSinceMs = 0L
+    override var attemptsAtRestore = 0
+    override var locked = false
+    override var pendingUnlock: Runnable? = null
+    override var appOpened = false
+
+    internal fun beginsHere() {
+        runStartMs = driver.elapsedMs()
+        chainSinceMs = runStartMs
+    }
+
+    fun starts() {
+        me.startMonitoring()
+        beginsHere()
+    }
 
     fun stops() = me.stopMonitoring()
 
-    fun acknowledgesAlarm() = me.acknowledgeAlarm()
-
-    fun listens() = me.setListen(ListenMode.ON)
-
-    fun talks() = driver.talk(role, pressed = true)
-
-    fun hearsNoise(rms: Double = NOISE_RMS) = driver.noise(rms)
-
-    fun noiseStops() = driver.noise(null)
-
-    /**
-     * The baby hears short repeated sounds for [duration]: [LOUD_MS] loud, then [QUIET_MS] quiet,
-     * so each sound is far below the noise hold time and the gaps outlast the gate release (2 s),
-     * so they never join. Time passes; the microphone is quiet afterwards.
-     */
-    fun hearsShortSounds(duration: Duration) {
-        var elapsed = 0L
-        while (elapsed < duration.inWholeMilliseconds) {
-            driver.noise(NOISE_RMS)
-            driver.advance(LOUD_MS)
-            driver.noise(null)
-            driver.advance(QUIET_MS)
-            elapsed += LOUD_MS + QUIET_MS
-        }
-    }
-
-    fun networkDown() = driver.networkDown(role)
-
-    fun networkUp() {
-        attemptsAtRestore = driver.attemptsCreated(role)
-        driver.networkUp(role)
-    }
-
-    /** The device's network is off for [duration] (time passes), then back. */
-    fun losesNetwork(duration: Duration) {
-        networkDown()
-        driver.advance(duration.inWholeMilliseconds)
-        networkUp()
-    }
-
     fun isKilled() = driver.kill(role)
 
-    fun restarts() = driver.restart(role)
-
-    /** The parent turns the webhook output on for [url]. */
-    fun turnsOnWebhook(url: String) = driver.turnOnWebhook(url)
-
-    /** The webhook does not answer: every try fails as not reachable. */
-    fun webhookDoesNotAnswer() =
-        driver.webhookAnswers(SendOutcome.Failed(FailureReason.NotReachable))
-
-    // Observations
-
-    /**
-     * The webhook was tried at these delays after its first try (each within [tolerance]), and the
-     * first try came after the local alert started. Only the first event's tries count.
-     */
-    fun seesWebhookTriesAfter(delays: List<Duration>, tolerance: Duration = 1.seconds) {
-        // Later events of the alert (volume steps) have tries of their own; the first one is
-        // judged.
-        val all = driver.webhookTries()
-        val tries = all.filter { it.body == all.firstOrNull()?.body }
-        val first = tries.firstOrNull()?.atMs
-        val seen = tries.map { (it.atMs - (first ?: 0)).milliseconds }
-        check(
-            seen.size == delays.size &&
-                seen.zip(delays).all { (a, b) -> (a - b).absoluteValue <= tolerance }
-        ) {
-            "webhook tries at $seen, expected $delays"
-        }
-        check(tries.firstOrNull()?.alertsStarted ?: 0 > 0) {
-            "the first try came before the local alert"
-        }
-    }
-
-    private val link
-        get() = if (role == Role.BABY) me.baby.value.link else me.parent.value.link
-
-    fun sees(phase: LinkPhase) =
-        check(link.phase == phase) { "$role sees ${link.phase}, not $phase" }
-
-    fun seesLevel(level: Int) =
-        check(link.level == level) { "$role sees level ${link.level}, not $level" }
-
-    fun eventuallySees(phase: LinkPhase, within: Duration = 60.seconds) =
-        driver.advanceUntil("$role sees $phase", within.inWholeMilliseconds) { link.phase == phase }
-
-    fun hasLinkLostAlarm() =
-        check(driver.linkLostAlarms(role) > 0) { "$role raised no link-lost alarm" }
-
-    fun hasNoAlarm() = check(driver.linkLostAlarms(role) == 0) { "$role raised a link-lost alarm" }
-
-    fun seesLinkRestored() =
-        check(me.parent.value.restoredAfterMs != null) { "$role sees no link restored" }
-
-    fun seesNoiseAlert() = check(me.parent.value.noiseAlertActive) { "$role sees no noise alert" }
-
-    fun hasNoNoiseAlert() =
-        check(driver.noiseAlerts(role) == 0) {
-            "$role raised ${driver.noiseAlerts(role)} noise alerts"
-        }
-
-    fun hasRaisedFullNoiseAlerts(count: Int) =
-        check(driver.fullNoiseAlerts(role) == count) {
-            "$role raised ${driver.fullNoiseAlerts(role)} full noise alerts, expected $count"
-        }
-
-    fun seesRoomActivity() =
-        check(me.parent.value.roomActiveSinceWallMs != null) { "$role sees no room activity" }
-
-    fun seesNoRoomActivity() =
-        check(me.parent.value.roomActiveSinceWallMs == null) {
-            "$role sees room activity since ${me.parent.value.roomActiveSinceWallMs}"
-        }
-
-    fun seesPairingVerified() =
-        check(link.phase == LinkPhase.CONNECTED) { "$role has no verified pairing: ${link.phase}" }
-
-    fun seesWarning() =
-        check(
-            me.baby.value.securityWarning ||
-                me.parent.value.securityWarning ||
-                link.failureKey != null
-        ) {
-            "$role sees no failure or security warning"
-        }
-
-    fun seesTalk(state: TalkUi) =
-        check(me.parent.value.talk == state) {
-            "$role sees talk ${me.parent.value.talk}, not $state"
-        }
-
-    fun seesPeerStopped() = sees(LinkPhase.PEER_STOPPED)
-
-    fun seesNetworkAvailableSignals(times: Int) =
-        check(driver.networkAvailableSignals(role) == times) {
-            "$role got ${driver.networkAvailableSignals(role)} network-available signals, not $times"
-        }
-
-    /** A new attempt starts within [within] of the network coming back. */
-    fun startsNewAttemptWithin(within: Duration) {
-        var waited = 0L
-        while (driver.attemptsCreated(role) <= attemptsAtRestore) {
-            check(waited < within.inWholeMilliseconds) {
-                "$role made no new attempt within $within"
-            }
-            driver.advance(POLL_MS)
-            waited += POLL_MS
-        }
-    }
-
-    /** No attempt of the device is left open next to the live one. */
-    fun hasOneConnectionPerAttempt() =
-        check(driver.liveAttempts(role) <= 1) {
-            "$role has ${driver.liveAttempts(role)} open connections"
-        }
-
-    private var attemptsAtRestore = 0
-
-    private companion object {
-        const val POLL_MS = 100L
-        const val NOISE_RMS = 0.3
-        const val LOUD_MS = 400L
-        const val QUIET_MS = 2_100L
+    fun restarts() {
+        driver.restart(role)
+        beginsHere()
     }
 }
 
@@ -235,15 +136,21 @@ interface AcceptanceDriver {
 
     fun advance(ms: Long)
 
+    fun wallMs(): Long = unsupported("seesPauseFor")
+
     fun advanceUntil(what: String, timeoutMs: Long, cond: () -> Boolean)
 
     fun linkLostAlarms(role: Role): Int
 
     fun noiseAlerts(role: Role): Int = unsupported("hasNoNoiseAlert")
 
-    fun fullNoiseAlerts(role: Role): Int = unsupported("hasRaisedFullNoiseAlerts")
+    fun alertStarts(role: Role): AlertStarts = unsupported("hasStartedItsAlertOnce")
 
     fun close() = Unit
+
+    fun doNotDisturbAccess(granted: Boolean): Unit = unsupported("lacksDoNotDisturbAccess")
+
+    fun removeQuietRule(): Unit = unsupported("losesQuietRule")
 
     fun noise(rms: Double?): Unit = unsupported("hearsNoise")
 
@@ -260,6 +167,8 @@ interface AcceptanceDriver {
 
     fun talk(role: Role, pressed: Boolean): Unit = unsupported("talks")
 
+    fun ambientLevel(role: Role, rms: Double): Unit = unsupported("measuresAmbientLevel")
+
     fun kill(role: Role): Unit = unsupported("isKilled")
 
     fun restart(role: Role): Unit = unsupported("restarts")
@@ -269,6 +178,16 @@ interface AcceptanceDriver {
     fun webhookAnswers(outcome: SendOutcome): Unit = unsupported("webhookDoesNotAnswer")
 
     fun webhookTries(): List<SendTry> = unsupported("seesWebhookTriesAfter")
+
+    fun failSealedWrites(role: Role, fail: Boolean): Unit = unsupported("sealedWriteFails")
+
+    fun failedSealedWriteTimesMs(role: Role): List<Long> = unsupported("hasTriedTheSealedWrite")
+
+    /** The elapsed clock of the harness; feedback verbs read times against it. */
+    fun elapsedMs(): Long = unsupported("starts")
+
+    /** What the device's alert layer was asked to play and show. */
+    fun feedback(role: Role): RecordingSink = unsupported("hasHeardSoftTonesAt")
 }
 
 /** [AcceptanceDriver] over the two-device harness. */
@@ -276,6 +195,8 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     override fun controller(role: Role) = if (role == Role.BABY) phones.baby else phones.parent
 
     override fun advance(ms: Long) = phones.advance(ms)
+
+    override fun wallMs() = phones.wallMs()
 
     override fun advanceUntil(what: String, timeoutMs: Long, cond: () -> Boolean) {
         var waited = 0L
@@ -298,13 +219,23 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     override fun close() = phones.close()
 
-    override fun fullNoiseAlerts(role: Role): Int {
+    override fun doNotDisturbAccess(granted: Boolean) = phones.setBabyDoNotDisturbAccess(granted)
+
+    override fun removeQuietRule() = phones.setBabyQuiet(false)
+
+    override fun alertStarts(role: Role): AlertStarts {
         check(role == Role.PARENT) { "only the parent raises alerts" }
-        return phones.parentFullNoiseAlerts
+        return AlertStarts(
+            screens = phones.parentFullNoiseAlerts,
+            vibrations = phones.parentVibrations,
+            tones = phones.parentWarningTones,
+        )
     }
 
     override fun noise(rms: Double?) =
         if (rms == null) phones.stopNoise() else phones.injectNoise(rms)
+
+    override fun ambientLevel(role: Role, rms: Double) = phones.setAmbientLevel(rms)
 
     override fun networkDown(role: Role) = phones.dropDeviceNetwork(role)
 
@@ -315,6 +246,16 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     override fun attemptsCreated(role: Role) = phones.attemptsCreated(role)
 
     override fun liveAttempts(role: Role) = phones.liveAttempts(role)
+
+    override fun kill(role: Role) = phones.killDevice(role)
+
+    override fun failSealedWrites(role: Role, fail: Boolean) = phones.failSealedWrites(role, fail)
+
+    override fun failedSealedWriteTimesMs(role: Role) = phones.failedSealedWriteTimesMs(role)
+
+    override fun elapsedMs() = phones.elapsedMs()
+
+    override fun feedback(role: Role) = phones.feedbackOf(role)
 
     override fun restart(role: Role) =
         if (role == Role.BABY) phones.restartBaby() else phones.restartParent()
@@ -347,3 +288,6 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
         const val CONNECT_TIMEOUT_MS = 30_000L
     }
 }
+
+/** What the parent's alert sequence started: display alerts, vibration starts, warning tones. */
+data class AlertStarts(val screens: Int, val vibrations: Int, val tones: Int)

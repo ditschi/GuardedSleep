@@ -3,7 +3,10 @@ package org.guardedsleep.app.link
 import org.guardedsleep.app.ui.model.SilenceRequest
 
 /** The parent's "silence the baby phone" request: pending until the peer reports quiet. */
-internal class SilenceRequestState {
+internal class SilenceRequestState(
+    /** How long a request waits for the quiet answer: the core's window, never a local number. */
+    private val windowMs: Long
+) {
     var request = SilenceRequest.IDLE
         private set
 
@@ -28,7 +31,7 @@ internal class SilenceRequestState {
 
     fun tick(now: ElapsedMs) {
         when {
-            request == SilenceRequest.PENDING && now - requestedAt >= TIMEOUT_MS -> {
+            request == SilenceRequest.PENDING && now - requestedAt >= windowMs -> {
                 request = SilenceRequest.FAILED
                 doneAt = now
             }
@@ -38,7 +41,6 @@ internal class SilenceRequestState {
     }
 
     private companion object {
-        const val TIMEOUT_MS = 10_000L
         const val APPLIED_VISIBLE_MS = 6_000L
     }
 }

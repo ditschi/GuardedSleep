@@ -11,6 +11,8 @@ const sink = (): AlertSink => ({
   noiseEnded: vi.fn(),
   vibrate: vi.fn(),
   stopNoiseSound: vi.fn(),
+  chainTone: vi.fn(),
+  connectedChime: vi.fn(),
   notice: vi.fn(),
   clear: vi.fn(),
 });

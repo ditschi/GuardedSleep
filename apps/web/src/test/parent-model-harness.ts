@@ -1,6 +1,8 @@
+import type { ChainToneKind } from "@guardedsleep/core-wasm";
 import type { ParentMonitorState } from "../lib/contract";
 import type { AlertSink, LinkSnapshot, NoiseKind, Notice } from "../lib/platform/alert-sink";
 import { ParentModel, type ParentEffects } from "../lib/platform/parent-model";
+import { realCore } from "./controller-fixtures";
 import { FakeTime } from "./fake-time";
 
 /** A parent model on a fake clock whose last published state is readable; shared by the model tests. */
@@ -12,6 +14,8 @@ export function parentModelHarness(sink: AlertSink, effects: ParentEffects, thre
     sink,
     effects,
     threshold: () => threshold,
+    peerSilence: (status) => realCore.peerSilence(status),
+    silenceRequestWindowMs: () => realCore.silenceRequestWindowMs(),
     onChange: (s) => (state = s),
   });
   return {
@@ -53,6 +57,12 @@ export class Sink implements AlertSink {
   notice(n: Notice): void {
     this.notices.push(n);
     this.log.push(`notice:${n.type}`);
+  }
+  chainTone(kind: ChainToneKind): void {
+    this.log.push(`chainTone:${kind}`);
+  }
+  connectedChime(): void {
+    this.log.push("connectedChime");
   }
   clear(): void {
     this.log.push("clear");

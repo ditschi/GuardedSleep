@@ -1,0 +1,153 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-talker-link-drops",
+  "description": "Parent A talks and then A's link dies (the baby notices at about 46 s). The hub releases the talker at once but keeps the 2 s tail that protects the noise gate from the baby's own playback, so the tail and the cooldown after it deny B (busy while the dead link still held the talk, cooldown within the tail); B gets a talk only after the cooldown.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 14000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 20000
+    },
+    {
+      "at": 20000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 22000,
+      "do": "kill_process",
+      "peer": "parent-a"
+    },
+    {
+      "at": 43500,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 43800,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 47500,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 47800,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 62000,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": true
+      }
+    },
+    {
+      "at": 65000,
+      "do": "input",
+      "peer": "parent-b",
+      "input": {
+        "type": "set_talk",
+        "pressed": false
+      }
+    },
+    {
+      "at": 80000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-b",
+      "event": "talk_changed",
+      "where": {
+        "state": {
+          "state": "denied",
+          "reason": {
+            "kind": "busy"
+          }
+        }
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "event": "talk_changed",
+      "where": {
+        "state": {
+          "state": "denied",
+          "reason": {
+            "kind": "cooldown"
+          }
+        }
+      },
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "event": "talk_changed",
+      "where": {
+        "state": {
+          "state": "talking"
+        }
+      },
+      "count": 1
+    }
+  ]
+}

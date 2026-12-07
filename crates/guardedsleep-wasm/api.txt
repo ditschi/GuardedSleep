@@ -1,4 +1,8 @@
 pub mod guardedsleep_wasm
+pub struct guardedsleep_wasm::WasmBabyHub
+impl guardedsleep_wasm::WasmBabyHub
+pub fn guardedsleep_wasm::WasmBabyHub::handle(&mut self, f64, &str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
+pub fn guardedsleep_wasm::WasmBabyHub::new(&str) -> core::result::Result<guardedsleep_wasm::WasmBabyHub, wasm_bindgen::JsError>
 pub struct guardedsleep_wasm::WasmLink
 impl guardedsleep_wasm::WasmLink
 pub fn guardedsleep_wasm::WasmLink::handle(&mut self, f64, &str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
@@ -15,10 +19,14 @@ pub fn guardedsleep_wasm::alert_preset_setting(&str) -> core::result::Result<all
 pub fn guardedsleep_wasm::alert_setting_risks(&str) -> core::result::Result<bool, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::build_invite(&[u8], &str, f64, bool) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::conformance_eval(&str) -> alloc::string::String
+pub fn guardedsleep_wasm::connected_chime() -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::custom_alert_setting(&str, &str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::derive_room_id(&[u8]) -> alloc::string::String
 pub fn guardedsleep_wasm::filter_only_local(&str, &str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::message_keys() -> alloc::string::String
 pub fn guardedsleep_wasm::min_noise_threshold() -> f64
 pub fn guardedsleep_wasm::parse_invite(&str, f64, bool) -> alloc::string::String
+pub fn guardedsleep_wasm::peer_silence(&str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
 pub fn guardedsleep_wasm::resolve_alarm_tone(&str) -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>
+pub fn guardedsleep_wasm::silence_request_window_ms() -> u32
+pub fn guardedsleep_wasm::urgent_tone() -> core::result::Result<alloc::string::String, wasm_bindgen::JsError>

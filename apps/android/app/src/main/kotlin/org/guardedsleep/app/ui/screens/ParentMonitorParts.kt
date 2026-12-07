@@ -78,6 +78,7 @@ private fun ColumnScope.MiddleCards(frame: MonitorFrame, controller: AppControll
         RestoredCard(restoredAfterMs, p.missed, { controller.dismissRestored() })
     }
     if (!frame.app.backgroundProtection) FgsMissingCard(controller)
+    if (p.connectionPrompt) ConnectionPromptCard(controller)
     if (p.link.stalePairingHint) {
         Body(
             stringResource(R.string.native_ui_link_stale_pairing_hint),
@@ -99,6 +100,35 @@ private fun ColumnScope.MiddleCards(frame: MonitorFrame, controller: AppControll
         onMore = { ui.sheet = ParentSheet.BANNERS },
     )
     AlertSettingRisk(controller, frame.runningAlertSetting)
+}
+
+/** The 5-minute question of the not-connected chain: a card, no full-screen, no alarm colour. */
+@Composable
+private fun ConnectionPromptCard(controller: AppController) {
+    AppCard(Modifier.testTag("parent_connection_prompt")) {
+        Text(
+            stringResource(R.string.native_notif_prompt_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Body(stringResource(R.string.native_notif_prompt_text))
+        AdaptiveButtonRow {
+            PrimaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_notif_action_keep_trying),
+                    "parent_prompt_keep_trying",
+                ),
+                { controller.keepTrying() },
+            )
+            SecondaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_notif_action_stop_monitoring),
+                    "parent_prompt_stop",
+                ),
+                { controller.stopMonitoring() },
+            )
+        }
+    }
 }
 
 @Composable
@@ -138,6 +168,7 @@ private fun ColumnScope.MiddleStatus(frame: MonitorFrame, ui: MonitorUi, bars: L
         when {
             !frame.connected -> StripState.OFFLINE
             p.peer.micSilent == true -> StripState.MIC_SILENT
+            !p.levelKnown -> StripState.UNKNOWN
             else -> StripState.LIVE
         },
     )

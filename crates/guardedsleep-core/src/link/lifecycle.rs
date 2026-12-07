@@ -16,6 +16,10 @@ impl Link {
         let now = self.now;
         let mut cfg = self.cfg.clone();
         cfg.paired_before = self.outage.ever_verified;
+        // Only the first start of this object may be a resume; a later start is a user start.
+        if self.has_started {
+            cfg.connected_since_start = false;
+        }
         // A pin made in an earlier run of this object carries over.
         cfg.pinned_parent = self.trust.pin.as_ref().map(SecretBytes::to_parent_secret);
         // The seed was consumed in `new`; the generator carries over into the fresh state.
@@ -27,7 +31,11 @@ impl Link {
         fresh.mode = Mode::Running;
         fresh.has_started = true;
         fresh.rng = SplitMix64(entropy);
+        // Hub members keep the hub's nonce of this run across the rebuild.
+        fresh.hub_nonce = self.hub_nonce;
+        fresh.audio.event_nonce = self.hub_nonce;
         fresh.started_at = now;
+        fresh.chain.t0 = now;
         fresh.outage.last_success_at = now;
         fresh.flow.next_try_at = now;
         fresh.flow.next_handle = self.flow.next_handle;

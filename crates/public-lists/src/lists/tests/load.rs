@@ -6,7 +6,7 @@ use super::*;
 fn the_shipped_files_pass_the_build_check() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
     let lists = Lists::load(&dir).unwrap();
-    let report = validate(&lists, Date::parse("2026-11-06").unwrap());
+    let report = validate(&lists, Date::parse("2026-12-06").unwrap());
     assert_eq!(report.errors, Vec::<String>::new());
     let hosts: Vec<&str> = lists.active_stun().map(|s| s.host.as_str()).collect();
     assert_eq!(

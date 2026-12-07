@@ -8,7 +8,7 @@ use super::event::{LinkEvent, emit};
 use super::levels::round4;
 use super::state::Link;
 use crate::noise::{GateChange, GateParams, MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
-use crate::protocol::{DataMessage, DeviceStatus, Role};
+use crate::protocol::{DataMessage, DeviceStatus, NoiseEventRef, OtherParent, Role};
 use crate::time::DurationMs;
 
 impl Link {
@@ -61,6 +61,7 @@ impl Link {
                 self.audio.noise_streaming = true;
                 self.apply_mic(out);
                 self.log_alert(rms);
+                self.next_event_id();
                 self.send_noise_alert(rms, out);
             }
             GateChange::Quiet => {
@@ -68,6 +69,18 @@ impl Link {
                 self.apply_mic(out);
             }
         }
+    }
+
+    /// A hub member numbers its noise events: the nonce of this start plus a counter.
+    fn next_event_id(&mut self) {
+        let Some(nonce) = self.audio.event_nonce else {
+            return;
+        };
+        self.audio.event_seq = self.audio.event_seq.wrapping_add(1);
+        self.audio.event = Some(NoiseEventRef {
+            nonce,
+            seq: self.audio.event_seq,
+        });
     }
 
     /// Change the noise gate while running. Out-of-range values are ignored; a running loud state
@@ -122,8 +135,31 @@ impl Link {
         s.mic_silent =
             (self.audio.audio_seen || self.audio.mic_silent).then_some(self.audio.mic_silent);
         s.noise_threshold = Some(round4(self.audio.gate.params().threshold));
+        s.other_parent = self.audio.other_parent;
         self.talk_status_fields(&mut s);
         s
+    }
+
+    /// Baby: the platform reports its state. An answer to a quiet request goes out even when
+    /// nothing changed, because the parent's request ends on it.
+    pub(super) fn on_platform_status(
+        &mut self,
+        status: DeviceStatus,
+        answers_request: bool,
+        out: &mut Vec<LinkAction>,
+    ) {
+        self.audio.platform_status = status;
+        self.audio.platform_status_seen = true;
+        if answers_request {
+            self.audio.last_sent_status = None;
+        }
+        self.flush_status(out);
+    }
+
+    /// Baby hub member: the hub's word on the other parent device goes out with the next status.
+    pub(super) fn on_set_other_parent(&mut self, state: OtherParent, out: &mut Vec<LinkAction>) {
+        self.audio.other_parent = Some(state);
+        self.flush_status(out);
     }
 
     pub(super) fn flush_status(&mut self, out: &mut Vec<LinkAction>) {

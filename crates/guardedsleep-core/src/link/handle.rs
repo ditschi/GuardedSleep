@@ -115,6 +115,7 @@ impl Link {
             LinkInput::Stop => self.on_stop(out),
             LinkInput::AcknowledgeAlarm => self.on_acknowledge(out),
             LinkInput::AcknowledgePeerStopped => self.on_acknowledge_peer_stopped(out),
+            LinkInput::KeepTrying => self.on_keep_trying(),
             LinkInput::NetworkAvailable => self.on_network_available(out),
             // Time alone moves the link: `handle` pumps after every input.
             LinkInput::Tick => {}
@@ -128,6 +129,9 @@ impl Link {
             LinkInput::MailboxOpened { id } => self.on_signaling_opened(id, out),
             LinkInput::MailboxFrame { id, bytes } => self.on_signaling_text(id, &bytes, out),
             LinkInput::MailboxClosed { id, .. } => self.on_signaling_closed(id, out),
+            LinkInput::LanCandidate { host, port } => self.on_lan_candidate(&host, port),
+            LinkInput::LanListener { host, port } => self.on_lan_listener(&host, port, out),
+            LinkInput::LanListenerStopped => self.own_lan = None,
             _ => probe::ignored(Group::Mailbox),
         }
     }
@@ -211,13 +215,12 @@ impl Link {
         }
         match input {
             LinkInput::AudioLevel { rms } => self.on_audio_level(rms, out),
-            LinkInput::DeviceStatus { status } | LinkInput::QuietApplied { state: status } => {
-                self.audio.platform_status = status;
-                self.flush_status(out);
-            }
+            LinkInput::DeviceStatus { status } => self.on_platform_status(status, false, out),
+            LinkInput::QuietApplied { state } => self.on_platform_status(state, true, out),
             LinkInput::SetNoiseGate { threshold, hold_ms } => {
                 self.on_set_noise_gate(threshold, hold_ms, out)
             }
+            LinkInput::SetOtherParent { state } => self.on_set_other_parent(state, out),
             _ => probe::ignored(Group::Baby),
         }
     }
@@ -235,9 +238,24 @@ impl Link {
                 self.on_set_alert_setting(vibration, sound)
             }
             LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
+            LinkInput::ClaimNoise => self.on_claim_noise(out),
             LinkInput::RequestQuiet => {
                 self.send_app(&DataMessage::QuietRequest, out);
             }
+            _ => self.parent_ambient_input(input, out),
+        }
+    }
+
+    /// The start-volume controls and the room measurement (`adapt-alert-volume-to-surroundings`);
+    /// anything else goes on to the pause controls.
+    fn parent_ambient_input(&mut self, input: LinkInput, out: &mut Vec<LinkAction>) {
+        match input {
+            LinkInput::SetAdaptStartVolume { enabled } => self.watch.ambient.adapt = enabled,
+            LinkInput::SetFixedStartLevel { step } => self.watch.ambient.fixed = step,
+            LinkInput::SetMicrophoneAllowed { allowed } => self.watch.ambient.mic_allowed = allowed,
+            LinkInput::SetSpeakerRoute { speaker } => self.watch.ambient.off_speaker = !speaker,
+            LinkInput::AmbientFrames { values } => self.on_ambient_answer(Some(&values)),
+            LinkInput::AmbientUnavailable => self.on_ambient_answer(None),
             _ => self.parent_pause_input(input, out),
         }
     }

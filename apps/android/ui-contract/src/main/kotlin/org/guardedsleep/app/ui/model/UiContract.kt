@@ -300,11 +300,27 @@ enum class NoisePause {
  */
 data class LastTalkUi(val name: String, val atWallMs: Long, val durationMs: Long)
 
+/** The start volume of a local test alert in words; the sheet renders it, nothing else does. */
+enum class StartVolumeUi {
+    FIXED,
+    NOT_WORKING,
+    QUIET,
+    NORMAL,
+    LOUD,
+    VERY_LOUD,
+}
+
 data class ParentMonitorState(
     val link: LinkUi = LinkUi(),
     val peer: PeerStatusUi = PeerStatusUi(),
     /** Live level 0..1 of the received baby audio (meter). */
     val level: Float = 0f,
+    /**
+     * False while the baby's level is unknown (a heartbeat without a level, or none for 12 s while
+     * no audio streams): the strip shows the no-sound look and "All quiet since" is hidden
+     * (`audio-monitoring` "The parent shows an unknown level apart from silence").
+     */
+    val levelKnown: Boolean = true,
     /**
      * Start of the current quiet period; null while disconnected or unknown (never "All quiet"
      * then).
@@ -316,6 +332,11 @@ data class ParentMonitorState(
      * null before the run sends one. The quick switch changes it, never the stored default.
      */
     val alertSetting: AlertSettingUi? = null,
+    /**
+     * The parent dismissed the risky chip in this monitoring run (`risky-chip-warn-dismiss`). Held
+     * in memory only and cleared at the next start; never stored.
+     */
+    val riskyChipDismissed: Boolean = false,
     /**
      * Start of the current room activity (`audio-monitoring` "Room activity is calm"); null while
      * the room is not active, the link is down or it is unknown.
@@ -344,6 +365,11 @@ data class ParentMonitorState(
      */
     val restoredAfterMs: Long? = null,
     val securityWarning: Boolean = false,
+    /**
+     * The 5-minute prompt card ("Keep trying", "Stop monitoring") is shown: no connection yet since
+     * the user started monitoring and the core's chain reached its urgent step.
+     */
+    val connectionPrompt: Boolean = false,
     /** UI-pass additions (defaults keep the platform layer source compatible). */
     val noiseSinceWallMs: Long? = null,
     val noiseIsTest: Boolean = false,
@@ -355,6 +381,12 @@ data class ParentMonitorState(
     val lastSound: SoundEventUi? = null,
     /** Parent phone's own battery percent, for "Your phone is at {percent}". */
     val ownBatteryPct: Int? = null,
+    /**
+     * What the test alert sheet says about the start volume (`parent-alerts` "Test alert names the
+     * start volume"); null before a test decided it and after the sheet closed. Never saved state,
+     * never a number: only the word.
+     */
+    val testStartVolume: StartVolumeUi? = null,
     /** Talk-back (`add-talk-back`). */
     val talk: TalkUi = TalkUi.Idle,
     /** How the last talk ended; null before the first and after the next press. */
@@ -414,6 +446,11 @@ data class BabyMonitorState(
     val threshold: Float = Sensitivity.DEFAULT_THRESHOLD,
     val holdSeconds: Int = 5,
     val silenceApplied: Boolean? = null,
+    /**
+     * Quiet mode was turned on by the parent's request, not by this device (platform memory only:
+     * lost on a process restart, cleared when quiet mode ends or monitoring stops).
+     */
+    val silenceByParent: Boolean = false,
     val dndAccess: Boolean = false,
     val kioskLocked: Boolean = false,
     /** A previous DND rule was restored after a crash; show the notice once. */
@@ -528,6 +565,13 @@ data class SettingsState(
     val softAlertEnabled: Boolean = true,
     /** Parent: how long the soft window lasts after that end: 5, 10, 20 or 30 minutes. */
     val softAlertWindowMin: Int = 10,
+    /**
+     * Parent: "Adapt start volume to surroundings" (`parent-alerts`), off by default, stored on
+     * this device only; the microphone permission is asked when it is turned on.
+     */
+    val adaptStartVolume: Boolean = false,
+    /** Parent: the offer on the test alert sheet was dismissed and does not come again. */
+    val adaptOfferDismissed: Boolean = false,
     val silenceWhileMonitoring: Boolean = true,
     val advancedEnabled: Boolean = false,
     val signalingUrls: List<String> = emptyList(),
@@ -848,6 +892,12 @@ interface AppController {
     fun switchSessionAlertSetting(setting: AlertSettingUi)
 
     /**
+     * Parent: hides the risky chip for the running monitoring run only. It changes no setting, is
+     * never stored and ends at the next start.
+     */
+    fun dismissRiskyChip()
+
+    /**
      * Saves the one TURN server of this device. An empty [url] removes it. An empty [password]
      * keeps the saved one while [url] and [username] are unchanged.
      */
@@ -859,6 +909,12 @@ interface AppController {
     fun setListen(mode: ListenMode)
 
     fun requestTestAlert()
+
+    /** Parent: the setting "Adapt start volume to surroundings", off by default. */
+    fun setAdaptStartVolume(enabled: Boolean)
+
+    /** Parent: the test alert sheet closed; what it said about the start volume is dropped. */
+    fun closeTestSheet()
 
     /**
      * Pauses noise alerts for [minutes]; the core owns the end, the undo window and the
@@ -880,6 +936,12 @@ interface AppController {
     fun requestSilenceBaby()
 
     fun tryReconnectNow()
+
+    /**
+     * Parent: "Keep trying" on the prompt of a run that has not connected yet. The core restarts
+     * its tone chain; the transport and the orange clock stay as they are.
+     */
+    fun keepTrying()
 
     fun dismissMissedEvents()
 

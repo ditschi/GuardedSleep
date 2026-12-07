@@ -3,7 +3,7 @@
 
 use serde_json::{Map, Value};
 
-use super::DataMessage;
+use super::{DataMessage, NoiseEventRef};
 use crate::invite::InviteMailbox;
 use crate::protocol::device_name::clean_device_name;
 use crate::protocol::device_status::DeviceStatus;
@@ -56,6 +56,7 @@ fn parse_versioned(raw: &str, version: WireVersion) -> Option<DataMessage> {
     }
     monitoring
         .or_else(|| parse_state(&o))
+        .or_else(|| parse_hub(&o))
         .or_else(|| parse_pairing(&o))
         .or_else(|| parse_talk(&o))
 }
@@ -76,6 +77,7 @@ fn parse_monitoring(o: &Map<String, Value>) -> Option<DataMessage> {
             rms: o.get("rms")?.as_f64()?.clamp(0.0, 1.0),
             t: o.get("t")?.as_f64()?,
             probe: o.get("probe") == Some(&Value::Bool(true)),
+            event: o.get("event").and_then(parse_event_ref),
         }),
         "probe_test" => Some(DataMessage::ProbeTest {
             t: o.get("t")?.as_f64()?,
@@ -84,6 +86,15 @@ fn parse_monitoring(o: &Map<String, Value>) -> Option<DataMessage> {
         "open_settings" => Some(DataMessage::OpenSettings),
         _ => None,
     }
+}
+
+/// An `event` field that is not exactly two small integers reads as absent.
+fn parse_event_ref(v: &Value) -> Option<NoiseEventRef> {
+    let field = |name: &str| u32::try_from(v.get(name)?.as_u64()?).ok();
+    Some(NoiseEventRef {
+        nonce: field("nonce")?,
+        seq: field("seq")?,
+    })
 }
 
 fn parse_heartbeat(o: &Map<String, Value>) -> Option<DataMessage> {
@@ -128,6 +139,28 @@ fn parse_mailboxes(o: &Map<String, Value>) -> Option<DataMessage> {
         .map(|m| serde_json::from_value::<InviteMailbox>(m.clone()).ok())
         .collect::<Option<Vec<_>>>()?;
     Some(DataMessage::Mailboxes { mailboxes })
+}
+
+/// v3 kinds between a parent and a baby hub (`multi-parent-pairings`).
+fn parse_hub(o: &Map<String, Value>) -> Option<DataMessage> {
+    match kind_of(o)? {
+        "noise_ack" => Some(DataMessage::NoiseAck {
+            event: parse_event_ref(o.get("event")?)?,
+        }),
+        "noise_acked_elsewhere" => Some(DataMessage::NoiseAckedElsewhere {
+            event: parse_event_ref(o.get("event")?)?,
+            since: as_uint(o.get("since")?)?,
+        }),
+        "noise_ack_result" => Some(DataMessage::NoiseAckResult {
+            event: parse_event_ref(o.get("event")?)?,
+            delivered: o.get("delivered")?.as_bool()?,
+        }),
+        "noise_claim_ended" => Some(DataMessage::NoiseClaimEnded {
+            event: parse_event_ref(o.get("event")?)?,
+        }),
+        "reopen_join" => Some(DataMessage::ReopenJoin),
+        _ => None,
+    }
 }
 
 /// v3 kinds of the parent pin and the proofs.

@@ -25,9 +25,15 @@ internal class BabySilence(
 
     /** The core asked for quiet now: activate, publish and report the device status. */
     fun applyQuietNow(): DeviceStatus {
-        publish(active = silence.activate())
+        // Read the real rule, not the model: the system may have removed it behind our back.
+        val wasOn = runCatching { silence.readDeviceStatus().quietActive }.getOrNull() == true
+        val active = silence.activate()
+        // Only a request that really turned quiet mode on names the parent; an already-on rule
+        // keeps whatever line it had.
+        publish(active, byParent = if (wasOn) null else active)
         return silence.readDeviceStatus()
     }
 
-    private fun publish(active: Boolean?) = babyModel.setSilence(active, silence.hasAccess())
+    private fun publish(active: Boolean?, byParent: Boolean? = null) =
+        babyModel.setSilence(active, silence.hasAccess(), byParent)
 }

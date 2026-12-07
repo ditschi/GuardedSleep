@@ -39,6 +39,8 @@
       "channelInfoDesc": "安静的提示，例如连接恢复之后。",
       "channelBaby": "监护中",
       "channelBabyDesc": "提示此设备正在监护的静音通知。",
+      "channelPrompt": "连接提问",
+      "channelPromptDesc": "在宝宝设备未连接时，询问是否继续尝试。",
       "babyMonitoring": "GuardedSleep 正在监护",
       "babyResume": "点按以继续监护",
       "statusConnected": "已连接到宝宝设备",
@@ -54,6 +56,11 @@
       "noiseTestText": "这是测试。宝宝设备保持安静。",
       "actionPause": "暂停 10 分钟",
       "actionChecking": "我在查看",
+      "tileConnected": "已连接",
+      "tileConnecting": "正在连接",
+      "tileNoConnection": "没有连接",
+      "tilePausedUntil": "已暂停，至 {time}",
+      "tileNotMonitoring": "未在监控",
       "linkLostTitle": "连接中断",
       "linkLostText": "与宝宝设备失去连接。请立即去看看孩子。",
       "peerStoppedTitle": "宝宝设备已停止监护",
@@ -74,7 +81,13 @@
       "publicTitle": "GuardedSleep 警报",
       "fgsMissingTitle": "后台未在监护",
       "fgsMissingText": "打开 GuardedSleep 以重新开启后台监护。",
-      "actionListen": "收听"
+      "actionListen": "收听",
+      "notConnectedTitle": "未在监护",
+      "notConnectedText": "未连接到宝宝设备。",
+      "promptTitle": "请立即处理，或结束监控",
+      "promptText": "宝宝设备尚未连接。继续尝试还是停止监护？",
+      "actionKeepTrying": "继续尝试",
+      "actionStopMonitoring": "停止监护"
     },
     "ui": {
       "common": {
@@ -139,7 +152,7 @@
         "safety": {
           "body": "请让此设备保持充电，放在平稳的地方，并远离孩子够得到的范围。请勿使用电池鼓包或损坏的设备。"
         },
-        "parentSinglePointOfFailure": "这个宝宝的提醒只会发送到这台设备。请保持它有电、在身边并开启声音。",
+        "parentSinglePointOfFailure": "这个孩子的提醒只会发送到这台设备。请保持它有电、在身边并开启声音。",
         "chargingTip": "提示：如果此设备有“插电时唤醒屏幕”，请将其关闭，让屏幕保持黑暗。",
         "deviceCheck": {
           "checking": "正在检查此设备…",
@@ -242,9 +255,9 @@
         "battery": "此设备：电量 {percent}%",
         "batteryCharging": "此设备：充电中 · {percent}%",
         "silence": {
-          "on": "安静模式已开启",
+          "on": "静音模式已开启。在你停止监护之前，这台设备上的来电和消息都会保持静音。",
           "off": "安静模式已关闭，此设备可能会响",
-          "everydayPhone": "安静模式已开启。在您停止监护之前，此设备上的来电和消息都不会发出声音。",
+          "onByParent": "静音模式由家长设备开启。在监护停止之前，来电和消息都会保持静音。",
           "restored": "此设备上次停留在安静模式。声音已恢复。",
           "noAccess": "未获得安静模式权限。请在设置中开启，这样来电和消息才会保持安静。"
         },
@@ -367,7 +380,13 @@
         "run": "开始测试",
         "running": "正在测试…",
         "question": "您听到并感觉到了吗？",
-        "localOnly": "只测试了此设备，宝宝设备未连接。"
+        "localOnly": "只测试了此设备，宝宝设备未连接。",
+        "volumeQuiet": "在这个房间里，提醒会以较轻的音量开始。",
+        "volumeNormal": "在这个房间里，提醒会以正常音量开始。",
+        "volumeLoud": "在这个房间里，提醒会以较大的音量开始。",
+        "volumeVeryLoud": "在这个房间里，提醒会以很大的音量开始。",
+        "volumeNotWorking": "麦克风无法工作，因此无法根据房间调整起始音量。",
+        "volumeFixed": "起始音量是固定的，不会根据房间调整。"
       },
       "readiness": {
         "title": "提醒能送达您吗？",
@@ -387,7 +406,8 @@
       },
       "silence": {
         "silent": "宝宝设备处于安静模式",
-        "alarmsStillRing": "上面的闹钟仍然会响。",
+        "alarmsStillRing": "上面的闹钟和紧急警报仍然会响。",
+        "nextAlarm": "上面的下一个闹钟在 {time} 后",
         "screenMayLight": "宝宝设备处于安静模式，但屏幕可能会亮起",
         "mayVibrate": "宝宝设备可能会振动",
         "mayRing": "宝宝设备可能会响铃",
@@ -599,6 +619,9 @@
         "speaking": "请说话",
         "releaseIn": "松开停止 · {seconds} 秒",
         "tapHint": "请按住按钮说话",
+        "startAction": "开始说话",
+        "stopAction": "停止说话",
+        "stopButton": "停止",
         "lockHint": "对讲无法锁定",
         "afterListen": "正在收听 {seconds} 秒 · 点按继续收听",
         "coach": "按住即可与您的孩子说话。",
@@ -828,6 +851,7 @@
         "chipSwitch": "切换到{setting}",
         "chipTitle": "更改提醒设置",
         "chipA11y": "{state}。{change}",
+        "chipDismiss": "关闭",
         "presetCustom": "自定义",
         "customVibration": "振动",
         "customSound": "声音",
@@ -852,6 +876,19 @@
         "description": "当暂停因房间安静而结束时，下一次噪音提醒会先柔和地开始一段时间：先是屏幕和振动，只有噪音持续时才响起提示音并播放声音。关闭后将立即收到完整提醒。",
         "switch": "暂停后的柔和提醒",
         "window": "柔和提醒持续时间"
+      },
+      "adaptVolume": {
+        "description": "警报开始时，设备会听一秒钟房间的声音：房间安静时以较小音量开始，房间嘈杂时以较大音量开始。声音绝不会被录制或保存。",
+        "switch": "根据房间调整警报音量",
+        "disclosure": "浏览器会询问一次麦克风权限，并为此网站记住你的选择。本页面只在警报开始的那一秒使用麦克风。",
+        "revokeHelp": "要收回权限，请打开浏览器的网站设置（地址栏旁的图标），将麦克风设为“阻止”。",
+        "deniedHelp": "麦克风已被阻止。要允许，请打开浏览器的网站设置（地址栏旁的图标），将麦克风设为“允许”，然后重新打开此选项。",
+        "androidDisclosure": "Android 只会在警报开始、应用监听房间的那一刻显示麦克风指示。要收回权限，请使用下方按钮。",
+        "refused": "麦克风未被允许，因此警报音量保持固定。",
+        "systemSettings": "打开应用设置",
+        "notAllowed": "麦克风已不再被允许，因此警报音量保持固定。请在应用设置中允许，以便再次调整音量。",
+        "offer": "警报可以在安静的房间里以较小音量开始，在嘈杂的房间里以较大音量开始。你可以在“设置”的“警报”中开启。",
+        "offerDismiss": "知道了"
       }
     }
   },
@@ -917,6 +954,9 @@
     "talk": {
       "hold": "按住说话",
       "holdHint": "按住按钮即可说话",
+      "startAction": "开始说话",
+      "stopAction": "停止说话",
+      "stopButton": "停止",
       "noLock": "无法锁定说话",
       "requesting": "请稍候…",
       "speakNow": "现在请说话",

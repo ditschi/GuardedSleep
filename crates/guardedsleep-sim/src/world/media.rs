@@ -31,8 +31,23 @@ impl World {
         }
         let text = self.mitm_adjust(to, text);
         self.actors[a].last_rx_data = self.now;
+        self.note_wire_event(a, &text);
         let attempt = to.handle.raw();
         self.deliver(a, LinkInput::AttemptDataMessage { attempt, text });
+    }
+
+    /// Remembers the hub event id a real noise alert carries (assertion `same_event_as`).
+    fn note_wire_event(&mut self, a: ActorIx, text: &str) {
+        let Ok(v) = serde_json::from_str::<Value>(text) else {
+            return;
+        };
+        if v["type"] != "noise_alert" || v["probe"] == true {
+            return;
+        }
+        let id = |k: &str| v["event"][k].as_u64().and_then(|n| u32::try_from(n).ok());
+        if let (Some(nonce), Some(seq)) = (id("nonce"), id("seq")) {
+            self.actors[a].wire_events.push((nonce, seq));
+        }
     }
 
     fn on_data_closed(&mut self, to: PcRef) {

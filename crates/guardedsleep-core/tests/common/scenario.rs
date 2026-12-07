@@ -15,7 +15,7 @@ impl World {
 
     /// Media never opens, both devices started: every attempt stays unanswered.
     pub fn blocked_media() -> Self {
-        let mut w = World::pair(&PSK_A, &PSK_A);
+        let mut w = World::resumed_pair(&PSK_A, &PSK_A);
         w.block_media = true;
         w.start_both();
         w
@@ -64,7 +64,7 @@ pub fn quiet(w: &mut World, ms: u64) {
     baby_level(w, ms, 0.01);
 }
 
-/// The parent snoozes noise alerts for the next `ms`.
+/// The parent pauses noise alerts for the next `ms`.
 pub fn pause_for(w: &mut World, ms: u64) {
     w.input(
         PARENT,

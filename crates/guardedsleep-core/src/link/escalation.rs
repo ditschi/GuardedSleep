@@ -20,6 +20,10 @@ impl Link {
 
     pub(super) fn natural_level(&self) -> u8 {
         let down = self.now.saturating_sub(self.down_since());
+        // Not connected yet: orange at most, the chain does the rest (`chain.rs`).
+        if !self.connected_once() {
+            return u8::from(down >= LEVEL1_MS);
+        }
         if down >= LEVEL3_MS {
             3
         } else if down >= self.cfg.alarm_after_ms {
@@ -142,18 +146,21 @@ impl Link {
         } else {
             natural
         };
+        // The quiet chain never reaches level 2, yet the orange state opens the troubleshooter from
+        // level 1 (`quiet-until-first-connection` design §2), so its cause is due from there.
+        let cause_from = if self.chain_running() { 1 } else { 2 };
         LinkStatus {
             state: self.outage_state(),
             level,
             key: None,
-            cause: hint.or_else(|| if level >= 2 { self.cause() } else { None }),
+            cause: hint.or_else(|| self.cause().filter(|_| level >= cause_from)),
             acknowledged_until: self.outage.ack_until,
             last_alive_ms: self.outage.last_alive,
             down_since_ms: Some(down_since),
             next_level_at_ms: if acknowledged {
                 None
             } else {
-                self.next_level_at(natural, down_since)
+                self.with_chain_slot(self.next_level_at(natural, down_since))
             },
         }
     }
@@ -170,6 +177,8 @@ impl Link {
     fn next_level_at(&self, natural: u8, down_since: u64) -> Option<u64> {
         let after = match natural {
             0 => LEVEL1_MS,
+            // Not connected yet: level 1 is the ceiling, the chain has the next wake-up.
+            1 if !self.connected_once() => return None,
             1 => self.cfg.alarm_after_ms,
             2 => LEVEL3_MS,
             _ => return None,

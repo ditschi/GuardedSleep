@@ -23,9 +23,11 @@ import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.link.SystemClockSource
 import org.guardedsleep.app.link.TalkGate
 import org.guardedsleep.app.media.AndroidTalkChimePreview
+import org.guardedsleep.app.media.AudioRecordAmbientCapture
 import org.guardedsleep.app.media.OutputWatcher
 import org.guardedsleep.app.media.SpeakerRoute
 import org.guardedsleep.app.media.libwebrtc.LibWebRtcMediaEngine
+import org.guardedsleep.app.net.GuardedConnections
 import org.guardedsleep.app.pairing.DefaultPairingMarker
 import org.guardedsleep.app.pairing.KeystorePairingCipher
 import org.guardedsleep.app.pairing.PairingStore
@@ -120,12 +122,16 @@ class AppGraph(context: Context) : PlatformServices {
     // Null in alpha and release builds: the release DevSoundFactory holds no collector.
     override val devSound: DevSoundHook? = DevSoundFactory.create(app)
 
+    // The only place a socket or HTTP client is made; it refuses cleartext toward non-private
+    // addresses (add-offline-lan task 2.2).
+    private val connections = GuardedConnections()
+
     override val controller =
         LinkController(
             settingsRepo = settings,
             pairings = pairings,
             turnStore = turnStore,
-            signaling = OkHttpSignalingFactory(),
+            signaling = OkHttpSignalingFactory(connections),
             mediaFactory = { role, ice ->
                 LibWebRtcMediaEngine(app, role, ice, devSound?.pcmSink)
             },
@@ -147,8 +153,9 @@ class AppGraph(context: Context) : PlatformServices {
                         app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked != true
                 },
             chimePreview = AndroidTalkChimePreview(app),
-            deviceChecker = DeviceChecker(AndroidDeviceCheckEnv(app)),
+            deviceChecker = DeviceChecker(AndroidDeviceCheckEnv(app, connections)),
             devSound = devSound,
+            ambientCaptures = AudioRecordAmbientCapture.factory(app),
         )
 
     init {

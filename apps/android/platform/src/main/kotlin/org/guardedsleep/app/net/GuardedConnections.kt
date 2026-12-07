@@ -1,0 +1,83 @@
+package org.guardedsleep.app.net
+
+import java.net.Proxy
+import java.util.concurrent.TimeUnit
+import javax.net.SocketFactory
+import kotlin.time.Duration
+import okhttp3.Dns
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+
+/**
+ * The one place a socket or HTTP client of the app is created (add-offline-lan design "Android
+ * cleartext"; `ConnectionFactoryGuardTest` fails on any other construction site). Cleartext `ws://`
+ * and `http://` pass only toward a private LAN literal address ([PrivateAddressCheck]); `wss://`
+ * and `https://` pass to any host. The network security config is permissive for cleartext because
+ * it cannot express address ranges, so this check is what keeps a release build off the internet in
+ * cleartext.
+ */
+class GuardedConnections internal constructor(private val socketFactory: SocketFactory) {
+    constructor() : this(SocketFactory.getDefault())
+
+    // No redirects: a `wss://` or private `ws://` answer must not send us to a cleartext address
+    // that this check never saw.
+    private val base: OkHttpClient =
+        OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build()
+
+    /** True when a connection to [url] is allowed; never resolves a name. */
+    fun allows(url: String): Boolean {
+        val scheme = SCHEMES.firstOrNull { url.startsWith("$it://") } ?: return false
+        val authority =
+            url.substring(scheme.length + SCHEME_SEPARATOR).takeWhile { it !in AUTHORITY_END }
+        val host = UrlAuthority.hostOf(authority) ?: return false
+        return scheme in TLS_SCHEMES || PrivateAddressCheck.isPrivateLiteral(host)
+    }
+
+    /**
+     * An HTTP client that resolves through [dns] and checks every resolved address against [policy]
+     * at each new connection (never only at save time), connects only to the checked addresses,
+     * uses no proxy and follows no redirect.
+     */
+    fun httpClient(
+        policy: AddressPolicy = AddressPolicy.LanOnly,
+        dns: Dns = Dns.SYSTEM,
+    ): OkHttpClient =
+        OkHttpClient.Builder()
+            .dns(GuardedDns(policy, dns))
+            .socketFactory(socketFactory)
+            // A system proxy would resolve the name itself, past the check.
+            .proxy(Proxy.NO_PROXY)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .build()
+
+    /**
+     * Opens a WebSocket to [url], or returns null (nothing connected, [listener] never called) when
+     * the URL is refused or malformed. A [readTimeout] of zero waits for ever.
+     */
+    fun openWebSocket(
+        url: String,
+        listener: WebSocketListener,
+        connectTimeout: Duration,
+        readTimeout: Duration = Duration.ZERO,
+    ): WebSocket? {
+        if (!allows(url)) return null
+        val request = runCatching { Request.Builder().url(url).build() }.getOrNull() ?: return null
+        val client =
+            base
+                .newBuilder()
+                .connectTimeout(connectTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+                .readTimeout(readTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+                .build()
+        return client.newWebSocket(request, listener)
+    }
+
+    private companion object {
+        val SCHEMES = listOf("ws", "wss", "http", "https")
+        val TLS_SCHEMES = setOf("wss", "https")
+        const val SCHEME_SEPARATOR = 3 // "://"
+        const val AUTHORITY_END = "/?#"
+    }
+}

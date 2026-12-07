@@ -71,6 +71,8 @@ pub enum ConfigError {
     InvalidSeed,
     InvalidParentSecret,
     InvalidProjectHost,
+    /// A baby hub needs one or two distinct baby pairings.
+    InvalidHub,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

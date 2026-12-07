@@ -4,7 +4,7 @@
  */
 
 /** The button must be held this long before a talk starts; a shorter tap shows a hint. */
-export const TALK_HOLD_MS = 300;
+export const TALK_HOLD_MS = 500;
 /** Upward drag in pixels that would try to lock the button: it cannot be locked. */
 export const TALK_LOCK_DISTANCE = 56;
 /** A talk shows a countdown for its last seconds. */

@@ -10,6 +10,7 @@
 
 use wasm_bindgen::prelude::*;
 
+use guardedsleep_core::hub::{BabyHub, HubConfig, HubInput};
 use guardedsleep_core::link::{Link, LinkConfig, LinkInput};
 use guardedsleep_core::session::{Input, Session, SessionConfig};
 
@@ -63,6 +64,30 @@ impl WasmLink {
     }
 }
 
+/// The baby unit's hub (`multi-parent-pairings`): one link per parent pairing. The web baby unit
+/// stays single, so only tests and tools drive it today.
+#[wasm_bindgen]
+pub struct WasmBabyHub {
+    inner: BabyHub,
+}
+
+#[wasm_bindgen]
+impl WasmBabyHub {
+    #[wasm_bindgen(constructor)]
+    pub fn new(config_json: &str) -> Result<WasmBabyHub, JsError> {
+        let cfg: HubConfig = serde_json::from_str(config_json)?;
+        let inner = BabyHub::new(cfg).map_err(|e| JsError::new(&e.to_string()))?;
+        Ok(Self { inner })
+    }
+
+    /// Returns a JSON array of `HubAction`s.
+    pub fn handle(&mut self, now_ms: f64, input_json: &str) -> Result<String, JsError> {
+        let input: HubInput = serde_json::from_str(input_json)?;
+        let actions = self.inner.handle(now_ms.max(0.0) as u64, input);
+        Ok(serde_json::to_string(&actions)?)
+    }
+}
+
 /// JSON array of every UI key the core can emit.
 #[wasm_bindgen(js_name = messageKeys)]
 pub fn message_keys() -> String {
@@ -111,6 +136,12 @@ pub fn alert_delays_ms() -> String {
 #[wasm_bindgen(js_name = minNoiseThreshold)]
 pub fn min_noise_threshold() -> f64 {
     guardedsleep_core::noise::MIN_NOISE_THRESHOLD
+}
+
+/// How long a parent waits for a quiet request to be answered before it shows a failure (ms).
+#[wasm_bindgen(js_name = silenceRequestWindowMs)]
+pub fn silence_request_window_ms() -> u32 {
+    u32::try_from(guardedsleep_core::link::SILENCE_REQUEST_WINDOW_MS).unwrap_or(u32::MAX)
 }
 
 #[wasm_bindgen(js_name = deriveRoomId)]
@@ -179,6 +210,20 @@ pub fn alarm_tones() -> Result<String, JsError> {
         .map_err(|_| JsError::new("not_our_code"))
 }
 
+/// JSON array (`ToneSegment[]`) of the urgent tone of the not-connected chain (fixed).
+#[wasm_bindgen(js_name = urgentTone)]
+pub fn urgent_tone() -> Result<String, JsError> {
+    serde_json::to_string(&guardedsleep_core::alarm_tone::urgent_tone())
+        .map_err(|_| JsError::new("not_our_code"))
+}
+
+/// JSON array (`ToneSegment[]`) of the positive tone on connection.
+#[wasm_bindgen(js_name = connectedChime)]
+pub fn connected_chime() -> Result<String, JsError> {
+    serde_json::to_string(&guardedsleep_core::alarm_tone::connected_chime())
+        .map_err(|_| JsError::new("not_our_code"))
+}
+
 /// JSON of the `AlarmTone` for a stored id; an unknown, empty or overlong value gives `classic`.
 /// Throws `not_our_code` if serialization fails (it cannot for these types).
 #[wasm_bindgen(js_name = resolveAlarmTone)]
@@ -198,6 +243,16 @@ pub fn alarm_tone_demo(id: &str, kind: &str) -> Result<String, JsError> {
         _ => return Err(JsError::new("not_our_code")),
     };
     serde_json::to_string(&guardedsleep_core::alarm_tone::alarm_tone_demo(id, kind))
+        .map_err(|_| JsError::new("not_our_code"))
+}
+
+/// JSON of the `PeerSilence` (`{status, web_client}`) for a baby's `DeviceStatus` as JSON, or
+/// `null` when no status arrived yet. Throws `not_our_code` for JSON that is not a status.
+#[wasm_bindgen(js_name = peerSilence)]
+pub fn peer_silence(status_json: &str) -> Result<String, JsError> {
+    let status: Option<guardedsleep_core::protocol::DeviceStatus> =
+        serde_json::from_str(status_json).map_err(|_| JsError::new("not_our_code"))?;
+    serde_json::to_string(&guardedsleep_core::protocol::peer_silence(status.as_ref()))
         .map_err(|_| JsError::new("not_our_code"))
 }
 

@@ -1,7 +1,7 @@
 {
   "schema": "gs-scenario/1",
   "id": "wrong-psk-first-pairing",
-  "description": "AC-1 after sealing: two links with different PSKs share a room through the relay alias. Their envelopes never authenticate, so neither side confirms a session, starts an attempt or reaches a pairing proof: both keep running, only presence leaves the device, and the silence escalates with the peer_absent hint. (The pairing_key_mismatch terminal is still reached by a PSK holder that fails the proof or the DTLS binding, see attack-sdp-fingerprint-confusion.)",
+  "description": "AC-1 after sealing: two links with different PSKs share a room through the relay alias. Their envelopes never authenticate, so neither side confirms a session, starts an attempt or reaches a pairing proof: both keep running, only presence leaves the device, and the silence escalates: the baby with the peer_absent hint to level 2, the parent (never connected, so quiet until its first connection) to level 1 with the soft chain tones. (The pairing_key_mismatch terminal is still reached by a PSK holder that fails the proof or the DTLS binding, see attack-sdp-fingerprint-confusion.)",
   "seed": 1,
   "peers": [
     {
@@ -39,7 +39,7 @@
       "peer": "parent",
       "state": "connecting",
       "at_ms": 85000,
-      "level": 2
+      "level": 1
     },
     {
       "peer": "baby",
@@ -47,7 +47,7 @@
     },
     {
       "peer": "parent",
-      "reaches_level": 2
+      "max_level": 1
     },
     {
       "peer": "baby",
@@ -61,13 +61,11 @@
     },
     {
       "peer": "parent",
-      "event": "status",
+      "event": "chain_tone",
+      "count_min": 1,
       "where": {
-        "status": {
-          "cause": "peer_absent"
-        }
-      },
-      "count_min": 1
+        "tone": "soft"
+      }
     },
     {
       "peer": "baby",

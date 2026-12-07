@@ -4,9 +4,9 @@
   "operator": "GuardedSleep project",
   "country": "DE",
   "hoster": "Contabo GmbH",
-  "privacy_policy": null,
-  "imprint": null,
-  "last_vetted": "2026-11-06",
-  "status": "pending",
-  "notes": "Pending until the owner publishes the privacy policy and the imprint (alpha-connection-model task 10.3) and sets status to live with both https:// URLs; the generator refuses a live entry without them. Release builds must not enable the project server while this is pending (design section 8)."
+  "privacy_policy": "https://guardedsleep.mydata.rocks/datenschutz",
+  "imprint": "https://guardedsleep.mydata.rocks/impressum",
+  "last_vetted": "2026-12-06",
+  "status": "live",
+  "notes": "Live since 2026-12-06: German privacy policy and imprint are binding (English translations at /en/privacy and /en/imprint). Live does not enable the project server in release builds by itself; the release flags of alpha-connection-model tasks 5.3 and 6.2 also need every owner task of 10.3 (design section 8)."
 }

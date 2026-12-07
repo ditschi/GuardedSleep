@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import org.guardedsleep.app.media.sonificationAttributes
 
 /**
  * Distinct patterns so a parent can tell the alerts apart without looking (alpha-ux-flows §1.2).
@@ -27,17 +28,20 @@ class Haptics(context: Context) {
             @Suppress("DEPRECATION") context.getSystemService(Vibrator::class.java)
         }
 
-    private val attributes =
-        AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
+    private val attributes = sonificationAttributes(AudioAttributes.USAGE_ALARM)
+
+    /** The not-connected chain's vibration: a notification, not an alarm. */
+    private val quietAttributes = sonificationAttributes(AudioAttributes.USAGE_NOTIFICATION)
+
+    fun play(pattern: HapticPattern) = vibrate(pattern, attributes)
+
+    fun playQuiet(pattern: HapticPattern) = vibrate(pattern, quietAttributes)
 
     @Suppress("DEPRECATION")
-    fun play(pattern: HapticPattern) {
+    private fun vibrate(pattern: HapticPattern, with: AudioAttributes) {
         val v = vibrator ?: return
         if (!v.hasVibrator()) return
-        runCatching { v.vibrate(VibrationEffect.createWaveform(pattern.timings, -1), attributes) }
+        runCatching { v.vibrate(VibrationEffect.createWaveform(pattern.timings, -1), with) }
     }
 
     fun cancel() {

@@ -6,18 +6,21 @@
 use guardedsleep_core::alarm_tone::{
     AlarmTone, AlarmToneDemo, AlarmToneDemoKind, TonePartial, ToneSegment,
 };
+use guardedsleep_core::hub::{
+    HubAction, HubConfig, HubEvent, HubInput, HubLinkState, HubLinkStatus, HubStatus, LinkId,
+};
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
-    AlertChannel, AlertPreset, AlertSetting, ChannelPlan, LinkAction, LinkConfig, LinkEvent,
-    LinkInput, LinkState, LinkStatus, PauseEndReason,
+    AlertChannel, AlertPreset, AlertSetting, ChainToneKind, ChannelPlan, LinkAction, LinkConfig,
+    LinkEvent, LinkInput, LinkState, LinkStatus, PauseEndReason, StartVolumeWord,
 };
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::output::OutputEvent;
 use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::{
-    DeviceStatus, Dnd, IceCandidate, PlaybackResult, Ringer, Role, TalkAudible, TalkDenyReason,
-    TalkStatus, Talker, UnitWarning,
+    DeviceStatus, Dnd, IceCandidate, OtherParent, PeerSilence, PlaybackResult, Ringer, Role,
+    SilenceStatus, TalkAudible, TalkDenyReason, TalkStatus, Talker, UnitWarning,
 };
 use guardedsleep_core::session::{Action, Input, SessionConfig, SessionEvent, SessionState};
 use guardedsleep_core::talk::{TalkEndReason, TalkLevel, TalkState};
@@ -51,6 +54,16 @@ pub enum PauseEndReason {
     Undo,
     Breakthrough,
     LinkLoss,
+}
+
+#[uniffi::remote(Enum)]
+pub enum StartVolumeWord {
+    Fixed,
+    NotWorking,
+    Quiet,
+    Normal,
+    Loud,
+    VeryLoud,
 }
 
 #[uniffi::remote(Enum)]
@@ -96,6 +109,24 @@ pub enum Dnd {
     Unknown,
 }
 
+/// The one silence value the parent sees (`peer_silence`).
+#[uniffi::remote(Enum)]
+pub enum SilenceStatus {
+    Silent,
+    ScreenMayLight,
+    MayBuzz,
+    MayRing,
+    NoAccess,
+    Unknown,
+}
+
+/// The parent's view of the baby's silence: the value and whether the baby is a browser.
+#[uniffi::remote(Record)]
+pub struct PeerSilence {
+    pub status: SilenceStatus,
+    pub web_client: bool,
+}
+
 /// Why a baby unit may stop monitoring reliably (mainly a web/laptop baby). Variant order is the
 /// stable wire order.
 #[uniffi::remote(Enum)]
@@ -122,6 +153,14 @@ pub enum Talker {
     None,
     You,
     Other,
+}
+
+/// The other parent device of a baby hub, from this recipient's point of view.
+#[uniffi::remote(Enum)]
+pub enum OtherParent {
+    None,
+    Connected,
+    Absent,
 }
 
 /// `uncertain` after three talks in a row that the playback check could not confirm.
@@ -212,6 +251,8 @@ pub struct DeviceStatus {
     pub talk_retry_in_ms: Option<u64>,
     /// `uncertain` after three talks in a row that the playback check could not confirm.
     pub talk_audible: Option<TalkAudible>,
+    /// The other parent device as this recipient sees it (set by the hub core).
+    pub other_parent: Option<OtherParent>,
 }
 
 #[uniffi::remote(Record)]
@@ -226,6 +267,7 @@ pub struct LinkConfig {
     pub seed: Vec<u8>,
     /// The PSK was verified successfully in an earlier run, so a mismatch is never terminal.
     pub paired_before: bool,
+    pub connected_since_start: bool,
     /// 5000..=15000.
     pub heartbeat_interval_ms: u64,
     /// Escalation level 2 starts this long after the last sign of life.
@@ -285,6 +327,12 @@ pub enum MailboxKind {
 }
 
 #[uniffi::remote(Enum)]
+pub enum ChainToneKind {
+    Soft,
+    Urgent,
+}
+
+#[uniffi::remote(Enum)]
 pub enum LinkState {
     /// Started, never verified in this run.
     Connecting,
@@ -337,6 +385,7 @@ pub enum LinkInput {
     /// Parent: "I'm checking" - mute levels 2-3 for 5 minutes.
     AcknowledgeAlarm,
     AcknowledgePeerStopped,
+    KeepTrying,
     /// The platform's network changed or came back: retry immediately, reset the backoff.
     NetworkAvailable,
     /// The socket of mailbox `id` opened (the answer to `open_mailbox`).
@@ -355,6 +404,18 @@ pub enum LinkInput {
         id: u32,
         bytes: String,
     },
+    /// Parent: service discovery found a possible LAN listener of the baby (an IP literal).
+    LanCandidate {
+        host: String,
+        port: u16,
+    },
+    /// Baby: the LAN listener is up at this address (an IP literal), or has a new one.
+    LanListener {
+        host: String,
+        port: u16,
+    },
+    /// Baby: the LAN listener stopped.
+    LanListenerStopped,
     AttemptLocalDescription {
         attempt: u32,
         sdp_type: String,
@@ -413,6 +474,34 @@ pub enum LinkInput {
     },
     /// Parent: ask the baby for one synthetic alert.
     RequestProbe,
+    /// Parent: the device setting "Adapt start volume to surroundings".
+    SetAdaptStartVolume {
+        enabled: bool,
+    },
+    /// Parent: the fixed start step, used without a usable measurement.
+    SetFixedStartLevel {
+        step: u8,
+    },
+    /// Parent: whether the microphone permission is granted.
+    SetMicrophoneAllowed {
+        allowed: bool,
+    },
+    /// Parent: whether the audio output is the phone speaker (default true).
+    SetSpeakerRoute {
+        speaker: bool,
+    },
+    /// Parent: claim the running noise event for this phone (`multi-parent-pairings`).
+    ClaimNoise,
+    /// Baby hub: what the hub knows of the other parent device. The hub sends it.
+    SetOtherParent {
+        state: OtherParent,
+    },
+    /// Parent: the answer to `measure_ambient`: the RMS of each 100 ms frame.
+    AmbientFrames {
+        values: Vec<f64>,
+    },
+    /// Parent: the measurement failed.
+    AmbientUnavailable,
     /// Parent: pause noise alerts for `duration_ms` from now (the alert or the monitor). It
     /// acknowledges a running event. `undo_extended` asks for the longer Undo window (screen
     /// reader); the core picks the length.
@@ -445,7 +534,7 @@ pub enum LinkInput {
         until_ms: u64,
     },
     /// Parent: the user reacted to the current noise event (Stop sound, Stop vibration). Listen
-    /// and snooze acknowledge through their own inputs.
+    /// and pause acknowledge through their own inputs.
     AcknowledgeNoise,
     /// Parent: ask the baby phone to go silent. There is no remote "off".
     RequestQuiet,
@@ -554,6 +643,10 @@ pub enum LinkAction {
         attempt: u32,
         ducked: bool,
     },
+    /// Parent: measure the room for `window_ms`, answer with `ambient_frames`.
+    MeasureAmbient {
+        window_ms: u64,
+    },
     /// Baby: play the talk chime at `level`, then report `talk_chime_done`.
     PlayTalkChime {
         attempt: u32,
@@ -567,6 +660,7 @@ pub enum LinkAction {
         fade_in_ms: u64,
         until_ms: u64,
     },
+    PersistConnected,
     Emit {
         event: LinkEvent,
     },
@@ -609,6 +703,11 @@ pub enum LinkEvent {
     Status {
         status: LinkStatus,
     },
+    ChainTone {
+        tone: ChainToneKind,
+    },
+    ChainPrompt,
+    ConnectedChime,
     /// Escalation reached level 2: this must reach the user as an alarm. Once per outage.
     LinkLost {
         down_ms: u64,
@@ -656,6 +755,11 @@ pub enum LinkEvent {
     AlertVolumeStep {
         event_id: u64,
         index: u8,
+    },
+    /// Parent: the local test alert decided its start volume; `word` is for the test sheet only.
+    StartVolumeTested {
+        event_id: u64,
+        word: StartVolumeWord,
     },
     /// Parent: noise alerts are paused until `until_ms`; `undo_until_ms` is set only when no
     /// event was running (a pause from an alert has acknowledged it, so no Undo).
@@ -762,6 +866,20 @@ pub enum LinkEvent {
     /// Parent: the result of the baby unit's playback check.
     TalkPlayback {
         result: PlaybackResult,
+    },
+    /// Parent (claimer): the answer to `claim_noise`.
+    NoiseClaimResult {
+        event_id: u64,
+        delivered: bool,
+    },
+    /// Parent (other phone): the other parent claimed the event on the hub clock.
+    NoiseClaimedElsewhere {
+        event_id: u64,
+        since_ms: u64,
+    },
+    /// Parent (other phone): the claim expired or lapsed.
+    NoiseClaimEnded {
+        event_id: u64,
     },
 }
 
@@ -902,4 +1020,64 @@ pub struct AlarmToneDemo {
     pub id: String,
     pub segments: Vec<ToneSegment>,
     pub gain: f64,
+}
+
+// ---- baby hub (`multi-parent-pairings`) -------------------------------------------------------
+
+// A link id crosses the boundary as its `u8`.
+// `remote`: the type lives in the core, which carries no binding attributes.
+uniffi::custom_type!(LinkId, u8, {
+    remote,
+    lower: |id| id.0,
+    try_lift: |v| Ok(LinkId(v)),
+});
+
+#[uniffi::remote(Record)]
+pub struct HubConfig {
+    pub links: Vec<LinkConfig>,
+}
+
+#[uniffi::remote(Enum)]
+pub enum HubInput {
+    Start { entropy: u64 },
+    Stop,
+    Tick,
+    AudioLevel { rms: f64 },
+    Shared { input: LinkInput },
+    Link { link: LinkId, input: LinkInput },
+}
+
+#[uniffi::remote(Enum)]
+pub enum HubAction {
+    Link { link: LinkId, action: LinkAction },
+    SetMic { link: LinkId, enabled: bool },
+    Emit { event: HubEvent },
+}
+
+#[uniffi::remote(Enum)]
+pub enum HubEvent {
+    Status { status: HubStatus },
+}
+
+#[uniffi::remote(Enum)]
+pub enum HubLinkState {
+    Stopped,
+    Waiting,
+    Connected,
+    Recovering,
+    PeerStopped,
+    Failed,
+}
+
+#[uniffi::remote(Record)]
+pub struct HubLinkStatus {
+    pub link: LinkId,
+    pub state: HubLinkState,
+}
+
+#[uniffi::remote(Record)]
+pub struct HubStatus {
+    pub connected: u8,
+    pub total: u8,
+    pub links: Vec<HubLinkStatus>,
 }

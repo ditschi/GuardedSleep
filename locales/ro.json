@@ -39,6 +39,8 @@
       "channelInfoDesc": "Note discrete, de exemplu după revenirea conexiunii.",
       "channelBaby": "Monitorizare",
       "channelBabyDesc": "Notă silențioasă că acest dispozitiv monitorizează.",
+      "channelPrompt": "Întrebări despre conexiune",
+      "channelPromptDesc": "Întreabă dacă să continue încercările cât timp dispozitivul bebelușului nu este conectat.",
       "babyMonitoring": "GuardedSleep monitorizează",
       "babyResume": "Atinge pentru a relua monitorizarea",
       "statusConnected": "Conectat la dispozitivul bebelușului",
@@ -54,6 +56,11 @@
       "noiseTestText": "Este un test. Dispozitivul bebelușului rămâne liniștit.",
       "actionPause": "Pauză de 10 min",
       "actionChecking": "Verific",
+      "tileConnected": "Conectat",
+      "tileConnecting": "Se conectează",
+      "tileNoConnection": "Fără conexiune",
+      "tilePausedUntil": "În pauză până la {time}",
+      "tileNotMonitoring": "Nu monitorizează",
       "linkLostTitle": "Conexiune pierdută",
       "linkLostText": "Nicio conexiune cu dispozitivul bebelușului. Du-te să vezi cum e copilul.",
       "peerStoppedTitle": "Monitorizare oprită",
@@ -74,7 +81,13 @@
       "publicTitle": "Alarmă GuardedSleep",
       "fgsMissingTitle": "Nu se monitorizează în fundal",
       "fgsMissingText": "Deschide GuardedSleep pentru a reactiva monitorizarea în fundal.",
-      "actionListen": "Ascultă"
+      "actionListen": "Ascultă",
+      "notConnectedTitle": "Nu se monitorizează",
+      "notConnectedText": "Nicio conexiune cu dispozitivul bebelușului.",
+      "promptTitle": "E timpul să acționezi sau să închei monitorizarea",
+      "promptText": "Dispozitivul bebelușului nu este încă conectat. Încerci în continuare sau oprești monitorizarea?",
+      "actionKeepTrying": "Continuă să încerci",
+      "actionStopMonitoring": "Oprește monitorizarea"
     },
     "ui": {
       "common": {
@@ -139,7 +152,7 @@
         "safety": {
           "body": "Ține acest dispozitiv la încărcat, pe o suprafață stabilă, departe de copil. Nu folosi un dispozitiv cu bateria umflată sau deteriorată."
         },
-        "parentSinglePointOfFailure": "Alertele pentru acest bebeluș ajung doar pe acest dispozitiv. Țineți-l încărcat, aproape și cu sunetul pornit.",
+        "parentSinglePointOfFailure": "Alertele pentru acest copil ajung doar pe acest dispozitiv. Țineți-l încărcat, aproape și cu sunetul pornit.",
         "chargingTip": "Sfat: dacă acest dispozitiv are „trezește ecranul la conectarea încărcătorului”, dezactivează opțiunea ca ecranul să rămână întunecat.",
         "deviceCheck": {
           "checking": "Se verifică acest dispozitiv…",
@@ -242,9 +255,9 @@
         "battery": "Acest dispozitiv: baterie {percent}%",
         "batteryCharging": "Acest dispozitiv: se încarcă · {percent}%",
         "silence": {
-          "on": "Modul silențios este activat",
+          "on": "Modul silențios este activat. Apelurile și mesajele de pe acest dispozitiv rămân silențioase până oprești monitorizarea.",
           "off": "Modul silențios este dezactivat: acest dispozitiv poate suna",
-          "everydayPhone": "Modul silențios este activat. Apelurile și mesajele de pe acest dispozitiv rămân silențioase până oprești monitorizarea.",
+          "onByParent": "Modul silențios a fost activat de dispozitivul părintelui. Apelurile și mesajele rămân silențioase până se oprește monitorizarea.",
           "restored": "Acest dispozitiv rămăsese în modul silențios. Sunetele sunt din nou active.",
           "noAccess": "Accesul la modul silențios este dezactivat. Activează-l în Setări ca apelurile și mesajele să rămână silențioase."
         },
@@ -367,7 +380,13 @@
         "run": "Rulează testul",
         "running": "Se rulează testul…",
         "question": "Ai auzit și ai simțit alerta?",
-        "localOnly": "S-a testat doar acest dispozitiv: dispozitivul bebelușului nu este conectat."
+        "localOnly": "S-a testat doar acest dispozitiv: dispozitivul bebelușului nu este conectat.",
+        "volumeQuiet": "În această cameră o alertă ar începe încet.",
+        "volumeNormal": "În această cameră o alertă ar începe cu volum normal.",
+        "volumeLoud": "În această cameră o alertă ar începe tare.",
+        "volumeVeryLoud": "În această cameră o alertă ar începe foarte tare.",
+        "volumeNotWorking": "Microfonul nu funcționează, deci volumul de pornire nu a putut fi adaptat camerei.",
+        "volumeFixed": "Volumul de pornire este fix și nu este adaptat camerei."
       },
       "readiness": {
         "title": "Ajung alertele la tine?",
@@ -387,7 +406,8 @@
       },
       "silence": {
         "silent": "Dispozitivul bebelușului este în modul silențios",
-        "alarmsStillRing": "Alarmele de ceas de pe el pot suna în continuare.",
+        "alarmsStillRing": "Alarmele de ceas și alertele de urgență de pe el pot suna în continuare.",
+        "nextAlarm": "Următoarea alarmă de pe el peste {time}",
         "screenMayLight": "Dispozitivul bebelușului este în modul silențios, dar ecranul se poate aprinde",
         "mayVibrate": "Dispozitivul bebelușului poate vibra",
         "mayRing": "Dispozitivul bebelușului poate suna",
@@ -599,6 +619,9 @@
         "speaking": "Vorbește acum",
         "releaseIn": "Eliberează pentru a opri · {seconds} s",
         "tapHint": "Ține apăsat butonul pentru a vorbi",
+        "startAction": "Începe să vorbești",
+        "stopAction": "Oprește vorbirea",
+        "stopButton": "Stop",
         "lockHint": "Vorbirea nu poate fi blocată",
         "afterListen": "Ascult {seconds} s · atinge pentru a continua",
         "coach": "Ține apăsat pentru a vorbi cu copilul tău.",
@@ -828,6 +851,7 @@
         "chipSwitch": "Treceți la {setting}",
         "chipTitle": "Schimbă setarea alertelor",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Ascunde",
         "presetCustom": "Personalizat",
         "customVibration": "Vibrație",
         "customSound": "Sunet",
@@ -852,6 +876,19 @@
         "description": "Când o pauză se termină pentru că în cameră a fost liniște, următoarea alertă de zgomot începe blând pentru un timp: mai întâi ecranul și vibrația, sunetul și audio doar dacă zgomotul continuă. Dezactivați-o pentru a fi alertat complet imediat.",
         "switch": "Alertă blândă după o pauză",
         "window": "Alerta blândă durează"
+      },
+      "adaptVolume": {
+        "description": "Când începe o alertă, dispozitivul ascultă camera o secundă și pornește mai încet într-o cameră liniștită și mai tare într-una zgomotoasă. Sunetul nu este niciodată înregistrat sau păstrat.",
+        "switch": "Adaptează volumul alertei la cameră",
+        "disclosure": "Browserul îți cere o dată microfonul și își amintește răspunsul pentru acest site. Pagina îl folosește doar în acea secundă în care începe o alertă.",
+        "revokeHelp": "Ca să retragi permisiunea, deschide setările site-ului în browser (pictograma de lângă adresă) și setează Microfon pe Blocare.",
+        "deniedHelp": "Microfonul este blocat. Ca să îl permiți, deschide setările site-ului în browser (pictograma de lângă adresă), setează Microfon pe Permite și pornește din nou această opțiune.",
+        "androidDisclosure": "Android arată indicatorul microfonului doar în momentul în care aplicația ascultă camera la începutul unei alerte. Ca să retragi permisiunea, folosește butonul de mai jos.",
+        "refused": "Microfonul nu a fost permis, așa că volumul alertei rămâne fix.",
+        "systemSettings": "Deschide setările aplicației",
+        "notAllowed": "Microfonul nu mai este permis, așa că volumul alertei rămâne fix. Permite-l în setările aplicației ca să adaptezi din nou volumul.",
+        "offer": "Alertele pot începe mai încet într-o cameră liniștită și mai tare într-una zgomotoasă. Poți activa asta la Setări, Alerte.",
+        "offerDismiss": "Am înțeles"
       }
     }
   },
@@ -917,6 +954,9 @@
     "talk": {
       "hold": "Ține apăsat pentru a vorbi",
       "holdHint": "Ține apăsat butonul pentru a vorbi",
+      "startAction": "Începe să vorbești",
+      "stopAction": "Oprește vorbirea",
+      "stopButton": "Stop",
       "noLock": "Vorbirea nu poate fi blocată",
       "requesting": "Un moment…",
       "speakNow": "Vorbește acum",

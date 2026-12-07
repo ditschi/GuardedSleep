@@ -33,6 +33,11 @@ pub struct Scenario {
     /// of a peer talks to relay `i`; a peer's own `mailboxes` replace the default.
     #[serde(default = "one_usize")]
     pub relay_count: usize,
+    /// Relays that are a phone's or PC's LAN listener (`offline-lan`): they require admission
+    /// (`challenge`, `admit`, a `welcome` without room id) and are reached by address, not by
+    /// mailbox id. Their indexes share the numbering of `relay_count`.
+    #[serde(default)]
+    pub lan_relays: Vec<LanRelaySpec>,
     /// True wall-clock time (Unix seconds) at virtual time 0; default a synthetic value.
     #[serde(default)]
     pub wall_start_s: Option<u64>,
@@ -85,6 +90,11 @@ pub struct PeerSpec {
     /// `LinkConfig::only_local`: "Only same Wi-Fi or my own server".
     #[serde(default)]
     pub only_local: bool,
+    /// Baby: the name of the `BabyHub` this peer's link belongs to; the babies of one name share
+    /// one hub, one noise gate and one microphone (`multi-parent-pairings`). STUB: the world does
+    /// not build hubs yet, so every baby still runs alone.
+    #[serde(default)]
+    pub hub: Option<String>,
 }
 
 fn psk_a() -> String {
@@ -117,6 +127,18 @@ pub struct RelaySpec {
     /// label (`relay-<i>.invalid`); the credentials are made up.
     #[serde(default)]
     pub ice: Option<IceSpec>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LanRelaySpec {
+    pub relay: usize,
+    /// `host:port` the listener starts on (a private address literal); `lan_readdress` moves it.
+    pub address: String,
+    /// A rogue advertiser: it answers every `admit` with `welcome` without verifying the MAC and
+    /// never relays a signal. Admission proves the client to the relay, never the reverse.
+    #[serde(default)]
+    pub rogue: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -187,6 +209,8 @@ pub struct Step {
     /// `reject_hello` and `relay_drop_signals` default to every relay, `replay_stop` and
     /// `ghost_join` to relay 0.
     pub relay: Option<usize>,
+    /// `lan_readdress`: the `host:port` the LAN listener `relay` has from now on.
+    pub address: Option<String>,
     /// `input`: any `LinkInput` in its serde form.
     pub input: Option<Value>,
     /// `levels`, `talk_levels`: the RMS (0..1) fed every 100 ms for `for_ms`.
@@ -231,6 +255,9 @@ pub struct Assertion {
     /// a TURN entry whose credential had not expired at that time (the user name starts with the
     /// expiry in Unix seconds): `true` proves that renewed credentials reached the core.
     pub attempt_turn_valid: Option<bool>,
+    /// The first real (non-probe) `noise_alert` of this peer carries the same `event_id` as the
+    /// first real `noise_alert` of the named peer, and both exist.
+    pub same_event_as: Option<String>,
 }
 
 impl Scenario {

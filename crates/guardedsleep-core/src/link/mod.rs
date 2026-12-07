@@ -1,6 +1,6 @@
 //! `Link`: one monitoring relationship from `start` to `stop` (ADR-017 §2-§11). It owns the
 //! mailbox set (the relay mailbox, `mailbox`), the sessions of the sealed signaling envelope, the
-//! (at most one) live `Attempt`, liveness, escalation, listen intent, snooze, peer status and the
+//! (at most one) live `Attempt`, liveness, escalation, listen intent, pause, peer status and the
 //! baby's missed-event buffer. Platforms talk only to the
 //! `Link`: they feed [`LinkInput`]s with a **monotonic** millisecond clock (it must keep running
 //! in deep sleep; `Date.now()` clamped to never go backwards on the web) and execute the returned
@@ -33,9 +33,12 @@
 
 mod action;
 mod alert_sequence;
+mod ambient;
 mod attempt;
 mod audio;
 mod build;
+mod chain;
+mod claim;
 mod clock;
 mod config;
 mod constants;
@@ -48,6 +51,8 @@ mod housekeeping;
 mod ice_batch;
 mod inbound;
 mod input;
+mod lan_candidates;
+mod lan_listener;
 mod levels;
 mod lifecycle;
 mod loud_accumulator;
@@ -78,12 +83,16 @@ mod tests;
 mod verified;
 
 pub use alert_sequence::{AlertPreset, AlertSetting, AlertSettingError};
+pub use ambient::StartVolumeWord;
+pub(crate) use claim::ClaimAck;
 pub use config::SEED_LEN;
 pub use constants::{
-    ALERT_DELAYS_MS, ALERT_TONE_MS, MAX_HEARTBEAT_MS, MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS,
-    MIN_NOISE_HOLD_MS, PAUSE_DEFAULT_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS,
+    ALERT_DELAYS_MS, ALERT_TONE_MS, CLAIM_RESULT_TIMEOUT_MS, CLAIM_TTL_MS, MAX_HEARTBEAT_MS,
+    MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS, MIN_NOISE_HOLD_MS, PAUSE_DEFAULT_MS, PAUSE_UNDO_A11Y_MS,
+    PAUSE_UNDO_MS, SILENCE_REQUEST_WINDOW_MS,
 };
 pub use event::LinkEvent;
+// (ChainToneKind is defined below with the other binding types.)
 pub use message_keys::message_keys;
 pub use redact::{PARENT_PIN_REDACTED, carries_parent_pin};
 pub use state::Link;
@@ -153,6 +162,8 @@ pub enum LinkInput {
     /// only while it is still `peer_stopped` and no new attempt has begun; ignored otherwise (a stale
     /// tap after the baby started a new session must not stop monitoring).
     AcknowledgePeerStopped,
+    /// Parent: "Keep trying" on the 5-minute prompt: restart the not-connected chain.
+    KeepTrying,
     /// The platform's network changed or came back: retry immediately, reset the backoff.
     NetworkAvailable,
     /// The socket of mailbox `id` opened (the answer to `open_mailbox`).
@@ -171,6 +182,26 @@ pub enum LinkInput {
         id: MailboxId,
         bytes: String,
     },
+    /// Parent: the platform's service discovery found a possible LAN signaling listener of the
+    /// baby at `host:port` (an IP literal). The core accepts only RFC 1918 and unique-local
+    /// addresses, tries admission against them while no mailbox works, at most 4 times a minute,
+    /// and keeps the one that admits us (`offline-lan`, "Recovery after a LAN address change").
+    LanCandidate {
+        host: String,
+        port: u16,
+    },
+    /// Baby: the platform's LAN signaling listener is up at `host:port` (an IP literal), or has a
+    /// new address. The core sends it to the parent as the `l:` entry of the mailbox update after
+    /// each verification and whenever it changes while verified. Only RFC 1918 and unique-local
+    /// addresses are accepted. The baby's configured mailboxes must not name the listener itself:
+    /// this input is its only source (`offline-lan`, "Recovery after a LAN address change").
+    LanListener {
+        host: String,
+        port: u16,
+    },
+    /// Baby: the LAN listener stopped. The parent keeps the last address it was told; the next
+    /// `LanListener` replaces it.
+    LanListenerStopped,
     AttemptLocalDescription {
         attempt: u32,
         sdp_type: String,
@@ -229,6 +260,31 @@ pub enum LinkInput {
         vibration: ChannelPlan,
         sound: ChannelPlan,
     },
+    /// Parent: the device setting "Adapt start volume to surroundings"
+    /// (`adapt-alert-volume-to-surroundings`); off by default, never part of a preset.
+    SetAdaptStartVolume {
+        enabled: bool,
+    },
+    /// Parent: the fixed start step, used without a usable measurement; never below the minimum.
+    SetFixedStartLevel {
+        step: u8,
+    },
+    /// Parent: whether the microphone permission is granted. Without it no measurement is asked.
+    SetMicrophoneAllowed {
+        allowed: bool,
+    },
+    /// Parent: whether the phone's audio output is its own speaker (not headphones or Bluetooth).
+    /// Assumed true until told. Off the speaker nothing is measured and the audio starts at the
+    /// minimum step.
+    SetSpeakerRoute {
+        speaker: bool,
+    },
+    /// Parent: the answer to `measure_ambient`: the RMS of each 100 ms frame of the window.
+    AmbientFrames {
+        values: Vec<f64>,
+    },
+    /// Parent: the measurement failed (capture error, route changed).
+    AmbientUnavailable,
     /// Parent: pause noise alerts for `duration_ms` from now (the alert or the monitor). It
     /// acknowledges a running event. `undo_extended` asks for the longer Undo window (screen
     /// reader); the core picks the length.
@@ -263,8 +319,17 @@ pub enum LinkInput {
         until_ms: u64,
     },
     /// Parent: the user reacted to the current noise event (Stop sound, Stop vibration). Listen
-    /// and snooze acknowledge through their own inputs.
+    /// and pause acknowledge through their own inputs.
     AcknowledgeNoise,
+    /// Parent: "I'm going to the baby" for the running noise event (`multi-parent-pairings`,
+    /// parent-alerts "Going-to-the-baby claim"). Only offered while the baby reports a second
+    /// parent device; it acknowledges the event like a reaction and sends `noise_ack`.
+    ClaimNoise,
+    /// Baby hub member: what the hub knows of the other parent device, told to this link's parent
+    /// in its status (`multi-parent-pairings`). The hub sends it; platforms never do.
+    SetOtherParent {
+        state: crate::protocol::OtherParent,
+    },
     /// Parent: ask the baby phone to go silent. There is no remote "off".
     RequestQuiet,
     /// Baby: result of `apply_quiet` (fresh phone state).
@@ -406,6 +471,14 @@ pub enum LinkAction {
         fade_in_ms: u64,
         until_ms: u64,
     },
+    /// Parent: measure the room for `window_ms` and answer with `ambient_frames` (or
+    /// `ambient_unavailable`). Asked at most once per event and per 60 s.
+    MeasureAmbient {
+        window_ms: u64,
+    },
+    /// Parent: persist "connected since the user started" into the sealed pairing record, before
+    /// the `connected` state is shown.
+    PersistConnected,
     Emit {
         event: LinkEvent,
     },
@@ -414,6 +487,15 @@ pub enum LinkAction {
     Output {
         event: crate::output::OutputEvent,
     },
+}
+
+/// Which tone of the not-connected chain.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+pub enum ChainToneKind {
+    Soft,
+    Urgent,
 }
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -433,6 +515,10 @@ pub struct LinkConfig {
     /// The PSK was verified successfully in an earlier run, so a mismatch is never terminal.
     #[serde(default)]
     pub paired_before: bool,
+    /// This run belongs to a session that has already connected since the user started it
+    /// (a resume after process death); a user start passes `false`.
+    #[serde(default)]
+    pub connected_since_start: bool,
     /// 5000..=15000.
     pub heartbeat_interval_ms: u64,
     /// Escalation level 2 starts this long after the last sign of life.

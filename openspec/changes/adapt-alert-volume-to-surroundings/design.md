@@ -179,3 +179,20 @@ Same lines as in `example-map.md`. The owner accepted every recommendation on 20
 - [x] Q12 Name the level in words ("quiet", "normal", "loud", "very loud") rather than a number? Owner (2026-12-04): yes (plain status copy).
 - [x] Q13 Is a persistent browser microphone grant acceptable for the web parent (talk-back S5 prefers one-time)? Owner (2026-12-04): yes; ask only when the setting is switched on, and accept the persistent browser grant with the disclosure.
 - [x] Q16 Does a test alert count against the 60 s limit between requests? Owner (2026-12-04): yes, so repeated tests cannot be used to hold the microphone open.
+
+## Critical Review Gate (2026-12-06, Security Architect and Critical Reviewer)
+
+Verdict: approved with conditions; no CRITICAL finding. Answers to every IMPORTANT finding:
+
+- I-1 Service restart: restarts happen only from the foreground and never while an alert is in flight (deferred to the event end); a start that throws falls back to no type and the fixed level, and monitoring continues; a system-started service counts as "no type" until the next foreground start. New scenarios "Restart deferred during alert" and "Type refused, monitoring continues" (slice 8).
+- I-2 Talk-back consistency: `add-talk-back`'s "service type unchanged" wording and any test asserting a fixed service type are amended in this change; `measure_ambient` is never emitted while talk-back holds the microphone.
+- I-3 Calls and other capturers: no measurement while the audio mode is in-call or in-communication, or when `AudioRecord` does not initialise; no audio focus request, no mode change; the fixed level applies.
+- I-4 Web grant: `Permissions-Policy: microphone=(self)`, `frame-ancestors 'none'` and the strict CSP are tested requirements; one module (shared with talk-back) is the only `getUserMedia` caller, enforced by lint; `permissions.query` must report `granted` before any capture, so no prompt appears during an alert; tracks stop in a `finally` block that also runs on timeout and error. In local PC mode the disclosure names the `http://localhost:<port>` origin.
+- I-5 Rust types: frames, level and band have a hand-written redacting `Debug` and no `Serialize`; recorded simulation traces exclude them (committed vectors are synthetic); a test blocks a derived `Debug`; the start step is not logged either.
+- I-6 Android paths: nothing in saved state (`SavedStateHandle`, `rememberSaveable`), exception messages or trace sections; the proof of "The measurer holds nothing" covers them; `UiContract` has no numeric level field.
+- I-7 Silence: `AudioRecord` state errors, a non-recording state and fewer than 5 frames count as unavailable; a vector for alternating 0 and 1e-7. A spoofed or blocked capture can only fall back or raise the start step, never go below the minimum step or reach full volume.
+- I-8 Wording: the disclosure and `docs/legal/privacy-policy.md` say it applies while the setting is on, once per alert start, with the indicator for about a second; concept and privacy docs are searched for "the parent never listens" claims and amended in this change.
+
+Minor items: M-1 (no new permission beyond `RECORD_AUDIO`), M-2 (disclosure before the system dialog; "don't ask again" detection does not rest on `shouldShowRequestPermissionRationale` alone), M-3 (folded into I-6), M-4 (folded into I-7), M-5 (the Play declaration with purpose text and demo video is prepared before the first Play upload; Data Safety: processed on device, ephemeral, not collected), M-6 (AGENTS.md section 7 item 6 gains "ambient level and frames are never logged" in a separate `chore(docs): sync AGENTS.md` change).
+
+Owner decisions taken provisionally by the planner (2026-12-06, for the owner's review): web parent stays in this change with I-4 as a hard requirement (alternative: Android first, web uses the fixed level); the service type is set by a restart from the foreground (alternative: request the `microphone` type at every foreground start whenever the permission is held, which breaks "type only with the setting and the permission").

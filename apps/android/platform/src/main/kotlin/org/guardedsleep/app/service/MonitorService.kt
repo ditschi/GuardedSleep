@@ -1,10 +1,12 @@
 package org.guardedsleep.app.service
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
@@ -19,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -83,12 +86,17 @@ class MonitorService : Service() {
      */
     private fun enterForeground(role: Role, notifier: StatusNotifier): Boolean {
         try {
-            ServiceCompat.startForeground(
-                this,
-                StatusNotifier.ID_STATUS,
-                notifier.build(role, LinkUi(), reminderLine()),
-                foregroundType(role),
-            )
+            val wanted = foregroundType(role)
+            // A refused microphone type is no reason to stop monitoring: the base type holds.
+            currentType =
+                ServiceTypes.startWithFallback(wanted, ServiceTypes.MEDIA) { type ->
+                    ServiceCompat.startForeground(
+                        this,
+                        StatusNotifier.ID_STATUS,
+                        notifier.build(role, LinkUi(), reminderLine()),
+                        type,
+                    )
+                }
         } catch (e: Exception) {
             reportNotRunning("fgs_${e.javaClass.simpleName}", role, notifier)
             return false
@@ -152,7 +160,42 @@ class MonitorService : Service() {
     @SuppressLint("InlinedApi")
     private fun foregroundType(role: Role): Int =
         if (role == Role.BABY) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-        else ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+        else ServiceTypes.parent(adaptOn = adaptOn(), micPermitted = micPermitted())
+
+    private var currentType = 0
+
+    private fun adaptOn() = platformServices().settings.current.settings.adaptStartVolume
+
+    private fun micPermitted() =
+        checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * The parent's type follows setting and permission (`parent-alerts`): a change is applied by
+     * re-entering the foreground with the new type, never while an alert is in flight (the restart
+     * would cut it); the next emission after the alert applies it.
+     */
+    private fun retype(notifier: StatusNotifier) {
+        val controller = platformServices().controller
+        val target =
+            ServiceTypes.restartTarget(
+                currentType,
+                foregroundType(Role.PARENT),
+                controller.parent.value.noiseAlertActive,
+            ) ?: return
+        try {
+            currentType =
+                ServiceTypes.startWithFallback(target, ServiceTypes.MEDIA) { type ->
+                    ServiceCompat.startForeground(
+                        this,
+                        StatusNotifier.ID_STATUS,
+                        notifier.build(Role.PARENT, controller.parent.value.link, reminderLine()),
+                        type,
+                    )
+                }
+        } catch (_: Exception) {
+            // Keep the type that runs; the setting still works through the measurer's own checks.
+        }
+    }
 
     /** Keeps Wi-Fi at full speed with the screen off, so the link does not stall in power save. */
     private fun acquireWifiLock() {
@@ -188,6 +231,17 @@ class MonitorService : Service() {
             }
         }
         if (hook != null) sweepHourly(hook, s)
+        if (role == Role.PARENT) {
+            s.launch {
+                combine(
+                        controller.settings.map { it.adaptStartVolume }.distinctUntilChanged(),
+                        controller.parent.map { it.noiseAlertActive }.distinctUntilChanged(),
+                        controller.foregrounds,
+                    ) { _, _, _ ->
+                    }
+                    .collect { retype(notifier) }
+            }
+        }
         s.launch {
             controller.app
                 .map { it.monitoring }

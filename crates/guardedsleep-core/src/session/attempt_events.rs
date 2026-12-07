@@ -44,6 +44,7 @@ impl Session {
                     rms: self.mic.gate.last_rms(),
                     t: self.now.as_millis() as f64,
                     probe: true,
+                    event: None,
                 };
                 self.send_app(&probe, out);
             }

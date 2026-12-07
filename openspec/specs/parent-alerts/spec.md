@@ -86,7 +86,7 @@ The parent SHALL be able to run a test alert. The baby unit SHALL inject a digit
 - **WHEN** the parent runs a test alert while connected
 - **THEN** the parent phone runs the full alert marked as a test and the baby phone stays silent
 
-#### Scenario: Test in discreet style
+#### Scenario: Test with a vibrate-only setting
 
 - **WHEN** the parent runs a test alert while the active setting is "Vibrate only"
 - **THEN** the test sheet names "Vibrate only", the phone vibrates and shows the test alert, and no tone and no audio play
@@ -144,7 +144,7 @@ The parent SHALL pause noise alerts with one control, "Pause", on the alert scre
 - **WHEN** a screen reader is active and the parent pauses on the monitor
 - **THEN** Undo is still offered 29 s after the pause started
 
-#### Scenario: Snooze ends during crying
+#### Scenario: Pause ends while the child is still making sounds
 
 - **WHEN** a 10-minute pause ends and the last loud report was at most 13 s earlier
 - **THEN** a soft alert starts at once with screen and vibration, and the tone and audio follow only after 20 s of loud time within 60 s (requirement "Pause end time and expiry")
@@ -411,7 +411,7 @@ A setting without sound, meaning "Vibrate only", "Screen only" and a custom sett
 
 ### Requirement: Alert state line and risky chip
 
-The monitor SHALL always show the effect of the active setting in words, for example "Alerts: screen, vibration, sound". For a risky setting it SHALL also show a neutral chip with one tap "Switch to {default, or Sound and vibration}". The chip SHALL never be folded into "+N more".
+The monitor SHALL always show the effect of the active setting in words, for example "Alerts: screen, vibration, sound". For a risky setting it SHALL also show a dismissable chip in the warning colours with one tap "Switch to {default, or Sound and vibration}". The dismiss SHALL be held in memory only, per session. The chip SHALL never be folded into "+N more".
 
 #### Scenario: State line names the effect
 
@@ -427,6 +427,31 @@ The monitor SHALL always show the effect of the active setting in words, for exa
 
 - **WHEN** a risky setting is active and three banners are shown
 - **THEN** the chip stays visible and is not part of the "+N more" row
+
+#### Scenario: Chip in warning colours
+
+- **WHEN** the parent monitors with "Vibrate only"
+- **THEN** the chip shows in the warning colours with "Switch to Sound and vibration" and a dismiss button
+
+#### Scenario: Dismiss hides the chip for the session
+
+- **WHEN** the parent monitors with "Vibrate only" and taps dismiss on the chip
+- **THEN** the chip is gone and "Vibrate only" stays active
+
+#### Scenario: Chip returns at the next start
+
+- **WHEN** the parent dismissed the chip, stops monitoring and starts again with "Vibrate only"
+- **THEN** the chip shows again
+
+#### Scenario: Chip returns after a switch back to a risky setting
+
+- **WHEN** the parent dismissed the chip, switches to "Sound and vibration" and back to "Vibrate only" in the same session
+- **THEN** the chip shows again in the warning colours
+
+#### Scenario: Dismiss is never stored (failure)
+
+- **WHEN** the parent dismissed the chip and the app process restarts while monitoring continues
+- **THEN** no stored file holds the dismiss and alerts are unchanged
 
 ### Requirement: Quick alert switch
 

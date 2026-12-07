@@ -111,6 +111,7 @@ function appActions({ app, soundUnlocked }: Stores, log: Log) {
       log("startMonitoring");
       app.update((s) => ({ ...s, monitoring: true }));
     },
+    keepTrying: stub(log, "keepTrying"),
     stopMonitoring() {
       log("stopMonitoring");
       app.update((s) => ({ ...s, monitoring: false }));
@@ -198,6 +199,7 @@ function parentActions({ parent, pageGuard }: Stores, log: Log) {
       parent.update((s) => ({ ...s, listen: mode }));
     },
     requestTestAlert: stub(log, "requestTestAlert"),
+    closeTestSheet: stub(log, "closeTestSheet"),
     startPause(minutes, undoExtended) {
       log("startPause", minutes, undoExtended);
       const at = Date.now();
@@ -231,6 +233,10 @@ function parentActions({ parent, pageGuard }: Stores, log: Log) {
     switchSessionAlertSetting(setting) {
       log("switchSessionAlertSetting", setting);
       parent.update((s) => ({ ...s, alertSetting: setting }));
+    },
+    dismissRiskyChip() {
+      log("dismissRiskyChip");
+      parent.update((s) => ({ ...s, riskyChipDismissed: true }));
     },
     acknowledgeAlarm: stub(log, "acknowledgeAlarm"),
     requestSilenceBaby: stub(log, "requestSilenceBaby"),
@@ -282,6 +288,11 @@ function talkActions({ parent, settings, alarmTonePlayback }: Stores, log: Log) 
       log("requestTalkPermission");
       parent.update((s) => ({ ...s, talkPermission: "just_granted" }));
     },
+    setAdaptStartVolume(enabled) {
+      log("setAdaptStartVolume", enabled);
+      settings.update((s) => ({ ...s, adaptStartVolume: enabled }));
+    },
+    refreshAdaptStartVolume: stub(log, "refreshAdaptStartVolume"),
     dismissTalkPermission() {
       log("dismissTalkPermission");
       parent.update((s) => ({ ...s, talkPermission: "none" }));

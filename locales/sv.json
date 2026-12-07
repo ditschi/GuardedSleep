@@ -39,6 +39,8 @@
       "channelInfoDesc": "Tysta notiser, till exempel när anslutningen är tillbaka.",
       "channelBaby": "Övervakning",
       "channelBabyDesc": "Tyst notis om att den här enheten övervakar.",
+      "channelPrompt": "Anslutningsfrågor",
+      "channelPromptDesc": "Frågar om det ska fortsätta försöka medan babyenheten inte är ansluten.",
       "babyMonitoring": "GuardedSleep övervakar",
       "babyResume": "Tryck för att återuppta övervakningen",
       "statusConnected": "Ansluten till babyenheten",
@@ -54,6 +56,11 @@
       "noiseTestText": "Det här är ett test. Babyenheten förblir tyst.",
       "actionPause": "Pausa 10 min",
       "actionChecking": "Jag tittar",
+      "tileConnected": "Ansluten",
+      "tileConnecting": "Ansluter",
+      "tileNoConnection": "Ingen anslutning",
+      "tilePausedUntil": "Pausad till {time}",
+      "tileNotMonitoring": "Ingen övervakning",
       "linkLostTitle": "Anslutningen bröts",
       "linkLostText": "Ingen anslutning till babyenheten. Titta till barnet nu.",
       "peerStoppedTitle": "Övervakningen stoppad",
@@ -74,7 +81,13 @@
       "publicTitle": "GuardedSleep-larm",
       "fgsMissingTitle": "Övervakar inte i bakgrunden",
       "fgsMissingText": "Öppna GuardedSleep för att slå på bakgrundsövervakningen igen.",
-      "actionListen": "Lyssna"
+      "actionListen": "Lyssna",
+      "notConnectedTitle": "Ingen övervakning",
+      "notConnectedText": "Ingen anslutning till babyenheten.",
+      "promptTitle": "Dags att agera, eller avsluta övervakningen",
+      "promptText": "Babyenheten är inte ansluten än. Fortsätta försöka eller avsluta övervakningen?",
+      "actionKeepTrying": "Fortsätt försöka",
+      "actionStopMonitoring": "Avsluta övervakningen"
     },
     "ui": {
       "common": {
@@ -139,7 +152,7 @@
         "safety": {
           "body": "Låt den här enheten sitta i laddaren, på ett stabilt underlag, utom räckhåll för barnet. Använd inte en enhet med svullet eller skadat batteri."
         },
-        "parentSinglePointOfFailure": "Larm för den här bebisen kommer bara till den här enheten. Håll den laddad, i närheten och med ljudet på.",
+        "parentSinglePointOfFailure": "Larm för det här barnet kommer bara till den här enheten. Håll den laddad, i närheten och med ljudet på.",
         "chargingTip": "Tips: om den här enheten har \"väck skärmen vid laddning\", stäng av det så att skärmen förblir mörk.",
         "deviceCheck": {
           "checking": "Kontrollerar den här enheten…",
@@ -242,9 +255,9 @@
         "battery": "Den här enheten: batteri {percent}%",
         "batteryCharging": "Den här enheten: laddar · {percent}%",
         "silence": {
-          "on": "Tyst läge är på",
+          "on": "Tyst läge är på. Samtal och meddelanden på den här enheten förblir tysta tills du stoppar övervakningen.",
           "off": "Tyst läge är av: den här enheten kan ringa",
-          "everydayPhone": "Tyst läge är på. Samtal och meddelanden på den här enheten förblir tysta tills du slutar övervaka.",
+          "onByParent": "Tyst läge slogs på av förälderns enhet. Samtal och meddelanden förblir tysta tills övervakningen stoppas.",
           "restored": "Den här enheten stod kvar i tyst läge. Ljuden är på igen.",
           "noAccess": "Åtkomsten till tyst läge är av. Slå på den i Inställningar så att samtal och meddelanden förblir tysta."
         },
@@ -367,7 +380,13 @@
         "run": "Kör test",
         "running": "Kör testet…",
         "question": "Hörde och kände du det?",
-        "localOnly": "Bara den här enheten testades: babyenheten är inte ansluten."
+        "localOnly": "Bara den här enheten testades: babyenheten är inte ansluten.",
+        "volumeQuiet": "I det här rummet skulle ett larm börja tyst.",
+        "volumeNormal": "I det här rummet skulle ett larm börja med normal volym.",
+        "volumeLoud": "I det här rummet skulle ett larm börja högt.",
+        "volumeVeryLoud": "I det här rummet skulle ett larm börja mycket högt.",
+        "volumeNotWorking": "Mikrofonen fungerar inte, så startvolymen kunde inte anpassas till rummet.",
+        "volumeFixed": "Startvolymen är fast och anpassas inte till rummet."
       },
       "readiness": {
         "title": "Når larmen fram till dig?",
@@ -387,7 +406,8 @@
       },
       "silence": {
         "silent": "Babyenheten är i tyst läge",
-        "alarmsStillRing": "Väckarklockor på den kan fortfarande ringa.",
+        "alarmsStillRing": "Väckarklockor och nödlarm på den kan fortfarande ringa.",
+        "nextAlarm": "Nästa väckarklocka på den om {time}",
         "screenMayLight": "Babyenheten är i tyst läge, men skärmen kan tändas",
         "mayVibrate": "Babyenheten kan vibrera",
         "mayRing": "Babyenheten kan ringa",
@@ -599,6 +619,9 @@
         "speaking": "Tala nu",
         "releaseIn": "Släpp för att sluta · {seconds} s",
         "tapHint": "Håll knappen för att tala",
+        "startAction": "Börja prata",
+        "stopAction": "Sluta prata",
+        "stopButton": "Stopp",
         "lockHint": "Tala kan inte låsas",
         "afterListen": "Lyssnar i {seconds} s · tryck för att fortsätta",
         "coach": "Håll för att prata med ditt barn.",
@@ -828,6 +851,7 @@
         "chipSwitch": "Byt till {setting}",
         "chipTitle": "Ändra larminställning",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Dölj",
         "presetCustom": "Anpassad",
         "customVibration": "Vibration",
         "customSound": "Ljud",
@@ -852,6 +876,19 @@
         "description": "När en paus slutar för att det var tyst i rummet startar nästa ljudlarm mjukt under en stund: först skärm och vibration, ton och ljud bara om ljudet fortsätter. Stäng av det för att larmas fullt ut direkt.",
         "switch": "Mjukt larm efter en paus",
         "window": "Mjukt larm varar"
+      },
+      "adaptVolume": {
+        "description": "När ett larm börjar lyssnar enheten på rummet i en sekund och startar tystare i ett tyst rum och högre i ett bullrigt. Ljudet spelas aldrig in och sparas aldrig.",
+        "switch": "Anpassa larmvolymen efter rummet",
+        "disclosure": "Din webbläsare frågar en gång efter mikrofonen och minns ditt svar för den här webbplatsen. Sidan använder den bara under den enda sekund när ett larm börjar.",
+        "revokeHelp": "Om du vill ta tillbaka behörigheten öppnar du webbplatsinställningarna i webbläsaren (ikonen bredvid adressen) och sätter Mikrofon till Blockera.",
+        "deniedHelp": "Mikrofonen är blockerad. För att tillåta den öppnar du webbplatsinställningarna i webbläsaren (ikonen bredvid adressen), sätter Mikrofon till Tillåt och slår på det här igen.",
+        "androidDisclosure": "Android visar mikrofonindikatorn bara under det ögonblick då appen lyssnar på rummet när ett larm börjar. Om du vill ta tillbaka behörigheten använder du knappen nedan.",
+        "refused": "Mikrofonen tilläts inte, så larmvolymen ligger fast.",
+        "systemSettings": "Öppna appinställningarna",
+        "notAllowed": "Mikrofonen är inte längre tillåten, så larmvolymen ligger fast. Tillåt den i appinställningarna för att anpassa volymen igen.",
+        "offer": "Larm kan börja tystare i ett tyst rum och högre i ett bullrigt. Du kan slå på det under Inställningar, Larm.",
+        "offerDismiss": "Uppfattat"
       }
     }
   },
@@ -917,6 +954,9 @@
     "talk": {
       "hold": "Håll för att prata",
       "holdHint": "Håll knappen för att prata",
+      "startAction": "Börja prata",
+      "stopAction": "Sluta prata",
+      "stopButton": "Stopp",
       "noLock": "Prat kan inte låsas",
       "requesting": "Ett ögonblick…",
       "speakNow": "Prata nu",

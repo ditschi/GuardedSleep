@@ -165,6 +165,11 @@ export interface ParentMonitorState {
   peer: PeerStatusUi;
   /** Live level 0..1 of the received baby audio (meter). */
   level: number;
+  /**
+   * False while the baby's level is unknown (a heartbeat without a level, or none for 12 s while
+   * no audio streams): the strip shows the no-sound look and "All quiet since" is hidden.
+   */
+  levelKnown: boolean;
   /** Start of the current quiet period; null while disconnected or unknown (never "All quiet"). */
   quietSinceWallMs: number | null;
   /** Start of the baby room's current activity; null when not active or the link is down. */
@@ -173,6 +178,8 @@ export interface ParentMonitorState {
   listen: ListenMode;
   /** The alert setting of this run as last handed to the core; null before the run sends one. */
   alertSetting: AlertSettingUi | null;
+  /** The parent dismissed the risky chip in this run (`risky-chip-warn-dismiss`); memory only. */
+  riskyChipDismissed: boolean;
   /** The one mute state of the baby's audio, exactly what the engine is told. */
   audioMuted: boolean;
   /** Noise alerts are paused (rendered from the core's pause events); null when not. */
@@ -205,6 +212,10 @@ export interface ParentMonitorState {
   afterTalkListenUntilElapsedMs: ElapsedMs | null;
   /** The core-clock time at which this monitoring run started; null before the first run. */
   monitoringSinceElapsedMs: ElapsedMs | null;
+  /** The start volume a test alert named; the browser sheet does not show it (always null). */
+  testStartVolume: null;
+  /** The 5-minute question "Keep trying or stop?" is open (`quiet-until-first-connection`). */
+  connectionPrompt: boolean;
 }
 
 export interface BabyMonitorState {
@@ -214,6 +225,8 @@ export interface BabyMonitorState {
   holdSeconds: number;
   silenceApplied: boolean | null;
   dndAccess: boolean;
+  /** Quiet mode was turned on by the parent device (the web baby never applies it). */
+  silenceByParent: boolean;
   kioskLocked: boolean;
   /** A previous DND rule was restored after a crash; show the notice once. */
   silenceRestoredNotice: boolean;
@@ -431,10 +444,12 @@ export interface BabyTalkFields {
 export interface WebTalkState {
   micUnsupported: boolean;
   soundSuspended: boolean;
+  /** The browser refused the microphone for this page; the adapt setting shows how to allow it. */
+  adaptMicDenied: boolean;
 }
 
 export function defaultWebTalk(): WebTalkState {
-  return { micUnsupported: false, soundSuspended: false };
+  return { micUnsupported: false, soundSuspended: false, adaptMicDenied: false };
 }
 
 export type Theme = "dark" | "light" | "system";
@@ -457,6 +472,13 @@ export interface SettingsState {
   softAlertEnabled: boolean;
   /** Parent: how long the soft window lasts after that end: 5, 10, 20 or 30 minutes. */
   softAlertWindowMin: number;
+  /**
+   * Parent: "Adapt start volume to surroundings" (`web-client`). Memory only on the web: the browser
+   * keeps the permission, the page never stores the switch or a level.
+   */
+  adaptStartVolume: boolean;
+  /** The offer on the test sheet was dismissed; the browser sheet has no offer (always false). */
+  adaptOfferDismissed: boolean;
   /** Android only: the screen flash option; the browser has none (always false). */
   flashEnabled: boolean;
   silenceWhileMonitoring: boolean;
@@ -610,11 +632,13 @@ export function defaultParentMonitor(): ParentMonitorState {
     link: defaultLinkUi(),
     peer: defaultPeerStatus(),
     level: 0,
+    levelKnown: true,
     quietSinceWallMs: null,
     roomActiveSinceWallMs: null,
     noiseAlertActive: false,
     listen: "off",
     alertSetting: null,
+    riskyChipDismissed: false,
     audioMuted: true,
     pause: null,
     softWindowUntilWallMs: null,
@@ -630,6 +654,8 @@ export function defaultParentMonitor(): ParentMonitorState {
     ownBatteryPct: null,
     output: null,
     monitoringSinceElapsedMs: null,
+    testStartVolume: null,
+    connectionPrompt: false,
     ...defaultParentTalkFields(),
   };
 }
@@ -645,6 +671,7 @@ export function defaultBabyMonitor(): BabyMonitorState {
     holdSeconds: 5,
     silenceApplied: null,
     dndAccess: false,
+    silenceByParent: false,
     kioskLocked: false,
     silenceRestoredNotice: false,
     micSilent: false,
@@ -672,6 +699,8 @@ export function defaultSettings(): SettingsState {
     alertGainPct: 100,
     softAlertEnabled: true,
     softAlertWindowMin: 10,
+    adaptStartVolume: false,
+    adaptOfferDismissed: false,
     flashEnabled: false,
     silenceWhileMonitoring: true,
     advancedEnabled: false,

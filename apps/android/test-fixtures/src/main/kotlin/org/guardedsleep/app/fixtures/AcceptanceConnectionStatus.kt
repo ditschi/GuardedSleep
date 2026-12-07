@@ -1,0 +1,95 @@
+package org.guardedsleep.app.fixtures
+
+import kotlin.time.Duration
+import org.guardedsleep.app.ui.model.CauseHint
+
+/**
+ * Acceptance verbs of the `connection-status` capability (Chain tones, the 5-minute prompt,
+ * notification and cause hint). Adding a verb for this capability touches this file and
+ * `openspec/glossary/connection-status.md` only.
+ */
+interface ConnectionStatusVerbs : DeviceContext {
+    /**
+     * Parent: taps "Stop monitoring" on the open prompt. The card button and the notification
+     * action both call this one controller entry, with no confirmation in between.
+     */
+    fun tapsStopOnThePrompt() {
+        seesPrompt()
+        me.stopMonitoring()
+    }
+
+    /** Parent: taps "Keep trying" on the prompt; the tone chain counts from now on. */
+    fun keepsTrying() {
+        me.keepTrying()
+        chainSinceMs = driver.elapsedMs()
+    }
+
+    /** The soft chain tones since the last start or "Keep trying" came at exactly [offsets]. */
+    fun hasHeardSoftTonesAt(offsets: List<Duration>) = checkTones(urgent = false, offsets)
+
+    /** The urgent tones since the last start or "Keep trying" came at exactly [offsets]. */
+    fun hasHeardUrgentTonesAt(offsets: List<Duration>) = checkTones(urgent = true, offsets)
+
+    private fun checkTones(urgent: Boolean, offsets: List<Duration>) {
+        val heard =
+            feedback.chainTones
+                .filter { it.urgent == urgent && it.atMs >= chainSinceMs }
+                .map { it.atMs - chainSinceMs }
+        val wanted = offsets.map { it.inWholeMilliseconds }
+        val kind = if (urgent) "urgent" else "soft"
+        check(
+            heard.size == wanted.size &&
+                heard.zip(wanted).all { (h, w) -> kotlin.math.abs(h - w) <= TONE_TOLERANCE_MS }
+        ) {
+            "$role heard $kind tones at ${heard}ms after the last start or Keep trying, " +
+                "expected ${wanted}ms"
+        }
+    }
+
+    /** The device sounded no chain tone and no connection tone (the baby device never does). */
+    fun hasHeardNothing() =
+        check(feedback.chainTones.isEmpty() && feedback.chimes.isEmpty()) {
+            "$role played ${feedback.chainTones.size} chain tones, ${feedback.chimes.size} chimes"
+        }
+
+    /** How many chain tones (soft and urgent) this device has sounded so far. */
+    fun chainTonesHeard(): Int = feedback.chainTones.size
+
+    /** The positive connection tone played this often since the last start. */
+    fun hasHeardTheConnectedChime(times: Int) {
+        val n = feedback.chimes.count { it.atMs >= runStartMs }
+        check(n == times) { "$role heard the connected chime $n times, not $times" }
+    }
+
+    /** The 5-minute prompt was raised as a heads-up this often since the last start. */
+    fun hasRaisedThePrompt(times: Int) {
+        val n = feedback.prompts.count { it.atMs >= runStartMs }
+        check(n == times) { "$role raised the prompt $n times, not $times" }
+    }
+
+    /** The monitor screen shows the prompt card ("Keep trying", "Stop monitoring"). */
+    fun seesPrompt() = check(me.parent.value.connectionPrompt) { "$role sees no prompt card" }
+
+    fun seesNoPrompt() = check(!me.parent.value.connectionPrompt) { "$role sees the prompt card" }
+
+    /** The persistent "Not monitoring: no connection to the baby device" notification is up. */
+    fun seesNotConnectedNotification() =
+        check(feedback.notConnectedNotificationShown) {
+            "$role shows no not-connected notification"
+        }
+
+    fun seesNoNotConnectedNotification() =
+        check(!feedback.notConnectedNotificationShown) {
+            "$role shows the not-connected notification"
+        }
+
+    /** The hint of the cause that the troubleshooter opens with. */
+    fun seesCause(hint: CauseHint) =
+        check(link.causeHint == hint) { "$role sees cause ${link.causeHint}, not $hint" }
+
+    /** The outage clock still counts from the last start ("Keep trying" does not reset it). */
+    fun seesOutageSinceStart() =
+        check(link.downSinceElapsedMs == runStartMs) {
+            "$role counts the outage from ${link.downSinceElapsedMs}, not from $runStartMs"
+        }
+}

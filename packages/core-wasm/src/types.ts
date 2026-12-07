@@ -14,6 +14,7 @@ export type {
   AlertPreset,
   AlertSetting,
   AlertSettingError,
+  ChainToneKind,
   ChannelPlan,
   AlarmToneDemo,
   AlarmToneDemoKind,
@@ -29,8 +30,10 @@ export type {
   LinkState,
   LinkStatus,
   MailboxKind,
+  PeerSilence,
   Ringer,
   Role,
+  SilenceStatus,
   TalkLevel,
   TonePartial,
   ToneSegment,
@@ -71,11 +74,14 @@ export const LINK_ACTION_TYPES = {
   send_data: true,
   set_mic_enabled: true,
   apply_quiet: true,
+  measure_ambient: true,
   set_talk_mic: true,
   set_playback_ducked: true,
   play_talk_chime: true,
   set_talk_playback: true,
+  persist_connected: true,
   emit: true,
+  output: true,
 } as const satisfies Record<LinkAction["type"], true>;
 
 export const LINK_EVENT_TYPES = {
@@ -84,6 +90,9 @@ export const LINK_EVENT_TYPES = {
   link_restored: true,
   security_warning: true,
   peer_stopped: true,
+  chain_tone: true,
+  chain_prompt: true,
+  connected_chime: true,
   alarm_acknowledged: true,
   noise_alert: true,
   alert_channel_due: true,
@@ -112,6 +121,10 @@ export const LINK_EVENT_TYPES = {
   talk_active: true,
   noise_paused: true,
   talk_playback: true,
+  noise_claim_result: true,
+  noise_claimed_elsewhere: true,
+  noise_claim_ended: true,
+  start_volume_tested: true,
 } as const satisfies Record<LinkEvent["type"], true>;
 
 export function isLinkAction(v: unknown): v is LinkAction {

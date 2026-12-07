@@ -45,8 +45,8 @@ Retargeted to the alpha on 2026-10-23. The findings of the critical review of `a
 
 ### Recovery after a LAN address change (layer: core decides, platform discovers)
 
-- **Baby side:** the baby announces its current LAN address and port inside its sealed `here` over every working mailbox, and in the mailbox update over the DataChannel.
-- **Parent side:** without internet, the parent browses NSD for GuardedSleep listeners and tries admission against each one, at most 4 per minute. Only the listener holding the pairing's key admits it.
+- **Baby side:** while verified, the baby sends its current LAN address and port as the `l:` entry of the mailbox update over the DataChannel, after each verification and whenever it changes. The core learns its own listener address from a platform input. `here` carries nothing for this: mailboxes are closed while verified, and `here` is variable JSON in the padded class shared with Control (see Discarded alternatives).
+- **Parent side:** while no mailbox works, the parent browses NSD (this needs a `MulticastLock`, `CHANGE_WIFI_MULTICAST_STATE`) and tries admission against each listener, at most 4 per minute, the pairing's stored port first and the others in rotation, so a fake responder cannot starve the real one. Only the listener holding the pairing's key admits it, and it replaces the stored LAN entry.
 - **Ownership:** the core owns the retry timing. The platform only reports what NSD finds.
 
 ### Local PC mode (layer: server binary, web client)
@@ -83,13 +83,18 @@ A browser parent without microphone permission hides its host candidates behind 
 - **Room id in clear in `admit` on the LAN**: leaks a stable identifier to passive observers and foreign hosts.
 - **Listener only while monitoring**: the invite needs the LAN address while the QR code is shown.
 - **Second-PC forwarding in the alpha**: deferred to keep the change small (owner, 2026-10-23).
+- **LAN address in the sealed `here` (Option 1; owner, 2026-12-07):** `here` is variable JSON in the padded class it shares with Control, so it was cheaper than first costed. It is still deferred, because mailboxes are closed while verified, so `here` carries nothing then. It may be added later if the sim shows slow recovery.
+- **A new sealed message class for the address (Option 2):** its class code would be visible in clear to relay operators.
 - **A random NSD port only**: the parent cannot recover after an address change without internet.
 
 ## Risks / Trade-offs
 
-| Risk                                                                | Mitigation                                                                                     |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Captive portals and client isolation on venue Wi-Fi block LAN paths | the copy says so and points to mobile data (backlog: out-of-home detection)                    |
-| NSD is unreliable on some routers                                   | the address in sealed `here` whenever any mailbox works; re-pair as the last resort, with copy |
-| mDNS candidate resolution                                           | the gate scenario and the microphone-permission fallback                                       |
-| A local "mode" status in the UI                                     | part of the planned connection-status UI review, not this change                               |
+| Risk                                                                | Mitigation                                                                                                                                                                                                 |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Captive portals and client isolation on venue Wi-Fi block LAN paths | the copy says so and points to mobile data (backlog: out-of-home detection)                                                                                                                                |
+| NSD is unreliable on some routers                                   | the address in the mailbox update while verified; a DHCP reservation or re-pairing as the last resort, with copy                                                                                           |
+| A rogue NSD advertiser fills the candidate slots and the budget     | stored port first, fair rotation (the core)                                                                                                                                                                |
+| A rogue NSD advertiser answers admission with a bare `welcome`      | admission never proves the listener: an address is stored only after a sealed message of the paired peer arrives on it; an unproven joined candidate closes after about 10 s and blocks no other candidate |
+| NSD shows a guest that a unit exists and when it is active          | residual risk, accepted: service type, port and host only; nothing derived from the PSK                                                                                                                    |
+| mDNS candidate resolution                                           | the gate scenario and the microphone-permission fallback                                                                                                                                                   |
+| A local "mode" status in the UI                                     | part of the planned connection-status UI review, not this change                                                                                                                                           |

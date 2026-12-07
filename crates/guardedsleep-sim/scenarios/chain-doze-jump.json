@@ -1,0 +1,65 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "chain-doze-jump",
+  "description": "A 30 min Doze jump inside the chain yields one catch-up tone, not a burst.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby"
+    },
+    {
+      "id": "parent",
+      "role": "parent"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start",
+      "peer": "parent"
+    },
+    {
+      "at": 60000,
+      "do": "time_jump",
+      "ms": 1800000,
+      "peer_traffic": "none"
+    },
+    {
+      "at": 1900000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent",
+      "event": "chain_tone",
+      "count": 1,
+      "within_ms": [1860000, 1860600],
+      "where": {
+        "tone": "urgent"
+      }
+    },
+    {
+      "peer": "parent",
+      "event": "chain_tone",
+      "count_max": 3,
+      "within_ms": [1860000, 1890000]
+    },
+    {
+      "peer": "parent",
+      "event": "chain_tone",
+      "count_min": 2,
+      "within_ms": [1860000, 1890000]
+    },
+    {
+      "peer": "parent",
+      "max_level": 1
+    },
+    {
+      "peer": "parent",
+      "never": "link_lost"
+    }
+  ],
+  "spec": "link-supervision/doze-jump-in-the-chain"
+}

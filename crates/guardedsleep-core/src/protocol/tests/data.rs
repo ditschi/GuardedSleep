@@ -4,8 +4,8 @@ use super::common::parse;
 use crate::invite::InviteMailbox;
 use crate::pairing::ParentSecret;
 use crate::protocol::{
-    DataMessage, DeviceStatus, Dnd, Ringer, TalkAudible, TalkStatus, Talker, UnitWarning,
-    encode_data_message, parse_data_message, parse_data_message_v2_legacy,
+    DataMessage, DeviceStatus, Dnd, NoiseEventRef, OtherParent, Ringer, TalkAudible, TalkStatus,
+    Talker, UnitWarning, encode_data_message, parse_data_message, parse_data_message_v2_legacy,
 };
 
 fn assert_round_trips(messages: Vec<DataMessage>) {
@@ -97,6 +97,7 @@ fn monitoring_messages_round_trip() {
             rms: 0.5,
             t: 9.0,
             probe: true,
+            event: Some(NoiseEventRef { nonce: 7, seq: 2 }),
         },
         DataMessage::ProbeTest { t: 3.0 },
         DataMessage::PairProof {
@@ -134,6 +135,7 @@ fn device_status_messages_round_trip() {
             noise_paused: Some(true),
             talk_retry_in_ms: Some(10_000),
             talk_audible: Some(TalkAudible::Ok),
+            other_parent: Some(OtherParent::Absent),
         }),
         DataMessage::DeviceStatus(DeviceStatus::default()),
     ]);
@@ -190,4 +192,54 @@ fn heartbeat_active_is_encoded_only_when_true_and_absent_parses_as_false() {
         Some(beat(true))
     );
     assert!(parse(r#"{"type":"heartbeat","v":3,"t":1,"seq":1,"active":"yes"}"#).is_none());
+}
+
+// Wire level only; the hub rules (claim, forward, expiry, rejoin) are slices 7.2 and 1.5.
+#[test]
+fn multi_parent_messages_are_known_and_survive_a_round_trip() {
+    for raw in [
+        r#"{"type":"noise_ack","v":3,"event":{"nonce":7,"seq":2}}"#,
+        r#"{"type":"reopen_join","v":3}"#,
+        r#"{"type":"noise_acked_elsewhere","v":3,"event":{"nonce":7,"seq":2},"since":61000}"#,
+        r#"{"type":"noise_ack_result","v":3,"event":{"nonce":7,"seq":2},"delivered":true}"#,
+        r#"{"type":"noise_claim_ended","v":3,"event":{"nonce":7,"seq":2}}"#,
+    ] {
+        let m = parse(raw).unwrap_or_else(|| panic!("unknown message: {raw}"));
+        assert_eq!(parse_data_message(&encode_data_message(&m)), Some(m));
+    }
+}
+
+#[test]
+fn a_forwarded_claim_needs_its_claim_time() {
+    assert!(
+        parse(r#"{"type":"noise_acked_elsewhere","v":3,"event":{"nonce":7,"seq":2}}"#).is_none()
+    );
+}
+
+#[test]
+fn a_claim_without_a_well_formed_event_is_unknown() {
+    for raw in [
+        r#"{"type":"noise_ack","v":3}"#,
+        r#"{"type":"noise_ack","v":3,"event":{"nonce":-1,"seq":2}}"#,
+        r#"{"type":"noise_acked_elsewhere","v":3,"event":"x"}"#,
+        r#"{"type":"noise_ack_result","v":3,"event":{"nonce":7,"seq":2}}"#,
+        r#"{"type":"noise_ack_result","v":3,"event":{"nonce":7,"seq":2},"delivered":"yes"}"#,
+        r#"{"type":"noise_claim_ended","v":3}"#,
+    ] {
+        assert!(parse(raw).is_none(), "accepted: {raw}");
+    }
+}
+
+#[test]
+fn the_status_carries_the_other_parent_for_its_recipient() {
+    for word in ["none", "connected", "absent"] {
+        let raw = format!(r#"{{"type":"device_status","v":3,"other_parent":"{word}"}}"#);
+        let m = parse(&raw).expect("status parses");
+        assert!(
+            encode_data_message(&m).contains(&format!(r#""other_parent":"{word}""#)),
+            "other_parent {word} lost"
+        );
+    }
+    let bad = parse(r#"{"type":"device_status","v":3,"other_parent":"x"}"#).expect("status parses");
+    assert!(!encode_data_message(&bad).contains("other_parent"));
 }

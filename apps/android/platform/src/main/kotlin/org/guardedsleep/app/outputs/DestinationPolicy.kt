@@ -1,6 +1,8 @@
 package org.guardedsleep.app.outputs
 
 import java.net.InetAddress
+import org.guardedsleep.app.net.AddressClassifier
+import org.guardedsleep.app.net.HostClass
 
 /** Why a destination was not saved; the UI maps each to a catalogue key. */
 enum class RefusalReason {
@@ -36,9 +38,9 @@ class DestinationPolicy(private val resolve: (String) -> List<InetAddress>) {
                     null
                 }
                 ?: return SaveResult.Refused(RefusalReason.NotReachable)
-        val classes = addresses.map { AddressClass.of(it) }
+        val classes = addresses.map { AddressClassifier.classify(it) }
         return when {
-            classes.any { it == AddressClass.Refused } -> SaveResult.Refused(RefusalReason.Loopback)
+            classes.any { it == HostClass.Refused } -> SaveResult.Refused(RefusalReason.Loopback)
             // A name is local only when every address is local; one other address refuses the set.
             classes.all { it.isLocal } -> SaveResult.Saved
             !target.encrypted -> SaveResult.Refused(RefusalReason.InternetInClear)
@@ -49,42 +51,45 @@ class DestinationPolicy(private val resolve: (String) -> List<InetAddress>) {
 
     private class Target(val host: String, val encrypted: Boolean, val literal: InetAddress?)
 
+    private class HostPort(val host: String, val port: String?, val bracketed: Boolean)
+
     private fun parse(url: String): Target? {
-        if (url.any { it == '\\' || it.isWhitespace() || it.isISOControl() }) return null
-        val sep = url.indexOf("://")
-        if (sep < 0) return null
-        val scheme = url.substring(0, sep).lowercase()
-        if (scheme !in SCHEMES) return null
-        val authority = url.substring(sep + 3).takeWhile { it != '/' && it != '?' && it != '#' }
-        if ('@' in authority) return null
-        val host: String
-        val port: String?
-        if (authority.startsWith("[")) {
-            val end = authority.indexOf(']')
-            if (end < 0) return null
-            host = authority.substring(1, end)
-            val rest = authority.substring(end + 1)
-            if (rest.isNotEmpty() && !rest.startsWith(":")) return null
-            port = rest.removePrefix(":").takeIf { rest.isNotEmpty() }
-        } else {
-            val parts = authority.split(":")
-            if (parts.size > 2) return null
-            host = parts[0]
-            port = parts.getOrNull(1)
-        }
-        if (host.isEmpty()) return null
-        if (
-            port != null &&
-                (port.isEmpty() ||
-                    !port.all { it in '0'..'9' } ||
-                    port.length > 5 ||
-                    port.toInt() !in 1..65535)
-        )
-            return null
-        val literal = literalOf(host, bracketed = authority.startsWith("[")) ?: return null
-        if (literal === NONE) return noLiteral(host, scheme)
-        return Target(host.lowercase(), scheme in ENCRYPTED, literal)
+        val (scheme, authority) = schemeAndAuthority(url) ?: return null
+        val hp = hostPort(authority) ?: return null
+        if (hp.host.isEmpty() || !validPort(hp.port)) return null
+        val literal = literalOf(hp.host, hp.bracketed) ?: return null
+        if (literal === NONE) return noLiteral(hp.host, scheme)
+        return Target(hp.host.lowercase(), scheme in ENCRYPTED, literal)
     }
+
+    /** The lower-case scheme and the authority, or null for anything but a plain known URL. */
+    private fun schemeAndAuthority(url: String): Pair<String, String>? {
+        val sep = url.indexOf("://")
+        val scheme = url.substring(0, maxOf(sep, 0)).lowercase()
+        val authority = url.substring(maxOf(sep + 3, 0)).takeWhile { it !in "/?#" }
+        val plain = url.none { it == '\\' || it.isWhitespace() || it.isISOControl() }
+        return (scheme to authority).takeIf {
+            plain && sep >= 0 && scheme in SCHEMES && '@' !in authority
+        }
+    }
+
+    private fun hostPort(authority: String): HostPort? {
+        if (!authority.startsWith("[")) {
+            val parts = authority.split(":")
+            return if (parts.size > 2) null else HostPort(parts[0], parts.getOrNull(1), false)
+        }
+        val end = authority.indexOf(']')
+        if (end < 0) return null
+        val rest = authority.substring(end + 1)
+        if (rest.isNotEmpty() && !rest.startsWith(":")) return null
+        val port = rest.removePrefix(":").takeIf { rest.isNotEmpty() }
+        return HostPort(authority.substring(1, end), port, true)
+    }
+
+    /** No port is fine; a port is one to five digits in 1..65535. */
+    private fun validPort(port: String?): Boolean =
+        port == null ||
+            (port.length in 1..5 && port.all { it in '0'..'9' } && port.toInt() in 1..65535)
 
     private fun noLiteral(host: String, scheme: String): Target? =
         // Digits and dots that are not a strict dotted quad (2130706433, 0x7f.1, 1.2.3) are

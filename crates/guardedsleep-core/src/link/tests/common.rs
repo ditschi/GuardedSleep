@@ -20,6 +20,9 @@ pub fn cfg(role: Role) -> LinkConfig {
         kind: MailboxKind::Relay,
         url: "wss://relay.test".into(),
     }];
+    // A resumed run: the parent escalates to level 2 and 3 (the not-connected chain has its own
+    // tests in `tests/link_pair/chain.rs`).
+    c.connected_since_start = true;
     c
 }
 
@@ -141,6 +144,7 @@ pub fn alert_message(now: MonoMs, probe: bool) -> DataMessage {
         rms: 0.5,
         t: now.as_millis() as f64,
         probe,
+        event: None,
     }
 }
 

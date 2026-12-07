@@ -39,6 +39,8 @@
       "channelInfoDesc": "Catatan senyap, misalnya setelah koneksi pulih.",
       "channelBaby": "Pemantauan",
       "channelBabyDesc": "Catatan senyap bahwa perangkat ini sedang memantau.",
+      "channelPrompt": "Pertanyaan koneksi",
+      "channelPromptDesc": "Menanyakan apakah tetap mencoba selagi perangkat bayi belum terhubung.",
       "babyMonitoring": "GuardedSleep sedang memantau",
       "babyResume": "Ketuk untuk melanjutkan pemantauan",
       "statusConnected": "Terhubung ke perangkat bayi",
@@ -54,6 +56,11 @@
       "noiseTestText": "Ini hanya uji coba. Perangkat bayi tetap senyap.",
       "actionPause": "Jeda 10 mnt",
       "actionChecking": "Saya periksa",
+      "tileConnected": "Terhubung",
+      "tileConnecting": "Menghubungkan",
+      "tileNoConnection": "Tidak ada koneksi",
+      "tilePausedUntil": "Dijeda sampai {time}",
+      "tileNotMonitoring": "Tidak memantau",
       "linkLostTitle": "Koneksi terputus",
       "linkLostText": "Tidak ada koneksi ke perangkat bayi. Periksa anak sekarang.",
       "peerStoppedTitle": "Perangkat bayi berhenti memantau",
@@ -74,7 +81,13 @@
       "publicTitle": "Alarm GuardedSleep",
       "fgsMissingTitle": "Tidak memantau di latar belakang",
       "fgsMissingText": "Buka GuardedSleep untuk menyalakan kembali pemantauan di latar belakang.",
-      "actionListen": "Dengarkan"
+      "actionListen": "Dengarkan",
+      "notConnectedTitle": "Tidak memantau",
+      "notConnectedText": "Tidak ada koneksi ke perangkat bayi.",
+      "promptTitle": "Saatnya bertindak, atau akhiri pemantauan",
+      "promptText": "Perangkat bayi belum terhubung. Terus mencoba atau hentikan pemantauan?",
+      "actionKeepTrying": "Terus mencoba",
+      "actionStopMonitoring": "Hentikan pemantauan"
     },
     "ui": {
       "common": {
@@ -139,7 +152,7 @@
         "safety": {
           "body": "Biarkan perangkat ini terus diisi daya, di permukaan yang stabil, di luar jangkauan anak. Jangan gunakan perangkat dengan baterai yang menggembung atau rusak."
         },
-        "parentSinglePointOfFailure": "Peringatan untuk bayi ini hanya masuk ke perangkat ini. Biarkan tetap terisi daya, di dekat Anda, dan dengan suara menyala.",
+        "parentSinglePointOfFailure": "Peringatan untuk anak ini hanya masuk ke perangkat ini. Biarkan tetap terisi daya, di dekat Anda, dan dengan suara menyala.",
         "chargingTip": "Tips: jika perangkat ini punya opsi \"nyalakan layar saat dicolokkan\", matikan agar layar tetap gelap.",
         "deviceCheck": {
           "checking": "Memeriksa perangkat ini…",
@@ -242,9 +255,9 @@
         "battery": "Perangkat ini: baterai {percent}%",
         "batteryCharging": "Perangkat ini: mengisi daya · {percent}%",
         "silence": {
-          "on": "Mode tenang aktif",
+          "on": "Mode senyap aktif. Panggilan dan pesan di perangkat ini tetap senyap sampai Anda menghentikan pemantauan.",
           "off": "Mode tenang mati — perangkat ini dapat berdering",
-          "everydayPhone": "Mode tenang aktif. Panggilan dan pesan di perangkat ini tetap senyap sampai Anda berhenti memantau.",
+          "onByParent": "Mode senyap diaktifkan oleh perangkat orang tua. Panggilan dan pesan tetap senyap sampai pemantauan dihentikan.",
           "restored": "Perangkat ini tertinggal dalam mode tenang. Suara sudah dikembalikan.",
           "noAccess": "Akses mode tenang mati. Nyalakan di Pengaturan agar panggilan dan pesan tetap senyap."
         },
@@ -367,7 +380,13 @@
         "run": "Jalankan uji",
         "running": "Menjalankan uji…",
         "question": "Apakah Anda mendengar dan merasakannya?",
-        "localOnly": "Hanya perangkat ini yang diuji — perangkat bayi tidak terhubung."
+        "localOnly": "Hanya perangkat ini yang diuji — perangkat bayi tidak terhubung.",
+        "volumeQuiet": "Di ruangan ini peringatan akan mulai dengan pelan.",
+        "volumeNormal": "Di ruangan ini peringatan akan mulai dengan volume normal.",
+        "volumeLoud": "Di ruangan ini peringatan akan mulai dengan keras.",
+        "volumeVeryLoud": "Di ruangan ini peringatan akan mulai dengan sangat keras.",
+        "volumeNotWorking": "Mikrofon tidak berfungsi, sehingga volume awal tidak dapat disesuaikan dengan ruangan.",
+        "volumeFixed": "Volume awal tetap dan tidak disesuaikan dengan ruangan."
       },
       "readiness": {
         "title": "Apakah peringatan bisa sampai ke Anda?",
@@ -387,7 +406,8 @@
       },
       "silence": {
         "silent": "Perangkat bayi dalam mode tenang",
-        "alarmsStillRing": "Jam alarm di perangkat itu tetap dapat berbunyi.",
+        "alarmsStillRing": "Jam alarm dan peringatan darurat di perangkat itu tetap dapat berbunyi.",
+        "nextAlarm": "Alarm berikutnya di perangkat itu dalam {time}",
         "screenMayLight": "Perangkat bayi dalam mode tenang, tetapi layarnya dapat menyala",
         "mayVibrate": "Perangkat bayi dapat bergetar",
         "mayRing": "Perangkat bayi dapat berdering",
@@ -599,6 +619,9 @@
         "speaking": "Bicara sekarang",
         "releaseIn": "Lepas untuk berhenti · {seconds} dtk",
         "tapHint": "Tahan tombol untuk bicara",
+        "startAction": "Mulai berbicara",
+        "stopAction": "Berhenti berbicara",
+        "stopButton": "Berhenti",
         "lockHint": "Bicara tidak dapat dikunci",
         "afterListen": "Mendengarkan {seconds} dtk · ketuk untuk terus mendengarkan",
         "coach": "Tahan untuk berbicara dengan anak Anda.",
@@ -828,6 +851,7 @@
         "chipSwitch": "Beralih ke {setting}",
         "chipTitle": "Ubah pengaturan peringatan",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Sembunyikan",
         "presetCustom": "Khusus",
         "customVibration": "Getar",
         "customSound": "Suara",
@@ -852,6 +876,19 @@
         "description": "Saat jeda berakhir karena ruangan tenang, peringatan suara berikutnya dimulai dengan lembut selama beberapa waktu: layar dan getar dulu, nada dan audio hanya jika suara berlanjut. Matikan agar langsung diperingatkan penuh.",
         "switch": "Peringatan lembut setelah jeda",
         "window": "Lama peringatan lembut"
+      },
+      "adaptVolume": {
+        "description": "Saat alarm mulai, perangkat mendengarkan ruangan selama satu detik dan mulai lebih pelan di ruangan yang tenang dan lebih keras di ruangan yang bising. Suara tidak pernah direkam atau disimpan.",
+        "switch": "Sesuaikan volume alarm dengan ruangan",
+        "disclosure": "Browser Anda meminta mikrofon satu kali dan mengingat jawaban Anda untuk situs ini. Halaman ini hanya memakainya selama satu detik saat alarm dimulai.",
+        "revokeHelp": "Untuk mencabut izin, buka pengaturan situs di browser Anda (ikon di samping alamat) dan setel Mikrofon ke Blokir.",
+        "deniedHelp": "Mikrofon diblokir. Untuk mengizinkannya, buka pengaturan situs di browser Anda (ikon di samping alamat), setel Mikrofon ke Izinkan, lalu aktifkan ini lagi.",
+        "androidDisclosure": "Android menampilkan indikator mikrofon hanya saat aplikasi mendengarkan ruangan ketika alarm dimulai. Untuk mencabut izin, gunakan tombol di bawah.",
+        "refused": "Mikrofon tidak diizinkan, jadi volume alarm tetap.",
+        "systemSettings": "Buka pengaturan aplikasi",
+        "notAllowed": "Mikrofon tidak lagi diizinkan, jadi volume alarm tetap. Izinkan di pengaturan aplikasi agar volume bisa disesuaikan lagi.",
+        "offer": "Alarm bisa dimulai lebih pelan di ruangan yang tenang dan lebih keras di ruangan yang bising. Anda bisa mengaktifkannya di Pengaturan, Alarm.",
+        "offerDismiss": "Mengerti"
       }
     }
   },
@@ -917,6 +954,9 @@
     "talk": {
       "hold": "Tahan untuk bicara",
       "holdHint": "Tahan tombol untuk bicara",
+      "startAction": "Mulai berbicara",
+      "stopAction": "Berhenti berbicara",
+      "stopButton": "Berhenti",
       "noLock": "Bicara tidak dapat dikunci",
       "requesting": "Sebentar…",
       "speakNow": "Bicara sekarang",

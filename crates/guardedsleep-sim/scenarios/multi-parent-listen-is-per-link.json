@@ -1,0 +1,97 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-listen-is-per-link",
+  "description": "Parent A listens in a quiet room: the hub opens audio on A's link only, never on B's.",
+  "spec": "audio-monitoring/parent-a-listens",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby-a",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 500
+      }
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 12000
+    },
+    {
+      "at": 25000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "set_listen",
+        "enabled": true
+      }
+    },
+    {
+      "at": 36000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 24000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 24000
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_set_mic",
+      "where": {
+        "link": 0,
+        "enabled": true
+      },
+      "within_ms": [25000, 32000],
+      "count_min": 1
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_set_mic",
+      "where": {
+        "link": 1,
+        "enabled": true
+      }
+    }
+  ]
+}
