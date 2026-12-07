@@ -7,21 +7,13 @@ import en from "../landing/en.html?raw";
 import de from "../landing/de.json";
 import fr from "../landing/fr.json";
 import es from "../landing/es.json";
+import { translateFragment } from "../landing/translate";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 // Translations are AI-generated text tables keyed by the English text node; a missing key stays English.
 const tables: Record<string, Record<string, string>> = { de, fr, es };
 const table = tables[lang];
-const translate = (fragment: string): string =>
-  table
-    ? fragment.replace(/>([^<>]+)</g, (whole: string, text: string) => {
-        const hit = table[text.replace(/\s+/g, " ").trim()];
-        if (hit === undefined) return whole;
-        const lead = /^\s*/.exec(text)?.[0] ?? "";
-        const tail = /\s*$/.exec(text)?.[0] ?? "";
-        return `>${lead}${hit}${tail}<`;
-      })
-    : fragment;
+const translate = (fragment: string): string => (table ? translateFragment(fragment, table) : fragment);
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const ext =
