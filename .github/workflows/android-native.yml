@@ -144,6 +144,10 @@ jobs:
         with:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
       - name: Build core and debug APK
+        # The gate's signaling server speaks wss with a throwaway test CA (scripts/dev-tls-cert.sh); the
+        # debug APK trusts it only when built with GS_TEST_CA=1 (scripts/gradle.sh). Public cert, no key.
+        env:
+          GS_TEST_CA: "1"
         run: just build-android
       - name: Enable KVM
         run: |
