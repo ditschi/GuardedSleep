@@ -208,3 +208,48 @@ fn one_flooding_connection_does_not_limit_another() {
     h.send(ConnId(2), PING);
     assert_eq!(h.types(ConnId(2)), ["pong"]);
 }
+
+/// A baby unit with two saved parent pairings (`multi-parent-pairings`) holds one socket per
+/// mailbox in each of its two rooms, from one address, under the default limits. A restart closes
+/// both sockets and dials both again; the emptied rooms are gone, so each restart is two new rooms
+/// and two joins. Four rounds in one minute (the start and three restarts) stay inside 16 sockets,
+/// 10 new rooms and 20 joins; the sixth round is the first to run into the new-room budget.
+#[test]
+fn a_baby_hub_with_two_rooms_and_restarts_stays_inside_the_default_limits() {
+    let mut h = H::new(RelayConfig::default());
+    let baby = ClientKey(31);
+    let mut next = 0;
+    let mut round = |h: &mut H| -> Vec<ConnId> {
+        ["r-hub-a", "r-hub-b"]
+            .into_iter()
+            .map(|room| {
+                next += 1;
+                h.seat_from(ConnId(next), baby, Role::Baby, room);
+                ConnId(next)
+            })
+            .collect()
+    };
+    let mut open = Vec::new();
+    for n in 1..=5 {
+        for c in open.drain(..) {
+            h.close(c);
+        }
+        open = round(&mut h);
+        assert!(
+            open.iter()
+                .all(|c| h.joined(*c) && !h.closed.contains_key(c)),
+            "round {n}: both rooms joined"
+        );
+        assert_eq!(h.relay.conn_count(), 2, "round {n}: one socket per mailbox");
+    }
+    for c in open.drain(..) {
+        h.close(c);
+    }
+    let sixth = round(&mut h);
+    assert!(
+        sixth
+            .iter()
+            .any(|c| h.closed.get(c) == Some(&CloseReason::RateLimited)),
+        "the eleventh new room of the minute is the first refusal"
+    );
+}

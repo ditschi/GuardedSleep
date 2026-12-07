@@ -1,0 +1,77 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-both-drop-within-as-grace",
+  "description": "A drops, then B drops 2 minutes later while A is still down: neither link is released at A's 5-minute mark, and whichever parent connects first is served.",
+  "spec": "link-supervision/both-drop-within-a-s-grace",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 40000,
+      "do": "network_down",
+      "peer": "parent-a"
+    },
+    {
+      "at": 160000,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 420000,
+      "do": "network_up",
+      "peer": "parent-a"
+    },
+    {
+      "at": 540000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_link_released"
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 520000
+    }
+  ]
+}

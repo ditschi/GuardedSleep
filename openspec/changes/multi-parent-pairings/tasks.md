@@ -21,10 +21,10 @@ Rough size (implementer, one slice at a time): a L, b M, c M, d S (superseded by
 
 ## 2. Slice b: release, grace, last parent
 
-- [ ] 2.1 Red: "Released link" (no stop notice), "Parent grace period" incl. "Both drop within A's grace", "One of two parents stops", "Last parent drops", "Link after a deliberate stop" in sim.
-- [ ] 2.2 `Link` release operation and hub grace and last-parent rules (cancel grace timers when the last trusted link drops; new grace for a link still down). Verify: proptest over drop and return orders: no link is released while no link is trusted.
-- [ ] 2.3 Typed `needs_pair_again` for a pin mismatch ("Pin mismatch"). Verify: sim and the `HubLinkStatus` vector.
-- [ ] 2.4 Relay limits: a test that the baby's two rooms from one address (two rooms, one socket per mailbox, including a baby restart) stay inside the "Resource and rate limits" of `signaling-relay` (16 sockets, 10 new rooms, 20 joins per minute per IP).
+- [x] 2.1 Red: "Released link" (no stop notice), "Parent grace period" incl. "Both drop within A's grace", "One of two parents stops", "Last parent drops", "Link after a deliberate stop" in sim.
+- [x] 2.2 `Link` release operation and hub grace and last-parent rules (cancel grace timers when the last trusted link drops; new grace for a link still down). Verify: proptest over drop and return orders: no link is released while no link is trusted.
+- [x] 2.3 Typed `needs_pair_again` for a pin mismatch ("Pin mismatch"). Verify: sim and the `HubLinkStatus` vector.
+- [x] 2.4 Relay limits: a test that the baby's two rooms from one address (two rooms, one socket per mailbox, including a baby restart) stay inside the "Resource and rate limits" of `signaling-relay` (16 sockets, 10 new rooms, 20 joins per minute per IP).
 
 ## 3. Slice c: join window, probe and rejoin
 

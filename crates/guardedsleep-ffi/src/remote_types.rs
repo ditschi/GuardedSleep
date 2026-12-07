@@ -1062,6 +1062,7 @@ pub enum HubAction {
 #[uniffi::remote(Enum)]
 pub enum HubEvent {
     Status { status: HubStatus },
+    LinkReleased { link: LinkId },
 }
 
 #[uniffi::remote(Enum)]
@@ -1072,6 +1073,8 @@ pub enum HubLinkState {
     Recovering,
     PeerStopped,
     Failed,
+    Released,
+    NeedsPairAgain,
 }
 
 #[uniffi::remote(Record)]

@@ -36,7 +36,10 @@ use crate::protocol::{DataMessage, NoiseEventRef, OtherParent, Role};
 use crate::session::ConfigError;
 use crate::talk::TalkArbiter;
 
+mod grace;
 mod probe;
+pub use grace::PARENT_GRACE_MS;
+use grace::{Grace, Step, View};
 use probe::ProbeWindow;
 
 /// The hub's cap of parent links open at a time (design section 2).
@@ -148,6 +151,9 @@ pub enum HubAction {
 pub enum HubEvent {
     /// How many parent devices are connected and the state of each link, on change.
     Status { status: HubStatus },
+    /// The hub let go of a parent's link without a stop notice (grace period over, or the parent
+    /// stopped on purpose while another parent is connected).
+    LinkReleased { link: LinkId },
 }
 
 /// The state of one parent link as the baby unit shows it.
@@ -166,6 +172,11 @@ pub enum HubLinkState {
     PeerStopped,
     /// The link needs the user (its sticky failure).
     Failed,
+    /// The hub released the link; its parent sees an outage.
+    Released,
+    /// A device on this pairing could not show the pin: only pairing again helps. Not a
+    /// connected parent and not an outage that is retried.
+    NeedsPairAgain,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -206,6 +217,11 @@ pub struct BabyHub {
     probe: ProbeWindow,
     /// The links whose audio the probe window closed or kept closed, to open again after it.
     held: Vec<bool>,
+    /// Which links are released, and the grace periods running.
+    grace: Grace,
+    /// The entropy of this run; a link started again draws a seed from it.
+    entropy: u64,
+    restarts: u64,
 }
 
 /// A parent's claim for the current noise event, on the hub's clock.
@@ -238,6 +254,9 @@ impl BabyHub {
             claim: None,
             probe: ProbeWindow::default(),
             held: vec![false; links.len()],
+            grace: Grace::new(links.len()),
+            entropy: 0,
+            restarts: 0,
             links,
             talk: TalkArbiter::default(),
             running: false,
@@ -281,6 +300,7 @@ impl BabyHub {
             HubInput::Link { link, input } => self.drive(link, now_ms, input, &mut out),
         }
         if self.running {
+            self.apply_grace(now_ms, &mut out);
             self.sync_other_parent(now_ms, &mut out);
             self.lapse_claim(now_ms, &mut out);
             self.end_probe(now_ms, &mut out);
@@ -297,6 +317,9 @@ impl BabyHub {
         self.claim = None;
         self.reset_probe();
         self.other_parent.fill(None);
+        self.grace.clear();
+        self.entropy = entropy;
+        self.restarts = 0;
         self.start_links(now_ms, entropy, out);
     }
 
@@ -308,6 +331,40 @@ impl BabyHub {
         self.running = false;
         self.claim = None;
         self.reset_probe();
+    }
+
+    /// Releases and reopens links by the rules of [`Grace`].
+    fn apply_grace(&mut self, now: u64, out: &mut Vec<HubAction>) {
+        let views: Vec<View> = self
+            .links
+            .iter()
+            .map(|l| View {
+                open: l.peer_open(),
+                peer_stopped: link_state(l) == HubLinkState::PeerStopped,
+            })
+            .collect();
+        for step in self.grace.observe(now, &views) {
+            match step {
+                Step::Release(id) => self.release_link(id, now, out),
+                Step::Reopen(id) => {
+                    self.restarts += 1;
+                    let seed = self.entropy ^ self.restarts.wrapping_mul(0xD1B5_4A32_D192_ED03);
+                    self.drive(id, now, LinkInput::Start { entropy: seed }, out);
+                }
+            }
+        }
+    }
+
+    fn release_link(&mut self, id: LinkId, now: u64, out: &mut Vec<HubAction>) {
+        let Some(actions) = self.run_link(id, |link| link.release(now)) else {
+            return;
+        };
+        for action in actions {
+            self.route(id, now, action, out);
+        }
+        out.push(HubAction::Emit {
+            event: HubEvent::LinkReleased { link: id },
+        });
     }
 
     /// One nonce per run for every link (the shared id of a noise event) and a seed of its own
@@ -332,14 +389,21 @@ impl BabyHub {
         }
     }
 
+    /// Runs `f` on link `id` with the hub's talk arbiter lent to it.
+    fn run_link<R>(&mut self, id: LinkId, f: impl FnOnce(&mut Link) -> R) -> Option<R> {
+        let link = self.links.get_mut(usize::from(id.0))?;
+        link.swap_talk_arbiter(&mut self.talk, id.0);
+        let result = f(link);
+        link.swap_talk_arbiter(&mut self.talk, id.0);
+        Some(result)
+    }
+
     fn drive(&mut self, id: LinkId, now: u64, input: LinkInput, out: &mut Vec<HubAction>) {
-        let Some(link) = self.links.get_mut(usize::from(id.0)) else {
+        let Some((actions, ack)) =
+            self.run_link(id, |link| (link.handle(now, input), link.take_noise_ack()))
+        else {
             return;
         };
-        link.swap_talk_arbiter(&mut self.talk, id.0);
-        let actions = link.handle(now, input);
-        let ack = link.take_noise_ack();
-        link.swap_talk_arbiter(&mut self.talk, id.0);
         for action in actions {
             self.route(id, now, action, out);
         }
@@ -523,7 +587,14 @@ impl BabyHub {
             .enumerate()
             .map(|(i, l)| HubLinkStatus {
                 link: LinkId(u8::try_from(i).unwrap_or(u8::MAX)),
-                state: link_state(l),
+                state: if self
+                    .grace
+                    .is_released(LinkId(u8::try_from(i).unwrap_or(u8::MAX)))
+                {
+                    HubLinkState::Released
+                } else {
+                    link_state(l)
+                },
             })
             .collect();
         let connected = links
@@ -544,8 +615,17 @@ impl BabyHub {
     }
 }
 
+/// A link that is not connected and met a device without its pin needs the pairing again.
 fn link_state(link: &Link) -> HubLinkState {
-    match link.status().map(|s| s.state) {
+    let state = link.status().map(|s| s.state);
+    if link.pin_mismatch() && state != Some(LinkState::Connected) {
+        return HubLinkState::NeedsPairAgain;
+    }
+    state_of(state)
+}
+
+fn state_of(state: Option<LinkState>) -> HubLinkState {
+    match state {
         None | Some(LinkState::Stopped) => HubLinkState::Stopped,
         Some(LinkState::Connecting) => HubLinkState::Waiting,
         Some(LinkState::Connected) => HubLinkState::Connected,
