@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.guardedsleep.app.alerts.AlertSink
-import org.guardedsleep.app.config.DebugOptions
 import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.AmbientCaptureFactory
@@ -47,7 +46,6 @@ import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TurnSaveResult
 import org.guardedsleep.app.ui.model.TurnServerEntry
-import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkInput
 
 /**
@@ -109,6 +107,7 @@ class LinkController(
     private val lan: org.guardedsleep.app.lan.LanHost = org.guardedsleep.app.lan.LanHost.None,
 ) : AppController {
     private val devSoundRelay = DevSoundRelay(devSound)
+    private val lanSession = LanSession(lan, pairings) { settingsRepo.current.monitoringActive }
     private val connectedFlag = ConnectedFlagKeeper(persistIo, pairings) { run }
 
     override val devSettings: DevSettings? = devSoundRelay.settings
@@ -283,6 +282,7 @@ class LinkController(
         cancelPairing()
         babySilence.deactivate()
         pairings.forget(role, id)
+        lanSession.forgotten(id)
         settingsRepo.update {
             it.copy(
                 peerName = null,
@@ -333,6 +333,7 @@ class LinkController(
             return
         }
         pairings.forget(role, id)
+        lanSession.forgotten(id)
         refreshApp()
     }
 
@@ -476,8 +477,10 @@ class LinkController(
         stopRun(userStop = true)
         // The baby's own choice for a NEW invite: the settings list (Advanced or the build
         // default).
-        val invite = BabyInvite.create(inviteUrls(_settings.value), random, clock)
+        val invite =
+            BabyInvite.create(inviteUrls(_settings.value), random, clock, lanSession.inviteUrl())
         if (invite == null) {
+            lanSession.inviteEnded()
             _pairing.value = PairingState(PairingPhase.FAILED, error = PairingError.UNREACHABLE)
             return
         }
@@ -487,6 +490,7 @@ class LinkController(
                 codePayload = invite.text,
                 expiresAtElapsedMs = invite.pending.expiresAt?.value,
             )
+        lanSession.registerInvite(slot, invite.pending.psk)
         startRun(RunSpec.pairing(Role.BABY, slot, invite.pending))
     }
 
@@ -495,6 +499,7 @@ class LinkController(
     override fun cancelPairing() {
         val r = run
         if (r?.pending != null) stopRun(userStop = true)
+        lanSession.inviteEnded()
         _pairing.value = null
     }
 
@@ -574,6 +579,7 @@ class LinkController(
     private fun promote(r: Run) {
         if (r.monitoring) return
         r.monitoring = true
+        lanSession.monitoringStarted(r)
         if (r.role == Role.BABY) babySilence.apply(_settings.value.silenceWhileMonitoring)
     }
 
@@ -582,6 +588,7 @@ class LinkController(
         autoStarted = false
         val ended = settingsRepo.current.role?.let { it to connections.activeId(it) }
         settingsRepo.update { it.copy(monitoringActive = false, pairingId = null) }
+        lanSession.monitoringStopped(run)
         stopRun(userStop = true)
         connectedFlag.userStops(ended)
         // PAIRED outlives the pairing it reports: left in place, the next screen after "Stop" would
@@ -640,17 +647,21 @@ class LinkController(
                 pairings,
             )
         r.resume = spec.resume
-        assembleRunners(r, spec, config, s)
+        runnerAssembly.assemble(r, spec, config, s)
         val runner = r.runner
         synchronized(this) { run = r }
         parentModel.reset()
         if (role == Role.PARENT) parentModel.runStarted(ElapsedMs(clock.elapsedMs()))
         babyModel.reset()
         babySilence.publishInactive()
-        network.start { runner.input(LinkInput.NetworkAvailable) }
+        network.start {
+            runner.input(LinkInput.NetworkAvailable)
+            lanSession.networkChanged(r)
+        }
         // The other seats first: the hub's actions for them arrive once the primary starts it.
         r.extras.forEach { it.runner.start() }
         runner.start()
+        if (monitoring) lanSession.monitoringStarted(r)
         foreground.publishAlert()
         if (role == Role.PARENT) {
             parentIntents.onRunStarted(runner, s)
@@ -662,22 +673,6 @@ class LinkController(
         }
     }
 
-    /** The runner of [r], and for a baby with several parent pairings one per other pairing. */
-    private fun assembleRunners(r: Run, spec: RunSpec, config: LinkConfig, s: SettingsState) {
-        val role = spec.role
-        val ice =
-            buildIceConfig(spec.pending.turn, turnSettings.credentials, DebugOptions.relayOnly)
-        runnerAssembly.assemble(
-            r,
-            config,
-            { mediaFactory(role, ice) },
-            hubPeerRuns(pairings, spec, clock) { ++runCounter }
-                .map { (run, peer) ->
-                    run to buildLinkConfig(peer, s, "", newSeed())
-                },
-        )
-    }
-
     private val runnerAssembly by lazy {
         RunnerAssembly(
             RunnerDeps(signaling, clock, random, inputTap, newExecutor, adapt, outputs),
@@ -685,6 +680,7 @@ class LinkController(
             runHost,
             recorder,
             babySilence,
+            RunSetup(pairings, mediaFactory, turnSettings, { ++runCounter }, ::newSeed),
         )
     }
 
@@ -811,6 +807,7 @@ class LinkController(
                     synchronized(this@LinkController) { (run === r).also { if (it) run = null } }
                 if (!owned) return
                 network.stop()
+                lanSession.inviteEnded()
                 r.runner.stop()
                 parentModel.reset()
                 babyModel.reset()

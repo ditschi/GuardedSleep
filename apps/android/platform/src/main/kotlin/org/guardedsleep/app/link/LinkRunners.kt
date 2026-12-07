@@ -2,10 +2,14 @@ package org.guardedsleep.app.link
 
 import java.security.SecureRandom
 import java.util.concurrent.ScheduledExecutorService
+import org.guardedsleep.app.config.DebugOptions
+import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.outputs.OutputSink
+import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.ui.model.Role
+import org.guardedsleep.app.ui.model.SettingsState
 import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkInput
 import uniffi.guardedsleep_core.LinkResume
@@ -22,6 +26,15 @@ internal class RunnerDeps(
     val outputs: OutputSink? = null,
 )
 
+/** What the configs of a run are built from: the pairings, the engine and the TURN entry. */
+internal class RunSetup(
+    val pairings: RolePairings,
+    val mediaFactory: (Role, IceConfig) -> MediaEngine,
+    val turn: TurnSettings,
+    val nextRunId: () -> Int,
+    val newSeed: () -> ByteArray,
+)
+
 /**
  * Builds the runners of a run: the primary one, and for a baby with several parent pairings one
  * more per other pairing, all on one thread, one media engine and one core hub (`BabyHubHost`).
@@ -32,7 +45,21 @@ internal class RunnerAssembly(
     private val host: RunHost,
     private val recorder: PairingRecorder,
     private val babySilence: BabySilence,
+    private val setup: RunSetup,
 ) {
+    /** The runner of [r], and for a baby with several parent pairings one per other pairing. */
+    fun assemble(r: Run, spec: RunSpec, config: LinkConfig, s: SettingsState) {
+        val ice = buildIceConfig(spec.pending.turn, setup.turn.credentials, DebugOptions.relayOnly)
+        assemble(
+            r,
+            config,
+            { setup.mediaFactory(spec.role, ice) },
+            hubPeerRuns(setup.pairings, spec, deps.clock, setup.nextRunId).map { (run, peer) ->
+                run to buildLinkConfig(peer, s, "", setup.newSeed())
+            },
+        )
+    }
+
     /**
      * Gives [primary] its runner (config [config]) and, when the core accepts the hub, [others]
      * theirs (each a run with its config). A refused hub leaves the primary alone, as one link.

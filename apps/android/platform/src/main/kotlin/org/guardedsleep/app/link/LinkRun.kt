@@ -87,12 +87,21 @@ internal class PendingPairing(
 /** An invite the baby shows: the text for the QR code and the run state that waits for the scan. */
 internal class BabyInvite(val text: String, val pending: PendingPairing) {
     companion object {
-        /** A fresh invite, or null when there is no mailbox or the core refuses these addresses. */
-        fun create(urls: List<String>, random: SecureRandom, clock: Clock): BabyInvite? {
+        /**
+         * A fresh invite, or null when there is no mailbox or the core refuses these addresses.
+         * [lanUrl], the baby's own listener, comes first in the code but is not one of the baby's
+         * mailboxes: the core learns its own address from the listener (`LanListener`).
+         */
+        fun create(
+            urls: List<String>,
+            random: SecureRandom,
+            clock: Clock,
+            lanUrl: String? = null,
+        ): BabyInvite? {
             if (urls.isEmpty()) return null
             val psk = ByteArray(PairingPolicy.PSK_BYTES).also(random::nextBytes)
             val now = ElapsedMs(clock.elapsedMs())
-            val payload = PairingPayload.create(psk, urls, clock.wallMs())
+            val payload = PairingPayload.create(psk, listOfNotNull(lanUrl) + urls, clock.wallMs())
             // The core refuses an invite for these addresses (e.g. a public ws:// address).
             val text = payload.toInviteText() ?: return null
             return BabyInvite(text, PendingPairing.forInvite(payload, urls, now))

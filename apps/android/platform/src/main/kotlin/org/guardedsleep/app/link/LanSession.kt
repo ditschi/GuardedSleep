@@ -1,0 +1,72 @@
+package org.guardedsleep.app.link
+
+import org.guardedsleep.app.lan.LanAddress
+import org.guardedsleep.app.lan.LanHost
+import org.guardedsleep.app.pairing.PairingLoad
+import org.guardedsleep.app.pairing.PairingPayload
+import org.guardedsleep.app.pairing.RolePairings
+import org.guardedsleep.app.ui.model.ConnectionId
+import org.guardedsleep.app.ui.model.Role
+import uniffi.guardedsleep_core.LinkInput
+
+/**
+ * What the link controller asks of the baby's LAN listener (`add-offline-lan` 2.1): when to open
+ * and close it, which pairing keys it admits, and when the core is told its address. The listener
+ * itself only moves bytes; admission and limits are the core's (AGENTS.md section 7.8).
+ */
+internal class LanSession(
+    private val lan: LanHost,
+    private val pairings: RolePairings,
+    private val monitoringActive: () -> Boolean,
+) {
+    @Volatile private var listening = false
+
+    /** The `ws://` entry for a new invite, or null without a private address (nothing is bound). */
+    fun inviteUrl(): String? = lan.open()?.let(::urlOf)
+
+    /** Admits the joiner of the invite that carries [psk] (base64url). */
+    fun registerInvite(slot: ConnectionId, psk: String) = register(slot, psk)
+
+    private fun register(slot: ConnectionId, psk: String) {
+        PairingPayload.decodePsk(psk)?.let { lan.register(handleOf(slot), it) }
+    }
+
+    /** The invite ended (cancelled or expired): nothing stays open unless monitoring is. */
+    fun inviteEnded() {
+        if (!monitoringActive()) lan.close()
+    }
+
+    /**
+     * Baby monitoring runs: open, admit every saved parent pairing and tell the core where we are.
+     */
+    fun monitoringStarted(run: Run) {
+        if (run.role != Role.BABY) return
+        val address = lan.open() ?: return
+        listening = true
+        pairings.savedIds(Role.BABY).forEach { slot ->
+            val loaded = pairings.store(Role.BABY, slot).loadResult() as? PairingLoad.Loaded
+            loaded?.let { register(slot, it.pairing.pskB64url) }
+        }
+        run.runner.input(LinkInput.LanListener(address.host, address.port.toUShort()))
+    }
+
+    /** The default network changed: the core learns the new address. */
+    fun networkChanged(run: Run) {
+        if (!listening || run.role != Role.BABY) return
+        lan.open()?.let { run.runner.input(LinkInput.LanListener(it.host, it.port.toUShort())) }
+    }
+
+    /** Monitoring stopped: the baby's [run], if any, hears first, then the listener closes. */
+    fun monitoringStopped(run: Run?) {
+        listening = false
+        run?.takeIf { it.role == Role.BABY }?.runner?.input(LinkInput.LanListenerStopped)
+        lan.close()
+    }
+
+    fun forgotten(slot: ConnectionId) = lan.unregister(handleOf(slot))
+
+    private fun handleOf(slot: ConnectionId) = "pairing-${slot.value}"
+
+    private fun urlOf(a: LanAddress) =
+        if (':' in a.host) "ws://[${a.host}]:${a.port}" else "ws://${a.host}:${a.port}"
+}
