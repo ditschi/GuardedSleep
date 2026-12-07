@@ -1,4 +1,5 @@
 import { fetchLanAddress, isLanAddress, onLoopbackOrigin, type LanAddress } from "./lan-address";
+import { isLocalMode } from "./local-mode";
 
 /** The part of `EventSource` this module uses, so tests inject a fake. */
 export interface CandidateStream {
@@ -47,12 +48,19 @@ export function openLanCandidates(
  * The controller's LAN dependencies for this page: only on a loopback origin (local PC mode) the
  * page asks the local server for its own address and for discovered listeners.
  */
-export function localLanDeps(location: { protocol: string; hostname: string }): {
+export function localLanDeps(
+  location: { protocol: string; hostname: string },
+  allowDevLoopback: boolean,
+): {
+  /** The page is the local PC binary's UI (not the dev server or the E2E build). */
+  localMode: boolean;
   lanAddress?: () => Promise<LanAddress | null>;
   lanCandidates?: (onCandidate: (address: LanAddress) => void) => () => void;
 } {
-  if (!onLoopbackOrigin(location)) return {};
+  const localMode = isLocalMode(location, allowDevLoopback);
+  if (!onLoopbackOrigin(location)) return { localMode };
   return {
+    localMode,
     lanAddress: () => fetchLanAddress(fetch),
     lanCandidates: (onCandidate) => openLanCandidates((url) => new EventSource(url), onCandidate),
   };

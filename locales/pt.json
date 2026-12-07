@@ -945,6 +945,17 @@
       "awayBackground": "Esta página ficou em segundo plano por {duration}. Alertas podem ter passado despercebidos.",
       "awaySleep": "Este dispositivo ficou suspenso por {duration}. Alertas podem ter passado despercebidos."
     },
+    "laptop": {
+      "title": "Verifique primeiro este portátil",
+      "toneBody": "Reproduza o som de teste e ouça. Este som acorda você se a ligação ao dispositivo do bebé se perder.",
+      "tonePlay": "Reproduzir som de teste",
+      "toneHeard": "Ouvi",
+      "toneNotHeard": "Não ouvi",
+      "toneFix": "Aumente o volume ou verifique as colunas e reproduza o som outra vez.",
+      "powerNote": "Mantenha este portátil ligado à corrente e aberto. Se suspender, a monitorização para.",
+      "reachWaiting": "A aguardar a resposta do dispositivo do bebé. A monitorização começa então.",
+      "started": "Monitorização iniciada. O dispositivo do bebé respondeu."
+    },
     "blackScreen": {
       "open": "Tela preta",
       "label": "Tela preta. Ainda monitorando. Toque para ver o status.",

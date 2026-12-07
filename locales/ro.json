@@ -945,6 +945,17 @@
       "awayBackground": "Această pagină a fost în fundal timp de {duration}. Unele alerte pot fi ratate.",
       "awaySleep": "Acest dispozitiv a fost în repaus timp de {duration}. Unele alerte pot fi ratate."
     },
+    "laptop": {
+      "title": "Verifică mai întâi acest laptop",
+      "toneBody": "Redă sunetul de test și ascultă. Acest sunet te trezește dacă se pierde conexiunea cu dispozitivul bebelușului.",
+      "tonePlay": "Redă sunetul de test",
+      "toneHeard": "L-am auzit",
+      "toneNotHeard": "Nu l-am auzit",
+      "toneFix": "Mărește volumul sau verifică boxele, apoi redă sunetul din nou.",
+      "powerNote": "Ține laptopul conectat la priză, cu capacul deschis. Dacă intră în repaus, monitorizarea se oprește.",
+      "reachWaiting": "Se așteaptă răspunsul dispozitivului bebelușului. Monitorizarea pornește apoi.",
+      "started": "Monitorizare pornită. Dispozitivul bebelușului a răspuns."
+    },
     "blackScreen": {
       "open": "Ecran negru",
       "label": "Ecran negru. Se monitorizează în continuare. Atinge pentru a vedea starea.",

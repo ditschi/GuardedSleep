@@ -945,6 +945,17 @@
       "awayBackground": "Bu sayfa {duration} boyunca arka plandaydı. Uyarılar kaçırılmış olabilir.",
       "awaySleep": "Bu cihaz {duration} boyunca uykudaydı. Uyarılar kaçırılmış olabilir."
     },
+    "laptop": {
+      "title": "Önce bu dizüstü bilgisayarı kontrol edin",
+      "toneBody": "Test sesini çalın ve dinleyin. Bebek cihazıyla bağlantı kesilirse bu ses sizi uyandırır.",
+      "tonePlay": "Test sesini çal",
+      "toneHeard": "Duydum",
+      "toneNotHeard": "Duymadım",
+      "toneFix": "Sesi yükseltin veya hoparlörleri kontrol edin, sonra sesi yeniden çalın.",
+      "powerNote": "Bu bilgisayarı prize takılı ve kapağı açık tutun. Uykuya geçerse izleme durur.",
+      "reachWaiting": "Bebek cihazının yanıtı bekleniyor. Yanıt gelince izleme başlar.",
+      "started": "İzleme başladı. Bebek cihazı yanıt verdi."
+    },
     "blackScreen": {
       "open": "Siyah ekran",
       "label": "Siyah ekran. İzleme sürüyor. Durumu görmek için dokunun.",

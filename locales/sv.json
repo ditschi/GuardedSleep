@@ -945,6 +945,17 @@
       "awayBackground": "Den här sidan låg i bakgrunden i {duration}. Larm kan ha missats.",
       "awaySleep": "Den här enheten sov i {duration}. Larm kan ha missats."
     },
+    "laptop": {
+      "title": "Kontrollera den här datorn först",
+      "toneBody": "Spela testljudet och lyssna. Ljudet väcker dig om anslutningen till bebisenheten bryts.",
+      "tonePlay": "Spela testljud",
+      "toneHeard": "Jag hörde det",
+      "toneNotHeard": "Jag hörde det inte",
+      "toneFix": "Höj volymen eller kontrollera högtalarna och spela ljudet igen.",
+      "powerNote": "Låt datorn vara ansluten till el med locket uppfällt. Om den går i vila slutar övervakningen.",
+      "reachWaiting": "Väntar på svar från bebisenheten. Övervakningen startar då.",
+      "started": "Övervakningen har startat. Bebisenheten svarade."
+    },
     "blackScreen": {
       "open": "Svart skärm",
       "label": "Svart skärm. Övervakar fortfarande. Tryck för att visa status.",

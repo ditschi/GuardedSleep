@@ -945,6 +945,17 @@
       "awayBackground": "Tato stránka byla na pozadí {duration}. Výstrahy mohly uniknout.",
       "awaySleep": "Toto zařízení spalo {duration}. Výstrahy mohly uniknout."
     },
+    "laptop": {
+      "title": "Nejdřív zkontrolujte tento notebook",
+      "toneBody": "Přehrajte zkušební tón a poslouchejte. Tento zvuk vás vzbudí, když se spojení s dětským zařízením přeruší.",
+      "tonePlay": "Přehrát zkušební tón",
+      "toneHeard": "Slyšel jsem ho",
+      "toneNotHeard": "Neslyšel jsem ho",
+      "toneFix": "Zvyšte hlasitost nebo zkontrolujte reproduktory a tón přehrajte znovu.",
+      "powerNote": "Nechte notebook připojený k napájení s otevřeným víkem. V režimu spánku se sledování zastaví.",
+      "reachWaiting": "Čekám na odpověď dětského zařízení. Sledování pak začne.",
+      "started": "Sledování začalo. Dětské zařízení odpovědělo."
+    },
     "blackScreen": {
       "open": "Černá obrazovka",
       "label": "Černá obrazovka. Stále sleduje. Klepnutím zobrazíte stav.",

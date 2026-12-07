@@ -945,6 +945,17 @@
       "awayBackground": "Denne side lå i baggrunden i {duration}. Alarmer kan være gået tabt.",
       "awaySleep": "Denne enhed sov i {duration}. Alarmer kan være gået tabt."
     },
+    "laptop": {
+      "title": "Tjek først denne computer",
+      "toneBody": "Afspil testlyden og lyt. Lyden vækker dig, hvis forbindelsen til babyenheden afbrydes.",
+      "tonePlay": "Afspil testlyd",
+      "toneHeard": "Jeg hørte den",
+      "toneNotHeard": "Jeg hørte den ikke",
+      "toneFix": "Skru op for lyden eller tjek højttalerne, og afspil lyden igen.",
+      "powerNote": "Lad computeren sidde i stikkontakten med låget åbent. Går den i dvale, stopper overvågningen.",
+      "reachWaiting": "Venter på svar fra babyenheden. Overvågningen starter så.",
+      "started": "Overvågning startet. Babyenheden svarede."
+    },
     "blackScreen": {
       "open": "Sort skærm",
       "label": "Sort skærm. Overvåger stadig. Tryk for at vise status.",

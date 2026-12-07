@@ -945,6 +945,17 @@
       "awayBackground": "Halaman ini berada di latar belakang selama {duration}. Peringatan mungkin terlewat.",
       "awaySleep": "Perangkat ini tertidur selama {duration}. Peringatan mungkin terlewat."
     },
+    "laptop": {
+      "title": "Periksa laptop ini lebih dulu",
+      "toneBody": "Putar nada uji dan dengarkan. Suara ini membangunkan Anda jika koneksi ke perangkat bayi terputus.",
+      "tonePlay": "Putar nada uji",
+      "toneHeard": "Saya mendengarnya",
+      "toneNotHeard": "Saya tidak mendengarnya",
+      "toneFix": "Naikkan volume atau periksa speaker, lalu putar nada lagi.",
+      "powerNote": "Biarkan laptop ini tercolok listrik dengan layar terbuka. Jika tidur, pemantauan berhenti.",
+      "reachWaiting": "Menunggu jawaban perangkat bayi. Pemantauan dimulai setelah itu.",
+      "started": "Pemantauan dimulai. Perangkat bayi menjawab."
+    },
     "blackScreen": {
       "open": "Layar hitam",
       "label": "Layar hitam. Masih memantau. Ketuk untuk menampilkan status.",

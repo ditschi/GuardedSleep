@@ -296,6 +296,8 @@ describe("AppController mirrors UiContract.kt", () => {
       "allowMicrophone",
       // The browser asks for the microphone at the setting and re-reads the grant on the screen.
       "refreshAdaptStartVolume",
+      // Local PC mode: a laptop parent runs the alarm-safety checks (offline-lan).
+      "localMode",
     ];
     const own = Object.keys(fake).filter(
       (k) => !stores.includes(k) && k !== "calls" && !webOnly.includes(k),

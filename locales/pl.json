@@ -945,6 +945,17 @@
       "awayBackground": "Ta strona była w tle przez {duration}. Alerty mogły umknąć.",
       "awaySleep": "To urządzenie spało przez {duration}. Alerty mogły umknąć."
     },
+    "laptop": {
+      "title": "Najpierw sprawdź ten laptop",
+      "toneBody": "Odtwórz dźwięk testowy i posłuchaj. Ten dźwięk obudzi Cię, gdy połączenie z urządzeniem dziecka zostanie utracone.",
+      "tonePlay": "Odtwórz dźwięk testowy",
+      "toneHeard": "Słyszałem",
+      "toneNotHeard": "Nie słyszałem",
+      "toneFix": "Zwiększ głośność lub sprawdź głośniki i odtwórz dźwięk ponownie.",
+      "powerNote": "Zostaw laptop podłączony do prądu z otwartą klapą. W uśpieniu nadzór się zatrzyma.",
+      "reachWaiting": "Czekam na odpowiedź urządzenia dziecka. Nadzór ruszy po niej.",
+      "started": "Nadzór rozpoczęty. Urządzenie dziecka odpowiedziało."
+    },
     "blackScreen": {
       "open": "Czarny ekran",
       "label": "Czarny ekran. Nadal monitoruje. Dotknij, aby pokazać stan.",

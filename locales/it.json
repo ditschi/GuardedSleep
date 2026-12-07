@@ -945,6 +945,17 @@
       "awayBackground": "Questa pagina è rimasta in background per {duration}. Alcuni avvisi potrebbero essere andati persi.",
       "awaySleep": "Questo dispositivo è rimasto in sospensione per {duration}. Alcuni avvisi potrebbero essere andati persi."
     },
+    "laptop": {
+      "title": "Controlla prima questo portatile",
+      "toneBody": "Riproduci il tono di prova e ascolta. Questo suono ti sveglia se si perde la connessione con il dispositivo del bambino.",
+      "tonePlay": "Riproduci tono di prova",
+      "toneHeard": "L'ho sentito",
+      "toneNotHeard": "Non l'ho sentito",
+      "toneFix": "Alza il volume o controlla gli altoparlanti, poi riproduci di nuovo il tono.",
+      "powerNote": "Tieni il portatile collegato alla corrente e aperto. Se va in sospensione, il monitoraggio si ferma.",
+      "reachWaiting": "In attesa della risposta del dispositivo del bambino. Il monitoraggio parte allora.",
+      "started": "Monitoraggio avviato. Il dispositivo del bambino ha risposto."
+    },
     "blackScreen": {
       "open": "Schermo nero",
       "label": "Schermo nero. Monitoraggio in corso. Tocca per vedere lo stato.",

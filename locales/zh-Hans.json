@@ -945,6 +945,17 @@
       "awayBackground": "此页面在后台运行了 {duration}。提醒可能已被漏掉。",
       "awaySleep": "此设备睡眠了 {duration}。提醒可能已被漏掉。"
     },
+    "laptop": {
+      "title": "请先检查这台笔记本电脑",
+      "toneBody": "播放测试音并仔细听。如果与宝宝设备的连接中断，这个声音会唤醒您。",
+      "tonePlay": "播放测试音",
+      "toneHeard": "我听到了",
+      "toneNotHeard": "我没听到",
+      "toneFix": "调高音量或检查扬声器，然后再播放一次。",
+      "powerNote": "请让这台笔记本电脑接通电源并保持屏幕打开。进入睡眠后监控会停止。",
+      "reachWaiting": "正在等待宝宝设备应答，应答后开始监控。",
+      "started": "监控已开始。宝宝设备已应答。"
+    },
     "blackScreen": {
       "open": "黑屏",
       "label": "黑屏。仍在监护。点按以显示状态。",

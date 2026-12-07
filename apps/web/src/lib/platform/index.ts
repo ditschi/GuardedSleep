@@ -156,7 +156,7 @@ export async function createWebApp(): Promise<AppController> {
     connectAllowed: (url) =>
       connectSources === null ||
       cspAllows(connectSources, window.location, connectedUrl(url, window.location)),
-    ...localLanDeps(window.location),
+    ...localLanDeps(window.location, allowDevLoopback),
     deviceName: () => browserDeviceName(navigator),
     allowDevLoopback,
   });

@@ -966,6 +966,17 @@
       "awayBackground": "This page was in the background for {duration}. Alerts may have been missed.",
       "awaySleep": "This device was asleep for {duration}. Alerts may have been missed."
     },
+    "laptop": {
+      "title": "Check this laptop first",
+      "toneBody": "Play the test tone and listen. This sound wakes you if the connection to the baby device is lost.",
+      "tonePlay": "Play test tone",
+      "toneHeard": "I heard it",
+      "toneNotHeard": "I did not hear it",
+      "toneFix": "Turn up the volume or check the speakers, then play the tone again.",
+      "powerNote": "Keep this laptop plugged in with the lid open. If it sleeps, monitoring stops.",
+      "reachWaiting": "Waiting for the baby device to answer. Monitoring starts when it does.",
+      "started": "Monitoring started. The baby device answered."
+    },
     "blackScreen": {
       "open": "Black screen",
       "label": "Black screen. Still monitoring. Tap to show status.",

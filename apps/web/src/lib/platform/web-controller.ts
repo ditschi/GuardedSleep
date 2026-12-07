@@ -94,6 +94,8 @@ export interface ControllerDeps {
   alerts: AlertSink;
   /** The connection alarm tone choice, preview and test (the `AlertPlayer`); absent in tests. */
   tones?: AlarmToneControl;
+  /** The page is the local PC binary's (`isLocalMode`); the parent screen then adds the laptop checks. */
+  localMode?: boolean;
   network: NetworkWatcher;
   randomBytes(length: number): Uint8Array;
   /** 53 random bits for the core's jitter. */
@@ -207,6 +209,7 @@ export class WebController implements AppController {
   readonly flashLit: Readable<boolean> = readable(false);
   readonly deviceBattery: Readable<DeviceBattery | null>;
   readonly pageGuard: Readable<PageGuardState>;
+  readonly localMode: boolean;
 
   private readonly page: PageWatch;
   private appState: AppState = defaultAppState();
@@ -235,6 +238,7 @@ export class WebController implements AppController {
     this.mailboxAllowed = deps.connectAllowed ?? (() => true);
     this.deviceBattery = deps.battery ?? readable<DeviceBattery | null>(null);
     this.alarmTonePlayback = deps.tones?.playback ?? readable<AlarmTonePlayback>({ kind: "idle" });
+    this.localMode = deps.localMode ?? false;
     this.page = deps.page ?? idleWatch();
     this.pageGuard = this.page.state;
     // After a sleep or a return from the background the sockets are likely dead: the core retries

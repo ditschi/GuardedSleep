@@ -43,6 +43,12 @@ export interface AppController {
    * or freeze a page that is not in front; the screens warn about it).
    */
   readonly pageGuard: Readable<PageGuardState>;
+  /**
+   * Web only: the page is served by the local PC binary on loopback (local PC mode). A parent unit
+   * here is a laptop, so its screen runs the alarm-safety checks before it says monitoring started
+   * (`offline-lan`, "Alarm safety on a laptop parent"). Fixed for the life of the page.
+   */
+  readonly localMode: boolean;
 
   /**
    * Web only: what the browser adds to talk-back (no microphone support here, audio suspended on
