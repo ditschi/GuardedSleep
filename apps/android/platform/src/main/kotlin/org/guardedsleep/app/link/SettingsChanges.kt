@@ -1,6 +1,7 @@
 package org.guardedsleep.app.link
 
 import org.guardedsleep.app.outputs.SmartHomePort
+import org.guardedsleep.app.settings.PersistedState
 import org.guardedsleep.app.ui.model.AlarmTones
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.SmartHomeUi
@@ -24,13 +25,13 @@ internal fun SettingsState.keepingTurnOf(before: SettingsState): SettingsState =
         connectionAlarmTone = AlarmTones.normalize(connectionAlarmTone),
     )
 
-/** [s] with the smart home settings and the failure time of [port] (none without one). */
-internal fun withSmartHome(s: SettingsState, port: SmartHomePort?): SettingsState =
-    s.copy(
+/** This state with the smart home settings and the failure time of [port] (none without one). */
+internal fun SettingsState.withSmartHome(port: SmartHomePort?): SettingsState =
+    copy(
         smartHome =
             (port?.saved()?.copy(lastFailureWallMs = port.health.lastFailureWallMs)
                     ?: SmartHomeUi())
-                .copy(available = s.smartHome.available)
+                .copy(available = smartHome.available)
     )
 
 internal fun SettingsState.noiseGateChangedFrom(before: SettingsState): Boolean =
@@ -38,3 +39,7 @@ internal fun SettingsState.noiseGateChangedFrom(before: SettingsState): Boolean 
 
 internal fun SettingsState.softAlertChangedFrom(before: SettingsState): Boolean =
     softAlertEnabled != before.softAlertEnabled || softAlertWindowMin != before.softAlertWindowMin
+
+/** The session's pairing-bound state cleared after its pairing was forgotten. */
+internal fun PersistedState.withoutPairingState(): PersistedState =
+    copy(peerName = null, pauseUntilWallMs = null, pauseNoiseSeen = false, pairingId = null)

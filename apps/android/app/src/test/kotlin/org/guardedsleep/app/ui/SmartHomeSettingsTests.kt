@@ -83,8 +83,8 @@ class SmartHomeSettingsTests : ShotBase() {
         assertEquals(null, c.settingsFlow.value.smartHome.webhookUrl)
     }
 
-    @Test
-    fun anMqttHostOutsideTheHomeNetworkIsSavedOnlyAfterTheWarningIsConfirmed() = runComposeUiTest {
+    /** Types a host that needs the warning, saves it and returns the controller. */
+    private fun ComposeUiTest.saveMqttHostBehindTheWarning(): FakeAppController {
         val c = controller().apply { warnHost = "broker.example.org" }
         show(c)
         onNodeWithTag("smart_home_mqtt_host")
@@ -92,6 +92,12 @@ class SmartHomeSettingsTests : ShotBase() {
             .performTextInput("broker.example.org")
         onNodeWithTag("smart_home_mqtt_save").performScrollTo().performClick()
         waitForIdle()
+        return c
+    }
+
+    @Test
+    fun anMqttHostOutsideTheHomeNetworkIsSavedOnlyAfterTheWarningIsConfirmed() = runComposeUiTest {
+        val c = saveMqttHostBehindTheWarning()
         onNodeWithTag("smart_home_warning").performScrollTo().assertIsDisplayed()
         onNodeWithTag("smart_home_warning_host").assertTextContains("broker.example.org")
         assertEquals(null, c.settingsFlow.value.smartHome.mqtt)
@@ -104,13 +110,7 @@ class SmartHomeSettingsTests : ShotBase() {
 
     @Test
     fun cancellingTheWarningSavesNothing() = runComposeUiTest {
-        val c = controller().apply { warnHost = "broker.example.org" }
-        show(c)
-        onNodeWithTag("smart_home_mqtt_host")
-            .performScrollTo()
-            .performTextInput("broker.example.org")
-        onNodeWithTag("smart_home_mqtt_save").performScrollTo().performClick()
-        waitForIdle()
+        val c = saveMqttHostBehindTheWarning()
         onNodeWithTag("smart_home_warning_cancel").performScrollTo().performClick()
         waitForIdle()
         onNodeWithTag("smart_home_warning").assertDoesNotExist()

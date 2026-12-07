@@ -134,10 +134,8 @@ class LinkController(
     private val turnSettings = TurnSettings(turnStore, turnIo)
     private val _settings =
         MutableStateFlow(
-            withSmartHome(
-                withTurn(settingsRepo.current.settings, turnSettings.credentials),
-                smartHome,
-            )
+            withTurn(settingsRepo.current.settings, turnSettings.credentials)
+                .withSmartHome(smartHome)
         )
     private val homeSettings = SmartHomeSettings(smartHome, _settings, pairings, ::refreshReadiness)
     private val _pairing = MutableStateFlow<PairingState?>(null)
@@ -305,14 +303,7 @@ class LinkController(
         cancelPairing()
         babySilence.deactivate()
         pairings.forget(role, id)
-        settingsRepo.update {
-            it.copy(
-                peerName = null,
-                pauseUntilWallMs = null,
-                pauseNoiseSeen = false,
-                pairingId = null,
-            )
-        }
+        settingsRepo.update { it.withoutPairingState() }
         parentModel.clearPause()
         deviceCheck.invalidate()
         refreshApp()
@@ -326,21 +317,15 @@ class LinkController(
         refreshApp()
     }
 
-    override fun renameConnection(role: Role, id: ConnectionId, name: String): Boolean {
-        if (!connections.isSaved(role, id)) return false
-        val ok = pairings.rename(role, id, name)
-        refreshApp()
-        return ok
-    }
+    override fun renameConnection(role: Role, id: ConnectionId, name: String): Boolean =
+        connections.rename(role, id, name).also { refreshApp() }
 
     override fun setDefaultConnection(role: Role, id: ConnectionId) {
         if (pairings.setDefault(role, id)) refreshApp()
     }
 
-    override fun chooseAnotherConnection() {
-        // A user stop; Home lists the saved connections.
-        stopMonitoring()
-    }
+    /** A user stop; Home lists the saved connections. */
+    override fun chooseAnotherConnection() = stopMonitoring()
 
     override fun clearDefaultConnection(role: Role) {
         pairings.clearDefault(role)

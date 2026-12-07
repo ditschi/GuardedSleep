@@ -5,7 +5,6 @@ import okhttp3.Dns
 import org.guardedsleep.app.link.Clock
 import org.guardedsleep.app.net.GuardedConnections
 import org.guardedsleep.app.ui.model.MqttEntry
-import org.guardedsleep.app.ui.model.SmartHomeFailure
 import org.guardedsleep.app.ui.model.SmartHomeRefusal
 import org.guardedsleep.app.ui.model.SmartHomeSaveResult
 import org.guardedsleep.app.ui.model.SmartHomeTarget
@@ -66,21 +65,24 @@ class SmartHomeOutputs(
         val config = store.mqtt
         return SmartHomeUi(
             webhookUrl = store.webhookUrl,
-            mqtt = config?.let(::entryOf),
+            mqtt = config?.toEntry(),
             mqttPasswordSaved = config?.password != null,
         )
     }
 
-    override fun saveWebhook(url: String, confirmedHost: String?): SmartHomeSaveResult =
-        saveChecked(url, confirmedHost) { confirmed ->
-            store.saveWebhook(url, confirmed)
+    override fun saveWebhook(url: String, confirmed: ConfirmedHost?): SmartHomeSaveResult =
+        saveChecked(OutputDestination(url), confirmed) { toConfirm ->
+            store.saveWebhook(url, toConfirm?.host)
             webhook.configure(OutputDestination(url))
         }
 
-    override fun saveMqtt(entry: MqttEntry, confirmedHost: String?): SmartHomeSaveResult {
-        val config = configOf(entry) ?: return refused(SmartHomeRefusal.INVALID_ADDRESS)
-        return saveChecked(mqttDestinationKey(config.endpoint), confirmedHost) { confirmed ->
-            store.saveMqtt(config, confirmed)
+    override fun saveMqtt(entry: MqttEntry, confirmed: ConfirmedHost?): SmartHomeSaveResult {
+        val config =
+            entry.toConfig(store.mqtt, newInstallId)
+                ?: return refused(SmartHomeRefusal.INVALID_ADDRESS)
+        return saveChecked(OutputDestination(mqttDestinationKey(config.endpoint)), confirmed) {
+            toConfirm ->
+            store.saveMqtt(config, toConfirm?.host)
             mqtt.configure(config)
         }
     }
@@ -89,24 +91,24 @@ class SmartHomeOutputs(
      * Applies the policy to [destination]; [apply] gets the host to confirm, if the check asked.
      */
     private fun saveChecked(
-        destination: String,
-        confirmedHost: String?,
-        apply: (confirmed: String?) -> Unit,
+        destination: OutputDestination,
+        confirmed: ConfirmedHost?,
+        apply: (toConfirm: ConfirmedHost?) -> Unit,
     ): SmartHomeSaveResult {
-        val warned = policy.check(destination, store.confirmedHosts)
+        val warned = policy.check(destination.url, store.confirmedHosts)
         val result =
-            if (warned is SaveResult.NeedsWarning && warned.host == confirmedHost) {
+            if (warned is SaveResult.NeedsWarning && warned.host == confirmed?.host) {
                 SaveResult.Saved
             } else {
                 warned
             }
         return when (result) {
             SaveResult.Saved -> {
-                apply(confirmedHost.takeIf { warned is SaveResult.NeedsWarning })
+                apply(confirmed.takeIf { warned is SaveResult.NeedsWarning })
                 SmartHomeSaveResult.Saved
             }
             is SaveResult.NeedsWarning -> SmartHomeSaveResult.NeedsWarning(result.host)
-            is SaveResult.Refused -> refused(refusalOf(result.reason))
+            is SaveResult.Refused -> refused(result.reason.toUi())
         }
     }
 
@@ -138,72 +140,14 @@ class SmartHomeOutputs(
         }
     }
 
-    private fun configOf(entry: MqttEntry): MqttConfig? {
-        val host = entry.host.trim().lowercase()
-        val prefix = entry.prefix.trim().ifEmpty { MqttTopics.DEFAULT_PREFIX }
-        if (host.isEmpty() || entry.port !in PORTS || !MqttTopics.isValidPrefix(prefix)) return null
-        val old = store.mqtt
-        val user = entry.user.trim().takeIf { it.isNotEmpty() }
-        // An empty password keeps the saved one while the host and the login stay.
-        val kept = old?.takeIf { it.endpoint.host == host && it.user == user }?.password
-        return MqttConfig(
-            MqttEndpoint(host, entry.port, entry.tls),
-            user,
-            entry.password.ifEmpty { kept },
-            prefix,
-            entry.discovery,
-            old?.installId ?: newInstallId(),
-        )
-    }
-
-    private fun entryOf(c: MqttConfig) =
-        MqttEntry(
-            c.endpoint.host,
-            c.endpoint.port,
-            c.endpoint.tls,
-            c.user.orEmpty(),
-            "",
-            c.prefix,
-            c.discovery,
-        )
-
     private fun refused(reason: SmartHomeRefusal) = SmartHomeSaveResult.Refused(reason)
-
-    private fun refusalOf(reason: RefusalReason) =
-        when (reason) {
-            RefusalReason.InvalidUrl -> SmartHomeRefusal.INVALID_ADDRESS
-            RefusalReason.NotReachable -> SmartHomeRefusal.NOT_REACHABLE
-            RefusalReason.InternetInClear -> SmartHomeRefusal.INTERNET_IN_CLEAR
-            RefusalReason.Loopback -> SmartHomeRefusal.LOOPBACK
-        }
 
     private fun outcome(target: SmartHomeTarget, sent: SendOutcome): SmartHomeTestOutcome =
         when (sent) {
             SendOutcome.Delivered -> SmartHomeTestOutcome(target)
-            is SendOutcome.Failed -> failureOf(target, sent.reason)
+            is SendOutcome.Failed ->
+                SmartHomeTestOutcome(target, sent.reason.toUi(), sent.reason.fingerprint)
         }
 
-    private fun failureOf(target: SmartHomeTarget, reason: FailureReason): SmartHomeTestOutcome {
-        val failure =
-            when (reason) {
-                FailureReason.NotReachable -> SmartHomeFailure.NOT_REACHABLE
-                FailureReason.Timeout -> SmartHomeFailure.TIMEOUT
-                FailureReason.NotLocalNotEncrypted -> SmartHomeFailure.NOT_LOCAL_NOT_ENCRYPTED
-                FailureReason.CertificateError -> SmartHomeFailure.CERTIFICATE_ERROR
-                is FailureReason.CertificateUntrusted -> SmartHomeFailure.CERTIFICATE_UNTRUSTED
-                is FailureReason.CertificateChanged -> SmartHomeFailure.CERTIFICATE_CHANGED
-                is FailureReason.Rejected -> SmartHomeFailure.REJECTED
-            }
-        val fingerprint =
-            when (reason) {
-                is FailureReason.CertificateUntrusted -> reason.sha256
-                is FailureReason.CertificateChanged -> reason.sha256
-                else -> null
-            }
-        return SmartHomeTestOutcome(target, failure, fingerprint)
-    }
-
-    private companion object {
-        val PORTS = 1..65535
-    }
+    private companion object {}
 }

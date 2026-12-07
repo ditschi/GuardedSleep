@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
+import org.guardedsleep.app.outputs.ConfirmedHost
 import org.guardedsleep.app.outputs.SmartHomePort
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.ui.model.MqttEntry
@@ -30,11 +31,11 @@ internal class SmartHomeSettings(
     }
 
     suspend fun saveWebhook(url: String, confirmedHost: String?) = save {
-        it.saveWebhook(url, confirmedHost)
+        it.saveWebhook(url, confirmedHost?.let(::ConfirmedHost))
     }
 
     suspend fun saveMqtt(entry: MqttEntry, confirmedHost: String?) = save {
-        it.saveMqtt(entry, confirmedHost)
+        it.saveMqtt(entry, confirmedHost?.let(::ConfirmedHost))
     }
 
     fun clear(target: SmartHomeTarget) {
@@ -65,7 +66,7 @@ internal class SmartHomeSettings(
     }
 
     private fun publish() {
-        settings.update { withSmartHome(it, port) }
+        settings.update { it.withSmartHome(port) }
         refreshReadiness()
     }
 

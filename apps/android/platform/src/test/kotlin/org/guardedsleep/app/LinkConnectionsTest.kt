@@ -5,6 +5,7 @@ import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.storedMailboxesFor
+import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
@@ -511,6 +512,16 @@ class LinkConnectionsTest : LinkHarness() {
         u.pairings.store(Role.PARENT, TWO).save(pairing("two"))
         u.controller.chooseRole(Role.PARENT)
         return u
+    }
+
+    @Test
+    fun renamingAnUnknownConnectionChangesNothing() {
+        val u = twoParentPairings("rename-unknown")
+        val c = u.controller
+        val before = c.app.value.connections
+
+        assertFalse(c.renameConnection(Role.PARENT, ConnectionId("9"), "Ghost"))
+        assertEquals(before, c.app.value.connections)
     }
 
     @Test

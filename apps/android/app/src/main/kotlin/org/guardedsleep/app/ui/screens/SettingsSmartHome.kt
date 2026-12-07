@@ -168,8 +168,14 @@ private fun MqttEditor(
     scope: CoroutineScope,
 ) {
     val f = remember(saved.mqtt) { MqttFields(saved.mqtt) }
-    MqttTextField(f.host, R.string.native_ui_settings_smart_home_mqtt_host, "host") { f.host = it }
-    MqttTextField(f.port, R.string.native_ui_settings_smart_home_mqtt_port, "port", number = true) {
+    MqttTextField(f.host, mqttLabel(R.string.native_ui_settings_smart_home_mqtt_host, "host")) {
+        f.host = it
+    }
+    MqttTextField(
+        f.port,
+        mqttLabel(R.string.native_ui_settings_smart_home_mqtt_port, "port"),
+        KeyboardType.Number,
+    ) {
         f.port = it
     }
     SwitchRow(
@@ -181,29 +187,14 @@ private fun MqttEditor(
     ) {
         f.tls = it
     }
-    MqttTextField(f.user, R.string.native_ui_settings_smart_home_mqtt_user, "user") { f.user = it }
-    OutlinedTextField(
-        value = f.password,
-        onValueChange = { f.password = it },
-        label = { Text(stringResource(R.string.native_ui_settings_smart_home_mqtt_password)) },
-        supportingText =
-            saved.mqttPasswordSaved
-                .takeIf { it }
-                ?.let {
-                    {
-                        Text(
-                            stringResource(
-                                R.string.native_ui_settings_smart_home_mqtt_password_saved
-                            )
-                        )
-                    }
-                },
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth().testTag("smart_home_mqtt_password"),
-    )
-    MqttTextField(f.prefix, R.string.native_ui_settings_smart_home_mqtt_prefix, "prefix") {
+    MqttTextField(f.user, mqttLabel(R.string.native_ui_settings_smart_home_mqtt_user, "user")) {
+        f.user = it
+    }
+    MqttPasswordField(f, saved.mqttPasswordSaved)
+    MqttTextField(
+        f.prefix,
+        mqttLabel(R.string.native_ui_settings_smart_home_mqtt_prefix, "prefix"),
+    ) {
         f.prefix = it
     }
     SwitchRow(
@@ -228,21 +219,48 @@ private fun MqttEditor(
 }
 
 @Composable
+private fun MqttPasswordField(f: MqttFields, passwordSaved: Boolean) {
+    OutlinedTextField(
+        value = f.password,
+        onValueChange = { f.password = it },
+        label = { Text(stringResource(R.string.native_ui_settings_smart_home_mqtt_password)) },
+        supportingText =
+            passwordSaved
+                .takeIf { it }
+                ?.let {
+                    {
+                        Text(
+                            stringResource(
+                                R.string.native_ui_settings_smart_home_mqtt_password_saved
+                            )
+                        )
+                    }
+                },
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().testTag("smart_home_mqtt_password"),
+    )
+}
+
+@Composable
+private fun mqttLabel(@StringRes label: Int, tagSuffix: String) =
+    ControlLabel(stringResource(label), "smart_home_mqtt_$tagSuffix")
+
+@Composable
 private fun MqttTextField(
     value: String,
-    @StringRes label: Int,
-    tagSuffix: String,
-    number: Boolean = false,
+    label: ControlLabel,
+    keyboardType: KeyboardType = KeyboardType.Text,
     onChange: (String) -> Unit,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(stringResource(label)) },
-        keyboardOptions =
-            KeyboardOptions(keyboardType = if (number) KeyboardType.Number else KeyboardType.Text),
+        label = { Text(label.text) },
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         singleLine = true,
-        modifier = Modifier.fillMaxWidth().testTag("smart_home_mqtt_$tagSuffix"),
+        modifier = Modifier.fillMaxWidth().testTag(label.tag),
     )
 }
 

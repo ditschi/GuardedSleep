@@ -48,7 +48,7 @@ class SmartHomeOutputsTest {
         val out = outputs()
         assertEquals(SmartHomeSaveResult.NeedsWarning(broker), out.saveMqtt(entry, null))
         assertEquals(null, out.saved().mqtt)
-        assertEquals(SmartHomeSaveResult.Saved, out.saveMqtt(entry, broker))
+        assertEquals(SmartHomeSaveResult.Saved, out.saveMqtt(entry, ConfirmedHost(broker)))
         assertEquals(broker, out.saved().mqtt?.host)
         assertEquals(
             "the confirmation is remembered",
@@ -60,10 +60,10 @@ class SmartHomeOutputsTest {
     @Test
     fun aDifferentNewHostNeedsItsOwnConfirmation() {
         val out = outputs()
-        out.saveMqtt(entry, broker)
+        out.saveMqtt(entry, ConfirmedHost(broker))
         assertEquals(
             SmartHomeSaveResult.NeedsWarning("other.example.org"),
-            out.saveMqtt(entry.copy(host = "other.example.org"), broker),
+            out.saveMqtt(entry.copy(host = "other.example.org"), ConfirmedHost(broker)),
         )
     }
 
@@ -71,7 +71,7 @@ class SmartHomeOutputsTest {
     fun anInternetBrokerInClearIsRefused() {
         assertEquals(
             SmartHomeSaveResult.Refused(SmartHomeRefusal.INTERNET_IN_CLEAR),
-            outputs().saveMqtt(entry.copy(tls = false, port = 1883), broker),
+            outputs().saveMqtt(entry.copy(tls = false, port = 1883), ConfirmedHost(broker)),
         )
     }
 
@@ -88,7 +88,7 @@ class SmartHomeOutputsTest {
         val out = outputs()
         val url = "https://$broker/hook"
         assertEquals(SmartHomeSaveResult.NeedsWarning(broker), out.saveWebhook(url, null))
-        assertEquals(SmartHomeSaveResult.Saved, out.saveWebhook(url, broker))
+        assertEquals(SmartHomeSaveResult.Saved, out.saveWebhook(url, ConfirmedHost(broker)))
         assertEquals(url, out.saved().webhookUrl)
         out.clear(org.guardedsleep.app.ui.model.SmartHomeTarget.WEBHOOK)
         assertEquals(null, out.saved().webhookUrl)
@@ -98,7 +98,7 @@ class SmartHomeOutputsTest {
     @Test
     fun theSavedBrokerNeverCarriesItsPassword() {
         val out = outputs()
-        out.saveMqtt(entry.copy(password = "pw"), broker)
+        out.saveMqtt(entry.copy(password = "pw"), ConfirmedHost(broker))
         assertEquals("", out.saved().mqtt?.password)
         assertTrue(out.saved().mqttPasswordSaved)
     }
