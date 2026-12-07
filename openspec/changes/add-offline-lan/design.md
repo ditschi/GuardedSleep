@@ -54,6 +54,28 @@ Retargeted to the alpha on 2026-10-23. The findings of the critical review of `a
 - **Network exposure:** the browser talks only to its own local binary over loopback. `http://localhost` is a secure context, so microphone, service worker, notifications and wake lock work. Only the LAN signaling port binds to the LAN, and `Origin` and `Host` are checked on every request.
 - **Start-up:** the binary opens the default browser on its URL by itself, so nobody types `localhost:<port>`.
 - **Web client:** it detects the local mode and adds the `lan` mailbox to its invite.
+- **Both roles (owner, 2026-12-07):** the PC is baby or parent. Alpha means not yet proven, not fewer features.
+
+#### Local PC mode, both roles: options
+
+Question: how does the browser reach LAN listeners, and who hosts?
+
+1. **Loopback bridge (recommended).** The binary hosts the LAN port lazily for a PC baby, and offers `ws://localhost/lan-bridge` for a PC parent. Admission runs end to end in WASM.
+   - Pros: no new trust in the binary (it holds no key and sees sealed frames); one binary; the browser never touches the LAN directly.
+   - Cons: a new loopback endpoint with its own rules (below); the binary can be asked to connect to private hosts, so the bridge must be tight.
+2. **PC always hosts** (the parent also listens, the phone dials in): rejected, see below.
+3. **Native client in the binary** (the binary runs the core and relays media): rejected.
+4. **Direct browser to phone `ws://`**: rejected, it violates §7.8.
+5. **Relay as WASM in the browser**: rejected, a browser cannot listen.
+6. **Chrome Local Network Access**: rejected for the alpha (`IDEA`).
+
+Recommendation: option 1.
+
+- **Hardening:** the LAN port binds lazily, from the first registered admission key until the last `DELETE` or until the page goes away; it rejects any request with an `Origin` header and any non-private peer; `--local` implies no STUN; no key reaches disk and keys are zeroized on `DELETE`.
+- **PC as baby:** `GET /lan` on the guarded loopback origin returns one private address (default-route interface; no Docker, VPN or link-local; `if-addrs`, because the standard library cannot list interfaces). The web platform feeds it to `LinkInput::LanListener`.
+- **Bridge for the PC as parent:** `ws://localhost/lan-bridge`, target in the first frame; RFC 1918 or ULA literals only, no DNS, no link-local; only the GuardedSleep LAN port; closes unless the peer immediately sends a valid relay `challenge`; one target per socket, at most 4 at once, the relay's frame limit; no addresses in logs. The web mailbox socket rewrites `l:` URLs to the bridge in local mode. AGENTS.md §7.8 carries the rules.
+- **Discovery on the PC:** `mdns-sd` in the server (a pure-Rust mDNS crate; the binary needs mDNS on all three desktop systems and writing it by hand is more risk than the dependency). It advertises for a PC baby with a random per-session token and the phone's service type, and browses for a PC parent, pushing candidates over loopback SSE into `LinkInput::LanCandidate`. This makes PC to PC work too; that `IDEA` stays unpromoted.
+- **Alarm safety on a laptop parent:** a test tone with confirmation at start, Screen Wake Lock, copy about power and lid, and a reachability self-test before "monitoring started". Hardware cases for a hidden tab and a sleeping laptop; verify whether audio playback exempts the tab from Chrome's intensive throttling.
 
 ### Android cleartext (layer: platform)
 
@@ -85,6 +107,10 @@ A browser parent without microphone permission hides its host candidates behind 
 - **Second-PC forwarding in the alpha**: deferred to keep the change small (owner, 2026-10-23).
 - **LAN address in the sealed `here` (Option 1; owner, 2026-12-07):** `here` is variable JSON in the padded class it shares with Control, so it was cheaper than first costed. It is still deferred, because mailboxes are closed while verified, so `here` carries nothing then. It may be added later if the sim shows slow recovery.
 - **A new sealed message class for the address (Option 2):** its class code would be visible in clear to relay operators.
+- **PC always hosts (the parent listens too):** the phone parent would have to listen as well, which doubles the exposed surface and the lifecycle work on Android for a case the bridge covers.
+- **Native client in the binary:** moves safety logic out of the Rust core's single home and puts keys and media into the binary.
+- **Direct browser to phone `ws://`:** violates §7.8 (the browser talks only to its own local binary).
+- **Relay as WASM in the browser:** a browser cannot accept inbound connections.
 - **A random NSD port only**: the parent cannot recover after an address change without internet.
 
 ## Risks / Trade-offs
@@ -95,6 +121,8 @@ A browser parent without microphone permission hides its host candidates behind 
 | NSD is unreliable on some routers                                   | the address in the mailbox update while verified; a DHCP reservation or re-pairing as the last resort, with copy                                                                                           |
 | A rogue NSD advertiser fills the candidate slots and the budget     | stored port first, fair rotation (the core)                                                                                                                                                                |
 | A rogue NSD advertiser answers admission with a bare `welcome`      | admission never proves the listener: an address is stored only after a sealed message of the paired peer arrives on it; an unproven joined candidate closes after about 10 s and blocks no other candidate |
+| The loopback bridge becomes a way to reach private hosts            | private IP literals only, the GuardedSleep port only, a valid `challenge` at once or close, four sockets, Host and Origin checks, no addresses in logs                                                     |
+| A laptop parent misses an alarm (sleep, hidden tab)                 | test tone, wake lock, power and lid copy, reachability self-test; hardware cases in 4.x                                                                                                                    |
 | NSD shows a guest that a unit exists and when it is active          | residual risk, accepted: service type, port and host only; nothing derived from the PSK                                                                                                                    |
 | mDNS candidate resolution                                           | the gate scenario and the microphone-permission fallback                                                                                                                                                   |
 | A local "mode" status in the UI                                     | part of the planned connection-status UI review, not this change                                                                                                                                           |

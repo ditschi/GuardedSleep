@@ -20,10 +20,17 @@ Alpha (T0), after `alpha-connection-model`. Each task is a brief for the `implem
 
 - [x] 3.1 Complete the server local mode (`--serve-web`, `--local` from W2-B): static UI and loopback API on 127.0.0.1 and ::1, `Origin`/`Host` checks, the LAN signaling port with Required admission, opening the default browser. Verify: `scripts/cargo.sh test -p guardedsleep-server`, `just smoke`, a security test for a foreign `Origin`.
 - [ ] 3.2 The web client detects the local mode and adds the `lan` mailbox to its invite; honest offline copy. Verify: Vitest, Playwright against the local binary.
+- [ ] 3.3 Local mode hardening: lazy LAN bind (first admission key to last `DELETE` or page gone), no request with `Origin` and no non-private peer on the LAN port, `--local` implies no STUN, no keys on disk, keys zeroized on `DELETE`. Verify: `scripts/cargo.sh test -p guardedsleep-server`.
+- [ ] 3.4 PC as baby: loopback `GET /lan` (one private default-route address; `if-addrs`, justified in the PR) fed by the web platform into `LinkInput::LanListener`. Verify: server and Vitest tests; the baby never opens its own address.
+- [ ] 3.5 Bridge for the PC as parent: `ws://localhost/lan-bridge` with the rules in `design.md`; the web mailbox socket rewrites `l:` URLs in local mode; AGENTS.md §7.8 sync row; Critical Reviewer pass in the PR. Verify: server tests per rule.
+- [ ] 3.6 mDNS in the server (`mdns-sd`, justified in the PR): advertise for a PC baby (random per-session token, the phone's service type), browse for a PC parent and push candidates over loopback SSE into `LinkInput::LanCandidate`.
+- [ ] 3.7 Alarm safety on a laptop parent: test tone with confirmation, Screen Wake Lock, power and lid copy, reachability self-test before "monitoring started"; all copy in `locales/*.json`. Verify: Vitest, Playwright.
+- [ ] 3.8 A hidden Advanced diagnostic display of the address.
 
 ## 4. Verification
 
 - [ ] 4.1 Host simulation and gate scenarios: Android ↔ Android without internet, Android ↔ PC in local mode with a browser parent (mDNS candidates), the uplink lost during LAN monitoring, and a DHCP change. Add `docs/ci-gates.md` rows. Verify: `scripts/cargo.sh test -p guardedsleep-sim`, `DOZE_MINUTES=2 just gate`.
+- [ ] 4.3 Hardware cases for a laptop parent: a hidden tab and a sleeping laptop; verify whether audio playback exempts the tab from Chrome's intensive throttling.
 - [ ] 4.2 Hotspot guide in `docs/` and the hardware-test round "offline LAN". Verify: `just lint-text`.
 
 ## Workflow follow-up

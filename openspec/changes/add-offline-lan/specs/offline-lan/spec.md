@@ -31,7 +31,7 @@ The listener SHALL be advertised by NSD under a random per-session token and SHA
 
 ### Requirement: Local PC mode
 
-The GuardedSleep server binary SHALL offer a local mode that serves the web UI on `http://localhost`, opens the default browser on it, binds the UI and its API only to loopback, checks `Origin` and `Host` on every request, and binds only the signaling port to the LAN.
+The GuardedSleep server binary SHALL offer a local mode that serves the web UI on `http://localhost`, opens the default browser on it, binds the UI and its API only to loopback, checks `Origin` and `Host` on every request, and binds only the signaling port to the LAN. Local PC mode SHALL support both roles offline: the PC as baby unit and the PC as parent unit (the laptop as parent). Alpha means not yet proven, not fewer features (owner, 2026-12-07).
 
 #### Scenario: Malicious website in another tab
 
@@ -42,6 +42,61 @@ The GuardedSleep server binary SHALL offer a local mode that serves the web UI o
 
 - **WHEN** a user starts the local GuardedSleep app on a PC
 - **THEN** the browser opens on the app without the user typing an address
+
+### Requirement: Local mode hardening
+
+In local mode the binary SHALL bind the LAN signaling port only from the first registered admission key until the last one is deleted or the page goes away, SHALL reject on the LAN port every request that carries an `Origin` header and every peer that is not a private address, SHALL use no STUN, SHALL keep no key on disk, and SHALL zeroize keys when they are deleted.
+
+#### Scenario: No pairing registered
+
+- **WHEN** the local app runs and the page has registered no admission key
+- **THEN** nothing listens on the LAN
+
+#### Scenario: Browser page tries the LAN port
+
+- **WHEN** a web page opens a WebSocket to the LAN signaling port
+- **THEN** the request is refused because it carries an `Origin` header
+
+#### Scenario: Last key deleted
+
+- **WHEN** the page deletes its last admission key or is closed
+- **THEN** the LAN port closes and the keys are zeroized
+
+### Requirement: PC as baby unit
+
+The local binary SHALL report one private address over a loopback endpoint (the default-route interface; no Docker, VPN or link-local address) and the web client SHALL feed it to the core as the baby's own listener address, so it appears in the invite and in the mailbox update. The baby SHALL never open a socket to its own address.
+
+#### Scenario: Laptop as baby unit
+
+- **WHEN** a PC in local mode shows its invite without internet
+- **THEN** the invite carries the PC's private LAN address and a phone can pair with it
+
+### Requirement: Browser parent through a loopback bridge
+
+A browser parent in local mode SHALL reach LAN listeners through a bridge socket on the loopback origin, behind the same `Host` and `Origin` checks. The bridge SHALL take its target from the first frame, accept only RFC 1918 or ULA IP literals (no names, no link-local) on the GuardedSleep LAN port, and hold no key, because admission runs end to end in the WASM core.
+
+#### Scenario: Bridge target outside the private ranges
+
+- **WHEN** the page asks the bridge to connect to a public address, a host name or a link-local address
+- **THEN** the bridge refuses and closes
+
+### Requirement: Bridge connection limits
+
+The bridge SHALL close its socket unless the target immediately sends a valid relay `challenge`, SHALL serve one target per socket and at most four sockets at once within the relay's frame limit, and SHALL log no address.
+
+#### Scenario: Target that is not a GuardedSleep listener
+
+- **WHEN** the target does not send a valid `challenge` immediately
+- **THEN** the bridge closes the socket
+
+### Requirement: Alarm safety on a laptop parent
+
+A laptop parent unit SHALL play a test tone and ask for confirmation before monitoring starts, SHALL hold a Screen Wake Lock, SHALL tell the user in plain copy to keep the laptop on power with the lid open, and SHALL run a reachability self-test before it says monitoring has started.
+
+#### Scenario: Laptop as parent unit
+
+- **WHEN** a user starts monitoring on a laptop in local mode
+- **THEN** the app plays a test tone, asks the user to confirm hearing it, and starts only after the reachability self-test passed
 
 ### Requirement: Admission on LAN relays
 
@@ -59,7 +114,7 @@ Every LAN relay, the phone listener and the PC relay alike, SHALL use the relay 
 
 ### Requirement: LAN address in the invite
 
-The invite SHALL carry the LAN signaling address reported by the listener or the server as a LAN mailbox with an RFC 1918 or RFC 4193 address, next to the pairing's internet mailboxes, so the parent needs no manual input; the page SHALL never report the address itself.
+The invite SHALL carry the LAN signaling address reported by the listener or the server as a LAN mailbox with an RFC 1918 or RFC 4193 address, next to the pairing's internet mailboxes, so the parent needs no manual input. The page SHALL never choose the address: the local binary reports one private address over its loopback API and the page passes it to the core unchanged.
 
 #### Scenario: Pairing with a PC on the LAN
 
