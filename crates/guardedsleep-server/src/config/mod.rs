@@ -7,6 +7,7 @@
 
 use guardedsleep_relay::{Admission, RelayConfig};
 
+use crate::lease::LeaseConfig;
 use crate::turn::IceConfig;
 
 mod cli;
@@ -29,6 +30,8 @@ pub struct Config {
     /// Test seam: the address `GET /lan` starts from instead of the host's default route
     /// (`Some(None)`: the host has none). `None` in production.
     pub lan_address: Option<Option<std::net::IpAddr>>,
+    /// Page lease timing of the loopback admission API; tests swap the clock.
+    pub lease: LeaseConfig,
 }
 
 impl Config {
@@ -40,6 +43,7 @@ impl Config {
             ice: IceConfig::default(),
             lan_allow_loopback: false,
             lan_address: None,
+            lease: LeaseConfig::default(),
         })
     }
 
@@ -52,6 +56,12 @@ impl Config {
     /// Test seam, see [`Config::lan_address`].
     pub fn with_lan_address(mut self, address: Option<std::net::IpAddr>) -> Self {
         self.lan_address = Some(address);
+        self
+    }
+
+    /// Test seam, see [`Config::lease`].
+    pub fn with_lease(mut self, lease: LeaseConfig) -> Self {
+        self.lease = lease;
         self
     }
 

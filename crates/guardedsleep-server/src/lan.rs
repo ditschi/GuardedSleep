@@ -2,22 +2,25 @@
 //! exists only while at least one pairing's admission key is registered, so a laptop with the app
 //! open but no pairing listens on nothing.
 //!
-//! The registration lifecycle is the only signal there is: `PUT /admission/<handle>` opens the
-//! port, the `DELETE` of the last handle closes it. The loopback API has no "page went away"
-//! signal (no heartbeat, no key lifetime), so a closed tab keeps the port open until the page
-//! deletes its keys on unload or the process ends; adding a lease would be a protocol change.
+//! `PUT /admission/<handle>` opens the port, the `DELETE` of the last handle closes it. A page
+//! that died without deleting its keys is covered by the page lease (`lease`): the same `PUT`
+//! renews it, and a key not renewed for 30 s is dropped like a `DELETE` by a sweeper task that
+//! runs with the loopback listener. The lease is timed here only; nothing of it is on the LAN wire.
 
 use std::collections::HashSet;
 use std::io;
 use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
 
+use std::sync::Arc;
 use tokio::net::TcpListener;
 use tokio::sync::{Mutex, watch};
 use tokio::task::JoinHandle;
 
+use crate::config::Config;
 use crate::http::{AppState, lan_router};
 use crate::lan_address;
+use crate::lease::Leases;
 use crate::listeners::serve;
 
 /// How long closing waits for sockets to leave before the listener task is cut off.
@@ -43,21 +46,19 @@ pub(crate) struct LanGate {
     /// Test seam: a fixed answer for `GET /lan` instead of the host's default route.
     address: Option<Option<IpAddr>>,
     inner: Mutex<Inner>,
+    leases: Leases,
 }
 
 impl LanGate {
-    pub(crate) fn new(
-        base: AppState,
-        bind: SocketAddr,
-        allow_loopback_peers: bool,
-        address: Option<Option<IpAddr>>,
-    ) -> Self {
+    /// `cfg` supplies the test seams and the lease timing.
+    pub(crate) fn new(base: AppState, bind: SocketAddr, cfg: &Config) -> Self {
         Self {
             base,
             bind,
-            allow_loopback_peers,
-            address,
+            allow_loopback_peers: cfg.lan_allow_loopback,
+            address: cfg.lan_address,
             inner: Mutex::new(Inner::default()),
+            leases: Leases::new(cfg.lease.clone()),
         }
     }
 
@@ -83,12 +84,15 @@ impl LanGate {
             g.open = Some(self.open().await?);
         }
         g.handles.insert(handle.to_owned());
+        // Also the renewal: the page repeats this call about every 10 s.
+        self.leases.renew(handle);
         Ok(())
     }
 
     /// The key of `handle` is gone: closes the port with the last one.
     pub(crate) async fn key_removed(&self, handle: &str) {
         let mut g = self.inner.lock().await;
+        self.leases.release(handle);
         g.handles.remove(handle);
         if g.handles.is_empty()
             && let Some(open) = g.open.take()
@@ -100,10 +104,40 @@ impl LanGate {
     /// Closes the port whatever keys are left (server shutdown).
     pub(crate) async fn close(&self) {
         let mut g = self.inner.lock().await;
-        g.handles.clear();
+        for handle in g.handles.drain() {
+            self.leases.release(&handle);
+        }
         if let Some(open) = g.open.take() {
             close(open).await;
         }
+    }
+
+    /// Drops the keys whose lease ran out, exactly like a `DELETE` each.
+    async fn drop_expired(&self) {
+        for handle in self.leases.take_expired() {
+            self.base.hub.remove_admission_key(&handle);
+            self.key_removed(&handle).await;
+        }
+    }
+
+    /// The sweeper task: checks the leases every sweep interval until `stop` turns true. A
+    /// renewal that lands just after a drop re-registers the key with the next `PUT`, so a
+    /// stalled page heals itself.
+    pub(crate) fn spawn_sweeper(
+        self: &Arc<Self>,
+        mut stop: watch::Receiver<bool>,
+    ) -> JoinHandle<()> {
+        let gate = self.clone();
+        tokio::spawn(async move {
+            let mut interval = tokio::time::interval(gate.leases.sweep_interval());
+            interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            loop {
+                tokio::select! {
+                    _ = interval.tick() => gate.drop_expired().await,
+                    _ = stop.changed() => return,
+                }
+            }
+        })
     }
 
     async fn open(&self) -> io::Result<Open> {

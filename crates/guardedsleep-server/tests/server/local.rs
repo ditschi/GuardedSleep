@@ -2,13 +2,15 @@
 
 use crate::support::*;
 use std::net::SocketAddr;
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use guardedsleep_core::pairing::{
     AdmissionChallenge, AdmissionKey, admission_mac, derive_admission_key,
 };
 use guardedsleep_core::protocol::Role;
 use guardedsleep_server::RunningServer;
+use guardedsleep_server::lease::{LeaseClock, LeaseConfig};
 
 const PSK: [u8; 32] = [5; 32];
 
@@ -43,6 +45,10 @@ async fn local(name: &str) -> Local {
 }
 
 async fn start_local(name: &str, allow_loopback_peers: bool) -> Local {
+    start_with(name, allow_loopback_peers, LeaseConfig::default()).await
+}
+
+async fn start_with(name: &str, allow_loopback_peers: bool, lease: LeaseConfig) -> Local {
     let dir = web_dir(name);
     let port = free_port();
     let srv = try_run_with(
@@ -60,7 +66,7 @@ async fn start_local(name: &str, allow_loopback_peers: bool) -> Local {
             if allow_loopback_peers {
                 cfg = cfg.with_lan_loopback_peers();
             }
-            cfg
+            cfg.with_lease(lease)
         },
     )
     .await
@@ -463,4 +469,90 @@ async fn local_mode_starts_no_stun_responder() {
     assert!(srv.stun_addr.is_none());
     srv.shutdown().await;
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// A lease clock the test moves by hand, with a fast sweep so the server notices at once.
+fn manual_lease() -> (LeaseConfig, Arc<Mutex<Instant>>) {
+    let now = Arc::new(Mutex::new(Instant::now()));
+    let source = now.clone();
+    let cfg = LeaseConfig {
+        sweep: Duration::from_millis(20),
+        clock: LeaseClock::new(move || *source.lock().unwrap()),
+        ..LeaseConfig::default()
+    };
+    (cfg, now)
+}
+
+/// Waits (bounded) until the LAN port reaches `listening`; the sweeper runs on its own task.
+async fn lan_settles(l: &Local, listening: bool) -> bool {
+    for _ in 0..100 {
+        if lan_listens(l).await == listening {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    false
+}
+
+fn advance(now: &Mutex<Instant>, by: Duration) {
+    *now.lock().unwrap() += by;
+}
+
+// spec: offline-lan/tab-killed-without-cleanup
+#[tokio::test]
+async fn a_key_nobody_renews_for_30_seconds_is_dropped_and_the_last_one_closes_the_port() {
+    let (lease, now) = manual_lease();
+    let l = start_with("lease-expiry", true, lease).await;
+    let key = derive_admission_key(&PSK);
+    let other = derive_admission_key(&[7; 32]);
+    let second = "BBBBBBBBBBBBBBBBBBBBBB";
+    assert_eq!(register(&l, ROOM_V3, &key.to_b64url()).await, 204);
+    advance(&now, Duration::from_secs(20));
+    assert_eq!(register(&l, second, &other.to_b64url()).await, 204);
+    assert!(lan_listens(&l).await);
+
+    // 31 s after the first key and 11 s after the second: only the first has run out.
+    advance(&now, Duration::from_secs(11));
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(lan_listens(&l).await, "the second key still holds the port");
+    // The first key is gone, so a joiner with its answer is refused while the second works.
+    let mut late = Client::connect(l.lan, "/").await;
+    let nonce = late.recv().await["nonce"].as_str().unwrap().to_owned();
+    late.send(admit_frame(Role::Baby, &answer(&key, &nonce, Role::Baby)))
+        .await;
+    assert_eq!(late.recv().await["code"], "ADMISSION_FAILED");
+
+    // The second key runs out too, and with it the port.
+    advance(&now, Duration::from_secs(20));
+    assert!(
+        lan_settles(&l, false).await,
+        "the last drop closes the LAN port"
+    );
+    // A new registration after the drop works again.
+    assert_eq!(register(&l, ROOM_V3, &key.to_b64url()).await, 204);
+    assert!(lan_listens(&l).await);
+    l.srv.shutdown().await;
+    std::fs::remove_dir_all(l.dir).unwrap();
+}
+
+// spec: offline-lan/page-still-open
+#[tokio::test]
+async fn renewing_every_10_seconds_keeps_the_key_and_the_port() {
+    let (lease, now) = manual_lease();
+    let l = start_with("lease-renew", true, lease).await;
+    let key = derive_admission_key(&PSK);
+    assert_eq!(register(&l, ROOM_V3, &key.to_b64url()).await, 204);
+    for _ in 0..6 {
+        advance(&now, Duration::from_secs(10));
+        assert_eq!(
+            register(&l, ROOM_V3, &key.to_b64url()).await,
+            204,
+            "renewal"
+        );
+        tokio::time::sleep(Duration::from_millis(60)).await;
+    }
+    assert!(lan_listens(&l).await, "60 s later the port is still open");
+    let _parent = admitted(&l, &key, Role::Parent).await;
+    l.srv.shutdown().await;
+    std::fs::remove_dir_all(l.dir).unwrap();
 }

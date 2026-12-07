@@ -119,13 +119,9 @@ impl Wiring<'_> {
     pub(crate) async fn local(&self, web: Option<WebUi>) -> io::Result<Bound> {
         let cli = &self.cfg.cli;
         let bind = SocketAddr::new(cli.bind, cli.port);
-        let lan = Arc::new(LanGate::new(
-            self.state(None, None),
-            bind,
-            self.cfg.lan_allow_loopback,
-            self.cfg.lan_address,
-        ));
-        let (ui_addrs, tasks) = self.loopback_ui(web, &lan).await?;
+        let lan = Arc::new(LanGate::new(self.state(None, None), bind, self.cfg));
+        let (ui_addrs, mut tasks) = self.loopback_ui(web, &lan).await?;
+        tasks.push(lan.spawn_sweeper(self.shutdown.clone()));
         Ok(Bound {
             signaling_addr: bind,
             ui_addrs,
