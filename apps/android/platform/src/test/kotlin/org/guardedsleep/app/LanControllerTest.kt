@@ -116,7 +116,7 @@ class LanControllerTest : LinkHarness() {
         assertTrue(taps.any { it is LinkInput.LanListenerStopped })
     }
 
-    // spec: offline-lan/parent-browse
+    // spec: offline-lan/router-restart-offline
     @Test
     fun theParentBrowsesWhileItRunsAndFeedsWhatItFindsToTheCore() {
         val lan = FakeLan()
