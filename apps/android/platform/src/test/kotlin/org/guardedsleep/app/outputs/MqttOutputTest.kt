@@ -82,4 +82,31 @@ class MqttOutputTest {
 
         assertEquals(listOf("idle", "paused", "alert"), states())
     }
+
+    // spec: alert-outputs/topics-and-discovery
+    @Test
+    fun theRetainedStateReturnsToIdleWhenTheLinkIsVerifiedAgain() {
+        turnOn()
+        output.offer("""{"event":"connection_alarm","ts":"t","stage":2}""")
+        clock.advanceBy(1_000)
+        assertEquals(listOf("idle", "connection_alarm"), states())
+
+        output.linkRestored()
+        clock.advanceBy(1_000)
+
+        assertEquals(listOf("idle", "connection_alarm", "idle"), states())
+    }
+
+    // spec: alert-outputs/topics-and-discovery
+    @Test
+    fun aRestoredLinkDoesNotOverwriteAnAlertOrAPause() {
+        turnOn()
+        output.offer("""{"event":"noise_alert_started","ts":"t","level":50}""")
+        clock.advanceBy(1_000)
+
+        output.linkRestored()
+        clock.advanceBy(1_000)
+
+        assertEquals(listOf("idle", "alert"), states())
+    }
 }

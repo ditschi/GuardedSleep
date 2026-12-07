@@ -62,6 +62,9 @@ interface OutputSink {
     /** A non-blocking offer of one event body. */
     fun offer(body: String)
 
+    /** The link to the baby is verified again after an outage (the core's `LinkRestored`). */
+    fun linkRestored() {}
+
     /** Monitoring stopped or the role changed: queued events are dropped. */
     fun stop()
 }
@@ -69,6 +72,8 @@ interface OutputSink {
 /** Several outputs (webhook, MQTT) behind one sink: each queues and retries on its own. */
 class OutputFanOut(private vararg val sinks: OutputSink) : OutputSink {
     override fun offer(body: String) = sinks.forEach { it.offer(body) }
+
+    override fun linkRestored() = sinks.forEach { it.linkRestored() }
 
     override fun stop() = sinks.forEach { it.stop() }
 }

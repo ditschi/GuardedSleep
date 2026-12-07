@@ -38,6 +38,11 @@ class MqttOutput(
 
     override fun offer(body: String) = delivery.offer(body)
 
+    /** The alarm is over; an alert or a pause that came after it keeps its state. */
+    override fun linkRestored() {
+        executor.execute(::endAlarm)
+    }
+
     override fun stop() {
         delivery.stop()
         executor.execute { client.close() }
@@ -75,14 +80,14 @@ class MqttOutput(
     }
 
     /** Back to idle, unless another state change came after the pause began. */
-    private fun endPause(serial: Int) {
-        val still =
-            synchronized(this) {
-                (serial == pauseSerial && current == PAUSED).also {
-                    if (it) current = MqttClient.IDLE
-                }
-            }
-        if (still) client.publishState(MqttClient.IDLE)
+    private fun endPause(serial: Int) = idleIf { current == PAUSED && serial == pauseSerial }
+
+    private fun endAlarm() = idleIf { current == ALARM }
+
+    /** Publishes idle when [still] holds, so an alert or pause that came later keeps its state. */
+    private fun idleIf(still: () -> Boolean) {
+        val due = synchronized(this) { still().also { if (it) current = MqttClient.IDLE } }
+        if (due) client.publishState(MqttClient.IDLE)
     }
 
     private inner class Sender : OutputSender {
@@ -100,6 +105,7 @@ class MqttOutput(
     private companion object {
         const val MQTT_DESTINATION = "mqtt"
         const val PAUSED = "paused"
+        const val ALARM = "connection_alarm"
         const val KEEP_ALIVE_CHECK_S = 30L
 
         /** The retained state an event leads to; null for an event that leaves it as it is. */
@@ -108,7 +114,7 @@ class MqttOutput(
                 "noise_alert_started" -> "alert"
                 "noise_alert_ended" -> MqttClient.IDLE
                 "pause_started" -> PAUSED
-                "connection_alarm" -> "connection_alarm"
+                "connection_alarm" -> ALARM
                 else -> null
             }
     }

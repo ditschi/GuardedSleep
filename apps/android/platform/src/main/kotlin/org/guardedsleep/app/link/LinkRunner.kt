@@ -518,6 +518,7 @@ class LinkRunner(
         }
         flight.onEvent(event)
         LinkLog.event(event)
+        if (event is LinkEvent.LinkRestored) outputs?.linkRestored()
         try {
             listener.onEvent(event, now)
         } catch (e: Exception) {
