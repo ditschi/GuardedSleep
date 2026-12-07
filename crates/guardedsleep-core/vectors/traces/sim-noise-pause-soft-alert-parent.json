@@ -1399,7 +1399,8 @@
           "event_id": 1,
           "continued": false
         }
-      }
+      },
+      { "type": "output", "event": { "type": "noise_alert_started", "level": 100 } }
     ],
     [],
     [],
@@ -1409,13 +1410,18 @@
     [],
     [],
     [],
-    [{ "type": "emit", "event": { "type": "alert_volume_step", "event_id": 1, "index": 0 } }],
+    [
+      { "type": "emit", "event": { "type": "alert_volume_step", "event_id": 1, "index": 0 } },
+      { "type": "output", "event": { "type": "volume_step", "step": 0, "level": 100 } }
+    ],
     [],
     [
       {
         "type": "emit",
         "event": { "type": "pause_started", "until_ms": 628000, "undo_until_ms": null }
-      }
+      },
+      { "type": "output", "event": { "type": "noise_alert_ended", "reacted": true } },
+      { "type": "output", "event": { "type": "pause_started", "in_ms": 600000 } }
     ],
     [],
     [],
@@ -2095,7 +2101,8 @@
           "event_id": 2,
           "continued": false
         }
-      }
+      },
+      { "type": "output", "event": { "type": "noise_alert_started", "level": 100 } }
     ],
     [],
     [],
@@ -2210,7 +2217,10 @@
     [],
     [],
     [],
-    [{ "type": "emit", "event": { "type": "alert_volume_step", "event_id": 2, "index": 0 } }],
+    [
+      { "type": "emit", "event": { "type": "alert_volume_step", "event_id": 2, "index": 0 } },
+      { "type": "output", "event": { "type": "volume_step", "step": 0, "level": 100 } }
+    ],
     [],
     [],
     [],
@@ -2276,7 +2286,8 @@
         "type": "send_data",
         "attempt": 1,
         "text": "{\"type\":\"heartbeat\",\"v\":3,\"t\":251250,\"seq\":26}"
-      }
+      },
+      { "type": "output", "event": { "type": "volume_step", "step": 1, "level": 100 } }
     ],
     [],
     [],

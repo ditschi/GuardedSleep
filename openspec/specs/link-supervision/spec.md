@@ -211,7 +211,7 @@ While not connected, the core SHALL emit an escalation level from `now − last_
 
 ### Requirement: Escalation feedback per device
 
-The parent SHALL render level 0 blue and silent; level 1 orange, visual only, with a low-priority notification; level 2 red with repeating vibration, a full-screen alert and a soft tone every 10 s; level 3 as an audible alarm on the alarm stream with DND bypass. The baby SHALL show no mark at level 0, a dashed edge at level 1 and a slow dim frame pulse from level 2 (`connection-status`), and SHALL never use sound or vibration.
+The parent SHALL render level 0 blue and silent and level 1 orange, visual only, with a low-priority notification; levels 2 and 3 follow "Parent alarm levels 2 and 3". The baby SHALL show no mark at level 0, a dashed edge at level 1 and a slow dim frame pulse from level 2 (`connection-status`), and SHALL never use sound or vibration.
 
 #### Scenario: Baby side during a long outage
 
@@ -365,3 +365,22 @@ The parent core SHALL track its current noise event from non-probe noise alerts 
 
 - **WHEN** a link has run for 25 seconds without any contact
 - **THEN** `down_since_ms` is the run start and `next_level_at_ms` is the run start plus `alarm_after_ms`
+
+### Requirement: Parent alarm levels 2 and 3
+
+The parent SHALL render level 2 red with repeating vibration, a full-screen alert and the soft tone of the chosen connection alarm tone every 10 s, and level 3 as an audible alarm that loops the alarm of the chosen connection alarm tone on the alarm stream with DND bypass (`parent-alerts` "Connection alarm tone").
+
+#### Scenario: Alarm at level 3
+
+- **WHEN** the link reaches level 3
+- **THEN** the parent loops the alarm of the chosen connection alarm tone on the alarm stream with DND bypass
+
+#### Scenario: Chosen tone at level 2
+
+- **WHEN** the parent chose "Chime" and the link reaches level 2
+- **THEN** the parent repeats the soft Chime tone every 10 s together with the vibration and the full-screen alert
+
+#### Scenario: Soft tone at level 2
+
+- **WHEN** the link reaches level 2
+- **THEN** the parent shows red with repeating vibration and a full-screen alert and plays the soft tone of the chosen connection alarm tone every 10 s
