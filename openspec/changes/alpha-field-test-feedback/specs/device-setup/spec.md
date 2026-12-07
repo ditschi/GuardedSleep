@@ -68,7 +68,7 @@ Each role SHALL have one checklist screen, reachable from Settings, whose rows s
 - **WHEN** the baby unit's app is still battery-optimised
 - **THEN** the background row is marked to do and its button opens the system's battery optimisation setting
 
-#### Scenario: Setting up the baby unit
+#### Scenario: Talk-back row on the baby unit
 
 - **WHEN** an adult opens the baby unit's checklist
 - **THEN** the talk-back row shows whether parent devices can speak through this device and lets the adult change it

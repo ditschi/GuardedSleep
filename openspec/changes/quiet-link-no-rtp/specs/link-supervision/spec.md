@@ -4,27 +4,22 @@
 
 ### Requirement: Supervision lives only in the core Link
 
-The Rust core `Link` SHALL own the state of every mailbox, attempts, liveness, escalation, listen intent, snooze, peer status, the link quality rating and the missed-event buffer. Platforms SHALL talk only to the `Link` and SHALL NOT run their own reconnect loops, mailbox failover, timer-based alarms or quality ratings; they open, close and feed the mailboxes the `Link` asks for, and report measurements to it. A `Link` SHALL NOT be constructed without a PSK.
+The Rust core `Link` SHALL own the state of every mailbox, attempts, liveness, escalation, listen intent, snooze, peer status, the link quality rating and the missed-event buffer. Platforms SHALL talk only to the `Link` and SHALL NOT run their own reconnect loops, mailbox failover, timer-based alarms or quality ratings; they open, close and feed the mailboxes the `Link` asks for, and report measurements to it. A `Link` SHALL NOT be constructed without a valid 32-byte PSK.
 
 #### Scenario: Link without a PSK
 
-- **WHEN** a platform constructs a `Link` with an empty or malformed PSK
-- **THEN** construction fails with a configuration error and no attempt is ever created
+- **WHEN** a platform constructs a `Link` with the PSK `""`, `"%%%"` (not base64url), 16 bytes or 33 bytes
+- **THEN** construction fails with `InvalidPsk` and no `create_attempt` is ever emitted, while exactly 32 bytes are accepted
 
 #### Scenario: Platform loses the network
 
-- **WHEN** the platform observes a network change
-- **THEN** it only reports `network_available` to the `Link` and performs whatever actions the `Link` returns
+- **WHEN** the parent device loses its network for 40 s during connected monitoring and the network then returns
+- **THEN** the platform reports `network_available` exactly once, a new attempt starts within 1 s, and the platform opens exactly as many peer connections as the core emitted `create_attempt`
 
 #### Scenario: Wi-Fi to mobile data
 
-- **WHEN** the parent device switches from Wi-Fi to mobile data during verified monitoring
-- **THEN** the `Link` detects the loss on the DataChannel, reopens the mailboxes, and verifies a new attempt before escalation level 2 when the networks allow a direct path
-
-#### Scenario: Parent process restarts while the baby is verified
-
-- **WHEN** the parent restarts and sends `request_offer` while the baby still holds a verified attempt
-- **THEN** the baby ignores the request until its liveness timeout (15 s by default) closes the old attempt, and recovery completes below escalation level 2
+- **WHEN** the parent or the baby switches from Wi-Fi to mobile data at t = 20 s with a 1.5 s gap in which the old path dies silently
+- **THEN** both sides detect the loss by liveness at most 25.5 s after the last DataChannel message, are `connected` again by t = 40 s, reach at most level 1, raise no `link_lost`, and report `link_restored` with `down_ms` below 30 000
 
 ### Requirement: Loss detection
 
@@ -32,13 +27,23 @@ A verified attempt SHALL be considered lost when its peer connection is `failed`
 
 #### Scenario: Peer goes silent
 
-- **WHEN** no DataChannel message arrives from the peer for `liveness_ms`
-- **THEN** the `Link` closes the attempt and moves to `reconnecting`
+- **WHEN** the last DataChannel message from the peer arrived at T and none follows
+- **THEN** at T + 25 000 ms the link is still `connected`, and at T + 25 001 ms the `Link` emits `close_attempt` and moves to `reconnecting` at level 1, on either device
+
+#### Scenario: Disconnected alone is not loss
+
+- **WHEN** the peer connection reports `disconnected` for 20 s while heartbeats keep arriving
+- **THEN** the link stays `connected` with no `close_attempt`, and if silence follows the `disconnected` report, the loss comes only at 25 001 ms after the last message
+
+#### Scenario: Peer connection fails or DataChannel closes
+
+- **WHEN** the peer connection reports `failed` or `closed`, or the DataChannel closes
+- **THEN** the same input yields `close_attempt` and the state `reconnecting`
 
 #### Scenario: Signaling server restarts while connected
 
-- **WHEN** the signaling server restarts and the peer briefly disappears from `members`
-- **THEN** the verified attempt and the link state stay unchanged
+- **WHEN** the signaling server restarts while an attempt is verified
+- **THEN** the verified attempt and the link state stay unchanged and no mailbox is opened
 
 ### Requirement: Bidirectional heartbeat
 
@@ -46,8 +51,18 @@ Both sides SHALL send `heartbeat` over the DataChannel every `heartbeat_interval
 
 #### Scenario: Baby learns whether a parent listens
 
-- **WHEN** the parent's heartbeats stop arriving at the baby
-- **THEN** the baby's `last_alive` stops advancing and the baby detects the loss like the parent would
+- **WHEN** from t = 20 s the parent's heartbeats stop reaching the baby while the baby's direction stays intact
+- **THEN** the baby detects the loss 25 001 ms after the last message from the parent, as the parent would
+
+#### Scenario: Heartbeat interval bounds
+
+- **WHEN** a platform configures an interval of 4 999, 5 000, 15 000 or 15 001 ms
+- **THEN** 4 999 and 15 001 are configuration errors, and 5 000 and 15 000 are valid with liveness 15 s and 35 s
+
+#### Scenario: Opaque t
+
+- **WHEN** a heartbeat arrives with `t` set to `"x"`, `-1` or a time one hour in the future
+- **THEN** it keeps `last_alive` current like a normal heartbeat and changes neither the state nor the clock
 
 #### Scenario: Round-trip time without synchronised clocks
 

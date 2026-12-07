@@ -49,7 +49,7 @@ The baby unit SHALL cap the loudness of talk audio by itself, independent of the
 
 ### Requirement: Talk-back settings
 
-The baby unit's Basic settings SHALL let an adult switch talk-back off and on for each saved parent pairing (on by default), set its volume with a slider in steps of the alarm volume (about 10 % to 70 % of its maximum, about 50 % by default) with a button that plays the chime at the chosen volume, and switch the chime off and on (on by default). These settings SHALL be changeable only on the baby unit; no message from a parent SHALL change them. Switching talk-back off during a talk SHALL end it at once.
+The baby unit's Basic settings SHALL let an adult switch talk-back off and on for each saved parent pairing (on by default), set its volume on a slider in alarm-volume steps (about 10 % to 70 %, 50 % by default) with a button that plays the chime at the chosen volume, and switch the chime off and on (on by default). These settings SHALL be changeable only on the baby unit; no message from a parent SHALL change them. Switching talk-back off during a talk SHALL end it at once.
 
 #### Scenario: Silent baby unit wanted
 
