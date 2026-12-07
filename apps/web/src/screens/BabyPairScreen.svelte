@@ -107,6 +107,15 @@
         </Button>
       </div>
       <p class="gs-hint" data-testid="baby_pair_copy_hint">{$t("webScreens.pair.copyHint")}</p>
+      {#if controller.localMode}
+        <p
+          class="gs-hint"
+          data-testid="baby_pair_lan_hint"
+          data-lan={$pairing.lanInInvite ? "in_invite" : "none"}
+        >
+          {$t($pairing.lanInInvite ? "webScreens.pair.lanInInvite" : "webScreens.pair.lanNone")}
+        </p>
+      {/if}
     </div>
 
     <p class="gs-waiting" role="status" data-testid="baby_pair_waiting">

@@ -15,10 +15,27 @@ fn admission_key_is_stable_and_not_the_psk() {
     assert_ne!(key, derive_admission_key(&[8u8; 32]));
     assert_eq!(
         AdmissionKey::from_b64url(&key.to_b64url()),
-        Some(key.clone())
+        Some(derive_admission_key(&psk))
     );
     assert_eq!(AdmissionKey::from_b64url("short"), None);
     assert_eq!(format!("{key:?}"), "AdmissionKey(..)");
+}
+
+#[test]
+fn keys_that_differ_in_any_single_byte_are_unequal() {
+    let base = [3u8; 32];
+    for i in 0..32 {
+        let mut other = base;
+        other[i] ^= 1;
+        assert_ne!(
+            AdmissionKey::from_bytes(base),
+            AdmissionKey::from_bytes(other)
+        );
+    }
+    assert_eq!(
+        AdmissionKey::from_bytes(base),
+        AdmissionKey::from_bytes(base)
+    );
 }
 
 fn challenge(nonce: &str, role: Role) -> AdmissionChallenge<'_> {

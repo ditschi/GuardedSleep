@@ -10,6 +10,12 @@ Register of every automated gate, per [ADR-020](../openspec/changes/archive/2026
 - When the ceiling is exceeded, the most expensive such gate goes first.
 - A test that flakes twice in seven days is quarantined with a tracking issue. Jobs are never retried as a whole.
 
+### Quarantined checks
+
+A quarantined check still runs. Its failure prints `QUARANTINED <check> — … (<issue>)` in the job summary and does not fail the job. The emulator gate lists its quarantined checks in `QUARANTINE` at the top of `scripts/poc/gate.sh`. The fix removes the entry and closes the issue.
+
+None at the moment. Add a row (check, gate, since, issue) when a check is quarantined.
+
 ## Gates
 
 The maintainer owns every gate during alpha. One row per job of `ci.yml` and per other workflow; checks inside a job are named in its Protects cell, so a new check edits a cell instead of adding a row. lefthook is not a gate; the hooks are described in [`development.md`](contributing/development.md).

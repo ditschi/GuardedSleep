@@ -55,8 +55,14 @@ object MqttPackets {
         if (first < 0) throw MqttProtocolException("closed")
         val length = readLength(input)
         if (length > MAX_PACKET_BYTES) throw MqttProtocolException("packet too large")
-        val body = input.readNBytes(length)
-        if (body.size < length) throw MqttProtocolException("truncated")
+        // InputStream.readNBytes needs API 33, minSdk is 26: read exactly `length` bytes by hand.
+        val body = ByteArray(length)
+        var done = 0
+        while (done < length) {
+            val n = input.read(body, done, length - done)
+            if (n < 0) throw MqttProtocolException("truncated")
+            done += n
+        }
         return MqttPacket(first shr 4, first and 0x0F, body)
     }
 

@@ -963,7 +963,9 @@
       "copyHint": "Plak hem binnen 5 minuten op het ouderapparaat. Stuur hem niet via een chat.",
       "or": "of",
       "cameraUnavailable": "Hier is geen camera beschikbaar. Plak de code in plaats daarvan.",
-      "cameraView": "Camerabeeld"
+      "cameraView": "Camerabeeld",
+      "lanInInvite": "Werkt zonder internet als beide apparaten op dezelfde wifi of hotspot zitten. Gasten- of hotelwifi kan het blokkeren.",
+      "lanNone": "Deze pc zit niet in een thuisnetwerk, dus de code werkt alleen via internet."
     },
     "baby": {
       "failMicDenied": "De microfoon is geblokkeerd, dus dit apparaat kan het kind niet horen. Sta hem toe in de sitevoorkeuren van de browser.",
@@ -982,6 +984,8 @@
     },
     "settings": {
       "urlHint": "Het babyapparaat schrijft deze adressen in zijn code, dus het ouderapparaat gebruikt ze ook.",
+      "lanAddressLabel": "Adres van deze pc op dit netwerk",
+      "lanAddressHint": "Andere apparaten op dit netwerk bereiken deze pc op dit adres. Alleen nodig bij het oplossen van problemen.",
       "sensitivityBabyOnly": "Gevoeligheid stel je in op het babyapparaat."
     },
     "guard": {
@@ -993,6 +997,18 @@
       "hiddenBody": "Deze pagina staat op de achtergrond. Open hem opnieuw om te blijven bewaken.",
       "awayBackground": "Deze pagina stond {duration} op de achtergrond. Meldingen zijn mogelijk gemist.",
       "awaySleep": "Dit apparaat sliep {duration}. Meldingen zijn mogelijk gemist."
+    },
+    "laptop": {
+      "title": "Controleer eerst deze laptop",
+      "toneBody": "Speel de testtoon af en luister. Dit geluid maakt je wakker als de verbinding met het babyapparaat wegvalt.",
+      "tonePlay": "Testtoon afspelen",
+      "toneHeard": "Ik hoorde het",
+      "toneNotHeard": "Ik hoorde het niet",
+      "toneFix": "Zet het volume hoger of controleer de luidsprekers en speel de toon opnieuw af.",
+      "powerNote": "Laat deze laptop aan de stroom en open staan. Bij slaapstand stopt het toezicht.",
+      "reachWaiting": "Wachten op antwoord van het babyapparaat. Het toezicht start daarna.",
+      "reachHint": "Nog geen antwoord. Controleer of het babyapparaat aanstaat, de app openstaat en beide op hetzelfde wifi zitten.",
+      "started": "Toezicht gestart. Het babyapparaat heeft geantwoord."
     },
     "blackScreen": {
       "open": "Zwart scherm",

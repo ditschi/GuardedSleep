@@ -35,6 +35,9 @@ sha2 = "0.11"
 tsify = { version = "0.5.8", optional = true }
 wasm-bindgen = { version = "=0.2.129", optional = true }
 zeroize = "1.9.1"
+# Constant-time comparison of secrets (already in the graph through hmac and digest, no new crate).
+# https://docs.rs/ctutils
+ctutils = "0.4.8"
 
 [dev-dependencies]
 proptest = "1"

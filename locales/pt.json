@@ -963,7 +963,9 @@
       "copyHint": "Cole-o no dispositivo dos pais em até 5 minutos. Não o envie por chat.",
       "or": "ou",
       "cameraUnavailable": "Nenhuma câmera disponível aqui. Cole o código.",
-      "cameraView": "Imagem da câmera"
+      "cameraView": "Imagem da câmera",
+      "lanInInvite": "Funciona sem internet se os dois aparelhos estiverem no mesmo Wi-Fi ou ponto de acesso. Um Wi-Fi de visitantes ou de hotel pode bloquear.",
+      "lanNone": "Este PC não está numa rede doméstica, por isso o código só funciona pela internet."
     },
     "baby": {
       "failMicDenied": "O microfone está bloqueado, então este dispositivo não consegue ouvir a criança. Permita-o nas configurações do site no navegador.",
@@ -982,6 +984,8 @@
     },
     "settings": {
       "urlHint": "O dispositivo do bebê grava esses endereços no código dele, e o dispositivo dos pais também os usa.",
+      "lanAddressLabel": "Endereço deste PC nesta rede",
+      "lanAddressHint": "Os outros dispositivos desta rede chegam a este PC neste endereço. Só é preciso para resolver problemas.",
       "sensitivityBabyOnly": "A sensibilidade é definida no dispositivo do bebê."
     },
     "guard": {
@@ -993,6 +997,18 @@
       "hiddenBody": "Esta página está em segundo plano. Abra-a de novo para continuar monitorando.",
       "awayBackground": "Esta página ficou em segundo plano por {duration}. Alertas podem ter passado despercebidos.",
       "awaySleep": "Este dispositivo ficou suspenso por {duration}. Alertas podem ter passado despercebidos."
+    },
+    "laptop": {
+      "title": "Verifique primeiro este portátil",
+      "toneBody": "Reproduza o som de teste e ouça. Este som acorda você se a ligação ao dispositivo do bebé se perder.",
+      "tonePlay": "Reproduzir som de teste",
+      "toneHeard": "Ouvi",
+      "toneNotHeard": "Não ouvi",
+      "toneFix": "Aumente o volume ou verifique as colunas e reproduza o som outra vez.",
+      "powerNote": "Mantenha este portátil ligado à corrente e aberto. Se suspender, a monitorização para.",
+      "reachWaiting": "A aguardar a resposta do dispositivo do bebé. A monitorização começa então.",
+      "reachHint": "Ainda sem resposta. Verifique se o dispositivo do bebé está ligado, a app aberta e ambos na mesma rede Wi-Fi.",
+      "started": "Monitorização iniciada. O dispositivo do bebé respondeu."
     },
     "blackScreen": {
       "open": "Tela preta",

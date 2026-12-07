@@ -963,7 +963,9 @@
       "copyHint": "Klistra in den på föräldraenheten inom 5 minuter. Skicka den inte i en chatt.",
       "or": "eller",
       "cameraUnavailable": "Ingen kamera finns här. Klistra in koden i stället.",
-      "cameraView": "Kameravy"
+      "cameraView": "Kameravy",
+      "lanInInvite": "Fungerar utan internet om båda enheterna är på samma Wi-Fi eller hotspot. Gäst- eller hotell-Wi-Fi kan blockera det.",
+      "lanNone": "Den här datorn är inte på ett hemnätverk, så koden fungerar bara via internet."
     },
     "baby": {
       "failMicDenied": "Mikrofonen är blockerad, så den här enheten kan inte höra barnet. Tillåt den i webbläsarens webbplatsinställningar.",
@@ -982,6 +984,8 @@
     },
     "settings": {
       "urlHint": "Babyenheten skriver in de här adresserna i sin kod, så föräldraenheten använder dem också.",
+      "lanAddressLabel": "Den här datorns adress i nätverket",
+      "lanAddressHint": "Andra enheter i det här nätverket når datorn på den här adressen. Behövs bara vid felsökning.",
       "sensitivityBabyOnly": "Känsligheten ställs in på babyenheten."
     },
     "guard": {
@@ -993,6 +997,18 @@
       "hiddenBody": "Den här sidan ligger i bakgrunden. Öppna den igen för att fortsätta övervaka.",
       "awayBackground": "Den här sidan låg i bakgrunden i {duration}. Larm kan ha missats.",
       "awaySleep": "Den här enheten sov i {duration}. Larm kan ha missats."
+    },
+    "laptop": {
+      "title": "Kontrollera den här datorn först",
+      "toneBody": "Spela testljudet och lyssna. Ljudet väcker dig om anslutningen till bebisenheten bryts.",
+      "tonePlay": "Spela testljud",
+      "toneHeard": "Jag hörde det",
+      "toneNotHeard": "Jag hörde det inte",
+      "toneFix": "Höj volymen eller kontrollera högtalarna och spela ljudet igen.",
+      "powerNote": "Låt datorn vara ansluten till el med locket uppfällt. Om den går i vila slutar övervakningen.",
+      "reachWaiting": "Väntar på svar från bebisenheten. Övervakningen startar då.",
+      "reachHint": "Fortfarande inget svar. Kontrollera att bebisenheten är på, appen är öppen och båda är på samma wifi.",
+      "started": "Övervakningen har startat. Bebisenheten svarade."
     },
     "blackScreen": {
       "open": "Svart skärm",

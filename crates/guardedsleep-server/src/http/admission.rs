@@ -15,6 +15,7 @@ use guardedsleep_core::pairing::AdmissionKey;
 use super::AppState;
 use super::response::text;
 use crate::hub::KeyError;
+use crate::lan::Refused;
 
 /// Handles are 22 base64url characters (a 128-bit HKDF output), like the old room ids.
 const ROOM_ID_LEN: usize = 22;
@@ -39,10 +40,22 @@ pub(super) async fn register_key(
     let (Some(key), true) = (key, is_handle(&handle)) else {
         return text(StatusCode::BAD_REQUEST, "bad handle or key\n");
     };
-    match st.hub.set_admission_key(&handle, key) {
+    let result = match &st.lan {
+        Some(lan) => lan.register(&handle, key).await,
+        None => st.hub.set_admission_key(&handle, key).map_err(Refused::Key),
+    };
+    match result {
         Ok(()) => StatusCode::NO_CONTENT.into_response(),
-        Err(KeyError::Conflict) => text(StatusCode::CONFLICT, "handle has another key\n"),
-        Err(KeyError::Full) => text(StatusCode::INSUFFICIENT_STORAGE, "too many pairings\n"),
+        Err(Refused::Key(KeyError::Conflict)) => {
+            text(StatusCode::CONFLICT, "handle has another key\n")
+        }
+        Err(Refused::Key(KeyError::Full)) => {
+            text(StatusCode::INSUFFICIENT_STORAGE, "too many pairings\n")
+        }
+        Err(Refused::Bind) => text(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "cannot open the LAN port\n",
+        ),
     }
 }
 
@@ -51,6 +64,9 @@ pub(super) async fn unregister_key(
     UrlPath(handle): UrlPath<String>,
 ) -> Response {
     st.hub.remove_admission_key(&handle);
+    if let Some(lan) = &st.lan {
+        lan.key_removed(&handle).await;
+    }
     StatusCode::NO_CONTENT.into_response()
 }
 

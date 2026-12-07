@@ -31,7 +31,7 @@ The listener SHALL be advertised by NSD under a random per-session token and SHA
 
 ### Requirement: Local PC mode
 
-The GuardedSleep server binary SHALL offer a local mode that serves the web UI on `http://localhost`, opens the default browser on it, binds the UI and its API only to loopback, checks `Origin` and `Host` on every request, and binds only the signaling port to the LAN.
+The GuardedSleep server binary SHALL offer a local mode that serves the web UI on `http://localhost`, opens the default browser on it, binds the UI and its API only to loopback, checks `Origin` and `Host` on every request, and binds only the signaling port to the LAN. Local PC mode SHALL support both roles offline: the PC as baby unit and the PC as parent unit (the laptop as parent). Alpha means not yet proven, not fewer features (owner, 2026-12-07).
 
 #### Scenario: Malicious website in another tab
 
@@ -42,6 +42,94 @@ The GuardedSleep server binary SHALL offer a local mode that serves the web UI o
 
 - **WHEN** a user starts the local GuardedSleep app on a PC
 - **THEN** the browser opens on the app without the user typing an address
+
+### Requirement: Local mode hardening
+
+In local mode the binary SHALL bind the LAN signaling port only from the first registered admission key until the last one is deleted or the page goes away, SHALL reject on the LAN port every request that carries an `Origin` header and every peer that is not a private address, SHALL use no STUN, SHALL keep no key on disk, and SHALL zeroize keys when they are deleted.
+
+#### Scenario: No pairing registered
+
+- **WHEN** the local app runs and the page has registered no admission key
+- **THEN** nothing listens on the LAN
+
+#### Scenario: Browser page tries the LAN port
+
+- **WHEN** a web page opens a WebSocket to the LAN signaling port
+- **THEN** the request is refused because it carries an `Origin` header
+
+#### Scenario: Last key deleted
+
+- **WHEN** the page deletes its last admission key or is closed
+- **THEN** the LAN port closes and the keys are zeroized
+
+### Requirement: Page lease on the loopback API
+
+The local binary SHALL treat each registered admission key as held by a page that renews a lease over the loopback API, and SHALL drop the keys of a page whose lease has not been renewed for 30 seconds. The page SHALL renew about every 10 seconds. Dropping the last key SHALL close the LAN port.
+
+#### Scenario: Tab killed without cleanup
+
+- **WHEN** the page is closed or crashes without deleting its keys and nothing renews its lease for 30 seconds
+- **THEN** the server drops those keys and, with the last one, closes the LAN port
+
+#### Scenario: Page still open
+
+- **WHEN** the page renews its lease every 10 seconds
+- **THEN** its keys stay registered and the LAN port stays open
+
+### Requirement: Per-run page token on the loopback API
+
+The local binary SHALL draw a random token of at least 128 bits at every start and hand it out once, as a `SameSite=Strict; HttpOnly` cookie, to the first browser navigation to the served UI. The admission API, `/lan`, `/lan/candidates` and `/lan-bridge` SHALL answer 403 without it (constant-time compare). The token SHALL NOT be logged, put in a URL or required on the LAN port (owner decision 2026-12-07).
+
+#### Scenario: Local process without the cookie
+
+- **WHEN** another process on the PC, or another OS user, calls `PUT` or `DELETE /admission/<handle>`, `GET /lan`, `GET /lan/candidates` or opens `/lan-bridge` without the cookie, or with a wrong one
+- **THEN** the request is refused with 403 and no key is registered, removed or held
+
+#### Scenario: Browser opens the app
+
+- **WHEN** the browser the binary opened requests the UI for the first time after the start
+- **THEN** the response sets the cookie, a later request without it gets none, and the page's own requests carry it
+
+### Requirement: PC as baby unit
+
+The local binary SHALL report one private address over a loopback endpoint (the default-route interface; no Docker, VPN or link-local address) and the web client SHALL feed it to the core as the baby's own listener address, so it appears in the invite and in the mailbox update. The baby SHALL never open a socket to its own address.
+
+#### Scenario: Laptop as baby unit
+
+- **WHEN** a PC in local mode shows its invite without internet
+- **THEN** the invite carries the PC's private LAN address and a phone can pair with it
+
+### Requirement: Browser parent through a loopback bridge
+
+A browser parent in local mode SHALL reach LAN listeners through a bridge socket on the loopback origin, behind the same `Host` and `Origin` checks. The bridge SHALL take its target from the first frame, accept only RFC 1918 or ULA IP literals (no names, no link-local) on the GuardedSleep LAN port, and hold no key, because admission runs end to end in the WASM core.
+
+#### Scenario: Bridge target outside the private ranges
+
+- **WHEN** the page asks the bridge to connect to a public address, a host name or a link-local address
+- **THEN** the bridge refuses and closes
+
+### Requirement: Bridge connection limits
+
+The bridge SHALL close its socket unless the target immediately sends a valid relay `challenge`, SHALL serve one target per socket and at most four sockets at once within the relay's frame limit, SHALL refuse binary frames from the page, SHALL close a page socket that answers nothing for three relay ping periods, and SHALL log no address.
+
+#### Scenario: Target that is not a GuardedSleep listener
+
+- **WHEN** the target does not send a valid `challenge` immediately
+- **THEN** the bridge closes the socket
+
+#### Scenario: Page gone without a close
+
+- **WHEN** a page socket answers none of the bridge's pings for three relay ping periods
+- **THEN** the bridge closes it and its slot is free again
+
+### Requirement: Alarm safety on a laptop parent
+
+A laptop parent unit SHALL play a test tone and ask for confirmation before monitoring starts, SHALL hold a Screen Wake Lock, SHALL tell the user in plain copy to keep the laptop on power with the lid open, and SHALL run a reachability self-test before it says monitoring has started, adding a plain hint (power, app open, same Wi-Fi) when the baby device has not answered after about 20 s.
+
+#### Scenario: Laptop as parent unit
+
+- **WHEN** a user starts monitoring on a laptop in local mode
+- **THEN** the app plays a test tone, asks the user to confirm hearing it, and starts only after the reachability self-test passed
 
 ### Requirement: Admission on LAN relays
 
@@ -69,7 +157,7 @@ Every LAN relay, the phone listener and the PC relay alike, SHALL use the relay 
 
 ### Requirement: LAN address in the invite
 
-The invite SHALL carry the LAN signaling address reported by the listener or the server as a LAN mailbox with an RFC 1918 or RFC 4193 address, next to the pairing's internet mailboxes, so the parent needs no manual input; the page SHALL never report the address itself.
+The invite SHALL carry the LAN signaling address reported by the listener or the server as a LAN mailbox with an RFC 1918 or RFC 4193 address, next to the pairing's internet mailboxes, so the parent needs no manual input. The page SHALL never choose the address: the local binary reports one private address over its loopback API and the page passes it to the core unchanged.
 
 #### Scenario: Pairing with a PC on the LAN
 
@@ -101,7 +189,12 @@ The parent unit SHALL store a discovered listener's address only after the paire
 
 ### Requirement: Discovery limits and residual exposure
 
-The core SHALL try discovered listeners fairly: the pairing's stored port first, then the others in rotation, so a fake responder cannot use up the four slots and the per-minute budget. Discovery SHALL be documented as revealing to anyone on the same network the service type, port and host of a GuardedSleep unit and when it is active; nothing derived from the PSK SHALL be advertised.
+The core SHALL try discovered listeners fairly: the pairing's stored port first, then the others in rotation, so a fake responder cannot use up the four slots and the per-minute budget. Discovery SHALL be documented as revealing to anyone on the same network the service type, port and host of a GuardedSleep unit and when it is active; nothing derived from the PSK SHALL be advertised. The local binary SHALL serve at most four candidate streams at once and answer a further one with 503.
+
+#### Scenario: Too many candidate streams
+
+- **WHEN** four candidate streams are open and a fifth is requested
+- **THEN** the fifth is refused with 503, and it is served again once one of the four has gone
 
 #### Scenario: Fake responder floods discovery
 

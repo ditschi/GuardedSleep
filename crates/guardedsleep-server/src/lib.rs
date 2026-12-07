@@ -22,10 +22,15 @@
 )]
 
 pub mod browser;
+mod candidates;
 pub mod config;
 pub mod csp;
+pub mod discovery;
 pub mod http;
 pub mod hub;
+mod lan;
+mod lan_address;
+pub mod lease;
 mod listeners;
 pub mod stun;
 pub mod turn;
@@ -42,18 +47,21 @@ use tokio::task::JoinHandle;
 use crate::config::{Cli, Config};
 use crate::http::{WebUi, static_service};
 use crate::hub::Hub;
+use crate::lan::LanGate;
 use crate::listeners::{Bound, Wiring};
 
 /// How often the relay clock runs; bounds the accuracy of timeouts.
 const TICK: Duration = Duration::from_millis(500);
 
 pub struct RunningServer {
-    /// The signaling listener (LAN-facing in local mode).
+    /// The signaling listener. In local mode this is only the configured address: the port is
+    /// bound while a pairing key is registered and closed otherwise.
     pub signaling_addr: SocketAddr,
     /// Loopback UI listeners of local mode (IPv4, plus IPv6 where available).
     pub ui_addrs: Vec<SocketAddr>,
     pub stun_addr: Option<SocketAddr>,
     shutdown: watch::Sender<bool>,
+    lan: Option<Arc<LanGate>>,
     tasks: Vec<JoinHandle<()>>,
 }
 
@@ -61,6 +69,9 @@ impl RunningServer {
     /// Stops accepting, closes all sockets and waits for the tasks.
     pub async fn shutdown(self) {
         let _ = self.shutdown.send(true);
+        if let Some(lan) = &self.lan {
+            lan.close().await;
+        }
         for t in self.tasks {
             let _ = t.await;
         }
@@ -156,10 +167,12 @@ pub async fn start(cfg: Config) -> io::Result<RunningServer> {
         signaling_addr,
         ui_addrs,
         mut tasks,
+        lan,
     } = bound;
 
     let mut stun_addr = None;
-    if !cli.no_stun {
+    // Local mode never answers STUN: a laptop on a home network is no public STUN server.
+    if !cli.no_stun && !cli.local {
         let (addr, task) = spawn_stun(cli, shutdown_rx.clone()).await?;
         stun_addr = Some(addr);
         tasks.push(task);
@@ -171,6 +184,7 @@ pub async fn start(cfg: Config) -> io::Result<RunningServer> {
         ui_addrs,
         stun_addr,
         shutdown: shutdown_tx,
+        lan,
         tasks,
     })
 }

@@ -17,12 +17,21 @@ path = "src/main.rs"
 axum = { version = "0.8.9", features = ["ws"] }
 base64 = "0.23"
 clap = { version = "4.6.7", features = ["derive", "env"] }
+# Local mode only: the loopback bridge relays frames between the browser and a LAN listener.
+# Both were dev-dependencies already, so the lockfile gains no crate. https://docs.rs/tokio-tungstenite
+futures-util = "0.3.34"
+# Constant-time comparison of the page token (already in the lockfile through the RustCrypto
+# crates, no new crate). https://docs.rs/ctutils
+ctutils = "0.4.8"
 getrandom = "0.4.3"
 guardedsleep-core = { version = "0.0.1", path = "../guardedsleep-core" }
 guardedsleep-relay = { version = "0.0.1", path = "../guardedsleep-relay" }
 # HMAC-SHA1 only here, to sign coturn REST credentials (design alpha-connection-model section 7);
 # `just deny` bans sha1 from the core and relay graphs. Same hmac line as guardedsleep-core.
 hmac = "0.13"
+# Interface list for `GET /lan` (local mode): std cannot enumerate interfaces. Server crate only,
+# `just deny` keeps it out of the core and relay graphs. https://docs.rs/if-addrs
+if-addrs = "0.15.0"
 secrecy = "0.10.3"
 sha1 = "0.11.0"
 tokio = { version = "1.54.0", features = [
@@ -36,10 +45,12 @@ tokio = { version = "1.54.0", features = [
 serde_json = "1.0.154"
 tower = { version = "0.5.3", features = ["util"] }
 tower-http = { version = "0.7.1", features = ["fs"] }
+tokio-tungstenite = "0.30.0"
+# Local mode only: advertises the LAN listener and browses for it (`add-offline-lan` task 3.6).
+# No default features: `log` would write service names and addresses into the log, and `async`
+# is not used (the browse thread feeds a tokio channel). Server crate only, `just deny` keeps it
+# out of the core and relay graphs. https://docs.rs/mdns-sd/0.22.1/mdns_sd/#feature-flags
+mdns-sd = { version = "0.22.1", default-features = false }
 
 [lints]
 workspace = true
-
-[dev-dependencies]
-futures-util = "0.3.34"
-tokio-tungstenite = "0.30.0"

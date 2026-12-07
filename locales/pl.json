@@ -963,7 +963,9 @@
       "copyHint": "Wklej go na urządzeniu rodzica w ciągu 5 minut. Nie wysyłaj go w czacie.",
       "or": "lub",
       "cameraUnavailable": "Aparat jest tu niedostępny. Wklej kod.",
-      "cameraView": "Podgląd aparatu"
+      "cameraView": "Podgląd aparatu",
+      "lanInInvite": "Działa bez internetu, jeśli oba urządzenia są w tej samej sieci Wi-Fi lub hotspocie. Wi-Fi dla gości lub hotelowe może to blokować.",
+      "lanNone": "Ten komputer nie jest w sieci domowej, więc kod działa tylko przez internet."
     },
     "baby": {
       "failMicDenied": "Mikrofon jest zablokowany, więc to urządzenie nie słyszy dziecka. Zezwól na niego w ustawieniach witryny w przeglądarce.",
@@ -982,6 +984,8 @@
     },
     "settings": {
       "urlHint": "Urządzenie dziecka zapisuje te adresy w swoim kodzie, więc urządzenie rodzica też ich używa.",
+      "lanAddressLabel": "Adres tego komputera w tej sieci",
+      "lanAddressHint": "Inne urządzenia w tej sieci łączą się z tym komputerem pod tym adresem. Potrzebne tylko do rozwiązywania problemów.",
       "sensitivityBabyOnly": "Czułość ustawia się na urządzeniu dziecka."
     },
     "guard": {
@@ -993,6 +997,18 @@
       "hiddenBody": "Ta strona jest w tle. Otwórz ją ponownie, aby dalej monitorować.",
       "awayBackground": "Ta strona była w tle przez {duration}. Alerty mogły umknąć.",
       "awaySleep": "To urządzenie spało przez {duration}. Alerty mogły umknąć."
+    },
+    "laptop": {
+      "title": "Najpierw sprawdź ten laptop",
+      "toneBody": "Odtwórz dźwięk testowy i posłuchaj. Ten dźwięk obudzi Cię, gdy połączenie z urządzeniem dziecka zostanie utracone.",
+      "tonePlay": "Odtwórz dźwięk testowy",
+      "toneHeard": "Słyszałem",
+      "toneNotHeard": "Nie słyszałem",
+      "toneFix": "Zwiększ głośność lub sprawdź głośniki i odtwórz dźwięk ponownie.",
+      "powerNote": "Zostaw laptop podłączony do prądu z otwartą klapą. W uśpieniu nadzór się zatrzyma.",
+      "reachWaiting": "Czekam na odpowiedź urządzenia dziecka. Nadzór ruszy po niej.",
+      "reachHint": "Nadal brak odpowiedzi. Sprawdź, czy urządzenie dziecka jest włączone, aplikacja otwarta i oba są w tej samej sieci Wi-Fi.",
+      "started": "Nadzór rozpoczęty. Urządzenie dziecka odpowiedziało."
     },
     "blackScreen": {
       "open": "Czarny ekran",

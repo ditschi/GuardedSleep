@@ -239,6 +239,9 @@ impl Link {
             }
             LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
             LinkInput::ClaimNoise => self.on_claim_noise(out),
+            LinkInput::RequestRejoin => {
+                self.send_app(&DataMessage::ReopenJoin, out);
+            }
             LinkInput::RequestQuiet => {
                 self.send_app(&DataMessage::QuietRequest, out);
             }

@@ -91,10 +91,23 @@ pub struct PeerSpec {
     #[serde(default)]
     pub only_local: bool,
     /// Baby: the name of the `BabyHub` this peer's link belongs to; the babies of one name share
-    /// one hub, one noise gate and one microphone (`multi-parent-pairings`). STUB: the world does
-    /// not build hubs yet, so every baby still runs alone.
+    /// one hub, one noise gate and one microphone (`multi-parent-pairings`).
     #[serde(default)]
     pub hub: Option<String>,
+    /// Baby in a hub: the resume bits the platform persisted for this pairing; the hub starts as
+    /// a resume after process death when any member has them (`BabyHub::set_resume`).
+    #[serde(default)]
+    pub resume: Option<PeerResume>,
+}
+
+/// `LinkResume` of a scenario peer.
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PeerResume {
+    #[serde(default)]
+    pub in_grace: bool,
+    #[serde(default)]
+    pub trusted_in_session: bool,
 }
 
 fn psk_a() -> String {

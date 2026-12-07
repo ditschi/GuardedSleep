@@ -47,6 +47,7 @@ impl Link {
             DataMessage::TalkRequest { id } => self.on_talk_request(id, out),
             DataMessage::TalkEnd { id, .. } => self.on_baby_talk_end(id, out),
             DataMessage::NoiseAck { event } => self.on_peer_noise_ack(event),
+            DataMessage::ReopenJoin => self.on_peer_reopen_join(),
             DataMessage::ParentPin { secret, name } => {
                 self.on_parent_pin(&secret, ParentName(name), out)
             }

@@ -87,6 +87,7 @@
     { "pattern": "webScreens.parent.soundGateBody", "budget": 120 },
     { "pattern": "webScreens.guard.wakeLockLost", "budget": 130 },
     { "pattern": "webScreens.guard.wakeLockUnsupported", "budget": 140 },
+    { "pattern": "webScreens.laptop.*", "budget": 160 },
     { "pattern": "webScreens.guard.wakeLockRetry", "budget": 40 },
     { "pattern": "webScreens.guard.hiddenTitle", "budget": 50 },
     { "pattern": "webScreens.guard.hiddenBody", "budget": 100 },

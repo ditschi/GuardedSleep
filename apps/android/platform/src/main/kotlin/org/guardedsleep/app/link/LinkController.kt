@@ -133,10 +133,7 @@ class LinkController(
         AppStateFactory(settingsRepo, pairings, connections, talkGate, deviceCheck)
     private val turnSettings = TurnSettings(turnStore, turnIo)
     private val _settings =
-        MutableStateFlow(
-            withTurn(settingsRepo.current.settings, turnSettings.credentials)
-                .withSmartHome(smartHome)
-        )
+        MutableStateFlow(withTurn(settingsRepo.current.settings, turnSettings.credentials))
     private val homeSettings = SmartHomeSettings(smartHome, _settings, pairings, ::refreshReadiness)
     private val _pairing = MutableStateFlow<PairingState?>(null)
 
@@ -318,7 +315,7 @@ class LinkController(
     }
 
     override fun renameConnection(role: Role, id: ConnectionId, name: String): Boolean =
-        connections.rename(role, id, name).also { refreshApp() }
+        connections.rename(role, id, name).also { if (it) refreshApp() }
 
     override fun setDefaultConnection(role: Role, id: ConnectionId) {
         if (pairings.setDefault(role, id)) refreshApp()
@@ -570,7 +567,8 @@ class LinkController(
             PairingLoad.Absent -> EnsureRun.NO_PAIRING
             PairingLoad.Unreadable -> EnsureRun.UNREADABLE
             is PairingLoad.Loaded -> {
-                resumeRun(role, slot, connectedFlag.resumed(role, slot, r.pairing))
+                val stored = connectedFlag.resumed(role, slot, r.pairing)
+                resumeRun(role, slot, stored, resuming = connectedFlag.resuming)
                 EnsureRun.RUNNING
             }
         }
@@ -600,8 +598,9 @@ class LinkController(
         slot: ConnectionId,
         stored: StoredPairing,
         monitoring: Boolean = true,
+        resuming: Boolean = false,
     ) =
-        RunSpec.stored(role, slot, stored, clock.elapsedMs()).let {
+        RunSpec.stored(role, slot, stored, clock.elapsedMs()).resumingFrom(stored, resuming).let {
             startRun(if (monitoring) it else it.withoutMonitoring())
         }
 
@@ -643,6 +642,7 @@ class LinkController(
                 monitoring,
                 pairings,
             )
+        r.resume = spec.resume
         assembleRunners(r, spec, config, s)
         val runner = r.runner
         synchronized(this) { run = r }

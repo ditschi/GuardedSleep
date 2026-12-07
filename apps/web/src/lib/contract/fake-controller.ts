@@ -36,6 +36,7 @@ export interface FakeController extends AppController {
   readonly webTalk: Writable<WebTalkState>;
   readonly alarmTonePlayback: Writable<AlarmTonePlayback>;
   readonly flashLit: Writable<boolean>;
+  readonly lanAddress: Writable<string | null>;
   /** Every action call as `[method, ...args]`, oldest first. */
   readonly calls: Array<[string, ...unknown[]]>;
 }
@@ -53,6 +54,7 @@ type Stores = Pick<
   | "webTalk"
   | "alarmTonePlayback"
   | "flashLit"
+  | "lanAddress"
 >;
 
 /** The undo window of a pause and its quiet rule, as the core's defaults give them. */
@@ -336,6 +338,7 @@ export function createFakeController(): FakeController {
     webTalk: writable(defaultWebTalk()),
     alarmTonePlayback: writable<AlarmTonePlayback>({ kind: "idle" }),
     flashLit: writable(false),
+    lanAddress: writable<string | null>(null),
   };
   const calls: Array<[string, ...unknown[]]> = [];
   const log: Log = (name, ...args) => {
@@ -344,6 +347,7 @@ export function createFakeController(): FakeController {
   return {
     ...stores,
     calls,
+    localMode: false,
     ...appActions(stores, log),
     ...pairingActions(stores, log),
     ...settingsActions(stores, log),

@@ -963,7 +963,9 @@
       "copyHint": "5 dakika içinde ebeveyn cihazına yapıştırın. Bir sohbette göndermeyin.",
       "or": "veya",
       "cameraUnavailable": "Burada kamera yok. Bunun yerine kodu yapıştırın.",
-      "cameraView": "Kamera görüntüsü"
+      "cameraView": "Kamera görüntüsü",
+      "lanInInvite": "İki cihaz aynı Wi-Fi veya hotspot üzerindeyse internet olmadan çalışır. Misafir veya otel Wi-Fi'ı bunu engelleyebilir.",
+      "lanNone": "Bu bilgisayar bir ev ağında değil, bu yüzden kod yalnızca internet üzerinden çalışır."
     },
     "baby": {
       "failMicDenied": "Mikrofon engellendi, bu yüzden bu cihaz çocuğu duyamıyor. Tarayıcının site ayarlarından izin verin.",
@@ -982,6 +984,8 @@
     },
     "settings": {
       "urlHint": "Bebek cihazı bu adresleri koduna yazar, böylece ebeveyn cihazı da bunları kullanır.",
+      "lanAddressLabel": "Bu bilgisayarın bu ağdaki adresi",
+      "lanAddressHint": "Bu ağdaki diğer cihazlar bu bilgisayara bu adresten ulaşır. Yalnızca sorun gidermek için gerekir.",
       "sensitivityBabyOnly": "Hassasiyet bebek cihazında ayarlanır."
     },
     "guard": {
@@ -993,6 +997,18 @@
       "hiddenBody": "Bu sayfa arka planda. İzlemeyi sürdürmek için yeniden açın.",
       "awayBackground": "Bu sayfa {duration} boyunca arka plandaydı. Uyarılar kaçırılmış olabilir.",
       "awaySleep": "Bu cihaz {duration} boyunca uykudaydı. Uyarılar kaçırılmış olabilir."
+    },
+    "laptop": {
+      "title": "Önce bu dizüstü bilgisayarı kontrol edin",
+      "toneBody": "Test sesini çalın ve dinleyin. Bebek cihazıyla bağlantı kesilirse bu ses sizi uyandırır.",
+      "tonePlay": "Test sesini çal",
+      "toneHeard": "Duydum",
+      "toneNotHeard": "Duymadım",
+      "toneFix": "Sesi yükseltin veya hoparlörleri kontrol edin, sonra sesi yeniden çalın.",
+      "powerNote": "Bu bilgisayarı prize takılı ve kapağı açık tutun. Uykuya geçerse izleme durur.",
+      "reachWaiting": "Bebek cihazının yanıtı bekleniyor. Yanıt gelince izleme başlar.",
+      "reachHint": "Hâlâ yanıt yok. Bebek cihazının açık, uygulamanın açık ve ikisinin de aynı Wi-Fi ağında olduğunu kontrol edin.",
+      "started": "İzleme başladı. Bebek cihazı yanıt verdi."
     },
     "blackScreen": {
       "open": "Siyah ekran",

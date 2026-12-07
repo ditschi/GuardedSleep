@@ -6,10 +6,13 @@
     clippy::indexing_slicing
 )]
 
+use std::sync::Arc;
+
 use clap::Parser;
 use guardedsleep_server::RunningServer;
 use guardedsleep_server::browser;
 use guardedsleep_server::config::{Cli, Config, Limits};
+use guardedsleep_server::discovery::MdnsDiscovery;
 use guardedsleep_server::turn::IceConfig;
 
 /// Prints `message` to stderr and exits with status 1.
@@ -19,8 +22,15 @@ fn fail(message: &str) -> ! {
 }
 
 fn load_config(cli: Cli) -> Result<Config, String> {
-    Config::new(cli, Limits::from_env())
-        .and_then(|cfg| IceConfig::from_env().map(|ice| cfg.with_ice(ice)))
+    let local = cli.local;
+    let cfg = Config::new(cli, Limits::from_env())
+        .and_then(|cfg| IceConfig::from_env().map(|ice| cfg.with_ice(ice)))?;
+    // Only a local server advertises or browses; the public server never speaks mDNS.
+    Ok(if local {
+        cfg.with_discovery(Arc::new(MdnsDiscovery::new()))
+    } else {
+        cfg
+    })
 }
 
 /// Never prints a URL, secret or credential.
@@ -32,11 +42,18 @@ fn announce_turn(cfg: &Config) {
     }
 }
 
-fn announce_listeners(server: &RunningServer) {
-    println!(
-        "guardedsleep-server listening on port {}",
-        server.signaling_addr.port()
-    );
+fn announce_listeners(server: &RunningServer, local: bool) {
+    if local {
+        println!(
+            "lan signaling port {} opens while a pairing is registered",
+            server.signaling_addr.port()
+        );
+    } else {
+        println!(
+            "guardedsleep-server listening on port {}",
+            server.signaling_addr.port()
+        );
+    }
     if let Some(stun) = server.stun_addr {
         println!("stun listening on udp port {}", stun.port());
     }
@@ -65,13 +82,14 @@ async fn main() {
             1
         });
     }
+    let cfg_local = cli.local;
     let cfg_opens_browser = cli.local && cli.serve_web.is_some() && !cli.no_open;
     let cfg = load_config(cli).unwrap_or_else(|e| fail(&e));
     announce_turn(&cfg);
     let server = guardedsleep_server::start(cfg)
         .await
         .unwrap_or_else(|e| fail(&e.to_string()));
-    announce_listeners(&server);
+    announce_listeners(&server, cfg_local);
     if cfg_opens_browser {
         open_browser(&server);
     }

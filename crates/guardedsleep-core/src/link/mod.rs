@@ -48,6 +48,7 @@ mod group;
 mod handle;
 mod hints;
 mod housekeeping;
+mod hub_gate;
 mod ice_batch;
 mod inbound;
 mod input;
@@ -92,7 +93,9 @@ pub use constants::{
     PAUSE_UNDO_MS, PROBE_TAIL_MS, PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS,
     SILENCE_REQUEST_WINDOW_MS,
 };
+pub(crate) use constants::{ALERT_LOG_CAP, MAX_AUDIO_GAP_MS};
 pub use event::LinkEvent;
+pub(crate) use hub_gate::GateOutcome;
 // (ChainToneKind is defined below with the other binding types.)
 pub use message_keys::message_keys;
 pub use redact::{PARENT_PIN_REDACTED, carries_parent_pin};
@@ -326,6 +329,9 @@ pub enum LinkInput {
     /// parent-alerts "Going-to-the-baby claim"). Only offered while the baby reports a second
     /// parent device; it acknowledges the event like a reaction and sends `noise_ack`.
     ClaimNoise,
+    /// Parent: ask the baby unit to let the other parent device join again (`reopen_join` over
+    /// the DataChannel; `multi-parent-pairings`, "Rejoin limits"). The baby unit decides.
+    RequestRejoin,
     /// Baby hub member: what the hub knows of the other parent device, told to this link's parent
     /// in its status (`multi-parent-pairings`). The hub sends it; platforms never do.
     SetOtherParent {

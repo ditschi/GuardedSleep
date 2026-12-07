@@ -9,6 +9,11 @@ use super::message_keys::HINT_CLOCK_SKEW;
 use super::state::Link;
 
 impl Link {
+    /// The core clock of the last input.
+    pub(crate) fn now_ms(&self) -> u64 {
+        self.now
+    }
+
     /// The platform's wall clock (Unix seconds), noted with the monotonic time it arrived at.
     pub(super) fn set_wall_clock(&mut self, unix_s: u64) {
         self.wall.unix_s = Some(unix_s);

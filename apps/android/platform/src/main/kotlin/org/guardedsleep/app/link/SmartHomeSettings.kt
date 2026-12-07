@@ -27,6 +27,7 @@ internal class SmartHomeSettings(
     private val refreshReadiness: () -> Unit,
 ) {
     init {
+        settings.update { it.withSmartHome(port) }
         port?.health?.onChange(::publish)
     }
 

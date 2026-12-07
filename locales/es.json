@@ -983,6 +983,22 @@
       "awayBackground": "Esta página estuvo en segundo plano durante {duration}. Es posible que se hayan perdido alertas.",
       "awaySleep": "Este dispositivo estuvo suspendido durante {duration}. Es posible que se hayan perdido alertas."
     },
+    "settings": {
+      "lanAddressLabel": "Dirección de este PC en esta red",
+      "lanAddressHint": "Los demás dispositivos de esta red llegan a este PC en esta dirección. Solo hace falta para resolver problemas."
+    },
+    "laptop": {
+      "title": "Revisa primero este portátil",
+      "toneBody": "Reproduce el tono de prueba y escucha. Este sonido te despierta si se pierde la conexión con el dispositivo del bebé.",
+      "tonePlay": "Reproducir tono de prueba",
+      "toneHeard": "Lo he oído",
+      "toneNotHeard": "No lo he oído",
+      "toneFix": "Sube el volumen o revisa los altavoces y vuelve a reproducir el tono.",
+      "powerNote": "Mantén este portátil enchufado y con la tapa abierta. Si se suspende, la vigilancia se detiene.",
+      "reachWaiting": "Esperando la respuesta del dispositivo del bebé. La vigilancia empieza entonces.",
+      "reachHint": "Aún no hay respuesta. Comprueba que el dispositivo del bebé está encendido, la app abierta y ambos en la misma red Wi-Fi.",
+      "started": "Vigilancia iniciada. El dispositivo del bebé ha respondido."
+    },
     "blackScreen": {
       "open": "Pantalla negra",
       "label": "Pantalla negra. Se sigue vigilando. Toque para ver el estado.",
@@ -1034,6 +1050,10 @@
       "settingsVolume": "Volumen de la voz: {percent} %",
       "settingsChime": "Timbre antes de la voz",
       "settingsPlayChime": "Reproducir timbre"
+    },
+    "pair": {
+      "lanInInvite": "Funciona sin internet si ambos dispositivos están en la misma red Wi-Fi o punto de acceso. Un Wi-Fi de invitados o de hotel puede bloquearlo.",
+      "lanNone": "Este PC no está en una red doméstica, así que el código solo funciona por internet."
     }
   }
 }

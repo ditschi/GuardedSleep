@@ -1,0 +1,87 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-late-second-parent",
+  "description": "Parent A is connected, B never was and its join window closed. B's phone starts monitoring much later: its link stays closed (the baby unit opens no mailbox for it) until the unlocked baby unit asks for a rejoin, and then B connects.",
+  "spec": "link-supervision/late-second-parent",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000000,
+      "do": "network_up",
+      "peer": "parent-b"
+    },
+    {
+      "at": 1500000,
+      "do": "reopen_join",
+      "peer": "baby-a"
+    },
+    {
+      "at": 1800000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 100000
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_link_released",
+      "where": {
+        "link": 1
+      },
+      "within_ms": [100000, 175000],
+      "count": 1
+    },
+    {
+      "peer": "baby-b",
+      "joined": false,
+      "within_ms": [175000, 1499000]
+    },
+    {
+      "peer": "baby-b",
+      "joined": true,
+      "within_ms": [1500000, 1520000]
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 1700000
+    }
+  ]
+}

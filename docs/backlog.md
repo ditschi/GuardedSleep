@@ -7,6 +7,10 @@ Everything that is not current behaviour: decided work not started yet, ideas, d
 - **New ideas** go here as `IDEA`, under the matching capability.
 - **Origin:** most items came from the former feature docs and ADRs when they were migrated to OpenSpec (2026-10-22, see the [decision archive](../openspec/changes/archive/README.md)). Agent guardrails for off-limits features stay in `AGENTS.md` §9.
 
+## In progress (WIP limit, AGENTS.md §6)
+
+Owner, 2026-12-07: `alpha-connection-model`, `add-offline-lan`, `speed-up-ci`. Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived.
+
 ## Planned
 
 ### libwebrtc CVE decision by 2026-11-19
@@ -169,6 +173,7 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 - `IDEA` Show "Secure local mode" when media stays on the local network (part of the connection-status UI review).
 
 - `IDEA` Chrome Local Network Access as a way for an HTTPS page to reach a LAN relay (ADR-021 §1 keeps HTTPS web ↔ phone listener `REJECTED`).
+- `IDEA` Installer or packaged distribution of the local PC-mode binary (`guardedsleep-server` local mode) per OS: on Windows pre-create the firewall rule for the LAN signaling port on the Private profile only; on macOS sign and notarize so the Local Network permission prompt appears and sticks; on Linux a distro package or AppImage. The UI stays in the browser; this is not the desktop app (see `platforms`). Owner, 2026-12-07; no phase.
 
 ### web-client
 
