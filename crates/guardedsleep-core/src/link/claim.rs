@@ -34,15 +34,22 @@ pub(super) struct ClaimWatch {
 }
 
 impl Link {
+    /// The baby reports a second parent device and no claim is waiting for its answer.
+    fn claim_offered(&self) -> bool {
+        let other = self.watch.peer_status.as_ref().and_then(|s| s.other_parent);
+        other == Some(OtherParent::Connected) && self.watch.claim.pending.is_none()
+    }
+
     /// Parent: "I'm going to the baby". Offered only while the baby reports a second parent device
     /// and for a real running event; it acknowledges the event like a reaction.
     pub(super) fn on_claim_noise(&mut self, out: &mut Vec<LinkAction>) {
-        let offered = self.watch.peer_status.as_ref().and_then(|s| s.other_parent)
-            == Some(OtherParent::Connected);
+        if !self.claim_offered() {
+            return;
+        }
         let (Some(e), Some(event)) = (self.watch.event.as_mut(), self.watch.claim.peer_ref) else {
             return;
         };
-        if !offered || e.is_test() || self.watch.claim.pending.is_some() {
+        if e.is_test() {
             return;
         }
         e.acked = true;

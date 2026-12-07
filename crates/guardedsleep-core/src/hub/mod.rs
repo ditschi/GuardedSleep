@@ -262,21 +262,8 @@ impl BabyHub {
     pub fn handle(&mut self, now_ms: u64, input: HubInput) -> Vec<HubAction> {
         let mut out = Vec::new();
         match input {
-            HubInput::Start { entropy } => {
-                if !self.running {
-                    self.running = true;
-                    self.claim = None;
-                    self.other_parent.fill(None);
-                    self.start_links(now_ms, entropy, &mut out);
-                }
-            }
-            HubInput::Stop => {
-                if self.running {
-                    self.drive_all(now_ms, &LinkInput::Stop, &mut out);
-                    self.running = false;
-                    self.claim = None;
-                }
-            }
+            HubInput::Start { entropy } => self.on_start(now_ms, entropy, &mut out),
+            HubInput::Stop => self.on_stop(now_ms, &mut out),
             HubInput::Tick => self.drive_all(now_ms, &LinkInput::Tick, &mut out),
             HubInput::AudioLevel { rms } => {
                 self.drive_all(now_ms, &LinkInput::AudioLevel { rms }, &mut out);
@@ -290,6 +277,25 @@ impl BabyHub {
         }
         self.emit_status(&mut out);
         out
+    }
+
+    fn on_start(&mut self, now_ms: u64, entropy: u64, out: &mut Vec<HubAction>) {
+        if self.running {
+            return;
+        }
+        self.running = true;
+        self.claim = None;
+        self.other_parent.fill(None);
+        self.start_links(now_ms, entropy, out);
+    }
+
+    fn on_stop(&mut self, now_ms: u64, out: &mut Vec<HubAction>) {
+        if !self.running {
+            return;
+        }
+        self.drive_all(now_ms, &LinkInput::Stop, out);
+        self.running = false;
+        self.claim = None;
     }
 
     /// One nonce per run for every link (the shared id of a noise event) and a seed of its own
@@ -381,18 +387,22 @@ impl BabyHub {
         self.send_to(id, &DataMessage::NoiseAckResult { event, delivered }, out);
     }
 
+    fn claim_is_over(&self, claim: &Claim, now: u64) -> bool {
+        let expired = now.saturating_sub(claim.since) >= CLAIM_TTL_MS;
+        let newer = self
+            .links
+            .get(usize::from(claim.claimer.0))
+            .is_none_or(|l| l.current_event() != Some(claim.event));
+        expired || newer || !self.is_open(claim.claimer)
+    }
+
     /// Ends the claim when its time ran out (`CLAIM_TTL_MS`), its claimer's link is gone or the
     /// baby's event is a new one; the other parents' alerts resume.
     fn lapse_claim(&mut self, now: u64, out: &mut Vec<HubAction>) {
         let Some(claim) = self.claim else {
             return;
         };
-        let expired = now.saturating_sub(claim.since) >= CLAIM_TTL_MS;
-        let newer = self
-            .links
-            .get(usize::from(claim.claimer.0))
-            .is_none_or(|l| l.current_event() != Some(claim.event));
-        if !(expired || newer || !self.is_open(claim.claimer)) {
+        if !self.claim_is_over(&claim, now) {
             return;
         }
         self.claim = None;

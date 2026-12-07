@@ -412,28 +412,38 @@ impl NoiseEvent {
         };
         clock.advance(poll);
         let elapsed = clock.elapsed;
+        self.advance_tones(elapsed, out);
+        self.advance_steps(elapsed, out);
+        if !self.alert.silenced {
+            self.emit_held(poll, out);
+        }
+    }
+
+    /// The tones that came due: emitted, or held while a claim silences the alert.
+    fn advance_tones(&mut self, elapsed: u64, out: &mut Vec<LinkAction>) {
         let (event_id, test) = (self.id, self.is_test());
-        let silenced = self.alert.silenced;
         while self.alert.tones < VOLUME_STEPS && elapsed >= self.alert.next_tone_offset(test) {
             let index = self.alert.tones;
             self.alert.tones += 1;
-            if silenced {
+            if self.alert.silenced {
                 self.alert.held_tone = Some(index);
             } else {
                 emit(out, LinkEvent::AlertToneDue { event_id, index });
             }
         }
+    }
+
+    /// The volume steps that came due, like [`Self::advance_tones`].
+    fn advance_steps(&mut self, elapsed: u64, out: &mut Vec<LinkAction>) {
+        let (event_id, test) = (self.id, self.is_test());
         while self.alert.steps < VOLUME_STEPS && elapsed >= self.alert.next_step_offset(test) {
             let index = self.alert.steps;
             self.alert.steps += 1;
-            if silenced {
+            if self.alert.silenced {
                 self.alert.held_step = Some(index);
             } else {
                 emit(out, LinkEvent::AlertVolumeStep { event_id, index });
             }
-        }
-        if !silenced {
-            self.emit_held(poll, out);
         }
     }
 
