@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { assemble, pickArtifact } from "./pages-assemble.mjs";
@@ -109,7 +110,7 @@ test("site-only change deploys without the android pipeline", () => {
   const workflow = text;
   const on = workflow.slice(workflow.indexOf("\non:"), workflow.indexOf("\npermissions:"));
   assert.match(on, /push:\s*\n\s+branches: \[main\]\s*\n\s+paths:[\s\S]*"apps\/site\/\*\*"/);
-  assert.match(on, /workflow_run:\s*\n\s+workflows: \[android-native\]/);
+  assert.match(on, /workflow_run:[^\n]*\n\s+workflows: \[android-native\]/);
   assert.match(on, /workflow_dispatch:/);
   const deploy = workflow.slice(workflow.indexOf("\n  deploy:"));
   const header = deploy.slice(0, deploy.indexOf("steps:"));
@@ -161,4 +162,18 @@ test("an artifact from another branch, repository or event is refused", () => {
     run: { head_branch: "main", event: "workflow_dispatch", head_repository: REPOSITORY },
   });
   assert.equal(pickArtifact([good, dispatch], { repository: REPOSITORY }).id, 11);
+});
+
+test("a missing or unknown option fails with the usage", () => {
+  const script = join(ROOT, "scripts/lib/pages-assemble.mjs");
+  for (const args of [
+    ["assemble", "--site"],
+    ["assemble", "--site", "a", "--repo", "b"],
+    ["assemble", "--site", "a", "--repo", "b", "--out", "c", "--bogus", "d"],
+    ["select"],
+  ]) {
+    const result = spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
+    assert.equal(result.status, 1, args.join(" "));
+    assert.match(result.stderr, /usage: pages-assemble\.mjs/);
+  }
 });
