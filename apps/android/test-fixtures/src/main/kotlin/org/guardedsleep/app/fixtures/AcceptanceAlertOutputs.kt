@@ -22,7 +22,8 @@ interface AlertOutputsVerbs : DeviceContext {
     /**
      * The first event reached the webhook at these [delays] after its first try (each within
      * [tolerance]), and that first try came after the local alert started. Later events of the
-     * alert (volume steps) have tries of their own and are not judged here.
+     * alert (volume steps) have tries of their own and are not judged here (by design: the queue's
+     * cap, edit and stop rules are asserted in `OutputDeliveryTest`).
      */
     fun seesWebhookTriesAfter(delays: List<Duration>, tolerance: Duration = 1.seconds) {
         val all = driver.webhookTries()

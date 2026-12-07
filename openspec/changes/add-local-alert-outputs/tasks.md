@@ -36,9 +36,10 @@ Scenarios: `alert-outputs/host-name-moves-to-a-public-address-attack`, `alert-ou
 
 Scenarios: `alert-outputs/webhook-times-out-during-an-alert`, `alert-outputs/long-outage-fills-the-queue-failure`, `alert-outputs/destination-edited-while-events-are-queued-failure`, `alert-outputs/test-event-reports-the-result`
 
-- [ ] 4.1 Red (implementer brief): Kotlin acceptance DSL over `TestPhones` with a fake clock and a fake sender: the alert channels start at t = 0 while the webhook hangs, tries at 0, 5, 15 s (±1 s), 200 events keep the 50 newest, an edit drops the queue, monitoring stop drops the queue, the test event reports each failure class of the enum. New DSL verbs get `openspec/glossary.md` entries. Markers for the four scenarios. Stop after red.
-- [ ] 4.2 Green: the queue (D6) and the webhook sender (D5) wired into `MonitorService`'s effect loop after the alert effects. Verify: tests.
-- [ ] 4.3 Commit.
+- [x] 4.1 Red (implementer brief): Kotlin acceptance DSL over `TestPhones` with a fake clock and a fake sender: the alert channels start at t = 0 while the webhook hangs, tries at 0, 5, 15 s (±1 s), 200 events keep the 50 newest, an edit drops the queue, monitoring stop drops the queue, the test event reports each failure class of the enum. New DSL verbs get `openspec/glossary.md` entries. Markers for the four scenarios. Stop after red.
+- [x] 4.2 Green: the queue (D6, `OutputDelivery`) wired into the link runner's effect loop after the alert effects, behind the `OutputSender` seam. Verify: tests.
+- [x] 4.3 Commit.
+- [ ] 4.4 The webhook sender (D5, OkHttp from `GuardedConnections` with the `AlertOutput` policy) behind `OutputSender`, with the TLS path test (warning confirmed, then send); it needs the output settings, so it comes with the first slice that stores a destination.
 
 ## 5. Slice (platform): Self-signed certificate trusted once, Pinned certificate changes, Host name does not match, Trusted fingerprint overrides the host name
 
