@@ -8,7 +8,7 @@
 //! runs with the loopback listener. The lease is timed here only; nothing of it is on the LAN wire.
 
 use std::io;
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
 
 use guardedsleep_core::pairing::AdmissionKey;
@@ -34,6 +34,9 @@ struct Open {
     task: JoinHandle<()>,
     /// Instance name of the mDNS service of this opening, if one is advertised.
     token: Option<String>,
+    /// The private address found when this opening happened: the interface list is read once per
+    /// opening, so the invite, the advertisement and the browse all name the same address.
+    address: Option<IpAddr>,
 }
 
 #[derive(Default)]
@@ -74,18 +77,26 @@ impl LanGate {
     }
 
     /// The private address a PC baby shows in its invite, with the LAN port this gate binds, or
-    /// none when the machine has no suitable address. The lookup is a few syscalls, kept off the
-    /// async workers.
+    /// none when the machine has no suitable address. While the port is open this is the address
+    /// of that opening; otherwise it is looked up now.
     pub(crate) async fn report(&self) -> Option<(String, u16)> {
-        let address = match self.address {
+        let address = match &self.inner.lock().await.open {
+            Some(open) => open.address,
+            None => self.detect().await,
+        };
+        address.map(|ip| (ip.to_string(), self.bind.port()))
+    }
+
+    /// Looks the address up. The lookup is a few syscalls, kept off the async workers.
+    async fn detect(&self) -> Option<IpAddr> {
+        match self.address {
             LanAddressSource::Fixed(ip) => lan_address::accept(ip),
             LanAddressSource::NoAddress => None,
             LanAddressSource::Detect => tokio::task::spawn_blocking(lan_address::detect)
                 .await
                 .ok()
                 .flatten(),
-        };
-        address.map(|ip| (ip.to_string(), self.bind.port()))
+        }
     }
 
     /// Registers the key under `handle` and binds the port if this is the first one, all under the
@@ -167,9 +178,18 @@ impl LanGate {
     }
 
     async fn open(&self) -> io::Result<Open> {
+        // The port binds to `--bind` (all interfaces by default), not to the one detected private
+        // address (review M7, decided against): the address can change while a session runs (Wi-Fi
+        // roaming, DHCP), and a socket on the old address would silently stop serving the pairing,
+        // while the detected address is only a guess of which interface the other device uses.
+        // The exposure is cut where it matters instead: `lan_guard` refuses every peer that is not
+        // an RFC 1918 or ULA address and every request with an `Origin`, the relay admits nobody
+        // without the key's challenge answer, and the spec ("Local mode hardening") promises the
+        // port only while a key is registered. `--bind <address>` narrows it for whoever wants to.
         let listener = TcpListener::bind(self.bind).await.map_err(|e| {
             io::Error::new(e.kind(), format!("cannot bind the signaling port: {e}"))
         })?;
+        let address = self.detect().await;
         let (stop, stopped) = watch::channel(false);
         let mut state = self.base.clone();
         state.shutdown = stopped.clone();
@@ -177,16 +197,16 @@ impl LanGate {
         Ok(Open {
             stop,
             task: serve(listener, app, stopped),
-            token: self.advertise().await,
+            token: self.advertise(address).await,
+            address,
         })
     }
 
     /// Advertises the listener by mDNS under a fresh random name, for the default-route private
     /// address only. Best effort: without it the stored address and port still work.
-    async fn advertise(&self) -> Option<String> {
+    async fn advertise(&self, address: Option<IpAddr>) -> Option<String> {
         let discovery = self.discovery.as_ref()?;
-        let (host, port) = self.report().await?;
-        let listener = SocketAddr::new(host.parse().ok()?, port);
+        let listener = SocketAddr::new(address?, self.bind.port());
         let token = discovery::session_token()?;
         discovery.advertise(&token, listener).ok()?;
         Some(token)

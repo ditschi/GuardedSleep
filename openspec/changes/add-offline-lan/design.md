@@ -102,6 +102,7 @@ A browser parent without microphone permission hides its host candidates behind 
 ### Discarded alternatives
 
 - **No token, document local processes as trusted (planner proposal, replaced by the owner, 2026-12-07):** a local process can reach the microphone and keys directly anyway, but that argument does not cover other OS users on a shared PC or a process that only talks HTTP to loopback. Superseded by the page token above.
+- **Bind the LAN port to the one detected private address (review M7, 2026-12-07):** it would keep the port off VPN and Docker interfaces. Discarded: the address can change during a session (Wi-Fi roaming, DHCP) and a socket on the old address would stop serving the pairing without a sign, re-binding on change adds a watcher for a guess of which interface the other device uses, and the port is already protected where it matters (private peers only, no `Origin`, admission challenge, open only while a key is registered). `--bind <address>` narrows it for whoever wants to.
 - **Token in the served `index.html` or in the URL:** a URL leaks into history, logs and the referrer; an embedded token needs the UI build to be templated by the server. The cookie needs neither.
 - **HTTPS web ↔ phone listener with a self-signed certificate** (`REJECTED`): teaches users to accept certificate warnings.
 - **SDP over NSD TXT records, a raw TCP/UDP socket, BLE or Wi-Fi Aware** (ADR-012 Options B, C, E).
