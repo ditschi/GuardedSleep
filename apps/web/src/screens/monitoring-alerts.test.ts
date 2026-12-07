@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type LinkUi } from "../lib/contract";
 import { type FakeController } from "../lib/contract/fake-controller";
 import { elapsedToWall } from "../lib/ui/parent-view";
@@ -138,13 +138,20 @@ describe("S11 connection alert", () => {
   }
 
   it("takes over the page with label, headline, counter and the next stage", async () => {
-    open("/parent", c);
-    await screen.findByTestId("parent_headline");
-    lose();
-    const alarm = await screen.findByRole("alertdialog");
-    expect(alarm).toHaveAccessibleName("Please check on the child");
+    // A frozen Date keeps the counter at 2:00 however long rendering takes under load; the
+    // ticker's interval stays real, so findBy* polling is unaffected.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      open("/parent", c);
+      await screen.findByTestId("parent_headline");
+      lose();
+      const alarm = await screen.findByRole("alertdialog");
+      expect(alarm).toHaveAccessibleName("Please check on the child");
+      expect(screen.getByTestId("link_alarm_since")).toHaveTextContent("2:00");
+    } finally {
+      vi.useRealTimers();
+    }
     expect(screen.getByTestId("alert_label")).toHaveTextContent("This device is sounding an alert");
-    expect(screen.getByTestId("link_alarm_since")).toHaveTextContent("2:00");
     expect(screen.getByTestId("link_alarm_since")).toHaveTextContent("without connection");
     expect(screen.getByTestId("link_alarm_sentence")).toHaveTextContent(
       "You can't hear the child. Loud alarm at",
