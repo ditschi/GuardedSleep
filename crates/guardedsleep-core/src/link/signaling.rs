@@ -52,6 +52,7 @@ impl Link {
         m.peer_client = None;
         m.here_sent = 0;
         m.admit_sent = false;
+        m.hello_sent = false;
     }
 
     pub(super) fn close_all_relays(&mut self, out: &mut Vec<LinkAction>) {
@@ -415,8 +416,24 @@ impl Link {
             MailboxState::Joined if self.unproven_candidate_expired(id) => {
                 self.close_relay(id, out)
             }
-            MailboxState::Open | MailboxState::Joined => self.keep_alive(id, out),
+            MailboxState::Open | MailboxState::Joined => {
+                self.lan_hello_fallback(id, out);
+                self.keep_alive(id, out)
+            }
             _ => {}
+        }
+    }
+
+    /// An Open-mode relay never sends a `challenge`; a LAN mailbox that heard none within the
+    /// grace introduces itself with `hello` like a relay mailbox (once per connection).
+    fn lan_hello_fallback(&mut self, id: MailboxId, out: &mut Vec<LinkAction>) {
+        let (now, role) = (self.now, self.cfg.role);
+        let Some(m) = self.mb.get_mut(id) else {
+            return;
+        };
+        if m.awaits_challenge(now) {
+            m.hello_sent = true;
+            out.push(LinkAction::mailbox_send(id, encode_hello(role, &self.room)));
         }
     }
 

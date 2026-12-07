@@ -116,3 +116,27 @@ fn a_malformed_challenge_is_not_answered() {
     l.handle(1, LinkInput::MailboxOpened { id: 0 });
     assert!(sent(&challenge(&mut l, 0, "short"), 0).is_empty());
 }
+
+/// A relay in Open mode (the dev server, a local PC server in the browser) never sends a
+/// `challenge`. A LAN mailbox that heard none within the grace falls back to `hello`, or an
+/// invite carrying such an address would never join.
+#[test]
+fn a_lan_mailbox_that_hears_no_challenge_falls_back_to_hello() {
+    let mut l = lan_link(Role::Parent);
+    l.handle(1, LinkInput::MailboxOpened { id: 0 });
+    let early = sent(&l.handle(500, LinkInput::Tick), 0);
+    assert!(early.is_empty(), "the challenge may still be on its way");
+    let late = sent(&l.handle(2_000, LinkInput::Tick), 0);
+    assert_eq!(kinds(&late), ["hello"]);
+    let again = sent(&l.handle(2_500, LinkInput::Tick), 0);
+    assert!(kinds(&again).iter().all(|k| *k != "hello"), "only once");
+}
+
+#[test]
+fn a_lan_mailbox_that_answered_a_challenge_never_sends_hello() {
+    let mut l = lan_link(Role::Parent);
+    l.handle(1, LinkInput::MailboxOpened { id: 0 });
+    challenge(&mut l, 0, NONCE);
+    let late = sent(&l.handle(2_000, LinkInput::Tick), 0);
+    assert!(kinds(&late).iter().all(|k| *k != "hello"));
+}
