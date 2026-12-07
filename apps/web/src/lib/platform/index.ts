@@ -14,6 +14,7 @@ import {
 } from "./build-mode";
 import { createClock, createTimers } from "./clock";
 import { browserDeviceName } from "./device-name";
+import { createAdmissionRegistry, type AdmissionRegistry } from "./admission-registry";
 import { localLanDeps } from "./lan-candidates";
 import { connectedUrl, withLanBridge } from "./lan-bridge";
 import { createPageWatch, type WakeLockApi } from "./page-watch";
@@ -94,6 +95,18 @@ function ownMailboxUrls(): string[] {
   return dev === null ? defaultMailboxUrls(window.location) : [dev];
 }
 
+/** The admission keys of this page on the local binary; they also go when the page is left. */
+function localAdmission(core: CoreApi, timers: ReturnType<typeof createTimers>): AdmissionRegistry {
+  const registry = createAdmissionRegistry({
+    fetchFn: (input, init) => fetch(input, init),
+    deriveKey: (psk) => core.deriveAdmissionKey(psk),
+    randomBytes: (length) => crypto.getRandomValues(new Uint8Array(length)),
+    timers,
+  });
+  window.addEventListener("pagehide", () => registry.release());
+  return registry;
+}
+
 /**
  * Builds the real controller on the browser APIs: the WASM core, WebSocket, RTCPeerConnection and
  * Web Audio. The only place that wires the platform together; `main.ts` calls it and hands the
@@ -121,6 +134,7 @@ export async function createWebApp(): Promise<AppController> {
   // iOS Safari cannot talk: alert audio after getUserMedia is not proven there (spec `web-client`).
   const talkSupported = browserTalkSupported(navigator);
   const alerts = createAlertPlayer(core, gate, timers);
+  const local = localLanDeps(window.location, allowDevLoopback);
   return new WebController({
     core,
     clock,
@@ -170,7 +184,8 @@ export async function createWebApp(): Promise<AppController> {
     connectAllowed: (url) =>
       connectSources === null ||
       cspAllows(connectSources, window.location, connectedUrl(url, window.location)),
-    ...localLanDeps(window.location, allowDevLoopback),
+    ...local,
+    admission: local.localMode ? localAdmission(core, timers) : undefined,
     deviceName: () => browserDeviceName(navigator),
     allowDevLoopback,
   });
