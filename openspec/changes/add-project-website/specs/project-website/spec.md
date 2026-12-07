@@ -17,7 +17,7 @@ The project website SHALL be served at `https://ditschi.github.io/GuardedSleep/`
 
 ### Requirement: One Pages deploy with the dev F-Droid repository
 
-Every GitHub Pages deploy SHALL contain both the project website and the dev F-Droid repository at `/fdroid/dev/repo`. A deploy of either one SHALL NOT remove or change the other. A site-only change SHALL deploy without the Android build, and no deploy SHALL happen without the dev repository.
+Every GitHub Pages deploy SHALL contain both the project website and the dev F-Droid repository at `/fdroid/dev/repo`. A deploy of either one SHALL NOT remove or change the other. A site-only change SHALL deploy without the Android build, and no deploy SHALL happen without the dev repository. Until `add-offline-lan` is archived, a deploy MAY carry the dev repository alone (see "Local Wi-Fi described as built"); a deploy SHALL NEVER carry the site without the repository.
 
 #### Scenario: Site deploy keeps the dev repository
 
@@ -194,7 +194,7 @@ The "What exists / What does not" ledger SHALL sit just before "Try it today", n
 
 ### Requirement: Local Wi-Fi described as built
 
-The site SHALL describe a connection over the same Wi-Fi without internet as working, and SHALL only be published with that copy once offline LAN is built.
+The site SHALL describe a connection over the same Wi-Fi without internet as working, and SHALL only be published with that copy once offline LAN is built. Until then a deploy from `main` publishes the dev F-Droid repository alone, so testers keep receiving updates.
 
 #### Scenario: Visitor without internet at home
 
@@ -204,7 +204,7 @@ The site SHALL describe a connection over the same Wi-Fi without internet as wor
 #### Scenario: Deploy before offline LAN is built
 
 - **WHEN** the site is deployed from `main` while `add-offline-lan` is still an active change and a page carries local Wi-Fi copy
-- **THEN** the deploy fails with "local Wi-Fi copy needs add-offline-lan archived", and the live site is not changed
+- **THEN** the deploy carries only the dev F-Droid repository, the site is not published, and the workflow log names "local Wi-Fi copy needs add-offline-lan archived"
 
 ### Requirement: Audio-only framing
 

@@ -124,9 +124,13 @@ test("deploy before offline lan is built", () => {
   // spec: project-website/deploy-before-offline-lan-is-built
   const lan = tree({ "proposal.md": "active change" });
   const lanSite = tree({ ...SITE, "index.html": '<p data-lan-copy="">Works on Wi-Fi</p>' });
-  assert.throws(
-    () => run({ siteDir: lanSite, offlineLanChange: lan, mode: "deploy" }),
-    /local Wi-Fi copy needs add-offline-lan archived/,
+  // The deploy ships the dev F-Droid repository alone: no site file, a warning, no throw.
+  const deployed = run({ siteDir: lanSite, offlineLanChange: lan, mode: "deploy" });
+  assert.ok(!existsSync(join(deployed.outDir, "index.html")));
+  assert.ok(existsSync(join(deployed.outDir, "fdroid/dev/repo/index-v1.jar")));
+  assert.match(
+    deployed.result.warnings.join("\n"),
+    /warning: local Wi-Fi copy needs add-offline-lan archived; deploying the dev F-Droid repository without the site/,
   );
   const { result, outDir } = run({ siteDir: lanSite, offlineLanChange: lan, mode: "pr" });
   assert.match(result.warnings.join("\n"), /local Wi-Fi copy needs add-offline-lan archived/);

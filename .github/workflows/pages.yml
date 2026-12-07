@@ -74,8 +74,8 @@ jobs:
       # Chromium plus its system libraries: https://playwright.dev/docs/browsers#install-system-dependencies
       - run: pnpm --filter @guardedsleep/e2e exec playwright install --with-deps chromium
       - run: pnpm --filter @guardedsleep/e2e exec playwright test --project=site
-      # Pull requests only warn about copy that needs a feature that is not built yet (design D7); the
-      # deploy refuses it. A stub repository tree satisfies the index check.
+      # Copy that needs a feature that is not built yet only warns (design D7); a deploy then ships
+      # the dev F-Droid repository without the site. A stub repository tree satisfies the index check.
       - name: Check the site against the assembly rules
         run: |
           set -euo pipefail
