@@ -51,6 +51,8 @@ if [[ -n "${GS_TEST_CA:-}" && "${CORE_BUILD_NATIVE:-0}" != "1" ]]; then
 	GS_TEST_CA_IN="/workspace/${GS_TEST_CA#"$ROOT"/}"
 elif [[ "${GS_TEST_CA:-}" == "1" ]]; then
 	GS_TEST_CA="$ROOT/target/dev-tls/ca.crt"
+	# Native (CI) runs reach here too: Gradle skips a CA file that does not exist yet.
+	[[ -s "$GS_TEST_CA" ]] || "$ROOT/scripts/dev-tls-cert.sh" "$(dirname "$GS_TEST_CA")" >/dev/null
 	export GS_TEST_CA
 fi
 
