@@ -15,19 +15,31 @@ export interface LinkContext {
 
 const LINK = /(\]\()([^)\s]+)(\))/g;
 
+const ABSOLUTE_OR_ANCHOR = /^([a-z][a-z0-9+.-]*:|#|\/\/)/i;
+const PATH_AND_ANCHOR = /^([^#]*)(#.*)?$/s;
+
+/** A relative link as written (`path`), resolved against the document (`target`), with its `#anchor`. */
+interface RelativeLink {
+  path: string;
+  target: string;
+  anchor: string;
+}
+
+/** A link to a directory (no file extension in its last segment) goes to GitHub's tree view. */
+function githubLink({ path, target, anchor }: RelativeLink, ctx: LinkContext): string {
+  const directory = path.endsWith("/") || !posix.basename(path).includes(".");
+  const needsSlash = directory && path.endsWith("/") && !target.endsWith("/");
+  const slash = needsSlash ? "/" : "";
+  return `${ctx.repoUrl}/${directory ? "tree" : "blob"}/main/${target}${slash}${anchor}`;
+}
+
 function rewriteOne(href: string, ctx: LinkContext): string {
-  if (/^([a-z][a-z0-9+.-]*:|#|\/\/)/i.test(href)) return href;
-  const hashAt = href.indexOf("#");
-  const path = hashAt === -1 ? href : href.slice(0, hashAt);
-  const anchor = hashAt === -1 ? "" : href.slice(hashAt);
+  if (ABSOLUTE_OR_ANCHOR.test(href)) return href;
+  const [, path = "", anchor = ""] = PATH_AND_ANCHOR.exec(href) ?? [];
   if (path === "") return href;
   const target = posix.normalize(posix.join(posix.dirname(ctx.docPath), path));
   const slug = ctx.slugs[target];
-  if (slug) return `${ctx.base}idea/${slug}/${anchor}`;
-  const isDirectory = path.endsWith("/") || !posix.basename(path).includes(".");
-  const kind = isDirectory ? "tree" : "blob";
-  const suffix = isDirectory && path.endsWith("/") && !target.endsWith("/") ? "/" : "";
-  return `${ctx.repoUrl}/${kind}/main/${target}${suffix}${anchor}`;
+  return slug ? `${ctx.base}idea/${slug}/${anchor}` : githubLink({ path, target, anchor }, ctx);
 }
 
 export function rewriteLinks(markdown: string, ctx: LinkContext): string {
