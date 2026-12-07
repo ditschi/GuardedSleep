@@ -2,7 +2,7 @@
 
 ### Requirement: Spec check
 
-`just spec-check` SHALL run inside `just lint-text`. For an enforced change (workflow `spec-by-example`, or `x-spec-check: enforce`), it SHALL fail on a duplicate added slug and, once a task outside section 0 of its `tasks.md` is checked, on a required added or modified scenario without a marked test. A task MAY name the scenarios it delivers: the required ones are then those of ticked tasks, and all once every task is ticked. Other changes, unstarted enforced changes and main specs are reported only.
+`just spec-check` SHALL run inside `just lint-text` and, for an enforced change, fail on a duplicate added slug and on a required scenario without a marked test once a task outside section 0 is checked. A task MAY name the scenarios it delivers; the required scenarios are then those of ticked tasks, and all once every task is ticked.
 
 #### Scenario: Scenario without a test
 
