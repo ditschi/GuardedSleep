@@ -91,6 +91,7 @@ pub fn guardedsleep_ffi::CoreBabyHub::handle(&self, u64, guardedsleep_core::hub:
 pub fn guardedsleep_ffi::CoreBabyHub::handle_link(&self, u64, guardedsleep_core::hub::LinkId, guardedsleep_core::link::LinkInput) -> alloc::vec::Vec<guardedsleep_core::hub::HubAction>
 pub fn guardedsleep_ffi::CoreBabyHub::new(guardedsleep_core::hub::HubConfig) -> core::result::Result<alloc::rcs::arc::Arc<Self>, guardedsleep_ffi::CoreError>
 pub fn guardedsleep_ffi::CoreBabyHub::room_id(&self, u8) -> alloc::string::String
+pub fn guardedsleep_ffi::CoreBabyHub::set_resume(&self, alloc::vec::Vec<guardedsleep_core::hub::LinkResume>)
 impl<UT> uniffi_core::ffi_converter_traits::LiftRef<UT> for guardedsleep_ffi::CoreBabyHub
 pub type guardedsleep_ffi::CoreBabyHub::LiftType = alloc::rcs::arc::Arc<guardedsleep_ffi::CoreBabyHub>
 impl<UT> uniffi_core::ffi_converter_traits::LowerError<UT> for guardedsleep_ffi::CoreBabyHub

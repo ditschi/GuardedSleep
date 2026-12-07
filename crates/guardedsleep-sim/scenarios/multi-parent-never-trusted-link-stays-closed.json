@@ -1,0 +1,84 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-never-trusted-link-stays-closed",
+  "description": "B never connected, so its link is released when the join window closes and stays closed: B's phone comes up at 400 s and the baby unit opens no mailbox for it, not at the probe times of linked parents either, until a rejoin or the next start of monitoring.",
+  "spec": "link-supervision/never-trusted-link-stays-closed",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 400000,
+      "do": "network_up",
+      "peer": "parent-b"
+    },
+    {
+      "at": 2000000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 100000
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_link_released",
+      "where": {
+        "link": 1
+      },
+      "within_ms": [100000, 175000],
+      "count": 1
+    },
+    {
+      "peer": "baby-b",
+      "joined": false,
+      "within_ms": [175000, 2000000]
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_status",
+      "where": {
+        "status": {
+          "link_states": {
+            "1": "connected"
+          }
+        }
+      },
+      "within_ms": [175000, 2000000]
+    }
+  ]
+}

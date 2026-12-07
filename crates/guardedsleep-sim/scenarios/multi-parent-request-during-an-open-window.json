@@ -1,0 +1,90 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-request-during-an-open-window",
+  "description": "A rejoin window opens at 300 s for 2 minutes. A second request at 390 s changes nothing: the window still ends at 420 s, and B, whose phone is back only at 430 s, cannot connect.",
+  "spec": "link-supervision/request-during-an-open-window",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 300000,
+      "do": "reopen_join",
+      "peer": "baby-a"
+    },
+    {
+      "at": 390000,
+      "do": "reopen_join",
+      "peer": "baby-a"
+    },
+    {
+      "at": 430000,
+      "do": "network_up",
+      "peer": "parent-b"
+    },
+    {
+      "at": 800000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 100000
+    },
+    {
+      "peer": "baby-b",
+      "joined": false,
+      "within_ms": [175000, 299000]
+    },
+    {
+      "peer": "baby-b",
+      "joined": true,
+      "within_ms": [300000, 320000]
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_status",
+      "where": {
+        "status": {
+          "link_states": {
+            "1": "connected"
+          }
+        }
+      },
+      "within_ms": [430000, 800000]
+    }
+  ]
+}

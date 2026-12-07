@@ -84,7 +84,21 @@ data class StoredPairing(
      * on a user stop and on forget. Optional in the record: an older one reads as false.
      */
     val connectedSinceStart: Boolean = false,
+    /**
+     * Baby hub (`multi-parent-pairings`, join window): the core's two resume bits of this pairing's
+     * link, persisted so a restarted process resumes the session instead of opening a new join
+     * window. Non-secret. Cleared on a user start, a user stop and on forget.
+     */
+    val resumeInGrace: Boolean = false,
+    val trustedInSession: Boolean = false,
 ) {
+    /** Something that only a user start, a user stop or forgetting ends. */
+    val hasSessionState: Boolean
+        get() = connectedSinceStart || resumeInGrace || trustedInSession
+
+    fun withoutSessionState() =
+        copy(connectedSinceStart = false, resumeInGrace = false, trustedInSession = false)
+
     // The PSK, the parent secret and the connection name must never reach logs through string
     // templates.
     override fun toString(): String =
@@ -170,6 +184,8 @@ class PairingStore(file: File, cipher: PairingCipher) {
                         o.optLong("pu", -1L).takeIf { it >= 0 },
                         o.optString("n").ifEmpty { null },
                         o.optBoolean("cs", false),
+                        o.optBoolean("rg", false),
+                        o.optBoolean("ts", false),
                     )
                 )
             }
@@ -191,6 +207,8 @@ class PairingStore(file: File, cipher: PairingCipher) {
         pairing.pinUntilS?.let { o.put("pu", it) }
         pairing.connectionName?.let { o.put("n", it) }
         if (pairing.connectedSinceStart) o.put("cs", true)
+        if (pairing.resumeInGrace) o.put("rg", true)
+        if (pairing.trustedInSession) o.put("ts", true)
         if (pairing.mailboxes.isNotEmpty()) {
             o.put(
                 "m",

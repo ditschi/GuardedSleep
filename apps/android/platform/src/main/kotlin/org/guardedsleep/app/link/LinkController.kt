@@ -562,7 +562,8 @@ class LinkController(
             PairingLoad.Absent -> EnsureRun.NO_PAIRING
             PairingLoad.Unreadable -> EnsureRun.UNREADABLE
             is PairingLoad.Loaded -> {
-                resumeRun(role, slot, connectedFlag.resumed(role, slot, r.pairing))
+                val stored = connectedFlag.resumed(role, slot, r.pairing)
+                resumeRun(role, slot, stored, resuming = connectedFlag.resuming)
                 EnsureRun.RUNNING
             }
         }
@@ -592,8 +593,9 @@ class LinkController(
         slot: ConnectionId,
         stored: StoredPairing,
         monitoring: Boolean = true,
+        resuming: Boolean = false,
     ) =
-        RunSpec.stored(role, slot, stored, clock.elapsedMs()).let {
+        RunSpec.stored(role, slot, stored, clock.elapsedMs()).resumingFrom(stored, resuming).let {
             startRun(if (monitoring) it else it.withoutMonitoring())
         }
 
@@ -635,6 +637,7 @@ class LinkController(
                 monitoring,
                 pairings,
             )
+        r.resume = spec.resume
         assembleRunners(r, spec, config, s)
         val runner = r.runner
         synchronized(this) { run = r }

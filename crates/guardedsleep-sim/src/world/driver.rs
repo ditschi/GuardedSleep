@@ -40,6 +40,11 @@ impl World {
         if id != LinkId(0) && !matches!(input, HubInput::Link { .. }) {
             return;
         }
+        self.deliver_hub_input(h, a, input);
+    }
+
+    /// Feeds a hub input to hub `h`; `a` is the actor that asked.
+    pub(super) fn deliver_hub_input(&mut self, h: usize, a: ActorIx, input: HubInput) {
         let now = self.now;
         let Some(slot) = self.hubs.get_mut(h) else {
             return;
@@ -279,5 +284,8 @@ fn hub_event_json(event: &HubEvent) -> Value {
                 .map(|l| (l.link.0.to_string(), json!(l.state)))
                 .collect::<serde_json::Map<String, Value>>()}}),
         HubEvent::LinkReleased { link } => json!({"type": "hub_link_released", "link": link.0}),
+        HubEvent::Resume { links } => json!({"type": "hub_resume", "links": links.iter()
+            .map(|r| json!({"in_grace": r.in_grace, "trusted_in_session": r.trusted_in_session}))
+            .collect::<Vec<Value>>()}),
     }
 }

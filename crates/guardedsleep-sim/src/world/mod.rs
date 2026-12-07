@@ -6,7 +6,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use guardedsleep_core::hub::{BabyHub, HubAction, HubConfig, HubEvent, HubInput, LinkId};
+use guardedsleep_core::hub::{
+    BabyHub, HubAction, HubConfig, HubEvent, HubInput, LinkId, LinkResume,
+};
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
 use guardedsleep_core::link::{
@@ -188,6 +190,7 @@ impl World {
             w.add_link_actor(spec, hub, &mut hub_cfgs)?;
         }
         w.build_hubs(hub_cfgs)?;
+        w.apply_resume(&sc.peers);
         for (i, st) in sc.timeline.iter().enumerate() {
             w.push(st.at, 1, Ev::Timeline(i));
         }
@@ -265,6 +268,40 @@ impl World {
             self.hubs.push(HubSlot { hub, members });
         }
         Ok(())
+    }
+
+    /// The persisted resume bits of the hub members, by link order.
+    fn apply_resume(&mut self, peers: &[crate::scenario::PeerSpec]) {
+        let mut bits: Vec<Vec<LinkResume>> = self
+            .hubs
+            .iter()
+            .map(|h| vec![LinkResume::default(); h.members.len()])
+            .collect();
+        let with_bits: Vec<usize> = peers
+            .iter()
+            .filter(|p| p.resume.is_some())
+            .filter_map(|p| self.place_resume(p, &mut bits))
+            .collect();
+        for h in with_bits {
+            self.hubs[h].hub.set_resume(&bits[h]);
+        }
+    }
+
+    /// Writes one peer's bits into its hub's list; the hub's index, or none for a peer that is no
+    /// hub member.
+    fn place_resume(
+        &self,
+        spec: &crate::scenario::PeerSpec,
+        bits: &mut [Vec<LinkResume>],
+    ) -> Option<usize> {
+        let (h, id) = self.actor_ix(&spec.id).and_then(|a| self.actors[a].hub)?;
+        let r = spec.resume.unwrap_or_default();
+        let slot = bits.get_mut(h)?.get_mut(usize::from(id.0))?;
+        *slot = LinkResume {
+            in_grace: r.in_grace,
+            trusted_in_session: r.trusted_in_session,
+        };
+        Some(h)
     }
 
     pub fn actor_ix(&self, name: &str) -> Option<usize> {

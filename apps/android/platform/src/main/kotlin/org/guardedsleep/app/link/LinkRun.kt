@@ -11,6 +11,7 @@ import org.guardedsleep.app.pairing.TurnCredentials
 import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.Role
+import uniffi.guardedsleep_core.LinkResume
 
 /**
  * The first-pairing state of a run: what the invite or the stored record said, and what arrived.
@@ -118,6 +119,9 @@ internal class Run(
     var extras: List<Run> = emptyList()
     var autoListenDone = false
 
+    /** The persisted hub bits this run resumes from (baby hub only; null for a user start). */
+    var resume: LinkResume? = null
+
     /** The parent tapped "OK, stop here too" and waits for the core to say stopped. */
     @Volatile var ackStopPending = false
     var lastOwnBatteryAt: ElapsedMs? = null
@@ -135,10 +139,27 @@ internal class RunSpec(
     val isPending: Boolean,
     /** The link verified once since the user started monitoring (kept across a restart). */
     val connectedSinceStart: Boolean = false,
+    /** A resume after a restart: the persisted hub bits of this pairing; null for a user start. */
+    val resume: LinkResume? = null,
 ) {
     /** The same run without monitoring (a pairing shown or checked, not supervised). */
     fun withoutMonitoring() =
-        RunSpec(role, slot, pending, pairedBefore, false, isPending, connectedSinceStart)
+        RunSpec(role, slot, pending, pairedBefore, false, isPending, connectedSinceStart, resume)
+
+    /** This run as a resume after a restart (when [on]): it starts from [stored]'s hub bits. */
+    fun resumingFrom(stored: StoredPairing, on: Boolean) =
+        if (!on) this
+        else
+            RunSpec(
+                role,
+                slot,
+                pending,
+                pairedBefore,
+                monitoring,
+                isPending,
+                connectedSinceStart,
+                LinkResume(stored.resumeInGrace, stored.trustedInSession),
+            )
 
     companion object {
         /** A first pairing: not monitoring, nothing saved until the first verification. */

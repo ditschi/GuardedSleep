@@ -13,6 +13,7 @@ const VERBS: &[(&str, VerbFn)] = &[
     ("stop", World::verb_stop),
     ("acknowledge", World::verb_acknowledge),
     ("input", World::verb_input),
+    ("reopen_join", World::verb_reopen_join),
     ("levels", World::verb_levels),
     ("talk_levels", World::verb_talk_levels),
     ("network_down", World::verb_network_down),
@@ -146,5 +147,18 @@ impl World {
         self.actors[a].pending_mailboxes = st.mailboxes.clone();
         let after = st.after_ms.unwrap_or(0);
         self.push(self.now + after, 2, ActorEv::Restart { actor: a });
+    }
+
+    /// `reopen_join`: a baby peer of a hub is the unlocked baby unit asking the hub to let the
+    /// released parents rejoin; a parent peer asks the baby over its DataChannel.
+    fn verb_reopen_join(&mut self, st: &Step) {
+        let Some(a) = self.peer_ix(st) else {
+            return;
+        };
+        if let Some((h, _)) = self.actors[a].hub {
+            self.deliver_hub_input(h, a, HubInput::ReopenJoin);
+        } else {
+            self.deliver(a, LinkInput::RequestRejoin);
+        }
     }
 }
