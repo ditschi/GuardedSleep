@@ -84,6 +84,22 @@ test("the dev APK check rejects an embedded test CA and accepts a clean APK", ()
   assert.equal(ok.status, 0, ok.stdout + ok.stderr);
 });
 
+// The gate's debug APK is the opposite case: built with GS_TEST_CA it must carry the CA, and the
+// build step says so before the gate does.
+const hasCa = join(root, "scripts", "poc", "test-ca-embedded-check.sh");
+const runHasCa = (entries, env) =>
+  spawnSync("bash", [hasCa, fakeApk(entries)], {
+    encoding: "utf8",
+    env: { ...process.env, GS_TEST_CA: "", ...env },
+  });
+test("the debug APK check demands the test CA only when GS_TEST_CA is set", () => {
+  const missing = runHasCa(["classes.dex"], { GS_TEST_CA: "1" });
+  assert.notEqual(missing.status, 0);
+  assert.match(missing.stderr, /gs_test_ca/);
+  assert.equal(runHasCa(["classes.dex", "res/raw/gs_test_ca"], { GS_TEST_CA: "1" }).status, 0);
+  assert.equal(runHasCa(["classes.dex"], {}).status, 0);
+});
+
 test("any file under assets/sound fails the check, whatever the extension", () => {
   const r = check(["classes.dex", "assets/sound/head.bin"]);
   assert.notEqual(r.status, 0);
