@@ -93,6 +93,8 @@ class OutputDelivery(
     },
     /** The output's name in the debug log, a fixed word (never a host or URL). */
     private val label: String = "webhook",
+    /** Hears the end of every alert event and the test outcome; null in tests that ignore it. */
+    private val health: OutputHealth? = null,
 ) : OutputSink {
     private class Entry(val body: String, val destination: OutputDestination, val queuedAtMs: Long)
 
@@ -106,6 +108,8 @@ class OutputDelivery(
             this.destination = destination
             queue.clear()
         }
+        // Another destination starts clean; a failure of the old one says nothing about it.
+        health?.delivered(label)
     }
 
     /** A non-blocking offer of one event body; tries run on the executor. */
@@ -125,8 +129,10 @@ class OutputDelivery(
         if (synchronized(lock) { entry !in queue }) return
         val outcome = sender.send(entry.destination, entry.body).also(::logFailure)
         val next = RETRY_AT_MS.getOrNull(tryNo)
+        if (outcome is SendOutcome.Delivered) health?.delivered(label)
         if (outcome is SendOutcome.Delivered || next == null) {
             synchronized(lock) { queue.remove(entry) }
+            if (outcome is SendOutcome.Failed) health?.failed(label, clock.wallMs())
             return
         }
         val delay = (entry.queuedAtMs + next - clock.elapsedMs()).coerceAtLeast(0)
@@ -141,7 +147,11 @@ class OutputDelivery(
         val target =
             synchronized(lock) { destination }
                 ?: return SendOutcome.Failed(FailureReason.NotReachable)
-        return sender.send(target, testBody()).also(::logFailure)
+        // A failing test shows its own result; only a delivery clears the hint.
+        return sender.send(target, testBody()).also {
+            logFailure(it)
+            if (it is SendOutcome.Delivered) health?.delivered(label)
+        }
     }
 
     /** Output kind and failure class only; the URL, host and exception text never reach a log. */

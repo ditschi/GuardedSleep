@@ -509,11 +509,11 @@ class AcceptanceTest {
         world.parent.turnsOnWebhook("http://192.168.1.20:8123/api/webhook/gs")
         world.parent.webhookDoesNotAnswer()
         world.baby.hearsNoise()
-        world.passes(30.seconds)
+        world.parent.seesNoAlertChannelStartWhenTheDeliveryFails()
         world.parent.seesNoiseAlert()
-        world.parent.seesLastDeliveryFailedWithin(30.seconds)
+        world.parent.seesLastDeliveryFailedAtTheThirdTry()
         world.parent.seesFailedOutputAsLowestReadinessHint()
-        world.parent.hasStartedItsAlertOnce() // no extra notification, sound or vibration
+        world.parent.hasStartedItsAlertOnce()
     }
 
     // spec: alert-outputs/first-failed-alert-event-shows-the-time
@@ -524,9 +524,32 @@ class AcceptanceTest {
         world.parent.webhookDoesNotAnswer()
         world.baby.hearsNoise()
         world.passes(30.seconds)
-        world.parent.seesLastDeliveryFailedWithin(30.seconds)
+        world.parent.seesLastDeliveryFailedAtTheThirdTry()
         world.parent.webhookAnswersAgain()
         world.parent.sendsTestEvent()
+        world.parent.seesNoFailedDelivery()
+    }
+
+    // spec: alert-outputs/first-failed-alert-event-shows-the-time
+    @Test
+    fun aFailingTestEventDoesNotSetTheFailedDeliveryHint() {
+        world.parent.turnsOnWebhook("http://192.168.1.20:8123/api/webhook/gs")
+        world.parent.webhookDoesNotAnswer()
+        world.parent.sendsTestEvent()
+        world.parent.seesNoFailedDelivery()
+    }
+
+    // spec: alert-outputs/first-failed-alert-event-shows-the-time
+    @Test
+    fun aLaterDeliveredAlertEventClearsTheFailedDeliveryHint() {
+        world.parent.turnsOnWebhook("http://192.168.1.20:8123/api/webhook/gs")
+        world.parent.webhookDoesNotAnswer()
+        world.baby.hearsNoise()
+        world.passes(30.seconds)
+        world.parent.seesLastDeliveryFailedAtTheThirdTry()
+        world.parent.webhookAnswersAgain()
+        world.baby.noiseStops()
+        world.passes(60.seconds)
         world.parent.seesNoFailedDelivery()
     }
 }

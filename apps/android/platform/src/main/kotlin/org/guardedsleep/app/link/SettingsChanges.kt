@@ -1,7 +1,9 @@
 package org.guardedsleep.app.link
 
+import org.guardedsleep.app.outputs.SmartHomePort
 import org.guardedsleep.app.ui.model.AlarmTones
 import org.guardedsleep.app.ui.model.SettingsState
+import org.guardedsleep.app.ui.model.SmartHomeUi
 
 /** The settings the baby's talk-back offer to the core is built from. */
 internal data class TalkBackChoice(val enabled: Boolean, val volumePct: Int, val chime: Boolean)
@@ -18,7 +20,15 @@ internal fun SettingsState.keepingTurnOf(before: SettingsState): SettingsState =
         turnUrl = before.turnUrl,
         turnUsername = before.turnUsername,
         turnPasswordSaved = before.turnPasswordSaved,
+        smartHome = before.smartHome,
         connectionAlarmTone = AlarmTones.normalize(connectionAlarmTone),
+    )
+
+/** [s] with the smart home settings and the failure time of [port] (none without one). */
+internal fun withSmartHome(s: SettingsState, port: SmartHomePort?): SettingsState =
+    s.copy(
+        smartHome =
+            port?.saved()?.copy(lastFailureWallMs = port.health.lastFailureWallMs) ?: SmartHomeUi()
     )
 
 internal fun SettingsState.noiseGateChangedFrom(before: SettingsState): Boolean =

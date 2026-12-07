@@ -15,10 +15,11 @@ Rows of the acceptance vocabulary for this capability (see [`openspec/glossary.m
 
 ## Observations
 
-| Term                  | DSL                                     | Meaning                                                                                  |
-| --------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------- |
-| webhook tries         | `seesWebhookTriesAfter`                 | The first event reached the webhook at these delays; the first try came after the alert. |
-| MQTT tries            | `triesMqttDuringTheAlert`               | The MQTT output tried the broker after the local alert had started.                      |
-| failed delivery shown | `seesLastDeliveryFailedWithin`          | Settings > Smart home shows the failure time of the last failed alert event.             |
-| failed output hint    | `seesFailedOutputAsLowestReadinessHint` | The readiness list ends with the failed-output hint.                                     |
-| no failed delivery    | `seesNoFailedDelivery`                  | Neither Settings nor the readiness list shows a failed delivery.                         |
+| Term                   | DSL                                           | Meaning                                                                                                   |
+| ---------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| webhook tries          | `seesWebhookTriesAfter`                       | The first event reached the webhook at these delays; the first try came after the alert.                  |
+| MQTT tries             | `triesMqttDuringTheAlert`                     | The MQTT output tried the broker after the local alert had started.                                       |
+| failed delivery shown  | `seesLastDeliveryFailedAtTheThirdTry`         | Settings > Smart home shows the moment the third try of the first failed alert event was given up.        |
+| no extra alert channel | `seesNoAlertChannelStartWhenTheDeliveryFails` | The delivery fails within a minute and no display alert, vibration or warning tone starts in that second. |
+| failed output hint     | `seesFailedOutputAsLowestReadinessHint`       | The readiness list ends with the failed-output hint.                                                      |
+| no failed delivery     | `seesNoFailedDelivery`                        | Neither Settings nor the readiness list shows a failed delivery.                                          |

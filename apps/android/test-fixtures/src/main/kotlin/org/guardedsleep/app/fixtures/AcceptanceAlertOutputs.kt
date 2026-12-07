@@ -8,6 +8,8 @@ import org.guardedsleep.app.outputs.FailureReason
 import org.guardedsleep.app.outputs.SendOutcome
 import org.guardedsleep.app.ui.model.ReadinessIssue
 
+private const val FAILURE_SECONDS = 60
+
 /**
  * Acceptance verbs of the `alert-outputs` capability (the parent's webhook output). Adding a verb
  * for this capability touches this file and `openspec/glossary/alert-outputs.md` only.
@@ -49,15 +51,35 @@ interface AlertOutputsVerbs : DeviceContext {
     fun sendsTestEvent() = driver.sendTestEvent()
 
     /**
-     * Settings › Smart home shows "Last delivery failed at ..." for an event that failed within the
-     * last [window] (the contract carries the wall time; the screen formats it).
+     * Settings › Smart home shows "Last delivery failed at ..." for the moment the third try of the
+     * first failed alert event was given up (the contract carries the wall time; the screen formats
+     * it).
      */
-    fun seesLastDeliveryFailedWithin(window: Duration) {
+    fun seesLastDeliveryFailedAtTheThirdTry() {
+        val tries = driver.webhookTries()
+        val first = tries.firstOrNull()?.body
+        val expected = tries.filter { it.body == first }.maxOfOrNull { it.wallMs }
         val at = me.settings.value.smartHome.lastFailureWallMs
-        val now = driver.wallMs()
-        check(at != null && at in (now - window.inWholeMilliseconds)..now) {
-            "smart home last failure at $at, expected within $window before $now"
+        check(at != null && at == expected) {
+            "smart home last failure at $at, expected the third try at $expected"
         }
+    }
+
+    /**
+     * The delivery fails within the next minute, and no display alert, vibration or warning tone
+     * starts in the second in which it does (the failure adds no channel of its own).
+     */
+    fun seesNoAlertChannelStartWhenTheDeliveryFails() {
+        repeat(FAILURE_SECONDS) {
+            val before = driver.alertStarts(role)
+            driver.advance(1.seconds.inWholeMilliseconds)
+            if (me.settings.value.smartHome.lastFailureWallMs != null) {
+                val after = driver.alertStarts(role)
+                check(after == before) { "$role started $after when the delivery failed, had $before" }
+                return
+            }
+        }
+        error("the delivery did not fail within $FAILURE_SECONDS s")
     }
 
     /** The readiness list ends with the failed-output hint, below every other item. */

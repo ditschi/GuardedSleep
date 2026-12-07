@@ -15,6 +15,7 @@ import org.guardedsleep.app.media.AmbientCaptureFactory
 import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.outputs.OutputSink
+import org.guardedsleep.app.outputs.SmartHomePort
 import org.guardedsleep.app.pairing.PairingLoad
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.RolePairings
@@ -38,6 +39,7 @@ import org.guardedsleep.app.ui.model.ChannelPlanUi
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.ListenMode
+import org.guardedsleep.app.ui.model.MqttEntry
 import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.PairingError
 import org.guardedsleep.app.ui.model.PairingPhase
@@ -45,6 +47,7 @@ import org.guardedsleep.app.ui.model.PairingState
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
+import org.guardedsleep.app.ui.model.SmartHomeTarget
 import org.guardedsleep.app.ui.model.TurnSaveResult
 import org.guardedsleep.app.ui.model.TurnServerEntry
 import uniffi.guardedsleep_core.LinkConfig
@@ -105,6 +108,8 @@ class LinkController(
     private val devSound: DevSoundHook? = null,
     /** Parent: the delivery queue of the user's outputs (`add-local-alert-outputs`). */
     private val outputs: OutputSink? = null,
+    /** Parent: the saved smart home settings and the delivery health; null shows no output. */
+    private val smartHome: SmartHomePort? = null,
 ) : AppController {
     private val devSoundRelay = DevSoundRelay(devSound)
     private val connectedFlag = ConnectedFlagKeeper(persistIo, pairings) { run }
@@ -128,7 +133,13 @@ class LinkController(
         AppStateFactory(settingsRepo, pairings, connections, talkGate, deviceCheck)
     private val turnSettings = TurnSettings(turnStore, turnIo)
     private val _settings =
-        MutableStateFlow(withTurn(settingsRepo.current.settings, turnSettings.credentials))
+        MutableStateFlow(
+            withSmartHome(
+                withTurn(settingsRepo.current.settings, turnSettings.credentials),
+                smartHome,
+            )
+        )
+    private val smartHomeSettings = SmartHomeSettings(smartHome, _settings, ::refreshReadiness)
     private val _pairing = MutableStateFlow<PairingState?>(null)
 
     override val app: StateFlow<AppState> = _app
@@ -270,6 +281,19 @@ class LinkController(
     private fun publishTurn() {
         _settings.value = withTurn(_settings.value, turnSettings.credentials)
     }
+
+    override suspend fun saveWebhookOutput(url: String, confirmedHost: String?) =
+        smartHomeSettings.saveWebhook(url, confirmedHost)
+
+    override suspend fun saveMqttOutput(entry: MqttEntry, confirmedHost: String?) =
+        smartHomeSettings.saveMqtt(entry, confirmedHost)
+
+    override fun clearSmartHomeOutput(target: SmartHomeTarget) = smartHomeSettings.clear(target)
+
+    override suspend fun sendSmartHomeTestEvent() = smartHomeSettings.sendTests()
+
+    override fun trustSmartHomeCertificate(target: SmartHomeTarget, fingerprint: String) =
+        smartHomeSettings.trust(target, fingerprint)
 
     override fun forgetPairing() {
         // Taken first: stopping clears the session's choice, and this deletes the one in use.

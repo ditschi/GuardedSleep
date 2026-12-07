@@ -27,6 +27,10 @@ import org.guardedsleep.app.ui.model.PauseUi
 import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TurnSaveResult
+import org.guardedsleep.app.ui.model.MqttEntry
+import org.guardedsleep.app.ui.model.SmartHomeSaveResult
+import org.guardedsleep.app.ui.model.SmartHomeTarget
+import org.guardedsleep.app.ui.model.SmartHomeTestOutcome
 import org.guardedsleep.app.ui.model.TurnServerEntry
 
 /**
@@ -268,6 +272,68 @@ class FakeAppController(
         calls += "clearTurnServer"
         settingsFlow.value =
             settingsFlow.value.copy(turnUrl = null, turnUsername = null, turnPasswordSaved = false)
+    }
+
+    /** A host the fake asks to confirm before it saves (null: every destination is local). */
+    var warnHost: String? = null
+
+    /** What "Send test event" answers. */
+    var smartHomeTests: List<SmartHomeTestOutcome> = emptyList()
+
+    override suspend fun saveWebhookOutput(url: String, confirmedHost: String?): SmartHomeSaveResult {
+        calls += "saveWebhookOutput:$url:$confirmedHost"
+        return savedUnlessWarned(confirmedHost) {
+            it.copy(smartHome = it.smartHome.copy(webhookUrl = url))
+        }
+    }
+
+    override suspend fun saveMqttOutput(
+        entry: MqttEntry,
+        confirmedHost: String?,
+    ): SmartHomeSaveResult {
+        // Never record the password.
+        calls += "saveMqttOutput:${entry.host}:${entry.port}:${entry.tls}:$confirmedHost"
+        return savedUnlessWarned(confirmedHost) {
+            it.copy(
+                smartHome =
+                    it.smartHome.copy(
+                        mqtt = entry.copy(password = ""),
+                        mqttPasswordSaved = entry.password.isNotEmpty(),
+                    )
+            )
+        }
+    }
+
+    private fun savedUnlessWarned(
+        confirmedHost: String?,
+        save: (SettingsState) -> SettingsState,
+    ): SmartHomeSaveResult {
+        val warn = warnHost
+        if (warn != null && confirmedHost != warn) return SmartHomeSaveResult.NeedsWarning(warn)
+        settingsFlow.value = save(settingsFlow.value)
+        return SmartHomeSaveResult.Saved
+    }
+
+    override fun clearSmartHomeOutput(target: SmartHomeTarget) {
+        calls += "clearSmartHomeOutput:$target"
+        val home = settingsFlow.value.smartHome
+        settingsFlow.value =
+            settingsFlow.value.copy(
+                smartHome =
+                    when (target) {
+                        SmartHomeTarget.WEBHOOK -> home.copy(webhookUrl = null)
+                        SmartHomeTarget.MQTT -> home.copy(mqtt = null, mqttPasswordSaved = false)
+                    }
+            )
+    }
+
+    override suspend fun sendSmartHomeTestEvent(): List<SmartHomeTestOutcome> {
+        calls += "sendSmartHomeTestEvent"
+        return smartHomeTests
+    }
+
+    override fun trustSmartHomeCertificate(target: SmartHomeTarget, fingerprint: String) {
+        calls += "trustSmartHomeCertificate:$target:$fingerprint"
     }
 
     override fun setListen(mode: ListenMode) {
