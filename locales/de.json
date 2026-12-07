@@ -934,6 +934,22 @@
       "awayBackground": "Diese Seite war {duration} im Hintergrund. Alarme wurden evtl. verpasst.",
       "awaySleep": "Dieses Gerät war {duration} im Ruhezustand. Alarme wurden evtl. verpasst."
     },
+    "settings": {
+      "lanAddressLabel": "Adresse dieses PCs im Netzwerk",
+      "lanAddressHint": "Andere Geräte in diesem Netzwerk erreichen diesen PC unter dieser Adresse. Nur zur Fehlersuche nötig."
+    },
+    "laptop": {
+      "title": "Zuerst diesen Laptop prüfen",
+      "toneBody": "Spielen Sie den Testton ab und hören Sie zu. Dieser Ton weckt Sie, wenn die Verbindung zum Babygerät abbricht.",
+      "tonePlay": "Testton abspielen",
+      "toneHeard": "Ich habe ihn gehört",
+      "toneNotHeard": "Ich habe ihn nicht gehört",
+      "toneFix": "Lautstärke erhöhen oder Lautsprecher prüfen, dann den Ton erneut abspielen.",
+      "powerNote": "Lassen Sie diesen Laptop am Strom und den Deckel offen. Im Ruhezustand endet die Überwachung.",
+      "reachWaiting": "Warte auf die Antwort des Babygeräts. Die Überwachung startet dann.",
+      "reachHint": "Noch keine Antwort. Prüfen Sie, ob das Babygerät eingeschaltet und die App offen ist und beide im selben WLAN sind.",
+      "started": "Überwachung gestartet. Das Babygerät hat geantwortet."
+    },
     "blackScreen": {
       "open": "Schwarzer Bildschirm",
       "label": "Schwarzer Bildschirm. Die Überwachung läuft weiter. Tippen, um den Status zu zeigen.",

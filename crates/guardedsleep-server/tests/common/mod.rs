@@ -13,6 +13,11 @@ use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
 
 pub const STEP: Duration = Duration::from_secs(5);
+/// The page token every test server of local mode is started with (`Config::with_page_token`).
+pub const PAGE_TOKEN: &str = "test-page-token";
+/// The cookie of a page that was served the UI. The helpers send it unless a test names its own
+/// `Cookie` header (an empty one means: no cookie).
+pub const PAGE_COOKIE: &str = "gs_page=test-page-token";
 pub const ROOM_V3: &str = "AAAAAAAAAAAAAAAAAAAAAA";
 
 pub struct Client {
@@ -33,9 +38,22 @@ impl Client {
         path: &str,
         origin: Option<&str>,
     ) -> Result<Client, tokio_tungstenite::tungstenite::Error> {
+        Self::try_connect_with_cookie(addr, path, origin, Some(PAGE_COOKIE)).await
+    }
+
+    /// [`Client::try_connect`] with the `Cookie` header of the test's choosing.
+    pub async fn try_connect_with_cookie(
+        addr: SocketAddr,
+        path: &str,
+        origin: Option<&str>,
+        cookie: Option<&str>,
+    ) -> Result<Client, tokio_tungstenite::tungstenite::Error> {
         let mut req = format!("ws://{addr}{path}").into_client_request().unwrap();
         if let Some(o) = origin {
             req.headers_mut().insert("origin", o.parse().unwrap());
+        }
+        if let Some(c) = cookie.filter(|c| !c.is_empty()) {
+            req.headers_mut().insert("cookie", c.parse().unwrap());
         }
         let (ws, _) = timeout(STEP, connect_async(req))
             .await
@@ -49,6 +67,13 @@ impl Client {
     pub async fn send(&mut self, v: Value) {
         self.ws
             .send(Message::text(v.to_string()))
+            .await
+            .expect("send");
+    }
+
+    pub async fn send_binary(&mut self, bytes: &[u8]) {
+        self.ws
+            .send(Message::binary(bytes.to_vec()))
             .await
             .expect("send");
     }
@@ -140,7 +165,16 @@ pub async fn http_request(addr: SocketAddr, request: &Request<'_>) -> (u16, Stri
     {
         req.push_str(&format!("Host: {addr}\r\n"));
     }
-    for (k, v) in extra_headers {
+    if !extra_headers
+        .iter()
+        .any(|(k, _)| k.eq_ignore_ascii_case("cookie"))
+    {
+        req.push_str(&format!("Cookie: {PAGE_COOKIE}\r\n"));
+    }
+    for (k, v) in extra_headers
+        .iter()
+        .filter(|(k, v)| !(k.eq_ignore_ascii_case("cookie") && v.is_empty()))
+    {
         req.push_str(&format!("{k}: {v}\r\n"));
     }
     req.push_str(&format!(

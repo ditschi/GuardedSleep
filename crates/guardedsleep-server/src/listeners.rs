@@ -3,21 +3,26 @@
 use std::io;
 use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::Router;
 use tokio::net::TcpListener;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
+use crate::candidates::Browser;
 use crate::config::Config;
-use crate::http::{AppState, WebUi, loopback_router, public_router};
+use crate::http::{AppState, Bridge, PageToken, WebUi, loopback_router, public_router};
 use crate::hub::Hub;
+use crate::lan::LanGate;
 
 /// What the listeners of one mode produced.
 pub(crate) struct Bound {
     pub(crate) signaling_addr: SocketAddr,
     pub(crate) ui_addrs: Vec<SocketAddr>,
     pub(crate) tasks: Vec<JoinHandle<()>>,
+    /// Local mode: the LAN port that opens and closes with the keys.
+    pub(crate) lan: Option<Arc<LanGate>>,
 }
 
 /// What every listener shares: the configuration, the hub and the shutdown signal.
@@ -25,6 +30,24 @@ pub(crate) struct Wiring<'a> {
     pub(crate) cfg: &'a Config,
     pub(crate) hub: Arc<Hub>,
     pub(crate) shutdown: watch::Receiver<bool>,
+}
+
+/// Serves `app` on `listener` until `shutdown` turns true.
+pub(crate) fn serve(
+    listener: TcpListener,
+    app: Router,
+    mut shutdown: watch::Receiver<bool>,
+) -> JoinHandle<()> {
+    tokio::spawn(async move {
+        let _ = axum::serve(
+            listener,
+            app.into_make_service_with_connect_info::<SocketAddr>(),
+        )
+        .with_graceful_shutdown(async move {
+            let _ = shutdown.wait_for(|stop| *stop).await;
+        })
+        .await;
+    })
 }
 
 async fn bind(addr: SocketAddr, what: &str) -> io::Result<TcpListener> {
@@ -67,21 +90,15 @@ impl Wiring<'_> {
             shutdown: self.shutdown.clone(),
             web,
             loopback_port,
+            lan: None,
+            bridge: None,
+            candidates: None,
+            page_token: None,
         }
     }
 
     fn serve(&self, listener: TcpListener, app: Router) -> JoinHandle<()> {
-        let mut shutdown = self.shutdown.clone();
-        tokio::spawn(async move {
-            let _ = axum::serve(
-                listener,
-                app.into_make_service_with_connect_info::<SocketAddr>(),
-            )
-            .with_graceful_shutdown(async move {
-                let _ = shutdown.wait_for(|stop| *stop).await;
-            })
-            .await;
-        })
+        serve(listener, app, self.shutdown.clone())
     }
 
     async fn bind_signaling(&self) -> io::Result<TcpListener> {
@@ -98,26 +115,41 @@ impl Wiring<'_> {
             signaling_addr,
             ui_addrs: Vec::new(),
             tasks: vec![self.serve(listener, app)],
+            lan: None,
         })
     }
 
-    /// Local mode: signaling on `--bind`, the UI and key registration on loopback only.
+    /// Local mode: the UI and key registration on loopback only; the LAN signaling port is not
+    /// bound here but by the first registered key (see `lan`).
     pub(crate) async fn local(&self, web: Option<WebUi>) -> io::Result<Bound> {
-        let lan = self.bind_signaling().await?;
-        let signaling_addr = lan.local_addr()?;
-        let mut tasks = vec![self.serve(lan, public_router(self.state(None, None)))];
-        let (ui_addrs, ui_tasks) = self.loopback_ui(web).await?;
-        tasks.extend(ui_tasks);
+        let cli = &self.cfg.cli;
+        let bind = SocketAddr::new(cli.bind, cli.port);
+        let lan = Arc::new(LanGate::new(self.state(None, None), bind, self.cfg));
+        let (ui_addrs, mut tasks) = self.loopback_ui(web, &lan).await?;
+        tasks.push(lan.spawn_sweeper(self.shutdown.clone()));
         Ok(Bound {
-            signaling_addr,
+            signaling_addr: bind,
             ui_addrs,
             tasks,
+            lan: Some(lan),
         })
+    }
+
+    /// The token of this run: the test seam's, else a fresh one. Without randomness local mode does
+    /// not start, because a loopback API without its token would be open to every local process.
+    fn page_token(&self) -> io::Result<PageToken> {
+        match &self.cfg.page_token {
+            Some(fixed) => Ok(PageToken::fixed(fixed)),
+            None => PageToken::generate().ok_or_else(|| {
+                io::Error::other("cannot draw the page token from the system generator")
+            }),
+        }
     }
 
     async fn loopback_ui(
         &self,
         web: Option<WebUi>,
+        lan: &Arc<LanGate>,
     ) -> io::Result<(Vec<SocketAddr>, Vec<JoinHandle<()>>)> {
         let ui_port = self.cfg.cli.ui_port;
         let v4 = bind(
@@ -127,7 +159,16 @@ impl Wiring<'_> {
         .await?;
         let port = v4.local_addr()?.port();
         let mut addrs = vec![v4.local_addr()?];
-        let app = loopback_router(self.state(web, Some(port)));
+        let mut state = self.state(web, Some(port));
+        state.lan = Some(lan.clone());
+        state.bridge = Some(Arc::new(Bridge::new(
+            self.cfg.cli.port,
+            self.cfg.lan_allow_loopback,
+            Duration::from_millis(self.cfg.limits.ping_interval_ms),
+        )));
+        state.candidates = self.cfg.discovery.clone().map(Browser::new);
+        state.page_token = Some(Arc::new(self.page_token()?));
+        let app = loopback_router(state);
         let mut tasks = vec![self.serve(v4, app.clone())];
         if let Some(v6) = bind_ui_ipv6(port).await? {
             addrs.push(v6.local_addr()?);

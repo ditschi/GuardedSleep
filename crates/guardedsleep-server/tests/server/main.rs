@@ -3,7 +3,10 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+mod bridge;
+mod discovery;
 mod ice;
+mod lan_address;
 mod local;
 mod signaling;
 mod stun;

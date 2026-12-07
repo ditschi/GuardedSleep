@@ -934,6 +934,22 @@
       "awayBackground": "Cette page était en arrière-plan depuis {duration}. Des alertes ont pu être manquées.",
       "awaySleep": "Cet appareil était en veille depuis {duration}. Des alertes ont pu être manquées."
     },
+    "settings": {
+      "lanAddressLabel": "Adresse de ce PC sur ce réseau",
+      "lanAddressHint": "Les autres appareils de ce réseau joignent ce PC à cette adresse. Utile seulement pour le dépannage."
+    },
+    "laptop": {
+      "title": "Vérifiez d'abord cet ordinateur",
+      "toneBody": "Lancez le son de test et écoutez. Ce son vous réveille si la connexion avec l'appareil bébé est perdue.",
+      "tonePlay": "Lancer le son de test",
+      "toneHeard": "Je l'ai entendu",
+      "toneNotHeard": "Je ne l'ai pas entendu",
+      "toneFix": "Augmentez le volume ou vérifiez les haut-parleurs, puis relancez le son.",
+      "powerNote": "Gardez cet ordinateur branché, écran ouvert. En veille, la surveillance s'arrête.",
+      "reachWaiting": "En attente de la réponse de l'appareil bébé. La surveillance démarre alors.",
+      "reachHint": "Toujours pas de réponse. Vérifiez que l'appareil du bébé est allumé, que l'appli est ouverte et que les deux sont sur le même Wi-Fi.",
+      "started": "Surveillance démarrée. L'appareil bébé a répondu."
+    },
     "blackScreen": {
       "open": "Écran noir",
       "label": "Écran noir. La surveillance continue. Touchez pour afficher l'état.",

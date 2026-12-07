@@ -20,10 +20,19 @@ Alpha (T0), after `alpha-connection-model`. Each task is a brief for the `implem
 
 - [x] 3.1 Complete the server local mode (`--serve-web`, `--local` from W2-B): static UI and loopback API on 127.0.0.1 and ::1, `Origin`/`Host` checks, the LAN signaling port with Required admission, opening the default browser. Verify: `scripts/cargo.sh test -p guardedsleep-server`, `just smoke`, a security test for a foreign `Origin`.
 - [ ] 3.2 The web client detects the local mode and adds the `lan` mailbox to its invite; honest offline copy. Verify: Vitest, Playwright against the local binary.
+- [x] 3.3 Local mode hardening: lazy LAN bind (first admission key to last `DELETE` or page gone), no request with `Origin` and no non-private peer on the LAN port, `--local` implies no STUN, no keys on disk, keys zeroized on `DELETE`. Verify: `scripts/cargo.sh test -p guardedsleep-server`.
+- [x] 3.4 PC as baby: loopback `GET /lan` (one private default-route address; `if-addrs`, justified in the PR) fed by the web platform into `LinkInput::LanListener`. Verify: server and Vitest tests; the baby never opens its own address.
+- [x] 3.5 Bridge for the PC as parent: `ws://localhost/lan-bridge` with the rules in `design.md`; the web mailbox socket rewrites `l:` URLs in local mode; AGENTS.md §7.8 sync row; Critical Reviewer pass in the PR. Verify: server tests per rule.
+- [x] 3.6 mDNS in the server (`mdns-sd`, justified in the PR): advertise for a PC baby (random per-session token, the phone's service type), browse for a PC parent and push candidates over loopback SSE into `LinkInput::LanCandidate`.
+- [x] 3.7 Alarm safety on a laptop parent: test tone with confirmation, Screen Wake Lock, power and lid copy, reachability self-test before "monitoring started"; all copy in `locales/*.json`. Verify: Vitest, Playwright.
+- [x] 3.8 A hidden Advanced diagnostic display of the address.
+- [x] 3.9 Page lease on the loopback API (owner, 2026-12-07): the idempotent `PUT /admission/<handle>` renews the lease of a key; the page renews every 10 s; a key without renewal for 30 s is dropped like a `DELETE`, and the last one closes the LAN port. Verify: server tests with a controllable clock (30 s without renewal, renewal keeps it), Vitest for the page timer.
+- [x] 3.10 Per-run page token on the loopback API (owner, 2026-12-07): random 256-bit token at every start, handed out once as a `SameSite=Strict; HttpOnly` cookie on the first navigation to the UI; `/admission`, `/lan`, `/lan/candidates` and `/lan-bridge` answer 403 without it (constant-time compare); never logged, not in a URL, LAN port untouched. Verify: server tests (403 without or with a wrong cookie on every route, cookie issued once to a navigation only), unit tests of the compare.
 
 ## 4. Verification
 
 - [ ] 4.1 Host simulation and gate scenarios: Android ↔ Android without internet, Android ↔ PC in local mode with a browser parent (mDNS candidates), the uplink lost during LAN monitoring, and a DHCP change. Add `docs/ci-gates.md` rows. Verify: `scripts/cargo.sh test -p guardedsleep-sim`, `DOZE_MINUTES=2 just gate`.
+- [ ] 4.3 Hardware cases for a laptop parent: a hidden tab and a sleeping laptop; verify whether audio playback exempts the tab from Chrome's intensive throttling.
 - [ ] 4.2 Hotspot guide in `docs/` and the hardware-test round "offline LAN". Verify: `just lint-text`.
 
 ## Workflow follow-up

@@ -933,6 +933,8 @@
     },
     "settings": {
       "urlHint": "Perangkat bayi menulis alamat ini ke dalam kodenya, jadi perangkat orang tua juga memakainya.",
+      "lanAddressLabel": "Alamat PC ini di jaringan ini",
+      "lanAddressHint": "Perangkat lain di jaringan ini menjangkau PC ini lewat alamat ini. Hanya perlu untuk pemecahan masalah.",
       "sensitivityBabyOnly": "Sensitivitas diatur di perangkat bayi."
     },
     "guard": {
@@ -944,6 +946,18 @@
       "hiddenBody": "Halaman ini ada di latar belakang. Buka lagi agar pemantauan berlanjut.",
       "awayBackground": "Halaman ini berada di latar belakang selama {duration}. Peringatan mungkin terlewat.",
       "awaySleep": "Perangkat ini tertidur selama {duration}. Peringatan mungkin terlewat."
+    },
+    "laptop": {
+      "title": "Periksa laptop ini lebih dulu",
+      "toneBody": "Putar nada uji dan dengarkan. Suara ini membangunkan Anda jika koneksi ke perangkat bayi terputus.",
+      "tonePlay": "Putar nada uji",
+      "toneHeard": "Saya mendengarnya",
+      "toneNotHeard": "Saya tidak mendengarnya",
+      "toneFix": "Naikkan volume atau periksa speaker, lalu putar nada lagi.",
+      "powerNote": "Biarkan laptop ini tercolok listrik dengan layar terbuka. Jika tidur, pemantauan berhenti.",
+      "reachWaiting": "Menunggu jawaban perangkat bayi. Pemantauan dimulai setelah itu.",
+      "reachHint": "Belum ada jawaban. Periksa apakah perangkat bayi menyala, aplikasi terbuka, dan keduanya berada di Wi-Fi yang sama.",
+      "started": "Pemantauan dimulai. Perangkat bayi menjawab."
     },
     "blackScreen": {
       "open": "Layar hitam",

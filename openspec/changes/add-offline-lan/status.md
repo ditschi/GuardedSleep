@@ -1,3 +1,12 @@
+# Status update 2026-12-07 (branch `feat/offline-lan-pc`, PR #183)
+
+The 2026-12-06 assessment below predates local PC mode. Since then, on `feat/offline-lan-pc`:
+
+- **Built (server, web, core):** lazy LAN port with page lease and a sweeper, `GET /lan`, loopback bridge `/lan-bridge` (with a heartbeat that drops a silent page and a binary-frame refusal), mDNS discovery with SSE `/lan/candidates` (at most four streams), the laptop-parent alarm gate (test tone, reach check, plain hint after about 20 s), per-run page token on the loopback API (owner decision 2026-12-07), constant-time `AdmissionKey` comparison.
+- **Still open:** task 3.2 (invite display, unchecked), Android listener and NSD (2.x), gate scenarios (4.x), and everything that waits on alpha-connection-model 5.2/5.3/6.2/6.3.
+- **Known limits of the page token:** one-shot cookie claim, a first-GET race, cookies are not port-isolated, and a lost cookie needs a restart of the server.
+- **Decided against:** binding the LAN port to the one detected address (review M7; see design.md, discarded alternatives).
+
 # Status assessment: offline LAN (2026-12-06)
 
 Checked on `main` at `bac9433e`. Evidence: code reading plus `scripts/cargo.sh test -p guardedsleep-relay -p guardedsleep-server -p guardedsleep-sim` (all green, run under the medium slot) and `just smoke` (2 passed).
