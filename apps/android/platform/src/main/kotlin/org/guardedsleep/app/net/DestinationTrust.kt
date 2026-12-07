@@ -54,7 +54,6 @@ class DestinationTrust(
 ) : X509ExtendedTrustManager() {
     private fun verify(presented: Presented) {
         val chain = presented.chain
-        val authType = presented.authType
         val leaf = chain.firstOrNull() ?: throw CertificateException("empty chain")
         val fingerprint = leafFingerprint(leaf)
         if (pin != null) {
@@ -68,25 +67,26 @@ class DestinationTrust(
             }
             return
         }
-        try {
-            delegate(presented)
-        } catch (_: CertificateException) {
-            throw CertificateUntrustedException(fingerprint)
-        }
+        delegate(presented)
     }
 
     /**
-     * The whole chain check is the platform's: the socket or engine overload when the anchors take
-     * one, so the network security config and endpoint identification still apply.
+     * The chain check is the platform's. A chain the anchors refuse is untrusted. A chain they
+     * accept but refuse again with the socket or engine (a raw `SSLSocket` with
+     * `endpointIdentificationAlgorithm = "HTTPS"` checks the host name there) has the wrong host
+     * name: a plain [CertificateException], so the caller reports a certificate error and offers no
+     * pin for a name that does not match.
      */
     private fun delegate(p: Presented) {
-        val extended = anchors as? X509ExtendedTrustManager
+        try {
+            anchors.checkServerTrusted(p.chain, p.authType)
+        } catch (_: CertificateException) {
+            throw CertificateUntrustedException(leafFingerprint(p.chain.first()))
+        }
+        val extended = anchors as? X509ExtendedTrustManager ?: return
         when {
-            extended != null && p.socket != null ->
-                extended.checkServerTrusted(p.chain, p.authType, p.socket)
-            extended != null && p.engine != null ->
-                extended.checkServerTrusted(p.chain, p.authType, p.engine)
-            else -> anchors.checkServerTrusted(p.chain, p.authType)
+            p.socket != null -> extended.checkServerTrusted(p.chain, p.authType, p.socket)
+            p.engine != null -> extended.checkServerTrusted(p.chain, p.authType, p.engine)
         }
     }
 

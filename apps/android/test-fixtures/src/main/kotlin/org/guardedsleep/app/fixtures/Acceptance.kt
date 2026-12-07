@@ -3,6 +3,8 @@ package org.guardedsleep.app.fixtures
 import java.io.File
 import kotlin.time.Duration
 import org.guardedsleep.app.devsound.DevSoundHook
+import org.guardedsleep.app.outputs.MqttConfig
+import org.guardedsleep.app.outputs.MqttEndpoint
 import org.guardedsleep.app.outputs.OutputDestination
 import org.guardedsleep.app.outputs.SendOutcome
 import org.guardedsleep.app.ui.model.AppController
@@ -179,6 +181,12 @@ interface AcceptanceDriver {
 
     fun webhookTries(): List<SendTry> = unsupported("seesWebhookTriesAfter")
 
+    fun turnOnMqtt(host: String, port: Int): Unit = unsupported("turnsOnMqtt")
+
+    fun mqttBrokerDown(): Unit = unsupported("mqttBrokerDoesNotAnswer")
+
+    fun mqttTries(): List<MqttTry> = unsupported("triesMqttDuringTheAlert")
+
     fun failSealedWrites(role: Role, fail: Boolean): Unit = unsupported("sealedWriteFails")
 
     fun failedSealedWriteTimesMs(role: Role): List<Long> = unsupported("hasTriedTheSealedWrite")
@@ -267,6 +275,23 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
     }
 
     override fun webhookTries() = phones.outputSender.tries
+
+    override fun turnOnMqtt(host: String, port: Int) {
+        phones.parentMqttOutput.configure(
+            MqttConfig(
+                MqttEndpoint(host, port, tls = false),
+                "user",
+                "secret",
+                installId = "a".repeat(26),
+            )
+        )
+    }
+
+    override fun mqttBrokerDown() {
+        phones.mqttTransport.down = true
+    }
+
+    override fun mqttTries() = phones.mqttTransport.attempts
 
     /** The headless version of the pasted-code journey. */
     fun pairAndConnect() {
