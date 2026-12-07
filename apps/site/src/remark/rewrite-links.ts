@@ -1,6 +1,7 @@
 // Link handling for the rendered repository documents (design D3): links between the rendered
 // documents go to their site subpages, other relative links go to GitHub, outbound links are marked.
 import { posix } from "node:path";
+import { outsideFences } from "./fences";
 
 export interface LinkContext {
   /** Repository path of the document being rendered, such as `docs/concept/vision.md`. */
@@ -30,23 +31,14 @@ function rewriteOne(href: string, ctx: LinkContext): string {
 }
 
 export function rewriteLinks(markdown: string, ctx: LinkContext): string {
-  let fenced = false;
-  return markdown
-    .split("\n")
-    .map((line) => {
-      if (/^\s*(```|~~~)/.test(line)) {
-        fenced = !fenced;
-        return line;
-      }
-      return fenced
-        ? line
-        : line.replace(
-            LINK,
-            (_m, open: string, href: string, close: string) =>
-              `${open}${rewriteOne(href, ctx)}${close}`,
-          );
-    })
-    .join("\n");
+  const lines = markdown.split("\n");
+  outsideFences(lines, (line, index) => {
+    lines[index] = line.replace(
+      LINK,
+      (_m, open: string, href: string, close: string) => `${open}${rewriteOne(href, ctx)}${close}`,
+    );
+  });
+  return lines.join("\n");
 }
 
 const EXTERNAL_ICON =

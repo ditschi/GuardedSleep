@@ -2,21 +2,9 @@
 // Works on the Markdown text, block by block, so a STATUS quote cannot swallow a neighbouring quote.
 // (Astro 7's default Markdown processor has no remark API, so the transform runs before rendering.)
 
-const INLINE_STATUS = /`STATUS:\s*\**([A-Za-z][A-Za-z -]*?)\**`/g;
+import { outsideFences } from "./fences";
 
-/** Applies `fn` to every line outside fenced code blocks, passing the index. */
-function outsideFences(lines: string[], fn: (line: string, index: number) => void): void {
-  let fence: string | null = null;
-  lines.forEach((line, index) => {
-    const marker = /^\s*(```+|~~~+)/.exec(line)?.[1];
-    if (marker) {
-      if (fence === null) fence = marker.slice(0, 3);
-      else if (marker.startsWith(fence)) fence = null;
-      return;
-    }
-    if (fence === null) fn(line, index);
-  });
-}
+const INLINE_STATUS = /`STATUS:\s*\**([A-Za-z][A-Za-z -]*?)\**`/g;
 
 export function stripStatus(markdown: string): string {
   const lines = markdown.split("\n");
@@ -48,9 +36,8 @@ export function stripStatus(markdown: string): string {
     skipBlank = false;
     kept.push(line);
   });
-  const inline = kept.map((line) => line);
-  outsideFences(inline, (line, index) => {
-    inline[index] = line.replace(INLINE_STATUS, (_m, word: string) => word.trim().toLowerCase());
+  outsideFences(kept, (line, index) => {
+    kept[index] = line.replace(INLINE_STATUS, (_m, word: string) => word.trim().toLowerCase());
   });
-  return inline.join("\n");
+  return kept.join("\n");
 }
