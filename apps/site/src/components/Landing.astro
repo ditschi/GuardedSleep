@@ -2,7 +2,7 @@
 import type { Lang } from "../i18n/ui";
 import { APK_URL, IS_DEV_CHANNEL, REPO_FINGERPRINT, REPO_LINK, REPO_URL } from "../data/downloads";
 import { qrSvg } from "../data/qr";
-import { TWO_DEVICES } from "../data/install-copy";
+import { twoDevices } from "../data/install-copy";
 import en from "../landing/en.html?raw";
 import de from "../landing/de.json";
 import fr from "../landing/fr.json";
@@ -27,7 +27,7 @@ const tokens: Record<string, string> = {
   BASE: base,
   EXT: ext,
   TESTER: IS_DEV_CHANNEL ? 'data-testid="tester-option"' : "",
-  TWO_DEVICES,
+  TWO_DEVICES: twoDevices(lang),
   QR: await qrSvg(REPO_LINK, "QR code of the F-Droid repository link for GuardedSleep Dev"),
 };
 const html = translate(en).replace(/\{\{(\w+)\}\}/g, (_, key: string) => tokens[key] ?? "");
