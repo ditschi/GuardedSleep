@@ -8,7 +8,7 @@ Rough size (implementer, one slice at a time): a L, b M, c M, d S (superseded by
 
 - [x] 0.1 Owner answers design.md "Open questions for the owner"; `proposed` items in `example-map.md` become `confirmed`. (owner answered every open question and confirmed examples on 2026-12-06, PR #170)
 - [ ] 0.2 Archive order as in proposal.md "Overlapping changes": this change before `baby-hub-five-parents` and `manage-saved-connections`.
-- [ ] 0.2b After `add-talk-back`, `quiet-link-no-rtp`, `add-offline-lan` and `complete-scenarios-link-supervision` archive (or this one archives first and they re-copy), re-copy the current text of every MODIFIED requirement here that another change also touches ("Never give up while monitoring", "Deliberate stop is not an outage", "Process death", "Baby unit status on touch-wake") and re-run `openspec validate --all --strict`.
+- [x] 0.2b After `add-talk-back`, `quiet-link-no-rtp`, `add-offline-lan` and `complete-scenarios-link-supervision` archive (or this one archives first and they re-copy), re-copy the current text of every MODIFIED requirement here that another change also touches ("Never give up while monitoring", "Deliberate stop is not an outage", "Process death", "Baby unit status on touch-wake") and re-run `openspec validate --all --strict`.
 
 ## 1. Slice a: two pairings, both trusted, noise reaches both
 
@@ -44,7 +44,7 @@ Rough size (implementer, one slice at a time): a L, b M, c M, d S (superseded by
 ## 6. Slice f: gate and docs
 
 - [ ] 6.1 Three-device emulator scenario: both parents join, B drops 6 min then escalates on its own phone, A claims and B's tone stops, rejoin, canary scan with two PSKs; battery and bytes for 30 min with one parent absent noted in design.md.
-- [ ] 6.2 `AGENTS.md` section 9 multi-parent row (2 connected parent links via separate pairings; saved count in the follow-ups); `docs/backlog.md` remainder.
+- [x] 6.2 `AGENTS.md` section 9 multi-parent row (2 connected parent links via separate pairings; saved count in the follow-ups); `docs/backlog.md` remainder.
 
 ## 7. Slice g: going-to-the-baby claim (size M)
 

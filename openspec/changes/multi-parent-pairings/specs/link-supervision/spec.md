@@ -4,7 +4,7 @@
 
 ### Requirement: Never give up while monitoring
 
-The `Link` SHALL keep retrying while monitoring is on, except where the baby hub releases a link while another parent link is trusted. From escalation level 2 it SHALL surface a troubleshooter while retrying, with the cause hint `server_unreachable` (no mailbox opens), `peer_absent` (at least one mailbox open, no current `here` or room membership of the peer), or `media_blocked` (offer and answer done, no verification after 3 attempts). "Try now" SHALL reset the backoff.
+The `Link` SHALL keep retrying while monitoring is on, unless the baby hub releases it while another parent link is trusted. From escalation level 2 it SHALL surface a troubleshooter while retrying, with the cause hint `server_unreachable` (no mailbox opens), `peer_absent` (a mailbox is open, the peer is neither `here` nor in the room), or `media_blocked` (offer and answer done, no verification after 3 attempts). "Try now" SHALL send `network_available`, which resets the backoff.
 
 #### Scenario: Peer never arrives
 
