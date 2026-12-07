@@ -58,6 +58,14 @@ web:
   - "locales/**"
   - "data/**"
 
+# The project website (apps/site): Astro + Starlight, with the repository documents it renders.
+site:
+  - "apps/site/**"
+  - "README.md"
+  - "docs/concept/why-guardedsleep.md"
+  - "docs/concept/vision.md"
+  - "docs/concept/personas.md"
+
 # Browser E2E inputs.
 e2e:
   - "apps/e2e/**"

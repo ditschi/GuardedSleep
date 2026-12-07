@@ -1,0 +1,7 @@
+---
+// A link that leaves the site: icon plus a screen-reader hint (spec: technical links to GitHub).
+import ExternalIcon from "./ExternalIcon.astro";
+interface Props { href: string }
+const { href } = Astro.props;
+---
+<a href={href}><slot /><ExternalIcon /><span class="sr"> (external link)</span></a>
