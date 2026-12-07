@@ -2,7 +2,7 @@
 
 use super::common::*;
 use crate::link::*;
-use crate::protocol::{NoiseEventRef, Role};
+use crate::protocol::{DataMessage, NoiseEventRef, Role};
 
 fn hub_member(nonce: u32) -> Link {
     let mut l = Link::new(cfg(Role::Baby)).unwrap();
@@ -52,5 +52,33 @@ fn a_hub_member_numbers_its_noise_events_with_the_nonce_of_the_hub() {
         l.current_event(),
         Some(NoiseEventRef { nonce: 7, seq: 1 }),
         "the first loud event carries the hub's nonce of this run"
+    );
+}
+
+#[test]
+fn a_silenced_parent_alerts_again_when_its_own_link_is_lost() {
+    let mut l = parent();
+    let event = NoiseEventRef { nonce: 7, seq: 1 };
+    let mut out = Vec::new();
+    clocked(&mut l, at(0)).on_peer_message(
+        DataMessage::NoiseAlert {
+            rms: 0.5,
+            t: 0.0,
+            probe: false,
+            event: Some(event),
+        },
+        &mut out,
+    );
+    clocked(&mut l, at(1_000)).on_peer_message(
+        DataMessage::NoiseAckedElsewhere { event, since: 500 },
+        &mut out,
+    );
+    out.clear();
+    clocked(&mut l, at(2_000)).on_verified_attempt_lost(1_900, &mut out);
+    assert!(
+        events(out)
+            .iter()
+            .any(|e| matches!(e, LinkEvent::NoiseClaimEnded { .. })),
+        "the silence ends with the link: the alert resumes on the safe side"
     );
 }
