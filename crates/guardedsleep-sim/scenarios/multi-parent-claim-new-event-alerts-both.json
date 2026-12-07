@@ -1,0 +1,126 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-claim-new-event-alerts-both",
+  "description": "A claim covers its event only: after the event ends a new noise event alerts both parents normally.",
+  "spec": "parent-alerts/new-event-after-a-claim",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby-a",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 500
+      }
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 3000
+    },
+    {
+      "at": 23000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.6,
+      "for_ms": 8000
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "claim_noise"
+      }
+    },
+    {
+      "at": 31000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 169000
+    },
+    {
+      "at": 203000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.6,
+      "for_ms": 20000
+    },
+    {
+      "at": 240000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-a",
+      "event": "noise_alert_started",
+      "where": {
+        "test": false
+      },
+      "count": 2
+    },
+    {
+      "peer": "parent-b",
+      "event": "noise_alert_started",
+      "where": {
+        "test": false
+      },
+      "count": 2
+    },
+    {
+      "peer": "parent-b",
+      "event": "alert_tone_due",
+      "count_min": 1,
+      "within_ms": [203000, 240000]
+    },
+    {
+      "peer": "parent-b",
+      "event": "noise_claimed_elsewhere",
+      "count": 1
+    }
+  ]
+}

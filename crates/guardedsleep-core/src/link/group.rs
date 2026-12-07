@@ -44,6 +44,7 @@ pub(super) fn group_of(input: &LinkInput) -> Group {
         LinkInput::AudioLevel { .. }
         | LinkInput::DeviceStatus { .. }
         | LinkInput::QuietApplied { .. }
+        | LinkInput::SetOtherParent { .. }
         | LinkInput::SetNoiseGate { .. } => Group::Baby,
         LinkInput::SetListen { .. }
         | LinkInput::RequestProbe
@@ -62,6 +63,7 @@ pub(super) fn group_of(input: &LinkInput) -> Group {
         | LinkInput::SetSoftAlert { .. }
         | LinkInput::RestoreSoftWindow { .. }
         | LinkInput::AcknowledgeNoise
+        | LinkInput::ClaimNoise
         | LinkInput::RequestQuiet => Group::Parent,
         LinkInput::SetTalk { .. }
         | LinkInput::TalkMicAttached

@@ -2201,6 +2201,37 @@
     "expect": null
   },
   {
+    "name": "data v3: noise_ack_result",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_ack_result\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2},\"delivered\":false}",
+    "expect": {
+      "type": "noise_ack_result",
+      "event": {
+        "nonce": 7,
+        "seq": 2
+      },
+      "delivered": false
+    }
+  },
+  {
+    "name": "data v3: noise_ack_result without delivered",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_ack_result\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2}}",
+    "expect": null
+  },
+  {
+    "name": "data v3: noise_claim_ended",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_claim_ended\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2}}",
+    "expect": {
+      "type": "noise_claim_ended",
+      "event": {
+        "nonce": 7,
+        "seq": 2
+      }
+    }
+  },
+  {
     "name": "data v3: reopen_join",
     "kind": "parse_data_v3",
     "raw": "{\"type\":\"reopen_join\",\"v\":3}",
