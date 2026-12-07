@@ -4,12 +4,17 @@
 
 ### Requirement: Reaction to an alert
 
-Only Pause, Listen or a going-to-the-baby claim SHALL count as a reaction to a noise alert on the phone where it is made. Until a reaction or the end of the event, the alert SHALL continue its steps and repeat its tone, except that `noise_acked_elsewhere` for the event SHALL stop its tone and vibration until the next step or the claim's expiry; it is no reaction there. Opening the app or unlocking the phone SHALL NOT be a reaction.
+Only Pause, Listen, a talk press or a going-to-the-baby claim SHALL count as a reaction to a noise alert on the phone where it is made. Until a reaction or the end of the event, the alert SHALL continue its steps and repeat its tone, except that `noise_acked_elsewhere` for the event SHALL stop its tone and vibration until the next step or the claim's expiry; it is no reaction there. Opening the app or unlocking the phone SHALL NOT be a reaction.
 
 #### Scenario: Opening the app is no reaction (failure)
 
 - **WHEN** an alert runs and the parent unlocks the phone and opens the app without tapping Pause, Listen or the claim
 - **THEN** the steps and the repeating tone continue
+
+#### Scenario: Parent talks to the crying child
+
+- **WHEN** a noise alert is running and the parent presses the talk button
+- **THEN** the event counts as acknowledged and no channel that has not started yet starts
 
 #### Scenario: Other parent claimed
 
