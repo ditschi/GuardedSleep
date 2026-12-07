@@ -73,6 +73,18 @@ impl Leases {
         }
     }
 
+    /// Whether no handle holds a lease: the LAN port is needed exactly while this is false.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.renewed.lock().map_or(true, |m| m.is_empty())
+    }
+
+    /// Forgets every handle (server shutdown).
+    pub(crate) fn clear(&self) {
+        if let Ok(mut m) = self.renewed.lock() {
+            m.clear();
+        }
+    }
+
     /// The key is gone by `DELETE` or shutdown; nothing is left to expire.
     pub(crate) fn release(&self, handle: &str) {
         if let Ok(mut m) = self.renewed.lock() {
@@ -138,6 +150,23 @@ mod tests {
         leases.renew("a");
         advance(&now, Duration::from_secs(20));
         assert!(leases.take_expired().is_empty());
+    }
+
+    #[test]
+    fn the_table_is_empty_exactly_while_no_handle_holds_a_lease() {
+        let (leases, now) = manual();
+        assert!(leases.is_empty());
+        leases.renew("a");
+        assert!(!leases.is_empty());
+        leases.release("a");
+        assert!(leases.is_empty());
+        leases.renew("b");
+        advance(&now, Duration::from_secs(30));
+        assert_eq!(leases.take_expired(), vec!["b".to_owned()]);
+        assert!(leases.is_empty(), "the last expiry empties it too");
+        leases.renew("c");
+        leases.clear();
+        assert!(leases.is_empty());
     }
 
     #[test]

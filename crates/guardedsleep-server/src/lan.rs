@@ -7,7 +7,6 @@
 //! renews it, and a key not renewed for 30 s is dropped like a `DELETE` by a sweeper task that
 //! runs with the loopback listener. The lease is timed here only; nothing of it is on the LAN wire.
 
-use std::collections::HashSet;
 use std::io;
 use std::net::SocketAddr;
 use std::time::Duration;
@@ -37,7 +36,6 @@ struct Open {
 
 #[derive(Default)]
 struct Inner {
-    handles: HashSet<String>,
     open: Option<Open>,
 }
 
@@ -89,7 +87,6 @@ impl LanGate {
         if g.open.is_none() {
             g.open = Some(self.open().await?);
         }
-        g.handles.insert(handle.to_owned());
         // Also the renewal: the page repeats this call about every 10 s.
         self.leases.renew(handle);
         Ok(())
@@ -99,8 +96,7 @@ impl LanGate {
     pub(crate) async fn key_removed(&self, handle: &str) {
         let mut g = self.inner.lock().await;
         self.leases.release(handle);
-        g.handles.remove(handle);
-        if g.handles.is_empty()
+        if self.leases.is_empty()
             && let Some(open) = g.open.take()
         {
             self.shut(open).await;
@@ -110,9 +106,7 @@ impl LanGate {
     /// Closes the port whatever keys are left (server shutdown).
     pub(crate) async fn close(&self) {
         let mut g = self.inner.lock().await;
-        for handle in g.handles.drain() {
-            self.leases.release(&handle);
-        }
+        self.leases.clear();
         if let Some(open) = g.open.take() {
             self.shut(open).await;
         }
