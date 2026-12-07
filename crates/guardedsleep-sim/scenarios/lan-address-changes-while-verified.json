@@ -1,0 +1,55 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "lan-address-changes-while-verified",
+  "description": "The baby unit gets a new LAN address while it is verified with the parent (a DHCP renewal): the platform reports it, the baby sends the mailbox update with the new l: entry over the DataChannel, and the parent stores it. A second change replaces the first, so the parent never keeps a stale LAN entry.",
+  "spec": "offline-lan/address-change-while-verified",
+  "seed": 1,
+  "peers": [
+    { "id": "baby", "role": "baby" },
+    { "id": "parent", "role": "parent" }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    {
+      "at": 40000,
+      "do": "input",
+      "peer": "baby",
+      "input": { "type": "lan_listener", "host": "192.168.1.30", "port": 8787 }
+    },
+    {
+      "at": 70000,
+      "do": "input",
+      "peer": "baby",
+      "input": { "type": "lan_listener", "host": "192.168.1.31", "port": 8787 }
+    },
+    { "at": 100000, "do": "end" }
+  ],
+  "assert": [
+    {
+      "peer": "parent",
+      "event": "mailboxes_updated",
+      "where": {
+        "mailboxes": [
+          { "kind": "lan", "url": "ws://192.168.1.30:8787" },
+          { "kind": "relay", "url": "wss://relay-0.invalid" }
+        ]
+      },
+      "within_ms": [40000, 45000],
+      "count": 1
+    },
+    {
+      "peer": "parent",
+      "event": "mailboxes_updated",
+      "where": {
+        "mailboxes": [
+          { "kind": "lan", "url": "ws://192.168.1.31:8787" },
+          { "kind": "relay", "url": "wss://relay-0.invalid" }
+        ]
+      },
+      "within_ms": [70000, 75000],
+      "count": 1
+    },
+    { "peer": "parent", "state": "connected", "at_ms": 95000 },
+    { "peer": "baby", "state": "connected", "at_ms": 95000 }
+  ]
+}

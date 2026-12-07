@@ -129,6 +129,7 @@ impl World {
         let sock = SockIx::from(self.next_sock);
         self.next_sock += 1;
         self.sock_server.insert(sock, self.cur_server);
+        self.sock_mailbox.insert(sock, self.cur_server as MailboxId);
         let (number, join_seq) = self.server.next_ids();
         let seat = Seat {
             role,

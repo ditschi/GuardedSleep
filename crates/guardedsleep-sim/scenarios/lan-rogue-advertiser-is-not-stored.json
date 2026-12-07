@@ -1,0 +1,77 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "lan-rogue-advertiser-is-not-stored",
+  "description": "No internet: the baby's address changed and the parent's stored one is stale. A rogue device on the Wi-Fi advertises the GuardedSleep service and answers the parent's admission with a bare welcome, never checking the proof. The parent must not store the rogue address and must not let it block the real listener, which discovery reports next: the parent recovers through the real one.",
+  "spec": "offline-lan/rogue-responder-welcomes-without-checking-the-proof",
+  "seed": 1,
+  "relay_count": 2,
+  "lan_relays": [
+    { "relay": 0, "address": "192.168.1.20:8787" },
+    { "relay": 1, "address": "192.168.1.40:8787", "rogue": true }
+  ],
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby",
+      "mailboxes": [{ "kind": "lan", "url": "ws://192.168.1.20:8787" }]
+    },
+    {
+      "id": "parent",
+      "role": "parent",
+      "mailboxes": [{ "kind": "lan", "url": "ws://192.168.1.20:8787" }]
+    }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    { "at": 30000, "do": "lan_readdress", "relay": 0, "address": "192.168.1.30:8787" },
+    {
+      "at": 31000,
+      "do": "restart_process",
+      "peer": "baby",
+      "mailboxes": [{ "kind": "lan", "url": "ws://192.168.1.30:8787" }]
+    },
+    {
+      "at": 40000,
+      "do": "input",
+      "peer": "parent",
+      "input": { "type": "lan_candidate", "host": "192.168.1.40", "port": 8787 }
+    },
+    {
+      "at": 50000,
+      "do": "input",
+      "peer": "parent",
+      "input": { "type": "lan_candidate", "host": "192.168.1.30", "port": 8787 }
+    },
+    {
+      "at": 75000,
+      "do": "input",
+      "peer": "parent",
+      "input": { "type": "lan_candidate", "host": "192.168.1.30", "port": 8787 }
+    },
+    { "at": 150000, "do": "end" }
+  ],
+  "assert": [
+    { "peer": "parent", "state": "connected", "at_ms": 25000 },
+    { "peer": "parent", "state": "connected", "at_ms": 145000 },
+    {
+      "peer": "parent",
+      "note": "the rogue address is never stored",
+      "event": "mailboxes_updated",
+      "where": {
+        "mailboxes": [
+          { "kind": "lan", "url": "ws://192.168.1.20:8787" },
+          { "kind": "lan", "url": "ws://192.168.1.40:8787" }
+        ]
+      },
+      "within_ms": [0, 150000],
+      "count": 0
+    },
+    {
+      "peer": "parent",
+      "event": "mailboxes_updated",
+      "where": { "mailboxes": [{ "kind": "lan", "url": "ws://192.168.1.30:8787" }] },
+      "within_ms": [31000, 150000],
+      "count_min": 1
+    }
+  ]
+}

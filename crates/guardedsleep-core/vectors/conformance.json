@@ -4226,8 +4226,7 @@
     "key_b64url": "DxgADcG8JWdV4GIpRh4ZWwQXIqC59BbWzTLjGYZzGHE",
     "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
     "role": "parent",
-    "room": "FrcBBWi_uGBOkaphqPhl_w",
-    "expect": "91d47d644e836816600afdb1c4928a7bdb9419608fdd01720b3dc193469b85ca"
+    "expect": "946c20d6be421a424ac3755a6db6a9be3fe240fadc4202f570a262685d870281"
   },
   {
     "name": "admission: valid answer verifies",
@@ -4235,8 +4234,7 @@
     "key_b64url": "DxgADcG8JWdV4GIpRh4ZWwQXIqC59BbWzTLjGYZzGHE",
     "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
     "role": "parent",
-    "room": "FrcBBWi_uGBOkaphqPhl_w",
-    "mac": "91d47d644e836816600afdb1c4928a7bdb9419608fdd01720b3dc193469b85ca",
+    "mac": "946c20d6be421a424ac3755a6db6a9be3fe240fadc4202f570a262685d870281",
     "expect": true
   },
   {
@@ -4245,8 +4243,7 @@
     "key_b64url": "DxgADcG8JWdV4GIpRh4ZWwQXIqC59BbWzTLjGYZzGHE",
     "nonce": "BBBBBBBBBBBBBBBBBBBBBB",
     "role": "parent",
-    "room": "FrcBBWi_uGBOkaphqPhl_w",
-    "mac": "91d47d644e836816600afdb1c4928a7bdb9419608fdd01720b3dc193469b85ca",
+    "mac": "946c20d6be421a424ac3755a6db6a9be3fe240fadc4202f570a262685d870281",
     "expect": false
   },
   {
@@ -4255,17 +4252,15 @@
     "key_b64url": "DxgADcG8JWdV4GIpRh4ZWwQXIqC59BbWzTLjGYZzGHE",
     "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
     "role": "baby",
-    "room": "FrcBBWi_uGBOkaphqPhl_w",
-    "mac": "91d47d644e836816600afdb1c4928a7bdb9419608fdd01720b3dc193469b85ca",
+    "mac": "946c20d6be421a424ac3755a6db6a9be3fe240fadc4202f570a262685d870281",
     "expect": false
   },
   {
-    "name": "admission: answer for another room fails",
+    "name": "admission: a room-bound /1 answer no longer verifies",
     "kind": "admission_verify",
     "key_b64url": "DxgADcG8JWdV4GIpRh4ZWwQXIqC59BbWzTLjGYZzGHE",
     "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
     "role": "parent",
-    "room": "other",
     "mac": "91d47d644e836816600afdb1c4928a7bdb9419608fdd01720b3dc193469b85ca",
     "expect": false
   },
@@ -4311,19 +4306,18 @@
   {
     "name": "client: admit",
     "kind": "parse_client",
-    "raw": "{\"type\":\"admit\",\"role\":\"parent\",\"roomId\":\"FrcBBWi_uGBOkaphqPhl_w\",\"protocolVersion\":3,\"mac\":\"91d47d644e836816600afdb1c4928a7bdb9419608fdd01720b3dc193469b85ca\"}",
+    "raw": "{\"type\":\"admit\",\"role\":\"parent\",\"protocolVersion\":3,\"mac\":\"946c20d6be421a424ac3755a6db6a9be3fe240fadc4202f570a262685d870281\"}",
     "expect": {
       "type": "admit",
       "role": "parent",
-      "room_id": "FrcBBWi_uGBOkaphqPhl_w",
       "protocol_version": 3,
-      "mac": "91d47d644e836816600afdb1c4928a7bdb9419608fdd01720b3dc193469b85ca"
+      "mac": "946c20d6be421a424ac3755a6db6a9be3fe240fadc4202f570a262685d870281"
     }
   },
   {
     "name": "client: admit with uppercase mac",
     "kind": "parse_client",
-    "raw": "{\"type\":\"admit\",\"role\":\"parent\",\"roomId\":\"FrcBBWi_uGBOkaphqPhl_w\",\"protocolVersion\":3,\"mac\":\"91D47D644E836816600AFDB1C4928A7BDB9419608FDD01720B3DC193469B85CA\"}",
+    "raw": "{\"type\":\"admit\",\"role\":\"parent\",\"protocolVersion\":3,\"mac\":\"946C20D6BE421A424AC3755A6DB6A9BE3FE240FADC4202F570A262685D870281\"}",
     "expect": null
   },
   {
@@ -4338,6 +4332,25 @@
         "n": 1
       }
     }
+  },
+  {
+    "name": "client: signal without a room id",
+    "kind": "parse_client",
+    "raw": "{\"type\":\"signal\",\"payload\":{\"n\":1}}",
+    "expect": {
+      "type": "signal",
+      "room_id": null,
+      "to": null,
+      "payload": {
+        "n": 1
+      }
+    }
+  },
+  {
+    "name": "client: signal with a room id that is not a string",
+    "kind": "parse_client",
+    "raw": "{\"type\":\"signal\",\"roomId\":7,\"payload\":{\"n\":1}}",
+    "expect": null
   },
   {
     "name": "client: signal without payload",

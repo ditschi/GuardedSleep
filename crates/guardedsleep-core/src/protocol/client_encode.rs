@@ -31,13 +31,13 @@ pub fn encode_ping() -> String {
     json!({ "type": "ping" }).to_string()
 }
 
-/// Joins a room on a relay that requires admission. It replaces `hello`: `mac` is
-/// `admission_mac(key, challenge)` over the nonce of this connection's `challenge`.
-pub fn encode_admit(role: Role, room_id: &str, mac: &str) -> String {
+/// Joins a relay that requires admission. It replaces `hello` and carries no room id: the relay
+/// finds the pairing from the key that verifies `mac`, which is `admission_mac(key, challenge)`
+/// over the nonce of this connection's `challenge`.
+pub fn encode_admit(role: Role, mac: &str) -> String {
     json!({
         "type": "admit",
         "role": role.as_str(),
-        "roomId": room_id,
         "protocolVersion": PROTOCOL_VERSION,
         "mac": mac,
     })

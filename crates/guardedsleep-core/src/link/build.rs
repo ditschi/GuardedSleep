@@ -83,6 +83,7 @@ impl Link {
             hints: Vec::new(),
             probe: ProbeState::default(),
             mb,
+            own_lan: None,
             ice: IceBatcher::default(),
             env: Envelopes::new(key, sess),
             flow: AttemptFlow::default(),

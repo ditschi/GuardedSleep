@@ -81,27 +81,23 @@ pub fn pair_proof_mac_v3(psk: &[u8], binding: &PairProofBinding<'_>) -> Option<S
     hmac_sha256_hex(psk, &[canonical.as_bytes()])
 }
 
-const ADMISSION_PREFIX: &str = "gs-relay-admit/1|";
+const ADMISSION_PREFIX: &str = "gs-relay-admit/2|";
 
-/// What a joiner's answer to a relay `challenge` binds: the relay's nonce (fresh per connection),
-/// the joiner's role (direction) and the room, so a recorded answer is useless on any other
-/// connection, role or room.
+/// What a joiner's answer to a relay `challenge` binds: the relay's nonce (fresh per connection)
+/// and the joiner's role (direction), so a recorded answer is useless on any other connection or
+/// role. There is no room id: on a LAN relay the key itself identifies the pairing, and a room
+/// id in clear on `ws://` would be a stable identifier for passive observers.
 #[derive(Clone, Copy, Debug)]
 pub struct AdmissionChallenge<'a> {
     pub nonce: &'a str,
     pub role: Role,
-    pub room_id: &'a str,
 }
 
 /// Joiner's answer to a relay `challenge`:
-/// HMAC-SHA256(key, "gs-relay-admit/1|nonce|role|room") as lowercase hex.
+/// HMAC-SHA256(key, "gs-relay-admit/2|nonce|role") as lowercase hex.
 pub fn admission_mac(key: &AdmissionKey, challenge: &AdmissionChallenge<'_>) -> Option<String> {
-    let AdmissionChallenge {
-        nonce,
-        role,
-        room_id,
-    } = challenge;
-    let canonical = format!("{ADMISSION_PREFIX}{nonce}|{}|{room_id}", role.as_str());
+    let AdmissionChallenge { nonce, role } = challenge;
+    let canonical = format!("{ADMISSION_PREFIX}{nonce}|{}", role.as_str());
     hmac_sha256_hex(&key.0, &[canonical.as_bytes()])
 }
 
