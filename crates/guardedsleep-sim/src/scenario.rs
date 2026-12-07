@@ -135,6 +135,10 @@ pub struct LanRelaySpec {
     pub relay: usize,
     /// `host:port` the listener starts on (a private address literal); `lan_readdress` moves it.
     pub address: String,
+    /// A rogue advertiser: it answers every `admit` with `welcome` without verifying the MAC and
+    /// never relays a signal. Admission proves the client to the relay, never the reverse.
+    #[serde(default)]
+    pub rogue: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]

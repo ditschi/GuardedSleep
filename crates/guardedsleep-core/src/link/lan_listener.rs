@@ -21,7 +21,19 @@ impl Link {
         if self.own_lan.as_ref() == Some(&entry) {
             return;
         }
+        // A socket that was opened to this very address (it came from the pairing's own set)
+        // only reaches ourselves.
+        let own_url = entry.url.clone();
         self.own_lan = Some(entry);
+        if let Some(id) = self
+            .mb
+            .relays
+            .iter()
+            .find(|m| m.url == own_url)
+            .map(|m| m.id)
+        {
+            self.close_relay(id, out);
+        }
         self.send_mailbox_update(out);
     }
 

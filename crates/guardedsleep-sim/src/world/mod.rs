@@ -102,6 +102,8 @@ pub struct World {
     /// Relay index to the `ws://host:port` URL of each LAN listener among the relays; a LAN
     /// mailbox reaches the relay whose URL it names, and none after `lan_readdress` moved it.
     lan_relays: BTreeMap<usize, String>,
+    /// LAN relays that welcome without checking the admission MAC.
+    rogue_lans: std::collections::BTreeSet<usize>,
     fp_seq: u64,
     next_sock: usize,
     socks: BTreeMap<SockIx, SockOwner>,
@@ -145,6 +147,12 @@ impl World {
                 .lan_relays
                 .iter()
                 .map(|l| (l.relay, format!("ws://{}", l.address)))
+                .collect(),
+            rogue_lans: sc
+                .lan_relays
+                .iter()
+                .filter(|l| l.rogue)
+                .map(|l| l.relay)
                 .collect(),
             fp_seq: 0,
             next_sock: 0,

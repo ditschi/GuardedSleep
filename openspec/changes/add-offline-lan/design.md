@@ -89,11 +89,12 @@ A browser parent without microphone permission hides its host candidates behind 
 
 ## Risks / Trade-offs
 
-| Risk                                                                | Mitigation                                                                                                       |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Captive portals and client isolation on venue Wi-Fi block LAN paths | the copy says so and points to mobile data (backlog: out-of-home detection)                                      |
-| NSD is unreliable on some routers                                   | the address in the mailbox update while verified; a DHCP reservation or re-pairing as the last resort, with copy |
-| A rogue NSD advertiser fills the candidate slots and the budget     | stored port first, fair rotation (the core)                                                                      |
-| NSD shows a guest that a unit exists and when it is active          | residual risk, accepted: service type, port and host only; nothing derived from the PSK                          |
-| mDNS candidate resolution                                           | the gate scenario and the microphone-permission fallback                                                         |
-| A local "mode" status in the UI                                     | part of the planned connection-status UI review, not this change                                                 |
+| Risk                                                                | Mitigation                                                                                                                                                                                                 |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Captive portals and client isolation on venue Wi-Fi block LAN paths | the copy says so and points to mobile data (backlog: out-of-home detection)                                                                                                                                |
+| NSD is unreliable on some routers                                   | the address in the mailbox update while verified; a DHCP reservation or re-pairing as the last resort, with copy                                                                                           |
+| A rogue NSD advertiser fills the candidate slots and the budget     | stored port first, fair rotation (the core)                                                                                                                                                                |
+| A rogue NSD advertiser answers admission with a bare `welcome`      | admission never proves the listener: an address is stored only after a sealed message of the paired peer arrives on it; an unproven joined candidate closes after about 10 s and blocks no other candidate |
+| NSD shows a guest that a unit exists and when it is active          | residual risk, accepted: service type, port and host only; nothing derived from the PSK                                                                                                                    |
+| mDNS candidate resolution                                           | the gate scenario and the microphone-permission fallback                                                                                                                                                   |
+| A local "mode" status in the UI                                     | part of the planned connection-status UI review, not this change                                                                                                                                           |

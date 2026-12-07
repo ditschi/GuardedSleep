@@ -291,9 +291,9 @@ impl MailboxSet {
         true
     }
 
-    /// Some mailbox is joined: the pairing has a working path.
-    pub fn any_joined(&self) -> bool {
-        self.relays.iter().any(Mailbox::is_joined)
+    /// A joined mailbox that is no unconfirmed candidate: the pairing has a proven path.
+    pub fn any_proven_joined(&self) -> bool {
+        self.relays.iter().any(|m| m.is_joined() && !m.candidate)
     }
 
     pub fn get(&self, id: MailboxId) -> Option<&Mailbox> {

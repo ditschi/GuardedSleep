@@ -164,7 +164,6 @@ impl Link {
                 ice_servers,
             } => {
                 self.on_welcome(id, client_id, room_id.as_deref(), ice_servers);
-                self.confirm_candidate(id, out);
             }
             ServerMessage::Members { peers } => self.on_members(id, peers, out),
             ServerMessage::Signal { from, payload } => {
@@ -242,6 +241,7 @@ impl Link {
         }
         m.ice.on_welcome(m.host.as_ref(), ice_servers);
         m.state = MailboxState::Joined;
+        m.changed_at = self.now;
         m.client_id = Some(client_id);
         m.failures = 0;
         m.unsupported = false;
@@ -411,6 +411,9 @@ impl Link {
                 if now.saturating_sub(changed_at) >= SIGNALING_OPEN_TIMEOUT_MS =>
             {
                 self.signaling_down(id, true, out)
+            }
+            MailboxState::Joined if self.unproven_candidate_expired(id) => {
+                self.close_relay(id, out)
             }
             MailboxState::Open | MailboxState::Joined => self.keep_alive(id, out),
             _ => {}

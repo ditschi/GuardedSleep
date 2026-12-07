@@ -31,7 +31,7 @@ fn open_id(actions: &[LinkAction], url: &str) -> Option<u32> {
 }
 
 #[test]
-fn an_offline_parent_tries_a_reported_candidate_and_keeps_the_one_that_admits() {
+fn an_offline_parent_tries_a_reported_candidate_and_stores_nothing_on_a_welcome() {
     let (mut l, _) = started(Role::Parent);
     let a = candidate(&mut l, 1_000, "192.168.1.30", 8787);
     let id = open_id(&a, URL).expect("the candidate is opened");
@@ -53,12 +53,9 @@ fn an_offline_parent_tries_a_reported_candidate_and_keeps_the_one_that_admits() 
     );
     assert_eq!(l.mb.relays[id as usize].state, MailboxState::Joined);
 
-    // The address that admitted us is part of the pairing now.
-    assert!(
-        l.cfg.mailboxes.iter().any(|m| m.url == URL),
-        "{:?}",
-        l.cfg.mailboxes
-    );
+    // The relay's welcome proves nothing about the relay; `lan_confirm.rs` covers the sealed
+    // message of the peer that stores the address.
+    assert!(!l.cfg.mailboxes.iter().any(|m| m.url == URL));
     // The same candidate again is the same mailbox.
     let again = candidate(&mut l, 2_000, "192.168.1.30", 8787);
     assert!(open_id(&again, URL).is_none());

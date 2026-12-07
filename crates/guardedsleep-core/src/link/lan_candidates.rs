@@ -26,6 +26,9 @@ pub(super) fn lan_entry(host: &str, port: u16, allow_dev_loopback: bool) -> Opti
         .next()
 }
 
+/// How long a candidate may stay joined without a sealed message of the paired peer.
+const LAN_PROOF_MS: u64 = 10_000;
+
 impl Link {
     /// Parent: remembers a discovered address as a candidate; `pump` opens it when it is due.
     pub(super) fn on_lan_candidate(&mut self, host: &str, port: u16) {
@@ -43,11 +46,26 @@ impl Link {
     /// Whether the closed mailbox `id` may open now. A candidate opens only while no mailbox
     /// works, and each opening spends one try of the per-minute budget.
     pub(super) fn may_open(&mut self, id: MailboxId) -> bool {
-        let is_candidate = self.mb.get(id).is_some_and(|m| m.candidate);
-        !is_candidate || (!self.mb.any_joined() && self.mb.take_candidate_try(id, self.now))
+        let Some(m) = self.mb.get(id) else {
+            return false;
+        };
+        // The baby hosts its own listener address; a socket to it would only reach itself.
+        if self.own_lan.as_ref().is_some_and(|own| own.url == m.url) {
+            return false;
+        }
+        // A candidate that joined but proved nothing is no working path: it must not hold the
+        // others back (a rogue advertiser could stay joined for ever).
+        !m.candidate || (!self.mb.any_proven_joined() && self.mb.take_candidate_try(id, self.now))
     }
 
-    /// A candidate that admitted us is no candidate any more: its address joins the pairing's
+    /// A joined candidate whose peer has sent no sealed message within [`LAN_PROOF_MS`].
+    pub(super) fn unproven_candidate_expired(&self, id: MailboxId) -> bool {
+        self.mb
+            .get(id)
+            .is_some_and(|m| m.candidate && self.now.saturating_sub(m.changed_at) >= LAN_PROOF_MS)
+    }
+
+    /// A candidate on which the paired peer proved itself is no candidate any more: its address joins the pairing's
     /// set, in place of the first LAN entry when the set is full, and the platform stores it.
     pub(super) fn confirm_candidate(&mut self, id: MailboxId, out: &mut Vec<LinkAction>) {
         let Some(m) = self.mb.get_mut(id) else {

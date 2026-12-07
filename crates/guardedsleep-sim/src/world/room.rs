@@ -107,6 +107,11 @@ impl World {
     /// `admit` joins a LAN relay without naming a room: the key that verifies the answer finds
     /// the pairing. The simulation reads the key from the PSK of the actor behind the socket.
     pub(super) fn server_admit(&mut self, sock: SockIx, msg: &Value) {
+        if self.rogue_lans.contains(&self.cur_server) {
+            // No MAC check, no seat: a bare `welcome`, then silence.
+            self.server_send(sock, json!({"type":"welcome","clientId":"rogue"}));
+            return;
+        }
         let vetted = self.vet_admit(sock, msg);
         self.admit_or_refuse(sock, vetted);
     }

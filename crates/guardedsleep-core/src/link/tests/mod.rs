@@ -19,6 +19,7 @@ mod fault_alerts;
 mod ice;
 mod lan_admission;
 mod lan_candidates;
+mod lan_confirm;
 mod lan_listener;
 mod lan_rotation;
 mod lifecycle;

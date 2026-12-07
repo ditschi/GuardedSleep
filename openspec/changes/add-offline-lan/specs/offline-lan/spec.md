@@ -68,7 +68,7 @@ The invite SHALL carry the LAN signaling address reported by the listener or the
 
 ### Requirement: Recovery after a LAN address change
 
-The baby unit SHALL send its current LAN address as the `l:` entry of the mailbox update over the verified DataChannel, after each verification and whenever the address changes while verified. While no mailbox works, the parent unit SHALL browse local discovery and try admission against each GuardedSleep listener it finds, at most four per minute, with the timing owned by the core; a listener that admits it replaces the stored LAN entry.
+The baby unit SHALL send its current LAN address as the `l:` entry of the mailbox update over the verified DataChannel, after each verification and whenever the address changes while verified. While no mailbox works, the parent unit SHALL browse local discovery and try admission against each GuardedSleep listener it finds, at most four per minute, with the timing owned by the core; a listener that admits it and then proves itself as the paired peer's replaces the stored LAN entry.
 
 #### Scenario: Address change while verified
 
@@ -79,6 +79,15 @@ The baby unit SHALL send its current LAN address as the `l:` entry of the mailbo
 
 - **WHEN** the router restarts without internet and the baby unit gets a new address
 - **THEN** the parent unit finds the listener through discovery and monitoring recovers without re-pairing
+
+### Requirement: A discovered listener is proven by the peer
+
+The parent unit SHALL store a discovered listener's address only after the paired peer has sent an authenticated sealed message on it, because admission proves the client to the listener and never the listener to the client. A discovered listener that stays joined without such a message for about ten seconds SHALL be closed, and it SHALL NOT keep other candidates from being tried. The baby unit SHALL never open a socket to its own listener address.
+
+#### Scenario: Rogue responder welcomes without checking the proof
+
+- **WHEN** a rogue device on the Wi-Fi answers the parent's admission with a bare `welcome`
+- **THEN** its address is not stored, it is closed after about ten seconds, and the parent still reaches the real listener
 
 ### Requirement: Discovery limits and residual exposure
 
