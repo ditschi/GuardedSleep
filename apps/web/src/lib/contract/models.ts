@@ -706,7 +706,6 @@ export const DEFAULT_THRESHOLD = 0.016;
 export function defaultBabyMonitor(): BabyMonitorState {
   return {
     link: defaultLinkUi(),
-    parentDevices: null,
     micLevel: 0,
     threshold: DEFAULT_THRESHOLD,
     holdSeconds: 5,
