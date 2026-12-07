@@ -87,7 +87,8 @@
       "promptTitle": "Saatnya bertindak, atau akhiri pemantauan",
       "promptText": "Perangkat bayi belum terhubung. Terus mencoba atau hentikan pemantauan?",
       "actionKeepTrying": "Terus mencoba",
-      "actionStopMonitoring": "Hentikan pemantauan"
+      "actionStopMonitoring": "Hentikan pemantauan",
+      "actionClaim": "Saya ke sana"
     },
     "ui": {
       "common": {
@@ -845,7 +846,12 @@
         "counterA11y": "{duration}, sejak {time}",
         "sentenceSound": "Suara ruangan diputar di perangkat ini.",
         "testHeadline": "Peringatan uji diterima",
-        "testSilent": "Perangkat bayi tetap diam."
+        "testSilent": "Perangkat bayi tetap diam.",
+        "claimAction": "Saya menemui bayi",
+        "claimDelivered": "Perangkat orang tua lain tahu Anda sedang menuju.",
+        "claimNotDelivered": "Perangkat orang tua lain tidak dapat dihubungi. Kedua perangkat tetap memberi peringatan.",
+        "otherGoingToBaby": "{name} sedang menemui bayi · {time}",
+        "otherParentDefaultName": "Perangkat orang tua lain"
       },
       "batteryAlert": {
         "label": "Baterai perangkat bayi",

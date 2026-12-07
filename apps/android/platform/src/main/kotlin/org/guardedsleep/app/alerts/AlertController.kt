@@ -71,6 +71,11 @@ class AlertController(
     private val notifications = AlertNotifications({ context }, entryPoints, nm, role)
     private val flash = FlashDriver(screenFlash, flashEnabled, handler)
 
+    // The running alert's notification and the claim state (`multi-parent-pairings` 7.3).
+    private var noiseNotice: NoiseNotice? = null
+    private var claimOffer = false
+    private var claimSilenced = false
+
     override val flashLit: StateFlow<Boolean>
         get() = screenFlash.lit
 
@@ -251,17 +256,42 @@ class AlertController(
             if (probe) R.string.native_notif_noise_test_title else R.string.native_notif_noise_title
         val text =
             if (probe) R.string.native_notif_noise_test_text else R.string.native_notif_noise_text
-        nm.notify(
-            NotificationIds.NOISE,
-            notifications.noise(NoiseNotice(title, text, fullScreen = kind == NoiseKind.NEW)),
-        )
+        val notice =
+            NoiseNotice(title, text, fullScreen = kind == NoiseKind.NEW, claim = claimOffer)
+        noiseNotice = notice
+        nm.notify(NotificationIds.NOISE, notifications.noise(notice))
         flash.noise = true
         flash.update()
     }
 
-    override fun warningTone() = onMain { tones.playWarning(tone()) }
+    /** The claim action shows on a running alert's notification while it is offered. */
+    override fun claimOffered(offered: Boolean) = onMain {
+        claimOffer = offered
+        noiseNotice
+            ?.takeIf { it.claim != offered }
+            ?.let {
+                val notice = it.copy(claim = offered, fullScreen = false)
+                noiseNotice = notice
+                nm.notify(NotificationIds.NOISE, notifications.noise(notice))
+            }
+    }
+
+    /** Another parent device is going to the baby: this phone's own tone and haptics stop. */
+    override fun claimedElsewhere(active: Boolean) = onMain {
+        claimSilenced = active
+        if (active) {
+            stopNoiseHaptics()
+            tones.stop()
+        } else if (flash.noise) {
+            startNoiseHaptics()
+        }
+    }
+
+    override fun warningTone() = onMain { if (!claimSilenced) tones.playWarning(tone()) }
 
     override fun noiseEnded() = onMain {
+        noiseNotice = null
+        claimSilenced = false
         wakeLock.release()
         stopNoiseHaptics()
         flash.noise = false
@@ -269,7 +299,7 @@ class AlertController(
         nm.cancel(NotificationIds.NOISE)
     }
 
-    override fun vibrate() = onMain { startNoiseHaptics() }
+    override fun vibrate() = onMain { if (!claimSilenced) startNoiseHaptics() }
 
     override fun notice(notice: Notice) = onMain {
         when (notice) {

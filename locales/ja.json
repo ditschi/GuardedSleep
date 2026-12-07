@@ -87,7 +87,8 @@
       "promptTitle": "今すぐ対応するか、見守りを終了してください",
       "promptText": "赤ちゃん用端末がまだ接続されていません。接続を試し続けますか、それとも見守りを停止しますか？",
       "actionKeepTrying": "試し続ける",
-      "actionStopMonitoring": "見守りを停止"
+      "actionStopMonitoring": "見守りを停止",
+      "actionClaim": "私が行く"
     },
     "ui": {
       "common": {
@@ -845,7 +846,12 @@
         "counterA11y": "{duration}、{time}から",
         "sentenceSound": "部屋の音をこの端末で再生しています。",
         "testHeadline": "テスト通知を受信しました",
-        "testSilent": "赤ちゃん側の端末は無音のままでした。"
+        "testSilent": "赤ちゃん側の端末は無音のままでした。",
+        "claimAction": "赤ちゃんの所へ行く",
+        "claimDelivered": "もう一方の保護者の端末に伝わりました。",
+        "claimNotDelivered": "もう一方の保護者の端末に届きませんでした。どちらの端末も通知を続けます。",
+        "otherGoingToBaby": "{name}が赤ちゃんの所へ向かっています · {time}",
+        "otherParentDefaultName": "もう一方の保護者の端末"
       },
       "batteryAlert": {
         "label": "赤ちゃん用端末のバッテリー",

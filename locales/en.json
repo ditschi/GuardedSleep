@@ -98,7 +98,8 @@
       "promptTitle": "Time to act now, or end monitoring",
       "promptText": "The baby device is not connected yet. Keep trying or stop monitoring?",
       "actionKeepTrying": "Keep trying",
-      "actionStopMonitoring": "Stop monitoring"
+      "actionStopMonitoring": "Stop monitoring",
+      "actionClaim": "I'm going"
     },
     "ui": {
       "common": {
@@ -862,7 +863,12 @@
         "counterA11y": "{duration}, since {time}",
         "sentenceSound": "The room sound is playing on this device.",
         "testHeadline": "Test alert received",
-        "testSilent": "The baby device stayed silent."
+        "testSilent": "The baby device stayed silent.",
+        "claimAction": "I'm going to the child",
+        "claimDelivered": "The other parent device knows you're going.",
+        "claimNotDelivered": "The other parent device could not be reached. Both devices keep alerting.",
+        "otherGoingToBaby": "{name} is going to the child · {time}",
+        "otherParentDefaultName": "The other parent device"
       },
       "batteryAlert": {
         "label": "Baby device battery",

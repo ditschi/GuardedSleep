@@ -87,7 +87,8 @@
       "promptTitle": "Agissez maintenant, ou arrêtez la surveillance",
       "promptText": "L'appareil du bébé n'est pas encore connecté. Continuer d'essayer ou arrêter la surveillance ?",
       "actionKeepTrying": "Continuer d'essayer",
-      "actionStopMonitoring": "Arrêter la surveillance"
+      "actionStopMonitoring": "Arrêter la surveillance",
+      "actionClaim": "J'y vais"
     },
     "ui": {
       "common": {
@@ -849,7 +850,12 @@
         "counterA11y": "{duration}, depuis {time}",
         "sentenceSound": "Le son de la pièce est lu sur cet appareil.",
         "testHeadline": "Alerte de test reçue",
-        "testSilent": "L'appareil du bébé est resté silencieux."
+        "testSilent": "L'appareil du bébé est resté silencieux.",
+        "claimAction": "J'y vais, auprès du bébé",
+        "claimDelivered": "L'autre appareil parent sait que vous y allez.",
+        "claimNotDelivered": "L'autre appareil parent est injoignable. Les deux appareils continuent d'alerter.",
+        "otherGoingToBaby": "{name} va voir le bébé · {time}",
+        "otherParentDefaultName": "L'autre appareil parent"
       },
       "batteryAlert": {
         "label": "Batterie de l'appareil bébé",

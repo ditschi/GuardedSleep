@@ -24,6 +24,7 @@ object AlertIntents {
     const val KIND_LINK = "link"
 
     const val ACTION_PAUSE = "org.guardedsleep.app.action.PAUSE"
+    const val ACTION_CLAIM = "org.guardedsleep.app.action.CLAIM"
     const val ACTION_ACK = "org.guardedsleep.app.action.ACK"
     const val ACTION_LISTEN = "org.guardedsleep.app.action.LISTEN"
     const val ACTION_KEEP_TRYING = "org.guardedsleep.app.action.KEEP_TRYING"

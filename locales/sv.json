@@ -87,7 +87,8 @@
       "promptTitle": "Dags att agera, eller avsluta övervakningen",
       "promptText": "Babyenheten är inte ansluten än. Fortsätta försöka eller avsluta övervakningen?",
       "actionKeepTrying": "Fortsätt försöka",
-      "actionStopMonitoring": "Avsluta övervakningen"
+      "actionStopMonitoring": "Avsluta övervakningen",
+      "actionClaim": "Jag går"
     },
     "ui": {
       "common": {
@@ -845,7 +846,12 @@
         "counterA11y": "{duration}, sedan {time}",
         "sentenceSound": "Rummets ljud spelas upp på den här enheten.",
         "testHeadline": "Testlarm mottaget",
-        "testSilent": "Barnenheten förblev tyst."
+        "testSilent": "Barnenheten förblev tyst.",
+        "claimAction": "Jag går till bebisen",
+        "claimDelivered": "Den andra föräldraenheten vet att du går.",
+        "claimNotDelivered": "Den andra föräldraenheten kunde inte nås. Båda enheterna fortsätter larma.",
+        "otherGoingToBaby": "{name} går till bebisen · {time}",
+        "otherParentDefaultName": "Den andra föräldraenheten"
       },
       "batteryAlert": {
         "label": "Babyenhetens batteri",

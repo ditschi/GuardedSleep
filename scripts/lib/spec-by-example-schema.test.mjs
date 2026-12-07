@@ -56,8 +56,16 @@ test("specs are blocked by the example map", () => {
 test("an existing change keeps its schema", () => {
   // spec: dev-toolchain/existing-change-keeps-its-schema
   requireSchema(); // both schemas must coexist in the repo
-  const change = "gate-ui-journeys";
-  const meta = readFileSync(join(root, "openspec", "changes", change, ".openspec.yaml"), "utf8");
+  // Any active spec-driven change will do; a fixed name breaks when that change is archived.
+  const changesDir = join(root, "openspec", "changes");
+  const metaOf = (name) => join(changesDir, name, ".openspec.yaml");
+  const change = readdirSync(changesDir).find(
+    (name) =>
+      existsSync(metaOf(name)) &&
+      /^schema:\s*spec-driven\s*$/m.test(readFileSync(metaOf(name), "utf8")),
+  );
+  assert.ok(change, "an active spec-driven change exists");
+  const meta = readFileSync(metaOf(change), "utf8");
   assert.match(meta, /^schema:\s*spec-driven\s*$/m);
   const status = cli(["status", "--change", change, "--json"], root);
   assert.equal(status.status, 0, status.stdout + status.stderr);

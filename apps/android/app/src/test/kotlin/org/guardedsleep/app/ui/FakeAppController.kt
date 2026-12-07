@@ -378,6 +378,10 @@ class FakeAppController(
         calls += "acknowledgeAlarm"
     }
 
+    override fun claimNoise() {
+        calls += "claimNoise"
+    }
+
     override fun requestSilenceBaby() {
         calls += "requestSilenceBaby"
     }

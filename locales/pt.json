@@ -87,7 +87,8 @@
       "promptTitle": "Aja agora, ou termine a monitorização",
       "promptText": "O dispositivo do bebé ainda não está ligado. Continuar a tentar ou parar a monitorização?",
       "actionKeepTrying": "Continuar a tentar",
-      "actionStopMonitoring": "Parar a monitorização"
+      "actionStopMonitoring": "Parar a monitorização",
+      "actionClaim": "Eu vou"
     },
     "ui": {
       "common": {
@@ -845,7 +846,12 @@
         "counterA11y": "{duration}, desde as {time}",
         "sentenceSound": "O som do quarto está tocando neste dispositivo.",
         "testHeadline": "Alerta de teste recebido",
-        "testSilent": "O aparelho do bebê ficou em silêncio."
+        "testSilent": "O aparelho do bebê ficou em silêncio.",
+        "claimAction": "Vou ao bebé",
+        "claimDelivered": "O outro dispositivo dos pais sabe que vais.",
+        "claimNotDelivered": "Não foi possível contactar o outro dispositivo dos pais. Ambos continuam a alertar.",
+        "otherGoingToBaby": "{name} está a ir ao bebé · {time}",
+        "otherParentDefaultName": "O outro dispositivo dos pais"
       },
       "batteryAlert": {
         "label": "Bateria do dispositivo do bebê",

@@ -87,7 +87,8 @@
       "promptTitle": "Tid til at handle, eller afslut overvågningen",
       "promptText": "Babyenheden er endnu ikke forbundet. Fortsæt med at prøve eller stop overvågningen?",
       "actionKeepTrying": "Fortsæt med at prøve",
-      "actionStopMonitoring": "Stop overvågningen"
+      "actionStopMonitoring": "Stop overvågningen",
+      "actionClaim": "Jeg går"
     },
     "ui": {
       "common": {
@@ -845,7 +846,12 @@
         "counterA11y": "{duration}, siden {time}",
         "sentenceSound": "Rummets lyd afspilles på denne enhed.",
         "testHeadline": "Testalarm modtaget",
-        "testSilent": "Babyenheden forblev stille."
+        "testSilent": "Babyenheden forblev stille.",
+        "claimAction": "Jeg går hen til babyen",
+        "claimDelivered": "Den anden forælderenhed ved, at du går.",
+        "claimNotDelivered": "Den anden forælderenhed kunne ikke nås. Begge enheder bliver ved med at alarmere.",
+        "otherGoingToBaby": "{name} går hen til babyen · {time}",
+        "otherParentDefaultName": "Den anden forælderenhed"
       },
       "batteryAlert": {
         "label": "Babyenhedens batteri",

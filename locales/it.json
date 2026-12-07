@@ -87,7 +87,8 @@
       "promptTitle": "Agisci ora, o termina il monitoraggio",
       "promptText": "Il dispositivo del bambino non è ancora connesso. Continuare a provare o interrompere la sorveglianza?",
       "actionKeepTrying": "Continua a provare",
-      "actionStopMonitoring": "Interrompi la sorveglianza"
+      "actionStopMonitoring": "Interrompi la sorveglianza",
+      "actionClaim": "Vado io"
     },
     "ui": {
       "common": {
@@ -845,7 +846,12 @@
         "counterA11y": "{duration}, dalle {time}",
         "sentenceSound": "L'audio della stanza viene riprodotto su questo dispositivo.",
         "testHeadline": "Avviso di prova ricevuto",
-        "testSilent": "Il dispositivo del bambino è rimasto in silenzio."
+        "testSilent": "Il dispositivo del bambino è rimasto in silenzio.",
+        "claimAction": "Vado dal bambino",
+        "claimDelivered": "L'altro dispositivo genitore sa che stai andando.",
+        "claimNotDelivered": "L'altro dispositivo genitore non è raggiungibile. Entrambi continuano ad avvisare.",
+        "otherGoingToBaby": "{name} sta andando dal bambino · {time}",
+        "otherParentDefaultName": "L'altro dispositivo genitore"
       },
       "batteryAlert": {
         "label": "Batteria del dispositivo del bambino",

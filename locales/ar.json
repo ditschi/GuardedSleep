@@ -87,7 +87,8 @@
       "promptTitle": "حان وقت التصرف، أو أنهِ المراقبة",
       "promptText": "جهاز الطفل غير متصل بعد. هل تواصل المحاولة أم توقف المراقبة؟",
       "actionKeepTrying": "واصل المحاولة",
-      "actionStopMonitoring": "إيقاف المراقبة"
+      "actionStopMonitoring": "إيقاف المراقبة",
+      "actionClaim": "أنا ذاهب"
     },
     "ui": {
       "common": {
@@ -845,7 +846,12 @@
         "counterA11y": "{duration}، منذ {time}",
         "sentenceSound": "صوت الغرفة يُشغَّل على هذا الجهاز.",
         "testHeadline": "تم استلام تنبيه الاختبار",
-        "testSilent": "بقي جهاز الطفل صامتًا."
+        "testSilent": "بقي جهاز الطفل صامتًا.",
+        "claimAction": "أنا ذاهب إلى الطفل",
+        "claimDelivered": "جهاز الوالد الآخر يعرف أنك ذاهب.",
+        "claimNotDelivered": "تعذر الوصول إلى جهاز الوالد الآخر. يستمر الجهازان في التنبيه.",
+        "otherGoingToBaby": "{name} ذاهب إلى الطفل · {time}",
+        "otherParentDefaultName": "جهاز الوالد الآخر"
       },
       "batteryAlert": {
         "label": "بطارية جهاز الطفل",

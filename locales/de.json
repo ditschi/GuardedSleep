@@ -87,7 +87,8 @@
       "promptTitle": "Jetzt handeln oder die Überwachung beenden",
       "promptText": "Das Babygerät ist noch nicht verbunden. Weiter versuchen oder die Überwachung beenden?",
       "actionKeepTrying": "Weiter versuchen",
-      "actionStopMonitoring": "Überwachung beenden"
+      "actionStopMonitoring": "Überwachung beenden",
+      "actionClaim": "Ich gehe"
     },
     "ui": {
       "common": {
@@ -849,7 +850,12 @@
         "counterA11y": "{duration}, seit {time}",
         "sentenceSound": "Der Raumton wird auf diesem Gerät abgespielt.",
         "testHeadline": "Testalarm empfangen",
-        "testSilent": "Das Babygerät blieb still."
+        "testSilent": "Das Babygerät blieb still.",
+        "claimAction": "Ich gehe zum Baby",
+        "claimDelivered": "Das andere Elterngerät weiß, dass du gehst.",
+        "claimNotDelivered": "Das andere Elterngerät war nicht erreichbar. Beide Geräte alarmieren weiter.",
+        "otherGoingToBaby": "{name} geht zum Baby · {time}",
+        "otherParentDefaultName": "Das andere Elterngerät"
       },
       "batteryAlert": {
         "label": "Akku des Babygeräts",

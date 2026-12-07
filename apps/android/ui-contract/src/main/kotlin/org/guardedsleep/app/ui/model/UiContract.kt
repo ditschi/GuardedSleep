@@ -325,6 +325,20 @@ enum class OtherParentUi {
 /** Parent devices connected right now, of those paired (touch-wake status of the baby unit). */
 data class ParentDevicesUi(val connected: Int, val total: Int)
 
+/**
+ * The claimer's view of its own claim (`parent-alerts` "Claim delivered", "Claim not delivered").
+ */
+enum class ClaimResultUi {
+    DELIVERED,
+    NOT_DELIVERED,
+}
+
+/**
+ * The other parent claimed the running event: "<name or default> is going to the baby · hh:mm".
+ * [name] is null when the baby unit holds no pairing name (the UI shows the default copy).
+ */
+data class ClaimedElsewhereUi(val sinceWallMs: Long, val name: String? = null)
+
 data class ParentMonitorState(
     val link: LinkUi = LinkUi(),
     /**
@@ -347,6 +361,15 @@ data class ParentMonitorState(
      */
     val quietSinceWallMs: Long? = null,
     val noiseAlertActive: Boolean = false,
+    /**
+     * The "I'm going to the baby" claim is offered: a real noise alert runs, a second parent device
+     * is connected and no claim waits for its answer (`parent-alerts` "Going-to-the-baby claim").
+     */
+    val claimOffered: Boolean = false,
+    /** The answer to this phone's claim; null before a claim and after the event ends. */
+    val claimResult: ClaimResultUi? = null,
+    /** Set while another parent's claim silences this phone's tone and vibration. */
+    val claimedElsewhere: ClaimedElsewhereUi? = null,
     /**
      * The alert setting of this monitoring run as the parent platform last handed it to the core;
      * null before the run sends one. The quick switch changes it, never the stored default.
@@ -1060,6 +1083,9 @@ interface AppController {
     fun endPause()
 
     fun acknowledgeAlarm()
+
+    /** "I'm going to the baby": claim the running noise event (screen button and notification). */
+    fun claimNoise()
 
     fun requestSilenceBaby()
 
