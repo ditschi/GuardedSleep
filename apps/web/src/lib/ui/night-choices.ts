@@ -1,3 +1,4 @@
+import type { ConnectionPath } from "../contract";
 import type { MessageKey } from "../i18n/keys";
 import type { NightMode } from "../night-mode";
 import { timeOfDay, type MinuteOfDay } from "../night-window";
@@ -26,7 +27,7 @@ export function timeValueToMinute(value: string): MinuteOfDay | null {
 }
 
 /** The diagnostics line for the path of the last verified link (`diag_connection_path`). */
-export const CONNECTION_PATH_KEY: Record<"lan" | "internet" | "relayed", MessageKey> = {
+export const CONNECTION_PATH_KEY: Record<ConnectionPath, MessageKey> = {
   lan: "webScreens.parent.connectionPath.lan",
   internet: "webScreens.parent.connectionPath.internet",
   relayed: "webScreens.parent.connectionPath.relayed",

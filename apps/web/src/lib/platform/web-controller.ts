@@ -248,11 +248,9 @@ export class WebController implements AppController {
     this.deviceBattery = deps.battery ?? readable<DeviceBattery | null>(null);
     this.alarmTonePlayback = deps.tones?.playback ?? readable<AlarmTonePlayback>({ kind: "idle" });
     this.localMode = deps.localMode ?? false;
-    this.settingsState = {
-      ...this.settingsState,
+    this.updateSettingsState({
       projectServer: deps.projectServer?.enabled ? (deps.projectServer.info ?? null) : null,
-    };
-    this.settingsStore.set(this.settingsState);
+    });
     if (this.localMode) void this.readLanAddress();
     this.page = deps.page ?? idleWatch();
     this.pageGuard = this.page.state;
