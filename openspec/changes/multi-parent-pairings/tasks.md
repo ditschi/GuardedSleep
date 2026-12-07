@@ -51,8 +51,15 @@ Rough size (implementer, one slice at a time): a L, b M, c M, d S (superseded by
 - [ ] 7.2 Core: hub `CLAIM_TTL_MS = 180000` on the hub clock, claim state per event, lapse on claimer link drop and on restart, `second parent connected` flag in the status, delivered answer to the claimer; parent `Link` sends `noise_ack` only for a claim and stops the own alarm; the other phone stops tone and vibration until its next step or expiry. No platform timers. Facades and API snapshots.
 - [ ] 7.3 Contract and UI: claim flag in `UiContract`, button on the alert screen and the notification action (works from the lock screen like Pause), "going to the baby" line, delivered / not delivered; Svelte stores mirror. Copy keys in `locales/en.json` and the other locales as in design section 2 (Claim), tagged `critical`; no "crying" wording.
 
+## 8. Slice h: baby-side probe tone (design 4.1; size S-M)
+
+- [ ] 8.1 Red: sim scenarios `multi-parent-test-during-noise` ("Test during noise", "Noise alert during another link's probe") and an arbiter-style unit test for `probe_until` plus the 300 ms tail; a core test that the tone RMS never reaches the gate. Stop at red.
+- [ ] 8.2 Core: `Action::ProbeTone { link, ms }` from `on_probe_test`, hub `probe_until`, `set_mic` holds other links closed until the tail has passed, cleared on A's drop and restart; message keys only. Binding mirrors (ffi `remote_types.rs`, wasm/web `types.ts`, Kotlin `DispatchCoverageTest`).
+- [ ] 8.3 Android: `CaptureTap` renders the tone after measuring the real RMS (not debug-only), stops on the action or link drop; JVM test with a fake clock. `parent-alerts` "Test alert" delta in `specs/`: the baby phone stays silent, the tone only enters the audio stream of the asking parent.
+- [ ] 8.4 Web baby: not applicable (the web client is parent-only for now); say so in the PR.
+
 ## Workflow follow-up
 
 - From `redesign-calm-ui`: the other-parent status is a banner directly below weak connection in "Banner priority on the monitor".
 - From `rework-noise-alerting`: only Pause and Listen are reactions on main; the claim of slice g is a third reaction on the claimer's phone only.
-- Follow-up "Test during noise" (spec vs. main): the spec scenario assumes a baby-side probe tone while a noise alert runs; main has none, so the sim scenario `multi-parent-test-during-noise` was dropped in the hub slice. Either add the baby-side tone in a later change or amend the scenario.
+- Follow-up "Test during noise" (spec vs. main): the spec scenario assumes a baby-side probe tone while a noise alert runs; main has none, so the sim scenario `multi-parent-test-during-noise` was dropped in the hub slice. Resolved: design 4.1 and slice h add the baby-side tone.
