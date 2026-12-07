@@ -18,7 +18,7 @@ use crate::envelope::{Reply, Sealed, SecretKey, SessionState};
 use crate::invite::InviteMailbox;
 use crate::mailbox::{MailboxId, MailboxSet};
 use crate::noise::{ActivityWindow, NoiseGate};
-use crate::protocol::{DeviceStatus, IceCandidate, NoiseEventRef, Role};
+use crate::protocol::{DeviceStatus, IceCandidate, NoiseEventRef, OtherParent, Role};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(super) enum Mode {
@@ -289,6 +289,8 @@ pub(super) struct ParentWatch {
     pub(super) peer_status: Option<DeviceStatus>,
     pub(super) low_fired: bool,
     pub(super) critical_fired: bool,
+    /// The going-to-the-baby claim, from either side of it.
+    pub(super) claim: super::claim::ClaimWatch,
 }
 
 /// The baby's microphone, noise gate and status.
@@ -305,6 +307,10 @@ pub(super) struct BabyAudio {
     pub(super) event_seq: u32,
     /// The id of the noise event that started last, carried by its `noise_alert`.
     pub(super) event: Option<NoiseEventRef>,
+    /// Hub member only: what the hub told about the other parent device, sent in the status.
+    pub(super) other_parent: Option<OtherParent>,
+    /// Hub member only: a `noise_ack` of the parent that the hub has not taken yet.
+    pub(super) claim_ack: Option<super::claim::ClaimAck>,
     pub(super) alert_log: VecDeque<(u64, f64)>,
     pub(super) alert_log_dropped_t: Option<u64>,
     pub(super) audio_seen: bool,
@@ -337,6 +343,8 @@ impl BabyAudio {
             event_nonce: None,
             event_seq: 0,
             event: None,
+            other_parent: None,
+            claim_ack: None,
             alert_log: VecDeque::new(),
             alert_log_dropped_t: None,
             audio_seen: false,

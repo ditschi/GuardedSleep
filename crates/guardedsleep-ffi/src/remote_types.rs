@@ -490,6 +490,12 @@ pub enum LinkInput {
     SetSpeakerRoute {
         speaker: bool,
     },
+    /// Parent: claim the running noise event for this phone (`multi-parent-pairings`).
+    ClaimNoise,
+    /// Baby hub: what the hub knows of the other parent device. The hub sends it.
+    SetOtherParent {
+        state: OtherParent,
+    },
     /// Parent: the answer to `measure_ambient`: the RMS of each 100 ms frame.
     AmbientFrames {
         values: Vec<f64>,
@@ -860,6 +866,20 @@ pub enum LinkEvent {
     /// Parent: the result of the baby unit's playback check.
     TalkPlayback {
         result: PlaybackResult,
+    },
+    /// Parent (claimer): the answer to `claim_noise`.
+    NoiseClaimResult {
+        event_id: u64,
+        delivered: bool,
+    },
+    /// Parent (other phone): the other parent claimed the event on the hub clock.
+    NoiseClaimedElsewhere {
+        event_id: u64,
+        since_ms: u64,
+    },
+    /// Parent (other phone): the claim expired or lapsed.
+    NoiseClaimEnded {
+        event_id: u64,
     },
 }
 

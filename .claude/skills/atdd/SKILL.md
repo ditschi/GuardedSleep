@@ -17,6 +17,7 @@ Write `tasks.md` as a list of slices. A **slice**:
 - starts with **its own** red acceptance test and ends with that test green and a commit; the next slice's test is written only when the previous slice is green, because each test answers what the last slice taught;
 - is verifiable on its own and small enough for one fresh context window;
 - names the slices that block it.
+- names its scenarios in `tasks.md` (the project's marker convention says how), so the spec check demands tests only for ticked slices; tick a slice when its tests are green.
 
 A part of the behaviour on a second client or surface is **its own slice right after**, in the same change. Moving it to a later change narrows a confirmed scenario: that is the owner's decision, so ask.
 

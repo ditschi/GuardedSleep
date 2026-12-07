@@ -151,6 +151,13 @@ fn parse_hub(o: &Map<String, Value>) -> Option<DataMessage> {
             event: parse_event_ref(o.get("event")?)?,
             since: as_uint(o.get("since")?)?,
         }),
+        "noise_ack_result" => Some(DataMessage::NoiseAckResult {
+            event: parse_event_ref(o.get("event")?)?,
+            delivered: o.get("delivered")?.as_bool()?,
+        }),
+        "noise_claim_ended" => Some(DataMessage::NoiseClaimEnded {
+            event: parse_event_ref(o.get("event")?)?,
+        }),
         "reopen_join" => Some(DataMessage::ReopenJoin),
         _ => None,
     }

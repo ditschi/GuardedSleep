@@ -46,6 +46,8 @@ fn family_of(m: &DataMessage) -> Family {
         | DataMessage::Mailboxes { .. } => Family::State,
         DataMessage::NoiseAck { .. }
         | DataMessage::NoiseAckedElsewhere { .. }
+        | DataMessage::NoiseAckResult { .. }
+        | DataMessage::NoiseClaimEnded { .. }
         | DataMessage::ReopenJoin => Family::Hub,
         DataMessage::ParentPin { .. }
         | DataMessage::PinAck
@@ -176,6 +178,17 @@ fn hub_fields(m: &DataMessage) -> Option<Map<String, Value>> {
                 ("event", Some(event_json(event))),
                 ("since", Some((*since).into())),
             ],
+        )),
+        DataMessage::NoiseAckResult { event, delivered } => Some(message_with(
+            "noise_ack_result",
+            [
+                ("event", Some(event_json(event))),
+                ("delivered", Some((*delivered).into())),
+            ],
+        )),
+        DataMessage::NoiseClaimEnded { event } => Some(message_with(
+            "noise_claim_ended",
+            [("event", Some(event_json(event)))],
         )),
         DataMessage::ReopenJoin => Some(message_with("reopen_join", [])),
         _ => None,

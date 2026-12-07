@@ -6,7 +6,7 @@ use super::constants::{CRITICAL_BATTERY_PCT, LOW_BATTERY_PCT, QUIET_RATE_MS};
 use super::event::{LinkEvent, emit};
 use super::proofs::ParentName;
 use super::state::Link;
-use crate::protocol::{DataMessage, DeviceStatus, Role, encode_data_message};
+use crate::protocol::{DataMessage, DeviceStatus, NoiseEventRef, Role, encode_data_message};
 
 impl Link {
     pub(super) fn on_peer_message(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
@@ -43,6 +43,7 @@ impl Link {
             DataMessage::QuietRequest => self.on_quiet_request(out),
             DataMessage::TalkRequest { id } => self.on_talk_request(id, out),
             DataMessage::TalkEnd { id, .. } => self.on_baby_talk_end(id, out),
+            DataMessage::NoiseAck { event } => self.on_peer_noise_ack(event),
             DataMessage::ParentPin { secret, name } => {
                 self.on_parent_pin(&secret, ParentName(name), out)
             }
@@ -60,6 +61,9 @@ impl Link {
             | DataMessage::TalkDeny { .. }
             | DataMessage::TalkEnd { .. }
             | DataMessage::TalkPlayback { .. } => self.on_baby_talk_reply(msg, out),
+            DataMessage::NoiseAckedElsewhere { .. }
+            | DataMessage::NoiseAckResult { .. }
+            | DataMessage::NoiseClaimEnded { .. } => self.on_hub_claim_message(msg, out),
             DataMessage::PinAck => self.on_pin_ack(out),
             DataMessage::Mailboxes { mailboxes } => self.on_mailbox_update(&mailboxes, out),
             _ => {}
@@ -70,7 +74,9 @@ impl Link {
     /// buffered during an outage.
     fn on_baby_report(&mut self, msg: DataMessage, out: &mut Vec<LinkAction>) {
         match msg {
-            DataMessage::NoiseAlert { rms, probe, .. } => self.on_peer_noise_alert(rms, probe, out),
+            DataMessage::NoiseAlert {
+                rms, probe, event, ..
+            } => self.on_peer_noise_alert(rms, probe, event, out),
             DataMessage::Heartbeat {
                 seq,
                 rms,
@@ -168,8 +174,17 @@ impl Link {
     }
 
     /// Parent: a noise alert starts or continues a noise event; a probe alert starts a test event.
-    fn on_peer_noise_alert(&mut self, rms: f64, probe: bool, out: &mut Vec<LinkAction>) {
+    fn on_peer_noise_alert(
+        &mut self,
+        rms: f64,
+        probe: bool,
+        event: Option<NoiseEventRef>,
+        out: &mut Vec<LinkAction>,
+    ) {
         self.watch.last_report = Some(self.now);
+        if !probe {
+            self.note_peer_event_ref(event, out);
+        }
         let paused = !probe && self.pause_active();
         let (event_id, continued) = if probe {
             self.on_test_alert(out)

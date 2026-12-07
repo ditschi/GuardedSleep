@@ -82,6 +82,22 @@ pub enum LinkEvent {
         event_id: u64,
         word: StartVolumeWord,
     },
+    /// Parent (claimer): the answer to `claim_noise`. `delivered` is false when the baby unit
+    /// did not answer in time.
+    NoiseClaimResult {
+        event_id: u64,
+        delivered: bool,
+    },
+    /// Parent (other phone): the other parent claimed the event at `since_ms` on the hub clock;
+    /// tone and vibration stop until the next step or the claim's end.
+    NoiseClaimedElsewhere {
+        event_id: u64,
+        since_ms: u64,
+    },
+    /// Parent (other phone): the claim expired or lapsed; the alert resumes as its next step.
+    NoiseClaimEnded {
+        event_id: u64,
+    },
     /// Parent: noise alerts are paused until `until_ms`; `undo_until_ms` is set only when no
     /// event was running (a pause from an alert has acknowledged it, so no Undo).
     PauseStarted {
