@@ -101,6 +101,10 @@ pub(super) struct Trust {
     /// Baby: an attempt arrived but no first parent may be pinned (window closed, nothing
     /// pinned): the pairing must be done again. Sticky cause in the status.
     pub(super) pair_again: bool,
+    /// Baby with a pinned parent: a device on this pairing could not show the pin (an envelope
+    /// without the parent tag, or a proof or secret that does not match). Sticky until an attempt
+    /// is trusted; the hub reports it as `needs_pair_again` while the link is not connected.
+    pub(super) pin_mismatch: bool,
     /// Parent: how often in a row the baby could not prove the secret.
     pub(super) baby_missing: u32,
     /// Parent: the baby repeatedly could not prove the secret. Sticky cause in the status.
@@ -301,6 +305,8 @@ pub(super) struct BabyAudio {
     pub(super) parent_listen: bool,
     pub(super) noise_streaming: bool,
     pub(super) mic_enabled: bool,
+    /// Baby: end of the probe tone this link's test alert runs (core clock).
+    pub(super) probe_until: Option<u64>,
     /// Hub member only: the nonce of this start and the counter of the noise events, so that the
     /// links of one hub give one event one id (`multi-parent-pairings`).
     pub(super) event_nonce: Option<u32>,
@@ -340,6 +346,7 @@ impl BabyAudio {
             parent_listen: false,
             noise_streaming: false,
             mic_enabled: false,
+            probe_until: None,
             event_nonce: None,
             event_seq: 0,
             event: None,

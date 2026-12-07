@@ -16,15 +16,15 @@ Rough size (implementer, one slice at a time): a L, b M, c M, d S (superseded by
       Scenarios: `link-supervision/two-parent-pairings`, `pairing/third-parent-device`.
 - [ ] 1.2 (partly built: optional `event` in `noise_alert`; `noise_ack`, `reopen_join`, `noise_acked_elsewhere`, `other_parent` and the vectors follow with slices b to d) Protocol v3 additions `noise_ack`, `reopen_join`, `noise_acked_elsewhere`, optional `event` (nonce plus counter) in `noise_alert`, optional `other_parent` in the status; vectors and traces blessed and reviewed.
 - [x] 1.3 (built in #179; one gate per link on the same samples with one event id, not yet a shared gate object; the test-during-noise scenario was dropped because main has no baby-side probe tone) `BabyHub` skeleton: `LinkId`-tagged inputs and actions, one shared noise gate and alert log, `set_mic { link, enabled }`; `ffi` and `wasm` facades and API snapshots.
-- [ ] 1.4 TalkCore lift: move main's baby-side `TalkCore` and talk playback actions into the hub, one per hub, `talker: other` for the other link (see `add-talk-back` design section 6). Verify: talk-back tests stay green with one link.
-- [ ] 1.5 Android: baby `PairingStore` as sealed records (own Keystore alias, local id, migration of the single slot); one `BabyHub` and one `LinkRunner` per parent pairing; one `AudioSource` with one track per `PeerConnection` (per-sender detach from `quiet-link-no-rtp`, probe closes other links with a 300 ms tail, `noise_alert` still sent). No Settings page.
+- [x] 1.4 (built in #191: the hub owns one `TalkArbiter`, lent to each link; `talker: other` is covered by the arbiter unit test `admission.rs` and one-link talk-back tests stay green; no hub-level two-link talk test) TalkCore lift: move main's baby-side `TalkCore` and talk playback actions into the hub, one per hub, `talker: other` for the other link (see `add-talk-back` design section 6). Verify: talk-back tests stay green with one link.
+- [x] 1.5 (built in #191; the secondary link's status and the "2 of 2" line follow with slice e, the libwebrtc per-sender switch is not yet proven at the gate) Android: baby `PairingStore` as sealed records (own Keystore alias, local id, migration of the single slot); one `BabyHub` and one `LinkRunner` per parent pairing; one `AudioSource` with one track per `PeerConnection` (per-sender detach from `quiet-link-no-rtp`, probe closes other links with a 300 ms tail, `noise_alert` still sent). No Settings page.
 
 ## 2. Slice b: release, grace, last parent
 
-- [ ] 2.1 Red: "Released link" (no stop notice), "Parent grace period" incl. "Both drop within A's grace", "One of two parents stops", "Last parent drops", "Link after a deliberate stop" in sim.
-- [ ] 2.2 `Link` release operation and hub grace and last-parent rules (cancel grace timers when the last trusted link drops; new grace for a link still down). Verify: proptest over drop and return orders: no link is released while no link is trusted.
-- [ ] 2.3 Typed `needs_pair_again` for a pin mismatch ("Pin mismatch"). Verify: sim and the `HubLinkStatus` vector.
-- [ ] 2.4 Relay limits: a test that the baby's two rooms from one address (two rooms, one socket per mailbox, including a baby restart) stay inside the "Resource and rate limits" of `signaling-relay` (16 sockets, 10 new rooms, 20 joins per minute per IP).
+- [x] 2.1 Red: "Released link" (no stop notice), "Parent grace period" incl. "Both drop within A's grace", "One of two parents stops", "Last parent drops", "Link after a deliberate stop" in sim.
+- [x] 2.2 `Link` release operation and hub grace and last-parent rules (cancel grace timers when the last trusted link drops; new grace for a link still down). Verify: proptest over drop and return orders: no link is released while no link is trusted.
+- [x] 2.3 Typed `needs_pair_again` for a pin mismatch ("Pin mismatch"). Verify: sim and the `HubLinkStatus` vector.
+- [x] 2.4 Relay limits: a test that the baby's two rooms from one address (two rooms, one socket per mailbox, including a baby restart) stay inside the "Resource and rate limits" of `signaling-relay` (16 sockets, 10 new rooms, 20 joins per minute per IP).
 
 ## 3. Slice c: join window, probe and rejoin
 
@@ -53,8 +53,16 @@ Rough size (implementer, one slice at a time): a L, b M, c M, d S (superseded by
 - [ ] 7.2 Core: hub `CLAIM_TTL_MS = 180000` on the hub clock, claim state per event, lapse on claimer link drop and on restart, `second parent connected` flag in the status, delivered answer to the claimer; parent `Link` sends `noise_ack` only for a claim and stops the own alarm; the other phone stops tone and vibration until its next step or expiry. No platform timers. Facades and API snapshots.
 - [ ] 7.3 Contract and UI: claim flag in `UiContract`, button on the alert screen and the notification action (works from the lock screen like Pause), "going to the baby" line, delivered / not delivered; Svelte stores mirror. Copy keys in `locales/en.json` and the other locales as in design section 2 (Claim), tagged `critical`; no "crying" wording.
 
+## 8. Slice h: baby-side probe tone (design 4.1; size S-M)
+
+- [ ] 8.1 Red: sim scenario `multi-parent-test-during-noise` ("Test during noise", "Noise alert during another link's probe"); a unit test for the hub probe window (`probe_until` plus the 300 ms tail); a guard test that a test never feeds the gate (`noise_alert{probe:true}` carries the room level, no real event). Stop at red.
+- [ ] 8.2 Core: `PROBE_TONE_*` constants, `ProbeTone { link, hz, ms, rms }` from `on_probe_test` (the asking link's microphone path opens for the tone), hub probe window that holds every other link closed until the tail has passed and releases it, cleared on A's drop and restart; message keys only. The existing test `the_baby_phone_stays_silent_during_a_test` is amended to "plays nothing, no speaker". Binding mirrors (ffi `remote_types.rs`, wasm/web `types.ts`, Kotlin `DispatchCoverageTest`), `just api-snapshot`.
+- [ ] 8.3 Android: `CaptureTap` renders the tone after measuring the real RMS (not debug-only), with the action's values; stops on link drop; JVM test with a fake clock that the measured RMS excludes the tone. Builds `:platform`.
+- [ ] 8.4 Web baby: the capture path mixes the same tone the same way (measure first, values from the core action through the wasm binding); Vitest that the measured RMS excludes the tone. Runs `svelte-check`.
+- [ ] 8.5 `parent-alerts` "Test alert" delta in `specs/` (the baby phone plays nothing; the tone enters only the asking parent's audio stream).
+
 ## Workflow follow-up
 
 - From `redesign-calm-ui`: the other-parent status is a banner directly below weak connection in "Banner priority on the monitor".
 - From `rework-noise-alerting`: only Pause and Listen are reactions on main; the claim of slice g is a third reaction on the claimer's phone only.
-- Follow-up "Test during noise" (spec vs. main): the spec scenario assumes a baby-side probe tone while a noise alert runs; main has none, so the sim scenario `multi-parent-test-during-noise` was dropped in the hub slice. Either add the baby-side tone in a later change or amend the scenario.
+- Follow-up "Test during noise" (spec vs. main): the spec scenario assumes a baby-side probe tone while a noise alert runs; main has none, so the sim scenario `multi-parent-test-during-noise` was dropped in the hub slice. Resolved: design 4.1 and slice h add the baby-side tone.

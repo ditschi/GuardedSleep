@@ -75,7 +75,7 @@ export function classify(files, filters) {
   return areas;
 }
 
-const MAPPED = ["rust", "web", "android", "e2e", "gate", "global", "docs"];
+const MAPPED = ["rust", "web", "site", "android", "e2e", "gate", "global", "docs"];
 
 /**
  * @param {{files: string[], filters: Record<string, string[]>, mergeBase: string,
@@ -108,7 +108,8 @@ export function makePlan({ files, filters, mergeBase, vitestPackages, fullReason
   const web = area("web").length > 0;
   const android = area("android").length > 0;
   const locales = area("web").some((f) => matchesGlob(f, "locales/**"));
-  if (rust || web) commands.push(["just", "_js-deps"]);
+  const site = area("site").length > 0;
+  if (rust || web || site) commands.push(["just", "_js-deps"]);
   if (rust) {
     commands.push(["just", "test-rust"], ["just", "test-wasm"]); // test-wasm runs _js-gen
   } else if (web) {
@@ -132,6 +133,8 @@ export function makePlan({ files, filters, mergeBase, vitestPackages, fullReason
       ]);
     }
   }
+  if (site) commands.push(["pnpm", "--filter", "@guardedsleep/site", "test"]);
+  if (site) notes.push("site: the Playwright `site` project runs in the full sweep (`just e2e`)");
   if (rust) notes.push("rust: full web and android tests (the core feeds both)");
   if (android || rust) commands.push(["just", "test-android"]);
   if (android || rust) notes.push("android: needs `just build-android` in the full sweep");

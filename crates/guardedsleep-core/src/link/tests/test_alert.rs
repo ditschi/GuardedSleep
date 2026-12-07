@@ -53,11 +53,38 @@ fn the_baby_phone_stays_silent_during_a_test() {
     let (mut baby, _) = started(Role::Baby);
     let mut out = Vec::new();
     clocked(&mut baby, at(1_000)).on_peer_message(DataMessage::ProbeTest { t: 1_000.0 }, &mut out);
-    // Only the digital alert goes out: no tone, no microphone.
+    // The digital alert and the probe tone for the parent's audio go out; nothing plays on the
+    // baby phone (no talk playback, no chime, no quiet mode). The microphone path opens only for a
+    // trusted link, and only for the tone window (`link_pair`, "probe tone only").
     assert!(
-        !out.iter()
-            .any(|a| matches!(a, LinkAction::SetMicEnabled { .. })),
-        "the baby plays and opens nothing: {out:?}"
+        out.iter()
+            .any(|a| matches!(a, LinkAction::ProbeTone { .. })),
+        "the tone goes into the parent's audio: {out:?}"
+    );
+    assert!(
+        !out.iter().any(|a| matches!(
+            a,
+            LinkAction::SetTalkPlayback { .. }
+                | LinkAction::PlayTalkChime { .. }
+                | LinkAction::ApplyQuiet
+        )),
+        "the baby plays nothing: {out:?}"
+    );
+}
+
+#[test]
+// spec: parent-alerts/test-does-not-count-as-noise
+fn a_test_in_a_quiet_room_raises_no_noise_event_and_keeps_the_room_level() {
+    let (mut baby, _) = started(Role::Baby);
+    baby.handle(500, LinkInput::AudioLevel { rms: 0.01 });
+    let mut out = Vec::new();
+    clocked(&mut baby, at(1_000)).on_peer_message(DataMessage::ProbeTest { t: 1_000.0 }, &mut out);
+    // The probe tone is written after the level is measured, so the gate never sees it.
+    assert!(!baby.audio.noise_streaming, "a test is no loud room");
+    assert!(
+        baby.audio.gate.last_rms() < 0.05,
+        "the room level stays: {}",
+        baby.audio.gate.last_rms()
     );
 }
 

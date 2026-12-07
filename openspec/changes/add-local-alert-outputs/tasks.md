@@ -34,9 +34,12 @@ Scenarios: `alert-outputs/host-name-moves-to-a-public-address-attack`, `alert-ou
 
 ## 4. Slice (platform): Webhook times out during an alert, Long outage fills the queue, Destination edited while events are queued, Test event reports the result
 
-- [ ] 4.1 Red (implementer brief): Kotlin acceptance DSL over `TestPhones` with a fake clock and a fake sender: the alert channels start at t = 0 while the webhook hangs, tries at 0, 5, 15 s (±1 s), 200 events keep the 50 newest, an edit drops the queue, monitoring stop drops the queue, the test event reports each failure class of the enum. New DSL verbs get `openspec/glossary.md` entries. Markers for the four scenarios. Stop after red.
-- [ ] 4.2 Green: the queue (D6) and the webhook sender (D5) wired into `MonitorService`'s effect loop after the alert effects. Verify: tests.
-- [ ] 4.3 Commit.
+Scenarios: `alert-outputs/webhook-times-out-during-an-alert`, `alert-outputs/long-outage-fills-the-queue-failure`, `alert-outputs/destination-edited-while-events-are-queued-failure`, `alert-outputs/test-event-reports-the-result`
+
+- [x] 4.1 Red (implementer brief): Kotlin acceptance DSL over `TestPhones` with a fake clock and a fake sender: the alert channels start at t = 0 while the webhook hangs, tries at 0, 5, 15 s (±1 s), 200 events keep the 50 newest, an edit drops the queue, monitoring stop drops the queue, the test event reports each failure class of the enum. New DSL verbs get `openspec/glossary.md` entries. Markers for the four scenarios. Stop after red.
+- [x] 4.2 Green: the queue (D6, `OutputDelivery`) wired into the link runner's effect loop after the alert effects, behind the `OutputSender` seam. Verify: tests.
+- [x] 4.3 Commit.
+- [x] 4.4 The webhook sender (D5, OkHttp from `GuardedConnections` with the `AlertOutput` policy) behind `OutputSender`, with the TLS path test (warning confirmed, then send); it needs the output settings, so it comes with the first slice that stores a destination.
 
 ## 5. Slice (platform): Self-signed certificate trusted once, Pinned certificate changes, Host name does not match, Trusted fingerprint overrides the host name
 
@@ -52,9 +55,9 @@ Scenarios: `alert-outputs/host-name-moves-to-a-public-address-attack`, `alert-ou
 
 ## 7. Slice (platform): Backup rules exclude the output settings, Failed send logs no secret
 
-- [ ] 7.1 Red (implementer brief): a JVM test that parses `backup_rules.xml` and `data_extraction_rules.xml` and asserts both exclude the outputs' sealed file and DataStore file; a test that a failed send (timeout and refused connection with an exception whose message holds the host) logs and shows only the enum text; extend the log canary input with a known password and webhook URL. Markers for the two scenarios. Stop after red.
-- [ ] 7.2 Green: storage (D8) with its own Keystore alias, the XML rules, the failure enum. Verify: tests, canary.
-- [ ] 7.3 Commit.
+- [x] 7.1 Red (implementer brief): a JVM test that parses `backup_rules.xml` and `data_extraction_rules.xml` and asserts both exclude the outputs' sealed file and DataStore file; a test that a failed send (timeout and refused connection with an exception whose message holds the host) logs and shows only the enum text; extend the log canary input with a known password and webhook URL. Markers for the two scenarios. Stop after red.
+- [x] 7.2 Green: storage (D8) with its own Keystore alias, the XML rules, the failure enum. Verify: tests, canary. Result: the backup rules already exclude the whole `file` domain (no XML change, guard test `BackupRulesTest`); the D8 DataStore is not built, the settings live only in the sealed `OutputSettingsStore`; failure enum with text and `CanarySet::add_webhook_output` added.
+- [x] 7.3 Commit.
 
 ## 8. Slice (app and platform): First failed alert event shows the time, Failed output appears in the readiness list
 

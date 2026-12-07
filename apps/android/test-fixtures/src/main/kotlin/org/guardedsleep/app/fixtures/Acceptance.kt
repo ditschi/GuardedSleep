@@ -3,6 +3,8 @@ package org.guardedsleep.app.fixtures
 import java.io.File
 import kotlin.time.Duration
 import org.guardedsleep.app.devsound.DevSoundHook
+import org.guardedsleep.app.outputs.OutputDestination
+import org.guardedsleep.app.outputs.SendOutcome
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.Role
@@ -91,7 +93,8 @@ internal constructor(override val driver: AcceptanceDriver, override val role: R
     LinkSupervisionVerbs,
     ConnectionStatusVerbs,
     ParentAlertsVerbs,
-    AudioMonitoringVerbs {
+    AudioMonitoringVerbs,
+    AlertOutputsVerbs {
     override var runStartMs = 0L
     override var chainSinceMs = 0L
     override var attemptsAtRestore = 0
@@ -169,6 +172,12 @@ interface AcceptanceDriver {
     fun kill(role: Role): Unit = unsupported("isKilled")
 
     fun restart(role: Role): Unit = unsupported("restarts")
+
+    fun turnOnWebhook(url: String): Unit = unsupported("turnsOnWebhook")
+
+    fun webhookAnswers(outcome: SendOutcome): Unit = unsupported("webhookDoesNotAnswer")
+
+    fun webhookTries(): List<SendTry> = unsupported("seesWebhookTriesAfter")
 
     fun failSealedWrites(role: Role, fail: Boolean): Unit = unsupported("sealedWriteFails")
 
@@ -250,6 +259,14 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     override fun restart(role: Role) =
         if (role == Role.BABY) phones.restartBaby() else phones.restartParent()
+
+    override fun turnOnWebhook(url: String) = phones.parentOutputs.configure(OutputDestination(url))
+
+    override fun webhookAnswers(outcome: SendOutcome) {
+        phones.outputSender.outcome = outcome
+    }
+
+    override fun webhookTries() = phones.outputSender.tries
 
     /** The headless version of the pasted-code journey. */
     fun pairAndConnect() {

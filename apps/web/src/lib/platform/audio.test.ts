@@ -13,7 +13,15 @@ import {
 import type { LinkSnapshot } from "./alert-sink";
 import type { PeerConnectionCtor } from "./attempt";
 import { FakeTime } from "../../test/fake-time";
-import { asContext, asStream, FakeAudioContext, FakeStream, type FakeAnalyser } from "./test-audio";
+import {
+  asContext,
+  asStream,
+  FakeAudioContext,
+  FakeStream,
+  type FakeAnalyser,
+  type FakeGain,
+  type FakeOscillator,
+} from "./test-audio";
 import { createWebMediaEngine } from "./web-media";
 
 const core = loadCoreNode();
@@ -130,6 +138,21 @@ describe("baby microphone", () => {
     expect(capture.drainRms()).toBeCloseTo(0.3, 6);
     // The analyser hangs off the source, in parallel to the gate.
     expect(ctx.sources[0]?.to).toContain(analyser);
+  });
+
+  // spec: parent-alerts/test-before-going-to-bed
+  it("mixes the probe tone behind the analyser, with the level and length from the core", async () => {
+    const { ctx, capture } = await open();
+    capture.startTone(1000, 3000, 0.25);
+    const osc = ctx.oscillators[0] as FakeOscillator;
+    const level = ctx.gains[1] as FakeGain;
+    expect(osc.frequency.value).toBe(1000);
+    expect(level.gain.value).toBeCloseTo(0.25 * Math.SQRT2, 6);
+    expect(osc.stopped).toBe(ctx.currentTime + 3);
+    // Into the gate, never into the analyser the noise gate reads.
+    expect(level.to).toContain(ctx.gains[0]);
+    expect(osc.to).not.toContain(ctx.analysers[0]);
+    expect(ctx.analysers[0]?.to).toEqual([]);
   });
 
   it("release stops the microphone tracks and the meter", async () => {

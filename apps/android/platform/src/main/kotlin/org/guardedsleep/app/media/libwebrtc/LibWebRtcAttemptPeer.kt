@@ -18,6 +18,7 @@ import org.webrtc.MediaStreamTrack
 import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
 import org.webrtc.RtpReceiver
+import org.webrtc.RtpSender
 import org.webrtc.RtpTransceiver
 import org.webrtc.SdpObserver
 import org.webrtc.SessionDescription
@@ -58,6 +59,9 @@ internal class LibWebRtcAttemptPeer(
 
     /** Baby: the talk line's receiver track, disabled from creation (design §7). */
     @Volatile private var talkReceiver: AudioTrack? = null
+
+    /** Baby: the monitoring line's sender, gated per link under a hub. */
+    @Volatile private var monitorSender: RtpSender? = null
 
     /** Parent: the talk line's transceiver, found by order once the offer is applied. */
     @Volatile private var talkTransceiver: RtpTransceiver? = null
@@ -126,13 +130,15 @@ internal class LibWebRtcAttemptPeer(
 
     init {
         if (sendTrack != null) {
-            pc.addTransceiver(
-                sendTrack,
-                RtpTransceiver.RtpTransceiverInit(
-                    RtpTransceiver.RtpTransceiverDirection.SEND_ONLY,
-                    listOf("gs-stream"),
-                ),
-            )
+            monitorSender =
+                pc.addTransceiver(
+                        sendTrack,
+                        RtpTransceiver.RtpTransceiverInit(
+                            RtpTransceiver.RtpTransceiverDirection.SEND_ONLY,
+                            listOf("gs-stream"),
+                        ),
+                    )
+                    .sender
         }
         if (sendTrack != null) {
             // The talk line: monitoring stays first, `sendonly`; this one only receives.
@@ -241,6 +247,22 @@ internal class LibWebRtcAttemptPeer(
         // parameters; the call after SetLocalDescription is the one that must work (the call
         // from prepareTalkLine is best effort).
         if (!ok && report) PocLog.event("talk_idle_failed")
+    }
+
+    override fun setSending(enabled: Boolean) {
+        val sender = monitorSender ?: return
+        if (closed.get()) return
+        // Track first on the way up, off first on the way down (as `TalkSendControl`).
+        if (enabled) sender.setTrack(sendTrack, false)
+        setEncodingActive(sender, enabled)
+        if (!enabled) sender.setTrack(null, false)
+    }
+
+    private fun setEncodingActive(sender: RtpSender, active: Boolean) {
+        val params = sender.parameters
+        val encoding = params.encodings.firstOrNull() ?: return
+        encoding.active = active
+        sender.setParameters(params)
     }
 
     override fun setTalkMic(attached: Boolean): Boolean {

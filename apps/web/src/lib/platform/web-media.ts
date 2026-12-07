@@ -142,6 +142,7 @@ export async function createWebMediaEngine(role: Role, deps: WebMediaDeps): Prom
   return {
     createAttempt: attemptFactory(deps, parts),
     setMicEnabled: (enabled) => mic?.setEnabled(enabled),
+    startProbeTone: (hz, ms, rms) => mic?.startTone(hz, ms, rms),
     setPlaybackMuted: (muted) => playback?.setMuted(muted),
     setPlaybackDucked: (ducked) => playback?.setDucked(ducked),
     warmTalkMic: () => talkMic.warm(),

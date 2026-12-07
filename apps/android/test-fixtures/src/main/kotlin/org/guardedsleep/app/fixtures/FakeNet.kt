@@ -21,6 +21,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import uniffi.guardedsleep_core.DeviceStatus
 import uniffi.guardedsleep_core.IceCandidate
+import uniffi.guardedsleep_core.LinkAction
 
 /** Ids, tokens and fingerprints are counted or seeded, so a failing run replays the same way. */
 class FakeIds(seed: Long) {
@@ -199,6 +200,13 @@ class FakeTransport(val net: FakeNet, val listener: SignalingListener) : Signali
 class FakeAttempt(val net: FakeNet, val listener: AttemptListener, val baby: Boolean) :
     AttemptPort {
     var token: String? = null
+    /** Every `setSending` call in order (the baby's per-link audio gate under a hub). */
+    val sending = java.util.concurrent.CopyOnWriteArrayList<Boolean>()
+
+    override fun setSending(enabled: Boolean) {
+        sending += enabled
+    }
+
     val fpValue = net.ids.nextFingerprint()
     val fingerprint = "a=fingerprint:sha-256 $fpValue"
     var peer: FakeAttempt? = null
@@ -252,6 +260,7 @@ class FakeAttempt(val net: FakeNet, val listener: AttemptListener, val baby: Boo
 
 class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
     val mic = CopyOnWriteArrayList<Boolean>()
+    val probeTones = CopyOnWriteArrayList<LinkAction.ProbeTone>()
 
     /** Every `setPlaybackMuted` call in order; the first one is the state the engine starts in. */
     val muteCalls = CopyOnWriteArrayList<Boolean>()
@@ -278,6 +287,10 @@ class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
 
     override fun setMicEnabled(enabled: Boolean) {
         mic += enabled
+    }
+
+    override fun startProbeTone(tone: LinkAction.ProbeTone) {
+        probeTones += tone
     }
 
     override fun setPlaybackMuted(muted: Boolean) {

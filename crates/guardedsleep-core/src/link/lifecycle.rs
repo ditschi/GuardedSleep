@@ -56,19 +56,41 @@ impl Link {
         if self.mode == Mode::Running {
             self.end_talk_for_stop(out);
             self.announce_stop(out);
-            self.close_live(out);
-            self.close_all_relays(out);
-            if self.audio.mic_enabled {
-                self.audio.mic_enabled = false;
-                out.push(LinkAction::SetMicEnabled { enabled: false });
-            }
+            self.wind_down(out);
         }
+        self.become_idle();
+    }
+
+    /// Closes the attempt and the mailboxes and switches the microphone off.
+    fn wind_down(&mut self, out: &mut Vec<LinkAction>) {
+        self.close_live(out);
+        self.close_all_relays(out);
+        if self.audio.mic_enabled {
+            self.audio.mic_enabled = false;
+            out.push(LinkAction::SetMicEnabled { enabled: false });
+        }
+    }
+
+    fn become_idle(&mut self) {
         self.mode = Mode::Idle;
         self.outage.peer_stopped = false;
         self.outage.stop_pending_absence = false;
         self.outage.ack_until = None;
         self.flow.outstanding = None;
         self.flow.pending_request = None;
+    }
+
+    /// Baby hub member: lets go of the parent without telling it. The attempt and the mailboxes
+    /// close and no stop notice goes out, so the parent sees an outage and escalates on its own
+    /// phone (never `peer_stopped`). The link idles until the hub starts it again.
+    pub(crate) fn release(&mut self, now_ms: u64) -> Vec<LinkAction> {
+        self.now = now_ms.max(self.now);
+        let mut out = Vec::new();
+        if self.mode == Mode::Running {
+            self.wind_down(&mut out);
+        }
+        self.become_idle();
+        out
     }
 
     /// Tell the peer this is a deliberate stop, over the DataChannel and over signaling.

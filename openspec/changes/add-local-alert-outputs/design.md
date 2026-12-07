@@ -181,6 +181,8 @@ Security/Privacy Architect:
 
 D3 seam (owner decision 2026-12-07): `GuardedConnections.httpClient(policy: AddressPolicy = LanOnly, dns: Dns = Dns.SYSTEM)`. `AddressPolicy` is a closed sealed type (`LanOnly`, `AlertOutput(savedLocal, encrypted, warningConfirmed)`) with no "any" or "public" variant. The wrapping `Dns` classifies every resolved address on every new connection (not only at save time), so a name that moves to a public address is refused; the refusal is an `AddressRefusedException` from the resolver, thrown before any socket exists. The client has `Proxy.NO_PROXY` and no redirects. An `internal` constructor takes a `SocketFactory` so a JVM test can reach a `MockWebServer` on loopback whatever address the check admitted. `ConnectionFactoryGuardTest` keeps failing on construction outside the factory. Test dependency: `mockwebserver3` (JUnit-neutral, version ref of okhttp).
 
+D3 `savedLocal` in the webhook sender (slice 4.4): the sender always passes `savedLocal = true` and sets `warningConfirmed` from the hosts confirmed in the sealed `OutputSettingsStore`, so any internet host is refused until its warning was confirmed once (an edit of the host forgets it); this is the existing `GuardedDns` rule without a second, drifting flag, and the per-host confirmation sits in the sealed file next to the URL instead of the DataStore because it is part of the same secret-bearing record.
+
 ## Discarded alternatives
 
 - Baby device as sender (rejected by the owner, 2026-12-05): it lacks the reaction and pause state, and a second sender would double events.

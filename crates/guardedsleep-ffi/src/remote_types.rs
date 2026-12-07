@@ -631,6 +631,11 @@ pub enum LinkAction {
     SetMicEnabled {
         enabled: bool,
     },
+    ProbeTone {
+        hz: u32,
+        ms: u64,
+        rms: f64,
+    },
     /// Baby: switch the phone to silent (ringer / DND), then answer with `quiet_applied`.
     ApplyQuiet,
     /// Parent: attach (`enabled`) or detach and dispose the microphone on the talk sender.
@@ -1057,6 +1062,7 @@ pub enum HubAction {
 #[uniffi::remote(Enum)]
 pub enum HubEvent {
     Status { status: HubStatus },
+    LinkReleased { link: LinkId },
 }
 
 #[uniffi::remote(Enum)]
@@ -1067,6 +1073,8 @@ pub enum HubLinkState {
     Recovering,
     PeerStopped,
     Failed,
+    Released,
+    NeedsPairAgain,
 }
 
 #[uniffi::remote(Record)]

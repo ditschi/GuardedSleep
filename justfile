@@ -381,6 +381,18 @@ _build: _js-deps build-web verify-android
 build-web:
     pnpm run build
 
+# The project website (apps/site) alone: static output in apps/site/dist, base /GuardedSleep/.
+build-site:
+    scripts/lib/slot.sh medium -- just _build-site
+
+[private]
+_build-site: _js-deps
+    pnpm --filter @guardedsleep/site build
+
+# Astro dev server for the website on 127.0.0.1:4321 (http://127.0.0.1:4321/GuardedSleep/).
+dev-site: _js-deps
+    pnpm --filter @guardedsleep/site dev
+
 # Core for Android (cross-compiled ABIs), debug and release APKs and their checks. Extra Gradle tasks
 # join the single Gradle run, e.g. `just build-android :app:verifyRoborazziDebug`.
 build-android *gradle_tasks:
@@ -394,6 +406,7 @@ _build-android *gradle_tasks:
     require build-android android-sdk
     scripts/core-build.sh android
     scripts/gradle.sh {{ gradle_tasks }} :app:assembleDebug :app:assembleRelease
+    scripts/poc/test-ca-embedded-check.sh
     scripts/poc/release-check.sh
     # spike-sound-classification D27: the dev classifier build must carry exactly the library, one model and labels.
     [ "${GS_SOUND:-0}" != "1" ] || scripts/poc/debug-sound-check.sh
@@ -413,7 +426,7 @@ e2e *args:
     scripts/lib/slot.sh heavy -- just _e2e {{args}}
 
 [private]
-_e2e *args: _js-deps _js-gen
+_e2e *args: _js-deps _js-gen _build-site
     scripts/lib/e2e.sh {{args}}
 
 # Emulator gate AC-1..AC-4 (needs KVM; DOZE_MINUTES=2 just gate for a quick run). Run build-android first.

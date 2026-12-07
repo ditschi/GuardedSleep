@@ -53,11 +53,10 @@ describe("connectSources and cspAllows", () => {
 
 describe("defaultMailboxUrls", () => {
   const here = { protocol: "https:", hostname: "gs.local", host: "gs.local:8443" };
-  it("is the serving host's /signaling, or the dev companion", () => {
-    expect(defaultMailboxUrls(here, false)).toEqual(["wss://gs.local:8443/signaling"]);
-    expect(defaultMailboxUrls({ ...here, protocol: "http:" }, false)).toEqual([
+  it("is the serving host's /signaling", () => {
+    expect(defaultMailboxUrls(here)).toEqual(["wss://gs.local:8443/signaling"]);
+    expect(defaultMailboxUrls({ ...here, protocol: "http:" })).toEqual([
       "ws://gs.local:8443/signaling",
     ]);
-    expect(defaultMailboxUrls(here, true)).toEqual(["ws://gs.local:8787"]);
   });
 });

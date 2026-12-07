@@ -14,6 +14,7 @@ import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.AmbientCaptureFactory
 import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.MediaEngine
+import org.guardedsleep.app.outputs.OutputDelivery
 import org.guardedsleep.app.pairing.PairingLoad
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.RolePairings
@@ -46,6 +47,7 @@ import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.TurnSaveResult
 import org.guardedsleep.app.ui.model.TurnServerEntry
+import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkInput
 
 /**
@@ -101,6 +103,8 @@ class LinkController(
     private val persistIo: ExecutorService = ConnectedFlagKeeper.newIo(),
     /** Dev builds: the sound collector (`spike-sound-classification`); null in release builds. */
     private val devSound: DevSoundHook? = null,
+    /** Parent: the delivery queue of the user's outputs (`add-local-alert-outputs`). */
+    private val outputs: OutputDelivery? = null,
 ) : AppController {
     private val devSoundRelay = DevSoundRelay(devSound)
     private val connectedFlag = ConnectedFlagKeeper(persistIo, pairings) { run }
@@ -548,7 +552,7 @@ class LinkController(
      */
     fun ensureRun(): EnsureRun {
         val existing = run
-        if (existing != null) {
+        if (existing != null && !existing.missesHub(pairings)) {
             promote(existing)
             return EnsureRun.RUNNING
         }
@@ -589,17 +593,9 @@ class LinkController(
         stored: StoredPairing,
         monitoring: Boolean = true,
     ) =
-        startRun(
-            RunSpec(
-                role,
-                slot,
-                PendingPairing.forStored(stored, ElapsedMs(clock.elapsedMs())),
-                stored.pairedBefore,
-                monitoring = monitoring,
-                isPending = false,
-                connectedSinceStart = stored.connectedSinceStart,
-            )
-        )
+        RunSpec.stored(role, slot, stored, clock.elapsedMs()).let {
+            startRun(if (monitoring) it else it.withoutMonitoring())
+        }
 
     override fun alertPreset(preset: AlertPresetUi): AlertSettingUi =
         AlertSettingSync.preset(preset)
@@ -639,32 +635,16 @@ class LinkController(
                 monitoring,
                 pairings,
             )
-        val flight = AlertFlight { clock.elapsedMs() }
-        val ice = buildIceConfig(pending.turn, turnSettings.credentials, DebugOptions.relayOnly)
-        val runner =
-            LinkRunner(
-                config = config,
-                signaling = signaling,
-                mediaFactory = { mediaFactory(role, ice) },
-                clock = clock,
-                executor = newExecutor(),
-                listener = RunListener(r, runHost, recorder),
-                deviceStatus = if (role == Role.BABY) babySilence::deviceStatus else null,
-                applyQuiet = if (role == Role.BABY) babySilence::applyQuietNow else null,
-                entropy = random.nextLong(),
-                connectedFlag = connectedFlag.writerFor(r),
-                inputTap = inputTap,
-                ambient = adapt.measurer(role == Role.PARENT, flight),
-                flight = flight,
-                ambientExecutor = adapt.executor,
-            )
-        r.runner = runner
+        assembleRunners(r, spec, config, s)
+        val runner = r.runner
         synchronized(this) { run = r }
         parentModel.reset()
         if (role == Role.PARENT) parentModel.runStarted(ElapsedMs(clock.elapsedMs()))
         babyModel.reset()
         babySilence.publishInactive()
         network.start { runner.input(LinkInput.NetworkAvailable) }
+        // The other seats first: the hub's actions for them arrive once the primary starts it.
+        r.extras.forEach { it.runner.start() }
         runner.start()
         foreground.publishAlert()
         if (role == Role.PARENT) {
@@ -677,16 +657,44 @@ class LinkController(
         }
     }
 
+    /** The runner of [r], and for a baby with several parent pairings one per other pairing. */
+    private fun assembleRunners(r: Run, spec: RunSpec, config: LinkConfig, s: SettingsState) {
+        val role = spec.role
+        val ice =
+            buildIceConfig(spec.pending.turn, turnSettings.credentials, DebugOptions.relayOnly)
+        runnerAssembly.assemble(
+            r,
+            config,
+            { mediaFactory(role, ice) },
+            hubPeerRuns(pairings, spec, clock) { ++runCounter }
+                .map { (run, peer) ->
+                    run to buildLinkConfig(peer, s, "", newSeed())
+                },
+        )
+    }
+
+    private val runnerAssembly by lazy {
+        RunnerAssembly(
+            RunnerDeps(signaling, clock, random, inputTap, newExecutor, adapt, outputs),
+            connectedFlag,
+            runHost,
+            recorder,
+            babySilence,
+        )
+    }
+
     private fun stopRun(userStop: Boolean) {
         val r = synchronized(this) { run.also { run = null } } ?: return
         network.stop()
-        if (userStop) r.runner.stop() else r.runner.abort()
+        // The primary ends the shared thread and engine, so it goes last.
+        for (x in r.extras + r) if (userStop) x.runner.stop() else x.runner.abort()
         parentModel.reset()
         babyModel.reset()
         if (r.role == Role.BABY) {
             babySilence.deactivate()
         }
         alerts.clear()
+        outputs?.stop()
     }
 
     /** A fresh seed for every run: the core derives every nonce from it. */

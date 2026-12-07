@@ -35,6 +35,27 @@ if [[ -z "${GS_GIT_COMMIT_EPOCH:-}" ]]; then
 fi
 export GS_GIT_COMMIT GS_GIT_COMMIT_TIME GS_GIT_COMMIT_EPOCH
 
+# GS_TEST_CA makes the debug APK trust the test CA of the wss test servers (the emulator gate;
+# openspec add-offline-lan, "TLS for the test servers"). `GS_TEST_CA=1` means target/dev-tls/ca.crt
+# (created by scripts/dev-tls-cert.sh when missing); a path must lie inside the repository. Unset, the
+# debug APK embeds no CA, as the published dev APK must not. In the container the path is /workspace/...
+GS_TEST_CA_IN=""
+if [[ -n "${GS_TEST_CA:-}" && "${CORE_BUILD_NATIVE:-0}" != "1" ]]; then
+	if [[ "$GS_TEST_CA" == "1" ]]; then GS_TEST_CA="$ROOT/target/dev-tls/ca.crt"; fi
+	case "$GS_TEST_CA" in "$ROOT"/*) ;; *)
+		echo "gradle.sh: GS_TEST_CA must be 1 or a file inside $ROOT (mounted at /workspace)" >&2
+		exit 2
+		;;
+	esac
+	[[ -s "$GS_TEST_CA" ]] || "$ROOT/scripts/dev-tls-cert.sh" "$(dirname "$GS_TEST_CA")" >/dev/null
+	GS_TEST_CA_IN="/workspace/${GS_TEST_CA#"$ROOT"/}"
+elif [[ "${GS_TEST_CA:-}" == "1" ]]; then
+	GS_TEST_CA="$ROOT/target/dev-tls/ca.crt"
+	# Native (CI) runs reach here too: Gradle skips a CA file that does not exist yet.
+	[[ -s "$GS_TEST_CA" ]] || "$ROOT/scripts/dev-tls-cert.sh" "$(dirname "$GS_TEST_CA")" >/dev/null
+	export GS_TEST_CA
+fi
+
 if [[ "${CORE_BUILD_NATIVE:-0}" != "1" ]]; then
 	# shellcheck source=lib/build-image.sh
 	source "$ROOT/scripts/lib/build-image.sh"
@@ -53,7 +74,7 @@ if [[ "${CORE_BUILD_NATIVE:-0}" != "1" ]]; then
 	gs_lock 8 "the shared Gradle home (a container Gradle run, possibly in another worktree, holds it)"
 	exec docker run --rm \
 		"${GS_DOCKER_USER_ARGS[@]}" "${GS_DOCKER_CACHE_ARGS[@]}" \
-		-e CORE_BUILD_NATIVE=1 -e GS_SOUND \
+		-e CORE_BUILD_NATIVE=1 -e GS_SOUND -e "GS_TEST_CA=$GS_TEST_CA_IN" \
 		-e GS_GIT_COMMIT -e GS_GIT_COMMIT_TIME -e GS_GIT_COMMIT_EPOCH \
 		-e CARGO_TARGET_DIR=/workspace/target/container \
 		-v "$ROOT":/workspace -w /workspace \

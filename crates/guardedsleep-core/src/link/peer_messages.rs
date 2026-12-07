@@ -2,7 +2,10 @@
 //! (`send_app`). Which messages a device acts on depends on its role.
 
 use super::LinkAction;
-use super::constants::{CRITICAL_BATTERY_PCT, LOW_BATTERY_PCT, QUIET_RATE_MS};
+use super::constants::{
+    CRITICAL_BATTERY_PCT, LOW_BATTERY_PCT, PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS,
+    QUIET_RATE_MS,
+};
 use super::event::{LinkEvent, emit};
 use super::proofs::ParentName;
 use super::state::Link;
@@ -144,6 +147,22 @@ impl Link {
             },
             out,
         );
+        self.start_probe_tone(out);
+    }
+
+    /// Baby: the test writes its tone into this link's audio, once while one runs. The tone is
+    /// no input of the noise gate: the platform measures the level before it mixes it in.
+    fn start_probe_tone(&mut self, out: &mut Vec<LinkAction>) {
+        if self.audio.probe_until.is_some_and(|until| self.now < until) {
+            return;
+        }
+        self.audio.probe_until = Some(self.now.saturating_add(PROBE_TONE_MS));
+        self.apply_mic(out);
+        out.push(LinkAction::ProbeTone {
+            hz: PROBE_TONE_HZ,
+            ms: PROBE_TONE_MS,
+            rms: PROBE_TONE_RMS,
+        });
     }
 
     /// Baby: the parent asks the phone to go silent, at most once per [`QUIET_RATE_MS`].

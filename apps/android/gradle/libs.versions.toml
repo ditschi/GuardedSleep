@@ -32,6 +32,8 @@ compose-ui = { module = "androidx.compose.ui:ui" }
 webrtc-sdk = { module = "io.github.webrtc-sdk:android", version.ref = "webrtc-sdk" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 # Test only, same release train as okhttp; the JUnit-neutral artifact (no JUnit 4 rule). Doc: https://square.github.io/okhttp/5.x/mockwebserver3/
+# Test only: held test certificates for the TLS path. Doc: https://square.github.io/okhttp/5.x/okhttp-tls/
+okhttp-tls = { module = "com.squareup.okhttp3:okhttp-tls", version.ref = "okhttp" }
 okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3", version.ref = "okhttp" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 junit = { module = "junit:junit", version.ref = "junit" }
