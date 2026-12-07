@@ -226,6 +226,12 @@ export interface ParentMonitorState {
   connectionPrompt: boolean;
 }
 
+/** How many parent devices a baby unit with several parent pairings has connected. */
+export interface ParentDevicesUi {
+  connected: number;
+  total: number;
+}
+
 export interface BabyMonitorState {
   link: LinkUi;
   micLevel: number;
@@ -267,6 +273,8 @@ export interface BabyMonitorState {
   parentTalking: boolean;
   /** The last finished talk of this run, local only. */
   lastTalk: LastTalkUi | null;
+  /** "1 of 2 connected" on the Android touch-wake panel; the web baby never fills it. */
+  parentDevices: ParentDevicesUi | null;
 }
 
 export type PairingPhase =
@@ -693,6 +701,7 @@ export function defaultBabyMonitor(): BabyMonitorState {
     chargerSeen: false,
     parentTalking: false,
     lastTalk: null,
+    parentDevices: null,
   };
 }
 
