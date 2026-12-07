@@ -784,9 +784,11 @@ impl Link {
                 },
             );
         }
-        self.talk.arb.playback_ended(MonoMs::new(now));
         if live {
+            self.talk.arb.playback_ended(MonoMs::new(now));
             self.flush_status(out);
+        } else {
+            self.talk.arb.link_dropped(MonoMs::new(now));
         }
     }
 
