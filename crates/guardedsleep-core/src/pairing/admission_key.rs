@@ -19,6 +19,14 @@ impl std::fmt::Debug for AdmissionKey {
     }
 }
 
+// A relay holds these in memory only; wiping on drop makes "zeroized on DELETE" true for every
+// holder (local PC mode, AGENTS.md section 7.2).
+impl Drop for AdmissionKey {
+    fn drop(&mut self) {
+        zeroize::Zeroize::zeroize(&mut self.0);
+    }
+}
+
 impl AdmissionKey {
     pub fn from_bytes(bytes: [u8; 32]) -> Self {
         Self(bytes)
