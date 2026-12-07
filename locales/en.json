@@ -295,6 +295,8 @@
         "rowParent": "Parent device",
         "rowLastTalk": "Last talk",
         "rowThisDevice": "This device",
+        "rowParentDevices": "Parent devices",
+        "parentDevicesValue": "{connected} of {total} connected",
         "connectionValue": "{name} · baby device",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "None yet",
@@ -739,6 +741,8 @@
         "noSound": "No sound coming in",
         "micSilentStrip": "Microphone silent",
         "alertsTested": "Alerts tested {time}",
+        "otherParentConnected": "Other parent device: connected",
+        "otherParentAbsent": "Other parent device: not connected",
         "batteryA11y": "Baby device battery {percent} percent",
         "batteryChargingA11y": "Baby device battery {percent} percent, charging",
         "batteryShort": "{percent}%"

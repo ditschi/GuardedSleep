@@ -49,6 +49,16 @@ class OtherParentStatusTest : LinkHarness() {
 
     private fun Unit2.connected() = controller.parent.value.link.phase == LinkPhase.CONNECTED
 
+    /** A baby unit with one pairing and its parent, connected and settled. */
+    private fun singlePairingConnected(): Pair<Unit2, Unit2> {
+        val baby = babyUnit(1)
+        val a = parentUnit("parent-a", 1)
+        listOf(baby, a).forEach { it.controller.startMonitoring() }
+        await("parent connected") { a.connected() }
+        scheduler.advanceBy(30_000)
+        return baby to a
+    }
+
     private fun bothConnected(): Triple<Unit2, Unit2, Unit2> {
         val baby = babyUnit(2)
         val a = parentUnit("parent-a", 1)
@@ -102,11 +112,7 @@ class OtherParentStatusTest : LinkHarness() {
     // No scenario names this; the requirement "Other parent status" does.
     @Test
     fun aSingleParentPairingShowsNoOtherParentLine() {
-        val baby = babyUnit(1)
-        val a = parentUnit("parent-a", 1)
-        listOf(baby, a).forEach { it.controller.startMonitoring() }
-        await("parent connected") { a.connected() }
-        scheduler.advanceBy(30_000)
+        val (_, a) = singlePairingConnected()
 
         assertNull(a.otherParent())
     }
@@ -137,11 +143,7 @@ class OtherParentStatusTest : LinkHarness() {
     // No scenario names this; the requirement "Baby unit status on touch-wake" does.
     @Test
     fun aBabyUnitWithOneParentPairingNamesNoCount() {
-        val baby = babyUnit(1)
-        val a = parentUnit("parent-a", 1)
-        listOf(baby, a).forEach { it.controller.startMonitoring() }
-        await("parent connected") { a.connected() }
-        scheduler.advanceBy(30_000)
+        val (baby, _) = singlePairingConnected()
 
         assertNull(baby.controller.baby.value.parentDevices)
     }

@@ -452,6 +452,17 @@
           {/if}
         </p>
       {/if}
+
+      {#if $parent.otherParent !== null}
+        <!-- A quiet line: it never changes the ambient bar, which shows this parent's own link. -->
+        <p class="gs-meta" data-testid="other_parent_line">
+          {$t(
+            $parent.otherParent === "connected"
+              ? "native.ui.monitor.otherParentConnected"
+              : "native.ui.monitor.otherParentAbsent",
+          )}
+        </p>
+      {/if}
     {/if}
 
     <div class="gs-fill"></div>

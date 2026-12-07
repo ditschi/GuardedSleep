@@ -733,8 +733,7 @@ class ParentModel(
                             .copy(stalePairingHint = staleHint(now)),
                 peer = SilenceMapping.peerStatus(peerStatus),
                 // Hidden while this parent's own link is not connected.
-                otherParent =
-                    LinkMapping.otherParent(peerStatus?.otherParent).takeIf { connected },
+                otherParent = LinkMapping.otherParent(peerStatus?.otherParent).takeIf { connected },
                 babyThreshold = peerStatus?.noiseThreshold?.toFloat(),
                 level = if (connected) meter(now) else 0f,
                 levelKnown = levelKnown(now),

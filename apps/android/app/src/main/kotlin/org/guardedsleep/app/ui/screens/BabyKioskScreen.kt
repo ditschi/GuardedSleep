@@ -432,6 +432,7 @@ private fun ColumnScope.KioskPanelRows(frame: KioskFrame) {
             "baby_last_talk",
         )
     )
+    b.parentDevices?.let { ParentDevicesRow(it) }
     if (frame.battery != null) {
         InfoRow(
             InfoLine(
