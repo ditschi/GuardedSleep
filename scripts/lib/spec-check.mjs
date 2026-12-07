@@ -2,7 +2,10 @@
 // Spec check: every scenario of an enforced OpenSpec change needs a marked test, and every marker
 // must name a known scenario. Design: openspec/changes/archive/2026-11-29-add-spec-by-example-workflow/design.md section 7.
 //
-//   node scripts/lib/spec-check.mjs [--root <dir>]
+//   node scripts/lib/spec-check.mjs [--root <dir>] [--all]
+//
+// `--all` requires every scenario of every enforced change (use it for a change being archived).
+// Tasks may name the scenarios they deliver, see parseTasks and requiredKeys.
 //
 // Marker: `spec: <capability>/<slug>` in a comment, or a `"spec": "<capability>/<slug>"` JSON field.
 // Slug: the scenario title in lowercase, every run of characters outside a-z0-9 becomes one `-`,
@@ -136,7 +139,7 @@ function loadMain(root) {
   return caps;
 }
 
-function loadChanges(root) {
+function loadChanges(root, all = false) {
   const dir = join(root, "openspec", "changes");
   const changes = [];
   for (const d of subdirs(dir)) {
@@ -152,16 +155,77 @@ function loadChanges(root) {
     }
     const mapFile = join(base, "example-map.md");
     const tasksFile = join(base, "tasks.md");
+    const tasksText = existsSync(tasksFile) ? read(tasksFile) : "";
+    // Section 0 (coordination, `0.x`) is done while proposing, so only a checked task outside it starts the change.
+    const started = /^\s*-\s*\[[xX]\]\s+(?!0\.)/m.test(tasksText);
     changes.push({
       name: d.name,
       enforced,
-      // Section 0 (coordination, `0.x`) is done while proposing, so only a checked task outside it starts the change.
-      started: existsSync(tasksFile) && /^\s*-\s*\[[xX]\]\s+(?!0\.)/m.test(read(tasksFile)),
+      tasks: parseTasks(tasksText),
+      required: requiredKeys(parseTasks(tasksText), started, all),
       specs,
       exampleMap: existsSync(mapFile) ? read(mapFile) : null,
     });
   }
   return changes;
+}
+
+const TASK_LINE = /^\s*-\s*\[( |x|X)\]\s+(\S+)/;
+const SCENARIOS_LINE = /\bScenarios?:(.*)$/;
+const SCENARIO_KEY = /`([a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*)`/g;
+
+/**
+ * Tasks of a tasks.md: `{id, done, keys}`. A task is a checkbox line plus the lines below it up to
+ * the next checkbox or heading. It names the scenarios it delivers with `Scenarios:` followed by
+ * `<capability>/<slug>` keys in backticks, on its own line or any continuation line (design:
+ * openspec/changes/slice-aware-spec-check/design.md).
+ */
+export function parseTasks(text) {
+  const tasks = [];
+  // A `Scenarios:` line under a heading, before the first task of that section, names the scenarios
+  // of the whole slice: they count as delivered when every task of the section is ticked.
+  let section = null;
+  const closeSection = () => {
+    if (section?.keys.length) {
+      const done = section.members.length > 0 && section.members.every((t) => t.done);
+      tasks.push({ id: section.title, done, keys: section.keys });
+    }
+  };
+  for (const line of text.split("\n")) {
+    const t = line.match(TASK_LINE);
+    if (/^#{1,6}\s/.test(line)) {
+      closeSection();
+      section = { title: line.replace(/^#+\s*/, ""), members: [], keys: [] };
+      continue;
+    }
+    if (t) {
+      const task = { id: t[2], done: t[1] !== " ", keys: [] };
+      tasks.push(task);
+      section?.members.push(task);
+    }
+    const named = line.match(SCENARIOS_LINE);
+    if (!named) continue;
+    const keys = [...named[1].matchAll(SCENARIO_KEY)].map((m) => m[1]);
+    const owner = section && section.members.length === 0 ? section : tasks.at(-1);
+    owner?.keys.push(...keys);
+  }
+  closeSection();
+  return tasks;
+}
+
+/**
+ * Which scenario keys of a change need a marker, as a predicate; null while none does.
+ *  - all tasks ticked (or `all`): every scenario;
+ *  - some task names scenarios: those of the ticked tasks (slice-aware);
+ *  - otherwise (no task names any): every scenario once a task outside section 0 is ticked.
+ */
+export function requiredKeys(tasks, startedByOldRule, all = false) {
+  if (all || (tasks.length > 0 && tasks.every((t) => t.done))) return () => true;
+  if (tasks.some((t) => t.keys.length > 0)) {
+    const keys = new Set(tasks.filter((t) => t.done).flatMap((t) => t.keys));
+    return keys.size > 0 ? (key) => keys.has(key) : null;
+  }
+  return startedByOldRule ? () => true : null;
 }
 
 /** Open questions (`- [ ]` lines of the "Questions" section) of one example map. */
@@ -260,13 +324,33 @@ function openQuestionFailures(changes) {
   );
 }
 
-/** Enforced changes fail on duplicate scenarios, and on untested ones once started; every change gets a report line. */
+/** Enforced changes fail on a task that names an unknown scenario. */
+function taskKeyFailures(ch) {
+  if (!ch.enforced) return [];
+  const own = new Set(
+    [...ch.specs].flatMap(([cap, spec]) =>
+      spec.requirements.filter(isDelta).flatMap((r) => r.scenarios.map((s) => `${cap}/${s.slug}`)),
+    ),
+  );
+  return ch.tasks.flatMap((t) =>
+    t.keys
+      .filter((k) => !own.has(k))
+      .map(
+        (k) =>
+          `unknown scenario: change ${ch.name}, task ${t.id} names ${k}, which no delta spec of the change defines`,
+      ),
+  );
+}
+
+/** Enforced changes fail on duplicate scenarios, and on untested ones the tasks have reached; every change gets a report line. */
 function changeFindings(main, changes, tested) {
   const failures = [];
   const report = [];
   for (const ch of changes) {
+    failures.push(...taskKeyFailures(ch));
     let total = 0;
     let unmarked = 0;
+    let required = 0;
     for (const [cap, spec] of ch.specs) {
       const touchedByThis = new Set(spec.requirements.map((r) => r.name));
       const renamedFrom = new Set(spec.renames.map((r) => r.from));
@@ -280,7 +364,8 @@ function changeFindings(main, changes, tested) {
           const key = `${cap}/${s.slug}`;
           if (!tested.has(key)) {
             unmarked++;
-            if (ch.enforced && ch.started) {
+            if (ch.required?.(key)) required++;
+            if (ch.enforced && ch.required?.(key)) {
               failures.push(
                 `untested scenario: change ${ch.name}, capability ${cap}, scenario "${s.title}" (marker: spec: ${key})`,
               );
@@ -301,7 +386,7 @@ function changeFindings(main, changes, tested) {
     }
     if (total > 0) {
       report.push(
-        `${ch.enforced ? "enforced" : "legacy"} change ${ch.name}: ${unmarked} of ${total} scenarios without a marked test${ch.enforced ? "" : " (report only)"}`,
+        `${ch.enforced ? "enforced" : "legacy"} change ${ch.name}: ${unmarked} of ${total} scenarios without a marked test${ch.enforced ? ` (${required} of them required by the ticked tasks)` : " (report only)"}`,
       );
     }
   }
@@ -334,7 +419,7 @@ function mainSpecReport(main, tested) {
   return report;
 }
 
-export function check(root) {
+export function check(root, { all = false } = {}) {
   const configFile = join(root, "openspec", "config.yaml");
   const globs = existsSync(configFile) ? parseTestPaths(read(configFile)) : [];
   if (globs.length === 0) {
@@ -342,7 +427,7 @@ export function check(root) {
   }
 
   const main = loadMain(root);
-  const changes = loadChanges(root);
+  const changes = loadChanges(root, all);
   const markers = collectMarkers(root, scanFiles(root, globs));
   const tested = new Set(markers.filter((m) => m.counts).map((m) => m.key));
 
@@ -364,7 +449,7 @@ function main() {
   const i = process.argv.indexOf("--root");
   const root =
     i > 0 ? process.argv[i + 1] : join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-  const { failures, report } = check(root);
+  const { failures, report } = check(root, { all: process.argv.includes("--all") });
   for (const l of report) console.log(`spec-check: ${l}`);
   for (const f of failures) console.error(`spec-check: FAIL ${f}`);
   if (failures.length > 0) {

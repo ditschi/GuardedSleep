@@ -188,6 +188,7 @@ impl Link {
             LinkInput::SetNoiseGate { threshold, hold_ms } => {
                 self.on_set_noise_gate(threshold, hold_ms, out)
             }
+            LinkInput::SetOtherParent { state } => self.on_set_other_parent(state, out),
             _ => probe::ignored(Group::Baby),
         }
     }
@@ -205,6 +206,7 @@ impl Link {
                 self.on_set_alert_setting(vibration, sound)
             }
             LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
+            LinkInput::ClaimNoise => self.on_claim_noise(out),
             LinkInput::RequestQuiet => {
                 self.send_app(&DataMessage::QuietRequest, out);
             }

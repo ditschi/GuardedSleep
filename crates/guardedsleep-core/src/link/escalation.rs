@@ -153,13 +153,7 @@ impl Link {
             state: self.outage_state(),
             level,
             key: None,
-            cause: hint.or_else(|| {
-                if level >= cause_from {
-                    self.cause()
-                } else {
-                    None
-                }
-            }),
+            cause: hint.or_else(|| self.cause().filter(|_| level >= cause_from)),
             acknowledged_until: self.outage.ack_until,
             last_alive_ms: self.outage.last_alive,
             down_since_ms: Some(down_since),

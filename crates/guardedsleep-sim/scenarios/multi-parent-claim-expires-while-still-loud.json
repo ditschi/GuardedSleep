@@ -1,0 +1,102 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-claim-expires-while-still-loud",
+  "description": "A claim is 3 minutes old and the event still runs: B's phone alerts again as its next step.",
+  "spec": "parent-alerts/claim-expires-while-still-loud",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 1000,
+      "do": "input",
+      "peer": "baby-a",
+      "input": {
+        "type": "set_noise_gate",
+        "threshold": 0.12,
+        "hold_ms": 500
+      }
+    },
+    {
+      "at": 20000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.01,
+      "for_ms": 3000
+    },
+    {
+      "at": 23000,
+      "do": "levels",
+      "peer": "baby-a",
+      "rms": 0.6,
+      "for_ms": 300000
+    },
+    {
+      "at": 26000,
+      "do": "input",
+      "peer": "parent-a",
+      "input": {
+        "type": "claim_noise"
+      }
+    },
+    {
+      "at": 260000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 18000
+    },
+    {
+      "peer": "parent-b",
+      "event": "noise_claim_ended",
+      "count": 1,
+      "within_ms": [205500, 207500]
+    },
+    {
+      "peer": "parent-b",
+      "event": "alert_tone_due",
+      "count_min": 1,
+      "within_ms": [206000, 260000]
+    },
+    {
+      "peer": "parent-b",
+      "never": "alert_tone_due",
+      "within_ms": [28000, 205000]
+    }
+  ]
+}

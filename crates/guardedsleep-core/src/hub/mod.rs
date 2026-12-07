@@ -29,8 +29,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::link::{Link, LinkAction, LinkConfig, LinkInput, LinkState, LinkStatus};
-use crate::protocol::Role;
+use crate::link::{
+    CLAIM_TTL_MS, ClaimAck, Link, LinkAction, LinkConfig, LinkInput, LinkState, LinkStatus,
+};
+use crate::protocol::{DataMessage, NoiseEventRef, OtherParent, Role};
 use crate::session::ConfigError;
 use crate::talk::TalkArbiter;
 
@@ -193,6 +195,18 @@ pub struct BabyHub {
     talk: TalkArbiter,
     running: bool,
     last_status: Option<HubStatus>,
+    /// What each link's parent was last told about the other parent device.
+    other_parent: Vec<Option<OtherParent>>,
+    /// The going-to-the-baby claim of the running event (never survives a restart).
+    claim: Option<Claim>,
+}
+
+/// A parent's claim for the current noise event, on the hub's clock.
+#[derive(Clone, Copy)]
+struct Claim {
+    event: NoiseEventRef,
+    claimer: LinkId,
+    since: u64,
 }
 
 impl BabyHub {
@@ -213,6 +227,8 @@ impl BabyHub {
             links.push(link);
         }
         Ok(Self {
+            other_parent: vec![None; links.len()],
+            claim: None,
             links,
             talk: TalkArbiter::default(),
             running: false,
@@ -246,18 +262,8 @@ impl BabyHub {
     pub fn handle(&mut self, now_ms: u64, input: HubInput) -> Vec<HubAction> {
         let mut out = Vec::new();
         match input {
-            HubInput::Start { entropy } => {
-                if !self.running {
-                    self.running = true;
-                    self.start_links(now_ms, entropy, &mut out);
-                }
-            }
-            HubInput::Stop => {
-                if self.running {
-                    self.drive_all(now_ms, &LinkInput::Stop, &mut out);
-                    self.running = false;
-                }
-            }
+            HubInput::Start { entropy } => self.on_start(now_ms, entropy, &mut out),
+            HubInput::Stop => self.on_stop(now_ms, &mut out),
             HubInput::Tick => self.drive_all(now_ms, &LinkInput::Tick, &mut out),
             HubInput::AudioLevel { rms } => {
                 self.drive_all(now_ms, &LinkInput::AudioLevel { rms }, &mut out);
@@ -265,8 +271,31 @@ impl BabyHub {
             HubInput::Shared { input } => self.drive_all(now_ms, &input, &mut out),
             HubInput::Link { link, input } => self.drive(link, now_ms, input, &mut out),
         }
+        if self.running {
+            self.sync_other_parent(now_ms, &mut out);
+            self.lapse_claim(now_ms, &mut out);
+        }
         self.emit_status(&mut out);
         out
+    }
+
+    fn on_start(&mut self, now_ms: u64, entropy: u64, out: &mut Vec<HubAction>) {
+        if self.running {
+            return;
+        }
+        self.running = true;
+        self.claim = None;
+        self.other_parent.fill(None);
+        self.start_links(now_ms, entropy, out);
+    }
+
+    fn on_stop(&mut self, now_ms: u64, out: &mut Vec<HubAction>) {
+        if !self.running {
+            return;
+        }
+        self.drive_all(now_ms, &LinkInput::Stop, out);
+        self.running = false;
+        self.claim = None;
     }
 
     /// One nonce per run for every link (the shared id of a noise event) and a seed of its own
@@ -297,12 +326,111 @@ impl BabyHub {
         };
         link.swap_talk_arbiter(&mut self.talk, id.0);
         let actions = link.handle(now, input);
+        let ack = link.take_noise_ack();
         link.swap_talk_arbiter(&mut self.talk, id.0);
         for action in actions {
             out.push(match action {
                 LinkAction::SetMicEnabled { enabled } => HubAction::SetMic { link: id, enabled },
                 action => HubAction::Link { link: id, action },
             });
+        }
+        if let Some(ack) = ack {
+            self.on_claim(id, ack, now, out);
+        }
+    }
+
+    /// The links other than `id` that have a trusted, open connection.
+    fn open_others(&self, id: LinkId) -> Vec<LinkId> {
+        (0..self.links.len())
+            .filter_map(|i| u8::try_from(i).ok().map(LinkId))
+            .filter(|l| *l != id && self.is_open(*l))
+            .collect()
+    }
+
+    fn is_open(&self, id: LinkId) -> bool {
+        self.links
+            .get(usize::from(id.0))
+            .is_some_and(Link::peer_open)
+    }
+
+    /// Sends `msg` to the parent of `id` (nothing if its connection is not open).
+    fn send_to(&self, id: LinkId, msg: &DataMessage, out: &mut Vec<HubAction>) {
+        let actions = (self.links.get(usize::from(id.0))).map(|l| l.message_to_parent(msg));
+        for action in actions.into_iter().flatten() {
+            out.push(HubAction::Link { link: id, action });
+        }
+    }
+
+    /// A parent claims `ack.event`. It counts only for the current event of this run (an id from
+    /// before a restart carries another nonce) and only while another parent is connected; the
+    /// claimer hears the outcome as `noise_ack_result` (`delivered`: another parent was told).
+    fn on_claim(&mut self, id: LinkId, ack: ClaimAck, now: u64, out: &mut Vec<HubAction>) {
+        let others = self.open_others(id);
+        let event = ack.event;
+        let delivered = if !ack.current || others.is_empty() {
+            false
+        } else {
+            // A second claim for the event that is already claimed changes nothing.
+            if !self.claim.is_some_and(|c| c.event == event) {
+                let msg = DataMessage::NoiseAckedElsewhere { event, since: now };
+                for other in others {
+                    self.send_to(other, &msg, out);
+                }
+                self.claim = Some(Claim {
+                    event,
+                    claimer: id,
+                    since: now,
+                });
+            }
+            true
+        };
+        self.send_to(id, &DataMessage::NoiseAckResult { event, delivered }, out);
+    }
+
+    fn claim_is_over(&self, claim: &Claim, now: u64) -> bool {
+        let expired = now.saturating_sub(claim.since) >= CLAIM_TTL_MS;
+        let newer = self
+            .links
+            .get(usize::from(claim.claimer.0))
+            .is_none_or(|l| l.current_event() != Some(claim.event));
+        expired || newer || !self.is_open(claim.claimer)
+    }
+
+    /// Ends the claim when its time ran out (`CLAIM_TTL_MS`), its claimer's link is gone or the
+    /// baby's event is a new one; the other parents' alerts resume.
+    fn lapse_claim(&mut self, now: u64, out: &mut Vec<HubAction>) {
+        let Some(claim) = self.claim else {
+            return;
+        };
+        if !self.claim_is_over(&claim, now) {
+            return;
+        }
+        self.claim = None;
+        let msg = DataMessage::NoiseClaimEnded { event: claim.event };
+        for other in self.open_others(claim.claimer) {
+            self.send_to(other, &msg, out);
+        }
+    }
+
+    /// Tells each link's parent whether the other parent device is connected, paired but away, or
+    /// not there (one pairing only), when that changed.
+    fn sync_other_parent(&mut self, now: u64, out: &mut Vec<HubAction>) {
+        for i in 0..self.links.len() {
+            let Ok(n) = u8::try_from(i) else { continue };
+            let id = LinkId(n);
+            let state = if self.links.len() < 2 {
+                OtherParent::None
+            } else if self.open_others(id).is_empty() {
+                OtherParent::Absent
+            } else {
+                OtherParent::Connected
+            };
+            if self.other_parent.get(i).copied().flatten() != Some(state) {
+                if let Some(slot) = self.other_parent.get_mut(i) {
+                    *slot = Some(state);
+                }
+                self.drive(id, now, LinkInput::SetOtherParent { state }, out);
+            }
         }
     }
 

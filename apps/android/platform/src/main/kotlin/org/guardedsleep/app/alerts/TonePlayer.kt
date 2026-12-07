@@ -123,9 +123,7 @@ class TonePlayer(
     @Synchronized
     fun playSoft(tone: AlarmTone) {
         stopDemo()
-        val voice = voices.create(PcmSynth.render(tone.soft, rate), rate) ?: return
-        once += voice
-        voice.start(loop = false) { synchronized(this) { once.remove(voice) } }
+        playOnce(voices.create(PcmSynth.render(tone.soft, rate), rate))
     }
 
     /**
@@ -134,7 +132,13 @@ class TonePlayer(
      */
     @Synchronized
     fun playQuiet(segments: List<ToneSegment>) {
-        val voice = voices.createQuiet(PcmClip(PcmSynth.render(segments, rate), rate)) ?: return
+        playOnce(voices.createQuiet(PcmClip(PcmSynth.render(segments, rate), rate)))
+    }
+
+    /** Starts [voice] if the output could be created and forgets it when it ends. */
+    @Synchronized
+    private fun playOnce(voice: ToneVoice?) {
+        if (voice == null) return
         once += voice
         voice.start(loop = false) { synchronized(this) { once.remove(voice) } }
     }

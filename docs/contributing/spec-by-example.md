@@ -16,7 +16,7 @@ New OpenSpec changes use the schema `spec-by-example` (`openspec/schemas/spec-by
 
 A test that proves a scenario carries `spec: <capability>/<scenario-slug>`: a comment in code, a `"spec"` field in a `gs-scenario` file. The slug is the scenario title in lowercase, every run of other characters than `a`–`z` and `0`–`9` replaced by one `-` ("Escalation off (failure)" → `escalation-off-failure`). The scan paths are listed in `openspec/config.yaml` (`test paths:`).
 
-`just spec-check` (in `just lint-text`) enforces markers (once a task outside section 0 of `tasks.md` is checked; before that the scenarios are only counted) for changes on the new schema and for changes with `x-spec-check: enforce` in their `.openspec.yaml`; older changes and the main specs are only counted until the audit changes (`complete-scenarios-<capability>`) backfill them. A marker that names no scenario, or a removed one, fails everywhere, and so does an open question in an active change's example map.
+`just spec-check` (in `just lint-text`) enforces markers (once a task outside section 0 of `tasks.md` is checked; before that the scenarios are only counted). A slice names the scenarios it delivers with `Scenarios: \`<capability>/<slug>\`, …` on its task line, on a continuation line, or under its heading before the first task (the slice counts when all its tasks are ticked): then only the scenarios of ticked tasks need a marker until every task is ticked, when all do (`just spec-check --all`demands all of them, for an archive). A named slug that no delta spec defines fails. Tasks that name no scenarios keep the plain rule for changes on the new schema and for changes with`x-spec-check: enforce`in their`.openspec.yaml`; older changes and the main specs are only counted until the audit changes (`complete-scenarios-<capability>`) backfill them. A marker that names no scenario, or a removed one, fails everywhere, and so does an open question in an active change's example map.
 
 ## Seams: where an acceptance test lives
 
@@ -29,7 +29,7 @@ A test that proves a scenario carries `spec: <capability>/<scenario-slug>`: a co
 
 Scenarios of the P0 capabilities `pairing`, `link-supervision`, `parent-alerts` and `audio-monitoring` need a test at the core, simulation or DSL seam; a Compose test with a faked model is extra evidence only.
 
-The Kotlin DSL speaks the vocabulary of [`openspec/glossary.md`](../../openspec/glossary.md); a public DSL action without a glossary entry fails a test, and an action the JVM driver does not support fails as "unsupported action", never passes.
+The Kotlin DSL speaks the vocabulary of [`openspec/glossary.md`](../../openspec/glossary.md), whose rows live per capability in `openspec/glossary/<capability>.md` next to one `Acceptance<Capability>.kt` of verbs; a public DSL action without a glossary entry fails a test, and an action the JVM driver does not support fails as "unsupported action", never passes.
 
 ## Mutation testing (`just mutants [base]`)
 

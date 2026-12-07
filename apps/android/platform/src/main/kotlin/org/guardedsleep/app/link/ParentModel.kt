@@ -155,6 +155,10 @@ class ParentModel(
             // Shown nowhere on the parent: baby-side only (`TalkActive`), a gate echo (the parent
             // learns the real threshold from `peer_status`), persisted by the controller
             // (`ParentPinned`, `ParentConnected`, `MailboxesUpdated`) or carried by the status.
+            // The claim UI comes with 7.3 (`multi-parent-pairings`).
+            onIgnored<LinkEvent.NoiseClaimResult>()
+            onIgnored<LinkEvent.NoiseClaimedElsewhere>()
+            onIgnored<LinkEvent.NoiseClaimEnded>()
             onIgnored<LinkEvent.TalkActive>()
             onIgnored<LinkEvent.NoiseGateChanged>()
             onIgnored<LinkEvent.NoiseAlertSent>()
