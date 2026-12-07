@@ -91,23 +91,15 @@ impl Link {
             return;
         }
         self.chain.last = Some(slot);
-        if slot < URGENT_FROM_MS {
-            emit(
-                out,
-                LinkEvent::ChainTone {
-                    tone: ChainToneKind::Soft,
-                },
-            );
-            return;
-        }
-        emit(
-            out,
-            LinkEvent::ChainTone {
-                tone: ChainToneKind::Urgent,
-            },
-        );
+        let urgent = slot >= URGENT_FROM_MS;
+        let tone = if urgent {
+            ChainToneKind::Urgent
+        } else {
+            ChainToneKind::Soft
+        };
+        emit(out, LinkEvent::ChainTone { tone });
         // A catch-up after a jump past 300 s still shows the prompt once.
-        if !self.chain.prompted {
+        if urgent && !self.chain.prompted {
             self.chain.prompted = true;
             emit(out, LinkEvent::ChainPrompt);
         }
