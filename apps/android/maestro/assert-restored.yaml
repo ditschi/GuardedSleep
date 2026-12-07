@@ -3,6 +3,10 @@ appId: org.guardedsleep.app.dev
 ---
 - launchApp:
     stopApp: false
+    # Never the default (all: allow): it pulls the whole APK over adb to read its permissions, which resets
+    # the emulator's adb transport on a busy runner (#203). gate.sh grants the permissions with pm grant.
+    permissions:
+      notifications: allow
 - extendedWaitUntil:
     visible:
       id: "restored_card"
