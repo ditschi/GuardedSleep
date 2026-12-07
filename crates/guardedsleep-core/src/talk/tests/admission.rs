@@ -95,3 +95,27 @@ fn blocked_reports_the_cooldown_but_not_a_running_talk() {
     );
     assert_eq!(a.blocked(at(13_000), HOLD), None);
 }
+
+#[test]
+fn a_dropped_talker_does_not_block_the_next_grant_and_is_charged_to_the_budget() {
+    let mut a = TalkArbiter::default();
+    a.begin_pause(at(0), 0);
+    assert_eq!(a.admit(at(1_000), HOLD), Err(TalkDenyReason::Busy));
+    a.link_dropped(at(5_000));
+    // The gate stays paused for the tail, yet the other link is admitted at once.
+    assert!(a.is_paused());
+    assert_eq!(a.admit(at(5_500), HOLD), Ok(ms(TALK_MAX_MS)));
+    a.begin_pause(at(5_500), 1);
+    assert_eq!(a.used(at(5_500)), ms(5_500), "A's pause up to B's start");
+    assert_eq!(a.talker_for(1), crate::protocol::Talker::You);
+    assert_eq!(a.talker_for(0), crate::protocol::Talker::Other);
+}
+
+#[test]
+fn a_dropped_talker_starts_no_cooldown() {
+    let mut a = TalkArbiter::default();
+    a.begin_pause(at(0), 0);
+    a.link_dropped(at(5_000));
+    assert!(a.tick(at(7_000), HOLD));
+    assert_eq!(a.admit(at(7_000), HOLD), Ok(ms(TALK_MAX_MS)));
+}

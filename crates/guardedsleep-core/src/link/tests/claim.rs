@@ -37,3 +37,20 @@ fn a_baby_that_is_no_hub_member_takes_no_claim() {
     l.on_peer_noise_ack(NoiseEventRef { nonce: 7, seq: 1 });
     assert!(l.take_noise_ack().is_none());
 }
+
+// spec: parent-alerts/claim-during-an-alert
+#[test]
+fn a_hub_member_numbers_its_noise_events_with_the_nonce_of_the_hub() {
+    let mut l = Link::new(cfg(Role::Baby)).unwrap();
+    l.join_hub(7);
+    l.handle(0, LinkInput::Start { entropy: 42 });
+    assert_eq!(l.current_event(), None, "no event before any noise");
+    for t in (1_000..4_000).step_by(100) {
+        l.handle(t, LinkInput::AudioLevel { rms: 0.9 });
+    }
+    assert_eq!(
+        l.current_event(),
+        Some(NoiseEventRef { nonce: 7, seq: 1 }),
+        "the first loud event carries the hub's nonce of this run"
+    );
+}
