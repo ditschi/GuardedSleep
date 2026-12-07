@@ -35,7 +35,6 @@ import uniffi.guardedsleep_core.LinkAction
 import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkInput
-import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.Role
 
@@ -90,8 +89,10 @@ class LinkRunner(
     private val flight: AlertFlight = AlertFlight(),
     /** Where the measurement runs (about a second); tests run it inline. */
     private val ambientExecutor: (() -> Executor)? = null,
+    /** Baby with several parent pairings: this runner's seat under the shared core hub. */
+    private val seat: HubSeat? = null,
 ) {
-    private lateinit var link: CoreLink
+    private lateinit var link: LinkCore
     private var media: MediaEngine? = null
 
     /** Media requests that came before the engine exists; applied in order on its creation. */
@@ -116,8 +117,7 @@ class LinkRunner(
      */
     private var persistingFlag = false
     private val heldEvents = mutableListOf<Pair<LinkEvent, ElapsedMs>>()
-    private var lastState: LinkState? = null
-    private var lastShape: Triple<LinkState, UByte, String?>? = null
+    private val statusLog = StatusLog()
     private var lastSentStatus: DeviceStatus? = null
     private var lastSentStatusAt = ElapsedMs.ZERO
     private var lastWallMs = -1L
@@ -130,6 +130,9 @@ class LinkRunner(
 
     private val isBaby = config.role == Role.BABY
 
+    /** True for the runner that carries what exists once per phone (always, without a hub). */
+    private val primary = seat?.primary ?: true
+
     /** Baby: the lease on the loudspeaker; null while the engine cannot play a talk. */
     private var playout: TalkPlayout? = null
     private var leasedAttempt: AttemptId? = null
@@ -140,18 +143,7 @@ class LinkRunner(
         // One run per runner: a second start would hand the core the same (wiped) seed.
         if (started) return@post
         started = true
-        link =
-            try {
-                CoreLink(config)
-            } catch (e: Exception) {
-                PocLog.event("failed", "reason" to "core_config_${e.javaClass.simpleName}")
-                teardown()
-                return@post
-            } finally {
-                // The core copied the seed and the parent secret; wipe ours.
-                config.seed.fill(0)
-                config.pinnedParent?.bytes?.fill(0)
-            }
+        if (!openCore()) return@post
         media = mediaFactory()
         media?.let {
             // Silent until the model asks for sound (one mute state); then what it asked for early.
@@ -159,8 +151,38 @@ class LinkRunner(
             pendingMedia.forEach { action -> action(it) }
             pendingMedia.clear()
             setUpTalk(it)
+            // One microphone for every link: the hub gates it per link (`SetMicEnabled`).
+            if (seat != null && primary) it.setMicEnabled(true)
         }
         PocLog.event("session_start", "role" to config.role.name.lowercase())
+        if (primary) startShared()
+        every(AppDefaults.AUDIO_LEVEL_MS) { sampleAudio() }
+        when {
+            !isBaby -> every(STATS_MS) { pollStats() }
+            primary -> every(AppDefaults.DEVICE_STATUS_CHECK_MS) { sendDeviceStatus(false) }
+        }
+    }
+
+    /** The core of this link: the hub's seat, or a core of its own. False when it was refused. */
+    private fun openCore(): Boolean {
+        link =
+            seat?.core
+                ?: try {
+                    SingleLinkCore(CoreLink(config))
+                } catch (e: Exception) {
+                    PocLog.event("failed", "reason" to "core_config_${e.javaClass.simpleName}")
+                    teardown()
+                    return false
+                } finally {
+                    // The core copied the seed and the parent secret; wipe ours.
+                    config.seed.fill(0)
+                    config.pinnedParent?.bytes?.fill(0)
+                }
+        return true
+    }
+
+    /** What a phone has once (the hub fans it out): start, clock and the ticks. */
+    private fun startShared() {
         dispatch(LinkInput.Start(entropy.toULong()))
         reportWallClock()
         every(AppDefaults.TICK_MS) {
@@ -169,9 +191,11 @@ class LinkRunner(
             reportWallClock()
             listener.onTick(ElapsedMs(now))
         }
-        every(AppDefaults.AUDIO_LEVEL_MS) { sampleAudio() }
-        if (isBaby) every(AppDefaults.DEVICE_STATUS_CHECK_MS) { sendDeviceStatus(force = false) }
-        else every(STATS_MS) { pollStats() }
+    }
+
+    /** An action the hub produced for this link from a neighbour's input. */
+    fun deliver(action: LinkAction) = post {
+        if (!tornDown) execute(action, ElapsedMs(clock.elapsedMs()))
     }
 
     /**
@@ -279,13 +303,13 @@ class LinkRunner(
         val m = media ?: return
         val now = ElapsedMs(clock.elapsedMs())
         if (isBaby) samplePlayout(now)
-        if (isBaby) {
+        if (isBaby && primary) {
             val rms = m.drainMicRms() ?: InjectedAudio.level()
             if (rms != null) {
                 listener.onMicLevel(rms, now)
                 dispatch(LinkInput.AudioLevel(rms))
             }
-        } else {
+        } else if (!isBaby) {
             m.drainRemoteRms()?.let { listener.onRemoteLevel(it, now) }
             pollTalkMic(now)
         }
@@ -400,7 +424,7 @@ class LinkRunner(
                 attempts[AttemptId(a.attempt)]?.addRemoteIce(a.candidate)
             }
             on<LinkAction.SendData> { a, _ -> attempts[AttemptId(a.attempt)]?.sendData(a.text) }
-            on<LinkAction.SetMicEnabled> { a, _ -> media?.setMicEnabled(a.enabled) }
+            on<LinkAction.SetMicEnabled> { a, _ -> setMic(a.enabled) }
             on<LinkAction.ProbeTone> { a, _ -> media?.startProbeTone(a) }
             on<LinkAction.ApplyQuiet> { _, _ -> applyQuietNow() }
             on<LinkAction.MeasureAmbient> { a, _ -> measureAmbient(a.windowMs.toLong()) }
@@ -482,7 +506,7 @@ class LinkRunner(
 
     private fun emit(event: LinkEvent, now: ElapsedMs) {
         if (event is LinkEvent.Status) {
-            logStatus(event.status)
+            statusLog.log(event.status)
             listener.onStatus(event.status, now)
             return
         }
@@ -493,25 +517,6 @@ class LinkRunner(
         } catch (e: Exception) {
             if (event is LinkEvent.ParentPinned) throw PinNotPersisted() else throw e
         }
-    }
-
-    private fun logStatus(s: LinkStatus) {
-        val shape = Triple(s.state, s.level, s.cause)
-        if (shape == lastShape) return
-        PocLog.event(
-            "state",
-            "state" to s.state.name.lowercase(),
-            "level" to s.level,
-            "cause" to s.cause,
-        )
-        if (s.state == LinkState.CONNECTED && lastState != LinkState.CONNECTED) {
-            PocLog.event("pairing_verified")
-        }
-        if (s.state == LinkState.FAILED_NEEDS_USER && lastState != s.state) {
-            PocLog.event("failed", "reason" to (s.key ?: "failed_needs_user"))
-        }
-        lastShape = shape
-        lastState = s.state
     }
 
     /** Gate evidence for the baby: the talk receiver's packet counter, about once a second. */
@@ -633,6 +638,14 @@ class LinkRunner(
                 return
             }
         liveAttempt = attempt
+        // A new attempt starts with its audio off; the hub opens it once it is trusted.
+        if (seat != null) attempts[attempt]?.setSending(false)
+    }
+
+    /** Without a hub the one track is the gate; under a hub it is this link's sender. */
+    private fun setMic(enabled: Boolean) {
+        if (seat == null) media?.setMicEnabled(enabled)
+        else liveAttempt?.let { attempts[it] }?.setSending(enabled)
     }
 
     private fun closeAttempt(attempt: AttemptId) {
@@ -697,11 +710,13 @@ class LinkRunner(
         playout = null
         attempts.values.forEach { runCatching { it.close() } }
         attempts.clear()
-        runCatching { media?.release() }
+        // The media engine and the thread are shared under a hub: the primary, torn down last, ends
+        // them.
+        if (primary) runCatching { media?.release() }
         media = null
         runCatching { link.close() }
         listener.onTornDown()
-        executor.shutdown()
+        if (primary) executor.shutdown()
     }
 
     private fun post(task: () -> Unit) {

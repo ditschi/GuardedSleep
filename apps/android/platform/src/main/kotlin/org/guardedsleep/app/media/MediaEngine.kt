@@ -54,6 +54,12 @@ interface AttemptPort {
 
     fun sendData(text: String): Boolean
 
+    /**
+     * Baby with several parent links: puts the microphone track on this attempt's monitoring sender
+     * or takes it off (`set_mic { link }`). Without a hub the one track is gated instead.
+     */
+    fun setSending(enabled: Boolean) {}
+
     /** Parent: inbound audio counters; null when no audio receiver exists yet. */
     fun inboundAudioStats(callback: (InboundAudioStats?) -> Unit)
 

@@ -2,6 +2,7 @@ package org.guardedsleep.app
 
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.StoredPairing
+import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.Role
@@ -18,9 +19,18 @@ class LinkHubTest : LinkHarness() {
 
     private fun psk(n: Int) = PairingPayload.b64(ByteArray(32) { n.toByte() })
 
-    private fun saved(n: Int) = StoredPairing(psk(n), listOf("wss://fake.example"), true)
+    private fun saved(n: Int) =
+        StoredPairing(
+            psk(n),
+            listOf("wss://fake.example"),
+            true,
+            parentSecretB64url = PairingPayload.b64(ByteArray(32) { (100 + n).toByte() }),
+            mailboxes = storedMailboxesFor(listOf("wss://fake.example")),
+        )
 
-    /** A baby with parent pairings 1 and 2, and a parent phone holding the matching pairing each. */
+    /**
+     * A baby with parent pairings 1 and 2, and a parent phone holding the matching pairing each.
+     */
     private fun babyAndTwoParents(): Triple<Unit2, Unit2, Unit2> {
         val baby = unit("baby-hub", Role.BABY)
         baby.pairings.store(Role.BABY, one).save(saved(1))
@@ -41,7 +51,7 @@ class LinkHubTest : LinkHarness() {
         return trio
     }
 
-    // spec: pairing/two-parents-monitor-one-baby
+    // spec: link-supervision/two-parent-pairings
     @Test
     fun bothParentsOfABabyWithTwoPairingsConnectAtTheSameTime() {
         val (baby, a, b) = monitoringTrio()
@@ -49,10 +59,10 @@ class LinkHubTest : LinkHarness() {
         await("parent A connected") { a.controller.parent.value.link.phase == LinkPhase.CONNECTED }
         await("parent B connected") { b.controller.parent.value.link.phase == LinkPhase.CONNECTED }
         await("baby connected") { baby.controller.baby.value.link.phase == LinkPhase.CONNECTED }
-        assertEquals("one live attempt per parent pairing", 2, net.liveAttempts.size)
+        assertEquals("one baby attempt per parent pairing", 2, net.liveAttempts.count { it.baby })
     }
 
-    // spec: pairing/two-parents-monitor-one-baby
+    // No scenario names the one capture engine; the requirement "Audio per parent link" does.
     @Test
     fun theBabyOpensOneMicrophoneForBothLinks() {
         val (baby, a, b) = monitoringTrio()
@@ -65,5 +75,18 @@ class LinkHubTest : LinkHarness() {
             1,
             net.medias.count { it.baby },
         )
+    }
+
+    // Guard for the platform wiring: a link's audio is its own sender, never the shared track.
+    @Test
+    fun everyBabyAttemptStartsWithItsOwnSenderClosed() {
+        val (_, a, b) = monitoringTrio()
+        await("both parents connected") {
+            a.controller.parent.value.link.phase == LinkPhase.CONNECTED &&
+                b.controller.parent.value.link.phase == LinkPhase.CONNECTED
+        }
+        val babyAttempts = net.liveAttempts.filter { it.baby }
+        assertEquals(2, babyAttempts.size)
+        babyAttempts.forEach { assertEquals(false, it.sending.firstOrNull()) }
     }
 }

@@ -71,6 +71,13 @@ impl CoreBabyHub {
         }
     }
 
+    /// One link platform's input stream (what a `CoreLink` host feeds): the hub sorts hub-wide
+    /// inputs (start, stop, tick, level, clock, network, phone status, gate settings) from the
+    /// link's own, so a platform keeps no list of them.
+    pub fn handle_link(&self, now_ms: u64, link: LinkId, input: LinkInput) -> Vec<HubAction> {
+        self.handle(now_ms, HubInput::from_link(link, input))
+    }
+
     /// The PSK-derived signaling room id of link `link`, empty for an unknown link.
     pub fn room_id(&self, link: u8) -> String {
         match self.inner.lock() {
