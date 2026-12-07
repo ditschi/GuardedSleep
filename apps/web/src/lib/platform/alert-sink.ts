@@ -40,6 +40,8 @@ export interface AlertSink {
   noiseEnded(): void;
   /** The core's `alert_channel_due(vibration)`: one haptic pattern, `navigator.vibrate` if any. */
   vibrate(): void;
+  /** Another parent claimed the event: tone and vibration stop (true) or resume (false). */
+  claimedElsewhere?(active: boolean): void;
   /** "Stop sound": ends the sound of the current noise event. */
   stopNoiseSound(): void;
   notice(notice: Notice): void;

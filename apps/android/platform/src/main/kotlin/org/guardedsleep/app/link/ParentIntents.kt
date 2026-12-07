@@ -48,6 +48,13 @@ internal class ParentIntents(
         }
     }
 
+    /** The claim of a running alert (`multi-parent-pairings` 7.3): only while it is offered. */
+    fun claimNoise() {
+        val r = currentRun() ?: return
+        if (parentModel.claimSent(ElapsedMs(clock.elapsedMs())))
+            r.runner.input(LinkInput.ClaimNoise)
+    }
+
     fun requestTestAlert() {
         val r = currentRun()
         if (r != null && parentModel.state.value.link.phase == LinkPhase.CONNECTED) {

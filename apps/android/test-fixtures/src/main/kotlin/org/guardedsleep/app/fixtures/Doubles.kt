@@ -76,6 +76,10 @@ sealed interface SinkEvent {
 
     data object Vibrated : SinkEvent
 
+    data class ClaimedElsewhere(val active: Boolean) : SinkEvent
+
+    data class ClaimOffer(val offered: Boolean) : SinkEvent
+
     data object WarningTone : SinkEvent
 
     data class NoticeShown(val notice: Notice) : SinkEvent
@@ -145,6 +149,14 @@ class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
     val ended: Int
         get() = count(SinkEvent.NoiseEnded)
 
+    /** Each silence (`true`) and resume (`false`) the other parent's claim caused. */
+    val claimSilences: List<Boolean>
+        get() = of<SinkEvent.ClaimedElsewhere>().map { it.active }
+
+    /** Each time the notification's claim action was offered (`true`) or withdrawn (`false`). */
+    val claimOffers: List<Boolean>
+        get() = of<SinkEvent.ClaimOffer>().map { it.offered }
+
     val vibrations: Int
         get() = count(SinkEvent.Vibrated)
 
@@ -173,6 +185,14 @@ class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
 
     override fun vibrate() {
         log += SinkEvent.Vibrated
+    }
+
+    override fun claimOffered(offered: Boolean) {
+        log += SinkEvent.ClaimOffer(offered)
+    }
+
+    override fun claimedElsewhere(active: Boolean) {
+        log += SinkEvent.ClaimedElsewhere(active)
     }
 
     override fun warningTone() {

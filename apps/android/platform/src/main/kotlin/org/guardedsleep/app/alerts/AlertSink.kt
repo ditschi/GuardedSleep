@@ -70,6 +70,12 @@ interface AlertSink {
      */
     fun vibrate()
 
+    /** The claim is offered (or not) on the alert notification (`multi-parent-pairings` 7.3). */
+    fun claimOffered(offered: Boolean) {}
+
+    /** Another parent claimed the event: tone and vibration stop (`true`) or resume (`false`). */
+    fun claimedElsewhere(active: Boolean) {}
+
     fun notice(notice: Notice)
 
     /**

@@ -87,7 +87,8 @@
       "promptTitle": "지금 조치하거나 모니터링을 종료하세요",
       "promptText": "아기 기기가 아직 연결되지 않았습니다. 계속 시도할까요, 아니면 모니터링을 중지할까요?",
       "actionKeepTrying": "계속 시도",
-      "actionStopMonitoring": "모니터링 중지"
+      "actionStopMonitoring": "모니터링 중지",
+      "actionClaim": "제가 갈게요"
     },
     "ui": {
       "common": {
@@ -796,7 +797,12 @@
         "counterA11y": "{duration}, {time}부터",
         "sentenceSound": "방 소리가 이 기기에서 재생되고 있어요.",
         "testHeadline": "테스트 알림을 받았습니다",
-        "testSilent": "아기 기기는 조용했습니다."
+        "testSilent": "아기 기기는 조용했습니다.",
+        "claimAction": "아기에게 갈게요",
+        "claimDelivered": "다른 보호자 기기가 가는 것을 알고 있어요.",
+        "claimNotDelivered": "다른 보호자 기기에 닿지 않았어요. 두 기기 모두 계속 알려요.",
+        "otherGoingToBaby": "{name}이(가) 아기에게 가고 있어요 · {time}",
+        "otherParentDefaultName": "다른 보호자 기기"
       },
       "batteryAlert": {
         "label": "아기 기기 배터리",

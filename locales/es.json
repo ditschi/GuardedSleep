@@ -87,7 +87,8 @@
       "promptTitle": "Actúa ya, o termina la supervisión",
       "promptText": "El dispositivo del bebé aún no está conectado. ¿Seguir intentándolo o detener la vigilancia?",
       "actionKeepTrying": "Seguir intentando",
-      "actionStopMonitoring": "Detener la vigilancia"
+      "actionStopMonitoring": "Detener la vigilancia",
+      "actionClaim": "Voy yo"
     },
     "ui": {
       "common": {
@@ -800,7 +801,12 @@
         "counterA11y": "{duration}, desde las {time}",
         "sentenceSound": "El sonido de la habitación suena en este dispositivo.",
         "testHeadline": "Alerta de prueba recibida",
-        "testSilent": "El dispositivo del bebé permaneció en silencio."
+        "testSilent": "El dispositivo del bebé permaneció en silencio.",
+        "claimAction": "Voy con el bebé",
+        "claimDelivered": "El otro dispositivo de los padres sabe que vas.",
+        "claimNotDelivered": "No se pudo contactar con el otro dispositivo de los padres. Ambos siguen avisando.",
+        "otherGoingToBaby": "{name} va con el bebé · {time}",
+        "otherParentDefaultName": "El otro dispositivo de los padres"
       },
       "batteryAlert": {
         "label": "Batería del dispositivo del bebé",

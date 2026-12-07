@@ -51,6 +51,9 @@ export class Sink implements AlertSink {
   vibrate(): void {
     this.log.push("vibrate");
   }
+  claimedElsewhere(active: boolean): void {
+    this.log.push(`claimedElsewhere:${active}`);
+  }
   stopNoiseSound(): void {
     this.log.push("stopNoiseSound");
   }
