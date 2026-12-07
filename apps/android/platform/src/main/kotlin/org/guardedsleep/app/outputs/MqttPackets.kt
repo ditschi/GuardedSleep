@@ -7,6 +7,14 @@ import java.io.InputStream
 /** One MQTT control packet: [type] is the high nibble, [flags] the low nibble of byte 1. */
 class MqttPacket(val type: Int, val flags: Int, val body: ByteArray)
 
+/** What CONNECT carries: the client id, the optional credentials and the last will. */
+class MqttLogin(
+    val clientId: String,
+    val user: String?,
+    val password: String?,
+    val will: MqttMessage,
+)
+
 /** The peer sent something the bounded parser refuses. */
 class MqttProtocolException(message: String) : IOException(message)
 
@@ -45,6 +53,14 @@ object MqttPackets {
     fun read(input: InputStream): MqttPacket {
         val first = input.read()
         if (first < 0) throw MqttProtocolException("closed")
+        val length = readLength(input)
+        if (length > MAX_PACKET_BYTES) throw MqttProtocolException("packet too large")
+        val body = input.readNBytes(length)
+        if (body.size < length) throw MqttProtocolException("truncated")
+        return MqttPacket(first shr 4, first and 0x0F, body)
+    }
+
+    private fun readLength(input: InputStream): Int {
         var length = 0
         var count = 0
         do {
@@ -53,48 +69,35 @@ object MqttPackets {
             if (++count > MAX_LENGTH_BYTES) throw MqttProtocolException("length too long")
             length = length or ((b and 0x7F) shl (LENGTH_BITS * (count - 1)))
         } while (b and CONTINUATION != 0)
-        if (length > MAX_PACKET_BYTES) throw MqttProtocolException("packet too large")
-        val body = ByteArray(length)
-        var got = 0
-        while (got < length) {
-            val n = input.read(body, got, length - got)
-            if (n < 0) throw MqttProtocolException("truncated")
-            got += n
-        }
-        return MqttPacket(first shr 4, first and 0x0F, body)
+        return length
     }
 
-    /** CONNECT: clean session, retained QoS 1 last will [willTopic] = `offline`. */
-    fun connect(
-        clientId: String,
-        user: String?,
-        password: String?,
-        willTopic: String,
-        willPayload: String,
-    ): ByteArray {
+    /** CONNECT: clean session, the retained QoS 1 last will of [login]. */
+    fun connect(login: MqttLogin): ByteArray {
         var flags = WILL or WILL_QOS1 or WILL_RETAIN or CLEAN_SESSION
-        if (user != null) flags = flags or USER
-        if (password != null) flags = flags or PASSWORD
+        if (login.user != null) flags = flags or USER
+        if (login.password != null) flags = flags or PASSWORD
         val body = ByteArrayOutputStream()
         body.string("MQTT")
         body.write(PROTOCOL_LEVEL)
         body.write(flags)
         body.u16(KEEP_ALIVE_S)
-        body.string(clientId)
-        body.string(willTopic)
-        body.string(willPayload)
-        user?.let { body.string(it) }
-        password?.let { body.string(it) }
+        body.string(login.clientId)
+        body.string(login.will.topic)
+        body.string(login.will.payload)
+        login.user?.let { body.string(it) }
+        login.password?.let { body.string(it) }
         return packet(CONNECT_FIRST, body.toByteArray())
     }
 
-    /** PUBLISH at QoS 1 with [packetId]; an empty [payload] with [retained] clears the topic. */
-    fun publish(topic: String, payload: String, retained: Boolean, packetId: Int): ByteArray {
+    /** PUBLISH at QoS 1 with [packetId]; an empty payload that is retained clears the topic. */
+    fun publish(message: MqttMessage, packetId: Int): ByteArray {
         val body = ByteArrayOutputStream()
-        body.string(topic)
+        body.string(message.topic)
         body.u16(packetId)
-        body.write(payload.toByteArray(Charsets.UTF_8))
-        return packet(PUBLISH_FIRST or QOS1 or (if (retained) RETAIN else 0), body.toByteArray())
+        body.write(message.payload.toByteArray(Charsets.UTF_8))
+        val retain = if (message.retained) RETAIN else 0
+        return packet(PUBLISH_FIRST or QOS1 or retain, body.toByteArray())
     }
 
     fun pingRequest(): ByteArray = packet(PINGREQ_FIRST, ByteArray(0))

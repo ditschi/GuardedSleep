@@ -74,7 +74,7 @@ class MqttClient(
     fun publishEvent(body: String): SendOutcome {
         val cfg = config ?: return NOT_REACHABLE
         return connected()
-            ?: guarded { publishAcked(MqttTopics.event(cfg), body, retained = false) }
+            ?: guarded { publishAcked(MqttMessage(MqttTopics.event(cfg), body, retained = false)) }
     }
 
     /** The retained state: idle, alert, paused or connection_alarm. */
@@ -88,7 +88,7 @@ class MqttClient(
         }
         // A new connection published the state with its announcements.
         if (!wasConnected) return SendOutcome.Delivered
-        return guarded { publishAcked(MqttTopics.state(cfg), state, retained = true) }
+        return guarded { publishAcked(MqttMessage(MqttTopics.state(cfg), state, retained = true)) }
     }
 
     /**
@@ -100,7 +100,9 @@ class MqttClient(
         val old = this.config
         if (old != null && link != null) {
             runCatching {
-                MqttTopics.retained(old).forEach { publishAcked(it, "", retained = true) }
+                MqttTopics.retained(old).forEach {
+                    publishAcked(MqttMessage(it, "", retained = true))
+                }
                 sendDisconnect()
             }
         }
@@ -144,7 +146,7 @@ class MqttClient(
         val cfg = config
         if (cfg != null && link != null) {
             runCatching {
-                publishAcked(MqttTopics.availability(cfg), OFFLINE, retained = true)
+                publishAcked(MqttMessage(MqttTopics.availability(cfg), OFFLINE, retained = true))
                 sendDisconnect()
             }
         }
@@ -188,11 +190,12 @@ class MqttClient(
     private fun handshake(opened: MqttLink, cfg: MqttConfig): Int {
         opened.output.write(
             MqttPackets.connect(
-                "gs-${cfg.installId}",
-                cfg.user,
-                cfg.password,
-                MqttTopics.availability(cfg),
-                OFFLINE,
+                MqttLogin(
+                    "gs-${cfg.installId}",
+                    cfg.user,
+                    cfg.password,
+                    MqttMessage(MqttTopics.availability(cfg), OFFLINE, retained = true),
+                )
             )
         )
         opened.output.flush()
@@ -205,11 +208,11 @@ class MqttClient(
     }
 
     private fun announce(cfg: MqttConfig) {
-        publishAcked(MqttTopics.availability(cfg), ONLINE, retained = true)
+        publishAcked(MqttMessage(MqttTopics.availability(cfg), ONLINE, retained = true))
         if (cfg.discovery) {
-            MqttDiscovery.messages(cfg).forEach { publishAcked(it.topic, it.payload, it.retained) }
+            MqttDiscovery.messages(cfg).forEach(::publishAcked)
         }
-        publishAcked(MqttTopics.state(cfg), state, retained = true)
+        publishAcked(MqttMessage(MqttTopics.state(cfg), state, retained = true))
     }
 
     /** Runs [block] on the open connection; any I/O error ends the connection. */
@@ -223,22 +226,25 @@ class MqttClient(
         }
 
     /** PUBLISH at QoS 1 and wait for the PUBACK of the same packet id. */
-    private fun publishAcked(topic: String, payload: String, retained: Boolean) {
+    private fun publishAcked(message: MqttMessage) {
         val l = link ?: throw IOException("not connected")
         packetId = packetId % MAX_PACKET_ID + 1
         val id = packetId
         l.setReadTimeout(ackTimeout.inWholeMilliseconds.toInt())
-        l.output.write(MqttPackets.publish(topic, payload, retained, id))
+        l.output.write(MqttPackets.publish(message, id))
         l.output.flush()
         repeat(MAX_PACKETS_PER_WAIT) {
             val ack = MqttPackets.read(l.input)
-            if (ack.type == MqttPackets.PUBACK && ack.body.size == 2 && ackedId(ack) == id) {
+            if (isPubackOf(ack, id)) {
                 lastIoMs = clock.elapsedMs()
                 return
             }
         }
         throw MqttProtocolException("no PUBACK")
     }
+
+    private fun isPubackOf(ack: MqttPacket, id: Int) =
+        ack.type == MqttPackets.PUBACK && ack.body.size == 2 && ackedId(ack) == id
 
     private fun ackedId(ack: MqttPacket) =
         ((ack.body[0].toInt() and 0xFF) shl 8) or (ack.body[1].toInt() and 0xFF)

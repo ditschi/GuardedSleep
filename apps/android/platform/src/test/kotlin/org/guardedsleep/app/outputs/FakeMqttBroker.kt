@@ -3,6 +3,7 @@ package org.guardedsleep.app.outputs
 import java.io.Closeable
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -46,13 +47,15 @@ sealed interface BrokerEvent {
  * ended without DISCONNECT ([willsPublished]).
  *
  * [rawConnack] replaces the CONNACK bytes (a hostile broker); [pubackIdOffset] acknowledges with a
- * wrong packet id when not 0.
+ * wrong packet id when not 0; [eventPubackIdOffset] does so only for PUBLISH to an `/event` topic,
+ * so a connect (announcements) succeeds and only the event is not acknowledged correctly.
  */
 class FakeMqttBroker(
     tls: SSLContext? = null,
     private val connackCode: Int = 0,
     private val rawConnack: ByteArray? = null,
     private val pubackIdOffset: Int = 0,
+    private val eventPubackIdOffset: Int = 0,
 ) : Closeable {
     private val server: ServerSocket =
         (tls?.serverSocketFactory ?: ServerSocketFactory.getDefault()).createServerSocket(
@@ -88,10 +91,12 @@ class FakeMqttBroker(
     /** Waits (at most [ms]) until [connections] were accepted and all of them have ended. */
     fun awaitIdle(connections: Int = 1, ms: Long = 3_000) {
         val end = System.nanoTime() + ms * 1_000_000
-        while ((accepted.get() < connections || open.get() > 0) && System.nanoTime() < end) {
+        while (!idle(connections) && System.nanoTime() < end) {
             Thread.sleep(10)
         }
     }
+
+    private fun idle(connections: Int) = accepted.get() >= connections && open.get() == 0
 
     override fun close() {
         runCatching { server.close() }
@@ -108,60 +113,81 @@ class FakeMqttBroker(
         }
     }
 
-    private fun serve(socket: Socket) {
+    /** One connection's state: its CONNECT (for the will) and whether it ended with DISCONNECT. */
+    private class Session(val output: OutputStream) {
         var connect: BrokerEvent.Connect? = null
         var clean = false
+    }
+
+    private fun serve(socket: Socket) {
+        val session = Session(socket.getOutputStream())
         try {
-            (socket as? SSLSocket)?.let {
-                try {
-                    it.startHandshake()
-                } catch (e: IOException) {
-                    handshakeFailures.incrementAndGet()
-                    return
-                }
-            }
+            if (handshakeFails(socket)) return
             val input = socket.getInputStream()
-            val output = socket.getOutputStream()
             while (true) {
                 val (first, body) = readPacket(input) ?: break
-                when (first shr 4) {
-                    CONNECT -> {
-                        connect = parseConnect(body).also(events::add)
-                        output.write(
-                            rawConnack ?: byteArrayOf(0x20, 0x02, 0x00, connackCode.toByte())
-                        )
-                        output.flush()
-                    }
-                    PUBLISH -> {
-                        val publish = parsePublish(first, body).also(events::add)
-                        if (publish.qos == 1) {
-                            val id = (publish.packetId!! + pubackIdOffset) and 0xFFFF
-                            output.write(byteArrayOf(0x40, 0x02, (id shr 8).toByte(), id.toByte()))
-                            output.flush()
-                        }
-                    }
-                    PINGREQ -> {
-                        events += BrokerEvent.PingRequest
-                        output.write(byteArrayOf(0xD0.toByte(), 0x00))
-                        output.flush()
-                    }
-                    DISCONNECT -> {
-                        events += BrokerEvent.Disconnect
-                        clean = true
-                        break
-                    }
-                }
+                if (!handle(session, first, body)) break
             }
         } catch (_: IOException) {
             // the connection broke: handled below as an abrupt end
         } finally {
-            val will = connect
-            if (!clean && will?.willTopic != null) {
-                willsPublished +=
-                    BrokerEvent.Publish(will.willTopic, will.willPayload.orEmpty(), 1, true, null)
-            }
+            publishWill(session)
             runCatching { socket.close() }
             open.decrementAndGet()
+        }
+    }
+
+    private fun handshakeFails(socket: Socket): Boolean {
+        val tls = socket as? SSLSocket ?: return false
+        return try {
+            tls.startHandshake()
+            false
+        } catch (e: IOException) {
+            handshakeFailures.incrementAndGet()
+            true
+        }
+    }
+
+    /** Answers one packet; false when the connection ended with DISCONNECT. */
+    private fun handle(session: Session, first: Int, body: ByteArray): Boolean {
+        when (first shr 4) {
+            CONNECT -> {
+                session.connect = parseConnect(body).also(events::add)
+                send(session, rawConnack ?: byteArrayOf(0x20, 0x02, 0x00, connackCode.toByte()))
+            }
+            PUBLISH -> acknowledge(session, parsePublish(first, body).also(events::add))
+            PINGREQ -> {
+                events += BrokerEvent.PingRequest
+                send(session, byteArrayOf(0xD0.toByte(), 0x00))
+            }
+            DISCONNECT -> {
+                events += BrokerEvent.Disconnect
+                session.clean = true
+                return false
+            }
+        }
+        return true
+    }
+
+    private fun acknowledge(session: Session, publish: BrokerEvent.Publish) {
+        if (publish.qos != 1) return
+        val offset =
+            pubackIdOffset + if (publish.topic.endsWith("/event")) eventPubackIdOffset else 0
+        val id = (publish.packetId!! + offset) and 0xFFFF
+        send(session, byteArrayOf(0x40, 0x02, (id shr 8).toByte(), id.toByte()))
+    }
+
+    private fun send(session: Session, bytes: ByteArray) {
+        session.output.write(bytes)
+        session.output.flush()
+    }
+
+    /** Like a real broker: the will of a connection that ended without DISCONNECT is published. */
+    private fun publishWill(session: Session) {
+        val will = session.connect
+        if (!session.clean && will?.willTopic != null) {
+            willsPublished +=
+                BrokerEvent.Publish(will.willTopic, will.willPayload.orEmpty(), 1, true, null)
         }
     }
 

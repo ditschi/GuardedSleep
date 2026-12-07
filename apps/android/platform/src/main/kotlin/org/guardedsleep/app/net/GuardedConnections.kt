@@ -104,19 +104,18 @@ internal constructor(
     /**
      * A connected TCP socket to [target] for a raw protocol (MQTT), after the same address check as
      * [httpClient] (every resolved address against [policy], at this connection) and only to the
-     * checked addresses. A TLS target is handshaken here with [DestinationTrust] and the leaf
-     * [pin], if any: the trust decision falls before the caller can write a byte. Without a pin the
-     * host name is checked (`endpointIdentificationAlgorithm = "HTTPS"`); a pin passes whatever the
-     * name (D7). Throws [java.io.IOException]; the socket is closed on every failure.
+     * checked addresses. A TLS target is handshaken here with [DestinationTrust] and the leaf pin
+     * of the target, if any: the trust decision falls before the caller can write a byte. Without a
+     * pin the host name is checked (`endpointIdentificationAlgorithm = "HTTPS"`); a pin passes
+     * whatever the name (D7). Throws [java.io.IOException]; the socket is closed on every failure.
      */
     fun openSocket(
         target: SocketTarget,
         policy: AddressPolicy,
         dns: Dns,
-        pin: CertificatePin?,
-        timeout: Duration,
     ): Socket {
-        val timeoutMs = timeout.inWholeMilliseconds.toInt()
+        val timeoutMs = target.timeout.inWholeMilliseconds.toInt()
+        val pin = target.pin
         val plain = socketFactory.createSocket()
         try {
             val addresses = GuardedDns(policy, dns).lookup(target.host)
@@ -168,8 +167,17 @@ internal constructor(
     }
 }
 
-/** Where [GuardedConnections.openSocket] connects; [tls] wraps the connection in TLS. */
-class SocketTarget(val host: String, val port: Int, val tls: Boolean)
+/**
+ * Where [GuardedConnections.openSocket] connects; [tls] wraps the connection in TLS, [pin] is the
+ * pinned leaf of the destination, and [timeout] bounds the connect and the handshake.
+ */
+class SocketTarget(
+    val host: String,
+    val port: Int,
+    val tls: Boolean,
+    val pin: CertificatePin?,
+    val timeout: Duration,
+)
 
 /** What [GuardedConnections.postJson] sends and how long the whole call may take. */
 class JsonPost(val url: HttpUrl, val json: String, val timeout: Duration)

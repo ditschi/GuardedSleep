@@ -34,11 +34,15 @@ class GuardedMqttTransport(
             )
         val socket =
             connections.openSocket(
-                SocketTarget(endpoint.host, endpoint.port, endpoint.tls),
+                SocketTarget(
+                    endpoint.host,
+                    endpoint.port,
+                    endpoint.tls,
+                    pinFor(mqttDestinationKey(endpoint))?.let(::CertificatePin),
+                    connectTimeout,
+                ),
                 policy,
                 dns,
-                pinFor(mqttDestinationKey(endpoint))?.let(::CertificatePin),
-                connectTimeout,
             )
         return SocketLink(socket)
     }

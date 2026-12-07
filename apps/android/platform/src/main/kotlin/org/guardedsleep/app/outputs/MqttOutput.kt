@@ -1,5 +1,6 @@
 package org.guardedsleep.app.outputs
 
+import java.time.Instant
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import org.guardedsleep.app.link.Clock
@@ -18,9 +19,17 @@ class MqttOutput(
     private val delivery = OutputDelivery(Sender(), executor, clock, label = "mqtt")
     private var keepAliveScheduled = false
 
+    /** The retained state last published, and the pause whose end is still to be published. */
+    private var current = MqttClient.IDLE
+    private var pauseSerial = 0
+
     /** Turns the output on for [config], or off (null): the broker's retained messages go first. */
     fun configure(config: MqttConfig?) {
         delivery.configure(config?.let { OutputDestination(MQTT_DESTINATION) })
+        synchronized(this) {
+            current = MqttClient.IDLE
+            pauseSerial++
+        }
         executor.execute {
             client.reconfigure(config)
             scheduleKeepAlive()
@@ -49,11 +58,39 @@ class MqttOutput(
         if (client.keepAlive()) scheduleKeepAlive()
     }
 
+    /** The state after an event; a pause also schedules its end, as the core sends no event. */
+    private fun publishState(state: String, event: JSONObject?) {
+        val serial =
+            synchronized(this) {
+                current = state
+                ++pauseSerial
+            }
+        client.publishState(state)
+        val until = event?.takeIf { state == PAUSED }?.optString("until")
+        val untilMs = until?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() }
+        if (untilMs != null) {
+            val delayMs = (untilMs - clock.wallMs()).coerceAtLeast(0)
+            executor.schedule({ endPause(serial) }, delayMs, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    /** Back to idle, unless another state change came after the pause began. */
+    private fun endPause(serial: Int) {
+        val still =
+            synchronized(this) {
+                (serial == pauseSerial && current == PAUSED).also {
+                    if (it) current = MqttClient.IDLE
+                }
+            }
+        if (still) client.publishState(MqttClient.IDLE)
+    }
+
     private inner class Sender : OutputSender {
         override fun send(destination: OutputDestination, body: String): SendOutcome {
             val outcome = client.publishEvent(body)
             if (outcome is SendOutcome.Delivered) {
-                stateOf(body)?.let { client.publishState(it) }
+                val json = runCatching { JSONObject(body) }.getOrNull()
+                stateOf(json?.optString("event"))?.let { publishState(it, json) }
                 scheduleKeepAlive()
             }
             return outcome
@@ -62,14 +99,15 @@ class MqttOutput(
 
     private companion object {
         const val MQTT_DESTINATION = "mqtt"
+        const val PAUSED = "paused"
         const val KEEP_ALIVE_CHECK_S = 30L
 
         /** The retained state an event leads to; null for an event that leaves it as it is. */
-        fun stateOf(body: String): String? =
-            when (runCatching { JSONObject(body).optString("event") }.getOrNull()) {
+        fun stateOf(event: String?): String? =
+            when (event) {
                 "noise_alert_started" -> "alert"
-                "noise_alert_ended" -> "idle"
-                "pause_started" -> "paused"
+                "noise_alert_ended" -> MqttClient.IDLE
+                "pause_started" -> PAUSED
                 "connection_alarm" -> "connection_alarm"
                 else -> null
             }

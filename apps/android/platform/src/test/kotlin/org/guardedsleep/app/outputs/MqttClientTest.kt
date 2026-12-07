@@ -25,7 +25,11 @@ class MqttClientTest {
         connackCode: Int = 0,
         rawConnack: ByteArray? = null,
         pubackIdOffset: Int = 0,
-    ) = FakeMqttBroker(null, connackCode, rawConnack, pubackIdOffset).also { brokers += it }
+        eventPubackIdOffset: Int = 0,
+    ) =
+        FakeMqttBroker(null, connackCode, rawConnack, pubackIdOffset, eventPubackIdOffset).also {
+            brokers += it
+        }
 
     private fun toLoopback(broker: FakeMqttBroker) = MqttTransport { _ ->
         val socket = Socket(InetAddress.getLoopbackAddress(), broker.port)
@@ -142,14 +146,26 @@ class MqttClientTest {
 
     @Test
     fun aPubackWithAnotherPacketIdIsNotDelivery() {
+        val broker = broker(eventPubackIdOffset = 1)
+        val client = client(broker)
+        assertEquals(SendOutcome.Delivered, client.connect(config(broker)))
+
+        val outcome = client.publishEvent("""{"event":"test"}""")
+
+        assertEquals(SendOutcome.Failed(FailureReason.Timeout), outcome)
+    }
+
+    @Test
+    fun aWrongPubackOfTheAnnouncementsFailsTheConnect() {
         val broker = broker(pubackIdOffset = 1)
         val client = client(broker)
-        // The retained announcements of a connect are acknowledged by the same rule.
+
         val outcome = client.connect(config(broker))
 
-        assertTrue("delivered only by the matching id: $outcome", outcome is SendOutcome.Failed)
-        val event = client.publishEvent("""{"event":"test"}""")
-        assertTrue("no connection stands after a wrong PUBACK: $event", event is SendOutcome.Failed)
+        assertTrue(
+            "a connect is delivered only by matching ids: $outcome",
+            outcome is SendOutcome.Failed,
+        )
     }
 
     // spec: alert-outputs/topics-and-discovery

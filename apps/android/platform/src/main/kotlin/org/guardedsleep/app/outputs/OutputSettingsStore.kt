@@ -1,12 +1,9 @@
 package org.guardedsleep.app.outputs
 
 import java.io.File
-import java.net.URI
 import org.guardedsleep.app.pairing.PairingCipher
 import org.guardedsleep.app.pairing.SealedJsonFile
 import org.guardedsleep.app.pairing.SealedRead
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * The stored output settings (design D8): the whole webhook URL, the MQTT broker settings, the
@@ -15,27 +12,6 @@ import org.json.JSONObject
  */
 class OutputSettingsStore(file: File, cipher: PairingCipher) {
     private val sealed = SealedJsonFile(file, cipher)
-
-    private data class State(
-        val url: String?,
-        val hosts: Set<String>,
-        val pins: Map<String, String>,
-        val mqtt: MqttConfig?,
-    ) {
-        /** The destinations that exist now; a pin of any other destination is dropped. */
-        fun keepingOnlyPinsOfSavedDestinations(): State {
-            val keys =
-                setOfNotNull(
-                    url?.let(::destinationKey),
-                    mqtt?.let { mqttDestinationKey(it.endpoint) },
-                )
-            val hostsNow = setOfNotNull(url?.let(::hostOf), mqtt?.endpoint?.host)
-            return copy(
-                pins = pins.filterKeys { it in keys },
-                hosts = hosts.filter { it in hostsNow }.toSet(),
-            )
-        }
-    }
 
     @get:Synchronized
     val webhookUrl: String?
@@ -51,7 +27,7 @@ class OutputSettingsStore(file: File, cipher: PairingCipher) {
      */
     @Synchronized
     fun saveWebhook(url: String, confirmedHost: String? = null) {
-        val old = load() ?: State(null, emptySet(), emptyMap(), null)
+        val old = load() ?: OutputSettings.EMPTY
         write(
             old.copy(url = url, hosts = old.hosts + setOfNotNull(confirmedHost))
                 .keepingOnlyPinsOfSavedDestinations()
@@ -69,92 +45,15 @@ class OutputSettingsStore(file: File, cipher: PairingCipher) {
         write(state.copy(pins = state.pins + (key to sha256.lowercase())))
     }
 
-    /** The saved MQTT output, or null when it is off. */
-    @get:Synchronized
-    val mqtt: MqttConfig?
-        get() = load()?.mqtt
-
-    /**
-     * Saves the broker settings. Like the webhook, a pin survives only for the same scheme, host
-     * and port: editing the host or port deletes it (D7); a prefix or login edit keeps it.
-     */
-    @Synchronized
-    fun saveMqtt(config: MqttConfig, confirmedHost: String? = null) {
-        val old = load() ?: State(null, emptySet(), emptyMap(), null)
-        write(
-            old.copy(mqtt = config, hosts = old.hosts + setOfNotNull(confirmedHost))
-                .keepingOnlyPinsOfSavedDestinations()
-        )
-    }
-
-    /** The pinned leaf fingerprint for [endpoint] (key `mqtts://host:port`), or null. */
-    @Synchronized
-    fun mqttPin(endpoint: MqttEndpoint): String? = load()?.pins?.get(mqttDestinationKey(endpoint))
-
-    /** Pins [sha256] for the saved broker; any other endpoint is ignored. */
-    @Synchronized
-    fun trustMqttCertificate(endpoint: MqttEndpoint, sha256: String) {
-        val state = load()?.takeIf { it.mqtt?.endpoint == endpoint } ?: return
-        write(state.copy(pins = state.pins + (mqttDestinationKey(endpoint) to sha256.lowercase())))
-    }
-
-    /** MQTT turned off: its settings and pin go, the webhook stays. */
-    @Synchronized
-    fun clearMqtt() {
-        val state = load() ?: return
-        if (state.url == null) sealed.clear()
-        else write(state.copy(mqtt = null).keepingOnlyPinsOfSavedDestinations())
-    }
-
     /** Output turned off: the file and the key are deleted. */
     @Synchronized fun clear() = sealed.clear()
 
-    private fun write(s: State) =
-        sealed.write(
-            JSONObject().put("h", JSONArray(s.hosts.toList())).put("p", JSONObject(s.pins)).apply {
-                s.url?.let { put("u", it) }
-                s.mqtt?.let { put("m", mqttJson(it)) }
-            }
-        )
+    internal fun write(s: OutputSettings) = sealed.write(s.toJson())
 
-    private fun mqttJson(c: MqttConfig) =
-        JSONObject()
-            .put("host", c.endpoint.host)
-            .put("port", c.endpoint.port)
-            .put("tls", c.endpoint.tls)
-            .put("prefix", c.prefix)
-            .put("discovery", c.discovery)
-            .put("install", c.installId)
-            .apply {
-                c.user?.let { put("user", it) }
-                c.password?.let { put("password", it) }
-            }
-
-    private fun mqttFrom(o: JSONObject) =
-        MqttConfig(
-            MqttEndpoint(o.getString("host"), o.getInt("port"), o.getBoolean("tls")),
-            o.optString("user").takeIf { o.has("user") },
-            o.optString("password").takeIf { o.has("password") },
-            o.getString("prefix"),
-            o.getBoolean("discovery"),
-            o.getString("install"),
-        )
-
-    private fun load(): State? {
-        val o = (sealed.read() as? SealedRead.Value)?.json ?: return null
-        val hosts = o.optJSONArray("h") ?: JSONArray()
-        val pins = o.optJSONObject("p") ?: JSONObject()
-        return State(
-            o.optString("u").takeIf { o.has("u") },
-            (0 until hosts.length()).map { hosts.getString(it) }.toSet(),
-            pins.keys().asSequence().associateWith { pins.getString(it) },
-            o.optJSONObject("m")?.let(::mqttFrom),
-        )
-    }
+    internal fun load(): OutputSettings? =
+        (sealed.read() as? SealedRead.Value)?.json?.let(OutputSettings::fromJson)
 
     companion object {
-        private fun hostOf(url: String): String? = runCatching { URI(url).host }.getOrNull()
-
         const val FILE_NAME = "outputs.bin"
         const val KEY_ALIAS = "guardedsleep_outputs"
     }
