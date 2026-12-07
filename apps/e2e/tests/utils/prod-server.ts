@@ -43,7 +43,7 @@ export interface ProdServer {
   stop(): void;
 }
 
-async function freePort(): Promise<number> {
+export async function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const probe = createServer();
     probe.once("error", reject);
@@ -105,7 +105,7 @@ export async function startProdServer(
 }
 
 /** Puts the TLS front (loopback only, a fresh leaf of the test CA) in front of the started server. */
-async function withTlsFront(child: ChildProcess, targetPort: number): Promise<ProdServer> {
+export async function withTlsFront(child: ChildProcess, targetPort: number): Promise<ProdServer> {
   try {
     const certDir = execFileSync(join(repoRoot, "scripts/dev-tls-cert.sh"), [], {
       encoding: "utf8",
