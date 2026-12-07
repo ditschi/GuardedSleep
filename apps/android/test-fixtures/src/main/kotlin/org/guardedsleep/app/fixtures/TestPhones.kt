@@ -16,6 +16,7 @@ import org.guardedsleep.app.link.OwnBattery
 import org.guardedsleep.app.link.ReadinessProvider
 import org.guardedsleep.app.media.AmbientCapture
 import org.guardedsleep.app.media.AmbientCaptureFactory
+import org.guardedsleep.app.outputs.OutputDelivery
 import org.guardedsleep.app.pairing.DefaultPairingMarker
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
@@ -44,6 +45,10 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     private val parentMedia = CopyOnWriteArrayList<FakeMedia>()
     @Volatile private var noiseRms: Double? = null
     @Volatile private var babyPlugged = true
+
+    /** The parent's outputs (`add-local-alert-outputs`): the real queue over a fake sender. */
+    val outputSender = FakeOutputSender(scheduler, alertsStarted = { parentNoiseAlerts })
+    val parentOutputs = OutputDelivery(outputSender, scheduler.executor(), scheduler)
 
     /** What the parent phone's microphone hears when the app measures its surroundings. */
     @Volatile private var ambientRms = 0.01
@@ -199,6 +204,7 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
                     deviceChecker = DeviceChecker(deviceEnv, InlineExecutorService()),
                     deviceCheckIo = scheduler.executor(),
                     turnIo = scheduler.executor(),
+                    outputs = parentOutputs.takeIf { role == Role.PARENT },
                     persistIo = scheduler.executor(),
                 )
             return c

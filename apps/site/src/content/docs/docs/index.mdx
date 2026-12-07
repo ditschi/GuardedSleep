@@ -1,0 +1,51 @@
+---
+title: Documentation
+description: Start here, whoever you are.
+---
+
+import ExtLink from "../../../components/ExtLink.astro";
+import { GITHUB_URL } from "../../../i18n/ui";
+
+GuardedSleep is an early alpha. These pages say what the project is for and how to try it. The repository holds everything else.
+
+## Try it
+
+- [Install the dev build](./install/) on two devices.
+- [Read the FAQ](../faq/) for the awkward questions.
+
+## Understand the idea
+
+These pages are rendered from the project's own documents, so they always show the current text.
+
+- [The project in short](../idea/readme/)
+- [Why GuardedSleep](../idea/why-guardedsleep/)
+- [Vision and goals](../idea/vision/)
+- [Personas](../idea/personas/)
+
+## For the technically curious
+
+<ul data-testid="technical-links">
+  <li>
+    <ExtLink href={GITHUB_URL}>Source code</ExtLink>
+  </li>
+  <li>
+    <ExtLink href={`${GITHUB_URL}/blob/main/docs/technical/sw-architecture.md`}>
+      Architecture overview
+    </ExtLink>
+  </li>
+  <li>
+    <ExtLink href={`${GITHUB_URL}/tree/main/openspec/specs`}>
+      Specifications of what is built
+    </ExtLink>
+  </li>
+  <li>
+    <ExtLink href={`${GITHUB_URL}/blob/main/docs/contributing/development.md`}>
+      Development guide
+    </ExtLink>
+  </li>
+  <li>
+    <ExtLink href={`${GITHUB_URL}/blob/main/docs/backlog.md`}>
+      Backlog of planned and rejected ideas
+    </ExtLink>
+  </li>
+</ul>

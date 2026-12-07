@@ -51,6 +51,7 @@ context: |
     - apps/android/**/src/testDebug
     - apps/android/**/src/testRelease
     - apps/web/src/**/*.test.ts
+    - apps/site/src/**/*.test.ts
     - apps/e2e/tests
     - apps/android/maestro
     - scripts/poc/gate.sh

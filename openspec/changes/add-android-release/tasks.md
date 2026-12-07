@@ -9,3 +9,4 @@ Coarse tasks; refine before `/openspec-apply-change`. Depends on `split-android-
 - [ ] 1.5 Store texts; `docs/ci-gates.md`; dry-run a release
 - [ ] 1.6 Release smoke: install the R8 release APK on the emulator and pass AC-1 (pairing) and AC-2 (audio) before the first release APK ships
 - [ ] 1.7 Release tag check: require a green strict gate run (incl. the AC-12 UI journey of `gate-ui-journeys`) on the tagged commit; until then it is a manual item of `docs/contributing/manual-release-testing.md`
+- [ ] 1.8 Project website download links: once the first release APK ships, switch the "Try it" download, the F-Droid/IzzyOnDroid steps and their QR code, and every docs link that names the dev build (`android-dev` pre-release, `/fdroid/dev/repo`) to the release channel by changing `apps/site/src/data/downloads.ts` only. Keep the dev build only as a clearly marked tester option. Check: the `project-website` test `first-release-published` passes against the release URL.

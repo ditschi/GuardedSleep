@@ -22,6 +22,7 @@ import org.guardedsleep.app.media.TalkLease
 import org.guardedsleep.app.media.TalkPlayout
 import org.guardedsleep.app.media.TalkReceiverStats
 import org.guardedsleep.app.media.TalkSpeaker
+import org.guardedsleep.app.outputs.OutputDelivery
 import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.signaling.SignalingFrame
 import org.guardedsleep.app.signaling.SignalingListener
@@ -35,9 +36,9 @@ import uniffi.guardedsleep_core.LinkAction
 import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkInput
-import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.Role
+import uniffi.guardedsleep_core.renderOutputJson
 
 /** Called on the `gs-core` thread. */
 interface LinkListener {
@@ -90,6 +91,8 @@ class LinkRunner(
     private val flight: AlertFlight = AlertFlight(),
     /** Where the measurement runs (about a second); tests run it inline. */
     private val ambientExecutor: (() -> Executor)? = null,
+    /** Parent: the user's own outputs; null when none is configured (baby, tests). */
+    private val outputs: OutputDelivery? = null,
 ) {
     private lateinit var link: CoreLink
     private var media: MediaEngine? = null
@@ -116,16 +119,15 @@ class LinkRunner(
      */
     private var persistingFlag = false
     private val heldEvents = mutableListOf<Pair<LinkEvent, ElapsedMs>>()
-    private var lastState: LinkState? = null
-    private var lastShape: Triple<LinkState, UByte, String?>? = null
+    private val gateLog = LinkGateLog()
+    private var lastTalkRtpLogAt = ElapsedMs.ZERO
+    private var lastTalkOutLogAt = ElapsedMs.ZERO
     private var lastSentStatus: DeviceStatus? = null
     private var lastSentStatusAt = ElapsedMs.ZERO
     private var lastWallMs = -1L
     /** Parent: the attempt whose talk sender carries the microphone, for the level poll. */
     private var talkMicAttempt: AttemptId? = null
     private var lastTalkMicPollAt = ElapsedMs.ZERO
-    private var lastTalkRtpLogAt = ElapsedMs.ZERO
-    private var lastTalkOutLogAt = ElapsedMs.ZERO
     private var lastWallElapsed = ElapsedMs.ZERO
 
     private val isBaby = config.role == Role.BABY
@@ -418,9 +420,10 @@ class LinkRunner(
                 else emit(a.event, now)
             }
             on<LinkAction.PersistConnected> { _, _ -> persistConnectedFlag() }
-            // The copies for the user's own outputs get their handler with the output slices of
-            // add-local-alert-outputs.
-            onIgnored<LinkAction.Output>()
+            // After the alert effects of the same input (the core orders them); never awaited.
+            on<LinkAction.Output> { a, _ ->
+                outputs?.offer(renderOutputJson(a.event, clock.wallMs().toULong()))
+            }
         }
 
     /** Starts the write; the held events are released when it finished or gave up. */
@@ -484,7 +487,7 @@ class LinkRunner(
 
     private fun emit(event: LinkEvent, now: ElapsedMs) {
         if (event is LinkEvent.Status) {
-            logStatus(event.status)
+            gateLog.status(event.status)
             listener.onStatus(event.status, now)
             return
         }
@@ -495,25 +498,6 @@ class LinkRunner(
         } catch (e: Exception) {
             if (event is LinkEvent.ParentPinned) throw PinNotPersisted() else throw e
         }
-    }
-
-    private fun logStatus(s: LinkStatus) {
-        val shape = Triple(s.state, s.level, s.cause)
-        if (shape == lastShape) return
-        PocLog.event(
-            "state",
-            "state" to s.state.name.lowercase(),
-            "level" to s.level,
-            "cause" to s.cause,
-        )
-        if (s.state == LinkState.CONNECTED && lastState != LinkState.CONNECTED) {
-            PocLog.event("pairing_verified")
-        }
-        if (s.state == LinkState.FAILED_NEEDS_USER && lastState != s.state) {
-            PocLog.event("failed", "reason" to (s.key ?: "failed_needs_user"))
-        }
-        lastShape = shape
-        lastState = s.state
     }
 
     /** Gate evidence for the baby: the talk receiver's packet counter, about once a second. */
