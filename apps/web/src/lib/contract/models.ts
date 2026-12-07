@@ -279,6 +279,8 @@ export interface PairingState {
   codePayload: string | null;
   expiresAtElapsedMs: ElapsedMs | null;
   error: PairingError | null;
+  /** Web only: the shown code carries this PC's own address on the local network (local PC mode). */
+  lanInInvite: boolean;
 }
 
 /**
@@ -760,12 +762,14 @@ export function makePairingState(
     codePayload: fields.codePayload ?? null,
     expiresAtElapsedMs: fields.expiresAtElapsedMs ?? null,
     error: fields.error ?? null,
+    lanInInvite: fields.lanInInvite ?? false,
   };
   const redacted = (): Omit<PairingState, "codePayload"> & { codePayload: string | null } => ({
     phase: state.phase,
     codePayload: state.codePayload === null ? null : "<redacted>",
     expiresAtElapsedMs: state.expiresAtElapsedMs,
     error: state.error,
+    lanInInvite: state.lanInInvite,
   });
   Object.defineProperties(state, {
     toJSON: { value: redacted, enumerable: false },

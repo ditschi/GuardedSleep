@@ -914,7 +914,9 @@
       "copyHint": "Plak hem binnen 5 minuten op het ouderapparaat. Stuur hem niet via een chat.",
       "or": "of",
       "cameraUnavailable": "Hier is geen camera beschikbaar. Plak de code in plaats daarvan.",
-      "cameraView": "Camerabeeld"
+      "cameraView": "Camerabeeld",
+      "lanInInvite": "Werkt zonder internet als beide apparaten op dezelfde wifi of hotspot zitten. Gasten- of hotelwifi kan het blokkeren.",
+      "lanNone": "Deze pc zit niet in een thuisnetwerk, dus de code werkt alleen via internet."
     },
     "baby": {
       "failMicDenied": "De microfoon is geblokkeerd, dus dit apparaat kan het kind niet horen. Sta hem toe in de sitevoorkeuren van de browser.",

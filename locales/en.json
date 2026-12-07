@@ -935,7 +935,9 @@
       "copyHint": "Paste it on the parent device within 5 minutes. Don't send it in a chat.",
       "or": "or",
       "cameraUnavailable": "No camera is available here. Paste the code instead.",
-      "cameraView": "Camera view"
+      "cameraView": "Camera view",
+      "lanInInvite": "Works without internet if both devices are on the same Wi-Fi or hotspot. Guest or hotel Wi-Fi may block it.",
+      "lanNone": "This PC is not on a home network, so the code works only over the internet."
     },
     "baby": {
       "failMicDenied": "The microphone is blocked, so this device can't hear the child. Allow it in the browser's site settings.",

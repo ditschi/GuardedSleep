@@ -914,7 +914,9 @@
       "copyHint": "Wklej go na urządzeniu rodzica w ciągu 5 minut. Nie wysyłaj go w czacie.",
       "or": "lub",
       "cameraUnavailable": "Aparat jest tu niedostępny. Wklej kod.",
-      "cameraView": "Podgląd aparatu"
+      "cameraView": "Podgląd aparatu",
+      "lanInInvite": "Działa bez internetu, jeśli oba urządzenia są w tej samej sieci Wi-Fi lub hotspocie. Wi-Fi dla gości lub hotelowe może to blokować.",
+      "lanNone": "Ten komputer nie jest w sieci domowej, więc kod działa tylko przez internet."
     },
     "baby": {
       "failMicDenied": "Mikrofon jest zablokowany, więc to urządzenie nie słyszy dziecka. Zezwól na niego w ustawieniach witryny w przeglądarce.",

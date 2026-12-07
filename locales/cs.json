@@ -914,7 +914,9 @@
       "copyHint": "Vložte ho na zařízení rodiče do 5 minut. Neposílejte ho v chatu.",
       "or": "nebo",
       "cameraUnavailable": "Fotoaparát tu není k dispozici. Vložte kód.",
-      "cameraView": "Obraz z fotoaparátu"
+      "cameraView": "Obraz z fotoaparátu",
+      "lanInInvite": "Funguje bez internetu, pokud jsou obě zařízení ve stejné Wi-Fi nebo hotspotu. Hostující nebo hotelová Wi-Fi to může blokovat.",
+      "lanNone": "Tento počítač není v domácí síti, takže kód funguje jen přes internet."
     },
     "baby": {
       "failMicDenied": "Mikrofon je zablokovaný, takže toto zařízení dítě neslyší. Povolte ho v nastavení webu v prohlížeči.",
