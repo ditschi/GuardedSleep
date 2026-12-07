@@ -88,6 +88,7 @@ impl Link {
     /// Notes the success and returns when the outage it ends began.
     fn record_trust(&mut self) -> Option<u64> {
         self.trust.pair_again = false;
+        self.trust.pin_mismatch = false;
         self.trust.baby_unrecognised = false;
         self.outage.ever_verified = true;
         self.outage.verified_in_run = true;

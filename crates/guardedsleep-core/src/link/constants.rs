@@ -21,6 +21,19 @@ pub(super) const QUIET_RATE_MS: u64 = 10_000;
 /// baby's rate limit plus 1 s, so a second tap after a failure lands after the baby's `>=` check.
 /// One copy for Kotlin and TypeScript (`audio-monitoring`, "Request while the link is down").
 pub const SILENCE_REQUEST_WINDOW_MS: u64 = QUIET_RATE_MS + 1_000;
+/// How long a going-to-the-baby claim holds on the hub's clock; no platform timer is involved
+/// (`multi-parent-pairings`, parent-alerts "Going-to-the-baby claim").
+pub const CLAIM_TTL_MS: u64 = 180_000;
+/// How long the claiming parent waits for the hub's `noise_ack_result` (core clock) before it
+/// reports "not delivered".
+pub const CLAIM_RESULT_TIMEOUT_MS: u64 = 5_000;
+/// The probe tone of a test alert (`multi-parent-pairings`, design 4.1): frequency, length and RMS
+/// the platforms render with the values of `LinkAction::ProbeTone`, and the quiet time after it
+/// before another link may send audio again. One copy for Kotlin and TypeScript.
+pub const PROBE_TONE_HZ: u32 = 1000;
+pub const PROBE_TONE_MS: u64 = 3_000;
+pub const PROBE_TONE_RMS: f64 = 0.25;
+pub const PROBE_TAIL_MS: u64 = 300;
 pub(super) const MIC_SILENT_MS: u64 = 30_000;
 /// Every delay and volume step interval of a test alert shrinks to this, a delay of 0 stays 0
 /// (`rework-noise-alerting`, requirement "Test alert").

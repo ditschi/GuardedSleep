@@ -8,7 +8,7 @@ use super::event::{LinkEvent, emit};
 use super::levels::round4;
 use super::state::Link;
 use crate::noise::{GateChange, GateParams, MAX_NOISE_THRESHOLD, MIN_NOISE_THRESHOLD};
-use crate::protocol::{DataMessage, DeviceStatus, NoiseEventRef, Role};
+use crate::protocol::{DataMessage, DeviceStatus, NoiseEventRef, OtherParent, Role};
 use crate::time::DurationMs;
 
 impl Link {
@@ -113,8 +113,9 @@ impl Link {
         // where a parent is pinned, after the parent proved the secret. A noisy room with no such
         // attempt (an outage, an attempt that has not proven itself) leaves it closed.
         self.note_trust(self.live_verified());
-        let enabled =
-            (self.audio.parent_listen || self.audio.noise_streaming) && self.live_verified();
+        let probing = self.audio.probe_until.is_some_and(|until| self.now < until);
+        let enabled = (self.audio.parent_listen || self.audio.noise_streaming || probing)
+            && self.live_verified();
         if enabled != self.audio.mic_enabled {
             self.audio.mic_enabled = enabled;
             out.push(LinkAction::SetMicEnabled { enabled });
@@ -135,6 +136,7 @@ impl Link {
         s.mic_silent =
             (self.audio.audio_seen || self.audio.mic_silent).then_some(self.audio.mic_silent);
         s.noise_threshold = Some(round4(self.audio.gate.params().threshold));
+        s.other_parent = self.audio.other_parent;
         self.talk_status_fields(&mut s);
         s
     }
@@ -152,6 +154,12 @@ impl Link {
         if answers_request {
             self.audio.last_sent_status = None;
         }
+        self.flush_status(out);
+    }
+
+    /// Baby hub member: the hub's word on the other parent device goes out with the next status.
+    pub(super) fn on_set_other_parent(&mut self, state: OtherParent, out: &mut Vec<LinkAction>) {
+        self.audio.other_parent = Some(state);
         self.flush_status(out);
     }
 

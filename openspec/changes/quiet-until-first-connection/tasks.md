@@ -36,7 +36,7 @@ Scenarios: `link-supervision/baby-device-not-started`, `link-supervision/keep-tr
 
 ## 1b. Slice: the three tone recipes (core)
 
-Scenarios: `connection-status/positive-tone-on-connection` (recipe part), `connection-status/urgent-tone-and-prompt-at-5-minutes` (recipe part), `connection-status/urgent-tone-ignores-the-tone-pair`.
+Scenarios: `connection-status/positive-tone-uses-the-soft-output` (recipe part), `connection-status/urgent-tone-and-prompt-at-5-minutes` (recipe part), `connection-status/urgent-tone-ignores-the-tone-pair`.
 
 - [x] 1b.1 Red: core unit tests next to the `add-connection-alarm-tone` recipe tests:
   - The urgent recipe differs from the soft recipe (pitch contour and rhythm) and from the level 3 alarm recipe, and meets the loudness floor.

@@ -87,6 +87,8 @@ const RECORDED: { at: number; input: object; actions: LinkAction[] }[] = [
           },
         },
       },
+      // The copy for the user's own outputs, after the alert effects (`add-local-alert-outputs`).
+      { type: "output", event: { type: "connection_alarm", stage: 2 } },
     ],
   },
 ];

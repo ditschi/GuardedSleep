@@ -1,0 +1,20 @@
+---
+import { GITHUB_URL, UI, href, type Lang } from "../i18n/ui";
+import ExternalIcon from "./ExternalIcon.astro";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = UI[lang];
+const base = import.meta.env.BASE_URL;
+---
+<footer data-testid="site-footer">
+  <div class="wrap">
+    <div><img src={`${base}wordmark-dark.svg`} alt="GuardedSleep" /><p>Privacy Baby Monitor. AGPL-3.0-or-later.</p></div>
+    <div><h4>{t.navDocs}</h4><a href={href(lang, "/docs/")}>{t.navDocs}</a><a href={href(lang, "/faq/")}>{t.navFaq}</a><a href={`${href(lang, "/")}#status`}>{t.alphaLink}</a></div>
+    <div><h4>GitHub</h4>
+      <a href={GITHUB_URL}>Source code<ExternalIcon /><span class="sr"> {t.external}</span></a>
+      <a href={`${GITHUB_URL}/blob/main/LICENSE`}>AGPL-3.0-or-later<ExternalIcon /><span class="sr"> {t.external}</span></a>
+      <a href={`${GITHUB_URL}/issues`}>Issues<ExternalIcon /><span class="sr"> {t.external}</span></a></div>
+    <p class="legal"><strong>{t.alphaTitle}</strong> {t.footerLegal}</p>
+    {t.footerMachine && <p class="legal" data-testid="machine-translated">{t.footerMachine}</p>}
+  </div>
+</footer>

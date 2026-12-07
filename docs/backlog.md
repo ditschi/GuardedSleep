@@ -64,6 +64,12 @@ Concept and goals of ADR-013 are decided. The UX review of the ambient bar, the 
 
 `PLANNED` — target: before hardware tests (ADR-018 §5). Measured in the emulator gate and host simulation: noise → parent alert ≤ 2 s; outage ≤ 30 s → no level 2; outage ≥ 60 s → level 2 within 62 s of last contact and `link_restored` afterwards; one-tap start of a saved pairing → connected ≤ 15 s; wrong key and reflection attack rejected; automated baby-silence checks green (Android and web baby); role reviews (UX with screenshots, Security, Critical Reviewer) without open CRITICAL findings; hardware checklist written (`docs/contributing/alpha-hardware-test.md`). The first hardware round is a real-device smoke test (pairing, overnight foreground service, Wi-Fi flap, link-lost alarm).
 
+## Manual tests (owner, on device)
+
+Checks that need a human and real hardware. They do not block an archive; tick or delete an entry once done.
+
+- `PLANNED` Connection alarm tone audibility (from `add-connection-alarm-tone`): on at least one Android phone, set the alarm volume to mid, put the phone on its speaker, and play each of the five tones (Classic, Low, Beacon, Rising, Chime) from Settings › Alerts › Connection alarm tone, both the preview and the test. Judge: each alarm tone is clearly audible from across a room and wakes you from a doze, the soft tone is noticeable but not startling, and Low stays audible when you hear high tones poorly. Repeat on a second, small-speaker phone if available; a tone that fails goes back to the recipe table in the change's design (400–1 200 Hz fundamentals, alarm peak ≥ 0.70).
+
 ## By capability
 
 ### pairing

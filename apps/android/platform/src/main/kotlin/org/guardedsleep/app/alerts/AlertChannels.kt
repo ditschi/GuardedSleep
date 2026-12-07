@@ -8,6 +8,7 @@ import android.media.AudioAttributes
 import androidx.annotation.StringRes
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.locale.localizedContext
+import org.guardedsleep.app.media.sonificationAttributes
 
 /** One notification channel: its id, the string resources of name and description, importance. */
 private data class ChannelSpec(
@@ -34,11 +35,7 @@ object AlertChannels {
     /** The 5-minute question of the not-connected chain: a heads-up, never a bypass. */
     const val PROMPT = "connection_prompt"
 
-    private val alarmAttributes =
-        AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
+    private val alarmAttributes = sonificationAttributes(AudioAttributes.USAGE_ALARM)
 
     private fun ensureAlarmChannels(create: (ChannelSpec, NotificationChannel.() -> Unit) -> Unit) {
         val alarms =

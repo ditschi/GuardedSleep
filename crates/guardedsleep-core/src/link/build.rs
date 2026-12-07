@@ -92,6 +92,7 @@ impl Link {
             watch: ParentWatch::default(),
             audio,
             talk: TalkCore::default(),
+            outputs: crate::output::OutputMapper::new(),
         })
     }
 

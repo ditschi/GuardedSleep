@@ -3,6 +3,7 @@
 
 use super::ChannelPlan;
 use super::LinkAction;
+use super::LinkEvent;
 use super::LinkInput;
 use super::alert_sequence::AlertSetting;
 use super::group::{Group, group_of};
@@ -10,6 +11,7 @@ use super::routing_probe as probe;
 use super::state::{Link, Mode};
 use super::talk_flow::TalkSettings;
 use crate::attempt::{Attempt, AttemptEvent, Description};
+use crate::output::OutputEvent;
 use crate::protocol::{DataMessage, Role};
 use crate::time::MonoMs;
 
@@ -48,7 +50,37 @@ impl Link {
                 }
             },
         }
+        self.append_outputs(&mut out);
         out
+    }
+
+    /// Parent: appends the copies for the user's outputs after every other action of this input,
+    /// so they never delay an alert effect. The platform renders them with its wall clock.
+    fn append_outputs(&mut self, out: &mut Vec<LinkAction>) {
+        if self.cfg.role != Role::Parent {
+            return;
+        }
+        // The level of a report belongs to the start event of the same batch, which comes first.
+        for a in out.iter() {
+            if let LinkAction::Emit {
+                event:
+                    LinkEvent::NoiseAlert {
+                        rms, probe: false, ..
+                    },
+            } = a
+            {
+                self.outputs.note_noise_level(*rms);
+            }
+        }
+        let copies: Vec<OutputEvent> = out
+            .iter()
+            .filter_map(|a| match a {
+                LinkAction::Emit { event } => Some(event),
+                _ => None,
+            })
+            .flat_map(|event| self.outputs.observe(self.now, event))
+            .collect();
+        out.extend(copies.into_iter().map(|event| LinkAction::Output { event }));
     }
 
     fn route(&self, input: &LinkInput) -> Route {
@@ -188,6 +220,7 @@ impl Link {
             LinkInput::SetNoiseGate { threshold, hold_ms } => {
                 self.on_set_noise_gate(threshold, hold_ms, out)
             }
+            LinkInput::SetOtherParent { state } => self.on_set_other_parent(state, out),
             _ => probe::ignored(Group::Baby),
         }
     }
@@ -205,6 +238,7 @@ impl Link {
                 self.on_set_alert_setting(vibration, sound)
             }
             LinkInput::AcknowledgeNoise => self.on_acknowledge_noise(),
+            LinkInput::ClaimNoise => self.on_claim_noise(out),
             LinkInput::RequestQuiet => {
                 self.send_app(&DataMessage::QuietRequest, out);
             }

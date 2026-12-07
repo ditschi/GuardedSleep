@@ -43,7 +43,16 @@ export async function launchDualContexts(opts: {
   const insecureOrigin = /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(baseUrl)
     ? []
     : [`--unsafely-treat-insecure-origin-as-secure=${baseUrl}`];
-  const extra = [...(useContainerChromeArgs() ? ciChromeArgs : []), ...insecureOrigin];
+  // An https test page (the TLS front of the prod-server specs, a throwaway leaf of the test CA)
+  // gets the flag too: `ignoreHTTPSErrors` lets the page load, but Chromium still refuses to register
+  // a service worker on an untrusted certificate, and the specs assert the worker's scope.
+  // Chromium flag: https://peter.sh/experiments/chromium-command-line-switches/#ignore-certificate-errors
+  const untrustedTls = baseUrl.startsWith("https://") ? ["--ignore-certificate-errors"] : [];
+  const extra = [
+    ...(useContainerChromeArgs() ? ciChromeArgs : []),
+    ...insecureOrigin,
+    ...untrustedTls,
+  ];
   const babyArgs = [
     ...baseAudioArgs,
     ...extra,
@@ -78,7 +87,7 @@ export async function launchDualContexts(opts: {
     ...(opts.locale ? { locale: opts.locale } : {}),
   });
 
-  const signalWs = opts.signalUrl ?? process.env.E2E_SIGNALING_URL ?? "ws://127.0.0.1:18787";
+  const signalWs = opts.signalUrl ?? process.env.E2E_SIGNALING_URL ?? "wss://localhost:18788";
   // addInitScript takes exactly one argument: pass an object, extra positional args are dropped.
   const seedStorage = ({ url, prefs }: { url: string; prefs: string }) => {
     localStorage.setItem("guardedsleep:signaling-url", url);

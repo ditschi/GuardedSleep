@@ -8,9 +8,10 @@
 # Why everything runs in containers: with rootless Docker, `--network host` is rootlesskit's
 # namespace, not the host's, so the host cannot reach the emulators' adb ports. All containers share
 # /root/.android so the runner's adb key is the one the emulators trust.
-# Needs: read/write /dev/kvm, Docker, a debug APK (scripts/core-build.sh android + Gradle).
+# Needs: read/write /dev/kvm, Docker, a debug APK built with the test CA (`GS_TEST_CA=1 just build-android`,
+# scripts/gradle.sh; CI does the same) because the apps reach the signaling server over wss.
 # KEEP_ENV=1 leaves emulators, signaling and TURN running afterwards and reuses them when present
-# (fast loop; scripts/poc/adb.sh talks to them, `docker rm -f gs-gate-baby gs-gate-parent gs-gate-signaling gs-gate-turn` ends it).
+# (fast loop; scripts/poc/adb.sh talks to them, `docker rm -f gs-gate-baby gs-gate-parent gs-gate-signaling gs-gate-tls gs-gate-turn` ends it).
 # Audio stays enabled in the emulators: AC-2 measures received audio packets.
 # Maestro (UI assertions and the AC-12 journey): the mise-pinned install is mounted read-only into the
 # runner; without it the gate prints "SKIPPED: gate-ui needs maestro", and under GS_STRICT=1 it fails.
@@ -26,6 +27,9 @@ OUT="${OUT:-$ROOT/target/poc-gate}"
 APK="${APK:-$ROOT/apps/android/app/build/outputs/apk/debug/guardedsleep-debug.apk}"
 # Not 8787: a dev stack (docker/stack) may already own that port, and a stale server answers every hello.
 SIGNAL_PORT="${SIGNAL_PORT:-18787}"
+# The apps reach the signaling server through a TLS front on this port (wss, like release): an own relay
+# is an `r:` mailbox, which is always wss (openspec add-offline-lan, "TLS for the test servers").
+TLS_PORT=$((SIGNAL_PORT + 1))
 # The emulators' shared ~/.android (adb key, AVD state) lives outside OUT: CI uploads OUT as an artifact,
 # and the files the containers write there are unreadable for the runner (EACCES) and must not be published.
 ANDROID_HOME_DIR="${GATE_ANDROID_HOME:-$ROOT/target/poc-android-home}"
@@ -73,11 +77,21 @@ case "$OUT" in "$ROOT"/*) ;; *)
 	exit 1
 	;;
 esac
+# The apps dial wss to a test CA leaf: a debug APK built without the CA fails every connection.
+# Capture the listing: `unzip | grep -q` under pipefail fails on SIGPIPE once grep has matched and
+# closed the pipe (a 37 MB APK lists far more than a pipe buffer), which reported a present CA as missing.
+if command -v unzip >/dev/null 2>&1; then
+	apk_listing="$(unzip -Z1 "$APK")"
+	if ! grep -q '^res/raw/gs_test_ca' <<<"$apk_listing"; then
+		echo "local-gate: the APK does not embed the test CA; build it with GS_TEST_CA=1 just build-android" >&2
+		exit 1
+	fi
+fi
 docker image inspect "$EMU_IMAGE" >/dev/null 2>&1 || docker build -t "$EMU_IMAGE" "$ROOT/docker/android-emulator"
 # Always rebuild (cached): a stale server image speaks an older protocol and fails every hello.
 docker build -q -t "$SIG_IMAGE" -f "$ROOT/docker/signaling-server/Dockerfile" "$ROOT" >/dev/null
 
-CONTAINERS=(gs-gate-baby gs-gate-parent gs-gate-signaling gs-gate-turn)
+CONTAINERS=(gs-gate-baby gs-gate-parent gs-gate-signaling gs-gate-tls gs-gate-turn)
 # The canary scans these too: the signaling server must not log a key, room id or SDP.
 save_logs() {
 	for c in "${CONTAINERS[@]}"; do docker logs "$c" >"$OUT/$c.log" 2>&1 || true; done
@@ -103,7 +117,7 @@ REUSE=0
 if [[ "$KEEP_ENV" == "1" ]] && running gs-gate-baby && running gs-gate-parent && running gs-gate-signaling && running gs-gate-turn; then
 	REUSE=1
 	# Pick up the current server image if it changed; emulators and TURN stay.
-	docker rm -f gs-gate-signaling >/dev/null 2>&1 || true
+	docker rm -f gs-gate-signaling gs-gate-tls >/dev/null 2>&1 || true
 else
 	docker rm -f "${CONTAINERS[@]}" >/dev/null 2>&1 || true
 fi
@@ -129,6 +143,22 @@ running gs-gate-signaling || {
 	docker logs gs-gate-signaling >&2 || true
 	exit 1
 }
+# The TLS front (scripts/dev-tls-front.mjs, Node built-ins only) runs in the same network namespace as
+# the emulators and the signaling container: with rootless Docker the host cannot reach either. The test
+# CA persists in target/dev-tls (the APK trusts it, see GS_TEST_CA in scripts/gradle.sh); the leaf is new
+# per run. Nothing generated is committed. The front listens on loopback only (its default): the apps
+# dial wss://localhost through `adb reverse`, which connects to localhost in this namespace, and nothing
+# in the gate uses 10.0.2.2:TLS_PORT (only TURN does). Set DEV_TLS_LAN=1 for the front only if that changes.
+"$ROOT/scripts/dev-tls-cert.sh" >/dev/null
+docker run -d --name gs-gate-tls --network host -v "$ROOT/target/dev-tls:/tls:ro" \
+	-v "$ROOT/scripts/dev-tls-front.mjs:/front.mjs:ro" "$NODE_IMAGE" \
+	node /front.mjs --listen "$TLS_PORT" --target "$SIGNAL_PORT" --cert /tls/leaf.crt --key /tls/leaf.key >/dev/null
+sleep 1
+running gs-gate-tls || {
+	echo "local-gate: TLS front container exited (port $TLS_PORT busy?):" >&2
+	docker logs gs-gate-tls >&2 || true
+	exit 1
+}
 if [[ $REUSE == 0 ]]; then
 # Test-only TURN credentials (poc/poc); loopback peers let both relay allocations reach each other.
 docker run -d --name gs-gate-turn --network host "$COTURN_IMAGE" \
@@ -149,7 +179,7 @@ docker run --rm --network host -v "$ROOT:/workspace" -v "$ANDROID_HOME_DIR:/root
 	-e MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED="${MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED:-true}" \
 	-e MAESTRO_DISABLE_UPDATE_CHECK="${MAESTRO_DISABLE_UPDATE_CHECK:-true}" \
 	-e MAESTRO_OPTS="${GATE_MAESTRO_OPTS:--Xmx1g}" \
-	-e SIGNAL="ws://10.0.2.2:$SIGNAL_PORT" -e SIGNAL_PORT="$SIGNAL_PORT" -e APK="$APK_IN" -e OUT="$OUT_IN" -e BABY_SERIAL=emulator-5554 -e PARENT_SERIAL=emulator-5556 \
+	-e SIGNAL="wss://localhost:$TLS_PORT" -e SIGNAL_PORT="$SIGNAL_PORT" -e TLS_PORT="$TLS_PORT" -e APK="$APK_IN" -e OUT="$OUT_IN" -e BABY_SERIAL=emulator-5554 -e PARENT_SERIAL=emulator-5556 \
 	--entrypoint bash "$EMU_IMAGE" -c '
 		set -euo pipefail
 		[[ -x /opt/maestro/bin/maestro ]] && export PATH="/opt/maestro/bin:$PATH"
@@ -162,9 +192,13 @@ docker run --rm --network host -v "$ROOT:/workspace" -v "$ANDROID_HOME_DIR:/root
 			for s in window_animation_scale transition_animation_scale animator_duration_scale; do
 				adb -s "$serial" shell settings put global "$s" 0
 			done
+			# The apps dial wss://localhost:$TLS_PORT: reverse it to the TLS front in this namespace
+			# (https://developer.android.com/tools/adb#forwardports). TURN stays on 10.0.2.2.
+			adb -s "$serial" reverse "tcp:$TLS_PORT" "tcp:$TLS_PORT"
 			echo "local-gate: $serial booted"
 		done
 		curl -sf http://127.0.0.1:$SIGNAL_PORT/healthz >/dev/null && echo "local-gate: signaling healthy"
+		curl -sf --cacert /workspace/target/dev-tls/ca.crt "https://localhost:$TLS_PORT/healthz" >/dev/null && echo "local-gate: TLS front healthy"
 		/workspace/scripts/poc/gate.sh
 	'
 

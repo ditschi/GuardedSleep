@@ -1,9 +1,18 @@
 package org.guardedsleep.app.net
 
+import java.net.Proxy
 import java.util.concurrent.TimeUnit
+import javax.net.SocketFactory
+import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.X509TrustManager
 import kotlin.time.Duration
+import kotlin.time.toJavaDuration
+import okhttp3.Dns
+import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 
@@ -15,7 +24,16 @@ import okhttp3.WebSocketListener
  * it cannot express address ranges, so this check is what keeps a release build off the internet in
  * cleartext.
  */
-class GuardedConnections {
+class GuardedConnections
+internal constructor(
+    private val socketFactory: SocketFactory,
+    /** Tests only: a trust anchor for a held test certificate; production keeps the system's. */
+    private val tls: TestTrust? = null,
+) {
+    constructor() : this(SocketFactory.getDefault())
+
+    internal class TestTrust(val factory: SSLSocketFactory, val manager: X509TrustManager)
+
     // No redirects: a `wss://` or private `ws://` answer must not send us to a cleartext address
     // that this check never saw.
     private val base: OkHttpClient =
@@ -26,30 +44,44 @@ class GuardedConnections {
         val scheme = SCHEMES.firstOrNull { url.startsWith("$it://") } ?: return false
         val authority =
             url.substring(scheme.length + SCHEME_SEPARATOR).takeWhile { it !in AUTHORITY_END }
-        val host = hostOf(authority) ?: return false
+        val host = UrlAuthority.hostOf(authority) ?: return false
         return scheme in TLS_SCHEMES || PrivateAddressCheck.isPrivateLiteral(host)
     }
 
     /**
-     * The host of an authority (bracketed for IPv6), or null when the authority is not plain
-     * `host[:port]`: no user info, backslash, blank or control character, and a decimal port.
+     * One `POST` of [post] through [httpClient] with [policy], bounded as a whole by its timeout;
+     * returns the status code. The call is made here because only this file may start one
+     * (`ConnectionFactoryGuardTest`). Throws [java.io.IOException] when nothing answered.
      */
-    private fun hostOf(authority: String): String? {
-        val plain =
-            authority.isNotEmpty() && authority.all { it.code in PRINTABLE && it !in FORBIDDEN }
-        val hostEnd =
-            if (authority.startsWith("[")) authority.indexOf(']') + 1 else colonOrEnd(authority)
-        val host = authority.substring(0, maxOf(hostEnd, 0))
-        val portPart = authority.substring(maxOf(hostEnd, 0))
-        val portOk = portPart.isEmpty() || (portPart.startsWith(":") && isPort(portPart.drop(1)))
-        return host.takeIf { plain && hostEnd > 0 && portOk }
+    fun postJson(post: JsonPost, policy: AddressPolicy, dns: Dns): Int {
+        val client =
+            httpClient(policy, dns).newBuilder().callTimeout(post.timeout.toJavaDuration()).build()
+        val request =
+            Request.Builder()
+                .url(post.url)
+                .post(post.json.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+        return client.newCall(request).execute().use { it.code }
     }
 
-    private fun colonOrEnd(authority: String): Int =
-        authority.indexOf(':').takeIf { it >= 0 } ?: authority.length
-
-    private fun isPort(text: String): Boolean =
-        text.length in 1..PORT_DIGITS && text.all { it in '0'..'9' } && text.toInt() <= MAX_PORT
+    /**
+     * An HTTP client that resolves through [dns] and checks every resolved address against [policy]
+     * at each new connection (never only at save time), connects only to the checked addresses,
+     * uses no proxy and follows no redirect.
+     */
+    fun httpClient(
+        policy: AddressPolicy = AddressPolicy.LanOnly,
+        dns: Dns = Dns.SYSTEM,
+    ): OkHttpClient =
+        OkHttpClient.Builder()
+            .dns(GuardedDns(policy, dns))
+            .socketFactory(socketFactory)
+            // A system proxy would resolve the name itself, past the check.
+            .proxy(Proxy.NO_PROXY)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .apply { tls?.let { sslSocketFactory(it.factory, it.manager) } }
+            .build()
 
     /**
      * Opens a WebSocket to [url], or returns null (nothing connected, [listener] never called) when
@@ -77,9 +109,8 @@ class GuardedConnections {
         val TLS_SCHEMES = setOf("wss", "https")
         const val SCHEME_SEPARATOR = 3 // "://"
         const val AUTHORITY_END = "/?#"
-        const val FORBIDDEN = "@\\"
-        val PRINTABLE = 0x21..0x7e
-        const val PORT_DIGITS = 5
-        const val MAX_PORT = 65535
     }
 }
+
+/** What [GuardedConnections.postJson] sends and how long the whole call may take. */
+class JsonPost(val url: HttpUrl, val json: String, val timeout: Duration)

@@ -225,6 +225,10 @@ export class ParentModel {
     talk_active: () => {},
     noise_paused: () => {},
     talk_playback: () => {},
+    // The claim UI comes with 7.3.
+    noise_claim_result: () => {},
+    noise_claimed_elsewhere: () => {},
+    noise_claim_ended: () => {},
   };
 
   constructor(deps: ParentModelDeps) {

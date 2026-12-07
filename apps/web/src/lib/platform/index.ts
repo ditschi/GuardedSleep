@@ -6,7 +6,12 @@ import type { AppController, CodeScanner } from "../contract";
 import { AlertPlayer, createSoundGate } from "./audio";
 import { watchBattery, type BatteryManagerLike } from "./battery";
 import { PROJECT_SERVER } from "../public-lists/generated/public-lists";
-import { loopbackAllowed, projectServerEnabled, projectServerMailboxUrl } from "./build-mode";
+import {
+  devSignalingUrl,
+  loopbackAllowed,
+  projectServerEnabled,
+  projectServerMailboxUrl,
+} from "./build-mode";
 import { createClock, createTimers } from "./clock";
 import { browserDeviceName } from "./device-name";
 import { localLanDeps } from "./lan-candidates";
@@ -81,6 +86,15 @@ function getUserMedia(constraints: MediaStreamConstraints): Promise<MediaStream>
 }
 
 /**
+ * The own relay: the TLS front of `just dev` (scripts/dev.sh) is wss on a host name, so its mailbox
+ * is an `r:` entry (hello and room id); the invite grammar refuses an IP literal there.
+ */
+function ownMailboxUrls(): string[] {
+  const dev = devSignalingUrl(import.meta.env);
+  return dev === null ? defaultMailboxUrls(window.location) : [dev];
+}
+
+/**
  * Builds the real controller on the browser APIs: the WASM core, WebSocket, RTCPeerConnection and
  * Web Audio. The only place that wires the platform together; `main.ts` calls it and hands the
  * result to the UI.
@@ -145,7 +159,7 @@ export async function createWebApp(): Promise<AppController> {
       const unit_warnings = page.unitWarnings();
       return { ...battery.deviceStatus(), ...(unit_warnings.length > 0 ? { unit_warnings } : {}) };
     },
-    defaultMailboxUrls: () => defaultMailboxUrls(window.location, import.meta.env.DEV),
+    defaultMailboxUrls: ownMailboxUrls,
     projectServer: {
       mailboxUrl: projectServerMailboxUrl(),
       host: PROJECT_SERVER.host,

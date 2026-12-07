@@ -16,6 +16,7 @@ use guardedsleep_core::link::{
     LinkEvent, LinkInput, LinkState, LinkStatus, PauseEndReason, StartVolumeWord,
 };
 use guardedsleep_core::mailbox::MailboxKind;
+use guardedsleep_core::output::OutputEvent;
 use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::{
     DeviceStatus, Dnd, IceCandidate, OtherParent, PeerSilence, PlaybackResult, Ringer, Role,
@@ -489,6 +490,12 @@ pub enum LinkInput {
     SetSpeakerRoute {
         speaker: bool,
     },
+    /// Parent: claim the running noise event for this phone (`multi-parent-pairings`).
+    ClaimNoise,
+    /// Baby hub: what the hub knows of the other parent device. The hub sends it.
+    SetOtherParent {
+        state: OtherParent,
+    },
     /// Parent: the answer to `measure_ambient`: the RMS of each 100 ms frame.
     AmbientFrames {
         values: Vec<f64>,
@@ -624,6 +631,11 @@ pub enum LinkAction {
     SetMicEnabled {
         enabled: bool,
     },
+    ProbeTone {
+        hz: u32,
+        ms: u64,
+        rms: f64,
+    },
     /// Baby: switch the phone to silent (ringer / DND), then answer with `quiet_applied`.
     ApplyQuiet,
     /// Parent: attach (`enabled`) or detach and dispose the microphone on the talk sender.
@@ -657,6 +669,37 @@ pub enum LinkAction {
     Emit {
         event: LinkEvent,
     },
+    /// Parent: a copy of an alert event for the user's own outputs, after the alert effects of
+    /// the same input. Render it with `render_output_json` and the platform's wall clock.
+    Output {
+        event: OutputEvent,
+    },
+}
+
+#[uniffi::remote(Enum)]
+pub enum OutputEvent {
+    NoiseAlertStarted {
+        level: u8,
+    },
+    VolumeStep {
+        step: u8,
+        level: u8,
+    },
+    NoiseAlertEnded {
+        reacted: bool,
+    },
+    /// The pause ends `in_ms` after the event.
+    PauseStarted {
+        in_ms: u64,
+    },
+    ConnectionAlarm {
+        stage: u8,
+    },
+    BabyBatteryLow {
+        percent: u8,
+        critical: bool,
+    },
+    Test,
 }
 
 #[uniffi::remote(Enum)]
@@ -828,6 +871,20 @@ pub enum LinkEvent {
     /// Parent: the result of the baby unit's playback check.
     TalkPlayback {
         result: PlaybackResult,
+    },
+    /// Parent (claimer): the answer to `claim_noise`.
+    NoiseClaimResult {
+        event_id: u64,
+        delivered: bool,
+    },
+    /// Parent (other phone): the other parent claimed the event on the hub clock.
+    NoiseClaimedElsewhere {
+        event_id: u64,
+        since_ms: u64,
+    },
+    /// Parent (other phone): the claim expired or lapsed.
+    NoiseClaimEnded {
+        event_id: u64,
     },
 }
 
@@ -1005,6 +1062,7 @@ pub enum HubAction {
 #[uniffi::remote(Enum)]
 pub enum HubEvent {
     Status { status: HubStatus },
+    LinkReleased { link: LinkId },
 }
 
 #[uniffi::remote(Enum)]
@@ -1015,6 +1073,8 @@ pub enum HubLinkState {
     Recovering,
     PeerStopped,
     Failed,
+    Released,
+    NeedsPairAgain,
 }
 
 #[uniffi::remote(Record)]

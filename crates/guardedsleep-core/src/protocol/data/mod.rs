@@ -62,6 +62,16 @@ pub enum DataMessage {
         event: NoiseEventRef,
         since: u64,
     },
+    /// Baby to the claiming parent: whether the claim reached another parent device.
+    NoiseAckResult {
+        event: NoiseEventRef,
+        delivered: bool,
+    },
+    /// Baby to the other parent: the claim ended (its time ran out, the claimer's link dropped or
+    /// the event is over), so the silenced alert may continue.
+    NoiseClaimEnded {
+        event: NoiseEventRef,
+    },
     /// Parent to baby: open the released links for a rejoin window again.
     ReopenJoin,
     PairProof {

@@ -18,7 +18,7 @@ use crate::envelope::{Reply, Sealed, SecretKey, SessionState};
 use crate::invite::InviteMailbox;
 use crate::mailbox::{MailboxId, MailboxSet};
 use crate::noise::{ActivityWindow, NoiseGate};
-use crate::protocol::{DeviceStatus, IceCandidate, NoiseEventRef, Role};
+use crate::protocol::{DeviceStatus, IceCandidate, NoiseEventRef, OtherParent, Role};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(super) enum Mode {
@@ -101,6 +101,10 @@ pub(super) struct Trust {
     /// Baby: an attempt arrived but no first parent may be pinned (window closed, nothing
     /// pinned): the pairing must be done again. Sticky cause in the status.
     pub(super) pair_again: bool,
+    /// Baby with a pinned parent: a device on this pairing could not show the pin (an envelope
+    /// without the parent tag, or a proof or secret that does not match). Sticky until an attempt
+    /// is trusted; the hub reports it as `needs_pair_again` while the link is not connected.
+    pub(super) pin_mismatch: bool,
     /// Parent: how often in a row the baby could not prove the secret.
     pub(super) baby_missing: u32,
     /// Parent: the baby repeatedly could not prove the secret. Sticky cause in the status.
@@ -289,6 +293,8 @@ pub(super) struct ParentWatch {
     pub(super) peer_status: Option<DeviceStatus>,
     pub(super) low_fired: bool,
     pub(super) critical_fired: bool,
+    /// The going-to-the-baby claim, from either side of it.
+    pub(super) claim: super::claim::ClaimWatch,
 }
 
 /// The baby's microphone, noise gate and status.
@@ -299,12 +305,18 @@ pub(super) struct BabyAudio {
     pub(super) parent_listen: bool,
     pub(super) noise_streaming: bool,
     pub(super) mic_enabled: bool,
+    /// Baby: end of the probe tone this link's test alert runs (core clock).
+    pub(super) probe_until: Option<u64>,
     /// Hub member only: the nonce of this start and the counter of the noise events, so that the
     /// links of one hub give one event one id (`multi-parent-pairings`).
     pub(super) event_nonce: Option<u32>,
     pub(super) event_seq: u32,
     /// The id of the noise event that started last, carried by its `noise_alert`.
     pub(super) event: Option<NoiseEventRef>,
+    /// Hub member only: what the hub told about the other parent device, sent in the status.
+    pub(super) other_parent: Option<OtherParent>,
+    /// Hub member only: a `noise_ack` of the parent that the hub has not taken yet.
+    pub(super) claim_ack: Option<super::claim::ClaimAck>,
     pub(super) alert_log: VecDeque<(u64, f64)>,
     pub(super) alert_log_dropped_t: Option<u64>,
     pub(super) audio_seen: bool,
@@ -334,9 +346,12 @@ impl BabyAudio {
             parent_listen: false,
             noise_streaming: false,
             mic_enabled: false,
+            probe_until: None,
             event_nonce: None,
             event_seq: 0,
             event: None,
+            other_parent: None,
+            claim_ack: None,
             alert_log: VecDeque::new(),
             alert_log_dropped_t: None,
             audio_seen: false,
@@ -391,4 +406,6 @@ pub struct Link {
     pub(super) audio: BabyAudio,
     /// Talk-back, both roles (`talk_flow.rs`).
     pub(super) talk: TalkCore,
+    /// Parent: maps alert events to the copies for the user's outputs (`handle.rs`).
+    pub(super) outputs: crate::output::OutputMapper,
 }

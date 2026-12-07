@@ -1,0 +1,7 @@
+---
+import { UI, href, type Lang } from "../i18n/ui";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = UI[lang];
+---
+<section class="alphabar" aria-label="Project status" data-testid="alpha-notice"><div class="wrap"><span><b>{t.alphaTitle}</b> {t.alphaText}</span><a href={`${href(lang, "/")}#status`}>{t.alphaLink}</a></div></section>

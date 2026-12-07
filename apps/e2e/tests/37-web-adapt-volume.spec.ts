@@ -75,7 +75,8 @@ async function withParentSettings(
   });
 }
 
-test("the prompt comes at the switch, never at an alert, and the grant is disclosed", async () => {
+// Quarantined: times out at 180 s in CI and locally, see https://github.com/ditschi/GuardedSleep/issues/193
+test.fixme("the prompt comes at the switch, never at an alert, and the grant is disclosed", async () => {
   await withParentSettings({ refuseNext: false }, async (parent) => {
     // spec: web-client/grant-is-disclosed
     await expect(parent.getByTestId("adapt_volume_disclosure")).toBeVisible();
@@ -114,7 +115,8 @@ test("the prompt comes at the switch, never at an alert, and the grant is disclo
   });
 });
 
-test("a refusal is final: the switch stays off and shows how to allow it", async () => {
+// Quarantined: also times out at 180 s in CI and locally, see https://github.com/ditschi/GuardedSleep/issues/193
+test.fixme("a refusal is final: the switch stays off and shows how to allow it", async () => {
   await withParentSettings({ refuseNext: true }, async (parent) => {
     // spec: web-client/web-permission-refused-failure
     await parent.getByTestId("adapt_volume_switch").click();

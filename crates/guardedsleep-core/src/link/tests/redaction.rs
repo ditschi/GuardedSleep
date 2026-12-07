@@ -144,6 +144,14 @@ fn device_actions() -> Vec<(&'static str, LinkAction)> {
     let level = TalkLevel::new(70);
     vec![
         ("SetMicEnabled", LinkAction::SetMicEnabled { enabled: true }),
+        (
+            "ProbeTone",
+            LinkAction::ProbeTone {
+                hz: 1000,
+                ms: 3000,
+                rms: 0.25,
+            },
+        ),
         ("ApplyQuiet", LinkAction::ApplyQuiet),
         ("PersistConnected", LinkAction::PersistConnected),
         (

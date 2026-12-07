@@ -1,0 +1,164 @@
+# GitHub Pages owner: the project website (apps/site) plus the dev F-Droid repository, in every
+# deploy (add-project-website, design D2). `android-native` only uploads the repository as the
+# artifact `dev-fdroid-repo`; this workflow builds the site, takes the newest artifact from a run on
+# `main`, merges both with scripts/lib/pages-assemble.mjs and deploys. A site-only change therefore
+# deploys without the Android build, and a new dev build deploys together with the current site.
+#
+# Path-filtered workflows cannot be required checks, so this workflow is not part of `ci-ok`.
+# Runbooks: docs/ci-gates.md (`pages / site`, `pages / deploy`).
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/site/**"
+      - "README.md"
+      - "docs/concept/why-guardedsleep.md"
+      - "docs/concept/vision.md"
+      - "docs/concept/personas.md"
+      - "scripts/lib/pages-assemble.mjs"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "apps/site/**"
+      - "apps/e2e/**"
+      - "README.md"
+      - "docs/concept/why-guardedsleep.md"
+      - "docs/concept/vision.md"
+      - "docs/concept/personas.md"
+      - "scripts/lib/pages-assemble.mjs"
+      - "scripts/lib/pages-assemble.test.mjs"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/pages.yml"
+  # A new dev build: the repository artifact changed, so deploy again with the current site.
+  # https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#workflow_run
+  # zizmor: the workflow checks out main, never the triggering run, and only downloads an artifact that
+  # pages-assemble.mjs accepts for main of this repository from a push or dispatch run (design D2, Risks).
+  workflow_run: # zizmor: ignore[dangerous-triggers] reviewed: see the comment above
+    workflows: [android-native]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # mise.lock must cover every tool; an unlocked bump fails instead of installing unverified binaries.
+  # https://mise.jdx.dev/configuration/settings.html#locked
+  MISE_LOCKED: "1"
+  GS_STRICT: "1"
+
+jobs:
+  site:
+    name: build and test the website
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-mise
+        with:
+          install_args: "node pnpm just"
+      - run: just build-site
+      - run: pnpm --filter @guardedsleep/site test
+      - run: node --test scripts/lib/pages-assemble.test.mjs
+      # Chromium plus its system libraries: https://playwright.dev/docs/browsers#install-system-dependencies
+      - run: pnpm --filter @guardedsleep/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @guardedsleep/e2e exec playwright test --project=site
+      # Copy that needs a feature that is not built yet only warns (design D7); a deploy then ships
+      # the dev F-Droid repository without the site. A stub repository tree satisfies the index check.
+      - name: Check the site against the assembly rules
+        run: |
+          set -euo pipefail
+          stub="$RUNNER_TEMP/stub-repo"
+          mkdir -p "$stub/dev/repo"
+          : > "$stub/dev/repo/index-v1.jar"
+          node scripts/lib/pages-assemble.mjs assemble --site apps/site/dist --repo "$stub" \
+            --out "$RUNNER_TEMP/assembled" --mode "$([ "$GITHUB_EVENT_NAME" = pull_request ] && echo pr || echo deploy)"
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-site-artifacts
+          path: |
+            apps/e2e/test-results/
+            apps/e2e/playwright-report/
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-dist
+          path: apps/site/dist
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    name: deploy website and dev F-Droid repository (GitHub Pages)
+    needs: site
+    # Only main, and a workflow_run only after a successful push or dispatch run of android-native.
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # A job has one environment and the deployment must run in github-pages. The permissions belong
+    # to this job only; actions: read lets it list and download the artifact of another run.
+    # https://github.com/actions/deploy-pages#usage
+    # https://github.com/actions/download-artifact#download-artifacts-from-other-workflow-runs-or-repositories
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    # Deploys queue in order; a running one is never cancelled half-way.
+    # https://docs.github.com/en/actions/using-jobs/using-concurrency
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-mise
+        with:
+          install_args: node
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-dist
+          path: ${{ runner.temp }}/site
+      # The newest unexpired artifact from main of this repository (push or dispatch runs only).
+      - name: Find the dev F-Droid repository artifact
+        id: repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/lib/pages-assemble.mjs select --repository "$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ steps.repo.outputs.id }}
+          run-id: ${{ steps.repo.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dev-fdroid-repo
+          merge-multiple: true
+      - name: Assemble the site and the repository
+        run: |
+          node scripts/lib/pages-assemble.mjs assemble --site "$RUNNER_TEMP/site" \
+            --repo "$RUNNER_TEMP/dev-fdroid-repo" --out "$RUNNER_TEMP/pages" --mode deploy
+      # https://github.com/actions/upload-pages-artifact#inputs
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/pages
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

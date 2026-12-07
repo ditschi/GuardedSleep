@@ -73,6 +73,7 @@ export const LINK_ACTION_TYPES = {
   add_ice_candidate: true,
   send_data: true,
   set_mic_enabled: true,
+  probe_tone: true,
   apply_quiet: true,
   measure_ambient: true,
   set_talk_mic: true,
@@ -81,6 +82,7 @@ export const LINK_ACTION_TYPES = {
   set_talk_playback: true,
   persist_connected: true,
   emit: true,
+  output: true,
 } as const satisfies Record<LinkAction["type"], true>;
 
 export const LINK_EVENT_TYPES = {
@@ -120,6 +122,9 @@ export const LINK_EVENT_TYPES = {
   talk_active: true,
   noise_paused: true,
   talk_playback: true,
+  noise_claim_result: true,
+  noise_claimed_elsewhere: true,
+  noise_claim_ended: true,
   start_volume_tested: true,
 } as const satisfies Record<LinkEvent["type"], true>;
 

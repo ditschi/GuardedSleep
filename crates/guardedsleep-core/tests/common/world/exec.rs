@@ -6,8 +6,22 @@ use super::{Pc, World};
 
 impl World {
     pub(super) fn exec(&mut self, n: usize, actions: Vec<LinkAction>) {
+        let (mut saw_output, mut saw_alert) = (false, false);
         for a in actions {
+            match &a {
+                LinkAction::Output { .. } => saw_output = true,
+                LinkAction::Emit { .. } | LinkAction::ApplyQuiet => {
+                    saw_alert = true;
+                    if saw_output {
+                        self.nodes[n].output_order_violations += 1;
+                    }
+                }
+                _ => {}
+            }
             self.exec_one(n, a);
+        }
+        if saw_output && saw_alert {
+            self.nodes[n].batches_with_alert_and_output += 1;
         }
     }
 
@@ -15,6 +29,7 @@ impl World {
     /// `LinkAction` variant fails to compile here until a stage handles it.
     fn exec_one(&mut self, n: usize, a: LinkAction) {
         match a {
+            LinkAction::Output { event } => self.nodes[n].outputs.push(event),
             LinkAction::OpenMailbox { .. }
             | LinkAction::CloseMailbox { .. }
             | LinkAction::MailboxSend { .. } => self.exec_mailbox(n, a),
@@ -30,6 +45,7 @@ impl World {
             | LinkAction::PlayTalkChime { .. }
             | LinkAction::SetTalkPlayback { .. }
             | LinkAction::SetMicEnabled { .. }
+            | LinkAction::ProbeTone { .. }
             | LinkAction::ApplyQuiet
             | LinkAction::MeasureAmbient { .. }
             | LinkAction::PersistConnected
@@ -74,6 +90,7 @@ impl World {
     fn exec_platform(&mut self, n: usize, a: LinkAction) {
         match a {
             LinkAction::SetMicEnabled { enabled } => self.nodes[n].mic_calls.push(enabled),
+            LinkAction::ProbeTone { hz, ms, rms } => self.nodes[n].probe_tones.push((hz, ms, rms)),
             LinkAction::ApplyQuiet => self.nodes[n].apply_quiet_calls += 1,
             LinkAction::Emit { event } => self.emit(n, event),
             // Like a platform: store the flag, so that a restarted run (`restart`) is configured

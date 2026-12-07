@@ -414,6 +414,14 @@ describe("LinkDriver with a scripted core", () => {
     expect(media.calls).toEqual(["mic:true"]);
   });
 
+  it("starts the probe tone with the numbers of the core", () => {
+    const core = new ScriptedCore();
+    scriptOnStart(core, [{ type: "probe_tone", hz: 1000, ms: 3000, rms: 0.25 }]);
+    const { driver, media } = setup("baby", core);
+    driver.start();
+    expect(media.calls).toEqual(["tone:1000:3000:0.25"]);
+  });
+
   it("routes status and other events to the listener", () => {
     const core = new ScriptedCore();
     scriptOnStart(core, [

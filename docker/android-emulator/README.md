@@ -36,7 +36,7 @@ The emulator container is **privileged** and mounts `/dev/kvm` — dev-only, not
 
 - **`/dev/kvm` not found** — enable virtualization in BIOS; on Linux: `sudo modprobe kvm` and add your user to group `kvm`.
 - **Boot timeout** — first image build downloads the system image (~1 GB); retry after build completes. Check logs: `docker compose -f docker/android-emulator/compose.yaml logs -f emulator`.
-- **Connection failed** — the emulator reaches host services via `10.0.2.2`, not `127.0.0.1`; make sure the signaling server listens on `0.0.0.0`. Debug builds default to the project server (`wss://gs.mydata.rocks/signaling`); for a local server, enter `ws://10.0.2.2:8787` under Settings → Advanced → signaling URLs.
+- **Connection failed** — the emulator reaches host services via `10.0.2.2`, not `127.0.0.1`; make sure the signaling server listens on `0.0.0.0`. Debug builds default to the project server (`wss://gs.mydata.rocks/signaling`); for a local server, start `just dev` (TLS front on `8788`, test CA in `target/dev-tls/ca.crt`), build the debug APK with `GS_TEST_CA=1 just build-android`, run `adb reverse tcp:8788 tcp:8788` and enter `wss://localhost:8788` under Settings → Advanced → signaling URLs (an own relay is always `wss`, and an `r:` host must be a name, so `localhost` and not `10.0.2.2`). The emulator gate does the same through `scripts/poc/local-gate.sh`; TURN stays on `10.0.2.2`.
 
 ## Related
 

@@ -201,6 +201,8 @@ fn multi_parent_messages_are_known_and_survive_a_round_trip() {
         r#"{"type":"noise_ack","v":3,"event":{"nonce":7,"seq":2}}"#,
         r#"{"type":"reopen_join","v":3}"#,
         r#"{"type":"noise_acked_elsewhere","v":3,"event":{"nonce":7,"seq":2},"since":61000}"#,
+        r#"{"type":"noise_ack_result","v":3,"event":{"nonce":7,"seq":2},"delivered":true}"#,
+        r#"{"type":"noise_claim_ended","v":3,"event":{"nonce":7,"seq":2}}"#,
     ] {
         let m = parse(raw).unwrap_or_else(|| panic!("unknown message: {raw}"));
         assert_eq!(parse_data_message(&encode_data_message(&m)), Some(m));
@@ -220,6 +222,9 @@ fn a_claim_without_a_well_formed_event_is_unknown() {
         r#"{"type":"noise_ack","v":3}"#,
         r#"{"type":"noise_ack","v":3,"event":{"nonce":-1,"seq":2}}"#,
         r#"{"type":"noise_acked_elsewhere","v":3,"event":"x"}"#,
+        r#"{"type":"noise_ack_result","v":3,"event":{"nonce":7,"seq":2}}"#,
+        r#"{"type":"noise_ack_result","v":3,"event":{"nonce":7,"seq":2},"delivered":"yes"}"#,
+        r#"{"type":"noise_claim_ended","v":3}"#,
     ] {
         assert!(parse(raw).is_none(), "accepted: {raw}");
     }

@@ -1,0 +1,33 @@
+/* Brand tokens: docs/brand/palette.md. The safety colours (--s-*) are used only for the alarm story and the connection diagram. */
+:root {
+  /* brand tokens: docs/brand/palette.md */
+  --night: #14202b;
+  --deep: #0e1822;
+  --surface: #1a2b38;
+  --surface2: #203443;
+  --line: #2a3e4f;
+  --line2: #3a5367;
+  --snow: #e8eff5;
+  --mist: #a8bac8; /* brand mist #8FA3B3, lifted one notch for body text on night (round 2) */
+  --sage: #5dbfa6;
+  --cream: #f6d79a;
+  --mint: #f2faf5;
+  --ink: #1e3a55;
+  --inksub: #4f6476;
+  --sage-d: #3a9a84;
+  --amber-d: #b8741f;
+  --sage-text: #2a7562;
+  --amber-text: #8f5710;
+  --warm: #fbf1dc;
+  /* safety colours: only for the alarm story and the diagram */
+  --s-warn: #f2d27a;
+  --s-esc: #f2a65a;
+  --s-red: #ff6b5e;
+  --serif:
+    "GS Serif", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: "GS Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --r: 14px;
+  --nav: 58px;
+  color-scheme: dark;
+}

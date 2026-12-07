@@ -1,5 +1,14 @@
 // UI (Compose screens), navigation and the manual dependency wiring. Depends on `ui-contract` and
 // `platform` only: UniFFI types are not on this module's compile classpath.
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.Optional
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
 import org.guardedsleep.buildlogic.AndroidVersion
 import org.guardedsleep.buildlogic.coreHostLibDir
 
@@ -7,6 +16,46 @@ plugins {
     id("guardedsleep.android-application")
     id("guardedsleep.compose")
     alias(libs.plugins.roborazzi)
+}
+
+// The debug build's network security config (openspec add-offline-lan, "TLS for the test servers").
+// The test servers speak wss with a throwaway CA (scripts/dev-tls-cert.sh, target/dev-tls/ca.crt,
+// never committed). Only when GS_TEST_CA names that file is it copied into the debug build as
+// res/raw/gs_test_ca and trusted through `debug-overrides`; without it the debug config equals the
+// main one and the published dev APK embeds no test CA. The task feeds the debug variant only, the
+// release resources never see it. Doc:
+// https://developer.android.com/privacy-and-security/security-config#debug-overrides
+abstract class GenerateDebugNetworkConfig : DefaultTask() {
+    @get:Optional
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val ca: RegularFileProperty
+
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        val xml = out.resolve("xml").apply { mkdirs() }
+        val overrides = StringBuilder()
+        if (ca.isPresent) {
+            val raw = out.resolve("raw").apply { mkdirs() }
+            raw.resolve("gs_test_ca").writeBytes(ca.get().asFile.readBytes())
+            overrides.append("    <debug-overrides>\n")
+            overrides.append("        <trust-anchors>\n")
+            overrides.append("            <certificates src=\"@raw/gs_test_ca\" />\n")
+            overrides.append("        </trust-anchors>\n")
+            overrides.append("    </debug-overrides>\n")
+        }
+        // The base-config line is the one of src/main/res/xml/network_security_config.xml.
+        val header = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+        val open = "<network-security-config xmlns:tools=\"http://schemas.android.com/tools\">\n"
+        val base =
+            "    <base-config cleartextTrafficPermitted=\"true\" tools:ignore=\"InsecureBaseConfiguration\" />\n"
+        xml.resolve("gs_nsc_debug.xml")
+            .writeText(header + open + base + overrides + "</network-security-config>\n")
+    }
 }
 
 android {
@@ -87,6 +136,19 @@ androidComponents {
         (builder as? com.android.build.api.variant.HasUnitTestBuilder)?.enableUnitTest = true
     }
     onVariants(selector().withBuildType("debug")) { variant ->
+        val testCa =
+            providers.environmentVariable("GS_TEST_CA").map {
+                // An empty value (scripts/gradle.sh passes one when unset) names no file.
+                if (it.isBlank()) null else layout.projectDirectory.file(it).asFile
+            }
+        val netConfig =
+            tasks.register<GenerateDebugNetworkConfig>("generateDebugNetworkConfig") {
+                testCa.orNull?.takeIf { it.isFile }?.let { ca.set(it) }
+            }
+        variant.sources.res?.addGeneratedSourceDirectory(
+            netConfig,
+            GenerateDebugNetworkConfig::outputDir,
+        )
         variant.applicationId.set("org.guardedsleep.app.dev")
         val dev =
             AndroidVersion.devVersion(

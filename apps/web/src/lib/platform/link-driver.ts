@@ -276,6 +276,7 @@ export class LinkDriver {
       this.attempts.get(a.attempt)?.sendData(a.text);
     },
     set_mic_enabled: (a) => this.o.media.setMicEnabled(a.enabled),
+    probe_tone: (a) => this.o.media.startProbeTone(a.hz, a.ms, a.rms),
     apply_quiet: () => this.applyQuietNow(),
     measure_ambient: () => void this.measureAmbient(),
     set_talk_mic: (a) => this.attempts.setTalkMic(a),
@@ -297,6 +298,9 @@ export class LinkDriver {
       if (a.event.type === "status") this.o.listener.onStatus(a.event.status, now);
       else this.o.listener.onEvent(a.event, now);
     },
+    // Local alert outputs (`add-local-alert-outputs`) are a phone feature; the web client shows
+    // none, so the copy is dropped here.
+    output: () => {},
   };
 
   private applyQuietNow(): void {

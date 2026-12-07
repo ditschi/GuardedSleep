@@ -2,7 +2,9 @@ package org.guardedsleep.app
 
 import java.util.concurrent.atomic.AtomicInteger
 import org.guardedsleep.app.link.LinkController
+import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.StoredPairing
+import org.guardedsleep.app.pairing.storedMailboxesFor
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.Role
 import org.junit.Assert.assertEquals
@@ -544,15 +546,24 @@ class LinkConnectionsTest : LinkHarness() {
         assertEquals("one", u.pairings.store(Role.PARENT, ONE).load()?.pskB64url)
     }
 
+    // spec: link-supervision/two-parent-pairings
     @Test
-    fun aBabyWithTwoParentPairingsUsesTheDefaultOne() {
+    fun aBabyWithTwoParentPairingsRunsBothAndKeepsTheDefaultSelected() {
         val u = unit("baby-two", Role.BABY)
-        u.pairings.store(Role.BABY, ONE).save(pairing("one"))
-        u.pairings.store(Role.BABY, TWO).save(pairing("two"))
+        fun valid(n: Int) =
+            StoredPairing(
+                PairingPayload.b64(ByteArray(32) { n.toByte() }),
+                listOf("wss://fake.example"),
+                false,
+                mailboxes = storedMailboxesFor(listOf("wss://fake.example")),
+            )
+        u.pairings.store(Role.BABY, ONE).save(valid(1))
+        u.pairings.store(Role.BABY, TWO).save(valid(2))
         u.pairings.setDefault(Role.BABY, TWO)
         u.controller.chooseRole(Role.BABY)
         assertEquals("2", u.controller.app.value.connections.single { it.selected }.id.value)
         assertEquals(LinkController.EnsureRun.RUNNING, u.controller.ensureRun())
+        await("one mailbox per pairing") { net.openedUrls.size == 2 }
     }
 
     @Test

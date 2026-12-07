@@ -1,0 +1,41 @@
+---
+title: Install
+description: Get the GuardedSleep dev build onto two devices.
+---
+
+import {
+  APK_URL,
+  IS_DEV_CHANNEL,
+  REPO_FINGERPRINT,
+  REPO_LINK,
+  REPO_URL,
+} from "../../../data/downloads";
+import { TWO_DEVICES } from "../../../data/install-copy";
+
+GuardedSleep is an early alpha and has no release yet. {TWO_DEVICES}
+
+## Download the dev build
+
+<div data-testid={IS_DEV_CHANNEL ? "tester-option" : undefined}>
+
+An unreviewed test build from `main`, for arm64 devices only. It has its own app id, `org.guardedsleep.app.dev`.
+
+<p>
+  <a data-testid="docs-download" href={APK_URL}>
+    Download guardedsleep-dev.apk
+  </a>
+</p>
+
+</div>
+
+Open the link on the device and allow installs from your browser when Android asks. Do the same on the second device, then pair them with one QR scan in the same room.
+
+## Get updates with F-Droid
+
+1. Install an app store client such as Neo Store, F-Droid or Obtainium.
+2. Add the repository: <a href={REPO_LINK}>tap this link on the device</a>, or enter the address below.
+3. Install "GuardedSleep Dev". The client offers every newer build as an update.
+
+Repository address: <code>{REPO_URL}</code>
+
+Fingerprint (SHA-256): <code>{REPO_FINGERPRINT}</code>

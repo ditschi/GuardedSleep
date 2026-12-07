@@ -58,13 +58,7 @@ impl World {
                     first,
                     json!({"type": "hub_set_mic", "link": link.0, "enabled": enabled}),
                 ),
-                HubAction::Emit {
-                    event: HubEvent::Status { status },
-                } => self.record_json(
-                    first,
-                    json!({"type": "hub_status", "status": {
-                        "connected": status.connected, "total": status.total}}),
-                ),
+                HubAction::Emit { event } => self.record_json(first, hub_event_json(&event)),
             }
         }
     }
@@ -139,9 +133,11 @@ impl World {
             | LinkAction::SetTalkPlayback { .. }
             | LinkAction::AddIceCandidate { .. }
             | LinkAction::SetMicEnabled { .. }
+            | LinkAction::ProbeTone { .. }
             | LinkAction::MeasureAmbient { .. }
             | LinkAction::ApplyQuiet
-            | LinkAction::PersistConnected => {}
+            | LinkAction::PersistConnected
+            | LinkAction::Output { .. } => {}
         }
     }
 
@@ -271,5 +267,17 @@ impl World {
         a.raw = Some(raw);
         self.actors.push(a);
         self.actors.len() - 1
+    }
+}
+
+/// The trace record of a hub event.
+fn hub_event_json(event: &HubEvent) -> Value {
+    match event {
+        HubEvent::Status { status } => json!({"type": "hub_status", "status": {
+            "connected": status.connected, "total": status.total,
+            "link_states": status.links.iter()
+                .map(|l| (l.link.0.to_string(), json!(l.state)))
+                .collect::<serde_json::Map<String, Value>>()}}),
+        HubEvent::LinkReleased { link } => json!({"type": "hub_link_released", "link": link.0}),
     }
 }

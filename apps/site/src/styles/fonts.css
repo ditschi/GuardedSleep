@@ -1,0 +1,22 @@
+/* Self-hosted, same-origin fonts (subset woff2 in src/fonts, licences in apps/site/LICENSES.md). */
+@font-face {
+  font-family: "GS Serif";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url(../fonts/C059-Roman.woff2) format("woff2");
+}
+@font-face {
+  font-family: "GS Serif";
+  font-style: italic;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url(../fonts/C059-Italic.woff2) format("woff2");
+}
+@font-face {
+  font-family: "GS Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(../fonts/Fira-Medium.woff2) format("woff2");
+}

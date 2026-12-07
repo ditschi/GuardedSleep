@@ -38,6 +38,7 @@ mod attempt;
 mod audio;
 mod build;
 mod chain;
+mod claim;
 mod clock;
 mod config;
 mod constants;
@@ -83,10 +84,12 @@ mod verified;
 
 pub use alert_sequence::{AlertPreset, AlertSetting, AlertSettingError};
 pub use ambient::StartVolumeWord;
+pub(crate) use claim::ClaimAck;
 pub use config::SEED_LEN;
 pub use constants::{
-    ALERT_DELAYS_MS, ALERT_TONE_MS, MAX_HEARTBEAT_MS, MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS,
-    MIN_NOISE_HOLD_MS, PAUSE_DEFAULT_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS,
+    ALERT_DELAYS_MS, ALERT_TONE_MS, CLAIM_RESULT_TIMEOUT_MS, CLAIM_TTL_MS, MAX_HEARTBEAT_MS,
+    MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS, MIN_NOISE_HOLD_MS, PAUSE_DEFAULT_MS, PAUSE_UNDO_A11Y_MS,
+    PAUSE_UNDO_MS, PROBE_TAIL_MS, PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS,
     SILENCE_REQUEST_WINDOW_MS,
 };
 pub use event::LinkEvent;
@@ -319,6 +322,15 @@ pub enum LinkInput {
     /// Parent: the user reacted to the current noise event (Stop sound, Stop vibration). Listen
     /// and pause acknowledge through their own inputs.
     AcknowledgeNoise,
+    /// Parent: "I'm going to the baby" for the running noise event (`multi-parent-pairings`,
+    /// parent-alerts "Going-to-the-baby claim"). Only offered while the baby reports a second
+    /// parent device; it acknowledges the event like a reaction and sends `noise_ack`.
+    ClaimNoise,
+    /// Baby hub member: what the hub knows of the other parent device, told to this link's parent
+    /// in its status (`multi-parent-pairings`). The hub sends it; platforms never do.
+    SetOtherParent {
+        state: crate::protocol::OtherParent,
+    },
     /// Parent: ask the baby phone to go silent. There is no remote "off".
     RequestQuiet,
     /// Baby: result of `apply_quiet` (fresh phone state).
@@ -429,6 +441,14 @@ pub enum LinkAction {
     SetMicEnabled {
         enabled: bool,
     },
+    /// Baby: write a sine of `hz` and `rms` for `ms` into the audio of this link, on top of the
+    /// real microphone (never to a speaker). The platform measures the level for the gate before
+    /// it mixes the tone in. A test alert starts it; the values are the core's constants.
+    ProbeTone {
+        hz: u32,
+        ms: u64,
+        rms: f64,
+    },
     /// Baby: switch the phone to silent (ringer / DND), then answer with `quiet_applied`.
     ApplyQuiet,
     /// Parent: attach (`enabled`) or detach and dispose the microphone on the talk sender of
@@ -470,6 +490,11 @@ pub enum LinkAction {
     PersistConnected,
     Emit {
         event: LinkEvent,
+    },
+    /// Parent: a copy of an alert event for the user's outputs. It comes after every alert
+    /// effect of the same input; the platform renders it with its wall clock.
+    Output {
+        event: crate::output::OutputEvent,
     },
 }
 

@@ -82,14 +82,10 @@ export function deploymentConnectSources(doc: {
 
 /**
  * Where a new pairing's invite points (baby only) when the project server is not offered:
- * `/signaling` on the server that serves the page (`--serve-web`, the web image, a reverse proxy),
- * or the dev server's companion on 8787. Never a third party.
+ * `/signaling` on the server that serves the page (`--serve-web`, the web image, a reverse proxy).
+ * Never a third party. A dev build uses `devSignalingUrl` (build-mode.ts) instead, see index.ts.
  */
-export function defaultMailboxUrls(
-  location: { protocol: string; hostname: string; host: string },
-  dev: boolean,
-): string[] {
-  if (dev) return [`ws://${location.hostname}:8787`];
+export function defaultMailboxUrls(location: { protocol: string; host: string }): string[] {
   // `/signaling` matches the one-domain reverse-proxy layout (docker/public-server/README.md);
   // the server and the bundled nginx image accept the upgrade on any path.
   return [`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/signaling`];

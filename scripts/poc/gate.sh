@@ -3,7 +3,7 @@
 #
 # Prerequisites (see scripts/poc/README.md; the CI workflow android-native.yml sets these up):
 #   - two booted emulators (BABY_SERIAL, PARENT_SERIAL), debug APK at APK
-#   - signaling server on host :8787, TURN (coturn) on host :3478 with user poc/poc
+#   - signaling server on host :8787 behind a TLS front on :8788 (wss://localhost:8788 via adb reverse), TURN (coturn) on host :3478 with user poc/poc
 #     (two emulators cannot reach each other's 10.0.2.15 directly; media relays via the host)
 #   - maestro on PATH (UI assertions and the AC-12 journey; mise pins it, local-gate.sh mounts it). Without
 #     it only the log-based assertions run and the summary says "SKIPPED: gate-ui needs maestro"; under
@@ -38,7 +38,10 @@ DOZE_MINUTES="${DOZE_MINUTES:-30}"
 ALERT_MAX_MS="${ALERT_MAX_MS:-5000}"
 HB_INTERVAL_MS="${HB_INTERVAL_MS:-5000}"
 ALARM_AFTER_MS="${ALARM_AFTER_MS:-60000}"
-SIGNAL="${SIGNAL:-ws://10.0.2.2:${SIGNAL_PORT:-8787}}"
+# The test servers speak TLS like release, so the mailbox is an `r:` entry (openspec add-offline-lan,
+# "TLS for the test servers"): the TLS front listens on SIGNAL_PORT+1 and local-gate.sh runs
+# `adb reverse` for it, so `localhost` (in the test certificate) reaches the host on both emulators.
+SIGNAL="${SIGNAL:-wss://localhost:$((${SIGNAL_PORT:-8787} + 1))}"
 TURN_URL="${TURN_URL:-turn:10.0.2.2:3478}"
 
 mkdir -p "$OUT"

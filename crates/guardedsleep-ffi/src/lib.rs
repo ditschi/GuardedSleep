@@ -71,6 +71,13 @@ impl CoreBabyHub {
         }
     }
 
+    /// One link platform's input stream (what a `CoreLink` host feeds): the hub sorts hub-wide
+    /// inputs (start, stop, tick, level, clock, network, phone status, gate settings) from the
+    /// link's own, so a platform keeps no list of them.
+    pub fn handle_link(&self, now_ms: u64, link: LinkId, input: LinkInput) -> Vec<HubAction> {
+        self.handle(now_ms, HubInput::from_link(link, input))
+    }
+
     /// The PSK-derived signaling room id of link `link`, empty for an unknown link.
     pub fn room_id(&self, link: u8) -> String {
         match self.inner.lock() {
@@ -141,6 +148,18 @@ pub fn default_link_config(
 }
 
 /// Every status key, cause hint and security-warning key the core can emit.
+/// The JSON payload of an output event, stamped with `ts_ms` (Unix milliseconds, UTC).
+#[uniffi::export]
+pub fn render_output_json(event: guardedsleep_core::output::OutputEvent, ts_ms: u64) -> String {
+    guardedsleep_core::output::render_output_json(&event, ts_ms)
+}
+
+/// A noise level (RMS, 0..1) on the level meter's 0 to 100 scale.
+#[uniffi::export]
+pub fn meter_level(rms: f64) -> u8 {
+    guardedsleep_core::output::meter_level(rms)
+}
+
 #[uniffi::export]
 pub fn message_keys() -> Vec<String> {
     guardedsleep_core::link::message_keys()

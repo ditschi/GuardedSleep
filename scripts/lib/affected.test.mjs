@@ -22,7 +22,7 @@ const plan = (files) => makePlan({ files, filters, mergeBase: "abc123", vitestPa
 const cmds = (p) => p.commands.map((c) => c.join(" "));
 
 test("loads the real path map", () => {
-  for (const n of ["code", "android", "rust", "web", "e2e", "gate", "global", "docs"]) {
+  for (const n of ["code", "android", "rust", "web", "site", "e2e", "gate", "global", "docs"]) {
     assert.ok(filters[n]?.length > 0, n);
   }
   assert.deepEqual(filters.code, ["**", "!docs/**", "!**/*.md", "!LICENSE"]);
@@ -73,6 +73,12 @@ test("plan: apps/web belongs to the web and e2e areas", () => {
   assert.deepEqual(p.areas.web, ["apps/web/src/lib/router.ts"]);
   assert.deepEqual(p.areas.e2e, ["apps/web/src/lib/router.ts"]);
   assert.ok(cmds(p).some((c) => c.startsWith("pnpm --filter @guardedsleep/web exec vitest")));
+});
+
+test("plan: apps/site runs the site Vitest files", () => {
+  const p = plan(["apps/site/src/remark/strip-status.ts"]);
+  assert.deepEqual(p.areas.site, ["apps/site/src/remark/strip-status.ts"]);
+  assert.deepEqual(cmds(p), ["just _js-deps", "pnpm --filter @guardedsleep/site test"]);
 });
 
 test("plan: locales run the full web tests", () => {

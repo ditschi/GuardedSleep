@@ -2,20 +2,12 @@ package org.guardedsleep.app.fixtures
 
 import java.io.File
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.devsound.DevSoundHook
-import org.guardedsleep.app.tile.TileTapResult
-import org.guardedsleep.app.tile.tapTile
-import org.guardedsleep.app.ui.model.AlertPresetUi
-import org.guardedsleep.app.ui.model.AlertSettingUi
+import org.guardedsleep.app.outputs.OutputDestination
+import org.guardedsleep.app.outputs.SendOutcome
 import org.guardedsleep.app.ui.model.AppController
-import org.guardedsleep.app.ui.model.CauseHint
 import org.guardedsleep.app.ui.model.LinkPhase
-import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.Role
-import org.guardedsleep.app.ui.model.SilenceRequest
-import org.guardedsleep.app.ui.model.StartVolumeUi
-import org.guardedsleep.app.ui.model.TalkUi
 
 /**
  * Layer 2 of the acceptance tests (`dev-toolchain` "Acceptance tests at agreed seams"): domain
@@ -57,13 +49,63 @@ class Acceptance private constructor(private val driver: AcceptanceDriver) {
     }
 }
 
-/** One device (baby or parent) as the acceptance tests talk about it. */
-class AcceptanceDevice
-internal constructor(private val driver: AcceptanceDriver, private val role: Role) {
-    private val me: AppController
+/**
+ * What the per-capability verb interfaces (`Acceptance<Capability>.kt`) need from a device. The
+ * members are public only because Kotlin interface members cannot be internal: tests use the verbs,
+ * never these (the glossary test skips this interface).
+ */
+interface DeviceContext {
+    val driver: AcceptanceDriver
+    val role: Role
+
+    val me: AppController
         get() = driver.controller(role)
 
-    // Actions
+    val link
+        get() = if (role == Role.BABY) me.baby.value.link else me.parent.value.link
+
+    val feedback
+        get() = driver.feedback(role)
+
+    // The feedback verbs count from the device's last start (or restart), and the chain tones from
+    // the last "Keep trying", so a test reads like the owner's examples (20:00:15, 20:05:35, ...).
+    var runStartMs: Long
+    var chainSinceMs: Long
+    var attemptsAtRestore: Int
+    var locked: Boolean
+    var pendingUnlock: Runnable?
+    var appOpened: Boolean
+}
+
+internal const val POLL_MS = 100L
+internal const val TONE_TOLERANCE_MS = 1_000L
+internal const val NOISE_RMS = 0.3
+internal const val LOUD_MS = 400L
+internal const val QUIET_MS = 2_100L
+
+/**
+ * One device (baby or parent) as the acceptance tests talk about it. Its verbs live in one
+ * interface per capability, each in its own file, so parallel changes do not collide.
+ */
+class AcceptanceDevice
+internal constructor(override val driver: AcceptanceDriver, override val role: Role) :
+    DeviceContext,
+    LinkSupervisionVerbs,
+    ConnectionStatusVerbs,
+    ParentAlertsVerbs,
+    AudioMonitoringVerbs,
+    AlertOutputsVerbs {
+    override var runStartMs = 0L
+    override var chainSinceMs = 0L
+    override var attemptsAtRestore = 0
+    override var locked = false
+    override var pendingUnlock: Runnable? = null
+    override var appOpened = false
+
+    internal fun beginsHere() {
+        runStartMs = driver.elapsedMs()
+        chainSinceMs = runStartMs
+    }
 
     fun starts() {
         me.startMonitoring()
@@ -72,403 +114,11 @@ internal constructor(private val driver: AcceptanceDriver, private val role: Rol
 
     fun stops() = me.stopMonitoring()
 
-    /**
-     * Parent: taps "Stop monitoring" on the open prompt. The card button and the notification
-     * action both call this one controller entry, with no confirmation in between.
-     */
-    fun tapsStopOnThePrompt() {
-        seesPrompt()
-        me.stopMonitoring()
-    }
-
-    fun acknowledgesAlarm() = me.acknowledgeAlarm()
-
-    fun listens() = me.setListen(ListenMode.ON)
-
-    /** The device's surroundings are at [rms] (0.0 to 1.0) whenever the app measures them. */
-    fun measuresAmbientLevel(rms: Double) = driver.ambientLevel(role, rms)
-
-    /** The setting "start the alert to fit the room" is switched on or off. */
-    fun adaptsStartVolume(on: Boolean = true) = me.setAdaptStartVolume(on)
-
-    /** The parent runs the test alert from its own sheet. */
-    fun runsTestAlert() = me.requestTestAlert()
-
-    /** The test alert sheet is closed (or left by rotation, which keeps nothing either). */
-    fun closesTestSheet() = me.closeTestSheet()
-
-    fun talks() = driver.talk(role, pressed = true)
-
-    fun hearsNoise(rms: Double = NOISE_RMS) = driver.noise(rms)
-
-    fun noiseStops() = driver.noise(null)
-
-    /**
-     * The baby hears short repeated sounds for [duration]: [LOUD_MS] loud, then [QUIET_MS] quiet,
-     * so each sound is far below the noise hold time and the gaps outlast the gate release (2 s),
-     * so they never join. Time passes; the microphone is quiet afterwards.
-     */
-    fun hearsShortSounds(duration: Duration) {
-        var elapsed = 0L
-        while (elapsed < duration.inWholeMilliseconds) {
-            driver.noise(NOISE_RMS)
-            driver.advance(LOUD_MS)
-            driver.noise(null)
-            driver.advance(QUIET_MS)
-            elapsed += LOUD_MS + QUIET_MS
-        }
-    }
-
-    fun pauses(duration: Duration) =
-        me.startPause(duration.inWholeMinutes.toInt(), undoExtended = false)
-
-    /** The parent asks the baby phone to silence itself. */
-    fun requestsSilence() = me.requestSilenceBaby()
-
-    /** The baby phone has no Do Not Disturb access. */
-    fun lacksDoNotDisturbAccess() = driver.doNotDisturbAccess(granted = false)
-
-    /** The system removed the baby phone's quiet-mode rule. */
-    fun losesQuietRule() = driver.removeQuietRule()
-
-    /**
-     * The parent taps the Quick Settings tile; [screenReader] is whether a screen reader is active.
-     * On a locked screen the pause waits for [unlocks].
-     */
-    fun tapsQuickSettingsTile(screenReader: Boolean = false) {
-        val result =
-            tapTile(me, driver.wallMs(), screenReader) { block ->
-                if (locked) pendingUnlock = block else block.run()
-            }
-        if (result == TileTapResult.OPEN_APP) appOpened = true
-    }
-
-    fun locksScreen() {
-        locked = true
-    }
-
-    /** The device is unlocked; what waited for the unlock runs now. */
-    fun unlocks() {
-        locked = false
-        pendingUnlock?.run()
-        pendingUnlock = null
-    }
-
-    fun networkDown() = driver.networkDown(role)
-
-    fun networkUp() {
-        attemptsAtRestore = driver.attemptsCreated(role)
-        driver.networkUp(role)
-    }
-
-    /** The device's network is off for [duration] (time passes), then back. */
-    fun losesNetwork(duration: Duration) {
-        networkDown()
-        driver.advance(duration.inWholeMilliseconds)
-        networkUp()
-    }
-
     fun isKilled() = driver.kill(role)
-
-    /** From now on the device's sealed pairing record cannot be written. */
-    fun sealedWriteFails() = driver.failSealedWrites(role, fail = true)
 
     fun restarts() {
         driver.restart(role)
         beginsHere()
-    }
-
-    /** Parent: taps "Keep trying" on the prompt; the tone chain counts from now on. */
-    fun keepsTrying() {
-        me.keepTrying()
-        chainSinceMs = driver.elapsedMs()
-    }
-
-    /** The parent stores [preset] as the default for every start (Settings > Alerts). */
-    fun choosesDefaultAlertSetting(preset: AlertPresetUi) {
-        val setting = me.alertPreset(preset)
-        me.updateSettings { it.copy(defaultAlertSetting = setting) }
-    }
-
-    /** The parent switches the running session to [preset] (the quick switch); it is not stored. */
-    fun switchesAlertSetting(preset: AlertPresetUi) =
-        me.switchSessionAlertSetting(me.alertPreset(preset))
-
-    /** The parent taps dismiss on the risky chip. */
-    fun dismissesRiskyChip() = me.dismissRiskyChip()
-
-    // Observations
-
-    private val link
-        get() = if (role == Role.BABY) me.baby.value.link else me.parent.value.link
-
-    fun sees(phase: LinkPhase) =
-        check(link.phase == phase) { "$role sees ${link.phase}, not $phase" }
-
-    fun seesLevel(level: Int) =
-        check(link.level == level) { "$role sees level ${link.level}, not $level" }
-
-    fun eventuallySees(phase: LinkPhase, within: Duration = 60.seconds) =
-        driver.advanceUntil("$role sees $phase", within.inWholeMilliseconds) { link.phase == phase }
-
-    fun hasLinkLostAlarm() =
-        check(driver.linkLostAlarms(role) > 0) { "$role raised no link-lost alarm" }
-
-    fun hasNoAlarm() = check(driver.linkLostAlarms(role) == 0) { "$role raised a link-lost alarm" }
-
-    fun seesLinkRestored() =
-        check(me.parent.value.restoredAfterMs != null) { "$role sees no link restored" }
-
-    fun seesNoiseAlert() = check(me.parent.value.noiseAlertActive) { "$role sees no noise alert" }
-
-    fun hasNoNoiseAlert() =
-        check(driver.noiseAlerts(role) == 0) {
-            "$role raised ${driver.noiseAlerts(role)} noise alerts"
-        }
-
-    fun hasRaisedFullNoiseAlerts(count: Int) =
-        check(driver.alertStarts(role).screens == count) {
-            "$role raised ${driver.alertStarts(role).screens} full noise alerts, expected $count"
-        }
-
-    /**
-     * The alert sequence started once: one display alert, one vibration start, the warning tone.
-     */
-    fun hasStartedItsAlertOnce() {
-        val a = driver.alertStarts(role)
-        check(a.screens == 1 && a.vibrations == 1 && a.tones >= 1) {
-            "$role started $a, expected one display alert, one vibration start and the warning tone"
-        }
-    }
-
-    /** No display alert, vibration or warning tone started (a pause, or no noise). */
-    fun hasStartedNoAlertChannel() {
-        val a = driver.alertStarts(role)
-        check(a == AlertStarts(0, 0, 0)) { "$role started $a, expected no alert channel" }
-    }
-
-    fun seesSilenceRequest(state: SilenceRequest) =
-        check(me.parent.value.silenceRequest == state) {
-            "$role sees the silence request ${me.parent.value.silenceRequest}, not $state"
-        }
-
-    /** The baby screen says quiet mode was turned on by the parent device. */
-    fun seesQuietModeTurnedOnByParent() = checkQuietModeOwner(byParent = true)
-
-    /** The baby screen says plainly that quiet mode is on, without naming the parent. */
-    fun seesQuietModeTurnedOnByItself() = checkQuietModeOwner(byParent = false)
-
-    private fun checkQuietModeOwner(byParent: Boolean) {
-        val b = me.baby.value
-        check(b.silenceApplied == true) { "$role shows quiet mode off" }
-        check(b.silenceByParent == byParent) {
-            "$role shows quiet mode turned on by the parent: ${b.silenceByParent}, not $byParent"
-        }
-    }
-
-    fun seesMissedEventsNotice() =
-        check(me.parent.value.missed != null) { "$role sees no missed-events notice" }
-
-    fun seesRoomActivity() =
-        check(me.parent.value.roomActiveSinceWallMs != null) { "$role sees no room activity" }
-
-    fun seesNoRoomActivity() =
-        check(me.parent.value.roomActiveSinceWallMs == null) {
-            "$role sees room activity since ${me.parent.value.roomActiveSinceWallMs}"
-        }
-
-    fun seesPairingVerified() =
-        check(link.phase == LinkPhase.CONNECTED) { "$role has no verified pairing: ${link.phase}" }
-
-    fun seesWarning() =
-        check(
-            me.baby.value.securityWarning ||
-                me.parent.value.securityWarning ||
-                link.failureKey != null
-        ) {
-            "$role sees no failure or security warning"
-        }
-
-    fun seesTalk(state: TalkUi) =
-        check(me.parent.value.talk == state) {
-            "$role sees talk ${me.parent.value.talk}, not $state"
-        }
-
-    fun seesStartVolume(volume: StartVolumeUi) =
-        check(me.parent.value.testStartVolume == volume) {
-            "$role shows ${me.parent.value.testStartVolume}, not $volume"
-        }
-
-    fun seesNoStartVolume() =
-        check(me.parent.value.testStartVolume == null) { "$role still shows a start volume" }
-
-    /** The running setting is the one the core defines for [preset]. */
-    fun hasAlertSetting(preset: AlertPresetUi) =
-        check(runningAlertSetting() == me.alertPreset(preset)) {
-            "$role runs ${runningAlertSetting()}, not $preset"
-        }
-
-    /** The risky chip is shown: a setting without sound runs and the chip was not dismissed. */
-    fun seesRiskyChip() = check(riskyChipShown()) { "$role sees no risky chip" }
-
-    fun seesNoRiskyChip() = check(!riskyChipShown()) { "$role sees the risky chip" }
-
-    private fun runningAlertSetting(): AlertSettingUi =
-        me.parent.value.alertSetting ?: me.settings.value.defaultAlertSetting
-
-    private fun riskyChipShown() =
-        me.alertSettingRisky(runningAlertSetting()) && !me.parent.value.riskyChipDismissed
-
-    fun seesPeerStopped() = sees(LinkPhase.PEER_STOPPED)
-
-    private val pauseUi
-        get() = me.parent.value.pause
-
-    fun seesPauseFor(duration: Duration) {
-        val remaining = pauseUi?.let { it.untilWallMs - driver.wallMs() }
-        check(remaining == duration.inWholeMilliseconds) {
-            "$role sees a pause with $remaining ms left, not $duration"
-        }
-    }
-
-    fun seesUndoFor(duration: Duration) {
-        val left = pauseUi?.undoUntilWallMs?.let { it - driver.wallMs() }
-        check(left == duration.inWholeMilliseconds) {
-            "$role sees an undo of $left ms, not $duration"
-        }
-    }
-
-    fun seesNoPause() = check(pauseUi == null) { "$role sees a pause: $pauseUi" }
-
-    fun seesAppOpened() = check(appOpened) { "$role did not open the app" }
-
-    fun seesNetworkAvailableSignals(times: Int) =
-        check(driver.networkAvailableSignals(role) == times) {
-            "$role got ${driver.networkAvailableSignals(role)} network-available signals, not $times"
-        }
-
-    /** A new attempt starts within [within] of the network coming back. */
-    fun startsNewAttemptWithin(within: Duration) {
-        var waited = 0L
-        while (driver.attemptsCreated(role) <= attemptsAtRestore) {
-            check(waited < within.inWholeMilliseconds) {
-                "$role made no new attempt within $within"
-            }
-            driver.advance(POLL_MS)
-            waited += POLL_MS
-        }
-    }
-
-    /** No attempt of the device is left open next to the live one. */
-    fun hasOneConnectionPerAttempt() =
-        check(driver.liveAttempts(role) <= 1) {
-            "$role has ${driver.liveAttempts(role)} open connections"
-        }
-
-    /**
-     * The device tried the failing sealed write [times] often, all within [within] of the first.
-     */
-    fun hasTriedTheSealedWrite(times: IntRange, within: Duration) {
-        val at = driver.failedSealedWriteTimesMs(role)
-        check(at.size in times) { "$role tried the sealed write ${at.size} times, not $times" }
-        check(at.isEmpty() || at.max() - at.min() <= within.inWholeMilliseconds) {
-            "$role kept trying the sealed write for more than $within"
-        }
-    }
-
-    // The feedback verbs count from the device's last start (or restart), and the chain tones from
-    // the last "Keep trying", so a test reads like the owner's examples (20:00:15, 20:05:35, ...).
-    private var runStartMs = 0L
-    private var chainSinceMs = 0L
-
-    internal fun beginsHere() {
-        runStartMs = driver.elapsedMs()
-        chainSinceMs = runStartMs
-    }
-
-    private val feedback
-        get() = driver.feedback(role)
-
-    /** The soft chain tones since the last start or "Keep trying" came at exactly [offsets]. */
-    fun hasHeardSoftTonesAt(offsets: List<Duration>) = checkTones(urgent = false, offsets)
-
-    /** The urgent tones since the last start or "Keep trying" came at exactly [offsets]. */
-    fun hasHeardUrgentTonesAt(offsets: List<Duration>) = checkTones(urgent = true, offsets)
-
-    private fun checkTones(urgent: Boolean, offsets: List<Duration>) {
-        val heard =
-            feedback.chainTones
-                .filter { it.urgent == urgent && it.atMs >= chainSinceMs }
-                .map { it.atMs - chainSinceMs }
-        val wanted = offsets.map { it.inWholeMilliseconds }
-        val kind = if (urgent) "urgent" else "soft"
-        check(
-            heard.size == wanted.size &&
-                heard.zip(wanted).all { (h, w) -> kotlin.math.abs(h - w) <= TONE_TOLERANCE_MS }
-        ) {
-            "$role heard $kind tones at ${heard}ms after the last start or Keep trying, " +
-                "expected ${wanted}ms"
-        }
-    }
-
-    /** The device sounded no chain tone and no connection tone (the baby device never does). */
-    fun hasHeardNothing() =
-        check(feedback.chainTones.isEmpty() && feedback.chimes.isEmpty()) {
-            "$role played ${feedback.chainTones.size} chain tones, ${feedback.chimes.size} chimes"
-        }
-
-    /** How many chain tones (soft and urgent) this device has sounded so far. */
-    fun chainTonesHeard(): Int = feedback.chainTones.size
-
-    /** The positive connection tone played this often since the last start. */
-    fun hasHeardTheConnectedChime(times: Int) {
-        val n = feedback.chimes.count { it.atMs >= runStartMs }
-        check(n == times) { "$role heard the connected chime $n times, not $times" }
-    }
-
-    /** The 5-minute prompt was raised as a heads-up this often since the last start. */
-    fun hasRaisedThePrompt(times: Int) {
-        val n = feedback.prompts.count { it.atMs >= runStartMs }
-        check(n == times) { "$role raised the prompt $n times, not $times" }
-    }
-
-    /** The monitor screen shows the prompt card ("Keep trying", "Stop monitoring"). */
-    fun seesPrompt() = check(me.parent.value.connectionPrompt) { "$role sees no prompt card" }
-
-    fun seesNoPrompt() = check(!me.parent.value.connectionPrompt) { "$role sees the prompt card" }
-
-    /** The persistent "Not monitoring: no connection to the baby device" notification is up. */
-    fun seesNotConnectedNotification() =
-        check(feedback.notConnectedNotificationShown) {
-            "$role shows no not-connected notification"
-        }
-
-    fun seesNoNotConnectedNotification() =
-        check(!feedback.notConnectedNotificationShown) {
-            "$role shows the not-connected notification"
-        }
-
-    /** The hint of the cause that the troubleshooter opens with. */
-    fun seesCause(hint: CauseHint) =
-        check(link.causeHint == hint) { "$role sees cause ${link.causeHint}, not $hint" }
-
-    /** The outage clock still counts from the last start ("Keep trying" does not reset it). */
-    fun seesOutageSinceStart() =
-        check(link.downSinceElapsedMs == runStartMs) {
-            "$role counts the outage from ${link.downSinceElapsedMs}, not from $runStartMs"
-        }
-
-    private var attemptsAtRestore = 0
-    private var locked = false
-    private var pendingUnlock: Runnable? = null
-    private var appOpened = false
-
-    private companion object {
-        const val POLL_MS = 100L
-        const val TONE_TOLERANCE_MS = 1_000L
-        const val NOISE_RMS = 0.3
-        const val LOUD_MS = 400L
-        const val QUIET_MS = 2_100L
     }
 }
 
@@ -522,6 +172,12 @@ interface AcceptanceDriver {
     fun kill(role: Role): Unit = unsupported("isKilled")
 
     fun restart(role: Role): Unit = unsupported("restarts")
+
+    fun turnOnWebhook(url: String): Unit = unsupported("turnsOnWebhook")
+
+    fun webhookAnswers(outcome: SendOutcome): Unit = unsupported("webhookDoesNotAnswer")
+
+    fun webhookTries(): List<SendTry> = unsupported("seesWebhookTriesAfter")
 
     fun failSealedWrites(role: Role, fail: Boolean): Unit = unsupported("sealedWriteFails")
 
@@ -603,6 +259,14 @@ class TestPhonesDriver(private val phones: TestPhones) : AcceptanceDriver {
 
     override fun restart(role: Role) =
         if (role == Role.BABY) phones.restartBaby() else phones.restartParent()
+
+    override fun turnOnWebhook(url: String) = phones.parentOutputs.configure(OutputDestination(url))
+
+    override fun webhookAnswers(outcome: SendOutcome) {
+        phones.outputSender.outcome = outcome
+    }
+
+    override fun webhookTries() = phones.outputSender.tries
 
     /** The headless version of the pasted-code journey. */
     fun pairAndConnect() {
