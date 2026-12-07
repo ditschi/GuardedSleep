@@ -35,7 +35,8 @@ export function initProof(): void {
 /** The flat line draws and turns red when the alarm section arrives; the resting state is static. */
 export function initFlatline(reduced: boolean): void {
   const line = byId("flatline");
-  if (!line || reduced || !("IntersectionObserver" in window)) return;
+  const canAnimate = !reduced && "IntersectionObserver" in window;
+  if (!line || !canAnimate) return;
   line.classList.add("pre");
   const done = (): void => {
     line.classList.remove("pre");
