@@ -179,6 +179,8 @@ Security/Privacy Architect:
 - [Permissive cleartext config in release] → one factory with an HTTPS-only default, a lint over all socket and HTTP entry points, tests for every policy.
 - [Automations trust a copy as if it were the alarm] → help text: the parent device is the alarm; the output is best effort and may repeat an event.
 
+D3 seam (owner decision 2026-12-07): `GuardedConnections.httpClient(policy: AddressPolicy = LanOnly, dns: Dns = Dns.SYSTEM)`. `AddressPolicy` is a closed sealed type (`LanOnly`, `AlertOutput(savedLocal, warningConfirmed)`) with no "any" or "public" variant. The wrapping `Dns` classifies every resolved address on every new connection (not only at save time), so a name that moves to a public address is refused; the refusal is an `AddressRefusedException` from the resolver, thrown before any socket exists. The client has `Proxy.NO_PROXY` and no redirects. An `internal` constructor takes a `SocketFactory` so a JVM test can reach a `MockWebServer` on loopback whatever address the check admitted. `ConnectionFactoryGuardTest` keeps failing on construction outside the factory. Test dependency: `mockwebserver3` (JUnit-neutral, version ref of okhttp).
+
 ## Discarded alternatives
 
 - Baby device as sender (rejected by the owner, 2026-12-05): it lacks the reaction and pause state, and a second sender would double events.
@@ -190,3 +192,4 @@ Security/Privacy Architect:
 - System trust first, pin as fallback (first draft of D7): a public certificate could take over a pinned destination.
 - SPKI pinning: survives renewals silently, but the parent trusted "this certificate".
 - Platform-side event mapping (D1 B), core destination check (D2 A), network security config domains (D3 B), connect per event (D4 B), HiveMQ and Paho (D4 C, D).
+- A separate factory for alert outputs (D3 seam): a second place that builds clients would let the two rules drift and weaken the one-factory lint; one factory with a closed policy type keeps a single guarded place.

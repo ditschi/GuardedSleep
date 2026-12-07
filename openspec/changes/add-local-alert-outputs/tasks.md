@@ -18,11 +18,11 @@ Every slice: the implementer writes the red acceptance test with the `spec: aler
 
 - [x] 2.1 Red (implementer brief): JVM table test in `apps/android/platform/src/test` for `PrivateAddressCheck.classify(InetAddress)` over the full D2 table (IPv4-mapped, NAT64, 6to4, Teredo, scope ids, `0.0.0.0`, broadcast, `169.254/16`) and for the save-time check of the `AlertOutput` policy with a fake resolver (URL parser rejects userinfo and backslashes; an unresolvable name is "not reachable"). Markers for the eight scenarios. The `LanOnly` policy of `add-offline-lan` must keep passing its own tests. Stop after red.
 - [x] 2.2 Green: `PrivateAddressCheck` shared by `LanOnly` and `AlertOutput` (`HostClass.isLanOnly` / `isLocal`); the warning state "once per new host". Verify: tests, `add-offline-lan` tests unchanged.
-- [ ] 2.3 Commit.
+- [x] 2.3 Commit.
 
 ## 3. Slice (platform): Host name moves to a public address, Encrypted local host moves to the internet, Redirect is not followed
 
-- [ ] 3.1 Red (implementer brief): JVM tests with OkHttp `MockWebServer` and a fake resolver that answers differently on the second call: the custom `Dns` refuses the set, `NO_PROXY`, the stored host class needs a new warning, a 302 is a failure "rejected 302" and nothing reaches the redirect target. Extend the factory lint to `OkHttpClient.Builder`, `SSLSocketFactory.createSocket`, `URL.openConnection`, `HttpURLConnection` and `DatagramSocket`; add the config test that fails on `<certificates src="user">`. Markers for the three scenarios. Stop after red.
+- [x] 3.1 Red (implementer brief): JVM tests with OkHttp `mockwebserver3` and a fake resolver that answers differently on the second call: the custom `Dns` refuses the set, `NO_PROXY`, the stored host class needs a new warning, a 302 is a failure "rejected 302" and nothing reaches the redirect target. Extend the factory lint to `OkHttpClient.Builder`, `SSLSocketFactory.createSocket`, `URL.openConnection`, `HttpURLConnection` and `DatagramSocket`; add the config test that fails on `<certificates src="user">`. Markers for the three scenarios. Stop after red.
 - [ ] 3.2 Green: the `AlertOutput` policy (design D3), `HttpsOnly` as the factory default if `add-offline-lan` did not make it so. Verify: tests, the lint test.
 - [ ] 3.3 Commit.
 
