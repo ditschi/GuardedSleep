@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import dockerfile from "../../../../../docker/web/Dockerfile?raw";
 import prodServer from "../../../../e2e/tests/utils/prod-server.ts?raw";
 import { PROJECT_SERVER } from "../public-lists/generated/public-lists";
-import { loopbackAllowed, projectServerEnabled } from "./build-mode";
+import { devSignalingUrl, loopbackAllowed, projectServerEnabled } from "./build-mode";
 
 describe("loopbackAllowed", () => {
   it("is on for the dev server and the E2E build only", () => {
@@ -74,5 +74,17 @@ describe("projectServerEnabled", () => {
       VITE_GS_OFFICIAL_DEPLOYMENT: official,
     });
     expect(!releaseOn || PROJECT_SERVER.live).toBe(true);
+  });
+});
+
+describe("devSignalingUrl", () => {
+  it("is the TLS front of `just dev` on a host name, overridable, and only in the dev server", () => {
+    expect(devSignalingUrl({ DEV: true })).toBe("wss://localhost:8788");
+    expect(devSignalingUrl({ DEV: true, VITE_GS_DEV_SIGNALING_URL: "wss://localhost:9000" })).toBe(
+      "wss://localhost:9000",
+    );
+    expect(devSignalingUrl({ DEV: false, VITE_GS_DEV_SIGNALING_URL: "wss://localhost:9000" })).toBe(
+      null,
+    );
   });
 });

@@ -2,7 +2,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 /** Dedicated port so `pnpm run e2e` does not collide with a developer `just dev` on 8787. */
 const e2eSignalPort = process.env.GUARDEDSLEEP_E2E_SIGNAL_PORT ?? "18787";
-const e2eSignalWs = `ws://127.0.0.1:${e2eSignalPort}`;
+// The signaling server is reached over TLS like release (an own relay is an `r:` wss mailbox, which
+// also needs a host name, not an IP): scripts/dev.sh serves a TLS front on port + 1.
+const e2eSignalWs = `wss://localhost:${Number(e2eSignalPort) + 1}`;
 process.env.E2E_SIGNALING_URL = process.env.E2E_SIGNALING_URL ?? e2eSignalWs;
 
 /** The `site` project tests the built website (apps/site) through `astro preview` on its own port. */
@@ -28,6 +30,9 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "off",
+    // The TLS front uses a throwaway certificate of the test CA (target/dev-tls/), which Chromium
+    // does not know. https://playwright.dev/docs/api/class-testoptions#test-options-ignore-https-errors
+    ignoreHTTPSErrors: true,
   },
   // Playwright stops these servers itself, so there is no trap to maintain.
   webServer: [
