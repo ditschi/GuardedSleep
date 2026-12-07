@@ -113,6 +113,9 @@ internal class Run(
         get() = pairings.store(role, slot)
 
     lateinit var runner: LinkRunner
+
+    /** Baby with several parent pairings: the runs of the other pairings under the same hub. */
+    var extras: List<Run> = emptyList()
     var autoListenDone = false
 
     /** The parent tapped "OK, stop here too" and waits for the core to say stopped. */
@@ -133,6 +136,10 @@ internal class RunSpec(
     /** The link verified once since the user started monitoring (kept across a restart). */
     val connectedSinceStart: Boolean = false,
 ) {
+    /** The same run without monitoring (a pairing shown or checked, not supervised). */
+    fun withoutMonitoring() =
+        RunSpec(role, slot, pending, pairedBefore, false, isPending, connectedSinceStart)
+
     companion object {
         /** A first pairing: not monitoring, nothing saved until the first verification. */
         fun pairing(role: Role, slot: ConnectionId, pending: PendingPairing) =
@@ -143,6 +150,23 @@ internal class RunSpec(
                 pairedBefore = false,
                 monitoring = false,
                 isPending = true,
+            )
+
+        /** A saved pairing, resumed or restarted by the user. */
+        fun stored(
+            role: Role,
+            slot: ConnectionId,
+            stored: StoredPairing,
+            nowMs: Long,
+        ) =
+            RunSpec(
+                role,
+                slot,
+                PendingPairing.forStored(stored, ElapsedMs(nowMs)),
+                stored.pairedBefore,
+                monitoring = true,
+                isPending = false,
+                connectedSinceStart = stored.connectedSinceStart,
             )
     }
 }

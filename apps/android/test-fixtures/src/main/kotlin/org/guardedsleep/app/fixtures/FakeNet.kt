@@ -200,6 +200,13 @@ class FakeTransport(val net: FakeNet, val listener: SignalingListener) : Signali
 class FakeAttempt(val net: FakeNet, val listener: AttemptListener, val baby: Boolean) :
     AttemptPort {
     var token: String? = null
+    /** Every `setSending` call in order (the baby's per-link audio gate under a hub). */
+    val sending = java.util.concurrent.CopyOnWriteArrayList<Boolean>()
+
+    override fun setSending(enabled: Boolean) {
+        sending += enabled
+    }
+
     val fpValue = net.ids.nextFingerprint()
     val fingerprint = "a=fingerprint:sha-256 $fpValue"
     var peer: FakeAttempt? = null
