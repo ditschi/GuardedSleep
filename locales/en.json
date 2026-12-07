@@ -945,7 +945,9 @@
       "copyHint": "Paste it on the parent device within 5 minutes. Don't send it in a chat.",
       "or": "or",
       "cameraUnavailable": "No camera is available here. Paste the code instead.",
-      "cameraView": "Camera view"
+      "cameraView": "Camera view",
+      "lanInInvite": "Works without internet if both devices are on the same Wi-Fi or hotspot. Guest or hotel Wi-Fi may block it.",
+      "lanNone": "This PC is not on a home network, so the code works only over the internet."
     },
     "baby": {
       "failMicDenied": "The microphone is blocked, so this device can't hear the child. Allow it in the browser's site settings.",
@@ -964,6 +966,8 @@
     },
     "settings": {
       "urlHint": "The baby device writes these addresses into its code, so the parent device uses them too.",
+      "lanAddressLabel": "PC address on this network",
+      "lanAddressHint": "Other devices on this network reach this PC at this address. Only needed for troubleshooting.",
       "sensitivityBabyOnly": "Sensitivity is set on the baby device."
     },
     "guard": {
@@ -975,6 +979,18 @@
       "hiddenBody": "This page is in the background. Open it again to keep monitoring.",
       "awayBackground": "This page was in the background for {duration}. Alerts may have been missed.",
       "awaySleep": "This device was asleep for {duration}. Alerts may have been missed."
+    },
+    "laptop": {
+      "title": "Check this laptop first",
+      "toneBody": "Play the test tone and listen. This sound wakes you if the connection to the baby device is lost.",
+      "tonePlay": "Play test tone",
+      "toneHeard": "I heard it",
+      "toneNotHeard": "I did not hear it",
+      "toneFix": "Turn up the volume or check the speakers, then play the tone again.",
+      "powerNote": "Keep this laptop plugged in with the lid open. If it sleeps, monitoring stops.",
+      "reachWaiting": "Waiting for the baby device to answer. Monitoring starts when it does.",
+      "reachHint": "Still no answer. Check that the baby device is switched on, the app is open and both are on the same Wi-Fi.",
+      "started": "Monitoring started. The baby device answered."
     },
     "blackScreen": {
       "open": "Black screen",

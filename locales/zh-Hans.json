@@ -924,7 +924,9 @@
       "copyHint": "请在 5 分钟内将它粘贴到家长设备上。请勿通过聊天发送。",
       "or": "或",
       "cameraUnavailable": "此处没有可用的相机。请改为粘贴配对码。",
-      "cameraView": "相机画面"
+      "cameraView": "相机画面",
+      "lanInInvite": "如果两台设备在同一个 Wi-Fi 或热点上，无需互联网也能使用。访客或酒店 Wi-Fi 可能会阻止。",
+      "lanNone": "这台电脑不在家庭网络中，所以该代码只能通过互联网使用。"
     },
     "baby": {
       "failMicDenied": "麦克风已被阻止，因此此设备听不到孩子的声音。请在浏览器的网站设置中允许。",
@@ -943,6 +945,8 @@
     },
     "settings": {
       "urlHint": "宝宝设备会把这些地址写入它的配对码，家长设备也会使用它们。",
+      "lanAddressLabel": "此电脑在本网络中的地址",
+      "lanAddressHint": "本网络中的其他设备通过此地址连接这台电脑。仅在排查问题时需要。",
       "sensitivityBabyOnly": "灵敏度在宝宝设备上设置。"
     },
     "guard": {
@@ -954,6 +958,18 @@
       "hiddenBody": "此页面在后台运行。请重新打开它以继续监护。",
       "awayBackground": "此页面在后台运行了 {duration}。提醒可能已被漏掉。",
       "awaySleep": "此设备睡眠了 {duration}。提醒可能已被漏掉。"
+    },
+    "laptop": {
+      "title": "请先检查这台笔记本电脑",
+      "toneBody": "播放测试音并仔细听。如果与宝宝设备的连接中断，这个声音会唤醒您。",
+      "tonePlay": "播放测试音",
+      "toneHeard": "我听到了",
+      "toneNotHeard": "我没听到",
+      "toneFix": "调高音量或检查扬声器，然后再播放一次。",
+      "powerNote": "请让这台笔记本电脑接通电源并保持屏幕打开。进入睡眠后监控会停止。",
+      "reachWaiting": "正在等待宝宝设备应答，应答后开始监控。",
+      "reachHint": "仍无应答。请检查宝宝设备已开机、应用已打开，并且两台设备在同一个 Wi-Fi 下。",
+      "started": "监控已开始。宝宝设备已应答。"
     },
     "blackScreen": {
       "open": "黑屏",

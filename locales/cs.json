@@ -924,7 +924,9 @@
       "copyHint": "Vložte ho na zařízení rodiče do 5 minut. Neposílejte ho v chatu.",
       "or": "nebo",
       "cameraUnavailable": "Fotoaparát tu není k dispozici. Vložte kód.",
-      "cameraView": "Obraz z fotoaparátu"
+      "cameraView": "Obraz z fotoaparátu",
+      "lanInInvite": "Funguje bez internetu, pokud jsou obě zařízení ve stejné Wi-Fi nebo hotspotu. Hostující nebo hotelová Wi-Fi to může blokovat.",
+      "lanNone": "Tento počítač není v domácí síti, takže kód funguje jen přes internet."
     },
     "baby": {
       "failMicDenied": "Mikrofon je zablokovaný, takže toto zařízení dítě neslyší. Povolte ho v nastavení webu v prohlížeči.",
@@ -943,6 +945,8 @@
     },
     "settings": {
       "urlHint": "Zařízení dítěte tyto adresy zapíše do svého kódu, takže je používá i zařízení rodiče.",
+      "lanAddressLabel": "Adresa tohoto počítače v této síti",
+      "lanAddressHint": "Ostatní zařízení v této síti se k tomuto počítači připojují na této adrese. Potřebné jen při řešení potíží.",
       "sensitivityBabyOnly": "Citlivost se nastavuje na zařízení dítěte."
     },
     "guard": {
@@ -954,6 +958,18 @@
       "hiddenBody": "Tato stránka je na pozadí. Otevřete ji znovu, aby sledování pokračovalo.",
       "awayBackground": "Tato stránka byla na pozadí {duration}. Výstrahy mohly uniknout.",
       "awaySleep": "Toto zařízení spalo {duration}. Výstrahy mohly uniknout."
+    },
+    "laptop": {
+      "title": "Nejdřív zkontrolujte tento notebook",
+      "toneBody": "Přehrajte zkušební tón a poslouchejte. Tento zvuk vás vzbudí, když se spojení s dětským zařízením přeruší.",
+      "tonePlay": "Přehrát zkušební tón",
+      "toneHeard": "Slyšel jsem ho",
+      "toneNotHeard": "Neslyšel jsem ho",
+      "toneFix": "Zvyšte hlasitost nebo zkontrolujte reproduktory a tón přehrajte znovu.",
+      "powerNote": "Nechte notebook připojený k napájení s otevřeným víkem. V režimu spánku se sledování zastaví.",
+      "reachWaiting": "Čekám na odpověď dětského zařízení. Sledování pak začne.",
+      "reachHint": "Stále žádná odpověď. Zkontrolujte, že dětské zařízení je zapnuté, aplikace otevřená a obě jsou ve stejné síti Wi-Fi.",
+      "started": "Sledování začalo. Dětské zařízení odpovědělo."
     },
     "blackScreen": {
       "open": "Černá obrazovka",

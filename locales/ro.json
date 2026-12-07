@@ -924,7 +924,9 @@
       "copyHint": "Lipește-l pe dispozitivul părintelui în 5 minute. Nu-l trimite într-un chat.",
       "or": "sau",
       "cameraUnavailable": "Aici nu este disponibilă nicio cameră. Lipește codul.",
-      "cameraView": "Imagine de la cameră"
+      "cameraView": "Imagine de la cameră",
+      "lanInInvite": "Funcționează fără internet dacă ambele dispozitive sunt în aceeași rețea Wi-Fi sau hotspot. Wi-Fi-ul pentru oaspeți sau din hotel îl poate bloca.",
+      "lanNone": "Acest PC nu este într-o rețea de acasă, așa că codul funcționează doar prin internet."
     },
     "baby": {
       "failMicDenied": "Microfonul este blocat, deci acest dispozitiv nu poate auzi copilul. Permite-l în setările site-ului din browser.",
@@ -943,6 +945,8 @@
     },
     "settings": {
       "urlHint": "Dispozitivul bebelușului scrie aceste adrese în codul lui, deci le folosește și dispozitivul părintelui.",
+      "lanAddressLabel": "Adresa acestui PC în această rețea",
+      "lanAddressHint": "Celelalte dispozitive din această rețea ajung la acest PC la această adresă. Este necesară doar pentru depanare.",
       "sensitivityBabyOnly": "Sensibilitatea se setează pe dispozitivul bebelușului."
     },
     "guard": {
@@ -954,6 +958,18 @@
       "hiddenBody": "Această pagină este în fundal. Deschide-o din nou pentru a continua monitorizarea.",
       "awayBackground": "Această pagină a fost în fundal timp de {duration}. Unele alerte pot fi ratate.",
       "awaySleep": "Acest dispozitiv a fost în repaus timp de {duration}. Unele alerte pot fi ratate."
+    },
+    "laptop": {
+      "title": "Verifică mai întâi acest laptop",
+      "toneBody": "Redă sunetul de test și ascultă. Acest sunet te trezește dacă se pierde conexiunea cu dispozitivul bebelușului.",
+      "tonePlay": "Redă sunetul de test",
+      "toneHeard": "L-am auzit",
+      "toneNotHeard": "Nu l-am auzit",
+      "toneFix": "Mărește volumul sau verifică boxele, apoi redă sunetul din nou.",
+      "powerNote": "Ține laptopul conectat la priză, cu capacul deschis. Dacă intră în repaus, monitorizarea se oprește.",
+      "reachWaiting": "Se așteaptă răspunsul dispozitivului bebelușului. Monitorizarea pornește apoi.",
+      "reachHint": "Încă niciun răspuns. Verifică dacă dispozitivul bebelușului este pornit, aplicația deschisă și ambele sunt în aceeași rețea Wi-Fi.",
+      "started": "Monitorizare pornită. Dispozitivul bebelușului a răspuns."
     },
     "blackScreen": {
       "open": "Ecran negru",

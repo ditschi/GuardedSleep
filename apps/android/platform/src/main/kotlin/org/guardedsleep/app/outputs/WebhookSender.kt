@@ -1,17 +1,12 @@
 package org.guardedsleep.app.outputs
 
 import java.io.IOException
-import java.io.InterruptedIOException
-import javax.net.ssl.SSLException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.guardedsleep.app.net.AddressPolicy
-import org.guardedsleep.app.net.AddressRefusedException
-import org.guardedsleep.app.net.CertificateChangedException
 import org.guardedsleep.app.net.CertificatePin
-import org.guardedsleep.app.net.CertificateUntrustedException
 import org.guardedsleep.app.net.GuardedConnections
 import org.guardedsleep.app.net.JsonPost
 
@@ -51,25 +46,7 @@ class WebhookSender(
             if (code in 200..299) SendOutcome.Delivered
             else SendOutcome.Failed(FailureReason.Rejected(code))
         } catch (e: IOException) {
-            SendOutcome.Failed(classify(e))
+            SendOutcome.Failed(classifyFailure(e))
         }
-    }
-
-    private fun classify(e: IOException): FailureReason {
-        val causes = generateSequence<Throwable>(e) { it.cause }.toList()
-        // The trust manager's exceptions sit below an SSLException: they decide first.
-        causes.forEach {
-            when (it) {
-                is CertificateUntrustedException ->
-                    return FailureReason.CertificateUntrusted(it.sha256)
-                is CertificateChangedException -> return FailureReason.CertificateChanged(it.sha256)
-            }
-        }
-        causes.forEach {
-            if (it is AddressRefusedException) return FailureReason.NotLocalNotEncrypted
-            if (it is SSLException) return FailureReason.CertificateError
-            if (it is InterruptedIOException) return FailureReason.Timeout
-        }
-        return FailureReason.NotReachable
     }
 }

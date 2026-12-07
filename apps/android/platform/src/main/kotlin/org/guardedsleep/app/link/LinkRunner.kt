@@ -21,7 +21,7 @@ import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.media.TalkLease
 import org.guardedsleep.app.media.TalkPlayout
 import org.guardedsleep.app.media.TalkSpeaker
-import org.guardedsleep.app.outputs.OutputDelivery
+import org.guardedsleep.app.outputs.OutputSink
 import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.signaling.SignalingFrame
 import org.guardedsleep.app.signaling.SignalingListener
@@ -93,7 +93,7 @@ class LinkRunner(
     /** Baby with several parent pairings: this runner's seat under the shared core hub. */
     private val seat: HubSeat? = null,
     /** Parent: the user's own outputs; null when none is configured (baby, tests). */
-    private val outputs: OutputDelivery? = null,
+    private val outputs: OutputSink? = null,
 ) {
     private lateinit var link: LinkCore
     private var media: MediaEngine? = null
@@ -518,6 +518,7 @@ class LinkRunner(
         }
         flight.onEvent(event)
         LinkLog.event(event)
+        if (event is LinkEvent.LinkRestored) outputs?.linkRestored()
         try {
             listener.onEvent(event, now)
         } catch (e: Exception) {

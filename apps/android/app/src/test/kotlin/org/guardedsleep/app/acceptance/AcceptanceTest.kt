@@ -488,4 +488,17 @@ class AcceptanceTest {
         world.parent.seesNoiseAlert()
         world.parent.seesWebhookTriesAfter(listOf(0.seconds, 5.seconds, 15.seconds))
     }
+
+    // spec: alert-outputs/broker-unreachable-all-night
+    @Test
+    fun aBrokerThatIsUnreachableAllNightNeverDelaysTheAlertAndIsTriedDuringIt() {
+        world.parent.turnsOnMqtt("192.168.1.20")
+        world.parent.mqttBrokerDoesNotAnswer()
+        world.passes(61.seconds) // the reconnect limit of D4 has run out
+        world.baby.hearsNoise()
+        world.passes(30.seconds)
+        world.parent.seesNoiseAlert()
+        world.parent.hasStartedItsAlertOnce()
+        world.parent.triesMqttDuringTheAlert()
+    }
 }

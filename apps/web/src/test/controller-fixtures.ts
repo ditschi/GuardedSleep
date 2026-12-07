@@ -21,6 +21,7 @@ import type {
 } from "../lib/platform/alert-sink";
 import { createSoundGate } from "../lib/platform/audio";
 import type { PageWatch } from "../lib/platform/page-watch";
+import type { LanAddress } from "../lib/platform/lan-address";
 import { createWebSocketSignaling } from "../lib/platform/signaling";
 import { asContext, FakeAudioContext } from "../lib/platform/test-audio";
 import { FakeMedia } from "./fake-media";
@@ -145,6 +146,9 @@ export function setup(
     page?: PageWatch;
     tones?: AlarmToneControl;
     battery?: Readable<DeviceBattery | null>;
+    /** Local PC mode: the page is the local binary's UI; `lanAddress` stands in for `GET /lan`. */
+    localMode?: boolean;
+    lanAddress?: () => Promise<LanAddress | null>;
   } = {},
 ) {
   FakeWebSocket.instances = [];
@@ -193,6 +197,8 @@ export function setup(
     page: options.page,
     tones: options.tones,
     battery: options.battery,
+    localMode: options.localMode,
+    lanAddress: options.lanAddress,
     alertStorage: window.localStorage,
   });
   return { controller, time, core, medias, media, ctx, gate, alerts, network };

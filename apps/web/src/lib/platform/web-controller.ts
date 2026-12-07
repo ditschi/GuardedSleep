@@ -39,7 +39,7 @@ import { encodeBase64Url } from "./encoding";
 import { toRtcIceServer } from "./ice-servers";
 import { mailboxesForUrls, signalingUrlsOf } from "./invite-mailboxes";
 import { buildLinkConfig, type LinkConfigSource, type NoiseGate } from "./link-config";
-import { LinkDriver } from "./link-driver";
+import { LinkDriver, type LinkDriverOptions } from "./link-driver";
 import type { MediaEngine } from "./media-engine";
 import { idleWatch, type PageWatch } from "./page-watch";
 import { BabyTalkModel, ParentTalkModel, preemptingAlerts } from "./talk-model";
@@ -55,6 +55,7 @@ import { PairingKeeper } from "./pairing-keeper";
 import { createRunListener, type RunHost } from "./run-listener";
 import { newPendingPairing, type RunStart, type Run } from "./run-state";
 import { elapsedAt } from "../time";
+import { formatLanAddress, isPrivateLanHost, type LanAddress } from "./lan-address";
 
 /** Tells the controller when the network came back (the core then retries at once). */
 export interface NetworkWatcher {
@@ -93,6 +94,8 @@ export interface ControllerDeps {
   alerts: AlertSink;
   /** The connection alarm tone choice, preview and test (the `AlertPlayer`); absent in tests. */
   tones?: AlarmToneControl;
+  /** The page is the local PC binary's (`isLocalMode`); the parent screen then adds the laptop checks. */
+  localMode?: boolean;
   network: NetworkWatcher;
   randomBytes(length: number): Uint8Array;
   /** 53 random bits for the core's jitter. */
@@ -110,6 +113,10 @@ export interface ControllerDeps {
    * not list is ignored in invites and updates (design section 5, version skew). Absent: all pass.
    */
   connectAllowed?: (url: string) => boolean;
+  /** Baby in local mode: the PC's private LAN address (`GET /lan`); absent elsewhere. */
+  lanAddress?: () => Promise<LanAddress | null>;
+  /** Parent in local mode: the discovery stream of the local server; absent elsewhere. */
+  lanCandidates?: LinkDriverOptions["lanCandidates"];
   /** Baby: the browser's own state (battery, page visibility, ...). A browser reports no ringer. */
   deviceStatus?: () => DeviceStatus;
   /** The device's battery for the baby screen; absent where the browser has no Battery API. */
@@ -202,6 +209,9 @@ export class WebController implements AppController {
   readonly flashLit: Readable<boolean> = readable(false);
   readonly deviceBattery: Readable<DeviceBattery | null>;
   readonly pageGuard: Readable<PageGuardState>;
+  readonly localMode: boolean;
+  private readonly lanAddressStore = writable<string | null>(null);
+  readonly lanAddress: Readable<string | null> = this.lanAddressStore;
 
   private readonly page: PageWatch;
   private appState: AppState = defaultAppState();
@@ -230,6 +240,8 @@ export class WebController implements AppController {
     this.mailboxAllowed = deps.connectAllowed ?? (() => true);
     this.deviceBattery = deps.battery ?? readable<DeviceBattery | null>(null);
     this.alarmTonePlayback = deps.tones?.playback ?? readable<AlarmTonePlayback>({ kind: "idle" });
+    this.localMode = deps.localMode ?? false;
+    if (this.localMode) void this.readLanAddress();
     this.page = deps.page ?? idleWatch();
     this.pageGuard = this.page.state;
     // After a sleep or a return from the background the sockets are likely dead: the core retries
@@ -329,6 +341,12 @@ export class WebController implements AppController {
       defaultAlertSetting: defaultSetting ?? this.settingsState.defaultAlertSetting,
       acknowledgedRiskyWarnings: acknowledged,
     });
+  }
+
+  /** One read of the PC's own address for the Advanced readout; the value is never logged. */
+  private async readLanAddress(): Promise<void> {
+    const address = await this.deps.lanAddress?.();
+    if (address) this.lanAddressStore.set(formatLanAddress(address));
   }
 
   /** A page that leaves the front must not keep the microphone: the talk ends at once. */
@@ -526,13 +544,33 @@ export class WebController implements AppController {
     this.deps.gate.unlock().catch(() => undefined);
     this.cancelPairing();
     this.stopRun(true);
+    if (!this.localMode) {
+      this.showInvite(null);
+      return;
+    }
+    // Local PC mode: the binary reports this PC's private address; ask again for every code,
+    // it may have changed. The page passes it on unchanged, the core validates it.
+    const gen = ++this.pairGate;
+    void (this.deps.lanAddress?.() ?? Promise.resolve(null)).then((address) => {
+      if (gen === this.pairGate) this.showInvite(address);
+    });
+  }
+
+  private showInvite(lan: LanAddress | null): void {
     const urls = this.newPairingUrls();
+    const lanMailboxes: InviteMailbox[] = lan
+      ? [{ kind: "lan", url: `ws://${formatLanAddress(lan)}` }]
+      : [];
+    // The local binary's own loopback mailbox is for this page only: no other device can reach
+    // it, and a release core rejects a loopback `l:` entry as a whole invite.
+    const shared = this.withOnlyLocal(mailboxesForUrls(urls)).filter(
+      (m) => m.kind !== "lan" || isPrivateLanHost(new URL(m.url).hostname),
+    );
+    const mailboxes = [...lanMailboxes, ...shared];
     const now = this.deps.clock.elapsedMs();
     const psk = this.deps.randomBytes(PSK_BYTES);
     const expiresAtS = Math.floor(this.deps.clock.wallMs() / 1000) + INVITE_VALIDITY_MS / 1000;
-    const invite = urls.length
-      ? this.deps.core.buildInvite(psk, this.withOnlyLocal(mailboxesForUrls(urls)), expiresAtS)
-      : null;
+    const invite = mailboxes.length ? this.deps.core.buildInvite(psk, mailboxes, expiresAtS) : null;
     const pskB64Url = encodeBase64Url(psk);
     psk.fill(0);
     if (!invite?.ok) {
@@ -551,6 +589,7 @@ export class WebController implements AppController {
       makePairingState("showing_code", {
         codePayload: invite.text,
         expiresAtElapsedMs: pending.expiresAtElapsedMs,
+        lanInInvite: lanMailboxes.length > 0,
       }),
     );
     void this.startRun({ role: "baby", pending, pairedBefore: false, monitoring: false });
@@ -952,6 +991,8 @@ export class WebController implements AppController {
       listener: createRunListener(this.runHost, run),
       entropy: this.deps.entropy(),
       mailboxAllowed: this.mailboxAllowed,
+      lanAddress: role === "baby" ? this.deps.lanAddress : undefined,
+      lanCandidates: role === "parent" ? this.deps.lanCandidates : undefined,
       deviceStatus,
       applyQuiet: deviceStatus,
       ambient:

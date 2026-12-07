@@ -14,6 +14,8 @@ import {
 } from "./build-mode";
 import { createClock, createTimers } from "./clock";
 import { browserDeviceName } from "./device-name";
+import { localLanDeps } from "./lan-candidates";
+import { connectedUrl, withLanBridge } from "./lan-bridge";
 import { createPageWatch, type WakeLockApi } from "./page-watch";
 import { createQrScanner, type BarcodeDetectorCtor } from "./qr-scanner";
 import { cspAllows, defaultMailboxUrls, deploymentConnectSources } from "./mailbox-policy";
@@ -84,6 +86,15 @@ function getUserMedia(constraints: MediaStreamConstraints): Promise<MediaStream>
 }
 
 /**
+ * The own relay: the TLS front of `just dev` (scripts/dev.sh) is wss on a host name, so its mailbox
+ * is an `r:` entry (hello and room id); the invite grammar refuses an IP literal there.
+ */
+function ownMailboxUrls(): string[] {
+  const dev = devSignalingUrl(import.meta.env);
+  return dev === null ? defaultMailboxUrls(window.location) : [dev];
+}
+
+/**
  * Builds the real controller on the browser APIs: the WASM core, WebSocket, RTCPeerConnection and
  * Web Audio. The only place that wires the platform together; `main.ts` calls it and hands the
  * result to the UI.
@@ -115,7 +126,10 @@ export async function createWebApp(): Promise<AppController> {
     clock,
     page,
     timers,
-    signaling: createWebSocketSignaling(WebSocket as unknown as WebSocketCtor),
+    signaling: withLanBridge(
+      createWebSocketSignaling(WebSocket as unknown as WebSocketCtor),
+      window.location,
+    ),
     createMedia: (role, userIceServers) =>
       createWebMediaEngine(role, {
         PeerConnection: RTCPeerConnection,
@@ -145,19 +159,18 @@ export async function createWebApp(): Promise<AppController> {
       const unit_warnings = page.unitWarnings();
       return { ...battery.deviceStatus(), ...(unit_warnings.length > 0 ? { unit_warnings } : {}) };
     },
-    defaultMailboxUrls: () => {
-      // The TLS front of `just dev` (scripts/dev.sh): wss on a host name, so the mailbox is an `r:`
-      // entry (hello and room id); the invite grammar refuses an IP literal there.
-      const dev = devSignalingUrl(import.meta.env);
-      return dev === null ? defaultMailboxUrls(window.location) : [dev];
-    },
+    defaultMailboxUrls: ownMailboxUrls,
     projectServer: {
       mailboxUrl: projectServerMailboxUrl(),
       host: PROJECT_SERVER.host,
       enabled: projectServerEnabled(import.meta.env),
     },
+    // A LAN mailbox in local mode is reached through the loopback bridge, so that is the socket
+    // the policy has to let through (it is 'self').
     connectAllowed: (url) =>
-      connectSources === null || cspAllows(connectSources, window.location, url),
+      connectSources === null ||
+      cspAllows(connectSources, window.location, connectedUrl(url, window.location)),
+    ...localLanDeps(window.location, allowDevLoopback),
     deviceName: () => browserDeviceName(navigator),
     allowDevLoopback,
   });

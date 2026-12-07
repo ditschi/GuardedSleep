@@ -43,6 +43,18 @@ export interface AppController {
    * or freeze a page that is not in front; the screens warn about it).
    */
   readonly pageGuard: Readable<PageGuardState>;
+  /**
+   * Web only: the page is served by the local PC binary on loopback (local PC mode). A parent unit
+   * here is a laptop, so its screen runs the alarm-safety checks before it says monitoring started
+   * (`offline-lan`, "Alarm safety on a laptop parent"). Fixed for the life of the page.
+   */
+  readonly localMode: boolean;
+  /**
+   * Web only: the PC's own LAN address as `host:port` (what the local binary reports), for the
+   * hidden Advanced diagnostic row; null outside local mode or while there is none. The invite
+   * carries the address itself; this is only a readout for a human.
+   */
+  readonly lanAddress: Readable<string | null>;
 
   /**
    * Web only: what the browser adds to talk-back (no microphone support here, audio suspended on

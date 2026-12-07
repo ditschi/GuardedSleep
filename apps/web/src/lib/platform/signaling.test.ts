@@ -1,16 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createWebSocketSignaling, type SignalingListener } from "./signaling";
+import { createWebSocketSignaling } from "./signaling";
 import { FakeWebSocket } from "../../test/fake-websocket";
-
-function listener() {
-  const log: string[] = [];
-  const l: SignalingListener = {
-    onOpen: () => log.push("open"),
-    onMessage: (t) => log.push(`msg:${t}`),
-    onClose: () => log.push("close"),
-  };
-  return { log, l };
-}
+import { recordingListener as listener } from "../../test/recording-listener";
 
 describe("WebSocket signaling", () => {
   beforeEach(() => {

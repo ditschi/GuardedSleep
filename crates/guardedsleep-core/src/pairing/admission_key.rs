@@ -2,20 +2,39 @@
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use ctutils::CtEq;
 use hkdf::Hkdf;
 use sha2::Sha256;
+use zeroize::Zeroizing;
 
 const ADMISSION_INFO: &[u8] = b"guardedsleep relay admission v1";
 
 /// Key a relay uses to admit joiners (ADR-021 section 1): HKDF-SHA256(psk, empty salt,
 /// info `guardedsleep relay admission v1`), 32 bytes. It cannot be turned back into the PSK, so a
-/// relay that holds it never learns the pairing secret. `Debug` never prints the key.
-#[derive(Clone, PartialEq, Eq)]
+/// relay that holds it never learns the pairing secret. `Debug` never prints the key, equality
+/// takes the same time for every pair of keys, and there is no `Clone`: a copy of a secret that
+/// is wiped on drop must be made on purpose, from the base64url form or the PSK.
 pub struct AdmissionKey(pub(super) [u8; 32]);
+
+impl PartialEq for AdmissionKey {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.ct_eq(&other.0).to_bool()
+    }
+}
+
+impl Eq for AdmissionKey {}
 
 impl std::fmt::Debug for AdmissionKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("AdmissionKey(..)")
+    }
+}
+
+// A relay holds these in memory only; wiping on drop makes "zeroized on DELETE" true for every
+// holder (local PC mode, AGENTS.md section 7.2).
+impl Drop for AdmissionKey {
+    fn drop(&mut self) {
+        zeroize::Zeroize::zeroize(&mut self.0);
     }
 }
 
@@ -30,8 +49,9 @@ impl AdmissionKey {
     }
 
     pub fn from_b64url(s: &str) -> Option<Self> {
-        let bytes = URL_SAFE_NO_PAD.decode(s.trim()).ok()?;
-        Some(Self(bytes.try_into().ok()?))
+        // The decoded copy is wiped when it goes out of scope.
+        let bytes = Zeroizing::new(URL_SAFE_NO_PAD.decode(s.trim()).ok()?);
+        Some(Self(bytes.as_slice().try_into().ok()?))
     }
 }
 

@@ -2,7 +2,7 @@
   import AlertSettingChip from "../lib/ui/AlertSettingChip.svelte";
   import RiskyChip from "../lib/ui/RiskyChip.svelte";
   import { undoOffered } from "../lib/ui/alert-setting-view";
-  import { untrack } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { useController } from "../lib/contract";
   import type { MessageKey } from "../lib/i18n/keys";
   import { locale, t } from "../lib/i18n/store";
@@ -19,6 +19,8 @@
   import Dialog from "../lib/ui/Dialog.svelte";
   import { formatClock, formatDuration, formatDurationWords, levelWordKey } from "../lib/ui/format";
   import Glyph from "../lib/ui/Glyph.svelte";
+  import LaptopParentGate from "../lib/ui/LaptopParentGate.svelte";
+  import { laptopGateStage } from "../lib/ui/laptop-gate";
   import ListenButton from "../lib/ui/ListenButton.svelte";
   import RestoredCard from "../lib/ui/RestoredCard.svelte";
   import { toggledNight, withNightMode, type NightMode } from "../lib/night-mode";
@@ -110,6 +112,39 @@
       stopFlash();
       closeNote();
     };
+  });
+
+  // ---- laptop checks (local mode only) ---------------------------------------------------
+
+  // A laptop parent plays the test tone and needs the user's confirmation, then waits for a working
+  // path to the baby device, before the screen says monitoring started. Once started it stays
+  // started: later link trouble is the core's alarm, not a reason to bring the gate back.
+  const localMode = controller.localMode;
+  let tonePlayed = $state(false);
+  let toneNotHeard = $state(false);
+  let toneConfirmed = $state(false);
+  let laptopStarted = $state(false);
+  const gateStage = $derived(
+    laptopStarted ? "ready" : laptopGateStage({ localMode, toneConfirmed, link: $parent.link }),
+  );
+  $effect(() => {
+    if (localMode && gateStage === "ready") laptopStarted = true;
+  });
+
+  function playTone(): void {
+    controller.testAlarmTone($settings.connectionAlarmTone);
+    tonePlayed = true;
+  }
+
+  function toneAnswer(heard: boolean): void {
+    controller.stopAlarmTone();
+    tonePlayed = false;
+    toneNotHeard = !heard;
+    toneConfirmed = heard;
+  }
+
+  onDestroy(() => {
+    if (localMode) controller.stopAlarmTone();
   });
 
   // ---- monitor ---------------------------------------------------------------------------
@@ -370,7 +405,22 @@
       <!-- Browsers keep audio locked until a tap: the gate covers the monitor (the status bar
            above and the dock below stay), and the first tap on any control also unlocks. -->
       <SoundGate onunlock={unlockSound} />
+    {:else if gateStage !== "ready"}
+      <LaptopParentGate
+        stage={gateStage}
+        played={tonePlayed}
+        notHeard={toneNotHeard}
+        onplay={playTone}
+        onheard={() => toneAnswer(true)}
+        onnotheard={() => toneAnswer(false)}
+      />
     {:else}
+      {#if localMode}
+        <Card tone="variant" testid="laptop_started">
+          <p role="status">{$t("webScreens.laptop.started")}</p>
+          <p data-testid="laptop_power_note">{$t("webScreens.laptop.powerNote")}</p>
+        </Card>
+      {/if}
       <div class="gs-hero">
         <h1
           tabindex="-1"

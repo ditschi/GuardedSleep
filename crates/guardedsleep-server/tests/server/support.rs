@@ -11,7 +11,9 @@ use guardedsleep_server::turn::IceConfig;
 use guardedsleep_server::{RunningServer, start};
 use serde_json::Value;
 
-pub use crate::common::{Client, ROOM_V3, Request, hello, http_get, http_request};
+pub use crate::common::{
+    Client, PAGE_COOKIE, PAGE_TOKEN, ROOM_V3, Request, hello, http_get, http_request,
+};
 pub use serde_json::json;
 
 /// Flags that bind the server to an ephemeral loopback port.
@@ -19,6 +21,15 @@ const LOOPBACK: [&str; 4] = ["guardedsleep-server", "--bind", "127.0.0.1", "--po
 
 /// Starts a server from `args` and `env`, or reports why it could not start.
 pub async fn try_run(args: &[&str], env: &[(&str, &str)]) -> io::Result<RunningServer> {
+    try_run_with(args, env, |cfg| cfg).await
+}
+
+/// [`try_run`] with a last change to the configuration (the test seams).
+pub async fn try_run_with(
+    args: &[&str],
+    env: &[(&str, &str)],
+    tweak: impl FnOnce(Config) -> Config,
+) -> io::Result<RunningServer> {
     let mut argv = LOOPBACK.to_vec();
     argv.push("0");
     argv.extend_from_slice(args);
@@ -30,8 +41,9 @@ pub async fn try_run(args: &[&str], env: &[(&str, &str)]) -> io::Result<RunningS
     let ice = IceConfig::from_lookup(|k| env.get(k).cloned()).unwrap();
     let cfg = Config::new(Cli::parse_from(argv), limits)
         .unwrap()
-        .with_ice(ice);
-    start(cfg).await
+        .with_ice(ice)
+        .with_page_token(PAGE_TOKEN);
+    start(tweak(cfg)).await
 }
 
 /// A server without STUN, so tests need no UDP port.

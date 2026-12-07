@@ -48,7 +48,7 @@ Branch `feat/night-crescent-logo`. Each implementation task is a brief for the `
   - Acceptance:
     - `node --test scripts/lib/*.test.mjs` and `just lint-text` green;
     - negative checks fail with clear messages, then revert: change one path number in the foreground, drop the gap subpath in the monochrome layer, add a colour to a notification drawable.
-- [ ] 4.2 **Final checks.** `just lint` and `just test` green; report any SKIPPED task.
+- [x] 4.2 **Final checks.** (CI on `main` green after the merge, 2026-12-07.) `just lint` and `just test` green; report any SKIPPED task.
 
 ## 5. Owner
 

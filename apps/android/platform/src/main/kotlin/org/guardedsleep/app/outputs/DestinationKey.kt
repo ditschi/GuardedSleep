@@ -8,3 +8,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  */
 fun destinationKey(url: String): String? =
     url.toHttpUrlOrNull()?.let { "${it.scheme}://${it.host}:${it.port}" }
+
+/** The key of an MQTT broker's pin (design D7): `mqtts://host:port`, or `mqtt://` in clear. */
+fun mqttDestinationKey(endpoint: MqttEndpoint): String =
+    "${if (endpoint.tls) "mqtts" else "mqtt"}://${endpoint.host}:${endpoint.port}"

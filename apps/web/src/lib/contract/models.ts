@@ -163,12 +163,6 @@ export interface SoundEventUi {
 /** The other parent device of a baby unit with more than one parent pairing. */
 export type OtherParentUi = "connected" | "absent";
 
-/** Parent devices connected right now, of those paired (touch-wake status of the baby unit). */
-export interface ParentDevicesUi {
-  connected: number;
-  total: number;
-}
-
 /** The answer to this phone's own claim (`parent-alerts` "Claim delivered", "Claim not delivered"). */
 export type ClaimResultUi = "delivered" | "not_delivered";
 
@@ -250,10 +244,14 @@ export interface ParentMonitorState {
   connectionPrompt: boolean;
 }
 
+/** How many parent devices a baby unit with several parent pairings has connected. */
+export interface ParentDevicesUi {
+  connected: number;
+  total: number;
+}
+
 export interface BabyMonitorState {
   link: LinkUi;
-  /** Connected of paired parent devices; null unless two parent pairings exist. */
-  parentDevices: ParentDevicesUi | null;
   micLevel: number;
   threshold: number;
   holdSeconds: number;
@@ -293,6 +291,8 @@ export interface BabyMonitorState {
   parentTalking: boolean;
   /** The last finished talk of this run, local only. */
   lastTalk: LastTalkUi | null;
+  /** "1 of 2 connected" on the Android touch-wake panel; the web baby never fills it. */
+  parentDevices: ParentDevicesUi | null;
 }
 
 export type PairingPhase =
@@ -313,6 +313,8 @@ export interface PairingState {
   codePayload: string | null;
   expiresAtElapsedMs: ElapsedMs | null;
   error: PairingError | null;
+  /** Web only: the shown code carries this PC's own address on the local network (local PC mode). */
+  lanInInvite: boolean;
 }
 
 /**
@@ -723,6 +725,7 @@ export function defaultBabyMonitor(): BabyMonitorState {
     chargerSeen: false,
     parentTalking: false,
     lastTalk: null,
+    parentDevices: null,
   };
 }
 
@@ -799,12 +802,14 @@ export function makePairingState(
     codePayload: fields.codePayload ?? null,
     expiresAtElapsedMs: fields.expiresAtElapsedMs ?? null,
     error: fields.error ?? null,
+    lanInInvite: fields.lanInInvite ?? false,
   };
   const redacted = (): Omit<PairingState, "codePayload"> & { codePayload: string | null } => ({
     phase: state.phase,
     codePayload: state.codePayload === null ? null : "<redacted>",
     expiresAtElapsedMs: state.expiresAtElapsedMs,
     error: state.error,
+    lanInInvite: state.lanInInvite,
   });
   Object.defineProperties(state, {
     toJSON: { value: redacted, enumerable: false },

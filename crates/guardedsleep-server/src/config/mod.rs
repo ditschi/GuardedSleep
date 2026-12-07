@@ -7,6 +7,8 @@
 
 use guardedsleep_relay::{Admission, RelayConfig};
 
+use crate::discovery::Discovery;
+use crate::lease::LeaseConfig;
 use crate::turn::IceConfig;
 
 mod cli;
@@ -17,12 +19,37 @@ pub use cli::Cli;
 pub(crate) use env::{Env, Setting, Var, csv_list};
 pub use limits::Limits;
 
+/// Where the PC baby's LAN address comes from.
+#[derive(Debug, Clone, Copy, Default)]
+pub enum LanAddressSource {
+    /// The host's default route (production).
+    #[default]
+    Detect,
+    /// Test seam: this address, validated like a detected one.
+    Fixed(std::net::IpAddr),
+    /// Test seam: the host has no suitable address.
+    NoAddress,
+}
+
 #[derive(Debug, Clone)]
 pub struct Config {
     pub cli: Cli,
     pub limits: Limits,
     /// STUN and TURN settings; the default hands out neither.
     pub ice: IceConfig,
+    /// Test seam: let loopback peers use the LAN port. Production never sets it, so the private
+    /// range rule stays whole (tests connect from 127.0.0.1, the only address they have).
+    pub lan_allow_loopback: bool,
+    /// Where `GET /lan` takes its address from; only tests leave [`LanAddressSource::Detect`].
+    pub lan_address: LanAddressSource,
+    /// Test seam: the page token instead of a random one, so tests can send the cookie. `None` in
+    /// production.
+    pub page_token: Option<String>,
+    /// Page lease timing of the loopback admission API; tests swap the clock.
+    pub lease: LeaseConfig,
+    /// mDNS for local mode (`add-offline-lan` task 3.6). `None` (the default): no discovery. The
+    /// binary sets the real one; tests set a fake, so no test sends multicast.
+    pub discovery: Option<std::sync::Arc<dyn Discovery>>,
 }
 
 impl Config {
@@ -32,7 +59,42 @@ impl Config {
             cli,
             limits,
             ice: IceConfig::default(),
+            lan_allow_loopback: false,
+            lan_address: LanAddressSource::Detect,
+            page_token: None,
+            lease: LeaseConfig::default(),
+            discovery: None,
         })
+    }
+
+    /// Test seam, see [`Config::lan_allow_loopback`].
+    pub fn with_lan_loopback_peers(mut self) -> Self {
+        self.lan_allow_loopback = true;
+        self
+    }
+
+    /// Test seam, see [`Config::lan_address`].
+    pub fn with_lan_address(mut self, address: Option<std::net::IpAddr>) -> Self {
+        self.lan_address = address.map_or(LanAddressSource::NoAddress, LanAddressSource::Fixed);
+        self
+    }
+
+    /// Test seam, see [`Config::page_token`].
+    pub fn with_page_token(mut self, token: &str) -> Self {
+        self.page_token = Some(token.to_owned());
+        self
+    }
+
+    /// Test seam, see [`Config::lease`].
+    pub fn with_lease(mut self, lease: LeaseConfig) -> Self {
+        self.lease = lease;
+        self
+    }
+
+    /// See [`Config::discovery`].
+    pub fn with_discovery(mut self, discovery: std::sync::Arc<dyn Discovery>) -> Self {
+        self.discovery = Some(discovery);
+        self
     }
 
     pub fn with_ice(mut self, ice: IceConfig) -> Self {

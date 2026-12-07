@@ -40,4 +40,16 @@ interface AlertOutputsVerbs : DeviceContext {
             "the first try came before the local alert"
         }
     }
+
+    /** The parent turns the MQTT output on for the broker at [host]:[port]. */
+    fun turnsOnMqtt(host: String, port: Int = 1883) = driver.turnOnMqtt(host, port)
+
+    /** The MQTT broker does not answer: every connection fails as not reachable. */
+    fun mqttBrokerDoesNotAnswer() = driver.mqttBrokerDown()
+
+    /** The MQTT output tried the broker after the local alert had started (never before). */
+    fun triesMqttDuringTheAlert() {
+        val tries = driver.mqttTries()
+        check(tries.any { it.alertsStarted > 0 }) { "no MQTT try during the alert: $tries" }
+    }
 }
