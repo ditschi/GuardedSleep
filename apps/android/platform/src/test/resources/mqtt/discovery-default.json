@@ -1,0 +1,46 @@
+[
+  {
+    "topic": "homeassistant/binary_sensor/gs_ID/noise_alert/config",
+    "retained": true,
+    "payload": {
+      "name": "Noise alert",
+      "unique_id": "gs_ID_noise_alert",
+      "state_topic": "guardedsleep/ID/state",
+      "value_template": "{{ 'ON' if value == 'alert' else 'OFF' }}",
+      "payload_on": "ON",
+      "payload_off": "OFF",
+      "availability_topic": "guardedsleep/ID/availability",
+      "payload_available": "online",
+      "payload_not_available": "offline",
+      "device": { "identifiers": ["gs_ID"] }
+    }
+  },
+  {
+    "topic": "homeassistant/sensor/gs_ID/volume_step/config",
+    "retained": true,
+    "payload": {
+      "name": "Volume step",
+      "unique_id": "gs_ID_volume_step",
+      "state_topic": "guardedsleep/ID/event",
+      "value_template": "{{ value_json.step if value_json.event == 'volume_step' else states(this.entity_id) }}",
+      "availability_topic": "guardedsleep/ID/availability",
+      "payload_available": "online",
+      "payload_not_available": "offline",
+      "device": { "identifiers": ["gs_ID"] }
+    }
+  },
+  {
+    "topic": "homeassistant/sensor/gs_ID/connection/config",
+    "retained": true,
+    "payload": {
+      "name": "Connection",
+      "unique_id": "gs_ID_connection",
+      "state_topic": "guardedsleep/ID/state",
+      "value_template": "{{ 'alarm' if value == 'connection_alarm' else 'ok' }}",
+      "availability_topic": "guardedsleep/ID/availability",
+      "payload_available": "online",
+      "payload_not_available": "offline",
+      "device": { "identifiers": ["gs_ID"] }
+    }
+  }
+]

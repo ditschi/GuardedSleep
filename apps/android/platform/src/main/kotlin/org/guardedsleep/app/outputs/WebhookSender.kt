@@ -1,14 +1,12 @@
 package org.guardedsleep.app.outputs
 
 import java.io.IOException
-import java.io.InterruptedIOException
-import javax.net.ssl.SSLException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.guardedsleep.app.net.AddressPolicy
-import org.guardedsleep.app.net.AddressRefusedException
+import org.guardedsleep.app.net.CertificatePin
 import org.guardedsleep.app.net.GuardedConnections
 import org.guardedsleep.app.net.JsonPost
 
@@ -24,6 +22,8 @@ class WebhookSender(
     private val dns: Dns,
     private val confirmedHosts: () -> Set<String>,
     private val callTimeout: Duration = 5.seconds,
+    /** The pinned leaf SHA-256 (lower-case hex) of a destination key `scheme://host:port`. */
+    private val pinFor: (String) -> String? = { null },
 ) : OutputSender {
     override fun send(destination: OutputDestination, body: String): SendOutcome {
         val url =
@@ -36,21 +36,17 @@ class WebhookSender(
                 warningConfirmed = url.host in confirmedHosts(),
             )
         return try {
-            val code = connections.postJson(JsonPost(url, body, callTimeout), policy, dns)
+            val code =
+                connections.postJson(
+                    JsonPost(url, body, callTimeout),
+                    policy,
+                    dns,
+                    destinationKey(destination.url)?.let(pinFor)?.let(::CertificatePin),
+                )
             if (code in 200..299) SendOutcome.Delivered
             else SendOutcome.Failed(FailureReason.Rejected(code))
         } catch (e: IOException) {
-            SendOutcome.Failed(classify(e))
+            SendOutcome.Failed(classifyFailure(e))
         }
-    }
-
-    private fun classify(e: IOException): FailureReason {
-        generateSequence<Throwable>(e) { it.cause }
-            .forEach {
-                if (it is AddressRefusedException) return FailureReason.NotLocalNotEncrypted
-                if (it is SSLException) return FailureReason.CertificateError
-                if (it is InterruptedIOException) return FailureReason.Timeout
-            }
-        return FailureReason.NotReachable
     }
 }

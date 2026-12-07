@@ -1,0 +1,80 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-trusted-parent-starts-in-the-grace-period",
+  "description": "The baby process died while both parents were trusted and resumes with both links in grace. B's phone is back, A's is gone: A's link was in grace, so it is released 5 minutes after the resume (not after a new 2-minute join window).",
+  "spec": "link-supervision/trusted-parent-starts-in-the-grace-period",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H",
+      "resume": {
+        "in_grace": true,
+        "trusted_in_session": true
+      }
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H",
+      "resume": {
+        "in_grace": true,
+        "trusted_in_session": true
+      }
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-a"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 600000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 100000
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_link_released",
+      "within_ms": [0, 290000]
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_link_released",
+      "where": {
+        "link": 0
+      },
+      "within_ms": [300000, 340000],
+      "count": 1
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 600000
+    }
+  ]
+}

@@ -14,7 +14,7 @@ import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.AmbientCaptureFactory
 import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.MediaEngine
-import org.guardedsleep.app.outputs.OutputDelivery
+import org.guardedsleep.app.outputs.OutputSink
 import org.guardedsleep.app.pairing.PairingLoad
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.RolePairings
@@ -104,7 +104,7 @@ class LinkController(
     /** Dev builds: the sound collector (`spike-sound-classification`); null in release builds. */
     private val devSound: DevSoundHook? = null,
     /** Parent: the delivery queue of the user's outputs (`add-local-alert-outputs`). */
-    private val outputs: OutputDelivery? = null,
+    private val outputs: OutputSink? = null,
 ) : AppController {
     private val devSoundRelay = DevSoundRelay(devSound)
     private val connectedFlag = ConnectedFlagKeeper(persistIo, pairings) { run }
@@ -562,7 +562,8 @@ class LinkController(
             PairingLoad.Absent -> EnsureRun.NO_PAIRING
             PairingLoad.Unreadable -> EnsureRun.UNREADABLE
             is PairingLoad.Loaded -> {
-                resumeRun(role, slot, connectedFlag.resumed(role, slot, r.pairing))
+                val stored = connectedFlag.resumed(role, slot, r.pairing)
+                resumeRun(role, slot, stored, resuming = connectedFlag.resuming)
                 EnsureRun.RUNNING
             }
         }
@@ -592,8 +593,9 @@ class LinkController(
         slot: ConnectionId,
         stored: StoredPairing,
         monitoring: Boolean = true,
+        resuming: Boolean = false,
     ) =
-        RunSpec.stored(role, slot, stored, clock.elapsedMs()).let {
+        RunSpec.stored(role, slot, stored, clock.elapsedMs()).resumingFrom(stored, resuming).let {
             startRun(if (monitoring) it else it.withoutMonitoring())
         }
 
@@ -635,6 +637,7 @@ class LinkController(
                 monitoring,
                 pairings,
             )
+        r.resume = spec.resume
         assembleRunners(r, spec, config, s)
         val runner = r.runner
         synchronized(this) { run = r }

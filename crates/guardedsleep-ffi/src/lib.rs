@@ -8,7 +8,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use guardedsleep_core::hub::{BabyHub, HubAction, HubConfig, HubInput, LinkId};
+use guardedsleep_core::hub::{BabyHub, HubAction, HubConfig, HubInput, LinkId, LinkResume};
 use guardedsleep_core::invite::{
     InviteError as CoreInviteError, InviteMailbox, build_invite as core_build_invite,
     parse_invite as core_parse_invite,
@@ -76,6 +76,14 @@ impl CoreBabyHub {
     /// link's own, so a platform keeps no list of them.
     pub fn handle_link(&self, now_ms: u64, link: LinkId, input: LinkInput) -> Vec<HubAction> {
         self.handle(now_ms, HubInput::from_link(link, input))
+    }
+
+    /// The persisted resume bits (one per link, in link order) for the start that resumes a
+    /// session after the process died; call before that start.
+    pub fn set_resume(&self, resume: Vec<LinkResume>) {
+        if let Ok(mut h) = self.inner.lock() {
+            h.set_resume(&resume);
+        }
     }
 
     /// The PSK-derived signaling room id of link `link`, empty for an unknown link.

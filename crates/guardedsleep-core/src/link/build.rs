@@ -102,6 +102,12 @@ impl Link {
         self.hub_nonce = Some(nonce);
     }
 
+    /// The hub runs the one noise gate of this link (a hub member only): the link feeds the level
+    /// samples to the hub and takes the gate's outcome from it.
+    pub(crate) fn defer_gate_to_hub(&mut self) {
+        self.audio.hub_gated = true;
+    }
+
     /// The PSK-derived room id the link joins (22 characters).
     pub fn room_id(&self) -> &str {
         &self.room

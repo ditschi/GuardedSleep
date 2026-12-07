@@ -1,0 +1,78 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-remote-rejoin",
+  "description": "B was never trusted and its link is closed. Parent A asks the baby unit over its DataChannel to let the other parent device rejoin: B's link opens its mailboxes and B connects without touching the baby unit.",
+  "spec": "link-supervision/remote-rejoin",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 300000,
+      "do": "network_up",
+      "peer": "parent-b"
+    },
+    {
+      "at": 400000,
+      "do": "reopen_join",
+      "peer": "parent-a"
+    },
+    {
+      "at": 700000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 100000
+    },
+    {
+      "peer": "baby-b",
+      "joined": false,
+      "within_ms": [175000, 399000]
+    },
+    {
+      "peer": "baby-b",
+      "joined": true,
+      "within_ms": [400000, 420000]
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 500000
+    }
+  ]
+}

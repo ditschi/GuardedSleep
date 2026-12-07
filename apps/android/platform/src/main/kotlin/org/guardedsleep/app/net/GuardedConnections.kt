@@ -1,8 +1,11 @@
 package org.guardedsleep.app.net
 
+import java.net.InetSocketAddress
 import java.net.Proxy
+import java.net.Socket
 import java.util.concurrent.TimeUnit
 import javax.net.SocketFactory
+import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.X509TrustManager
 import kotlin.time.Duration
@@ -53,9 +56,17 @@ internal constructor(
      * returns the status code. The call is made here because only this file may start one
      * (`ConnectionFactoryGuardTest`). Throws [java.io.IOException] when nothing answered.
      */
-    fun postJson(post: JsonPost, policy: AddressPolicy, dns: Dns): Int {
+    fun postJson(
+        post: JsonPost,
+        policy: AddressPolicy,
+        dns: Dns,
+        pin: CertificatePin? = null,
+    ): Int {
         val client =
-            httpClient(policy, dns).newBuilder().callTimeout(post.timeout.toJavaDuration()).build()
+            httpClient(policy, dns, pin)
+                .newBuilder()
+                .callTimeout(post.timeout.toJavaDuration())
+                .build()
         val request =
             Request.Builder()
                 .url(post.url)
@@ -67,21 +78,65 @@ internal constructor(
     /**
      * An HTTP client that resolves through [dns] and checks every resolved address against [policy]
      * at each new connection (never only at save time), connects only to the checked addresses,
-     * uses no proxy and follows no redirect.
+     * uses no proxy and follows no redirect. TLS trust is [DestinationTrust] with the leaf [pin] of
+     * the destination, if any.
      */
     fun httpClient(
         policy: AddressPolicy = AddressPolicy.LanOnly,
         dns: Dns = Dns.SYSTEM,
-    ): OkHttpClient =
-        OkHttpClient.Builder()
+        pin: CertificatePin? = null,
+    ): OkHttpClient {
+        val trust = DestinationTrust(pin, tls?.manager ?: DestinationTrust.systemAnchors())
+        return OkHttpClient.Builder()
             .dns(GuardedDns(policy, dns))
             .socketFactory(socketFactory)
             // A system proxy would resolve the name itself, past the check.
             .proxy(Proxy.NO_PROXY)
             .followRedirects(false)
             .followSslRedirects(false)
-            .apply { tls?.let { sslSocketFactory(it.factory, it.manager) } }
+            .sslSocketFactory(tlsContext(trust).socketFactory, trust)
+            // A pinned leaf is accepted whatever its host name (D7); without a pin the default
+            // verifier stays.
+            .apply { if (pin != null) hostnameVerifier { _, _ -> true } }
             .build()
+    }
+
+    /**
+     * A connected TCP socket to [target] for a raw protocol (MQTT), after the same address check as
+     * [httpClient] (every resolved address against [policy], at this connection) and only to the
+     * checked addresses. A TLS target is handshaken here with [DestinationTrust] and the leaf pin
+     * of the target, if any: the trust decision falls before the caller can write a byte. Without a
+     * pin the host name is checked (`endpointIdentificationAlgorithm = "HTTPS"`); a pin passes
+     * whatever the name (D7). Throws [java.io.IOException]; the socket is closed on every failure.
+     */
+    fun openSocket(
+        target: SocketTarget,
+        policy: AddressPolicy,
+        dns: Dns,
+    ): Socket {
+        val timeoutMs = target.timeout.inWholeMilliseconds.toInt()
+        val pin = target.pin
+        val plain = socketFactory.createSocket()
+        try {
+            val addresses = GuardedDns(policy, dns).lookup(target.host)
+            plain.connect(InetSocketAddress(addresses.first(), target.port), timeoutMs)
+            plain.soTimeout = timeoutMs
+            if (!target.tls) return plain
+            val trust = DestinationTrust(pin, tls?.manager ?: DestinationTrust.systemAnchors())
+            val secured =
+                tlsContext(trust).socketFactory.createSocket(plain, target.host, target.port, true)
+                    as SSLSocket
+            if (pin == null) {
+                secured.sslParameters =
+                    secured.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
+            }
+            secured.startHandshake()
+            return secured
+        } catch (e: java.io.IOException) {
+            plain.close()
+            throw e
+        }
+    }
 
     /**
      * Opens a WebSocket to [url], or returns null (nothing connected, [listener] never called) when
@@ -111,6 +166,18 @@ internal constructor(
         const val AUTHORITY_END = "/?#"
     }
 }
+
+/**
+ * Where [GuardedConnections.openSocket] connects; [tls] wraps the connection in TLS, [pin] is the
+ * pinned leaf of the destination, and [timeout] bounds the connect and the handshake.
+ */
+class SocketTarget(
+    val host: String,
+    val port: Int,
+    val tls: Boolean,
+    val pin: CertificatePin?,
+    val timeout: Duration,
+)
 
 /** What [GuardedConnections.postJson] sends and how long the whole call may take. */
 class JsonPost(val url: HttpUrl, val json: String, val timeout: Duration)

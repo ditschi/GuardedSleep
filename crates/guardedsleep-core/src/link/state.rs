@@ -317,8 +317,18 @@ pub(super) struct BabyAudio {
     pub(super) other_parent: Option<OtherParent>,
     /// Hub member only: a `noise_ack` of the parent that the hub has not taken yet.
     pub(super) claim_ack: Option<super::claim::ClaimAck>,
+    /// Hub member only: a trusted parent sent `reopen_join` that the hub has not taken yet.
+    pub(super) rejoin_asked: bool,
+    /// Hub member only: the hub runs the one noise gate; this link gets its outcome and holds
+    /// the level samples and gate restarts the hub has not taken yet.
+    pub(super) hub_gated: bool,
+    pub(super) gate_sample: Option<f64>,
+    pub(super) gate_restart: bool,
     pub(super) alert_log: VecDeque<(u64, f64)>,
     pub(super) alert_log_dropped_t: Option<u64>,
+    /// Hub member only: the hub seeded the events since this link was released (`since`, and
+    /// whether they are all of them); the first missed-events report uses them.
+    pub(super) released_seed: Option<(u64, bool)>,
     pub(super) audio_seen: bool,
     pub(super) last_audio_at: Option<u64>,
     /// Whether the last look found a trusted connection, and since when the current one is. The
@@ -352,8 +362,13 @@ impl BabyAudio {
             event: None,
             other_parent: None,
             claim_ack: None,
+            rejoin_asked: false,
+            hub_gated: false,
+            gate_sample: None,
+            gate_restart: false,
             alert_log: VecDeque::new(),
             alert_log_dropped_t: None,
+            released_seed: None,
             audio_seen: false,
             last_audio_at: None,
             trusted: false,

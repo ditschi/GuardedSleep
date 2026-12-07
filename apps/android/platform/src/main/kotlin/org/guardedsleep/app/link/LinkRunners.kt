@@ -3,11 +3,12 @@ package org.guardedsleep.app.link
 import java.security.SecureRandom
 import java.util.concurrent.ScheduledExecutorService
 import org.guardedsleep.app.media.MediaEngine
-import org.guardedsleep.app.outputs.OutputDelivery
+import org.guardedsleep.app.outputs.OutputSink
 import org.guardedsleep.app.signaling.SignalingFactory
 import org.guardedsleep.app.ui.model.Role
 import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkInput
+import uniffi.guardedsleep_core.LinkResume
 
 /** What every runner of a run shares with the controller. */
 internal class RunnerDeps(
@@ -18,7 +19,7 @@ internal class RunnerDeps(
     val newExecutor: () -> ScheduledExecutorService,
     val adapt: AdaptStartVolume,
     /** Parent: the user's own outputs; null for a baby and in tests. */
-    val outputs: OutputDelivery? = null,
+    val outputs: OutputSink? = null,
 )
 
 /**
@@ -46,8 +47,14 @@ internal class RunnerAssembly(
         val flight = AlertFlight { deps.clock.elapsedMs() }
         val engine = lazy(engineFactory)
         val executor = deps.newExecutor()
+        val runs = listOf(primary) + others.map { it.first }
         val hub =
-            if (others.isEmpty()) null else babyHubOrNull(listOf(config) + others.map { it.second })
+            if (others.isEmpty()) null
+            else
+                babyHubOrNull(listOf(config) + others.map { it.second }) { bits ->
+                    connectedFlag.persistResume(runs, bits)
+                }
+        hub?.setResume(runs.map { it.resume ?: LinkResume(false, false) })
 
         fun runnerFor(run: Run, cfg: LinkConfig, index: Int) =
             LinkRunner(
