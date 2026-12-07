@@ -13,8 +13,9 @@ use guardedsleep_core::link::{
 };
 use guardedsleep_core::mailbox::{MailboxId, MailboxKind};
 use guardedsleep_core::pairing::{
-    PairProofBinding, decode_psk, derive_room_id, encode_psk, extract_sha256_fingerprint,
-    extract_sha256_fingerprint_v2_legacy, pair_proof_mac_v3,
+    AdmissionChallenge, PairProofBinding, decode_psk, derive_admission_key, derive_room_id,
+    encode_psk, extract_sha256_fingerprint, extract_sha256_fingerprint_v2_legacy,
+    pair_proof_mac_v3, verify_admission,
 };
 use guardedsleep_core::protocol::{DataMessage, Role, encode_data_message, parse_data_message};
 use guardedsleep_core::testing::{
@@ -92,6 +93,12 @@ pub struct World {
     stash: Vec<Option<Server>>,
     /// The relay a socket belongs to.
     sock_server: BTreeMap<SockIx, usize>,
+    /// The mailbox of its owner a socket serves (a mailbox id is not a relay index for a LAN
+    /// mailbox).
+    sock_mailbox: BTreeMap<SockIx, MailboxId>,
+    /// Relay index to the `ws://host:port` URL of each LAN listener among the relays; a LAN
+    /// mailbox reaches the relay whose URL it names, and none after `lan_readdress` moved it.
+    lan_relays: BTreeMap<usize, String>,
     fp_seq: u64,
     next_sock: usize,
     socks: BTreeMap<SockIx, SockOwner>,
@@ -129,6 +136,12 @@ impl World {
             relay_count: sc.relay_count.max(1),
             stash: vec![None],
             sock_server: BTreeMap::new(),
+            sock_mailbox: BTreeMap::new(),
+            lan_relays: sc
+                .lan_relays
+                .iter()
+                .map(|l| (l.relay, format!("ws://{}", l.address)))
+                .collect(),
             fp_seq: 0,
             next_sock: 0,
             socks: BTreeMap::new(),
@@ -332,6 +345,23 @@ impl World {
         if let Some(&srv) = self.sock_server.get(&sock) {
             self.select_server(srv);
         }
+    }
+
+    /// Whether the selected relay is a LAN listener: it requires admission.
+    fn is_lan_relay(&self) -> bool {
+        self.lan_relays.contains_key(&self.cur_server)
+    }
+
+    /// The relay a mailbox opened by `OpenMailbox` reaches, if anything answers there: a LAN
+    /// mailbox by address, any other mailbox `id` by its index.
+    fn relay_of(&self, kind: MailboxKind, id: MailboxId, url: &str) -> Option<usize> {
+        if kind != MailboxKind::Lan {
+            return Some(id as usize);
+        }
+        self.lan_relays
+            .iter()
+            .find(|(_, u)| *u == url)
+            .map(|(i, _)| *i)
     }
 
     /// The relays a timeline step addresses: its `relay` index, otherwise every relay.

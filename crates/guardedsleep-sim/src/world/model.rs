@@ -137,6 +137,8 @@ pub struct Conn {
     pub joined: bool,
     pub alive: bool,
     pub join_seq: u64,
+    /// The nonce a LAN relay challenged this connection with (empty on other relays).
+    pub challenge: String,
 }
 
 impl Conn {
@@ -152,6 +154,7 @@ impl Conn {
             joined: false,
             alive: true,
             join_seq: 0,
+            challenge: String::new(),
         }
     }
 

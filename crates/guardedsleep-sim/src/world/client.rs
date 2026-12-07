@@ -37,9 +37,9 @@ impl World {
         c.actor_ix().is_some_and(|a| self.reach(a, c.epoch))
     }
 
-    /// The mailbox (and relay) a socket belongs to.
+    /// The mailbox of its owner a socket serves.
     fn mailbox_of(&self, sock: SockIx) -> MailboxId {
-        self.sock_server.get(&sock).copied().unwrap_or(0) as MailboxId
+        self.sock_mailbox.get(&sock).copied().unwrap_or(0)
     }
 
     /// A frame for the client, after the usual jitter and behind earlier frames of the socket.
@@ -81,14 +81,25 @@ impl World {
 
     /// Opens mailbox `id` of actor `a`: a socket to simulated relay `id`.
     pub fn open_mailbox(&mut self, a: impl Into<ActorIx>, id: MailboxId) {
-        let a = a.into();
+        self.connect(a.into(), id, Some(id as usize));
+    }
+
+    /// Opens a socket for mailbox `id` of `a` to `relay`; with no relay nothing answers at the
+    /// address and the attempt times out.
+    pub(super) fn connect(&mut self, a: ActorIx, id: MailboxId, relay: Option<usize>) {
         let sock = SockIx::from(self.next_sock);
         self.next_sock += 1;
         let epoch = self.actors[a].path_epoch;
         self.socks.insert(sock, SockOwner { actor: a, epoch });
-        self.sock_server.insert(sock, id as usize);
+        self.sock_mailbox.insert(sock, id);
         self.actors[a].socks.insert(id, sock.index());
-        self.select_server(id as usize);
+        let Some(relay) = relay else {
+            let delay = 3_000 + self.rng.range(0, 500);
+            self.push(self.now + delay, 2, closed_to(a, sock));
+            return;
+        };
+        self.sock_server.insert(sock, relay);
+        self.select_server(relay);
         let (up, reach) = (self.server.up, self.reach(a, epoch));
         let (delay, ev) = if !reach {
             (3_000 + self.rng.range(0, 500), closed_to(a, sock))
