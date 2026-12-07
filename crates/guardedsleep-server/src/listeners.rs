@@ -9,6 +9,7 @@ use tokio::net::TcpListener;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
+use crate::candidates::Browser;
 use crate::config::Config;
 use crate::http::{AppState, Bridge, WebUi, loopback_router, public_router};
 use crate::hub::Hub;
@@ -90,6 +91,7 @@ impl Wiring<'_> {
             loopback_port,
             lan: None,
             bridge: None,
+            candidates: None,
         }
     }
 
@@ -150,6 +152,7 @@ impl Wiring<'_> {
             self.cfg.cli.port,
             self.cfg.lan_allow_loopback,
         )));
+        state.candidates = self.cfg.discovery.clone().map(Browser::new);
         let app = loopback_router(state);
         let mut tasks = vec![self.serve(v4, app.clone())];
         if let Some(v6) = bind_ui_ipv6(port).await? {

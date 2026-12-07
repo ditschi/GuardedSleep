@@ -6,10 +6,13 @@
     clippy::indexing_slicing
 )]
 
+use std::sync::Arc;
+
 use clap::Parser;
 use guardedsleep_server::RunningServer;
 use guardedsleep_server::browser;
 use guardedsleep_server::config::{Cli, Config, Limits};
+use guardedsleep_server::discovery::MdnsDiscovery;
 use guardedsleep_server::turn::IceConfig;
 
 /// Prints `message` to stderr and exits with status 1.
@@ -19,8 +22,15 @@ fn fail(message: &str) -> ! {
 }
 
 fn load_config(cli: Cli) -> Result<Config, String> {
-    Config::new(cli, Limits::from_env())
-        .and_then(|cfg| IceConfig::from_env().map(|ice| cfg.with_ice(ice)))
+    let local = cli.local;
+    let cfg = Config::new(cli, Limits::from_env())
+        .and_then(|cfg| IceConfig::from_env().map(|ice| cfg.with_ice(ice)))?;
+    // Only a local server advertises or browses; the public server never speaks mDNS.
+    Ok(if local {
+        cfg.with_discovery(Arc::new(MdnsDiscovery::new()))
+    } else {
+        cfg
+    })
 }
 
 /// Never prints a URL, secret or credential.

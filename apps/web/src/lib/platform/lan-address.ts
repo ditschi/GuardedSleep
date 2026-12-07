@@ -4,7 +4,7 @@ export interface LanAddress {
   port: number;
 }
 
-function isLanAddress(value: unknown): value is LanAddress {
+export function isLanAddress(value: unknown): value is LanAddress {
   if (typeof value !== "object" || value === null) return false;
   const { host, port } = value as Record<string, unknown>;
   return (

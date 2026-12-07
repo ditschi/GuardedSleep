@@ -22,8 +22,10 @@
 )]
 
 pub mod browser;
+mod candidates;
 pub mod config;
 pub mod csp;
+pub mod discovery;
 pub mod http;
 pub mod hub;
 mod lan;

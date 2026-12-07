@@ -83,6 +83,12 @@ export interface LinkDriverOptions {
    * goes into the invite and the mailbox update. The core never opens its own address.
    */
   lanAddress?: () => Promise<LanAddress | null>;
+  /**
+   * Parent in local mode: opens the local server's discovery stream and calls `onCandidate` for
+   * each LAN listener it finds; returns the function that closes the stream. The core decides
+   * what to try (`lan_candidate`), the driver only forwards.
+   */
+  lanCandidates?: (onCandidate: (address: LanAddress) => void) => () => void;
 }
 
 /**
@@ -143,6 +149,7 @@ export class LinkDriver {
     this.dispatch({ type: "start", entropy: this.o.entropy });
     this.reportWallClock();
     if (this.isBaby) void this.feedLanAddress();
+    else this.feedLanCandidates();
     this.every(() => {
       this.dispatch({ type: "tick" });
       this.reportWallClock();
@@ -201,6 +208,15 @@ export class LinkDriver {
     if (!address) return;
     if (this.closing || this.tornDown) return;
     this.dispatch({ type: "lan_listener", host: address.host, port: address.port });
+  }
+
+  /** Forwards discovered LAN listeners to the core until the run ends. */
+  private feedLanCandidates(): void {
+    const close = this.o.lanCandidates?.((address) => {
+      if (this.closing || this.tornDown) return;
+      this.dispatch({ type: "lan_candidate", host: address.host, port: address.port });
+    });
+    if (close) this.cancels.add(close);
   }
 
   /** The core's request: the measurer answers once, with ten values or none. */

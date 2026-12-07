@@ -39,7 +39,7 @@ import { encodeBase64Url } from "./encoding";
 import { toRtcIceServer } from "./ice-servers";
 import { mailboxesForUrls, signalingUrlsOf } from "./invite-mailboxes";
 import { buildLinkConfig, type LinkConfigSource, type NoiseGate } from "./link-config";
-import { LinkDriver } from "./link-driver";
+import { LinkDriver, type LinkDriverOptions } from "./link-driver";
 import type { MediaEngine } from "./media-engine";
 import { idleWatch, type PageWatch } from "./page-watch";
 import { BabyTalkModel, ParentTalkModel, preemptingAlerts } from "./talk-model";
@@ -113,6 +113,8 @@ export interface ControllerDeps {
   connectAllowed?: (url: string) => boolean;
   /** Baby in local mode: the PC's private LAN address (`GET /lan`); absent elsewhere. */
   lanAddress?: () => Promise<LanAddress | null>;
+  /** Parent in local mode: the discovery stream of the local server; absent elsewhere. */
+  lanCandidates?: LinkDriverOptions["lanCandidates"];
   /** Baby: the browser's own state (battery, page visibility, ...). A browser reports no ringer. */
   deviceStatus?: () => DeviceStatus;
   /** The device's battery for the baby screen; absent where the browser has no Battery API. */
@@ -948,6 +950,7 @@ export class WebController implements AppController {
       entropy: this.deps.entropy(),
       mailboxAllowed: this.mailboxAllowed,
       lanAddress: role === "baby" ? this.deps.lanAddress : undefined,
+      lanCandidates: role === "parent" ? this.deps.lanCandidates : undefined,
       deviceStatus,
       applyQuiet: deviceStatus,
       ambient:

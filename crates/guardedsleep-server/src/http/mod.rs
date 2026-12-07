@@ -16,12 +16,14 @@ use axum::routing::{get, put};
 use tokio::sync::watch;
 use tower_http::services::{ServeDir, ServeFile};
 
+use crate::candidates::Browser;
 use crate::csp;
 use crate::hub::Hub;
 use crate::lan::LanGate;
 
 mod admission;
 mod bridge;
+mod candidates;
 mod endpoint;
 mod lan_guard;
 mod lan_info;
@@ -36,6 +38,7 @@ pub use origin::origin_allowed;
 use admission::{register_key, unregister_key};
 pub(crate) use bridge::Bridge;
 use bridge::bridge;
+use candidates::candidates;
 use endpoint::endpoint;
 use lan_guard::LanPolicy;
 use lan_info::lan_info;
@@ -57,6 +60,9 @@ pub struct AppState {
     pub(crate) lan: Option<Arc<LanGate>>,
     /// The loopback bridge to LAN listeners (loopback listener of local mode only).
     pub(crate) bridge: Option<Arc<Bridge>>,
+    /// The shared mDNS browse behind `GET /lan/candidates` (loopback listener of local mode, and
+    /// only when the server has discovery).
+    pub(crate) candidates: Option<Arc<Browser>>,
 }
 
 /// The static web UI and the Content-Security-Policy it is served with.
@@ -98,6 +104,7 @@ pub fn loopback_router(state: AppState) -> Router {
             put(register_key).delete(unregister_key),
         )
         .route("/lan", get(lan_info))
+        .route("/lan/candidates", get(candidates))
         .route("/lan-bridge", get(bridge))
         .layer(DefaultBodyLimit::max(256))
         .fallback(endpoint)

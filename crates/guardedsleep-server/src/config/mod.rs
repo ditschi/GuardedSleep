@@ -7,6 +7,7 @@
 
 use guardedsleep_relay::{Admission, RelayConfig};
 
+use crate::discovery::Discovery;
 use crate::lease::LeaseConfig;
 use crate::turn::IceConfig;
 
@@ -32,6 +33,9 @@ pub struct Config {
     pub lan_address: Option<Option<std::net::IpAddr>>,
     /// Page lease timing of the loopback admission API; tests swap the clock.
     pub lease: LeaseConfig,
+    /// mDNS for local mode (`add-offline-lan` task 3.6). `None` (the default): no discovery. The
+    /// binary sets the real one; tests set a fake, so no test sends multicast.
+    pub discovery: Option<std::sync::Arc<dyn Discovery>>,
 }
 
 impl Config {
@@ -44,6 +48,7 @@ impl Config {
             lan_allow_loopback: false,
             lan_address: None,
             lease: LeaseConfig::default(),
+            discovery: None,
         })
     }
 
@@ -62,6 +67,12 @@ impl Config {
     /// Test seam, see [`Config::lease`].
     pub fn with_lease(mut self, lease: LeaseConfig) -> Self {
         self.lease = lease;
+        self
+    }
+
+    /// See [`Config::discovery`].
+    pub fn with_discovery(mut self, discovery: std::sync::Arc<dyn Discovery>) -> Self {
+        self.discovery = Some(discovery);
         self
     }
 

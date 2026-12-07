@@ -18,6 +18,7 @@ use tokio::sync::{Mutex, watch};
 use tokio::task::JoinHandle;
 
 use crate::config::Config;
+use crate::discovery::{self, Discovery};
 use crate::http::{AppState, lan_router};
 use crate::lan_address;
 use crate::lease::Leases;
@@ -30,6 +31,8 @@ struct Open {
     /// Ends the sessions on this listener and its graceful shutdown.
     stop: watch::Sender<bool>,
     task: JoinHandle<()>,
+    /// Instance name of the mDNS service of this opening, if one is advertised.
+    token: Option<String>,
 }
 
 #[derive(Default)]
@@ -47,6 +50,8 @@ pub(crate) struct LanGate {
     address: Option<Option<IpAddr>>,
     inner: Mutex<Inner>,
     leases: Leases,
+    /// mDNS, when the server was given one (local mode of the binary).
+    discovery: Option<Arc<dyn Discovery>>,
 }
 
 impl LanGate {
@@ -59,6 +64,7 @@ impl LanGate {
             address: cfg.lan_address,
             inner: Mutex::new(Inner::default()),
             leases: Leases::new(cfg.lease.clone()),
+            discovery: cfg.discovery.clone(),
         }
     }
 
@@ -97,7 +103,7 @@ impl LanGate {
         if g.handles.is_empty()
             && let Some(open) = g.open.take()
         {
-            close(open).await;
+            self.shut(open).await;
         }
     }
 
@@ -108,7 +114,7 @@ impl LanGate {
             self.leases.release(&handle);
         }
         if let Some(open) = g.open.take() {
-            close(open).await;
+            self.shut(open).await;
         }
     }
 
@@ -151,7 +157,27 @@ impl LanGate {
         Ok(Open {
             stop,
             task: serve(listener, app, stopped),
+            token: self.advertise().await,
         })
+    }
+
+    /// Advertises the listener by mDNS under a fresh random name, for the default-route private
+    /// address only. Best effort: without it the stored address and port still work.
+    async fn advertise(&self) -> Option<String> {
+        let discovery = self.discovery.as_ref()?;
+        let (host, port) = self.report().await?;
+        let listener = SocketAddr::new(host.parse().ok()?, port);
+        let token = discovery::session_token()?;
+        discovery.advertise(&token, listener).ok()?;
+        Some(token)
+    }
+
+    /// Withdraws the service, then stops the listener.
+    async fn shut(&self, open: Open) {
+        if let (Some(d), Some(token)) = (&self.discovery, &open.token) {
+            d.withdraw(token);
+        }
+        close(open).await;
     }
 }
 
