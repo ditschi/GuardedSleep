@@ -12,6 +12,7 @@ mod ambient_start;
 mod ambient_steps;
 mod ambient_test_alert;
 mod chain;
+mod claim;
 mod common;
 mod config;
 mod escalation;

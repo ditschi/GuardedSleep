@@ -41,6 +41,7 @@ pub(super) fn group_of(input: &LinkInput) -> Group {
         LinkInput::AudioLevel { .. }
         | LinkInput::DeviceStatus { .. }
         | LinkInput::QuietApplied { .. }
+        | LinkInput::SetOtherParent { .. }
         | LinkInput::SetNoiseGate { .. } => Group::Baby,
         LinkInput::SetListen { .. }
         | LinkInput::RequestProbe

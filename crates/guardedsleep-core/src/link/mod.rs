@@ -38,6 +38,7 @@ mod attempt;
 mod audio;
 mod build;
 mod chain;
+mod claim;
 mod clock;
 mod config;
 mod constants;
@@ -81,11 +82,12 @@ mod verified;
 
 pub use alert_sequence::{AlertPreset, AlertSetting, AlertSettingError};
 pub use ambient::StartVolumeWord;
+pub(crate) use claim::ClaimAck;
 pub use config::SEED_LEN;
 pub use constants::{
-    ALERT_DELAYS_MS, ALERT_TONE_MS, MAX_HEARTBEAT_MS, MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS,
-    MIN_NOISE_HOLD_MS, PAUSE_DEFAULT_MS, PAUSE_UNDO_A11Y_MS, PAUSE_UNDO_MS,
-    SILENCE_REQUEST_WINDOW_MS,
+    ALERT_DELAYS_MS, ALERT_TONE_MS, CLAIM_RESULT_TIMEOUT_MS, CLAIM_TTL_MS, MAX_HEARTBEAT_MS,
+    MAX_NOISE_HOLD_MS, MIN_HEARTBEAT_MS, MIN_NOISE_HOLD_MS, PAUSE_DEFAULT_MS, PAUSE_UNDO_A11Y_MS,
+    PAUSE_UNDO_MS, SILENCE_REQUEST_WINDOW_MS,
 };
 pub use event::LinkEvent;
 // (ChainToneKind is defined below with the other binding types.)
@@ -301,6 +303,11 @@ pub enum LinkInput {
     /// parent-alerts "Going-to-the-baby claim"). Only offered while the baby reports a second
     /// parent device; it acknowledges the event like a reaction and sends `noise_ack`.
     ClaimNoise,
+    /// Baby hub member: what the hub knows of the other parent device, told to this link's parent
+    /// in its status (`multi-parent-pairings`). The hub sends it; platforms never do.
+    SetOtherParent {
+        state: crate::protocol::OtherParent,
+    },
     /// Parent: ask the baby phone to go silent. There is no remote "off".
     RequestQuiet,
     /// Baby: result of `apply_quiet` (fresh phone state).

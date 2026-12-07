@@ -179,6 +179,23 @@ pub(super) struct AlertProgress {
     /// Tones and steps emitted so far (the next index to emit).
     tones: u8,
     steps: u8,
+    /// Another parent claimed the event: tone and vibration wait for the claim's end
+    /// (`multi-parent-pairings`). What came due meanwhile is held, newest only.
+    silenced: bool,
+    held_tone: Option<u8>,
+    held_step: Option<u8>,
+}
+
+impl AlertProgress {
+    /// Another parent device claimed the event.
+    pub(super) fn silence(&mut self) {
+        self.silenced = true;
+    }
+
+    /// The claim ended. Returns whether the alert was silenced.
+    pub(super) fn resume(&mut self) -> bool {
+        std::mem::take(&mut self.silenced)
+    }
 }
 
 /// The loud time a soft alert waits for before tone and audio; a normal alert has none.
@@ -305,6 +322,9 @@ impl NoiseEvent {
     /// Starts the channels whose delay is over; only while the noise is still loud.
     fn start_due_channels(&mut self, poll: Poll, out: &mut Vec<LinkAction>) {
         let Poll { now, .. } = poll;
+        if self.alert.silenced {
+            return;
+        }
         // Soft: vibration at once, whatever the setting says; the sound keeps its own delay.
         let setting = if self.alert.soft.is_soft() {
             AlertSetting {
@@ -393,14 +413,42 @@ impl NoiseEvent {
         clock.advance(poll);
         let elapsed = clock.elapsed;
         let (event_id, test) = (self.id, self.is_test());
+        let silenced = self.alert.silenced;
         while self.alert.tones < VOLUME_STEPS && elapsed >= self.alert.next_tone_offset(test) {
             let index = self.alert.tones;
             self.alert.tones += 1;
-            emit(out, LinkEvent::AlertToneDue { event_id, index });
+            if silenced {
+                self.alert.held_tone = Some(index);
+            } else {
+                emit(out, LinkEvent::AlertToneDue { event_id, index });
+            }
         }
         while self.alert.steps < VOLUME_STEPS && elapsed >= self.alert.next_step_offset(test) {
             let index = self.alert.steps;
             self.alert.steps += 1;
+            if silenced {
+                self.alert.held_step = Some(index);
+            } else {
+                emit(out, LinkEvent::AlertVolumeStep { event_id, index });
+            }
+        }
+        if !silenced {
+            self.emit_held(poll, out);
+        }
+    }
+
+    /// After a claim: the newest tone and step that came due meanwhile resume the alert, if the
+    /// noise is still loud (a missed tone is not replayed).
+    fn emit_held(&mut self, poll: Poll, out: &mut Vec<LinkAction>) {
+        let (tone, step) = (self.alert.held_tone.take(), self.alert.held_step.take());
+        if poll.now.saturating_sub(poll.last_loud) > STILL_LOUD_MS {
+            return;
+        }
+        let event_id = self.id;
+        if let Some(index) = tone {
+            emit(out, LinkEvent::AlertToneDue { event_id, index });
+        }
+        if let Some(index) = step {
             emit(out, LinkEvent::AlertVolumeStep { event_id, index });
         }
     }
