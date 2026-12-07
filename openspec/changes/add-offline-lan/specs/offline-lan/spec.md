@@ -62,6 +62,20 @@ In local mode the binary SHALL bind the LAN signaling port only from the first r
 - **WHEN** the page deletes its last admission key or is closed
 - **THEN** the LAN port closes and the keys are zeroized
 
+### Requirement: Page lease on the loopback API
+
+The local binary SHALL treat each registered admission key as held by a page that renews a lease over the loopback API, and SHALL drop the keys of a page whose lease has not been renewed for 30 seconds. The page SHALL renew about every 10 seconds. Dropping the last key SHALL close the LAN port.
+
+#### Scenario: Tab killed without cleanup
+
+- **WHEN** the page is closed or crashes without deleting its keys and nothing renews its lease for 30 seconds
+- **THEN** the server drops those keys and, with the last one, closes the LAN port
+
+#### Scenario: Page still open
+
+- **WHEN** the page renews its lease every 10 seconds
+- **THEN** its keys stay registered and the LAN port stays open
+
 ### Requirement: PC as baby unit
 
 The local binary SHALL report one private address over a loopback endpoint (the default-route interface; no Docker, VPN or link-local address) and the web client SHALL feed it to the core as the baby's own listener address, so it appears in the invite and in the mailbox update. The baby SHALL never open a socket to its own address.
