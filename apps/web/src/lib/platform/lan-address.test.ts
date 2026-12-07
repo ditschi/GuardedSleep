@@ -1,4 +1,3 @@
-import type { CoreLink, LinkConfig, LinkInput } from "@guardedsleep/core-wasm";
 import { describe, expect, it } from "vitest";
 import {
   fetchLanAddress,
@@ -7,11 +6,8 @@ import {
   onLoopbackOrigin,
   type LanAddress,
 } from "./lan-address";
-import { LinkDriver, type LinkDriverOptions } from "./link-driver";
-import { createWebSocketSignaling } from "./signaling";
-import { FakeMedia } from "../../test/fake-media";
-import { FakeTime } from "../../test/fake-time";
-import { FakeWebSocket } from "../../test/fake-websocket";
+import type { LinkDriverOptions } from "./link-driver";
+import { startedDriver } from "../../test/link-driver-harness";
 
 const answer = (status: number, body: unknown): typeof fetch =>
   (async () => new Response(JSON.stringify(body), { status })) as typeof fetch;
@@ -56,57 +52,8 @@ describe("onLoopbackOrigin", () => {
   });
 });
 
-const config = (role: LinkConfig["role"]): LinkConfig => ({
-  role,
-  psk_b64url: "A".repeat(43),
-  seed: "07".repeat(32),
-  heartbeat_interval_ms: 10_000,
-  alarm_after_ms: 60_000,
-  noise_threshold: 0.12,
-  noise_hold_ms: 800,
-});
-
-/** A core that only records the inputs it gets. */
-function recordingCore() {
-  const inputs: LinkInput[] = [];
-  const link = {
-    handle: (_at: number, input: LinkInput) => {
-      inputs.push(input);
-      return [];
-    },
-    roomId: () => "room",
-    free: () => undefined,
-  } as unknown as CoreLink;
-  return { inputs, core: { createLink: () => link } };
-}
-
-async function started(role: LinkConfig["role"], lanAddress: LinkDriverOptions["lanAddress"]) {
-  const { inputs, core } = recordingCore();
-  const time = new FakeTime();
-  const driver = new LinkDriver({
-    config: config(role),
-    core,
-    signaling: createWebSocketSignaling(FakeWebSocket),
-    media: new FakeMedia(),
-    clock: time,
-    timers: time,
-    listener: {
-      onStatus: () => undefined,
-      onEvent: () => undefined,
-      onTick: () => undefined,
-      onMicLevel: () => undefined,
-      onRemoteLevel: () => undefined,
-      onTalkMicLevel: () => undefined,
-      onInboundStats: () => undefined,
-      onTornDown: () => undefined,
-    },
-    entropy: 7,
-    lanAddress,
-  });
-  driver.start();
-  for (let i = 0; i < 10; i++) await Promise.resolve();
-  return { inputs, driver };
-}
+const started = (role: "parent" | "baby", lanAddress: LinkDriverOptions["lanAddress"]) =>
+  startedDriver(role, { lanAddress });
 
 const own: LanAddress = { host: "192.168.1.20", port: 8787 };
 

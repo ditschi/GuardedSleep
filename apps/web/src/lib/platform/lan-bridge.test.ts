@@ -1,22 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { cspAllows } from "./mailbox-policy";
 import { connectedUrl, lanBridgeTarget, lanBridgeUrl, withLanBridge } from "./lan-bridge";
-import { createWebSocketSignaling, type SignalingListener, type WebSocketCtor } from "./signaling";
+import { createWebSocketSignaling, type WebSocketCtor } from "./signaling";
 import { FakeWebSocket } from "../../test/fake-websocket";
+import { recordingListener as listener } from "../../test/recording-listener";
 
 const LOCAL = { protocol: "http:", hostname: "localhost", host: "localhost:8080" };
 const HOSTED = { protocol: "https:", hostname: "app.example", host: "app.example" };
 const plain = createWebSocketSignaling(FakeWebSocket as unknown as WebSocketCtor);
-
-function listener() {
-  const log: string[] = [];
-  const l: SignalingListener = {
-    onOpen: () => log.push("open"),
-    onMessage: (t) => log.push(`msg:${t}`),
-    onClose: () => log.push("close"),
-  };
-  return { log, l };
-}
 
 describe("which mailbox addresses go through the bridge", () => {
   it("takes ws URLs of RFC 1918 and unique local literals", () => {
