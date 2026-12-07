@@ -30,6 +30,7 @@ use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 
 use super::AppState;
 use super::response::text;
+use crate::lan_address;
 
 /// Bridge sockets at once, all targets together.
 const MAX_SOCKETS: usize = 4;
@@ -58,15 +59,9 @@ impl Bridge {
     }
 
     fn ip_allowed(&self, ip: IpAddr) -> bool {
-        match ip {
-            IpAddr::V4(a) => a.is_private() || (self.allow_loopback && a.is_loopback()),
-            // No IPv4-mapped form: the v4 rule is the only door for v4 addresses.
-            IpAddr::V6(a) => {
-                a.to_ipv4_mapped().is_none()
-                    && (a.octets().first().is_some_and(|b| b & 0xfe == 0xfc)
-                        || (self.allow_loopback && a.is_loopback()))
-            }
-        }
+        // No IPv4-mapped form: the v4 rule is the only door for v4 addresses (`is_private`
+        // refuses a mapped address, `to_canonical` is deliberately not applied).
+        lan_address::is_private(ip) || (self.allow_loopback && ip.is_loopback())
     }
 
     /// The target a first frame names, `None` unless it is exactly a `target` frame for an

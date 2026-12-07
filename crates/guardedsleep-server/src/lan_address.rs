@@ -50,7 +50,9 @@ pub(crate) struct Candidate {
     pub point_to_point: bool,
 }
 
-fn is_private(ip: IpAddr) -> bool {
+/// The one rule for "a LAN address": RFC 1918 (IPv4) and unique local `fc00::/7` (IPv6). An
+/// IPv4-mapped IPv6 form is not one: each call site decides whether to unmap it first.
+pub(crate) fn is_private(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => v4.is_private(),
         IpAddr::V6(v6) => v6.segments()[0] & 0xfe00 == 0xfc00,
@@ -116,6 +118,42 @@ pub(crate) fn detect() -> Option<IpAddr> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_one_lan_predicate_covers_every_address_class() {
+        let yes = [
+            "10.1.2.3",
+            "172.16.0.1",
+            "172.31.255.255",
+            "192.168.0.9",
+            "fc00::1",
+            "fd12:3456::9",
+        ];
+        // Mapped addresses are refused here; the peer guard unmaps them before asking.
+        let no = [
+            "127.0.0.1",
+            "::1",
+            "169.254.1.1",
+            "fe80::1",
+            "100.64.0.1",
+            "172.32.0.1",
+            "8.8.8.8",
+            "2001:db8::1",
+            "::ffff:192.168.1.5",
+        ];
+        for a in yes {
+            assert!(is_private(a.parse().unwrap()), "{a}");
+        }
+        for a in no {
+            assert!(!is_private(a.parse().unwrap()), "{a}");
+        }
+        assert!(is_private(
+            "::ffff:192.168.1.5"
+                .parse::<IpAddr>()
+                .unwrap()
+                .to_canonical()
+        ));
+    }
 
     fn nic(name: &str, ip: &str) -> Candidate {
         Candidate {

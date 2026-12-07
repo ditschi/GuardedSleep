@@ -14,6 +14,7 @@ use axum::middleware::Next;
 use axum::response::Response;
 
 use super::response::text;
+use crate::lan_address;
 
 /// What the LAN port accepts besides the private ranges.
 #[derive(Debug, Clone, Copy)]
@@ -22,16 +23,10 @@ pub(super) struct LanPolicy {
     pub(super) allow_loopback: bool,
 }
 
-/// RFC 1918 and ULA (`fc00::/7`) addresses, seen through an IPv4-mapped IPv6 form too (a dual
-/// stack socket reports IPv4 peers that way). Link-local and loopback are not LAN peers.
+/// A dual stack socket reports IPv4 peers in the IPv4-mapped IPv6 form, so a peer is unmapped
+/// before the shared rule applies. Link-local and loopback are not LAN peers.
 fn is_private(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(a) => a.is_private(),
-        IpAddr::V6(a) => match a.to_ipv4_mapped() {
-            Some(v4) => v4.is_private(),
-            None => a.octets().first().is_some_and(|b| b & 0xfe == 0xfc),
-        },
-    }
+    lan_address::is_private(ip.to_canonical())
 }
 
 impl LanPolicy {
