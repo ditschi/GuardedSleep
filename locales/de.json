@@ -947,6 +947,7 @@
       "toneFix": "Lautstärke erhöhen oder Lautsprecher prüfen, dann den Ton erneut abspielen.",
       "powerNote": "Lassen Sie diesen Laptop am Strom und den Deckel offen. Im Ruhezustand endet die Überwachung.",
       "reachWaiting": "Warte auf die Antwort des Babygeräts. Die Überwachung startet dann.",
+      "reachHint": "Noch keine Antwort. Prüfen Sie, ob das Babygerät eingeschaltet und die App offen ist und beide im selben WLAN sind.",
       "started": "Überwachung gestartet. Das Babygerät hat geantwortet."
     },
     "blackScreen": {

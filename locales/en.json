@@ -977,6 +977,7 @@
       "toneFix": "Turn up the volume or check the speakers, then play the tone again.",
       "powerNote": "Keep this laptop plugged in with the lid open. If it sleeps, monitoring stops.",
       "reachWaiting": "Waiting for the baby device to answer. Monitoring starts when it does.",
+      "reachHint": "Still no answer. Check that the baby device is switched on, the app is open and both are on the same Wi-Fi.",
       "started": "Monitoring started. The baby device answered."
     },
     "blackScreen": {

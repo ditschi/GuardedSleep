@@ -124,7 +124,7 @@ The bridge SHALL close its socket unless the target immediately sends a valid re
 
 ### Requirement: Alarm safety on a laptop parent
 
-A laptop parent unit SHALL play a test tone and ask for confirmation before monitoring starts, SHALL hold a Screen Wake Lock, SHALL tell the user in plain copy to keep the laptop on power with the lid open, and SHALL run a reachability self-test before it says monitoring has started.
+A laptop parent unit SHALL play a test tone and ask for confirmation before monitoring starts, SHALL hold a Screen Wake Lock, SHALL tell the user in plain copy to keep the laptop on power with the lid open, and SHALL run a reachability self-test before it says monitoring has started, adding a plain hint (power, app open, same Wi-Fi) when the baby device has not answered after about 20 s.
 
 #### Scenario: Laptop as parent unit
 

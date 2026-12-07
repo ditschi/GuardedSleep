@@ -956,6 +956,7 @@
       "toneFix": "Mărește volumul sau verifică boxele, apoi redă sunetul din nou.",
       "powerNote": "Ține laptopul conectat la priză, cu capacul deschis. Dacă intră în repaus, monitorizarea se oprește.",
       "reachWaiting": "Se așteaptă răspunsul dispozitivului bebelușului. Monitorizarea pornește apoi.",
+      "reachHint": "Încă niciun răspuns. Verifică dacă dispozitivul bebelușului este pornit, aplicația deschisă și ambele sunt în aceeași rețea Wi-Fi.",
       "started": "Monitorizare pornită. Dispozitivul bebelușului a răspuns."
     },
     "blackScreen": {

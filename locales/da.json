@@ -956,6 +956,7 @@
       "toneFix": "Skru op for lyden eller tjek højttalerne, og afspil lyden igen.",
       "powerNote": "Lad computeren sidde i stikkontakten med låget åbent. Går den i dvale, stopper overvågningen.",
       "reachWaiting": "Venter på svar fra babyenheden. Overvågningen starter så.",
+      "reachHint": "Stadig intet svar. Tjek, at babyenheden er tændt, appen er åben, og begge er på samme Wi-Fi.",
       "started": "Overvågning startet. Babyenheden svarede."
     },
     "blackScreen": {

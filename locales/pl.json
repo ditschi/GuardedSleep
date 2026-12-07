@@ -956,6 +956,7 @@
       "toneFix": "Zwiększ głośność lub sprawdź głośniki i odtwórz dźwięk ponownie.",
       "powerNote": "Zostaw laptop podłączony do prądu z otwartą klapą. W uśpieniu nadzór się zatrzyma.",
       "reachWaiting": "Czekam na odpowiedź urządzenia dziecka. Nadzór ruszy po niej.",
+      "reachHint": "Nadal brak odpowiedzi. Sprawdź, czy urządzenie dziecka jest włączone, aplikacja otwarta i oba są w tej samej sieci Wi-Fi.",
       "started": "Nadzór rozpoczęty. Urządzenie dziecka odpowiedziało."
     },
     "blackScreen": {

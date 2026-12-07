@@ -956,6 +956,7 @@
       "toneFix": "Naikkan volume atau periksa speaker, lalu putar nada lagi.",
       "powerNote": "Biarkan laptop ini tercolok listrik dengan layar terbuka. Jika tidur, pemantauan berhenti.",
       "reachWaiting": "Menunggu jawaban perangkat bayi. Pemantauan dimulai setelah itu.",
+      "reachHint": "Belum ada jawaban. Periksa apakah perangkat bayi menyala, aplikasi terbuka, dan keduanya berada di Wi-Fi yang sama.",
       "started": "Pemantauan dimulai. Perangkat bayi menjawab."
     },
     "blackScreen": {

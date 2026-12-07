@@ -2,7 +2,7 @@
   import { t } from "../i18n/store";
   import Button from "./Button.svelte";
   import Card from "./Card.svelte";
-  import type { LaptopGateStage } from "./laptop-gate";
+  import { REACH_HINT_AFTER_MS, type LaptopGateStage } from "./laptop-gate";
 
   type Props = {
     stage: Exclude<LaptopGateStage, "ready">;
@@ -16,6 +16,15 @@
   };
 
   let { stage, played, notHeard, onplay, onheard, onnotheard }: Props = $props();
+
+  // Neutral first: the hint only appears when the wait is long, and goes away with the stage.
+  let hint = $state(false);
+  $effect(() => {
+    hint = false;
+    if (stage !== "reach") return;
+    const id = setTimeout(() => (hint = true), REACH_HINT_AFTER_MS);
+    return () => clearTimeout(id);
+  });
 </script>
 
 <!-- A laptop parent in local mode: the start checks before "monitoring started". The alert screens
@@ -47,6 +56,9 @@
   {:else}
     <Card tone="variant" testid="laptop_reach">
       <p role="status">{$t("webScreens.laptop.reachWaiting")}</p>
+      {#if hint}
+        <p data-testid="laptop_reach_hint">{$t("webScreens.laptop.reachHint")}</p>
+      {/if}
     </Card>
   {/if}
 </div>

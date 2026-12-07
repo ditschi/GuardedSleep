@@ -947,6 +947,7 @@
       "toneFix": "Augmentez le volume ou vérifiez les haut-parleurs, puis relancez le son.",
       "powerNote": "Gardez cet ordinateur branché, écran ouvert. En veille, la surveillance s'arrête.",
       "reachWaiting": "En attente de la réponse de l'appareil bébé. La surveillance démarre alors.",
+      "reachHint": "Toujours pas de réponse. Vérifiez que l'appareil du bébé est allumé, que l'appli est ouverte et que les deux sont sur le même Wi-Fi.",
       "started": "Surveillance démarrée. L'appareil bébé a répondu."
     },
     "blackScreen": {

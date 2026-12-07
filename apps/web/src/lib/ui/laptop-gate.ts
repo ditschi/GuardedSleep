@@ -20,3 +20,9 @@ export function laptopGateStage(input: LaptopGateInput): LaptopGateStage {
   const reached = input.link.phase === "connected" || input.link.lastAliveElapsedMs !== null;
   return reached ? "ready" : "reach";
 }
+
+/**
+ * How long the reach stage may wait before the screen adds a plain hint. Text only: the core still
+ * decides link loss and alarms, so this timer never raises or hides anything safety-relevant.
+ */
+export const REACH_HINT_AFTER_MS = 20_000;

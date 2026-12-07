@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defaultLinkUi, type LinkUi } from "../contract";
 import { elapsedAt } from "../time";
-import { laptopGateStage } from "./laptop-gate";
+import { REACH_HINT_AFTER_MS, laptopGateStage } from "./laptop-gate";
 
 const link = (over: Partial<LinkUi>): LinkUi => ({ ...defaultLinkUi(), ...over });
 
@@ -28,5 +28,11 @@ describe("laptopGateStage", () => {
   it("leaves a normal internet-mode parent alone", () => {
     const down = link({ phase: "connecting" });
     expect(laptopGateStage({ localMode: false, toneConfirmed: false, link: down })).toBe("ready");
+  });
+});
+
+describe("reach hint", () => {
+  it("waits about 20 s, so a normal connect never shows it", () => {
+    expect(REACH_HINT_AFTER_MS).toBe(20_000);
   });
 });

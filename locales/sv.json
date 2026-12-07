@@ -956,6 +956,7 @@
       "toneFix": "Höj volymen eller kontrollera högtalarna och spela ljudet igen.",
       "powerNote": "Låt datorn vara ansluten till el med locket uppfällt. Om den går i vila slutar övervakningen.",
       "reachWaiting": "Väntar på svar från bebisenheten. Övervakningen startar då.",
+      "reachHint": "Fortfarande inget svar. Kontrollera att bebisenheten är på, appen är öppen och båda är på samma wifi.",
       "started": "Övervakningen har startat. Bebisenheten svarade."
     },
     "blackScreen": {

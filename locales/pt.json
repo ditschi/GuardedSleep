@@ -956,6 +956,7 @@
       "toneFix": "Aumente o volume ou verifique as colunas e reproduza o som outra vez.",
       "powerNote": "Mantenha este portátil ligado à corrente e aberto. Se suspender, a monitorização para.",
       "reachWaiting": "A aguardar a resposta do dispositivo do bebé. A monitorização começa então.",
+      "reachHint": "Ainda sem resposta. Verifique se o dispositivo do bebé está ligado, a app aberta e ambos na mesma rede Wi-Fi.",
       "started": "Monitorização iniciada. O dispositivo do bebé respondeu."
     },
     "blackScreen": {

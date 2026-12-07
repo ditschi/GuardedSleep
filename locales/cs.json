@@ -956,6 +956,7 @@
       "toneFix": "Zvyšte hlasitost nebo zkontrolujte reproduktory a tón přehrajte znovu.",
       "powerNote": "Nechte notebook připojený k napájení s otevřeným víkem. V režimu spánku se sledování zastaví.",
       "reachWaiting": "Čekám na odpověď dětského zařízení. Sledování pak začne.",
+      "reachHint": "Stále žádná odpověď. Zkontrolujte, že dětské zařízení je zapnuté, aplikace otevřená a obě jsou ve stejné síti Wi-Fi.",
       "started": "Sledování začalo. Dětské zařízení odpovědělo."
     },
     "blackScreen": {

@@ -956,6 +956,7 @@
       "toneFix": "Sesi yükseltin veya hoparlörleri kontrol edin, sonra sesi yeniden çalın.",
       "powerNote": "Bu bilgisayarı prize takılı ve kapağı açık tutun. Uykuya geçerse izleme durur.",
       "reachWaiting": "Bebek cihazının yanıtı bekleniyor. Yanıt gelince izleme başlar.",
+      "reachHint": "Hâlâ yanıt yok. Bebek cihazının açık, uygulamanın açık ve ikisinin de aynı Wi-Fi ağında olduğunu kontrol edin.",
       "started": "İzleme başladı. Bebek cihazı yanıt verdi."
     },
     "blackScreen": {

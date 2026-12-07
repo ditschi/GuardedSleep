@@ -956,6 +956,7 @@
       "toneFix": "Zet het volume hoger of controleer de luidsprekers en speel de toon opnieuw af.",
       "powerNote": "Laat deze laptop aan de stroom en open staan. Bij slaapstand stopt het toezicht.",
       "reachWaiting": "Wachten op antwoord van het babyapparaat. Het toezicht start daarna.",
+      "reachHint": "Nog geen antwoord. Controleer of het babyapparaat aanstaat, de app openstaat en beide op hetzelfde wifi zitten.",
       "started": "Toezicht gestart. Het babyapparaat heeft geantwoord."
     },
     "blackScreen": {

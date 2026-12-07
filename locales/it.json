@@ -956,6 +956,7 @@
       "toneFix": "Alza il volume o controlla gli altoparlanti, poi riproduci di nuovo il tono.",
       "powerNote": "Tieni il portatile collegato alla corrente e aperto. Se va in sospensione, il monitoraggio si ferma.",
       "reachWaiting": "In attesa della risposta del dispositivo del bambino. Il monitoraggio parte allora.",
+      "reachHint": "Ancora nessuna risposta. Controlla che il dispositivo del bambino sia acceso, l'app aperta e che entrambi siano sullo stesso Wi-Fi.",
       "started": "Monitoraggio avviato. Il dispositivo del bambino ha risposto."
     },
     "blackScreen": {
