@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { assertSelfContained } from "./utils/site-requests";
+import { SITE_BASE } from "./utils/site";
 
 const PAGES = [
-  "/GuardedSleep/",
-  "/GuardedSleep/docs/",
-  "/GuardedSleep/faq/",
-  "/GuardedSleep/idea/vision/",
-  "/GuardedSleep/de/",
+  SITE_BASE,
+  `${SITE_BASE}docs/`,
+  `${SITE_BASE}faq/`,
+  `${SITE_BASE}idea/vision/`,
+  `${SITE_BASE}de/`,
 ];
 
 test.describe("no third-party requests", () => {
@@ -19,7 +20,7 @@ test.describe("no third-party requests", () => {
 
   test("visitor loads the search page", async ({ page }) => {
     // spec: project-website/visitor-loads-the-landing-page
-    await assertSelfContained(page, "/GuardedSleep/docs/", async () => {
+    await assertSelfContained(page, `${SITE_BASE}docs/`, async () => {
       await page
         .getByRole("button", { name: /search/i })
         .first()
@@ -31,7 +32,7 @@ test.describe("no third-party requests", () => {
 
   test("third-party embed added", async ({ page }) => {
     // spec: project-website/third-party-embed-added
-    const path = "/GuardedSleep/embed-fixture/";
+    const path = `${SITE_BASE}embed-fixture/`;
     await page.route(`**${path}`, (route) =>
       route.fulfill({
         contentType: "text/html",

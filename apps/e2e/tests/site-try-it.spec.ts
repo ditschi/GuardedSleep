@@ -4,15 +4,10 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import jsQR from "jsqr";
-
-const APK =
-  "https://github.com/ditschi/GuardedSleep/releases/download/android-dev/guardedsleep-dev.apk";
-const REPO = "https://ditschi.github.io/GuardedSleep/fdroid/dev/repo";
-const FINGERPRINT = "B923BF7A8ABEFF37A1A797BE22ECD38124FC511F1026CF869BA38D64072720AE";
-const LINK = `fdroidrepos://ditschi.github.io/GuardedSleep/fdroid/dev/repo?fingerprint=${FINGERPRINT}`;
+import { APK_URL, REPO_FINGERPRINT, REPO_LINK, REPO_URL, SITE_BASE } from "./utils/site";
 
 async function openFdroid(page: Page): Promise<void> {
-  await page.goto("/GuardedSleep/");
+  await page.goto(SITE_BASE);
   await page.getByTestId("fdroid-section").locator("summary").click();
 }
 
@@ -47,14 +42,14 @@ function htmlFiles(dir: string): string[] {
 test.describe("try it today", () => {
   test("tester downloads from the hero", async ({ page }) => {
     // spec: project-website/tester-downloads-from-the-hero
-    await page.goto("/GuardedSleep/");
-    await expect(page.getByTestId("hero-download")).toHaveAttribute("href", APK);
-    await expect(page.getByTestId("try-download")).toHaveAttribute("href", APK);
+    await page.goto(SITE_BASE);
+    await expect(page.getByTestId("hero-download")).toHaveAttribute("href", APK_URL);
+    await expect(page.getByTestId("try-download")).toHaveAttribute("href", APK_URL);
   });
 
   test("tester reads the download caption", async ({ page }) => {
     // spec: project-website/tester-reads-the-download-caption
-    await page.goto("/GuardedSleep/");
+    await page.goto(SITE_BASE);
     const caption = page.getByTestId("download-caption");
     await expect(caption).toContainText(/unreviewed/i);
     await expect(caption).toContainText("main");
@@ -64,25 +59,25 @@ test.describe("try it today", () => {
 
   test("tester opens the F-Droid section", async ({ page }) => {
     // spec: project-website/tester-opens-the-f-droid-section
-    await page.goto("/GuardedSleep/");
+    await page.goto(SITE_BASE);
     const section = page.getByTestId("fdroid-section");
     await expect(section).not.toHaveAttribute("open", "");
     await section.locator("summary").click();
-    await expect(page.getByTestId("fdroid-url")).toHaveText(REPO);
-    await expect(page.getByTestId("fdroid-fingerprint")).toHaveText(FINGERPRINT);
-    await expect(page.getByTestId("fdroid-link")).toHaveAttribute("href", LINK);
+    await expect(page.getByTestId("fdroid-url")).toHaveText(REPO_URL);
+    await expect(page.getByTestId("fdroid-fingerprint")).toHaveText(REPO_FINGERPRINT);
+    await expect(page.getByTestId("fdroid-link")).toHaveAttribute("href", REPO_LINK);
     await expect(page.getByTestId("fdroid-qr")).toBeVisible();
   });
 
   test("qr code matches the repository link", async ({ page }) => {
     // spec: project-website/qr-code-matches-the-repository-link
     await openFdroid(page);
-    expect(await decodeQr(page)).toBe(LINK);
+    expect(await decodeQr(page)).toBe(REPO_LINK);
   });
 
   test("visitor reads the install steps", async ({ page }) => {
     // spec: project-website/visitor-reads-the-install-steps
-    for (const path of ["/GuardedSleep/", "/GuardedSleep/docs/install/", "/GuardedSleep/faq/"]) {
+    for (const path of [SITE_BASE, `${SITE_BASE}docs/install/`, `${SITE_BASE}faq/`]) {
       await page.goto(path);
       const text = await page.locator("main").innerText();
       expect(text, path).toMatch(/two devices/i);
@@ -95,7 +90,7 @@ test.describe("try it today", () => {
   test("first release published", async ({ page }) => {
     // spec: project-website/first-release-published
     // The dev build URL may only appear inside the element marked as the tester option.
-    for (const path of ["/GuardedSleep/", "/GuardedSleep/docs/install/", "/GuardedSleep/faq/"]) {
+    for (const path of [SITE_BASE, `${SITE_BASE}docs/install/`, `${SITE_BASE}faq/`]) {
       await page.goto(path);
       const links = page.locator('a[href*="releases/download/android-dev"]');
       const total = await links.count();

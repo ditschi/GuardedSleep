@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { SITE_BASE } from "./utils/site";
 
-const HOME = "/GuardedSleep/";
+const HOME = SITE_BASE;
 const DEVICE_WORD = /\bphones?\b(?! (call|number))/i;
 
 /** Visible text of the section with this id, lower-cased and with whitespace collapsed. */
@@ -50,7 +51,7 @@ test.describe("landing page content", () => {
     expect(text).toMatch(/without (any )?internet|no internet/);
     expect(text).not.toMatch(/planned|not finished|does not work/);
     expect(await page.locator("[data-lan-copy]").count()).toBeGreaterThan(2);
-    await page.goto("/GuardedSleep/faq/");
+    await page.goto(`${SITE_BASE}faq/`);
     const answer = (
       (await page.locator("[data-lan-copy]:has(#q6)").innerText()) ?? ""
     ).toLowerCase();
@@ -61,7 +62,7 @@ test.describe("landing page content", () => {
 
   test("visitor asks about video", async ({ page }) => {
     // spec: project-website/visitor-asks-about-video
-    await page.goto("/GuardedSleep/faq/");
+    await page.goto(`${SITE_BASE}faq/`);
     await expect(page.locator("#q-video")).toHaveCount(1);
     await expect(page.locator("#q-video")).toContainText(/video/i);
     await page.goto(HOME);
@@ -96,7 +97,7 @@ test.describe("landing page content", () => {
 
   test("visitor reads the steps", async ({ page }) => {
     // spec: project-website/visitor-reads-the-steps
-    for (const path of [HOME, "/GuardedSleep/faq/", "/GuardedSleep/docs/install/"]) {
+    for (const path of [HOME, `${SITE_BASE}faq/`, `${SITE_BASE}docs/install/`]) {
       await page.goto(path);
       const text = await page.locator("main").innerText();
       expect(text.match(DEVICE_WORD)?.[0], path).toBeUndefined();

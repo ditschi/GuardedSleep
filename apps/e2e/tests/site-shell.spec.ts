@@ -1,12 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { SITE_BASE } from "./utils/site";
 
 const GITHUB = "https://github.com/ditschi/GuardedSleep";
-const PAGES = [
-  "/GuardedSleep/",
-  "/GuardedSleep/docs/",
-  "/GuardedSleep/faq/",
-  "/GuardedSleep/idea/vision/",
-];
+const PAGES = [SITE_BASE, `${SITE_BASE}docs/`, `${SITE_BASE}faq/`, `${SITE_BASE}idea/vision/`];
 
 async function expectGithubLast(page: Page): Promise<void> {
   const links = page.locator('[data-testid="site-nav"] a');
@@ -19,7 +15,7 @@ async function expectGithubLast(page: Page): Promise<void> {
 test.describe("site shell", () => {
   test("visitor opens the project address", async ({ page }) => {
     // spec: project-website/visitor-opens-the-project-address
-    const response = await page.goto("/GuardedSleep/");
+    const response = await page.goto(SITE_BASE);
     expect(response?.status()).toBe(200);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("h1")).toHaveCount(1);
