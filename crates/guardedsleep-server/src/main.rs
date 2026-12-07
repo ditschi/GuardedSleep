@@ -32,11 +32,18 @@ fn announce_turn(cfg: &Config) {
     }
 }
 
-fn announce_listeners(server: &RunningServer) {
-    println!(
-        "guardedsleep-server listening on port {}",
-        server.signaling_addr.port()
-    );
+fn announce_listeners(server: &RunningServer, local: bool) {
+    if local {
+        println!(
+            "lan signaling port {} opens while a pairing is registered",
+            server.signaling_addr.port()
+        );
+    } else {
+        println!(
+            "guardedsleep-server listening on port {}",
+            server.signaling_addr.port()
+        );
+    }
     if let Some(stun) = server.stun_addr {
         println!("stun listening on udp port {}", stun.port());
     }
@@ -65,13 +72,14 @@ async fn main() {
             1
         });
     }
+    let cfg_local = cli.local;
     let cfg_opens_browser = cli.local && cli.serve_web.is_some() && !cli.no_open;
     let cfg = load_config(cli).unwrap_or_else(|e| fail(&e));
     announce_turn(&cfg);
     let server = guardedsleep_server::start(cfg)
         .await
         .unwrap_or_else(|e| fail(&e.to_string()));
-    announce_listeners(&server);
+    announce_listeners(&server, cfg_local);
     if cfg_opens_browser {
         open_browser(&server);
     }

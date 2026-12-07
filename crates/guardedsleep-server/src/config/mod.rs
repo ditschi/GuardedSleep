@@ -23,6 +23,9 @@ pub struct Config {
     pub limits: Limits,
     /// STUN and TURN settings; the default hands out neither.
     pub ice: IceConfig,
+    /// Test seam: let loopback peers use the LAN port. Production never sets it, so the private
+    /// range rule stays whole (tests connect from 127.0.0.1, the only address they have).
+    pub lan_allow_loopback: bool,
 }
 
 impl Config {
@@ -32,7 +35,14 @@ impl Config {
             cli,
             limits,
             ice: IceConfig::default(),
+            lan_allow_loopback: false,
         })
+    }
+
+    /// Test seam, see [`Config::lan_allow_loopback`].
+    pub fn with_lan_loopback_peers(mut self) -> Self {
+        self.lan_allow_loopback = true;
+        self
     }
 
     pub fn with_ice(mut self, ice: IceConfig) -> Self {

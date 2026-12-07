@@ -18,9 +18,11 @@ use tower_http::services::{ServeDir, ServeFile};
 
 use crate::csp;
 use crate::hub::Hub;
+use crate::lan::LanGate;
 
 mod admission;
 mod endpoint;
+mod lan_guard;
 mod loopback;
 mod origin;
 mod response;
@@ -31,6 +33,7 @@ pub use origin::origin_allowed;
 
 use admission::{register_key, unregister_key};
 use endpoint::endpoint;
+use lan_guard::LanPolicy;
 use loopback::guard;
 
 #[derive(Clone)]
@@ -44,6 +47,9 @@ pub struct AppState {
     pub web: Option<WebUi>,
     /// Port of the loopback UI listener (local mode); enables the Host/Origin guard.
     pub loopback_port: Option<u16>,
+    /// Opens and closes the LAN signaling port with the registered keys (loopback listener of
+    /// local mode only).
+    pub(crate) lan: Option<Arc<LanGate>>,
 }
 
 /// The static web UI and the Content-Security-Policy it is served with.
@@ -87,5 +93,16 @@ pub fn loopback_router(state: AppState) -> Router {
         .layer(DefaultBodyLimit::max(256))
         .fallback(endpoint)
         .layer(middleware::from_fn_with_state(state.clone(), guard))
+        .with_state(state)
+}
+
+/// The LAN signaling listener of local mode: signaling only, behind the `Origin` and peer guard.
+pub(crate) fn lan_router(state: AppState, allow_loopback_peers: bool) -> Router {
+    let policy = LanPolicy {
+        allow_loopback: allow_loopback_peers,
+    };
+    Router::new()
+        .fallback(endpoint)
+        .layer(middleware::from_fn_with_state(policy, lan_guard::guard))
         .with_state(state)
 }

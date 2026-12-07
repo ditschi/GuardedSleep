@@ -30,10 +30,24 @@ fn answer(key: &AdmissionKey, nonce: &str, role: Role) -> String {
     admission_mac(key, &challenge).unwrap()
 }
 
+/// A port nothing listens on right now. The LAN port binds lazily, so a test must know the port
+/// before the server does (`--port 0` would give every later bind a new number).
+fn free_port() -> u16 {
+    let probe = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    probe.local_addr().unwrap().port()
+}
+
+/// Local mode with the loopback seam: tests have no private LAN address to connect from.
 async fn local(name: &str) -> Local {
+    start_local(name, true).await
+}
+
+async fn start_local(name: &str, allow_loopback_peers: bool) -> Local {
     let dir = web_dir(name);
-    let srv = run(
+    let port = free_port();
+    let srv = try_run_with(
         &[
+            "--no-stun",
             "--local",
             "--ui-port",
             "0",
@@ -41,22 +55,44 @@ async fn local(name: &str) -> Local {
             dir.to_str().unwrap(),
         ],
         &NO_LIMITS,
+        move |mut cfg| {
+            cfg.cli.port = port;
+            if allow_loopback_peers {
+                cfg = cfg.with_lan_loopback_peers();
+            }
+            cfg
+        },
     )
-    .await;
-    let lan = srv.signaling_addr;
+    .await
+    .unwrap();
+    let lan = SocketAddr::from(([127, 0, 0, 1], port));
     let ui = srv.ui_addrs[0];
     Local { srv, lan, ui, dir }
 }
 
-async fn register(l: &Local, room: &str, key: &str) -> u16 {
-    let host = format!("127.0.0.1:{}", l.ui.port());
+/// Whether something accepts TCP connections on the LAN port.
+async fn lan_listens(l: &Local) -> bool {
+    tokio::net::TcpStream::connect(l.lan).await.is_ok()
+}
+
+/// One call of the loopback admission API.
+async fn admission_call(l: &Local, method: &str, room: &str, body: &str) -> u16 {
+    let host = format!("localhost:{}", l.ui.port());
     let request = Request {
-        method: "PUT",
+        method,
         path: &format!("/admission/{room}"),
         headers: &[("Host", &host)],
-        body: key.as_bytes(),
+        body: body.as_bytes(),
     };
     http_request(l.ui, &request).await.0
+}
+
+async fn unregister(l: &Local, room: &str) -> u16 {
+    admission_call(l, "DELETE", room, "").await
+}
+
+async fn register(l: &Local, room: &str, key: &str) -> u16 {
+    admission_call(l, "PUT", room, key).await
 }
 
 #[tokio::test]
@@ -106,7 +142,12 @@ async fn local_mode_binds_the_ui_to_loopback_and_checks_host_and_origin() {
             .is_ok()
     );
 
-    // The LAN port serves no UI and no registration endpoint.
+    // The LAN port serves no UI and no registration endpoint (it opens with the first key).
+    let key = derive_admission_key(&PSK);
+    assert_eq!(
+        register(&l, "BBBBBBBBBBBBBBBBBBBBBB", &key.to_b64url()).await,
+        204
+    );
     let (_, _, body) = http_get(l.lan, "/", &[]).await;
     assert_eq!(body, "GuardedSleep signaling\n");
     let register = Request {
@@ -177,6 +218,14 @@ async fn local_mode_admits_only_joiners_that_hold_the_registered_key() {
     };
     let (status, _, _) = http_request(l.ui, &unregister).await;
     assert_eq!(status, 204);
+    // That was the last key, so the port is gone; with another key left it still refuses the old
+    // key's answer.
+    assert!(!lan_listens(&l).await);
+    let other = derive_admission_key(&[7; 32]);
+    assert_eq!(
+        register(&l, "BBBBBBBBBBBBBBBBBBBBBB", &other.to_b64url()).await,
+        204
+    );
     let mut late = Client::connect(l.lan, "/").await;
     let nonce = late.recv().await["nonce"].as_str().unwrap().to_owned();
     let mac = answer(&key, &nonce, Role::Baby);
@@ -189,6 +238,8 @@ async fn local_mode_admits_only_joiners_that_hold_the_registered_key() {
 #[tokio::test]
 async fn unauthenticated_lan_sockets_are_closed_after_five_seconds() {
     let l = local("timeout").await;
+    let key = derive_admission_key(&PSK);
+    assert_eq!(register(&l, ROOM_V3, &key.to_b64url()).await, 204);
     let mut idle = Client::connect(l.lan, "/").await;
     assert_eq!(idle.recv().await["type"], "challenge");
     let started = std::time::Instant::now();
@@ -293,4 +344,123 @@ async fn the_newest_parent_replaces_the_old_parent_socket() {
     assert!(relayed.is_some(), "the baby heard from the new parent");
     l.srv.shutdown().await;
     std::fs::remove_dir_all(l.dir).unwrap();
+}
+
+// spec: offline-lan/no-pairing-registered
+#[tokio::test]
+async fn nothing_listens_on_the_lan_before_the_first_key() {
+    let l = local("nopair").await;
+    assert!(!lan_listens(&l).await, "no key registered yet");
+    // The loopback UI is up, the LAN port is not.
+    let host = format!("localhost:{}", l.ui.port());
+    assert_eq!(http_get(l.ui, "/", &[("Host", &host)]).await.0, 200);
+    assert!(!lan_listens(&l).await);
+    l.srv.shutdown().await;
+    std::fs::remove_dir_all(l.dir).unwrap();
+}
+
+// spec: offline-lan/browser-page-tries-the-lan-port
+#[tokio::test]
+async fn the_lan_port_refuses_every_request_that_carries_an_origin() {
+    let l = local("origin").await;
+    let key = derive_admission_key(&PSK);
+    assert_eq!(register(&l, ROOM_V3, &key.to_b64url()).await, 204);
+    for origin in [
+        "https://evil.example",
+        "http://localhost:8080",
+        "http://192.168.1.5:8080",
+        "null",
+    ] {
+        assert!(
+            Client::try_connect(l.lan, "/", Some(origin)).await.is_err(),
+            "websocket with Origin {origin}"
+        );
+        let (status, _, _) = http_get(l.lan, "/", &[("Origin", origin)]).await;
+        assert_eq!(status, 403, "plain request with Origin {origin}");
+    }
+    // A native client sends no Origin and still gets its challenge.
+    let mut native = Client::connect(l.lan, "/").await;
+    assert_eq!(native.recv().await["type"], "challenge");
+    l.srv.shutdown().await;
+    std::fs::remove_dir_all(l.dir).unwrap();
+}
+
+// spec: offline-lan/browser-page-tries-the-lan-port
+#[tokio::test]
+async fn the_lan_port_refuses_peers_outside_the_private_ranges() {
+    // No seam: the test peer is 127.0.0.1, which is not a private LAN address.
+    let l = start_local("public-peer", false).await;
+    let key = derive_admission_key(&PSK);
+    assert_eq!(register(&l, ROOM_V3, &key.to_b64url()).await, 204);
+    assert!(Client::try_connect(l.lan, "/", None).await.is_err());
+    let (status, _, _) = http_get(l.lan, "/healthz", &[]).await;
+    assert_eq!(status, 403);
+    l.srv.shutdown().await;
+    std::fs::remove_dir_all(l.dir).unwrap();
+}
+
+// spec: offline-lan/last-key-deleted
+#[tokio::test]
+async fn the_lan_port_closes_with_the_last_key_and_drops_its_sockets() {
+    let l = local("lastkey").await;
+    let (a, b) = ("AAAAAAAAAAAAAAAAAAAAAA", "BBBBBBBBBBBBBBBBBBBBBB");
+    let key_a = derive_admission_key(&[1; 32]);
+    let key_b = derive_admission_key(&[2; 32]);
+    assert_eq!(register(&l, a, &key_a.to_b64url()).await, 204);
+    assert!(lan_listens(&l).await, "first key opens the port");
+    assert_eq!(register(&l, b, &key_b.to_b64url()).await, 204);
+    let mut parent = admitted(&l, &key_a, Role::Parent).await;
+
+    assert_eq!(unregister(&l, a).await, 204);
+    assert!(lan_listens(&l).await, "one key is left");
+    assert_eq!(unregister(&l, b).await, 204);
+    assert!(!lan_listens(&l).await, "the last key closes the port");
+    assert!(
+        parent.close_code().await.is_some() || parent.next().await.is_none(),
+        "an open socket is dropped with the port"
+    );
+
+    // A new registration opens it again; deleting an unknown handle changes nothing.
+    assert_eq!(unregister(&l, a).await, 204);
+    assert!(!lan_listens(&l).await);
+    assert_eq!(register(&l, a, &key_a.to_b64url()).await, 204);
+    assert!(lan_listens(&l).await);
+    let Local { srv, lan, dir, .. } = l;
+    srv.shutdown().await;
+    assert!(
+        tokio::net::TcpStream::connect(lan).await.is_err(),
+        "shutdown closes the port"
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[tokio::test]
+async fn a_refused_registration_does_not_open_the_lan_port() {
+    let l = local("refused").await;
+    assert_eq!(register(&l, ROOM_V3, "not-a-key").await, 400);
+    assert!(!lan_listens(&l).await);
+    l.srv.shutdown().await;
+    std::fs::remove_dir_all(l.dir).unwrap();
+}
+
+#[tokio::test]
+async fn local_mode_starts_no_stun_responder() {
+    let dir = web_dir("nostun");
+    let srv = try_run(
+        &[
+            "--local",
+            "--ui-port",
+            "0",
+            "--stun-port",
+            "0",
+            "--serve-web",
+            dir.to_str().unwrap(),
+        ],
+        &NO_LIMITS,
+    )
+    .await
+    .unwrap();
+    assert!(srv.stun_addr.is_none());
+    srv.shutdown().await;
+    std::fs::remove_dir_all(dir).unwrap();
 }
