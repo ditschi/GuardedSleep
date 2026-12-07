@@ -4,7 +4,8 @@ Detail behind [AGENTS.md §6](../../AGENTS.md). If the two disagree, AGENTS.md a
 
 ## Presenting options
 
-When there are several reasonable approaches, present them as a checklist and always end with a recommendation:
+Decide and report by default (AGENTS.md §6). When the choice is a genuine trade-off that depends on the user's
+preference, present it as a checklist and always end with a recommendation:
 
 ```markdown
 ### Options for [Topic]
@@ -34,16 +35,16 @@ When the user picks or rejects an option:
 Roles are defined in [`docs/roles/`](../roles/README.md). For non-trivial work the main agent acts as
 Coordinator and asks: would a team lead call a meeting for this? New features, architecture decisions, MVP
 scoping, security-relevant and significant UX changes: coordinate roles. Typos, formatting and small
-clarifications: handle directly. Unsure: ask the user.
+clarifications: handle directly. Unsure: handle directly and say so.
 
-| Task type                                      | Minimum roles                           |
-| ---------------------------------------------- | --------------------------------------- |
-| New feature design                             | Product Owner, Technical Architect      |
-| Feature with security implications             | + Security/Privacy Architect            |
-| Feature with user-facing changes               | + UX/Usability Expert                   |
-| Architecture or technical decision             | Technical Architect, Security Architect |
-| Any decision being finalized (OpenSpec change) | + Critical Reviewer                     |
-| MVP scoping, prioritization                    | Product Owner, Critical Reviewer        |
+| Task type                                     | Minimum roles                           |
+| --------------------------------------------- | --------------------------------------- |
+| New feature design                            | Product Owner, Technical Architect      |
+| Feature with security implications            | + Security/Privacy Architect            |
+| Feature with user-facing changes              | + UX/Usability Expert                   |
+| Architecture or technical decision            | Technical Architect, Security Architect |
+| Change that triggers the Critical Review Gate | + Critical Reviewer                     |
+| MVP scoping, prioritization                   | Product Owner, Critical Reviewer        |
 
 Each role sub-agent gets its definition from `docs/roles/<role>.md`, the document under review and a clear task
 ("Review [document] from the perspective of [Role]; follow the output format of your role"). Reviews run in
