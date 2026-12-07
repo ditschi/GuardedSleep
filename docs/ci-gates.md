@@ -14,9 +14,7 @@ Register of every automated gate, per [ADR-020](../openspec/changes/archive/2026
 
 A quarantined check still runs. Its failure prints `QUARANTINED <check> — … (<issue>)` in the job summary and does not fail the job. The emulator gate lists its quarantined checks in `QUARANTINE` at the top of `scripts/poc/gate.sh`. The fix removes the entry and closes the issue.
 
-| Check               | Gate                             | Since      | Issue                                                      |
-| ------------------- | -------------------------------- | ---------- | ---------------------------------------------------------- |
-| AC-10 (Wi-Fi flaps) | `android-native` / emulator gate | 2026-12-07 | [#203](https://github.com/ditschi/GuardedSleep/issues/203) |
+None at the moment. Add a row (check, gate, since, issue) when a check is quarantined.
 
 ## Gates
 

@@ -41,7 +41,8 @@ ALARM_AFTER_MS="${ALARM_AFTER_MS:-60000}"
 # The test servers speak TLS like release, so the mailbox is an `r:` entry (openspec add-offline-lan,
 # "TLS for the test servers"): the TLS front listens on SIGNAL_PORT+1 and local-gate.sh runs
 # `adb reverse` for it, so `localhost` (in the test certificate) reaches the host on both emulators.
-SIGNAL="${SIGNAL:-wss://localhost:$((${SIGNAL_PORT:-8787} + 1))}"
+TLS_PORT="${TLS_PORT:-$((${SIGNAL_PORT:-8787} + 1))}"
+SIGNAL="${SIGNAL:-wss://localhost:$TLS_PORT}"
 TURN_URL="${TURN_URL:-turn:10.0.2.2:3478}"
 
 mkdir -p "$OUT"
@@ -55,9 +56,7 @@ log() { echo "[gate] $*"; }
 pass() { echo "PASS $1 — $2" | tee -a "$OUT/summary.txt"; }
 # Quarantined checks (AGENTS.md §5.4, docs/ci-gates.md): check -> tracking issue. A quarantined check still
 # runs; its failure is reported as QUARANTINED with the issue, fail returns 0 and the caller skips the rest.
-declare -A QUARANTINE=(
-	[AC-10]="https://github.com/ditschi/GuardedSleep/issues/203"
-)
+declare -A QUARANTINE=()
 fail() {
 	if [[ -n "${QUARANTINE[$1]:-}" ]]; then
 		echo "QUARANTINED $1 — $2 (does not fail the gate: ${QUARANTINE[$1]})" | tee -a "$OUT/summary.txt"
@@ -114,15 +113,31 @@ maestro_run() {
 	local envs=() kv t0
 	for kv in "$@"; do envs+=(-e "$kv"); done
 	t0="$(date +%s)"
-	maestro --device "$serial" test "${envs[@]}" --format junit \
-		--output "$OUT/maestro-$(basename "$flow" .yaml)-$serial.xml" "$FLOWS/$flow" && return 0
+	maestro_once "$serial" "$flow" "${envs[@]}" && return 0
 	# A flow that dies within seconds never got to test the app: the first Maestro start on a fresh runner
 	# installs its driver on the device and can lose that race. Run it once more (the flows are idempotent).
 	[[ $(($(date +%s) - t0)) -lt 15 ]] || return 1
 	log "maestro $flow on $serial died within seconds; running it once more"
 	sleep 10
-	maestro --device "$serial" test "${envs[@]}" --format junit \
-		--output "$OUT/maestro-$(basename "$flow" .yaml)-$serial.xml" "$FLOWS/$flow"
+	maestro_once "$serial" "$flow" "${envs[@]}"
+}
+maestro_once() { # serial flow [-e KEY=VALUE...]
+	local serial=$1 flow=$2 rc=0
+	shift 2
+	maestro --device "$serial" test "$@" --format junit \
+		--output "$OUT/maestro-$(basename "$flow" .yaml)-$serial.xml" "$FLOWS/$flow" || rc=$?
+	ensure_reverse "$serial"
+	return "$rc"
+}
+
+# adbd drops an `adb reverse` rule together with the transport that set it. When an emulator reconnects to adb
+# (a busy runner; a Maestro start is the usual moment), the app's wss://localhost:$TLS_PORT is refused from then
+# on and its signaling never comes back (#203: the parent re-verified nothing after its Wi-Fi flap). local-gate.sh
+# sets the rule once at boot, so set it again after every Maestro run.
+ensure_reverse() { # serial
+	adb -s "$1" reverse --list 2>/dev/null | grep -q "tcp:$TLS_PORT tcp:$TLS_PORT" && return 0
+	log "adb reverse tcp:$TLS_PORT was gone on $1 (adb reconnected); setting it again"
+	adb -s "$1" reverse "tcp:$TLS_PORT" "tcp:$TLS_PORT" >/dev/null 2>&1 || true
 }
 
 # Whole logcat of both emulators (no tail limit) after a failed Maestro attempt, so the lines before an adb
