@@ -501,4 +501,32 @@ class AcceptanceTest {
         world.parent.hasStartedItsAlertOnce()
         world.parent.triesMqttDuringTheAlert()
     }
+
+    // spec: alert-outputs/first-failed-alert-event-shows-the-time
+    // spec: parent-alerts/failed-output-appears-in-the-readiness-list
+    @Test
+    fun aFailedAlertEventShowsItsTimeAndTheLowestReadinessHintWithoutExtraAlertChannels() {
+        world.parent.turnsOnWebhook("http://192.168.1.20:8123/api/webhook/gs")
+        world.parent.webhookDoesNotAnswer()
+        world.baby.hearsNoise()
+        world.passes(30.seconds)
+        world.parent.seesNoiseAlert()
+        world.parent.seesLastDeliveryFailedWithin(30.seconds)
+        world.parent.seesFailedOutputAsLowestReadinessHint()
+        world.parent.hasStartedItsAlertOnce() // no extra notification, sound or vibration
+    }
+
+    // spec: alert-outputs/first-failed-alert-event-shows-the-time
+    // spec: parent-alerts/failed-output-appears-in-the-readiness-list
+    @Test
+    fun aLaterDeliveredTestEventClearsTheFailedDeliveryHint() {
+        world.parent.turnsOnWebhook("http://192.168.1.20:8123/api/webhook/gs")
+        world.parent.webhookDoesNotAnswer()
+        world.baby.hearsNoise()
+        world.passes(30.seconds)
+        world.parent.seesLastDeliveryFailedWithin(30.seconds)
+        world.parent.webhookAnswersAgain()
+        world.parent.sendsTestEvent()
+        world.parent.seesNoFailedDelivery()
+    }
 }

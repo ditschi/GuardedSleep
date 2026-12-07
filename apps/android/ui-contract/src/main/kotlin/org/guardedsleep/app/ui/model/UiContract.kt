@@ -140,6 +140,12 @@ enum class ReadinessIssue {
 
     /** The alert follows the system route and a Bluetooth output is connected. */
     BLUETOOTH_OUTPUT,
+
+    /**
+     * A smart home output failed all its tries for an alert event (`alert-outputs`); the lowest
+     * priority, below every item that affects the parent's own alert.
+     */
+    OUTPUT_DELIVERY_FAILED,
 }
 
 /** Listen is a tap toggle (`audio-monitoring` "Listen mode"); there is no hold or lock state. */
@@ -612,7 +618,15 @@ data class SettingsState(
     val nightToMinute: Int = NightSchedule.DEFAULT_TO_MINUTE,
     /** A manual change while [nightMode] is Automatic, until the next window boundary. */
     val nightOverride: NightOverride? = null,
+    /** Parent: Settings › Smart home status (`alert-outputs`). */
+    val smartHome: SmartHomeUi = SmartHomeUi(),
 )
+
+/**
+ * Settings › Smart home status. [lastFailureWallMs] is the wall time of the first alert event that
+ * failed all its tries, until a later event or a test event is delivered (then null).
+ */
+data class SmartHomeUi(val lastFailureWallMs: Long? = null)
 
 /**
  * The connection alarm tones the picker offers, in picker order. The recipes and the fallback live

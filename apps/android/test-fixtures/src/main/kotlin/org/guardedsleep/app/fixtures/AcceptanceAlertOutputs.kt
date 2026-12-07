@@ -6,6 +6,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import org.guardedsleep.app.outputs.FailureReason
 import org.guardedsleep.app.outputs.SendOutcome
+import org.guardedsleep.app.ui.model.ReadinessIssue
 
 /**
  * Acceptance verbs of the `alert-outputs` capability (the parent's webhook output). Adding a verb
@@ -38,6 +39,41 @@ interface AlertOutputsVerbs : DeviceContext {
         }
         check((tries.firstOrNull()?.alertsStarted ?: 0) > 0) {
             "the first try came before the local alert"
+        }
+    }
+
+    /** The webhook answers again: every try is delivered. */
+    fun webhookAnswersAgain() = driver.webhookDelivers()
+
+    /** The parent taps "Send test event" in Settings › Smart home. */
+    fun sendsTestEvent() = driver.sendTestEvent()
+
+    /**
+     * Settings › Smart home shows "Last delivery failed at ..." for an event that failed within the
+     * last [window] (the contract carries the wall time; the screen formats it).
+     */
+    fun seesLastDeliveryFailedWithin(window: Duration) {
+        val at = me.settings.value.smartHome.lastFailureWallMs
+        val now = driver.wallMs()
+        check(at != null && at in (now - window.inWholeMilliseconds)..now) {
+            "smart home last failure at $at, expected within $window before $now"
+        }
+    }
+
+    /** The readiness list ends with the failed-output hint, below every other item. */
+    fun seesFailedOutputAsLowestReadinessHint() {
+        val list = me.parent.value.readiness
+        check(list.lastOrNull() == ReadinessIssue.OUTPUT_DELIVERY_FAILED) {
+            "readiness list $list does not end with the failed-output hint"
+        }
+    }
+
+    /** Neither Settings › Smart home nor the readiness list shows a failed delivery. */
+    fun seesNoFailedDelivery() {
+        val at = me.settings.value.smartHome.lastFailureWallMs
+        val list = me.parent.value.readiness
+        check(at == null && ReadinessIssue.OUTPUT_DELIVERY_FAILED !in list) {
+            "failed delivery still shown: settings $at, readiness $list"
         }
     }
 
