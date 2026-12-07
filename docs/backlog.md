@@ -163,6 +163,7 @@ Concept and goals of ADR-013 are decided. The UX review of the ambient bar, the 
 - `IDEA` Show "Secure local mode" when media stays on the local network (part of the connection-status UI review).
 
 - `IDEA` Chrome Local Network Access as a way for an HTTPS page to reach a LAN relay (ADR-021 §1 keeps HTTPS web ↔ phone listener `REJECTED`).
+- `IDEA` Installer or packaged distribution of the local PC-mode binary (`guardedsleep-server` local mode) per OS: on Windows pre-create the firewall rule for the LAN signaling port on the Private profile only; on macOS sign and notarize so the Local Network permission prompt appears and sticks; on Linux a distro package or AppImage. The UI stays in the browser; this is not the desktop app (see `platforms`). Owner, 2026-12-07; no phase.
 
 ### web-client
 
