@@ -19,7 +19,7 @@ use tokio::sync::{broadcast, watch};
 
 use super::AppState;
 use super::response::{text, with_security_headers};
-use crate::candidates::{Filter, Subscription};
+use crate::candidates::{Filter, SubscribeError, Subscription};
 
 /// What one stream carries between events.
 struct Feed {
@@ -63,11 +63,19 @@ pub(super) async fn candidates(State(st): State<AppState>) -> Response {
     let Ok(via) = host.parse() else {
         return text(StatusCode::NOT_FOUND, "no LAN address\n");
     };
-    let Ok(sub) = browser.subscribe(via) else {
-        return text(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "discovery is not available\n",
-        );
+    // Starting the browse talks to the mDNS daemon and may block: off the async workers.
+    let joining = browser.clone();
+    let sub = match tokio::task::spawn_blocking(move || joining.subscribe(via)).await {
+        Ok(Ok(sub)) => sub,
+        Ok(Err(SubscribeError::Busy)) => {
+            return text(StatusCode::SERVICE_UNAVAILABLE, "too many streams\n");
+        }
+        _ => {
+            return text(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "discovery is not available\n",
+            );
+        }
     };
     let feed = Feed {
         sub,

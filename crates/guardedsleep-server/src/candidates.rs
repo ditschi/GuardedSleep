@@ -2,12 +2,11 @@
 //!
 //! Anyone on the Wi-Fi can advertise `_guardedsleep._tcp`, so a candidate is only a lead: the
 //! core proves the listener by the peer's sealed message before it stores an address. Here the
-//! page is merely shielded from floods: one browse is shared by all open streams and stops with
-//! the last one, and each stream passes only private addresses, never its own listener, each
+//! page is merely shielded from floods: one browse is shared by at most [`MAX_STREAMS`] open
+//! streams and stops with the last one, and each stream passes only private addresses, never its own listener, each
 //! address once, at most [`MAX_DISTINCT`] of them and [`MAX_PER_WINDOW`] per [`WINDOW`].
 
 use std::collections::HashSet;
-use std::io;
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -17,6 +16,8 @@ use tokio::sync::broadcast;
 use crate::discovery::{BrowseGuard, Discovery};
 use crate::lan_address;
 
+/// Streams open at once: a page needs one, a second tab or a reconnect a few more.
+pub(crate) const MAX_STREAMS: usize = 4;
 /// Distinct addresses one stream may report.
 const MAX_DISTINCT: usize = 8;
 /// Events one stream may send per [`WINDOW`]. An address held back is not remembered, so it can
@@ -78,6 +79,15 @@ struct Active {
     browse: Option<BrowseGuard>,
 }
 
+/// Why a stream could not join the browse.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum SubscribeError {
+    /// [`MAX_STREAMS`] streams are open already.
+    Busy,
+    /// The network side would not start a browse.
+    Unavailable,
+}
+
 /// The one browse of the server, shared by the open streams.
 pub(crate) struct Browser {
     discovery: Arc<dyn Discovery>,
@@ -100,19 +110,30 @@ impl Browser {
         })
     }
 
-    /// Joins the browse on the interface of `via`, starting it for the first stream.
-    pub(crate) fn subscribe(self: &Arc<Self>, via: std::net::IpAddr) -> io::Result<Subscription> {
+    /// Joins the browse on the interface of `via`, starting it for the first stream. Starting a
+    /// browse talks to the mDNS daemon and may block, so async callers run this off the workers.
+    pub(crate) fn subscribe(
+        self: &Arc<Self>,
+        via: std::net::IpAddr,
+    ) -> Result<Subscription, SubscribeError> {
         let mut active = self
             .active
             .lock()
-            .map_err(|_| io::Error::other("poisoned"))?;
+            .map_err(|_| SubscribeError::Unavailable)?;
+        if active.streams >= MAX_STREAMS {
+            return Err(SubscribeError::Busy);
+        }
         if active.browse.is_none() {
             let raw = self.raw.clone();
             let found = Arc::new(move |addr| {
                 // No receiver is fine: the stream that wanted it just left.
                 let _ = raw.send(addr);
             });
-            active.browse = Some(self.discovery.browse(via, found)?);
+            active.browse = Some(
+                self.discovery
+                    .browse(via, found)
+                    .map_err(|_| SubscribeError::Unavailable)?,
+            );
         }
         active.streams += 1;
         Ok(Subscription {
@@ -152,6 +173,33 @@ mod tests {
         assert!(f.admit(addr("192.168.1.9:8787"), now));
         assert!(!f.admit(addr("192.168.1.9:8787"), now));
         assert!(f.admit(addr("[fd12::5]:8787"), now));
+    }
+
+    #[test]
+    fn the_fifth_stream_is_busy_and_a_dropped_one_frees_its_place() {
+        #[derive(Debug)]
+        struct Quiet;
+        impl Discovery for Quiet {
+            fn advertise(&self, _: &str, _: SocketAddr) -> std::io::Result<()> {
+                Ok(())
+            }
+            fn withdraw(&self, _: &str) {}
+            fn browse(
+                &self,
+                _: std::net::IpAddr,
+                _: crate::discovery::Found,
+            ) -> std::io::Result<BrowseGuard> {
+                Ok(Box::new(()))
+            }
+        }
+        let browser = Browser::new(Arc::new(Quiet));
+        let via = "192.168.1.20".parse().unwrap();
+        let mut held: Vec<_> = (0..MAX_STREAMS)
+            .map(|_| browser.subscribe(via).unwrap())
+            .collect();
+        assert_eq!(browser.subscribe(via).err(), Some(SubscribeError::Busy));
+        held.pop();
+        assert!(browser.subscribe(via).is_ok());
     }
 
     #[test]

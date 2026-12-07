@@ -315,6 +315,32 @@ async fn candidates_stream_a_private_address_once_and_drop_the_rest() {
     l.srv.shutdown().await;
 }
 
+// spec: offline-lan/too-many-candidate-streams
+#[tokio::test]
+async fn at_most_four_candidate_streams_share_the_browse() {
+    let l = local(Some(OWN_IP)).await;
+    let mut open = Vec::new();
+    for _ in 0..4 {
+        let sse = Sse::open(&l, &[]).await;
+        assert_eq!(sse.status, 200);
+        open.push(sse);
+    }
+    assert_eq!(Sse::open(&l, &[]).await.status, 503, "the fifth is refused");
+    assert_eq!(l.fake.browse_starts.load(Ordering::SeqCst), 1, "one browse");
+    // A stream that went away frees its place.
+    drop(open.pop());
+    let mut again = 503;
+    for _ in 0..50 {
+        again = Sse::open(&l, &[]).await.status;
+        if again == 200 {
+            break;
+        }
+        sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(again, 200);
+    l.srv.shutdown().await;
+}
+
 // spec: offline-lan/fake-responder-floods-discovery
 #[tokio::test]
 async fn a_flood_of_fake_services_reaches_the_page_only_in_small_numbers() {

@@ -189,7 +189,12 @@ The parent unit SHALL store a discovered listener's address only after the paire
 
 ### Requirement: Discovery limits and residual exposure
 
-The core SHALL try discovered listeners fairly: the pairing's stored port first, then the others in rotation, so a fake responder cannot use up the four slots and the per-minute budget. Discovery SHALL be documented as revealing to anyone on the same network the service type, port and host of a GuardedSleep unit and when it is active; nothing derived from the PSK SHALL be advertised.
+The core SHALL try discovered listeners fairly: the pairing's stored port first, then the others in rotation, so a fake responder cannot use up the four slots and the per-minute budget. Discovery SHALL be documented as revealing to anyone on the same network the service type, port and host of a GuardedSleep unit and when it is active; nothing derived from the PSK SHALL be advertised. The local binary SHALL serve at most four candidate streams at once and answer a further one with 503.
+
+#### Scenario: Too many candidate streams
+
+- **WHEN** four candidate streams are open and a fifth is requested
+- **THEN** the fifth is refused with 503, and it is served again once one of the four has gone
 
 #### Scenario: Fake responder floods discovery
 
