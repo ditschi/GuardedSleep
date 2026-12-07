@@ -38,8 +38,11 @@ use crate::talk::TalkArbiter;
 
 mod grace;
 mod probe;
-pub use grace::PARENT_GRACE_MS;
 use grace::{Grace, Step, View};
+pub use grace::{
+    JOIN_WINDOW_MS, PARENT_GRACE_MS, REJOIN_WINDOW_MS, RELEASED_PROBE_EVERY_MS,
+    RELEASED_PROBE_OPEN_MS,
+};
 use probe::ProbeWindow;
 
 /// The hub's cap of parent links open at a time (design section 2).
@@ -81,7 +84,7 @@ pub enum HubInput {
     Tick,
     /// Opens every released link's mailboxes for 2 minutes, from the unlocked baby unit's UI or
     /// for a `reopen_join` message of a trusted parent (`multi-parent-pairings`, "Rejoin
-    /// limits"). STUB (slice c, task 3.2): not handled yet, so nothing happens.
+    /// limits"): nothing happens while a rejoin window is open or no link is released.
     ReopenJoin,
     /// The shared microphone's level; every link's gate sees the same samples.
     AudioLevel {
@@ -158,6 +161,10 @@ pub enum HubEvent {
     /// The hub let go of a parent's link without a stop notice (grace period over, or the parent
     /// stopped on purpose while another parent is connected).
     LinkReleased { link: LinkId },
+    /// The two resume bits of every link (in link order), on change. The platform persists them
+    /// and hands them back with `set_resume` at the start that resumes a session after the
+    /// process died.
+    Resume { links: Vec<LinkResume> },
 }
 
 /// The state of one parent link as the baby unit shows it.
@@ -202,7 +209,8 @@ pub struct HubStatus {
 
 /// What the platform persisted about one pairing before the baby process died
 /// (`multi-parent-pairings`, design section 2 "Resume"). Two non-secret bits.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 pub struct LinkResume {
     /// The link was trusted or in its grace period when the process died: it starts in grace.
     pub in_grace: bool,
@@ -224,6 +232,7 @@ pub struct BabyHub {
     talk: TalkArbiter,
     running: bool,
     last_status: Option<HubStatus>,
+    last_resume: Option<Vec<LinkResume>>,
     /// What each link's parent was last told about the other parent device.
     other_parent: Vec<Option<OtherParent>>,
     /// The going-to-the-baby claim of the running event (never survives a restart).
@@ -237,6 +246,8 @@ pub struct BabyHub {
     /// The entropy of this run; a link started again draws a seed from it.
     entropy: u64,
     restarts: u64,
+    /// The persisted bits for the start that resumes a session.
+    resume: Option<Vec<LinkResume>>,
 }
 
 /// A parent's claim for the current noise event, on the hub's clock.
@@ -272,17 +283,20 @@ impl BabyHub {
             grace: Grace::new(links.len()),
             entropy: 0,
             restarts: 0,
+            resume: None,
             links,
             talk: TalkArbiter::default(),
             running: false,
             last_status: None,
+            last_resume: None,
         })
     }
 
     /// The persisted resume bits of the links (in link order), to be set before the start that
-    /// resumes a session after process death. STUB (slice c, task 3.2): ignored.
+    /// resumes a session after process death. The next start consumes it; a start without it is
+    /// a fresh session with a join window.
     pub fn set_resume(&mut self, resume: &[LinkResume]) {
-        let _ = resume;
+        self.resume = Some(resume.to_vec());
     }
 
     /// Whether monitoring is on (between `start` and `stop`).
@@ -314,7 +328,7 @@ impl BabyHub {
             HubInput::Start { entropy } => self.on_start(now_ms, entropy, &mut out),
             HubInput::Stop => self.on_stop(now_ms, &mut out),
             HubInput::Tick => self.drive_all(now_ms, &LinkInput::Tick, &mut out),
-            HubInput::ReopenJoin => {}
+            HubInput::ReopenJoin => self.reopen_join(now_ms, &mut out),
             HubInput::AudioLevel { rms } => {
                 self.drive_all(now_ms, &LinkInput::AudioLevel { rms }, &mut out);
             }
@@ -328,6 +342,7 @@ impl BabyHub {
             self.end_probe(now_ms, &mut out);
         }
         self.emit_status(&mut out);
+        self.emit_resume(&mut out);
         out
     }
 
@@ -339,7 +354,10 @@ impl BabyHub {
         self.claim = None;
         self.reset_probe();
         self.other_parent.fill(None);
-        self.grace.clear();
+        self.grace.clear(now_ms);
+        if let Some(resume) = self.resume.take() {
+            self.grace.resume(now_ms, &resume);
+        }
         self.entropy = entropy;
         self.restarts = 0;
         self.start_links(now_ms, entropy, out);
@@ -366,27 +384,45 @@ impl BabyHub {
             })
             .collect();
         for step in self.grace.observe(now, &views) {
-            match step {
-                Step::Release(id) => self.release_link(id, now, out),
-                Step::Reopen(id) => {
-                    self.restarts += 1;
-                    let seed = self.entropy ^ self.restarts.wrapping_mul(0xD1B5_4A32_D192_ED03);
-                    self.drive(id, now, LinkInput::Start { entropy: seed }, out);
-                }
+            self.run_step(step, now, out);
+        }
+    }
+
+    /// `reopen_join`: the released links open for a rejoin window (a running hub only).
+    fn reopen_join(&mut self, now: u64, out: &mut Vec<HubAction>) {
+        if !self.running {
+            return;
+        }
+        for step in self.grace.reopen_join(now) {
+            self.run_step(step, now, out);
+        }
+    }
+
+    fn run_step(&mut self, step: Step, now: u64, out: &mut Vec<HubAction>) {
+        match step {
+            Step::Release(id) => {
+                self.close_link(id, now, out);
+                out.push(HubAction::Emit {
+                    event: HubEvent::LinkReleased { link: id },
+                });
+            }
+            Step::Close(id) => self.close_link(id, now, out),
+            Step::Reopen(id) | Step::Open(id) => {
+                self.restarts += 1;
+                let seed = self.entropy ^ self.restarts.wrapping_mul(0xD1B5_4A32_D192_ED03);
+                self.drive(id, now, LinkInput::Start { entropy: seed }, out);
             }
         }
     }
 
-    fn release_link(&mut self, id: LinkId, now: u64, out: &mut Vec<HubAction>) {
+    /// Closes the attempt and the mailboxes of a link without a stop notice.
+    fn close_link(&mut self, id: LinkId, now: u64, out: &mut Vec<HubAction>) {
         let Some(actions) = self.run_link(id, |link| link.release(now)) else {
             return;
         };
         for action in actions {
             self.route(id, now, action, out);
         }
-        out.push(HubAction::Emit {
-            event: HubEvent::LinkReleased { link: id },
-        });
     }
 
     /// One nonce per run for every link (the shared id of a noise event) and a seed of its own
@@ -397,6 +433,10 @@ impl BabyHub {
             let Ok(n) = u8::try_from(i) else { continue };
             if let Some(link) = self.links.get_mut(i) {
                 link.join_hub(nonce);
+            }
+            // A link released before a restart stays closed until its probe or a rejoin opens it.
+            if self.grace.is_parked(LinkId(n)) {
+                continue;
             }
             let seed = entropy ^ u64::from(n).wrapping_mul(0x9E37_79B9_7F4A_7C15);
             self.drive(LinkId(n), now, LinkInput::Start { entropy: seed }, out);
@@ -421,9 +461,13 @@ impl BabyHub {
     }
 
     fn drive(&mut self, id: LinkId, now: u64, input: LinkInput, out: &mut Vec<HubAction>) {
-        let Some((actions, ack)) =
-            self.run_link(id, |link| (link.handle(now, input), link.take_noise_ack()))
-        else {
+        let Some((actions, ack, rejoin)) = self.run_link(id, |link| {
+            (
+                link.handle(now, input),
+                link.take_noise_ack(),
+                link.take_rejoin_request(),
+            )
+        }) else {
             return;
         };
         for action in actions {
@@ -431,6 +475,9 @@ impl BabyHub {
         }
         if let Some(ack) = ack {
             self.on_claim(id, ack, now, out);
+        }
+        if rejoin {
+            self.reopen_join(now, out);
         }
     }
 
@@ -598,6 +645,17 @@ impl BabyHub {
                 }
                 self.drive(id, now, LinkInput::SetOtherParent { state }, out);
             }
+        }
+    }
+
+    /// Tells the platform when a resume bit changed, so it can persist them.
+    fn emit_resume(&mut self, out: &mut Vec<HubAction>) {
+        let links = self.grace.resume_bits();
+        if self.last_resume.as_ref() != Some(&links) {
+            self.last_resume = Some(links.clone());
+            out.push(HubAction::Emit {
+                event: HubEvent::Resume { links },
+            });
         }
     }
 

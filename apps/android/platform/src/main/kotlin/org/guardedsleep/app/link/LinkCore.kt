@@ -9,10 +9,12 @@ import uniffi.guardedsleep_core.CoreBabyHub
 import uniffi.guardedsleep_core.CoreLink
 import uniffi.guardedsleep_core.HubAction
 import uniffi.guardedsleep_core.HubConfig
+import uniffi.guardedsleep_core.HubEvent
 import uniffi.guardedsleep_core.LinkAction
 import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkId
 import uniffi.guardedsleep_core.LinkInput
+import uniffi.guardedsleep_core.LinkResume
 
 /** What a [LinkRunner] needs from the core: its input in, the actions for its own platform out. */
 interface LinkCore {
@@ -41,7 +43,11 @@ class HubSeat(val core: LinkCore, val primary: Boolean)
  * (talk arbitration, probe window, claims, the microphone per link) is the hub's; this class only
  * carries a link's actions to the runner of that link.
  */
-internal class BabyHubHost(configs: List<LinkConfig>) {
+internal class BabyHubHost(
+    configs: List<LinkConfig>,
+    /** The hub's resume bits changed (per link, in [configs] order): persist them. */
+    private val onResume: (List<LinkResume>) -> Unit = {},
+) {
     private val hub = CoreBabyHub(HubConfig(configs))
     private val deliver = arrayOfNulls<(LinkAction) -> Unit>(configs.size)
     private var open = configs.size
@@ -49,6 +55,11 @@ internal class BabyHubHost(configs: List<LinkConfig>) {
     /** The seats in [configs] order; the first is the primary. */
     val seats: List<HubSeat> =
         configs.indices.map { HubSeat(SeatCore(it.toUByte()), primary = it == 0) }
+
+    /** The persisted bits of a resuming start; only when some link was trusted before. */
+    fun setResume(bits: List<LinkResume>) {
+        if (bits.any { it.inGrace || it.trustedInSession }) hub.setResume(bits)
+    }
 
     /** Where actions that a neighbour's input caused for link [index] are executed. */
     fun attach(index: Int, executeOnRunner: (LinkAction) -> Unit) {
@@ -59,6 +70,10 @@ internal class BabyHubHost(configs: List<LinkConfig>) {
         override fun handle(nowMs: ULong, input: LinkInput): List<LinkAction> {
             val mine = ArrayList<LinkAction>()
             for (a in hub.handleLink(nowMs, link, input)) {
+                if (a is HubAction.Emit) {
+                    (a.event as? HubEvent.Resume)?.let { onResume(it.links) }
+                    continue
+                }
                 val (target, action) = target(a) ?: continue
                 if (target == link) mine += action else deliver[target.toInt()]?.invoke(action)
             }
@@ -70,7 +85,7 @@ internal class BabyHubHost(configs: List<LinkConfig>) {
             when (a) {
                 is HubAction.Link -> a.link to a.action
                 is HubAction.SetMic -> a.link to LinkAction.SetMicEnabled(a.enabled)
-                is HubAction.Emit -> null
+                is HubAction.Emit -> null // handled before; only Link and SetMic carry a target
             }
 
         override fun close() {
@@ -83,10 +98,13 @@ internal class BabyHubHost(configs: List<LinkConfig>) {
  * The core hub for [configs] (the primary first), or null where the core refuses them. The primary
  * config stays usable after a refusal, so the caller can fall back to a single run.
  */
-internal fun babyHubOrNull(configs: List<LinkConfig>): BabyHubHost? {
+internal fun babyHubOrNull(
+    configs: List<LinkConfig>,
+    onResume: (List<LinkResume>) -> Unit = {},
+): BabyHubHost? {
     val host =
         try {
-            BabyHubHost(configs)
+            BabyHubHost(configs, onResume)
         } catch (e: Exception) {
             null
         }
@@ -132,7 +150,9 @@ internal fun hubPeerRuns(
 ): List<Pair<Run, RunSpec>> =
     if (spec.role == Role.BABY && spec.monitoring) {
         otherParentPairings(pairings, spec.slot).map { (slot, stored) ->
-            Run(nextId(), spec.role, slot, null, true, pairings) to
-                RunSpec.stored(spec.role, slot, stored, clock.elapsedMs())
+            val peer =
+                RunSpec.stored(spec.role, slot, stored, clock.elapsedMs(), spec.resume != null)
+            Run(nextId(), spec.role, slot, null, true, pairings).also { it.resume = peer.resume } to
+                peer
         }
     } else emptyList()

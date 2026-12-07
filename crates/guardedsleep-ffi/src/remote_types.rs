@@ -8,6 +8,7 @@ use guardedsleep_core::alarm_tone::{
 };
 use guardedsleep_core::hub::{
     HubAction, HubConfig, HubEvent, HubInput, HubLinkState, HubLinkStatus, HubStatus, LinkId,
+    LinkResume,
 };
 use guardedsleep_core::ice::IceServer;
 use guardedsleep_core::invite::InviteMailbox;
@@ -492,6 +493,7 @@ pub enum LinkInput {
     },
     /// Parent: claim the running noise event for this phone (`multi-parent-pairings`).
     ClaimNoise,
+    RequestRejoin,
     /// Baby hub: what the hub knows of the other parent device. The hub sends it.
     SetOtherParent {
         state: OtherParent,
@@ -1064,6 +1066,13 @@ pub enum HubAction {
 pub enum HubEvent {
     Status { status: HubStatus },
     LinkReleased { link: LinkId },
+    Resume { links: Vec<LinkResume> },
+}
+
+#[uniffi::remote(Record)]
+pub struct LinkResume {
+    pub in_grace: bool,
+    pub trusted_in_session: bool,
 }
 
 #[uniffi::remote(Enum)]

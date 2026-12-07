@@ -8,6 +8,7 @@ import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.ui.model.ConnectionId
 import org.guardedsleep.app.ui.model.Role
+import uniffi.guardedsleep_core.LinkResume
 
 /** Where the flag lives: the sealed pairing record of the run's slot, written only on [io]. */
 internal class ConnectedFlagKeeper(
@@ -47,13 +48,55 @@ internal class ConnectedFlagKeeper(
         if (!runExists) userStartPending = true
     }
 
-    /** The record the run starts from: a user start drops the flag (also the stored one). */
+    /** True when the last [resumed] call was a resume, not a user start. */
+    @Volatile
+    var resuming = false
+        private set
+
+    /**
+     * The record the run starts from: a user start drops the flag and the hub's resume bits (also
+     * the stored ones, of every pairing of the role).
+     */
     fun resumed(role: Role, slot: ConnectionId, stored: StoredPairing): StoredPairing {
         val userStart = userStartPending
         userStartPending = false
+        resuming = !userStart
         if (!userStart) return stored
         clear(role, slot)
-        return stored.copy(connectedSinceStart = false)
+        return stored.copy(
+            connectedSinceStart = false,
+            resumeInGrace = false,
+            trustedInSession = false,
+        )
+    }
+
+    /**
+     * The hub's resume bits of [runs] (the run of the hub first), written on [io]. Dropped once the
+     * hub's run is no longer the current one, so a stop is never overwritten by a late event.
+     */
+    fun persistResume(runs: List<Run>, bits: List<LinkResume>) {
+        val owner = runs.firstOrNull() ?: return
+        try {
+            io.execute {
+                if (currentRun() !== owner) return@execute
+                runs.zip(bits).forEach { (r, b) ->
+                    runCatching {
+                        r.store.update {
+                            if (
+                                it.resumeInGrace == b.inGrace &&
+                                    it.trustedInSession == b.trustedInSession
+                            )
+                                null
+                            else
+                                it.copy(
+                                    resumeInGrace = b.inGrace,
+                                    trustedInSession = b.trustedInSession,
+                                )
+                        }
+                    }
+                }
+            }
+        } catch (_: RejectedExecutionException) {}
     }
 
     /** A user stop ends the "connected since start" state: the next start is quiet. */
@@ -63,12 +106,21 @@ internal class ConnectedFlagKeeper(
     }
 
     private fun clear(role: Role, slot: ConnectionId) {
-        val store = pairings.store(role, slot)
+        // The bits belong to the hub, so every pairing of the role loses them, not only the slot's.
+        val stores = (pairings.savedIds(role) + slot).distinct().map { pairings.store(role, it) }
         try {
             io.execute {
-                runCatching {
-                    store.update {
-                        if (it.connectedSinceStart) it.copy(connectedSinceStart = false) else null
+                for (store in stores) {
+                    runCatching {
+                        store.update {
+                            if (it.connectedSinceStart || it.resumeInGrace || it.trustedInSession)
+                                it.copy(
+                                    connectedSinceStart = false,
+                                    resumeInGrace = false,
+                                    trustedInSession = false,
+                                )
+                            else null
+                        }
                     }
                 }
             }

@@ -326,6 +326,9 @@ pub enum LinkInput {
     /// parent-alerts "Going-to-the-baby claim"). Only offered while the baby reports a second
     /// parent device; it acknowledges the event like a reaction and sends `noise_ack`.
     ClaimNoise,
+    /// Parent: ask the baby unit to let the other parent device join again (`reopen_join` over
+    /// the DataChannel; `multi-parent-pairings`, "Rejoin limits"). The baby unit decides.
+    RequestRejoin,
     /// Baby hub member: what the hub knows of the other parent device, told to this link's parent
     /// in its status (`multi-parent-pairings`). The hub sends it; platforms never do.
     SetOtherParent {

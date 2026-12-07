@@ -28,8 +28,8 @@ Rough size (implementer, one slice at a time): a L, b M, c M, d S (superseded by
 
 ## 3. Slice c: join window, probe and rejoin
 
-- [ ] 3.1 Red: "Join window" (second parent stays away, nobody connects, late second parent), "Released link" probe and "Never-trusted link stays closed", "Rejoin limits", "Grace period after the baby resumes", "Released parent returns after baby restart".
-- [ ] 3.2 Join window, probe only for links with `trusted_in_session`, `reopen_join` (no overlap, no-op without released links), resume flag and `trusted_in_session` persisted by the platform (design section 2). Android `LinkController` persists both; the baby unit's rejoin control as decided by the owner. Late-B hint: `baby-hub-five-parents`.
+- [x] 3.1 Red: "Join window" (second parent stays away, nobody connects, late second parent), "Released link" probe and "Never-trusted link stays closed", "Rejoin limits", "Grace period after the baby resumes", "Released parent returns after baby restart".
+- [x] 3.2 Join window, probe only for links with `trusted_in_session`, `reopen_join` (no overlap, no-op without released links), resume flag and `trusted_in_session` persisted by the platform (design section 2). Android `LinkController` persists both; the baby unit's rejoin control is not built here (owner, 2026-12-06). Late-B hint: `baby-hub-five-parents`.
 
 ## 4. Slice d: noise gate and missed events
 

@@ -317,6 +317,8 @@ pub(super) struct BabyAudio {
     pub(super) other_parent: Option<OtherParent>,
     /// Hub member only: a `noise_ack` of the parent that the hub has not taken yet.
     pub(super) claim_ack: Option<super::claim::ClaimAck>,
+    /// Hub member only: a trusted parent sent `reopen_join` that the hub has not taken yet.
+    pub(super) rejoin_asked: bool,
     pub(super) alert_log: VecDeque<(u64, f64)>,
     pub(super) alert_log_dropped_t: Option<u64>,
     pub(super) audio_seen: bool,
@@ -352,6 +354,7 @@ impl BabyAudio {
             event: None,
             other_parent: None,
             claim_ack: None,
+            rejoin_asked: false,
             alert_log: VecDeque::new(),
             alert_log_dropped_t: None,
             audio_seen: false,

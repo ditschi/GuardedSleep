@@ -1,11 +1,19 @@
-//! The hub's release rules (`multi-parent-pairings`, design section 2: Release, Grace, Last
-//! parent). Pure bookkeeping over what the hub sees of each link: no link is touched here, the
-//! hub executes the returned [`Step`]s.
+//! The hub's release rules (`multi-parent-pairings`, design section 2: Release, Join window,
+//! Grace, Last parent, Rejoin, Resume). Pure bookkeeping over what the hub sees of each link: no
+//! link is touched here, the hub executes the returned [`Step`]s.
 
-use super::LinkId;
+use super::{LinkId, LinkResume};
 
 /// How long a trusted link that went down may recover while another link is trusted.
 pub const PARENT_GRACE_MS: u64 = 300_000;
+/// How long a link that is not trusted yet may join after the first parent is trusted.
+pub const JOIN_WINDOW_MS: u64 = 120_000;
+/// How long `reopen_join` opens the released links.
+pub const REJOIN_WINDOW_MS: u64 = 120_000;
+/// A released link that was trusted in this session opens its mailboxes for this long ...
+pub const RELEASED_PROBE_OPEN_MS: u64 = 60_000;
+/// ... every this long (start to start), so its parent can come back alone.
+pub const RELEASED_PROBE_EVERY_MS: u64 = 600_000;
 
 /// What the hub sees of one link right now.
 #[derive(Clone, Copy)]
@@ -19,60 +27,157 @@ pub(super) struct View {
 /// What the hub has to do to a link.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Step {
-    /// Close it without a stop notice.
+    /// Close it without a stop notice and tell the platform.
     Release(LinkId),
-    /// Start it again: no parent is trusted any more, so any connection beats none.
+    /// Start it again for good: no parent is trusted any more, so any connection beats none.
     Reopen(LinkId),
+    /// Start a released link for a probe or rejoin window.
+    Open(LinkId),
+    /// The window of a released link is over: close it again, quietly.
+    Close(LinkId),
 }
 
 #[derive(Clone, Copy, Default)]
 struct Slot {
     was_open: bool,
-    /// Open at some point of this run.
+    /// Open at some point of this session (`trusted_in_session`).
     trusted: bool,
     /// The grace period of a trusted link that went down, from when the hub saw it down.
     down_at: Option<u64>,
     released: bool,
+    /// A released link whose mailboxes are open until then (probe or rejoin window).
+    open_until: Option<u64>,
+    /// When a released link that was trusted opens its mailboxes next.
+    next_probe: Option<u64>,
 }
 
 #[derive(Default)]
 pub(super) struct Grace {
     slots: Vec<Slot>,
+    /// When the join window closes; none after a resume, until a parent is trusted.
+    join_until: Option<u64>,
+    /// Some link was open at the last look.
+    had_open: bool,
+    /// A resumed hub whose links in grace have not been seen open yet: nothing reopens before.
+    hold: bool,
+    /// The end of the rejoin window that is open, if any.
+    rejoin_until: u64,
 }
 
 impl Grace {
     pub fn new(links: usize) -> Self {
         Self {
             slots: vec![Slot::default(); links],
+            ..Self::default()
         }
     }
 
-    pub fn clear(&mut self) {
+    /// A fresh start: everything forgotten, the join window opens.
+    pub fn clear(&mut self, now: u64) {
         self.slots.fill(Slot::default());
+        self.join_until = Some(now.saturating_add(JOIN_WINDOW_MS));
+        self.had_open = false;
+        self.hold = false;
+        self.rejoin_until = 0;
+    }
+
+    /// A start that resumes a session after process death: the join window is over, links in
+    /// grace go on with their grace period, released links keep their probe (due at once) or stay
+    /// closed when they were never trusted.
+    pub fn resume(&mut self, now: u64, resume: &[LinkResume]) {
+        self.join_until = None;
+        for (slot, r) in self.slots.iter_mut().zip(resume) {
+            slot.trusted = r.in_grace || r.trusted_in_session;
+            if r.in_grace {
+                slot.down_at = Some(now);
+                self.hold = true;
+            } else {
+                slot.released = true;
+                slot.next_probe = slot.trusted.then_some(now);
+            }
+        }
+    }
+
+    /// The bits to persist: a trusted link that is not released is in grace or open.
+    pub fn resume_bits(&self) -> Vec<LinkResume> {
+        self.slots
+            .iter()
+            .map(|s| LinkResume {
+                in_grace: s.trusted && !s.released,
+                trusted_in_session: s.trusted,
+            })
+            .collect()
     }
 
     pub fn is_released(&self, link: LinkId) -> bool {
-        self.slots
-            .get(usize::from(link.0))
-            .is_some_and(|s| s.released)
+        self.slot(link).is_some_and(|s| s.released)
+    }
+
+    /// Released and not open for a window: the hub does not start it.
+    pub fn is_parked(&self, link: LinkId) -> bool {
+        self.slot(link)
+            .is_some_and(|s| s.released && s.open_until.is_none())
+    }
+
+    fn slot(&self, link: LinkId) -> Option<&Slot> {
+        self.slots.get(usize::from(link.0))
     }
 
     /// The steps for the links as they are at `now`.
     pub fn observe(&mut self, now: u64, views: &[View]) -> Vec<Step> {
         for (slot, view) in self.slots.iter_mut().zip(views) {
             if view.open {
-                slot.trusted = true;
-                slot.down_at = None;
+                *slot = Slot {
+                    was_open: true,
+                    trusted: true,
+                    ..Slot::default()
+                };
             } else if slot.was_open {
                 slot.down_at = Some(now);
+                slot.was_open = false;
             }
-            slot.was_open = view.open;
         }
-        if views.iter().any(|v| v.open) {
-            self.release_due(now, views)
+        let any_open = views.iter().any(|v| v.open);
+        let first = any_open && !self.had_open;
+        self.had_open = any_open;
+        if any_open {
+            self.hold = false;
+            if first {
+                let end = now.saturating_add(JOIN_WINDOW_MS);
+                self.join_until = Some(self.join_until.map_or(end, |u| u.max(end)));
+            }
+            let mut steps = self.release_due(now, views);
+            self.release_never_trusted(now, &mut steps);
+            self.probes(now, &mut steps);
+            steps
+        } else if self.hold {
+            let mut steps = Vec::new();
+            self.probes(now, &mut steps);
+            steps
         } else {
             self.last_parent_gone()
         }
+    }
+
+    /// `reopen_join`: the released links open for [`REJOIN_WINDOW_MS`], unless a rejoin window is
+    /// open already or nothing is released.
+    pub fn reopen_join(&mut self, now: u64) -> Vec<Step> {
+        if now < self.rejoin_until || !self.slots.iter().any(|s| s.released) {
+            return Vec::new();
+        }
+        let end = now.saturating_add(REJOIN_WINDOW_MS);
+        self.rejoin_until = end;
+        let mut steps = Vec::new();
+        for (i, slot) in self.slots.iter_mut().enumerate() {
+            if !slot.released {
+                continue;
+            }
+            if slot.open_until.is_none() {
+                steps.extend(link_at(i).map(Step::Open));
+            }
+            slot.open_until = Some(slot.open_until.map_or(end, |u| u.max(end)));
+        }
+        steps
     }
 
     /// Some link is trusted: a trusted link that is down gets its grace period (a new one when
@@ -93,12 +198,51 @@ impl Grace {
             if expired || view.peer_stopped {
                 slot.released = true;
                 slot.down_at = None;
-                if let Ok(n) = u8::try_from(i) {
-                    steps.push(Step::Release(LinkId(n)));
-                }
+                // A trusted parent may come back alone: the probe opens at once, then every
+                // [`RELEASED_PROBE_EVERY_MS`].
+                slot.next_probe = slot.trusted.then_some(now);
+                steps.extend(link_at(i).map(Step::Release));
             }
         }
         steps
+    }
+
+    /// The join window is over: the links that were never trusted are released for good (until a
+    /// rejoin or until no parent is left).
+    fn release_never_trusted(&mut self, now: u64, steps: &mut Vec<Step>) {
+        if !self.join_until.is_some_and(|u| now >= u) {
+            return;
+        }
+        for (i, slot) in self.slots.iter_mut().enumerate() {
+            if !slot.trusted && !slot.released {
+                slot.released = true;
+                steps.extend(link_at(i).map(Step::Release));
+            }
+        }
+    }
+
+    /// The windows of the released links: one that ran out closes, a trusted link's probe that is
+    /// due opens.
+    fn probes(&mut self, now: u64, steps: &mut Vec<Step>) {
+        for (i, slot) in self
+            .slots
+            .iter_mut()
+            .enumerate()
+            .filter(|(_, s)| s.released)
+        {
+            match slot.open_until {
+                Some(end) if now >= end => {
+                    slot.open_until = None;
+                    steps.extend(link_at(i).map(Step::Close));
+                }
+                None if slot.next_probe.is_some_and(|t| now >= t) => {
+                    slot.open_until = Some(now.saturating_add(RELEASED_PROBE_OPEN_MS));
+                    slot.next_probe = Some(now.saturating_add(RELEASED_PROBE_EVERY_MS));
+                    steps.extend(link_at(i).map(Step::Open));
+                }
+                _ => {}
+            }
+        }
     }
 
     /// No link is trusted: running grace timers are cancelled, nothing is released and the links
@@ -109,13 +253,19 @@ impl Grace {
             slot.down_at = None;
             if slot.released {
                 slot.released = false;
-                if let Ok(n) = u8::try_from(i) {
-                    steps.push(Step::Reopen(LinkId(n)));
+                slot.next_probe = None;
+                // A link inside its window runs already.
+                if slot.open_until.take().is_none() {
+                    steps.extend(link_at(i).map(Step::Reopen));
                 }
             }
         }
         steps
     }
+}
+
+fn link_at(i: usize) -> Option<LinkId> {
+    u8::try_from(i).ok().map(LinkId)
 }
 
 #[cfg(test)]
@@ -130,9 +280,28 @@ mod tests {
         }
     }
 
+    /// Both links trusted at 0 (a window that ran out long ago does not matter for them).
+    fn both_trusted() -> Grace {
+        let mut g = Grace::new(2);
+        g.clear(0);
+        g.observe(0, &[view(true, false), view(true, false)]);
+        g
+    }
+
+    #[test]
+    fn the_hub_constants_are_the_decided_ones() {
+        assert_eq!(JOIN_WINDOW_MS, 120_000);
+        assert_eq!(REJOIN_WINDOW_MS, 120_000);
+        assert_eq!(PARENT_GRACE_MS, 300_000);
+        assert_eq!(RELEASED_PROBE_OPEN_MS, 60_000);
+        assert_eq!(RELEASED_PROBE_EVERY_MS, 600_000);
+        const { assert!(RELEASED_PROBE_EVERY_MS > RELEASED_PROBE_OPEN_MS) };
+    }
+
     proptest! {
         /// Whatever the order of drops and returns, no link is released at a moment when no link
-        /// is trusted, and a released link is never released twice without a reopen between.
+        /// is trusted, a released link is never released twice without a reopen between, and no
+        /// link stays released while no link is trusted.
         #[test]
         fn no_link_is_released_while_no_link_is_trusted(
             steps in proptest::collection::vec(
@@ -141,6 +310,7 @@ mod tests {
             )
         ) {
             let mut g = Grace::new(2);
+            g.clear(0);
             let mut now = 0;
             let mut released = [false; 2];
             for (dt, a_open, b_open, a_stopped, b_stopped) in steps {
@@ -159,10 +329,22 @@ mod tests {
                             prop_assert!(released[usize::from(id.0)]);
                             released[usize::from(id.0)] = false;
                         }
+                        Step::Open(id) | Step::Close(id) => {
+                            prop_assert!(g.is_released(id) || !any_open);
+                        }
                     }
                 }
-                if !any_open {
-                    prop_assert!(released.iter().all(|r| !r), "released links stay closed with no parent");
+                if any_open {
+                    // A parent that connected again is no longer released.
+                    for (i, open) in [a_open, b_open].into_iter().enumerate() {
+                        if open { released[i] = false; }
+                    }
+                } else {
+                    prop_assert!(
+                        !g.is_released(LinkId(0)) && !g.is_released(LinkId(1)),
+                        "released links stay closed with no parent"
+                    );
+                    released = [false; 2];
                 }
             }
         }
@@ -170,23 +352,21 @@ mod tests {
 
     #[test]
     fn a_link_down_while_another_is_trusted_is_released_after_the_grace_period() {
-        let mut g = Grace::new(2);
-        g.observe(0, &[view(true, false), view(true, false)]);
+        let mut g = both_trusted();
         assert!(
             g.observe(10, &[view(true, false), view(false, false)])
                 .is_empty()
         );
         let late = 10 + PARENT_GRACE_MS;
         assert_eq!(
-            g.observe(late, &[view(true, false), view(false, false)]),
-            vec![Step::Release(LinkId(1))]
+            g.observe(late, &[view(true, false), view(false, false)])[0],
+            Step::Release(LinkId(1))
         );
     }
 
     #[test]
     fn the_last_trusted_link_dropping_cancels_the_timer_and_starts_a_new_one_later() {
-        let mut g = Grace::new(2);
-        g.observe(0, &[view(true, false), view(true, false)]);
+        let mut g = both_trusted();
         g.observe(10, &[view(false, false), view(true, false)]);
         // B drops too before A's time is up: nothing is released, even long after.
         g.observe(100_000, &[view(false, false), view(false, false)]);
@@ -207,20 +387,20 @@ mod tests {
             g.observe(
                 back + PARENT_GRACE_MS,
                 &[view(true, false), view(false, false)]
-            ),
-            vec![Step::Release(LinkId(1))]
+            )[0],
+            Step::Release(LinkId(1))
         );
     }
 
     #[test]
     fn a_deliberate_stop_is_released_at_once_only_while_another_link_is_trusted() {
-        let mut g = Grace::new(2);
-        g.observe(0, &[view(true, false), view(true, false)]);
+        let mut g = both_trusted();
         assert_eq!(
-            g.observe(5, &[view(true, false), view(false, true)]),
-            vec![Step::Release(LinkId(1))]
+            g.observe(5, &[view(true, false), view(false, true)])[0],
+            Step::Release(LinkId(1))
         );
         let mut alone = Grace::new(2);
+        alone.clear(0);
         alone.observe(0, &[view(true, false), view(false, false)]);
         assert!(
             alone
@@ -231,12 +411,117 @@ mod tests {
 
     #[test]
     fn released_links_reopen_when_no_link_is_trusted_any_more() {
+        // A closed link starts again; one inside its probe window runs already.
         let mut g = Grace::new(2);
-        g.observe(0, &[view(true, false), view(true, false)]);
-        g.observe(5, &[view(true, false), view(false, true)]);
+        g.clear(0);
+        let a_only = [view(true, false), view(false, false)];
+        g.observe(10, &a_only);
+        g.observe(10 + JOIN_WINDOW_MS, &a_only);
+        assert!(g.is_released(LinkId(1)));
         assert_eq!(
-            g.observe(9, &[view(false, false), view(false, false)]),
+            g.observe(200_000, &[view(false, false); 2]),
             vec![Step::Reopen(LinkId(1))]
         );
+        assert!(!g.is_released(LinkId(1)));
+        let mut probing = both_trusted();
+        probing.observe(5, &[view(true, false), view(false, true)]);
+        assert!(
+            probing
+                .observe(9, &[view(false, false), view(false, false)])
+                .is_empty()
+        );
+        assert!(!probing.is_released(LinkId(1)));
+    }
+
+    #[test]
+    fn the_join_window_closes_two_minutes_after_the_first_trusted_link() {
+        let mut g = Grace::new(2);
+        g.clear(0);
+        g.observe(30_000, &[view(true, false), view(false, false)]);
+        let end = 30_000 + JOIN_WINDOW_MS;
+        assert!(
+            g.observe(end - 1, &[view(true, false), view(false, false)])
+                .is_empty()
+        );
+        assert_eq!(
+            g.observe(end, &[view(true, false), view(false, false)]),
+            vec![Step::Release(LinkId(1))]
+        );
+    }
+
+    #[test]
+    fn a_link_released_after_it_was_trusted_probes_at_once_and_every_ten_minutes() {
+        let mut g = both_trusted();
+        let a_only = [view(true, false), view(false, true)];
+        assert_eq!(
+            g.observe(100, &a_only),
+            vec![Step::Release(LinkId(1)), Step::Open(LinkId(1))]
+        );
+        assert!(
+            g.observe(100 + RELEASED_PROBE_OPEN_MS - 1, &a_only)
+                .is_empty()
+        );
+        assert_eq!(
+            g.observe(100 + RELEASED_PROBE_OPEN_MS, &a_only),
+            vec![Step::Close(LinkId(1))]
+        );
+        assert_eq!(
+            g.observe(100 + RELEASED_PROBE_EVERY_MS, &a_only),
+            vec![Step::Open(LinkId(1))]
+        );
+    }
+
+    #[test]
+    fn a_never_trusted_link_is_never_probed_but_a_rejoin_opens_it_once_per_window() {
+        let mut g = Grace::new(2);
+        g.clear(0);
+        let a_only = [view(true, false), view(false, false)];
+        g.observe(10, &a_only);
+        g.observe(10 + JOIN_WINDOW_MS, &a_only);
+        assert!(g.observe(10 + RELEASED_PROBE_EVERY_MS, &a_only).is_empty());
+        let at = 1_000_000;
+        assert_eq!(g.reopen_join(at), vec![Step::Open(LinkId(1))]);
+        assert!(g.reopen_join(at + 10_000).is_empty(), "window is open");
+        assert_eq!(
+            g.observe(at + REJOIN_WINDOW_MS, &a_only),
+            vec![Step::Close(LinkId(1))]
+        );
+        assert_eq!(g.reopen_join(at + REJOIN_WINDOW_MS + 1).len(), 1);
+    }
+
+    #[test]
+    fn a_rejoin_with_nothing_released_does_nothing() {
+        let mut g = both_trusted();
+        assert!(g.reopen_join(500).is_empty());
+        g.observe(600, &[view(true, false), view(true, false)]);
+        assert!(g.reopen_join(700).is_empty());
+    }
+
+    #[test]
+    fn a_resumed_hub_holds_its_links_in_grace_and_keeps_released_probes() {
+        let mut g = Grace::new(3);
+        g.clear(0);
+        g.resume(
+            0,
+            &[
+                LinkResume {
+                    in_grace: true,
+                    trusted_in_session: true,
+                },
+                LinkResume {
+                    in_grace: false,
+                    trusted_in_session: true,
+                },
+                LinkResume::default(),
+            ],
+        );
+        assert!(g.is_parked(LinkId(1)) && g.is_parked(LinkId(2)) && !g.is_parked(LinkId(0)));
+        // Nobody is open yet: the probe opens, the never-trusted link stays closed, nothing
+        // reopens for good.
+        let none = [view(false, false); 3];
+        assert_eq!(g.observe(0, &none), vec![Step::Open(LinkId(1))]);
+        // The link in grace connects: its own grace is not touched by the join window.
+        let a = [view(true, false), view(false, false), view(false, false)];
+        assert!(g.observe(10_000, &a).is_empty());
     }
 }

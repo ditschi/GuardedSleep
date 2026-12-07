@@ -284,5 +284,8 @@ fn hub_event_json(event: &HubEvent) -> Value {
                 .map(|l| (l.link.0.to_string(), json!(l.state)))
                 .collect::<serde_json::Map<String, Value>>()}}),
         HubEvent::LinkReleased { link } => json!({"type": "hub_link_released", "link": link.0}),
+        HubEvent::Resume { links } => json!({"type": "hub_resume", "links": links.iter()
+            .map(|r| json!({"in_grace": r.in_grace, "trusted_in_session": r.trusted_in_session}))
+            .collect::<Vec<Value>>()}),
     }
 }

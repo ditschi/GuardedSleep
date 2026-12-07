@@ -93,6 +93,18 @@ impl Link {
         out
     }
 
+    /// Baby hub member: the trusted parent asks the hub to let the released links join again.
+    pub(super) fn on_peer_reopen_join(&mut self) {
+        if self.hub_nonce.is_some() {
+            self.audio.rejoin_asked = true;
+        }
+    }
+
+    /// Hub: the rejoin request this link received, once.
+    pub(crate) fn take_rejoin_request(&mut self) -> bool {
+        std::mem::take(&mut self.audio.rejoin_asked)
+    }
+
     /// Tell the peer this is a deliberate stop, over the DataChannel and over signaling.
     fn announce_stop(&mut self, out: &mut Vec<LinkAction>) {
         if self.live_verified() {

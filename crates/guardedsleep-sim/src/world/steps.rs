@@ -150,14 +150,15 @@ impl World {
     }
 
     /// `reopen_join`: a baby peer of a hub is the unlocked baby unit asking the hub to let the
-    /// released parents rejoin; a parent peer asks the baby over its DataChannel. STUB (slice c,
-    /// task 3.2): only the baby path reaches the hub, and the hub ignores it for now.
+    /// released parents rejoin; a parent peer asks the baby over its DataChannel.
     fn verb_reopen_join(&mut self, st: &Step) {
         let Some(a) = self.peer_ix(st) else {
             return;
         };
         if let Some((h, _)) = self.actors[a].hub {
             self.deliver_hub_input(h, a, HubInput::ReopenJoin);
+        } else {
+            self.deliver(a, LinkInput::RequestRejoin);
         }
     }
 }
