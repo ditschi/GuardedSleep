@@ -17,8 +17,15 @@ crate-type = ["lib", "cdylib"]
 conformance = ["guardedsleep-core/conformance"]
 
 [dependencies]
+# The same crate versions and features as the core, so the lockfile gains no new package.
+chacha20 = { version = "0.10.2", default-features = false, features = ["rng", "zeroize"] }
 guardedsleep-core = { path = "../guardedsleep-core" }
+guardedsleep-relay = { path = "../guardedsleep-relay" }
 uniffi = { version = "=0.32.2" }
+zeroize = "1.9.1"
+
+[dev-dependencies]
+serde_json = "1"
 
 [lints]
 workspace = true

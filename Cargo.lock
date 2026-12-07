@@ -839,8 +839,12 @@ dependencies = [
 name = "guardedsleep-ffi"
 version = "0.0.1"
 dependencies = [
+ "chacha20",
  "guardedsleep-core",
+ "guardedsleep-relay",
+ "serde_json",
  "uniffi",
+ "zeroize",
 ]
 
 [[package]]

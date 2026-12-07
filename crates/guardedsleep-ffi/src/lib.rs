@@ -16,6 +16,8 @@ use guardedsleep_core::invite::{
 use guardedsleep_core::link::{Link, LinkAction, LinkConfig, LinkInput};
 use guardedsleep_core::session::{Action, ConfigError, Input, Session, SessionConfig};
 
+mod lan_relay;
+pub use lan_relay::{LanRelay, LanRelayEffect, LanRelayError};
 mod remote_types;
 
 // The namespace keeps the Kotlin package `uniffi.guardedsleep_core` that the Android code imports.

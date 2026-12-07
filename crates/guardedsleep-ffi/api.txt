@@ -85,6 +85,65 @@ pub type guardedsleep_ffi::InviteError::ReturnType = <guardedsleep_ffi::InviteEr
 pub fn guardedsleep_ffi::InviteError::lower_return(Self) -> anyhow::Result<Self::ReturnType, uniffi_core::ffi::rustcalls::RustCallError>
 impl<UT> uniffi_core::ffi_converter_traits::TypeId<UT> for guardedsleep_ffi::InviteError
 pub const guardedsleep_ffi::InviteError::TYPE_ID_META: uniffi_core::metadata::MetadataBuffer
+pub enum guardedsleep_ffi::LanRelayEffect
+pub guardedsleep_ffi::LanRelayEffect::Close
+pub guardedsleep_ffi::LanRelayEffect::Close::code: u16
+pub guardedsleep_ffi::LanRelayEffect::Close::conn: u64
+pub guardedsleep_ffi::LanRelayEffect::Close::reason: alloc::string::String
+pub guardedsleep_ffi::LanRelayEffect::Ping
+pub guardedsleep_ffi::LanRelayEffect::Ping::conn: u64
+pub guardedsleep_ffi::LanRelayEffect::Send
+pub guardedsleep_ffi::LanRelayEffect::Send::conn: u64
+pub guardedsleep_ffi::LanRelayEffect::Send::text: alloc::string::String
+impl<UT> uniffi_core::ffi_converter_traits::ConvertError<UT> for guardedsleep_ffi::LanRelayEffect
+pub fn guardedsleep_ffi::LanRelayEffect::try_convert_unexpected_callback_error(uniffi_core::ffi::callbackinterface::UnexpectedUniFFICallbackError) -> anyhow::Result<Self>
+impl<UT> uniffi_core::ffi_converter_traits::Lift<UT> for guardedsleep_ffi::LanRelayEffect
+pub type guardedsleep_ffi::LanRelayEffect::FfiType = <guardedsleep_ffi::LanRelayEffect as uniffi_core::ffi_converter_traits::FfiConverter<UT>>::FfiType
+pub fn guardedsleep_ffi::LanRelayEffect::try_lift(Self::FfiType) -> anyhow::Result<Self>
+pub fn guardedsleep_ffi::LanRelayEffect::try_read(&mut &[u8]) -> anyhow::Result<Self>
+impl<UT> uniffi_core::ffi_converter_traits::LiftRef<UT> for guardedsleep_ffi::LanRelayEffect
+pub type guardedsleep_ffi::LanRelayEffect::LiftType = guardedsleep_ffi::LanRelayEffect
+impl<UT> uniffi_core::ffi_converter_traits::LiftReturn<UT> for guardedsleep_ffi::LanRelayEffect
+pub type guardedsleep_ffi::LanRelayEffect::ReturnType = <guardedsleep_ffi::LanRelayEffect as uniffi_core::ffi_converter_traits::Lift<UT>>::FfiType
+pub fn guardedsleep_ffi::LanRelayEffect::try_lift_successful_return(Self::ReturnType) -> anyhow::Result<Self>
+impl<UT> uniffi_core::ffi_converter_traits::Lower<UT> for guardedsleep_ffi::LanRelayEffect
+pub type guardedsleep_ffi::LanRelayEffect::FfiType = <guardedsleep_ffi::LanRelayEffect as uniffi_core::ffi_converter_traits::FfiConverter<UT>>::FfiType
+pub fn guardedsleep_ffi::LanRelayEffect::lower(Self) -> Self::FfiType
+pub fn guardedsleep_ffi::LanRelayEffect::write(Self, &mut alloc::vec::Vec<u8>)
+impl<UT> uniffi_core::ffi_converter_traits::LowerError<UT> for guardedsleep_ffi::LanRelayEffect
+pub fn guardedsleep_ffi::LanRelayEffect::lower_error(Self) -> uniffi_core::ffi::rustbuffer::RustBuffer
+impl<UT> uniffi_core::ffi_converter_traits::LowerReturn<UT> for guardedsleep_ffi::LanRelayEffect
+pub type guardedsleep_ffi::LanRelayEffect::ReturnType = <guardedsleep_ffi::LanRelayEffect as uniffi_core::ffi_converter_traits::Lower<UT>>::FfiType
+pub fn guardedsleep_ffi::LanRelayEffect::lower_return(Self) -> anyhow::Result<Self::ReturnType, uniffi_core::ffi::rustcalls::RustCallError>
+impl<UT> uniffi_core::ffi_converter_traits::TypeId<UT> for guardedsleep_ffi::LanRelayEffect
+pub const guardedsleep_ffi::LanRelayEffect::TYPE_ID_META: uniffi_core::metadata::MetadataBuffer
+pub enum guardedsleep_ffi::LanRelayError
+pub guardedsleep_ffi::LanRelayError::InvalidSeed
+pub guardedsleep_ffi::LanRelayError::KeyRefused
+impl core::fmt::Display for guardedsleep_ffi::LanRelayError
+pub fn guardedsleep_ffi::LanRelayError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<UT> uniffi_core::ffi_converter_traits::ConvertError<UT> for guardedsleep_ffi::LanRelayError
+pub fn guardedsleep_ffi::LanRelayError::try_convert_unexpected_callback_error(uniffi_core::ffi::callbackinterface::UnexpectedUniFFICallbackError) -> anyhow::Result<Self>
+impl<UT> uniffi_core::ffi_converter_traits::Lift<UT> for guardedsleep_ffi::LanRelayError
+pub type guardedsleep_ffi::LanRelayError::FfiType = <guardedsleep_ffi::LanRelayError as uniffi_core::ffi_converter_traits::FfiConverter<UT>>::FfiType
+pub fn guardedsleep_ffi::LanRelayError::try_lift(Self::FfiType) -> anyhow::Result<Self>
+pub fn guardedsleep_ffi::LanRelayError::try_read(&mut &[u8]) -> anyhow::Result<Self>
+impl<UT> uniffi_core::ffi_converter_traits::LiftRef<UT> for guardedsleep_ffi::LanRelayError
+pub type guardedsleep_ffi::LanRelayError::LiftType = guardedsleep_ffi::LanRelayError
+impl<UT> uniffi_core::ffi_converter_traits::LiftReturn<UT> for guardedsleep_ffi::LanRelayError
+pub type guardedsleep_ffi::LanRelayError::ReturnType = <guardedsleep_ffi::LanRelayError as uniffi_core::ffi_converter_traits::Lift<UT>>::FfiType
+pub fn guardedsleep_ffi::LanRelayError::try_lift_successful_return(Self::ReturnType) -> anyhow::Result<Self>
+impl<UT> uniffi_core::ffi_converter_traits::Lower<UT> for guardedsleep_ffi::LanRelayError
+pub type guardedsleep_ffi::LanRelayError::FfiType = <guardedsleep_ffi::LanRelayError as uniffi_core::ffi_converter_traits::FfiConverter<UT>>::FfiType
+pub fn guardedsleep_ffi::LanRelayError::lower(Self) -> Self::FfiType
+pub fn guardedsleep_ffi::LanRelayError::write(Self, &mut alloc::vec::Vec<u8>)
+impl<UT> uniffi_core::ffi_converter_traits::LowerError<UT> for guardedsleep_ffi::LanRelayError
+pub fn guardedsleep_ffi::LanRelayError::lower_error(Self) -> uniffi_core::ffi::rustbuffer::RustBuffer
+impl<UT> uniffi_core::ffi_converter_traits::LowerReturn<UT> for guardedsleep_ffi::LanRelayError
+pub type guardedsleep_ffi::LanRelayError::ReturnType = <guardedsleep_ffi::LanRelayError as uniffi_core::ffi_converter_traits::Lower<UT>>::FfiType
+pub fn guardedsleep_ffi::LanRelayError::lower_return(Self) -> anyhow::Result<Self::ReturnType, uniffi_core::ffi::rustcalls::RustCallError>
+impl<UT> uniffi_core::ffi_converter_traits::TypeId<UT> for guardedsleep_ffi::LanRelayError
+pub const guardedsleep_ffi::LanRelayError::TYPE_ID_META: uniffi_core::metadata::MetadataBuffer
 pub struct guardedsleep_ffi::CoreBabyHub
 impl guardedsleep_ffi::CoreBabyHub
 pub fn guardedsleep_ffi::CoreBabyHub::handle(&self, u64, guardedsleep_core::hub::HubInput) -> alloc::vec::Vec<guardedsleep_core::hub::HubAction>
@@ -128,6 +187,25 @@ pub type guardedsleep_ffi::CoreSession::ReturnType = <alloc::rcs::arc::Arc<guard
 pub fn guardedsleep_ffi::CoreSession::lower_return(Self) -> core::result::Result<Self::ReturnType, uniffi_core::ffi::rustcalls::RustCallError>
 impl<UT> uniffi_core::ffi_converter_traits::TypeId<UT> for guardedsleep_ffi::CoreSession
 pub const guardedsleep_ffi::CoreSession::TYPE_ID_META: uniffi_core::metadata::MetadataBuffer
+pub struct guardedsleep_ffi::LanRelay
+impl guardedsleep_ffi::LanRelay
+pub fn guardedsleep_ffi::LanRelay::new(alloc::vec::Vec<u8>) -> core::result::Result<alloc::rcs::arc::Arc<Self>, guardedsleep_ffi::LanRelayError>
+pub fn guardedsleep_ffi::LanRelay::on_close(&self, u64) -> alloc::vec::Vec<guardedsleep_ffi::LanRelayEffect>
+pub fn guardedsleep_ffi::LanRelay::on_connect(&self, u64, u64, u64) -> alloc::vec::Vec<guardedsleep_ffi::LanRelayEffect>
+pub fn guardedsleep_ffi::LanRelay::on_frame(&self, u64, alloc::string::String, u64) -> alloc::vec::Vec<guardedsleep_ffi::LanRelayEffect>
+pub fn guardedsleep_ffi::LanRelay::on_pong(&self, u64)
+pub fn guardedsleep_ffi::LanRelay::on_tick(&self, u64) -> alloc::vec::Vec<guardedsleep_ffi::LanRelayEffect>
+pub fn guardedsleep_ffi::LanRelay::register(&self, alloc::string::String, alloc::vec::Vec<u8>) -> core::result::Result<(), guardedsleep_ffi::LanRelayError>
+pub fn guardedsleep_ffi::LanRelay::unregister(&self, alloc::string::String)
+impl<UT> uniffi_core::ffi_converter_traits::LiftRef<UT> for guardedsleep_ffi::LanRelay
+pub type guardedsleep_ffi::LanRelay::LiftType = alloc::rcs::arc::Arc<guardedsleep_ffi::LanRelay>
+impl<UT> uniffi_core::ffi_converter_traits::LowerError<UT> for guardedsleep_ffi::LanRelay
+pub fn guardedsleep_ffi::LanRelay::lower_error(Self) -> uniffi_core::ffi::rustbuffer::RustBuffer
+impl<UT> uniffi_core::ffi_converter_traits::LowerReturn<UT> for guardedsleep_ffi::LanRelay
+pub type guardedsleep_ffi::LanRelay::ReturnType = <alloc::rcs::arc::Arc<guardedsleep_ffi::LanRelay> as uniffi_core::ffi_converter_traits::LowerReturn<UniFfiTag>>::ReturnType
+pub fn guardedsleep_ffi::LanRelay::lower_return(Self) -> core::result::Result<Self::ReturnType, uniffi_core::ffi::rustcalls::RustCallError>
+impl<UT> uniffi_core::ffi_converter_traits::TypeId<UT> for guardedsleep_ffi::LanRelay
+pub const guardedsleep_ffi::LanRelay::TYPE_ID_META: uniffi_core::metadata::MetadataBuffer
 pub struct guardedsleep_ffi::ParsedInvite
 pub guardedsleep_ffi::ParsedInvite::expires_at_epoch_s: u64
 pub guardedsleep_ffi::ParsedInvite::mailboxes: alloc::vec::Vec<guardedsleep_core::invite::InviteMailbox>
