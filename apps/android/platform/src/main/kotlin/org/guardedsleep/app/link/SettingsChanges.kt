@@ -28,7 +28,9 @@ internal fun SettingsState.keepingTurnOf(before: SettingsState): SettingsState =
 internal fun withSmartHome(s: SettingsState, port: SmartHomePort?): SettingsState =
     s.copy(
         smartHome =
-            port?.saved()?.copy(lastFailureWallMs = port.health.lastFailureWallMs) ?: SmartHomeUi()
+            (port?.saved()?.copy(lastFailureWallMs = port.health.lastFailureWallMs)
+                    ?: SmartHomeUi())
+                .copy(available = s.smartHome.available)
     )
 
 internal fun SettingsState.noiseGateChangedFrom(before: SettingsState): Boolean =

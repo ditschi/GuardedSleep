@@ -139,7 +139,7 @@ class LinkController(
                 smartHome,
             )
         )
-    private val smartHomeSettings = SmartHomeSettings(smartHome, _settings, ::refreshReadiness)
+    private val homeSettings = SmartHomeSettings(smartHome, _settings, pairings, ::refreshReadiness)
     private val _pairing = MutableStateFlow<PairingState?>(null)
 
     override val app: StateFlow<AppState> = _app
@@ -283,17 +283,17 @@ class LinkController(
     }
 
     override suspend fun saveWebhookOutput(url: String, confirmedHost: String?) =
-        smartHomeSettings.saveWebhook(url, confirmedHost)
+        homeSettings.saveWebhook(url, confirmedHost)
 
     override suspend fun saveMqttOutput(entry: MqttEntry, confirmedHost: String?) =
-        smartHomeSettings.saveMqtt(entry, confirmedHost)
+        homeSettings.saveMqtt(entry, confirmedHost)
 
-    override fun clearSmartHomeOutput(target: SmartHomeTarget) = smartHomeSettings.clear(target)
+    override fun clearSmartHomeOutput(target: SmartHomeTarget) = homeSettings.clear(target)
 
-    override suspend fun sendSmartHomeTestEvent() = smartHomeSettings.sendTests()
+    override suspend fun sendSmartHomeTestEvent() = homeSettings.sendTests()
 
     override fun trustSmartHomeCertificate(target: SmartHomeTarget, fingerprint: String) =
-        smartHomeSettings.trust(target, fingerprint)
+        homeSettings.trust(target, fingerprint)
 
     override fun forgetPairing() {
         // Taken first: stopping clears the session's choice, and this deletes the one in use.
@@ -454,9 +454,8 @@ class LinkController(
     // One build-and-set at a time (the device-check thread calls it too): every build reads the
     // live state inside the lock, so an older snapshot never overwrites a newer one.
     private fun refreshApp() {
-        synchronized(appLock) {
-            _app.value = appStates.build(autoStarted, fgsLost = foreground.lost)
-        }
+        synchronized(appLock) { _app.value = appStates.build(autoStarted, foreground.lost) }
+        homeSettings.refreshAvailability()
     }
 
     // ---- pairing -----------------------------------------------------------------------------

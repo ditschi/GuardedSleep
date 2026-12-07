@@ -632,6 +632,8 @@ data class SmartHomeUi(
     val mqtt: MqttEntry? = null,
     val mqttPasswordSaved: Boolean = false,
     val lastFailureWallMs: Long? = null,
+    /** This device holds a parent pairing; the Smart home screen shows only then. */
+    val available: Boolean = false,
 ) {
     // The URL may carry a token and the broker a login: neither reaches a log.
     override fun toString(): String = "SmartHomeUi(<redacted>)"

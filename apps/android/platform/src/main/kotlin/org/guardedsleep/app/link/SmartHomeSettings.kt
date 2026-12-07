@@ -5,7 +5,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import org.guardedsleep.app.outputs.SmartHomePort
+import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.ui.model.MqttEntry
+import org.guardedsleep.app.ui.model.Role
 import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.SmartHomeRefusal
 import org.guardedsleep.app.ui.model.SmartHomeSaveResult
@@ -20,6 +22,7 @@ import org.guardedsleep.app.ui.model.SmartHomeTestOutcome
 internal class SmartHomeSettings(
     private val port: SmartHomePort?,
     private val settings: MutableStateFlow<SettingsState>,
+    private val pairings: RolePairings,
     private val refreshReadiness: () -> Unit,
 ) {
     init {
@@ -51,6 +54,15 @@ internal class SmartHomeSettings(
             val p = port ?: return@withContext SmartHomeSaveResult.Refused(NO_OUTPUT)
             block(p).also { publish() }
         }
+
+    /** Follows the pairings: the screen is for a device that holds a parent pairing. */
+    fun refreshAvailability() {
+        val paired = pairings.savedIds(Role.PARENT).isNotEmpty()
+        settings.update {
+            if (it.smartHome.available == paired) it
+            else it.copy(smartHome = it.smartHome.copy(available = paired))
+        }
+    }
 
     private fun publish() {
         settings.update { withSmartHome(it, port) }

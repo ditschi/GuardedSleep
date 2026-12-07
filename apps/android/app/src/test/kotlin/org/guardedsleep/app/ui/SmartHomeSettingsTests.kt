@@ -48,11 +48,24 @@ class SmartHomeSettingsTests : ShotBase() {
             }
         }
 
-    private fun controller(home: SmartHomeUi = SmartHomeUi()) =
+    private fun controller(home: SmartHomeUi = SmartHomeUi(), available: Boolean = true) =
         FakeAppController(
             app = parentApp,
-            settings = SettingsState(advancedEnabled = true, smartHome = home),
+            settings =
+                SettingsState(advancedEnabled = true, smartHome = home.copy(available = available)),
         )
+
+    @Test
+    fun theSectionIsHiddenWithoutAParentPairingAndShownWithOne() = runComposeUiTest {
+        show(controller(available = false))
+        onNodeWithTag("smart_home_webhook_url").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSectionIsShownOnADeviceWithAParentPairing() = runComposeUiTest {
+        show(controller(available = true))
+        onNodeWithTag("smart_home_webhook_url").performScrollTo().assertIsDisplayed()
+    }
 
     @Test
     fun theWebhookIsSavedAndCanBeRemoved() = runComposeUiTest {
