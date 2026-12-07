@@ -63,7 +63,7 @@ Constants: `JOIN_WINDOW = 120 s`, `PARENT_GRACE = 300 s`, `RELEASED_PROBE = 60 s
 
 ## 3. Protocol (additive, v3)
 
-New DataChannel messages: parent→baby `noise_ack { event }`, `reopen_join`; baby→parent `noise_acked_elsewhere { event }`. New optional fields: `event` in `noise_alert`, `other_parent` in the status. Unknown messages are already ignored by older peers, so a mixed pair keeps working without the new features. Conformance vectors and traces blessed and reviewed by hand. No wire change to envelope, invite or proofs.
+New DataChannel messages: parent→baby `noise_ack { event }`, `reopen_join`; baby→parent `noise_acked_elsewhere { event, since }`. New optional fields: `event` in `noise_alert`, `other_parent` in the status. Unknown messages are already ignored by older peers, so a mixed pair keeps working without the new features. Conformance vectors and traces blessed and reviewed by hand. No wire change to envelope, invite or proofs.
 
 ## 4. Microphone per link
 

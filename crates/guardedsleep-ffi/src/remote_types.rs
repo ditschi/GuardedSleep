@@ -18,8 +18,8 @@ use guardedsleep_core::link::{
 use guardedsleep_core::mailbox::MailboxKind;
 use guardedsleep_core::pairing::ParentSecret;
 use guardedsleep_core::protocol::{
-    DeviceStatus, Dnd, IceCandidate, PeerSilence, PlaybackResult, Ringer, Role, SilenceStatus,
-    TalkAudible, TalkDenyReason, TalkStatus, Talker, UnitWarning,
+    DeviceStatus, Dnd, IceCandidate, OtherParent, PeerSilence, PlaybackResult, Ringer, Role,
+    SilenceStatus, TalkAudible, TalkDenyReason, TalkStatus, Talker, UnitWarning,
 };
 use guardedsleep_core::session::{Action, Input, SessionConfig, SessionEvent, SessionState};
 use guardedsleep_core::talk::{TalkEndReason, TalkLevel, TalkState};
@@ -154,6 +154,14 @@ pub enum Talker {
     Other,
 }
 
+/// The other parent device of a baby hub, from this recipient's point of view.
+#[uniffi::remote(Enum)]
+pub enum OtherParent {
+    None,
+    Connected,
+    Absent,
+}
+
 /// `uncertain` after three talks in a row that the playback check could not confirm.
 #[uniffi::remote(Enum)]
 pub enum TalkAudible {
@@ -242,6 +250,8 @@ pub struct DeviceStatus {
     pub talk_retry_in_ms: Option<u64>,
     /// `uncertain` after three talks in a row that the playback check could not confirm.
     pub talk_audible: Option<TalkAudible>,
+    /// The other parent device as this recipient sees it (set by the hub core).
+    pub other_parent: Option<OtherParent>,
 }
 
 #[uniffi::remote(Record)]

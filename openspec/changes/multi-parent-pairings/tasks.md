@@ -55,3 +55,4 @@ Rough size (implementer, one slice at a time): a L, b M, c M, d S (superseded by
 
 - From `redesign-calm-ui`: the other-parent status is a banner directly below weak connection in "Banner priority on the monitor".
 - From `rework-noise-alerting`: only Pause and Listen are reactions on main; the claim of slice g is a third reaction on the claimer's phone only.
+- Follow-up "Test during noise" (spec vs. main): the spec scenario assumes a baby-side probe tone while a noise alert runs; main has none, so the sim scenario `multi-parent-test-during-noise` was dropped in the hub slice. Either add the baby-side tone in a later change or amend the scenario.

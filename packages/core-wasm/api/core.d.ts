@@ -94,6 +94,10 @@ export interface DeviceStatus {
      * `uncertain` after three talks in a row that the playback check could not confirm.
      */
     talk_audible?: TalkAudible;
+    /**
+     * The other parent device as this recipient sees it (set by the hub core).
+     */
+    other_parent?: OtherParent;
 }
 
 /**
@@ -158,6 +162,12 @@ export type HubAction = { type: "link"; link: LinkId; action: LinkAction } | { t
  * The hub's inputs. Link-local ids (mailbox, attempt) only travel inside [`HubInput::Link`].
  */
 export type HubInput = { type: "start"; entropy: number } | { type: "stop" } | { type: "tick" } | { type: "audio_level"; rms: number } | { type: "shared"; input: LinkInput } | { type: "link"; link: LinkId; input: LinkInput };
+
+/**
+ * The other parent device of a baby hub, from this recipient's point of view
+ * (`multi-parent-pairings`). The field is left out when the baby does not tell (older peer).
+ */
+export type OtherParent = "none" | "connected" | "absent";
 
 /**
  * The parent's alert setting: when vibration and sound start. The display is always on.

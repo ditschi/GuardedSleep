@@ -4,7 +4,7 @@
 
 use serde_json::{Map, Value, json};
 
-use super::DataMessage;
+use super::{DataMessage, NoiseEventRef};
 use crate::protocol::PROTOCOL_VERSION;
 use crate::protocol::device_name::clean_device_name;
 use crate::protocol::fields::json_number;
@@ -13,6 +13,7 @@ pub fn encode_data_message(m: &DataMessage) -> String {
     let fields = match family_of(m) {
         Family::Monitoring => monitoring_fields(m),
         Family::State => state_fields(m),
+        Family::Hub => hub_fields(m),
         Family::Pairing => pairing_fields(m),
         Family::Talk => talk_fields(m),
     };
@@ -25,6 +26,7 @@ pub fn encode_data_message(m: &DataMessage) -> String {
 enum Family {
     Monitoring,
     State,
+    Hub,
     Pairing,
     Talk,
 }
@@ -42,6 +44,9 @@ fn family_of(m: &DataMessage) -> Family {
         | DataMessage::QuietRequest
         | DataMessage::StopNotice
         | DataMessage::Mailboxes { .. } => Family::State,
+        DataMessage::NoiseAck { .. }
+        | DataMessage::NoiseAckedElsewhere { .. }
+        | DataMessage::ReopenJoin => Family::Hub,
         DataMessage::ParentPin { .. }
         | DataMessage::PinAck
         | DataMessage::ParentProof { .. }
@@ -69,6 +74,10 @@ fn message_with<const N: usize>(
             .filter_map(|(key, value)| Some((key.to_owned(), value?))),
     );
     o
+}
+
+fn event_json(e: &NoiseEventRef) -> Value {
+    json!({ "nonce": e.nonce, "seq": e.seq })
 }
 
 fn monitoring_fields(m: &DataMessage) -> Option<Map<String, Value>> {
@@ -106,10 +115,7 @@ fn monitoring_fields(m: &DataMessage) -> Option<Map<String, Value>> {
                 ("rms", Some(json_number(*rms))),
                 ("t", Some(json_number(*t))),
                 ("probe", probe.then_some(Value::Bool(true))),
-                (
-                    "event",
-                    event.map(|e| json!({ "nonce": e.nonce, "seq": e.seq })),
-                ),
+                ("event", event.as_ref().map(event_json)),
             ],
         )),
         DataMessage::ProbeTest { t } => {
@@ -153,6 +159,25 @@ fn state_fields(m: &DataMessage) -> Option<Map<String, Value>> {
             "mailboxes",
             [("mailboxes", Some(json!(mailboxes)))],
         )),
+        _ => None,
+    }
+}
+
+/// The messages between a parent and a baby hub (`multi-parent-pairings`).
+fn hub_fields(m: &DataMessage) -> Option<Map<String, Value>> {
+    match m {
+        DataMessage::NoiseAck { event } => Some(message_with(
+            "noise_ack",
+            [("event", Some(event_json(event)))],
+        )),
+        DataMessage::NoiseAckedElsewhere { event, since } => Some(message_with(
+            "noise_acked_elsewhere",
+            [
+                ("event", Some(event_json(event))),
+                ("since", Some((*since).into())),
+            ],
+        )),
+        DataMessage::ReopenJoin => Some(message_with("reopen_join", [])),
         _ => None,
     }
 }
