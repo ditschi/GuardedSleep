@@ -60,6 +60,10 @@ impl Model {
     }
 
     fn observe_message(&mut self, conn: u64, message: &Value) {
+        if self.required {
+            // The LAN names no room: no frame of a Required relay may carry the field.
+            assert!(message.get("roomId").is_none(), "roomId on a LAN frame");
+        }
         match message["type"].as_str().unwrap() {
             "challenge" => {
                 self.nonce
@@ -81,7 +85,9 @@ impl Model {
 
     fn observe_welcome(&mut self, conn: u64, message: &Value) {
         let (role, room) = self.pending[&conn];
-        assert_eq!(message["roomId"], ROOMS[room]);
+        if !self.required {
+            assert_eq!(message["roomId"], ROOMS[room]);
+        }
         if self.required {
             assert!(
                 self.valid_answers.contains(&conn),

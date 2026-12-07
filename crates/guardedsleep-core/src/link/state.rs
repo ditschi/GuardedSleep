@@ -15,6 +15,7 @@ use super::status::LinkStatus;
 use super::talk_flow::TalkCore;
 use crate::attempt::Attempt;
 use crate::envelope::{Reply, Sealed, SecretKey, SessionState};
+use crate::invite::InviteMailbox;
 use crate::mailbox::{MailboxId, MailboxSet};
 use crate::noise::{ActivityWindow, NoiseGate};
 use crate::protocol::{DeviceStatus, IceCandidate, NoiseEventRef, OtherParent, Role};
@@ -386,6 +387,8 @@ pub struct Link {
     pub(super) probe: ProbeState,
     /// The mailbox set with the transport state of each.
     pub(super) mb: MailboxSet,
+    /// Baby: the platform's LAN listener, as the `l:` entry of the mailbox update (`lan_listener.rs`).
+    pub(super) own_lan: Option<InviteMailbox>,
     pub(super) ice: IceBatcher,
     pub(super) env: Envelopes,
     pub(super) flow: AttemptFlow,

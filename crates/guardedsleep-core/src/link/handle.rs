@@ -97,6 +97,9 @@ impl Link {
             LinkInput::MailboxOpened { id } => self.on_signaling_opened(id, out),
             LinkInput::MailboxFrame { id, bytes } => self.on_signaling_text(id, &bytes, out),
             LinkInput::MailboxClosed { id, .. } => self.on_signaling_closed(id, out),
+            LinkInput::LanCandidate { host, port } => self.on_lan_candidate(&host, port),
+            LinkInput::LanListener { host, port } => self.on_lan_listener(&host, port, out),
+            LinkInput::LanListenerStopped => self.own_lan = None,
             _ => probe::ignored(Group::Mailbox),
         }
     }
