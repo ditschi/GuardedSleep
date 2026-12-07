@@ -19,6 +19,8 @@ const config = (role: LinkConfig["role"]): LinkConfig => ({
   noise_threshold: 0.12,
   noise_hold_ms: 800,
   mailboxes: [{ kind: "relay", url: "wss://relay.test" }],
+  // A resumed run, so level 2 applies (without it the parent runs the not-connected chain).
+  connected_since_start: true,
 });
 
 /** Recorded from the real core (parent, entropy 42): start, open, close, 60 s without contact. */
@@ -273,11 +275,15 @@ describe("core-wasm wrapper", () => {
       alarmTones: () => "[]",
       resolveAlarmTone: () => "{}",
       alarmToneDemo: () => "{}",
+      urgentTone: () => "{}",
+      connectedChime: () => "{}",
       conformanceEval: () => "{}",
       alertPresetSetting: () => "{}",
       customAlertSetting: () => "{}",
       alertSettingRisks: () => false,
       alertDelaysMs: () => "[]",
+      silenceRequestWindowMs: () => 11_000,
+      peerSilence: () => "{}",
     });
     expect(() => fake.createLink(config("baby")).handle(0, { type: "tick" })).toThrow(
       /unknown action/,

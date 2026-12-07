@@ -23,51 +23,18 @@ import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PauseUi
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.SoundEventUi
+import org.guardedsleep.app.ui.model.StartVolumeUi
 import org.guardedsleep.app.ui.model.TalkPermission
 import org.guardedsleep.app.ui.model.TalkUi
-import org.guardedsleep.app.ui.model.TalkUnavailable
 import uniffi.guardedsleep_core.AlertChannel
+import uniffi.guardedsleep_core.ChainToneKind
 import uniffi.guardedsleep_core.DeviceStatus
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.PlaybackResult
 import uniffi.guardedsleep_core.TalkAudible
 import uniffi.guardedsleep_core.TalkState
-import uniffi.guardedsleep_core.TalkStatus
-import uniffi.guardedsleep_core.Talker
-
-/** Side effects of the parent model that are not alerts. */
-interface ParentEffects {
-    /** Playout of the received baby audio: the one derived mute state of the model. */
-    fun muteRemote(muted: Boolean)
-
-    /** Listen was switched off by the model (60 min limit, outage reset). */
-    fun listenStopped()
-
-    /** A probe event arrived: the user's alert chain has just been exercised. */
-    fun testAlertArrived(wallMs: Long)
-
-    /**
-     * The pause changed: its wall-clock end and whether loud noise was seen during it, for the
-     * restart restore; null when it is over.
-     */
-    fun pauseChanged(untilWallMs: Long?, noiseSeen: Boolean = false)
-
-    /** The core opened a soft alert window: its wall-clock end, for the restart restore. */
-    fun softWindowOpened(untilWallMs: Long) = Unit
-
-    /** The warning tone of the alert sequence is due (index 0 at the start, then every step). */
-    fun alertTone(index: Int) = Unit
-
-    /**
-     * The live audio of the alert starts or steps up: [pct] percent of the user's alert gain (the
-     * core's step, mapped).
-     */
-    fun alertGain(pct: Int) = Unit
-
-    /** The alert ended or was paused: the playback gain returns to the user's alert gain. */
-    fun alertEnded() = Unit
-}
+import uniffi.guardedsleep_core.silenceRequestWindowMs
 
 /**
  * Maps the core's status and events onto [ParentMonitorState] (ADR-017 §7, alpha-ux-flows §3).
@@ -77,6 +44,8 @@ class ParentModel(
     private val clock: Clock,
     private val sink: AlertSink,
     private val effects: ParentEffects,
+    /** The silence request window; the core owns the number. */
+    silenceWindowMs: Long = silenceRequestWindowMs().toLong(),
     private val threshold: () -> Double,
 ) {
     private val _state = MutableStateFlow(ParentMonitorState())
@@ -96,7 +65,7 @@ class ParentModel(
     /** The wall-clock end of the open gentle-alert window; the core decides when one opens. */
     private var softUntilWall: Long? = null
     private val talk = TalkTracker()
-    private val silenceRequest = SilenceRequestState()
+    private val silenceRequest = SilenceRequestState(silenceWindowMs)
 
     /** A noise event runs: set by every non-probe alert, cleared by the core's `NoiseEnded`. */
     private var eventActive = false
@@ -126,7 +95,8 @@ class ParentModel(
     private var testEventId: ULong? = null
     private var remoteLevel = 0.0
     private var remoteAt = ElapsedMs.NEVER
-    private var heartbeatRms = 0.0
+    /** The level of the last heartbeat; null when it carried none or none arrived this run. */
+    private var heartbeatRms: Double? = null
     private var heartbeatAt = ElapsedMs.NEVER
 
     /**
@@ -146,6 +116,7 @@ class ParentModel(
     private var peerStatusAt = ElapsedMs.ZERO
 
     private var alertSetting: AlertSettingUi? = null
+    private var riskyChipDismissed = false
     private var security = false
     private var hints: Set<LinkHint> = emptySet()
     private var readiness: List<ReadinessIssue> = emptyList()
@@ -154,6 +125,8 @@ class ParentModel(
     private var lastSnapshot: LinkSnapshot? = null
     private var everConnected = false
     private var peerAbsentSince: ElapsedMs? = null
+
+    private val chain = NotConnectedChain(sink)
 
     /** One handler per core event; a test compares the keys with the core's variants. */
     internal val eventTable =
@@ -189,6 +162,11 @@ class ParentModel(
             onIgnored<LinkEvent.ParentPinned>()
             onIgnored<LinkEvent.ParentConnected>()
             onIgnored<LinkEvent.MailboxesUpdated>()
+            // The not-connected chain and the connection chime (`quiet-until-first-connection`):
+            // the core decides when; the model only passes them on and keeps the prompt flag.
+            on<LinkEvent.ChainTone> { e, _ -> chain.onTone(e.tone == ChainToneKind.URGENT) }
+            on<LinkEvent.ChainPrompt> { _, _ -> chain.onPrompt() }
+            on<LinkEvent.ConnectedChime> { _, _ -> chain.onChime() }
             onIgnored<LinkEvent.Failed>()
             on<LinkEvent.AlertChannelDue> { e, _ -> onChannelDue(e.channel) }
             // The core decides when; the platform only plays (no timer here).
@@ -198,6 +176,7 @@ class ParentModel(
             on<LinkEvent.PauseChanged> { e, now -> onPauseChanged(e, now) }
             on<LinkEvent.PauseEnded> { _, _ -> onPauseEnded() }
             on<LinkEvent.NoiseAlertStarted> { e, _ -> onEventStarted(e) }
+            on<LinkEvent.StartVolumeTested> { e, _ -> setTestStartVolume(startVolumeUi(e.word)) }
             on<LinkEvent.SoftWindowOpened> { e, now ->
                 val until = wallOf(e.untilMs.toLong(), now)
                 softUntilWall = until
@@ -205,8 +184,22 @@ class ParentModel(
             }
         }
 
+    /**
+     * The start volume the local test alert chose, in words, for the test sheet only. Memory only:
+     * no saved state, cleared when the sheet closes and when a run ends (`parent-alerts` "The
+     * measurer holds nothing").
+     */
+    private var testStartVolume: StartVolumeUi? = null
+
+    @Synchronized
+    fun setTestStartVolume(word: StartVolumeUi?) {
+        testStartVolume = word
+        publish(ElapsedMs(clock.elapsedMs()))
+    }
+
     @Synchronized
     fun reset() {
+        testStartVolume = null
         phase = LinkPhase.IDLE
         last = null
         quality = LinkQuality.UNKNOWN
@@ -215,6 +208,7 @@ class ParentModel(
         roomActiveSinceWall = null
         everConnected = false
         peerAbsentSince = null
+        chain.reset()
         eventActive = false
         raisedEventId = null
         startRaised = false
@@ -225,7 +219,7 @@ class ParentModel(
         soundStep = null
         appliedMuted = null
         remoteLevel = 0.0
-        heartbeatRms = 0.0
+        heartbeatRms = null
         heartbeatAt = ElapsedMs.NEVER
         listen = ListenMode.OFF
         monitoringSince = null
@@ -233,6 +227,7 @@ class ParentModel(
         talk.reset()
         silenceRequest.reset()
         alertSetting = null
+        riskyChipDismissed = false
         security = false
         hints = emptySet()
         lastSnapshot = null
@@ -246,12 +241,27 @@ class ParentModel(
         publish(now)
     }
 
+    /** "Keep trying": closes the question; the core restarts the chain. */
+    @Synchronized
+    fun keepTrying() {
+        if (chain.keepTrying()) publish(ElapsedMs(clock.elapsedMs()))
+    }
+
     /**
      * The setting this run handed to the core (reset with the run, so a quick switch is not kept).
      */
     @Synchronized
     fun setAlertSetting(setting: AlertSettingUi) {
         alertSetting = setting
+        // Every switch shows the chip again when the new setting is risky.
+        riskyChipDismissed = false
+        publish(ElapsedMs(clock.elapsedMs()))
+    }
+
+    /** The parent hides the risky chip for this run; memory only, cleared by the next start. */
+    @Synchronized
+    fun dismissRiskyChip() {
+        riskyChipDismissed = true
         publish(ElapsedMs(clock.elapsedMs()))
     }
 
@@ -428,7 +438,7 @@ class ParentModel(
     }
 
     private fun onHeartbeat(e: LinkEvent.PeerHeartbeat, now: ElapsedMs) {
-        heartbeatRms = e.rms ?: 0.0
+        heartbeatRms = e.rms
         heartbeatAt = now
         roomActiveSinceWall = if (e.active) roomActiveSinceWall ?: clock.wallMs() else null
     }
@@ -643,28 +653,12 @@ class ParentModel(
         return quiet.awaitingMissedUntil == null
     }
 
-    /** What the baby device's status says about talking, while no talk runs. */
-    private fun talkAvailability(now: ElapsedMs): TalkUi {
-        if (talk.ui != TalkUi.Idle) return talk.ui
-        if (phase != LinkPhase.CONNECTED) return TalkUi.Unavailable(TalkUnavailable.NOT_CONNECTED)
-        val s = peerStatus ?: return TalkUi.Idle
-        val retry = s.talkRetryInMs?.toLong()?.takeIf { it > 0 }?.let { peerStatusAt + it }
-        return when {
-            s.talk == TalkStatus.OFF -> TalkUi.Unavailable(TalkUnavailable.OFF)
-            s.talk == TalkStatus.UNSUPPORTED -> TalkUi.Unavailable(TalkUnavailable.UNSUPPORTED)
-            s.talk == TalkStatus.MUTED -> TalkUi.Unavailable(TalkUnavailable.MUTED)
-            s.talker == Talker.OTHER -> TalkUi.Unavailable(TalkUnavailable.OTHER_TALKING)
-            retry != null && now < retry ->
-                TalkUi.Unavailable(TalkUnavailable.COOLDOWN, retry.value)
-            else -> TalkUi.Idle
-        }
-    }
+    private fun talkAvailability(now: ElapsedMs): TalkUi =
+        if (talk.ui != TalkUi.Idle) talk.ui
+        else TalkMapping.availability(phase == LinkPhase.CONNECTED, peerStatus, peerStatusAt, now)
 
-    private fun noisePause(): NoisePause? {
-        if (!talk.noisePaused) return null
-        return if (talk.isActive() || peerStatus?.talker == Talker.YOU) NoisePause.YOU
-        else NoisePause.OTHER
-    }
+    private fun noisePause(): NoisePause? =
+        TalkMapping.noisePause(talk.noisePaused, talk.isActive(), peerStatus?.talker)
 
     private fun onPeerStatus(s: DeviceStatus, now: ElapsedMs) {
         peerStatus = s
@@ -699,8 +693,28 @@ class ParentModel(
         peerAbsentSince?.let { now - it > STALE_PAIRING_MS } == true
 
     private fun meter(now: ElapsedMs): Float {
-        val hb = if (now - heartbeatAt < HEARTBEAT_VISIBLE_MS) heartbeatRms else 0.0
+        val hb = if (heartbeatFresh(now)) heartbeatRms ?: 0.0 else 0.0
         return maxOf(remoteLevel, hb).coerceIn(0.0, 1.0).toFloat()
+    }
+
+    /** Whether [at] is within [ms] of [now]; NEVER never is (its difference would overflow). */
+    private fun within(at: ElapsedMs, now: ElapsedMs, ms: Long, inclusive: Boolean): Boolean {
+        if (at == ElapsedMs.NEVER) return false
+        return if (inclusive) now - at <= ms else now - at < ms
+    }
+
+    private fun heartbeatFresh(now: ElapsedMs) =
+        within(heartbeatAt, now, HEARTBEAT_VISIBLE_MS, inclusive = false)
+
+    /**
+     * False when nothing says what the room sounds like: no heartbeat with a level in the last 12 s
+     * and no audio streaming. The parent's own talk keeps it known (the baby sends no level during
+     * the noise pause). `audio-monitoring` "The parent shows an unknown level".
+     */
+    private fun levelKnown(now: ElapsedMs): Boolean {
+        val streaming = within(remoteAt, now, STALE_AUDIO_MS, inclusive = true)
+        val beat = heartbeatRms != null && heartbeatFresh(now)
+        return talk.isActive() || streaming || beat
     }
 
     private fun publish(now: ElapsedMs) {
@@ -716,16 +730,20 @@ class ParentModel(
                 peer = SilenceMapping.peerStatus(peerStatus),
                 babyThreshold = peerStatus?.noiseThreshold?.toFloat(),
                 level = if (connected) meter(now) else 0f,
+                levelKnown = levelKnown(now),
                 quietSinceWallMs = quiet.sinceWall,
                 roomActiveSinceWallMs = roomActiveSinceWall,
                 noiseAlertActive = eventActive,
                 alertSetting = alertSetting,
+                connectionPrompt = chain.prompt,
+                riskyChipDismissed = riskyChipDismissed,
                 listen = listen,
                 monitoringSinceElapsedMs = monitoringSince?.value,
                 pause = pause,
                 softWindowUntilWallMs = softUntilWall?.takeIf { it > clock.wallMs() },
                 readiness = readiness,
                 output = output,
+                testStartVolume = testStartVolume,
                 silenceRequest = silenceRequest.request,
                 missed = quiet.missed,
                 restoredAfterMs = quiet.restoredAfterMs,

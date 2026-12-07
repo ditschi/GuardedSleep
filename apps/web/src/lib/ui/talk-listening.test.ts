@@ -48,7 +48,7 @@ describe("after-talk listening on the tile (fix-field-test-audio group 8)", () =
   it("a press during the listen still starts a talk request", async () => {
     const { onpress, tile } = mount(12_000);
     await fireEvent.pointerDown(tile, { pointerId: 1, button: 0, clientY: 100 });
-    vi.advanceTimersByTime(300);
+    vi.advanceTimersByTime(500);
     expect(onpress).toHaveBeenCalledOnce();
   });
 

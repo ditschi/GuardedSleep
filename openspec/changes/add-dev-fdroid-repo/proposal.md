@@ -12,9 +12,10 @@ This changes the product identity (a third application id) and reverses the disc
 - **Commit-derived dev version:** debug builds take `versionName = <base>-dev.<YYYYMMDDHHMMSS>+<sha8>` (or `<base>.dev.…` when the base already has a pre-release suffix, e.g. `0.1.0-alpha.1.dev.20261119143012+abc12345`) and `versionCode` = seconds from 2026-01-01T00:00:00Z to the **committer** time of `HEAD`. Every later `main` commit therefore yields a higher `versionCode`. Release builds keep the existing scheme from `version.properties`.
 - **Dev F-Droid repository on GitHub Pages:** after publishing the pre-release, a separate `dev-repo` job builds a signed F-Droid repository with `fdroidserver` at `https://ditschi.github.io/GuardedSleep/fdroid/dev/repo`, keeps the last 3 dev APKs, and deploys it with `actions/deploy-pages` (no `gh-pages` branch). The index is signed with a **separate dev repo key** in its own `dev-repo` environment; the job that runs fdroidserver never holds the APK key or a write token.
 - **Pre-release title** carries the full dev `versionName`, so testers see which build it holds. Obtainium is documented with the F-Droid repository as its source.
+- **Store listing (amendment, owner 2026-12-06):** the repository shows the dev launcher icon with the DEV pill, and each dev build carries a short "What's new" text built from the user-facing Conventional Commit subjects since the previous dev build. Today fdroidserver finds no icon (the app ships only an adaptive XML icon) and no changelog.
 - **Docs:** the `fdroidrepos://` link with fingerprint, a QR code, setup steps for Neo Store and Obtainium, owner steps for the repo key and Pages, and the extended `dev-apk` row in `docs/ci-gates.md`.
 - **No release collision:** separate application id, repository URL (`/fdroid/dev/`), repository key, APK signing key and tag (`android-dev` vs `android-v*`). A later stable repository (IzzyOnDroid at beta, or an own `/fdroid/repo`) uses other keys.
-- **Out of scope:** a stable F-Droid repository, IzzyOnDroid, fastlane store metadata, reproducibility checks (T1); a different id for local debug builds; changing the restored brand icon (a separate change).
+- **Out of scope:** a stable F-Droid repository, IzzyOnDroid, fastlane store metadata in the source tree (the dev listing is written by the repository script), reproducibility checks (T1); a different id for local debug builds; changing the restored brand icon (a separate change).
 
 Persona impact (`docs/concept/personas.md`): serves the owner and alpha testers, who get updates without manual downloads. No end-user persona is affected: the dev channel is labelled as a test build, and release builds keep their identity and version scheme.
 
@@ -24,7 +25,7 @@ Persona impact (`docs/concept/personas.md`): serves the owner and alpha testers,
 
 ### Modified Capabilities
 
-- `distribution`: the product identity gains the dev application id; the derived version code applies to release builds, while dev builds derive theirs from the commit; a new requirement for the dev F-Droid repository.
+- `distribution`: the product identity gains the dev application id; the derived version code applies to release builds, while dev builds derive theirs from the commit; a new requirement for the dev F-Droid repository and two for its store listing (app icon, per-build changelog).
 
 ## Impact
 

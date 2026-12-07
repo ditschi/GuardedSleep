@@ -22,6 +22,19 @@ function setup() {
   };
 }
 
+describe("BabyModel not-connected chain", () => {
+  // spec: connection-status/baby-device-never-plays-it
+  it("takes no chain tone, prompt or chime: the baby role has no alert sink to play them", () => {
+    const t = setup();
+    t.model.onStatus(status("connecting", { level: 1 }));
+    const before = t.state;
+    t.model.onEvent({ type: "chain_tone", tone: "urgent" });
+    t.model.onEvent({ type: "chain_prompt" });
+    t.model.onEvent({ type: "connected_chime" });
+    expect(t.state).toBe(before);
+  });
+});
+
 describe("BabyModel", () => {
   const phases: Array<[LinkStatus, Record<string, unknown>]> = [
     [

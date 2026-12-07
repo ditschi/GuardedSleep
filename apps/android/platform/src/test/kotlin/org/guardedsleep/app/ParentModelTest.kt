@@ -69,6 +69,88 @@ class ParentModelTest {
     private fun heartbeat(active: Boolean) =
         model.onEvent(LinkEvent.PeerHeartbeat(1u, 0.01, active), clock.now)
 
+    private fun beat(rms: Double?) =
+        model.onEvent(LinkEvent.PeerHeartbeat(1u, rms, false), clock.now)
+
+    // spec: audio-monitoring/heartbeat-without-a-level
+    @Test
+    fun aHeartbeatWithoutALevelMakesTheLevelUnknownNotZero() {
+        connected()
+        beat(0.0312)
+        model.onTick(clock.now)
+        assertTrue(model.state.value.levelKnown)
+        assertTrue(model.state.value.level > 0f)
+        clock.advance(10_000)
+        beat(null)
+        model.onTick(clock.now)
+        assertFalse(model.state.value.levelKnown)
+    }
+
+    // spec: audio-monitoring/before-the-first-heartbeat
+    @Test
+    fun beforeTheFirstHeartbeatTheLevelIsUnknown() {
+        connected()
+        model.onTick(clock.now)
+        assertFalse(model.state.value.levelKnown)
+    }
+
+    // spec: audio-monitoring/level-comes-back
+    @Test
+    fun aHeartbeatWithALevelEndsTheUnknownLevelAtTheNextTick() {
+        connected()
+        beat(null)
+        model.onTick(clock.now)
+        assertFalse(model.state.value.levelKnown)
+        clock.advance(10_000)
+        beat(0.02)
+        model.onTick(clock.now)
+        assertTrue(model.state.value.levelKnown)
+        assertEquals(0.02f, model.state.value.level, 0.001f)
+    }
+
+    // spec: audio-monitoring/heartbeat-missing-for-12-s
+    @Test
+    fun theLevelHoldsUntilTwelveSecondsWithoutAHeartbeatThenItIsUnknown() {
+        connected()
+        beat(0.4)
+        clock.advance(11_999)
+        model.onTick(clock.now)
+        assertTrue(model.state.value.levelKnown)
+        assertTrue(model.state.value.level > 0f)
+        clock.advance(1)
+        model.onTick(clock.now)
+        assertFalse(model.state.value.levelKnown)
+    }
+
+    // spec: audio-monitoring/heartbeat-missing-for-12-s
+    @Test
+    fun streamingAudioKeepsTheLevelKnownForFourHundredMillisecondsWithoutAHeartbeat() {
+        connected()
+        model.onRemoteLevel(0.3, clock.now)
+        clock.advance(400)
+        model.onTick(clock.now)
+        assertTrue(model.state.value.levelKnown)
+        clock.advance(1)
+        model.onTick(clock.now)
+        assertFalse(model.state.value.levelKnown)
+    }
+
+    // spec: audio-monitoring/own-talk-keeps-the-strip
+    @Test
+    fun heartbeatsWithoutALevelDuringOwnTalkKeepTheLevelKnown() {
+        connected()
+        beat(0.1)
+        model.onEvent(
+            LinkEvent.TalkChanged(TalkState.Talking(clock.elapsed.toULong() + 30_000u)),
+            clock.now,
+        )
+        model.onEvent(LinkEvent.NoisePaused(true), clock.now)
+        clock.advance(10_000)
+        beat(null)
+        model.onTick(clock.now)
+        assertTrue(model.state.value.levelKnown)
+    }
+
     // spec: audio-monitoring/parent-sees-room-activity
     @Test
     fun roomActivityStartsKeepsAndEndsWithTheHeartbeatFlag() {
@@ -469,6 +551,7 @@ class ParentModelTest {
                 null,
                 null,
                 emptyList(),
+                null,
                 null,
                 null,
                 null,

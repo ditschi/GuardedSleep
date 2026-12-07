@@ -68,6 +68,8 @@ Peers take `sdp_direction` and `sdp_talk_direction` (the directions of the first
 
 `relay_count` (default 1) is the number of simulated relays the peers' default mailbox set names; mailbox `i` of a peer talks to relay `i` (a peer's own `mailboxes` replace the default, the URLs are labels). The verbs `signaling_down`, `signaling_up` and `reject_hello` take an optional `relay` index (default: every relay), `replay_stop` and `ghost_join` use `relay` too (default 0), and `relay_drop_signals` (`mode: on|off`, default on) makes a relay accept frames but deliver no `signal`. Trace configs carry the labels `wss://relay-<n>.invalid`, which the shareable lint allows.
 
+`lan_relays` (`[{relay, address}]`, `address` is `host:port`) makes those relay indexes LAN listeners (`offline-lan`): a Required-mode relay that speaks first with a `challenge`, joins only on an `admit` whose MAC verifies against the synthetic PSK, refuses `hello`, and sends a `welcome` without room id. A `lan` mailbox reaches the relay whose address its URL names (nothing answers at any other address: the socket times out); other mailboxes keep reaching relay `id`. `lan_readdress` (`relay`, `address`) is a router restart: every socket to that listener drops and it lives at the new address from then on. Discovery reports are `input` steps (`lan_candidate` for the parent, `lan_listener` for the baby).
+
 `wall_start_s` sets the true wall clock at time 0 (default a synthetic value), `wall_offset_s` puts one device's clock off, and `only_local` is "Only same Wi-Fi or my own server". A socket whose path is dead drops frames silently, like a half-open connection.
 
 Assertions per `peer`: `event` (+`where` subset match, `within_ms`, `count`/`count_min`/

@@ -163,7 +163,7 @@ fn an_acknowledgement_below_level_2_produces_no_alarm_acknowledged() {
 }
 
 #[test]
-fn a_noise_snooze_does_not_delay_level_2_or_the_alarm() {
+fn a_noise_pause_does_not_delay_level_2_or_the_alarm() {
     // spec: link-supervision/snooze-never-mutes-escalation-failure
     let mut w = World::connected();
     w.advance(3_000);

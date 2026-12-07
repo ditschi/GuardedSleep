@@ -57,6 +57,7 @@ internal fun buildLinkConfig(
         projectHost = PROJECT_HOST,
         allowDevLoopback = BuildConfig.DEBUG,
         pairedBefore = spec.pairedBefore,
+        connectedSinceStart = spec.connectedSinceStart,
         heartbeatIntervalMs = heartbeat.toULong(),
         alarmAfterMs = alarmAfterMs(heartbeat).toULong(),
         noiseThreshold = NoiseLimits.clamp(s.threshold),

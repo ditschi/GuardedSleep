@@ -36,6 +36,10 @@ See proposal.md. Pause and its rules come from `rework-noise-alerting` (core-own
 
 `unlockAndRun` wraps the pause start, so nothing is paused before unlock (owner, 2026-12-05). The pause end time shown in the subtitle uses the device's time format.
 
+### D4 Opening the app
+
+A tap that does not pause (during a pause, or without a parent session) only opens the app, with no destination extra: `MainActivity` already shows the parent monitor, which carries the pause banner, while a parent session monitors, and Home without one. One outcome (`OPEN_APP`) keeps the tile free of navigation logic (decided during apply, 2026-12-06).
+
 ## Privacy and security effect
 
 None on the guardrails: the tile shows a connection word and a time, no device name and no level; it sends no data. The tile's subtitle is visible on the lock screen shade, which shows the same information as the persistent monitoring notification.

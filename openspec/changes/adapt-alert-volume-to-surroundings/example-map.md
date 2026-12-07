@@ -72,7 +72,7 @@ Core (order of actions in the simulation); Android acceptance DSL for the output
 
 ### Examples
 
-- confirmed: "Adapted start reaches full volume sooner" — with 5 steps (0 to 4) every 30 s and an adapted start step of 2: step 3 at 30 s, step 4 (full volume) at 60 s after the sound starts; from the minimum step, step 4 would come at 120 s, so the 90 s bound forces full volume at 90 s. An adapted start is never later than the minimum start.
+- confirmed: "Adapted start reaches full volume sooner" — with 5 steps (0 to 4) at the 20 s marks after the sound starts and an adapted start step of 2: step 3 at 20 s, step 4 (full volume) at 40 s after the sound starts; from the minimum step, step 4 comes at 80 s, inside the 90 s bound. An adapted start is never later than the minimum start. (Planner, 2026-12-06: numbers updated to the sibling's 20 s marks, which the owner confirmed on 2026-12-05 after this example; the rule is unchanged.)
 - confirmed: "Tone repeats at the step level" — the warning tone repeats at every step until a reaction, at the level of that step, and the repeats are never preceded by a measurement (the parent's own speaker would be measured).
 
 ### Questions
@@ -111,6 +111,8 @@ Core and host simulation (canary); Android JVM test for the stored files and the
 - confirmed: "Do not ask again" — refusing with "Don't ask again": the setting is off and shows a note with a link to the system settings; no more asking. The disclosure says the indicator shows for about 1 s and the privacy dashboard logs the access.
 - confirmed: "Offered once" — the offer on the test alert sheet is dismissed once and never comes back.
 - confirmed: "Service type follows setting and permission" — setting on and permission granted: the parent service starts with type `microphone`; permission missing: it starts without the type (no SecurityException on Android 14+) at the fixed level; "Permission granted later": restart with the type; "Setting turned off while running": restart without. The declared type shows no indicator until a capture runs.
+- confirmed: "Restart deferred during alert" — the setting or the permission changes while an alert is in flight: the service restart waits until the event ends; the alert is never interrupted. Owner (2026-12-06), Critical Review I-1.
+- confirmed: "Type refused, monitoring continues" (failure) — the service start with type `microphone` throws: it starts without the type, the fixed start level applies, monitoring continues; a system-started service counts as "no type" until the next foreground start. Owner (2026-12-06), Critical Review I-1.
 - confirmed: "Turn off" — the setting is off: the microphone is never opened for an alert.
 - confirmed: "Permission revoked later" (failure) — setting on, permission revoked in the system settings: the next alert starts at the fixed start level and the setting shows that the microphone is not allowed.
 - confirmed: "Not part of pairing" — the setting and the fixed start level are stored on the parent device only, never in pairing material, a message, a preset or Custom.

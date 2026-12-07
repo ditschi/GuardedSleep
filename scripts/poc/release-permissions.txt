@@ -14,6 +14,8 @@ android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
 android.permission.USE_FULL_SCREEN_INTENT
 android.permission.VIBRATE
 android.permission.WAKE_LOCK
+# Guards the quick settings tile service (android:permission): only the system may bind it; the app does not request it.
+android.permission.BIND_QUICK_SETTINGS_TILE
 # Guards the AndroidX profileinstaller receiver (android:permission), not a permission the app requests.
 android.permission.DUMP
 # AndroidX: protects dynamically registered non-exported receivers.

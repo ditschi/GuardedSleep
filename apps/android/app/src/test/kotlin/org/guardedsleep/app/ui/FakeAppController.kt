@@ -94,6 +94,11 @@ class FakeAppController(
         parentFlow.value = parentFlow.value.copy(alertSetting = setting)
     }
 
+    override fun dismissRiskyChip() {
+        calls += "dismissRiskyChip"
+        parentFlow.value = parentFlow.value.copy(riskyChipDismissed = true)
+    }
+
     override fun chooseRole(role: Role) {
         calls += "chooseRole:$role"
         appFlow.value = appFlow.value.copy(role = role, lastRole = role)
@@ -312,6 +317,10 @@ class FakeAppController(
         calls += "tryReconnectNow"
     }
 
+    override fun keepTrying() {
+        calls += "keepTrying"
+    }
+
     override fun dismissMissedEvents() {
         calls += "dismissMissedEvents"
     }
@@ -388,6 +397,12 @@ class FakeAppController(
 
     override val alarmTonePlayback: StateFlow<AlarmTonePlayback>
         get() = playbackFlow
+
+    override fun setAdaptStartVolume(enabled: Boolean) {
+        updateSettings { it.copy(adaptStartVolume = enabled) }
+    }
+
+    override fun closeTestSheet() {}
 
     override fun previewAlarmTone(id: AlarmToneId) {
         calls += "previewAlarmTone:$id"

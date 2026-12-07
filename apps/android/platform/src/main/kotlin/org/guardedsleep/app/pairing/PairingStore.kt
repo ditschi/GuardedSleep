@@ -78,6 +78,12 @@ data class StoredPairing(
      * one. Sealed with the record, never sent to a peer or relay, never logged.
      */
     val connectionName: String? = null,
+    /**
+     * The link verified once since monitoring was last started by the user (the core's
+     * `connected_since_start`, `quiet-until-first-connection`). Survives a process restart, cleared
+     * on a user stop and on forget. Optional in the record: an older one reads as false.
+     */
+    val connectedSinceStart: Boolean = false,
 ) {
     // The PSK, the parent secret and the connection name must never reach logs through string
     // templates.
@@ -163,6 +169,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
                         mailboxes,
                         o.optLong("pu", -1L).takeIf { it >= 0 },
                         o.optString("n").ifEmpty { null },
+                        o.optBoolean("cs", false),
                     )
                 )
             }
@@ -183,6 +190,7 @@ class PairingStore(file: File, cipher: PairingCipher) {
         pairing.parentSecretB64url?.let { o.put("ps", it) }
         pairing.pinUntilS?.let { o.put("pu", it) }
         pairing.connectionName?.let { o.put("n", it) }
+        if (pairing.connectedSinceStart) o.put("cs", true)
         if (pairing.mailboxes.isNotEmpty()) {
             o.put(
                 "m",

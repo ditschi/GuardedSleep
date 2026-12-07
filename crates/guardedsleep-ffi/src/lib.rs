@@ -8,6 +8,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use guardedsleep_core::hub::{BabyHub, HubAction, HubConfig, HubInput, LinkId};
 use guardedsleep_core::invite::{
     InviteError as CoreInviteError, InviteMailbox, build_invite as core_build_invite,
     parse_invite as core_parse_invite,
@@ -44,6 +45,39 @@ impl From<ConfigError> for CoreError {
 #[derive(uniffi::Object)]
 pub struct CoreSession {
     inner: Mutex<Session>,
+}
+
+/// The baby unit's hub: one link per parent pairing (`multi-parent-pairings`). A baby platform
+/// talks only to this object, never to a `CoreLink`.
+#[derive(uniffi::Object)]
+pub struct CoreBabyHub {
+    inner: Mutex<BabyHub>,
+}
+
+#[uniffi::export]
+impl CoreBabyHub {
+    #[uniffi::constructor]
+    pub fn new(config: HubConfig) -> Result<Arc<Self>, CoreError> {
+        Ok(Arc::new(Self {
+            inner: Mutex::new(BabyHub::new(config)?),
+        }))
+    }
+
+    /// `now_ms` is a monotonic millisecond clock that keeps running in deep sleep.
+    pub fn handle(&self, now_ms: u64, input: HubInput) -> Vec<HubAction> {
+        match self.inner.lock() {
+            Ok(mut h) => h.handle(now_ms, input),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    /// The PSK-derived signaling room id of link `link`, empty for an unknown link.
+    pub fn room_id(&self, link: u8) -> String {
+        match self.inner.lock() {
+            Ok(h) => h.room_id(LinkId(link)).unwrap_or_default().to_owned(),
+            Err(_) => String::new(),
+        }
+    }
 }
 
 #[uniffi::export]
@@ -192,6 +226,22 @@ pub fn min_noise_threshold() -> f64 {
     guardedsleep_core::noise::MIN_NOISE_THRESHOLD
 }
 
+/// How long a parent waits for a quiet request to be answered before it shows a failure (ms).
+/// Signed because Kotlin's `Long` is the natural duration type; the value is 11 000.
+#[uniffi::export]
+pub fn silence_request_window_ms() -> i64 {
+    i64::try_from(guardedsleep_core::link::SILENCE_REQUEST_WINDOW_MS).unwrap_or(i64::MAX)
+}
+
+/// The silence value and the web-client flag for a baby's status (`None`: no status yet). The
+/// mapping lives in the core so Android and the web client agree.
+#[uniffi::export]
+pub fn peer_silence(
+    status: Option<guardedsleep_core::protocol::DeviceStatus>,
+) -> guardedsleep_core::protocol::PeerSilence {
+    guardedsleep_core::protocol::peer_silence(status.as_ref())
+}
+
 #[uniffi::export]
 pub fn derive_room_id(psk: Vec<u8>) -> String {
     guardedsleep_core::pairing::derive_room_id(&psk)
@@ -298,6 +348,18 @@ pub fn alarm_tones() -> Vec<guardedsleep_core::alarm_tone::AlarmTone> {
     guardedsleep_core::alarm_tone::alarm_tones()
 }
 
+/// The urgent tone of the not-connected chain (fixed; the tone pair does not change it).
+#[uniffi::export]
+pub fn urgent_tone() -> Vec<guardedsleep_core::alarm_tone::ToneSegment> {
+    guardedsleep_core::alarm_tone::urgent_tone()
+}
+
+/// The positive tone on connection: 3 rising notes, quieter than the soft tone.
+#[uniffi::export]
+pub fn connected_chime() -> Vec<guardedsleep_core::alarm_tone::ToneSegment> {
+    guardedsleep_core::alarm_tone::connected_chime()
+}
+
 /// The tone for a stored id; an unknown, empty or overlong value gives `classic` (never silent).
 #[uniffi::export]
 pub fn resolve_alarm_tone(id: String) -> guardedsleep_core::alarm_tone::AlarmTone {
@@ -329,5 +391,20 @@ mod release_surface {
             let got = super::conformance_eval(case);
             assert!(got.contains("unknown kind"), "{kind}: {got}");
         }
+    }
+}
+
+// The chain tones reach Kotlin unchanged: the urgent tone is audible and the chime is quieter.
+#[cfg(test)]
+mod chain_tones {
+    #[test]
+    fn urgent_tone_and_chime_are_not_empty_and_the_chime_is_quieter() {
+        let loud = |t: &[guardedsleep_core::alarm_tone::ToneSegment]| {
+            t.iter().map(|s| s.peak()).fold(0.0_f64, f64::max)
+        };
+        let urgent = super::urgent_tone();
+        let chime = super::connected_chime();
+        assert!(!urgent.is_empty() && !chime.is_empty());
+        assert!(loud(&chime) < loud(&urgent));
     }
 }

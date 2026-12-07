@@ -30,7 +30,7 @@ fn the_rate_limit_counts_denied_requests_too() {
 fn one_talker_a_tail_then_the_cooldown() {
     let mut a = TalkArbiter::default();
     assert_eq!(a.admit(at(0), HOLD), Ok(ms(TALK_MAX_MS)));
-    a.begin_pause(at(0));
+    a.begin_pause(at(0), 0);
     assert!(a.is_paused());
     assert_eq!(a.admit(at(1_000), HOLD), Err(TalkDenyReason::Busy));
     // Playback ends at 5 s; the tail runs to 7 s, the cooldown to 17 s.
@@ -59,7 +59,7 @@ fn one_talker_a_tail_then_the_cooldown() {
 #[test]
 fn a_long_hold_time_lengthens_the_cooldown() {
     let mut a = TalkArbiter::default();
-    a.begin_pause(at(0));
+    a.begin_pause(at(0), 0);
     a.playback_ended(at(0));
     assert!(a.tick(at(2_000), ms(15_000)));
     assert_eq!(
@@ -75,7 +75,7 @@ fn a_long_hold_time_lengthens_the_cooldown() {
 fn blocked_reports_the_cooldown_but_not_a_running_talk() {
     let mut a = TalkArbiter::default();
     assert_eq!(a.blocked(at(0), HOLD), None);
-    a.begin_pause(at(0));
+    a.begin_pause(at(0), 0);
     assert_eq!(
         a.blocked(at(1_000), HOLD),
         None,

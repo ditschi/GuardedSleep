@@ -2,11 +2,26 @@
 
 mod alert_risk;
 mod alert_sequence;
+mod ambient_boundaries;
+mod ambient_fallback;
+mod ambient_limits;
+mod ambient_privacy;
+mod ambient_scene;
+mod ambient_sequence;
+mod ambient_start;
+mod ambient_steps;
+mod ambient_test_alert;
+mod chain;
 mod common;
 mod config;
 mod escalation;
 mod fault_alerts;
 mod ice;
+mod lan_admission;
+mod lan_candidates;
+mod lan_confirm;
+mod lan_listener;
+mod lan_rotation;
 mod lifecycle;
 mod mailboxes;
 mod noise_event_end;

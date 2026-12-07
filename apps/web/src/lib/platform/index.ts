@@ -1,3 +1,4 @@
+import type { CoreApi } from "@guardedsleep/core-wasm";
 import { loadCore } from "@guardedsleep/core-wasm/web";
 // Vite emits the wasm file and hands over its URL; the glue code would otherwise guess it.
 import wasmUrl from "@guardedsleep/core-wasm/pkg/guardedsleep_wasm_bg.wasm?url";
@@ -12,6 +13,7 @@ import { createPageWatch, type WakeLockApi } from "./page-watch";
 import { createQrScanner, type BarcodeDetectorCtor } from "./qr-scanner";
 import { cspAllows, defaultMailboxUrls, deploymentConnectSources } from "./mailbox-policy";
 import { createWebSocketSignaling, type WebSocketCtor } from "./signaling";
+import { createAmbientMeasurer } from "./ambient-measurer";
 import { browserTalkSupported, microphonePermission, requestMicrophone } from "./talk-audio";
 import { createWebMediaEngine } from "./web-media";
 import { WebController, type NetworkWatcher } from "./web-controller";
@@ -46,6 +48,36 @@ function entropy53(): number {
   return (hi & 0x1f_ffff) * 2 ** 32 + lo;
 }
 
+/** The tone recipes the alert player takes from the core. */
+function alertTones(core: CoreApi) {
+  const { alarmToneDemo, urgentTone, connectedChime } = core;
+  return { resolveTone: core.resolveAlarmTone, alarmToneDemo, urgentTone, connectedChime };
+}
+
+/** One player for the alert tones and the picker's preview; the core resolves the stored tone. */
+function createAlertPlayer(
+  core: CoreApi,
+  gate: ReturnType<typeof createSoundGate>,
+  timers: ReturnType<typeof createTimers>,
+): AlertPlayer {
+  return new AlertPlayer({
+    gate,
+    timers,
+    ...alertTones(core),
+    // Absent in desktop browsers and iOS Safari: the player then does nothing.
+    vibrate: typeof navigator.vibrate === "function" ? (p) => navigator.vibrate(p) : undefined,
+  });
+}
+
+/** `getUserMedia`, rejecting like a refusal of the browser where the page has no media devices. */
+function getUserMedia(constraints: MediaStreamConstraints): Promise<MediaStream> {
+  // Absent on a page that is not a secure context (plain http on a LAN address).
+  if (!navigator.mediaDevices) {
+    return Promise.reject(new DOMException("no media devices", "NotSupportedError"));
+  }
+  return navigator.mediaDevices.getUserMedia(constraints);
+}
+
 /**
  * Builds the real controller on the browser APIs: the WASM core, WebSocket, RTCPeerConnection and
  * Web Audio. The only place that wires the platform together; `main.ts` calls it and hands the
@@ -70,24 +102,9 @@ export async function createWebApp(): Promise<AppController> {
   });
   // The policy the page was served with: addresses it does not list are ignored, not tried.
   const connectSources = deploymentConnectSources(document);
-  const getUserMedia = (constraints: MediaStreamConstraints): Promise<MediaStream> => {
-    // Absent on a page that is not a secure context (plain http on a LAN address).
-    if (!navigator.mediaDevices) {
-      return Promise.reject(new DOMException("no media devices", "NotSupportedError"));
-    }
-    return navigator.mediaDevices.getUserMedia(constraints);
-  };
   // iOS Safari cannot talk: alert audio after getUserMedia is not proven there (spec `web-client`).
   const talkSupported = browserTalkSupported(navigator);
-  // One player for the alert tones and the picker's preview; the core resolves the stored tone.
-  const alerts = new AlertPlayer({
-    gate,
-    timers,
-    resolveTone: core.resolveAlarmTone,
-    alarmToneDemo: core.alarmToneDemo,
-    // Absent in desktop browsers and iOS Safari: the player then does nothing.
-    vibrate: typeof navigator.vibrate === "function" ? (p) => navigator.vibrate(p) : undefined,
-  });
+  const alerts = createAlertPlayer(core, gate, timers);
   return new WebController({
     core,
     clock,
@@ -111,6 +128,7 @@ export async function createWebApp(): Promise<AppController> {
       query: () => microphonePermission(navigator),
       request: () => requestMicrophone(getUserMedia),
     },
+    ambient: (permission) => createAmbientMeasurer({ getUserMedia, gate, timers, permission }),
     gate,
     alerts,
     tones: alerts,

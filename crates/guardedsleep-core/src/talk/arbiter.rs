@@ -6,7 +6,7 @@ use super::{
     TALK_BUDGET_MS, TALK_COOLDOWN_MIN_MS, TALK_MAX_MS, TALK_MIN_GRANT_MS, TALK_NOISE_TAIL_MS,
     TALK_RATE_MS,
 };
-use crate::protocol::TalkDenyReason;
+use crate::protocol::{TalkDenyReason, Talker};
 use crate::time::{DurationMs, MonoMs};
 
 const TALK_BUDGET: DurationMs = DurationMs::new(TALK_BUDGET_MS);
@@ -53,6 +53,8 @@ pub(crate) struct TalkArbiter {
 #[derive(Debug, Clone, Copy)]
 struct Pause {
     start: MonoMs,
+    /// The link (slot of a baby hub) whose talk caused the pause.
+    owner: u8,
     /// `None` while the talk runs; the end of the tail once playback ended.
     end_at: Option<MonoMs>,
 }
@@ -126,9 +128,10 @@ impl TalkArbiter {
     }
 
     /// A talk was accepted: the noise gate is paused from now on.
-    pub(crate) fn begin_pause(&mut self, now: MonoMs) {
+    pub(crate) fn begin_pause(&mut self, now: MonoMs, owner: u8) {
         self.pause = Some(Pause {
             start: now,
+            owner,
             end_at: None,
         });
     }
@@ -139,6 +142,25 @@ impl TalkArbiter {
             && p.end_at.is_none()
         {
             p.end_at = Some(now.after(TALK_NOISE_TAIL));
+        }
+    }
+
+    /// Who talks right now, from the point of view of link `me`: `You` for its own running talk,
+    /// `Other` while another link of the hub talks, `None` otherwise (the tail is no talk).
+    pub(crate) fn talker_for(&self, me: u8) -> Talker {
+        match self.pause {
+            Some(Pause {
+                end_at: None,
+                owner,
+                ..
+            }) => {
+                if owner == me {
+                    Talker::You
+                } else {
+                    Talker::Other
+                }
+            }
+            _ => Talker::None,
         }
     }
 
@@ -153,6 +175,7 @@ impl TalkArbiter {
         let Some(Pause {
             start,
             end_at: Some(end),
+            ..
         }) = self.pause
         else {
             return false;

@@ -20,6 +20,7 @@ mod entropy;
 mod frame;
 mod ids;
 mod join;
+mod keys;
 mod limits;
 mod refusal;
 mod rooms;
@@ -31,10 +32,12 @@ pub use config::{Admission, RelayConfig};
 pub use effects::{CloseReason, LogEvent, RelayEffect};
 pub use entropy::{DeterministicEntropy, Entropy};
 pub use ids::{ClientKey, ConnId, Millis};
+pub use keys::KeyTableFull;
 
 use conns::{Conn, ConnTable, Origin};
 use effects::{log, push_close, send};
 use ids::ClientId;
+use keys::AdmissionKeys;
 use limits::Limiters;
 use rooms::Room;
 use turn::TurnLedger;
@@ -45,7 +48,7 @@ pub struct Relay<E: Entropy> {
     entropy: E,
     conns: ConnTable,
     rooms: HashMap<String, Room>,
-    keys: HashMap<String, AdmissionKey>,
+    keys: AdmissionKeys,
     limits: Limiters,
     turn: TurnLedger,
     last_liveness: Option<Millis>,
@@ -60,7 +63,7 @@ impl<E: Entropy> Relay<E> {
             entropy,
             conns: ConnTable::default(),
             rooms: HashMap::new(),
-            keys: HashMap::new(),
+            keys: AdmissionKeys::default(),
             last_liveness: None,
         }
     }
@@ -77,23 +80,25 @@ impl<E: Entropy> Relay<E> {
         self.conns.len()
     }
 
-    /// Registers the admission key of one room (Required mode). Returns `false` when the relay
-    /// already holds `max_admission_keys` other rooms.
-    pub fn set_admission_key(&mut self, room_id: &str, key: AdmissionKey) -> bool {
-        if !self.keys.contains_key(room_id) && self.keys.len() >= self.cfg.max_admission_keys {
-            return false;
-        }
-        self.keys.insert(room_id.to_owned(), key);
-        true
+    /// Registers the admission key of one pairing (Required mode) under `handle`, a label for
+    /// registering and removing it; it names the pairing's room inside the relay and never
+    /// appears in a frame. Refused when the relay already holds `max_admission_keys` other keys;
+    /// the key of a known handle is replaced.
+    pub fn set_admission_key(
+        &mut self,
+        handle: &str,
+        key: AdmissionKey,
+    ) -> Result<(), KeyTableFull> {
+        self.keys.set(handle, key, self.cfg.max_admission_keys)
     }
 
-    /// `None` when no key is registered for the room, else whether it equals `key`.
-    pub fn admission_key_matches(&self, room_id: &str, key: &AdmissionKey) -> Option<bool> {
-        self.keys.get(room_id).map(|k| k == key)
+    /// `None` when no key is registered under `handle`, else whether it equals `key`.
+    pub fn admission_key_matches(&self, handle: &str, key: &AdmissionKey) -> Option<bool> {
+        self.keys.matches(handle, key)
     }
 
-    pub fn remove_admission_key(&mut self, room_id: &str) {
-        self.keys.remove(room_id);
+    pub fn remove_admission_key(&mut self, handle: &str) {
+        self.keys.remove(handle);
     }
 
     fn random_bytes<const N: usize>(&mut self) -> [u8; N] {

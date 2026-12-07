@@ -294,6 +294,8 @@ describe("AppController mirrors UiContract.kt", () => {
       "requestTalkPermission",
       // The baby's microphone gate: the browser asks per use, Android asks on its screens.
       "allowMicrophone",
+      // The browser asks for the microphone at the setting and re-reads the grant on the screen.
+      "refreshAdaptStartVolume",
     ];
     const own = Object.keys(fake).filter(
       (k) => !stores.includes(k) && k !== "calls" && !webOnly.includes(k),

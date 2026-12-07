@@ -1,5 +1,6 @@
 package org.guardedsleep.app.link
 
+import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
@@ -8,6 +9,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import org.guardedsleep.app.config.AppDefaults
 import org.guardedsleep.app.config.TalkPolicy
 import org.guardedsleep.app.diag.PocLog
+import org.guardedsleep.app.media.AmbientMeasurer
+import org.guardedsleep.app.media.AmbientResult
 import org.guardedsleep.app.media.AttemptId
 import org.guardedsleep.app.media.AttemptListener
 import org.guardedsleep.app.media.AttemptPort
@@ -35,7 +38,6 @@ import uniffi.guardedsleep_core.LinkInput
 import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.Role
-import uniffi.guardedsleep_core.TalkState
 
 /** Called on the `gs-core` thread. */
 interface LinkListener {
@@ -79,8 +81,15 @@ class LinkRunner(
     /** Baby: switch the phone to silent, return the fresh state. */
     private val applyQuiet: (() -> DeviceStatus)? = null,
     private val entropy: Long,
+    /** Writes the connected-since-start flag; null (previews, some tests) stores nothing. */
+    private val connectedFlag: ConnectedFlagWriter? = null,
     /** Sees every input the platform hands to the core (tests assert what the core was told). */
     private val inputTap: (LinkInput) -> Unit = {},
+    /** Parent: the room measurer for the start volume; null where none exists. */
+    private val ambient: AmbientMeasurer? = null,
+    private val flight: AlertFlight = AlertFlight(),
+    /** Where the measurement runs (about a second); tests run it inline. */
+    private val ambientExecutor: (() -> Executor)? = null,
 ) {
     private lateinit var link: CoreLink
     private var media: MediaEngine? = null
@@ -99,6 +108,14 @@ class LinkRunner(
     private var started = false
     private var closing = false
     private var tornDown = false
+
+    /**
+     * True from `PersistConnected` until the flag is written (or given up): the core emits it
+     * before the `connected` state, and "Connected" shows only after the write (design 1). Later
+     * events wait in [heldEvents], in order.
+     */
+    private var persistingFlag = false
+    private val heldEvents = mutableListOf<Pair<LinkEvent, ElapsedMs>>()
     private var lastState: LinkState? = null
     private var lastShape: Triple<LinkState, UByte, String?>? = null
     private var lastSentStatus: DeviceStatus? = null
@@ -186,6 +203,15 @@ class LinkRunner(
 
     /** Immediate teardown without telling the peer (process shutdown paths). */
     fun abort() = post { teardown() }
+
+    /**
+     * The local user's test alert: the gate lets the measurer open for the test event that comes
+     * back, and only for it (`parent-alerts` "Local user only for the test alert measurement").
+     */
+    fun requestLocalTest() {
+        flight.expectLocalTest()
+        input(LinkInput.RequestProbe)
+    }
 
     fun input(input: LinkInput) = post {
         if (closing) return@post
@@ -376,6 +402,7 @@ class LinkRunner(
             on<LinkAction.SendData> { a, _ -> attempts[AttemptId(a.attempt)]?.sendData(a.text) }
             on<LinkAction.SetMicEnabled> { a, _ -> media?.setMicEnabled(a.enabled) }
             on<LinkAction.ApplyQuiet> { _, _ -> applyQuietNow() }
+            on<LinkAction.MeasureAmbient> { a, _ -> measureAmbient(a.windowMs.toLong()) }
             on<LinkAction.SetTalkMic> { a, _ -> setTalkMic(AttemptId(a.attempt), a.enabled) }
             on<LinkAction.SetPlaybackDucked> { a, _ -> media?.setPlaybackDucked(a.ducked) }
             on<LinkAction.PlayTalkChime> { a, _ ->
@@ -383,11 +410,50 @@ class LinkRunner(
                     ?: post { dispatch(LinkInput.TalkChimeDone(a.attempt)) }
             }
             on<LinkAction.SetTalkPlayback> { a, now -> setTalkPlayback(a, now) }
-            on<LinkAction.Emit> { a, now -> emit(a.event, now) }
+            // Only the status waits: ParentPinned and the other events must stay in the order
+            // the core gave them (persist before send), and they show nothing.
+            on<LinkAction.Emit> { a, now ->
+                if (persistingFlag && a.event is LinkEvent.Status) heldEvents += a.event to now
+                else emit(a.event, now)
+            }
+            on<LinkAction.PersistConnected> { _, _ -> persistConnectedFlag() }
             // The copies for the user's own outputs get their handler with the output slices of
             // add-local-alert-outputs.
             onIgnored<LinkAction.Output>()
         }
+
+    /** Starts the write; the held events are released when it finished or gave up. */
+    private fun persistConnectedFlag() {
+        val writer = connectedFlag ?: return
+        if (persistingFlag) return
+        persistingFlag = true
+        tryPersistFlag(writer, 1)
+    }
+
+    private fun tryPersistFlag(writer: ConnectedFlagWriter, tryNo: Int) {
+        writer.attempt { ok ->
+            post {
+                val delays = ConnectedFlagWriter.RETRY_DELAYS_MS
+                when {
+                    ok -> releaseHeldEvents()
+                    tryNo > delays.size -> {
+                        // Fixed text: no run, device or pairing data (guardrail 6).
+                        PocLog.event("persist_connected_failed")
+                        releaseHeldEvents()
+                    }
+                    else -> schedule(delays[tryNo - 1]) { tryPersistFlag(writer, tryNo + 1) }
+                }
+            }
+        }
+    }
+
+    private fun releaseHeldEvents() {
+        persistingFlag = false
+        if (tornDown) return
+        val held = heldEvents.toList()
+        heldEvents.clear()
+        for ((event, at) in held) emit(event, at)
+    }
 
     private fun execute(action: LinkAction, now: ElapsedMs) {
         actionTable.handle(action, now)
@@ -421,7 +487,8 @@ class LinkRunner(
             listener.onStatus(event.status, now)
             return
         }
-        logEvent(event)
+        flight.onEvent(event)
+        LinkLog.event(event)
         try {
             listener.onEvent(event, now)
         } catch (e: Exception) {
@@ -446,23 +513,6 @@ class LinkRunner(
         }
         lastShape = shape
         lastState = s.state
-    }
-
-    private fun logEvent(event: LinkEvent) {
-        when (event) {
-            is LinkEvent.NoiseAlert -> logNoise(event)
-            is LinkEvent.TalkChanged -> pocTalk(event.state)
-            is LinkEvent.SecurityWarning -> PocLog.event("security_warning", "key" to event.key)
-            is LinkEvent.LinkLost ->
-                PocLog.event("alert", "kind" to "link_lost", "down_ms" to event.downMs)
-            is LinkEvent.LinkRestored -> PocLog.event("link_restored", "down_ms" to event.downMs)
-            is LinkEvent.Failed -> PocLog.event("failed", "reason" to event.reason)
-            else -> Unit
-        }
-    }
-
-    private fun logNoise(event: LinkEvent.NoiseAlert) {
-        PocLog.event("alert", "kind" to "noise", "rms" to event.rms, "probe" to event.probe)
     }
 
     /** Gate evidence for the baby: the talk receiver's packet counter, about once a second. */
@@ -494,16 +544,6 @@ class LinkRunner(
                     "level" to s.audioLevel?.let { "%.4f".format(it) },
                 )
             }
-        }
-    }
-
-    /** Gate evidence for the parent's talk: state names only, never audio or names. */
-    private fun pocTalk(state: TalkState) {
-        when (state) {
-            TalkState.Requesting -> PocLog.event("talk", "state" to "requesting")
-            is TalkState.Talking -> PocLog.event("talk", "state" to "talking")
-            is TalkState.Ended -> PocLog.event("talk", "state" to "ended", "reason" to state.reason)
-            is TalkState.Denied -> PocLog.event("talk", "state" to "denied")
         }
     }
 
@@ -625,9 +665,31 @@ class LinkRunner(
         if (attempts.containsKey(attempt) && !tornDown) block()
     }
 
+    /** Measures off the core thread and hands the answer back on it. */
+    private fun measureAmbient(windowMs: Long) {
+        val w = ambientWorker ?: return
+        // After this batch: the alert event of the same step must have opened the flight first.
+        post {
+            w.measure(windowMs) { result ->
+                post {
+                    when (result) {
+                        is AmbientResult.Frames ->
+                            dispatch(LinkInput.AmbientFrames(result.values.toList()))
+                        AmbientResult.Unavailable -> dispatch(LinkInput.AmbientUnavailable)
+                        AmbientResult.Dropped,
+                        AmbientResult.Refused -> Unit
+                    }
+                }
+            }
+        }
+    }
+
+    private val ambientWorker = ambient?.let { AmbientWorker(it, ambientExecutor) }
+
     private fun teardown() {
         if (tornDown) return
         tornDown = true
+        ambientWorker?.close()
         tasks.forEach { it.cancel(false) }
         tasks.clear()
         mailboxes.values.forEach { it.transport.close() }

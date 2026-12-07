@@ -191,6 +191,7 @@ class LinkControllerTest : LinkHarness() {
         assertTrue(net.fakeAttempts.all { it.talkMic.isEmpty() })
     }
 
+    // spec: talk-back/locked-device-with-a-screen-reader-failure (every path ends in the same gate)
     @Test
     fun aLockedDeviceSendsNothing() {
         val (_, sent) = pressTalkBehind(talkGate(mic = true, unlocked = false))

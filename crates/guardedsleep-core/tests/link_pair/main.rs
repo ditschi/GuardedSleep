@@ -3,9 +3,11 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+mod chain;
 mod dtls;
 mod handshake;
 mod happy_path;
+mod lan_listener;
 mod liveness;
 mod local_outputs;
 mod loss;

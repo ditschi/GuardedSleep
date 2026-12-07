@@ -158,7 +158,7 @@ fn devices_with_different_keys_never_confirm_a_session_and_start_no_attempt() {
     // spec: link-supervision/stranger-in-the-room
     // Two devices that share a room but not the PSK (a wrongly scanned code in a relay that does not
     // separate rooms): their envelopes do not authenticate, so nothing is ever offered or proven.
-    let mut w = World::pair(&PSK_A, &PSK_B);
+    let mut w = World::resumed_pair(&PSK_A, &PSK_B);
     w.start_both();
     w.advance(70_000);
     for n in [BABY, PARENT] {

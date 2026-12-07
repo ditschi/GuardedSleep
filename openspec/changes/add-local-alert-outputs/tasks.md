@@ -5,7 +5,7 @@ Every slice: the implementer writes the red acceptance test with the `spec: aler
 ## 0. Preconditions
 
 - [x] 0.1 `rework-noise-alerting` is applied (`NoiseAlertStarted`, `AlertVolumeStep`, `NoiseAlertEnded { reacted }`, `PauseStarted` in `crates/guardedsleep-core/src/link/event.rs`). Verify with `grep` on `origin/main`. Verified on origin/main (93095dcd).
-- [ ] 0.2 `add-offline-lan` task 2.2 is applied (permissive network security config, guarded connection factory, Kotlin address check, lint against direct construction, release-APK assertion). Verify: the factory and its lint test exist on `origin/main`. Open: not built (no `LanOnly`, no guarded factory). Provisional planner decision, for owner review: slice 2 builds `AddressClass` standalone in `platform`; `add-offline-lan` adopts it later for `LanOnly`. Slices 3+ stay blocked.
+- [x] 0.2 `add-offline-lan` task 2.2 is applied (permissive network security config, guarded connection factory, Kotlin address check, lint against direct construction, release-APK assertion). Verified on origin/main: `PrivateAddressCheck.kt`, `GuardedConnections.kt`, `ConnectionFactoryGuardTest.kt` in `apps/android/platform`. Owner decision 2026-12-07: this change drops its standalone `AddressClass` and extends `PrivateAddressCheck` (`classify`, `HostClass`).
 - [ ] 0.3 Locate the level meter's 0–100 mapping; if it lives in the platform, slice 1 moves it into the core. Finding: it lives in the Kotlin `ui-contract` (`meterFraction` in `UiContract.kt`: -60 to -10 dBFS onto 0..1). Slice 1 adds `meter_level(rms) -> u8` to the core with the same scale; making Kotlin delegate to it is not done yet (follow-up: `ui-contract` must not depend on `core-bindings`, so the delegation needs a design decision; the core and ffi function exist).
 
 ## 1. Slice (core): Noise alert started payload, Volume step payload, Alert ended by Pause, Connection alarm stage payload, Baby battery low payload, Test event payload, Payload carries no identifying data
@@ -16,8 +16,8 @@ Every slice: the implementer writes the red acceptance test with the `spec: aler
 
 ## 2. Slice (platform): Private address allowed in clear, Local host name allowed in clear, ULA broker allowed in clear, Tailscale address counts as local, Tailscale name counts as local, Internet destination over HTTPS after the warning, Internet destination in clear refused, Loopback refused
 
-- [x] 2.1 Red (implementer brief): JVM table test in `apps/android/platform/src/test` for `AddressClass.of(InetAddress)` over the full D2 table (IPv4-mapped, NAT64, 6to4, Teredo, scope ids, `0.0.0.0`, broadcast, `169.254/16`) and for the save-time check of the `AlertOutput` policy with a fake resolver (URL parser rejects userinfo and backslashes; an unresolvable name is "not reachable"). Markers for the eight scenarios. The `LanOnly` policy of `add-offline-lan` must keep passing its own tests. Stop after red.
-- [x] 2.2 Green: `AddressClass` shared by `LanOnly` and `AlertOutput`; the warning state "once per new host". Verify: tests, `add-offline-lan` tests unchanged.
+- [x] 2.1 Red (implementer brief): JVM table test in `apps/android/platform/src/test` for `PrivateAddressCheck.classify(InetAddress)` over the full D2 table (IPv4-mapped, NAT64, 6to4, Teredo, scope ids, `0.0.0.0`, broadcast, `169.254/16`) and for the save-time check of the `AlertOutput` policy with a fake resolver (URL parser rejects userinfo and backslashes; an unresolvable name is "not reachable"). Markers for the eight scenarios. The `LanOnly` policy of `add-offline-lan` must keep passing its own tests. Stop after red.
+- [x] 2.2 Green: `PrivateAddressCheck` shared by `LanOnly` and `AlertOutput` (`HostClass.isLanOnly` / `isLocal`); the warning state "once per new host". Verify: tests, `add-offline-lan` tests unchanged.
 - [ ] 2.3 Commit.
 
 ## 3. Slice (platform): Host name moves to a public address, Encrypted local host moves to the internet, Redirect is not followed

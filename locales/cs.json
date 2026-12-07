@@ -39,6 +39,8 @@
       "channelInfoDesc": "Tichá oznámení, například po obnovení spojení.",
       "channelBaby": "Sledování",
       "channelBabyDesc": "Tiché oznámení, že toto zařízení sleduje.",
+      "channelPrompt": "Otázky k připojení",
+      "channelPromptDesc": "Ptá se, zda se má dál zkoušet, dokud není zařízení miminka připojeno.",
       "babyMonitoring": "GuardedSleep sleduje",
       "babyResume": "Klepnutím obnovíte sledování",
       "statusConnected": "Připojeno k zařízení dítěte",
@@ -54,6 +56,11 @@
       "noiseTestText": "Toto je zkouška. Zařízení dítěte zůstává tiché.",
       "actionPause": "Pozastavit na 10 min",
       "actionChecking": "Jdu se podívat",
+      "tileConnected": "Připojeno",
+      "tileConnecting": "Připojování",
+      "tileNoConnection": "Žádné připojení",
+      "tilePausedUntil": "Pozastaveno do {time}",
+      "tileNotMonitoring": "Nesleduje se",
       "linkLostTitle": "Spojení ztraceno",
       "linkLostText": "Žádné spojení se zařízením dítěte. Jděte se hned podívat na dítě.",
       "peerStoppedTitle": "Sledování zastaveno",
@@ -74,7 +81,13 @@
       "publicTitle": "Alarm GuardedSleep",
       "fgsMissingTitle": "Sledování na pozadí neběží",
       "fgsMissingText": "Otevřete GuardedSleep a znovu zapněte sledování na pozadí.",
-      "actionListen": "Poslouchat"
+      "actionListen": "Poslouchat",
+      "notConnectedTitle": "Nesleduje se",
+      "notConnectedText": "Žádné spojení s dětským zařízením.",
+      "promptTitle": "Je čas jednat, nebo ukončit sledování",
+      "promptText": "Dětské zařízení ještě není připojeno. Zkoušet dál, nebo ukončit sledování?",
+      "actionKeepTrying": "Zkoušet dál",
+      "actionStopMonitoring": "Ukončit sledování"
     },
     "ui": {
       "common": {
@@ -242,9 +255,9 @@
         "battery": "Toto zařízení: baterie {percent} %",
         "batteryCharging": "Toto zařízení: nabíjí se · {percent} %",
         "silence": {
-          "on": "Tichý režim je zapnutý",
+          "on": "Tichý režim je zapnutý. Hovory a zprávy na tomto zařízení zůstanou ztišené, dokud nezastavíte sledování.",
           "off": "Tichý režim je vypnutý: zařízení může vyzvánět",
-          "everydayPhone": "Tichý režim je zapnutý. Hovory a zprávy na tomto zařízení zůstanou tiché, dokud sledování nezastavíte.",
+          "onByParent": "Tichý režim zapnulo rodičovské zařízení. Hovory a zprávy zůstanou ztišené, dokud se sledování nezastaví.",
           "restored": "Toto zařízení zůstalo v tichém režimu. Zvuky jsou zase zapnuté.",
           "noAccess": "Přístup k tichému režimu je vypnutý. Zapněte ho v Nastavení, aby hovory a zprávy zůstaly tiché."
         },
@@ -367,7 +380,13 @@
         "run": "Spustit zkoušku",
         "running": "Zkouška běží…",
         "question": "Slyšeli a cítili jste ji?",
-        "localOnly": "Vyzkoušeno jen toto zařízení: zařízení dítěte není připojeno."
+        "localOnly": "Vyzkoušeno jen toto zařízení: zařízení dítěte není připojeno.",
+        "volumeQuiet": "V této místnosti by alarm začal potichu.",
+        "volumeNormal": "V této místnosti by alarm začal s běžnou hlasitostí.",
+        "volumeLoud": "V této místnosti by alarm začal nahlas.",
+        "volumeVeryLoud": "V této místnosti by alarm začal velmi nahlas.",
+        "volumeNotWorking": "Mikrofon nefunguje, proto se počáteční hlasitost nepodařilo přizpůsobit místnosti.",
+        "volumeFixed": "Počáteční hlasitost je pevná a nepřizpůsobuje se místnosti."
       },
       "readiness": {
         "title": "Dorazí k vám výstrahy?",
@@ -387,7 +406,8 @@
       },
       "silence": {
         "silent": "Zařízení dítěte je v tichém režimu",
-        "alarmsStillRing": "Budíky na něm mohou stále zvonit.",
+        "alarmsStillRing": "Budíky a nouzová upozornění na něm mohou stále zvonit.",
+        "nextAlarm": "Další budík na něm za {time}",
         "screenMayLight": "Zařízení dítěte je v tichém režimu, ale displej se může rozsvítit",
         "mayVibrate": "Zařízení dítěte může vibrovat",
         "mayRing": "Zařízení dítěte může vyzvánět",
@@ -599,6 +619,9 @@
         "speaking": "Mluvte",
         "releaseIn": "Pusťte pro ukončení · {seconds} s",
         "tapHint": "Podržte tlačítko a mluvte",
+        "startAction": "Začít mluvit",
+        "stopAction": "Přestat mluvit",
+        "stopButton": "Stop",
         "lockHint": "Mluvení nelze zamknout",
         "afterListen": "Poslech ještě {seconds} s · klepnutím pokračujte",
         "coach": "Podržte a promluvte na své dítě.",
@@ -828,6 +851,7 @@
         "chipSwitch": "Přepnout na {setting}",
         "chipTitle": "Změnit nastavení upozornění",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Skrýt",
         "presetCustom": "Vlastní",
         "customVibration": "Vibrace",
         "customSound": "Zvuk",
@@ -852,6 +876,19 @@
         "description": "Když pauza skončí, protože v místnosti bylo ticho, další upozornění na hluk se nějakou dobu spustí jemně: nejprve displej a vibrace, tón a zvuk jen tehdy, když hluk pokračuje. Vypněte to, pokud chcete být upozorněni hned naplno.",
         "switch": "Jemné upozornění po pauze",
         "window": "Jemné upozornění trvá"
+      },
+      "adaptVolume": {
+        "description": "Když začne poplach, zařízení jednu vteřinu poslouchá místnost a začne tišeji v tiché místnosti a hlasitěji v hlučné. Zvuk se nikdy nenahrává ani neukládá.",
+        "switch": "Přizpůsobit hlasitost poplachu místnosti",
+        "disclosure": "Prohlížeč se na mikrofon zeptá jednou a vaši odpověď si pro tento web zapamatuje. Stránka ho používá jen po tu jednu vteřinu, kdy poplach začíná.",
+        "revokeHelp": "Chcete-li oprávnění odebrat, otevřete nastavení webu v prohlížeči (ikona vedle adresy) a nastavte Mikrofon na Blokovat.",
+        "deniedHelp": "Mikrofon je zablokovaný. Chcete-li ho povolit, otevřete nastavení webu v prohlížeči (ikona vedle adresy), nastavte Mikrofon na Povolit a tuto volbu znovu zapněte.",
+        "androidDisclosure": "Android zobrazuje indikátor mikrofonu jen ve chvíli, kdy aplikace při začátku poplachu poslouchá místnost. Chcete-li oprávnění odebrat, použijte tlačítko níže.",
+        "refused": "Mikrofon nebyl povolen, proto hlasitost poplachu zůstává pevná.",
+        "systemSettings": "Otevřít nastavení aplikace",
+        "notAllowed": "Mikrofon už není povolen, proto hlasitost poplachu zůstává pevná. Povolte ho v nastavení aplikace, aby se hlasitost opět přizpůsobovala.",
+        "offer": "Poplachy mohou začínat tišeji v tiché místnosti a hlasitěji v hlučné. Zapnout to můžete v Nastavení, Poplachy.",
+        "offerDismiss": "Rozumím"
       }
     }
   },
@@ -917,6 +954,9 @@
     "talk": {
       "hold": "Podržte a mluvte",
       "holdHint": "Podržte tlačítko a mluvte",
+      "startAction": "Začít mluvit",
+      "stopAction": "Přestat mluvit",
+      "stopButton": "Stop",
       "noLock": "Mluvení nelze zamknout",
       "requesting": "Okamžik…",
       "speakNow": "Mluvte",

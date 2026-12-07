@@ -71,7 +71,7 @@ Concept and goals of ADR-013 are decided. The UX review of the ambient bar, the 
 - `IDEA` Redact the PSK in `Debug` for `LinkConfig`/`SessionConfig` and in the Kotlin `toString` of the generated config types (AGENTS.md §7.2; found in the `add-core-facades` security review). Candidate for the pre-alpha security audit.
 - `IDEA` Saved connections as a list (up to 5, editable names, swipe to delete, auto-delete after 90 days without use with a 7-day warning) and a "Delete all connections & keys" panic button; today one pairing is stored and "Forget" deletes it.
 
-- `DEFERRED` (Phase 2) Multi-parent: up to 4 parent units per baby (product cap); "Add device" on a paired baby or parent unit, the baby unit only after kiosk unlock and confirmation; a join request with device name after the invite is dismissed; failover of alerts to another parent when one stops responding (failure model F-1a).
+- `DEFERRED` (Phase 2) Failover of alerts to another parent when one stops responding (failure model F-1a). Multi-parent itself is decided: up to 5 saved parent pairings per baby, 2 connected at once (`multi-parent-pairings`, `manage-saved-connections`, `baby-hub-five-parents`; owner 2026-12-06).
 - `DEFERRED` (Phase 2) Remote revocation of a device with re-keying, so a lost or stolen device cannot reconnect (failure model F-7).
 - `DEFERRED` (Phase 2) In-app App-Lock (PIN or biometrics); the MVP relies on the OS screen lock (ADR-001).
 - `DEFERRED` (Phase 2) Application-level end-to-end layer with HKDF-derived keys on top of DTLS (ADR-004 §3).
@@ -98,6 +98,7 @@ Concept and goals of ADR-013 are decided. The UX review of the ambient bar, the 
 
 ### audio-monitoring
 
+- `IDEA` Close the `baby_trusted` hole: when a link becomes trusted the baby sends its status before the platform has reported one, so a native baby can briefly look like a web client to the parent (no ringer, Do Not Disturb or access reported). Found by the review of `complete-scenarios-audio-monitoring` (2026-12-06); that change guards only the answer to silence requests. A separate change decides the fix (for example no status until the first platform status).
 - `IDEA` Talk-back in full duplex (a call), left out of `add-talk-back`: needs echo cancellation against the raw capture of the noise gate.
 - `IDEA` Talk-back to several baby devices at once (a parent with two children), left out of `add-talk-back`.
 - `IDEA` "Tap to talk" as an accessibility setting for talk-back (tap starts, tap or the 30 s limit stops), not chosen by the owner on 2026-11-11 because accidental taps make sound in the baby room.

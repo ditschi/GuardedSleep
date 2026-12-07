@@ -141,6 +141,10 @@ impl World {
         if self.canary.is_none() || is_tick_input(input) {
             return;
         }
+        if let (Some(c), LinkInput::AmbientFrames { values }) = (self.canary.as_mut(), input) {
+            // Learned before the line is scanned: the input's own `Debug` must not show them.
+            c.set.add_ambient_values(values);
+        }
         let wire = matches!(
             input,
             LinkInput::MailboxFrame { .. }

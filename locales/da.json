@@ -39,6 +39,8 @@
       "channelInfoDesc": "Stille beskeder, for eksempel når forbindelsen er tilbage.",
       "channelBaby": "Overvågning",
       "channelBabyDesc": "Stille besked om, at denne enhed overvåger.",
+      "channelPrompt": "Forbindelsesspørgsmål",
+      "channelPromptDesc": "Spørger, om der skal fortsættes med at prøve, mens babyenheden ikke er forbundet.",
       "babyMonitoring": "GuardedSleep overvåger",
       "babyResume": "Tryk for at genoptage overvågningen",
       "statusConnected": "Forbundet til babyenheden",
@@ -54,6 +56,11 @@
       "noiseTestText": "Det her er en test. Babyenheden forbliver stille.",
       "actionPause": "Pause i 10 min",
       "actionChecking": "Jeg tjekker",
+      "tileConnected": "Forbundet",
+      "tileConnecting": "Forbinder",
+      "tileNoConnection": "Ingen forbindelse",
+      "tilePausedUntil": "Sat på pause til {time}",
+      "tileNotMonitoring": "Ingen overvågning",
       "linkLostTitle": "Forbindelsen blev afbrudt",
       "linkLostText": "Ingen forbindelse til babyenheden. Tjek til barnet nu.",
       "peerStoppedTitle": "Overvågning stoppet",
@@ -74,7 +81,13 @@
       "publicTitle": "GuardedSleep-alarm",
       "fgsMissingTitle": "Overvåger ikke i baggrunden",
       "fgsMissingText": "Åbn GuardedSleep for at slå overvågning i baggrunden til igen.",
-      "actionListen": "Lyt"
+      "actionListen": "Lyt",
+      "notConnectedTitle": "Ingen overvågning",
+      "notConnectedText": "Ingen forbindelse til babyenheden.",
+      "promptTitle": "Tid til at handle, eller afslut overvågningen",
+      "promptText": "Babyenheden er endnu ikke forbundet. Fortsæt med at prøve eller stop overvågningen?",
+      "actionKeepTrying": "Fortsæt med at prøve",
+      "actionStopMonitoring": "Stop overvågningen"
     },
     "ui": {
       "common": {
@@ -139,7 +152,7 @@
         "safety": {
           "body": "Lad denne enhed sidde i opladeren på et stabilt underlag, uden for barnets rækkevidde. Brug ikke en enhed med et opsvulmet eller beskadiget batteri."
         },
-        "parentSinglePointOfFailure": "Alarmer for denne baby kommer kun til denne enhed. Hold den opladet, i nærheden og med lyden slået til.",
+        "parentSinglePointOfFailure": "Alarmer for dette barn kommer kun til denne enhed. Hold den opladet, i nærheden og med lyden slået til.",
         "chargingTip": "Tip: hvis denne enhed har \"væk skærmen ved opladning\", så slå den fra, så skærmen forbliver mørk.",
         "deviceCheck": {
           "checking": "Tjekker denne enhed…",
@@ -242,9 +255,9 @@
         "battery": "Denne enhed: batteri {percent}%",
         "batteryCharging": "Denne enhed: oplader · {percent}%",
         "silence": {
-          "on": "Stille tilstand er slået til",
+          "on": "Stille tilstand er slået til. Opkald og beskeder på denne enhed forbliver lydløse, indtil du stopper overvågningen.",
           "off": "Stille tilstand er slået fra: denne enhed kan ringe",
-          "everydayPhone": "Stille tilstand er slået til. Opkald og beskeder på denne enhed forbliver stille, indtil du stopper overvågningen.",
+          "onByParent": "Stille tilstand blev slået til af forælderens enhed. Opkald og beskeder forbliver lydløse, indtil overvågningen stopper.",
           "restored": "Denne enhed var blevet i stille tilstand. Lydene er slået til igen.",
           "noAccess": "Adgang til stille tilstand er slået fra. Slå den til i Indstillinger, så opkald og beskeder forbliver stille."
         },
@@ -367,7 +380,13 @@
         "run": "Kør test",
         "running": "Kører testen…",
         "question": "Hørte og mærkede du den?",
-        "localOnly": "Kun denne enhed blev testet: babyenheden er ikke forbundet."
+        "localOnly": "Kun denne enhed blev testet: babyenheden er ikke forbundet.",
+        "volumeQuiet": "I dette rum ville en alarm starte stille.",
+        "volumeNormal": "I dette rum ville en alarm starte med normal lydstyrke.",
+        "volumeLoud": "I dette rum ville en alarm starte højt.",
+        "volumeVeryLoud": "I dette rum ville en alarm starte meget højt.",
+        "volumeNotWorking": "Mikrofonen virker ikke, så startlydstyrken kunne ikke tilpasses rummet.",
+        "volumeFixed": "Startlydstyrken er fast og tilpasses ikke rummet."
       },
       "readiness": {
         "title": "Når alarmerne frem til dig?",
@@ -387,7 +406,8 @@
       },
       "silence": {
         "silent": "Babyenheden er i stille tilstand",
-        "alarmsStillRing": "Vækkeure på den kan stadig ringe.",
+        "alarmsStillRing": "Vækkeure og nødalarmer på den kan stadig ringe.",
+        "nextAlarm": "Næste vækkeur på den om {time}",
         "screenMayLight": "Babyenheden er i stille tilstand, men skærmen kan lyse op",
         "mayVibrate": "Babyenheden kan vibrere",
         "mayRing": "Babyenheden kan ringe",
@@ -599,6 +619,9 @@
         "speaking": "Tal nu",
         "releaseIn": "Slip for at stoppe · {seconds} s",
         "tapHint": "Hold knappen for at tale",
+        "startAction": "Begynd at tale",
+        "stopAction": "Stop med at tale",
+        "stopButton": "Stop",
         "lockHint": "Tale kan ikke låses",
         "afterListen": "Lytter i {seconds} s · tryk for at blive ved",
         "coach": "Hold for at tale med dit barn.",
@@ -828,6 +851,7 @@
         "chipSwitch": "Skift til {setting}",
         "chipTitle": "Ændr alarmindstilling",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Skjul",
         "presetCustom": "Tilpasset",
         "customVibration": "Vibration",
         "customSound": "Lyd",
@@ -852,6 +876,19 @@
         "description": "Når en pause slutter, fordi der var stille i rummet, starter den næste støjalarm blødt i et stykke tid: først skærm og vibration, lyd og audio kun hvis støjen fortsætter. Slå den fra for at blive alarmeret fuldt ud med det samme.",
         "switch": "Blød alarm efter en pause",
         "window": "Blød alarm varer"
+      },
+      "adaptVolume": {
+        "description": "Når en alarm starter, lytter enheden til rummet i ét sekund og starter lavere i et stille rum og højere i et støjende. Lyden optages eller gemmes aldrig.",
+        "switch": "Tilpas alarmens lydstyrke til rummet",
+        "disclosure": "Din browser spørger én gang om mikrofonen og husker dit svar for dette websted. Siden bruger den kun i det ene sekund, hvor en alarm starter.",
+        "revokeHelp": "For at trække tilladelsen tilbage skal du åbne webstedsindstillingerne i browseren (ikonet ved siden af adressen) og sætte Mikrofon til Bloker.",
+        "deniedHelp": "Mikrofonen er blokeret. For at tillade den skal du åbne webstedsindstillingerne i browseren (ikonet ved siden af adressen), sætte Mikrofon til Tillad og slå dette til igen.",
+        "androidDisclosure": "Android viser mikrofonindikatoren kun i det øjeblik, hvor appen lytter til rummet, når en alarm starter. For at trække tilladelsen tilbage skal du bruge knappen nedenfor.",
+        "refused": "Mikrofonen blev ikke tilladt, så alarmens lydstyrke ligger fast.",
+        "systemSettings": "Åbn appindstillinger",
+        "notAllowed": "Mikrofonen er ikke længere tilladt, så alarmens lydstyrke ligger fast. Tillad den i appindstillingerne for at tilpasse lydstyrken igen.",
+        "offer": "Alarmer kan starte lavere i et stille rum og højere i et støjende. Du kan slå det til under Indstillinger, Alarmer.",
+        "offerDismiss": "Forstået"
       }
     }
   },
@@ -917,6 +954,9 @@
     "talk": {
       "hold": "Hold for at tale",
       "holdHint": "Hold knappen for at tale",
+      "startAction": "Begynd at tale",
+      "stopAction": "Stop med at tale",
+      "stopButton": "Stop",
       "noLock": "Tale kan ikke låses",
       "requesting": "Et øjeblik…",
       "speakNow": "Tal nu",

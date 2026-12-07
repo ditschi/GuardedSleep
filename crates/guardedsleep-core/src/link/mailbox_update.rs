@@ -27,8 +27,7 @@ pub(super) fn relay_entries(
 impl Link {
     /// Baby: the current mailbox set for the parent to store (after each trusted verification).
     pub(super) fn send_mailbox_update(&self, out: &mut Vec<LinkAction>) {
-        if let Some(mailboxes) =
-            validate_mailboxes(&self.cfg.mailboxes, self.cfg.allow_dev_loopback)
+        if let Some(mailboxes) = validate_mailboxes(&self.update_set(), self.cfg.allow_dev_loopback)
         {
             self.send_app(&DataMessage::Mailboxes { mailboxes }, out);
         }

@@ -99,7 +99,11 @@ impl Link {
             self.end_event(out);
         }
         let end = now.saturating_add(self.watch.setting.test_length_ms());
+        let local = self.watch.ambient.take_local_test(now);
         let id = self.start_event(false, Some(end), out);
+        if let Some(e) = self.watch.event.as_mut() {
+            e.alert.local_test = local;
+        }
         self.alert_housekeeping(out);
         (id, false)
     }
@@ -266,6 +270,7 @@ impl Link {
     pub(super) fn on_request_probe(&mut self, out: &mut Vec<LinkAction>) {
         if !self.parent_talking() {
             let t = self.now as f64;
+            self.watch.ambient.local_test_asked = Some(self.now);
             self.send_app(&DataMessage::ProbeTest { t }, out);
         }
     }

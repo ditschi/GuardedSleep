@@ -15,9 +15,10 @@ use super::status::LinkStatus;
 use super::talk_flow::TalkCore;
 use crate::attempt::Attempt;
 use crate::envelope::{Reply, Sealed, SecretKey, SessionState};
+use crate::invite::InviteMailbox;
 use crate::mailbox::{MailboxId, MailboxSet};
 use crate::noise::{ActivityWindow, NoiseGate};
-use crate::protocol::{DeviceStatus, IceCandidate, Role};
+use crate::protocol::{DeviceStatus, IceCandidate, NoiseEventRef, Role};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(super) enum Mode {
@@ -239,6 +240,8 @@ pub(super) struct Outage {
     pub(super) last_status: Option<LinkStatus>,
     /// The relay rejected our protocol version while a verified attempt kept running.
     pub(super) update_required: bool,
+    /// A parent connection happened and its chime is not out yet (after the connected status).
+    pub(super) chime_due: bool,
 }
 
 /// The parent's running (or just elapsed, until the next tick) pause of noise alerts.
@@ -266,7 +269,7 @@ impl Pause {
     }
 }
 
-/// The parent's view of the baby: listen intent, snooze, the noise event and the baby's status.
+/// The parent's view of the baby: listen intent, pause, the noise event and the baby's status.
 #[derive(Default)]
 pub(super) struct ParentWatch {
     pub(super) listen_intent: bool,
@@ -279,6 +282,8 @@ pub(super) struct ParentWatch {
     /// The soft alert after a pause that ended through quiet.
     pub(super) soft: super::soft_window::SoftAlert,
     pub(super) event: Option<NoiseEvent>,
+    /// The start-step settings and the limiter of the measurement.
+    pub(super) ambient: super::ambient::Policy,
     /// The id of the last event that began.
     pub(super) last_event_id: u64,
     pub(super) peer_status: Option<DeviceStatus>,
@@ -294,6 +299,12 @@ pub(super) struct BabyAudio {
     pub(super) parent_listen: bool,
     pub(super) noise_streaming: bool,
     pub(super) mic_enabled: bool,
+    /// Hub member only: the nonce of this start and the counter of the noise events, so that the
+    /// links of one hub give one event one id (`multi-parent-pairings`).
+    pub(super) event_nonce: Option<u32>,
+    pub(super) event_seq: u32,
+    /// The id of the noise event that started last, carried by its `noise_alert`.
+    pub(super) event: Option<NoiseEventRef>,
     pub(super) alert_log: VecDeque<(u64, f64)>,
     pub(super) alert_log_dropped_t: Option<u64>,
     pub(super) audio_seen: bool,
@@ -309,6 +320,10 @@ pub(super) struct BabyAudio {
     pub(super) platform_status: DeviceStatus,
     pub(super) last_sent_status: Option<DeviceStatus>,
     pub(super) last_quiet_at: Option<u64>,
+    /// The platform has reported a status at least once.
+    pub(super) platform_status_seen: bool,
+    /// Clock value of the last status answer to a dropped quiet request.
+    pub(super) last_answer_at: Option<u64>,
 }
 
 impl BabyAudio {
@@ -319,6 +334,9 @@ impl BabyAudio {
             parent_listen: false,
             noise_streaming: false,
             mic_enabled: false,
+            event_nonce: None,
+            event_seq: 0,
+            event: None,
             alert_log: VecDeque::new(),
             alert_log_dropped_t: None,
             audio_seen: false,
@@ -331,6 +349,8 @@ impl BabyAudio {
             platform_status: DeviceStatus::default(),
             last_sent_status: None,
             last_quiet_at: None,
+            platform_status_seen: false,
+            last_answer_at: None,
         }
     }
 }
@@ -343,6 +363,8 @@ pub struct Link {
     pub(super) liveness_ms: u64,
     pub(super) mode: Mode,
     pub(super) has_started: bool,
+    /// The link belongs to a `BabyHub`: its noise alerts carry event ids.
+    pub(super) hub_nonce: Option<u32>,
     pub(super) now: u64,
     pub(super) started_at: u64,
     pub(super) rng: SplitMix64,
@@ -357,10 +379,14 @@ pub struct Link {
     pub(super) probe: ProbeState,
     /// The mailbox set with the transport state of each.
     pub(super) mb: MailboxSet,
+    /// Baby: the platform's LAN listener, as the `l:` entry of the mailbox update (`lan_listener.rs`).
+    pub(super) own_lan: Option<InviteMailbox>,
     pub(super) ice: IceBatcher,
     pub(super) env: Envelopes,
     pub(super) flow: AttemptFlow,
     pub(super) outage: Outage,
+    /// The not-connected chain (`chain.rs`).
+    pub(super) chain: super::chain::Chain,
     pub(super) watch: ParentWatch,
     pub(super) audio: BabyAudio,
     /// Talk-back, both roles (`talk_flow.rs`).

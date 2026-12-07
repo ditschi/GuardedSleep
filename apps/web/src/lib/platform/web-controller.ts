@@ -43,6 +43,8 @@ import { LinkDriver } from "./link-driver";
 import type { MediaEngine } from "./media-engine";
 import { idleWatch, type PageWatch } from "./page-watch";
 import { BabyTalkModel, ParentTalkModel, preemptingAlerts } from "./talk-model";
+import { AdaptStartVolume } from "./adapt-volume";
+import type { AmbientMeasurer } from "./ambient-measurer";
 import { ParentModel } from "./parent-model";
 import { INVITE_VALIDITY_MS, OWN_BATTERY_LOW_PCT, PSK_BYTES } from "./policy";
 import type { SignalingFactory } from "./signaling";
@@ -70,6 +72,8 @@ export interface ControllerDeps {
     | "parseInvite"
     | "filterOnlyLocal"
     | "resolveAlarmTone"
+    | "peerSilence"
+    | "silenceRequestWindowMs"
     | "minNoiseThreshold"
     | "alertPresetSetting"
     | "alertDelaysMs"
@@ -119,6 +123,11 @@ export interface ControllerDeps {
   allowDevLoopback?: boolean;
   /** Parent: talk-back's microphone permission; absent = talk-back is "not supported" here. */
   talkMic?: TalkMicPort;
+  /**
+   * Parent: the room measurement for the adapted start volume, given the permission check that
+   * never asks. Absent: an alert starts at the fixed level.
+   */
+  ambient?: (permission: () => Promise<MicrophonePermission>) => AmbientMeasurer;
   /**
    * Where the default alert setting and the seen risky warnings are kept on this device
    * (`localStorage`; never the PSK). Absent: they last until the page closes.
@@ -197,6 +206,7 @@ export class WebController implements AppController {
   private readonly page: PageWatch;
   private appState: AppState = defaultAppState();
   private settingsState: SettingsState = defaultSettings();
+  private readonly adaptVolume: AdaptStartVolume;
   private readonly keeper = new PairingKeeper({
     pairingStore: this.pairingStore,
     setApp: (patch) => this.setApp(patch),
@@ -205,6 +215,12 @@ export class WebController implements AppController {
   /** The TURN entry with its password: here only, never in a store, a log or browser storage. */
   private turn: TurnEntry | null = null;
   private run: Run | null = null;
+
+  /**
+   * The link verified once since the user started monitoring. Memory only (a reload is a new page
+   * and starts quietly); never written to any browser storage.
+   */
+  private connectedSinceStart = false;
   private runCounter = 0;
   private lastBattery: DeviceBattery | null = null;
   /** The setting switched to in this session; null while the stored default runs. */
@@ -220,24 +236,7 @@ export class WebController implements AppController {
     // at once on this existing input and decides everything else itself.
     this.page.onResumed(() => this.run?.driver?.input({ type: "network_available" }));
     this.alerts = preemptingAlerts(deps.alerts, () => this.talkControls.preempt());
-    this.parentModel = new ParentModel({
-      clock: deps.clock,
-      sink: this.alerts,
-      effects: {
-        muteRemote: (muted) => this.run?.driver?.media((m) => m.setPlaybackMuted(muted)),
-        listenStopped: () => this.run?.driver?.input({ type: "set_listen", enabled: false }),
-        testAlertArrived: (wallMs) => this.updateSettingsState({ lastTestWallMs: wallMs }),
-        // Listen and the alert share one playout: after an alert ends it returns to the user's gain.
-        alertEnded: () =>
-          this.run?.driver?.media((m) => m.setPlaybackGainPct(this.settingsState.alertGainPct)),
-        // The core owns the pause and its end; the browser schedules nothing for it.
-        pauseChanged: () => undefined,
-      },
-      threshold: () => this.settingsState.threshold,
-      onChange: (state) => {
-        this.parentState.setBase(state);
-      },
-    });
+    this.parentModel = this.createParentModel(deps);
     this.babyModel = new BabyModel(deps.clock, (state) => {
       this.babyState.setBase(state);
     });
@@ -249,6 +248,7 @@ export class WebController implements AppController {
       mic: deps.talkMic,
       currentRun: () => this.run,
     });
+    this.adaptVolume = this.createAdaptVolume(deps);
     this.talkModel.setBrowserSupported(deps.talkMic?.supported ?? false);
     this.webTalkStore.set({
       ...defaultWebTalk(),
@@ -280,6 +280,45 @@ export class WebController implements AppController {
     this.watchPage();
     this.watchSound();
     this.watchBattery();
+  }
+
+  /** The parent's model, wired to the run's driver and the settings. */
+  private createParentModel(deps: ControllerDeps): ParentModel {
+    return new ParentModel({
+      clock: deps.clock,
+      sink: this.alerts,
+      effects: {
+        muteRemote: (muted) => this.run?.driver?.media((m) => m.setPlaybackMuted(muted)),
+        listenStopped: () => this.run?.driver?.input({ type: "set_listen", enabled: false }),
+        testAlertArrived: (wallMs) => this.updateSettingsState({ lastTestWallMs: wallMs }),
+        // Listen and the alert share one playout: after an alert ends it returns to the user's gain.
+        alertEnded: () =>
+          this.run?.driver?.media((m) => m.setPlaybackGainPct(this.settingsState.alertGainPct)),
+        // The core owns the pause and its end; the browser schedules nothing for it.
+        pauseChanged: () => undefined,
+      },
+      threshold: () => this.settingsState.threshold,
+      peerSilence: (status) => deps.core.peerSilence(status),
+      silenceRequestWindowMs: () => deps.core.silenceRequestWindowMs(),
+      onChange: (state) => {
+        this.parentState.setBase(state);
+      },
+    });
+  }
+
+  /** The adapt-start-volume setting: the permission at the switch, the measurement for the core. */
+  private createAdaptVolume(deps: ControllerDeps): AdaptStartVolume {
+    return new AdaptStartVolume({
+      mic: deps.talkMic,
+      set: (patch) => {
+        const { adaptMicDenied, ...settings } = patch;
+        if (adaptMicDenied !== undefined)
+          this.webTalkStore.update((w) => ({ ...w, adaptMicDenied }));
+        if (Object.keys(settings).length > 0) this.updateSettingsState(settings);
+      },
+      driver: () => (this.run?.role === "parent" ? (this.run.driver ?? null) : null),
+      enabled: () => this.settingsState.adaptStartVolume,
+    });
   }
 
   /** The default setting and the warnings seen come back from this device's storage. */
@@ -585,6 +624,7 @@ export class WebController implements AppController {
     }
     const stored = this.keeper.stored;
     if (!stored) return;
+    this.connectedSinceStart = false;
     this.setApp({ monitoring: true });
     const pending = newPendingPairing({
       pskB64Url: stored.pskB64Url,
@@ -598,6 +638,7 @@ export class WebController implements AppController {
   }
 
   stopMonitoring(): void {
+    this.connectedSinceStart = false;
     this.setApp({ monitoring: false });
     this.stopRun(true);
   }
@@ -612,6 +653,8 @@ export class WebController implements AppController {
       r.driver.input({ type: "set_listen", enabled: mode !== "off" });
     }
   }
+
+  closeTestSheet(): void {}
 
   requestTestAlert(): void {
     const driver = this.run?.driver;
@@ -674,12 +717,24 @@ export class WebController implements AppController {
     return this.deps.core.alertSettingRisks(settingToCore(setting));
   }
 
+  setAdaptStartVolume(enabled: boolean): void {
+    void this.adaptVolume.switchTo(enabled);
+  }
+
+  refreshAdaptStartVolume(): void {
+    void this.adaptVolume.refresh();
+  }
+
   /** The running session only; the stored default stays as it is. */
   switchSessionAlertSetting(setting: AlertSettingUi): void {
     this.sessionSetting = setting;
     this.parentModel.setAlertSetting(setting);
     const driver = this.run?.driver;
     if (driver) this.sendAlertSetting(driver);
+  }
+
+  dismissRiskyChip(): void {
+    this.parentModel.dismissRiskyChip();
   }
 
   acknowledgeAlarm(): void {
@@ -700,6 +755,11 @@ export class WebController implements AppController {
     if (!driver) return;
     this.parentModel.requestSilence(this.deps.clock.elapsedMs());
     driver.input({ type: "request_quiet" });
+  }
+
+  keepTrying(): void {
+    this.parentModel.keepTrying();
+    this.run?.driver?.input({ type: "keep_trying" });
   }
 
   tryReconnectNow(): void {
@@ -869,7 +929,13 @@ export class WebController implements AppController {
     // A browser cannot silence its device; the parent then sees "unknown", never a promise.
     const deviceStatus = role === "baby" ? (this.deps.deviceStatus ?? (() => ({}))) : undefined;
     return new LinkDriver({
-      config: buildLinkConfig(this.configSource(), { role, pending, pairedBefore, settings }),
+      config: buildLinkConfig(this.configSource(), {
+        role,
+        pending,
+        pairedBefore,
+        connectedSinceStart: this.connectedSinceStart,
+        settings,
+      }),
       core: this.deps.core,
       signaling: this.deps.signaling,
       media,
@@ -880,6 +946,11 @@ export class WebController implements AppController {
       mailboxAllowed: this.mailboxAllowed,
       deviceStatus,
       applyQuiet: deviceStatus,
+      ambient:
+        role === "parent" ? this.deps.ambient?.(() => this.adaptVolume.permission()) : undefined,
+      onConnectedOnce: () => {
+        this.connectedSinceStart = true;
+      },
     });
   }
 
@@ -899,6 +970,7 @@ export class WebController implements AppController {
     this.sessionSetting = null;
     this.sendAlertSetting(driver);
     this.sendSoftAlert(driver);
+    this.adaptVolume.send(driver);
   }
 
   /** The soft alert setting of this device; the core decides what the window does. */

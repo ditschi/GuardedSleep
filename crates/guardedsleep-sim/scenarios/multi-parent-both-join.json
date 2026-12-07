@@ -1,0 +1,68 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-both-join",
+  "description": "A baby unit with two saved parent pairings runs one hub with two links: both parents connect, the hub counts 2 of 2 connected and releases nobody.",
+  "spec": "link-supervision/two-parent-pairings",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 100000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_status",
+      "where": {
+        "status": {
+          "connected": 2,
+          "total": 2
+        }
+      },
+      "count_min": 1
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_link_released"
+    }
+  ]
+}

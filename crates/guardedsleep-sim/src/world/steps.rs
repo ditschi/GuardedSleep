@@ -35,6 +35,7 @@ const VERBS: &[(&str, VerbFn)] = &[
     ("replay_stop", World::replay_stop),
     ("relay_rewrite", World::verb_relay_rewrite),
     ("reject_hello", World::verb_reject_hello),
+    ("lan_readdress", World::verb_lan_readdress),
 ];
 
 impl World {

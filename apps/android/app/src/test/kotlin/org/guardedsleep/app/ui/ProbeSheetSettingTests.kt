@@ -21,6 +21,7 @@ import org.guardedsleep.app.ui.model.SettingsState
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -34,7 +35,7 @@ class ProbeSheetSettingTests : ShotBase() {
         }
     }
 
-    // spec: parent-alerts/test-in-discreet-style
+    // spec: parent-alerts/test-with-a-vibrate-only-setting
     @Test
     fun theTestSheetNamesTheActiveSettingVibrateOnly() = runComposeUiTest {
         val vibrateOnly = AlertSettingUi(ChannelPlanUi(true, 0), ChannelPlanUi(false, 0))
@@ -49,5 +50,18 @@ class ProbeSheetSettingTests : ShotBase() {
         onNodeWithTag("sheet_probe").assertIsDisplayed()
         onNodeWithTag("sheet_probe_style")
             .assert(hasText(str(R.string.native_ui_alert_setting_preset_vibrate_only), true))
+    }
+
+    // spec: parent-alerts/offered-once
+    @Test
+    fun theOfferOnTheTestSheetComesUntilItIsDismissedAndThenNeverAgain() = runComposeUiTest {
+        val c = connectedMonitor(ParentMonitorState(), SettingsState(talkCoachSeen = true))
+        show { ParentMonitorScreen(c, {}) }
+        onNodeWithTag("parent_overflow").performClick()
+        onNodeWithTag("parent_probe").performClick()
+        onNodeWithTag("sheet_probe_adapt_offer").assertIsDisplayed()
+        onNodeWithTag("sheet_probe_adapt_offer_dismiss").performClick()
+        onNodeWithTag("sheet_probe_adapt_offer").assertDoesNotExist()
+        assertTrue(c.settings.value.adaptOfferDismissed)
     }
 }

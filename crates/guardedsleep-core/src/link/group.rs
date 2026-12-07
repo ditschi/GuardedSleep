@@ -25,11 +25,15 @@ pub(super) fn group_of(input: &LinkInput) -> Group {
         | LinkInput::Stop
         | LinkInput::AcknowledgeAlarm
         | LinkInput::AcknowledgePeerStopped
+        | LinkInput::KeepTrying
         | LinkInput::NetworkAvailable
         | LinkInput::Tick => Group::Lifecycle,
         LinkInput::MailboxOpened { .. }
         | LinkInput::MailboxClosed { .. }
-        | LinkInput::MailboxFrame { .. } => Group::Mailbox,
+        | LinkInput::MailboxFrame { .. }
+        | LinkInput::LanCandidate { .. }
+        | LinkInput::LanListener { .. }
+        | LinkInput::LanListenerStopped => Group::Mailbox,
         LinkInput::AttemptLocalDescription { .. }
         | LinkInput::AttemptLocalIce { .. }
         | LinkInput::AttemptDataOpen { .. }
@@ -44,6 +48,12 @@ pub(super) fn group_of(input: &LinkInput) -> Group {
         LinkInput::SetListen { .. }
         | LinkInput::RequestProbe
         | LinkInput::SetAlertSetting { .. }
+        | LinkInput::SetAdaptStartVolume { .. }
+        | LinkInput::SetFixedStartLevel { .. }
+        | LinkInput::SetMicrophoneAllowed { .. }
+        | LinkInput::SetSpeakerRoute { .. }
+        | LinkInput::AmbientFrames { .. }
+        | LinkInput::AmbientUnavailable
         | LinkInput::StartPause { .. }
         | LinkInput::ChangePause { .. }
         | LinkInput::EndPause

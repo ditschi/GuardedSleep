@@ -299,14 +299,30 @@ class FakeMedia(val net: FakeNet, val baby: Boolean) : MediaEngine {
     override fun release() = Unit
 }
 
+/** What a baby phone reports besides its quiet rule, in contract-level words (no binding types). */
+data class BabyDevice(
+    val ringer: RingerMode = RingerMode.NORMAL,
+    val doNotDisturbTotal: Boolean = false,
+    val nextAlarmMin: Int? = null,
+) {
+    enum class RingerMode {
+        NORMAL,
+        VIBRATE,
+        UNKNOWN,
+    }
+}
+
 class FakeSilence : SilenceGateway {
     var active = false
 
-    override fun hasAccess() = true
+    /** False: the phone has no Do Not Disturb access, so quiet mode can never turn on. */
+    var access = true
+
+    override fun hasAccess() = access
 
     override fun activate(): Boolean {
-        active = true
-        return true
+        active = access
+        return access
     }
 
     override fun deactivate() {
@@ -315,19 +331,36 @@ class FakeSilence : SilenceGateway {
 
     override fun restoreLeftover() = false
 
-    override fun readDeviceStatus() =
+    /** What the device reports besides the quiet rule: ringer, Do Not Disturb, next alarm. */
+    var device = BabyDevice()
+
+    /** False: the platform cannot read the device state, so the baby has no status to report. */
+    var statusAvailable = true
+
+    override fun readDeviceStatus(): DeviceStatus {
+        check(statusAvailable) { "no platform status" }
+        return deviceStatus()
+    }
+
+    private fun deviceStatus() =
         DeviceStatus(
             80u,
             true,
-            uniffi.guardedsleep_core.Ringer.NORMAL,
-            uniffi.guardedsleep_core.Dnd.OFF,
+            when (device.ringer) {
+                BabyDevice.RingerMode.NORMAL -> uniffi.guardedsleep_core.Ringer.NORMAL
+                BabyDevice.RingerMode.VIBRATE -> uniffi.guardedsleep_core.Ringer.VIBRATE
+                BabyDevice.RingerMode.UNKNOWN -> uniffi.guardedsleep_core.Ringer.UNKNOWN
+            },
+            if (device.doNotDisturbTotal) uniffi.guardedsleep_core.Dnd.TOTAL
+            else uniffi.guardedsleep_core.Dnd.OFF,
             true,
-            true,
+            access,
             active,
-            null,
+            device.nextAlarmMin?.toUInt(),
             null,
             null,
             emptyList(),
+            null,
             null,
             null,
             null,

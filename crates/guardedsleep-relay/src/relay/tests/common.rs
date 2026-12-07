@@ -23,10 +23,9 @@ pub(super) fn unlimited() -> RelayConfig {
     }
 }
 
-/// The frame of an `admit` message.
-pub(super) fn admit_frame(role: Role, room: &str, mac: &str) -> String {
-    json!({"type":"admit","role":role.as_str(),"roomId":room,"protocolVersion":3,"mac":mac})
-        .to_string()
+/// The frame of an `admit` message: no room id, the relay finds the pairing from the key.
+pub(super) fn admit_frame(role: Role, mac: &str) -> String {
+    json!({"type":"admit","role":role.as_str(),"protocolVersion":3,"mac":mac}).to_string()
 }
 
 pub(super) const PING: &str = r#"{"type":"ping"}"#;
@@ -34,6 +33,8 @@ pub(super) const PING: &str = r#"{"type":"ping"}"#;
 pub(super) struct H {
     pub(super) relay: Relay<DeterministicEntropy>,
     pub(super) inbox: HashMap<ConnId, Vec<Value>>,
+    /// Every frame text the relay sent, as the platform would put it on the wire.
+    pub(super) wire: Vec<String>,
     pub(super) closed: HashMap<ConnId, CloseReason>,
     pub(super) pings: HashMap<ConnId, usize>,
     pub(super) logs: Vec<LogEvent>,
@@ -45,6 +46,7 @@ impl H {
         Self {
             relay: Relay::new(cfg, DeterministicEntropy::new(7)),
             inbox: HashMap::new(),
+            wire: Vec::new(),
             closed: HashMap::new(),
             pings: HashMap::new(),
             logs: Vec::new(),
@@ -64,16 +66,16 @@ impl H {
         })
     }
 
-    /// A relay that requires admission, with the key of [`ROOM_V3`] registered.
+    /// A relay that requires admission, with the key of [`PSK`] registered under the handle
+    /// [`ROOM_V3`] (a registration label; it never appears in a frame).
     pub(super) fn required() -> Self {
         let mut h = Self::new(RelayConfig {
             admission: Admission::Required,
             ..unlimited()
         });
-        assert!(
-            h.relay
-                .set_admission_key(ROOM_V3, derive_admission_key(&PSK))
-        );
+        h.relay
+            .set_admission_key(ROOM_V3, derive_admission_key(&PSK))
+            .unwrap();
         h
     }
 
@@ -87,11 +89,13 @@ impl H {
     pub(super) fn apply(&mut self, effects: Vec<RelayEffect>) {
         for e in effects {
             match e {
-                RelayEffect::Send { conn, text } => self
-                    .inbox
-                    .entry(conn)
-                    .or_default()
-                    .push(serde_json::from_str(&text).unwrap()),
+                RelayEffect::Send { conn, text } => {
+                    self.inbox
+                        .entry(conn)
+                        .or_default()
+                        .push(serde_json::from_str(&text).unwrap());
+                    self.wire.push(text);
+                }
                 RelayEffect::Ping { conn } => *self.pings.entry(conn).or_default() += 1,
                 RelayEffect::Close { conn, reason } => {
                     self.closed.insert(conn, reason);
@@ -149,20 +153,28 @@ impl H {
     }
 
     /// Answers the nonce of `id` with an `admit` that is keyed by `key`.
-    pub(super) fn admit(&mut self, id: ConnId, role: Role, room: &str, key: &AdmissionKey) {
-        let mac = self.answer(id, role, room, key);
-        self.send(id, &admit_frame(role, room, &mac));
+    pub(super) fn admit(&mut self, id: ConnId, role: Role, key: &AdmissionKey) {
+        let mac = self.answer(id, role, key);
+        self.send(id, &admit_frame(role, &mac));
     }
 
-    /// The admission answer of `id`'s nonce for `role` and `room` under `key`.
-    pub(super) fn answer(&self, id: ConnId, role: Role, room: &str, key: &AdmissionKey) -> String {
+    /// Connects `id` and admits it with `key`.
+    pub(super) fn admit_new(&mut self, id: ConnId, role: Role, key: &AdmissionKey) {
+        self.connect(id);
+        self.admit(id, role, key);
+    }
+
+    /// The admission answer of `id`'s nonce for `role` under `key`.
+    pub(super) fn answer(&self, id: ConnId, role: Role, key: &AdmissionKey) -> String {
         let nonce = self.nonce_of(id);
-        let challenge = AdmissionChallenge {
-            nonce: &nonce,
-            role,
-            room_id: room,
-        };
-        admission_mac(key, &challenge).unwrap()
+        admission_mac(
+            key,
+            &AdmissionChallenge {
+                nonce: &nonce,
+                role,
+            },
+        )
+        .unwrap()
     }
 
     pub(super) fn nonce_of(&self, id: ConnId) -> String {

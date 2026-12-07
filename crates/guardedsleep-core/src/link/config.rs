@@ -55,6 +55,7 @@ impl std::fmt::Debug for LinkConfig {
             .field("psk_b64url", &"<redacted>")
             .field("seed", &"<redacted>")
             .field("paired_before", &self.paired_before)
+            .field("connected_since_start", &self.connected_since_start)
             .field("heartbeat_interval_ms", &self.heartbeat_interval_ms)
             .field("alarm_after_ms", &self.alarm_after_ms)
             .field("noise_threshold", &self.noise_threshold)
@@ -83,6 +84,7 @@ impl LinkConfig {
             psk_b64url,
             seed: seed.to_vec(),
             paired_before: false,
+            connected_since_start: false,
             heartbeat_interval_ms: 10_000,
             alarm_after_ms: 60_000,
             noise_threshold: 0.12,

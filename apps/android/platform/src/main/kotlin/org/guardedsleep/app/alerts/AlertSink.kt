@@ -81,6 +81,23 @@ interface AlertSink {
     /** Monitoring ended: cancel every loop and notification. */
     fun clear()
 
+    // The not-connected chain and the connection chime (`quiet-until-first-connection`); the core
+    // decides every moment, the sink only plays and shows. Defaults keep other sinks compiling.
+    /**
+     * A soft or urgent chain tone is due; the sink decides the output (urgent adds one short
+     * vibration).
+     */
+    fun chainTone(urgent: Boolean) {}
+
+    /** The 5-minute prompt: a heads-up notification with its two actions (no full-screen). */
+    fun chainPrompt() {}
+
+    /** The positive tone on a connection (soft output, no vibration, no Do Not Disturb bypass). */
+    fun connectedChime() {}
+
+    /** The persistent "Not monitoring: no connection to the baby device" notification. */
+    fun notConnectedNotification(shown: Boolean) {}
+
     // Connection alarm tone (`add-connection-alarm-tone`); defaults keep other sinks compiling.
     /** What the tone picker plays now (a preview or the full-volume test). */
     val alarmTonePlayback: StateFlow<AlarmTonePlayback>

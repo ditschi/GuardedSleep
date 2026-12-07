@@ -302,6 +302,17 @@ impl World {
         w
     }
 
+    /// A pair whose parent already connected during this monitoring session (a resumed run), so
+    /// level 2 and 3 apply instead of the not-connected chain.
+    pub fn resumed_pair(baby_psk: &[u8], parent_psk: &[u8]) -> Self {
+        let mut w = Self::empty();
+        w.add_node(cfg(Role::Baby, baby_psk));
+        let mut parent = cfg(Role::Parent, parent_psk);
+        parent.connected_since_start = true;
+        w.add_node(parent);
+        w
+    }
+
     pub fn add_node(&mut self, mut cfg: LinkConfig) -> usize {
         // Every node draws its own session and nonces.
         cfg.seed = vec![0x40 + self.nodes.len() as u8; 32];

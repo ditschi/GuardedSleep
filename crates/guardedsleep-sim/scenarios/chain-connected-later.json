@@ -1,0 +1,66 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "chain-connected-later",
+  "description": "The baby device starts at 7 min: the link connects, the chain ends, one chime.",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby"
+    },
+    {
+      "id": "parent",
+      "role": "parent"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start",
+      "peer": "parent"
+    },
+    {
+      "at": 420000,
+      "do": "start",
+      "peer": "baby"
+    },
+    {
+      "at": 600000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent",
+      "event": "chain_tone",
+      "count": 0,
+      "within_ms": [425000, 600000]
+    },
+    {
+      "peer": "parent",
+      "event": "chain_prompt",
+      "count": 0,
+      "within_ms": [425000, 600000]
+    },
+    {
+      "peer": "parent",
+      "event": "connected_chime",
+      "count": 1,
+      "within_ms": [420000, 440000]
+    },
+    {
+      "peer": "parent",
+      "state": "connected",
+      "at_ms": 600000
+    },
+    {
+      "peer": "parent",
+      "max_level": 1
+    },
+    {
+      "peer": "parent",
+      "never": "link_lost"
+    }
+  ],
+  "spec": "link-supervision/connected-later"
+}

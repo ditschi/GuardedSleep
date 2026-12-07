@@ -135,6 +135,12 @@ pub(super) struct TalkCore {
     warned_attempt: Option<u32>,
     /// Whether a cooldown or budget wait was shown in the last status.
     blocked_shown: bool,
+    /// The slot of this link in its baby hub (0 without a hub).
+    slot: u8,
+    /// The pause of the noise gate as this link last saw it (a talk of any link of the hub).
+    pause_seen: bool,
+    /// Whether the last status of this link said that another link talks.
+    other_talker_shown: bool,
     // ---- parent ----
     parent: Option<ParentTalk>,
     next_id: u64,
@@ -155,6 +161,8 @@ impl TalkCore {
             arb: self.arb.clone(),
             rate: self.rate,
             unconfirmed_streak: self.unconfirmed_streak,
+            slot: self.slot,
+            pause_seen: self.pause_seen,
             next_id: self.next_id,
             ..TalkCore::default()
         }
@@ -206,14 +214,28 @@ impl Link {
         }
     }
 
+    /// Who talks, as this link's parent sees it: its own talk, another link's talk of the hub, or
+    /// nobody.
+    fn talk_talker(&self) -> Talker {
+        if self.talk.baby.is_some() {
+            Talker::You
+        } else {
+            self.talk.arb.talker_for(self.talk.slot)
+        }
+    }
+
+    /// A baby hub lends its arbitration to this link for one call: the hub owns the one talker,
+    /// the cooldown and the budget, and every link decides through it. Swapped back by the hub
+    /// afterwards, so the state is in one place between calls.
+    pub(crate) fn swap_talk_arbiter(&mut self, arb: &mut TalkArbiter, slot: u8) {
+        std::mem::swap(&mut self.talk.arb, arb);
+        self.talk.slot = slot;
+    }
+
     /// The talk-back fields of the baby's `device_status`.
     pub(super) fn talk_status_fields(&self, s: &mut DeviceStatus) {
         s.talk = Some(self.talk_status());
-        s.talker = Some(if self.talk.baby.is_some() {
-            Talker::You
-        } else {
-            Talker::None
-        });
+        s.talker = Some(self.talk_talker());
         s.noise_paused = self.talk.paused().then_some(true);
         s.talk_retry_in_ms = match self
             .talk
@@ -314,6 +336,16 @@ impl Link {
     /// Parent: an alert sound or vibration is due; the talk ends first.
     pub(super) fn on_alert_preempts_talk(&mut self, out: &mut Vec<LinkAction>) {
         self.end_parent_talk_locally(TalkEndReason::Alert, false, out);
+    }
+
+    /// A parent talk that holds the microphone, without the handshake (tests of what else the
+    /// talk blocks).
+    #[cfg(test)]
+    pub(super) fn hold_talk_for_test(&mut self) {
+        self.talk.parent = Some(ParentTalk {
+            id: 1,
+            phase: ParentPhase::Talking { until: u64::MAX },
+        });
     }
 
     /// Whether a parent talk runs (a test alert is unavailable meanwhile).
@@ -599,7 +631,7 @@ impl Link {
         };
         // Accepted: the noise gate pauses from the chime on. The room before the talk is the
         // baseline of the playback check; the `mic_silent` count starts over.
-        self.talk.arb.begin_pause(MonoMs::new(now));
+        self.talk.arb.begin_pause(MonoMs::new(now), self.talk.slot);
         self.audio.zero_since = None;
         let recent: Vec<(u64, f64)> = self.talk.levels.iter().copied().collect();
         let check = PlaybackCheck::start(
@@ -624,6 +656,7 @@ impl Link {
             check,
             result_sent: false,
         });
+        self.talk.pause_seen = true;
         emit(out, LinkEvent::NoisePaused { paused: true });
         if chime {
             out.push(LinkAction::PlayTalkChime {
@@ -893,17 +926,37 @@ impl Link {
         }
         let hold = self.audio.gate.params().hold;
         let clock = MonoMs::new(now);
-        if self.talk.arb.tick(clock, hold) {
-            // The gate restarts its hold time, and `mic_silent` counts again from here.
-            self.audio.gate.restart_hold(clock);
-            self.audio.zero_since = None;
-            self.talk.talk_level = None;
+        let ended_here = self.talk.arb.tick(clock, hold);
+        if ended_here {
             emit(out, LinkEvent::NoisePaused { paused: false });
-            self.flush_status(out);
         }
+        self.follow_hub_talk(ended_here, out);
         let blocked = self.talk.arb.blocked(clock, hold).is_some();
         if blocked != self.talk.blocked_shown {
             self.talk.blocked_shown = blocked;
+            self.flush_status(out);
+        }
+    }
+
+    /// The noise pause and the talker of this link's status follow the arbitration, which another
+    /// link of the hub drives too: the gate restarts its hold time when the pause is over (the
+    /// link that ended it and every other link alike), and the parent is told what changed.
+    fn follow_hub_talk(&mut self, ended_here: bool, out: &mut Vec<LinkAction>) {
+        let paused = self.talk.arb.is_paused();
+        let other_talks = self.talk_talker() == Talker::Other;
+        let mut changed = other_talks != self.talk.other_talker_shown;
+        self.talk.other_talker_shown = other_talks;
+        if paused != self.talk.pause_seen || ended_here {
+            self.talk.pause_seen = paused;
+            changed = true;
+            if !paused {
+                // The gate restarts its hold time, and `mic_silent` counts again from here.
+                self.audio.gate.restart_hold(MonoMs::new(self.now));
+                self.audio.zero_since = None;
+                self.talk.talk_level = None;
+            }
+        }
+        if changed {
             self.flush_status(out);
         }
     }

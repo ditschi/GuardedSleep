@@ -1,21 +1,11 @@
-package org.guardedsleep.app
+package org.guardedsleep.app.outputs
 
-import java.net.Inet6Address
 import java.net.InetAddress
-import org.guardedsleep.app.outputs.AddressClass
-import org.guardedsleep.app.outputs.DestinationPolicy
-import org.guardedsleep.app.outputs.RefusalReason
-import org.guardedsleep.app.outputs.SaveResult
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Table test of the D2 address classes and the save-time check of the `AlertOutput` policy. */
-class AddressClassTest {
-    private fun cls(literal: String) = AddressClass.of(InetAddress.getByName(literal))
-
-    private fun scoped(literal: String): InetAddress =
-        Inet6Address.getByAddress(null, InetAddress.getByName(literal).address, 3)
-
+/** The save-time check of the `AlertOutput` policy. */
+class DestinationPolicyTest {
     private val names =
         mapOf(
             "homeassistant.local" to listOf("192.168.1.20"),
@@ -30,94 +20,6 @@ class AddressClassTest {
 
     // A resolver that must not be called: literals are classified without a lookup.
     private val literalOnly = DestinationPolicy { error("literal must not be resolved") }
-
-    @Test
-    fun ipv4_ranges_are_classified_by_bytes() {
-        assertEquals(AddressClass.Private, cls("10.0.0.1"))
-        assertEquals(AddressClass.Private, cls("172.16.0.1"))
-        assertEquals(AddressClass.Private, cls("172.31.255.254"))
-        assertEquals(AddressClass.Internet, cls("172.32.0.1"))
-        assertEquals(AddressClass.Private, cls("192.168.1.20"))
-        assertEquals(AddressClass.Shared, cls("100.64.0.1"))
-        assertEquals(AddressClass.Shared, cls("100.127.255.254"))
-        assertEquals(AddressClass.Internet, cls("100.128.0.1"))
-        assertEquals(AddressClass.LinkLocal, cls("169.254.10.10"))
-        assertEquals(AddressClass.Internet, cls("8.8.8.8"))
-    }
-
-    @Test
-    fun ipv4_unspecified_loopback_multicast_reserved_and_broadcast_are_refused() {
-        for (a in
-            listOf(
-                "0.0.0.0",
-                "0.1.2.3",
-                "127.0.0.1",
-                "127.255.0.9",
-                "224.0.0.1",
-                "239.1.1.1",
-            )) assertEquals(a, AddressClass.Refused, cls(a))
-        for (a in listOf("240.0.0.1", "255.255.255.255")) assertEquals(
-            a,
-            AddressClass.Refused,
-            cls(a),
-        )
-    }
-
-    @Test
-    fun documentation_ranges_are_internet() {
-        for (a in listOf("192.0.2.1", "198.51.100.1", "203.0.113.1")) assertEquals(
-            a,
-            AddressClass.Internet,
-            cls(a),
-        )
-    }
-
-    @Test
-    fun ipv6_classes() {
-        assertEquals(AddressClass.Ula, cls("fd12:3456::10"))
-        assertEquals(AddressClass.Ula, cls("fc00::1"))
-        assertEquals(AddressClass.Refused, cls("::"))
-        assertEquals(AddressClass.Refused, cls("::1"))
-        assertEquals(AddressClass.Refused, cls("ff02::1"))
-        assertEquals(AddressClass.Refused, cls("fec0::1"))
-        assertEquals(AddressClass.Internet, cls("2606:4700::1111"))
-    }
-
-    @Test
-    fun ipv6_link_local_needs_a_scope_id() {
-        assertEquals(AddressClass.LinkLocal, AddressClass.of(scoped("fe80::1")))
-        assertEquals(AddressClass.Refused, cls("fe80::1"))
-    }
-
-    @Test
-    fun ipv4_mapped_addresses_take_the_class_of_the_ipv4_address() {
-        assertEquals(AddressClass.Private, AddressClass.of(mapped(192, 168, 1, 20)))
-        assertEquals(AddressClass.Refused, AddressClass.of(mapped(127, 0, 0, 1)))
-        assertEquals(AddressClass.Internet, AddressClass.of(mapped(8, 8, 8, 8)))
-    }
-
-    @Test
-    fun translation_and_tunnel_prefixes_are_internet() {
-        for (a in
-            listOf(
-                "64:ff9b::c0a8:0114",
-                "64:ff9b:1::1",
-                "2002:c0a8:0114::1",
-                "2001:0:4136:e378::1",
-            )) assertEquals(a, AddressClass.Internet, cls(a))
-    }
-
-    private fun mapped(a: Int, b: Int, c: Int, d: Int): InetAddress {
-        val bytes = ByteArray(16)
-        bytes[10] = -1
-        bytes[11] = -1
-        bytes[12] = a.toByte()
-        bytes[13] = b.toByte()
-        bytes[14] = c.toByte()
-        bytes[15] = d.toByte()
-        // Inet6Address.getByAddress keeps the 16 bytes, unlike getByName, which collapses to IPv4.
-        return Inet6Address.getByAddress(null, bytes, -1)
-    }
 
     @Test
     fun private_address_allowed_in_clear() {

@@ -357,6 +357,71 @@ describe("events", () => {
     });
   });
 
+  describe("an unknown level", () => {
+    const beat = (rms: number | null) =>
+      t.event({ type: "peer_heartbeat", seq: 1, rms, active: false });
+
+    // spec: audio-monitoring/web-shows-an-unknown-level
+    it("is unknown after a heartbeat without a level, not zero", () => {
+      t.connect();
+      beat(0.0312);
+      expect(t.state.levelKnown).toBe(true);
+      t.advance(10_000);
+      beat(null);
+      expect(t.state.levelKnown).toBe(false);
+    });
+
+    // spec: audio-monitoring/before-the-first-heartbeat
+    it("is unknown before the first heartbeat", () => {
+      t.connect();
+      expect(t.state.levelKnown).toBe(false);
+    });
+
+    // spec: audio-monitoring/web-shows-an-unknown-level
+    it("is known again from the next heartbeat with a level", () => {
+      t.connect();
+      beat(null);
+      expect(t.state.levelKnown).toBe(false);
+      t.advance(10_000);
+      beat(0.02);
+      expect(t.state.levelKnown).toBe(true);
+      expect(t.state.level).toBeCloseTo(0.02);
+    });
+
+    // spec: audio-monitoring/web-shows-an-unknown-level
+    it("holds until 12 s without a heartbeat, then is unknown", () => {
+      t.connect();
+      beat(0.4);
+      t.advance(11_750);
+      expect(t.state.levelKnown).toBe(true);
+      t.advance(250);
+      expect(t.state.levelKnown).toBe(false);
+    });
+
+    // spec: audio-monitoring/web-shows-an-unknown-level
+    it("stays known for 400 ms of streaming audio without a heartbeat, then is unknown", () => {
+      t.connect();
+      t.model.onRemoteLevel(0.3, elapsedAt(t.time.now));
+      t.advance(400);
+      expect(t.state.levelKnown).toBe(true);
+      t.advance(1);
+      expect(t.state.levelKnown).toBe(false);
+    });
+
+    // spec: audio-monitoring/web-shows-an-unknown-level
+    it("stays known while the parent talks, whatever the heartbeats carry", () => {
+      t.connect();
+      beat(0.1);
+      t.event({
+        type: "talk_changed",
+        state: { state: "talking", until_ms: t.time.now + 30_000 },
+      });
+      t.advance(10_000);
+      beat(null);
+      expect(t.state.levelKnown).toBe(true);
+    });
+  });
+
   describe("peer_heartbeat and the meter", () => {
     it("shows the heartbeat level for 12 s and the remote level with a decay", () => {
       t.event({ type: "peer_heartbeat", seq: 1, rms: 0.3, active: false });
@@ -440,10 +505,29 @@ describe("events", () => {
       expect(t.state.silenceRequest).toBe("idle");
     });
 
-    it("fails a silence request that is not answered within 10 s", () => {
+    // spec: audio-monitoring/no-do-not-disturb-access-on-the-baby
+    it("fails a silence request at the core's window and not a millisecond before", () => {
       t.model.requestSilence(elapsedAt(t.time.now));
-      t.advance(10_500);
+      t.advance(10_750);
+      expect(t.state.silenceRequest).toBe("pending");
+      t.advance(250);
       expect(t.state.silenceRequest).toBe("failed");
+    });
+
+    // spec: audio-monitoring/failed-request-answer-and-a-wait-for-the-window
+    it("leaves a pending request pending when the answer says quiet mode is off", () => {
+      t.model.requestSilence(elapsedAt(t.time.now));
+      t.event({ type: "peer_status", status: { ...base, quiet_active: false } });
+      const seen = new Set<string>();
+      for (let ms = 0; ms < 10_500; ms += 250) {
+        t.advance(250);
+        seen.add(t.state.silenceRequest);
+      }
+      expect(t.state.silenceRequest).toBe("pending");
+      t.advance(500);
+      seen.add(t.state.silenceRequest);
+      expect(t.state.silenceRequest).toBe("failed");
+      expect(seen.has("applied")).toBe(false);
     });
   });
 
@@ -713,5 +797,98 @@ describe("the core decides when an alert is raised", () => {
     h.model.onEvent(pauseStarted, h.time.elapsedMs());
     h.model.onEvent(noiseAlert({ eventId: 5 }), h.time.elapsedMs());
     expect(onSound).not.toHaveBeenCalled();
+  });
+});
+
+describe("the not-connected chain (quiet-until-first-connection)", () => {
+  const prompt: LinkEvent = { type: "chain_prompt" };
+  const tone = (kind: "soft" | "urgent"): LinkEvent => ({ type: "chain_tone", tone: kind });
+
+  // spec: connection-status/dad-forgot-the-baby-device
+  it("hands a soft chain tone to the alert layer, with no vibration and no loud alert", () => {
+    const t = setup();
+    t.model.onStatus(status("connecting", { level: 1, cause: "peer_absent" }), t.time.elapsedMs());
+    t.event(tone("soft"));
+    expect(t.sink.log).toContain("chainTone:soft");
+    expect(t.sink.log).not.toContain("vibrate");
+    expect(t.sink.log).not.toContain("noiseAlert");
+    expect(t.sink.log).not.toContain("linkLost:0");
+  });
+
+  // spec: connection-status/vibration-with-the-urgent-tone-only
+  it("vibrates once with the urgent tone, never with a soft one", () => {
+    const t = setup();
+    t.event(tone("soft"));
+    expect(t.sink.log.filter((l) => l === "vibrate")).toHaveLength(0);
+    t.event(tone("urgent"));
+    expect(t.sink.log.filter((l) => l === "chainTone:urgent")).toHaveLength(1);
+    expect(t.sink.log.filter((l) => l === "vibrate")).toHaveLength(1);
+  });
+
+  // spec: connection-status/urgent-tone-and-prompt-at-5-minutes
+  it("shows the prompt card when the core asks the question", () => {
+    const t = setup();
+    t.model.onStatus(status("connecting", { level: 1, cause: "peer_absent" }), t.time.elapsedMs());
+    expect(t.state.connectionPrompt).toBe(false);
+    t.event(tone("urgent"));
+    t.event(prompt);
+    expect(t.state.connectionPrompt).toBe(true);
+  });
+
+  // spec: connection-status/keep-trying-keeps-the-orange-state
+  it("closes the prompt on Keep trying and keeps the link state as it was", () => {
+    const t = setup();
+    t.model.onStatus(status("connecting", { level: 1, cause: "peer_absent" }), t.time.elapsedMs());
+    t.event(prompt);
+    expect(t.state.connectionPrompt).toBe(true);
+    const before = t.state.link;
+    t.model.keepTrying();
+    expect(t.state.connectionPrompt).toBe(false);
+    expect(t.state.link).toEqual(before);
+  });
+
+  // spec: connection-status/chain-ends-on-connect
+  it("drops the prompt when the link connects", () => {
+    const t = setup();
+    t.model.onStatus(status("connecting", { level: 1 }), t.time.elapsedMs());
+    t.event(prompt);
+    expect(t.state.connectionPrompt).toBe(true);
+    t.connect();
+    // The core's chime follows the connected status on every parent connect; it closes the card.
+    t.event({ type: "connected_chime" });
+    expect(t.state.connectionPrompt).toBe(false);
+  });
+
+  // spec: connection-status/baby-device-started-later
+  it("plays the chime once for the core's connected_chime", () => {
+    const t = setup();
+    t.model.onStatus(status("connecting", { level: 1 }), t.time.elapsedMs());
+    t.event(prompt);
+    t.connect();
+    t.event({ type: "connected_chime" });
+    expect(t.sink.log.filter((l) => l === "connectedChime")).toHaveLength(1);
+    expect(t.state.connectionPrompt).toBe(false);
+  });
+
+  // spec: connection-status/chain-ends-on-stop
+  it("drops the prompt and raises no further chain tone once monitoring stops", () => {
+    const t = setup();
+    t.model.onStatus(status("connecting", { level: 1, cause: "peer_absent" }), t.time.elapsedMs());
+    t.event(tone("urgent"));
+    t.event(prompt);
+    t.model.reset();
+    t.model.onStatus(status("stopped"), t.time.elapsedMs());
+    expect(t.state.connectionPrompt).toBe(false);
+    expect(t.sink.log.filter((l) => l === "chainTone:urgent")).toHaveLength(1);
+  });
+
+  // spec: connection-status/calm-start
+  it("plays the chime on a connection that no warning came before", () => {
+    const t = setup();
+    t.model.onStatus(status("connecting", { level: 0 }), t.time.elapsedMs());
+    t.connect();
+    t.event({ type: "connected_chime" });
+    expect(t.sink.log.filter((l) => l === "connectedChime")).toHaveLength(1);
+    expect(t.sink.log.some((l) => l.startsWith("chainTone:"))).toBe(false);
   });
 });

@@ -179,8 +179,9 @@ class SettingsRepository(
     /**
      * The old alert style and escalation delay become a preset once (`rework-noise-alerting` design
      * D7): Sound is Sound and vibration, Vibrate only is the preset Vibrate only (its risky warning
-     * still shows once). The delay maps to nothing and is dropped. A setting the user already chose
-     * under the new model wins.
+     * still shows once). Vibrate only with a delay (1, 2 or 5 minutes) is the preset Vibrate first,
+     * sound after 1 minute (owner, 2026-12-06); the delay key is dropped. A setting the user
+     * already chose under the new model wins.
      */
     private suspend fun migrateAlertStyle() {
         val p = store.data.first()
@@ -190,7 +191,11 @@ class SettingsRepository(
             if (it[ALERT_SETTING] == null) {
                 val setting =
                     if (style == DISCREET_STYLE) {
-                        AlertSettingUi(ChannelPlanUi(true, 0), ChannelPlanUi(false, 0))
+                        val delayed = p[DISCREET_ESCALATION] in DELAYED_ESCALATIONS
+                        AlertSettingUi(
+                            ChannelPlanUi(true, 0),
+                            ChannelPlanUi(delayed, if (delayed) 60_000 else 0),
+                        )
                     } else {
                         AlertSettingUi.SOUND_AND_VIBRATION
                     }
@@ -205,6 +210,11 @@ class SettingsRepository(
     private inline fun <reified E : Enum<E>> enumOrNull(name: String?): E? = name?.let { n ->
         runCatching { enumValueOf<E>(n) }.getOrNull()
     }
+
+    private fun readNightOverride(p: Preferences): NightOverride? =
+        p[NIGHT_OVERRIDE_UNTIL]?.let { until ->
+            NightOverride(p[NIGHT_OVERRIDE_ON] ?: false, until)
+        }
 
     private fun read(p: Preferences): PersistedState {
         val defaults = SettingsState(signalingUrls = AppDefaults.signalingUrls)
@@ -221,6 +231,8 @@ class SettingsRepository(
                 alertGainPct = p[GAIN] ?: defaults.alertGainPct,
                 softAlertEnabled = p[SOFT_ENABLED] ?: defaults.softAlertEnabled,
                 softAlertWindowMin = p[SOFT_WINDOW_MIN] ?: defaults.softAlertWindowMin,
+                adaptStartVolume = p[ADAPT_VOLUME] ?: defaults.adaptStartVolume,
+                adaptOfferDismissed = p[ADAPT_OFFER_DISMISSED] ?: defaults.adaptOfferDismissed,
                 silenceWhileMonitoring = p[SILENCE] ?: defaults.silenceWhileMonitoring,
                 advancedEnabled = p[ADVANCED] ?: defaults.advancedEnabled,
                 signalingUrls =
@@ -248,10 +260,7 @@ class SettingsRepository(
                         p[NIGHT_TO] ?: defaults.nightToMinute,
                         defaults.nightToMinute,
                     ),
-                nightOverride =
-                    p[NIGHT_OVERRIDE_UNTIL]?.let { until ->
-                        NightOverride(p[NIGHT_OVERRIDE_ON] ?: false, until)
-                    },
+                nightOverride = readNightOverride(p),
             )
         val role = enumOrNull<Role>(p[ROLE])
         // Update from a single-role install: the stored role becomes the start mode, and its
@@ -311,6 +320,8 @@ class SettingsRepository(
         set(GAIN, c.alertGainPct)
         set(SOFT_ENABLED, c.softAlertEnabled)
         set(SOFT_WINDOW_MIN, c.softAlertWindowMin)
+        set(ADAPT_VOLUME, c.adaptStartVolume)
+        set(ADAPT_OFFER_DISMISSED, c.adaptOfferDismissed)
         set(SILENCE, c.silenceWhileMonitoring)
         set(ADVANCED, c.advancedEnabled)
         set(URLS, c.signalingUrls.joinToString("\n"))
@@ -364,6 +375,9 @@ class SettingsRepository(
         val GAIN = intPreferencesKey("alert_gain_pct")
         val SOFT_ENABLED = booleanPreferencesKey("soft_alert_enabled")
         val SOFT_WINDOW_MIN = intPreferencesKey("soft_alert_window_min")
+        // On this device only: never in the pairing material or any sealed entry.
+        val ADAPT_VOLUME = booleanPreferencesKey("adapt_start_volume")
+        val ADAPT_OFFER_DISMISSED = booleanPreferencesKey("adapt_offer_dismissed")
         val SILENCE = booleanPreferencesKey("silence_while_monitoring")
         val ADVANCED = booleanPreferencesKey("advanced")
         val URLS = stringPreferencesKey("signaling_urls")
@@ -389,6 +403,8 @@ class SettingsRepository(
         // Stored for "Ask every time", so an absent key still means "update from a single role".
         const val ASK = "ask"
         private const val DISCREET_STYLE = "DISCREET"
+        // Stored names of the old escalation delays that led to a later sound ("OFF" did not).
+        private val DELAYED_ESCALATIONS = setOf("ONE_MINUTE", "TWO_MINUTES", "FIVE_MINUTES")
         val ONBOARDING = booleanPreferencesKey("onboarding_done")
         val PERMISSIONS_INTRO = booleanPreferencesKey("permissions_intro_done")
         val MONITORING = booleanPreferencesKey("monitoring_active")

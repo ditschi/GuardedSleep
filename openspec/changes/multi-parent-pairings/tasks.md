@@ -1,54 +1,58 @@
 # Tasks
 
-Branch from `origin/main` (built on `feat/talk-back`, ditschi/GuardedSleep#55, until it merges; then rebase onto `origin/main`). Commit after each task; `just test-affected` after each task.
+Re-port off `origin/main` in vertical slices (schema `spec-by-example`), each cut through core and simulation first: a red acceptance test marked `spec: <capability>/<slug>`, the planner confirms solid red, then the implementation. The old branch `feat/multi-parent-pairings` is **reference, not a cherry-pick source**: `hub.rs` predates main's talk module and `connected_since_start`, so read it with `git show` (commits 04dcc96b 29c576cd 1c3a949d for the hub, ec24a2b6 bb8a8811 for vectors and traces, b157db11 4fc0b600 for facades, e4256e77 ccb2653e for sim, 54f9cf27 for per-track audio, f6a70111 fde8d899 for the web line, 2fc70ee8 2fdfa2ef 797f8635 1b3b14de a276ab1b for the store) and write fresh code. Drop everything about named connections, saved lists, Settings -> Connections, "Add parent device" and the TURN cap. Facades (`ffi`, `wasm`, `just api-check`) and i18n keys fold into the slice that first needs them. Commit after each slice; mutants once at the end.
+
+Rough size (implementer, one slice at a time): a L, b M, c M, d S (superseded by g), e M, f S, g M, plus the TalkCore lift (1.4) M. Slices a to d are core and sim; e and f cross Android, web and the gate.
 
 ## 0. Prerequisites
 
-- [ ] 0.1 Archive `alternate-roles-and-apk-size` (after the owner's hardware test). Then rebase this change: its `pairing` requirement "One stored pairing per role" becomes a MODIFIED or REMOVED delta here, superseded by "Saved pairings and connection names"; `openspec validate --strict`.
-- [x] 0.2 Owner confirmed (2026-11-11) design §9 I1 (released links open 60 s every 10 min; a dropped parent escalates while not monitored).
-- [ ] 0.3 After `quiet-link-no-rtp` is archived: reword "Supervision lives only in the core Link" (Link or baby hub) and "Audio only on demand" (per link) as MODIFIED deltas here; `openspec validate --strict`.
+- [x] 0.1 Owner answers design.md "Open questions for the owner"; `proposed` items in `example-map.md` become `confirmed`. (owner answered every open question and confirmed examples on 2026-12-06, PR #170)
+- [ ] 0.2 Archive order as in proposal.md "Overlapping changes": this change before `baby-hub-five-parents` and `manage-saved-connections`.
+- [ ] 0.2b After `add-talk-back`, `quiet-link-no-rtp`, `add-offline-lan` and `complete-scenarios-link-supervision` archive (or this one archives first and they re-copy), re-copy the current text of every MODIFIED requirement here that another change also touches ("Never give up while monitoring", "Deliberate stop is not an outage", "Process death", "Baby unit status on touch-wake") and re-run `openspec validate --all --strict`.
 
-## 1. Core
+## 1. Slice a: two pairings, both trusted, noise reaches both
 
-- [ ] 1.1 Protocol v3 additions: `noise_ack`, `reopen_join`, `noise_acked_elsewhere`, status field `other_parent` (optional when parsing). Verify: protocol unit tests, conformance vectors blessed and reviewed, `just api-check` after `just api-snapshot`.
-- [ ] 1.2 `Link` release operation (no stop notice) and released-link probe openings. Verify: unit test that release emits no stop notice and the parent escalates.
-- [ ] 1.3 `BabyHub`: link-tagged inputs and actions, one noise gate and alert log with per-session event ids, join window, grace, last-parent rule with new window, rejoin (rate-limited), resume flags, `set_mic` per link incl. probe exclusivity, noise-ack forwarding for the current event only, `other_parent` status. Verify: unit tests per spec scenario; configuration-invariant tests.
-- [ ] 1.3a Talk-back integration (`add-talk-back` design §6, this change lands second): move the baby-side `TalkCore` (`src/link/talk_flow.rs`: talker, cooldown, 90 s / 10 min budget, noise pause) into `BabyHub`, one per hub with one noise pause for the shared gate; the talk-back switch per saved parent pairing; every other trusted link's status gets `talker: other` and `noise_paused`; talk playback actions carry `link` next to the attempt handle; the baby enables exactly the talking link's receiver. Verify: unit tests (second parent denied while one talks, budget and cooldown hub-wide, switch per pairing), the existing talk tests still pass.
-- [ ] 1.4 Parent `Link`: send `noise_ack` only on stop sound/vibration; on `noise_acked_elsewhere` stop ringing for that event without counting it as acknowledgment; `other_parent` in the parent model, hidden while the own link is down. Verify: unit tests.
-- [ ] 1.5 Façades: `BabyHub` through `ffi` and `wasm`. Verify: `just api-check`, WASM conformance.
-- [ ] 1.6 Sim scenarios: both join, one never joins, late joiner via probe opening, one drops 3 min / 6 min, release without stop notice, last parent drops, remote rejoin, shared noise ack incl. stale ack and continuing noise, snooze not shared, test during noise, resume with two parents, unverified second attempt gets no audio; log canary with two PSKs. Verify: `scripts/cargo.sh test -p guardedsleep-sim`, traces reviewed.
+- [ ] 1.1 (built in #179; ticked when the change completes) Red: tests for "Baby hub", "Two parent pairings", "Third parent device" (pairing store refuses a third before monitoring; `BabyHub::new` never fails the start), "Same event on both parents", "Audio per parent link" scenarios in core and `guardedsleep-sim`.
+- [ ] 1.2 (partly built: optional `event` in `noise_alert`; `noise_ack`, `reopen_join`, `noise_acked_elsewhere`, `other_parent` and the vectors follow with slices b to d) Protocol v3 additions `noise_ack`, `reopen_join`, `noise_acked_elsewhere`, optional `event` (nonce plus counter) in `noise_alert`, optional `other_parent` in the status; vectors and traces blessed and reviewed.
+- [ ] 1.3 (built in #179; ticked when the change completes; one gate per link on the same samples with one event id, not yet a shared gate object; the test-during-noise scenario was dropped because main has no baby-side probe tone) `BabyHub` skeleton: `LinkId`-tagged inputs and actions, one shared noise gate and alert log, `set_mic { link, enabled }`; `ffi` and `wasm` facades and API snapshots.
+- [ ] 1.4 TalkCore lift: move main's baby-side `TalkCore` and talk playback actions into the hub, one per hub, `talker: other` for the other link (see `add-talk-back` design section 6). Verify: talk-back tests stay green with one link.
+- [ ] 1.5 Android: baby `PairingStore` as sealed records (own Keystore alias, local id, migration of the single slot); one `BabyHub` and one `LinkRunner` per parent pairing; one `AudioSource` with one track per `PeerConnection` (per-sender detach from `quiet-link-no-rtp`, probe closes other links with a 300 ms tail, `noise_alert` still sent). No Settings page.
 
-## 2. Android media
+## 2. Slice b: release, grace, last parent
 
-- [ ] 2.1 One `AudioDeviceModule` and `AudioSource`, one `AudioTrack` per `PeerConnection`, `set_mic` per link (other links closed while a probe runs). Coordinate with `quiet-link-no-rtp` 2.2 (per-sender detach). Talk-back: one talk receiver per parent link, only the talking link's receiver enabled; the parent's talk line stays `encodings.active=false` outside a talk (`TalkSendControl`, gate AC-11). Verify: JVM tests with fake senders; gate.
+- [ ] 2.1 Red: "Released link" (no stop notice), "Parent grace period" incl. "Both drop within A's grace", "One of two parents stops", "Last parent drops", "Link after a deliberate stop" in sim.
+- [ ] 2.2 `Link` release operation and hub grace and last-parent rules (cancel grace timers when the last trusted link drops; new grace for a link still down). Verify: proptest over drop and return orders: no link is released while no link is trusted.
+- [ ] 2.3 Typed `needs_pair_again` for a pin mismatch ("Pin mismatch"). Verify: sim and the `HubLinkStatus` vector.
+- [ ] 2.4 Relay limits: a test that the baby's two rooms from one address (two rooms, one socket per mailbox, including a baby restart) stay inside the "Resource and rate limits" of `signaling-relay` (16 sockets, 10 new rooms, 20 joins per minute per IP).
 
-## 3. Android platform
+## 3. Slice c: join window, probe and rejoin
 
-Group 3.1 with the connection parts of 4.1 (names, list, default, Settings → Connections) is independent of the hub and ships first as its own PR.
+- [ ] 3.1 Red: "Join window" (second parent stays away, nobody connects, late second parent), "Released link" probe and "Never-trusted link stays closed", "Rejoin limits", "Grace period after the baby resumes", "Released parent returns after baby restart".
+- [ ] 3.2 Join window, probe only for links with `trusted_in_session`, `reopen_join` (no overlap, no-op without released links), resume flag and `trusted_in_session` persisted by the platform (design section 2). Android `LinkController` persists both; the baby unit's rejoin control as decided by the owner. Late-B hint: `baby-hub-five-parents`.
 
-- [x] 3.1 `PairingStore`: up to 2 sealed records per role with own Keystore alias, local id and connection name; migration of the single slot; default pairing per role. Verify: JVM tests (cap, migration, forget one, name never in `toString`).
-- [ ] 3.2 Baby `LinkController`: one `BabyHub`, one `LinkRunner` per saved pairing, one foreground service, persisted resume flags; parent: chosen pairing for the session, resumed after process death. Verify: `LinkController` JVM tests per scenario.
-- [ ] 3.3 Update `add-offline-lan` (design and listener delta): the Android listener tries up to 2 admission keys, one per saved parent pairing. Verify: `openspec validate --strict`; JVM tests when built.
-- [ ] 3.4 Server: raise `DEFAULT_MAX_LIVE_PER_ADDR` to 6 with a test; note the setting for the homelab deployment. Verify: `cargo test -p guardedsleep-server`.
+## 4. Slice d: noise gate and missed events
 
-## 4. UI and copy
+- [ ] 4.1 Red: "Missed events after rejoin" and "Same event on both parents" (shared gate, event ids with per-start nonce).
+- [ ] 4.2 Shared gate and alert log in the hub; the claim itself is slice g.
 
-- [ ] 4.1 Android: connection list and choice, Settings → Connections (rename, default, forget), "Add parent device", touch-wake status with count and names, other-parent line, "acknowledged on the other parent device", "Let the other parent device rejoin" (baby after unlock, parent menu). Stable test tags. Verify: Robolectric tests; Roborazzi baselines re-recorded in the pinned image.
-  - Connection subset done in the `named-connections` PR: connection list and choice on the parent home, Settings → Connections (rename, default, forget), test tags, Robolectric tests and baselines. Remaining: "Add parent device", touch-wake status, other-parent line, shared-acknowledgment line, rejoin. Until `BabyHub` lands the baby runs one link and uses its default parent pairing.
-- [ ] 4.2 Web parent: other-parent line and shared acknowledgment from the core models. Verify: Vitest; contract mirror test.
-- [ ] 4.3 Copy in all locales (`machineTranslated` markers); the shared-acknowledgment and other-parent keys are `critical`. Verify: `just gen`, `just lint-text`.
-  - Connection copy (`native.ui.connections.*`, all 20 locales) is done in the same PR; the shared-acknowledgment and other-parent keys remain.
+## 5. Slice e: other-parent line and touch-wake count (Android and web)
 
-## 5. Gate
+- [ ] 5.1 Red: contract and screen tests for "Other parent status" and the touch-wake count ("One of two connected"); Vitest and contract mirror for the web parent (web baby unit stays single).
+- [ ] 5.2 Compose other-parent line; touch-wake count; Svelte stores and component. i18n keys in all locales (`machineTranslated`), other-parent keys `critical`. Verify: `just gen`, `just lint-text`.
 
-- [ ] 5.1 Three-device emulator scenario: both parents join, B drops 6 min then is stopped and escalates, A acknowledges noise and B stops ringing, remote rejoin; battery and bytes for 30 min with one parent absent recorded in design §8. Verify: `just gate`.
+## 6. Slice f: gate and docs
 
-## 6. Docs
+- [ ] 6.1 Three-device emulator scenario: both parents join, B drops 6 min then escalates on its own phone, A claims and B's tone stops, rejoin, canary scan with two PSKs; battery and bytes for 30 min with one parent absent noted in design.md.
+- [ ] 6.2 `AGENTS.md` section 9 multi-parent row (2 connected parent links via separate pairings; saved count in the follow-ups); `docs/backlog.md` remainder.
 
-- [ ] 6.1 `AGENTS.md` §9: multi-parent row "up to 2 parents via separate pairings (`multi-parent-pairings`)"; `docs/backlog.md`: replace the multi-parent `DEFERRED` items with the remaining parts (more than 2 parents, join request without QR, F-1a primary failover, web baby unit with two parents); `docs/ci-gates.md` row for the gate scenario if it is a new job step.
+## 7. Slice g: going-to-the-baby claim (size M)
+
+- [ ] 7.1 Red (sim, then contract): "Claim during an alert", "Single parent connected", "Claim from the lock screen", "Other phone goes quiet", "Claim expires while still loud", "Claimer link drops", "New event after a claim", "Pause is not shared", "Listen is not a claim", "Claim from before a baby restart is ignored", "Connection alarm stays", "Claim not delivered", "Claim delivered", each marked `spec: parent-alerts/<slug>`.
+- [ ] 7.2 Core: hub `CLAIM_TTL_MS = 180000` on the hub clock, claim state per event, lapse on claimer link drop and on restart, `second parent connected` flag in the status, delivered answer to the claimer; parent `Link` sends `noise_ack` only for a claim and stops the own alarm; the other phone stops tone and vibration until its next step or expiry. No platform timers. Facades and API snapshots.
+- [ ] 7.3 Contract and UI: claim flag in `UiContract`, button on the alert screen and the notification action (works from the lock screen like Pause), "going to the baby" line, delivered / not delivered; Svelte stores mirror. Copy keys in `locales/en.json` and the other locales as in design section 2 (Claim), tagged `critical`; no "crying" wording.
 
 ## Workflow follow-up
 
-- From `redesign-calm-ui` (0.5): render the touch-wake rows (count and names of the parent devices) in the kiosk rows of frame 17 and the set-up confirmation of frame 52 with both names.
-- From `redesign-calm-ui` (0.5): "Other parent status" is a banner directly below weak connection in `parent-alerts` "Banner priority on the monitor"; "Shared noise acknowledgment" keeps the Undo rule (Undo only for pauses without a running event).
-- From `rework-noise-alerting` (0.3): "Stop sound" and "Stop vibration" are removed there; only "Pause noise alerts" and Listen acknowledge a noise event. Rebase "Shared noise acknowledgment" on that model before building it: `noise_ack` is sent when a parent pauses or listens, not when it stops a sound.
+- From `redesign-calm-ui`: the other-parent status is a banner directly below weak connection in "Banner priority on the monitor".
+- From `rework-noise-alerting`: only Pause and Listen are reactions on main; the claim of slice g is a third reaction on the claimer's phone only.
+- Follow-up "Test during noise" (spec vs. main): the spec scenario assumes a baby-side probe tone while a noise alert runs; main has none, so the sim scenario `multi-parent-test-during-noise` was dropped in the hub slice. Either add the baby-side tone in a later change or amend the scenario.

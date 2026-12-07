@@ -39,6 +39,8 @@
       "channelInfoDesc": "Ciche powiadomienia, np. po powrocie połączenia.",
       "channelBaby": "Monitorowanie",
       "channelBabyDesc": "Ciche powiadomienie, że to urządzenie monitoruje.",
+      "channelPrompt": "Pytania o połączenie",
+      "channelPromptDesc": "Pyta, czy próbować dalej, dopóki urządzenie dziecka nie jest połączone.",
       "babyMonitoring": "GuardedSleep monitoruje",
       "babyResume": "Dotknij, aby wznowić monitorowanie",
       "statusConnected": "Połączono z urządzeniem dziecka",
@@ -54,6 +56,11 @@
       "noiseTestText": "To test. Urządzenie dziecka pozostaje ciche.",
       "actionPause": "Wstrzymaj na 10 min",
       "actionChecking": "Sprawdzam",
+      "tileConnected": "Połączono",
+      "tileConnecting": "Łączenie",
+      "tileNoConnection": "Brak połączenia",
+      "tilePausedUntil": "Wstrzymane do {time}",
+      "tileNotMonitoring": "Brak monitorowania",
       "linkLostTitle": "Utracono połączenie",
       "linkLostText": "Brak połączenia z urządzeniem dziecka. Sprawdź teraz, co z dzieckiem.",
       "peerStoppedTitle": "Monitorowanie zatrzymane",
@@ -74,7 +81,13 @@
       "publicTitle": "Alarm GuardedSleep",
       "fgsMissingTitle": "Brak monitorowania w tle",
       "fgsMissingText": "Otwórz GuardedSleep, aby włączyć monitorowanie w tle.",
-      "actionListen": "Słuchaj"
+      "actionListen": "Słuchaj",
+      "notConnectedTitle": "Brak monitorowania",
+      "notConnectedText": "Brak połączenia z urządzeniem dziecka.",
+      "promptTitle": "Czas działać, albo zakończ monitorowanie",
+      "promptText": "Urządzenie dziecka nie jest jeszcze połączone. Próbować dalej czy zatrzymać monitorowanie?",
+      "actionKeepTrying": "Próbuj dalej",
+      "actionStopMonitoring": "Zatrzymaj monitorowanie"
     },
     "ui": {
       "common": {
@@ -242,9 +255,9 @@
         "battery": "To urządzenie: bateria {percent}%",
         "batteryCharging": "To urządzenie: ładowanie · {percent}%",
         "silence": {
-          "on": "Tryb ciszy jest włączony",
+          "on": "Tryb cichy jest włączony. Połączenia i wiadomości na tym urządzeniu pozostaną ciche, dopóki nie zatrzymasz monitorowania.",
           "off": "Tryb ciszy jest wyłączony: to urządzenie może dzwonić",
-          "everydayPhone": "Tryb ciszy jest włączony. Połączenia i wiadomości na tym urządzeniu pozostaną ciche, dopóki nie zatrzymasz monitorowania.",
+          "onByParent": "Tryb cichy włączyło urządzenie rodzica. Połączenia i wiadomości pozostaną ciche, dopóki monitorowanie się nie zakończy.",
           "restored": "To urządzenie zostało w trybie ciszy. Dźwięki są znowu włączone.",
           "noAccess": "Dostęp do trybu ciszy jest wyłączony. Włącz go w Ustawieniach, aby połączenia i wiadomości były ciche."
         },
@@ -367,7 +380,13 @@
         "run": "Uruchom test",
         "running": "Trwa test…",
         "question": "Czy go słyszysz i czujesz?",
-        "localOnly": "Przetestowano tylko to urządzenie: urządzenie dziecka nie jest połączone."
+        "localOnly": "Przetestowano tylko to urządzenie: urządzenie dziecka nie jest połączone.",
+        "volumeQuiet": "W tym pokoju alarm zacząłby się cicho.",
+        "volumeNormal": "W tym pokoju alarm zacząłby się z normalną głośnością.",
+        "volumeLoud": "W tym pokoju alarm zacząłby się głośno.",
+        "volumeVeryLoud": "W tym pokoju alarm zacząłby się bardzo głośno.",
+        "volumeNotWorking": "Mikrofon nie działa, więc głośności początkowej nie dało się dopasować do pokoju.",
+        "volumeFixed": "Głośność początkowa jest stała i nie jest dopasowywana do pokoju."
       },
       "readiness": {
         "title": "Czy alerty do Ciebie dotrą?",
@@ -387,7 +406,8 @@
       },
       "silence": {
         "silent": "Urządzenie dziecka jest w trybie ciszy",
-        "alarmsStillRing": "Budziki na nim nadal mogą dzwonić.",
+        "alarmsStillRing": "Budziki i alerty alarmowe na nim nadal mogą dzwonić.",
+        "nextAlarm": "Następny budzik na nim za {time}",
         "screenMayLight": "Urządzenie dziecka jest w trybie ciszy, ale ekran może się rozświetlić",
         "mayVibrate": "Urządzenie dziecka może wibrować",
         "mayRing": "Urządzenie dziecka może dzwonić",
@@ -599,6 +619,9 @@
         "speaking": "Mów teraz",
         "releaseIn": "Puść, by zakończyć · {seconds} s",
         "tapHint": "Przytrzymaj przycisk, by mówić",
+        "startAction": "Zacznij mówić",
+        "stopAction": "Przestań mówić",
+        "stopButton": "Stop",
         "lockHint": "Mówienia nie można zablokować",
         "afterListen": "Słucham jeszcze {seconds} s · dotknij, by słuchać dalej",
         "coach": "Przytrzymaj, by mówić do swojego dziecka.",
@@ -828,6 +851,7 @@
         "chipSwitch": "Przełącz na {setting}",
         "chipTitle": "Zmień ustawienie alertów",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Ukryj",
         "presetCustom": "Własne",
         "customVibration": "Wibracje",
         "customSound": "Dźwięk",
@@ -852,6 +876,19 @@
         "description": "Gdy przerwa kończy się, ponieważ w pokoju było cicho, kolejny alert o hałasie przez jakiś czas zaczyna się łagodnie: najpierw ekran i wibracja, a dźwięk i audio tylko wtedy, gdy hałas trwa. Wyłącz, aby od razu dostać pełny alert.",
         "switch": "Łagodny alert po przerwie",
         "window": "Łagodny alert trwa"
+      },
+      "adaptVolume": {
+        "description": "Gdy zaczyna się alarm, urządzenie przez sekundę słucha pokoju i startuje ciszej w cichym pokoju, a głośniej w hałaśliwym. Dźwięk nigdy nie jest nagrywany ani przechowywany.",
+        "switch": "Dopasuj głośność alarmu do pokoju",
+        "disclosure": "Przeglądarka jednorazowo zapyta o mikrofon i zapamięta Twoją odpowiedź dla tej witryny. Ta strona używa go tylko przez tę jedną sekundę, gdy zaczyna się alarm.",
+        "revokeHelp": "Aby cofnąć zgodę, otwórz ustawienia witryny w przeglądarce (ikona obok adresu) i ustaw Mikrofon na Blokuj.",
+        "deniedHelp": "Mikrofon jest zablokowany. Aby go zezwolić, otwórz ustawienia witryny w przeglądarce (ikona obok adresu), ustaw Mikrofon na Zezwalaj i włącz to ponownie.",
+        "androidDisclosure": "Android pokazuje wskaźnik mikrofonu tylko w chwili, gdy aplikacja słucha pokoju na początku alarmu. Aby cofnąć zgodę, użyj przycisku poniżej.",
+        "refused": "Mikrofon nie został dozwolony, więc głośność alarmu pozostaje stała.",
+        "systemSettings": "Otwórz ustawienia aplikacji",
+        "notAllowed": "Mikrofon nie jest już dozwolony, więc głośność alarmu pozostaje stała. Zezwól na niego w ustawieniach aplikacji, aby znów dopasowywać głośność.",
+        "offer": "Alarmy mogą zaczynać się ciszej w cichym pokoju i głośniej w hałaśliwym. Możesz to włączyć w Ustawienia, Alarmy.",
+        "offerDismiss": "Rozumiem"
       }
     }
   },
@@ -917,6 +954,9 @@
     "talk": {
       "hold": "Przytrzymaj, aby mówić",
       "holdHint": "Przytrzymaj przycisk, aby mówić",
+      "startAction": "Zacznij mówić",
+      "stopAction": "Przestań mówić",
+      "stopButton": "Stop",
       "noLock": "Mówienia nie można zablokować",
       "requesting": "Chwileczkę…",
       "speakNow": "Mów teraz",

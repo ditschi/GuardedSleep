@@ -882,6 +882,7 @@
       "psk_b64url": "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA",
       "seed": "0707070707070707070707070707070707070707070707070707070707070707",
       "paired_before": false,
+      "connected_since_start": true,
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
@@ -1157,6 +1158,12 @@
               "next_level_at_ms": null
             }
           }
+        },
+        {
+          "type": "emit",
+          "event": {
+            "type": "connected_chime"
+          }
         }
       ],
       [
@@ -1407,7 +1414,7 @@
               "acknowledged_until": null,
               "last_alive_ms": null,
               "down_since_ms": 0,
-              "next_level_at_ms": 20000
+              "next_level_at_ms": 15000
             }
           }
         }
@@ -1485,6 +1492,9 @@
           "id": 0
         },
         {
+          "type": "persist_connected"
+        },
+        {
           "type": "emit",
           "event": {
             "type": "parent_pinned",
@@ -1516,6 +1526,12 @@
               "down_since_ms": null,
               "next_level_at_ms": null
             }
+          }
+        },
+        {
+          "type": "emit",
+          "event": {
+            "type": "connected_chime"
           }
         }
       ],
@@ -1707,7 +1723,7 @@
               "acknowledged_until": null,
               "last_alive_ms": null,
               "down_since_ms": 0,
-              "next_level_at_ms": 20000
+              "next_level_at_ms": 15000
             }
           }
         }
@@ -1785,6 +1801,9 @@
           "id": 0
         },
         {
+          "type": "persist_connected"
+        },
+        {
           "type": "emit",
           "event": {
             "type": "parent_pinned",
@@ -1816,6 +1835,12 @@
               "down_since_ms": null,
               "next_level_at_ms": null
             }
+          }
+        },
+        {
+          "type": "emit",
+          "event": {
+            "type": "connected_chime"
           }
         }
       ],
@@ -2146,6 +2171,74 @@
     "expect": null
   },
   {
+    "name": "data v3: noise_ack",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_ack\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2}}",
+    "expect": {
+      "type": "noise_ack",
+      "event": {
+        "nonce": 7,
+        "seq": 2
+      }
+    }
+  },
+  {
+    "name": "data v3: noise_ack without event",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_ack\",\"v\":3}",
+    "expect": null
+  },
+  {
+    "name": "data v3: noise_acked_elsewhere",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_acked_elsewhere\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2},\"since\":61000}",
+    "expect": {
+      "type": "noise_acked_elsewhere",
+      "event": {
+        "nonce": 7,
+        "seq": 2
+      },
+      "since": 61000
+    }
+  },
+  {
+    "name": "data v3: noise_acked_elsewhere without since",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"noise_acked_elsewhere\",\"v\":3,\"event\":{\"nonce\":7,\"seq\":2}}",
+    "expect": null
+  },
+  {
+    "name": "data v3: reopen_join",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"reopen_join\",\"v\":3}",
+    "expect": {
+      "type": "reopen_join"
+    }
+  },
+  {
+    "name": "data v3: reopen_join with v2 envelope",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"reopen_join\",\"v\":2}",
+    "expect": null
+  },
+  {
+    "name": "data v3: device_status other_parent absent",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"device_status\",\"v\":3,\"other_parent\":\"absent\"}",
+    "expect": {
+      "type": "device_status",
+      "other_parent": "absent"
+    }
+  },
+  {
+    "name": "data v3: device_status other_parent unknown word is left out",
+    "kind": "parse_data_v3",
+    "raw": "{\"type\":\"device_status\",\"v\":3,\"other_parent\":\"x\"}",
+    "expect": {
+      "type": "device_status"
+    }
+  },
+  {
     "name": "derive room: 32-byte test PSK",
     "kind": "derive_room",
     "psk_b64url": "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA",
@@ -2306,7 +2399,7 @@
               "acknowledged_until": null,
               "last_alive_ms": null,
               "down_since_ms": 0,
-              "next_level_at_ms": 20000
+              "next_level_at_ms": 15000
             }
           }
         }
@@ -2509,7 +2602,7 @@
               "acknowledged_until": null,
               "last_alive_ms": null,
               "down_since_ms": 0,
-              "next_level_at_ms": 20000
+              "next_level_at_ms": 15000
             }
           }
         }
@@ -2736,7 +2829,7 @@
               "acknowledged_until": null,
               "last_alive_ms": null,
               "down_since_ms": 0,
-              "next_level_at_ms": 20000
+              "next_level_at_ms": 15000
             }
           }
         }
@@ -2964,7 +3057,7 @@
               "acknowledged_until": null,
               "last_alive_ms": null,
               "down_since_ms": 0,
-              "next_level_at_ms": 20000
+              "next_level_at_ms": 15000
             }
           }
         }
@@ -3042,6 +3135,9 @@
           "id": 0
         },
         {
+          "type": "persist_connected"
+        },
+        {
           "type": "emit",
           "event": {
             "type": "parent_pinned",
@@ -3073,6 +3169,12 @@
               "down_since_ms": null,
               "next_level_at_ms": null
             }
+          }
+        },
+        {
+          "type": "emit",
+          "event": {
+            "type": "connected_chime"
           }
         }
       ]
@@ -3211,7 +3313,7 @@
               "acknowledged_until": null,
               "last_alive_ms": null,
               "down_since_ms": 0,
-              "next_level_at_ms": 20000
+              "next_level_at_ms": 15000
             }
           }
         }
@@ -3301,6 +3403,13 @@
           }
         },
         {
+          "type": "emit",
+          "event": {
+            "type": "chain_tone",
+            "tone": "soft"
+          }
+        },
+        {
           "type": "mailbox_send",
           "id": 0,
           "frame": "{\"type\":\"signal\",\"roomId\":\"J8uOkdP8JbRE_-Q9zX1rxA\",\"to\":\"b\",\"payload\":{\"env\":\"AQECuC395oDBlkomPpXenZK2N8gvtWEH_nSgf6LIutsfCl-BrkE0VkkgK53tqdhEwv-vTl7mPMhNreH-85SFONbO7ODYtguBQR7w3lH9LtPNxWitRTwm0w8tk-WxRrGQ515a_8H2GDhCcRzzRQLDHz1urxeSCALG1tpnT8Z2nQYq0JTPcDj9GF5NiWqF-Ak1saa7Y9DFIjUu82oWzbZfohWvzx_gH8rr_a_wEayzxDyMQRg6k8osPmbqwHEiFB6-Q0VEQ8bcMSEAWIeA3MDk0A1FfnYEBtmOZ6035pTEc57ZHZO_xMLUjtu-Gmz5tQzB3WSlhLsAh0_XKd9nH-knlAJ3waxEtHlNLQBN8yEgQNO_GU5ZyDIu32R5HWLFh17xR2SaK7oRbQXRpn6teWI31zHTGxqjfXwUwIloL8a6QSqVF4g9Nfu-NHsJePkRnrRf_aoSIp3WcWuwqurNswoAU0JamVdEu9t_H3f0T7-Sh00j9s8wT_ELyGNlFuKSauC-5yqDTEC63H1B1G-bJ4jrgGt9yhdRwJpe56Vd5Q2MdWrnN0390q6aDpRJ6OnMKYpf1GbfaagAVdeSF9KSavVDGGwKDm_vskvNWNHn_fgJj73SsI9Yvsx0mhkl2IKxizgrrX71QJtD9jK9aJxtW68UwKV6cEOwEcVINSotBkSMK5l7Ihvl1NQi3vMpIXeM7vpJKnCGdqUOH_RfcTtQI-Du8xG4pM3G2euLuJMvxFpA7Thx9_rEX1O9SLUITEqzJcqR2Gi9zAdlcyT0Tn8f1B4HzK8Pwxu2z4PbdU2H9M1KmfUhdQq4kTk8jNaYekMae1CuLWykowfZutvNBomuYF9aSgnhOiof8YoV9BPzRwpdIk4FSxPMaBjueRiM5gM_dS5OFvoog1xlY4HOWs8mGWl2bNUCnq2YcpQuTTYQetDWyK_8flGUttfHJJ7ZMSuO5wCGbNrfIppr8E-BBrajJw1QMRHY3KnJ9ieDFB0sfciowYX5Yxan2ll6B0NYlFxREzX3EM84NaouQej2f5EfsI7bg7mgkJ8D2s87NEX5Oj3pO4EF6XWQFOK92bg8OscbkOUIK4eoEXhbo-O9vaHdFGA3kqXbLvHK1FPXnLlcQFYDymyQCy-Rkaurxp4RGz5wR1W2dKeZmxwThpNGIbLQMjW7fXnQMSmlcIIuWSym3lN4V0R3Q3OlQ94oHIPCCzyNQ_qoVrikScZuA7O4ed0g2bEmAWdqCRyhdWdt4ZRyo23zi9eRqKjWTweL1rPdgSU2JH5gwE_gObAKoiuNuiDdqzHiaXPly4NA4ZiRPX1r6xx9KGvp1vru9rprFxfnz34QQijJzwTY8lCv1UyibSChtCST3IuoWHMbWMAw_PATPYnDFJmAhlo9lQjRdxJmk5A9iFfkvpxH5-7T-Jz7prw\"}}"
@@ -3317,7 +3426,7 @@
               "acknowledged_until": null,
               "last_alive_ms": null,
               "down_since_ms": 0,
-              "next_level_at_ms": 60000
+              "next_level_at_ms": 30000
             }
           }
         }
@@ -3452,7 +3561,7 @@
               "acknowledged_until": null,
               "last_alive_ms": null,
               "down_since_ms": 0,
-              "next_level_at_ms": 20000
+              "next_level_at_ms": 15000
             }
           }
         }
@@ -3529,6 +3638,9 @@
           "id": 0
         },
         {
+          "type": "persist_connected"
+        },
+        {
           "type": "emit",
           "event": {
             "type": "parent_pinned",
@@ -3560,6 +3672,12 @@
               "down_since_ms": null,
               "next_level_at_ms": null
             }
+          }
+        },
+        {
+          "type": "emit",
+          "event": {
+            "type": "connected_chime"
           }
         }
       ]
@@ -3914,6 +4032,7 @@
       "psk_b64url": "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA",
       "seed": "0707070707070707070707070707070707070707070707070707070707070707",
       "paired_before": false,
+      "connected_since_start": true,
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
@@ -4121,8 +4240,7 @@
     "key_b64url": "DxgADcG8JWdV4GIpRh4ZWwQXIqC59BbWzTLjGYZzGHE",
     "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
     "role": "parent",
-    "room": "FrcBBWi_uGBOkaphqPhl_w",
-    "expect": "91d47d644e836816600afdb1c4928a7bdb9419608fdd01720b3dc193469b85ca"
+    "expect": "946c20d6be421a424ac3755a6db6a9be3fe240fadc4202f570a262685d870281"
   },
   {
     "name": "admission: valid answer verifies",
@@ -4130,8 +4248,7 @@
     "key_b64url": "DxgADcG8JWdV4GIpRh4ZWwQXIqC59BbWzTLjGYZzGHE",
     "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
     "role": "parent",
-    "room": "FrcBBWi_uGBOkaphqPhl_w",
-    "mac": "91d47d644e836816600afdb1c4928a7bdb9419608fdd01720b3dc193469b85ca",
+    "mac": "946c20d6be421a424ac3755a6db6a9be3fe240fadc4202f570a262685d870281",
     "expect": true
   },
   {
@@ -4140,8 +4257,7 @@
     "key_b64url": "DxgADcG8JWdV4GIpRh4ZWwQXIqC59BbWzTLjGYZzGHE",
     "nonce": "BBBBBBBBBBBBBBBBBBBBBB",
     "role": "parent",
-    "room": "FrcBBWi_uGBOkaphqPhl_w",
-    "mac": "91d47d644e836816600afdb1c4928a7bdb9419608fdd01720b3dc193469b85ca",
+    "mac": "946c20d6be421a424ac3755a6db6a9be3fe240fadc4202f570a262685d870281",
     "expect": false
   },
   {
@@ -4150,17 +4266,15 @@
     "key_b64url": "DxgADcG8JWdV4GIpRh4ZWwQXIqC59BbWzTLjGYZzGHE",
     "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
     "role": "baby",
-    "room": "FrcBBWi_uGBOkaphqPhl_w",
-    "mac": "91d47d644e836816600afdb1c4928a7bdb9419608fdd01720b3dc193469b85ca",
+    "mac": "946c20d6be421a424ac3755a6db6a9be3fe240fadc4202f570a262685d870281",
     "expect": false
   },
   {
-    "name": "admission: answer for another room fails",
+    "name": "admission: a room-bound /1 answer no longer verifies",
     "kind": "admission_verify",
     "key_b64url": "DxgADcG8JWdV4GIpRh4ZWwQXIqC59BbWzTLjGYZzGHE",
     "nonce": "AAAAAAAAAAAAAAAAAAAAAA",
     "role": "parent",
-    "room": "other",
     "mac": "91d47d644e836816600afdb1c4928a7bdb9419608fdd01720b3dc193469b85ca",
     "expect": false
   },
@@ -4206,19 +4320,18 @@
   {
     "name": "client: admit",
     "kind": "parse_client",
-    "raw": "{\"type\":\"admit\",\"role\":\"parent\",\"roomId\":\"FrcBBWi_uGBOkaphqPhl_w\",\"protocolVersion\":3,\"mac\":\"91d47d644e836816600afdb1c4928a7bdb9419608fdd01720b3dc193469b85ca\"}",
+    "raw": "{\"type\":\"admit\",\"role\":\"parent\",\"protocolVersion\":3,\"mac\":\"946c20d6be421a424ac3755a6db6a9be3fe240fadc4202f570a262685d870281\"}",
     "expect": {
       "type": "admit",
       "role": "parent",
-      "room_id": "FrcBBWi_uGBOkaphqPhl_w",
       "protocol_version": 3,
-      "mac": "91d47d644e836816600afdb1c4928a7bdb9419608fdd01720b3dc193469b85ca"
+      "mac": "946c20d6be421a424ac3755a6db6a9be3fe240fadc4202f570a262685d870281"
     }
   },
   {
     "name": "client: admit with uppercase mac",
     "kind": "parse_client",
-    "raw": "{\"type\":\"admit\",\"role\":\"parent\",\"roomId\":\"FrcBBWi_uGBOkaphqPhl_w\",\"protocolVersion\":3,\"mac\":\"91D47D644E836816600AFDB1C4928A7BDB9419608FDD01720B3DC193469B85CA\"}",
+    "raw": "{\"type\":\"admit\",\"role\":\"parent\",\"protocolVersion\":3,\"mac\":\"946C20D6BE421A424AC3755A6DB6A9BE3FE240FADC4202F570A262685D870281\"}",
     "expect": null
   },
   {
@@ -4233,6 +4346,25 @@
         "n": 1
       }
     }
+  },
+  {
+    "name": "client: signal without a room id",
+    "kind": "parse_client",
+    "raw": "{\"type\":\"signal\",\"payload\":{\"n\":1}}",
+    "expect": {
+      "type": "signal",
+      "room_id": null,
+      "to": null,
+      "payload": {
+        "n": 1
+      }
+    }
+  },
+  {
+    "name": "client: signal with a room id that is not a string",
+    "kind": "parse_client",
+    "raw": "{\"type\":\"signal\",\"roomId\":7,\"payload\":{\"n\":1}}",
+    "expect": null
   },
   {
     "name": "client: signal without payload",
@@ -7923,6 +8055,7 @@
       "psk_b64url": "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA",
       "seed": "0707070707070707070707070707070707070707070707070707070707070707",
       "paired_before": false,
+      "connected_since_start": true,
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
@@ -7996,6 +8129,7 @@
       "psk_b64url": "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA",
       "seed": "0707070707070707070707070707070707070707070707070707070707070707",
       "paired_before": false,
+      "connected_since_start": true,
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,
@@ -8077,6 +8211,7 @@
       "psk_b64url": "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA",
       "seed": "0707070707070707070707070707070707070707070707070707070707070707",
       "paired_before": false,
+      "connected_since_start": true,
       "heartbeat_interval_ms": 10000,
       "alarm_after_ms": 60000,
       "noise_threshold": 0.2,

@@ -17,6 +17,10 @@ impl World {
         if !is_tick_input(&input) {
             self.actors[a].last_input_at = now;
         }
+        if let Some((h, id)) = self.actors[a].hub {
+            self.deliver_hub(a, h, id, input);
+            return;
+        }
         self.start_recording(a);
         let recorded = self.actors[a].rec.map(|_| input.clone());
         self.log_input(a, &input);
@@ -27,6 +31,52 @@ impl World {
         self.log_actions(a, &actions);
         self.record_step(a, recorded, &actions);
         self.exec(a, actions);
+    }
+
+    /// Feeds a hub link's input to its hub. Hub-wide inputs (start, tick, levels, settings) reach
+    /// the hub once, through its first link; the others stay with their link.
+    fn deliver_hub(&mut self, a: ActorIx, h: usize, id: LinkId, input: LinkInput) {
+        let input = HubInput::from_link(id, input);
+        if id != LinkId(0) && !matches!(input, HubInput::Link { .. }) {
+            return;
+        }
+        let now = self.now;
+        let Some(slot) = self.hubs.get_mut(h) else {
+            return;
+        };
+        let actions = slot.hub.handle(now, input);
+        let members = slot.members.clone();
+        let first = members.first().copied().unwrap_or(a);
+        for action in actions {
+            match action {
+                HubAction::Link { link, action } => {
+                    if let Some(m) = members.get(usize::from(link.0)) {
+                        self.exec_one(*m, action);
+                    }
+                }
+                HubAction::SetMic { link, enabled } => self.record_json(
+                    first,
+                    json!({"type": "hub_set_mic", "link": link.0, "enabled": enabled}),
+                ),
+                HubAction::Emit {
+                    event: HubEvent::Status { status },
+                } => self.record_json(
+                    first,
+                    json!({"type": "hub_status", "status": {
+                        "connected": status.connected, "total": status.total}}),
+                ),
+            }
+        }
+    }
+
+    /// A recorded event that is not a `LinkEvent` (the hub's).
+    fn record_json(&mut self, a: ActorIx, ev: Value) {
+        let t = self.now;
+        self.actors[a].events.push(EvRec {
+            t,
+            ev,
+            since_contact: 0,
+        });
     }
 
     /// The first input of a live `Link` opens its trace record.
@@ -89,14 +139,19 @@ impl World {
             | LinkAction::SetTalkPlayback { .. }
             | LinkAction::AddIceCandidate { .. }
             | LinkAction::SetMicEnabled { .. }
+            | LinkAction::MeasureAmbient { .. }
             | LinkAction::ApplyQuiet
+            | LinkAction::PersistConnected
             | LinkAction::Output { .. } => {}
         }
     }
 
     fn exec_mailbox(&mut self, a: ActorIx, act: LinkAction) {
         match act {
-            LinkAction::OpenMailbox { id, .. } => self.open_mailbox(a, id),
+            LinkAction::OpenMailbox { id, kind, url } => {
+                let relay = self.relay_of(kind, id, &url);
+                self.connect(a, id, relay);
+            }
             LinkAction::CloseMailbox { id } => self.close_mailbox(a, id),
             LinkAction::MailboxSend { id, frame } => self.client_send_on(a, id, frame, None),
             _ => {}

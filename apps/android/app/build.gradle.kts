@@ -37,8 +37,6 @@ android {
     buildTypes {
         debug {
             isPseudoLocalesEnabled = true
-            // Emulator gate and local dev signaling use ws:// on the emulator network only.
-            manifestPlaceholders["usesCleartextTraffic"] = "true"
         }
         release {
             // R8 shrinks and obfuscates; the keep rules for UniFFI/JNA and libwebrtc are the
@@ -47,7 +45,6 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            manifestPlaceholders["usesCleartextTraffic"] = "false"
         }
     }
 

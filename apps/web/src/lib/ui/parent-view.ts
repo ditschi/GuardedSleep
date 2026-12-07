@@ -8,6 +8,7 @@ import type {
 import type { MessageKey } from "../i18n/keys";
 import type { Translate } from "../i18n/translate";
 import type { GlyphName, Tone } from "./glyphs";
+import { formatMinutes } from "./format";
 import { coreMessageKey } from "./messages";
 import type { Instant } from "./ticker";
 import { durationBetween, durationOf, type DurationMs, type ElapsedMs } from "../time";
@@ -193,6 +194,20 @@ function alertHeadline(p: ParentMonitorState, now: Instant): Headline {
   return { kind: "sound_since", sinceWallMs: p.noiseSinceWallMs ?? now.wallMs };
 }
 
+/** The sound strip's look, in the order of Android's `StripState` choice (`ParentMonitorParts.kt`). */
+export type StripState = "offline" | "mic_silent" | "unknown" | "live";
+
+export function stripStateOf(
+  connected: boolean,
+  micSilent: boolean,
+  levelKnown: boolean,
+): StripState {
+  if (!connected) return "offline";
+  if (micSilent) return "mic_silent";
+  if (!levelKnown) return "unknown";
+  return "live";
+}
+
 /**
  * Never "All quiet" while the link is not connected (alpha-ux-flows.md section 5, row 2), and never
  * while the baby device's microphone hears nothing: a silent room and a dead microphone look the
@@ -213,7 +228,9 @@ export function headlineOf(p: ParentMonitorState, now: Instant): Headline {
   if (p.roomActiveSinceWallMs !== null) {
     return { kind: "room_active", sinceWallMs: p.roomActiveSinceWallMs };
   }
-  if (p.quietSinceWallMs !== null) return { kind: "all_quiet", sinceWallMs: p.quietSinceWallMs };
+  if (p.quietSinceWallMs !== null && p.levelKnown) {
+    return { kind: "all_quiet", sinceWallMs: p.quietSinceWallMs };
+  }
   if (p.lastSound !== null) {
     return { kind: "sound_at", atWallMs: p.lastSound.atWallMs, durationMs: p.lastSound.durationMs };
   }
@@ -319,6 +336,23 @@ const SILENCE_STATE_KEY: Readonly<Record<SilenceStatus, MessageKey>> = {
  */
 export function silenceStateKey(peer: PeerStatusUi): MessageKey {
   return peer.isWebClient ? "webScreens.parent.quietUnknownWeb" : SILENCE_STATE_KEY[peer.silence];
+}
+
+/**
+ * The lines under the silence state: the alarm caveat holds in every state (quiet mode never
+ * covers alarm clocks or emergency alerts), the next alarm only when the baby device reports one.
+ */
+export function silenceNotes(
+  peer: PeerStatusUi,
+  t: Translate,
+): { caveatKey: MessageKey; nextAlarm: string | null } {
+  return {
+    caveatKey: "native.ui.silence.alarmsStillRing",
+    nextAlarm:
+      peer.nextAlarmMinutes === null
+        ? null
+        : t("native.ui.silence.nextAlarm", { time: formatMinutes(t, peer.nextAlarmMinutes) }),
+  };
 }
 
 /** Whether the baby device can be asked to silence itself (a browser baby device cannot). */

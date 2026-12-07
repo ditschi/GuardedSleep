@@ -49,6 +49,8 @@
       "channelInfoDesc": "Quiet notes, for example after the connection returns.",
       "channelBaby": "Monitoring",
       "channelBabyDesc": "Silent note that this device is monitoring.",
+      "channelPrompt": "Connection questions",
+      "channelPromptDesc": "Asks whether to keep trying while the baby device is not connected.",
       "babyMonitoring": "GuardedSleep is monitoring",
       "babyResume": "Tap to resume monitoring",
       "statusConnected": "Connected to the baby device",
@@ -64,6 +66,11 @@
       "noiseTestText": "This is a test. The baby device stays silent.",
       "actionPause": "Pause 10 min",
       "actionChecking": "I'm checking",
+      "tileConnected": "Connected",
+      "tileConnecting": "Connecting",
+      "tileNoConnection": "No connection",
+      "tilePausedUntil": "Paused until {time}",
+      "tileNotMonitoring": "Not monitoring",
       "linkLostTitle": "Connection lost",
       "linkLostText": "No connection to the baby device. Check on the child now.",
       "peerStoppedTitle": "Baby device stopped monitoring",
@@ -85,7 +92,13 @@
       "publicTitle": "GuardedSleep alarm",
       "fgsMissingTitle": "Not monitoring in the background",
       "fgsMissingText": "Open GuardedSleep to turn background monitoring back on.",
-      "actionListen": "Listen"
+      "actionListen": "Listen",
+      "notConnectedTitle": "Not monitoring",
+      "notConnectedText": "No connection to the baby device.",
+      "promptTitle": "Time to act now, or end monitoring",
+      "promptText": "The baby device is not connected yet. Keep trying or stop monitoring?",
+      "actionKeepTrying": "Keep trying",
+      "actionStopMonitoring": "Stop monitoring"
     },
     "ui": {
       "common": {
@@ -150,7 +163,7 @@
         "safety": {
           "body": "Keep this device on the charger, on a stable surface, out of the child's reach. Don't use a device with a swollen or damaged battery."
         },
-        "parentSinglePointOfFailure": "Alerts for this baby arrive only on this device. Keep it charged, nearby and with the sound on.",
+        "parentSinglePointOfFailure": "Alerts for this child arrive only on this device. Keep it charged, nearby and with the sound on.",
         "chargingTip": "Tip: if this device has \"wake screen when plugged in\", turn it off so the screen stays dark.",
         "deviceCheck": {
           "checking": "Checking this device…",
@@ -253,9 +266,9 @@
         "battery": "This device: battery {percent}%",
         "batteryCharging": "This device: charging · {percent}%",
         "silence": {
-          "on": "Quiet mode is on",
+          "on": "Quiet mode is on. Calls and messages on this device stay silent until you stop monitoring.",
           "off": "Quiet mode is off — this device may ring",
-          "everydayPhone": "Quiet mode is on. Calls and messages on this device stay silent until you stop monitoring.",
+          "onByParent": "Quiet mode turned on by the parent device. Calls and messages stay silent until monitoring stops.",
           "restored": "This device was left in Quiet mode. Sounds are back on.",
           "noAccess": "Quiet mode access is off. Turn it on in Settings so calls and messages stay quiet."
         },
@@ -379,7 +392,13 @@
         "run": "Run test",
         "running": "Running the test…",
         "question": "Did you hear and feel it?",
-        "localOnly": "Tested this device only — the baby device is not connected."
+        "localOnly": "Tested this device only — the baby device is not connected.",
+        "volumeQuiet": "In this room an alert would start quietly.",
+        "volumeNormal": "In this room an alert would start at a normal volume.",
+        "volumeLoud": "In this room an alert would start loud.",
+        "volumeVeryLoud": "In this room an alert would start very loud.",
+        "volumeNotWorking": "The microphone is not working, so the start volume could not be fitted to the room.",
+        "volumeFixed": "The start volume is fixed; it is not fitted to the room."
       },
       "readiness": {
         "title": "Can alerts reach you?",
@@ -399,7 +418,8 @@
       },
       "silence": {
         "silent": "Baby device is in Quiet mode",
-        "alarmsStillRing": "Alarm clocks on it can still ring.",
+        "alarmsStillRing": "Alarm clocks and emergency alerts on it can still ring.",
+        "nextAlarm": "Next alarm clock on it in {time}",
         "screenMayLight": "Baby device is in Quiet mode, but its screen may light up",
         "mayVibrate": "Baby device may buzz",
         "mayRing": "Baby device may ring",
@@ -615,6 +635,9 @@
         "speaking": "Speak now",
         "releaseIn": "Release to stop · {seconds} s",
         "tapHint": "Hold the button to talk",
+        "startAction": "Start talking",
+        "stopAction": "Stop talking",
+        "stopButton": "Stop",
         "lockHint": "Talk-back can't be locked",
         "afterListen": "Listening for {seconds} s · tap to keep listening",
         "tileListening": "Listening · {seconds} s",
@@ -845,6 +868,7 @@
         "chipSwitch": "Switch to {setting}",
         "chipTitle": "Change alert setting",
         "chipA11y": "{state}. {change}",
+        "chipDismiss": "Dismiss",
         "presetCustom": "Custom",
         "customVibration": "Vibration",
         "customSound": "Sound",
@@ -873,6 +897,19 @@
         "description": "When a pause ends because the room was quiet, the next noise alert starts gently for a while: screen and vibration first, tone and audio only if the noise goes on. Switch it off to be alerted in full at once.",
         "switch": "Gentle alert after a pause",
         "window": "Gentle alert lasts"
+      },
+      "adaptVolume": {
+        "description": "When an alert starts, listen to the room for one second and start quieter in a quiet room and louder in a noisy one. The sound is never recorded or kept.",
+        "switch": "Adapt alert volume to the room",
+        "disclosure": "Your browser asks once for the microphone and remembers your answer for this site. This page uses it only for that one second while an alert starts.",
+        "revokeHelp": "To take the permission back, open the site settings of your browser (the icon next to the address) and set Microphone to Block.",
+        "deniedHelp": "The microphone is blocked. To allow it, open the site settings of your browser (the icon next to the address), set Microphone to Allow, and switch this on again.",
+        "androidDisclosure": "Android shows the microphone indicator only for the moment the app listens to the room while an alert starts. To take the permission back, use the button below.",
+        "refused": "The microphone was not allowed, so the alert volume stays fixed.",
+        "systemSettings": "Open the app settings",
+        "notAllowed": "The microphone is not allowed any more, so the alert volume stays fixed. Allow it in the app settings to adapt the volume again.",
+        "offer": "Alerts can start quieter in a quiet room and louder in a noisy one. You can turn this on under Settings, Alerts.",
+        "offerDismiss": "Got it"
       }
     }
   },
@@ -938,6 +975,9 @@
     "talk": {
       "hold": "Hold to talk",
       "holdHint": "Hold the button to talk",
+      "startAction": "Start talking",
+      "stopAction": "Stop talking",
+      "stopButton": "Stop",
       "noLock": "Talk-back can't be locked",
       "requesting": "One moment…",
       "speakNow": "Speak now",

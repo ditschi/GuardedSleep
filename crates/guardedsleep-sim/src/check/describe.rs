@@ -12,6 +12,7 @@ pub fn describe(a: &Assertion) -> String {
         ("never", a.never.as_deref()),
         ("state", a.state.as_deref()),
         ("sent_signal", a.sent_signal.as_deref()),
+        ("same_event_as", a.same_event_as.as_deref()),
     ] {
         if let Some(v) = v {
             parts.push(format!("{k}={v}"));

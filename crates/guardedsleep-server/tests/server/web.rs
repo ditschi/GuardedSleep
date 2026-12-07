@@ -1,5 +1,7 @@
 //! The static web UI: files, SPA fallback, CSP and startup errors.
 
+use std::net::SocketAddr;
+
 use crate::support::*;
 
 #[tokio::test]
@@ -30,6 +32,17 @@ async fn serves_the_web_ui_with_spa_fallback_and_keeps_health_and_websocket() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// The lower-cased line of the header `name` in the answer of `path` (status 200 expected).
+async fn response_header(addr: SocketAddr, path: &str, name: &str) -> String {
+    let (status, head, _) = http_get(addr, path, &[]).await;
+    assert_eq!(status, 200, "{path}");
+    let head = head.to_ascii_lowercase();
+    head.lines()
+        .find(|l| l.starts_with(&format!("{name}:")))
+        .unwrap_or_else(|| panic!("no {name} header on {path}: {head}"))
+        .to_string()
+}
+
 #[tokio::test]
 async fn web_ui_carries_the_csp_with_the_origins_of_the_web_build() {
     let dir = web_dir("csp");
@@ -41,13 +54,7 @@ async fn web_ui_carries_the_csp_with_the_origins_of_the_web_build() {
     let srv = run(&["--serve-web", dir.to_str().unwrap()], &NO_LIMITS).await;
     let addr = srv.signaling_addr;
     for path in ["/", "/app.js", "/some/client/route"] {
-        let (status, head, _) = http_get(addr, path, &[]).await;
-        assert_eq!(status, 200, "{path}");
-        let head = head.to_ascii_lowercase();
-        let line = head
-            .lines()
-            .find(|l| l.starts_with("content-security-policy:"))
-            .unwrap_or_else(|| panic!("no CSP header on {path}: {head}"));
+        let line = response_header(addr, path, "content-security-policy").await;
         for part in [
             "default-src 'self'",
             "script-src 'self' 'wasm-unsafe-eval'",
@@ -61,6 +68,22 @@ async fn web_ui_carries_the_csp_with_the_origins_of_the_web_build() {
             assert!(line.contains(part), "{path}: {part} missing in {line}");
         }
         assert!(!line.contains("unsafe-inline"), "{line}");
+    }
+    srv.shutdown().await;
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+// spec: web-client/web-parent-measures (the server half of the I-4 hardening: the microphone is
+// allowed to this origin only, so an embedded frame can never reach it)
+#[tokio::test]
+async fn web_ui_allows_the_microphone_to_its_own_origin_only() {
+    let dir = web_dir("permissions-policy");
+    let srv = run(&["--serve-web", dir.to_str().unwrap()], &NO_LIMITS).await;
+    let addr = srv.signaling_addr;
+    for path in ["/", "/app.js", "/some/client/route"] {
+        let line = response_header(addr, path, "permissions-policy").await;
+        assert!(line.contains("microphone=(self)"), "{path}: {line}");
+        assert!(line.contains("geolocation=()"), "{path}: {line}");
     }
     srv.shutdown().await;
     std::fs::remove_dir_all(dir).unwrap();

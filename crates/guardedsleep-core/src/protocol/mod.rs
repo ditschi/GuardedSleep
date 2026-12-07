@@ -32,10 +32,12 @@ mod data;
 mod device_name;
 mod device_status;
 mod fields;
+mod other_parent;
 mod role;
 mod scalars;
 mod server_message;
 mod signal;
+mod silence;
 mod talk_wire;
 mod words;
 
@@ -62,18 +64,21 @@ pub use admission::{encode_challenge, parse_challenge, valid_nonce};
 pub use client_encode::{encode_admit, encode_hello, encode_ping, encode_signal, valid_room_id};
 pub use client_message::{ClientMessage, parse_client_message};
 pub use data::{
-    DataMessage, encode_data_message, parse_data_message, parse_data_message_v2_legacy,
+    DataMessage, NoiseEventRef, encode_data_message, parse_data_message,
+    parse_data_message_v2_legacy,
 };
 pub use device_name::{MAX_DEVICE_NAME_CHARS, clean_device_name};
 pub use device_status::{
     DeviceStatus, Dnd, MAX_NEXT_ALARM_MIN, MAX_UNIT_WARNINGS, NEXT_ALARM_STEP_MIN, Ringer,
     UnitWarning,
 };
+pub use other_parent::OtherParent;
 pub use server_message::{IceServersFrame, Member, ServerMessage, parse_server_message};
 pub use signal::{
     IceCandidate, MAX_BUNDLED_CANDIDATES, SignalPayload, parse_signal_payload, signal_payload_json,
     valid_aid,
 };
+pub use silence::{PeerSilence, SilenceStatus, is_web_client, peer_silence, silence_status};
 pub use talk_wire::{
     MAX_TALK_RETRY_MS, PlaybackResult, TalkAudible, TalkDenyReason, TalkEndWire, TalkStatus, Talker,
 };

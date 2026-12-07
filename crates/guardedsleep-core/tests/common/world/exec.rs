@@ -1,6 +1,6 @@
 //! Runs the actions a `Link` returns against the fake signaling server and the fake WebRTC stack.
 
-use guardedsleep_core::link::{LinkAction, LinkEvent};
+use guardedsleep_core::link::{LinkAction, LinkEvent, LinkState};
 
 use super::{Pc, World};
 
@@ -46,6 +46,8 @@ impl World {
             | LinkAction::SetTalkPlayback { .. }
             | LinkAction::SetMicEnabled { .. }
             | LinkAction::ApplyQuiet
+            | LinkAction::MeasureAmbient { .. }
+            | LinkAction::PersistConnected
             | LinkAction::Emit { .. } => self.exec_platform(n, a),
         }
     }
@@ -89,6 +91,12 @@ impl World {
             LinkAction::SetMicEnabled { enabled } => self.nodes[n].mic_calls.push(enabled),
             LinkAction::ApplyQuiet => self.nodes[n].apply_quiet_calls += 1,
             LinkAction::Emit { event } => self.emit(n, event),
+            // Like a platform: store the flag, so that a restarted run (`restart`) is configured
+            // with it. `order` keeps the sequence for the tests.
+            LinkAction::PersistConnected => {
+                self.order.push(format!("persisted:{n}"));
+                self.nodes[n].cfg.connected_since_start = true;
+            }
             // The talk-back actions are recorded for the assertions.
             talk => self.nodes[n].talk_actions.push((self.now, talk)),
         }
@@ -118,6 +126,20 @@ impl World {
         if let LinkEvent::Status { status } = &event {
             let node = &mut self.nodes[n];
             node.max_level = node.max_level.max(status.level);
+        }
+        // Order marks for the first-connection tests: the connected state is marked once per entry.
+        match &event {
+            LinkEvent::ConnectedChime => self.order.push(format!("chime:{n}")),
+            LinkEvent::Status { status } if status.state == LinkState::Connected => {
+                let was = self.nodes[n].events.iter().rev().find_map(|e| match e {
+                    LinkEvent::Status { status } => Some(status.state),
+                    _ => None,
+                });
+                if was != Some(LinkState::Connected) {
+                    self.order.push(format!("connected:{n}"));
+                }
+            }
+            _ => {}
         }
         // Like a platform: persist the pinned parent secret, so that a restarted run (`restart`)
         // is configured with it.

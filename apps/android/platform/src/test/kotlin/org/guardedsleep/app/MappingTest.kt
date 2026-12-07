@@ -42,6 +42,7 @@ class MappingTest {
             null,
             null,
             null,
+            null,
         )
 
     @Test
@@ -85,32 +86,26 @@ class MappingTest {
         assertNull(none.nextLevelAtElapsedMs)
     }
 
+    // spec: audio-monitoring/baby-phone-on-vibrate
+    // spec: audio-monitoring/no-do-not-disturb-access
     @Test
-    fun silenceMapping() {
-        assertEquals(SilenceStatus.MAY_BUZZ, SilenceMapping.silence(dev(Ringer.VIBRATE)))
-        assertEquals(SilenceStatus.MAY_RING, SilenceMapping.silence(dev(Ringer.NORMAL)))
-        assertEquals(
-            SilenceStatus.SILENT,
-            SilenceMapping.silence(dev(Ringer.NORMAL, Dnd.ALARMS_ONLY, quiet = true)),
-        )
-        assertEquals(SilenceStatus.SCREEN_MAY_LIGHT, SilenceMapping.silence(dev(Ringer.SILENT)))
-        assertEquals(
-            SilenceStatus.SCREEN_MAY_LIGHT,
-            SilenceMapping.silence(dev(Ringer.NORMAL, Dnd.ALARMS_ONLY)),
-        )
+    fun silenceIsTheCoresMapping() {
+        assertEquals(SilenceStatus.MAY_BUZZ, SilenceMapping.peerStatus(dev(Ringer.VIBRATE)).silence)
         assertEquals(
             SilenceStatus.NO_ACCESS,
-            SilenceMapping.silence(dev(Ringer.NORMAL, access = false)),
+            SilenceMapping.peerStatus(dev(Ringer.NORMAL, access = false)).silence,
         )
-        assertEquals(SilenceStatus.UNKNOWN, SilenceMapping.silence(null))
+        assertEquals(SilenceStatus.UNKNOWN, SilenceMapping.peerStatus(null).silence)
     }
 
+    // spec: audio-monitoring/web-baby
     @Test
     fun webBabyIsUnknown() {
         val web = dev(ringer = null, dnd = null, access = null, quiet = null)
-        assertEquals(SilenceStatus.UNKNOWN, SilenceMapping.silence(web))
+        assertEquals(SilenceStatus.UNKNOWN, SilenceMapping.peerStatus(web).silence)
         assertTrue(SilenceMapping.peerStatus(web).isWebClient)
         assertFalse(SilenceMapping.peerStatus(dev()).isWebClient)
+        assertFalse(SilenceMapping.peerStatus(null).isWebClient)
     }
 
     @Test

@@ -1,5 +1,6 @@
 import type {
   AlarmTone,
+  ToneSegment,
   AlertPreset,
   AlertSetting,
   AlertSettingError,
@@ -7,11 +8,13 @@ import type {
   AlarmToneDemo,
   AlarmToneDemoKind,
   BuildInviteResult,
+  DeviceStatus,
   InviteMailbox,
   LinkAction,
   LinkConfig,
   LinkInput,
   ParseInviteResult,
+  PeerSilence,
 } from "./types.js";
 import { isInviteErrorKey, isLinkAction } from "./types.js";
 
@@ -27,6 +30,7 @@ export interface RawCoreModule {
   messageKeys(): string;
   deriveRoomId(psk: Uint8Array): string;
   minNoiseThreshold(): number;
+  silenceRequestWindowMs(): number;
   parseInvite(text: string, nowEpochS: number, allowDevLoopback: boolean): string;
   buildInvite(
     psk: Uint8Array,
@@ -38,6 +42,9 @@ export interface RawCoreModule {
   alarmTones(): string;
   resolveAlarmTone(id: string): string;
   alarmToneDemo(id: string, kind: string): string;
+  peerSilence(statusJson: string): string;
+  urgentTone(): string;
+  connectedChime(): string;
   conformanceEval(caseJson: string): string;
   alertPresetSetting(preset: string): string;
   customAlertSetting(vibration: string, sound: string): string;
@@ -63,6 +70,8 @@ export interface CoreApi {
   deriveRoomId(psk: Uint8Array): string;
   /** The lowest noise-gate threshold any message or setting may carry (linear RMS, -56 dBFS). */
   minNoiseThreshold(): number;
+  /** How long a parent waits for a silence request to be answered before it shows a failure. */
+  silenceRequestWindowMs(): number;
   /** Parses a scanned or pasted v4 invite. `nowEpochS` is the wall clock in epoch seconds. */
   parseInvite(text: string, nowEpochS: number): ParseInviteResult;
   /**
@@ -86,6 +95,15 @@ export interface CoreApi {
   resolveAlarmTone(id: string): AlarmTone;
   /** What the picker plays for tone `id`: segments in order and the gain (preview 0.5, test 1). */
   alarmToneDemo(id: string, kind: AlarmToneDemoKind): AlarmToneDemo;
+  /**
+   * The silence value the parent shows for a baby's status (`null`: no status yet) and whether
+   * the baby is a browser. The mapping lives once in the core.
+   */
+  peerSilence(status: DeviceStatus | null): PeerSilence;
+  /** The fixed urgent tone of the not-connected chain: one recipe whatever tone pair is chosen. */
+  urgentTone(): ToneSegment[];
+  /** The short positive tone on a connection (three rising notes, under 1 s, soft level). */
+  connectedChime(): ToneSegment[];
   /** Evaluates one `vectors/conformance.json` case; the result is JSON, `{error}` for a bad case. */
   conformanceEval(caseJson: string): unknown;
   /** The setting of one of the five presets; the delays are the core's (`vibrate_first`: 1 min). */
@@ -113,6 +131,7 @@ export function createCoreApi(mod: RawCoreModule, options: CoreOptions = {}): Co
     messageKeys: () => JSON.parse(mod.messageKeys()) as string[],
     deriveRoomId: (psk) => mod.deriveRoomId(psk),
     minNoiseThreshold: () => mod.minNoiseThreshold(),
+    silenceRequestWindowMs: () => mod.silenceRequestWindowMs(),
     parseInvite(text, nowEpochS) {
       const out: unknown = JSON.parse(mod.parseInvite(text, nowEpochS, allowDevLoopback));
       return toParseInviteResult(out);
@@ -135,6 +154,9 @@ export function createCoreApi(mod: RawCoreModule, options: CoreOptions = {}): Co
     alarmTones: () => JSON.parse(mod.alarmTones()) as AlarmTone[],
     resolveAlarmTone: (id) => JSON.parse(mod.resolveAlarmTone(id)) as AlarmTone,
     alarmToneDemo: (id, kind) => JSON.parse(mod.alarmToneDemo(id, kind)) as AlarmToneDemo,
+    peerSilence: (status) => JSON.parse(mod.peerSilence(JSON.stringify(status))) as PeerSilence,
+    urgentTone: () => JSON.parse(mod.urgentTone()) as ToneSegment[],
+    connectedChime: () => JSON.parse(mod.connectedChime()) as ToneSegment[],
     conformanceEval: (caseJson) => JSON.parse(mod.conformanceEval(caseJson)) as unknown,
     alertPresetSetting: (preset) => JSON.parse(mod.alertPresetSetting(preset)) as AlertSetting,
     customAlertSetting: (vibration, sound) =>

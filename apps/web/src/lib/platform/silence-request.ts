@@ -1,7 +1,6 @@
 import type { SilenceRequest } from "../contract";
 import type { ElapsedMs } from "../time";
 
-const SILENCE_TIMEOUT_MS = 10_000;
 const APPLIED_VISIBLE_MS = 6_000;
 
 /**
@@ -12,6 +11,9 @@ export class SilenceRequestTracker {
   state: SilenceRequest = "idle";
   private requestedAt = 0;
   private doneAt = 0;
+
+  /** `windowMs` is the core's silence request window; the number lives only there. */
+  constructor(private readonly windowMs: number) {}
 
   request(now: ElapsedMs): void {
     this.state = "pending";
@@ -26,7 +28,7 @@ export class SilenceRequestTracker {
   }
 
   tick(now: ElapsedMs): void {
-    if (this.state === "pending" && now - this.requestedAt >= SILENCE_TIMEOUT_MS) {
+    if (this.state === "pending" && now - this.requestedAt >= this.windowMs) {
       this.state = "failed";
       this.doneAt = now;
     } else if (this.state === "applied" && now - this.doneAt >= APPLIED_VISIBLE_MS) {

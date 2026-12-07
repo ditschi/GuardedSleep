@@ -43,3 +43,20 @@ pub fn joined(s: &Subject) -> Option<Outcome> {
     let n = s.actor.welcomes.iter().filter(|t| s.in_window(**t)).count();
     Some(Outcome::new((n > 0) == want, format!("{n} welcome(s)")))
 }
+
+/// The hub event id (nonce, seq) of the first real noise alert `actor` received.
+fn first_event_id(actor: &crate::world::Actor) -> Option<(u32, u32)> {
+    actor.wire_events.first().copied()
+}
+
+pub fn same_event_as(s: &Subject) -> Option<Outcome> {
+    let other = s.a.same_event_as.as_ref()?;
+    let Some(ix) = s.world.actor_ix(other) else {
+        return Some(Outcome::new(false, format!("unknown peer {other}")));
+    };
+    let (mine, theirs) = (first_event_id(s.actor), first_event_id(&s.world.actors[ix]));
+    Some(Outcome::new(
+        mine.is_some() && mine == theirs,
+        format!("event ids {mine:?} and {theirs:?}"),
+    ))
+}

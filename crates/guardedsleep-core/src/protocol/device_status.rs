@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use super::other_parent::OtherParent;
 use super::scalars::{opt_bool, opt_number_in, opt_uint};
 use super::talk_wire::{MAX_TALK_RETRY_MS, TalkAudible, TalkStatus, Talker};
 use super::words::{WireWord, opt_word, strict_word};
@@ -106,6 +107,9 @@ pub struct DeviceStatus {
     /// `uncertain` after three talks in a row that the playback check could not confirm.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub talk_audible: Option<TalkAudible>,
+    /// The other parent device as this recipient sees it (set by the hub core).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub other_parent: Option<OtherParent>,
 }
 
 fn sort_dedup_warnings(w: &mut Vec<UnitWarning>) {
@@ -164,6 +168,7 @@ impl DeviceStatus {
         self.noise_paused = opt_bool(o, "noise_paused")?;
         self.talk_retry_in_ms = opt_uint(o, "talk_retry_in_ms", MAX_TALK_RETRY_MS)?;
         self.talk_audible = opt_word(o, "talk_audible")?;
+        self.other_parent = opt_word(o, "other_parent")?;
         Some(())
     }
 }

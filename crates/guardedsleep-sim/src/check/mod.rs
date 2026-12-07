@@ -39,7 +39,8 @@ impl Outcome {
 type Checker = fn(&Subject) -> Option<Outcome>;
 
 /// In priority order: the first checker whose field is set wins.
-const CHECKERS: [Checker; 10] = [
+const CHECKERS: [Checker; 11] = [
+    events::same_event_as,
     events::event,
     events::never,
     status::state,

@@ -131,8 +131,12 @@ class BabyModel(private val clock: Clock) {
     }
 
     @Synchronized
-    fun setSilence(applied: Boolean?, dndAccess: Boolean) {
-        _state.value = _state.value.copy(silenceApplied = applied, dndAccess = dndAccess)
+    fun setSilence(applied: Boolean?, dndAccess: Boolean, byParent: Boolean? = null) {
+        val s = _state.value
+        // The parent is named only while quiet mode is on; `null` keeps the current answer.
+        val named = applied == true && (byParent ?: s.silenceByParent)
+        _state.value =
+            s.copy(silenceApplied = applied, dndAccess = dndAccess, silenceByParent = named)
     }
 
     @Synchronized
