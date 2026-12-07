@@ -169,6 +169,21 @@ Verdict: needs rework (small). One line per finding.
 14. MINOR, re-copies: **Fixed.** Proposal lists which MODIFIED requirements are re-copied and after which archive.
 15. MINOR, ack and `peer_stopped`: **Fixed.** Stated in section 7.
 
+## Critical review round 3 (2026-12-07, claim slice and archive readiness)
+
+No CRITICAL finding. One line per IMPORTANT finding, then the MINOR ones.
+
+1. IMPORTANT, a silenced parent stays silent after its own link drops (the hub's lapse reaches only open links): **Fixed.** The parent `Link` ends the claim silence when its own link is lost (`on_own_link_lost`), so the alert resumes on the safe side; core test `a_silenced_parent_alerts_again_when_its_own_link_is_lost`. A hub replay of the claim on reconnect is not built (not needed once the parent resumes on its own).
+2. IMPORTANT, no restart-mid-claim test: **Covered.** `a_claim_from_before_a_baby_restart_is_not_the_current_event` proves it at the Link; the sim cannot restart the hub (its `restart_process` replaces one actor's Link only).
+3. IMPORTANT, "Connection alarm stays" is vacuous and `tones.stop()` in `AlertController.claimedElsewhere` is global: **Kept, argued.** The claim reaches B only over B's live link, so no connection alarm of that link can be playing; link-loss loops are not gated by `claimSilenced`, and with finding 1 a lost link ends the silence first. The scenario keeps the owner example (B's own link down).
+4. IMPORTANT, spec says the silence lasts "until the next step or the claim's expiry", the build and the owner example hold it until the claim ends: **Fixed in the spec** ("until the claim ends (expiry, lapse, or a new event)").
+5. IMPORTANT, 8 scenarios without a marked test: **Fixed.** Markers or small tests added; `just spec-check` reports 0 of 58 unmarked.
+   11a. IMPORTANT, `alpha-field-test-feedback` also MODIFIES "Test alert": **Fixed.** Listed in proposal.md; it archives later and re-copies.
+   11b. IMPORTANT, `baby-hub-five-parents` must raise "One stored pairing per role" to 5: **Fixed.** Task 0.1b there.
+   11c. IMPORTANT, archive order differs between the proposals: **Fixed.** Order is this change, then `manage-saved-connections`, then `baby-hub-five-parents`, as their own proposals state.
+
+MINOR: 3 misplaced marker moved to a test that proves the scenario; 6 "at once" kept (the hub acts on detection); 7 copy already says "child"; 8 arrival time is the phone's clock (handover decision); 9 the claim action sits on the private notification only, like Pause and Listen; 11d the "Never give up while monitoring" reword keeps it under the validator's 500 characters; 13 tasks 1.3 to 1.5 carry what proves them; 14 the AGENTS.md row names the claim rules.
+
 ## Discarded alternatives
 
 - §1 Option B (shared PSK), §4 Option B (engine per link).
