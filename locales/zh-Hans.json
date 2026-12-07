@@ -87,7 +87,8 @@
       "promptTitle": "请立即处理，或结束监控",
       "promptText": "宝宝设备尚未连接。继续尝试还是停止监护？",
       "actionKeepTrying": "继续尝试",
-      "actionStopMonitoring": "停止监护"
+      "actionStopMonitoring": "停止监护",
+      "actionClaim": "我去看看"
     },
     "ui": {
       "common": {
@@ -796,7 +797,12 @@
         "counterA11y": "{duration}，自 {time} 起",
         "sentenceSound": "房间声音正在此设备上播放。",
         "testHeadline": "已收到测试提醒",
-        "testSilent": "宝宝设备保持安静。"
+        "testSilent": "宝宝设备保持安静。",
+        "claimAction": "我去看宝宝",
+        "claimDelivered": "另一台家长设备已知道你要去。",
+        "claimNotDelivered": "无法联系到另一台家长设备。两台设备都会继续提醒。",
+        "otherGoingToBaby": "{name}正在去看宝宝 · {time}",
+        "otherParentDefaultName": "另一台家长设备"
       },
       "batteryAlert": {
         "label": "宝宝设备电量",

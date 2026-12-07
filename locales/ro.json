@@ -87,7 +87,8 @@
       "promptTitle": "E timpul să acționezi sau să închei monitorizarea",
       "promptText": "Dispozitivul bebelușului nu este încă conectat. Încerci în continuare sau oprești monitorizarea?",
       "actionKeepTrying": "Continuă să încerci",
-      "actionStopMonitoring": "Oprește monitorizarea"
+      "actionStopMonitoring": "Oprește monitorizarea",
+      "actionClaim": "Merg eu"
     },
     "ui": {
       "common": {
@@ -796,7 +797,12 @@
         "counterA11y": "{duration}, din {time}",
         "sentenceSound": "Sunetul camerei se redă pe acest dispozitiv.",
         "testHeadline": "Alertă de test primită",
-        "testSilent": "Dispozitivul copilului a rămas silențios."
+        "testSilent": "Dispozitivul copilului a rămas silențios.",
+        "claimAction": "Merg la bebeluș",
+        "claimDelivered": "Celălalt dispozitiv de părinte știe că mergi.",
+        "claimNotDelivered": "Celălalt dispozitiv de părinte nu a putut fi contactat. Ambele dispozitive continuă să alerteze.",
+        "otherGoingToBaby": "{name} merge la bebeluș · {time}",
+        "otherParentDefaultName": "Celălalt dispozitiv de părinte"
       },
       "batteryAlert": {
         "label": "Bateria dispozitivului bebelușului",

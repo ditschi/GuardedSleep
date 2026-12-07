@@ -87,7 +87,8 @@
       "promptTitle": "Şimdi harekete geçin veya izlemeyi bitirin",
       "promptText": "Bebek cihazı henüz bağlanmadı. Denemeye devam edilsin mi, yoksa izleme durdurulsun mu?",
       "actionKeepTrying": "Denemeye devam et",
-      "actionStopMonitoring": "İzlemeyi durdur"
+      "actionStopMonitoring": "İzlemeyi durdur",
+      "actionClaim": "Ben gidiyorum"
     },
     "ui": {
       "common": {
@@ -796,7 +797,12 @@
         "counterA11y": "{duration}, {time} saatinden beri",
         "sentenceSound": "Oda sesi bu cihazda çalınıyor.",
         "testHeadline": "Test uyarısı alındı",
-        "testSilent": "Bebek cihazı sessiz kaldı."
+        "testSilent": "Bebek cihazı sessiz kaldı.",
+        "claimAction": "Bebeğin yanına gidiyorum",
+        "claimDelivered": "Diğer ebeveyn cihazı gittiğinizi biliyor.",
+        "claimNotDelivered": "Diğer ebeveyn cihazına ulaşılamadı. İki cihaz da uyarmaya devam ediyor.",
+        "otherGoingToBaby": "{name} bebeğin yanına gidiyor · {time}",
+        "otherParentDefaultName": "Diğer ebeveyn cihazı"
       },
       "batteryAlert": {
         "label": "Bebek cihazı pili",

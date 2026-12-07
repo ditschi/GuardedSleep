@@ -149,6 +149,8 @@ export interface AppController {
   /** Hides the risky chip for the running monitoring run only; never stored. */
   dismissRiskyChip(): void;
   acknowledgeAlarm(): void;
+  /** "I'm going to the baby": claim the running noise event (button and notification). */
+  claimNoise(): void;
   requestSilenceBaby(): void;
   tryReconnectNow(): void;
   dismissMissedEvents(): void;

@@ -87,7 +87,8 @@
       "promptTitle": "अभी कदम उठाएँ, या निगरानी समाप्त करें",
       "promptText": "बच्चे का डिवाइस अभी जुड़ा नहीं है। कोशिश जारी रखें या निगरानी रोकें?",
       "actionKeepTrying": "कोशिश जारी रखें",
-      "actionStopMonitoring": "निगरानी रोकें"
+      "actionStopMonitoring": "निगरानी रोकें",
+      "actionClaim": "मैं जा रहा/रही हूँ"
     },
     "ui": {
       "common": {
@@ -796,7 +797,12 @@
         "counterA11y": "{duration}, {time} से",
         "sentenceSound": "कमरे की आवाज़ इस डिवाइस पर चल रही है।",
         "testHeadline": "परीक्षण अलर्ट मिला",
-        "testSilent": "बच्चे का डिवाइस शांत रहा।"
+        "testSilent": "बच्चे का डिवाइस शांत रहा।",
+        "claimAction": "मैं बच्चे के पास जा रहा/रही हूँ",
+        "claimDelivered": "दूसरे अभिभावक डिवाइस को पता है कि आप जा रहे हैं।",
+        "claimNotDelivered": "दूसरे अभिभावक डिवाइस तक पहुँचा नहीं जा सका। दोनों डिवाइस अलर्ट करते रहेंगे।",
+        "otherGoingToBaby": "{name} बच्चे के पास जा रहा है · {time}",
+        "otherParentDefaultName": "दूसरा अभिभावक डिवाइस"
       },
       "batteryAlert": {
         "label": "बच्चे के डिवाइस की बैटरी",

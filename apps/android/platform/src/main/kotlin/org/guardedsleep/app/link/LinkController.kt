@@ -732,6 +732,8 @@ class LinkController(
 
     override fun acknowledgeAlarm() = parentIntents.acknowledgeAlarm()
 
+    override fun claimNoise() = parentIntents.claimNoise()
+
     override fun requestSilenceBaby() = parentIntents.requestSilenceBaby()
 
     override fun tryReconnectNow() = parentIntents.tryReconnectNow()

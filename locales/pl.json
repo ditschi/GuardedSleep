@@ -87,7 +87,8 @@
       "promptTitle": "Czas działać, albo zakończ monitorowanie",
       "promptText": "Urządzenie dziecka nie jest jeszcze połączone. Próbować dalej czy zatrzymać monitorowanie?",
       "actionKeepTrying": "Próbuj dalej",
-      "actionStopMonitoring": "Zatrzymaj monitorowanie"
+      "actionStopMonitoring": "Zatrzymaj monitorowanie",
+      "actionClaim": "Idę"
     },
     "ui": {
       "common": {
@@ -796,7 +797,12 @@
         "counterA11y": "{duration}, od {time}",
         "sentenceSound": "Dźwięk z pokoju jest odtwarzany na tym urządzeniu.",
         "testHeadline": "Otrzymano alert testowy",
-        "testSilent": "Urządzenie dziecka milczało."
+        "testSilent": "Urządzenie dziecka milczało.",
+        "claimAction": "Idę do dziecka",
+        "claimDelivered": "Drugie urządzenie rodzica wie, że idziesz.",
+        "claimNotDelivered": "Nie udało się połączyć z drugim urządzeniem rodzica. Oba nadal alarmują.",
+        "otherGoingToBaby": "{name} idzie do dziecka · {time}",
+        "otherParentDefaultName": "Drugie urządzenie rodzica"
       },
       "batteryAlert": {
         "label": "Bateria urządzenia dziecka",

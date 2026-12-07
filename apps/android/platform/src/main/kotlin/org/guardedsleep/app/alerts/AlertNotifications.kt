@@ -35,6 +35,8 @@ internal data class NoiseNotice(
     @StringRes val title: Int,
     @StringRes val text: Int,
     val fullScreen: Boolean,
+    /** Offers "I'm going" (the claim, `multi-parent-pairings` 7.3), also on the lock screen. */
+    val claim: Boolean = false,
 )
 
 /** The string resources of a plain notice's title and body. */
@@ -71,7 +73,7 @@ internal class AlertNotifications(
         Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || nm.canUseFullScreenIntent()
 
     fun noise(n: NoiseNotice): Notification {
-        val (title, text, fullScreen) = n
+        val (title, text, fullScreen, claim) = n
         val builder =
             NotificationCompat.Builder(context, AlertChannels.ALARM_NOISE)
                 .setSmallIcon(NotificationIcons.forRole(role()))
@@ -94,6 +96,13 @@ internal class AlertNotifications(
             context.getString(R.string.native_notif_action_listen),
             receiver(AlertIntents.ACTION_LISTEN),
         )
+        if (claim) {
+            builder.addAction(
+                0,
+                context.getString(R.string.native_notif_action_claim),
+                receiver(AlertIntents.ACTION_CLAIM),
+            )
+        }
         // Without the permission (Android 14+) the notification still appears as a heads-up.
         if (fullScreen && canFullScreen()) builder.setFullScreenIntent(activity(NOISE_TARGET), true)
         return builder.build()

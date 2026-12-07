@@ -44,6 +44,7 @@ import org.guardedsleep.app.ui.common.spokenDuration
 import org.guardedsleep.app.ui.common.statusHeadlineText
 import org.guardedsleep.app.ui.common.statusKindOf
 import org.guardedsleep.app.ui.model.AppController
+import org.guardedsleep.app.ui.model.ClaimResultUi
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.theme.AlertPalette
@@ -147,7 +148,7 @@ private fun RealNoiseAlert(controller: AppController, p: ParentMonitorState, onC
                 AlertSlots(
                     strip = { AlertStripLine(palette, Glyph.LINK, stripText) },
                     body = { NoiseAlertBody(facts, SoundReading(p.level, threshold)) },
-                    quiet = { NoiseQuietControls(controller, p, onClose) },
+                    quiet = { NoiseQuietControls(controller, p, palette, onClose) },
                     action =
                         if (facts.ended) {
                             { NoiseAlertAction(facts, onClose) }
@@ -182,10 +183,12 @@ private fun NoiseAlertBody(facts: NoiseAlertFacts, reading: SoundReading) {
 private fun NoiseQuietControls(
     controller: AppController,
     p: ParentMonitorState,
+    palette: AlertPalette,
     onClose: () -> Unit,
 ) {
     val ctx = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        ClaimControls(controller, p, palette)
         ListenButton(
             ListenUi(p.listen, p.link.phase == LinkPhase.CONNECTED),
             { controller.setListen(it) },
@@ -199,6 +202,46 @@ private fun NoiseQuietControls(
                 openApp(ctx)
                 onClose()
             },
+        )
+    }
+}
+
+/**
+ * The going-to-the-baby claim (`parent-alerts`, `multi-parent-pairings` 7.3): the button while it
+ * is offered, the answer once sent, and the line on the other phone. Listen stays below it.
+ */
+@Composable
+private fun ClaimControls(controller: AppController, p: ParentMonitorState, palette: AlertPalette) {
+    val elsewhere = p.claimedElsewhere
+    if (elsewhere != null) {
+        val name =
+            elsewhere.name
+                ?: stringResource(R.string.native_ui_noise_alert_other_parent_default_name)
+        AlertNote(
+            stringResource(
+                R.string.native_ui_noise_alert_other_going_to_baby,
+                name,
+                formatTime(elsewhere.sinceWallMs),
+            ),
+            "claim_elsewhere",
+            palette,
+        )
+    }
+    p.claimResult?.let {
+        val text =
+            when (it) {
+                ClaimResultUi.DELIVERED -> R.string.native_ui_noise_alert_claim_delivered
+                ClaimResultUi.NOT_DELIVERED -> R.string.native_ui_noise_alert_claim_not_delivered
+            }
+        AlertNote(stringResource(text), "claim_result", palette)
+    }
+    if (p.claimOffered) {
+        SecondaryButton(
+            ControlLabel(
+                stringResource(R.string.native_ui_noise_alert_claim_action),
+                "claim_action",
+            ),
+            { controller.claimNoise() },
         )
     }
 }
