@@ -11,6 +11,7 @@ import type {
   LinkPhase,
   LinkQuality,
   LinkUi,
+  OtherParentUi,
   PeerStatusUi,
   SilenceStatus,
 } from "../contract";
@@ -114,6 +115,12 @@ type SilenceStatusesMatch = [SilenceStatus] extends [CoreSilenceStatus]
 // A mismatch makes this assignment fail to compile.
 const silenceStatusesMatch: SilenceStatusesMatch = true;
 void silenceStatusesMatch;
+
+/** The other-parent line's value; null for a single pairing and for a baby that does not tell. */
+export function otherParentOf(status: DeviceStatus | null): OtherParentUi | null {
+  const other = status?.other_parent;
+  return other === "connected" || other === "absent" ? other : null;
+}
 
 /** The silence value and the web flag come from the core (`peerSilence`), once for every client. */
 export function peerStatusOf(
