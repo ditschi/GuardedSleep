@@ -3,6 +3,8 @@ package org.guardedsleep.app.net
 import java.net.Proxy
 import java.util.concurrent.TimeUnit
 import javax.net.SocketFactory
+import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.X509TrustManager
 import kotlin.time.Duration
 import okhttp3.Dns
 import okhttp3.OkHttpClient
@@ -18,8 +20,15 @@ import okhttp3.WebSocketListener
  * it cannot express address ranges, so this check is what keeps a release build off the internet in
  * cleartext.
  */
-class GuardedConnections internal constructor(private val socketFactory: SocketFactory) {
+class GuardedConnections
+internal constructor(
+    private val socketFactory: SocketFactory,
+    /** Tests only: a trust anchor for a held test certificate; production keeps the system's. */
+    private val tls: TestTrust? = null,
+) {
     constructor() : this(SocketFactory.getDefault())
+
+    internal class TestTrust(val factory: SSLSocketFactory, val manager: X509TrustManager)
 
     // No redirects: a `wss://` or private `ws://` answer must not send us to a cleartext address
     // that this check never saw.
@@ -51,6 +60,7 @@ class GuardedConnections internal constructor(private val socketFactory: SocketF
             .proxy(Proxy.NO_PROXY)
             .followRedirects(false)
             .followSslRedirects(false)
+            .apply { tls?.let { sslSocketFactory(it.factory, it.manager) } }
             .build()
 
     /**
