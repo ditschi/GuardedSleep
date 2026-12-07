@@ -284,6 +284,8 @@
         "rowParent": "Perangkat orang tua",
         "rowLastTalk": "Percakapan terakhir",
         "rowThisDevice": "Perangkat ini",
+        "rowParentDevices": "Perangkat orang tua",
+        "parentDevicesValue": "{connected} dari {total} terhubung",
         "connectionValue": "{name} · perangkat bayi",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Belum ada",
@@ -722,6 +724,8 @@
         "noSound": "Tidak ada suara masuk",
         "micSilentStrip": "Mikrofon senyap",
         "alertsTested": "Peringatan diuji {time}",
+        "otherParentConnected": "Perangkat orang tua lain: terhubung",
+        "otherParentAbsent": "Perangkat orang tua lain: tidak terhubung",
         "batteryA11y": "Baterai perangkat bayi {percent} persen",
         "batteryChargingA11y": "Baterai perangkat bayi {percent} persen, sedang diisi",
         "batteryShort": "{percent}%"
