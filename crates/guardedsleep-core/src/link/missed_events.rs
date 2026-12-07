@@ -23,9 +23,19 @@ impl Link {
     /// Baby: the noise the baby buffered while the link was down, for the parent. A first
     /// connection says nothing unless there was noise.
     pub(super) fn send_missed_events(&mut self, recovery: &Recovery, out: &mut Vec<LinkAction>) {
-        let start = recovery.outage_start.unwrap_or(self.started_at);
+        let seed = self.audio.released_seed.take();
+        let start = seed.map_or_else(
+            || recovery.outage_start.unwrap_or(self.started_at),
+            |(since, _)| since,
+        );
         let (count, max_rms) = self.alerts_since(start);
-        let complete = self.outage_fully_listened(start) && !recovery.first;
+        let complete = seed.map_or_else(
+            || self.outage_fully_listened(start) && !recovery.first,
+            |(_, complete)| complete,
+        );
+        let down_ms = seed.map_or(recovery.down_ms, |(since, _)| {
+            self.now.saturating_sub(since)
+        });
         self.audio.outage_max_gap = 0;
         self.audio.alert_log.clear();
         self.audio.alert_log_dropped_t = None;
@@ -35,11 +45,23 @@ impl Link {
                     count,
                     max_rms: round4(max_rms),
                     complete,
-                    down_ms: recovery.down_ms,
+                    down_ms,
                 },
                 out,
             );
         }
+    }
+
+    /// The level and time of the newest event this link logged.
+    pub(crate) fn last_alert(&self) -> Option<(u64, f64)> {
+        self.audio.alert_log.back().copied()
+    }
+
+    /// Hub: a link that was released since `since` takes the hub's events of that time into its
+    /// log, for the missed-events report of its next trusted connection. Call it after the start.
+    pub(crate) fn seed_missed(&mut self, since: u64, events: &[(u64, f64)], complete: bool) {
+        self.audio.alert_log.extend(events.iter().copied());
+        self.audio.released_seed = Some((since, complete));
     }
 
     /// How many alerts the log holds from `start` on, and the loudest of them.

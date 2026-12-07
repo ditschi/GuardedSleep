@@ -37,12 +37,14 @@ use crate::session::ConfigError;
 use crate::talk::TalkArbiter;
 
 mod grace;
+mod log;
 mod probe;
 use grace::{At, Grace, Step, View};
 pub use grace::{
     JOIN_WINDOW_MS, PARENT_GRACE_MS, REJOIN_WINDOW_MS, RELEASED_PROBE_EVERY_MS,
     RELEASED_PROBE_OPEN_MS,
 };
+use log::AlertLog;
 use probe::ProbeWindow;
 
 /// The hub's cap of parent links open at a time (design section 2).
@@ -243,6 +245,10 @@ pub struct BabyHub {
     held: Vec<bool>,
     /// Which links are released, and the grace periods running.
     grace: Grace,
+    /// The noise events of the run, for the links that were released while they happened.
+    alerts: AlertLog,
+    /// Since when each link is released (until it is trusted again).
+    released_since: Vec<Option<u64>>,
     /// The entropy of this run; a link started again draws a seed from it.
     entropy: u64,
     restarts: u64,
@@ -281,6 +287,8 @@ impl BabyHub {
             probe: ProbeWindow::default(),
             held: vec![false; links.len()],
             grace: Grace::new(links.len()),
+            alerts: AlertLog::default(),
+            released_since: vec![None; links.len()],
             entropy: 0,
             restarts: 0,
             resume: None,
@@ -321,7 +329,7 @@ impl BabyHub {
     /// The id of the latest noise event of this run, the same on every link (`None` before the
     /// first event of a run).
     pub fn current_event(&self) -> Option<NoiseEventRef> {
-        self.links.first().and_then(Link::current_event)
+        self.links.iter().find_map(Link::current_event)
     }
 
     pub fn status(&self) -> Option<&HubStatus> {
@@ -336,7 +344,9 @@ impl BabyHub {
             HubInput::Tick => self.drive_all(now_ms, &LinkInput::Tick, &mut out),
             HubInput::ReopenJoin => self.reopen_join(now_ms, &mut out),
             HubInput::AudioLevel { rms } => {
+                self.alerts.sample(now_ms);
                 self.drive_all(now_ms, &LinkInput::AudioLevel { rms }, &mut out);
+                self.log_noise();
             }
             HubInput::Shared { input } => self.drive_all(now_ms, &input, &mut out),
             HubInput::Link { link, input } => self.drive(link, now_ms, input, &mut out),
@@ -361,6 +371,8 @@ impl BabyHub {
         self.reset_probe();
         self.other_parent.fill(None);
         self.grace.clear(At(now_ms));
+        self.alerts.clear();
+        self.released_since.fill(None);
         if let Some(resume) = self.resume.take() {
             self.grace.resume(At(now_ms), &resume);
         }
@@ -392,6 +404,12 @@ impl BabyHub {
         for step in self.grace.observe(At(now), &views) {
             self.run_step(step, now, out);
         }
+        for (i, since) in self.released_since.iter_mut().enumerate() {
+            let id = LinkId(u8::try_from(i).unwrap_or(u8::MAX));
+            if !self.grace.is_released(id) {
+                *since = None;
+            }
+        }
     }
 
     /// `reopen_join`: the released links open for a rejoin window (a running hub only).
@@ -407,6 +425,9 @@ impl BabyHub {
     fn run_step(&mut self, step: Step, now: u64, out: &mut Vec<HubAction>) {
         match step {
             Step::Release(id) => {
+                if let Some(since) = self.released_since.get_mut(usize::from(id.0)) {
+                    since.get_or_insert(now);
+                }
                 self.close_link(id, now, out);
                 out.push(HubAction::Emit {
                     event: HubEvent::LinkReleased { link: id },
@@ -417,7 +438,31 @@ impl BabyHub {
                 self.restarts += 1;
                 let seed = self.entropy ^ self.restarts.wrapping_mul(0xD1B5_4A32_D192_ED03);
                 self.drive(id, now, LinkInput::Start { entropy: seed }, out);
+                self.seed_missed(id, now);
             }
+        }
+    }
+
+    /// Notes the noise event the links just started, once for the hub.
+    fn log_noise(&mut self) {
+        let alert = self.links.iter().find_map(Link::last_alert);
+        self.alerts.note(self.current_event(), alert);
+    }
+
+    /// A link that restarts after its release takes the events it missed (the platform asks for
+    /// them in its first missed-events report, never as an alert).
+    fn seed_missed(&mut self, id: LinkId, now: u64) {
+        let Some(since) = self
+            .released_since
+            .get(usize::from(id.0))
+            .copied()
+            .flatten()
+        else {
+            return;
+        };
+        let missed = self.alerts.since(since, now);
+        if let Some(link) = self.links.get_mut(usize::from(id.0)) {
+            link.seed_missed(missed.since, &missed.events, missed.complete);
         }
     }
 
