@@ -104,6 +104,7 @@ internal class UnitOptions(
     val clock: Clock? = null,
     val readiness: ReadinessProvider = ReadinessProvider { emptyList() },
     val inputTap: (uniffi.guardedsleep_core.LinkInput) -> Unit = {},
+    val lan: org.guardedsleep.app.lan.LanHost = org.guardedsleep.app.lan.LanHost.None,
 )
 
 internal class Unit2(
@@ -206,6 +207,7 @@ abstract class LinkHarness {
                     },
                 clock = options.clock ?: scheduler,
                 inputTap = options.inputTap,
+                lan = options.lan,
                 newExecutor = { scheduler.executor() },
                 turnIo = scheduler.executor(),
                 persistIo = scheduler.executor(),

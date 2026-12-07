@@ -105,6 +105,8 @@ class LinkController(
     private val devSound: DevSoundHook? = null,
     /** Parent: the delivery queue of the user's outputs (`add-local-alert-outputs`). */
     private val outputs: OutputSink? = null,
+    /** The offline LAN (`add-offline-lan` 2.1, 2.3); [LanHost.None] where there is none. */
+    private val lan: org.guardedsleep.app.lan.LanHost = org.guardedsleep.app.lan.LanHost.None,
 ) : AppController {
     private val devSoundRelay = DevSoundRelay(devSound)
     private val connectedFlag = ConnectedFlagKeeper(persistIo, pairings) { run }
