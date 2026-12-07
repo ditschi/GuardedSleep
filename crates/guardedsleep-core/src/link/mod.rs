@@ -48,6 +48,7 @@ mod group;
 mod handle;
 mod hints;
 mod housekeeping;
+mod hub_gate;
 mod ice_batch;
 mod inbound;
 mod input;
@@ -92,7 +93,9 @@ pub use constants::{
     PAUSE_UNDO_MS, PROBE_TAIL_MS, PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS,
     SILENCE_REQUEST_WINDOW_MS,
 };
+pub(crate) use constants::{ALERT_LOG_CAP, MAX_AUDIO_GAP_MS};
 pub use event::LinkEvent;
+pub(crate) use hub_gate::GateOutcome;
 // (ChainToneKind is defined below with the other binding types.)
 pub use message_keys::message_keys;
 pub use redact::{PARENT_PIN_REDACTED, carries_parent_pin};

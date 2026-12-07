@@ -954,6 +954,7 @@ impl Link {
             if !paused {
                 // The gate restarts its hold time, and `mic_silent` counts again from here.
                 self.audio.gate.restart_hold(MonoMs::new(self.now));
+                self.audio.gate_restart = self.audio.hub_gated;
                 self.audio.zero_since = None;
                 self.talk.talk_level = None;
             }

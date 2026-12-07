@@ -42,7 +42,7 @@ pub(super) const TEST_COMPRESS_MS: u64 = 3_000;
 pub(super) const LEVEL_STALE_MS: u64 = 3_000;
 pub(super) const MEDIA_BLOCKED_AFTER: u32 = 3;
 pub(super) const FIRST_PAIRING_MISMATCHES: u32 = 2;
-pub(super) const ALERT_LOG_CAP: usize = 128;
+pub(crate) const ALERT_LOG_CAP: usize = 128;
 /// How many closed attempts each side remembers (`link-supervision`, "Answers name their offer"):
 /// signaling that names one of them is dropped, so a late frame of a failed attempt cannot
 /// replace or bind to the live one. Oldest first out; the list only drops frames, it never
@@ -85,7 +85,7 @@ pub(super) const ICE_SECOND_BATCH_MS: u64 = 2_000;
 /// The PSK is 32 random bytes (QR pairing, ADR-004).
 pub(super) const PSK_LEN: usize = 32;
 /// Longest gap between `audio_level` samples that still counts as "the baby was listening".
-pub(super) const MAX_AUDIO_GAP_MS: u64 = 2_000;
+pub(crate) const MAX_AUDIO_GAP_MS: u64 = 2_000;
 pub const MIN_NOISE_HOLD_MS: u64 = 1_000;
 pub const MAX_NOISE_HOLD_MS: u64 = 15_000;
 pub(super) const LOW_BATTERY_PCT: u8 = 15;

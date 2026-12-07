@@ -77,6 +77,12 @@ impl NoiseGate {
         self.stretch.restart(now);
     }
 
+    /// Takes the state of another gate over (the hub's single gate, mirrored by a link).
+    pub(crate) fn mirror(&mut self, loud: bool, rms: f64) {
+        self.loud = loud;
+        self.last_rms = rms;
+    }
+
     /// Feed one RMS sample (0..1). Returns a change only on transitions.
     pub(crate) fn sample(&mut self, now: MonoMs, rms: f64) -> Option<GateChange> {
         let rms = if rms.is_finite() {
