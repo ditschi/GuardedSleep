@@ -346,7 +346,7 @@ The `Link` SHALL expose exactly the states `connecting` (never verified in this 
 
 ### Requirement: Escalation levels
 
-While not connected, the core SHALL emit an escalation level from `now − last_alive`: level 0 from 0 s, level 1 from 20 s, level 2 from `alarm_after_ms` (default 60 s) with the `link_lost` alarm, and level 3 from 180 s, with exactly one `link_lost` and one `link_restored` per outage. Platforms SHALL only map the emitted level to feedback. On real devices an outage between 30 s and 60 s MAY end either way.
+While not connected, the core SHALL emit an escalation level from `now − last_alive`: level 0 from 0 s, level 1 from 20 s, level 2 from `alarm_after_ms` (default 60 s) with the `link_lost` alarm, and level 3 from 180 s, with exactly one `link_lost` and one `link_restored` per outage. Before the link has been connected once since monitoring started, it SHALL emit level 1 at most and run the not-connected chain instead. Platforms SHALL only map the emitted level to feedback. On real devices an outage between 30 s and 60 s MAY end either way.
 
 #### Scenario: Short outage
 
@@ -362,6 +362,21 @@ While not connected, the core SHALL emit an escalation level from `now − last_
 
 - **WHEN** an outage lasts 45 s in the core
 - **THEN** the level reaches 1, no `link_lost` is raised, and `link_restored` follows recovery
+
+#### Scenario: Baby device not started
+
+- **WHEN** dad starts monitoring at 20:00:00 and the baby device is not started
+- **THEN** the core emits level 1 at 20:00:20, soft chain tones at 20:00:15, 20:00:30, 20:00:45, 20:01:00, 20:01:15, 20:01:30, 20:01:45 and 20:02:00, then at 20:02:30, 20:03:00, 20:03:30, 20:04:00 and 20:04:30, the urgent tone with the prompt at 20:05:00 and the urgent tone at 20:05:30, and never level 2 or 3
+
+#### Scenario: Connected later
+
+- **WHEN** the baby device starts at 20:07 after dad started monitoring at 20:00
+- **THEN** the link connects and the chain ends
+
+#### Scenario: Mum loses the connection after connecting
+
+- **WHEN** mum's link connected at 21:00 and loses the connection at 23:00
+- **THEN** level 1 follows at 23:00:20, level 2 at 23:01:00 and level 3 at 23:03:00
 
 #### Scenario: Level thresholds
 
