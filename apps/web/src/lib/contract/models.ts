@@ -163,6 +163,12 @@ export interface SoundEventUi {
 /** The other parent device of a baby unit with more than one parent pairing. */
 export type OtherParentUi = "connected" | "absent";
 
+/** Parent devices connected right now, of those paired (touch-wake status of the baby unit). */
+export interface ParentDevicesUi {
+  connected: number;
+  total: number;
+}
+
 /** The answer to this phone's own claim (`parent-alerts` "Claim delivered", "Claim not delivered"). */
 export type ClaimResultUi = "delivered" | "not_delivered";
 
@@ -246,6 +252,8 @@ export interface ParentMonitorState {
 
 export interface BabyMonitorState {
   link: LinkUi;
+  /** Connected of paired parent devices; null unless two parent pairings exist. */
+  parentDevices: ParentDevicesUi | null;
   micLevel: number;
   threshold: number;
   holdSeconds: number;
@@ -696,6 +704,7 @@ export const DEFAULT_THRESHOLD = 0.016;
 export function defaultBabyMonitor(): BabyMonitorState {
   return {
     link: defaultLinkUi(),
+    parentDevices: null,
     micLevel: 0,
     threshold: DEFAULT_THRESHOLD,
     holdSeconds: 5,

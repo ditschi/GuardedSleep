@@ -737,8 +737,12 @@ export class WebController implements AppController {
     this.parentModel.dismissRiskyChip();
   }
 
+  /** The claim of a running alert (`multi-parent-pairings` 7.3); the core decides if it holds. */
   claimNoise(): void {
-    // Red stub for `multi-parent-pairings` 7.3: nothing is sent yet.
+    const driver = this.run?.driver;
+    if (!driver) return;
+    this.parentModel.markClaimSent(this.deps.clock.elapsedMs());
+    driver.input({ type: "claim_noise" });
   }
 
   acknowledgeAlarm(): void {
