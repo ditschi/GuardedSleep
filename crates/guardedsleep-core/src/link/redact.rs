@@ -95,6 +95,7 @@ impl fmt::Debug for LinkAction {
         match self.printer() {
             Printer::Transport => fmt_transport(self, f),
             Printer::Attempt => fmt_attempt(self, f),
+            Printer::Microphone => self.fmt_microphone(f),
             Printer::Device => fmt_device(self, f),
         }
     }
@@ -104,6 +105,7 @@ impl fmt::Debug for LinkAction {
 enum Printer {
     Transport,
     Attempt,
+    Microphone,
     Device,
 }
 
@@ -116,9 +118,7 @@ impl LinkAction {
             | LinkAction::MailboxSend { .. }
             | LinkAction::CloseMailbox { .. }
             | LinkAction::Emit { .. }
-            | LinkAction::SetMicEnabled { .. }
-            | LinkAction::ProbeTone { .. }
-            | LinkAction::MeasureAmbient { .. } => Printer::Transport,
+            | LinkAction::Output { .. } => Printer::Transport,
             LinkAction::CreateAttempt { .. }
             | LinkAction::CloseAttempt { .. }
             | LinkAction::CreateOffer { .. }
@@ -126,6 +126,9 @@ impl LinkAction {
             | LinkAction::CreateAnswer { .. }
             | LinkAction::AddIceCandidate { .. }
             | LinkAction::SendData { .. } => Printer::Attempt,
+            LinkAction::SetMicEnabled { .. }
+            | LinkAction::MeasureAmbient { .. }
+            | LinkAction::ProbeTone { .. } => Printer::Microphone,
             LinkAction::ApplyQuiet
             | LinkAction::PersistConnected
             | LinkAction::SetTalkMic { .. }
@@ -136,7 +139,7 @@ impl LinkAction {
     }
 }
 
-/// The mailbox actions, the event carrier and the microphone actions (the simple ones).
+/// The mailbox actions and the event carrier.
 fn fmt_transport(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result {
     match action {
         LinkAction::OpenMailbox { id, kind, url } => variant(
@@ -149,15 +152,6 @@ fn fmt_transport(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result
         }
         LinkAction::CloseMailbox { id } => variant(f, "CloseMailbox", &[("id", id)]),
         LinkAction::Emit { event } => variant(f, "Emit", &[("event", event)]),
-        LinkAction::SetMicEnabled { enabled } => {
-            variant(f, "SetMicEnabled", &[("enabled", enabled)])
-        }
-        LinkAction::MeasureAmbient { window_ms } => {
-            variant(f, "MeasureAmbient", &[("window_ms", window_ms)])
-        }
-        LinkAction::ProbeTone { hz, ms, rms } => {
-            variant(f, "ProbeTone", &[("hz", hz), ("ms", ms), ("rms", rms)])
-        }
         _ => Ok(()),
     }
 }
@@ -204,6 +198,24 @@ fn fmt_attempt(action: &LinkAction, f: &mut fmt::Formatter<'_>) -> fmt::Result {
             variant(f, "SendData", &[("attempt", attempt), ("text", shown)])
         }
         _ => Ok(()),
+    }
+}
+
+impl LinkAction {
+    /// The actions on the phone's microphone.
+    fn fmt_microphone(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            LinkAction::SetMicEnabled { enabled } => {
+                variant(f, "SetMicEnabled", &[("enabled", enabled)])
+            }
+            LinkAction::MeasureAmbient { window_ms } => {
+                variant(f, "MeasureAmbient", &[("window_ms", window_ms)])
+            }
+            LinkAction::ProbeTone { hz, ms, rms } => {
+                variant(f, "ProbeTone", &[("hz", hz), ("ms", ms), ("rms", rms)])
+            }
+            _ => Ok(()),
+        }
     }
 }
 

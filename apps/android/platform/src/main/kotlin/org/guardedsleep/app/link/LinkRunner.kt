@@ -435,14 +435,16 @@ class LinkRunner(
                     ?: post { dispatch(LinkInput.TalkChimeDone(a.attempt)) }
             }
             on<LinkAction.SetTalkPlayback> { a, now -> setTalkPlayback(a, now) }
+            // Only the status waits: ParentPinned and the other events must stay in the order
+            // the core gave them (persist before send), and they show nothing.
             on<LinkAction.Emit> { a, now ->
-                // Only the status waits: ParentPinned and the other events must stay in the order
-                // the
-                // core gave them (persist before send), and they show nothing.
                 if (persistingFlag && a.event is LinkEvent.Status) heldEvents += a.event to now
                 else emit(a.event, now)
             }
             on<LinkAction.PersistConnected> { _, _ -> persistConnectedFlag() }
+            // The copies for the user's own outputs get their handler with the output slices of
+            // add-local-alert-outputs.
+            onIgnored<LinkAction.Output>()
         }
 
     /** Starts the write; the held events are released when it finished or gave up. */

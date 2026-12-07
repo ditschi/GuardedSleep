@@ -148,6 +148,18 @@ pub fn default_link_config(
 }
 
 /// Every status key, cause hint and security-warning key the core can emit.
+/// The JSON payload of an output event, stamped with `ts_ms` (Unix milliseconds, UTC).
+#[uniffi::export]
+pub fn render_output_json(event: guardedsleep_core::output::OutputEvent, ts_ms: u64) -> String {
+    guardedsleep_core::output::render_output_json(&event, ts_ms)
+}
+
+/// A noise level (RMS, 0..1) on the level meter's 0 to 100 scale.
+#[uniffi::export]
+pub fn meter_level(rms: f64) -> u8 {
+    guardedsleep_core::output::meter_level(rms)
+}
+
 #[uniffi::export]
 pub fn message_keys() -> Vec<String> {
     guardedsleep_core::link::message_keys()

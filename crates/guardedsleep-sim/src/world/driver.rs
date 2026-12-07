@@ -142,7 +142,8 @@ impl World {
             | LinkAction::ProbeTone { .. }
             | LinkAction::MeasureAmbient { .. }
             | LinkAction::ApplyQuiet
-            | LinkAction::PersistConnected => {}
+            | LinkAction::PersistConnected
+            | LinkAction::Output { .. } => {}
         }
     }
 

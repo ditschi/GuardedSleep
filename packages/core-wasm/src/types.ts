@@ -82,6 +82,7 @@ export const LINK_ACTION_TYPES = {
   set_talk_playback: true,
   persist_connected: true,
   emit: true,
+  output: true,
 } as const satisfies Record<LinkAction["type"], true>;
 
 export const LINK_EVENT_TYPES = {
