@@ -19,6 +19,7 @@ import org.guardedsleep.app.alerts.AlertChannels
 import org.guardedsleep.app.alerts.AlertController
 import org.guardedsleep.app.devsound.DevSoundFactory
 import org.guardedsleep.app.devsound.DevSoundHook
+import org.guardedsleep.app.lan.AndroidLan
 import org.guardedsleep.app.link.LinkController
 import org.guardedsleep.app.link.SystemClockSource
 import org.guardedsleep.app.link.TalkGate
@@ -156,6 +157,8 @@ class AppGraph(context: Context) : PlatformServices {
             deviceChecker = DeviceChecker(AndroidDeviceCheckEnv(app, connections)),
             devSound = devSound,
             ambientCaptures = AudioRecordAmbientCapture.factory(app),
+            // The baby's offline LAN listener; it binds only while a session is active.
+            lan = AndroidLan.listener(app, connections),
         )
 
     init {

@@ -2,6 +2,7 @@
 # Add a line only with a reason; a new permission in a privacy-first baby monitor needs review (AGENTS.md section 7).
 android.permission.ACCESS_NETWORK_STATE
 android.permission.ACCESS_NOTIFICATION_POLICY
+android.permission.CHANGE_WIFI_MULTICAST_STATE
 android.permission.CAMERA
 android.permission.FOREGROUND_SERVICE
 android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK

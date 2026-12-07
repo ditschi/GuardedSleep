@@ -2,6 +2,7 @@ package org.guardedsleep.app.net
 
 import java.net.InetSocketAddress
 import java.net.Proxy
+import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.TimeUnit
 import javax.net.SocketFactory
@@ -134,6 +135,23 @@ internal constructor(
             return secured
         } catch (e: java.io.IOException) {
             plain.close()
+            throw e
+        }
+    }
+
+    /**
+     * The one listening socket of the app: the baby's LAN signaling listener (`add-offline-lan`
+     * 2.1), bound to all interfaces on [port]. Who may talk to it is the caller's peer check and
+     * the relay's admission challenge. Throws [java.io.IOException] when the port is taken.
+     */
+    fun listen(port: Int): ServerSocket {
+        val server = ServerSocket()
+        try {
+            server.reuseAddress = true
+            server.bind(InetSocketAddress(port))
+            return server
+        } catch (e: java.io.IOException) {
+            server.close()
             throw e
         }
     }

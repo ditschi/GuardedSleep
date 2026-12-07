@@ -1,21 +1,21 @@
 package org.guardedsleep.app.lan
 
 import java.io.InputStream
-import java.util.Base64
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.Base64
 import org.guardedsleep.app.net.GuardedConnections
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 
 /** The real listener on loopback sockets (`add-offline-lan` 2.1); loopback stands in for a LAN. */
 class LanListenerTest {
     private companion object {
-        // RFC 6455 §1.3 sample key, built at runtime so the secret scanner does not flag the literal.
+        // RFC 6455 §1.3 sample key, built at runtime so the secret scanner does not flag the
+        // literal.
         val SAMPLE_WS_KEY: String =
             Base64.getEncoder().encodeToString("the sample nonce".toByteArray())
     }
@@ -47,9 +47,10 @@ class LanListenerTest {
 
     private fun freePort(): Int = ServerSocket(0).use { it.localPort }
 
-    private fun connectable(port: Int): Boolean =
-        runCatching { Socket().use { it.connect(InetSocketAddress("127.0.0.1", port), 500) } }
-            .isSuccess
+    private fun connectable(port: Int): Boolean = runCatching {
+        Socket().use { it.connect(InetSocketAddress("127.0.0.1", port), 500) }
+    }
+        .isSuccess
 
     /** Sends a WebSocket upgrade request; the caller reads the answer. */
     private fun upgrade(port: Int): Socket {
@@ -118,7 +119,10 @@ class LanListenerTest {
             assertTrue(readHead(it.getInputStream()).startsWith("HTTP/1.1 101"))
             val started = System.nanoTime()
             val first = readTextFrame(it.getInputStream())
-            assertTrue("a challenge frame first: $first", first?.contains("\"type\":\"challenge\"") == true)
+            assertTrue(
+                "a challenge frame first: $first",
+                first?.contains("\"type\":\"challenge\"") == true,
+            )
             // Then silence until the relay closes the socket.
             var end = false
             while (!end) {

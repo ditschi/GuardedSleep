@@ -8,11 +8,17 @@ data class LanAddress(val host: String, val port: Int)
  * parent's discovery. It does no timing that decides anything; the core owns retries and proof.
  */
 interface LanHost {
-    /** Baby: binds the listener (default port, else fallback) and advertises it; null without a private address. */
+    /**
+     * Baby: binds the listener (default port, else fallback) and advertises it; null without a
+     * private address.
+     */
     fun open(): LanAddress?
 
     /** Baby: admits joiners that answer the challenge with the key of [psk]. */
     fun register(handle: String, psk: ByteArray)
+
+    /** Baby: stops admitting joiners under [handle] (a forgotten pairing). */
+    fun unregister(handle: String) = Unit
 
     /** Baby: closes the listener, withdraws the advertisement, releases the locks. */
     fun close()
