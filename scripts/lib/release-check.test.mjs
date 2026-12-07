@@ -64,6 +64,26 @@ test("the sound assets folder fails the check", () => {
   assert.match(r.stdout, /assets\/sound\//);
 });
 
+test("the embedded test CA fails the release check", () => {
+  const r = check(["classes.dex", "res/raw/gs_test_ca"]);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stdout, /res\/raw\/gs_test_ca/);
+});
+
+// The published dev APK is checked by a separate script: it must not embed the test CA either.
+const noCa = join(root, "scripts", "poc", "no-test-ca-check.sh");
+test("the dev APK check rejects an embedded test CA and accepts a clean APK", () => {
+  const bad = spawnSync("bash", [noCa, fakeApk(["classes.dex", "res/raw/gs_test_ca"])], {
+    encoding: "utf8",
+  });
+  assert.notEqual(bad.status, 0);
+  assert.match(bad.stderr, /gs_test_ca/);
+  const ok = spawnSync("bash", [noCa, fakeApk(["classes.dex", "res/raw/other"])], {
+    encoding: "utf8",
+  });
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+});
+
 test("any file under assets/sound fails the check, whatever the extension", () => {
   const r = check(["classes.dex", "assets/sound/head.bin"]);
   assert.notEqual(r.status, 0);
