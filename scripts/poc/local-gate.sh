@@ -78,9 +78,14 @@ case "$OUT" in "$ROOT"/*) ;; *)
 	;;
 esac
 # The apps dial wss to a test CA leaf: a debug APK built without the CA fails every connection.
-if command -v unzip >/dev/null 2>&1 && ! unzip -l "$APK" 2>/dev/null | grep -q 'res/raw/gs_test_ca'; then
-	echo "local-gate: the APK does not embed the test CA; build it with GS_TEST_CA=1 just build-android" >&2
-	exit 1
+# Capture the listing: `unzip | grep -q` under pipefail fails on SIGPIPE once grep has matched and
+# closed the pipe (a 37 MB APK lists far more than a pipe buffer), which reported a present CA as missing.
+if command -v unzip >/dev/null 2>&1; then
+	apk_listing="$(unzip -Z1 "$APK")"
+	if ! grep -q '^res/raw/gs_test_ca' <<<"$apk_listing"; then
+		echo "local-gate: the APK does not embed the test CA; build it with GS_TEST_CA=1 just build-android" >&2
+		exit 1
+	fi
 fi
 docker image inspect "$EMU_IMAGE" >/dev/null 2>&1 || docker build -t "$EMU_IMAGE" "$ROOT/docker/android-emulator"
 # Always rebuild (cached): a stale server image speaks an older protocol and fails every hello.
