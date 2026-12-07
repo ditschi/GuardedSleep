@@ -914,7 +914,9 @@
       "copyHint": "5 dakika içinde ebeveyn cihazına yapıştırın. Bir sohbette göndermeyin.",
       "or": "veya",
       "cameraUnavailable": "Burada kamera yok. Bunun yerine kodu yapıştırın.",
-      "cameraView": "Kamera görüntüsü"
+      "cameraView": "Kamera görüntüsü",
+      "lanInInvite": "İki cihaz aynı Wi-Fi veya hotspot üzerindeyse internet olmadan çalışır. Misafir veya otel Wi-Fi'ı bunu engelleyebilir.",
+      "lanNone": "Bu bilgisayar bir ev ağında değil, bu yüzden kod yalnızca internet üzerinden çalışır."
     },
     "baby": {
       "failMicDenied": "Mikrofon engellendi, bu yüzden bu cihaz çocuğu duyamıyor. Tarayıcının site ayarlarından izin verin.",

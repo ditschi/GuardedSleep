@@ -914,7 +914,9 @@
       "copyHint": "Klistra in den på föräldraenheten inom 5 minuter. Skicka den inte i en chatt.",
       "or": "eller",
       "cameraUnavailable": "Ingen kamera finns här. Klistra in koden i stället.",
-      "cameraView": "Kameravy"
+      "cameraView": "Kameravy",
+      "lanInInvite": "Fungerar utan internet om båda enheterna är på samma Wi-Fi eller hotspot. Gäst- eller hotell-Wi-Fi kan blockera det.",
+      "lanNone": "Den här datorn är inte på ett hemnätverk, så koden fungerar bara via internet."
     },
     "baby": {
       "failMicDenied": "Mikrofonen är blockerad, så den här enheten kan inte höra barnet. Tillåt den i webbläsarens webbplatsinställningar.",

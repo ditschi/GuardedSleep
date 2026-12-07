@@ -1001,6 +1001,10 @@
       "settingsVolume": "Volumen de la voz: {percent} %",
       "settingsChime": "Timbre antes de la voz",
       "settingsPlayChime": "Reproducir timbre"
+    },
+    "pair": {
+      "lanInInvite": "Funciona sin internet si ambos dispositivos están en la misma red Wi-Fi o punto de acceso. Un Wi-Fi de invitados o de hotel puede bloquearlo.",
+      "lanNone": "Este PC no está en una red doméstica, así que el código solo funciona por internet."
     }
   }
 }

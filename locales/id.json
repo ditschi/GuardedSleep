@@ -914,7 +914,9 @@
       "copyHint": "Tempel di perangkat orang tua dalam 5 menit. Jangan kirim lewat obrolan.",
       "or": "atau",
       "cameraUnavailable": "Tidak ada kamera di sini. Tempel kode saja.",
-      "cameraView": "Tampilan kamera"
+      "cameraView": "Tampilan kamera",
+      "lanInInvite": "Berfungsi tanpa internet jika kedua perangkat berada di Wi-Fi atau hotspot yang sama. Wi-Fi tamu atau hotel bisa memblokirnya.",
+      "lanNone": "PC ini tidak berada di jaringan rumah, jadi kode hanya berfungsi melalui internet."
     },
     "baby": {
       "failMicDenied": "Mikrofon diblokir, sehingga perangkat ini tidak dapat mendengar anak. Izinkan di pengaturan situs browser.",

@@ -914,7 +914,9 @@
       "copyHint": "Incollalo sul dispositivo del genitore entro 5 minuti. Non inviarlo in una chat.",
       "or": "oppure",
       "cameraUnavailable": "Nessuna fotocamera disponibile qui. Incolla invece il codice.",
-      "cameraView": "Vista della fotocamera"
+      "cameraView": "Vista della fotocamera",
+      "lanInInvite": "Funziona senza internet se i due dispositivi sono sullo stesso Wi-Fi o hotspot. Un Wi-Fi ospiti o d'albergo può bloccarlo.",
+      "lanNone": "Questo PC non è in una rete domestica, quindi il codice funziona solo tramite internet."
     },
     "baby": {
       "failMicDenied": "Il microfono è bloccato, quindi questo dispositivo non può sentire il bambino. Consentilo nelle impostazioni del sito del browser.",

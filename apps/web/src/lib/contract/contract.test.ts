@@ -239,7 +239,10 @@ describe("data classes mirror UiContract.kt", () => {
 
   for (const [name, sample] of Object.entries(classes)) {
     it(name, () => {
-      expect(sorted(Object.keys(sample))).toEqual(sorted(kotlinFields(name)));
+      // Web-only fields (no Kotlin counterpart): the local PC mode invite hint (offline-lan).
+      const webOnlyFields = name === "PairingState" ? ["lanInInvite"] : [];
+      const own = Object.keys(sample).filter((k) => !webOnlyFields.includes(k));
+      expect(sorted(own)).toEqual(sorted(kotlinFields(name)));
     });
   }
 });
@@ -334,6 +337,7 @@ describe("makePairingState", () => {
       "codePayload",
       "expiresAtElapsedMs",
       "error",
+      "lanInInvite",
     ]);
   });
 });

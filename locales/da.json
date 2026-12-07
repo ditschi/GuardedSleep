@@ -914,7 +914,9 @@
       "copyHint": "Indsæt den på forældreenheden inden for 5 minutter. Send den ikke i en chat.",
       "or": "eller",
       "cameraUnavailable": "Der er intet kamera her. Indsæt koden i stedet.",
-      "cameraView": "Kamerabillede"
+      "cameraView": "Kamerabillede",
+      "lanInInvite": "Virker uden internet, hvis begge enheder er på samme Wi-Fi eller hotspot. Gæste- eller hotel-Wi-Fi kan blokere det.",
+      "lanNone": "Denne pc er ikke på et hjemmenetværk, så koden virker kun via internettet."
     },
     "baby": {
       "failMicDenied": "Mikrofonen er blokeret, så denne enhed kan ikke høre barnet. Tillad den i browserens webstedsindstillinger.",

@@ -1001,6 +1001,10 @@
       "settingsVolume": "Lautstärke der Stimme: {percent} %",
       "settingsChime": "Klang vor der Stimme",
       "settingsPlayChime": "Klang abspielen"
+    },
+    "pair": {
+      "lanInInvite": "Funktioniert ohne Internet, wenn beide Geräte im selben WLAN oder Hotspot sind. Gäste- oder Hotel-WLAN kann es blockieren.",
+      "lanNone": "Dieser PC ist in keinem Heimnetz, deshalb funktioniert der Code nur über das Internet."
     }
   }
 }

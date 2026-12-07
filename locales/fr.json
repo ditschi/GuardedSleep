@@ -1001,6 +1001,10 @@
       "settingsVolume": "Volume de la voix : {percent} %",
       "settingsChime": "Carillon avant la voix",
       "settingsPlayChime": "Jouer le carillon"
+    },
+    "pair": {
+      "lanInInvite": "Fonctionne sans internet si les deux appareils sont sur le même Wi-Fi ou point d'accès. Un Wi-Fi invité ou d'hôtel peut le bloquer.",
+      "lanNone": "Ce PC n'est pas sur un réseau domestique : le code ne fonctionne qu'avec internet."
     }
   }
 }

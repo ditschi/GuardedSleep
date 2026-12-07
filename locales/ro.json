@@ -914,7 +914,9 @@
       "copyHint": "Lipește-l pe dispozitivul părintelui în 5 minute. Nu-l trimite într-un chat.",
       "or": "sau",
       "cameraUnavailable": "Aici nu este disponibilă nicio cameră. Lipește codul.",
-      "cameraView": "Imagine de la cameră"
+      "cameraView": "Imagine de la cameră",
+      "lanInInvite": "Funcționează fără internet dacă ambele dispozitive sunt în aceeași rețea Wi-Fi sau hotspot. Wi-Fi-ul pentru oaspeți sau din hotel îl poate bloca.",
+      "lanNone": "Acest PC nu este într-o rețea de acasă, așa că codul funcționează doar prin internet."
     },
     "baby": {
       "failMicDenied": "Microfonul este blocat, deci acest dispozitiv nu poate auzi copilul. Permite-l în setările site-ului din browser.",

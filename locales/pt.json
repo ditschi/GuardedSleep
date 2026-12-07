@@ -914,7 +914,9 @@
       "copyHint": "Cole-o no dispositivo dos pais em até 5 minutos. Não o envie por chat.",
       "or": "ou",
       "cameraUnavailable": "Nenhuma câmera disponível aqui. Cole o código.",
-      "cameraView": "Imagem da câmera"
+      "cameraView": "Imagem da câmera",
+      "lanInInvite": "Funciona sem internet se os dois aparelhos estiverem no mesmo Wi-Fi ou ponto de acesso. Um Wi-Fi de visitantes ou de hotel pode bloquear.",
+      "lanNone": "Este PC não está numa rede doméstica, por isso o código só funciona pela internet."
     },
     "baby": {
       "failMicDenied": "O microfone está bloqueado, então este dispositivo não consegue ouvir a criança. Permita-o nas configurações do site no navegador.",
