@@ -1,4 +1,4 @@
-import { onLoopbackOrigin } from "./lan-address";
+import { isPrivateLanHost, onLoopbackOrigin, type LanAddress } from "./lan-address";
 import type { SignalingFactory, SignalingListener, SignalingSocket } from "./signaling";
 
 /**
@@ -8,29 +8,12 @@ import type { SignalingFactory, SignalingListener, SignalingSocket } from "./sig
  * untouched, so the core still sees its own mailbox address and runs admission end to end.
  */
 
-export interface LanBridgeTarget {
-  host: string;
-  port: number;
-}
-
-const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
-/** First group of a unique local address (`fc00::/7`) in the URL parser's normal form. */
-const ULA_GROUP = /^\[f[cd][0-9a-f]{2}:/;
-
-function privateIpv4(host: string): boolean {
-  const m = IPV4.exec(host);
-  if (!m) return false;
-  const a = Number(m[1]);
-  const b = Number(m[2]);
-  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
-}
-
 /**
  * The target of a mailbox address that must go through the bridge: a plain `ws://` URL whose host
  * is an RFC 1918 or unique local IP literal. Anything else (names, public or link-local addresses,
  * IPv4-mapped forms, `wss:`) is opened as named; the bridge would refuse it anyway.
  */
-export function lanBridgeTarget(url: string): LanBridgeTarget | null {
+export function lanBridgeTarget(url: string): LanAddress | null {
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -39,8 +22,7 @@ export function lanBridgeTarget(url: string): LanBridgeTarget | null {
   }
   if (parsed.protocol !== "ws:") return null;
   const host = parsed.hostname;
-  const literal = privateIpv4(host) || ULA_GROUP.test(host);
-  if (!literal) return null;
+  if (!isPrivateLanHost(host)) return null;
   const port = parsed.port === "" ? 80 : Number(parsed.port);
   return { host: host.replace(/^\[|\]$/g, ""), port };
 }

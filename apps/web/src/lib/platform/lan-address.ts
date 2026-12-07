@@ -4,6 +4,25 @@ export interface LanAddress {
   port: number;
 }
 
+const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+/** First group of a unique local address (`fc00::/7`) in the URL parser's normal form. */
+const ULA_GROUP = /^\[f[cd][0-9a-f]{2}:/i;
+
+/**
+ * Whether a URL hostname is an RFC 1918 IPv4 or a unique local IPv6 literal, the only hosts a
+ * LAN mailbox may name. Loopback, link-local, CGNAT, public addresses, IPv4-mapped forms and
+ * names are not (the server's `lan_address::is_private` is the same rule).
+ */
+export function isPrivateLanHost(host: string): boolean {
+  const m = IPV4.exec(host);
+  if (m) {
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+  }
+  return ULA_GROUP.test(host);
+}
+
 /** `host:port` for a human; an IPv6 literal gets its brackets. */
 export function formatLanAddress(address: LanAddress): string {
   const host = address.host.includes(":") ? `[${address.host}]` : address.host;
@@ -42,8 +61,8 @@ export async function fetchLanAddress(fetchFn: typeof fetch): Promise<LanAddress
 
 /**
  * Whether the page was served by a local binary on loopback, the only place `GET /lan` exists.
- * Task 3.2 adds the real local-mode detection; until then the loopback origin is the signal, and a
- * plain dev server that answers `/lan` with its index page is read as "no address".
+ * The loopback origin is the signal (the server sends no other); a plain dev server that answers
+ * `/lan` with its index page is read as "no address".
  */
 export function onLoopbackOrigin(location: { protocol: string; hostname: string }): boolean {
   return (

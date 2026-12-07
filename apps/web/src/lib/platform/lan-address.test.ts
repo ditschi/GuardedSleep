@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   fetchLanAddress,
   formatLanAddress,
+  isPrivateLanHost,
   onLoopbackOrigin,
   type LanAddress,
 } from "./lan-address";
@@ -145,5 +146,34 @@ describe("formatLanAddress", () => {
   it("joins host and port and brackets an IPv6 literal", () => {
     expect(formatLanAddress({ host: "192.168.1.20", port: 8788 })).toBe("192.168.1.20:8788");
     expect(formatLanAddress({ host: "fd00::1", port: 8788 })).toBe("[fd00::1]:8788");
+  });
+});
+
+describe("isPrivateLanHost", () => {
+  it("accepts RFC 1918 and unique local literals only", () => {
+    for (const ok of [
+      "10.1.2.3",
+      "172.16.0.1",
+      "172.31.0.1",
+      "192.168.1.5",
+      "[fd12:3456::9]",
+      "[fc00::1]",
+    ]) {
+      expect(isPrivateLanHost(ok), ok).toBe(true);
+    }
+    for (const bad of [
+      "127.0.0.1",
+      "[::1]",
+      "localhost",
+      "172.32.0.1",
+      "100.64.0.1",
+      "169.254.1.1",
+      "[fe80::1]",
+      "8.8.8.8",
+      "[::ffff:c0a8:105]",
+      "192.168.1.5.nip.io",
+    ]) {
+      expect(isPrivateLanHost(bad), bad).toBe(false);
+    }
   });
 });
