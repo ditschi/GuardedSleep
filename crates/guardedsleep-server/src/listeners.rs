@@ -3,6 +3,7 @@
 use std::io;
 use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::Router;
 use tokio::net::TcpListener;
@@ -163,6 +164,7 @@ impl Wiring<'_> {
         state.bridge = Some(Arc::new(Bridge::new(
             self.cfg.cli.port,
             self.cfg.lan_allow_loopback,
+            Duration::from_millis(self.cfg.limits.ping_interval_ms),
         )));
         state.candidates = self.cfg.discovery.clone().map(Browser::new);
         state.page_token = Some(Arc::new(self.page_token()?));

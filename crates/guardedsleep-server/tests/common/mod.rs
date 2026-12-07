@@ -71,6 +71,13 @@ impl Client {
             .expect("send");
     }
 
+    pub async fn send_binary(&mut self, bytes: &[u8]) {
+        self.ws
+            .send(Message::binary(bytes.to_vec()))
+            .await
+            .expect("send");
+    }
+
     /// Next JSON text message; `None` when the socket closed first.
     pub async fn next(&mut self) -> Option<Value> {
         loop {

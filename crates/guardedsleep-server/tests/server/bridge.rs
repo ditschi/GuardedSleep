@@ -77,9 +77,14 @@ impl Bridge {
     /// `lan_port`: the configured LAN port; `loopback_targets`: the test seam that lets the
     /// bridge reach a fake listener on 127.0.0.1.
     async fn start(lan_port: u16, loopback_targets: bool) -> Bridge {
+        Self::start_with_env(lan_port, loopback_targets, &NO_LIMITS).await
+    }
+
+    /// [`Bridge::start`] with the environment limits of the test's choosing.
+    async fn start_with_env(lan_port: u16, loopback_targets: bool, env: &[(&str, &str)]) -> Bridge {
         let srv = try_run_with(
             &["--no-stun", "--local", "--ui-port", "0"],
-            &NO_LIMITS,
+            env,
             move |mut cfg| {
                 cfg.cli.port = lan_port;
                 if loopback_targets {
@@ -210,6 +215,33 @@ async fn a_second_target_frame_closes_the_socket() {
     assert_eq!(c.recv().await["type"], "challenge");
     c.send(json!({"type":"target","host":"127.0.0.1","port":b.lan_port}))
         .await;
+    assert!(c.next().await.is_none());
+    b.srv.shutdown().await;
+}
+
+// spec: offline-lan/page-gone-without-a-close
+#[tokio::test]
+async fn a_page_that_answers_nothing_is_dropped_after_three_ping_periods() {
+    let lan = fake_lan(Peer::Relay).await;
+    let env = no_limits_but(&[("SIGNALING_PING_INTERVAL_MS", "2000")]);
+    let b = Bridge::start_with_env(lan.port(), true, &env).await;
+    let mut c = b.open_to("127.0.0.1", b.lan_port).await;
+    assert_eq!(c.recv().await["type"], "challenge");
+    // The client reads nothing, so no ping is answered: the slot is free again after about 6 s.
+    tokio::time::sleep(Duration::from_secs(8)).await;
+    assert!(
+        c.next().await.is_none(),
+        "the bridge gave the silent page up"
+    );
+    b.srv.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_binary_frame_from_the_page_closes_the_socket() {
+    let b = bridge_to(Peer::Relay).await;
+    let mut c = b.open_to("127.0.0.1", b.lan_port).await;
+    assert_eq!(c.recv().await["type"], "challenge");
+    c.send_binary(b"x").await;
     assert!(c.next().await.is_none());
     b.srv.shutdown().await;
 }

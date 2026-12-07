@@ -9,7 +9,9 @@
 //! sends a valid relay `challenge` at once. After that every frame goes both ways verbatim; the
 //! bridge holds no key (admission runs end to end in the WASM core) and a second `target` frame
 //! closes the socket. At most four bridge sockets exist at once, each frame is limited like a
-//! relay frame, and nothing here logs an address or puts one into an error.
+//! relay frame, the page must answer the bridge's own heartbeat (a socket that is silent for three
+//! relay ping periods is closed, so a killed tab frees its slot) and nothing here logs an address
+//! or puts one into an error.
 
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
@@ -23,7 +25,7 @@ use futures_util::{SinkExt, StreamExt};
 use guardedsleep_core::protocol::parse_challenge;
 use tokio::net::TcpStream;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore, watch};
-use tokio::time::timeout;
+use tokio::time::{Instant, MissedTickBehavior, interval, timeout};
 use tokio_tungstenite::client_async_with_config;
 use tokio_tungstenite::tungstenite::Message as Wire;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
@@ -38,6 +40,8 @@ const MAX_SOCKETS: usize = 4;
 const TARGET_WAIT: Duration = Duration::from_secs(5);
 /// Connect, handshake and the target's `challenge`, together: a LAN relay answers at once.
 const CHALLENGE_WAIT: Duration = Duration::from_secs(3);
+/// Silent heartbeat periods after which the page is given up.
+const IDLE_PERIODS: u32 = 3;
 /// Longest a single send may block before the socket is given up.
 const SEND_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -47,14 +51,17 @@ pub(crate) struct Bridge {
     /// Test seam only (`Config::lan_allow_loopback`): tests have no private address to listen on.
     allow_loopback: bool,
     slots: Arc<Semaphore>,
+    /// The relay's ping period: the bridge pings the page at the same pace.
+    heartbeat: Duration,
 }
 
 impl Bridge {
-    pub(crate) fn new(lan_port: u16, allow_loopback: bool) -> Self {
+    pub(crate) fn new(lan_port: u16, allow_loopback: bool, heartbeat: Duration) -> Self {
         Self {
             lan_port,
             allow_loopback,
             slots: Arc::new(Semaphore::new(MAX_SOCKETS)),
+            heartbeat,
         }
     }
 
@@ -113,6 +120,7 @@ struct Session {
 
 impl Session {
     async fn run(mut self, mut page: WebSocket) {
+        let heartbeat = self.bridge.heartbeat;
         let Some(mut lan) = self.open_target(&mut page).await else {
             let frame = CloseFrame {
                 code: close_code::POLICY,
@@ -121,11 +129,23 @@ impl Session {
             let _ = send_page(&mut page, Message::Close(Some(frame))).await;
             return;
         };
+        // The browser answers a WebSocket ping by itself, so a live page is never silent for long;
+        // a tab that was killed without a close frame is.
+        let mut beat = interval(heartbeat);
+        beat.set_missed_tick_behavior(MissedTickBehavior::Delay);
+        let mut page_seen = Instant::now();
         loop {
             let open = tokio::select! {
                 from_page = page.recv() => match from_page {
-                    Some(Ok(m)) => page_to_lan(&mut lan, m).await,
+                    Some(Ok(m)) => {
+                        page_seen = Instant::now();
+                        page_to_lan(&mut lan, m).await
+                    }
                     _ => false,
+                },
+                _ = beat.tick() => {
+                    page_seen.elapsed() < heartbeat * IDLE_PERIODS
+                        && send_page(&mut page, Message::Ping(Vec::new().into())).await
                 },
                 from_lan = lan.next() => match from_lan {
                     Some(Ok(m)) => lan_to_page(&mut page, m).await,
@@ -177,7 +197,9 @@ impl Session {
 
 type Lan = tokio_tungstenite::WebSocketStream<TcpStream>;
 
-/// Whether a text frame of the page is a (second) `target` frame.
+/// Whether a text frame of the page is a (second) `target` frame. The target frame is the
+/// bridge's own protocol, so a second one is refused as protocol hygiene: the one target of a
+/// socket never changes (the security rule is the address check, which the first frame passed).
 fn is_target_frame(raw: &str) -> bool {
     raw.contains("\"target\"")
         && serde_json::from_str::<serde_json::Value>(raw)
@@ -189,7 +211,8 @@ async fn page_to_lan(lan: &mut Lan, m: Message) -> bool {
     let wire = match m {
         Message::Text(t) if is_target_frame(t.as_str()) => return false,
         Message::Text(t) => Wire::text(t.as_str()),
-        Message::Binary(b) => Wire::binary(b.to_vec()),
+        // The relay speaks text only, and a binary frame from the page is never a relay frame.
+        Message::Binary(_) => return false,
         Message::Ping(_) | Message::Pong(_) => return true,
         Message::Close(_) => return false,
     };
@@ -224,7 +247,7 @@ mod tests {
 
     #[test]
     fn only_private_ip_literals_on_the_lan_port_are_targets() {
-        let b = Bridge::new(PORT, false);
+        let b = Bridge::new(PORT, false, Duration::from_secs(10));
         for ok in [
             "10.0.0.1",
             "172.16.5.5",
@@ -259,7 +282,7 @@ mod tests {
 
     #[test]
     fn the_seam_adds_loopback_and_nothing_else() {
-        let b = Bridge::new(PORT, true);
+        let b = Bridge::new(PORT, true, Duration::from_secs(10));
         assert!(target(&b, "127.0.0.1", PORT).is_some());
         assert!(target(&b, "::1", PORT).is_some());
         assert!(target(&b, "8.8.8.8", PORT).is_none());
@@ -268,7 +291,7 @@ mod tests {
 
     #[test]
     fn a_target_frame_has_exactly_type_host_and_port() {
-        let b = Bridge::new(PORT, false);
+        let b = Bridge::new(PORT, false, Duration::from_secs(10));
         let ok = r#"{"type":"target","host":"10.0.0.1","port":8787}"#;
         assert!(b.target(ok).is_some());
         for bad in [

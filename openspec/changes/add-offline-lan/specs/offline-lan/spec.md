@@ -110,12 +110,17 @@ A browser parent in local mode SHALL reach LAN listeners through a bridge socket
 
 ### Requirement: Bridge connection limits
 
-The bridge SHALL close its socket unless the target immediately sends a valid relay `challenge`, SHALL serve one target per socket and at most four sockets at once within the relay's frame limit, and SHALL log no address.
+The bridge SHALL close its socket unless the target immediately sends a valid relay `challenge`, SHALL serve one target per socket and at most four sockets at once within the relay's frame limit, SHALL refuse binary frames from the page, SHALL close a page socket that answers nothing for three relay ping periods, and SHALL log no address.
 
 #### Scenario: Target that is not a GuardedSleep listener
 
 - **WHEN** the target does not send a valid `challenge` immediately
 - **THEN** the bridge closes the socket
+
+#### Scenario: Page gone without a close
+
+- **WHEN** a page socket answers none of the bridge's pings for three relay ping periods
+- **THEN** the bridge closes it and its slot is free again
 
 ### Requirement: Alarm safety on a laptop parent
 
