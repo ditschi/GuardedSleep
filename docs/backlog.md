@@ -7,6 +7,10 @@ Everything that is not current behaviour: decided work not started yet, ideas, d
 - **New ideas** go here as `IDEA`, under the matching capability.
 - **Origin:** most items came from the former feature docs and ADRs when they were migrated to OpenSpec (2026-10-22, see the [decision archive](../openspec/changes/archive/README.md)). Agent guardrails for off-limits features stay in `AGENTS.md` §9.
 
+## In progress (WIP limit, AGENTS.md §6)
+
+Owner, 2026-12-07: `alpha-connection-model`, `add-offline-lan`, `speed-up-ci`. Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived.
+
 ## Planned
 
 ### libwebrtc CVE decision by 2026-11-19
