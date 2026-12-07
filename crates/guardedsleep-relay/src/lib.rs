@@ -38,6 +38,6 @@ mod relay;
 
 pub use limiter::RateLimiter;
 pub use relay::{
-    Admission, ClientKey, CloseReason, ConnId, DeterministicEntropy, Entropy, LogEvent, Millis,
-    Relay, RelayConfig, RelayEffect,
+    Admission, ClientKey, CloseReason, ConnId, DeterministicEntropy, Entropy, KeyTableFull,
+    LogEvent, Millis, Relay, RelayConfig, RelayEffect,
 };

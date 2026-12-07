@@ -78,7 +78,13 @@ impl World {
     }
 
     pub(super) fn server_hello(&mut self, sock: SockIx, msg: &Value) {
-        match self.vet_hello(sock, msg) {
+        let vetted = self.vet_hello(sock, msg);
+        self.admit_or_refuse(sock, vetted);
+    }
+
+    /// Seats the vetted client, or turns it away.
+    fn admit_or_refuse(&mut self, sock: SockIx, vetted: Result<(Role, String), Refusal>) {
+        match vetted {
             Ok((role, requested)) => self.join_room(sock, role, requested),
             Err(refusal) => {
                 self.server_error(sock, refusal.code);
@@ -89,12 +95,62 @@ impl World {
         }
     }
 
+    /// A LAN relay speaks first: a fresh single-use nonce for the connection.
+    pub(super) fn send_challenge(&mut self, sock: SockIx) {
+        let nonce: String = self.rng.aid().chars().take(22).collect();
+        if let Some(c) = self.server.conns.get_mut(&sock) {
+            c.challenge.clone_from(&nonce);
+        }
+        self.server_send(sock, json!({"type":"challenge","nonce":nonce}));
+    }
+
+    /// `admit` joins a LAN relay without naming a room: the key that verifies the answer finds
+    /// the pairing. The simulation reads the key from the PSK of the actor behind the socket.
+    pub(super) fn server_admit(&mut self, sock: SockIx, msg: &Value) {
+        if self.rogue_lans.contains(&self.cur_server) {
+            // No MAC check, no seat: a bare `welcome`, then silence.
+            self.server_send(sock, json!({"type":"welcome","clientId":"rogue"}));
+            return;
+        }
+        let vetted = self.vet_admit(sock, msg);
+        self.admit_or_refuse(sock, vetted);
+    }
+
+    fn vet_admit(&self, sock: SockIx, msg: &Value) -> Result<(Role, String), Refusal> {
+        let conn = &self.server.conns[&sock];
+        let keep = |code| Refusal { code, close: false };
+        let close = |code| Refusal { code, close: true };
+        let unchallenged = conn.joined || conn.challenge.is_empty();
+        if !self.is_lan_relay() || unchallenged {
+            return Err(keep("INVALID_MESSAGE"));
+        }
+        let role = hello_role(msg).ok_or_else(|| keep("INVALID_MESSAGE"))?;
+        let actor = conn.actor_ix().ok_or_else(|| close("ADMISSION_FAILED"))?;
+        let key = self.actor_psk(actor).map(|psk| derive_admission_key(&psk));
+        let challenge = AdmissionChallenge {
+            nonce: &conn.challenge,
+            role,
+        };
+        let mac = msg["mac"].as_str().unwrap_or("");
+        if !key.is_some_and(|k| verify_admission(&k, &challenge, mac)) {
+            return Err(close("ADMISSION_FAILED"));
+        }
+        let room = self.actors[actor].room.clone();
+        match self.seat_refusal(role, &self.room_key(&room)) {
+            Some(code) => Err(close(code)),
+            None => Ok((role, room)),
+        }
+    }
+
     /// The role and room of an acceptable `hello`, or the reason for refusing it.
     fn vet_hello(&self, sock: SockIx, msg: &Value) -> Result<(Role, String), Refusal> {
         let keep = |code| Refusal { code, close: false };
         let close = |code| Refusal { code, close: true };
         if self.server.conns[&sock].joined {
             return Err(keep("INVALID_MESSAGE"));
+        }
+        if self.is_lan_relay() {
+            return Err(close("ADMISSION_REQUIRED"));
         }
         let role = hello_role(msg).ok_or_else(|| keep("INVALID_MESSAGE"))?;
         let requested = msg["roomId"].as_str().unwrap_or("").to_owned();
@@ -128,10 +184,12 @@ impl World {
         if let Some(c) = self.server.conns.get_mut(&sock) {
             c.take_seat(seat);
         }
-        self.server_send(
-            sock,
-            json!({"type":"welcome","clientId":client_id,"roomId":requested}),
-        );
+        let mut welcome = json!({"type":"welcome","clientId":client_id,"roomId":requested});
+        if self.is_lan_relay() {
+            // The admission key already identified the pairing: no room id on the LAN.
+            welcome.as_object_mut().map(|o| o.remove("roomId"));
+        }
+        self.server_send(sock, welcome);
         // Before the `members` update that completes the room (design section 7).
         self.issue_ice_servers(&key);
         self.broadcast_members(&key);

@@ -9,7 +9,8 @@ pub enum Admission {
     /// proof plus DTLS protect the call, as before.
     Open,
     /// LAN relay (phone listener, PC local mode): every joiner must answer a nonce with the
-    /// room's admission key (ADR-021 section 1). A room without a registered key admits nobody.
+    /// admission key of its pairing (ADR-021 section 1). The joiner names no room: the key that
+    /// verifies the answer decides the room, and a relay without keys admits nobody.
     Required,
 }
 
@@ -37,7 +38,8 @@ pub struct RelayConfig {
     pub frame_rate_unjoined_per_min: u32,
     /// Frames per connection and minute once joined (pings and ICE candidates); 0 disables.
     pub frame_rate_per_min: u32,
-    /// Rooms whose admission key can be held at once (Required mode).
+    /// Pairings (admission keys) a Required relay holds at once; Open relays hold none. Every
+    /// admission answer is checked against every key, so the table stays small.
     pub max_admission_keys: usize,
     /// STUN URLs announced in `welcome.iceServers` (no credential, so a lone member can gather
     /// server-reflexive candidates). Empty omits the field.
@@ -67,7 +69,7 @@ impl Default for RelayConfig {
             max_connections_per_client: 16,
             frame_rate_unjoined_per_min: 120,
             frame_rate_per_min: 600,
-            max_admission_keys: 16,
+            max_admission_keys: 4,
             stun_urls: Vec::new(),
             turn_credential_ttl_ms: None,
             turn_max_live_per_addr: 3,

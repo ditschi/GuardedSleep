@@ -1,11 +1,10 @@
 package org.guardedsleep.app.signaling
 
-import java.util.concurrent.TimeUnit
-import okhttp3.OkHttpClient
-import okhttp3.Request
+import kotlin.time.Duration.Companion.seconds
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import org.guardedsleep.app.net.GuardedConnections
 
 /** The address the core named in `open_mailbox` (a `ws://` or `wss://` URL); it never prints. */
 @JvmInline
@@ -52,15 +51,9 @@ fun interface SignalingFactory {
     fun create(url: SignalingUrl, listener: SignalingListener): SignalingTransport
 }
 
-class OkHttpSignalingFactory(
-    private val client: OkHttpClient =
-        OkHttpClient.Builder()
-            .connectTimeout(8, TimeUnit.SECONDS)
-            .readTimeout(0, TimeUnit.SECONDS)
-            .build()
-) : SignalingFactory {
+class OkHttpSignalingFactory(private val connections: GuardedConnections) : SignalingFactory {
     override fun create(url: SignalingUrl, listener: SignalingListener): SignalingTransport =
-        OkHttpSignalingTransport(client, url, listener)
+        OkHttpSignalingTransport(connections, url, listener)
 }
 
 /**
@@ -69,7 +62,7 @@ class OkHttpSignalingFactory(
  * another relay mailbox. The transport never retries or tries another address.
  */
 class OkHttpSignalingTransport(
-    private val client: OkHttpClient,
+    private val connections: GuardedConnections,
     private val url: SignalingUrl,
     private val listener: SignalingListener,
 ) : SignalingTransport {
@@ -98,11 +91,10 @@ class OkHttpSignalingTransport(
 
     private fun connect(gen: Generation) {
         if (closedByUs) return
-        val request = runCatching { Request.Builder().url(url.raw).build() }.getOrNull()
-        if (request == null) return ended(gen)
+        // A refused address (cleartext toward a non-private one) is a failure like any other.
         socket =
-            client.newWebSocket(
-                request,
+            connections.openWebSocket(
+                url.raw,
                 object : WebSocketListener() {
                     override fun onOpen(webSocket: WebSocket, response: Response) {
                         if (!current(gen)) return webSocket.cancel()
@@ -126,7 +118,9 @@ class OkHttpSignalingTransport(
                         response: Response?,
                     ) = ended(gen)
                 },
+                CONNECT_TIMEOUT,
             )
+        if (socket == null) ended(gen)
     }
 
     private fun ended(gen: Generation) {
@@ -136,6 +130,8 @@ class OkHttpSignalingTransport(
     private fun current(gen: Generation) = !closedByUs && synchronized(lock) { generation == gen }
 
     private companion object {
+        val CONNECT_TIMEOUT = 8.seconds
+
         /** RFC 6455 status 1000. */
         const val NORMAL_CLOSURE = 1000
     }

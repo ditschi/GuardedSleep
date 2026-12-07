@@ -180,6 +180,8 @@ This is the **only privacy-conformant software backup** for the parent-dead case
 - **Domain lapse or DNS account takeover:** whoever controls `gs.mydata.rocks` receives the signaling and the TURN traffic of every default family until the apps ship another address. Sealed envelopes and DTLS limit this to metadata and denial of service; it is a reason to keep the domain and DNS accounts under strong authentication and long renewal.
 - **TURN exhaustion by many addresses:** an attacker with many source addresses can use up relay bandwidth or allocations; credentials are short-lived, issued per room member and capped per address, which limits but does not remove this.
 
+**Local discovery (`add-offline-lan`)**: a guest on the same network sees through NSD that a GuardedSleep unit exists, its port and host, and when it is active; nothing derived from the PSK is advertised (residual risk, accepted). A rogue responder can advertise many fake listeners to starve the parent's few admission tries; the core therefore tries the pairing's stored port first and rotates fairly across the rest. Where discovery is blocked or clients are isolated, an offline address change cannot be recovered and the copy says so.
+
 **Residual risk**: at the first pairing, whoever verifies first within the 5-minute invite is pinned; the baby shows the parent device's name with "Not my device".
 
 ## Reconnection specification (one-tap requirement)

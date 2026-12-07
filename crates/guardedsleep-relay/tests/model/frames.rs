@@ -18,9 +18,8 @@ pub fn hello_frame(role: Role, room: usize) -> String {
         .to_string()
 }
 
-pub fn admit_frame(role: Role, room: usize, mac: &str) -> String {
-    json!({"type":"admit","role":role.as_str(),"roomId":ROOMS[room],"protocolVersion":3,"mac":mac})
-        .to_string()
+pub fn admit_frame(role: Role, mac: &str) -> String {
+    json!({"type":"admit","role":role.as_str(),"protocolVersion":3,"mac":mac}).to_string()
 }
 
 pub fn signal_frame(room: usize) -> String {

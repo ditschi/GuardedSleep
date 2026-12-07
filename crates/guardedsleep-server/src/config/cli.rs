@@ -19,7 +19,7 @@ pub struct Cli {
 
     /// Local mode (ADR-021): the UI and registration endpoint bind to loopback only, `Origin` and
     /// `Host` are checked there, only the signaling port binds to `--bind`, and the relay requires
-    /// admission (keys are registered over loopback with `PUT /admission/<room>`).
+    /// admission (keys are registered over loopback with `PUT /admission/<handle>`).
     #[arg(long, env = "GS_LOCAL", value_parser = clap::builder::BoolishValueParser::new())]
     pub local: bool,
 
@@ -30,6 +30,10 @@ pub struct Cli {
     /// Serve the static web UI from this directory (SPA fallback to `index.html`).
     #[arg(long, env = "GS_SERVE_WEB", value_name = "DIR")]
     pub serve_web: Option<PathBuf>,
+
+    /// Do not open the default browser on the local UI at start (local mode with `--serve-web`).
+    #[arg(long, env = "GS_NO_OPEN", value_parser = clap::builder::BoolishValueParser::new())]
+    pub no_open: bool,
 
     /// UDP port of the built-in STUN Binding responder.
     #[arg(long, env = "STUN_PORT", default_value_t = 3478)]
