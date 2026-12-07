@@ -15,7 +15,8 @@ import org.guardedsleep.app.ui.model.Role
 
 /**
  * Starts monitoring as if the phones were paired, for the emulator gate. Extras: role
- * (baby|parent), psk_b64url, signal_urls (comma separated), turn_url/turn_user/turn_pass,
+ * (baby|parent), psk_b64url, psk2_b64url (baby only: a second parent pairing in slot 2, for the
+ * three-device gate phase AC-13), signal_urls (comma separated), turn_url/turn_user/turn_pass,
  * relay_only, auto_listen, heartbeat_interval_ms, alarm_after_ms, noise_hold_ms, talk_volume. With
  * only `relay_only` set (no role, psk or signal_urls) it changes that one knob and does nothing
  * else: the UI journey (AC-12) pairs through the real screens and needs relay-only media on
@@ -56,6 +57,7 @@ class DebugLaunchActivity : Activity() {
         val role: Role,
         val psk: String,
         val urls: List<String>,
+        val psk2: String?,
         val turn: TurnCredentials?,
         val knobs: DebugKnobs,
         val talkVolumePct: Int?,
@@ -66,7 +68,10 @@ class DebugLaunchActivity : Activity() {
         val psk = e.getString("psk_b64url")?.takeIf { it.isNotBlank() } ?: return null
         val urls = parseUrls(e)
         if (urls.isEmpty() || PairingPayload.decodePsk(psk)?.size != 32) return null
-        return Launch(role, psk, urls, parseTurn(e), parseKnobs(e), parseTalkVolume(e))
+        val psk2 =
+            e.getString("psk2_b64url")?.takeIf { role == Role.BABY && it.isNotBlank() }
+        if (psk2 != null && PairingPayload.decodePsk(psk2)?.size != 32) return null
+        return Launch(role, psk, urls, psk2, parseTurn(e), parseKnobs(e), parseTalkVolume(e))
     }
 
     private fun parseRole(e: Bundle): Role? =
@@ -138,6 +143,23 @@ class DebugLaunchActivity : Activity() {
                 mailboxes = storedMailboxesFor(launch.urls),
             )
         )
+        // The baby keeps one pairing per parent device: the second PSK goes into the next free slot.
+        launch.psk2?.let { psk2 ->
+            val id = graph.pairings.freeId(launch.role)
+            if (id != null) {
+                graph.pairings
+                    .store(launch.role, id)
+                    .save(
+                        StoredPairing(
+                            psk2,
+                            launch.urls,
+                            pairedBefore = false,
+                            turn = launch.turn,
+                            mailboxes = storedMailboxesFor(launch.urls),
+                        )
+                    )
+            }
+        }
         controller.startMonitoring()
     }
 }
