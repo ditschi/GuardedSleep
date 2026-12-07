@@ -57,6 +57,9 @@ struct Pause {
     owner: u8,
     /// `None` while the talk runs; the end of the tail once playback ended.
     end_at: Option<MonoMs>,
+    /// The talk ended because its link dropped: the tail still pauses the gate, but it denies no
+    /// request and starts no cooldown (`multi-parent-pairings`, "Talker's link drops").
+    dropped: bool,
 }
 
 /// `max(10 s, hold + 1 s)`: how long the gate must have run unpaused before the next talk.
@@ -100,6 +103,7 @@ impl TalkArbiter {
     fn pause_denial(&self, now: MonoMs, hold: DurationMs) -> Option<TalkDenyReason> {
         match self.pause? {
             Pause { end_at: None, .. } => Some(TalkDenyReason::Busy),
+            Pause { dropped: true, .. } => None,
             Pause {
                 end_at: Some(end), ..
             } => Some(TalkDenyReason::Cooldown {
@@ -129,10 +133,25 @@ impl TalkArbiter {
 
     /// A talk was accepted: the noise gate is paused from now on.
     pub(crate) fn begin_pause(&mut self, now: MonoMs, owner: u8) {
+        // A dropped talker's tail is cut short by the next talk, which keeps the gate paused
+        // anyway; the dropped pause is charged to the budget up to that point.
+        if let Some(Pause {
+            start,
+            end_at: Some(end),
+            dropped: true,
+            ..
+        }) = self.pause
+        {
+            self.budget.record(Span {
+                start,
+                end: end.min(now),
+            });
+        }
         self.pause = Some(Pause {
             start: now,
             owner,
             end_at: None,
+            dropped: false,
         });
     }
 
@@ -142,6 +161,15 @@ impl TalkArbiter {
             && p.end_at.is_none()
         {
             p.end_at = Some(now.after(TALK_NOISE_TAIL));
+        }
+    }
+
+    /// The talker's link dropped: the gate stays paused for the tail like after playback, but the
+    /// next talk of any link may start at once, without waiting for the tail or the cooldown.
+    pub(crate) fn link_dropped(&mut self, now: MonoMs) {
+        self.playback_ended(now);
+        if let Some(p) = self.pause.as_mut() {
+            p.dropped = true;
         }
     }
 
@@ -175,6 +203,7 @@ impl TalkArbiter {
         let Some(Pause {
             start,
             end_at: Some(end),
+            dropped,
             ..
         }) = self.pause
         else {
@@ -185,7 +214,9 @@ impl TalkArbiter {
         }
         self.pause = None;
         self.budget.record(Span { start, end });
-        self.cooldown_until = end.after(cooldown(hold));
+        if !dropped {
+            self.cooldown_until = end.after(cooldown(hold));
+        }
         self.budget.prune(now);
         true
     }
