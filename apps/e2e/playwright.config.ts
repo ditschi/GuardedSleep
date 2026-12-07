@@ -30,9 +30,6 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "off",
-    // The TLS front uses a throwaway certificate of the test CA (target/dev-tls/), which Chromium
-    // does not know. https://playwright.dev/docs/api/class-testoptions#test-options-ignore-https-errors
-    ignoreHTTPSErrors: true,
   },
   // Playwright stops these servers itself, so there is no trap to maintain.
   webServer: [
@@ -76,7 +73,14 @@ export default defineConfig({
     {
       name: "chromium",
       testIgnore: /site-.*\.spec\.ts/,
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        // Only this project talks to the wss test server, whose TLS front uses a throwaway
+        // certificate of the test CA (target/dev-tls/) that Chromium does not know; the `site`
+        // project keeps full certificate checks.
+        // https://playwright.dev/docs/api/class-testoptions#test-options-ignore-https-errors
+        ignoreHTTPSErrors: true,
+      },
     },
     {
       name: "site",
