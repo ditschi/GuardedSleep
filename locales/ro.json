@@ -933,6 +933,8 @@
     },
     "settings": {
       "urlHint": "Dispozitivul bebelușului scrie aceste adrese în codul lui, deci le folosește și dispozitivul părintelui.",
+      "lanAddressLabel": "Adresa acestui PC în această rețea",
+      "lanAddressHint": "Celelalte dispozitive din această rețea ajung la acest PC la această adresă. Este necesară doar pentru depanare.",
       "sensitivityBabyOnly": "Sensibilitatea se setează pe dispozitivul bebelușului."
     },
     "guard": {

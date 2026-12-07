@@ -933,6 +933,8 @@
     },
     "settings": {
       "urlHint": "Babyenheten skriver in de här adresserna i sin kod, så föräldraenheten använder dem också.",
+      "lanAddressLabel": "Den här datorns adress i nätverket",
+      "lanAddressHint": "Andra enheter i det här nätverket når datorn på den här adressen. Behövs bara vid felsökning.",
       "sensitivityBabyOnly": "Känsligheten ställs in på babyenheten."
     },
     "guard": {

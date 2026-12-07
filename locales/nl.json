@@ -933,6 +933,8 @@
     },
     "settings": {
       "urlHint": "Het babyapparaat schrijft deze adressen in zijn code, dus het ouderapparaat gebruikt ze ook.",
+      "lanAddressLabel": "Adres van deze pc op dit netwerk",
+      "lanAddressHint": "Andere apparaten op dit netwerk bereiken deze pc op dit adres. Alleen nodig bij het oplossen van problemen.",
       "sensitivityBabyOnly": "Gevoeligheid stel je in op het babyapparaat."
     },
     "guard": {

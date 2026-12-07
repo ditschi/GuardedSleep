@@ -45,7 +45,7 @@
 
   const controller = useController();
   const router = useRouter();
-  const { app, settings } = controller;
+  const { app, settings, lanAddress } = controller;
 
   // An adult opening the settings of the baby device ends the "may not be audible" warning.
   $effect(() => {
@@ -480,6 +480,13 @@
       />
     {/key}
     {#if $settings.advancedEnabled}
+      {#if controller.localMode && $lanAddress}
+        <div class="gs-stack gs-stack--tight">
+          <span class="gs-group__title">{$t("webScreens.settings.lanAddressLabel")}</span>
+          <span data-testid="advanced_lan_address">{$lanAddress}</span>
+          <p class="gs-hint">{$t("webScreens.settings.lanAddressHint")}</p>
+        </div>
+      {/if}
       <div class="gs-stack gs-stack--tight">
         <span class="gs-group__title">{$t("native.ui.settings.urlsLabel")}</span>
         <ul class="gs-stack gs-stack--tight" role="list" data-testid="settings_url_list">

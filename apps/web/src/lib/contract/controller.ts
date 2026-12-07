@@ -49,6 +49,12 @@ export interface AppController {
    * (`offline-lan`, "Alarm safety on a laptop parent"). Fixed for the life of the page.
    */
   readonly localMode: boolean;
+  /**
+   * Web only: the PC's own LAN address as `host:port` (what the local binary reports), for the
+   * hidden Advanced diagnostic row; null outside local mode or while there is none. The invite
+   * carries the address itself; this is only a readout for a human.
+   */
+  readonly lanAddress: Readable<string | null>;
 
   /**
    * Web only: what the browser adds to talk-back (no microphone support here, audio suspended on

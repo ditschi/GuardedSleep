@@ -55,7 +55,7 @@ import { PairingKeeper } from "./pairing-keeper";
 import { createRunListener, type RunHost } from "./run-listener";
 import { newPendingPairing, type RunStart, type Run } from "./run-state";
 import { elapsedAt } from "../time";
-import type { LanAddress } from "./lan-address";
+import { formatLanAddress, type LanAddress } from "./lan-address";
 
 /** Tells the controller when the network came back (the core then retries at once). */
 export interface NetworkWatcher {
@@ -210,6 +210,8 @@ export class WebController implements AppController {
   readonly deviceBattery: Readable<DeviceBattery | null>;
   readonly pageGuard: Readable<PageGuardState>;
   readonly localMode: boolean;
+  private readonly lanAddressStore = writable<string | null>(null);
+  readonly lanAddress: Readable<string | null> = this.lanAddressStore;
 
   private readonly page: PageWatch;
   private appState: AppState = defaultAppState();
@@ -239,6 +241,7 @@ export class WebController implements AppController {
     this.deviceBattery = deps.battery ?? readable<DeviceBattery | null>(null);
     this.alarmTonePlayback = deps.tones?.playback ?? readable<AlarmTonePlayback>({ kind: "idle" });
     this.localMode = deps.localMode ?? false;
+    if (this.localMode) void this.readLanAddress();
     this.page = deps.page ?? idleWatch();
     this.pageGuard = this.page.state;
     // After a sleep or a return from the background the sockets are likely dead: the core retries
@@ -341,6 +344,12 @@ export class WebController implements AppController {
   }
 
   /** A page that leaves the front must not keep the microphone: the talk ends at once. */
+  /** One read of the PC's own address for the Advanced readout; the value is never logged. */
+  private async readLanAddress(): Promise<void> {
+    const address = await this.deps.lanAddress?.();
+    if (address) this.lanAddressStore.set(formatLanAddress(address));
+  }
+
   private watchPage(): void {
     this.page.state.subscribe((guard) => {
       if (guard.hidden) this.talkControls.interrupt();

@@ -4,6 +4,12 @@ export interface LanAddress {
   port: number;
 }
 
+/** `host:port` for a human; an IPv6 literal gets its brackets. */
+export function formatLanAddress(address: LanAddress): string {
+  const host = address.host.includes(":") ? `[${address.host}]` : address.host;
+  return `${host}:${address.port}`;
+}
+
 export function isLanAddress(value: unknown): value is LanAddress {
   if (typeof value !== "object" || value === null) return false;
   const { host, port } = value as Record<string, unknown>;

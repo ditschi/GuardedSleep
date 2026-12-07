@@ -933,6 +933,8 @@
     },
     "settings": {
       "urlHint": "Bebek cihazı bu adresleri koduna yazar, böylece ebeveyn cihazı da bunları kullanır.",
+      "lanAddressLabel": "Bu bilgisayarın bu ağdaki adresi",
+      "lanAddressHint": "Bu ağdaki diğer cihazlar bu bilgisayara bu adresten ulaşır. Yalnızca sorun gidermek için gerekir.",
       "sensitivityBabyOnly": "Hassasiyet bebek cihazında ayarlanır."
     },
     "guard": {

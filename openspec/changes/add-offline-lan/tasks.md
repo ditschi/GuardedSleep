@@ -25,7 +25,7 @@ Alpha (T0), after `alpha-connection-model`. Each task is a brief for the `implem
 - [x] 3.5 Bridge for the PC as parent: `ws://localhost/lan-bridge` with the rules in `design.md`; the web mailbox socket rewrites `l:` URLs in local mode; AGENTS.md §7.8 sync row; Critical Reviewer pass in the PR. Verify: server tests per rule.
 - [x] 3.6 mDNS in the server (`mdns-sd`, justified in the PR): advertise for a PC baby (random per-session token, the phone's service type), browse for a PC parent and push candidates over loopback SSE into `LinkInput::LanCandidate`.
 - [x] 3.7 Alarm safety on a laptop parent: test tone with confirmation, Screen Wake Lock, power and lid copy, reachability self-test before "monitoring started"; all copy in `locales/*.json`. Verify: Vitest, Playwright.
-- [ ] 3.8 A hidden Advanced diagnostic display of the address.
+- [x] 3.8 A hidden Advanced diagnostic display of the address.
 - [x] 3.9 Page lease on the loopback API (owner, 2026-12-07): the idempotent `PUT /admission/<handle>` renews the lease of a key; the page renews every 10 s; a key without renewal for 30 s is dropped like a `DELETE`, and the last one closes the LAN port. Verify: server tests with a controllable clock (30 s without renewal, renewal keeps it), Vitest for the page timer.
 
 ## 4. Verification

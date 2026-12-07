@@ -933,6 +933,8 @@
     },
     "settings": {
       "urlHint": "아기 기기가 이 주소를 코드에 넣기 때문에 부모 기기도 같은 주소를 사용해요.",
+      "lanAddressLabel": "이 네트워크에서 이 PC의 주소",
+      "lanAddressHint": "이 네트워크의 다른 기기는 이 주소로 이 PC에 접속해요. 문제를 해결할 때만 필요해요.",
       "sensitivityBabyOnly": "민감도는 아기 기기에서 설정해요."
     },
     "guard": {

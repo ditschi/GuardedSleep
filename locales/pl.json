@@ -933,6 +933,8 @@
     },
     "settings": {
       "urlHint": "Urządzenie dziecka zapisuje te adresy w swoim kodzie, więc urządzenie rodzica też ich używa.",
+      "lanAddressLabel": "Adres tego komputera w tej sieci",
+      "lanAddressHint": "Inne urządzenia w tej sieci łączą się z tym komputerem pod tym adresem. Potrzebne tylko do rozwiązywania problemów.",
       "sensitivityBabyOnly": "Czułość ustawia się na urządzeniu dziecka."
     },
     "guard": {

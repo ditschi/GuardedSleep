@@ -954,6 +954,8 @@
     },
     "settings": {
       "urlHint": "The baby device writes these addresses into its code, so the parent device uses them too.",
+      "lanAddressLabel": "PC address on this network",
+      "lanAddressHint": "Other devices on this network reach this PC at this address. Only needed for troubleshooting.",
       "sensitivityBabyOnly": "Sensitivity is set on the baby device."
     },
     "guard": {

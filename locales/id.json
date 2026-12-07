@@ -933,6 +933,8 @@
     },
     "settings": {
       "urlHint": "Perangkat bayi menulis alamat ini ke dalam kodenya, jadi perangkat orang tua juga memakainya.",
+      "lanAddressLabel": "Alamat PC ini di jaringan ini",
+      "lanAddressHint": "Perangkat lain di jaringan ini menjangkau PC ini lewat alamat ini. Hanya perlu untuk pemecahan masalah.",
       "sensitivityBabyOnly": "Sensitivitas diatur di perangkat bayi."
     },
     "guard": {

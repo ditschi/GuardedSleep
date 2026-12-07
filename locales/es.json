@@ -934,6 +934,10 @@
       "awayBackground": "Esta página estuvo en segundo plano durante {duration}. Es posible que se hayan perdido alertas.",
       "awaySleep": "Este dispositivo estuvo suspendido durante {duration}. Es posible que se hayan perdido alertas."
     },
+    "settings": {
+      "lanAddressLabel": "Dirección de este PC en esta red",
+      "lanAddressHint": "Los demás dispositivos de esta red llegan a este PC en esta dirección. Solo hace falta para resolver problemas."
+    },
     "laptop": {
       "title": "Revisa primero este portátil",
       "toneBody": "Reproduce el tono de prueba y escucha. Este sonido te despierta si se pierde la conexión con el dispositivo del bebé.",

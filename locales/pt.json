@@ -933,6 +933,8 @@
     },
     "settings": {
       "urlHint": "O dispositivo do bebê grava esses endereços no código dele, e o dispositivo dos pais também os usa.",
+      "lanAddressLabel": "Endereço deste PC nesta rede",
+      "lanAddressHint": "Os outros dispositivos desta rede chegam a este PC neste endereço. Só é preciso para resolver problemas.",
       "sensitivityBabyOnly": "A sensibilidade é definida no dispositivo do bebê."
     },
     "guard": {

@@ -934,6 +934,10 @@
       "awayBackground": "Diese Seite war {duration} im Hintergrund. Alarme wurden evtl. verpasst.",
       "awaySleep": "Dieses Gerät war {duration} im Ruhezustand. Alarme wurden evtl. verpasst."
     },
+    "settings": {
+      "lanAddressLabel": "Adresse dieses PCs im Netzwerk",
+      "lanAddressHint": "Andere Geräte in diesem Netzwerk erreichen diesen PC unter dieser Adresse. Nur zur Fehlersuche nötig."
+    },
     "laptop": {
       "title": "Zuerst diesen Laptop prüfen",
       "toneBody": "Spielen Sie den Testton ab und hören Sie zu. Dieser Ton weckt Sie, wenn die Verbindung zum Babygerät abbricht.",

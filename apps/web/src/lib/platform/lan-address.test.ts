@@ -1,6 +1,11 @@
 import type { CoreLink, LinkConfig, LinkInput } from "@guardedsleep/core-wasm";
 import { describe, expect, it } from "vitest";
-import { fetchLanAddress, onLoopbackOrigin, type LanAddress } from "./lan-address";
+import {
+  fetchLanAddress,
+  formatLanAddress,
+  onLoopbackOrigin,
+  type LanAddress,
+} from "./lan-address";
 import { LinkDriver, type LinkDriverOptions } from "./link-driver";
 import { createWebSocketSignaling } from "./signaling";
 import { FakeMedia } from "../../test/fake-media";
@@ -133,5 +138,12 @@ describe("the baby's own LAN address", () => {
     resolve(own);
     for (let i = 0; i < 10; i++) await Promise.resolve();
     expect(inputs.map((i) => i.type)).not.toContain("lan_listener");
+  });
+});
+
+describe("formatLanAddress", () => {
+  it("joins host and port and brackets an IPv6 literal", () => {
+    expect(formatLanAddress({ host: "192.168.1.20", port: 8788 })).toBe("192.168.1.20:8788");
+    expect(formatLanAddress({ host: "fd00::1", port: 8788 })).toBe("[fd00::1]:8788");
   });
 });
