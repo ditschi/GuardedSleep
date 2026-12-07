@@ -8,6 +8,7 @@
   import { askForNotifications, browserNotifications } from "../lib/ui/attention";
   import Glyph from "../lib/ui/Glyph.svelte";
   import { pairErrorKey } from "../lib/ui/messages";
+  import PairServerNotes from "../lib/ui/PairServerNotes.svelte";
   import ScreenHeader from "../lib/ui/ScreenHeader.svelte";
 
   const controller = useController();
@@ -91,6 +92,8 @@
   <p class="gs-hint" data-testid="parent_single_point_of_failure">
     {$t("native.ui.setup.parentSinglePointOfFailure")}
   </p>
+
+  <PairServerNotes role="parent" />
 
   <section class="gs-camera" data-camera={camera} data-testid="parent_pair_scanner">
     {#if showCamera}

@@ -227,7 +227,7 @@
           "allowCamera": "Permite camera",
           "pasteInstead": "Lipește codul",
           "notOurs": "Acesta nu este un cod GuardedSleep. Scanează codul de pe dispozitivul bebelușului.",
-          "expired": "Acest cod a expirat. Atinge Arată un cod nou pe dispozitivul bebelușului, apoi scanează din nou.",
+          "expired": "Acest cod a expirat. Atinge Arată un cod nou pe dispozitivul bebelușului, apoi scanează din nou. Dacă se repetă, verifică data și ora ambelor dispozitive.",
           "mismatch": "Codul nu se potrivește. Scanează codul care este acum pe dispozitivul bebelușului.",
           "alreadyPaired": "Acest dispozitiv al bebelușului este deja asociat cu alt dispozitiv.",
           "unreachable": "Dispozitivul bebelușului nu a fost găsit încă. Verifică dacă ambele dispozitive sunt online.",
@@ -933,7 +933,8 @@
       "failMicUnavailable": "Nu s-a găsit niciun microfon, deci acest dispozitiv nu poate auzi copilul.",
       "quietUnknown": "Mod silențios: necunoscut",
       "keepAwake": "Ține acest dispozitiv treaz: la încărcat, capacul deschis, această filă vizibilă.",
-      "keepSilent": "Activează Nu deranja și scade luminozitatea pe acest dispozitiv."
+      "keepSilent": "Activează Nu deranja și scade luminozitatea pe acest dispozitiv.",
+      "notMyDevice": "Nu este dispozitivul meu"
     },
     "parent": {
       "quietUnknownWeb": "Mod silențios necunoscut · activează-l pe dispozitivul bebelușului",
@@ -941,7 +942,12 @@
       "soundGateTitle": "Sunetul alertelor este oprit",
       "soundGateBody": "Browserul are nevoie de o atingere înainte ca GuardedSleep să poată reda alerte.",
       "keepOpenTitle": "Ține această pagină deschisă și ecranul pornit",
-      "keepOpenBody": "Alertele funcționează doar cât timp această pagină este vizibilă."
+      "keepOpenBody": "Alertele funcționează doar cât timp această pagină este vizibilă.",
+      "connectionPath": {
+        "lan": "Ultima conexiune: directă în aceeași rețea Wi-Fi",
+        "internet": "Ultima conexiune: directă prin internet",
+        "relayed": "Ultima conexiune: retransmisă prin server, criptată"
+      }
     },
     "settings": {
       "urlHint": "Dispozitivul bebelușului scrie aceste adrese în codul lui, deci le folosește și dispozitivul părintelui.",
@@ -1022,6 +1028,18 @@
       "settingsVolume": "Volumul vocii: {percent}%",
       "settingsChime": "Sunet înainte de voce",
       "settingsPlayChime": "Redă sunetul"
+    },
+    "projectServer": {
+      "disclosure": "Dispozitivele tale se găsesc prin serverul GuardedSleep din Germania, care poate transmite și sunetul criptat. Vede adrese de rețea și ore de utilizare, nu le stochează și nu poate auzi niciodată sunetul.",
+      "who": "Cine îl administrează?",
+      "privacy": "Politica de confidențialitate",
+      "imprint": "Date legale",
+      "off": "Serverul GuardedSleep este oprit pe acest dispozitiv.",
+      "onlyLocal": "Doar aceeași rețea Wi-Fi sau serverul meu",
+      "onlyLocalHint": "Monitorizarea funcționează atunci doar în aceeași rețea Wi-Fi sau cu serverul tău.",
+      "peerHint": "Celălalt dispozitiv folosește încă serverul GuardedSleep. Oprește setarea și acolo, altfel monitorizarea poate să nu se reconecteze prin internet.",
+      "babyOnlyLocalHint": "Asocierea necesită aceeași rețea Wi-Fi sau un server propriu. Adaugă serverul tău în setările avansate sau oprește „Doar aceeași rețea Wi-Fi sau serverul meu”.",
+      "operator": "{operator}, {country}"
     }
   }
 }

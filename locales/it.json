@@ -227,7 +227,7 @@
           "allowCamera": "Consenti la fotocamera",
           "pasteInstead": "Incolla il codice",
           "notOurs": "Questo non è un codice GuardedSleep. Inquadra il codice sul dispositivo del bambino.",
-          "expired": "Questo codice è scaduto. Tocca Mostra nuovo codice sul dispositivo del bambino, poi inquadra di nuovo.",
+          "expired": "Questo codice è scaduto. Tocca Mostra nuovo codice sul dispositivo del bambino, poi inquadra di nuovo. Se succede spesso, controlla data e ora di entrambi i dispositivi.",
           "mismatch": "Il codice non corrisponde. Inquadra il codice che è sul dispositivo del bambino in questo momento.",
           "alreadyPaired": "Questo dispositivo del bambino è già associato a un altro dispositivo.",
           "unreachable": "Il dispositivo del bambino non si trova ancora. Controlla che entrambi i dispositivi siano online.",
@@ -933,7 +933,8 @@
       "failMicUnavailable": "Nessun microfono trovato: questo dispositivo non può sentire il bambino.",
       "quietUnknown": "Modalità silenziosa: sconosciuta",
       "keepAwake": "Tieni questo dispositivo attivo: in carica, coperchio aperto, questa scheda visibile.",
-      "keepSilent": "Attiva Non disturbare e abbassa la luminosità su questo dispositivo."
+      "keepSilent": "Attiva Non disturbare e abbassa la luminosità su questo dispositivo.",
+      "notMyDevice": "Non è il mio dispositivo"
     },
     "parent": {
       "quietUnknownWeb": "Modalità silenziosa sconosciuta · attivala sul dispositivo del bambino",
@@ -941,7 +942,12 @@
       "soundGateTitle": "L'audio degli avvisi è disattivato",
       "soundGateBody": "Il browser richiede un tocco prima che GuardedSleep possa riprodurre gli avvisi.",
       "keepOpenTitle": "Tieni aperta questa pagina e lo schermo acceso",
-      "keepOpenBody": "Gli avvisi funzionano solo finché questa pagina è visibile."
+      "keepOpenBody": "Gli avvisi funzionano solo finché questa pagina è visibile.",
+      "connectionPath": {
+        "lan": "Ultima connessione: diretta sulla stessa rete Wi-Fi",
+        "internet": "Ultima connessione: diretta via internet",
+        "relayed": "Ultima connessione: inoltrata dal server, cifrata"
+      }
     },
     "settings": {
       "urlHint": "Il dispositivo del bambino scrive questi indirizzi nel suo codice, quindi li usa anche il dispositivo del genitore.",
@@ -1022,6 +1028,18 @@
       "settingsVolume": "Volume della voce: {percent}%",
       "settingsChime": "Suono prima della voce",
       "settingsPlayChime": "Riproduci suono"
+    },
+    "projectServer": {
+      "disclosure": "I tuoi dispositivi si trovano tramite il server GuardedSleep in Germania, che può anche inoltrare l’audio cifrato. Vede indirizzi di rete e orari di utilizzo, non conserva né gli uni né gli altri e non può mai sentire l’audio.",
+      "who": "Chi lo gestisce?",
+      "privacy": "Informativa sulla privacy",
+      "imprint": "Note legali",
+      "off": "Il server GuardedSleep è disattivato su questo dispositivo.",
+      "onlyLocal": "Solo la stessa rete Wi-Fi o il mio server",
+      "onlyLocalHint": "Il monitoraggio funziona allora solo sulla stessa rete Wi-Fi o con il tuo server.",
+      "peerHint": "L’altro dispositivo usa ancora il server GuardedSleep. Disattiva l’impostazione anche lì, altrimenti il monitoraggio potrebbe non riconnettersi via internet.",
+      "babyOnlyLocalHint": "L’associazione richiede la stessa rete Wi-Fi o un server proprio. Aggiungi il tuo server nelle impostazioni avanzate oppure disattiva «Solo la stessa rete Wi-Fi o il mio server».",
+      "operator": "{operator}, {country}"
     }
   }
 }

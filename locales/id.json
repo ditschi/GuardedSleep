@@ -227,7 +227,7 @@
           "allowCamera": "Izinkan kamera",
           "pasteInstead": "Tempel kode saja",
           "notOurs": "Ini bukan kode GuardedSleep. Pindai kode di perangkat bayi.",
-          "expired": "Kode ini sudah kedaluwarsa. Ketuk Tampilkan kode baru di perangkat bayi, lalu pindai lagi.",
+          "expired": "Kode ini sudah kedaluwarsa. Ketuk Tampilkan kode baru di perangkat bayi, lalu pindai lagi. Jika terus terjadi, periksa tanggal dan jam kedua perangkat.",
           "mismatch": "Kode tidak cocok. Pindai kode yang sedang tampil di perangkat bayi.",
           "alreadyPaired": "Perangkat bayi ini sudah dipasangkan dengan perangkat lain.",
           "unreachable": "Perangkat bayi belum ditemukan. Pastikan kedua perangkat online.",
@@ -933,7 +933,8 @@
       "failMicUnavailable": "Mikrofon tidak ditemukan, sehingga perangkat ini tidak dapat mendengar anak.",
       "quietUnknown": "Mode tenang: tidak diketahui",
       "keepAwake": "Jaga perangkat ini tetap aktif: tercolok, penutup terbuka, tab ini terlihat.",
-      "keepSilent": "Nyalakan Jangan Ganggu dan turunkan kecerahan di perangkat ini."
+      "keepSilent": "Nyalakan Jangan Ganggu dan turunkan kecerahan di perangkat ini.",
+      "notMyDevice": "Bukan perangkat saya"
     },
     "parent": {
       "quietUnknownWeb": "Mode tenang tidak diketahui · nyalakan di perangkat bayi",
@@ -941,7 +942,12 @@
       "soundGateTitle": "Suara peringatan mati",
       "soundGateBody": "Peramban Anda butuh satu ketukan sebelum GuardedSleep boleh memutar peringatan.",
       "keepOpenTitle": "Biarkan halaman ini terbuka dan layar menyala",
-      "keepOpenBody": "Peringatan hanya berfungsi saat halaman ini terlihat."
+      "keepOpenBody": "Peringatan hanya berfungsi saat halaman ini terlihat.",
+      "connectionPath": {
+        "lan": "Koneksi terakhir: langsung di Wi-Fi yang sama",
+        "internet": "Koneksi terakhir: langsung lewat internet",
+        "relayed": "Koneksi terakhir: diteruskan lewat server, terenkripsi"
+      }
     },
     "settings": {
       "urlHint": "Perangkat bayi menulis alamat ini ke dalam kodenya, jadi perangkat orang tua juga memakainya.",
@@ -1022,6 +1028,18 @@
       "settingsVolume": "Volume suara: {percent}%",
       "settingsChime": "Bunyi sebelum suara",
       "settingsPlayChime": "Putar bunyi"
+    },
+    "projectServer": {
+      "disclosure": "Perangkat Anda saling menemukan lewat server GuardedSleep di Jerman, yang juga dapat meneruskan suara terenkripsi. Server melihat alamat jaringan dan waktu penggunaan, tidak menyimpan keduanya, dan tidak pernah bisa mendengar suara.",
+      "who": "Siapa yang menjalankannya?",
+      "privacy": "Kebijakan privasi",
+      "imprint": "Informasi penyelenggara",
+      "off": "Server GuardedSleep nonaktif di perangkat ini.",
+      "onlyLocal": "Hanya Wi-Fi yang sama atau server saya sendiri",
+      "onlyLocalHint": "Pemantauan lalu hanya berfungsi di Wi-Fi yang sama atau dengan server Anda sendiri.",
+      "peerHint": "Perangkat lainnya masih memakai server GuardedSleep. Matikan pengaturan ini di sana juga, atau pemantauan mungkin tidak tersambung kembali lewat internet.",
+      "babyOnlyLocalHint": "Penyandingan memerlukan Wi-Fi yang sama atau server sendiri. Tambahkan server Anda di pengaturan lanjutan, atau matikan “Hanya Wi-Fi yang sama atau server saya sendiri”.",
+      "operator": "{operator}, {country}"
     }
   }
 }

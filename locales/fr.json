@@ -227,7 +227,7 @@
           "allowCamera": "Autoriser la caméra",
           "pasteInstead": "Coller le code à la place",
           "notOurs": "Ce n'est pas un code GuardedSleep. Scannez le code sur l'appareil bébé.",
-          "expired": "Ce code a expiré. Touchez Afficher un nouveau code sur l'appareil bébé, puis scannez à nouveau.",
+          "expired": "Ce code a expiré. Touchez Afficher un nouveau code sur l'appareil bébé, puis scannez à nouveau. Si cela se répète, vérifiez la date et l’heure des deux appareils.",
           "mismatch": "Le code ne correspond pas. Scannez le code actuellement affiché sur l'appareil bébé.",
           "alreadyPaired": "Cet appareil bébé est déjà appairé avec un autre appareil.",
           "unreachable": "Impossible de trouver l'appareil bébé pour l'instant. Vérifiez que les deux appareils sont en ligne.",
@@ -924,7 +924,8 @@
       "failMicUnavailable": "Aucun microphone trouvé, cet appareil ne peut donc pas entendre l'enfant.",
       "quietUnknown": "Mode silencieux : inconnu",
       "keepAwake": "Gardez cet appareil éveillé : branché, écran ouvert, cet onglet visible.",
-      "keepSilent": "Activez Ne pas déranger et baissez la luminosité de cet appareil."
+      "keepSilent": "Activez Ne pas déranger et baissez la luminosité de cet appareil.",
+      "notMyDevice": "Ce n’est pas mon appareil"
     },
     "parent": {
       "quietUnknownWeb": "Mode silencieux inconnu · à activer sur l’appareil bébé",
@@ -932,7 +933,12 @@
       "soundGateTitle": "Le son d'alerte est désactivé",
       "soundGateBody": "Votre navigateur a besoin d'un toucher avant que GuardedSleep puisse jouer des alertes.",
       "keepOpenTitle": "Gardez cette page ouverte et l'écran allumé",
-      "keepOpenBody": "Les alertes ne fonctionnent que tant que cette page est visible."
+      "keepOpenBody": "Les alertes ne fonctionnent que tant que cette page est visible.",
+      "connectionPath": {
+        "lan": "Dernière connexion : directe sur le même Wi-Fi",
+        "internet": "Dernière connexion : directe via Internet",
+        "relayed": "Dernière connexion : relayée par le serveur, chiffrée"
+      }
     },
     "guard": {
       "wakeLockHeld": "L'écran reste allumé",
@@ -1015,6 +1021,18 @@
     "pair": {
       "lanInInvite": "Fonctionne sans internet si les deux appareils sont sur le même Wi-Fi ou point d'accès. Un Wi-Fi invité ou d'hôtel peut le bloquer.",
       "lanNone": "Ce PC n'est pas sur un réseau domestique : le code ne fonctionne qu'avec internet."
+    },
+    "projectServer": {
+      "disclosure": "Vos appareils se trouvent via le serveur GuardedSleep en Allemagne, qui peut aussi relayer le son chiffré. Il voit les adresses réseau et les heures d’utilisation, ne conserve ni les unes ni les autres, et ne peut jamais entendre le son.",
+      "who": "Qui l’exploite ?",
+      "privacy": "Politique de confidentialité",
+      "imprint": "Mentions légales",
+      "off": "Le serveur GuardedSleep est désactivé sur cet appareil.",
+      "onlyLocal": "Uniquement le même Wi-Fi ou mon propre serveur",
+      "onlyLocalHint": "La surveillance ne fonctionne alors que sur le même Wi-Fi ou avec votre propre serveur.",
+      "peerHint": "L’autre appareil utilise encore le serveur GuardedSleep. Désactivez aussi ce réglage là-bas, sinon la surveillance risque de ne pas se reconnecter par Internet.",
+      "babyOnlyLocalHint": "L’appairage exige le même Wi-Fi ou un serveur personnel. Ajoutez votre serveur dans les réglages avancés, ou désactivez « Uniquement le même Wi-Fi ou mon propre serveur ».",
+      "operator": "{operator}, {country}"
     }
   }
 }

@@ -227,7 +227,7 @@
           "allowCamera": "카메라 허용",
           "pasteInstead": "대신 코드 붙여넣기",
           "notOurs": "GuardedSleep 코드가 아니에요. 아기 기기의 코드를 스캔하세요.",
-          "expired": "이 코드는 만료되었어요. 아기 기기에서 새 코드 표시를 탭한 다음 다시 스캔하세요.",
+          "expired": "이 코드는 만료되었어요. 아기 기기에서 새 코드 표시를 탭한 다음 다시 스캔하세요. 계속 반복되면 두 기기의 날짜와 시간을 확인하세요.",
           "mismatch": "코드가 일치하지 않아요. 지금 아기 기기에 표시된 코드를 스캔하세요.",
           "alreadyPaired": "이 아기 기기는 이미 다른 기기와 페어링되어 있어요.",
           "unreachable": "아직 아기 기기를 찾을 수 없어요. 두 기기가 모두 온라인인지 확인하세요.",
@@ -933,7 +933,8 @@
       "failMicUnavailable": "마이크를 찾을 수 없어 이 기기가 아이의 소리를 들을 수 없어요.",
       "quietUnknown": "조용 모드: 알 수 없음",
       "keepAwake": "이 기기를 깨어 있게 하세요: 충전기에 연결하고, 덮개를 열고, 이 탭이 보이게 두세요.",
-      "keepSilent": "이 기기에서 방해 금지 모드를 켜고 밝기를 낮추세요."
+      "keepSilent": "이 기기에서 방해 금지 모드를 켜고 밝기를 낮추세요.",
+      "notMyDevice": "내 기기가 아님"
     },
     "parent": {
       "quietUnknownWeb": "조용 모드 알 수 없음 · 아기 기기에서 켜세요",
@@ -941,7 +942,12 @@
       "soundGateTitle": "알림 소리가 꺼져 있어요",
       "soundGateBody": "GuardedSleep이 알림을 재생하려면 브라우저에서 한 번 탭해야 해요.",
       "keepOpenTitle": "이 페이지를 열어 두고 화면을 켜 두세요",
-      "keepOpenBody": "이 페이지가 보이는 동안에만 알림이 작동해요."
+      "keepOpenBody": "이 페이지가 보이는 동안에만 알림이 작동해요.",
+      "connectionPath": {
+        "lan": "마지막 연결: 같은 Wi-Fi에서 직접",
+        "internet": "마지막 연결: 인터넷으로 직접",
+        "relayed": "마지막 연결: 서버를 거쳐 중계됨, 암호화됨"
+      }
     },
     "settings": {
       "urlHint": "아기 기기가 이 주소를 코드에 넣기 때문에 부모 기기도 같은 주소를 사용해요.",
@@ -1022,6 +1028,18 @@
       "settingsVolume": "목소리 음량: {percent}%",
       "settingsChime": "목소리 전 알림음",
       "settingsPlayChime": "알림음 재생"
+    },
+    "projectServer": {
+      "disclosure": "기기들은 독일에 있는 GuardedSleep 서버를 통해 서로를 찾으며, 이 서버는 암호화된 소리를 전달할 수도 있습니다. 서버는 네트워크 주소와 사용 시간을 볼 수 있지만 둘 다 저장하지 않으며 소리를 절대 들을 수 없습니다.",
+      "who": "누가 운영하나요?",
+      "privacy": "개인정보 처리방침",
+      "imprint": "운영자 정보",
+      "off": "이 기기에서는 GuardedSleep 서버가 꺼져 있습니다.",
+      "onlyLocal": "같은 Wi-Fi 또는 내 서버만",
+      "onlyLocalHint": "이 경우 모니터링은 같은 Wi-Fi 또는 내 서버에서만 작동합니다.",
+      "peerHint": "상대 기기는 아직 GuardedSleep 서버를 사용합니다. 그 기기에서도 설정을 끄세요. 그렇지 않으면 인터넷으로 모니터링이 다시 연결되지 않을 수 있습니다.",
+      "babyOnlyLocalHint": "페어링에는 같은 Wi-Fi 또는 내 서버가 필요합니다. 고급 설정에서 내 서버를 추가하거나 ‘같은 Wi-Fi 또는 내 서버만’을 끄세요.",
+      "operator": "{operator}, {country}"
     }
   }
 }

@@ -8,6 +8,7 @@
   import { formatCountdown, remainingMs } from "../lib/ui/format";
   import Glyph from "../lib/ui/Glyph.svelte";
   import { babyFailureKey } from "../lib/ui/messages";
+  import PairServerNotes from "../lib/ui/PairServerNotes.svelte";
   import QrCode from "../lib/ui/QrCode.svelte";
   import ScreenHeader from "../lib/ui/ScreenHeader.svelte";
   import { everySecond } from "../lib/ui/ticker";
@@ -70,6 +71,8 @@
   <h1 tabindex="-1" data-route-heading data-testid="baby_pair_title" class="gs-align-start">
     {$t("native.ui.pair.baby.title")}
   </h1>
+
+  <PairServerNotes role="baby" />
 
   {#if $pairing?.phase === "showing_code" && $pairing.codePayload}
     <figure class="gs-figure">

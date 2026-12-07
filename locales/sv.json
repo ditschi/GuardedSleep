@@ -227,7 +227,7 @@
           "allowCamera": "Tillåt kameran",
           "pasteInstead": "Klistra in koden",
           "notOurs": "Det här är inte en GuardedSleep-kod. Skanna koden på babyenheten.",
-          "expired": "Koden har gått ut. Tryck på Visa ny kod på babyenheten och skanna igen.",
+          "expired": "Koden har gått ut. Tryck på Visa ny kod på babyenheten och skanna igen. Händer det ofta, kontrollera datum och tid på båda enheterna.",
           "mismatch": "Koden stämmer inte. Skanna koden som visas på babyenheten just nu.",
           "alreadyPaired": "Den här babyenheten är redan parkopplad med en annan enhet.",
           "unreachable": "Hittar inte babyenheten än. Kontrollera att båda enheterna är online.",
@@ -933,7 +933,8 @@
       "failMicUnavailable": "Ingen mikrofon hittades, så den här enheten kan inte höra barnet.",
       "quietUnknown": "Tyst läge: okänt",
       "keepAwake": "Håll den här enheten vaken: i laddaren, locket uppfällt, den här fliken synlig.",
-      "keepSilent": "Slå på Stör ej och sänk ljusstyrkan på den här enheten."
+      "keepSilent": "Slå på Stör ej och sänk ljusstyrkan på den här enheten.",
+      "notMyDevice": "Inte min enhet"
     },
     "parent": {
       "quietUnknownWeb": "Tyst läge okänt · slå på det på babyenheten",
@@ -941,7 +942,12 @@
       "soundGateTitle": "Larmljudet är av",
       "soundGateBody": "Webbläsaren behöver ett tryck innan GuardedSleep får spela upp larm.",
       "keepOpenTitle": "Låt den här sidan vara öppen och skärmen på",
-      "keepOpenBody": "Larm fungerar bara medan sidan är synlig."
+      "keepOpenBody": "Larm fungerar bara medan sidan är synlig.",
+      "connectionPath": {
+        "lan": "Senaste anslutning: direkt på samma Wi-Fi",
+        "internet": "Senaste anslutning: direkt via internet",
+        "relayed": "Senaste anslutning: vidarebefordrad via servern, krypterad"
+      }
     },
     "settings": {
       "urlHint": "Babyenheten skriver in de här adresserna i sin kod, så föräldraenheten använder dem också.",
@@ -1022,6 +1028,18 @@
       "settingsVolume": "Röstvolym: {percent} %",
       "settingsChime": "Ljud före rösten",
       "settingsPlayChime": "Spela ljud"
+    },
+    "projectServer": {
+      "disclosure": "Dina enheter hittar varandra via GuardedSleep-servern i Tyskland, som också kan vidarebefordra det krypterade ljudet. Den ser nätverksadresser och användningstider, lagrar ingen av dem och kan aldrig höra ljudet.",
+      "who": "Vem driver den?",
+      "privacy": "Integritetspolicy",
+      "imprint": "Impressum",
+      "off": "GuardedSleep-servern är avstängd på den här enheten.",
+      "onlyLocal": "Bara samma Wi-Fi eller min egen server",
+      "onlyLocalHint": "Övervakningen fungerar då bara på samma Wi-Fi eller med din egen server.",
+      "peerHint": "Den andra enheten använder fortfarande GuardedSleep-servern. Stäng av inställningen där också, annars kanske övervakningen inte ansluter igen via internet.",
+      "babyOnlyLocalHint": "Parkoppling kräver samma Wi-Fi eller en egen server. Lägg till din egen server i de avancerade inställningarna eller stäng av ”Bara samma Wi-Fi eller min egen server”.",
+      "operator": "{operator}, {country}"
     }
   }
 }

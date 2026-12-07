@@ -238,7 +238,7 @@
           "allowCamera": "Allow camera",
           "pasteInstead": "Paste code instead",
           "notOurs": "This isn't a GuardedSleep code. Scan the code on the baby device.",
-          "expired": "This code has expired. Tap Show new code on the baby device, then scan again.",
+          "expired": "This code has expired. Tap Show new code on the baby device, then scan again. If this keeps happening, check the date and time of both devices.",
           "mismatch": "The code doesn't match. Scan the code that is on the baby device right now.",
           "alreadyPaired": "This baby device is already paired with another device.",
           "unreachable": "Can't find the baby device yet. Make sure both devices are online.",
@@ -954,7 +954,8 @@
       "failMicUnavailable": "No microphone was found, so this device can't hear the child.",
       "quietUnknown": "Quiet mode: unknown",
       "keepAwake": "Keep this device awake: plugged in, lid open, this tab visible.",
-      "keepSilent": "Turn on Do Not Disturb and lower brightness on this device."
+      "keepSilent": "Turn on Do Not Disturb and lower brightness on this device.",
+      "notMyDevice": "Not my device"
     },
     "parent": {
       "quietUnknownWeb": "Quiet mode unknown · turn it on at the baby device",
@@ -962,7 +963,12 @@
       "soundGateTitle": "Alert sound is off",
       "soundGateBody": "Your browser needs one tap before GuardedSleep may play alerts.",
       "keepOpenTitle": "Keep this page open and the screen on",
-      "keepOpenBody": "Alerts only work while this page is visible."
+      "keepOpenBody": "Alerts only work while this page is visible.",
+      "connectionPath": {
+        "lan": "Last connection: direct on the same Wi-Fi",
+        "internet": "Last connection: direct over the internet",
+        "relayed": "Last connection: relayed through the server, encrypted"
+      }
     },
     "settings": {
       "urlHint": "The baby device writes these addresses into its code, so the parent device uses them too.",
@@ -1043,6 +1049,18 @@
       "settingsVolume": "Voice volume: {percent}%",
       "settingsChime": "Chime before the voice",
       "settingsPlayChime": "Play chime"
+    },
+    "projectServer": {
+      "disclosure": "Your devices find each other through the GuardedSleep server in Germany, which may also pass on the encrypted sound. It sees network addresses and usage times, stores neither, and can never hear the sound.",
+      "who": "Who runs it?",
+      "privacy": "Privacy policy",
+      "imprint": "Imprint",
+      "off": "The GuardedSleep server is off on this device.",
+      "onlyLocal": "Only same Wi-Fi or my own server",
+      "onlyLocalHint": "Monitoring then works only on the same Wi-Fi or with your own server.",
+      "peerHint": "The other device still uses the GuardedSleep server. Turn the setting off there too, or monitoring may not reconnect over the internet.",
+      "babyOnlyLocalHint": "Pairing needs the same Wi-Fi or an own server. Add your own server in Advanced settings, or turn off “Only same Wi-Fi or my own server”.",
+      "operator": "{operator}, {country}"
     }
   }
 }

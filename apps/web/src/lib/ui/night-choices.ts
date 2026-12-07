@@ -24,3 +24,10 @@ export function timeValueToMinute(value: string): MinuteOfDay | null {
   const m = Number(match[2]);
   return h < 24 && m < 60 ? timeOfDay(h, m) : null;
 }
+
+/** The diagnostics line for the path of the last verified link (`diag_connection_path`). */
+export const CONNECTION_PATH_KEY: Record<"lan" | "internet" | "relayed", MessageKey> = {
+  lan: "webScreens.parent.connectionPath.lan",
+  internet: "webScreens.parent.connectionPath.internet",
+  relayed: "webScreens.parent.connectionPath.relayed",
+};
