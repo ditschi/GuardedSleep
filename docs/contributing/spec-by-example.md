@@ -29,7 +29,7 @@ A test that proves a scenario carries `spec: <capability>/<scenario-slug>`: a co
 
 Scenarios of the P0 capabilities `pairing`, `link-supervision`, `parent-alerts` and `audio-monitoring` need a test at the core, simulation or DSL seam; a Compose test with a faked model is extra evidence only.
 
-The Kotlin DSL speaks the vocabulary of [`openspec/glossary.md`](../../openspec/glossary.md); a public DSL action without a glossary entry fails a test, and an action the JVM driver does not support fails as "unsupported action", never passes.
+The Kotlin DSL speaks the vocabulary of [`openspec/glossary.md`](../../openspec/glossary.md), whose rows live per capability in `openspec/glossary/<capability>.md` next to one `Acceptance<Capability>.kt` of verbs; a public DSL action without a glossary entry fails a test, and an action the JVM driver does not support fails as "unsupported action", never passes.
 
 ## Mutation testing (`just mutants [base]`)
 
