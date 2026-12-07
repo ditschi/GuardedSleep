@@ -14,6 +14,7 @@ import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.AmbientCaptureFactory
 import org.guardedsleep.app.media.IceConfig
 import org.guardedsleep.app.media.MediaEngine
+import org.guardedsleep.app.outputs.OutputDelivery
 import org.guardedsleep.app.pairing.PairingLoad
 import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.RolePairings
@@ -101,6 +102,8 @@ class LinkController(
     private val persistIo: ExecutorService = ConnectedFlagKeeper.newIo(),
     /** Dev builds: the sound collector (`spike-sound-classification`); null in release builds. */
     private val devSound: DevSoundHook? = null,
+    /** Parent: the delivery queue of the user's outputs (`add-local-alert-outputs`). */
+    private val outputs: OutputDelivery? = null,
 ) : AppController {
     private val devSoundRelay = DevSoundRelay(devSound)
     private val connectedFlag = ConnectedFlagKeeper(persistIo, pairings) { run }
@@ -657,6 +660,7 @@ class LinkController(
                 ambient = adapt.measurer(role == Role.PARENT, flight),
                 flight = flight,
                 ambientExecutor = adapt.executor,
+                outputs = outputs.takeIf { role == Role.PARENT },
             )
         r.runner = runner
         synchronized(this) { run = r }
@@ -687,6 +691,7 @@ class LinkController(
             babySilence.deactivate()
         }
         alerts.clear()
+        outputs?.stop()
     }
 
     /** A fresh seed for every run: the core derives every nonce from it. */
