@@ -284,6 +284,8 @@
         "rowParent": "Dispozitivul părintelui",
         "rowLastTalk": "Ultima vorbire",
         "rowThisDevice": "Acest dispozitiv",
+        "rowParentDevices": "Dispozitive de părinte",
+        "parentDevicesValue": "{connected} din {total} conectate",
         "connectionValue": "{name} · dispozitivul bebelușului",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Încă niciuna",
@@ -722,6 +724,8 @@
         "noSound": "Nu intră niciun sunet",
         "micSilentStrip": "Microfon mut",
         "alertsTested": "Alerte testate {time}",
+        "otherParentConnected": "Celălalt dispozitiv de părinte: conectat",
+        "otherParentAbsent": "Celălalt dispozitiv de părinte: neconectat",
         "batteryA11y": "Bateria dispozitivului bebelușului: {percent} la sută",
         "batteryChargingA11y": "Bateria dispozitivului bebelușului: {percent} la sută, se încarcă",
         "batteryShort": "{percent}%"

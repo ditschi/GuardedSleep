@@ -10,6 +10,7 @@ import uniffi.guardedsleep_core.CoreLink
 import uniffi.guardedsleep_core.HubAction
 import uniffi.guardedsleep_core.HubConfig
 import uniffi.guardedsleep_core.HubEvent
+import uniffi.guardedsleep_core.HubStatus
 import uniffi.guardedsleep_core.LinkAction
 import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkId
@@ -47,6 +48,8 @@ internal class BabyHubHost(
     configs: List<LinkConfig>,
     /** The hub's resume bits changed (per link, in [configs] order): persist them. */
     private val onResume: (List<LinkResume>) -> Unit = {},
+    /** The hub's count of connected parent devices changed. */
+    private val onStatus: (HubStatus) -> Unit = {},
 ) {
     private val hub = CoreBabyHub(HubConfig(configs))
     private val deliver = arrayOfNulls<(LinkAction) -> Unit>(configs.size)
@@ -71,7 +74,11 @@ internal class BabyHubHost(
             val mine = ArrayList<LinkAction>()
             for (a in hub.handleLink(nowMs, link, input)) {
                 if (a is HubAction.Emit) {
-                    (a.event as? HubEvent.Resume)?.let { onResume(it.links) }
+                    when (val e = a.event) {
+                        is HubEvent.Resume -> onResume(e.links)
+                        is HubEvent.Status -> onStatus(e.status)
+                        else -> Unit
+                    }
                     continue
                 }
                 val (target, action) = target(a) ?: continue
@@ -101,10 +108,11 @@ internal class BabyHubHost(
 internal fun babyHubOrNull(
     configs: List<LinkConfig>,
     onResume: (List<LinkResume>) -> Unit = {},
+    onStatus: (HubStatus) -> Unit = {},
 ): BabyHubHost? {
     val host =
         try {
-            BabyHubHost(configs, onResume)
+            BabyHubHost(configs, onResume, onStatus)
         } catch (e: Exception) {
             null
         }

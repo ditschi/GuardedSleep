@@ -310,8 +310,22 @@ enum class StartVolumeUi {
     VERY_LOUD,
 }
 
+/** The other parent device of a baby unit with more than one parent pairing. */
+enum class OtherParentUi {
+    CONNECTED,
+    ABSENT,
+}
+
+/** Parent devices connected right now, of those paired (touch-wake status of the baby unit). */
+data class ParentDevicesUi(val connected: Int, val total: Int)
+
 data class ParentMonitorState(
     val link: LinkUi = LinkUi(),
+    /**
+     * Whether the other parent device is connected (`connection-status` "Other parent status");
+     * null with one parent pairing, before the baby says, and while this link is not connected.
+     */
+    val otherParent: OtherParentUi? = null,
     val peer: PeerStatusUi = PeerStatusUi(),
     /** Live level 0..1 of the received baby audio (meter). */
     val level: Float = 0f,
@@ -442,6 +456,8 @@ object BabyBattery {
 
 data class BabyMonitorState(
     val link: LinkUi = LinkUi(),
+    /** Connected of paired parent devices; null unless two parent pairings exist. */
+    val parentDevices: ParentDevicesUi? = null,
     val micLevel: Float = 0f,
     val threshold: Float = Sensitivity.DEFAULT_THRESHOLD,
     val holdSeconds: Int = 5,

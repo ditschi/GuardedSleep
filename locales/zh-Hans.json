@@ -284,6 +284,8 @@
         "rowParent": "家长设备",
         "rowLastTalk": "上次通话",
         "rowThisDevice": "此设备",
+        "rowParentDevices": "家长设备",
+        "parentDevicesValue": "已连接 {connected}/{total}",
         "connectionValue": "{name} · 宝宝设备",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "暂无",
@@ -722,6 +724,8 @@
         "noSound": "没有声音传入",
         "micSilentStrip": "麦克风无声",
         "alertsTested": "提醒已测试 {time}",
+        "otherParentConnected": "另一台家长设备：已连接",
+        "otherParentAbsent": "另一台家长设备：未连接",
         "batteryA11y": "宝宝设备电量百分之{percent}",
         "batteryChargingA11y": "宝宝设备电量百分之{percent}，充电中",
         "batteryShort": "{percent}%"

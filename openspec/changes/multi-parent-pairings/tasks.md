@@ -38,8 +38,8 @@ Rough size (implementer, one slice at a time): a L, b M, c M, d S (superseded by
 
 ## 5. Slice e: other-parent line and touch-wake count (Android and web)
 
-- [ ] 5.1 Red: contract and screen tests for "Other parent status" and the touch-wake count ("One of two connected"); Vitest and contract mirror for the web parent (web baby unit stays single).
-- [ ] 5.2 Compose other-parent line; touch-wake count; Svelte stores and component. i18n keys in all locales (`machineTranslated`), other-parent keys `critical`. Verify: `just gen`, `just lint-text`.
+- [x] 5.1 Red: contract and screen tests for "Other parent status" and the touch-wake count ("One of two connected"); Vitest and contract mirror for the web parent (web baby unit stays single).
+- [x] 5.2 Compose other-parent line; touch-wake count; Svelte stores and component. i18n keys in all locales (`machineTranslated`), other-parent keys `critical`. Verify: `just gen`, `just lint-text`.
 
 ## 6. Slice f: gate and docs
 

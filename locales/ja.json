@@ -284,6 +284,8 @@
         "rowParent": "保護者の端末",
         "rowLastTalk": "前回の通話",
         "rowThisDevice": "この端末",
+        "rowParentDevices": "保護者端末",
+        "parentDevicesValue": "{total}台中{connected}台が接続中",
         "connectionValue": "{name} · 赤ちゃん用端末",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "まだありません",
@@ -722,6 +724,8 @@
         "noSound": "音が入ってきていません",
         "micSilentStrip": "マイクが無音です",
         "alertsTested": "アラートをテスト済み：{time}",
+        "otherParentConnected": "もう一台の保護者端末：接続中",
+        "otherParentAbsent": "もう一台の保護者端末：未接続",
         "batteryA11y": "赤ちゃん用端末のバッテリー {percent}パーセント",
         "batteryChargingA11y": "赤ちゃん用端末のバッテリー {percent}パーセント、充電中",
         "batteryShort": "{percent}%"

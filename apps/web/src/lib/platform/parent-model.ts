@@ -22,6 +22,7 @@ import { ListenState } from "./listen-state";
 import {
   causeHintOf,
   linkUiOf,
+  otherParentOf,
   peerStatusOf,
   phaseOf,
   qualityOf,
@@ -686,6 +687,8 @@ export class ParentModel {
       ...defaultParentMonitor(),
       link: this.linkUi(now),
       peer: peerStatusOf(this.peerStatus, this.peerSilence),
+      // Hidden while this parent's own link is not connected; "none" and a silent baby show none.
+      otherParent: this.phase === "connected" ? otherParentOf(this.peerStatus) : null,
       babyThreshold: this.peerStatus?.noise_threshold ?? null,
       level: this.phase === "connected" ? this.meter(now) : 0,
       levelKnown: this.levelKnown(now),

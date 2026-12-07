@@ -284,6 +284,8 @@
         "rowParent": "Appareil parent",
         "rowLastTalk": "Dernière parole",
         "rowThisDevice": "Cet appareil",
+        "rowParentDevices": "Appareils parents",
+        "parentDevicesValue": "{connected} sur {total} connectés",
         "connectionValue": "{name} · appareil bébé",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "Aucune pour l'instant",
@@ -726,6 +728,8 @@
         "noSound": "Aucun son reçu",
         "micSilentStrip": "Micro silencieux",
         "alertsTested": "Alertes testées {time}",
+        "otherParentConnected": "Autre appareil parent : connecté",
+        "otherParentAbsent": "Autre appareil parent : non connecté",
         "batteryA11y": "Batterie de l'appareil bébé : {percent} pour cent",
         "batteryChargingA11y": "Batterie de l'appareil bébé : {percent} pour cent, en charge",
         "batteryShort": "{percent} %"

@@ -284,6 +284,8 @@
         "rowParent": "부모 기기",
         "rowLastTalk": "마지막 말하기",
         "rowThisDevice": "이 기기",
+        "rowParentDevices": "보호자 기기",
+        "parentDevicesValue": "{total}대 중 {connected}대 연결됨",
         "connectionValue": "{name} · 아기 기기",
         "lastTalkValue": "{time} · {duration}",
         "lastTalkNone": "아직 없음",
@@ -722,6 +724,8 @@
         "noSound": "들어오는 소리가 없어요",
         "micSilentStrip": "마이크 무음",
         "alertsTested": "알림 테스트: {time}",
+        "otherParentConnected": "다른 보호자 기기: 연결됨",
+        "otherParentAbsent": "다른 보호자 기기: 연결 안 됨",
         "batteryA11y": "아기 기기 배터리 {percent}퍼센트",
         "batteryChargingA11y": "아기 기기 배터리 {percent}퍼센트, 충전 중",
         "batteryShort": "{percent}%"

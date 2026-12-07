@@ -21,6 +21,10 @@ object WriterAllowlist {
     private const val SECURITY =
         "needs a peer that proves a different parent secret; covered at platform level by " +
             "LinkControllerTest (parent pinning)"
+    private const val MULTI_PARENT =
+        "needs a baby unit with two parent pairings; the journey host pairs one parent; covered at " +
+            "platform level by OtherParentStatusTest and in the UI by KioskTests and " +
+            "MonitorBannerTests"
     private const val NOT_DRIVEN = "no journey drives it yet (candidate for a later journey)"
 
     val entries: Map<String, String> =
@@ -37,6 +41,9 @@ object WriterAllowlist {
             "AppState.coachPending" to
                 "product gap: the first-run coach is never wired (docs/backlog.md IDEA \"First-run " +
                     "coach marks\"); the journey for it is @Ignored",
+            "BabyMonitorState.parentDevices.connected" to MULTI_PARENT,
+            "BabyMonitorState.parentDevices.total" to MULTI_PARENT,
+            "ParentMonitorState.otherParent" to MULTI_PARENT,
             "BabyMonitorState.lastTalk.atWallMs" to TALK,
             "BabyMonitorState.lastTalk.durationMs" to TALK,
             "BabyMonitorState.lastTalk.name" to TALK,
