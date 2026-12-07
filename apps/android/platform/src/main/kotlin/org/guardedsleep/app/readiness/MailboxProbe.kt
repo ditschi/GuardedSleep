@@ -4,26 +4,22 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import org.guardedsleep.app.net.GuardedConnections
 
 /** Opens a WebSocket to a relay mailbox and closes it again: reachable or not. */
-internal class MailboxProbe(connectTimeout: Duration) {
-    private val client: OkHttpClient =
-        OkHttpClient.Builder()
-            .connectTimeout(connectTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
-            .build()
-
+internal class MailboxProbe(
+    private val connections: GuardedConnections,
+    private val connectTimeout: Duration,
+) {
     fun reachable(url: String, timeout: Duration): Boolean {
-        val request = runCatching { Request.Builder().url(url).build() }.getOrNull() ?: return false
         val opened = CountDownLatch(1)
         val ok = AtomicBoolean(false)
         val socket =
-            client.newWebSocket(
-                request,
+            connections.openWebSocket(
+                url,
                 object : WebSocketListener() {
                     override fun onOpen(webSocket: WebSocket, response: Response) {
                         ok.set(true)
@@ -37,7 +33,8 @@ internal class MailboxProbe(connectTimeout: Duration) {
                         response: Response?,
                     ) = opened.countDown()
                 },
-            )
+                connectTimeout,
+            ) ?: return false
         val done = opened.await(timeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
         if (!done) socket.cancel()
         return done && ok.get()

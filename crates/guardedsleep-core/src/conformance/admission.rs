@@ -26,7 +26,6 @@ fn key_and_challenge<'a>(
     let challenge = AdmissionChallenge {
         nonce: case.str("nonce")?,
         role: case.role("role")?,
-        room_id: case.str("room")?,
     };
     Ok((key, challenge))
 }

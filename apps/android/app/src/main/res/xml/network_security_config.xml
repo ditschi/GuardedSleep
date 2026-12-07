@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cleartext is permitted for every build type because this file cannot express address ranges
+     (RFC 1918 and fc00::/7). The real rule is the one guarded connection factory
+     (platform `GuardedConnections`), which lets `ws://` pass only toward a private literal address
+     and `wss://` to any host; `ConnectionFactoryGuardTest` fails on any other socket or HTTP client.
+     Doc: https://developer.android.com/privacy-and-security/security-config -->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <!-- The lint check wants a restrictive base; the guarded factory is the reason it is not. -->
+    <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration" />
+</network-security-config>

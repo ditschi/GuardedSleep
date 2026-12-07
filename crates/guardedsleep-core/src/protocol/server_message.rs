@@ -11,9 +11,13 @@ use super::fields::{object, string_array};
 pub enum ServerMessage {
     /// `ice_servers`: the optional `iceServers` field (STUN URLs, unvalidated; `ice.rs` binds them
     /// to the mailbox host). A field of the wrong shape is `None`: it never costs the `welcome`.
+    /// `room_id` is `None` on a LAN relay: its `welcome` carries no room id (`gs-relay-admit/2`,
+    /// a room id in clear on `ws://` would be a stable identifier). Whether `None` is acceptable
+    /// is the caller's decision: only a LAN mailbox joins without one.
     Welcome {
         client_id: String,
-        room_id: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        room_id: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         ice_servers: Option<Vec<String>>,
     },
@@ -95,7 +99,11 @@ pub fn parse_server_message(raw: &str) -> Option<ServerMessage> {
 fn parse_welcome(o: &Map<String, Value>) -> Option<ServerMessage> {
     Some(ServerMessage::Welcome {
         client_id: o.get("clientId")?.as_str()?.to_owned(),
-        room_id: o.get("roomId")?.as_str()?.to_owned(),
+        // Absent is a LAN relay's `welcome`; present but not a string is malformed.
+        room_id: match o.get("roomId") {
+            None => None,
+            Some(v) => Some(v.as_str()?.to_owned()),
+        },
         ice_servers: o.get("iceServers").and_then(string_array),
     })
 }
