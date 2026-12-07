@@ -25,7 +25,7 @@
       </p>
       <Button
         variant="text"
-        pressed={whoOpen}
+        expanded={whoOpen}
         testid="settings_project_who"
         onclick={() => (whoOpen = !whoOpen)}
       >
