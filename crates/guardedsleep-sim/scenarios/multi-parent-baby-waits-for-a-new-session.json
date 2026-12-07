@@ -1,0 +1,72 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-baby-waits-for-a-new-session",
+  "description": "The only trusted parent stops on purpose: the link is not released, it waits for a new session and is connected again when the parent restarts.",
+  "spec": "link-supervision/baby-waits-for-a-new-session",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 40000,
+      "do": "stop",
+      "peer": "parent-a"
+    },
+    {
+      "at": 100000,
+      "do": "start",
+      "peer": "parent-a"
+    },
+    {
+      "at": 200000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_link_released"
+    },
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 190000
+    }
+  ]
+}

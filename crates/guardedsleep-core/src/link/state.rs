@@ -101,6 +101,10 @@ pub(super) struct Trust {
     /// Baby: an attempt arrived but no first parent may be pinned (window closed, nothing
     /// pinned): the pairing must be done again. Sticky cause in the status.
     pub(super) pair_again: bool,
+    /// Baby with a pinned parent: a device on this pairing could not show the pin (an envelope
+    /// without the parent tag, or a proof or secret that does not match). Sticky until an attempt
+    /// is trusted; the hub reports it as `needs_pair_again` while the link is not connected.
+    pub(super) pin_mismatch: bool,
     /// Parent: how often in a row the baby could not prove the secret.
     pub(super) baby_missing: u32,
     /// Parent: the baby repeatedly could not prove the secret. Sticky cause in the status.

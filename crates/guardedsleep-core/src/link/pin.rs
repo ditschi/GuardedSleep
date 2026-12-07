@@ -10,6 +10,11 @@ use crate::pairing::Fingerprint;
 use crate::protocol::Role;
 
 impl Link {
+    /// Hub: a device on this pairing could not show the pin and no attempt has been trusted since.
+    pub(crate) fn pin_mismatch(&self) -> bool {
+        self.trust.pin_mismatch
+    }
+
     /// The secret the session layer tags with (parent) or checks against (baby).
     pub(super) fn sync_session_pin(&mut self) {
         let require = self.trust.pin.is_some() && self.requires_peer_tag();
@@ -80,6 +85,8 @@ impl Link {
 
     /// Baby: a sender of the parent role that is not the pinned parent (rate limited).
     pub(super) fn warn_unknown_parent(&mut self, out: &mut Vec<LinkAction>) {
+        // A pinned baby: someone on this pairing cannot show the pin (`connection-status`).
+        self.trust.pin_mismatch = self.trust.pin.is_some();
         self.warn_security("unknown_parent_attempt", out);
     }
 

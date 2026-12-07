@@ -199,7 +199,7 @@ export type SilenceStatus = "silent" | "screen_may_light" | "may_buzz" | "may_ri
 /**
  * The state of one parent link as the baby unit shows it.
  */
-export type HubLinkState = "stopped" | "waiting" | "connected" | "recovering" | "peer_stopped" | "failed";
+export type HubLinkState = "stopped" | "waiting" | "connected" | "recovering" | "peer_stopped" | "failed" | "released" | "needs_pair_again";
 
 /**
  * The talk state a parent UI shows (`LinkEvent::TalkChanged`).
@@ -463,7 +463,7 @@ export type Action = { type: "send_signaling"; text: string } | { type: "create_
 
 export type Dnd = "off" | "alarms_only" | "priority" | "total" | "unknown";
 
-export type HubEvent = { type: "status"; status: HubStatus };
+export type HubEvent = { type: "status"; status: HubStatus } | { type: "link_released"; link: LinkId };
 
 export type Input = { type: "signaling_open" } | { type: "signaling_message"; text: string } | { type: "signaling_closed" } | { type: "local_description"; sdp_type: string; sdp: string } | { type: "local_ice_candidate"; candidate: IceCandidate } | { type: "data_channel_open" } | { type: "data_channel_message"; text: string } | { type: "data_channel_closed" } | { type: "peer_connection_state"; state: string } | { type: "audio_level"; rms: number } | { type: "set_listen"; enabled: boolean } | { type: "request_probe" } | { type: "tick" } | { type: "close" };
 

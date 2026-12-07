@@ -1,0 +1,84 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "multi-parent-back-within-the-grace-period",
+  "description": "B's phone returns after 3 minutes: nothing is released, B's link verifies a new attempt and both parents are connected again.",
+  "spec": "link-supervision/back-within-the-grace-period",
+  "seed": 1,
+  "peers": [
+    {
+      "id": "baby-a",
+      "role": "baby",
+      "psk": "A",
+      "hub": "H"
+    },
+    {
+      "id": "baby-b",
+      "role": "baby",
+      "psk": "B",
+      "hub": "H"
+    },
+    {
+      "id": "parent-a",
+      "role": "parent",
+      "psk": "A"
+    },
+    {
+      "id": "parent-b",
+      "role": "parent",
+      "psk": "B"
+    }
+  ],
+  "timeline": [
+    {
+      "at": 0,
+      "do": "start"
+    },
+    {
+      "at": 40000,
+      "do": "network_down",
+      "peer": "parent-b"
+    },
+    {
+      "at": 220000,
+      "do": "network_up",
+      "peer": "parent-b"
+    },
+    {
+      "at": 400000,
+      "do": "end"
+    }
+  ],
+  "assert": [
+    {
+      "peer": "parent-a",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 30000
+    },
+    {
+      "peer": "baby-a",
+      "never": "hub_link_released"
+    },
+    {
+      "peer": "parent-b",
+      "state": "connected",
+      "at_ms": 380000
+    },
+    {
+      "peer": "baby-a",
+      "event": "hub_status",
+      "where": {
+        "status": {
+          "connected": 2,
+          "total": 2
+        }
+      },
+      "within_ms": [220000, 400000],
+      "count_min": 1
+    }
+  ]
+}
