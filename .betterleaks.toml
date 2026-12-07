@@ -119,3 +119,11 @@ targetRules = ["generic-password"]
 paths = [
   '''^apps/android/platform/src/test/kotlin/org/guardedsleep/app/outputs/OutputFailureLogTest\.kt$''',
 ]
+
+[[allowlists]]
+description = "Test sentinel passwords for the MQTT client tests (spec alert-outputs/*): fake broker logins on loopback; only generic-password is skipped there, the PSK and URL-credential rules stay active"
+targetRules = ["generic-password"]
+paths = [
+  '''^apps/android/platform/src/test/kotlin/org/guardedsleep/app/outputs/Mqtt[A-Za-z]+Test\.kt$''',
+  '''^apps/android/test-fixtures/src/main/kotlin/org/guardedsleep/app/fixtures/Acceptance\.kt$''',
+]

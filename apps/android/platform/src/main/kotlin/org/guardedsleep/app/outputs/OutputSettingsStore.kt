@@ -50,6 +50,18 @@ class OutputSettingsStore(file: File, cipher: PairingCipher) {
         write(State(state.url, state.hosts, mapOf(key to sha256.lowercase())))
     }
 
+    // RED STAGE STUBS (6.1): the MQTT half of the store comes with 6.2. The broker's settings and
+    // its pin live in the same sealed file; editing host or port deletes the pin (D7).
+    val mqtt: MqttConfig?
+        get() = null
+
+    @Synchronized fun saveMqtt(config: MqttConfig) = Unit
+
+    /** The pinned leaf fingerprint for [endpoint] (key `mqtts://host:port`), or null. */
+    @Synchronized fun mqttPin(endpoint: MqttEndpoint): String? = null
+
+    @Synchronized fun trustMqttCertificate(endpoint: MqttEndpoint, sha256: String) = Unit
+
     /** Output turned off: the file and the key are deleted. */
     @Synchronized fun clear() = sealed.clear()
 

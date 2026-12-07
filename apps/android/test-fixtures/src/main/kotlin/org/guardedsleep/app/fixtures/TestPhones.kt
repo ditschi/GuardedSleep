@@ -10,6 +10,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.guardedsleep.app.devsound.DevSoundHook
 import org.guardedsleep.app.link.LinkController
+import org.guardedsleep.app.outputs.MqttClient
 import org.guardedsleep.app.link.MonitorHost
 import org.guardedsleep.app.link.NetworkWatcher
 import org.guardedsleep.app.link.OwnBattery
@@ -49,6 +50,10 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
     /** The parent's outputs (`add-local-alert-outputs`): the real queue over a fake sender. */
     val outputSender = FakeOutputSender(scheduler, alertsStarted = { parentNoiseAlerts })
     val parentOutputs = OutputDelivery(outputSender, scheduler.executor(), scheduler)
+
+    /** The parent's MQTT client over a transport whose broker can be down (not yet wired). */
+    val mqttTransport = FakeMqttTransport(scheduler, alertsStarted = { parentNoiseAlerts })
+    val parentMqtt = MqttClient(mqttTransport, scheduler)
 
     /** What the parent phone's microphone hears when the app measures its surroundings. */
     @Volatile private var ambientRms = 0.01
