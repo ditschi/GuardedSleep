@@ -102,6 +102,8 @@ pub struct Node {
     pub created: Vec<u32>,
     pub open_signaling_calls: u32,
     pub mic_calls: Vec<bool>,
+    /// `(hz, ms, rms)` of every probe tone the core asked for.
+    pub probe_tones: Vec<(u32, u64, f64)>,
     pub apply_quiet_calls: u32,
     pub sent_signal_types: Vec<String>,
     /// Every signal this node sent: the decrypted message and the wire payload.
@@ -160,6 +162,7 @@ impl Node {
             created: Vec::new(),
             open_signaling_calls: 0,
             mic_calls: Vec::new(),
+            probe_tones: Vec::new(),
             apply_quiet_calls: 0,
             sent_signal_types: Vec::new(),
             sent: Vec::new(),

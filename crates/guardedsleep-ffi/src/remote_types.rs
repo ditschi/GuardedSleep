@@ -631,6 +631,11 @@ pub enum LinkAction {
     SetMicEnabled {
         enabled: bool,
     },
+    ProbeTone {
+        hz: u32,
+        ms: u64,
+        rms: f64,
+    },
     /// Baby: switch the phone to silent (ringer / DND), then answer with `quiet_applied`.
     ApplyQuiet,
     /// Parent: attach (`enabled`) or detach and dispose the microphone on the talk sender.

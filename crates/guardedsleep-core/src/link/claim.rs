@@ -182,6 +182,11 @@ impl Link {
         self.audio.event
     }
 
+    /// Hub: whether this link's own rules want its audio open right now.
+    pub(crate) fn mic_wanted(&self) -> bool {
+        self.audio.mic_enabled
+    }
+
     /// Hub: a trusted, open connection to the parent.
     pub(crate) fn peer_open(&self) -> bool {
         self.live_verified()

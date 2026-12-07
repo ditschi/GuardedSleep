@@ -139,6 +139,11 @@ export interface MicCapture {
   readonly track: MediaStreamTrack;
   /** Gate the outgoing audio; closed until the core opens it for noise or listen. */
   setEnabled(enabled: boolean): void;
+  /**
+   * Add a sine to the outgoing audio only, behind the analyser: the level the core's noise gate
+   * sees stays the real microphone's. `rms` is the level of the sine (amplitude `rms * sqrt(2)`).
+   */
+  startTone(hz: number, ms: number, rms: number): void;
   /** RMS of the real microphone since the last call; null when none. */
   drainRms(): number | null;
   release(): void;
@@ -183,6 +188,21 @@ export async function openMicCapture(deps: MicDeps): Promise<MicCapture> {
     track,
     setEnabled(enabled) {
       gate.gain.value = enabled ? 1 : 0;
+    },
+    startTone(hz, ms, rms) {
+      const osc = ctx.createOscillator();
+      const level = ctx.createGain();
+      osc.frequency.value = hz;
+      level.gain.value = Math.min(1, rms * Math.SQRT2);
+      osc.connect(level);
+      // Into the gate, so a closed microphone stays silent; the core opens it for the tone.
+      level.connect(gate);
+      osc.start();
+      osc.stop(ctx.currentTime + ms / 1000);
+      osc.onended = () => {
+        osc.disconnect();
+        level.disconnect();
+      };
     },
     drainRms: () => meter.drain(),
     release() {

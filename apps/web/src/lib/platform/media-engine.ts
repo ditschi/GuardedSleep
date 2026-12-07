@@ -59,6 +59,11 @@ export interface MediaEngine {
   createAttempt(offerer: boolean, listener: AttemptListener, iceServers: IceServer[]): AttemptPort;
   /** Baby: gate the outgoing track (the core opens it for noise and listen). */
   setMicEnabled(enabled: boolean): void;
+  /**
+   * Baby: add a sine of `hz` for `ms` at `rms` to the outgoing audio, after the level was measured
+   * (a test alert's probe tone; the numbers are the core's `probe_tone` action).
+   */
+  startProbeTone(hz: number, ms: number, rms: number): void;
   /** Parent: playout muted ("Stop sound") without stopping decode or the meter. */
   setPlaybackMuted(muted: boolean): void;
   /** Parent: playback gain in percent (25..150). */

@@ -1,7 +1,10 @@
 //! Pause, probe, quiet request and microphone silence.
 
 use crate::common::*;
-use guardedsleep_core::link::{LinkAction, LinkEvent, LinkInput, SILENCE_REQUEST_WINDOW_MS};
+use guardedsleep_core::link::{
+    LinkAction, LinkEvent, LinkInput, PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS,
+    SILENCE_REQUEST_WINDOW_MS,
+};
 use guardedsleep_core::protocol::{DeviceStatus, Ringer};
 use serde_json::json;
 
@@ -18,6 +21,43 @@ fn started_since(w: &World, m: usize) -> usize {
     w.count_events(PARENT, m, |e| {
         matches!(e, LinkEvent::NoiseAlertStarted { .. })
     })
+}
+
+// spec: parent-alerts/test-before-going-to-bed
+#[test]
+fn the_asking_links_audio_opens_for_the_probe_tone_only_and_the_baby_plays_nothing() {
+    let mut w = World::connected();
+    quiet(&mut w, 1_000);
+    assert!(
+        w.nodes[BABY].mic_calls.is_empty(),
+        "a quiet room opens nothing"
+    );
+    w.input(PARENT, LinkInput::RequestProbe);
+    assert_eq!(
+        w.nodes[BABY].probe_tones,
+        vec![(PROBE_TONE_HZ, PROBE_TONE_MS, PROBE_TONE_RMS)],
+        "one tone, with the core's values"
+    );
+    assert_eq!(
+        w.nodes[BABY].mic_calls,
+        vec![true],
+        "audio opens for the tone"
+    );
+    w.advance(PROBE_TONE_MS - 500);
+    assert_eq!(
+        w.nodes[BABY].mic_calls,
+        vec![true],
+        "still open inside the window"
+    );
+    w.advance(1_500);
+    assert_eq!(
+        w.nodes[BABY].mic_calls,
+        vec![true, false],
+        "closed again once the tone is over"
+    );
+    // A second test while no tone runs gives a second tone.
+    w.input(PARENT, LinkInput::RequestProbe);
+    assert_eq!(w.nodes[BABY].probe_tones.len(), 2);
 }
 
 #[test]
@@ -52,7 +92,9 @@ fn probe_makes_the_baby_send_a_probe_alert_and_play_nothing() {
     let mut w = World::connected();
     let m = w.mark(PARENT);
     w.input(PARENT, LinkInput::RequestProbe);
-    assert!(w.nodes[BABY].mic_calls.is_empty());
+    // Audio opens for the tone window only (the test below); nothing plays on the baby phone.
+    assert_eq!(w.nodes[BABY].mic_calls, vec![true]);
+    assert_eq!(w.nodes[BABY].apply_quiet_calls, 0);
     assert_eq!(
         w.count_events(PARENT, m, |e| matches!(
             e,

@@ -36,6 +36,9 @@ use crate::protocol::{DataMessage, NoiseEventRef, OtherParent, Role};
 use crate::session::ConfigError;
 use crate::talk::TalkArbiter;
 
+mod probe;
+use probe::ProbeWindow;
+
 /// The hub's cap of parent links open at a time (design section 2).
 pub const MAX_PARENT_LINKS: usize = 2;
 
@@ -199,6 +202,10 @@ pub struct BabyHub {
     other_parent: Vec<Option<OtherParent>>,
     /// The going-to-the-baby claim of the running event (never survives a restart).
     claim: Option<Claim>,
+    /// The probe tone of a test alert: the other links stay closed while it runs.
+    probe: ProbeWindow,
+    /// The links whose audio the probe window closed or kept closed, to open again after it.
+    held: Vec<bool>,
 }
 
 /// A parent's claim for the current noise event, on the hub's clock.
@@ -229,6 +236,8 @@ impl BabyHub {
         Ok(Self {
             other_parent: vec![None; links.len()],
             claim: None,
+            probe: ProbeWindow::default(),
+            held: vec![false; links.len()],
             links,
             talk: TalkArbiter::default(),
             running: false,
@@ -274,6 +283,7 @@ impl BabyHub {
         if self.running {
             self.sync_other_parent(now_ms, &mut out);
             self.lapse_claim(now_ms, &mut out);
+            self.end_probe(now_ms, &mut out);
         }
         self.emit_status(&mut out);
         out
@@ -285,6 +295,7 @@ impl BabyHub {
         }
         self.running = true;
         self.claim = None;
+        self.reset_probe();
         self.other_parent.fill(None);
         self.start_links(now_ms, entropy, out);
     }
@@ -296,6 +307,7 @@ impl BabyHub {
         self.drive_all(now_ms, &LinkInput::Stop, out);
         self.running = false;
         self.claim = None;
+        self.reset_probe();
     }
 
     /// One nonce per run for every link (the shared id of a noise event) and a seed of its own
@@ -329,14 +341,83 @@ impl BabyHub {
         let ack = link.take_noise_ack();
         link.swap_talk_arbiter(&mut self.talk, id.0);
         for action in actions {
-            out.push(match action {
-                LinkAction::SetMicEnabled { enabled } => HubAction::SetMic { link: id, enabled },
-                action => HubAction::Link { link: id, action },
-            });
+            self.route(id, now, action, out);
         }
         if let Some(ack) = ack {
             self.on_claim(id, ack, now, out);
         }
+    }
+
+    /// One action of link `id` into the hub's: the microphone is per link, and a link's audio is
+    /// kept closed while another link's probe tone runs.
+    fn route(&mut self, id: LinkId, now: u64, action: LinkAction, out: &mut Vec<HubAction>) {
+        match action {
+            LinkAction::SetMicEnabled { enabled } => {
+                if !enabled {
+                    self.probe.owner_closed(id, now);
+                }
+                self.set_mic(id, now, enabled, out);
+            }
+            LinkAction::ProbeTone { .. } => {
+                self.start_probe(id, now, out);
+                out.push(HubAction::Link { link: id, action });
+            }
+            action => out.push(HubAction::Link { link: id, action }),
+        }
+    }
+
+    fn set_mic(&mut self, id: LinkId, now: u64, enabled: bool, out: &mut Vec<HubAction>) {
+        if enabled && self.probe.holds(id, now) {
+            self.mark_held(id);
+            return;
+        }
+        out.push(HubAction::SetMic { link: id, enabled });
+    }
+
+    fn mark_held(&mut self, id: LinkId) {
+        if let Some(h) = self.held.get_mut(usize::from(id.0)) {
+            *h = true;
+        }
+    }
+
+    /// A test alert starts its tone: every other link that is open closes until the tone and its
+    /// tail are over.
+    fn start_probe(&mut self, id: LinkId, now: u64, out: &mut Vec<HubAction>) {
+        self.probe.start(id, now);
+        for i in 0..self.links.len() {
+            let Ok(n) = u8::try_from(i) else { continue };
+            let other = LinkId(n);
+            let open = self.links.get(i).is_some_and(Link::mic_wanted);
+            if other != id && open {
+                self.mark_held(other);
+                out.push(HubAction::SetMic {
+                    link: other,
+                    enabled: false,
+                });
+            }
+        }
+    }
+
+    /// The probe window is over: the links it held open again by their own rules.
+    fn end_probe(&mut self, now: u64, out: &mut Vec<HubAction>) {
+        if !self.probe.take_end(now) {
+            return;
+        }
+        for i in 0..self.links.len() {
+            let Ok(n) = u8::try_from(i) else { continue };
+            let held = self.held.get_mut(i).map(std::mem::take).unwrap_or(false);
+            if held && self.links.get(i).is_some_and(Link::mic_wanted) {
+                out.push(HubAction::SetMic {
+                    link: LinkId(n),
+                    enabled: true,
+                });
+            }
+        }
+    }
+
+    fn reset_probe(&mut self) {
+        self.probe.clear();
+        self.held.fill(false);
     }
 
     /// The links other than `id` that have a trusted, open connection.

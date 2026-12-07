@@ -73,6 +73,7 @@ export const LINK_ACTION_TYPES = {
   add_ice_candidate: true,
   send_data: true,
   set_mic_enabled: true,
+  probe_tone: true,
   apply_quiet: true,
   measure_ambient: true,
   set_talk_mic: true,

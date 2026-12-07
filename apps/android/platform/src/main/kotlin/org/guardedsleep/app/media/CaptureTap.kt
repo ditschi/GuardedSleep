@@ -1,18 +1,21 @@
 package org.guardedsleep.app.media
 
 import java.nio.ByteBuffer
+import uniffi.guardedsleep_core.LinkAction
 
 /** Channel count and sample rate of a captured PCM buffer. */
 data class PcmFormat(val channels: Int, val rate: Int)
 
 /**
  * The microphone PCM that is about to be encoded: (a) mixes the debug cry injection, (b) measures
- * the level for the core, and notifies a dev-only sink. Vendor-free so it is unit-testable; the
- * engine adapts its audio-buffer callback to it.
+ * the level for the core, (c) mixes the probe tone of a test alert after that measurement, so the
+ * tone never reaches the noise gate, and notifies a dev-only sink. Vendor-free so it is
+ * unit-testable; the engine adapts its audio-buffer callback to it.
  */
 class CaptureTap(
     private val micWindow: RmsWindow,
     sink: PcmSink? = null,
+    private val probeTone: ProbeTone = ProbeTone(),
 ) {
     /**
      * A pure observer of the measured PCM (dev builds only): it never changes the buffer, and the
@@ -23,6 +26,12 @@ class CaptureTap(
     /** True while a sink is attached and has not failed. */
     val sinkActive: Boolean
         get() = sink != null
+
+    /** The real microphone's level since the last call, without the probe tone. */
+    fun drainRms(): Double? = micWindow.drain()
+
+    /** Starts the probe tone of a test alert with the core's values. */
+    fun startProbeTone(tone: LinkAction.ProbeTone) = probeTone.start(tone)
 
     /**
      * Returns [captureTimeNs] unchanged: libwebrtc replaces its capture timestamp with the result.
@@ -38,6 +47,7 @@ class CaptureTap(
         InjectedAudio.mix(pcm, format.channels)
         val (sum, n) = Pcm.sumSquares(pcm)
         micWindow.add(sum, n)
+        probeTone.mix(pcm, format)
         notifySink(pcm, format)
         return captureTimeNs
     }

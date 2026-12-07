@@ -301,6 +301,8 @@ pub(super) struct BabyAudio {
     pub(super) parent_listen: bool,
     pub(super) noise_streaming: bool,
     pub(super) mic_enabled: bool,
+    /// Baby: end of the probe tone this link's test alert runs (core clock).
+    pub(super) probe_until: Option<u64>,
     /// Hub member only: the nonce of this start and the counter of the noise events, so that the
     /// links of one hub give one event one id (`multi-parent-pairings`).
     pub(super) event_nonce: Option<u32>,
@@ -340,6 +342,7 @@ impl BabyAudio {
             parent_listen: false,
             noise_streaming: false,
             mic_enabled: false,
+            probe_until: None,
             event_nonce: None,
             event_seq: 0,
             event: None,
