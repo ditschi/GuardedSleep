@@ -27,6 +27,7 @@ import {
   type SettingsState,
   type WebTalkState,
   type TurnSaveResult,
+  type ProjectServerInfo,
 } from "../contract";
 import { resolveTurnSave, turnSettings, type TurnEntry } from "../contract/turn";
 import type { AlarmToneControl, AlertSink } from "./alert-sink";
@@ -107,7 +108,13 @@ export interface ControllerDeps {
    * lower-case DNS name (what the core matches for `only_local`), `enabled` the build flag
    * (`projectServerEnabled`, design section 8). Absent in tests without one.
    */
-  projectServer?: { mailboxUrl: string; host: string; enabled: boolean };
+  projectServer?: {
+    mailboxUrl: string;
+    host: string;
+    enabled: boolean;
+    /** Who runs it, for the disclosure (generated `PROJECT_SERVER`). */
+    info?: ProjectServerInfo;
+  };
   /**
    * Whether the deployment CSP `connect-src` lets the page open this address; an address it does
    * not list is ignored in invites and updates (design section 5, version skew). Absent: all pass.
@@ -241,6 +248,11 @@ export class WebController implements AppController {
     this.deviceBattery = deps.battery ?? readable<DeviceBattery | null>(null);
     this.alarmTonePlayback = deps.tones?.playback ?? readable<AlarmTonePlayback>({ kind: "idle" });
     this.localMode = deps.localMode ?? false;
+    this.settingsState = {
+      ...this.settingsState,
+      projectServer: deps.projectServer?.enabled ? (deps.projectServer.info ?? null) : null,
+    };
+    this.settingsStore.set(this.settingsState);
     if (this.localMode) void this.readLanAddress();
     this.page = deps.page ?? idleWatch();
     this.pageGuard = this.page.state;
@@ -491,7 +503,7 @@ export class WebController implements AppController {
     this.stopMonitoring();
     this.cancelPairing();
     this.keeper.forget();
-    this.setApp({ paired: false, peerName: null });
+    this.setApp({ paired: false, peerName: null, onlyLocalPeerHint: false });
   }
 
   unlockSound(): void {
@@ -614,6 +626,7 @@ export class WebController implements AppController {
       return;
     }
     this.stopRun(true);
+    if (this.appState.onlyLocalPeerHint) this.setApp({ onlyLocalPeerHint: false });
     const pskB64Url = encodeBase64Url(parsed.invite.psk);
     parsed.invite.psk.fill(0);
     this.pairingStore.set(makePairingState("connecting"));
@@ -997,6 +1010,8 @@ export class WebController implements AppController {
       applyQuiet: deviceStatus,
       ambient:
         role === "parent" ? this.deps.ambient?.(() => this.adaptVolume.permission()) : undefined,
+      onConnectionPath:
+        role === "parent" ? (path) => this.parentModel.setConnectionPath(path) : undefined,
       onConnectedOnce: () => {
         this.connectedSinceStart = true;
       },
@@ -1102,7 +1117,12 @@ export class WebController implements AppController {
   private withOnlyLocal(mailboxes: InviteMailbox[]): InviteMailbox[] {
     const project = this.deps.projectServer;
     if (!this.settingsState.onlyLocal || !project) return mailboxes;
-    return this.deps.core.filterOnlyLocal(mailboxes, project.host);
+    const kept = this.deps.core.filterOnlyLocal(mailboxes, project.host);
+    // The other device named the project server and this one will not use it: say so once.
+    if (this.appState.role === "parent" && kept.length < mailboxes.length) {
+      this.setApp({ onlyLocalPeerHint: true });
+    }
+    return kept;
   }
 
   // ---- state -------------------------------------------------------------------------------

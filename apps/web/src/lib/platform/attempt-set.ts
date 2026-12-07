@@ -1,4 +1,5 @@
 import type { LinkAction, LinkInput } from "@guardedsleep/core-wasm";
+import type { ConnectionPath } from "../contract";
 import { FLUSH_MS } from "./policy";
 import type { AttemptPort, MediaEngine } from "./media-engine";
 
@@ -21,6 +22,8 @@ export interface AttemptHost {
   isTornDown(): boolean;
   /** A new attempt became the live one. */
   onLive(): void;
+  /** The selected candidate pair of an attempt is known. */
+  onConnectionPath?(path: ConnectionPath | null): void;
 }
 
 /** The core's attempts by handle: created and closed only on its actions. */
@@ -140,6 +143,9 @@ export class AttemptSet {
       onDataClosed: () => known({ type: "attempt_data_closed", attempt: handle }),
       onDtlsFingerprint: (fingerprint) =>
         known({ type: "attempt_dtls_fingerprint", attempt: handle, fingerprint }),
+      onConnectionPath: (path) => {
+        if (this.ports.has(handle)) this.host.onConnectionPath?.(path);
+      },
       onConnectionState: (state) => known({ type: "attempt_pc_state", attempt: handle, state }),
     };
   }

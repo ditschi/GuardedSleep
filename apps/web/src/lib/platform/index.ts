@@ -164,6 +164,12 @@ export async function createWebApp(): Promise<AppController> {
       mailboxUrl: projectServerMailboxUrl(),
       host: PROJECT_SERVER.host,
       enabled: projectServerEnabled(import.meta.env),
+      info: {
+        operator: PROJECT_SERVER.operator,
+        country: PROJECT_SERVER.country,
+        privacyPolicy: PROJECT_SERVER.privacyPolicy,
+        imprint: PROJECT_SERVER.imprint,
+      },
     },
     // A LAN mailbox in local mode is reached through the loopback bridge, so that is the socket
     // the policy has to let through (it is 'self').

@@ -1,4 +1,5 @@
 import type { IceCandidate } from "@guardedsleep/core-wasm";
+import type { ConnectionPath } from "../contract";
 import type { Timers } from "./clock";
 import type { AttemptListener, AttemptPort, InboundAudioStats } from "./media-engine";
 import { FINGERPRINT_RETRY_MS, FINGERPRINT_TRIES } from "./policy";
@@ -271,6 +272,7 @@ class RtcAttempt implements AttemptPort {
     if (fp !== null) {
       this.fingerprintSent = true;
       this.listener.onDtlsFingerprint(fp);
+      this.listener.onConnectionPath?.(connectionPathOf(report));
     } else if (tries > 1) {
       const cancel = this.deps.timers.after(() => {
         this.cancels.delete(cancel);
@@ -302,4 +304,27 @@ export function remoteFingerprint(report: RTCStatsReport): string | null {
   const algorithm = cert?.fingerprintAlgorithm;
   if (typeof fingerprint !== "string" || typeof algorithm !== "string") return null;
   return algorithm.toLowerCase() === "sha-256" ? fingerprint : null;
+}
+
+/** Addresses a private network uses: RFC 1918, link-local and the IPv6 unique-local range. */
+const PRIVATE_ADDRESS =
+  /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|f[cd][0-9a-f]{2}:|fe80:)/i;
+
+/**
+ * How the selected candidate pair runs: "relayed" through a TURN server, "lan" between private
+ * addresses, otherwise "internet"; null while no pair is selected (`diag_connection_path`).
+ */
+export function connectionPathOf(report: RTCStatsReport): ConnectionPath | null {
+  const transport = findStat(
+    report,
+    (s) => s.type === "transport" && typeof s.selectedCandidatePairId === "string",
+  );
+  const pair = report.get(String(transport?.selectedCandidatePairId)) as Stat | undefined;
+  if (!pair) return null;
+  const local = report.get(String(pair.localCandidateId)) as Stat | undefined;
+  const remote = report.get(String(pair.remoteCandidateId)) as Stat | undefined;
+  if (!local || !remote) return null;
+  if (local.candidateType === "relay" || remote.candidateType === "relay") return "relayed";
+  const address = String(remote.address ?? remote.ip ?? "");
+  return remote.candidateType === "host" && PRIVATE_ADDRESS.test(address) ? "lan" : "internet";
 }

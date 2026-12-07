@@ -179,6 +179,8 @@ export interface ParentMonitorState {
    * says, and while this link is not connected.
    */
   otherParent: OtherParentUi | null;
+  /** How the last verified link runs; null before verification and while not connected. */
+  connectionPath: ConnectionPath | null;
   peer: PeerStatusUi;
   /** Live level 0..1 of the received baby audio (meter). */
   level: number;
@@ -492,6 +494,17 @@ export type Theme = "dark" | "light" | "system";
 
 export type AlertOutput = "default" | "speaker_only";
 
+/** The operator facts the project-server disclosure shows (`device-setup`). */
+export interface ProjectServerInfo {
+  operator: string;
+  country: string;
+  privacyPolicy: string;
+  imprint: string;
+}
+
+/** The path the last verified link took (`diag_connection_path`). */
+export type ConnectionPath = "lan" | "internet" | "relayed";
+
 export interface SettingsState {
   theme: Theme;
   /** null = follow the browser language. */
@@ -522,6 +535,11 @@ export interface SettingsState {
   signalingUrls: string[];
   /** "Only same Wi-Fi or my own server": no project server contacted from this device. */
   onlyLocal: boolean;
+  /**
+   * Who runs the project server, for the disclosure in Settings and on the pair screens; null when
+   * this build does not use the project server.
+   */
+  projectServer: ProjectServerInfo | null;
   turnUrl: string | null;
   turnUsername: string | null;
   /** Only the fact: the password itself is never part of any state. */
@@ -603,6 +621,8 @@ export interface AppState {
   microphoneNeeded: boolean;
   /** A saved pairing exists (home screen shows one-tap start). */
   paired: boolean;
+  /** The other device still uses the project server while this one is set to only local. */
+  onlyLocalPeerHint: boolean;
   peerName: string | null;
   /** The saved connections of the session role; empty on the web (one in-memory pairing). */
   connections: ConnectionUi[];
@@ -667,6 +687,7 @@ export function defaultParentMonitor(): ParentMonitorState {
   return {
     link: defaultLinkUi(),
     otherParent: null,
+    connectionPath: null,
     peer: defaultPeerStatus(),
     level: 0,
     levelKnown: true,
@@ -747,6 +768,7 @@ export function defaultSettings(): SettingsState {
     advancedEnabled: false,
     signalingUrls: [],
     onlyLocal: false,
+    projectServer: null,
     turnUrl: null,
     turnUsername: null,
     turnPasswordSaved: false,
@@ -773,6 +795,7 @@ export function defaultAppState(): AppState {
     permissionsIntroDone: true,
     microphoneNeeded: false,
     paired: false,
+    onlyLocalPeerHint: false,
     peerName: null,
     connections: [],
     parentConnections: [],
