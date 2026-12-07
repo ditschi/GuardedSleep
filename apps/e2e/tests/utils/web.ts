@@ -10,7 +10,7 @@ import type { DualContexts } from "./dual-context";
 
 export const CLIPBOARD_PERMISSIONS = ["microphone", "clipboard-read", "clipboard-write"];
 
-const SIGNALING = process.env.E2E_SIGNALING_URL ?? "ws://127.0.0.1:18787";
+const SIGNALING = process.env.E2E_SIGNALING_URL ?? "wss://localhost:18788";
 
 /**
  * Points the page at the e2e signaling server through the settings screen (advanced addresses).

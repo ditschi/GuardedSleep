@@ -89,7 +89,7 @@ GitHub, as the Pages host, sees visitor IP addresses. That is outside the projec
 
 ### D7. The LAN copy assumption
 
-The owner set the premise on 2026-12-06: offline LAN is built when the site ships. The copy therefore describes the same-Wi-Fi mode as working. The mockup marked those spots with `data-lan-copy`, and the site keeps the marker. A check in `pages-assemble.mjs` (unit-tested) fails the `main` deploy while `openspec/changes/add-offline-lan/` still exists and a built page carries `data-lan-copy`. Pull request builds only warn, so site work can proceed before LAN lands.
+The owner set the premise on 2026-12-06: offline LAN is built when the site ships. The copy therefore describes the same-Wi-Fi mode as working. The mockup marked those spots with `data-lan-copy`, and the site keeps the marker. A check in `pages-assemble.mjs` (unit-tested) makes the `main` deploy carry the dev F-Droid repository alone (no site file, a warning in the log; owner, 2026-12-07) while `openspec/changes/add-offline-lan/` still exists and a built page carries `data-lan-copy`. Pull request builds only warn, so site work can proceed before LAN lands.
 
 ### D8. Tests and CI
 
@@ -109,6 +109,7 @@ The owner set the premise on 2026-12-06: offline LAN is built when the site ship
 - **D3:** a copy-and-sync step for the repository documents.
 - **D4:** site copy in `locales/*.json`; English-only launch.
 - **D5:** a committed QR SVG.
+- **D7:** failing the `main` deploy while the LAN copy is unbuilt. It also blocked the dev F-Droid repository updates for testers (owner, 2026-12-07).
 - **Custom domain:** declined by the owner (2026-12-06). It would also move the F-Droid repository URL that testers have already added.
 
 ## Risks / Trade-offs

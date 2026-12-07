@@ -45,7 +45,14 @@ export function validateConnectOrigins(origins: readonly string[]): string[] {
 export function buildCsp(options: CspOptions = {}): string {
   const { connectOrigins = [], dev = false, meta = false } = options;
   const connect = dev
-    ? ["'self'", "ws://localhost:*", "ws://127.0.0.1:*", ...validateConnectOrigins(connectOrigins)]
+    ? [
+        "'self'",
+        "ws://localhost:*",
+        "ws://127.0.0.1:*",
+        // The dev signaling server is served over TLS (scripts/dev-tls-front.mjs).
+        "wss://localhost:*",
+        ...validateConnectOrigins(connectOrigins),
+      ]
     : ["'self'", ...validateConnectOrigins(connectOrigins)];
   const directives = [
     "default-src 'self'",

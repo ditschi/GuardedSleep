@@ -385,6 +385,13 @@ impl CanarySet {
         };
         self.add(Canary::text(&name, password));
     }
+
+    /// A webhook output: the whole URL (its path carries the token) and the password, each its own
+    /// canary, so a failed send that logs either is found.
+    pub fn add_webhook_output(&mut self, url: &str, password: &str) {
+        self.add(Canary::text("webhook_url", url));
+        self.add(Canary::text("webhook_password", password));
+    }
 }
 
 // Searching a text for the canaries.

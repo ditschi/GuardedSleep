@@ -116,12 +116,12 @@ class WebhookSenderTest {
     }
 
     @Test
-    fun aWebhookThatDoesNotAnswerIsNotReachable() {
+    fun aWebhookThatDoesNotAnswerTimesOut() {
         // spec: alert-outputs/webhook-times-out-during-an-alert
         server.start()
         server.enqueue(MockResponse.Builder().code(200).headersDelay(2, TimeUnit.SECONDS).build())
         assertEquals(
-            SendOutcome.Failed(FailureReason.NotReachable),
+            SendOutcome.Failed(FailureReason.Timeout),
             sender("192.168.1.20").send(local(), body),
         )
     }

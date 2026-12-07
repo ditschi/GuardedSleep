@@ -117,26 +117,38 @@ fn a_malformed_challenge_is_not_answered() {
     assert!(sent(&challenge(&mut l, 0, "short"), 0).is_empty());
 }
 
-/// A relay in Open mode (the dev server, a local PC server in the browser) never sends a
-/// `challenge`. A LAN mailbox that heard none within the grace falls back to `hello`, or an
-/// invite carrying such an address would never join.
+// spec: offline-lan/silent-advertiser-on-a-lan-address
 #[test]
-fn a_lan_mailbox_that_hears_no_challenge_falls_back_to_hello() {
-    let mut l = lan_link(Role::Parent);
-    l.handle(1, LinkInput::MailboxOpened { id: 0 });
-    let early = sent(&l.handle(500, LinkInput::Tick), 0);
-    assert!(early.is_empty(), "the challenge may still be on its way");
-    let late = sent(&l.handle(2_000, LinkInput::Tick), 0);
-    assert_eq!(kinds(&late), ["hello"]);
-    let again = sent(&l.handle(2_500, LinkInput::Tick), 0);
-    assert!(kinds(&again).iter().all(|k| *k != "hello"), "only once");
+fn a_lan_mailbox_that_hears_no_challenge_sends_nothing_at_all() {
+    let mut l = lan_link(Role::Baby);
+    let mut all = l.handle(1, LinkInput::MailboxOpened { id: 0 });
+    // A plain `ws://` host that never challenges (an Open-mode relay): no fallback to `hello`.
+    for s in 1..=30u64 {
+        all.extend(l.handle(s * 1_000, LinkInput::Tick));
+    }
+    let to_lan: Vec<Value> = sent(&all, 0);
+    assert!(
+        kinds(&to_lan)
+            .iter()
+            .all(|k| *k != "hello" && *k != "admit"),
+        "a silent LAN host never gets hello or admit: {to_lan:?}"
+    );
+    assert!(
+        to_lan.iter().all(|f| f.get("roomId").is_none()),
+        "no room id leaves for a LAN host: {to_lan:?}"
+    );
 }
 
+// spec: offline-lan/own-relay-over-tls-keeps-hello
 #[test]
-fn a_lan_mailbox_that_answered_a_challenge_never_sends_hello() {
-    let mut l = lan_link(Role::Parent);
-    l.handle(1, LinkInput::MailboxOpened { id: 0 });
-    challenge(&mut l, 0, NONCE);
-    let late = sent(&l.handle(2_000, LinkInput::Tick), 0);
-    assert!(kinds(&late).iter().all(|k| *k != "hello"));
+fn a_wss_own_relay_joins_with_hello_and_the_room_id() {
+    let mut l = lan_link(Role::Baby);
+    let opened = l.handle(1, LinkInput::MailboxOpened { id: 1 });
+    let hello = sent(&opened, 1);
+    assert_eq!(kinds(&hello), ["hello"]);
+    assert!(
+        hello[0]["roomId"].is_string(),
+        "the room id travels in hello"
+    );
+    assert!(l.mb.relays[1].url.starts_with("wss://"));
 }

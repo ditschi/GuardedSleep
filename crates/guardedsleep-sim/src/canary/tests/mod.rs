@@ -14,9 +14,13 @@ fn full_set() -> CanarySet {
     set.add_parent_secret(&[0x5C; 32]);
     set.add_pin_message(r#"{"type":"parent_pin","secret":"x","name":"Mum's phone"}"#);
     set.add_turn_password("turn-password-for-the-test");
+    set.add_webhook_output(WEBHOOK_URL, WEBHOOK_PASSWORD);
     set.add_sdp_markers();
     set
 }
+
+const WEBHOOK_URL: &str = "http://ha.example.test:8123/api/webhook/gs-canary-token";
+const WEBHOOK_PASSWORD: &str = "webhook-password-for-the-test";
 
 #[test]
 fn the_canary_list_has_every_required_value() {
@@ -37,6 +41,8 @@ fn the_canary_list_has_every_required_value() {
         "parent_subkey_baby_proof",
         "parent_pin_message",
         "turn_password",
+        "webhook_url",
+        "webhook_password",
         "plaintext_sdp",
     ] {
         assert!(set.has(name), "canary `{name}` missing");
@@ -145,4 +151,18 @@ fn a_planted_ambient_value_is_found_as_text_and_as_bytes_and_a_clean_log_passes(
         set.scan("log", b"AmbientFrames(<redacted>)", Scope::Log)
             .is_empty()
     );
+}
+
+#[test]
+fn a_webhook_url_or_password_in_a_log_is_found_by_name_and_never_shown() {
+    let set = full_set();
+    for (name, value) in [
+        ("webhook_url", WEBHOOK_URL),
+        ("webhook_password", WEBHOOK_PASSWORD),
+    ] {
+        let log = format!("WARN webhook failed: {value}\n");
+        let hits = set.scan("planted.log", log.as_bytes(), Scope::Log);
+        assert!(hits.iter().any(|h| h.canary == name), "{name} not found");
+        assert!(hits.iter().all(|h| !h.to_string().contains(value)));
+    }
 }

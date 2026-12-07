@@ -2,7 +2,7 @@ import { chromium, expect, test, type Page } from "@playwright/test";
 import { createServer, type Server } from "node:http";
 import { cspProbeStub, cspViolations, wakeLockStub } from "./utils/browser-stubs";
 import { stopBaby, withDual } from "./utils/dual-test";
-import { startProdServer, type ProdServer } from "./utils/prod-server";
+import { startProdServer, TEST_HOST_RESOLVER_RULES, type ProdServer } from "./utils/prod-server";
 import { copyPairingCode, expectConnected, pauseThenEnd, submitPastedCode } from "./utils/web";
 
 /**
@@ -105,10 +105,10 @@ test("connect-src allows the listed origins and blocks an unlisted one", async (
   // Chromium flag: https://chromium.googlesource.com/chromium/src/+/HEAD/net/dns/README.md
   const browser = await chromium.launch({
     headless: true,
-    args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "--no-sandbox"],
+    args: [`--host-resolver-rules=${TEST_HOST_RESOLVER_RULES}`, "--no-sandbox"],
   });
   try {
-    const context = await browser.newContext({ baseURL: prod.baseUrl });
+    const context = await browser.newContext({ baseURL: prod.baseUrl, ignoreHTTPSErrors: true });
     await context.addInitScript(cspProbeStub);
     const page = await context.newPage();
     // The header carries each listed origin and no blanket wss:.

@@ -12,6 +12,20 @@ export function loopbackAllowed(env: { DEV: boolean; MODE: string }): boolean {
   return devOrE2e(env);
 }
 
+/**
+ * The signaling address a dev build offers by default: the TLS front of `just dev`
+ * (`scripts/dev.sh`, port of the server + 1), `VITE_GS_DEV_SIGNALING_URL` when set. `null` outside
+ * the Vite dev server. A host name, not an IP, because an own relay is `r:` (wss, hello).
+ * https://vite.dev/guide/env-and-mode#env-files
+ */
+export function devSignalingUrl(env: {
+  DEV: boolean;
+  VITE_GS_DEV_SIGNALING_URL?: string;
+}): string | null {
+  if (!env.DEV) return null;
+  return env.VITE_GS_DEV_SIGNALING_URL || "wss://localhost:8788";
+}
+
 /** The Vite dev server and the `e2e` mode: the builds that are never a release. */
 function devOrE2e(env: { DEV: boolean; MODE: string }): boolean {
   return env.DEV || env.MODE === "e2e";

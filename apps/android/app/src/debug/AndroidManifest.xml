@@ -6,7 +6,8 @@
     <!-- Dev builds show their own launcher label (add-dev-fdroid-repo). -->
     <application
         android:label="@string/native_app_name_dev"
-        tools:replace="android:label">
+        android:networkSecurityConfig="@xml/gs_nsc_debug"
+        tools:replace="android:label,android:networkSecurityConfig">
         <activity
             android:name=".debug.DebugLaunchActivity"
             android:exported="true"

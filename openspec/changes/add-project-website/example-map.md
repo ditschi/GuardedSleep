@@ -102,7 +102,7 @@ Playwright (`apps/e2e/tests`).
 - confirmed: Local Wi-Fi without internet is described as working. Owner assumption (2026-12-06): `add-offline-lan` is built before the site ships.
 - confirmed: The site does not say "no video" loudly. Where video comes up, it is framed as audio only, so the parent can stay present. The FAQ "Can I use video?" explains why there is no permanent livestream and what constant moving pictures do socially (owner, 2026-12-06).
 - confirmed: The party example describes only what exists: vibration, screen on, level meter, the alarm colours. A lit table mode is not claimed.
-- confirmed (failure): The site is about to deploy while `add-offline-lan` is still an active change. The pages workflow on `main` fails with "local Wi-Fi copy needs add-offline-lan archived". The site never claims an unbuilt feature.
+- confirmed (failure): The site is about to deploy while `add-offline-lan` is still an active change. The pages workflow on `main` does not fail: it deploys only the dev F-Droid repository, publishes no site file and logs "local Wi-Fi copy needs add-offline-lan archived". The site never claims an unbuilt feature, and testers still get dev builds (owner, 2026-12-07).
 
 ### Seam
 
