@@ -72,4 +72,4 @@ Scenarios: `alert-outputs/webhook-times-out-during-an-alert`, `alert-outputs/lon
 ## 10. Closing checks
 
 - [ ] 10.1 `just spec-check`, `just mutants` (core mapping: zero survivors), `just lint`, `just test`, `just build-android` with the release-APK assertion. Report any SKIPPED.
-- [ ] 10.2 `refactor-scout` in diff mode against `origin/main`; accepted findings to the implementer; re-run the checks.
+- [x] 10.2 `refactor-scout` in diff mode against `origin/main`; accepted findings to the implementer; re-run the checks. Done 2026-12-08: accepted one send-time address policy (`AlertOutput.forDestination`), the confirmed-warning host match (a bug fix with a test that was red), the shared save, pin and turn-off steps, and one `dnsTo` test resolver; rejected one shared URL parser for the MQTT and webhook fields, because it would change accepted input (leading zeros, port 0). `just test-android platform`: 630 tests, 0 failures.
