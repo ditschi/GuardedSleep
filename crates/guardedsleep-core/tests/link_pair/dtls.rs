@@ -47,6 +47,9 @@ fn a_dtls_fingerprint_mismatch_after_pairing_is_a_security_warning_and_not_termi
 #[test]
 fn a_missing_dtls_report_times_the_attempt_out() {
     let mut w = World::pair(&PSK_A, &PSK_A);
+    // Both silent: a baby that verified alone would lose the silent parent by liveness (15 s)
+    // and replace the attempt before the 20 s attempt timeout of the parent fires.
+    w.set_dtls(BABY, Dtls::Silent);
     w.set_dtls(PARENT, Dtls::Silent);
     assert!(!connected_within(&mut w, 5_000));
     assert_ne!(w.state(PARENT), LinkState::Connected);

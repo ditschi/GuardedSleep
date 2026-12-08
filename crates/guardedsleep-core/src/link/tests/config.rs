@@ -88,7 +88,7 @@ fn dtls_fingerprint_is_required_by_default_and_old_configs_still_parse() {
 #[test]
 fn liveness_is_twice_the_interval_plus_five_seconds() {
     let mut c = cfg(Role::Parent);
-    assert_eq!(c.liveness_ms(), 25_000);
+    assert_eq!(c.liveness_ms(), 15_000);
     c.heartbeat_interval_ms = 15_000;
     assert_eq!(c.liveness_ms(), 35_000);
     c.heartbeat_interval_ms = 5_000;
