@@ -78,8 +78,8 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 
 ## 12. Close
 
-- [ ] 12.1 `just spec-check`
+- [x] 12.1 `just spec-check` (2026-12-08, green)
 - [ ] 12.2 `just mutants` (zero survivors in changed core code: boundaries 1 499 / 1 500 / 1 501, 59 999 / 60 000 ms, 9 / 10 frames, 1e-6, band edges)
-- [ ] 12.3 `059-design-atdd` alignment review
+- [x] 12.3 `059-design-atdd` alignment review (2026-12-08: F-1, F-2, F-4, F-5, F-7 to F-9, F-11 to F-13 fixed in the specs and tests; F-3 and F-6 are covered by tests without their own scenario (the task 8.2 JVM test, the redacted Debug test); F-10 stays open, see design.md "Close-out review")
 - [ ] 12.4 `just lint`
 - [ ] 12.5 `just test`
