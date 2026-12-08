@@ -1,7 +1,9 @@
 //! Escalation levels and the outage timing fields of the status.
 
 use super::common::*;
+use crate::invite::InviteMailbox;
 use crate::link::*;
+use crate::mailbox::MailboxKind;
 use crate::protocol::Role;
 
 /// A parent whose alarm level starts `alarm_after_ms` after the last sign of life.
@@ -115,4 +117,41 @@ fn link_lost_is_emitted_once_per_outage() {
         }
     }
     assert_eq!(lost, 1);
+}
+
+fn parent_with(mailboxes: Vec<InviteMailbox>) -> Link {
+    let mut c = cfg(Role::Parent);
+    c.mailboxes = mailboxes;
+    let mut l = Link::new(c).unwrap();
+    l.handle(0, LinkInput::Start { entropy: 1 });
+    l.handle(61_000, LinkInput::Tick);
+    l
+}
+
+fn lan_entry(url: &str) -> InviteMailbox {
+    InviteMailbox {
+        kind: MailboxKind::Lan,
+        url: url.into(),
+    }
+}
+
+#[test]
+fn a_pairing_with_a_lan_mailbox_and_nothing_joined_names_the_lan_as_unreachable() {
+    // spec: offline-lan/recovery-is-impossible
+    let l = parent_with(vec![
+        relay("wss://relay.test"),
+        lan_entry("ws://192.168.1.20:8787"),
+    ]);
+    let s = l.status().unwrap();
+    assert_eq!(s.level, 2);
+    assert_eq!(s.cause.as_deref(), Some("lan_unreachable"));
+}
+
+#[test]
+fn a_relay_only_pairing_keeps_the_server_unreachable_cause() {
+    let l = parent_with(vec![relay("wss://relay.test")]);
+    assert_eq!(
+        l.status().unwrap().cause.as_deref(),
+        Some("server_unreachable")
+    );
 }
