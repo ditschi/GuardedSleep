@@ -68,8 +68,7 @@ class DebugLaunchActivity : Activity() {
         val psk = e.getString("psk_b64url")?.takeIf { it.isNotBlank() } ?: return null
         val urls = parseUrls(e)
         if (urls.isEmpty() || PairingPayload.decodePsk(psk)?.size != 32) return null
-        val psk2 =
-            e.getString("psk2_b64url")?.takeIf { role == Role.BABY && it.isNotBlank() }
+        val psk2 = e.getString("psk2_b64url")?.takeIf { role == Role.BABY && it.isNotBlank() }
         if (psk2 != null && PairingPayload.decodePsk(psk2)?.size != 32) return null
         return Launch(role, psk, urls, psk2, parseTurn(e), parseKnobs(e), parseTalkVolume(e))
     }
@@ -143,7 +142,8 @@ class DebugLaunchActivity : Activity() {
                 mailboxes = storedMailboxesFor(launch.urls),
             )
         )
-        // The baby keeps one pairing per parent device: the second PSK goes into the next free slot.
+        // The baby keeps one pairing per parent device: the second PSK goes into the next free
+        // slot.
         launch.psk2?.let { psk2 ->
             val id = graph.pairings.freeId(launch.role)
             if (id != null) {
