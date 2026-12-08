@@ -307,7 +307,12 @@
         "weak": "连接较弱，声音可能断续",
         "tryNow": "立即重试",
         "pairAgain": "重新配对",
-        "stalePairingHint": "如果您重新配对了宝宝设备，请扫描它的新码。"
+        "stalePairingHint": "如果您重新配对了宝宝设备，请扫描它的新码。",
+        "liveness": "已连接 · {seconds} 秒前检查",
+        "slow": "连接缓慢 — 警报可能延迟约 {seconds} 秒",
+        "slowMobileData": "通过移动数据连接缓慢 — 警报可能延迟约 {seconds} 秒",
+        "slowRelayed": "连接缓慢，经服务器中转 — 警报可能延迟约 {seconds} 秒",
+        "noSound": "婴儿设备没有声音。警报仍会送达。"
       },
       "linkAlarm": {
         "stopped": {
@@ -954,6 +959,14 @@
         "notAllowed": "麦克风已不再被允许，因此警报音量保持固定。请在应用设置中允许，以便再次调整音量。",
         "offer": "警报可以在安静的房间里以较小音量开始，在嘈杂的房间里以较大音量开始。你可以在“设置”的“警报”中开启。",
         "offerDismiss": "知道了"
+      },
+      "quietSend": {
+        "title": "房间安静时此浏览器仍在发送数据",
+        "body": "每晚约多用 {megabytes} MB 数据。Chrome、Edge 或 Android 应用在安静时几乎不发送任何数据。"
+      },
+      "linkDiagnostics": {
+        "rtt": "往返时间：{milliseconds} 毫秒",
+        "sendLeak": "安静时的数据：每晚约 {megabytes} MB"
       }
     }
   },

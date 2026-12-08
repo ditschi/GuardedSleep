@@ -307,7 +307,12 @@
         "weak": "Slabé spojení: zvuk může vypadávat",
         "tryNow": "Zkusit hned",
         "pairAgain": "Spárovat znovu",
-        "stalePairingHint": "Pokud jste zařízení dítěte spárovali znovu, naskenujte jeho nový kód."
+        "stalePairingHint": "Pokud jste zařízení dítěte spárovali znovu, naskenujte jeho nový kód.",
+        "liveness": "Připojeno · ověřeno před {seconds} s",
+        "slow": "Pomalé připojení — upozornění mohou přijít asi o {seconds} s později",
+        "slowMobileData": "Pomalé připojení přes mobilní data — upozornění mohou přijít asi o {seconds} s později",
+        "slowRelayed": "Pomalé připojení přes server — upozornění mohou přijít asi o {seconds} s později",
+        "noSound": "Žádný zvuk z dětského zařízení. Upozornění stále přicházejí."
       },
       "linkAlarm": {
         "stopped": {
@@ -954,6 +959,14 @@
         "notAllowed": "Mikrofon už není povolen, proto hlasitost poplachu zůstává pevná. Povolte ho v nastavení aplikace, aby se hlasitost opět přizpůsobovala.",
         "offer": "Poplachy mohou začínat tišeji v tiché místnosti a hlasitěji v hlučné. Zapnout to můžete v Nastavení, Poplachy.",
         "offerDismiss": "Rozumím"
+      },
+      "quietSend": {
+        "title": "Tento prohlížeč odesílá data i v tichu",
+        "body": "Asi {megabytes} MB dat navíc za noc. Chrome, Edge nebo aplikace pro Android v tichu neodesílají téměř nic."
+      },
+      "linkDiagnostics": {
+        "rtt": "Doba odezvy: {milliseconds} ms",
+        "sendLeak": "Data v tichu: asi {megabytes} MB za noc"
       }
     }
   },

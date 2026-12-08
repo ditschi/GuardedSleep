@@ -307,7 +307,12 @@
         "weak": "Conexión débil — el sonido puede cortarse",
         "tryNow": "Intentar ahora",
         "pairAgain": "Emparejar de nuevo",
-        "stalePairingHint": "Si volvió a emparejar el dispositivo del bebé, escanee su nuevo código."
+        "stalePairingHint": "Si volvió a emparejar el dispositivo del bebé, escanee su nuevo código.",
+        "liveness": "Conectado · comprobado hace {seconds} s",
+        "slow": "Conexión lenta: las alertas pueden llegar unos {seconds} s tarde",
+        "slowMobileData": "Conexión lenta por datos móviles: las alertas pueden llegar unos {seconds} s tarde",
+        "slowRelayed": "Conexión lenta, retransmitida por el servidor: las alertas pueden llegar unos {seconds} s tarde",
+        "noSound": "No hay sonido del dispositivo del bebé. Las alertas siguen llegando."
       },
       "linkAlarm": {
         "stopped": {
@@ -958,6 +963,14 @@
         "notAllowed": "El micrófono ya no está permitido, así que el volumen de la alerta se queda fijo. Permítelo en los ajustes de la app para volver a adaptar el volumen.",
         "offer": "Las alertas pueden empezar más bajas en una habitación tranquila y más altas en una ruidosa. Puedes activarlo en Ajustes, Alertas.",
         "offerDismiss": "Entendido"
+      },
+      "quietSend": {
+        "title": "Este navegador sigue enviando datos con la habitación en silencio",
+        "body": "Unos {megabytes} MB de datos extra por noche. Chrome, Edge o la app de Android casi no envían nada en silencio."
+      },
+      "linkDiagnostics": {
+        "rtt": "Tiempo de ida y vuelta: {milliseconds} ms",
+        "sendLeak": "Datos en silencio: unos {megabytes} MB por noche"
       }
     }
   },

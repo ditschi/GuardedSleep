@@ -307,7 +307,12 @@
         "weak": "Słabe połączenie: dźwięk może się urywać",
         "tryNow": "Spróbuj teraz",
         "pairAgain": "Sparuj ponownie",
-        "stalePairingHint": "Jeśli sparowano urządzenie dziecka ponownie, zeskanuj jego nowy kod."
+        "stalePairingHint": "Jeśli sparowano urządzenie dziecka ponownie, zeskanuj jego nowy kod.",
+        "liveness": "Połączono · sprawdzono {seconds} s temu",
+        "slow": "Wolne połączenie — alarmy mogą dotrzeć z opóźnieniem ok. {seconds} s",
+        "slowMobileData": "Wolne połączenie przez dane komórkowe — alarmy mogą dotrzeć z opóźnieniem ok. {seconds} s",
+        "slowRelayed": "Wolne połączenie przez serwer pośredniczący — alarmy mogą dotrzeć z opóźnieniem ok. {seconds} s",
+        "noSound": "Brak dźwięku z urządzenia dziecka. Alarmy nadal docierają."
       },
       "linkAlarm": {
         "stopped": {
@@ -954,6 +959,14 @@
         "notAllowed": "Mikrofon nie jest już dozwolony, więc głośność alarmu pozostaje stała. Zezwól na niego w ustawieniach aplikacji, aby znów dopasowywać głośność.",
         "offer": "Alarmy mogą zaczynać się ciszej w cichym pokoju i głośniej w hałaśliwym. Możesz to włączyć w Ustawienia, Alarmy.",
         "offerDismiss": "Rozumiem"
+      },
+      "quietSend": {
+        "title": "Ta przeglądarka wysyła dane także w ciszy",
+        "body": "Około {megabytes} MB dodatkowych danych na noc. Chrome, Edge lub aplikacja Android w ciszy nie wysyłają prawie nic."
+      },
+      "linkDiagnostics": {
+        "rtt": "Czas w obie strony: {milliseconds} ms",
+        "sendLeak": "Dane w ciszy: około {megabytes} MB na noc"
       }
     }
   },

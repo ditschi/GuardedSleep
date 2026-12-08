@@ -307,7 +307,12 @@
         "weak": "연결이 약해요. 소리가 끊길 수 있어요",
         "tryNow": "지금 시도",
         "pairAgain": "다시 페어링",
-        "stalePairingHint": "아기 기기를 다시 페어링했다면 새 코드를 스캔하세요."
+        "stalePairingHint": "아기 기기를 다시 페어링했다면 새 코드를 스캔하세요.",
+        "liveness": "연결됨 · {seconds}초 전에 확인",
+        "slow": "연결이 느림 — 알림이 약 {seconds}초 늦을 수 있습니다",
+        "slowMobileData": "모바일 데이터 연결이 느림 — 알림이 약 {seconds}초 늦을 수 있습니다",
+        "slowRelayed": "연결이 느림, 서버를 통해 중계됨 — 알림이 약 {seconds}초 늦을 수 있습니다",
+        "noSound": "아기 기기에서 소리가 들리지 않습니다. 알림은 계속 도착합니다."
       },
       "linkAlarm": {
         "stopped": {
@@ -954,6 +959,14 @@
         "notAllowed": "마이크가 더 이상 허용되지 않아 알림 음량은 고정된 상태로 유지됩니다. 음량을 다시 조절하려면 앱 설정에서 허용하세요.",
         "offer": "알림은 조용한 방에서는 더 작게, 시끄러운 방에서는 더 크게 시작할 수 있습니다. 설정의 알림에서 켤 수 있습니다.",
         "offerDismiss": "확인"
+      },
+      "quietSend": {
+        "title": "방이 조용할 때도 이 브라우저가 계속 전송합니다",
+        "body": "하룻밤에 약 {megabytes}MB의 추가 데이터. Chrome, Edge 또는 Android 앱은 조용할 때 거의 전송하지 않습니다."
+      },
+      "linkDiagnostics": {
+        "rtt": "왕복 시간: {milliseconds}ms",
+        "sendLeak": "조용할 때 데이터: 하룻밤 약 {megabytes}MB"
       }
     }
   },

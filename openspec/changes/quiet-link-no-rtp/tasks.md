@@ -27,7 +27,7 @@ Branch from `origin/main`. Commit after each task; `just test-affected` after ea
 
 ## 4. Copy
 
-- [ ] 4.1 Keys for the liveness line, slow chip (with cause variants), quiet-send notice and "no sound from the baby device", in all locales in `locales/` (`machineTranslated` markers). Critical tags for the slow and weak chips and the no-sound status. Verify: `just gen`, `just lint-text`.
+- [x] 4.1 Keys for the liveness line, slow chip (with cause variants), quiet-send notice and "no sound from the baby device", in all locales in `locales/` (`machineTranslated` markers). Critical tags for the slow and weak chips and the no-sound status. Verify: `just gen`, `just lint-text`.
 
 ## 5. Gate
 
@@ -43,8 +43,8 @@ Branch from `origin/main`. Commit after each task; `just test-affected` after ea
 
 ## 7. Docs
 
-- [ ] 7.1 `docs/contributing/turn-server-vps.md` §2 and `docker/public-server/README.md`: traffic figures from design §3 (per audio minute, per night, per month, per 10 TB). Verify: `just lint-text`.
-- [ ] 7.2 Backlog: extend the audio quality `IDEA` with the measured levels of design §3; add `IDEA`s for pre-roll of the last seconds before the gate opened, a periodic short audio probe as an end-to-end pipeline check, and optional steady-noise reduction after the listening test. Verify: `just lint-text`.
+- [x] 7.1 `docs/contributing/turn-server-vps.md` §2 and `docker/public-server/README.md`: traffic figures from design §3 (per audio minute, per night, per month, per 10 TB). Verify: `just lint-text`.
+- [x] 7.2 Backlog: extend the audio quality `IDEA` with the measured levels of design §3; add `IDEA`s for pre-roll of the last seconds before the gate opened, a periodic short audio probe as an end-to-end pipeline check, and optional steady-noise reduction after the listening test. Verify: `just lint-text`.
 
 ## 8. Checks
 

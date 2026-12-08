@@ -307,7 +307,12 @@
         "weak": "Svag anslutning: ljudet kan hacka",
         "tryNow": "Försök nu",
         "pairAgain": "Parkoppla igen",
-        "stalePairingHint": "Om du parkopplade babyenheten igen, skanna dess nya kod."
+        "stalePairingHint": "Om du parkopplade babyenheten igen, skanna dess nya kod.",
+        "liveness": "Ansluten · kontrollerad för {seconds} s sedan",
+        "slow": "Långsam anslutning — larm kan komma cirka {seconds} s sent",
+        "slowMobileData": "Långsam anslutning via mobildata — larm kan komma cirka {seconds} s sent",
+        "slowRelayed": "Långsam anslutning, vidarebefordrad via servern — larm kan komma cirka {seconds} s sent",
+        "noSound": "Inget ljud från babyenheten. Larm kommer fortfarande fram."
       },
       "linkAlarm": {
         "stopped": {
@@ -954,6 +959,14 @@
         "notAllowed": "Mikrofonen är inte längre tillåten, så larmvolymen ligger fast. Tillåt den i appinställningarna för att anpassa volymen igen.",
         "offer": "Larm kan börja tystare i ett tyst rum och högre i ett bullrigt. Du kan slå på det under Inställningar, Larm.",
         "offerDismiss": "Uppfattat"
+      },
+      "quietSend": {
+        "title": "Den här webbläsaren fortsätter skicka när det är tyst i rummet",
+        "body": "Cirka {megabytes} MB extra data per natt. Chrome, Edge eller Android-appen skickar nästan inget när det är tyst."
+      },
+      "linkDiagnostics": {
+        "rtt": "Tur och retur-tid: {milliseconds} ms",
+        "sendLeak": "Data vid tystnad: cirka {megabytes} MB per natt"
       }
     }
   },

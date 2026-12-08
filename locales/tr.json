@@ -307,7 +307,12 @@
         "weak": "Zayıf bağlantı — ses kesilebilir",
         "tryNow": "Şimdi dene",
         "pairAgain": "Yeniden eşleştir",
-        "stalePairingHint": "Bebek cihazını yeniden eşleştirdiyseniz yeni kodunu tarayın."
+        "stalePairingHint": "Bebek cihazını yeniden eşleştirdiyseniz yeni kodunu tarayın.",
+        "liveness": "Bağlı · {seconds} sn önce kontrol edildi",
+        "slow": "Yavaş bağlantı — uyarılar yaklaşık {seconds} sn gecikebilir",
+        "slowMobileData": "Mobil veride yavaş bağlantı — uyarılar yaklaşık {seconds} sn gecikebilir",
+        "slowRelayed": "Yavaş bağlantı, sunucu üzerinden aktarılıyor — uyarılar yaklaşık {seconds} sn gecikebilir",
+        "noSound": "Bebek cihazından ses gelmiyor. Uyarılar yine de geliyor."
       },
       "linkAlarm": {
         "stopped": {
@@ -954,6 +959,14 @@
         "notAllowed": "Mikrofona artık izin verilmiyor, bu yüzden alarm sesi sabit kalır. Sesi yeniden ayarlamak için uygulama ayarlarında izin verin.",
         "offer": "Alarmlar sessiz bir odada daha kısık, gürültülü bir odada daha yüksek sesle başlayabilir. Bunu Ayarlar, Alarmlar bölümünden açabilirsiniz.",
         "offerDismiss": "Anladım"
+      },
+      "quietSend": {
+        "title": "Bu tarayıcı oda sessizken de göndermeye devam ediyor",
+        "body": "Gece başına yaklaşık {megabytes} MB ek veri. Chrome, Edge veya Android uygulaması sessizken neredeyse hiçbir şey göndermez."
+      },
+      "linkDiagnostics": {
+        "rtt": "Gidiş-dönüş süresi: {milliseconds} ms",
+        "sendLeak": "Sessizken veri: gece başına yaklaşık {megabytes} MB"
       }
     }
   },

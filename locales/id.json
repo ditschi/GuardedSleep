@@ -307,7 +307,12 @@
         "weak": "Koneksi lemah — suara dapat terputus-putus",
         "tryNow": "Coba sekarang",
         "pairAgain": "Pasangkan lagi",
-        "stalePairingHint": "Jika Anda memasangkan ulang perangkat bayi, pindai kode barunya."
+        "stalePairingHint": "Jika Anda memasangkan ulang perangkat bayi, pindai kode barunya.",
+        "liveness": "Terhubung · diperiksa {seconds} dtk lalu",
+        "slow": "Koneksi lambat — peringatan mungkin tertunda sekitar {seconds} dtk",
+        "slowMobileData": "Koneksi lambat lewat data seluler — peringatan mungkin tertunda sekitar {seconds} dtk",
+        "slowRelayed": "Koneksi lambat, diteruskan lewat server — peringatan mungkin tertunda sekitar {seconds} dtk",
+        "noSound": "Tidak ada suara dari perangkat bayi. Peringatan tetap sampai."
       },
       "linkAlarm": {
         "stopped": {
@@ -954,6 +959,14 @@
         "notAllowed": "Mikrofon tidak lagi diizinkan, jadi volume alarm tetap. Izinkan di pengaturan aplikasi agar volume bisa disesuaikan lagi.",
         "offer": "Alarm bisa dimulai lebih pelan di ruangan yang tenang dan lebih keras di ruangan yang bising. Anda bisa mengaktifkannya di Pengaturan, Alarm.",
         "offerDismiss": "Mengerti"
+      },
+      "quietSend": {
+        "title": "Browser ini terus mengirim data saat kamar sunyi",
+        "body": "Sekitar {megabytes} MB data tambahan per malam. Chrome, Edge, atau aplikasi Android hampir tidak mengirim apa pun saat sunyi."
+      },
+      "linkDiagnostics": {
+        "rtt": "Waktu bolak-balik: {milliseconds} md",
+        "sendLeak": "Data saat sunyi: sekitar {megabytes} MB per malam"
       }
     }
   },
