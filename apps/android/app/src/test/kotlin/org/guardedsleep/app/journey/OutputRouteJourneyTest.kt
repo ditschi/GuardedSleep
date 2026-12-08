@@ -3,6 +3,7 @@ package org.guardedsleep.app.journey
 import org.guardedsleep.app.ui.model.OutputRouteUi
 import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.RouteFallbackUi
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -41,7 +42,8 @@ class OutputRouteJourneyTest : JourneyHost() {
 
         assertShown(Device.PARENT, "alert_output_line")
         val shown = text(Device.PARENT, "alert_output_line")
-        assertTrue("generic label expected, got '$shown'", shown.contains("Bluetooth device"))
+        // spec: parent-alerts/bluetooth-device-without-a-name
+        assertEquals("Alerts on Bluetooth: Bluetooth device", shown)
     }
 
     private fun outputChanges(output: OutputUi) {

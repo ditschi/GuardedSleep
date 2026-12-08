@@ -33,6 +33,12 @@ interface AlarmAudio {
     /** A Bluetooth output is connected, so the alert may play on a device that is off or away. */
     fun bluetoothConnected(): Boolean = false
 
+    /**
+     * Stub of `add-watch-and-assistive-alerts` 5.2: the hardware address of the connected Bluetooth
+     * output, for "Keep Bluetooth" (stored only as a salted hash). Null until built.
+     */
+    fun bluetoothOutputAddress(): String? = null
+
     /** The ringer is on silent. */
     fun silentMode(): Boolean = false
 
@@ -66,6 +72,9 @@ class ReadinessChecker(
 
     override fun ownBattery(): OwnBattery? =
         env.ownBattery().let { s -> s.pct?.let { OwnBattery(it, s.charging) } }
+
+    /** Stub of `add-watch-and-assistive-alerts` 5.2: remember the connected device as kept. */
+    fun keepBluetooth() = Unit
 
     override fun check(): List<ReadinessIssue> {
         val volume = env.alarmVolume()
