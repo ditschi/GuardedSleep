@@ -40,6 +40,15 @@ function setup(options: { failing?: boolean } = {}) {
   return { registry, calls, time };
 }
 
+/** One `use`, then one lease interval: the PUT and its renewal. */
+async function useThenRenewOnce(t: ReturnType<typeof setup>): Promise<void> {
+  t.registry.use(PSK_A);
+  await flush();
+  t.time.advance(LEASE_RENEW_MS);
+  await flush();
+  expect(t.calls.map((c) => c.method)).toEqual(["PUT", "PUT"]);
+}
+
 describe("admission registry (offline-lan, local PC mode)", () => {
   // spec: offline-lan/laptop-as-baby-unit
   it("PUTs the derived admission key, never the PSK, under an opaque handle", async () => {
@@ -57,11 +66,7 @@ describe("admission registry (offline-lan, local PC mode)", () => {
 
   it("renews the same key under the same handle every lease interval", async () => {
     const t = setup();
-    t.registry.use(PSK_A);
-    await flush();
-    t.time.advance(LEASE_RENEW_MS);
-    await flush();
-    expect(t.calls.map((c) => c.method)).toEqual(["PUT", "PUT"]);
+    await useThenRenewOnce(t);
     expect(t.calls[1]?.url).toBe(t.calls[0]?.url);
     expect(t.calls[1]?.body).toBe(t.calls[0]?.body);
   });
@@ -109,10 +114,6 @@ describe("admission registry (offline-lan, local PC mode)", () => {
 
   it("an unreachable binary is not an error: the next lease tick tries again", async () => {
     const t = setup({ failing: true });
-    t.registry.use(PSK_A);
-    await flush();
-    t.time.advance(LEASE_RENEW_MS);
-    await flush();
-    expect(t.calls.map((c) => c.method)).toEqual(["PUT", "PUT"]);
+    await useThenRenewOnce(t);
   });
 });

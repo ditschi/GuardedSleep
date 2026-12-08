@@ -95,6 +95,28 @@ function ownMailboxUrls(): string[] {
   return dev === null ? defaultMailboxUrls(window.location) : [dev];
 }
 
+/**
+ * The page's own connect policy as a predicate. A LAN mailbox in local mode is reached through the
+ * loopback bridge, so that is the socket the policy has to let through (it is 'self').
+ */
+function connectPolicy(
+  connectSources: ReturnType<typeof deploymentConnectSources>,
+): (url: string) => boolean {
+  return (url) =>
+    connectSources === null ||
+    cspAllows(connectSources, window.location, connectedUrl(url, window.location));
+}
+
+/** Local PC mode only: the LAN discovery and address deps, and the page's admission keys. */
+function localModeDeps(
+  core: CoreApi,
+  timers: ReturnType<typeof createTimers>,
+  allowDevLoopback: boolean,
+) {
+  const local = localLanDeps(window.location, allowDevLoopback);
+  return { ...local, admission: local.localMode ? localAdmission(core, timers) : undefined };
+}
+
 /** The admission keys of this page on the local binary; they also go when the page is left. */
 function localAdmission(core: CoreApi, timers: ReturnType<typeof createTimers>): AdmissionRegistry {
   const registry = createAdmissionRegistry({
@@ -134,7 +156,6 @@ export async function createWebApp(): Promise<AppController> {
   // iOS Safari cannot talk: alert audio after getUserMedia is not proven there (spec `web-client`).
   const talkSupported = browserTalkSupported(navigator);
   const alerts = createAlertPlayer(core, gate, timers);
-  const local = localLanDeps(window.location, allowDevLoopback);
   return new WebController({
     core,
     clock,
@@ -179,13 +200,8 @@ export async function createWebApp(): Promise<AppController> {
       host: PROJECT_SERVER.host,
       enabled: projectServerEnabled(import.meta.env),
     },
-    // A LAN mailbox in local mode is reached through the loopback bridge, so that is the socket
-    // the policy has to let through (it is 'self').
-    connectAllowed: (url) =>
-      connectSources === null ||
-      cspAllows(connectSources, window.location, connectedUrl(url, window.location)),
-    ...local,
-    admission: local.localMode ? localAdmission(core, timers) : undefined,
+    connectAllowed: connectPolicy(connectSources),
+    ...localModeDeps(core, timers, allowDevLoopback),
     deviceName: () => browserDeviceName(navigator),
     allowDevLoopback,
   });
