@@ -294,4 +294,30 @@ class LanListenerTest {
         accepted.close()
         assertFalse("sending to a peer that never reads must not block", blocked)
     }
+
+    // spec: offline-lan/unpaired-device-connects-to-the-listener
+    @Test
+    fun aCloseTakesEffectEvenWhenThePeerStoppedReading() {
+        val server = ServerSocket(0).also { squatters += it }
+        val client = Socket()
+        client.receiveBufferSize = 4096
+        client.connect(InetSocketAddress("127.0.0.1", server.localPort))
+        val accepted = server.accept()
+        accepted.sendBufferSize = 4096
+        val conn = LanConnection(accepted)
+        // One frame under the queue cap that no small buffer can hold: the writer blocks on it.
+        conn.send(WsCodec.TEXT, ByteArray(200 * 1024))
+        Thread.sleep(300)
+        conn.send(WsCodec.TEXT, ByteArray(1024))
+        conn.closeWith(1008, "")
+        val started = System.nanoTime()
+        while (!accepted.isClosed && (System.nanoTime() - started) < 3_000_000_000L) {
+            conn.closeIfOverdue(System.nanoTime() / 1_000_000L)
+            Thread.sleep(100)
+        }
+        val closed = accepted.isClosed
+        client.close()
+        accepted.close()
+        assertTrue("the close must reach a peer that stopped reading", closed)
+    }
 }

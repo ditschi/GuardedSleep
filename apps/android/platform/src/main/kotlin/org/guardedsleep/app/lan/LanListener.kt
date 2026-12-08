@@ -152,7 +152,10 @@ private class Session(
     fun start() {
         daemon(::acceptLoop, "lan-accept").start()
         ticker.scheduleWithFixedDelay(
-            { runCatching { apply(relay.onTick(clock().toULong())) } },
+            {
+                runCatching { apply(relay.onTick(clock().toULong())) }
+                conns.values.forEach { it.closeIfOverdue(clock()) }
+            },
             TICK_MS,
             TICK_MS,
             TimeUnit.MILLISECONDS,
@@ -190,7 +193,7 @@ private class Session(
             return
         }
         val id = ids.incrementAndGet()
-        val conn = LanConnection(socket)
+        val conn = LanConnection(socket, clock)
         conns[id] = conn
         daemon({ serve(id, conn, peer, acceptedAt) }, "lan-conn").start()
     }
@@ -297,11 +300,15 @@ private class Session(
  * A client socket with its own outbound writer: [send] only enqueues, so a peer that stops reading
  * can neither block the relay's ticker nor other connections. A full queue closes this connection.
  */
-internal class LanConnection(private val socket: Socket) {
+internal class LanConnection(
+    private val socket: Socket,
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
+) {
     val input: InputStream = socket.getInputStream()
     private val output = socket.getOutputStream()
     private val queue = LinkedBlockingQueue<Any>()
     private val queuedBytes = AtomicInteger()
+    @Volatile private var hardCloseAt = 0L
 
     @Volatile private var closed = false
 
@@ -347,9 +354,19 @@ internal class LanConnection(private val socket: Socket) {
 
     /** A close frame once the queue before it is written, then the socket. */
     fun closeWith(code: Int, reason: String) {
+        hardCloseAt = clock() + CLOSE_GRACE_MS
         if (enqueue(WsCodec.encode(WsCodec.CLOSE, WsCodec.closePayload(code, reason)))) {
             queue.add(CloseAfter)
         }
+    }
+
+    /**
+     * Called by the ticker: a close that is still queued [CLOSE_GRACE_MS] after [closeWith] means
+     * the peer stopped reading, so the socket closes now (this also frees the blocked writer).
+     */
+    fun closeIfOverdue(now: Long) {
+        val deadline = hardCloseAt
+        if (deadline != 0L && now >= deadline) close()
     }
 
     fun close() {
@@ -397,6 +414,7 @@ internal class LanConnection(private val socket: Socket) {
 
     private companion object {
         const val HEAD_TIMEOUT_MS = 5_000L
+        const val CLOSE_GRACE_MS = 2_000L
         const val MAX_QUEUED_FRAMES = 64
         const val MAX_QUEUED_BYTES = 256 * 1024
     }
