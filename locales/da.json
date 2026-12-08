@@ -227,7 +227,7 @@
           "allowCamera": "Tillad kamera",
           "pasteInstead": "Indsæt kode i stedet",
           "notOurs": "Det her er ikke en GuardedSleep-kode. Scan koden på babyenheden.",
-          "expired": "Koden er udløbet. Tryk på Vis ny kode på babyenheden, og scan igen.",
+          "expired": "Koden er udløbet. Tryk på Vis ny kode på babyenheden, og scan igen. Sker det igen, så tjek dato og klokkeslæt på begge enheder.",
           "mismatch": "Koden passer ikke. Scan den kode, der vises på babyenheden lige nu.",
           "alreadyPaired": "Denne babyenhed er allerede parret med en anden enhed.",
           "unreachable": "Kan ikke finde babyenheden endnu. Tjek, at begge enheder er online.",
@@ -982,7 +982,8 @@
       "failMicUnavailable": "Der blev ikke fundet nogen mikrofon, så denne enhed kan ikke høre barnet.",
       "quietUnknown": "Stille tilstand: ukendt",
       "keepAwake": "Hold denne enhed vågen: i opladeren, låget oppe, denne fane synlig.",
-      "keepSilent": "Slå Forstyr ikke til, og skru ned for lysstyrken på denne enhed."
+      "keepSilent": "Slå Forstyr ikke til, og skru ned for lysstyrken på denne enhed.",
+      "notMyDevice": "Ikke min enhed"
     },
     "parent": {
       "quietUnknownWeb": "Stille tilstand ukendt · slå den til på babyenheden",
@@ -990,7 +991,12 @@
       "soundGateTitle": "Alarmlyden er slået fra",
       "soundGateBody": "Din browser kræver ét tryk, før GuardedSleep må afspille alarmer.",
       "keepOpenTitle": "Hold denne side åben og skærmen tændt",
-      "keepOpenBody": "Alarmer virker kun, mens siden er synlig."
+      "keepOpenBody": "Alarmer virker kun, mens siden er synlig.",
+      "connectionPath": {
+        "lan": "Sidste forbindelse: direkte på samme Wi-Fi",
+        "internet": "Sidste forbindelse: direkte over internettet",
+        "relayed": "Sidste forbindelse: videregivet via serveren, krypteret"
+      }
     },
     "settings": {
       "urlHint": "Babyenheden skriver disse adresser i sin kode, så forældreenheden bruger dem også.",
@@ -1071,6 +1077,18 @@
       "settingsVolume": "Stemmelydstyrke: {percent} %",
       "settingsChime": "Lyd før stemmen",
       "settingsPlayChime": "Afspil lyd"
+    },
+    "projectServer": {
+      "disclosure": "Dine enheder finder hinanden via GuardedSleep-serveren i Tyskland, som også kan videregive den krypterede lyd. Den ser netværksadresser og brugstider, gemmer ingen af dem og kan aldrig høre lyden.",
+      "who": "Hvem driver den?",
+      "privacy": "Privatlivspolitik",
+      "imprint": "Impressum",
+      "off": "GuardedSleep-serveren er slået fra på denne enhed.",
+      "onlyLocal": "Kun samme Wi-Fi eller min egen server",
+      "onlyLocalHint": "Overvågningen virker så kun på samme Wi-Fi eller med din egen server.",
+      "peerHint": "Den anden enhed bruger stadig GuardedSleep-serveren. Slå indstillingen fra dér også, ellers genopretter overvågningen måske ikke forbindelsen via internettet.",
+      "babyOnlyLocalHint": "Parring kræver samme Wi-Fi eller en egen server. Tilføj din egen server i de avancerede indstillinger, eller slå ”Kun samme Wi-Fi eller min egen server” fra.",
+      "operator": "{operator}, {country}"
     }
   }
 }

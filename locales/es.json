@@ -227,7 +227,7 @@
           "allowCamera": "Permitir la cámara",
           "pasteInstead": "Pegar el código en su lugar",
           "notOurs": "Este no es un código de GuardedSleep. Escanee el código del dispositivo del bebé.",
-          "expired": "Este código ha caducado. Toque Mostrar código nuevo en el dispositivo del bebé y vuelva a escanear.",
+          "expired": "Este código ha caducado. Toque Mostrar código nuevo en el dispositivo del bebé y vuelva a escanear. Si sigue ocurriendo, comprueba la fecha y la hora de ambos dispositivos.",
           "mismatch": "El código no coincide. Escanee el código que aparece ahora en el dispositivo del bebé.",
           "alreadyPaired": "Este dispositivo del bebé ya está emparejado con otro dispositivo.",
           "unreachable": "Aún no se encuentra el dispositivo del bebé. Asegúrese de que ambos dispositivos estén en línea.",
@@ -973,7 +973,8 @@
       "failMicUnavailable": "No se encontró ningún micrófono, así que este dispositivo no puede oír al niño.",
       "quietUnknown": "Modo silencio: desconocido",
       "keepAwake": "Mantenga este dispositivo activo: enchufado, tapa abierta, esta pestaña visible.",
-      "keepSilent": "Active No molestar y baje el brillo de este dispositivo."
+      "keepSilent": "Active No molestar y baje el brillo de este dispositivo.",
+      "notMyDevice": "No es mi dispositivo"
     },
     "parent": {
       "quietUnknownWeb": "Modo silencio desconocido · actívelo en el dispositivo del bebé",
@@ -981,7 +982,12 @@
       "soundGateTitle": "El sonido de alerta está desactivado",
       "soundGateBody": "Su navegador necesita un toque antes de que GuardedSleep pueda reproducir alertas.",
       "keepOpenTitle": "Mantenga esta página abierta y la pantalla encendida",
-      "keepOpenBody": "Las alertas solo funcionan mientras esta página está visible."
+      "keepOpenBody": "Las alertas solo funcionan mientras esta página está visible.",
+      "connectionPath": {
+        "lan": "Última conexión: directa en la misma Wi-Fi",
+        "internet": "Última conexión: directa por internet",
+        "relayed": "Última conexión: retransmitida por el servidor, cifrada"
+      }
     },
     "guard": {
       "wakeLockHeld": "La pantalla se mantiene encendida",
@@ -1064,6 +1070,18 @@
     "pair": {
       "lanInInvite": "Funciona sin internet si ambos dispositivos están en la misma red Wi-Fi o punto de acceso. Un Wi-Fi de invitados o de hotel puede bloquearlo.",
       "lanNone": "Este PC no está en una red doméstica, así que el código solo funciona por internet."
+    },
+    "projectServer": {
+      "disclosure": "Tus dispositivos se encuentran a través del servidor de GuardedSleep en Alemania, que también puede transmitir el sonido cifrado. Ve direcciones de red y horas de uso, no guarda ninguna de las dos y nunca puede oír el sonido.",
+      "who": "¿Quién lo gestiona?",
+      "privacy": "Política de privacidad",
+      "imprint": "Aviso legal",
+      "off": "El servidor de GuardedSleep está desactivado en este dispositivo.",
+      "onlyLocal": "Solo la misma Wi-Fi o mi propio servidor",
+      "onlyLocalHint": "La vigilancia solo funciona entonces en la misma Wi-Fi o con tu propio servidor.",
+      "peerHint": "El otro dispositivo sigue usando el servidor de GuardedSleep. Desactiva el ajuste también allí o la vigilancia podría no reconectarse por internet.",
+      "babyOnlyLocalHint": "Para emparejar hace falta la misma Wi-Fi o un servidor propio. Añade tu servidor en los ajustes avanzados o desactiva «Solo la misma Wi-Fi o mi propio servidor».",
+      "operator": "{operator}, {country}"
     }
   }
 }

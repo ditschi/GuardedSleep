@@ -2,7 +2,7 @@ import type { CoreApi } from "@guardedsleep/core-wasm";
 import { loadCore } from "@guardedsleep/core-wasm/web";
 // Vite emits the wasm file and hands over its URL; the glue code would otherwise guess it.
 import wasmUrl from "@guardedsleep/core-wasm/pkg/guardedsleep_wasm_bg.wasm?url";
-import type { AppController, CodeScanner } from "../contract";
+import type { AppController, CodeScanner, ProjectServerInfo } from "../contract";
 import { AlertPlayer, createSoundGate } from "./audio";
 import { watchBattery, type BatteryManagerLike } from "./battery";
 import { PROJECT_SERVER } from "../public-lists/generated/public-lists";
@@ -195,11 +195,7 @@ export async function createWebApp(): Promise<AppController> {
       return { ...battery.deviceStatus(), ...(unit_warnings.length > 0 ? { unit_warnings } : {}) };
     },
     defaultMailboxUrls: ownMailboxUrls,
-    projectServer: {
-      mailboxUrl: projectServerMailboxUrl(),
-      host: PROJECT_SERVER.host,
-      enabled: projectServerEnabled(import.meta.env),
-    },
+    projectServer: projectServerDeps(),
     connectAllowed: connectPolicy(connectSources),
     ...localModeDeps(core, timers, allowDevLoopback),
     deviceName: () => browserDeviceName(navigator),
@@ -239,4 +235,21 @@ function storageOrUndefined(): Storage | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** The project server as this build sees it: mailbox, host, release gate and disclosure facts. */
+function projectServerDeps() {
+  return {
+    mailboxUrl: projectServerMailboxUrl(),
+    host: PROJECT_SERVER.host,
+    enabled: projectServerEnabled(import.meta.env),
+    info: projectServerInfo(),
+  };
+}
+
+/** The disclosure facts; none while the vetted list lacks the two policy links. */
+function projectServerInfo(): ProjectServerInfo | undefined {
+  const { operator, country, privacyPolicy, imprint } = PROJECT_SERVER;
+  if (privacyPolicy === null || imprint === null) return undefined;
+  return { operator, country, privacyPolicy, imprint };
 }

@@ -227,7 +227,7 @@
           "allowCamera": "Zezwól na aparat",
           "pasteInstead": "Wklej kod",
           "notOurs": "To nie jest kod GuardedSleep. Zeskanuj kod na urządzeniu dziecka.",
-          "expired": "Ten kod wygasł. Dotknij Pokaż nowy kod na urządzeniu dziecka i zeskanuj ponownie.",
+          "expired": "Ten kod wygasł. Dotknij Pokaż nowy kod na urządzeniu dziecka i zeskanuj ponownie. Jeśli to się powtarza, sprawdź datę i godzinę na obu urządzeniach.",
           "mismatch": "Kod nie pasuje. Zeskanuj kod, który jest teraz na urządzeniu dziecka.",
           "alreadyPaired": "To urządzenie dziecka jest już sparowane z innym urządzeniem.",
           "unreachable": "Nie można jeszcze znaleźć urządzenia dziecka. Upewnij się, że oba urządzenia są online.",
@@ -982,7 +982,8 @@
       "failMicUnavailable": "Nie znaleziono mikrofonu, więc to urządzenie nie słyszy dziecka.",
       "quietUnknown": "Tryb ciszy: nieznany",
       "keepAwake": "Nie usypiaj tego urządzenia: na ładowarce, z otwartą klapą, z widoczną kartą.",
-      "keepSilent": "Włącz Nie przeszkadzać i zmniejsz jasność na tym urządzeniu."
+      "keepSilent": "Włącz Nie przeszkadzać i zmniejsz jasność na tym urządzeniu.",
+      "notMyDevice": "To nie moje urządzenie"
     },
     "parent": {
       "quietUnknownWeb": "Tryb ciszy nieznany · włącz go na urządzeniu dziecka",
@@ -990,7 +991,12 @@
       "soundGateTitle": "Dźwięk alertów jest wyłączony",
       "soundGateBody": "Przeglądarka potrzebuje jednego dotknięcia, zanim GuardedSleep będzie mógł odtwarzać alerty.",
       "keepOpenTitle": "Trzymaj tę stronę otwartą, a ekran włączony",
-      "keepOpenBody": "Alerty działają tylko wtedy, gdy ta strona jest widoczna."
+      "keepOpenBody": "Alerty działają tylko wtedy, gdy ta strona jest widoczna.",
+      "connectionPath": {
+        "lan": "Ostatnie połączenie: bezpośrednie w tej samej sieci Wi-Fi",
+        "internet": "Ostatnie połączenie: bezpośrednie przez internet",
+        "relayed": "Ostatnie połączenie: przez serwer, szyfrowane"
+      }
     },
     "settings": {
       "urlHint": "Urządzenie dziecka zapisuje te adresy w swoim kodzie, więc urządzenie rodzica też ich używa.",
@@ -1071,6 +1077,18 @@
       "settingsVolume": "Głośność głosu: {percent}%",
       "settingsChime": "Dźwięk przed głosem",
       "settingsPlayChime": "Odtwórz dźwięk"
+    },
+    "projectServer": {
+      "disclosure": "Twoje urządzenia znajdują się przez serwer GuardedSleep w Niemczech, który może też przekazywać zaszyfrowany dźwięk. Widzi adresy sieciowe i czasy użycia, nie zapisuje żadnego z nich i nigdy nie słyszy dźwięku.",
+      "who": "Kto go prowadzi?",
+      "privacy": "Polityka prywatności",
+      "imprint": "Impressum",
+      "off": "Serwer GuardedSleep jest wyłączony na tym urządzeniu.",
+      "onlyLocal": "Tylko ta sama sieć Wi-Fi lub mój serwer",
+      "onlyLocalHint": "Monitorowanie działa wtedy tylko w tej samej sieci Wi-Fi lub z Twoim serwerem.",
+      "peerHint": "Drugie urządzenie nadal używa serwera GuardedSleep. Wyłącz to ustawienie także tam, bo monitorowanie może się nie połączyć ponownie przez internet.",
+      "babyOnlyLocalHint": "Parowanie wymaga tej samej sieci Wi-Fi lub własnego serwera. Dodaj własny serwer w ustawieniach zaawansowanych albo wyłącz „Tylko ta sama sieć Wi-Fi lub mój serwer”.",
+      "operator": "{operator}, {country}"
     }
   }
 }

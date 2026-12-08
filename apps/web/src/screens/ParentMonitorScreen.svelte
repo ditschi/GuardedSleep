@@ -25,7 +25,7 @@
   import RestoredCard from "../lib/ui/RestoredCard.svelte";
   import { toggledNight, withNightMode, type NightMode } from "../lib/night-mode";
   import { localMoment } from "../lib/night-window";
-  import { NIGHT_MODE_CHOICES } from "../lib/ui/night-choices";
+  import { CONNECTION_PATH_KEY, NIGHT_MODE_CHOICES } from "../lib/ui/night-choices";
   import SoundGate from "../lib/ui/SoundGate.svelte";
   import SoundStrip from "../lib/ui/SoundStrip.svelte";
   import StopDialog from "../lib/ui/StopDialog.svelte";
@@ -702,6 +702,11 @@
         </label>
       {/each}
     </fieldset>
+    {#if $parent.connectionPath !== null}
+      <p class="gs-hint" data-testid="diag_connection_path" data-path={$parent.connectionPath}>
+        {$t(CONNECTION_PATH_KEY[$parent.connectionPath])}
+      </p>
+    {/if}
     <Button
       variant="outline"
       block

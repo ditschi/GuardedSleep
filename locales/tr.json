@@ -227,7 +227,7 @@
           "allowCamera": "Kameraya izin ver",
           "pasteInstead": "Bunun yerine kodu yapıştır",
           "notOurs": "Bu bir GuardedSleep kodu değil. Bebek cihazındaki kodu tarayın.",
-          "expired": "Bu kodun süresi doldu. Bebek cihazında Yeni kod göster'e dokunun, sonra tekrar tarayın.",
+          "expired": "Bu kodun süresi doldu. Bebek cihazında Yeni kod göster'e dokunun, sonra tekrar tarayın. Bu sık oluyorsa iki cihazın tarih ve saatini kontrol edin.",
           "mismatch": "Kod eşleşmiyor. Bebek cihazında şu anda görünen kodu tarayın.",
           "alreadyPaired": "Bu bebek cihazı zaten başka bir cihazla eşleşmiş.",
           "unreachable": "Bebek cihazı henüz bulunamıyor. İki cihazın da çevrimiçi olduğundan emin olun.",
@@ -982,7 +982,8 @@
       "failMicUnavailable": "Mikrofon bulunamadı, bu yüzden bu cihaz çocuğu duyamıyor.",
       "quietUnknown": "Sessiz mod: bilinmiyor",
       "keepAwake": "Bu cihazı uyanık tutun: şarjda, kapak açık, bu sekme görünür.",
-      "keepSilent": "Bu cihazda Rahatsız Etmeyin'i açın ve parlaklığı azaltın."
+      "keepSilent": "Bu cihazda Rahatsız Etmeyin'i açın ve parlaklığı azaltın.",
+      "notMyDevice": "Benim cihazım değil"
     },
     "parent": {
       "quietUnknownWeb": "Sessiz mod bilinmiyor · bebek cihazında açın",
@@ -990,7 +991,12 @@
       "soundGateTitle": "Uyarı sesi kapalı",
       "soundGateBody": "GuardedSleep'in uyarı çalabilmesi için tarayıcınızın bir dokunuşa ihtiyacı var.",
       "keepOpenTitle": "Bu sayfayı açık ve ekranı açık tutun",
-      "keepOpenBody": "Uyarılar yalnızca bu sayfa görünürken çalışır."
+      "keepOpenBody": "Uyarılar yalnızca bu sayfa görünürken çalışır.",
+      "connectionPath": {
+        "lan": "Son bağlantı: aynı Wi-Fi üzerinde doğrudan",
+        "internet": "Son bağlantı: internet üzerinden doğrudan",
+        "relayed": "Son bağlantı: sunucu üzerinden aktarıldı, şifreli"
+      }
     },
     "settings": {
       "urlHint": "Bebek cihazı bu adresleri koduna yazar, böylece ebeveyn cihazı da bunları kullanır.",
@@ -1071,6 +1077,18 @@
       "settingsVolume": "Ses düzeyi: %{percent}",
       "settingsChime": "Sesten önce zil sesi",
       "settingsPlayChime": "Zil sesini çal"
+    },
+    "projectServer": {
+      "disclosure": "Cihazlarınız, Almanya'daki GuardedSleep sunucusu üzerinden birbirini bulur; sunucu şifreli sesi de iletebilir. Ağ adreslerini ve kullanım zamanlarını görür, ikisini de saklamaz ve sesi asla duyamaz.",
+      "who": "Kim işletiyor?",
+      "privacy": "Gizlilik politikası",
+      "imprint": "Künye",
+      "off": "GuardedSleep sunucusu bu cihazda kapalı.",
+      "onlyLocal": "Yalnızca aynı Wi-Fi veya kendi sunucum",
+      "onlyLocalHint": "İzleme bu durumda yalnızca aynı Wi-Fi üzerinde veya kendi sunucunuzla çalışır.",
+      "peerHint": "Diğer cihaz hâlâ GuardedSleep sunucusunu kullanıyor. Ayarı orada da kapatın, yoksa izleme internet üzerinden yeniden bağlanmayabilir.",
+      "babyOnlyLocalHint": "Eşleştirme için aynı Wi-Fi veya kendi sunucunuz gerekir. Gelişmiş ayarlarda kendi sunucunuzu ekleyin ya da “Yalnızca aynı Wi-Fi veya kendi sunucum” ayarını kapatın.",
+      "operator": "{operator}, {country}"
     }
   }
 }

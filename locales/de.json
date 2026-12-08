@@ -227,7 +227,7 @@
           "allowCamera": "Kamera erlauben",
           "pasteInstead": "Stattdessen Code einfügen",
           "notOurs": "Das ist kein GuardedSleep-Code. Scannen Sie den Code auf dem Babygerät.",
-          "expired": "Dieser Code ist abgelaufen. Tippen Sie auf dem Babygerät auf „Neuen Code anzeigen“ und scannen Sie erneut.",
+          "expired": "Dieser Code ist abgelaufen. Tippen Sie auf dem Babygerät auf „Neuen Code anzeigen“ und scannen Sie erneut. Wenn das öfter passiert, prüfen Sie Datum und Uhrzeit beider Geräte.",
           "mismatch": "Der Code passt nicht. Scannen Sie den Code, der gerade auf dem Babygerät angezeigt wird.",
           "alreadyPaired": "Dieses Babygerät ist bereits mit einem anderen Gerät gekoppelt.",
           "unreachable": "Das Babygerät ist noch nicht erreichbar. Prüfen Sie, ob beide Geräte online sind.",
@@ -973,7 +973,8 @@
       "failMicUnavailable": "Es wurde kein Mikrofon gefunden, deshalb kann dieses Gerät das Kind nicht hören.",
       "quietUnknown": "Ruhemodus: unbekannt",
       "keepAwake": "Halten Sie dieses Gerät wach: am Strom, Deckel offen, dieser Tab sichtbar.",
-      "keepSilent": "Schalten Sie „Bitte nicht stören“ ein und verringern Sie die Helligkeit dieses Geräts."
+      "keepSilent": "Schalten Sie „Bitte nicht stören“ ein und verringern Sie die Helligkeit dieses Geräts.",
+      "notMyDevice": "Nicht mein Gerät"
     },
     "parent": {
       "quietUnknownWeb": "Ruhemodus unbekannt · am Babygerät einschalten",
@@ -981,7 +982,12 @@
       "soundGateTitle": "Der Alarmton ist aus",
       "soundGateBody": "Ihr Browser braucht einen Tipp, bevor GuardedSleep Alarme abspielen darf.",
       "keepOpenTitle": "Lassen Sie diese Seite offen und den Bildschirm an",
-      "keepOpenBody": "Alarme funktionieren nur, solange diese Seite sichtbar ist."
+      "keepOpenBody": "Alarme funktionieren nur, solange diese Seite sichtbar ist.",
+      "connectionPath": {
+        "lan": "Letzte Verbindung: direkt im selben WLAN",
+        "internet": "Letzte Verbindung: direkt über das Internet",
+        "relayed": "Letzte Verbindung: über den Server weitergeleitet, verschlüsselt"
+      }
     },
     "guard": {
       "wakeLockHeld": "Bildschirm bleibt an",
@@ -1064,6 +1070,18 @@
     "pair": {
       "lanInInvite": "Funktioniert ohne Internet, wenn beide Geräte im selben WLAN oder Hotspot sind. Gäste- oder Hotel-WLAN kann es blockieren.",
       "lanNone": "Dieser PC ist in keinem Heimnetz, deshalb funktioniert der Code nur über das Internet."
+    },
+    "projectServer": {
+      "disclosure": "Ihre Geräte finden sich über den GuardedSleep-Server in Deutschland, der auch den verschlüsselten Ton weiterleiten kann. Er sieht Netzwerkadressen und Nutzungszeiten, speichert beides nicht und kann den Ton nie hören.",
+      "who": "Wer betreibt ihn?",
+      "privacy": "Datenschutzerklärung",
+      "imprint": "Impressum",
+      "off": "Der GuardedSleep-Server ist auf diesem Gerät aus.",
+      "onlyLocal": "Nur im selben WLAN oder mit eigenem Server",
+      "onlyLocalHint": "Die Überwachung funktioniert dann nur im selben WLAN oder mit Ihrem eigenen Server.",
+      "peerHint": "Das andere Gerät nutzt weiterhin den GuardedSleep-Server. Schalten Sie die Einstellung dort ebenfalls aus, sonst verbindet sich die Überwachung über das Internet eventuell nicht wieder.",
+      "babyOnlyLocalHint": "Das Koppeln braucht dasselbe WLAN oder einen eigenen Server. Tragen Sie in den erweiterten Einstellungen Ihren eigenen Server ein oder schalten Sie „Nur im selben WLAN oder mit eigenem Server“ aus.",
+      "operator": "{operator}, {country}"
     }
   }
 }

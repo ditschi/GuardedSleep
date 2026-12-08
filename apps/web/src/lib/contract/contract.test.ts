@@ -211,6 +211,13 @@ describe("TalkUi mirrors the sealed interface of UiContract.kt", () => {
   });
 });
 
+const WEB_ONLY_FIELDS: Record<string, string[]> = {
+  PairingState: ["lanInInvite"],
+  ParentMonitorState: ["connectionPath"],
+  SettingsState: ["projectServer"],
+  AppState: ["onlyLocalPeerHint"],
+};
+
 describe("data classes mirror UiContract.kt", () => {
   const missed: MissedEventsUi = {
     downMs: 0,
@@ -241,7 +248,9 @@ describe("data classes mirror UiContract.kt", () => {
   for (const [name, sample] of Object.entries(classes)) {
     it(name, () => {
       // Web-only fields (no Kotlin counterpart): the local PC mode invite hint (offline-lan).
-      const webOnlyFields = name === "PairingState" ? ["lanInInvite"] : [];
+      // The three project server fields (`alpha-connection-model` 6.2) await the Android part of
+      // that task; drop them from this list once `UiContract.kt` has them.
+      const webOnlyFields = WEB_ONLY_FIELDS[name] ?? [];
       const own = Object.keys(sample).filter((k) => !webOnlyFields.includes(k));
       expect(sorted(own)).toEqual(sorted(kotlinFields(name)));
     });
