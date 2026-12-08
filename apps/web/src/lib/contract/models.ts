@@ -32,6 +32,7 @@ export type LinkPhase =
 
 export type CauseHint =
   | "server_unreachable"
+  | "lan_unreachable"
   | "peer_absent"
   | "media_blocked"
   /** Baby: no secret for the parent and the invite is over; show a new code. */

@@ -31,6 +31,8 @@ enum class LinkPhase {
 
 enum class CauseHint {
     SERVER_UNREACHABLE,
+    /** A pairing with a LAN address: nothing joined, so internet advice would mislead. */
+    LAN_UNREACHABLE,
     PEER_ABSENT,
     MEDIA_BLOCKED,
     /** This (baby) device holds no secret for the parent and its invite is over: pair again. */

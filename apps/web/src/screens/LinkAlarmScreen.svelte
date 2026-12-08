@@ -156,7 +156,11 @@
       <span>{stripText}</span>
     {/snippet}
     {#snippet body()}
-      <CauseCard hint={link.causeHint} ontrynow={() => controller.tryReconnectNow()} />
+      <CauseCard
+        hint={link.causeHint}
+        localMode={controller.localMode}
+        ontrynow={() => controller.tryReconnectNow()}
+      />
       {#if firstConnection}
         <!-- The way back to the saved connections; from this screen (level 2 and up) it goes
              through the stop confirmation, so a running alarm is never left by one tap. -->

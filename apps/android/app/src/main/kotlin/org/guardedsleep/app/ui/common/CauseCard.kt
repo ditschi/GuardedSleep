@@ -50,6 +50,12 @@ private fun causeCopyOf(hint: CauseHint?): CauseCopy =
                 R.string.native_ui_conn_alert_cause_server_unreachable_step,
                 listOf(R.string.native_ui_conn_alert_cause_server_unreachable_more),
             )
+        CauseHint.LAN_UNREACHABLE ->
+            CauseCopy(
+                R.string.native_ui_conn_alert_cause_lan_unreachable_line,
+                R.string.native_ui_conn_alert_cause_lan_unreachable_step,
+                listOf(R.string.native_ui_conn_alert_cause_lan_unreachable_more),
+            )
         CauseHint.MEDIA_BLOCKED ->
             CauseCopy(
                 R.string.native_ui_conn_alert_cause_media_blocked_line,
