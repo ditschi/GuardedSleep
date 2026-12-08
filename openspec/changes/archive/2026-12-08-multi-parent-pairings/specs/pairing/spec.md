@@ -22,8 +22,8 @@ A device SHALL store each pairing as an independent pairing with its own PSK, in
 
 #### Scenario: Both directions paired
 
-- **WHEN** a device holds a pairing as baby unit and a pairing as parent unit
-- **THEN** only the pairing of the current role is used
+- **WHEN** phone A paired as baby unit with phone B, and later B paired as baby unit with A
+- **THEN** each phone holds two pairings and either can start monitoring in either role without a new scan
 
 #### Scenario: Forget one parent device
 

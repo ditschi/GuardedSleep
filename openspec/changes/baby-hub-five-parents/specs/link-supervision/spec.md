@@ -21,6 +21,11 @@ While monitoring, the baby unit SHALL run one core `Link` per saved parent pairi
 - **WHEN** a baby unit with 5 saved parent pairings starts and mum and dad connect in the join window at 21:00
 - **THEN** mum and dad are trusted and both receive alerts
 
+#### Scenario: Two parent pairings
+
+- **WHEN** a baby unit with two parent pairings starts monitoring
+- **THEN** the hub creates two links, each with its own room and mailboxes
+
 ### Requirement: Join window
 
 The join window SHALL open when the baby unit starts monitoring and close at the later of 2 minutes after the start and 2 minutes after the first parent link became trusted. When it closes, every link that has not been trusted in this session SHALL be released and stay closed until a rejoin. Until the first parent link of the session is trusted, no link SHALL be released.
@@ -50,6 +55,11 @@ The join window SHALL open when the baby unit starts monitoring and close at the
 - **WHEN** the user asks the unlocked baby unit to let another parent device join
 - **THEN** every link that has not joined opens for 2 minutes
 
+#### Scenario: Late second parent
+
+- **WHEN** parent B starts monitoring 3 hours after the window closed and B was never trusted in this session
+- **THEN** B connects only after a rejoin
+
 ### Requirement: Rejoin limits
 
 The hub SHALL open a rejoin only while no rejoin window is open. A rejoin requested by a parent link SHALL be accepted at most 6 times per session; further parent requests SHALL be ignored. A rejoin from the unlocked baby unit SHALL NOT count towards this limit. An ignored request SHALL show nothing on the parent device.
@@ -64,9 +74,14 @@ The hub SHALL open a rejoin only while no rejoin window is open. A rejoin reques
 - **WHEN** mum asks for a rejoin at 21:01 and dad asks again at 21:02
 - **THEN** the window of 21:01 stays as it is and closes at 21:03
 
+#### Scenario: Remote rejoin
+
+- **WHEN** parent A asks the baby unit to let the other parent rejoin
+- **THEN** B's link opens its mailboxes for 2 minutes and B can connect without touching the baby unit
+
 ### Requirement: Released link
 
-The hub SHALL release a link by closing its attempt and mailboxes without a stop notice, so the parent treats it as an outage on its own phone. A released link that was trusted in this session SHALL open its mailboxes for 60 seconds every 10 minutes, and at once while no parent link is trusted, so its parent can reconnect without help; a released link that was never trusted in this session SHALL stay closed until a rejoin. Which links were trusted in this session SHALL survive a restart of the baby unit's process.
+The hub SHALL release a link by closing its attempt and mailboxes without a stop notice, so the parent treats it as an outage on its own phone. A released link trusted in this session SHALL open its mailboxes for 60 seconds every 10 minutes, and at once while no parent link is trusted, so its parent can reconnect without help; one never trusted in this session SHALL stay closed until a rejoin. Which links were trusted in this session SHALL survive a restart of the baby unit's process.
 
 #### Scenario: Release sends no stop notice
 
@@ -92,6 +107,11 @@ The hub SHALL release a link by closing its attempt and mailboxes without a stop
 
 - **WHEN** mum and dad were connected since 19:01, the system kills the baby app at 03:00 and it resumes by itself
 - **THEN** mum and dad reconnect without help and grandma, who never joined, is not opened
+
+#### Scenario: Never-trusted link stays closed
+
+- **WHEN** a link was released at the end of the join window without ever being trusted
+- **THEN** it opens no probe and opens its mailboxes only on a rejoin or at the next start of monitoring
 
 ### Requirement: Parent grace period
 
@@ -121,6 +141,11 @@ When a trusted parent link goes down while another parent link is trusted, the h
 
 - **WHEN** mum and dad both lose the network at 22:00, grandma starts monitoring in a rejoin window opened on the baby device at 22:01, mum returns at 22:03 and dad at 22:04
 - **THEN** grandma connects at once, mum takes the second place, and dad receives "places full"
+
+#### Scenario: Both drop within A's grace
+
+- **WHEN** parent A drops, then parent B drops 2 minutes later while A is still down
+- **THEN** neither link is released at A's 5-minute mark, both places are free, and whichever parent connects first is served
 
 ## ADDED Requirements
 
