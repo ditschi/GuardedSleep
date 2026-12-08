@@ -954,6 +954,14 @@
         "notAllowed": "Mikrofon už není povolen, proto hlasitost poplachu zůstává pevná. Povolte ho v nastavení aplikace, aby se hlasitost opět přizpůsobovala.",
         "offer": "Poplachy mohou začínat tišeji v tiché místnosti a hlasitěji v hlučné. Zapnout to můžete v Nastavení, Poplachy.",
         "offerDismiss": "Rozumím"
+      },
+      "wearables": {
+        "title": "Upozorňovat i na mých hodinkách a nositelných zařízeních",
+        "description": "Netýká se bluetooth sluchátek ani naslouchátek",
+        "help": "Hodinky a zařízení, která sledují oznámení telefonu, například postelové vibrátory a světelné budíky, by měly na poplachy reagovat. Hodinky se řídí vlastním nastavením vibrací a mnoho hodinek mlčí, dokud se používá displej telefonu.",
+        "helpFlash": "Blikající oznámení systému Android mohou při každém poplachu rozblikat i světlo fotoaparátu nebo displej. Najdete je v nastavení usnadnění.",
+        "helpTest": "Zkušební poplach jen ukáže, zda hodinky vůbec reagují, ne jak se chovají při skutečném poplachu.",
+        "helpPhoneApps": "Po vypnutí poplachy hodinky nedostanou, ale aplikace v telefonu poplachy stále vidí."
       }
     }
   },

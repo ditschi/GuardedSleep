@@ -954,6 +954,14 @@
         "notAllowed": "Mikrofonen er ikke længere tilladt, så alarmens lydstyrke ligger fast. Tillad den i appindstillingerne for at tilpasse lydstyrken igen.",
         "offer": "Alarmer kan starte lavere i et stille rum og højere i et støjende. Du kan slå det til under Indstillinger, Alarmer.",
         "offerDismiss": "Forstået"
+      },
+      "wearables": {
+        "title": "Giv også alarm på mit ur og bærbare enheder",
+        "description": "Påvirker ikke Bluetooth-hovedtelefoner eller høreapparater",
+        "help": "Ure og enheder, der følger telefonens notifikationer, som sengerystere og lysvækkeure, bør reagere på alarmer. Et ur følger sine egne vibrationsindstillinger, og mange ure er stille, mens telefonens skærm er i brug.",
+        "helpFlash": "Androids blitznotifikationer kan også lade kameralyset eller skærmen blinke ved hver alarm. Du finder dem i indstillingerne for hjælpefunktioner.",
+        "helpTest": "En testalarm viser kun, om uret overhovedet reagerer, ikke hvordan det opfører sig ved en rigtig alarm.",
+        "helpPhoneApps": "Hvis du slår dette fra, holdes alarmer væk fra uret, men apps på telefonen kan stadig se alarmerne."
       }
     }
   },

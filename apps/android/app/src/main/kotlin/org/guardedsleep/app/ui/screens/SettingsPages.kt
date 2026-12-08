@@ -193,6 +193,16 @@ internal fun AlertsPage(controller: AppController, s: SettingsState, actions: Al
             controller.updateSettings { st -> st.copy(alertWearables = on) }
         }
         Body(stringResource(R.string.native_ui_wearables_description))
+        Body(
+            listOf(
+                    stringResource(R.string.native_ui_wearables_help),
+                    stringResource(R.string.native_ui_wearables_help_flash),
+                    stringResource(R.string.native_ui_wearables_help_test),
+                    stringResource(R.string.native_ui_wearables_help_phone_apps),
+                )
+                .joinToString("\n\n"),
+            tag = "alert_wearables_help",
+        )
         SoftAlertSetting(controller, s)
         AdaptVolumeSetting(controller, s)
         SecondaryButton(

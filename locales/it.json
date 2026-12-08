@@ -954,6 +954,14 @@
         "notAllowed": "Il microfono non è più consentito, quindi il volume dell'allarme resta fisso. Consentilo nelle impostazioni dell'app per adattare di nuovo il volume.",
         "offer": "Gli allarmi possono partire più piano in una stanza silenziosa e più forte in una rumorosa. Puoi attivarlo in Impostazioni, Allarmi.",
         "offerDismiss": "Ho capito"
+      },
+      "wearables": {
+        "title": "Avvisa anche sul mio smartwatch e dispositivi indossabili",
+        "description": "Non influisce su cuffie Bluetooth o apparecchi acustici",
+        "help": "Smartwatch e dispositivi che seguono le notifiche del telefono, come i vibratori da letto e le sveglie luminose, dovrebbero reagire agli avvisi. Uno smartwatch segue le proprie impostazioni di vibrazione e molti restano silenziosi mentre lo schermo del telefono è in uso.",
+        "helpFlash": "Le notifiche con flash di Android possono far lampeggiare anche la luce della fotocamera o lo schermo a ogni avviso. Le trovi nelle impostazioni di accessibilità.",
+        "helpTest": "Un avviso di prova mostra soltanto se lo smartwatch reagisce, non come si comporta in un avviso reale.",
+        "helpPhoneApps": "Disattivandola, gli avvisi non arrivano allo smartwatch, ma le app sul telefono vedono comunque gli avvisi."
       }
     }
   },

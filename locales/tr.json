@@ -954,6 +954,14 @@
         "notAllowed": "Mikrofona artık izin verilmiyor, bu yüzden alarm sesi sabit kalır. Sesi yeniden ayarlamak için uygulama ayarlarında izin verin.",
         "offer": "Alarmlar sessiz bir odada daha kısık, gürültülü bir odada daha yüksek sesle başlayabilir. Bunu Ayarlar, Alarmlar bölümünden açabilirsiniz.",
         "offerDismiss": "Anladım"
+      },
+      "wearables": {
+        "title": "Saatimde ve giyilebilir cihazlarımda da uyar",
+        "description": "Bluetooth kulaklıkları veya işitme cihazlarını etkilemez",
+        "help": "Yatak titreştiricileri ve ışıklı alarmlar gibi telefonun bildirimlerini izleyen saatler ve cihazlar uyarılara tepki vermelidir. Saat kendi titreşim ayarlarını izler ve birçok saat, telefon ekranı kullanılırken sessiz kalır.",
+        "helpFlash": "Android'in flaş bildirimleri her uyarıda kamera ışığını veya ekranı da yanıp söndürebilir. Bunları erişilebilirlik ayarlarında bulursunuz.",
+        "helpTest": "Test uyarısı yalnızca saatin tepki verip vermediğini gösterir, gerçek bir uyarıda nasıl davrandığını göstermez.",
+        "helpPhoneApps": "Bunu kapatmak uyarıları saatten uzak tutar, ancak telefondaki uygulamalar uyarıları görmeye devam eder."
       }
     }
   },

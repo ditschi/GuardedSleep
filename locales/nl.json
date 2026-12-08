@@ -954,6 +954,14 @@
         "notAllowed": "De microfoon is niet meer toegestaan, dus het alarmvolume blijft vast. Sta hem toe in de app-instellingen om het volume weer aan te passen.",
         "offer": "Alarmen kunnen zachter beginnen in een stille kamer en luider in een rumoerige. Je kunt dit aanzetten onder Instellingen, Alarmen.",
         "offerDismiss": "Begrepen"
+      },
+      "wearables": {
+        "title": "Ook waarschuwen op mijn horloge en wearables",
+        "description": "Heeft geen invloed op bluetooth-koptelefoons of hoortoestellen",
+        "help": "Horloges en apparaten die de meldingen van de telefoon volgen, zoals bedschudders en lichtwekkers, horen op alarmen te reageren. Een horloge volgt zijn eigen trilinstellingen en veel horloges blijven stil zolang het telefoonscherm in gebruik is.",
+        "helpFlash": "De flitsmeldingen van Android kunnen bij elk alarm ook het cameralampje of het scherm laten flitsen. Je vindt ze in de toegankelijkheidsinstellingen.",
+        "helpTest": "Een testalarm laat alleen zien of het horloge überhaupt reageert, niet hoe het zich bij een echt alarm gedraagt.",
+        "helpPhoneApps": "Als je dit uitzet, blijven alarmen van het horloge weg, maar apps op de telefoon zien alarmen nog steeds."
       }
     }
   },

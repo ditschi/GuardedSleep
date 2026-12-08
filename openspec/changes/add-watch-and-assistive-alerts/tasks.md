@@ -26,8 +26,8 @@ Every slice: the implementer writes the red acceptance test with the `spec: pare
 ## 4. Slice: Alert notification follows the alarm conventions, Phone apps still see alerts with the setting off, Help text names no tested product
 
 - [x] 4.1 Red (implementer brief): Robolectric test pinning category alarm, highest importance, the public version without detail and not local-only with the setting on; with the setting off a `NotificationListenerService` fake on the phone still receives the post; a test over `locales/en.json` that the help text keys name no product and contain the required statements; a test that the public lock-screen text comes from a locale key tagged `critical`. Markers for the three scenarios. Stop after red.
-- [ ] 4.2 Green: design D4, help text in plain words from `spike-results.md` (one line on flash notifications, what a test alert shows, what works, the limits such as H3), all locales via the usual translation step, only the public lock-screen text `critical`; `just gen`. Verify: tests.
-- [ ] 4.3 Commit.
+- [x] 4.2 Green: design D4, help text in plain words from `spike-results.md` (one line on flash notifications, what a test alert shows, what works, the limits such as H3), all locales via the usual translation step, only the public lock-screen text `critical`; `just gen`. Verify: tests.
+- [x] 4.3 Commit.
 
 ## 5. Slice: Hearing aids shown by their name, Bluetooth device without a name, Readiness names the Bluetooth output, Keep Bluetooth dismisses the warning for that device only, Hearing aids start at the minimum step, Hearing aids disconnect during an alert
 

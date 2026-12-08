@@ -954,6 +954,14 @@
         "notAllowed": "Mikrofon tidak lagi diizinkan, jadi volume alarm tetap. Izinkan di pengaturan aplikasi agar volume bisa disesuaikan lagi.",
         "offer": "Alarm bisa dimulai lebih pelan di ruangan yang tenang dan lebih keras di ruangan yang bising. Anda bisa mengaktifkannya di Pengaturan, Alarm.",
         "offerDismiss": "Mengerti"
+      },
+      "wearables": {
+        "title": "Beri peringatan juga di jam tangan dan perangkat wearable saya",
+        "description": "Tidak memengaruhi headphone Bluetooth atau alat bantu dengar",
+        "help": "Jam tangan dan perangkat yang mengikuti notifikasi ponsel, seperti penggetar tempat tidur dan alarm cahaya, seharusnya bereaksi terhadap peringatan. Jam tangan mengikuti pengaturan getarnya sendiri, dan banyak jam tangan tetap diam selama layar ponsel digunakan.",
+        "helpFlash": "Notifikasi kilat Android juga dapat mengedipkan lampu kamera atau layar pada setiap peringatan. Anda dapat menemukannya di pengaturan aksesibilitas.",
+        "helpTest": "Peringatan uji hanya menunjukkan apakah jam tangan bereaksi sama sekali, bukan bagaimana perilakunya pada peringatan sungguhan.",
+        "helpPhoneApps": "Jika dimatikan, peringatan tidak sampai ke jam tangan, tetapi aplikasi di ponsel tetap melihat peringatan."
       }
     }
   },

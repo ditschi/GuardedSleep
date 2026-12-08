@@ -954,6 +954,14 @@
         "notAllowed": "Mikrofon nie jest już dozwolony, więc głośność alarmu pozostaje stała. Zezwól na niego w ustawieniach aplikacji, aby znów dopasowywać głośność.",
         "offer": "Alarmy mogą zaczynać się ciszej w cichym pokoju i głośniej w hałaśliwym. Możesz to włączyć w Ustawienia, Alarmy.",
         "offerDismiss": "Rozumiem"
+      },
+      "wearables": {
+        "title": "Alarmuj też na moim zegarku i urządzeniach noszonych",
+        "description": "Nie dotyczy słuchawek Bluetooth ani aparatów słuchowych",
+        "help": "Zegarki i urządzenia, które podążają za powiadomieniami telefonu, takie jak wibratory do łóżka i budziki świetlne, powinny reagować na alarmy. Zegarek stosuje własne ustawienia wibracji, a wiele zegarków milczy, gdy ekran telefonu jest używany.",
+        "helpFlash": "Powiadomienia błyskowe Androida mogą przy każdym alarmie migać też lampą aparatu lub ekranem. Znajdziesz je w ustawieniach ułatwień dostępu.",
+        "helpTest": "Alarm testowy pokazuje tylko, czy zegarek w ogóle reaguje, a nie jak zachowuje się przy prawdziwym alarmie.",
+        "helpPhoneApps": "Wyłączenie tego trzyma alarmy z dala od zegarka, ale aplikacje na telefonie nadal widzą alarmy."
       }
     }
   },

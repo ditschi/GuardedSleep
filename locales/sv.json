@@ -954,6 +954,14 @@
         "notAllowed": "Mikrofonen är inte längre tillåten, så larmvolymen ligger fast. Tillåt den i appinställningarna för att anpassa volymen igen.",
         "offer": "Larm kan börja tystare i ett tyst rum och högre i ett bullrigt. Du kan slå på det under Inställningar, Larm.",
         "offerDismiss": "Uppfattat"
+      },
+      "wearables": {
+        "title": "Larma även på min klocka och bärbara enheter",
+        "description": "Påverkar inte Bluetooth-hörlurar eller hörapparater",
+        "help": "Klockor och enheter som följer telefonens aviseringar, till exempel sängskakare och ljusväckare, bör reagera på larm. En klocka följer sina egna vibrationsinställningar, och många klockor är tysta medan telefonskärmen används.",
+        "helpFlash": "Androids blixtaviseringar kan också låta kameralampan eller skärmen blinka vid varje larm. Du hittar dem i inställningarna för tillgänglighet.",
+        "helpTest": "Ett testlarm visar bara om klockan över huvud taget reagerar, inte hur den beter sig vid ett riktigt larm.",
+        "helpPhoneApps": "Om du stänger av detta hålls larmen borta från klockan, men appar på telefonen ser fortfarande larmen."
       }
     }
   },

@@ -958,6 +958,14 @@
         "notAllowed": "El micrófono ya no está permitido, así que el volumen de la alerta se queda fijo. Permítelo en los ajustes de la app para volver a adaptar el volumen.",
         "offer": "Las alertas pueden empezar más bajas en una habitación tranquila y más altas en una ruidosa. Puedes activarlo en Ajustes, Alertas.",
         "offerDismiss": "Entendido"
+      },
+      "wearables": {
+        "title": "Avisar también en mi reloj y dispositivos vestibles",
+        "description": "No afecta a los auriculares Bluetooth ni a los audífonos",
+        "help": "Los relojes y dispositivos que siguen las notificaciones del teléfono, como los vibradores de cama y los despertadores de luz, deberían reaccionar a las alertas. Un reloj sigue sus propios ajustes de vibración, y muchos relojes permanecen en silencio mientras se usa la pantalla del teléfono.",
+        "helpFlash": "Las notificaciones con flash de Android también pueden hacer parpadear la luz de la cámara o la pantalla en cada alerta. Las encuentras en los ajustes de accesibilidad.",
+        "helpTest": "Una alerta de prueba solo muestra si el reloj reacciona, no cómo se comporta en una alerta real.",
+        "helpPhoneApps": "Al desactivar esto, las alertas no llegan al reloj, pero las aplicaciones del teléfono siguen viendo las alertas."
       }
     }
   },

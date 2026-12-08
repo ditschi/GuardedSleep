@@ -954,6 +954,14 @@
         "notAllowed": "Microfonul nu mai este permis, așa că volumul alertei rămâne fix. Permite-l în setările aplicației ca să adaptezi din nou volumul.",
         "offer": "Alertele pot începe mai încet într-o cameră liniștită și mai tare într-una zgomotoasă. Poți activa asta la Setări, Alerte.",
         "offerDismiss": "Am înțeles"
+      },
+      "wearables": {
+        "title": "Alertează și pe ceasul și dispozitivele mele portabile",
+        "description": "Nu afectează căștile Bluetooth sau aparatele auditive",
+        "help": "Ceasurile și dispozitivele care urmează notificările telefonului, cum ar fi vibratoarele de pat și deșteptătoarele cu lumină, ar trebui să reacționeze la alerte. Un ceas urmează propriile setări de vibrație, iar multe ceasuri rămân tăcute cât timp ecranul telefonului este folosit.",
+        "helpFlash": "Notificările cu bliț din Android pot face să lumineze și lanterna camerei sau ecranul la fiecare alertă. Le găsești în setările de accesibilitate.",
+        "helpTest": "O alertă de test arată doar dacă ceasul reacționează deloc, nu cum se comportă la o alertă reală.",
+        "helpPhoneApps": "Dacă dezactivezi asta, alertele nu ajung pe ceas, dar aplicațiile de pe telefon văd în continuare alertele."
       }
     }
   },

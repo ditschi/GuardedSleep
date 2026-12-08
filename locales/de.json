@@ -958,6 +958,14 @@
         "notAllowed": "Das Mikrofon ist nicht mehr erlaubt, daher bleibt die Alarmlautstärke fest. Erlauben Sie es in den App-Einstellungen, um die Lautstärke wieder anzupassen.",
         "offer": "Alarme können in einem ruhigen Raum leiser und in einem lauten lauter beginnen. Sie können das unter Einstellungen, Alarme einschalten.",
         "offerDismiss": "Verstanden"
+      },
+      "wearables": {
+        "title": "Auch auf meiner Smartwatch und meinen Wearables alarmieren",
+        "description": "Wirkt sich nicht auf Bluetooth-Kopfhörer oder Hörgeräte aus",
+        "help": "Smartwatches und Geräte, die den Benachrichtigungen des Telefons folgen, etwa Bettrüttler und Lichtwecker, sollten auf Alarme reagieren. Eine Uhr folgt ihren eigenen Vibrationseinstellungen, und viele Uhren bleiben still, solange der Telefonbildschirm benutzt wird.",
+        "helpFlash": "Die Blitzbenachrichtigungen von Android können bei jedem Alarm auch das Kameralicht oder den Bildschirm blitzen lassen. Sie finden sie in den Bedienungshilfen.",
+        "helpTest": "Ein Testalarm zeigt nur, ob die Uhr überhaupt reagiert, nicht, wie sie sich bei einem echten Alarm verhält.",
+        "helpPhoneApps": "Wenn Sie dies ausschalten, bleiben Alarme von der Uhr fern, aber Apps auf dem Telefon sehen Alarme weiterhin."
       }
     }
   },

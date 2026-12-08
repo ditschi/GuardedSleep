@@ -958,6 +958,14 @@
         "notAllowed": "Le micro n'est plus autorisé, le volume de l'alerte reste donc fixe. Autorisez-le dans les paramètres de l'appli pour adapter de nouveau le volume.",
         "offer": "Les alertes peuvent démarrer plus bas dans une pièce calme et plus fort dans une pièce bruyante. Vous pouvez l'activer sous Réglages, Alertes.",
         "offerDismiss": "Compris"
+      },
+      "wearables": {
+        "title": "Alerter aussi sur ma montre et mes appareils portables",
+        "description": "Sans effet sur les écouteurs Bluetooth ou les appareils auditifs",
+        "help": "Les montres et appareils qui suivent les notifications du téléphone, comme les vibreurs de lit et les réveils lumineux, devraient réagir aux alertes. Une montre suit ses propres réglages de vibration, et beaucoup de montres restent silencieuses tant que l'écran du téléphone est utilisé.",
+        "helpFlash": "Les notifications par flash d'Android peuvent aussi faire clignoter la lampe de l'appareil photo ou l'écran à chaque alerte. Vous les trouvez dans les paramètres d'accessibilité.",
+        "helpTest": "Une alerte de test montre seulement si la montre réagit, pas comment elle se comporte lors d'une vraie alerte.",
+        "helpPhoneApps": "Désactiver cette option garde les alertes hors de la montre, mais les applications du téléphone voient toujours les alertes."
       }
     }
   },
