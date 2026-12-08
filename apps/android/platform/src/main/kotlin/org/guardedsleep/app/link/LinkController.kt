@@ -16,7 +16,6 @@ import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.outputs.OutputSink
 import org.guardedsleep.app.outputs.SmartHomePort
 import org.guardedsleep.app.pairing.PairingLoad
-import org.guardedsleep.app.pairing.PairingPayload
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
 import org.guardedsleep.app.pairing.TurnStore
@@ -40,7 +39,6 @@ import org.guardedsleep.app.ui.model.DevSettings
 import org.guardedsleep.app.ui.model.ListenMode
 import org.guardedsleep.app.ui.model.MqttEntry
 import org.guardedsleep.app.ui.model.OutputUi
-import org.guardedsleep.app.ui.model.PairingError
 import org.guardedsleep.app.ui.model.PairingPhase
 import org.guardedsleep.app.ui.model.PairingState
 import org.guardedsleep.app.ui.model.ParentMonitorState
@@ -127,6 +125,15 @@ class LinkController(
     /** Counts the times the app came to the foreground (the service re-reads the permission). */
     val foregrounds: StateFlow<Int> = adapt.foregrounds
 
+    private val autoStart =
+        AutoStart(
+            settingsRepo,
+            pairings,
+            pairingOpen = { _pairing.value != null },
+            select = ::selectConnection,
+            startMonitoring = ::startMonitoring,
+        )
+
     private val foreground = ForegroundGuard(host, alerts, settingsRepo, ::refreshApp)
     private val connections = ConnectionBook(settingsRepo, pairings)
 
@@ -137,6 +144,31 @@ class LinkController(
         MutableStateFlow(withTurn(settingsRepo.current.settings, turnSettings.credentials))
     private val homeSettings = SmartHomeSettings(smartHome, _settings, pairings, ::refreshReadiness)
     private val _pairing = MutableStateFlow<PairingState?>(null)
+
+    private val pairingFlow =
+        PairingFlow(
+            settingsRepo,
+            pairings,
+            connections,
+            talkGate,
+            lanSession,
+            random,
+            clock,
+            _pairing,
+            object : PairingHost {
+                override fun stopMonitoring() = this@LinkController.stopMonitoring()
+
+                override fun stopRun(userStop: Boolean) = this@LinkController.stopRun(userStop)
+
+                override fun startRun(spec: RunSpec) = this@LinkController.startRun(spec)
+
+                override fun pendingRun() = run?.pending != null
+
+                override fun inviteUrls() = inviteUrls(_settings.value)
+
+                override fun refreshApp() = this@LinkController.refreshApp()
+            },
+        )
 
     override val app: StateFlow<AppState> = _app
     override val settings: StateFlow<SettingsState> = _settings
@@ -205,7 +237,7 @@ class LinkController(
         if (settingsRepo.current.monitoringActive || !connections.isSaved(role, id)) return
         enterRole(role)
         // An explicit start is this app start's entry into the role: no automatic start after it.
-        autoStartPending = false
+        autoStart.pending = false
         selectConnection(id)
         startMonitoring()
     }
@@ -349,7 +381,7 @@ class LinkController(
      */
     fun onForeground() {
         adapt.onForeground()
-        if (!autoStartOnce() && shouldResumeHost()) foreground.start()
+        if (!autoStart.startOnce() && shouldResumeHost()) foreground.start()
         refreshReadiness()
     }
 
@@ -358,38 +390,6 @@ class LinkController(
         if (!settingsRepo.current.monitoringActive) return false
         if (run != null && !foreground.lost) return false
         return connections.activeStoreOrNull()?.exists() == true
-    }
-
-    /**
-     * "The first time the parent role is entered in this app start": set once per process (this
-     * construction) and consumed by that entry (first [onForeground] with the parent role, first
-     * [startConnection] of the parent). The start mode and the parent default are independent. The
-     * baby unit monitoring or showing an invite first clears it ([startRun]). Touched on the main
-     * thread only (lifecycle callbacks and UI actions).
-     */
-    private var autoStartPending = true
-
-    /** True for the monitoring session the automatic start began, until monitoring stops. */
-    private var autoStarted = false
-
-    /**
-     * Parent only (`device-setup`, "Automatic start with the default connection"): a connection the
-     * user marked as default starts monitoring on the first entry into the parent role. A running
-     * or resumable monitoring flag, an open pairing, unfinished onboarding or a missing marker act
-     * on nothing, but the entry is used up. Returns true when it started monitoring.
-     */
-    private fun autoStartOnce(): Boolean {
-        if (!autoStartPending) return false
-        val p = settingsRepo.current
-        if (p.role != Role.PARENT) return false
-        autoStartPending = false
-        if (!p.onboardingDone || p.monitoringActive) return false
-        if (_pairing.value != null) return false
-        val id = pairings.markedDefaultId(Role.PARENT) ?: return false
-        selectConnection(id)
-        autoStarted = true
-        startMonitoring()
-        return true
     }
 
     fun refreshReadiness() {
@@ -438,93 +438,19 @@ class LinkController(
     // One build-and-set at a time (the device-check thread calls it too): every build reads the
     // live state inside the lock, so an older snapshot never overwrites a newer one.
     private fun refreshApp() {
-        synchronized(appLock) { _app.value = appStates.build(autoStarted, foreground.lost) }
+        synchronized(appLock) { _app.value = appStates.build(autoStart.started, foreground.lost) }
         homeSettings.refreshAvailability()
     }
 
     // ---- pairing -----------------------------------------------------------------------------
 
-    override fun startPairing() {
-        when (settingsRepo.current.role) {
-            Role.PARENT -> startParentScan()
-            Role.BABY -> startBabyInvite()
-            null -> Unit
-        }
-    }
+    override fun startPairing() = pairingFlow.start()
 
-    private fun startParentScan() {
-        // The parent only scans; no run starts until a code is submitted. At the cap nothing is
-        // added (the screens hide the button).
-        if (pairings.freeId(Role.PARENT) == null) return
-        // "Pair again" from the monitor screen: stop first (user stop), so the scan screen shows
-        // at once instead of waiting behind a running session.
-        if (settingsRepo.current.monitoringActive) stopMonitoring()
-        cancelPairing()
-        _pairing.value = PairingState(PairingPhase.SCANNING)
-    }
+    override fun refreshPairingCode() = pairingFlow.start()
 
-    private fun startBabyInvite() {
-        // No microphone, no code and no connection: the screen says why and offers the permission;
-        // it asks again once it is granted (`device-setup` "Baby unit permission gate").
-        if (!talkGate.micPermission()) {
-            cancelPairing()
-            _pairing.value = PairingState(PairingPhase.NEEDS_MICROPHONE)
-            refreshApp()
-            return
-        }
-        // The baby unit replaces its active pairing; "Add parent device" waits for the baby hub.
-        val slot = connections.newPairingId(Role.BABY) ?: return
-        // "Pair again" from the monitor screen: the monitoring flag must go first, or the monitor
-        // screen stays up over the invite (found by the UI journeys).
-        if (settingsRepo.current.monitoringActive) stopMonitoring()
-        cancelPairing()
-        stopRun(userStop = true)
-        // The baby's own choice for a NEW invite: the settings list (Advanced or the build
-        // default).
-        val invite =
-            BabyInvite.create(inviteUrls(_settings.value), random, clock, lanSession.inviteUrl())
-        if (invite == null) {
-            lanSession.inviteEnded()
-            _pairing.value = PairingState(PairingPhase.FAILED, error = PairingError.UNREACHABLE)
-            return
-        }
-        _pairing.value =
-            PairingState(
-                PairingPhase.SHOWING_CODE,
-                codePayload = invite.text,
-                expiresAtElapsedMs = invite.pending.expiresAt?.value,
-            )
-        lanSession.registerInvite(slot, invite.pending.psk)
-        startRun(RunSpec.pairing(Role.BABY, slot, invite.pending))
-    }
+    override fun cancelPairing() = pairingFlow.cancel()
 
-    override fun refreshPairingCode() = startPairing()
-
-    override fun cancelPairing() {
-        val r = run
-        if (r?.pending != null) stopRun(userStop = true)
-        lanSession.inviteEnded()
-        _pairing.value = null
-    }
-
-    override fun submitPairingCode(payload: String) {
-        if (settingsRepo.current.role != Role.PARENT) return
-        // At the cap nothing is added until one pairing is forgotten (the screens hide the button).
-        val slot = connections.newPairingId(Role.PARENT) ?: return
-        when (val parsed = PairingPayload.parse(payload, clock.wallMs())) {
-            is PairingPayload.Companion.Result.Rejected ->
-                _pairing.value = PairingState(PairingPhase.FAILED, error = parsed.error)
-            is PairingPayload.Companion.Result.Ok -> {
-                stopRun(userStop = true)
-                _pairing.value = PairingState(PairingPhase.CONNECTING)
-                // Persisted only after the first verification, so a wrong code never leaves a
-                // pairing.
-                val pending =
-                    PendingPairing.forScannedCode(parsed.payload, ElapsedMs(clock.elapsedMs()))
-                startRun(RunSpec.pairing(Role.PARENT, slot, pending))
-            }
-        }
-    }
+    override fun submitPairingCode(payload: String) = pairingFlow.submit(payload)
 
     // ---- monitoring --------------------------------------------------------------------------
 
@@ -589,7 +515,7 @@ class LinkController(
 
     override fun stopMonitoring() {
         // The next start preselects the default connection again.
-        autoStarted = false
+        autoStart.started = false
         val ended = settingsRepo.current.role?.let { it to connections.activeId(it) }
         settingsRepo.update { it.copy(monitoringActive = false, pairingId = null) }
         lanSession.monitoringStopped(run)
@@ -633,7 +559,7 @@ class LinkController(
         val pending = spec.pending
         val monitoring = spec.monitoring
         // The baby unit ran or showed an invite in this app start: no automatic parent start.
-        if (role == Role.BABY) autoStartPending = false
+        if (role == Role.BABY) autoStart.pending = false
         stopRun(userStop = false)
         // The run takes the microphone: a running device check stops sampling and is dropped.
         deviceCheck.invalidate()
