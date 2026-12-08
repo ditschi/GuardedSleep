@@ -6,9 +6,7 @@ import org.guardedsleep.app.link.LinkMapping
 import org.guardedsleep.app.link.ParentModel
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality as UiQuality
-import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.SlowCause
-import org.guardedsleep.app.ui.model.livenessSeconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -137,15 +135,5 @@ class QuietLinkModelTest {
         assertEquals(144, baby.state.value.quietSendMegabytes)
         baby.dismissQuietSend()
         assertNull(baby.state.value.quietSendMegabytes)
-    }
-
-    // spec: connection-status/quiet-room
-    @Test
-    fun livenessCountsWholeSecondsSinceTheLastContactWhileConnected() {
-        val link = LinkUi(phase = LinkPhase.CONNECTED, lastAliveElapsedMs = 10_000)
-        assertEquals(7, livenessSeconds(link, 17_900))
-        assertEquals(0, livenessSeconds(link, 9_000))
-        assertNull(livenessSeconds(link.copy(phase = LinkPhase.RECONNECTING), 17_900))
-        assertNull(livenessSeconds(link.copy(lastAliveElapsedMs = null), 17_900))
     }
 }

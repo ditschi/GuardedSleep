@@ -13,10 +13,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.Body
+import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
+import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.SlowCause
-import org.guardedsleep.app.ui.model.livenessSeconds
-import org.guardedsleep.app.ui.model.megabytesPerNight
 import org.guardedsleep.app.ui.theme.LocalSafetyColors
 
 /**
@@ -36,12 +36,22 @@ internal fun LinkLines(frame: MonitorFrame) {
     p.link.rttMs?.let {
         Body(stringResource(R.string.native_ui_link_diagnostics_rtt, it), tag = "diag_rtt")
     }
-    p.peer.sendLeakKbps?.let {
+    p.peer.sendLeakMegabytesPerNight?.let {
         Body(
-            stringResource(R.string.native_ui_link_diagnostics_send_leak, megabytesPerNight(it)),
+            stringResource(R.string.native_ui_link_diagnostics_send_leak, it),
             tag = "diag_send_leak",
         )
     }
+}
+
+/**
+ * Whole seconds since the last contact while connected (the quiet-room liveness line); null when
+ * not connected or no contact is known.
+ */
+internal fun livenessSeconds(link: LinkUi, nowElapsedMs: Long): Int? {
+    val last = link.lastAliveElapsedMs ?: return null
+    if (link.phase != LinkPhase.CONNECTED) return null
+    return ((nowElapsedMs - last) / 1000).toInt().coerceAtLeast(0)
 }
 
 /** Slow but alive: a warning-coloured chip, never the alarm colour. */

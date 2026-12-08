@@ -12,7 +12,9 @@ import androidx.compose.ui.test.runComposeUiTest
 import org.guardedsleep.app.contract.R
 import org.guardedsleep.app.ui.common.LocalUiEnv
 import org.guardedsleep.app.ui.model.BabyMonitorState
+import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
+import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.PeerStatusUi
 import org.guardedsleep.app.ui.model.SettingsState
@@ -20,7 +22,10 @@ import org.guardedsleep.app.ui.model.SlowCause
 import org.guardedsleep.app.ui.model.Theme
 import org.guardedsleep.app.ui.screens.BabyMonitorScreen
 import org.guardedsleep.app.ui.screens.ParentMonitorScreen
+import org.guardedsleep.app.ui.screens.livenessSeconds
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -144,5 +149,15 @@ class QuietLinkUiTest : ShotBase() {
             }
         }
         onNodeWithTag("quiet_send_notice").assertIsDisplayed()
+    }
+
+    // spec: connection-status/quiet-room
+    @Test
+    fun livenessCountsWholeSecondsSinceTheLastContactWhileConnected() {
+        val link = LinkUi(phase = LinkPhase.CONNECTED, lastAliveElapsedMs = 10_000)
+        assertEquals(7, livenessSeconds(link, 17_900))
+        assertEquals(0, livenessSeconds(link, 9_000))
+        assertNull(livenessSeconds(link.copy(phase = LinkPhase.RECONNECTING), 17_900))
+        assertNull(livenessSeconds(link.copy(lastAliveElapsedMs = null), 17_900))
     }
 }

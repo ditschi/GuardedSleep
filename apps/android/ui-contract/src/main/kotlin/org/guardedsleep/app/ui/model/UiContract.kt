@@ -104,22 +104,6 @@ enum class SlowCause {
     RELAYED,
 }
 
-/**
- * Megabytes per night for a send rate: 4.5 per kbit/s over a 10 h night. Same figure as the core's
- * `MB_PER_NIGHT_PER_KBPS_X10` (`link/quality_flow.rs`) and the web's `night-choices.ts`.
- */
-fun megabytesPerNight(kbps: Int): Int = kbps * 45 / 10
-
-/**
- * Whole seconds since the last contact while connected (the quiet-room liveness line); null when
- * not connected or no contact is known.
- */
-fun livenessSeconds(link: LinkUi, nowElapsedMs: Long): Int? {
-    val last = link.lastAliveElapsedMs ?: return null
-    if (link.phase != LinkPhase.CONNECTED) return null
-    return ((nowElapsedMs - last) / 1000).toInt().coerceAtLeast(0)
-}
-
 /** One value for the parent (ADR-018 §3.3). */
 enum class SilenceStatus {
     SILENT,
@@ -148,7 +132,14 @@ data class PeerStatusUi(
     val noSound: Boolean = false,
     /** Data the baby's sender emits while quiet, in kbit/s; null when none was seen. */
     val sendLeakKbps: Int? = null,
-)
+) {
+    /**
+     * Megabytes per night the leak costs: 4.5 per kbit/s over a 10 h night. Same figure as the
+     * core's `MB_PER_NIGHT_PER_KBPS_X10` (`link/quality_flow.rs`) and the web's `night-choices.ts`.
+     */
+    val sendLeakMegabytesPerNight: Int?
+        get() = sendLeakKbps?.let { it * 45 / 10 }
+}
 
 enum class ReadinessIssue {
     NOTIFICATIONS_BLOCKED,
