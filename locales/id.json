@@ -307,7 +307,12 @@
         "weak": "Koneksi lemah — suara dapat terputus-putus",
         "tryNow": "Coba sekarang",
         "pairAgain": "Pasangkan lagi",
-        "stalePairingHint": "Jika Anda memasangkan ulang perangkat bayi, pindai kode barunya."
+        "stalePairingHint": "Jika Anda memasangkan ulang perangkat bayi, pindai kode barunya.",
+        "liveness": "Terhubung · diperiksa {seconds} dtk lalu",
+        "slow": "Koneksi lambat — peringatan mungkin tertunda sekitar {seconds} dtk",
+        "slowMobileData": "Koneksi lambat lewat data seluler — peringatan mungkin tertunda sekitar {seconds} dtk",
+        "slowRelayed": "Koneksi lambat, diteruskan lewat server — peringatan mungkin tertunda sekitar {seconds} dtk",
+        "noSound": "Tidak ada suara dari perangkat bayi. Peringatan tetap sampai."
       },
       "linkAlarm": {
         "stopped": {
@@ -969,6 +974,14 @@
         "helpFlash": "Notifikasi kilat Android juga dapat mengedipkan lampu kamera atau layar pada setiap peringatan. Anda dapat menemukannya di pengaturan aksesibilitas.",
         "helpTest": "Peringatan uji hanya menunjukkan apakah jam tangan bereaksi sama sekali, bukan bagaimana perilakunya pada peringatan sungguhan.",
         "helpPhoneApps": "Jika dimatikan, peringatan tidak sampai ke jam tangan, tetapi aplikasi di ponsel tetap melihat peringatan."
+      },
+      "quietSend": {
+        "title": "Browser ini terus mengirim data saat kamar sunyi",
+        "body": "Sekitar {megabytes} MB data tambahan per malam. Chrome, Edge, atau aplikasi Android hampir tidak mengirim apa pun saat sunyi."
+      },
+      "linkDiagnostics": {
+        "rtt": "Waktu bolak-balik: {milliseconds} md",
+        "sendLeak": "Data saat sunyi: sekitar {megabytes} MB per malam"
       }
     }
   },

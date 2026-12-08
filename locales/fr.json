@@ -307,7 +307,12 @@
         "weak": "Connexion faible — le son peut être haché",
         "tryNow": "Réessayer maintenant",
         "pairAgain": "Appairer à nouveau",
-        "stalePairingHint": "Si vous avez de nouveau associé l'appareil bébé, scannez son nouveau code."
+        "stalePairingHint": "Si vous avez de nouveau associé l'appareil bébé, scannez son nouveau code.",
+        "liveness": "Connecté · vérifié il y a {seconds} s",
+        "slow": "Connexion lente — les alertes peuvent arriver avec environ {seconds} s de retard",
+        "slowMobileData": "Connexion lente via les données mobiles — les alertes peuvent arriver avec environ {seconds} s de retard",
+        "slowRelayed": "Connexion lente, relayée par le serveur — les alertes peuvent arriver avec environ {seconds} s de retard",
+        "noSound": "Aucun son de l'appareil bébé. Les alertes arrivent toujours."
       },
       "linkAlarm": {
         "stopped": {
@@ -973,6 +978,14 @@
         "helpFlash": "Les notifications par flash d'Android peuvent aussi faire clignoter la lampe de l'appareil photo ou l'écran à chaque alerte. Vous les trouvez dans les paramètres d'accessibilité.",
         "helpTest": "Une alerte de test montre seulement si la montre réagit, pas comment elle se comporte lors d'une vraie alerte.",
         "helpPhoneApps": "Désactiver cette option garde les alertes hors de la montre, mais les applications du téléphone voient toujours les alertes."
+      },
+      "quietSend": {
+        "title": "Ce navigateur continue d'envoyer quand la pièce est calme",
+        "body": "Environ {megabytes} Mo de données en plus par nuit. Chrome, Edge ou l'appli Android n'envoient presque rien au calme."
+      },
+      "linkDiagnostics": {
+        "rtt": "Temps aller-retour : {milliseconds} ms",
+        "sendLeak": "Données au calme : environ {megabytes} Mo par nuit"
       }
     }
   },

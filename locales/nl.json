@@ -307,7 +307,12 @@
         "weak": "Zwakke verbinding: geluid kan haperen",
         "tryNow": "Nu proberen",
         "pairAgain": "Opnieuw koppelen",
-        "stalePairingHint": "Heb je het babyapparaat opnieuw gekoppeld, scan dan de nieuwe code."
+        "stalePairingHint": "Heb je het babyapparaat opnieuw gekoppeld, scan dan de nieuwe code.",
+        "liveness": "Verbonden · {seconds} s geleden gecontroleerd",
+        "slow": "Trage verbinding — meldingen kunnen ongeveer {seconds} s later komen",
+        "slowMobileData": "Trage verbinding via mobiele data — meldingen kunnen ongeveer {seconds} s later komen",
+        "slowRelayed": "Trage verbinding, doorgestuurd via de server — meldingen kunnen ongeveer {seconds} s later komen",
+        "noSound": "Geen geluid van het babyapparaat. Meldingen komen nog steeds aan."
       },
       "linkAlarm": {
         "stopped": {
@@ -969,6 +974,14 @@
         "helpFlash": "De flitsmeldingen van Android kunnen bij elk alarm ook het cameralampje of het scherm laten flitsen. Je vindt ze in de toegankelijkheidsinstellingen.",
         "helpTest": "Een testalarm laat alleen zien of het horloge überhaupt reageert, niet hoe het zich bij een echt alarm gedraagt.",
         "helpPhoneApps": "Als je dit uitzet, blijven alarmen van het horloge weg, maar apps op de telefoon zien alarmen nog steeds."
+      },
+      "quietSend": {
+        "title": "Deze browser blijft verzenden terwijl het stil is in de kamer",
+        "body": "Ongeveer {megabytes} MB extra data per nacht. Chrome, Edge of de Android-app verzenden bijna niets als het stil is."
+      },
+      "linkDiagnostics": {
+        "rtt": "Retourtijd: {milliseconds} ms",
+        "sendLeak": "Data bij stilte: ongeveer {megabytes} MB per nacht"
       }
     }
   },

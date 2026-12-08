@@ -307,7 +307,12 @@
         "weak": "Conexiune slabă: sunetul poate fi întrerupt",
         "tryNow": "Încearcă acum",
         "pairAgain": "Asociază din nou",
-        "stalePairingHint": "Dacă ai asociat din nou dispozitivul bebelușului, scanează noul lui cod."
+        "stalePairingHint": "Dacă ai asociat din nou dispozitivul bebelușului, scanează noul lui cod.",
+        "liveness": "Conectat · verificat acum {seconds} s",
+        "slow": "Conexiune lentă — alertele pot întârzia cu aproximativ {seconds} s",
+        "slowMobileData": "Conexiune lentă prin date mobile — alertele pot întârzia cu aproximativ {seconds} s",
+        "slowRelayed": "Conexiune lentă, prin server — alertele pot întârzia cu aproximativ {seconds} s",
+        "noSound": "Niciun sunet de la dispozitivul bebelușului. Alertele ajung în continuare."
       },
       "linkAlarm": {
         "stopped": {
@@ -969,6 +974,14 @@
         "helpFlash": "Notificările cu bliț din Android pot face să lumineze și lanterna camerei sau ecranul la fiecare alertă. Le găsești în setările de accesibilitate.",
         "helpTest": "O alertă de test arată doar dacă ceasul reacționează deloc, nu cum se comportă la o alertă reală.",
         "helpPhoneApps": "Dacă dezactivezi asta, alertele nu ajung pe ceas, dar aplicațiile de pe telefon văd în continuare alertele."
+      },
+      "quietSend": {
+        "title": "Acest browser trimite date și când în cameră e liniște",
+        "body": "Aproximativ {megabytes} MB de date în plus pe noapte. Chrome, Edge sau aplicația Android nu trimit aproape nimic în liniște."
+      },
+      "linkDiagnostics": {
+        "rtt": "Timp dus-întors: {milliseconds} ms",
+        "sendLeak": "Date în liniște: aproximativ {megabytes} MB pe noapte"
       }
     }
   },

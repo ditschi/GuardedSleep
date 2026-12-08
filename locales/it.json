@@ -307,7 +307,12 @@
         "weak": "Connessione debole: l'audio potrebbe interrompersi",
         "tryNow": "Riprova ora",
         "pairAgain": "Associa di nuovo",
-        "stalePairingHint": "Se hai associato di nuovo il dispositivo del bambino, inquadra il suo nuovo codice."
+        "stalePairingHint": "Se hai associato di nuovo il dispositivo del bambino, inquadra il suo nuovo codice.",
+        "liveness": "Connesso · verificato {seconds} s fa",
+        "slow": "Connessione lenta — gli avvisi possono arrivare con circa {seconds} s di ritardo",
+        "slowMobileData": "Connessione lenta su dati mobili — gli avvisi possono arrivare con circa {seconds} s di ritardo",
+        "slowRelayed": "Connessione lenta, inoltrata dal server — gli avvisi possono arrivare con circa {seconds} s di ritardo",
+        "noSound": "Nessun suono dal dispositivo del bambino. Gli avvisi arrivano comunque."
       },
       "linkAlarm": {
         "stopped": {
@@ -969,6 +974,14 @@
         "helpFlash": "Le notifiche con flash di Android possono far lampeggiare anche la luce della fotocamera o lo schermo a ogni avviso. Le trovi nelle impostazioni di accessibilità.",
         "helpTest": "Un avviso di prova mostra soltanto se lo smartwatch reagisce, non come si comporta in un avviso reale.",
         "helpPhoneApps": "Disattivandola, gli avvisi non arrivano allo smartwatch, ma le app sul telefono vedono comunque gli avvisi."
+      },
+      "quietSend": {
+        "title": "Questo browser continua a inviare dati quando la stanza è silenziosa",
+        "body": "Circa {megabytes} MB di dati in più a notte. Chrome, Edge o l'app Android non inviano quasi nulla nel silenzio."
+      },
+      "linkDiagnostics": {
+        "rtt": "Tempo di andata e ritorno: {milliseconds} ms",
+        "sendLeak": "Dati nel silenzio: circa {megabytes} MB a notte"
       }
     }
   },
