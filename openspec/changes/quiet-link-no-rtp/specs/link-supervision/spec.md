@@ -19,7 +19,7 @@ The Rust core `Link` SHALL own the state of every mailbox, attempts, liveness, e
 #### Scenario: Wi-Fi to mobile data
 
 - **WHEN** the parent or the baby switches from Wi-Fi to mobile data at t = 20 s with a 1.5 s gap in which the old path dies silently
-- **THEN** both sides detect the loss by liveness at most 15.5 s after the last DataChannel message, are `connected` again by t = 40 s, reach at most level 1, raise no `link_lost`, and report `link_restored` with `down_ms` below 30 000
+- **THEN** both sides detect the loss by liveness at most 15.5 s after the last DataChannel message, are `connected` again by t = 40 s, reach at most level 1, raise no `link_lost`, and report `link_restored` with `down_ms` below 30 000 only if level 1 was reached
 
 ### Requirement: Recovery is a new attempt, at most one live
 
@@ -47,7 +47,7 @@ A verified attempt SHALL be considered lost when its peer connection is `failed`
 #### Scenario: Peer goes silent
 
 - **WHEN** the last DataChannel message from the peer arrived at T and none follows
-- **THEN** at T + 15 000 ms the link is still `connected`, and at T + 15 001 ms the `Link` emits `close_attempt` and moves to `reconnecting` at level 1, on either device
+- **THEN** at T + 15 000 ms the link is still `connected`, and at T + 15 001 ms the `Link` emits `close_attempt` and moves to `reconnecting` at level 0, on either device; level 1 follows at T + 20 000 ms if the link is still down
 
 #### Scenario: Disconnected alone is not loss
 
