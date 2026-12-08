@@ -4,7 +4,7 @@ Refined 2026-12-08 into vertical slices (red test first, then green). The derive
 
 ## 1. Release-APK inspection
 
-- [ ] 1.1 Red then green: `scripts/lib/release-check.test.mjs` cases for a tracker class (list in `scripts/poc/release-trackers.txt` with sources), `debuggable=true`, backup allowed without exclusion, and a `DUMP` protection attribute that is not a requested permission; `release-check.sh` reads `<uses-permission>` elements from the merged manifest (aapt2 `dump xmltree` or equivalent) and the new rules. Remove `DUMP` and `BIND_QUICK_SETTINGS_TILE` from `release-permissions.txt` if they are only protection attributes. Verify: the self-test, `just build-android` (release-check passes on the real APK).
+- [x] 1.1 Red then green: `scripts/lib/release-check.test.mjs` cases for a tracker class (list in `scripts/poc/release-trackers.txt` with sources), `debuggable=true`, backup allowed without exclusion, and a `DUMP` protection attribute that is not a requested permission; `release-check.sh` reads `<uses-permission>` elements from the merged manifest (aapt2 `dump xmltree` or equivalent) and the new rules. Remove `DUMP` and `BIND_QUICK_SETTINGS_TILE` from `release-permissions.txt` if they are only protection attributes. Verify: the self-test, `just build-android` (release-check passes on the real APK).
 
 ## 2. Tag check
 

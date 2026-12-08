@@ -16,6 +16,11 @@ At alpha, an Android release SHALL be made by pushing a manual `android-v<versio
 - **WHEN** the owner pushes `android-v0.1.0-alpha.3` while `versionName` is `0.1.0-alpha.2`
 - **THEN** the release workflow fails before it builds anything and names both versions
 
+#### Scenario: Tag is not an Android version tag
+
+- **WHEN** the tag check receives a tag that is not `android-v<semver>`
+- **THEN** the release workflow fails before it builds anything and names the expected tag form
+
 #### Scenario: No green gate run on the tagged commit
 
 - **WHEN** the tagged commit has no successful strict gate run with the UI journey
