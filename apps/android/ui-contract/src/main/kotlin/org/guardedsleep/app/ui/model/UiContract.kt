@@ -1123,6 +1123,9 @@ interface AppController {
     fun dismissSilenceRestoredNotice()
 
     // No default bodies: every implementation (controller, fakes, previews) states each method.
+    /** Parent: "Keep Bluetooth" on the readiness warning, for the connected output only. */
+    fun keepBluetooth()
+
     /** Parent answered "Did you hear and feel it?" after a test alert. */
     fun reportTestResult(heardAndFelt: Boolean)
 

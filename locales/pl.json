@@ -405,9 +405,12 @@
         "fix": {
           "notifications": "Włącz alerty",
           "dnd": "Zezwól na alerty w trybie Nie przeszkadzać",
-          "battery": "Zezwól na działanie w tle"
+          "battery": "Zezwól na działanie w tle",
+          "bluetoothSpeaker": "Zawsze przez głośnik telefonu",
+          "bluetoothKeep": "Zostaw Bluetooth"
         },
-        "outputFailed": "Dostarczenie do inteligentnego domu nie powiodło się"
+        "outputFailed": "Dostarczenie do inteligentnego domu nie powiodło się",
+        "bluetooth": "Alerty są odtwarzane przez Bluetooth: {name}. Możesz je przegapić, gdy urządzenie jest wyłączone lub niezałożone."
       },
       "silence": {
         "silent": "Urządzenie dziecka jest w trybie ciszy",
@@ -835,8 +838,7 @@
             "body": "Alerty mogą być wyciszone. Wyłącz tryb lub zezwól GuardedSleep."
           },
           "bluetooth": {
-            "title": "Alerty zabrzmią przez Bluetooth",
-            "body": "Przełącz na głośnik telefonu, jeśli to urządzenie może być wyłączone lub daleko."
+            "title": "Alerty zabrzmią przez Bluetooth"
           },
           "outputFailed": {
             "title": "Dostarczenie do inteligentnego domu nie powiodło się",
@@ -933,9 +935,10 @@
         "lineHeadphones": "Alerty w słuchawkach",
         "lineUsb": "Alerty przez audio USB",
         "lineBluetooth": "Alerty przez Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Alerty przez urządzenie Bluetooth",
+        "lineBluetoothUnnamed": "Alerty przez Bluetooth: urządzenie Bluetooth",
         "fallbackHeadphones": "Słuchawki odłączone, alerty teraz w głośniku telefonu",
-        "fallbackBluetooth": "Bluetooth odłączony, alerty teraz w głośniku telefonu"
+        "fallbackBluetooth": "Bluetooth odłączony, alerty teraz w głośniku telefonu",
+        "bluetoothDevice": "urządzenie Bluetooth"
       },
       "softAlert": {
         "description": "Gdy przerwa kończy się, ponieważ w pokoju było cicho, kolejny alert o hałasie przez jakiś czas zaczyna się łagodnie: najpierw ekran i wibracja, a dźwięk i audio tylko wtedy, gdy hałas trwa. Wyłącz, aby od razu dostać pełny alert.",

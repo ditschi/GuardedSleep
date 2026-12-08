@@ -405,9 +405,12 @@
         "fix": {
           "notifications": "Activar las alertas",
           "dnd": "Permitir alertas con No molestar",
-          "battery": "Permitir el uso en segundo plano"
+          "battery": "Permitir el uso en segundo plano",
+          "bluetoothSpeaker": "Siempre en el altavoz del teléfono",
+          "bluetoothKeep": "Mantener Bluetooth"
         },
-        "outputFailed": "Falló la entrega a la casa inteligente"
+        "outputFailed": "Falló la entrega a la casa inteligente",
+        "bluetooth": "Las alertas suenan por Bluetooth: {name}. Puedes perderte alertas si está apagado o no lo llevas puesto."
       },
       "silence": {
         "silent": "El dispositivo del bebé está en modo silencio",
@@ -839,8 +842,7 @@
             "body": "Las alertas pueden silenciarse. Desactívalo o permite GuardedSleep."
           },
           "bluetooth": {
-            "title": "Las alertas sonarán por Bluetooth",
-            "body": "Cambia al altavoz del teléfono si ese dispositivo puede estar apagado o lejos."
+            "title": "Las alertas sonarán por Bluetooth"
           },
           "outputFailed": {
             "title": "Falló la entrega a la casa inteligente",
@@ -937,9 +939,10 @@
         "lineHeadphones": "Alertas por los auriculares",
         "lineUsb": "Alertas por audio USB",
         "lineBluetooth": "Alertas por Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Alertas por un dispositivo Bluetooth",
+        "lineBluetoothUnnamed": "Alertas por Bluetooth: dispositivo Bluetooth",
         "fallbackHeadphones": "Auriculares desconectados, alertas ahora en el altavoz del teléfono",
-        "fallbackBluetooth": "Bluetooth desconectado, alertas ahora en el altavoz del teléfono"
+        "fallbackBluetooth": "Bluetooth desconectado, alertas ahora en el altavoz del teléfono",
+        "bluetoothDevice": "dispositivo Bluetooth"
       },
       "softAlert": {
         "description": "Cuando una pausa termina porque la habitación estaba tranquila, la siguiente alerta de ruido empieza de forma suave durante un tiempo: primero pantalla y vibración, y el tono y el audio solo si el ruido continúa. Desactívela para recibir la alerta completa de inmediato.",

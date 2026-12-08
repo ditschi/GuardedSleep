@@ -405,9 +405,12 @@
         "fix": {
           "notifications": "Nyalakan peringatan",
           "dnd": "Izinkan peringatan saat Jangan Ganggu",
-          "battery": "Izinkan penggunaan di latar belakang"
+          "battery": "Izinkan penggunaan di latar belakang",
+          "bluetoothSpeaker": "Selalu di speaker ponsel",
+          "bluetoothKeep": "Pertahankan Bluetooth"
         },
-        "outputFailed": "Pengiriman ke rumah pintar gagal"
+        "outputFailed": "Pengiriman ke rumah pintar gagal",
+        "bluetooth": "Peringatan diputar lewat Bluetooth: {name}. Anda bisa melewatkan peringatan jika perangkat mati atau tidak dipakai."
       },
       "silence": {
         "silent": "Perangkat bayi dalam mode tenang",
@@ -835,8 +838,7 @@
             "body": "Peringatan mungkin dibisukan. Matikan atau izinkan GuardedSleep."
           },
           "bluetooth": {
-            "title": "Peringatan akan diputar lewat Bluetooth",
-            "body": "Beralih ke speaker ponsel jika perangkat itu mungkin mati atau jauh."
+            "title": "Peringatan akan diputar lewat Bluetooth"
           },
           "outputFailed": {
             "title": "Pengiriman ke rumah pintar gagal",
@@ -933,9 +935,10 @@
         "lineHeadphones": "Peringatan lewat headphone",
         "lineUsb": "Peringatan lewat audio USB",
         "lineBluetooth": "Peringatan lewat Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Peringatan lewat perangkat Bluetooth",
+        "lineBluetoothUnnamed": "Peringatan lewat Bluetooth: perangkat Bluetooth",
         "fallbackHeadphones": "Headphone terputus, peringatan kini lewat speaker ponsel",
-        "fallbackBluetooth": "Bluetooth terputus, peringatan kini lewat speaker ponsel"
+        "fallbackBluetooth": "Bluetooth terputus, peringatan kini lewat speaker ponsel",
+        "bluetoothDevice": "perangkat Bluetooth"
       },
       "softAlert": {
         "description": "Saat jeda berakhir karena ruangan tenang, peringatan suara berikutnya dimulai dengan lembut selama beberapa waktu: layar dan getar dulu, nada dan audio hanya jika suara berlanjut. Matikan agar langsung diperingatkan penuh.",

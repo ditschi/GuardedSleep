@@ -405,9 +405,12 @@
         "fix": {
           "notifications": "开启提醒",
           "dnd": "允许在勿扰模式下提醒",
-          "battery": "允许后台使用"
+          "battery": "允许后台使用",
+          "bluetoothSpeaker": "始终使用手机扬声器",
+          "bluetoothKeep": "保持蓝牙"
         },
-        "outputFailed": "智能家居投递失败"
+        "outputFailed": "智能家居投递失败",
+        "bluetooth": "提醒将通过蓝牙播放：{name}。如果它已关闭或未佩戴，您可能会错过提醒。"
       },
       "silence": {
         "silent": "宝宝设备处于安静模式",
@@ -835,8 +838,7 @@
             "body": "警报可能被静音。请关闭勿扰或允许 GuardedSleep。"
           },
           "bluetooth": {
-            "title": "警报将通过蓝牙播放",
-            "body": "如果该设备可能关机或不在附近，请改用手机扬声器。"
+            "title": "警报将通过蓝牙播放"
           },
           "outputFailed": {
             "title": "智能家居投递失败",
@@ -933,9 +935,10 @@
         "lineHeadphones": "警报将通过耳机播放",
         "lineUsb": "警报将通过 USB 音频播放",
         "lineBluetooth": "警报将通过蓝牙播放：{name}",
-        "lineBluetoothUnnamed": "警报将通过蓝牙设备播放",
+        "lineBluetoothUnnamed": "通过蓝牙发出提醒：蓝牙设备",
         "fallbackHeadphones": "耳机已断开，警报现在通过手机扬声器播放",
-        "fallbackBluetooth": "蓝牙已断开，警报现在通过手机扬声器播放"
+        "fallbackBluetooth": "蓝牙已断开，警报现在通过手机扬声器播放",
+        "bluetoothDevice": "蓝牙设备"
       },
       "softAlert": {
         "description": "当暂停因房间安静而结束时，下一次噪音提醒会先柔和地开始一段时间：先是屏幕和振动，只有噪音持续时才响起提示音并播放声音。关闭后将立即收到完整提醒。",

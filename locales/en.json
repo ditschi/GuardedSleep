@@ -417,9 +417,12 @@
         "fix": {
           "notifications": "Turn on alerts",
           "dnd": "Allow alerts during Do Not Disturb",
-          "battery": "Allow background use"
+          "battery": "Allow background use",
+          "bluetoothSpeaker": "Always on the phone speaker",
+          "bluetoothKeep": "Keep Bluetooth"
         },
-        "outputFailed": "Smart home delivery failed"
+        "outputFailed": "Smart home delivery failed",
+        "bluetooth": "Alerts play on Bluetooth: {name}. You may miss alerts when it is off or not worn."
       },
       "silence": {
         "silent": "Baby device is in Quiet mode",
@@ -852,8 +855,7 @@
             "body": "Alerts may be silenced. Turn it off or allow GuardedSleep."
           },
           "bluetooth": {
-            "title": "Alerts will play on Bluetooth",
-            "body": "Switch alerts to the phone speaker if that device may be off or away."
+            "title": "Alerts will play on Bluetooth"
           },
           "outputFailed": {
             "title": "Smart home delivery failed",
@@ -950,9 +952,10 @@
         "lineHeadphones": "Alerts on headphones",
         "lineUsb": "Alerts on USB audio",
         "lineBluetooth": "Alerts on Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Alerts on a Bluetooth device",
+        "lineBluetoothUnnamed": "Alerts on Bluetooth: Bluetooth device",
         "fallbackHeadphones": "Headphones disconnected, alerts now on the phone speaker",
-        "fallbackBluetooth": "Bluetooth disconnected, alerts now on the phone speaker"
+        "fallbackBluetooth": "Bluetooth disconnected, alerts now on the phone speaker",
+        "bluetoothDevice": "Bluetooth device"
       },
       "flash": {
         "title": "Flash the screen",

@@ -39,6 +39,7 @@ import org.guardedsleep.app.ui.model.AlertOutput
 import org.guardedsleep.app.ui.model.AppController
 import org.guardedsleep.app.ui.model.NightMode
 import org.guardedsleep.app.ui.model.NightSchedule
+import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.SilenceRequest
@@ -418,7 +419,6 @@ private val ReadinessLines =
         ReadinessIssue.HEADPHONES_CONNECTED to R.string.native_ui_readiness_headphones,
         ReadinessIssue.SILENT_MODE to R.string.native_ui_banner_ready_silent_mode_title,
         ReadinessIssue.DND_ON to R.string.native_ui_banner_ready_dnd_on_title,
-        ReadinessIssue.BLUETOOTH_OUTPUT to R.string.native_ui_banner_ready_bluetooth_title,
         ReadinessIssue.PARENT_BATTERY_LOW to R.string.native_ui_battery_parent_low_generic,
         ReadinessIssue.NEVER_TESTED to R.string.native_ui_readiness_never_tested,
         ReadinessIssue.OUTPUT_DELIVERY_FAILED to R.string.native_ui_readiness_output_failed,
@@ -435,7 +435,6 @@ private val ReadinessFixLabels =
         ReadinessIssue.DND_BYPASS_MISSING to R.string.native_ui_readiness_fix_dnd,
         ReadinessIssue.BATTERY_OPTIMIZED to R.string.native_ui_readiness_fix_battery,
         ReadinessIssue.HEADPHONES_CONNECTED to R.string.native_ui_common_change,
-        ReadinessIssue.BLUETOOTH_OUTPUT to R.string.native_ui_common_change,
         ReadinessIssue.SILENT_MODE to R.string.native_ui_banner_fix,
         ReadinessIssue.DND_ON to R.string.native_ui_banner_fix,
     )
@@ -456,7 +455,41 @@ private fun ReadinessSheet(
             )
         }
         p.readiness.forEach { issue ->
-            ReadinessCard(issue, readinessFixAction(issue, controller, onProbe))
+            if (issue == ReadinessIssue.BLUETOOTH_OUTPUT) {
+                BluetoothReadinessCard(p.output, controller)
+            } else {
+                ReadinessCard(issue, readinessFixAction(issue, controller, onProbe))
+            }
+        }
+    }
+}
+
+/** The Bluetooth warning names the output and offers both fixes. */
+@Composable
+private fun BluetoothReadinessCard(output: OutputUi, controller: AppController) {
+    AppCard(Modifier.testTag("sheet_readiness_bluetooth_output")) {
+        Text(
+            bluetoothReadinessText(output),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        AdaptiveButtonRow {
+            SecondaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_readiness_fix_bluetooth_speaker),
+                    "readiness_bluetooth_speaker",
+                ),
+                {
+                    controller.updateSettings { it.copy(alertOutput = AlertOutput.SPEAKER_ONLY) }
+                },
+            )
+            SecondaryButton(
+                ControlLabel(
+                    stringResource(R.string.native_ui_readiness_fix_bluetooth_keep),
+                    "readiness_bluetooth_keep",
+                ),
+                controller::keepBluetooth,
+            )
         }
     }
 }

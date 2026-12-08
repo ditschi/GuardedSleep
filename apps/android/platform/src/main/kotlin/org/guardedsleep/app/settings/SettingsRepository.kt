@@ -53,6 +53,13 @@ data class RoleLocal(
     val softWindowUntilWallMs: Long? = null,
 )
 
+/**
+ * "Keep Bluetooth" (`parent-alerts` "Readiness warning for a Bluetooth output"): the devices whose
+ * readiness warning the parent dismissed, as salted SHA-256 of the device address. The salt is
+ * generated once and stays on the device; neither the address nor the name is stored.
+ */
+data class KeptBluetooth(val salt: String? = null, val hashes: Set<String> = emptySet())
+
 data class PersistedState(
     val settings: SettingsState,
     /** The session role: what the app runs as now (MonitorService resumes it while monitoring). */
@@ -90,6 +97,7 @@ data class PersistedState(
     /** The per-role values of the roles other than [role] (set by the repository only). */
     val parked: Map<Role, RoleLocal> = emptyMap(),
     val silence: SilenceMarker = SilenceMarker(),
+    val keptBluetooth: KeptBluetooth = KeptBluetooth(),
 ) {
     internal fun local() =
         RoleLocal(
@@ -300,6 +308,7 @@ class SettingsRepository(
             pairingId = active.pairingId,
             parked = Role.entries.filter { it != role }.associateWith(::local),
             silence = SilenceMarker(p[SILENCE_ACTIVE] ?: false, p[SILENCE_RULE], p[SILENCE_PREV]),
+            keptBluetooth = KeptBluetooth(p[BT_SALT], p[BT_KEPT].orEmpty()),
         )
     }
 
@@ -363,6 +372,8 @@ class SettingsRepository(
         }
         set(SILENCE_ACTIVE, s.silence.active)
         set(SILENCE_RULE, s.silence.ruleId)
+        set(BT_SALT, s.keptBluetooth.salt)
+        set(BT_KEPT, s.keptBluetooth.hashes.takeIf { it.isNotEmpty() })
         set(SILENCE_PREV, s.silence.previousFilter)
     }
 
@@ -436,6 +447,8 @@ class SettingsRepository(
 
         val SILENCE_ACTIVE = booleanPreferencesKey("silence_active")
         val SILENCE_RULE = stringPreferencesKey("silence_rule_id")
+        val BT_SALT = stringPreferencesKey("bluetooth_kept_salt")
+        val BT_KEPT = stringSetPreferencesKey("bluetooth_kept")
         val SILENCE_PREV = intPreferencesKey("silence_prev_filter")
     }
 }

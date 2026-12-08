@@ -38,13 +38,18 @@ enum class RouteFallback {
  * only: no safety logic, and the audio route itself stays with the system.
  */
 internal object OutputRoutes {
-    // TYPE_BLE_HEADSET and TYPE_BLE_SPEAKER (API 31) are inlined ints: older systems report none.
+    // Every Bluetooth output type counts as Bluetooth, hearing aids and LE Audio included
+    // (`parent-alerts` "Bluetooth output named by its device name"); the readiness check shares
+    // this set. The BLE types (API 31, 33) are inlined ints: older systems report none.
     @SuppressLint("InlinedApi")
-    private val BLUETOOTH_TYPES =
+    val BLUETOOTH_TYPES =
         setOf(
             AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_HEARING_AID,
             AudioDeviceInfo.TYPE_BLE_HEADSET,
             AudioDeviceInfo.TYPE_BLE_SPEAKER,
+            AudioDeviceInfo.TYPE_BLE_BROADCAST,
         )
 
     // A USB headset is USB audio: only the wired headset and headphones types say "headphones".
@@ -63,11 +68,14 @@ internal object OutputRoutes {
             when (o.type) {
                 in WIRED_TYPES -> return OutputRoute.Headphones
                 in USB_TYPES -> return OutputRoute.UsbAudio
-                in BLUETOOTH_TYPES ->
-                    return OutputRoute.Bluetooth(o.name?.takeIf { it.isNotBlank() })
             }
         }
-        return OutputRoute.Phone
+        // Two hearing aids with one name are one route; a named device wins over an unnamed one.
+        val bluetooth = outputs.filter { it.type in BLUETOOTH_TYPES }
+        if (bluetooth.isEmpty()) return OutputRoute.Phone
+        return OutputRoute.Bluetooth(
+            bluetooth.firstNotNullOfOrNull { it.name?.takeIf(String::isNotBlank) }
+        )
     }
 
     /** The hint for a route that fell back to the phone, or null when nothing was lost. */

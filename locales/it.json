@@ -405,9 +405,12 @@
         "fix": {
           "notifications": "Attiva gli avvisi",
           "dnd": "Consenti gli avvisi con Non disturbare",
-          "battery": "Consenti l'uso in background"
+          "battery": "Consenti l'uso in background",
+          "bluetoothSpeaker": "Sempre sull'altoparlante del telefono",
+          "bluetoothKeep": "Mantieni Bluetooth"
         },
-        "outputFailed": "Invio alla casa intelligente non riuscito"
+        "outputFailed": "Invio alla casa intelligente non riuscito",
+        "bluetooth": "Gli avvisi suonano su Bluetooth: {name}. Potresti perdere gli avvisi se è spento o non indossato."
       },
       "silence": {
         "silent": "Il dispositivo del bambino è in modalità silenziosa",
@@ -835,8 +838,7 @@
             "body": "Gli avvisi possono essere silenziati. Disattivalo o consenti GuardedSleep."
           },
           "bluetooth": {
-            "title": "Gli avvisi suoneranno su Bluetooth",
-            "body": "Passa all'altoparlante del telefono se quel dispositivo può essere spento o lontano."
+            "title": "Gli avvisi suoneranno su Bluetooth"
           },
           "outputFailed": {
             "title": "Invio alla casa intelligente non riuscito",
@@ -933,9 +935,10 @@
         "lineHeadphones": "Avvisi sulle cuffie",
         "lineUsb": "Avvisi sull'audio USB",
         "lineBluetooth": "Avvisi su Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Avvisi su un dispositivo Bluetooth",
+        "lineBluetoothUnnamed": "Avvisi su Bluetooth: dispositivo Bluetooth",
         "fallbackHeadphones": "Cuffie scollegate, avvisi ora sull'altoparlante del telefono",
-        "fallbackBluetooth": "Bluetooth scollegato, avvisi ora sull'altoparlante del telefono"
+        "fallbackBluetooth": "Bluetooth scollegato, avvisi ora sull'altoparlante del telefono",
+        "bluetoothDevice": "dispositivo Bluetooth"
       },
       "softAlert": {
         "description": "Quando una pausa termina perché la stanza era tranquilla, il successivo avviso di rumore parte in modo delicato per un po': prima schermo e vibrazione, suono e audio solo se il rumore continua. Disattivalo per essere avvisato subito in modo completo.",

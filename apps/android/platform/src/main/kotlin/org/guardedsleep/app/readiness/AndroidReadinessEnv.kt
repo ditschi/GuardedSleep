@@ -1,6 +1,5 @@
 package org.guardedsleep.app.readiness
 
-import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioDeviceInfo
@@ -8,6 +7,7 @@ import android.media.AudioManager
 import android.os.Build
 import androidx.core.app.NotificationManagerCompat
 import org.guardedsleep.app.alerts.AlertChannels
+import org.guardedsleep.app.media.OutputRoutes
 
 /** The real parent phone behind the readiness check, one part per thing it asks about. */
 class AndroidReadinessEnv(context: Context) :
@@ -46,7 +46,16 @@ private class AndroidAlarmAudio(private val context: Context) : AlarmAudio {
 
     override fun headphonesConnected(): Boolean = outputs().any { it.type in HEADPHONE_TYPES }
 
-    override fun bluetoothConnected(): Boolean = outputs().any { it.type in BLUETOOTH_TYPES }
+    override fun bluetoothConnected(): Boolean =
+        outputs().any { it.type in OutputRoutes.BLUETOOTH_TYPES }
+
+    override fun bluetoothOutputAddress(): String? =
+        outputs()
+            .firstOrNull { it.type in OutputRoutes.BLUETOOTH_TYPES }
+            ?.let {
+                // An output that reports no address is told apart by type and name.
+                it.address.ifBlank { "${it.type}/${it.productName}" }
+            }
 
     override fun silentMode(): Boolean = audio?.ringerMode == AudioManager.RINGER_MODE_SILENT
 
@@ -65,16 +74,6 @@ private class AndroidAlarmAudio(private val context: Context) : AlarmAudio {
         // called headphones (`parent-alerts` "Alert output follows the system route").
         val HEADPHONE_TYPES =
             setOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES)
-
-        // TYPE_BLE_HEADSET and TYPE_BLE_SPEAKER (API 31) are inlined ints: older systems report
-        // none.
-        @SuppressLint("InlinedApi")
-        val BLUETOOTH_TYPES =
-            setOf(
-                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-                AudioDeviceInfo.TYPE_BLE_HEADSET,
-                AudioDeviceInfo.TYPE_BLE_SPEAKER,
-            )
     }
 }
 

@@ -405,9 +405,12 @@
         "fix": {
           "notifications": "Zapnout výstrahy",
           "dnd": "Povolit výstrahy v režimu Nerušit",
-          "battery": "Povolit běh na pozadí"
+          "battery": "Povolit běh na pozadí",
+          "bluetoothSpeaker": "Vždy na reproduktoru telefonu",
+          "bluetoothKeep": "Ponechat Bluetooth"
         },
-        "outputFailed": "Doručení do chytré domácnosti selhalo"
+        "outputFailed": "Doručení do chytré domácnosti selhalo",
+        "bluetooth": "Upozornění hrají přes Bluetooth: {name}. Můžete je zmeškat, když je vypnuté nebo ho nemáte na sobě."
       },
       "silence": {
         "silent": "Zařízení dítěte je v tichém režimu",
@@ -835,8 +838,7 @@
             "body": "Upozornění mohou být ztlumena. Vypněte to nebo povolte GuardedSleep."
           },
           "bluetooth": {
-            "title": "Upozornění zazní přes Bluetooth",
-            "body": "Přepněte na reproduktor telefonu, pokud může být zařízení vypnuté nebo daleko."
+            "title": "Upozornění zazní přes Bluetooth"
           },
           "outputFailed": {
             "title": "Doručení do chytré domácnosti selhalo",
@@ -933,9 +935,10 @@
         "lineHeadphones": "Upozornění ve sluchátkách",
         "lineUsb": "Upozornění přes USB audio",
         "lineBluetooth": "Upozornění přes Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Upozornění přes zařízení Bluetooth",
+        "lineBluetoothUnnamed": "Upozornění přes Bluetooth: zařízení Bluetooth",
         "fallbackHeadphones": "Sluchátka odpojena, upozornění nyní v reproduktoru telefonu",
-        "fallbackBluetooth": "Bluetooth odpojen, upozornění nyní v reproduktoru telefonu"
+        "fallbackBluetooth": "Bluetooth odpojen, upozornění nyní v reproduktoru telefonu",
+        "bluetoothDevice": "zařízení Bluetooth"
       },
       "softAlert": {
         "description": "Když pauza skončí, protože v místnosti bylo ticho, další upozornění na hluk se nějakou dobu spustí jemně: nejprve displej a vibrace, tón a zvuk jen tehdy, když hluk pokračuje. Vypněte to, pokud chcete být upozorněni hned naplno.",

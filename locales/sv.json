@@ -405,9 +405,12 @@
         "fix": {
           "notifications": "Slå på larm",
           "dnd": "Tillåt larm vid Stör ej",
-          "battery": "Tillåt användning i bakgrunden"
+          "battery": "Tillåt användning i bakgrunden",
+          "bluetoothSpeaker": "Alltid på telefonens högtalare",
+          "bluetoothKeep": "Behåll Bluetooth"
         },
-        "outputFailed": "Leverans till smarta hem misslyckades"
+        "outputFailed": "Leverans till smarta hem misslyckades",
+        "bluetooth": "Larm spelas via Bluetooth: {name}. Du kan missa larm när den är avstängd eller inte bärs."
       },
       "silence": {
         "silent": "Babyenheten är i tyst läge",
@@ -835,8 +838,7 @@
             "body": "Larm kan tystas. Stäng av det eller tillåt GuardedSleep."
           },
           "bluetooth": {
-            "title": "Larm spelas via Bluetooth",
-            "body": "Byt till telefonens högtalare om enheten kan vara avstängd eller borta."
+            "title": "Larm spelas via Bluetooth"
           },
           "outputFailed": {
             "title": "Leverans till smarta hem misslyckades",
@@ -933,9 +935,10 @@
         "lineHeadphones": "Larm i hörlurarna",
         "lineUsb": "Larm via USB-ljud",
         "lineBluetooth": "Larm via Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Larm via en Bluetooth-enhet",
+        "lineBluetoothUnnamed": "Larm via Bluetooth: Bluetooth-enhet",
         "fallbackHeadphones": "Hörlurarna är frånkopplade, larm nu i telefonens högtalare",
-        "fallbackBluetooth": "Bluetooth är frånkopplat, larm nu i telefonens högtalare"
+        "fallbackBluetooth": "Bluetooth är frånkopplat, larm nu i telefonens högtalare",
+        "bluetoothDevice": "Bluetooth-enhet"
       },
       "softAlert": {
         "description": "När en paus slutar för att det var tyst i rummet startar nästa ljudlarm mjukt under en stund: först skärm och vibration, ton och ljud bara om ljudet fortsätter. Stäng av det för att larmas fullt ut direkt.",

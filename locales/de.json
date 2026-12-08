@@ -405,9 +405,12 @@
         "fix": {
           "notifications": "Benachrichtigungen einschalten",
           "dnd": "Alarme bei „Bitte nicht stören“ erlauben",
-          "battery": "Hintergrundnutzung erlauben"
+          "battery": "Hintergrundnutzung erlauben",
+          "bluetoothSpeaker": "Immer über den Handylautsprecher",
+          "bluetoothKeep": "Bluetooth beibehalten"
         },
-        "outputFailed": "Smart-Home-Zustellung fehlgeschlagen"
+        "outputFailed": "Smart-Home-Zustellung fehlgeschlagen",
+        "bluetooth": "Alarme laufen über Bluetooth: {name}. Sie verpassen Alarme womöglich, wenn es aus ist oder nicht getragen wird."
       },
       "silence": {
         "silent": "Babygerät ist im Ruhemodus",
@@ -839,8 +842,7 @@
             "body": "Alarme werden evtl. unterdrückt. Schalten Sie es aus oder erlauben Sie GuardedSleep."
           },
           "bluetooth": {
-            "title": "Alarme laufen über Bluetooth",
-            "body": "Wechseln Sie zum Handylautsprecher, falls das Gerät aus oder außer Reichweite sein kann."
+            "title": "Alarme laufen über Bluetooth"
           },
           "outputFailed": {
             "title": "Smart-Home-Zustellung fehlgeschlagen",
@@ -937,9 +939,10 @@
         "lineHeadphones": "Alarme über Kopfhörer",
         "lineUsb": "Alarme über USB-Audio",
         "lineBluetooth": "Alarme über Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Alarme über ein Bluetooth-Gerät",
+        "lineBluetoothUnnamed": "Alarme über Bluetooth: Bluetooth-Gerät",
         "fallbackHeadphones": "Kopfhörer getrennt, Alarme jetzt über den Handylautsprecher",
-        "fallbackBluetooth": "Bluetooth getrennt, Alarme jetzt über den Handylautsprecher"
+        "fallbackBluetooth": "Bluetooth getrennt, Alarme jetzt über den Handylautsprecher",
+        "bluetoothDevice": "Bluetooth-Gerät"
       },
       "softAlert": {
         "description": "Endet eine Pause, weil es im Raum ruhig war, beginnt der nächste Geräuschalarm eine Zeit lang sanft: zuerst Bildschirm und Vibration, Signalton und Audio erst, wenn die Geräusche anhalten. Schalten Sie die Funktion aus, um sofort mit allem alarmiert zu werden.",

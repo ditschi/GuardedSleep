@@ -43,6 +43,8 @@ import org.guardedsleep.app.ui.model.BannerKind
 import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LoudnessWords
 import org.guardedsleep.app.ui.model.MissedEventsUi
+import org.guardedsleep.app.ui.model.OutputRouteUi
+import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.ReadinessIssue
 import org.guardedsleep.app.ui.model.SettingsState
@@ -163,7 +165,7 @@ private fun readinessBanner(
     onProbe: () -> Unit,
 ): BannerSpec {
     val issue = ctx.p.readiness.first()
-    val (title, body) = readinessCopy(issue, ctx.p.ownBatteryPct)
+    val (title, body) = readinessCopy(issue, ctx.p.output)
     val action = readinessFixAction(issue, controller, onProbe)
     return BannerSpec(
         ctx.banner,
@@ -261,9 +263,6 @@ private val ReadinessBannerCopy =
         ReadinessIssue.DND_ON to
             (R.string.native_ui_banner_ready_dnd_on_title to
                 R.string.native_ui_banner_ready_dnd_on_body),
-        ReadinessIssue.BLUETOOTH_OUTPUT to
-            (R.string.native_ui_banner_ready_bluetooth_title to
-                R.string.native_ui_banner_ready_bluetooth_body),
         ReadinessIssue.NEVER_TESTED to
             (R.string.native_ui_banner_ready_never_tested_title to
                 R.string.native_ui_banner_ready_never_tested_body),
@@ -273,9 +272,22 @@ private val ReadinessBannerCopy =
     )
 
 @Composable
-private fun readinessCopy(issue: ReadinessIssue, ownBatteryPct: Int?): Pair<String, String> {
+private fun readinessCopy(issue: ReadinessIssue, output: OutputUi): Pair<String, String> {
+    if (issue == ReadinessIssue.BLUETOOTH_OUTPUT) {
+        return stringResource(R.string.native_ui_banner_ready_bluetooth_title) to
+            bluetoothReadinessText(output)
+    }
     val (t, b) = ReadinessBannerCopy.getValue(issue)
     return stringResource(t) to stringResource(b)
+}
+
+/** "Alerts play on Bluetooth: <name>. …", the name from the system or the generic label. */
+@Composable
+internal fun bluetoothReadinessText(output: OutputUi): String {
+    val name =
+        (output.route as? OutputRouteUi.Bluetooth)?.name
+            ?: stringResource(R.string.native_ui_output_bluetooth_device)
+    return stringResource(R.string.native_ui_readiness_bluetooth, name)
 }
 
 /** "Baby device in Quiet mode · Alerts tested 21:30"; null when there is nothing to say. */

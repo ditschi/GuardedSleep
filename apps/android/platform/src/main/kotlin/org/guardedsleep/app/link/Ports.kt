@@ -31,6 +31,9 @@ fun interface ReadinessProvider {
 
     /** The parent phone's own battery, shown next to the "plug it in" chip. */
     fun ownBatteryPct(): Int? = null
+
+    /** "Keep Bluetooth": the connected Bluetooth output stops raising the readiness warning. */
+    fun keepBluetooth() = Unit
 }
 
 /** What the parent's talk button may do right now (`talk-back`: permission, unlocked device). */

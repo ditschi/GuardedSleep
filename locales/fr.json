@@ -405,9 +405,12 @@
         "fix": {
           "notifications": "Activer les alertes",
           "dnd": "Autoriser les alertes en mode Ne pas déranger",
-          "battery": "Autoriser l'activité en arrière-plan"
+          "battery": "Autoriser l'activité en arrière-plan",
+          "bluetoothSpeaker": "Toujours sur le haut-parleur du téléphone",
+          "bluetoothKeep": "Garder Bluetooth"
         },
-        "outputFailed": "Échec de l'envoi vers la maison connectée"
+        "outputFailed": "Échec de l'envoi vers la maison connectée",
+        "bluetooth": "Les alertes passent par Bluetooth : {name}. Vous pouvez les manquer s'il est éteint ou non porté."
       },
       "silence": {
         "silent": "L'appareil bébé est en mode silencieux",
@@ -839,8 +842,7 @@
             "body": "Les alertes peuvent être coupées. Désactivez-le ou autorisez GuardedSleep."
           },
           "bluetooth": {
-            "title": "Les alertes passeront par Bluetooth",
-            "body": "Passez au haut-parleur du téléphone si cet appareil peut être éteint ou loin."
+            "title": "Les alertes passeront par Bluetooth"
           },
           "outputFailed": {
             "title": "Échec de l'envoi vers la maison connectée",
@@ -937,9 +939,10 @@
         "lineHeadphones": "Alertes sur le casque",
         "lineUsb": "Alertes sur l'audio USB",
         "lineBluetooth": "Alertes sur Bluetooth : {name}",
-        "lineBluetoothUnnamed": "Alertes sur un appareil Bluetooth",
+        "lineBluetoothUnnamed": "Alertes sur Bluetooth : appareil Bluetooth",
         "fallbackHeadphones": "Casque déconnecté, alertes maintenant sur le haut-parleur du téléphone",
-        "fallbackBluetooth": "Bluetooth déconnecté, alertes maintenant sur le haut-parleur du téléphone"
+        "fallbackBluetooth": "Bluetooth déconnecté, alertes maintenant sur le haut-parleur du téléphone",
+        "bluetoothDevice": "appareil Bluetooth"
       },
       "softAlert": {
         "description": "Lorsqu'une pause se termine parce que la pièce était calme, la prochaine alerte de bruit démarre en douceur pendant un moment : d'abord l'écran et la vibration, le son et l'audio seulement si le bruit continue. Désactivez-la pour être alerté pleinement tout de suite.",

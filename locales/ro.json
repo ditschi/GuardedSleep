@@ -405,9 +405,12 @@
         "fix": {
           "notifications": "Activează alertele",
           "dnd": "Permite alertele în modul Nu deranja",
-          "battery": "Permite rularea în fundal"
+          "battery": "Permite rularea în fundal",
+          "bluetoothSpeaker": "Mereu pe difuzorul telefonului",
+          "bluetoothKeep": "Păstrează Bluetooth"
         },
-        "outputFailed": "Livrarea către casa inteligentă a eșuat"
+        "outputFailed": "Livrarea către casa inteligentă a eșuat",
+        "bluetooth": "Alertele se aud prin Bluetooth: {name}. Le puteți rata dacă este oprit sau nu este purtat."
       },
       "silence": {
         "silent": "Dispozitivul bebelușului este în modul silențios",
@@ -835,8 +838,7 @@
             "body": "Alertele pot fi reduse la tăcere. Dezactivează-l sau permite GuardedSleep."
           },
           "bluetooth": {
-            "title": "Alertele vor suna prin Bluetooth",
-            "body": "Treci la difuzorul telefonului dacă dispozitivul poate fi oprit sau departe."
+            "title": "Alertele vor suna prin Bluetooth"
           },
           "outputFailed": {
             "title": "Livrarea către casa inteligentă a eșuat",
@@ -933,9 +935,10 @@
         "lineHeadphones": "Alerte în căști",
         "lineUsb": "Alerte prin audio USB",
         "lineBluetooth": "Alerte prin Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Alerte pe un dispozitiv Bluetooth",
+        "lineBluetoothUnnamed": "Alerte prin Bluetooth: dispozitiv Bluetooth",
         "fallbackHeadphones": "Căști deconectate, alertele sunt acum pe difuzorul telefonului",
-        "fallbackBluetooth": "Bluetooth deconectat, alertele sunt acum pe difuzorul telefonului"
+        "fallbackBluetooth": "Bluetooth deconectat, alertele sunt acum pe difuzorul telefonului",
+        "bluetoothDevice": "dispozitiv Bluetooth"
       },
       "softAlert": {
         "description": "Când o pauză se termină pentru că în cameră a fost liniște, următoarea alertă de zgomot începe blând pentru un timp: mai întâi ecranul și vibrația, sunetul și audio doar dacă zgomotul continuă. Dezactivați-o pentru a fi alertat complet imediat.",

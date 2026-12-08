@@ -405,9 +405,12 @@
         "fix": {
           "notifications": "Slå alarmer til",
           "dnd": "Tillad alarmer under Forstyr ikke",
-          "battery": "Tillad brug i baggrunden"
+          "battery": "Tillad brug i baggrunden",
+          "bluetoothSpeaker": "Altid på telefonens højttaler",
+          "bluetoothKeep": "Behold Bluetooth"
         },
-        "outputFailed": "Levering til smart home mislykkedes"
+        "outputFailed": "Levering til smart home mislykkedes",
+        "bluetooth": "Alarmer afspilles via Bluetooth: {name}. Du kan gå glip af alarmer, når den er slukket eller ikke båret."
       },
       "silence": {
         "silent": "Babyenheden er i stille tilstand",
@@ -835,8 +838,7 @@
             "body": "Alarmer kan blive gjort lydløse. Slå det fra, eller tillad GuardedSleep."
           },
           "bluetooth": {
-            "title": "Alarmer afspilles via Bluetooth",
-            "body": "Skift til telefonens højttaler, hvis enheden kan være slukket eller væk."
+            "title": "Alarmer afspilles via Bluetooth"
           },
           "outputFailed": {
             "title": "Levering til smart home mislykkedes",
@@ -933,9 +935,10 @@
         "lineHeadphones": "Alarmer i hovedtelefonerne",
         "lineUsb": "Alarmer via USB-lyd",
         "lineBluetooth": "Alarmer via Bluetooth: {name}",
-        "lineBluetoothUnnamed": "Alarmer via en Bluetooth-enhed",
+        "lineBluetoothUnnamed": "Alarmer via Bluetooth: Bluetooth-enhed",
         "fallbackHeadphones": "Hovedtelefoner afbrudt, alarmer nu i telefonens højttaler",
-        "fallbackBluetooth": "Bluetooth afbrudt, alarmer nu i telefonens højttaler"
+        "fallbackBluetooth": "Bluetooth afbrudt, alarmer nu i telefonens højttaler",
+        "bluetoothDevice": "Bluetooth-enhed"
       },
       "softAlert": {
         "description": "Når en pause slutter, fordi der var stille i rummet, starter den næste støjalarm blødt i et stykke tid: først skærm og vibration, lyd og audio kun hvis støjen fortsætter. Slå den fra for at blive alarmeret fuldt ud med det samme.",

@@ -122,3 +122,33 @@ fn a_talk_that_holds_the_microphone_is_never_measured_over() {
     // The sound still starts, at the fixed level: the platform ends the talk when it plays.
     assert_eq!(s.sound_due(), vec![0]);
 }
+
+#[test]
+// spec: parent-alerts/hearing-aids-disconnect-during-an-alert-failure
+fn a_route_change_during_the_alert_keeps_the_sequence_at_its_step() {
+    // The output moves from Bluetooth to the speaker (or back) while the sound plays: the route
+    // only decides where a start is measured, so the volume steps never fall back.
+    let mut s = Scene::adapting();
+    s.input(LinkInput::SetFixedStartLevel { step: 2 });
+    s.input(LinkInput::SetSpeakerRoute { speaker: false });
+    s.noise(0);
+    s.run_to(20_000);
+    let before = s.steps();
+    assert_eq!(before.first().map(|(_, i)| *i), Some(0));
+    s.input(LinkInput::SetSpeakerRoute { speaker: true });
+    s.run_to(40_000);
+    let after = s.steps();
+    assert!(
+        after.starts_with(&before),
+        "steps so far stay: {before:?} then {after:?}"
+    );
+    assert!(
+        after.windows(2).all(|w| w[0].1 <= w[1].1),
+        "a route change never lowers the step: {after:?}"
+    );
+    assert_eq!(
+        s.requests(),
+        Vec::<u64>::new(),
+        "the running alert is not measured"
+    );
+}

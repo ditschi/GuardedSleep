@@ -32,8 +32,8 @@ Every slice: the implementer writes the red acceptance test with the `spec: pare
 ## 5. Slice: Hearing aids shown by their name, Bluetooth device without a name, Readiness names the Bluetooth output, Keep Bluetooth dismisses the warning for that device only, Hearing aids start at the minimum step, Hearing aids disconnect during an alert
 
 - [x] 5.1 Red (implementer brief): JVM tests over the route classification, naming and readiness facts with `AudioDeviceInfo` type fakes (`TYPE_HEARING_AID` twice with the same name, `TYPE_BLE_HEADSET`, `TYPE_BLE_SPEAKER`, `TYPE_BLE_BROADCAST`, `TYPE_BLUETOOTH_A2DP`, a blank name, wired headset): the state line and readiness texts of the spec, both fixes, "Keep Bluetooth" stored as a salted hash per device address (not the name), no measurement and the minimum step for every Bluetooth type, the disconnect at step 2 continuing at step 2; no copy contains "hearing aid" or "ASHA". Markers for the six scenarios. Stop after red.
-- [ ] 5.2 Green: design D5 in the route classification of `rework-noise-alerting`, readiness fixes (test ids `readiness_bluetooth_speaker`, `readiness_bluetooth_keep`), copy. Verify: tests, Roborazzi in the pinned image.
-- [ ] 5.3 Commit.
+- [x] 5.2 Green: design D5 in the route classification of `rework-noise-alerting`, readiness fixes (test ids `readiness_bluetooth_speaker`, `readiness_bluetooth_keep`), copy. Verify: tests, Roborazzi in the pinned image.
+- [x] 5.3 Commit.
 
 ## 6. Slice: Test alert asks about the watch, No watch question with the setting off
 

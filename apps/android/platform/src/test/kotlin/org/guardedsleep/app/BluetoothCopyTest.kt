@@ -63,8 +63,9 @@ class BluetoothCopyTest {
     @Test
     fun noCopyCallsABluetoothDeviceAHearingAidOrAsha() {
         // spec: parent-alerts/hearing-aids-shown-by-their-name
-        // The wearables description says what the setting does not affect, as the spec requires
-        // it ("Does not affect Bluetooth headphones or hearing aids"): the only exempt key.
+        // The wearables description says what the setting does not affect ("Does not affect
+        // Bluetooth headphones or hearing aids", owner-confirmed): it does not name an output a
+        // hearing aid, which is what the spec forbids. It is the only exempt key.
         val offenders = copy.filter { (k, v) ->
             k != "native.ui.wearables.description" &&
                 (v.contains("hearing aid", ignoreCase = true) ||
