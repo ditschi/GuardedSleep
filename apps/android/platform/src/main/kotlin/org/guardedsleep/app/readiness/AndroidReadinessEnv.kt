@@ -54,7 +54,9 @@ private class AndroidAlarmAudio(private val context: Context) : AlarmAudio {
             .firstOrNull { it.type in OutputRoutes.BLUETOOTH_TYPES }
             ?.let {
                 // An output that reports no address is told apart by type and name.
-                it.address.ifBlank { "${it.type}/${it.productName}" }
+                // getAddress needs API 28; minSdk is 26, so older phones use the fallback.
+                val address = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) it.address else ""
+                address.ifBlank { "${it.type}/${it.productName}" }
             }
 
     override fun silentMode(): Boolean = audio?.ringerMode == AudioManager.RINGER_MODE_SILENT
