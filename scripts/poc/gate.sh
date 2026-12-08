@@ -208,8 +208,8 @@ wait_event_after() {
 	return 1
 }
 
-# AC-13's host port 18787 reaches the baby emulator's own LAN listener (see ac13); idempotent.
-LAN_HOST_PORT=18787
+# AC-13's a host port reaches the baby emulator's own LAN listener (see ac13); idempotent.
+LAN_HOST_PORT=18890 # not SIGNAL_PORT (18787), its TLS front (18788) or the TURN ports
 lan_unredir() { adb -s "$BABY" emu redir del "tcp:$LAN_HOST_PORT" >/dev/null 2>&1 || true; }
 
 reset_app() {
@@ -350,8 +350,8 @@ fi
 
 # --- AC-13: offline LAN (add-offline-lan 4.1) ---------------------------------------------------------
 # Both emulators share the host network namespace and each has its own slirp NAT (both 10.0.2.15), so
-# no direct emulator-to-emulator path exists. `adb emu redir` maps host 127.0.0.1:18787 to the baby's
-# listener (guest port 8787); the parent dials it as ws://10.0.2.2:18787 (RFC 1918, so the guarded
+# no direct emulator-to-emulator path exists. `adb emu redir` maps host 127.0.0.1:$LAN_HOST_PORT to the baby's
+# listener (guest port 8787); the parent dials it as ws://10.0.2.2:<port> (RFC 1918, so the guarded
 # connection factory accepts it) and the baby sees that peer as 10.0.2.2 (slirp's gateway, also RFC 1918).
 # Media still relays through the gate's TURN (host candidates of two 10.0.2.15 cannot meet); it stands in
 # for the LAN wire. No app code logs the listener, so "the listener is bound" is proven from outside: the
@@ -388,7 +388,9 @@ ac13_cry() { # since: a noise alert reaches the parent after this time
 ac13() {
 	local lan="ws://10.0.2.2:$LAN_HOST_PORT" t0 t_elapsed
 	log "AC-13 offline LAN: redirecting host :$LAN_HOST_PORT to the baby listener"
-	adb -s "$BABY" emu redir add "tcp:$LAN_HOST_PORT:8787" >/dev/null || fail AC-13 "adb emu redir add failed"
+	local redir
+	redir="$(adb -s "$BABY" emu redir add "tcp:$LAN_HOST_PORT:8787" 2>&1)" || redir="KO adb failed"
+	[[ "$redir" != *KO* ]] || fail AC-13 "adb emu redir add failed: $redir"
 	for s in "$BABY" "$PARENT"; do
 		adb -s "$s" shell input keyevent KEYCODE_WAKEUP
 	done
