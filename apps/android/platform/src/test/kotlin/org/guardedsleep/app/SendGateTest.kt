@@ -33,7 +33,7 @@ class SendGateTest {
     }
 
     private val port =
-        object : SendPort<Unit> {
+        object : SendPort {
             override fun setTrack(attached: Boolean): Boolean {
                 roll()
                 this@SendGateTest.attached = attached

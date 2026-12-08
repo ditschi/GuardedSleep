@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicInteger
 data class SendCounters(val packetsSent: Long, val bytesSent: Long)
 
 /** The platform's sender: the one thing [SendGate] drives. */
-interface SendPort<T> {
+interface SendPort {
     /** Puts the microphone track on the sender or takes it off; false when libwebrtc refused. */
     fun setTrack(attached: Boolean): Boolean
 
@@ -34,8 +34,8 @@ interface SendReport {
  * [ownsTrack] and also enables or disables it; under a hub the track is shared, so only the
  * sender's attachment changes.
  */
-class SendGate<T>(
-    private val port: SendPort<T>,
+class SendGate(
+    private val port: SendPort,
     private val executor: ScheduledExecutorService,
     private val report: SendReport,
     private val ownsTrack: Boolean = true,

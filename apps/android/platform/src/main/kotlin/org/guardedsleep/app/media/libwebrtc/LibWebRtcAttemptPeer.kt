@@ -265,7 +265,7 @@ internal class LibWebRtcAttemptPeer(
         Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "gs-send-gate") }
     }
 
-    @Volatile private var gate: SendGate<AudioTrack>? = null
+    @Volatile private var gate: SendGate? = null
 
     override fun setSending(enabled: Boolean, ownsTrack: Boolean) {
         if (monitorSender == null || closed.get()) return
@@ -285,7 +285,7 @@ internal class LibWebRtcAttemptPeer(
     }
 
     /** The monitoring sender as [SendGate] drives it. */
-    private inner class MonitorSendPort : SendPort<AudioTrack> {
+    private inner class MonitorSendPort : SendPort {
         override fun setTrack(attached: Boolean): Boolean {
             val sender = monitorSender ?: return false
             if (closed.get()) return false
