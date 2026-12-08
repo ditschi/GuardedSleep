@@ -208,12 +208,14 @@ maestro_assert() {
 launch() { # serial role psk [psk2: the baby's second parent pairing, AC-13]
 	local serial=$1 role=$2 psk=$3 more=()
 	if [[ -n "${4:-}" ]]; then more=(--es psk2_b64url "$4"); fi
+	# LAUNCH_LISTEN=false starts a parent that does not listen: a listening parent has reacted to the event, so
+	# the core starts no alert sound for it (AC-14 needs the sound path).
 	# LAUNCH_ADAPT=true|false sets the parent's "Adapt start volume to surroundings" (AC-14), before the service starts.
 	if [[ -n "${LAUNCH_ADAPT:-}" ]]; then more+=(--es adapt_start_volume "$LAUNCH_ADAPT"); fi
 	adb -s "$serial" shell am start -n "$PKG/$DEBUG_LAUNCH" \
 		--es role "$role" --es psk_b64url "$psk" "${more[@]}" --es signal_urls "$SIGNAL" \
 		--es turn_url "$TURN_URL" --es turn_user poc --es turn_pass poc --es relay_only true \
-		--es auto_listen true --es talk_volume high --es heartbeat_interval_ms "$HB_INTERVAL_MS" --es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-500}" >/dev/null
+		--es auto_listen "${LAUNCH_LISTEN:-true}" --es talk_volume high --es heartbeat_interval_ms "$HB_INTERVAL_MS" --es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-500}" >/dev/null
 }
 
 # First event time (epoch ms) matching a pattern with t > $3, or empty.
@@ -367,13 +369,13 @@ ac14() {
 	for s in "$BABY" "$PARENT"; do reset_app "$s"; done
 	grant_all "$PARENT" # RECORD_AUDIO before the launch: the service picks its type at start
 	launch "$BABY" baby "$GATE_PSK"
-	LAUNCH_ADAPT=true launch "$PARENT" parent "$GATE_PSK"
+	LAUNCH_ADAPT=true LAUNCH_LISTEN=false launch "$PARENT" parent "$GATE_PSK"
 	wait_event "$BABY" 'pairing_verified' 90 || fail AC-14 "baby did not verify pairing"
 	wait_event "$PARENT" 'pairing_verified' 30 || fail AC-14 "parent did not verify pairing"
 	adb -s "$PARENT" shell input keyevent KEYCODE_SLEEP
 	sleep 3
 	adb -s "$BABY" shell am broadcast -a "$INJECT_ACTION" \
-		-n "$PKG/$DEBUG_INJECT" --ef rms 0.6 --el duration_ms 3000 >/dev/null
+		-n "$PKG/$DEBUG_INJECT" --ef rms 0.6 --el duration_ms 30000 >/dev/null
 	wait_event "$PARENT" 'alert .*kind=noise' 30 || fail AC-14 "no noise alert on the locked parent"
 	wait_event "$PARENT" 'ambient_request' 10 || fail AC-14 "no ambient_request after the alert (setting on, mic granted)"
 	wait_event "$PARENT" 'alert_tone' 10 || fail AC-14 "warning tone did not start after the alert"
@@ -399,7 +401,7 @@ ac14() {
 	p1="$(last_value "$PARENT" 'stats ' packets_received)"
 	[[ -n "$p0" && -n "$p1" && "$p1" -gt "$p0" ]] || fail AC-14 "no audio packets after the alert audio started ($p0 -> $p1)"
 	pass AC-14 "locked parent, adaptive start volume on: ${path}; warning tone ${delay} ms after the request (limit ${AMBIENT_WINDOW_MS}), alert audio started $((t_audio - t_req)) ms after it, packets ${p0} -> ${p1}"
-	# Back to a plain parent for the following phases.
+	# Back to a plain parent for the following phases (the force-stop below ends the baby's 30 s noise).
 	adb -s "$PARENT" shell input keyevent KEYCODE_WAKEUP
 	adb -s "$PARENT" shell wm dismiss-keyguard >/dev/null 2>&1 || true
 	LAUNCH_ADAPT=false launch "$PARENT" parent "$GATE_PSK"
