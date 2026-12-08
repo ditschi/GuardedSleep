@@ -21,10 +21,7 @@
     "talkAudioOutsideGrant": "L'appareil bébé a reçu du son d'un appareil parent sans conversation. Il ne l'a pas diffusé.",
     "pairAgain": "Cet appareil ne connaît plus d'appareil parent. Touchez Afficher un nouveau code et appairez à nouveau.",
     "babyUnrecognised": "L'appareil bébé ne reconnaît pas cet appareil. Touchez Afficher un nouveau code sur l'appareil bébé et appairez à nouveau.",
-    "lanRecoveryImpossible": "Les appareils ne se retrouvent plus après le changement de réseau. Associez-les à nouveau pour continuer la surveillance.",
-    "lanRecoveryImpossibleDetails": "Détails : ce réseau bloque la détection des appareils (mDNS) et l'adresse de l'appareil bébé a changé. Réservez une adresse fixe pour l'appareil bébé dans votre routeur (réservation DHCP) ou associez-les à nouveau.",
-    "lanClientIsolation": "Les appareils de ce réseau ne peuvent pas se joindre et ne se connectent pas sans internet. Utilisez les données mobiles ou votre propre réseau.",
-    "lanClientIsolationDetails": "Détails : le routeur isole les appareils (isolation des clients). Désactivez-la dans le routeur ou utilisez un point d'accès mobile."
+    "lanUnreachable": "Les appareils ne peuvent pas se joindre sur ce réseau."
   },
   "native": {
     "appName": "GuardedSleep",
@@ -712,6 +709,11 @@
             "line": "La connexion est bloquée sur ce réseau.",
             "step": "Un Wi-Fi invité ou d'hôtel peut la bloquer. Passez cet appareil sur les données mobiles.",
             "more": "Touchez ensuite « Réessayer maintenant »."
+          },
+          "lanUnreachable": {
+            "line": "Les appareils ne peuvent pas se joindre sur ce réseau.",
+            "step": "Si l'adresse de l'appareil bébé a changé, donnez-lui une adresse fixe dans votre routeur (réservation DHCP) ou appairez à nouveau.",
+            "more": "Sur un Wi-Fi d'invités ou d'hôtel, les appareils sont souvent isolés : une connexion locale est impossible. Utilisez les données mobiles ou votre propre réseau."
           }
         },
         "restored": {
@@ -956,7 +958,8 @@
       "powerNote": "Gardez cet ordinateur branché, écran ouvert. En veille, la surveillance s'arrête.",
       "reachWaiting": "En attente de la réponse de l'appareil bébé. La surveillance démarre alors.",
       "reachHint": "Toujours pas de réponse. Vérifiez que l'appareil du bébé est allumé, que l'appli est ouverte et que les deux sont sur le même Wi-Fi.",
-      "started": "Surveillance démarrée. L'appareil bébé a répondu."
+      "started": "Surveillance démarrée. L'appareil bébé a répondu.",
+      "offlineNeedsApp": "Pour utiliser un ordinateur portable hors ligne, il faut l'application locale GuardedSleep, pas cet onglet de navigateur."
     },
     "blackScreen": {
       "open": "Écran noir",

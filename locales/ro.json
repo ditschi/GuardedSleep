@@ -21,10 +21,7 @@
     "talkAudioOutsideGrant": "Dispozitivul bebelușului a primit sunet de la un dispozitiv al părinților fără o convorbire. Nu l-a redat.",
     "pairAgain": "Acest dispozitiv nu mai cunoaște niciun dispozitiv al părintelui. Atinge Arată un cod nou și asociază din nou.",
     "babyUnrecognised": "Dispozitivul bebelușului nu recunoaște acest dispozitiv. Atinge Arată un cod nou pe dispozitivul bebelușului și asociază din nou.",
-    "lanRecoveryImpossible": "Dispozitivele nu se mai găsesc după schimbarea rețelei. Asociați-le din nou pentru a continua monitorizarea.",
-    "lanRecoveryImpossibleDetails": "Detalii: rețeaua blochează căutarea dispozitivelor (mDNS), iar adresa dispozitivului bebelușului s-a schimbat. Rezervați o adresă fixă în router (rezervare DHCP) sau asociați din nou.",
-    "lanClientIsolation": "Dispozitivele din această rețea nu se pot contacta și nu se conectează fără internet. Folosiți date mobile sau propria rețea.",
-    "lanClientIsolationDetails": "Detalii: routerul izolează dispozitivele între ele (izolarea clienților). Dezactivați-o în router sau folosiți un hotspot de pe telefon."
+    "lanUnreachable": "Dispozitivele nu se pot contacta în această rețea."
   },
   "native": {
     "appName": "GuardedSleep",
@@ -708,6 +705,11 @@
             "line": "Conexiunea este blocată în această rețea.",
             "step": "Wi-Fi-ul pentru oaspeți sau de hotel o poate bloca. Treceți acest dispozitiv pe date mobile.",
             "more": "Apoi apăsați „Încearcă acum”."
+          },
+          "lanUnreachable": {
+            "line": "Dispozitivele nu se pot contacta în această rețea.",
+            "step": "Dacă adresa dispozitivului bebelușului s-a schimbat, dați-i o adresă fixă în router (rezervare DHCP) sau asociați din nou.",
+            "more": "În Wi-Fi-ul pentru oaspeți sau din hotel, dispozitivele sunt adesea izolate între ele, deci o conexiune locală este imposibilă. Folosiți date mobile sau propria rețea."
           }
         },
         "restored": {
@@ -967,7 +969,8 @@
       "powerNote": "Ține laptopul conectat la priză, cu capacul deschis. Dacă intră în repaus, monitorizarea se oprește.",
       "reachWaiting": "Se așteaptă răspunsul dispozitivului bebelușului. Monitorizarea pornește apoi.",
       "reachHint": "Încă niciun răspuns. Verifică dacă dispozitivul bebelușului este pornit, aplicația deschisă și ambele sunt în aceeași rețea Wi-Fi.",
-      "started": "Monitorizare pornită. Dispozitivul bebelușului a răspuns."
+      "started": "Monitorizare pornită. Dispozitivul bebelușului a răspuns.",
+      "offlineNeedsApp": "Folosirea unui laptop fără internet necesită aplicația locală GuardedSleep, nu această filă de browser."
     },
     "blackScreen": {
       "open": "Ecran negru",

@@ -21,10 +21,7 @@
     "talkAudioOutsideGrant": "O dispositivo do bebé recebeu som de um dispositivo dos pais sem uma conversa. Não o reproduziu.",
     "pairAgain": "Este dispositivo não conhece mais nenhum dispositivo dos pais. Toque em Mostrar novo código e pareie de novo.",
     "babyUnrecognised": "O dispositivo do bebê não reconhece este dispositivo. Toque em Mostrar novo código no dispositivo do bebê e pareie de novo.",
-    "lanRecoveryImpossible": "Os dispositivos não se reencontram após a mudança de rede. Emparelhe-os de novo para continuar a monitorizar.",
-    "lanRecoveryImpossibleDetails": "Detalhes: esta rede bloqueia a deteção de dispositivos (mDNS) e o endereço do dispositivo do bebé mudou. Reserve um endereço fixo para o dispositivo do bebé no router (reserva DHCP) ou emparelhe de novo.",
-    "lanClientIsolation": "Os dispositivos desta rede não se alcançam entre si e não se ligam sem internet. Use dados móveis ou a sua própria rede.",
-    "lanClientIsolationDetails": "Detalhes: o router isola os dispositivos entre si (isolamento de clientes). Desative-o no router ou use um ponto de acesso do telemóvel."
+    "lanUnreachable": "Os dispositivos não conseguem comunicar entre si nesta rede."
   },
   "native": {
     "appName": "GuardedSleep",
@@ -708,6 +705,11 @@
             "line": "A ligação está bloqueada nesta rede.",
             "step": "O Wi-Fi de convidados ou de hotel pode bloqueá-la. Mude este dispositivo para dados móveis.",
             "more": "Depois toque em «Tentar agora»."
+          },
+          "lanUnreachable": {
+            "line": "Os dispositivos não conseguem comunicar entre si nesta rede.",
+            "step": "Se o endereço do dispositivo do bebé mudou, atribua-lhe um endereço fixo no router (reserva DHCP) ou emparelhe de novo.",
+            "more": "Em Wi-Fi de convidados ou de hotel, os dispositivos ficam muitas vezes isolados, por isso a ligação local é impossível. Use dados móveis ou a sua própria rede."
           }
         },
         "restored": {
@@ -967,7 +969,8 @@
       "powerNote": "Mantenha este portátil ligado à corrente e aberto. Se suspender, a monitorização para.",
       "reachWaiting": "A aguardar a resposta do dispositivo do bebé. A monitorização começa então.",
       "reachHint": "Ainda sem resposta. Verifique se o dispositivo do bebé está ligado, a app aberta e ambos na mesma rede Wi-Fi.",
-      "started": "Monitorização iniciada. O dispositivo do bebé respondeu."
+      "started": "Monitorização iniciada. O dispositivo do bebé respondeu.",
+      "offlineNeedsApp": "Usar um portátil sem internet exige a aplicação local GuardedSleep, não este separador do navegador."
     },
     "blackScreen": {
       "open": "Tela preta",

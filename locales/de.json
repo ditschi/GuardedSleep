@@ -21,10 +21,7 @@
     "talkAudioOutsideGrant": "Das Babygerät hat von einem Elterngerät Ton ohne Sprechen erhalten. Es hat ihn nicht abgespielt.",
     "pairAgain": "Dieses Gerät kennt kein Elterngerät mehr. Tippen Sie auf Neuen Code anzeigen und koppeln Sie erneut.",
     "babyUnrecognised": "Das Babygerät erkennt dieses Gerät nicht. Tippen Sie am Babygerät auf Neuen Code anzeigen und koppeln Sie erneut.",
-    "lanRecoveryImpossible": "Die Geräte finden sich nach der Netzwerkänderung nicht wieder. Koppeln Sie sie erneut, um weiter zu überwachen.",
-    "lanRecoveryImpossibleDetails": "Details: Dieses Netzwerk blockiert die Gerätesuche (mDNS) und die Adresse des Babygeräts hat sich geändert. Reservieren Sie im Router eine feste Adresse für das Babygerät (DHCP-Reservierung) oder koppeln Sie erneut.",
-    "lanClientIsolation": "Geräte in diesem Netzwerk erreichen sich nicht gegenseitig und verbinden sich ohne Internet nicht. Nutzen Sie mobile Daten oder ein eigenes Netzwerk.",
-    "lanClientIsolationDetails": "Details: Der Router trennt die Geräte voneinander (Client-Isolation). Schalten Sie das im Router aus oder nutzen Sie einen Handy-Hotspot."
+    "lanUnreachable": "Die Geräte erreichen sich in diesem Netzwerk nicht."
   },
   "native": {
     "appName": "GuardedSleep",
@@ -712,6 +709,11 @@
             "line": "Das Netzwerk blockiert die Verbindung.",
             "step": "Gast- oder Hotel-WLAN kann das blockieren. Wechseln Sie auf diesem Gerät zu mobilen Daten.",
             "more": "Tippen Sie dann auf „Jetzt versuchen“."
+          },
+          "lanUnreachable": {
+            "line": "Die Geräte erreichen sich in diesem Netzwerk nicht.",
+            "step": "Hat sich die Adresse des Babygeräts geändert, geben Sie ihm im Router eine feste Adresse (DHCP-Reservierung) oder koppeln Sie erneut.",
+            "more": "In Gast- oder Hotel-WLAN sind Geräte oft voneinander getrennt, eine lokale Verbindung ist dort unmöglich. Nutzen Sie mobile Daten oder ein eigenes Netzwerk."
           }
         },
         "restored": {
@@ -956,7 +958,8 @@
       "powerNote": "Lassen Sie diesen Laptop am Strom und den Deckel offen. Im Ruhezustand endet die Überwachung.",
       "reachWaiting": "Warte auf die Antwort des Babygeräts. Die Überwachung startet dann.",
       "reachHint": "Noch keine Antwort. Prüfen Sie, ob das Babygerät eingeschaltet und die App offen ist und beide im selben WLAN sind.",
-      "started": "Überwachung gestartet. Das Babygerät hat geantwortet."
+      "started": "Überwachung gestartet. Das Babygerät hat geantwortet.",
+      "offlineNeedsApp": "Offline auf einem Laptop braucht die lokale GuardedSleep-App, nicht diesen Browser-Tab."
     },
     "blackScreen": {
       "open": "Schwarzer Bildschirm",

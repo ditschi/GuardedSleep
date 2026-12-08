@@ -21,10 +21,7 @@
     "talkAudioOutsideGrant": "Il dispositivo del bambino ha ricevuto audio da un dispositivo genitore senza una conversazione. Non l'ha riprodotto.",
     "pairAgain": "Questo dispositivo non conosce più alcun dispositivo del genitore. Tocca Mostra nuovo codice e associa di nuovo.",
     "babyUnrecognised": "Il dispositivo del bambino non riconosce questo dispositivo. Tocca Mostra nuovo codice sul dispositivo del bambino e associa di nuovo.",
-    "lanRecoveryImpossible": "I dispositivi non si ritrovano dopo il cambio di rete. Associali di nuovo per continuare a monitorare.",
-    "lanRecoveryImpossibleDetails": "Dettagli: la rete blocca il rilevamento dei dispositivi (mDNS) e l'indirizzo del dispositivo del bambino è cambiato. Riserva un indirizzo fisso nel router (prenotazione DHCP) o associali di nuovo.",
-    "lanClientIsolation": "I dispositivi di questa rete non si raggiungono tra loro e senza internet non si collegano. Usa i dati mobili o una rete tua.",
-    "lanClientIsolationDetails": "Dettagli: il router isola i dispositivi tra loro (isolamento dei client). Disattivalo nel router o usa un hotspot del telefono."
+    "lanUnreachable": "I dispositivi non riescono a raggiungersi su questa rete."
   },
   "native": {
     "appName": "GuardedSleep",
@@ -708,6 +705,11 @@
             "line": "La connessione è bloccata su questa rete.",
             "step": "Un Wi-Fi ospite o d'albergo può bloccarla. Passi questo dispositivo ai dati mobili.",
             "more": "Poi tocchi «Riprova ora»."
+          },
+          "lanUnreachable": {
+            "line": "I dispositivi non riescono a raggiungersi su questa rete.",
+            "step": "Se l'indirizzo del dispositivo del bambino è cambiato, assegnagli un indirizzo fisso nel router (prenotazione DHCP) o associa di nuovo.",
+            "more": "Nel Wi-Fi per ospiti o d'albergo i dispositivi sono spesso isolati tra loro, quindi una connessione locale è impossibile. Usa i dati mobili o la tua rete."
           }
         },
         "restored": {
@@ -967,7 +969,8 @@
       "powerNote": "Tieni il portatile collegato alla corrente e aperto. Se va in sospensione, il monitoraggio si ferma.",
       "reachWaiting": "In attesa della risposta del dispositivo del bambino. Il monitoraggio parte allora.",
       "reachHint": "Ancora nessuna risposta. Controlla che il dispositivo del bambino sia acceso, l'app aperta e che entrambi siano sullo stesso Wi-Fi.",
-      "started": "Monitoraggio avviato. Il dispositivo del bambino ha risposto."
+      "started": "Monitoraggio avviato. Il dispositivo del bambino ha risposto.",
+      "offlineNeedsApp": "Per usare un portatile senza internet serve l'app locale GuardedSleep, non questa scheda del browser."
     },
     "blackScreen": {
       "open": "Schermo nero",

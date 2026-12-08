@@ -247,6 +247,7 @@ fn message_keys_lists_every_ui_key() {
         "pairing_key_mismatch",
         "update_required",
         "server_unreachable",
+        "lan_unreachable",
         "peer_absent",
         "media_blocked",
         "wrong_key_attempt",

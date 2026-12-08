@@ -19,10 +19,7 @@
     "babyUnrecognised": "The baby device does not recognise this device. Tap Show new code on the baby device and pair again.",
     "clockSkew": "The clocks of the two devices differ by more than 10 minutes. Check the date and time on both.",
     "recoveryPathUnavailable": "If the connection drops, the devices may not find each other again right now. Monitoring continues.",
-    "lanRecoveryImpossible": "The devices can't find each other again after the network changed. Pair them again to keep monitoring.",
-    "lanRecoveryImpossibleDetails": "Details: this network blocks device discovery (mDNS) and the baby device's address changed. Reserve a fixed address for the baby device in your router (DHCP reservation), or pair again.",
-    "lanClientIsolation": "Devices on this network can't reach each other, so they can't connect without internet. Use mobile data or your own network.",
-    "lanClientIsolationDetails": "Details: the router isolates its devices from each other (client isolation). Turn that off in the router, or use a phone hotspot."
+    "lanUnreachable": "The devices can't reach each other on this network."
   },
   "native": {
     "appName": "GuardedSleep",
@@ -725,6 +722,11 @@
             "line": "The connection is blocked on this network.",
             "step": "Guest or hotel Wi-Fi can block it. Switch this device to mobile data.",
             "more": "Then tap “Try now”."
+          },
+          "lanUnreachable": {
+            "line": "The devices can't reach each other on this network.",
+            "step": "If the baby device's address changed, give it a fixed address in your router (DHCP reservation) or pair again.",
+            "more": "On guest or hotel Wi-Fi, devices are often isolated from each other, so a local connection is impossible. Use mobile data or your own network."
           }
         },
         "restored": {
@@ -988,7 +990,8 @@
       "powerNote": "Keep this laptop plugged in with the lid open. If it sleeps, monitoring stops.",
       "reachWaiting": "Waiting for the baby device to answer. Monitoring starts when it does.",
       "reachHint": "Still no answer. Check that the baby device is switched on, the app is open and both are on the same Wi-Fi.",
-      "started": "Monitoring started. The baby device answered."
+      "started": "Monitoring started. The baby device answered.",
+      "offlineNeedsApp": "Offline use on a laptop needs the local GuardedSleep app, not this browser tab."
     },
     "blackScreen": {
       "open": "Black screen",
