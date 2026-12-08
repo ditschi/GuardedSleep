@@ -10,6 +10,7 @@ import java.nio.charset.CodingErrorAction
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -56,7 +57,8 @@ class LanListener(
         val opened = Session(address, server, LanRelay(seed), clock, peerAllowed)
         session = opened
         opened.start()
-        advertiser.start(freshName(), address.port)
+        // Advertising is best effort: a failure must not undo the listener.
+        runCatching { advertiser.start(freshName(), address.port) }
         return address
     }
 
@@ -137,6 +139,12 @@ private class Session(
     private val conns = ConcurrentHashMap<Long, LanConnection>()
     private val ids = AtomicLong()
     private val active = AtomicInteger()
+    private val perPeer = ConcurrentHashMap<String, Int>()
+
+    // A sequential id per peer address replaces String.hashCode(): no collisions, and the relay
+    // never sees an address-derived value.
+    private val clientIds = ConcurrentHashMap<String, ULong>()
+    private val nextClient = AtomicLong()
     private val ticker: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { r ->
         daemon(r, "lan-tick")
     }
@@ -160,37 +168,64 @@ private class Session(
 
     private fun acceptLoop() {
         while (!server.isClosed) {
-            val socket = runCatching { server.accept() }.getOrNull() ?: continue
+            val socket = runCatching { server.accept() }.getOrNull()
+            if (socket == null) {
+                // A closed server ends the loop; a repeated error must not spin.
+                if (!server.isClosed) Thread.sleep(ACCEPT_BACKOFF_MS)
+                continue
+            }
             admit(socket)
         }
     }
 
-    /** Refuses a peer outside the private ranges before reading a byte, and any ninth socket. */
+    /**
+     * Refuses a peer outside the private ranges before reading a byte, a fifth socket of one peer
+     * and any ninth socket.
+     */
     private fun admit(socket: Socket) {
         val peer = socket.inetAddress?.hostAddress.orEmpty()
-        val allowed = peerAllowed(peer)
-        if (!allowed || active.incrementAndGet() > MAX_SOCKETS) {
-            if (allowed) active.decrementAndGet()
+        val acceptedAt = clock()
+        if (!peerAllowed(peer) || !reserve(peer)) {
             runCatching { socket.close() }
             return
         }
         val id = ids.incrementAndGet()
         val conn = LanConnection(socket)
         conns[id] = conn
-        daemon({ serve(id, conn, peer) }, "lan-conn").start()
+        daemon({ serve(id, conn, peer, acceptedAt) }, "lan-conn").start()
     }
 
-    private fun serve(id: Long, conn: LanConnection, peer: String) {
+    /** Takes a global and a per-peer slot; false (nothing held) when either cap is reached. */
+    private fun reserve(peer: String): Boolean {
+        if (active.incrementAndGet() > MAX_SOCKETS) {
+            active.decrementAndGet()
+            return false
+        }
+        if (perPeer.merge(peer, 1, Int::plus) as Int > MAX_PER_PEER) {
+            release(peer)
+            return false
+        }
+        return true
+    }
+
+    private fun release(peer: String) {
+        perPeer.compute(peer) { _, n -> if (n == null || n <= 1) null else n - 1 }
+        active.decrementAndGet()
+    }
+
+    private fun serve(id: Long, conn: LanConnection, peer: String, acceptedAt: Long) {
         try {
             if (!conn.handshake(clock)) return
-            apply(relay.onConnect(id.toULong(), peer.hashCode().toULong(), clock().toULong()))
+            // The 5 s admission limit counts from the accept, not from the finished upgrade.
+            val client = clientIds.computeIfAbsent(peer) { nextClient.incrementAndGet().toULong() }
+            apply(relay.onConnect(id.toULong(), client, acceptedAt.toULong()))
             readFrames(id, conn)
         } catch (_: IOException) {
             // The peer went away; the relay learns it below.
         } finally {
             conns.remove(id)
             conn.close()
-            active.decrementAndGet()
+            release(peer)
             runCatching { apply(relay.onClose(id.toULong())) }
         }
     }
@@ -250,16 +285,29 @@ private class Session(
     private companion object {
         const val TICK_MS = 1_000L
         const val MAX_SOCKETS = 8
+        const val MAX_PER_PEER = 4
+        const val ACCEPT_BACKOFF_MS = 100L
         const val CLOSE_NORMAL = 1000
 
         fun daemon(r: Runnable, name: String): Thread = Thread(r, name).apply { isDaemon = true }
     }
 }
 
-/** A client socket with synchronized writes (the reader and the effects share it). */
+/**
+ * A client socket with its own outbound writer: [send] only enqueues, so a peer that stops reading
+ * can neither block the relay's ticker nor other connections. A full queue closes this connection.
+ */
 internal class LanConnection(private val socket: Socket) {
     val input: InputStream = socket.getInputStream()
     private val output = socket.getOutputStream()
+    private val queue = LinkedBlockingQueue<Any>()
+    private val queuedBytes = AtomicInteger()
+
+    @Volatile private var closed = false
+
+    init {
+        Thread(::writeLoop, "lan-write").apply { isDaemon = true }.start()
+    }
 
     /** Reads the HTTP head within 5 s and upgrades; false (socket closed) for anything else. */
     fun handshake(clock: () -> Long): Boolean {
@@ -271,7 +319,10 @@ internal class LanConnection(private val socket: Socket) {
             return false
         }
         socket.soTimeout = 0
-        write(WsCodec.upgradeResponse(accept))
+        if (!write(WsCodec.upgradeResponse(accept))) {
+            close()
+            return false
+        }
         return true
     }
 
@@ -292,30 +343,61 @@ internal class LanConnection(private val socket: Socket) {
         return sb.toString()
     }
 
-    fun send(opcode: Int, payload: ByteArray) = write(WsCodec.encode(opcode, payload))
+    fun send(opcode: Int, payload: ByteArray) = enqueue(WsCodec.encode(opcode, payload))
 
-    /** A close frame, then the socket. */
+    /** A close frame once the queue before it is written, then the socket. */
     fun closeWith(code: Int, reason: String) {
-        write(WsCodec.encode(WsCodec.CLOSE, WsCodec.closePayload(code, reason)))
-        close()
+        if (enqueue(WsCodec.encode(WsCodec.CLOSE, WsCodec.closePayload(code, reason)))) {
+            queue.add(CloseAfter)
+        }
     }
 
     fun close() {
+        closed = true
         runCatching { socket.close() }
+        queue.add(CloseAfter)
     }
 
-    private fun write(bytes: ByteArray) {
+    /** False when the connection is closed or the frame overflowed the bounds (and closed it). */
+    private fun enqueue(bytes: ByteArray): Boolean {
+        if (closed) return false
+        if (
+            queue.size >= MAX_QUEUED_FRAMES || queuedBytes.addAndGet(bytes.size) > MAX_QUEUED_BYTES
+        ) {
+            close()
+            return false
+        }
+        queue.add(bytes)
+        return true
+    }
+
+    private fun writeLoop() {
+        while (!closed) {
+            val item = queue.take()
+            if (item !is ByteArray) break
+            queuedBytes.addAndGet(-item.size)
+            if (!write(item)) break
+        }
+        close()
+    }
+
+    /** Handshake and writer share the stream; the handshake writes before the writer has data. */
+    private fun write(bytes: ByteArray): Boolean =
         try {
             synchronized(output) {
                 output.write(bytes)
                 output.flush()
             }
+            true
         } catch (_: IOException) {
-            close()
+            false
         }
-    }
+
+    private object CloseAfter
 
     private companion object {
         const val HEAD_TIMEOUT_MS = 5_000L
+        const val MAX_QUEUED_FRAMES = 64
+        const val MAX_QUEUED_BYTES = 256 * 1024
     }
 }
