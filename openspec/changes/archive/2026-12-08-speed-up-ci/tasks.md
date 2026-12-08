@@ -19,7 +19,7 @@ Branch `ci/speed-up-ci`. Each implementation task is a brief for the `implemente
 ## 4. Docs and checks
 
 - [x] 4.1 `docs/ci-gates.md`: update the `e2e` row (3 shards, local re-run of one shard), add the `android-native` / `turn-lifetime` row with runbook (design §4), and update the gate row (the probe now runs in its own job). `docs/contributing/development.md` if it describes the gate order. Acceptance: `just lint-text`.
-- [ ] 4.2 Record the measured times of the PR's CI runs (E2E shards, gate, `turn-lifetime`) in the PR description, against the baseline in the design. Final: `just lint` and `just test-affected origin/main` green; report any SKIPPED task.
+- [x] 4.2 Record the measured times of the PR's CI runs (E2E shards, gate, `turn-lifetime`) in the PR description, against the baseline in the design. Final: `just lint` and `just test-affected origin/main` green; report any SKIPPED task. Measured 2026-12-08 on the last three green `main` runs (baseline in the design): browser E2E shards 8–10 / 9–10 / 2 min (was 15 min in one job); `ci-ok` ready after 10–11 min (was ~16); emulator gate 49–50 min (was 63); `turn-lifetime` 12 min, started together with the gate; the Chromium cache hits (`playwright-chromium-Linux-1.60.0`). Shard 3 finishes in 2 min, so the shards are unbalanced; rebalancing is left as a backlog idea.
 
 ## Workflow follow-up
 
