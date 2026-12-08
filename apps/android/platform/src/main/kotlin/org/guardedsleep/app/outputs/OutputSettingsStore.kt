@@ -25,36 +25,57 @@ class OutputSettingsStore(file: File, cipher: PairingCipher) {
      * Saves the URL; confirmations of any other host are forgotten, an edit of the host asks again.
      * A pin survives only for the same scheme, host and port.
      */
-    @Synchronized
-    fun saveWebhook(url: String, confirmedHost: String? = null) {
-        val old = load() ?: OutputSettings.EMPTY
-        write(
-            old.copy(url = url, hosts = old.hosts + setOfNotNull(confirmedHost))
-                .keepingOnlyPinsOfSavedDestinations()
-        )
-    }
+    fun saveWebhook(url: String, confirmedHost: String? = null) =
+        update(confirmedHost) { it.copy(url = url) }
 
     /** The pinned leaf fingerprint (lower-case hex SHA-256) for [url]'s destination, or null. */
     @Synchronized fun pinFor(url: String): String? = load()?.pins?.get(destinationKey(url))
 
     /** Pins [sha256] for the saved webhook's destination; any other URL is ignored. */
-    @Synchronized
     fun trustCertificate(url: String, sha256: String) {
         val key = destinationKey(url) ?: return
-        val state = load()?.takeIf { it.url?.let(::destinationKey) == key } ?: return
-        write(state.copy(pins = state.pins + (key to sha256.lowercase())))
+        pin(key, sha256) { it.url?.let(::destinationKey) == key }
     }
 
     /** The webhook turned off: its URL and pin go, the MQTT output stays. */
-    @Synchronized
-    fun clearWebhook() {
-        val state = load() ?: return
-        if (state.mqtt == null) clear()
-        else write(state.copy(url = null).keepingOnlyPinsOfSavedDestinations())
-    }
+    fun clearWebhook() = turnOff(otherOutputSaved = { it.mqtt != null }) { it.copy(url = null) }
 
     /** Output turned off: the file and the key are deleted. */
     @Synchronized fun clear() = sealed.clear()
+
+    /**
+     * One save step for both outputs: [change] the state, remember [confirmedHost], then drop pins
+     * and confirmations of destinations that no longer exist.
+     */
+    @Synchronized
+    internal fun update(confirmedHost: String?, change: (OutputSettings) -> OutputSettings) {
+        val changed = change(load() ?: OutputSettings.EMPTY)
+        write(
+            changed
+                .copy(hosts = changed.hosts + setOfNotNull(confirmedHost))
+                .keepingOnlyPinsOfSavedDestinations()
+        )
+    }
+
+    /** Pins [sha256] under [key] when the saved state passes [isSavedDestination]. */
+    @Synchronized
+    internal fun pin(key: String, sha256: String, isSavedDestination: (OutputSettings) -> Boolean) {
+        val state = load()?.takeIf(isSavedDestination) ?: return
+        write(state.copy(pins = state.pins + (key to sha256.lowercase())))
+    }
+
+    /** Turns one output off with [drop]; the file goes with it when no other output is saved. */
+    @Synchronized
+    internal fun turnOff(
+        otherOutputSaved: (OutputSettings) -> Boolean,
+        drop: (OutputSettings) -> OutputSettings,
+    ) {
+        val state = load() ?: return
+        if (otherOutputSaved(state)) write(drop(state).keepingOnlyPinsOfSavedDestinations())
+        else clear()
+    }
+
+    @Synchronized internal fun <T> read(f: (OutputSettings?) -> T): T = f(load())
 
     internal fun write(s: OutputSettings) = sealed.write(s.toJson())
 
