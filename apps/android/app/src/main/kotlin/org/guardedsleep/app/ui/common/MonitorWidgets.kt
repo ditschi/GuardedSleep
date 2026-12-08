@@ -31,6 +31,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -92,33 +93,37 @@ private fun bannerColors(kind: BannerKind): BannerColors {
     }
 }
 
+/** The stable test id of a banner; the weak-link chip keeps its id across the web and the app. */
+private fun bannerTag(banner: Banner): String =
+    when (banner.kind) {
+        BannerKind.PAUSED -> "pause_banner"
+        BannerKind.GENTLE_ALERTS -> "gentle_alerts_banner"
+        BannerKind.WEAK_CONNECTION -> "link_weak_chip"
+        else -> "parent_banner_" + banner.id
+    }
+
+/** A new banner of warning level or higher is announced once, when it appears. */
+private fun SemanticsPropertyReceiver.announce(level: BannerLevel) {
+    when (level) {
+        BannerLevel.ALERT -> liveRegion = LiveRegionMode.Assertive
+        BannerLevel.WARN -> liveRegion = LiveRegionMode.Polite
+        BannerLevel.INFO,
+        BannerLevel.NOTE -> Unit
+    }
+}
+
 @Composable
 fun BannerCard(spec: BannerSpec, modifier: Modifier = Modifier) {
     val colors = bannerColors(spec.banner.kind)
     val level = bannerLevel(spec.banner.kind)
-    val tag =
-        when (spec.banner.kind) {
-            BannerKind.PAUSED -> "pause_banner"
-            BannerKind.GENTLE_ALERTS -> "gentle_alerts_banner"
-            // The weak-link chip keeps its id across the web and the app (`quiet-link-no-rtp`).
-            BannerKind.WEAK_CONNECTION -> "link_weak_chip"
-            else -> "parent_banner_" + spec.banner.id
-        }
+    val tag = bannerTag(spec.banner)
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 62.dp)
             .background(colors.container, RoundedCornerShape(18.dp))
             .padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp)
-            .semantics(mergeDescendants = true) {
-                // A new banner of warning level or higher is announced once, when it appears.
-                when (level) {
-                    BannerLevel.ALERT -> liveRegion = LiveRegionMode.Assertive
-                    BannerLevel.WARN -> liveRegion = LiveRegionMode.Polite
-                    BannerLevel.INFO,
-                    BannerLevel.NOTE -> Unit
-                }
-            }
+            .semantics(mergeDescendants = true) { announce(level) }
             .testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
