@@ -495,6 +495,14 @@ describe("events", () => {
       expect(t.state.peer).toMatchObject(expected);
     });
 
+    // spec: audio-monitoring/audio-does-not-resume
+    it("maps the core's no_sound flag, and keeps it apart from the silent microphone", () => {
+      t.event({ type: "peer_status", status: { ...base, no_sound: true } });
+      expect(t.state.peer).toMatchObject({ noSound: true, micSilent: null });
+      t.event({ type: "peer_status", status: { ...base, mic_silent: true } });
+      expect(t.state.peer).toMatchObject({ noSound: false, micSilent: true });
+    });
+
     it("carries the battery, charging, alarm and microphone fields and the baby's threshold", () => {
       t.event({ type: "peer_status", status: { ...base, mic_silent: true } });
       expect(t.state.peer).toMatchObject({
@@ -691,13 +699,13 @@ describe("events", () => {
       cause,
     });
 
-    // spec: connection-status/slow-link-chip
+    // spec: connection-status/slow-link
     it("shows a slow link with its expected delay and cause", () => {
       t.connect();
       t.event(quality({ kind: "slow", expected_delay_s: 8 }, "mobile_data"));
       expect(t.state.link.quality).toBe("slow");
       expect(t.state.link.slowCause).toBe("mobile_data");
-      expect(t.state.link.expectedDelayS).toBe(8);
+      expect(t.state.link.slowDelaySeconds).toBe(8);
     });
 
     it("maps good and poor from the core and keeps no loss rule of its own", () => {
@@ -707,10 +715,6 @@ describe("events", () => {
       t.event(quality({ kind: "good" }));
       expect(t.state.link.quality).toBe("good");
       expect(t.state.link.slowCause).toBeNull();
-      // Packet loss alone no longer rates the link.
-      t.model.onInboundStats({ packetsReceived: 100, packetsLost: 0 }, elapsedAt(t.time.now));
-      t.model.onInboundStats({ packetsReceived: 300, packetsLost: 150 }, elapsedAt(t.time.now));
-      expect(t.state.link.quality).toBe("good");
     });
 
     it("forgets the rating when the link leaves connected", () => {
@@ -723,29 +727,26 @@ describe("events", () => {
   });
 
   describe("liveness", () => {
-    // spec: connection-status/liveness-line
-    it("marks the time of the last baby heartbeat", () => {
+    // spec: connection-status/quiet-room
+    it("counts from the last baby heartbeat while connected", () => {
       t.connect();
-      expect(t.state.link.lastHeartbeatElapsedMs).toBeNull();
       t.advance(3_000);
       t.event({ type: "peer_heartbeat", seq: 1, rms: 0.01, active: true });
-      expect(t.state.link.lastHeartbeatElapsedMs).toBe(t.time.elapsedMs());
+      expect(t.state.link.lastAliveElapsedMs).toBe(t.time.elapsedMs());
     });
   });
 
-  describe("quiet send and diagnostics", () => {
-    it("shows the quiet-send notice with the nightly megabytes", () => {
-      t.connect();
-      t.event({ type: "quiet_send_leak", kbps: 24, mb_per_night: 120 });
-      expect(t.state.link.quietSendMegabytes).toBe(120);
-    });
-
-    it("takes the round-trip time and the send leak for the diagnostics", () => {
+  describe("diagnostics", () => {
+    it("takes the round-trip time from the platform's stats", () => {
       t.connect();
       t.model.onIceStats({ rttMs: 80 }, elapsedAt(t.time.now));
       expect(t.state.link.rttMs).toBe(80);
-      t.event({ type: "quiet_send_leak", kbps: 24, mb_per_night: 120 });
-      expect(t.state.link.sendLeakKbps).toBe(24);
+    });
+
+    it("shows the baby's send leak from its status", () => {
+      t.connect();
+      t.event({ type: "peer_status", status: { battery_pct: 50, send_leak_kbps: 24 } });
+      expect(t.state.peer.sendLeakKbps).toBe(24);
     });
   });
 

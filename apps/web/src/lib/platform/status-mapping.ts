@@ -1,8 +1,10 @@
 import type {
   CoreApi,
   DeviceStatus,
+  LinkQuality as CoreLinkQuality,
   LinkState,
   LinkStatus,
+  QualityCause,
   SilenceStatus as CoreSilenceStatus,
 } from "@guardedsleep/core-wasm";
 import type {
@@ -11,11 +13,11 @@ import type {
   LinkPhase,
   LinkQuality,
   LinkUi,
+  SlowCause,
   OtherParentUi,
   PeerStatusUi,
   SilenceStatus,
 } from "../contract";
-import type { InboundAudioStats } from "./media-engine";
 import { elapsedAtOrNull } from "../time";
 
 /*
@@ -69,7 +71,7 @@ export function withHint(hints: LinkHint[], key: string, active: boolean): LinkH
   return active ? [...rest, hint] : rest;
 }
 
-export function linkUiOf(status: LinkStatus, quality: LinkQuality, hints: LinkHint[] = []): LinkUi {
+export function linkUiOf(status: LinkStatus, rating: LinkRating, hints: LinkHint[] = []): LinkUi {
   const phase = phaseOf(status.state);
   const escalating = phase === "connecting" || phase === "reconnecting";
   return {
@@ -87,24 +89,31 @@ export function linkUiOf(status: LinkStatus, quality: LinkQuality, hints: LinkHi
         : status.cause === "update_required"
           ? status.cause
           : null,
-    quality: phase === "connected" ? quality : "unknown",
+    ...(phase === "connected" ? rating : NO_RATING),
+    rttMs: null,
     stalePairingHint: false,
     hints,
   };
 }
 
-const MIN_PACKETS = 20;
+/** The core's rating as the contract carries it. */
+export interface LinkRating {
+  quality: LinkQuality;
+  slowCause: SlowCause | null;
+  slowDelaySeconds: number | null;
+}
 
-/** Loss over the last stats interval; null when too few packets arrived to judge. */
-export function qualityOf(prev: InboundAudioStats, next: InboundAudioStats): LinkQuality | null {
-  const deltaReceived = next.packetsReceived - prev.packetsReceived;
-  const deltaLost = next.packetsLost - prev.packetsLost;
-  const total = deltaReceived + deltaLost;
-  if (total < MIN_PACKETS) return null;
-  const loss = (Math.max(0, deltaLost) * 100) / total;
-  if (loss < 3) return "good";
-  if (loss < 10) return "medium";
-  return "poor";
+export const NO_RATING: LinkRating = {
+  quality: "unknown",
+  slowCause: null,
+  slowDelaySeconds: null,
+};
+
+/** `quality_changed` of the core as a rating; the cause only matters for a slow link. */
+export function ratingOf(quality: CoreLinkQuality, cause: QualityCause | null): LinkRating {
+  if (quality.kind === "slow")
+    return { quality: "slow", slowCause: cause, slowDelaySeconds: quality.expected_delay_s };
+  return { quality: quality.kind, slowCause: null, slowDelaySeconds: null };
 }
 
 /** The contract's silence values and the core's must stay the same set (compile-time check). */
@@ -136,6 +145,8 @@ export function peerStatusOf(
     alarmsAllowed: s?.alarms_allowed ?? null,
     nextAlarmMinutes: s?.next_alarm_min ?? null,
     micSilent: s?.mic_silent ?? null,
+    noSound: s?.no_sound === true,
+    sendLeakKbps: s?.send_leak_kbps ?? null,
     isWebClient: silence.web_client,
     unitWarnings: s?.unit_warnings ?? [],
   };

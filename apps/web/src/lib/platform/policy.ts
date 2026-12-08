@@ -13,6 +13,10 @@ export const DEVICE_STATUS_CHECK_MS = 2_000;
 export const DEVICE_STATUS_RESEND_MS = 10_000;
 /** Parent: inbound audio counters for the link-quality hint. */
 export const STATS_MS = 5_000;
+/** Baby: how long after a mute the sender is checked for packets that should not be there. */
+export const QUIET_SEND_CHECK_MS = 10_000;
+/** Baby: how long after the track is attached again a first packet must leave. */
+export const RESUME_CHECK_MS = 1_000;
 /** A stop notice written to the DataChannel needs a moment to leave before the close. */
 export const FLUSH_MS = 300;
 /** The remote DTLS fingerprint appears in `getStats()` shortly after `connected`. */

@@ -225,6 +225,17 @@
     <Banner tone="bad" message={$t("core.unknownParentAttempt")} testid="baby_security_warning" />
   {/if}
 
+  {#if $baby.quietSendMegabytes !== null}
+    <div class="gs-stack gs-stack--tight" data-testid="quiet_send_notice">
+      <Banner
+        tone="warn"
+        message={`${$t("native.ui.quietSend.title")}. ${$t("native.ui.quietSend.body", { megabytes: $baby.quietSendMegabytes })}`}
+        dismissLabel={$t("webShell.dismiss")}
+        onDismiss={() => controller.dismissQuietSend()}
+      />
+    </div>
+  {/if}
+
   {#if $baby.micSilent}
     <Banner tone="warn" message={$t("native.ui.baby.micSilent")} testid="baby_mic_silent" />
   {/if}

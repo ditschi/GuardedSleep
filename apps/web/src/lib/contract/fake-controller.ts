@@ -293,6 +293,10 @@ function babyActions({ baby }: Stores, log: Log) {
       log("setKioskLocked", locked);
       baby.update((s) => ({ ...s, kioskLocked: locked }));
     },
+    dismissQuietSend() {
+      log("dismissQuietSend");
+      baby.update((s) => ({ ...s, quietSendMegabytes: null }));
+    },
     dismissSilenceRestoredNotice() {
       log("dismissSilenceRestoredNotice");
       baby.update((s) => ({ ...s, silenceRestoredNotice: false }));

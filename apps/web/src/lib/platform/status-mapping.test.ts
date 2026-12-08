@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CoreApi, DeviceStatus } from "@guardedsleep/core-wasm";
 import { loadCoreNode } from "@guardedsleep/core-wasm/node";
-import { causeHintOf, linkHintOf, peerStatusOf, qualityOf, withHint } from "./status-mapping";
+import { causeHintOf, linkHintOf, peerStatusOf, withHint } from "./status-mapping";
 
 describe("calm hints", () => {
   it("map the core's hint keys and ignore unknown ones", () => {
@@ -21,26 +21,6 @@ describe("calm hints", () => {
     ]);
     expect(withHint(on, "clock_skew", false)).toEqual([]);
     expect(withHint(on, "unknown_key", true)).toBe(on);
-  });
-});
-
-describe("qualityOf", () => {
-  const cases: Array<[number, number, string | null]> = [
-    [10, 5, null], // fewer than 20 packets: no judgement
-    [1000, 0, "good"],
-    [980, 20, "good"], // 2 %
-    [970, 30, "medium"], // 3 %
-    [910, 90, "medium"], // 9 %
-    [900, 100, "poor"], // 10 %
-    [100, -4, "good"], // a negative loss counter is clamped
-  ];
-  it.each(cases)("%i received, %i lost -> %s", (received, lost, expected) => {
-    expect(
-      qualityOf(
-        { packetsReceived: 0, packetsLost: 0 },
-        { packetsReceived: received, packetsLost: lost },
-      ),
-    ).toBe(expected);
   });
 });
 

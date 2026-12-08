@@ -1,4 +1,5 @@
 import type { IceCandidate, IceServer, TalkLevel } from "@guardedsleep/core-wasm";
+import type { IceStatsReading } from "./ice-stats";
 import type { ConnectionPath } from "../contract";
 import type { DurationMs } from "../time";
 
@@ -27,6 +28,12 @@ export interface InboundAudioStats {
   packetsLost: number;
 }
 
+/** Baby: the audio sender's own counters (`outbound-rtp`). */
+export interface OutboundAudioStats {
+  packetsSent: number;
+  bytesSent: number;
+}
+
 /** One RTCPeerConnection + DataChannel lifetime. */
 export interface AttemptPort {
   createOffer(): void;
@@ -37,6 +44,15 @@ export interface AttemptPort {
   sendData(text: string): boolean;
   /** Parent: the baby's inbound audio counters; baby: the talk line's. Null when no receiver exists yet. */
   inboundAudioStats(): Promise<InboundAudioStats | null>;
+  /**
+   * Baby: attach the monitoring track to the sender, or detach it (`replaceTrack(null)`: no RTP
+   * packet leaves at all). Resolves false when the browser refused or there is no sender.
+   */
+  setSendAttached(attached: boolean): Promise<boolean>;
+  /** Baby: the monitoring sender's counters; null when the browser reports none. */
+  outboundAudioStats(): Promise<OutboundAudioStats | null>;
+  /** The selected pair's statistics for the core's link rating; null when there is none. */
+  iceStats(): Promise<IceStatsReading | null>;
   /**
    * Parent: put a track on the talk sender (`replaceTrack`), or take it off with null. Resolves
    * false when the browser refused or this attempt has no talk sender.

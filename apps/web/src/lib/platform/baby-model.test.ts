@@ -118,6 +118,15 @@ describe("BabyModel", () => {
     expect(t.state.link).toMatchObject({ phase: "failed_needs_user", failureKey: "mic_denied" });
   });
 
+  // spec: audio-monitoring/browser-that-keeps-sending
+  it("shows the quiet-send notice from the core and lets the user dismiss it", () => {
+    const t = setup();
+    t.model.onEvent({ type: "quiet_send_leak", kbps: 40, mb_per_night: 170 });
+    expect(t.state.quietSendMegabytes).toBe(170);
+    t.model.dismissQuietSend();
+    expect(t.state.quietSendMegabytes).toBeNull();
+  });
+
   it("kiosk lock and the restored-notice flag are plain toggles", () => {
     const t = setup();
     t.model.setKioskLocked(true);
