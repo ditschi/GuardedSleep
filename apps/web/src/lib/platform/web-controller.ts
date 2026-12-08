@@ -60,6 +60,7 @@ import { PairingKeeper } from "./pairing-keeper";
 import { createRunListener, type RunHost } from "./run-listener";
 import { newPendingPairing, type RunStart, type Run } from "./run-state";
 import { elapsedAt } from "../time";
+import type { AdmissionRegistry } from "./admission-registry";
 import { formatLanAddress, isPrivateLanHost, type LanAddress } from "./lan-address";
 
 /** Tells the controller when the network came back (the core then retries at once). */
@@ -120,6 +121,8 @@ export interface ControllerDeps {
   connectAllowed?: (url: string) => boolean;
   /** Baby in local mode: the PC's private LAN address (`GET /lan`); absent elsewhere. */
   lanAddress?: () => Promise<LanAddress | null>;
+  /** Baby in local mode: hands the pairing's admission key to the local binary; absent elsewhere. */
+  admission?: AdmissionRegistry;
   /** Parent in local mode: the discovery stream of the local server; absent elsewhere. */
   lanCandidates?: LinkDriverOptions["lanCandidates"];
   /** Baby: the browser's own state (battery, page visibility, ...). A browser reports no ringer. */
@@ -215,6 +218,8 @@ export class WebController implements AppController {
   readonly deviceBattery: Readable<DeviceBattery | null>;
   readonly pageGuard: Readable<PageGuardState>;
   readonly localMode: boolean;
+  /** Only in local PC mode: the key of the pairing in use is on the local binary while a baby run is. */
+  private readonly admission: AdmissionRegistry | undefined;
   private readonly lanAddressStore = writable<string | null>(null);
   readonly lanAddress: Readable<string | null> = this.lanAddressStore;
 
@@ -246,6 +251,7 @@ export class WebController implements AppController {
     this.deviceBattery = deps.battery ?? readable<DeviceBattery | null>(null);
     this.alarmTonePlayback = deps.tones?.playback ?? readable<AlarmTonePlayback>({ kind: "idle" });
     this.localMode = deps.localMode ?? false;
+    this.admission = this.localMode ? deps.admission : undefined;
     if (this.localMode) void this.readLanAddress();
     this.page = deps.page ?? idleWatch();
     this.pageGuard = this.page.state;
@@ -973,6 +979,7 @@ export class WebController implements AppController {
   private openRun(start: RunStart): Run {
     const { role, pending, monitoring } = start;
     this.stopRun(false);
+    if (role === "baby") this.admission?.use(pending.pskB64Url);
     const run: Run = {
       id: ++this.runCounter,
       role,
@@ -1070,6 +1077,7 @@ export class WebController implements AppController {
     const r = this.run;
     if (!r) return;
     this.run = null;
+    this.admission?.release();
     this.deps.network.stop();
     if (userStop) r.driver?.stop();
     else r.driver?.abort();
@@ -1083,6 +1091,7 @@ export class WebController implements AppController {
   private endPendingRun(r: Run): void {
     if (this.run !== r) return;
     this.run = null;
+    this.admission?.release();
     this.deps.network.stop();
     r.driver?.stop();
     this.parentModel.reset();

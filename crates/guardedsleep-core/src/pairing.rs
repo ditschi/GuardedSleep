@@ -37,7 +37,7 @@ mod psk;
 #[cfg(test)]
 mod tests;
 
-pub use admission_key::{AdmissionKey, derive_admission_key};
+pub use admission_key::{AdmissionKey, derive_admission_key, derive_admission_key_from_b64url};
 pub(crate) use fingerprint::Fingerprint;
 pub use fingerprint::{
     extract_sha256_fingerprint, extract_sha256_fingerprint_v2_legacy, normalize_dtls_fingerprint,

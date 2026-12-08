@@ -589,6 +589,13 @@ export function connectedChime(): string;
  */
 export function customAlertSetting(vibration: string, sound: string): string;
 
+/**
+ * The relay admission key of a pairing (base64url, 43 characters) from its PSK in base64url, the
+ * form the web controller holds. Local PC mode hands it to the local binary (`PUT /admission`);
+ * the PSK itself never leaves the page. Throws `not_our_code` for a PSK that is not base64url.
+ */
+export function deriveAdmissionKey(psk_b64url: string): string;
+
 export function deriveRoomId(psk: Uint8Array): string;
 
 /**
@@ -653,6 +660,7 @@ export interface InitOutput {
     readonly conformanceEval: (a: number, b: number, c: number) => void;
     readonly connectedChime: (a: number) => void;
     readonly customAlertSetting: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly deriveAdmissionKey: (a: number, b: number, c: number) => void;
     readonly deriveRoomId: (a: number, b: number, c: number) => void;
     readonly filterOnlyLocal: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly messageKeys: (a: number) => void;

@@ -41,6 +41,12 @@ test("the invite of a PC baby carries the LAN address the local binary reports",
       const { host, port } = (await reported.json()) as { host: string; port: number };
       expect(code).toContain(`l:${host}:${port}`);
       await expect(hint).toHaveAttribute("data-lan", "in_invite");
+      // The page also handed the pairing's admission key to the binary (`PUT /admission`), which
+      // opens its LAN port lazily on the first key: a joiner is greeted with a challenge.
+      // spec: offline-lan/laptop-as-baby-unit
+      await expect
+        .poll(() => firstFrameType(`ws://${host}:${port}`), { timeout: 15_000 })
+        .toBe("challenge");
     } else {
       expect(reported.status()).toBe(404);
       expect(code).not.toContain('"l:');
@@ -50,3 +56,23 @@ test("the invite of a PC baby carries the LAN address the local binary reports",
     await browser.close();
   }
 });
+
+/** The `type` of the first frame the LAN port sends, or null while nothing listens. */
+function firstFrameType(url: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const socket = new WebSocket(url);
+    const done = (type: string | null): void => {
+      socket.close();
+      resolve(type);
+    };
+    socket.onmessage = (event) => {
+      try {
+        done((JSON.parse(String(event.data)) as { type?: string }).type ?? null);
+      } catch {
+        done(null);
+      }
+    };
+    socket.onerror = () => done(null);
+    setTimeout(() => done(null), 3_000);
+  });
+}
