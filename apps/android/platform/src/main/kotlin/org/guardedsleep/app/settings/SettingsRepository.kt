@@ -224,6 +224,13 @@ class SettingsRepository(
             NightOverride(p[NIGHT_OVERRIDE_ON] ?: false, until)
         }
 
+    private fun readDefaultRole(p: Preferences, role: Role?): Role? =
+        when (val d = p[DEFAULT_ROLE]) {
+            null -> role
+            ASK -> null
+            else -> enumOrNull<Role>(d)
+        }
+
     private fun read(p: Preferences): PersistedState {
         val defaults = SettingsState(signalingUrls = AppDefaults.signalingUrls)
         val settings =
@@ -274,12 +281,7 @@ class SettingsRepository(
         val role = enumOrNull<Role>(p[ROLE])
         // Update from a single-role install: the stored role becomes the start mode, and its
         // unsuffixed per-role values become that role's. The next write stores the new layout.
-        val defaultRole =
-            when (val d = p[DEFAULT_ROLE]) {
-                null -> role
-                ASK -> null
-                else -> enumOrNull<Role>(d)
-            }
+        val defaultRole = readDefaultRole(p, role)
         fun local(r: Role) =
             RoleLocal(
                 peerName = p[peerKey(r)] ?: PEER_NAME.takeIf { r == role }?.let { p[it] },

@@ -81,13 +81,19 @@ fn a_parent_who_is_listening_is_not_measured() {
     assert_never_measured(s, 5_000);
 }
 
-#[test]
-// spec: parent-alerts/headphones-connected
-fn off_the_speaker_nothing_is_measured_and_the_audio_starts_at_the_minimum() {
+/// An adapting scene whose output is off the speaker, with a noise alert starting at 0.
+fn off_speaker_alert() -> Scene {
     let mut s = Scene::adapting();
     s.input(LinkInput::SetFixedStartLevel { step: 2 });
     s.input(LinkInput::SetSpeakerRoute { speaker: false });
     s.noise(0);
+    s
+}
+
+#[test]
+// spec: parent-alerts/headphones-connected
+fn off_the_speaker_nothing_is_measured_and_the_audio_starts_at_the_minimum() {
+    let mut s = off_speaker_alert();
     s.run_to(3_000);
     assert_eq!(s.requests(), Vec::<u64>::new());
     assert_eq!(s.sound_due(), vec![0]);
@@ -128,10 +134,7 @@ fn a_talk_that_holds_the_microphone_is_never_measured_over() {
 fn a_route_change_during_the_alert_keeps_the_sequence_at_its_step() {
     // The output moves from Bluetooth to the speaker (or back) while the sound plays: the route
     // only decides where a start is measured, so the volume steps never fall back.
-    let mut s = Scene::adapting();
-    s.input(LinkInput::SetFixedStartLevel { step: 2 });
-    s.input(LinkInput::SetSpeakerRoute { speaker: false });
-    s.noise(0);
+    let mut s = off_speaker_alert();
     s.run_to(20_000);
     let before = s.steps();
     assert_eq!(before.first().map(|(_, i)| *i), Some(0));

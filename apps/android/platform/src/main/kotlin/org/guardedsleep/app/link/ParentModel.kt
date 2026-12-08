@@ -652,10 +652,8 @@ class ParentModel(
         if (restartsQuietAfterTalk()) quiet.sinceWall = clock.wallMs()
     }
 
-    private fun restartsQuietAfterTalk(): Boolean {
-        if (phase != LinkPhase.CONNECTED || eventActive) return false
-        return quiet.awaitingMissedUntil == null
-    }
+    private fun restartsQuietAfterTalk(): Boolean =
+        phase == LinkPhase.CONNECTED && !eventActive && quiet.awaitingMissedUntil == null
 
     private fun talkAvailability(now: ElapsedMs): TalkUi =
         if (talk.ui != TalkUi.Idle) talk.ui

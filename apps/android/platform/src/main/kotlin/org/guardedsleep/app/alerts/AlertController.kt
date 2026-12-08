@@ -173,7 +173,8 @@ class AlertController(
     /** Level 3 of an outage posts the connection alarm again with alerting, once. */
     private fun realertAtLevel3(snapshot: LinkSnapshot?) {
         val notice = linkAlarmNotice ?: return
-        if (snapshot == null || snapshot.level < 3 || level3Realerted) return
+        if (snapshot == null || level3Realerted) return
+        if (snapshot.level < 3) return
         level3Realerted = true
         if (alertWearables())
             nm.notify(NotificationIds.LINK_ALARM, notifications.link(notice, true))
