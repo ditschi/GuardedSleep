@@ -67,7 +67,7 @@ Scenarios: `alert-outputs/webhook-times-out-during-an-alert`, `alert-outputs/lon
 
 ## 9. Docs
 
-- [ ] 9.1 AGENTS.md §7.1 exception, §7.8 policies and the §9 row (texts in the design's privacy section); `docs/concept/vision.md` privacy section; `docs/backlog.md`: web client outputs, inbound commands and named cloud services as `IDEA`. Commit.
+- [x] 9.1 AGENTS.md §7.1 exception, §7.8 policies and the §9 row (texts in the design's privacy section); `docs/concept/vision.md` privacy section; `docs/backlog.md`: web client outputs, inbound commands and named cloud services as `IDEA`. Commit.
 
 ## 10. Closing checks
 
