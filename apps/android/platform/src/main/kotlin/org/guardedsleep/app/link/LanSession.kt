@@ -50,6 +50,23 @@ internal class LanSession(
         run.runner.input(LinkInput.LanListener(address.host, address.port.toUShort()))
     }
 
+    /** A run started: the parent browses, the monitoring baby listens. */
+    fun runStarted(run: Run, monitoring: Boolean) {
+        if (run.role == Role.PARENT) browse(run) else if (monitoring) monitoringStarted(run)
+    }
+
+    /** Parent: each address discovery finds goes to the core, which owns retries and rotation. */
+    private fun browse(run: Run) =
+        lan.browse(
+            { run.runner.input(LinkInput.LanCandidate(it.host, it.port.toUShort())) },
+            onFailed = {},
+        )
+
+    /** The run ended (stop or abort): the parent stops browsing and releases its lock. */
+    fun runStopped(run: Run) {
+        if (run.role == Role.PARENT) lan.stopBrowse()
+    }
+
     /** The default network changed: the core learns the new address, or that none is left. */
     fun networkChanged(run: Run) {
         if (!listening || run.role != Role.BABY) return

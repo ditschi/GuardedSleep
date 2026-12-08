@@ -661,7 +661,7 @@ class LinkController(
         // The other seats first: the hub's actions for them arrive once the primary starts it.
         r.extras.forEach { it.runner.start() }
         runner.start()
-        if (monitoring) lanSession.monitoringStarted(r)
+        lanSession.runStarted(r, monitoring)
         foreground.publishAlert()
         if (role == Role.PARENT) {
             parentIntents.onRunStarted(runner, s)
@@ -687,6 +687,7 @@ class LinkController(
     private fun stopRun(userStop: Boolean) {
         val r = synchronized(this) { run.also { run = null } } ?: return
         network.stop()
+        lanSession.runStopped(r)
         // The primary ends the shared thread and engine, so it goes last.
         for (x in r.extras + r) if (userStop) x.runner.stop() else x.runner.abort()
         parentModel.reset()

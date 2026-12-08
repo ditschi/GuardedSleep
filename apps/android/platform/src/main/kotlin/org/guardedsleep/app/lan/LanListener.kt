@@ -32,6 +32,7 @@ class LanListener(
     val hostAddress: () -> String?,
     private val advertiser: LanAdvertiser = LanAdvertiser.None,
     private val locks: LanLocks = LanLocks.None,
+    private val browser: LanBrowser = LanBrowser.None,
     private val clock: () -> Long = { System.nanoTime() / NANOS_PER_MS },
 ) : LanHost {
     private val random = SecureRandom()
@@ -78,9 +79,30 @@ class LanListener(
         locks.release()
     }
 
-    override fun browse(onFound: (LanAddress) -> Unit, onFailed: () -> Unit) = Unit
+    /**
+     * Reports each private address found once, at most [MAX_CANDIDATES] per browse: a rogue
+     * advertiser cannot flood the core (spec "Discovery limits and residual exposure"). Retries and
+     * rotation are the core's.
+     */
+    @Synchronized
+    override fun browse(onFound: (LanAddress) -> Unit, onFailed: () -> Unit) {
+        browser.stop()
+        locks.acquireMulticast()
+        val seen = ConcurrentHashMap.newKeySet<LanAddress>()
+        browser.start(
+            { found ->
+                val fresh = peerAllowed(found.host) && seen.size < MAX_CANDIDATES && seen.add(found)
+                if (fresh) onFound(found)
+            },
+            onFailed,
+        )
+    }
 
-    override fun stopBrowse() = Unit
+    @Synchronized
+    override fun stopBrowse() {
+        browser.stop()
+        locks.releaseMulticast()
+    }
 
     private fun bind(port: Int) = runCatching { connections.listen(port) }.getOrNull()
 
@@ -94,6 +116,9 @@ class LanListener(
 
         /** Used when [DEFAULT_PORT] is taken; the server bridge accepts it too. */
         const val FALLBACK_PORT = 8789
+
+        /** Distinct addresses reported per browse; a rogue advertiser stops at this many. */
+        const val MAX_CANDIDATES = 16
 
         private const val SEED_BYTES = 32
         private const val NAME_BYTES = 8

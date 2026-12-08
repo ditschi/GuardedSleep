@@ -48,10 +48,15 @@ class LanListenerTest {
 
     private fun freePort(): Int = ServerSocket(0).use { it.localPort }
 
+    // A loopback connect to an unused port in the ephemeral range can connect to itself (same
+    // source and target port); that is no listener.
     private fun connectable(port: Int): Boolean = runCatching {
-        Socket().use { it.connect(InetSocketAddress("127.0.0.1", port), 500) }
+        Socket().use {
+            it.connect(InetSocketAddress("127.0.0.1", port), 500)
+            it.localPort != port
+        }
     }
-        .isSuccess
+        .getOrDefault(false)
 
     /** Sends a WebSocket upgrade request; the caller reads the answer. */
     private fun upgrade(port: Int): Socket {
@@ -88,6 +93,53 @@ class LanListenerTest {
         assertEquals(LanAddress("192.168.1.77", first.port), l.open())
         host = null
         assertEquals(null, l.open())
+    }
+
+    // spec: offline-lan/fake-responder-floods-discovery
+    @Test
+    fun browsingReportsOnlyPrivateAddressesOnceAndCapsThem() {
+        var report: (LanAddress) -> Unit = {}
+        val held = mutableListOf<String>()
+        val l =
+            LanListener(
+                connections = GuardedConnections(),
+                defaultPort = freePort(),
+                fallbackPort = freePort(),
+                peerAllowed = { it.startsWith("192.168.") },
+                hostAddress = { "127.0.0.1" },
+                locks =
+                    object : LanLocks {
+                        override fun acquire() = Unit
+
+                        override fun release() = Unit
+
+                        override fun acquireMulticast() {
+                            held += "on"
+                        }
+
+                        override fun releaseMulticast() {
+                            held += "off"
+                        }
+                    },
+                browser =
+                    object : LanBrowser {
+                        override fun start(onFound: (LanAddress) -> Unit, onFailed: () -> Unit) {
+                            report = onFound
+                        }
+
+                        override fun stop() = Unit
+                    },
+            )
+        val found = mutableListOf<LanAddress>()
+        l.browse({ found += it }, {})
+        report(LanAddress("8.8.8.8", 8787))
+        report(LanAddress("192.168.1.20", 8787))
+        report(LanAddress("192.168.1.20", 8787))
+        repeat(40) { report(LanAddress("192.168.2.$it", 8787)) }
+        l.stopBrowse()
+        assertEquals(LanListener.MAX_CANDIDATES, found.size)
+        assertEquals(LanAddress("192.168.1.20", 8787), found.first())
+        assertEquals(listOf("on", "off"), held)
     }
 
     // spec: offline-lan/monitoring-stops

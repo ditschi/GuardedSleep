@@ -24,6 +24,7 @@ object AndroidLan {
             hostAddress = { privateAddress(app) },
             advertiser = NsdAdvertiser(app),
             locks = WifiLocks(app),
+            browser = NsdBrowser(app),
         )
     }
 
@@ -86,6 +87,23 @@ private class WifiLocks(context: Context) : LanLocks {
     private val wifi = context.getSystemService(WifiManager::class.java)
     private var wifiLock: WifiManager.WifiLock? = null
     private var multicast: WifiManager.MulticastLock? = null
+    private var browseLock: WifiManager.MulticastLock? = null
+
+    @Synchronized
+    override fun acquireMulticast() {
+        if (browseLock != null) return
+        browseLock =
+            wifi?.createMulticastLock("$TAG-browse")?.also {
+                it.setReferenceCounted(false)
+                it.acquire()
+            }
+    }
+
+    @Synchronized
+    override fun releaseMulticast() {
+        browseLock?.let { if (it.isHeld) it.release() }
+        browseLock = null
+    }
 
     @Synchronized
     override fun acquire() {
