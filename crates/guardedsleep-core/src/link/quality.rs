@@ -1,8 +1,9 @@
 //! The link quality model (`quiet-link-no-rtp`, `link-supervision` "Link quality from the alert
 //! path"): a rating of the verified link from heartbeat round-trip times, late heartbeats and, when
 //! the platform has them, ICE statistics and RTP loss. Sans-IO: the caller passes the clock.
-//!
-//! RED stub: every rating is `Good`.
+// aihealth: disable=primitive_obsession -- the model's inputs are millisecond clocks, counts and fractions of the wire; each is one measured value
+
+use std::collections::VecDeque;
 
 use serde::{Deserialize, Serialize};
 
@@ -49,35 +50,190 @@ pub struct QualityRating {
     pub cause: Option<QualityCause>,
 }
 
+/// The window every sample lives in.
+const WINDOW_MS: u64 = 120_000;
+/// A worse rating applies at once; a better one only after this long in the better class.
+const UPGRADE_AFTER_MS: u64 = 60_000;
+/// A heartbeat later than interval plus this is late.
+const LATE_SLACK_MS: u64 = 2_000;
+/// Good needs a p90 round trip below this.
+const GOOD_P90_MS: u64 = 400;
+/// A p90 round trip above this is poor.
+const POOR_P90_MS: u64 = 2_000;
+/// Two late heartbeats in the window are poor.
+const POOR_LATE_COUNT: usize = 2;
+/// Fewer consent replies than this share of the checks sent are poor.
+const MIN_CONSENT_SHARE: f64 = 0.7;
+/// RTP loss from this fraction on is poor.
+const POOR_RTP_LOSS: f64 = 0.10;
+/// ICE and RTP readings older than this say nothing about the link now.
+const READING_MAX_AGE_MS: u64 = 30_000;
+
 /// The model over a 2-minute window.
 #[derive(Debug, Clone)]
 pub struct QualityModel {
-    _interval_ms: u64,
+    interval_ms: u64,
+    last_heartbeat: Option<u64>,
+    /// Round-trip samples (heartbeat acks and ICE statistics): time and milliseconds.
+    samples: VecDeque<(u64, u64)>,
+    /// Late heartbeats: time and how many milliseconds beyond the interval the gap was.
+    late: VecDeque<(u64, u64)>,
+    consent: Option<(u64, bool)>,
+    rtp_loss: Option<(u64, f64)>,
+    path: Option<(Option<CandidateType>, Option<NetworkType>)>,
+    shown: Class,
+    better_since: Option<u64>,
+}
+
+/// The rating before the hysteresis, ordered from best to worst.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Class {
+    Good,
+    Slow(u32),
+    Poor,
+}
+
+impl Class {
+    fn severity(self) -> u8 {
+        match self {
+            Class::Good => 0,
+            Class::Slow(_) => 1,
+            Class::Poor => 2,
+        }
+    }
+
+    fn quality(self) -> LinkQuality {
+        match self {
+            Class::Good => LinkQuality::Good,
+            Class::Slow(expected_delay_s) => LinkQuality::Slow { expected_delay_s },
+            Class::Poor => LinkQuality::Poor,
+        }
+    }
 }
 
 impl QualityModel {
     pub fn new(heartbeat_interval_ms: u64) -> Self {
         QualityModel {
-            _interval_ms: heartbeat_interval_ms,
+            interval_ms: heartbeat_interval_ms,
+            last_heartbeat: None,
+            samples: VecDeque::new(),
+            late: VecDeque::new(),
+            consent: None,
+            rtp_loss: None,
+            path: None,
+            shown: Class::Good,
+            better_since: None,
         }
     }
 
     /// A heartbeat of the peer arrived at `now_ms`; a gap above interval + 2 s is a late one.
-    pub fn on_heartbeat(&mut self, _now_ms: u64) {}
+    pub fn on_heartbeat(&mut self, now_ms: u64) {
+        if let Some(prev) = self.last_heartbeat {
+            let gap = now_ms.saturating_sub(prev);
+            let limit = self.interval_ms + LATE_SLACK_MS;
+            if gap > limit {
+                self.late.push_back((now_ms, gap - self.interval_ms));
+            }
+        }
+        self.last_heartbeat = Some(now_ms);
+        self.update(now_ms);
+    }
 
     /// A round-trip time from a heartbeat `ack`.
-    pub fn on_rtt(&mut self, _now_ms: u64, _rtt_ms: u64) {}
+    pub fn on_rtt(&mut self, now_ms: u64, rtt_ms: u64) {
+        self.samples.push_back((now_ms, rtt_ms));
+        self.update(now_ms);
+    }
 
-    pub fn on_ice_stats(&mut self, _now_ms: u64, _stats: &IceStats) {}
+    pub fn on_ice_stats(&mut self, now_ms: u64, stats: &IceStats) {
+        if let Some(rtt) = stats.rtt_ms {
+            self.samples.push_back((now_ms, rtt));
+        }
+        if stats.consent_sent > 0 {
+            let share = f64::from(stats.consent_received) / f64::from(stats.consent_sent);
+            self.consent = Some((now_ms, share < MIN_CONSENT_SHARE));
+        }
+        if stats.local_candidate_type.is_some() || stats.network.is_some() {
+            self.path = Some((stats.local_candidate_type, stats.network));
+        }
+        self.update(now_ms);
+    }
 
     /// RTP loss fraction (0..=1) measured while audio flows.
-    pub fn on_rtp_loss(&mut self, _now_ms: u64, _fraction: f64) {}
+    pub fn on_rtp_loss(&mut self, now_ms: u64, fraction: f64) {
+        self.rtp_loss = Some((now_ms, fraction));
+        self.update(now_ms);
+    }
 
     /// The rating at `now_ms`, with the 60 s hysteresis applied.
-    pub fn rating(&mut self, _now_ms: u64) -> QualityRating {
+    pub fn rating(&mut self, now_ms: u64) -> QualityRating {
+        self.update(now_ms);
+        let cause = match self.shown {
+            Class::Good => None,
+            _ => self.cause(),
+        };
         QualityRating {
-            quality: LinkQuality::Good,
-            cause: None,
+            quality: self.shown.quality(),
+            cause,
         }
+    }
+
+    fn cause(&self) -> Option<QualityCause> {
+        let (candidate, network) = self.path?;
+        if network == Some(NetworkType::Cellular) {
+            Some(QualityCause::MobileData)
+        } else if candidate == Some(CandidateType::Relay) {
+            Some(QualityCause::Relayed)
+        } else {
+            None
+        }
+    }
+
+    fn update(&mut self, now_ms: u64) {
+        let from = now_ms.saturating_sub(WINDOW_MS);
+        self.samples.retain(|(t, _)| *t >= from);
+        self.late.retain(|(t, _)| *t >= from);
+        let raw = self.raw_class(now_ms);
+        if raw.severity() >= self.shown.severity() {
+            self.shown = raw;
+            self.better_since = None;
+            return;
+        }
+        let since = *self.better_since.get_or_insert(now_ms);
+        if now_ms.saturating_sub(since) >= UPGRADE_AFTER_MS {
+            self.shown = raw;
+            self.better_since = None;
+        }
+    }
+
+    fn raw_class(&self, now_ms: u64) -> Class {
+        let fresh = |t: u64| now_ms.saturating_sub(t) <= READING_MAX_AGE_MS;
+        let consent_poor = self.consent.is_some_and(|(t, poor)| poor && fresh(t));
+        let loss_poor = self
+            .rtp_loss
+            .is_some_and(|(t, f)| f >= POOR_RTP_LOSS && fresh(t));
+        let p90 = self.p90_rtt();
+        let slow_path = p90 > POOR_P90_MS || self.late.len() >= POOR_LATE_COUNT;
+        let reported_poor = consent_poor || loss_poor;
+        if reported_poor || slow_path {
+            return Class::Poor;
+        }
+        let late_excess = self.late.iter().map(|(_, e)| *e).max().unwrap_or(0);
+        if p90 < GOOD_P90_MS && self.late.is_empty() {
+            return Class::Good;
+        }
+        let delay_ms = p90.max(late_excess);
+        let seconds = u32::try_from(delay_ms.div_ceil(1_000)).unwrap_or(u32::MAX);
+        Class::Slow(seconds.max(1))
+    }
+
+    /// The 90th percentile (nearest rank) of the round-trip samples; 0 without samples.
+    fn p90_rtt(&self) -> u64 {
+        let mut all: Vec<u64> = self.samples.iter().map(|(_, ms)| *ms).collect();
+        all.sort_unstable();
+        let rank = (all.len() * 9).div_ceil(10);
+        rank.checked_sub(1)
+            .and_then(|i| all.get(i).copied())
+            .unwrap_or(0)
     }
 }
