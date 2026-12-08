@@ -176,22 +176,37 @@ The signaling server SHALL answer STUN Binding requests only, on UDP port 3478, 
 
 ### Requirement: Relay admission
 
-A relay in Required mode (the LAN relays) SHALL send each new connection a `challenge` with a fresh single-use nonce and take a role slot only after a valid `admit` for that connection. It SHALL hold only the admission key, never the PSK, and a room without a registered key SHALL admit nobody. Unauthenticated sockets SHALL be closed after 5 seconds. The public server runs in Open mode, without a challenge.
+A relay in Required mode (the LAN relays) SHALL challenge each connection with a single-use nonce and seat it only after a valid `admit`. The joiner SHALL name no room: the relay checks the answer against every registered admission key (at most 4, constant time) and the matching key decides the room; no frame carries a room id. A new parent replaces the old parent socket. The public server runs in Open mode.
 
 #### Scenario: Challenge and admit
 
 - **WHEN** a client connects to a relay in Required mode
-- **THEN** the relay sends `{"type":"challenge","nonce":<22 base64url characters>}`, and the client joins with `{"type":"admit","role","roomId","protocolVersion","mac"}`, where `mac` is 64 lowercase hex characters
+- **THEN** the relay sends `{"type":"challenge","nonce":<22 base64url characters>}`, and the client joins with `{"type":"admit","role","protocolVersion","mac"}`, where `mac` is 64 lowercase hex characters and the frame has no room id
 
 #### Scenario: Exact MAC input
 
 - **WHEN** a client computes `mac`
-- **THEN** it is the lowercase hex of `HMAC-SHA256(key, "gs-relay-admit/1|" + nonce + "|" + role + "|" + roomId)`, where `key` is `HKDF-SHA256(PSK, empty salt, info "guardedsleep relay admission v1")` (32 bytes) and `role` is the joining role, `baby` or `parent`, which is the direction
+- **THEN** it is the lowercase hex of `HMAC-SHA256(key, "gs-relay-admit/2|" + nonce + "|" + role)`, where `key` is `HKDF-SHA256(PSK, empty salt, info "guardedsleep relay admission v1")` (32 bytes) and `role` is the joining role, `baby` or `parent`, which is the direction; the room id is not an input, and `gs-relay-admit/1` is not accepted
+
+#### Scenario: No room id on the LAN
+
+- **WHEN** a client is admitted on a relay in Required mode and the room fills
+- **THEN** the raw text of its `welcome`, `members` and `peer` frames contains no `roomId`, and a `signal` needs none
 
 #### Scenario: Wrong answer
 
-- **WHEN** an `admit` fails verification, or names a room without a registered key
+- **WHEN** an `admit` fails verification against every registered key, or the relay holds no key
 - **THEN** the relay answers `ADMISSION_FAILED` and closes the socket, and the nonce is spent, so each connection has one attempt
+
+#### Scenario: Four pairings
+
+- **WHEN** four admission keys are registered and each holder joins
+- **THEN** each is seated in its own pairing's room, and registering a fifth key is refused (the local server answers `507`) until one is removed
+
+#### Scenario: Newest parent replaces the old socket
+
+- **WHEN** a parent is admitted while another parent socket of the same pairing is still open on a Required relay
+- **THEN** the old parent socket is closed (going away, `replaced`) and the new parent takes its place; on an Open relay a second parent is still refused
 
 #### Scenario: Replayed first message
 
