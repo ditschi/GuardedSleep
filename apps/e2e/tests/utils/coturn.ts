@@ -11,6 +11,10 @@ import { freePort } from "./prod-server";
  * the real host network (scripts/poc/turn-lifetime.sh), so the listening port and a small relay
  * range are published on loopback, and coturn advertises 127.0.0.1 as its relay address while it
  * binds the container address (`--external-ip` with one address maps it), which is what the browsers can reach.
+ *
+ * It starts once in `coturn-global-setup.ts`, before any browser launches: a new container adds a
+ * host network interface on rootful Docker (CI), and Chromium then aborts its in-flight loads with
+ * `net::ERR_NETWORK_CHANGED`. Specs read the shared instance through `sharedCoturn()`.
  */
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -18,6 +22,7 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
 export interface Coturn {
   port: number;
   secret: string;
+  name: string;
   stop(): void;
   logs(): string;
 }
@@ -85,5 +90,17 @@ export async function startCoturn(): Promise<Coturn> {
     stop();
     throw error;
   }
-  return { port, secret, stop, logs: () => docker("logs", name) };
+  return { port, secret, name, stop, logs: () => docker("logs", name) };
+}
+
+/** The coturn the global setup started (`E2E_COTURN` reaches the workers), or undefined. */
+export function sharedCoturn(): Pick<Coturn, "port" | "secret" | "logs"> | undefined {
+  const raw = process.env.E2E_COTURN;
+  if (!raw) return undefined;
+  const { port, secret, name } = JSON.parse(raw) as Pick<Coturn, "port" | "secret" | "name">;
+  return {
+    port,
+    secret,
+    logs: () => execFileSync("docker", ["logs", name], { encoding: "utf8" }).trim(),
+  };
 }

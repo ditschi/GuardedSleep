@@ -113,7 +113,7 @@ export function makePlan({ files, filters, mergeBase, vitestPackages, fullReason
   if (rust) {
     commands.push(["just", "test-rust"], ["just", "test-wasm"]); // test-wasm runs _js-gen
   } else if (web) {
-    commands.push(["just", "_js-gen"]); // Vitest imports the generated WASM package
+    commands.push(["just", "_js-gen"]); // Vitest imports the generated i18n, lists and WASM sources
   }
   if (rust || locales) {
     commands.push(["just", "test-web"]);

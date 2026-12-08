@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { dockerAvailable, startCoturn } from "./utils/coturn";
+import { sharedCoturn } from "./utils/coturn";
 import { expectBabyConnected, withDual } from "./utils/dual-test";
 import { startRelayServer } from "./utils/relay-server";
 import { rtcTrackerStub } from "./utils/rtc";
@@ -99,13 +99,15 @@ async function selectedLocalCandidateType(page: Page): Promise<string | undefine
   });
 }
 
-/** Docker runs the E2E coturn: skip without it, but fail under `GS_STRICT=1` (CI). */
-function requireDocker(): void {
-  if (dockerAvailable()) return;
+/** The global setup starts the E2E coturn: skip without it, but fail under `GS_STRICT=1` (CI). */
+function requireCoturn(): NonNullable<ReturnType<typeof sharedCoturn>> {
+  const coturn = sharedCoturn();
+  if (coturn) return coturn;
   if (process.env.GS_STRICT === "1") {
-    throw new Error("GS_STRICT=1: docker is required for the E2E coturn and is not available");
+    throw new Error("GS_STRICT=1: the E2E coturn did not start (docker missing?)");
   }
   test.skip(true, "SKIPPED: the E2E coturn needs docker (a SKIPPED is not a pass)");
+  throw new Error("unreachable: test.skip ends the test");
 }
 
 /** The page got the server's TURN entry with REST credentials and its live pair runs over it. */
@@ -121,8 +123,7 @@ async function expectRelayedThrough(page: Page, turnUrl: string): Promise<void> 
 }
 
 test("the server's ice_servers reach both contexts and a forced-relay run connects through the E2E coturn", async () => {
-  requireDocker();
-  const coturn = await startCoturn();
+  const coturn = requireCoturn();
   let relay: Awaited<ReturnType<typeof startRelayServer>> | undefined;
   try {
     // `PUBLIC_HOST` must equal the TURN host: clients drop a set whose host is not the relay's.
@@ -156,6 +157,5 @@ test("the server's ice_servers reach both contexts and a forced-relay run connec
     throw error;
   } finally {
     relay?.stop();
-    coturn.stop();
   }
 });
