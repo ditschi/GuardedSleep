@@ -64,6 +64,10 @@ class TalkModelTest {
                 retry,
                 audible,
                 null,
+                null,
+                null,
+                null,
+                null,
             )
         )
 
