@@ -658,14 +658,14 @@ class LinkRunner(
         PocLog.event("ambient_request")
         val w = ambientWorker
         if (w == null) {
-            PocLog.event("ambient_answer", "outcome" to "dropped")
+            logAmbientAnswer(AmbientResult.Dropped)
             return
         }
         // After this batch: the alert event of the same step must have opened the flight first.
         post {
             w.measure(windowMs) { result ->
                 post {
-                    PocLog.event("ambient_answer", "outcome" to outcomeName(result))
+                    logAmbientAnswer(result)
                     when (result) {
                         is AmbientResult.Frames ->
                             dispatch(LinkInput.AmbientFrames(result.values.toList()))
@@ -677,6 +677,9 @@ class LinkRunner(
             }
         }
     }
+
+    private fun logAmbientAnswer(result: AmbientResult) =
+        PocLog.event("ambient_answer", "outcome" to outcomeName(result))
 
     private fun outcomeName(result: AmbientResult): String =
         when (result) {
