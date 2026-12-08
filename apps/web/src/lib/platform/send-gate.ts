@@ -71,7 +71,11 @@ export class SendGate {
     const now = await port.outboundAudioStats().catch(() => null);
     if (now === null || this.wanted !== false) return;
     if (now.packetsSent <= base.packetsSent) return;
-    const kbps = Math.round(((now.bytesSent - base.bytesSent) * 8) / QUIET_SEND_CHECK_MS);
+    // At least 1, like Android: packets did leave, and 0 would read as no leak.
+    const kbps = Math.max(
+      1,
+      Math.round(((now.bytesSent - base.bytesSent) * 8) / QUIET_SEND_CHECK_MS),
+    );
     this.o.dispatch({ type: "quiet_send_leak", kbps });
   }
 

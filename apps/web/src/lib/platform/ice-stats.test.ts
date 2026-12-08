@@ -36,6 +36,15 @@ describe("iceStatsOf", () => {
     expect(r?.stats.local_candidate_type).toBe(type);
   });
 
+  it("reports a peer-reflexive candidate as server-reflexive and an unknown one as null", () => {
+    expect(iceStatsOf(selectedPair({}, "prflx"), null, null)?.stats.local_candidate_type).toBe(
+      "srflx",
+    );
+    expect(
+      iceStatsOf(selectedPair({}, "weird"), null, null)?.stats.local_candidate_type,
+    ).toBeNull();
+  });
+
   it("counts the consent checks of the interval since the previous report", () => {
     const first = iceStatsOf(selectedPair({ requestsSent: 10, responsesReceived: 9 }), null, null);
     const second = iceStatsOf(
@@ -111,6 +120,20 @@ describe("rtpLossFraction", () => {
       rtpLossFraction(
         { packetsReceived: 100, packetsLost: 0 },
         { packetsReceived: 105, packetsLost: 1 },
+      ),
+    ).toBeNull();
+  });
+  it("treats a counter that went back as no change, like Android", () => {
+    expect(
+      rtpLossFraction(
+        { packetsReceived: 100, packetsLost: 50 },
+        { packetsReceived: 180, packetsLost: 40 },
+      ),
+    ).toBe(0);
+    expect(
+      rtpLossFraction(
+        { packetsReceived: 100, packetsLost: 0 },
+        { packetsReceived: 90, packetsLost: 5 },
       ),
     ).toBeNull();
   });

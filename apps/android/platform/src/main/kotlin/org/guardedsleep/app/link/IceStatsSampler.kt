@@ -34,7 +34,10 @@ class IceStatsSampler(private val network: () -> NetworkType?) {
     }
 }
 
-/** Share of RTP packets lost in one interval; null below [MIN_PACKETS] (too few to say). */
+/**
+ * Share of RTP packets lost in one interval; null below [MIN_PACKETS] (too few to say). Twin of
+ * `rtpLossFraction` in `apps/web/src/lib/platform/ice-stats.ts`: keep the two in step.
+ */
 class RtpLossSampler {
     private var received = 0L
     private var lost = 0L

@@ -93,16 +93,22 @@ describe("SendGate", () => {
 
   describe("quiet-send self-check", () => {
     // spec: audio-monitoring/browser-that-keeps-sending
-    it("reports the send rate when the packet count still grows 10 s after muting", async () => {
-      const t = setup();
-      t.gate.set(false);
-      await flush();
-      // 30 000 bytes in 10 s are 24 kbit/s.
-      if (t.port) t.port.stats = { packetsSent: 170, bytesSent: 30_000 };
-      t.time.advance(QUIET_SEND_CHECK_MS);
-      await flush();
-      expect(t.inputs).toEqual([{ type: "quiet_send_leak", kbps: 24 }]);
-    });
+    // 30 000 bytes in 10 s are 24 kbit/s; a few bytes still report 1, like Android.
+    it.each([
+      { bytesSent: 30_000, kbps: 24 },
+      { bytesSent: 40, kbps: 1 },
+    ])(
+      "reports $kbps kbit/s when the packet count still grows 10 s after muting",
+      async ({ bytesSent, kbps }) => {
+        const t = setup();
+        t.gate.set(false);
+        await flush();
+        if (t.port) t.port.stats = { packetsSent: 170, bytesSent };
+        t.time.advance(QUIET_SEND_CHECK_MS);
+        await flush();
+        expect(t.inputs).toEqual([{ type: "quiet_send_leak", kbps }]);
+      },
+    );
 
     it("says nothing when the sender stays silent", async () => {
       const t = setup();

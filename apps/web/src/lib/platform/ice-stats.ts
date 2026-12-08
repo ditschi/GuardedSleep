@@ -20,7 +20,17 @@ const MIN_PACKETS_FOR_LOSS = 20;
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
-const CANDIDATE_TYPES: readonly string[] = ["host", "srflx", "relay"];
+const CANDIDATE_TYPES = new Map<unknown, CandidateType>([
+  ["host", "host"],
+  ["srflx", "srflx"],
+  ["prflx", "srflx"],
+  ["relay", "relay"],
+]);
+
+/** The local candidate's type in the core's words; peer-reflexive counts as server-reflexive. */
+function candidateTypeOf(candidate: Stat | undefined): CandidateType | null {
+  return CANDIDATE_TYPES.get(candidate?.candidateType) ?? null;
+}
 
 /** The browser's `connection.type` in the core's words; wired and unknown types are "other". */
 function networkOf(type: string | null): NetworkType | null {
@@ -49,14 +59,13 @@ export function iceStatsOf(
   const received = num(pair.responsesReceived);
   const counters = { sent: sent ?? 0, received: received ?? 0 };
   const rtt = num(pair.currentRoundTripTime);
-  const type = String(local?.candidateType);
   return {
     counters,
     stats: {
       rtt_ms: rtt === null ? null : Math.round(rtt * 1000),
       consent_sent: Math.max(0, counters.sent - (previous?.sent ?? 0)),
       consent_received: Math.max(0, counters.received - (previous?.received ?? 0)),
-      local_candidate_type: CANDIDATE_TYPES.includes(type) ? (type as CandidateType) : null,
+      local_candidate_type: candidateTypeOf(local),
       network: networkOf(network),
     },
   };
@@ -81,11 +90,15 @@ export function outboundAudioOf(report: RTCStatsReport): OutboundAudioStats | nu
   return found;
 }
 
-/** The lost share of the packets of the interval between two reports; null if too few flowed. */
+/**
+ * The lost share of the packets of the interval between two reports; null if too few flowed. A
+ * counter that went back counts as no change. Twin of `RtpLossSampler` (Android `IceStatsSampler.kt`):
+ * keep the two in step.
+ */
 export function rtpLossFraction(prev: InboundAudioStats, next: InboundAudioStats): number | null {
-  const received = next.packetsReceived - prev.packetsReceived;
-  const lost = next.packetsLost - prev.packetsLost;
+  const received = Math.max(0, next.packetsReceived - prev.packetsReceived);
+  const lost = Math.max(0, next.packetsLost - prev.packetsLost);
   const total = received + lost;
-  if (total < MIN_PACKETS_FOR_LOSS || lost < 0) return null;
+  if (total < MIN_PACKETS_FOR_LOSS) return null;
   return lost / total;
 }
