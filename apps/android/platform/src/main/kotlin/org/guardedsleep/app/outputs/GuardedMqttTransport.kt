@@ -27,10 +27,10 @@ class GuardedMqttTransport(
 ) : MqttTransport {
     override fun open(endpoint: MqttEndpoint): MqttLink {
         val policy =
-            AddressPolicy.AlertOutput(
-                savedLocal = true,
-                encrypted = endpoint.tls,
-                warningConfirmed = endpoint.host in confirmedHosts(),
+            AddressPolicy.AlertOutput.forDestination(
+                endpoint.host,
+                endpoint.tls,
+                confirmedHosts(),
             )
         val socket =
             connections.openSocket(

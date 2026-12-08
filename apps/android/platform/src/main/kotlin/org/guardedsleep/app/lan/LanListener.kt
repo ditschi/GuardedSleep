@@ -145,6 +145,8 @@ private class Session(
     // never sees an address-derived value.
     private val clientIds = ConcurrentHashMap<String, ULong>()
     private val nextClient = AtomicLong()
+    // Set before the sockets close: an accept that wins the race against close() must not serve.
+    @Volatile private var stopped = false
     private val ticker: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { r ->
         daemon(r, "lan-tick")
     }
@@ -163,6 +165,7 @@ private class Session(
     }
 
     fun stop() {
+        stopped = true
         ticker.shutdownNow()
         runCatching { server.close() }
         conns.values.forEach { it.close() }
@@ -195,6 +198,13 @@ private class Session(
         val id = ids.incrementAndGet()
         val conn = LanConnection(socket, clock)
         conns[id] = conn
+        // Checked after the insert: stop() either closes this connection or is seen here.
+        if (stopped) {
+            conns.remove(id)
+            conn.close()
+            release(peer)
+            return
+        }
         daemon({ serve(id, conn, peer, acceptedAt) }, "lan-conn").start()
     }
 

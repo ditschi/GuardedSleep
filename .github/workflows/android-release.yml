@@ -1,0 +1,288 @@
+# Alpha release of the Android app (add-android-release, spec distribution). Trigger: a manual
+# `android-v<versionName>` tag (AGENTS.md section 8); `workflow_dispatch` with `dry_run` (the default) runs the
+# checks and the build and skips signing and publishing.
+#
+#   tag-check      the tag equals versionName and the commit has a green strict gate run with the UI journey
+#   build          unsigned R8 APK and AAB, release-APK inspection and size check; no secret, no write token
+#   sign           environment `release`: the only job that reads the signing key; apksigner (APK), jarsigner (AAB)
+#   github-release pre-release with the signed APK and its SHA-256 (contents: write, no key)
+#   play           only when the repository variable GS_PLAY_ENABLED is `true`; only the service-account secret
+#
+# The direct-distribution key is generated offline and only its PKCS#12 copy lives in the `release` environment
+# (docs/contributing/release-and-changelog.md). Play App Signing re-signs for Play, so the same key is the upload key.
+name: android-release
+
+on:
+  push:
+    tags: ["android-v*"]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Check and build only; skip signing and publishing"
+        type: boolean
+        default: true
+      tag:
+        description: "Tag name to check on a dispatch (for example android-v0.1.0-alpha.2); a tag push uses its own"
+        default: ""
+
+permissions: {}
+
+# Two releases never run side by side; a running one is not cancelled half-way.
+# https://docs.github.com/en/actions/using-jobs/using-concurrency
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # mise.lock must cover every tool; an unlocked bump fails instead of installing unverified binaries.
+  # https://mise.jdx.dev/configuration/settings.html#locked
+  MISE_LOCKED: "1"
+  GS_STRICT: "1"
+  CORE_BUILD_NATIVE: "1"
+  TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+
+jobs:
+  tag-check:
+    name: tag matches versionName, gate run is green
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # actions: read lists the gate runs of android-native.yml.
+    # https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      # Full history and tags: the check asks git whether the commit is on origin/main and what the tag points at.
+      # https://github.com/actions/checkout#fetch-all-history-for-all-tags-and-branches
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # A dry run reports a missing gate run as a warning so the pipeline can be rehearsed on any commit; a
+      # tag push never continues past a failure.
+      # https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions#jobsjob_idstepscontinue-on-error
+      - name: Tag check
+        continue-on-error: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA_TAGGED: ${{ github.sha }}
+          # Release only what is on main; a real dispatch must also run on the commit the tag names.
+          GS_CHECK_ON_MAIN: "1"
+          GS_CHECK_TAG_COMMIT: ${{ github.event_name == 'workflow_dispatch' && !inputs.dry_run && '1' || '' }}
+        run: scripts/release/tag-check.sh "$TAG" "$GITHUB_SHA_TAGGED"
+
+  build:
+    name: build unsigned release APK and AAB
+    needs: tag-check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # No secrets and no write token: dependencies run code in this job.
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-mise
+      - uses: ./.github/actions/setup-rust
+      - uses: ./.github/actions/setup-android
+        with:
+          ndk: "true"
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          # A release build reads no Gradle cache: a poisoned cache must not reach a signed artifact.
+          # https://github.com/gradle/actions/blob/main/docs/setup-gradle.md#disable-caching
+          cache-disabled: true
+      # `just build-android` assembles the debug and release APK, runs release-check.sh (surfaces,
+      # trackers, permissions, debuggable, backup) and the size check; the extra task adds the release
+      # AAB for Play in the same Gradle run, so ordinary builds stay without it.
+      - name: Build core, APK and AAB, inspect the release APK
+        run: just build-android :app:bundleRelease
+      - name: Collect the unsigned files
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/unsigned"
+          cp apps/android/app/build/outputs/apk/release/guardedsleep-release-unsigned.apk "$RUNNER_TEMP/unsigned/guardedsleep-release-unsigned.apk"
+          aab="$(find apps/android/app/build/outputs/bundle/release -name '*.aab' | head -1)"
+          [ -n "$aab" ] || { echo "::error::no release AAB was built"; exit 1; }
+          cp "$aab" "$RUNNER_TEMP/unsigned/guardedsleep-release-unsigned.aab"
+      - name: Hand the unsigned files on to the signing job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: guardedsleep-release-unsigned
+          path: ${{ runner.temp }}/unsigned
+          retention-days: 1
+          if-no-files-found: error
+
+  sign:
+    name: sign APK and AAB (environment release)
+    needs: build
+    if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    # Only reads artifacts of this run and the secrets of the environment.
+    permissions:
+      contents: read
+    outputs:
+      version_name: ${{ steps.sign.outputs.version_name }}
+    env:
+      APK_NAME: guardedsleep-release.apk
+      AAB_NAME: guardedsleep-release.aab
+    steps:
+      - name: Check the release environment secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.GS_RELEASE_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.GS_RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.GS_RELEASE_KEY_ALIAS }}
+        run: |
+          missing=0
+          for pair in "GS_RELEASE_KEYSTORE_B64:$KEYSTORE_B64" "GS_RELEASE_KEYSTORE_PASSWORD:$KEYSTORE_PASSWORD" "GS_RELEASE_KEY_ALIAS:$KEY_ALIAS"; do
+            if [ -z "${pair#*:}" ]; then
+              echo "::error::Secret ${pair%%:*} is missing in the GitHub environment release (see docs/contributing/release-and-changelog.md)"
+              missing=1
+            fi
+          done
+          exit "$missing"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: guardedsleep-release-unsigned
+          path: ${{ runner.temp }}/in
+      # The local setup-android action needs the repository on the runner (apksigner, zipalign, aapt2).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-android
+      - name: Sign and verify
+        id: sign
+        env:
+          KEYSTORE_B64: ${{ secrets.GS_RELEASE_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.GS_RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.GS_RELEASE_KEY_ALIAS }}
+          WORK: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          # The key file is readable by this user only.
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$WORK/release.p12"
+          mkdir -p "$WORK/out"
+          # Passwords go through the environment, not the command line (visible in ps).
+          export KS_PASS="$KEYSTORE_PASSWORD"
+          # Align first (16 KB pages for stored entries, https://developer.android.com/guide/practices/page-sizes),
+          # sign last: alignment breaks signatures.
+          "$bt/zipalign" -P 16 -f 4 "$WORK/in/guardedsleep-release-unsigned.apk" "$WORK/aligned.apk"
+          "$bt/apksigner" sign --ks "$WORK/release.p12" --ks-type PKCS12 --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KS_PASS --key-pass env:KS_PASS \
+            --out "$WORK/out/$APK_NAME" "$WORK/aligned.apk"
+          "$bt/apksigner" verify --print-certs "$WORK/out/$APK_NAME"
+          # An AAB is a jar: jarsigner (https://developer.android.com/studio/publish/app-signing#sign-manually).
+          cp "$WORK/in/guardedsleep-release-unsigned.aab" "$WORK/out/$AAB_NAME"
+          jarsigner -keystore "$WORK/release.p12" -storetype PKCS12 \
+            -storepass:env KS_PASS -keypass:env KS_PASS "$WORK/out/$AAB_NAME" "$KEY_ALIAS"
+          jarsigner -verify -certs "$WORK/out/$AAB_NAME" | tee "$WORK/jarsigner-verify.txt" | tail -5
+          grep -q 'jar verified' "$WORK/jarsigner-verify.txt"
+          # The key is needed only for the signatures: delete it now (the always() step stays as a backstop).
+          rm -f "$WORK/release.p12"
+          (cd "$WORK/out" && sha256sum "$APK_NAME" > "$APK_NAME.sha256")
+          # versionName from the APK itself must match the tag (the tag check read version.properties).
+          badging="$("$bt/aapt2" dump badging "$WORK/out/$APK_NAME" | grep -m1 '^package:')"
+          version_name="$(printf '%s' "$badging" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")"
+          [ -n "$version_name" ] || { echo "::error::no versionName in the APK"; exit 1; }
+          if [ "${TAG#android-v}" != "$version_name" ]; then
+            echo "::error::tag $TAG does not match the APK versionName $version_name"
+            exit 1
+          fi
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
+      - name: Hand the signed files on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: guardedsleep-release-signed
+          path: ${{ runner.temp }}/out
+          retention-days: 1
+          if-no-files-found: error
+      - name: Remove the release keystore
+        if: always()
+        env:
+          WORK: ${{ runner.temp }}
+        run: rm -f "$WORK/release.p12"
+
+  github-release:
+    name: publish to GitHub Releases
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # contents: write creates the release for the pushed tag. No key here.
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION_NAME: ${{ needs.sign.outputs.version_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: guardedsleep-release-signed
+          path: ${{ runner.temp }}/out
+      - name: Release notes
+        env:
+          WORK: ${{ runner.temp }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          digest="$(cut -d' ' -f1 "$WORK/out/guardedsleep-release.apk.sha256")"
+          {
+            echo "Alpha release \`$VERSION_NAME\` of the Android app (application id \`org.guardedsleep.app.alpha\`)."
+            echo
+            echo "SHA-256 of \`guardedsleep-release.apk\`: \`$digest\`"
+            echo
+            echo "## Changes"
+            # The text under "## [Unreleased]" of CHANGELOG.md (Keep a Changelog).
+            awk '/^## \[Unreleased\]/{f=1;next} /^## \[/{f=0} f' CHANGELOG.md
+          } > "$WORK/notes.md"
+      - name: Create the release
+        env:
+          WORK: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          # A version with a pre-release part (alpha, beta, rc) is a pre-release and never "latest".
+          flags=()
+          case "$VERSION_NAME" in *-*) flags+=(--prerelease --latest=false) ;; esac
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag "${flags[@]}" \
+            --title "$VERSION_NAME" --notes-file "$WORK/notes.md" \
+            "$WORK/out/guardedsleep-release.apk" "$WORK/out/guardedsleep-release.apk.sha256"
+      - name: Say that Play was not uploaded
+        if: vars.GS_PLAY_ENABLED != 'true'
+        run: |
+          echo "Play upload not done, the repository variable GS_PLAY_ENABLED is not 'true' (GitHub Releases APK published)." >> "$GITHUB_STEP_SUMMARY"
+
+  play:
+    name: upload the AAB to Google Play
+    needs: sign
+    # Variables in job conditions: https://docs.github.com/en/actions/learn-github-actions/variables
+    if: vars.GS_PLAY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # The service-account secret lives in the release environment. No write token; the job runs no repository code.
+    environment: release
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: guardedsleep-release-signed
+          path: ${{ runner.temp }}/out
+      # Inputs: https://github.com/r0adkll/upload-google-play#inputs. The internal track is the alpha channel.
+      - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GS_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: org.guardedsleep.app.alpha
+          releaseFiles: ${{ runner.temp }}/out/guardedsleep-release.aab
+          track: internal
+          status: completed

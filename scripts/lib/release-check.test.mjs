@@ -106,34 +106,137 @@ test("any file under assets/sound fails the check, whatever the extension", () =
   assert.match(r.stdout, /assets\/sound\/head\.bin/);
 });
 
-// Full run (dex scan): the listing-only switch is off.
-const dex = (cls) => `dex\n035\0L${cls};\0`;
-// The script reads permissions as UTF-16LE strings from the binary manifest; one allowed name keeps the scan non-empty.
-const manifest = Buffer.from("android.permission.ACCESS_NETWORK_STATE\0", "utf16le");
+// --- Manifest and tracker rules (add-android-release 1.1) ---------------------------------------
+// The script reads the merged manifest as the text of `aapt2 dump xmltree`; RELEASE_CHECK_MANIFEST_TEXT
+// names a file with that text so the tests need no real APK and no Android SDK.
+const ANDROID_NS = "http://schemas.android.com/apk/res/android";
+function xmltree({ permissions = [], protection = [], application = [] } = {}) {
+  const a = (name, id, value) => `      A: ${ANDROID_NS}:${name}(${id})=${value}`;
+  const lines = [
+    `N: android=${ANDROID_NS} (line=2)`,
+    "  E: manifest (line=2)",
+    '    A: package="org.guardedsleep.app.alpha" (Raw: "org.guardedsleep.app.alpha")',
+  ];
+  for (const p of permissions) {
+    lines.push("    E: uses-permission (line=7)", a("name", "0x01010003", `"${p}" (Raw: "${p}")`));
+  }
+  lines.push("    E: application (line=10)", ...application.map((x) => `      A: ${x}`));
+  for (const p of protection) {
+    lines.push(
+      "      E: receiver (line=20)",
+      a("name", "0x01010003", '"androidx.profileinstaller.ProfileInstallReceiver"'),
+      a("permission", "0x01010006", `"${p}" (Raw: "${p}")`),
+    );
+  }
+  return lines.join("\n") + "\n";
+}
+const appAttr = (name, id, value) => `${ANDROID_NS}:${name}(${id})=${value}`;
+const cleanApplication = [appAttr("allowBackup", "0x01010280", "false")];
+
+// A full run (dex scan) with a manifest text and the given class descriptors in the dex.
+function fullCheck({ classes = [], manifest = xmltree({ application: cleanApplication }) } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "release-manifest-"));
+  const text = join(dir, "manifest.txt");
+  writeFileSync(text, manifest);
+  const dexText = `dex\n035\0${classes.map((c) => `L${c};`).join("\0")}\0`;
+  const apk = fakeApk(["classes.dex", "AndroidManifest.xml"], {
+    "classes.dex": dexText,
+    "AndroidManifest.xml": "binary",
+  });
+  return spawnSync("bash", [script], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      RELEASE_APK: apk,
+      RELEASE_CHECK_LISTING_ONLY: "",
+      RELEASE_CHECK_MANIFEST_TEXT: text,
+    },
+  });
+}
+
+test("a clean manifest and dex pass the full run", () => {
+  const r = fullCheck({
+    classes: ["org/guardedsleep/app/MainActivity"],
+    manifest: xmltree({
+      permissions: ["android.permission.INTERNET"],
+      protection: ["android.permission.DUMP"],
+      application: cleanApplication,
+    }),
+  });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+});
+
+// spec: distribution/dependency-brings-a-tracker
+test("a class of a listed tracker package fails the check and names the package", () => {
+  const r = fullCheck({ classes: ["com/flurry/sdk/FlurryAgent"] });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stdout, /com\.flurry/);
+});
+
+// spec: distribution/debuggable-release
+test("android:debuggable=true fails the check", () => {
+  const r = fullCheck({
+    manifest: xmltree({
+      application: [...cleanApplication, appAttr("debuggable", "0x0101000f", "true")],
+    }),
+  });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stdout, /debuggable/);
+});
+
+// spec: distribution/backup-not-excluded
+test("backup allowed without exclusion rules fails the check", () => {
+  const allowed = fullCheck({
+    manifest: xmltree({ application: [appAttr("allowBackup", "0x01010280", "true")] }),
+  });
+  assert.notEqual(allowed.status, 0);
+  assert.match(allowed.stdout, /backup/i);
+  const unset = fullCheck({ manifest: xmltree({ application: [] }) });
+  assert.notEqual(unset.status, 0);
+});
+
+test("backup allowed with both exclusion rule files passes", () => {
+  const r = fullCheck({
+    manifest: xmltree({
+      application: [
+        appAttr("allowBackup", "0x01010280", "true"),
+        appAttr("dataExtractionRules", "0x0101063c", "@0x7f0f0000"),
+        appAttr("fullBackupContent", "0x01010427", "@0x7f0f0001"),
+      ],
+    }),
+  });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+});
+
+// spec: distribution/protection-attribute-is-not-a-requested-permission
+test("a permission used only as android:permission protection is not a requested permission", () => {
+  // BIND_FOO is in no allow-list: as a protection attribute it is fine, as a request it fails.
+  const guarded = fullCheck({
+    manifest: xmltree({
+      protection: ["android.permission.BIND_FOO"],
+      application: cleanApplication,
+    }),
+  });
+  assert.equal(guarded.status, 0, guarded.stdout + guarded.stderr);
+  const requested = fullCheck({
+    manifest: xmltree({
+      permissions: ["android.permission.BIND_FOO"],
+      application: cleanApplication,
+    }),
+  });
+  assert.notEqual(requested.status, 0);
+  assert.match(requested.stdout, /BIND_FOO/);
+});
 
 for (const cls of ["DevSound", "NativeSoundEngine", "DevSoundStore"]) {
   test(`the ${cls} class in the dex fails the check`, () => {
-    const r = check(
-      ["classes.dex", "AndroidManifest.xml"],
-      {
-        "classes.dex": dex(`org/guardedsleep/app/devsound/${cls}`),
-        "AndroidManifest.xml": manifest,
-      },
-      "",
-    );
+    const r = fullCheck({ classes: [`org/guardedsleep/app/devsound/${cls}`] });
     assert.notEqual(r.status, 0);
     assert.match(r.stdout, new RegExp(`Lorg/guardedsleep/app/devsound/${cls};`));
   });
 }
 
 test("the shared DevSoundHook interface in the dex is allowed", () => {
-  const r = check(
-    ["classes.dex", "AndroidManifest.xml"],
-    {
-      "classes.dex": dex("org/guardedsleep/app/devsound/DevSoundHook"),
-      "AndroidManifest.xml": manifest,
-    },
-    "",
-  );
+  const r = fullCheck({ classes: ["org/guardedsleep/app/devsound/DevSoundHook"] });
   assert.equal(r.status, 0, r.stdout + r.stderr);
 });

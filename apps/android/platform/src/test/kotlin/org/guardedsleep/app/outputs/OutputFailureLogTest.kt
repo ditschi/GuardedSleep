@@ -6,7 +6,6 @@ import java.net.Socket
 import java.net.SocketAddress
 import java.net.SocketTimeoutException
 import javax.net.SocketFactory
-import okhttp3.Dns
 import org.guardedsleep.app.fixtures.ManualScheduler
 import org.guardedsleep.app.net.GuardedConnections
 import org.junit.Assert.assertEquals
@@ -51,7 +50,7 @@ class OutputFailureLogTest {
         }
 
     private fun failedSend(error: () -> java.io.IOException): Pair<SendOutcome, String> {
-        val dns = Dns { listOf(InetAddress.getByName("192.168.1.20")) }
+        val dns = dnsTo("192.168.1.20")
         val sender =
             WebhookSender(GuardedConnections(failingWith(error), null), dns, { emptySet() })
         val delivery = OutputDelivery(sender, clock.executor(), clock, testBody = { "{}" })

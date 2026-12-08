@@ -20,6 +20,9 @@ const wants = (name: string) => selected.length === 0 || selected.includes(name)
 
 export default defineConfig({
   testDir: "./tests",
+  // Starts the E2E coturn before the browsers do; see tests/utils/coturn.ts.
+  // https://playwright.dev/docs/test-global-setup-teardown
+  globalSetup: "./tests/utils/coturn-global-setup.ts",
   timeout: 90_000,
   expect: { timeout: 20_000 },
   fullyParallel: false,

@@ -9,7 +9,7 @@ Everything that is not current behaviour: decided work not started yet, ideas, d
 
 ## In progress (WIP limit, AGENTS.md §6)
 
-Owner, 2026-12-07: `alpha-connection-model`; `add-offline-lan` and `speed-up-ci` archived 2026-12-08. Owner request, 2026-12-08: `add-watch-and-assistive-alerts` in a free slot. Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived.
+Owner, 2026-12-08: `alpha-connection-model`, `quiet-link-no-rtp` and `add-android-release` (the T0 release path); `add-offline-lan` and `speed-up-ci` were archived 2026-12-08. Changes with only a few tasks left may be finished and archived; every other open change waits until one of the three is archived. Owner request, 2026-12-08: `add-watch-and-assistive-alerts` in a free slot.
 
 ## Planned
 
@@ -150,6 +150,11 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 - `IDEA` What the test alert answer does: "Yes" counts the test as passed; "No" leads to the readiness checks (alarm volume, Do Not Disturb, headphones). Today `LinkController.reportTestResult` is an explicit no-op (found by `ui-journey-tests`, 2026-11-14); owner to decide.
 - `IDEA` Settings → "Test alert" while not monitoring: show "Connect to the baby device first" instead of doing nothing (today the probe sheet appears later, when monitoring starts; found by `ui-journey-tests`, 2026-11-14); owner to decide.
 
+- `IDEA` Smart home outputs from the web client (`add-local-alert-outputs` builds them on Android only; a browser has no raw TCP for MQTT and an HTTPS page cannot post to a cleartext LAN webhook, so it needs its own design).
+- `IDEA` Inbound smart home commands (for example start a pause or acknowledge an alert from Home Assistant). Out of scope for `add-local-alert-outputs`, which sends copies only; an inbound path touches the alert chain and needs its own security review.
+- `IDEA` Named cloud services as output destinations (presets for a push service or a hosted automation tool). Today any internet destination is the parent's own entry, over TLS after a warning (AGENTS.md §7.1 exception).
+- `IDEA` Make the Kotlin level meter (`meterFraction` in `UiContract.kt`) delegate to the core's `meter_level`, so the meter and the output payload share one mapping. Both use the same -60 to -10 dBFS scale today; the delegation needs a design decision because `ui-contract` must not depend on `core-bindings` (from `add-local-alert-outputs` task 0.3, 2026-12-08).
+
 ### device-setup
 
 - `DEFERRED` Auto-resume baby monitoring after a reboot: Android 14+ does not let a microphone foreground service start from the background (ADR-017 §9, ADR-018); "baby phone reboots overnight" stays a must-pass hardware scenario where the parent reaches level 2. `IDEA` (Phase 2) the same for the parent, more conservative.
@@ -217,6 +222,7 @@ Checks that need a human and real hardware. They do not block an archive; tick o
 - `IDEA` Backfill `spec:` markers for the non-P0 capabilities after the P0 audit changes.
 - `IDEA` `examples/` folder with PoC reproductions.
 - `IDEA` Cache the emulator AVD and boot snapshot of the gate (about 3 min gain for several GB), measured against the 10 GB repository cache budget; left out of `speed-up-ci` until the shard and probe changes have CI timings.
+- `IDEA` Rebalance the browser E2E shards: on `main` (2026-12-08) shards 1 and 2 take 8–10 min and shard 3 about 2 min, so `ci-ok` waits on the slowest shard; split by duration or move a heavy spec file.
 - `IDEA` Open minor items from the `add-core-facades` architecture review (A-F6, A-F7, A-F8, A-F10; see the archived change's design): small binding and snapshot refinements, none blocking.
 - `UNDER DISCUSSION` refactor-scout items: a shared `docker run` helper; YAML anchors for the duplicated CI path filters; whether `stack-up` prints `SKIPPED` without Docker.
 - `PLANNED` (wave 2/3) The generated Dev Container from ADR-020 §2; complete the ktfmt and uv pins once `reuse` ships a wheel.

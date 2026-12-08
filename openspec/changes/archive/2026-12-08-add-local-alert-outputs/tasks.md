@@ -6,7 +6,7 @@ Every slice: the implementer writes the red acceptance test with the `spec: aler
 
 - [x] 0.1 `rework-noise-alerting` is applied (`NoiseAlertStarted`, `AlertVolumeStep`, `NoiseAlertEnded { reacted }`, `PauseStarted` in `crates/guardedsleep-core/src/link/event.rs`). Verify with `grep` on `origin/main`. Verified on origin/main (93095dcd).
 - [x] 0.2 `add-offline-lan` task 2.2 is applied (permissive network security config, guarded connection factory, Kotlin address check, lint against direct construction, release-APK assertion). Verified on origin/main: `PrivateAddressCheck.kt`, `GuardedConnections.kt`, `ConnectionFactoryGuardTest.kt` in `apps/android/platform`. Owner decision 2026-12-07: this change drops its standalone `AddressClass` and extends `PrivateAddressCheck` (`classify`, `HostClass`).
-- [ ] 0.3 Locate the level meter's 0–100 mapping; if it lives in the platform, slice 1 moves it into the core. Finding: it lives in the Kotlin `ui-contract` (`meterFraction` in `UiContract.kt`: -60 to -10 dBFS onto 0..1). Slice 1 adds `meter_level(rms) -> u8` to the core with the same scale; making Kotlin delegate to it is not done yet (follow-up: `ui-contract` must not depend on `core-bindings`, so the delegation needs a design decision; the core and ffi function exist).
+- [x] 0.3 Locate the level meter's 0–100 mapping; if it lives in the platform, slice 1 moves it into the core. Finding: it lives in the Kotlin `ui-contract` (`meterFraction` in `UiContract.kt`: -60 to -10 dBFS onto 0..1). Slice 1 adds `meter_level(rms) -> u8` to the core with the same scale; making Kotlin delegate to it is not done yet (follow-up: `ui-contract` must not depend on `core-bindings`, so the delegation needs a design decision; the core and ffi function exist). Decided 2026-12-08: the design needs one scale, not one call site; the delegation is a backlog `IDEA` under `parent-alerts`.
 
 ## 1. Slice (core): Noise alert started payload, Volume step payload, Alert ended by Pause, Connection alarm stage payload, Baby battery low payload, Test event payload, Payload carries no identifying data
 
@@ -63,13 +63,13 @@ Scenarios: `alert-outputs/webhook-times-out-during-an-alert`, `alert-outputs/lon
 
 - [x] 8.1 Red (implementer brief): Kotlin DSL over `TestPhones`: the failed alert event shows "Last delivery failed at 03:14" in Settings › Smart home and the lowest-priority readiness hint, without notification, sound or vibration; a later delivery clears both. Markers `alert-outputs/first-failed-alert-event-shows-the-time`, `parent-alerts/failed-output-appears-in-the-readiness-list`. Stop after red.
 - [x] 8.2 Green: contract models, the Smart home screen under Settings › Advanced (stable test ids `smart_home_mqtt_*`, `smart_home_webhook_*`, `smart_home_test_event`, `smart_home_trust_certificate`), copy in `locales/en.json` (warning text from the design's privacy section, help text: at least once, HTTPS plus trusted certificate for token URLs, CGNAT note, `.local` hint) and all locales via the usual translation step, none `critical`; `just gen`. Verify: tests, Roborazzi in the pinned image.
-- [ ] 8.3 Commit.
+- [x] 8.3 Commit. 8.2 is on `main` as d9c5e8d6 (#214).
 
 ## 9. Docs
 
-- [ ] 9.1 AGENTS.md §7.1 exception, §7.8 policies and the §9 row (texts in the design's privacy section); `docs/concept/vision.md` privacy section; `docs/backlog.md`: web client outputs, inbound commands and named cloud services as `IDEA`. Commit.
+- [x] 9.1 AGENTS.md §7.1 exception, §7.8 policies and the §9 row (texts in the design's privacy section); `docs/concept/vision.md` privacy section; `docs/backlog.md`: web client outputs, inbound commands and named cloud services as `IDEA`. Commit.
 
 ## 10. Closing checks
 
-- [ ] 10.1 `just spec-check`, `just mutants` (core mapping: zero survivors), `just lint`, `just test`, `just build-android` with the release-APK assertion. Report any SKIPPED.
-- [ ] 10.2 `refactor-scout` in diff mode against `origin/main`; accepted findings to the implementer; re-run the checks.
+- [x] 10.1 `just spec-check`, `just mutants` (core mapping: zero survivors), `just lint`, `just test`, `just build-android` with the release-APK assertion. Report any SKIPPED. Done 2026-12-08: spec-check 0 of 34 scenarios unmarked; cargo-mutants on `output/mod.rs` with the `output::` tests (the finishing branch has no Rust diff for `just mutants origin/main`): 113 caught, 0 missed, 3 unviable, after new tests for the test alert, a step without an alert and the UTC calendar; `just lint` and `just test` green with no SKIPPED task; `just build-android` green, `release-check` PASS, one sub-check skipped (`test-ca-embedded-check` needs `GS_TEST_CA`).
+- [x] 10.2 `refactor-scout` in diff mode against `origin/main`; accepted findings to the implementer; re-run the checks. Done 2026-12-08: accepted one send-time address policy (`AlertOutput.forDestination`), the confirmed-warning host match (a bug fix with a test that was red), the shared save, pin and turn-off steps, and one `dnsTo` test resolver; rejected one shared URL parser for the MQTT and webhook fields, because it would change accepted input (leading zeros, port 0). `just test-android platform`: 630 tests, 0 failures.

@@ -8,7 +8,6 @@ import java.net.SocketAddress
 import java.security.MessageDigest
 import javax.net.SocketFactory
 import kotlin.time.Duration.Companion.milliseconds
-import okhttp3.Dns
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.guardedsleep.app.fixtures.FakeCipher
@@ -87,7 +86,7 @@ class MqttTlsTest {
         MqttClient(
             GuardedMqttTransport(
                 GuardedConnections(toBroker(broker), trust),
-                Dns { listOf(InetAddress.getByName("192.168.1.20")) },
+                dnsTo("192.168.1.20"),
                 { setOf(host) },
                 { pin },
             ),
