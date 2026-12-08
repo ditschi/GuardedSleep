@@ -41,6 +41,8 @@ class ReadinessTest {
         override fun ownCharging() = charging
 
         override fun headphonesConnected() = headphones
+
+        override fun bluetoothOutputAddress(): String? = null
     }
 
     @Test

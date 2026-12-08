@@ -69,7 +69,7 @@ interface AlertSink {
      * every 20 s, at most 5 per event): the notification is posted again with alerting so a paired
      * watch buzzes (`add-watch-and-assistive-alerts` D0).
      */
-    fun notificationRealert() {}
+    fun notificationRealert()
 
     /**
      * The core started the vibration channel of the running alert (`AlertChannelDue(vibration)`);

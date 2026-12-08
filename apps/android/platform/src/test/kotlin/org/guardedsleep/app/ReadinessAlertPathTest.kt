@@ -58,6 +58,8 @@ class ReadinessAlertPathTest {
 
         override fun headphonesConnected() = false
 
+        override fun bluetoothOutputAddress(): String? = null
+
         override fun bluetoothConnected() = bluetooth
 
         override fun silentMode() = silent

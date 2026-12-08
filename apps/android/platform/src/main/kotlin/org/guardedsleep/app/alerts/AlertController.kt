@@ -83,8 +83,15 @@ class AlertController(
     private var claimSilenced = false
 
     // The connection alarm's notification, re-posted with alerting at level 3 (D1).
-    private var linkAlarmNotice: LinkNotice? = null
-    private var level3Realerted = false
+    private val linkLostNotice =
+        LinkNotice(
+            AlertChannels.ALARM_LINK,
+            R.string.native_notif_link_lost_text,
+            high = true,
+            title = R.string.native_notif_link_lost_title,
+            withAck = true,
+        )
+    private var linkAlarmStep = LinkAlarmStep.NONE
 
     override val flashLit: StateFlow<Boolean>
         get() = screenFlash.lit
@@ -129,8 +136,7 @@ class AlertController(
         if (isCalm(snapshot) && !fgsLost) {
             nm.cancel(NotificationIds.LINK_INFO)
             nm.cancel(NotificationIds.LINK_ALARM)
-            linkAlarmNotice = null
-            level3Realerted = false
+            linkAlarmStep = LinkAlarmStep.NONE
             stopLinkLoops()
             linkPlan = plan
             flash.link = false
@@ -172,12 +178,11 @@ class AlertController(
 
     /** Level 3 of an outage posts the connection alarm again with alerting, once. */
     private fun realertAtLevel3(snapshot: LinkSnapshot?) {
-        val notice = linkAlarmNotice ?: return
-        if (snapshot == null || level3Realerted) return
-        if (snapshot.level < 3) return
-        level3Realerted = true
+        if (linkAlarmStep != LinkAlarmStep.POSTED) return
+        if (snapshot == null || snapshot.level < 3) return
+        linkAlarmStep = LinkAlarmStep.REALERTED
         if (alertWearables())
-            nm.notify(NotificationIds.LINK_ALARM, notifications.link(notice, true))
+            nm.notify(NotificationIds.LINK_ALARM, notifications.link(linkLostNotice, true))
     }
 
     private fun notifyTrouble(plan: LinkFeedbackPlan) {
@@ -237,20 +242,11 @@ class AlertController(
 
     override fun linkLost(downMs: Long) = onMain {
         PocLog.event("alert_shown", "kind" to "link_lost")
-        val notice =
-            LinkNotice(
-                AlertChannels.ALARM_LINK,
-                R.string.native_notif_link_lost_text,
-                high = true,
-                title = R.string.native_notif_link_lost_title,
-                withAck = true,
-            )
-        linkAlarmNotice = notice
-        level3Realerted = false
+        linkAlarmStep = LinkAlarmStep.POSTED
         // Level 2: the alarm alerts a watch, not only once.
         nm.notify(
             NotificationIds.LINK_ALARM,
-            notifications.link(notice, realert = alertWearables()),
+            notifications.link(linkLostNotice, realert = alertWearables()),
         )
     }
 
@@ -583,4 +579,14 @@ class AlertController(
         const val MISSED_ALERT_TAG = "missed_alert_notification"
         val CALM_PHASES = setOf(LinkPhase.CONNECTED, LinkPhase.IDLE, LinkPhase.STOPPED)
     }
+}
+
+/**
+ * Where the connection alarm stands: not raised, raised (level 2) or re-posted with alerting (level
+ * 3).
+ */
+private enum class LinkAlarmStep {
+    NONE,
+    POSTED,
+    REALERTED,
 }

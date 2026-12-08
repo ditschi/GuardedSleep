@@ -1,10 +1,11 @@
 package org.guardedsleep.app.readiness
 
-import java.security.MessageDigest
 import java.security.SecureRandom
 import org.guardedsleep.app.link.Clock
 import org.guardedsleep.app.link.OwnBattery
 import org.guardedsleep.app.link.ReadinessProvider
+import org.guardedsleep.app.net.sha256Hex
+import org.guardedsleep.app.net.toHex
 import org.guardedsleep.app.settings.KeptBluetooth
 import org.guardedsleep.app.settings.SettingsRepository
 import org.guardedsleep.app.ui.model.AlertOutput
@@ -40,7 +41,7 @@ interface AlarmAudio {
      * What tells the connected Bluetooth output from another one, for "Keep Bluetooth" (stored only
      * as a salted hash); null when none is connected.
      */
-    fun bluetoothOutputAddress(): String? = null
+    fun bluetoothOutputAddress(): String?
 
     /** The ringer is on silent. */
     fun silentMode(): Boolean = false
@@ -99,11 +100,7 @@ class ReadinessChecker(
 
     /** Salted SHA-256 of the device address, as lowercase hex. */
     private fun hashOf(salt: String, address: String): String =
-        MessageDigest.getInstance("SHA-256")
-            .digest((salt + address).toByteArray(Charsets.UTF_8))
-            .toHex()
-
-    private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
+        sha256Hex((salt + address).toByteArray(Charsets.UTF_8))
 
     override fun check(): List<ReadinessIssue> {
         val volume = env.alarmVolume()
