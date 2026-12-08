@@ -45,6 +45,11 @@ class AlertController(
     private val screenFlash: ScreenFlash = LitScreenFlash(),
     /** The stored screen-flash opt-in (`parent-alerts` "Screen flash option"); off by default. */
     private val flashEnabled: () -> Boolean = { false },
+    /**
+     * The stored "Also alert on my watch and wearables" setting (`SettingsState.alertWearables`);
+     * off makes the notifications local-only. Not read yet (slice 3 green).
+     */
+    @Suppress("unused") private val alertWearables: () -> Boolean = { true },
     /** The stored app language (`SettingsState.language`), read when a notification is built. */
     private val language: () -> String? = { null },
 ) : AlertSink {

@@ -74,6 +74,8 @@ sealed interface SinkEvent {
 
     data object NoiseEnded : SinkEvent
 
+    data object NotificationRealert : SinkEvent
+
     data object Vibrated : SinkEvent
 
     data class ClaimedElsewhere(val active: Boolean) : SinkEvent
@@ -149,6 +151,10 @@ class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
                 else -> false
             }
 
+    /** How many times the notification was told to re-alert. */
+    val notificationRealerts: Int
+        get() = count(SinkEvent.NotificationRealert)
+
     val ended: Int
         get() = count(SinkEvent.NoiseEnded)
 
@@ -196,6 +202,10 @@ class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
 
     override fun claimedElsewhere(active: Boolean) {
         log += SinkEvent.ClaimedElsewhere(active)
+    }
+
+    override fun notificationRealert() {
+        log += SinkEvent.NotificationRealert
     }
 
     override fun warningTone() {

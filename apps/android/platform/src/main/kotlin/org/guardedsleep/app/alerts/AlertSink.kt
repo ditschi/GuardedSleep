@@ -65,6 +65,13 @@ interface AlertSink {
     fun warningTone() {}
 
     /**
+     * The core's notification re-alert is due (`NotificationRealertDue`, at the alert start and
+     * every 20 s, at most 5 per event): the notification is posted again with alerting so a paired
+     * watch buzzes (`add-watch-and-assistive-alerts` D0). Stub until slice 3 green.
+     */
+    fun notificationRealert() {}
+
+    /**
      * The core started the vibration channel of the running alert (`AlertChannelDue(vibration)`);
      * nothing else starts the haptics (`rework-noise-alerting` 5.6).
      */
