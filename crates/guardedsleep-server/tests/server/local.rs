@@ -101,6 +101,7 @@ async fn register(l: &Local, room: &str, key: &str) -> u16 {
     admission_call(l, "PUT", room, key).await
 }
 
+// spec: offline-lan/malicious-website-in-another-tab
 #[tokio::test]
 async fn local_mode_binds_the_ui_to_loopback_and_checks_host_and_origin() {
     let l = local("host").await;
