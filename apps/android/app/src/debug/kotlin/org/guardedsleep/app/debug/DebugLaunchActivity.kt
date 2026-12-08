@@ -73,14 +73,14 @@ class DebugLaunchActivity : Activity() {
         val psk2 = e.getString("psk2_b64url")?.takeIf { role == Role.BABY && it.isNotBlank() }
         if (psk2 != null && PairingPayload.decodePsk(psk2)?.size != 32) return null
         return Launch(
-            role,
-            psk,
-            urls,
-            psk2,
-            parseTurn(e),
-            parseKnobs(e),
-            parseTalkVolume(e),
-            parseAdapt(e),
+            role = role,
+            psk = psk,
+            urls = urls,
+            psk2 = psk2,
+            turn = parseTurn(e),
+            knobs = parseKnobs(e),
+            talkVolumePct = parseTalkVolume(e),
+            adaptStartVolume = parseAdapt(e),
         )
     }
 
