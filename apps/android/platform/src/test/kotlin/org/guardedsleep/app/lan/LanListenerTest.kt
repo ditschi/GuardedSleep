@@ -207,7 +207,9 @@ class LanListenerTest {
             // Then silence until the relay closes the socket.
             awaitEnd(it)
             val seconds = (System.nanoTime() - started) / 1e9
-            assertTrue("closed after $seconds s", seconds < 6.0)
+            // 5 s from the accept, seen on the next 1 s tick, plus scheduling slack on a loaded CI
+            // runner; the exact 5 s deadline is the relay's own test.
+            assertTrue("closed after $seconds s", seconds < 7.0)
         }
     }
 
