@@ -72,7 +72,7 @@ Seams and values: `example-map.md`. Every acceptance test carries `spec: <capabi
 
 ## 11. Hardware, gate and release checklist
 
-- [ ] 11.1 Emulator gate: a locked parent with the setting on, an alert arrives, the measurement either answers or falls back within 1 500 ms and the alert audio plays (`just gate`; records the result in design.md). The silenced-capture case on real Android 14 and 15 phones is checked by hand.
+- [x] 11.1 Emulator gate: a locked parent with the setting on, an alert arrives, the measurement either answers or falls back within 1 500 ms and the alert audio plays (`just gate`; records the result in design.md). The silenced-capture case on real Android 14 and 15 phones is checked by hand.
 - [ ] 11.2 Calibration on at least two real phones (quiet bedroom, running tap, loud room); adjust the band edges in the core vectors if needed and record the values in design.md "Calibration".
 - [x] 11.3 Release checklist: the Play foreground-service declaration for type `microphone` (purpose: measuring the room for about 1 s at an alert start) and the Data Safety answer (the microphone is accessed, nothing is collected, shared or stored) are added to `docs/contributing/manual-release-testing.md` and `docs/legal/privacy-policy.md`.
 

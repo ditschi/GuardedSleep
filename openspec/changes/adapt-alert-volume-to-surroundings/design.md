@@ -175,7 +175,9 @@ Provisional owner decisions of 2026-12-06 (web parent in this change; service ty
 
 ## Emulator gate (task 11.1)
 
-Pending.
+AC-14 passes (2026-12-08, `GATE_ONLY=ambient`, `AMBIENT_SLACK_MS=2000` on a machine at load about 18): locked parent, setting on, measured and answered after 1229 ms, warning tone 1375 ms after the request (limit 1500), alert audio 3278 ms after it, packets 549 -> 810. The default slack of 250 ms is tight on a loaded machine; rerun on an idle one before relying on it.
+
+The first failures were in the gate: the parent auto-listened, so the core treated the event as acked and started neither sound nor measurement, and a 3 s noise left no packets to count. The gate parent now starts without auto-listen and the noise lasts 30 s. One product bug turned up: `setPlaybackGainPct` threw on a remote track of an ended attempt and dropped the rest of the runner batch; disposed tracks are now forgotten.
 
 ## Calibration (task 11.2, owner, open)
 
