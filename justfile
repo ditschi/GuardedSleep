@@ -513,10 +513,14 @@ release-preview:
 reap *args:
     scripts/lib/reap.sh {{ args }}
 
-# Generated, uncommitted packages that svelte-check and Vitest import (the WASM core); rebuilt only when its
-# Rust inputs changed (scripts/lib/core-wasm-fresh.mjs). `pnpm --filter @guardedsleep/core-wasm build` forces it.
+# Generated, uncommitted sources that svelte-check and Vitest import: the web i18n module, the public lists and
+# the WASM core. Runners that bypass the web `pretest` (`pnpm exec vitest` in test-affected) depend on this.
+# The WASM core is rebuilt only when its Rust inputs changed (scripts/lib/core-wasm-fresh.mjs);
+# `pnpm --filter @guardedsleep/core-wasm build` forces it.
 [private]
 _js-gen:
+    pnpm --filter @guardedsleep/web run i18n:gen
+    pnpm --filter @guardedsleep/web run lists:gen
     node scripts/lib/core-wasm-fresh.mjs ensure
 
 [private]
