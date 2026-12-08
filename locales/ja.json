@@ -405,7 +405,8 @@
           "notifications": "アラートをオンにする",
           "dnd": "サイレントモード中のアラートを許可",
           "battery": "バックグラウンドでの使用を許可"
-        }
+        },
+        "outputFailed": "スマートホームへの配信に失敗しました"
       },
       "silence": {
         "silent": "赤ちゃん用端末は静音モードです",
@@ -588,6 +589,50 @@
           "autoHint": "保護者用端末は、アプリを開くたびに一度、選んだ接続で見守りを開始します。",
           "autoNone": "自動で接続しない",
           "defaultTitle": "既定の接続"
+        },
+        "smartHome": {
+          "title": "スマートホーム",
+          "intro": "アラートの開始時、あなたが反応したとき、終了したときに、Webhook または MQTT ブローカーへイベントを送ります。アラーム本体はこのスマートフォンのままです。配信はベストエフォートで、同じイベントが複数回届くことがあります。",
+          "help": "URL にトークンが含まれる場合は、信頼できる証明書付きの HTTPS を使ってください。100.64.0.0/10 のアドレス（Tailscale、一部の携帯キャリア）はローカルとして扱われます。.local の名前はこのスマートフォンが解決できる場合のみ使えます。それ以外は IP アドレスを入力してください。",
+          "webhook": "Webhook の URL",
+          "mqtt": {
+            "host": "MQTT ブローカーのアドレス",
+            "port": "ポート",
+            "tls": "TLS で暗号化",
+            "user": "ユーザー名",
+            "password": "パスワード",
+            "passwordSaved": "パスワードを保存しました。変更しない場合は空のままにします。",
+            "prefix": "トピックのプレフィックス",
+            "discovery": "Home Assistant ディスカバリー"
+          },
+          "warning": {
+            "title": "ホームネットワークの外へアラートを送信しますか？",
+            "body": "アラートはホームネットワークの外へ出ます。このアドレスの運営者は、アラートがいつ起きたか、あなたがいつ反応したかを確認できます。",
+            "confirm": "そこへアラートを送信"
+          },
+          "refusal": {
+            "invalidAddress": "このアドレスは無効です。",
+            "notReachable": "このアドレスにはここから接続できません。",
+            "internetInClear": "ホームネットワーク外のアドレスには HTTPS または TLS が必要です。",
+            "loopback": "このスマートフォン自身は送信先にできません。"
+          },
+          "failure": {
+            "notReachable": "に接続できませんでした",
+            "timeout": "が時間内に応答しませんでした",
+            "notLocalNotEncrypted": "はローカルでも暗号化でもありません",
+            "certificateError": "の証明書は使用できません",
+            "certificateUntrusted": "の証明書をこのスマートフォンは信頼していません",
+            "certificateChanged": "の証明書が、信頼したものと異なります",
+            "rejected": "がイベントを拒否しました"
+          },
+          "testEvent": "テストイベントを送信",
+          "delivered": "に配信されました",
+          "fingerprint": "証明書のフィンガープリント (SHA-256): {fingerprint}",
+          "trust": "この証明書を信頼する",
+          "lastFailure": "最後の配信は {time} に失敗しました",
+          "result": "{target}: {result}",
+          "targetWebhook": "Webhook",
+          "targetMqtt": "MQTT"
         }
       },
       "fgsMissing": {
@@ -786,6 +831,10 @@
           "bluetooth": {
             "title": "アラートは Bluetooth で再生されます",
             "body": "機器の電源が切れている、または離れている場合は本体スピーカーに切り替えてください。"
+          },
+          "outputFailed": {
+            "title": "スマートホームへの配信に失敗しました",
+            "body": "直近のアラートイベントがスマートホームに届きませんでした。設定、詳細設定、スマートホームを確認してください。"
           }
         }
       },

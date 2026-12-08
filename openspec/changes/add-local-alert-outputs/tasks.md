@@ -61,8 +61,8 @@ Scenarios: `alert-outputs/webhook-times-out-during-an-alert`, `alert-outputs/lon
 
 ## 8. Slice (app and platform): First failed alert event shows the time, Failed output appears in the readiness list
 
-- [ ] 8.1 Red (implementer brief): Kotlin DSL over `TestPhones`: the failed alert event shows "Last delivery failed at 03:14" in Settings › Smart home and the lowest-priority readiness hint, without notification, sound or vibration; a later delivery clears both. Markers `alert-outputs/first-failed-alert-event-shows-the-time`, `parent-alerts/failed-output-appears-in-the-readiness-list`. Stop after red.
-- [ ] 8.2 Green: contract models, the Smart home screen under Settings › Advanced (stable test ids `smart_home_mqtt_*`, `smart_home_webhook_*`, `smart_home_test_event`, `smart_home_trust_certificate`), copy in `locales/en.json` (warning text from the design's privacy section, help text: at least once, HTTPS plus trusted certificate for token URLs, CGNAT note, `.local` hint) and all locales via the usual translation step, none `critical`; `just gen`. Verify: tests, Roborazzi in the pinned image.
+- [x] 8.1 Red (implementer brief): Kotlin DSL over `TestPhones`: the failed alert event shows "Last delivery failed at 03:14" in Settings › Smart home and the lowest-priority readiness hint, without notification, sound or vibration; a later delivery clears both. Markers `alert-outputs/first-failed-alert-event-shows-the-time`, `parent-alerts/failed-output-appears-in-the-readiness-list`. Stop after red.
+- [x] 8.2 Green: contract models, the Smart home screen under Settings › Advanced (stable test ids `smart_home_mqtt_*`, `smart_home_webhook_*`, `smart_home_test_event`, `smart_home_trust_certificate`), copy in `locales/en.json` (warning text from the design's privacy section, help text: at least once, HTTPS plus trusted certificate for token URLs, CGNAT note, `.local` hint) and all locales via the usual translation step, none `critical`; `just gen`. Verify: tests, Roborazzi in the pinned image.
 - [ ] 8.3 Commit.
 
 ## 9. Docs

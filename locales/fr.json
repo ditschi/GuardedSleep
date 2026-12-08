@@ -405,7 +405,8 @@
           "notifications": "Activer les alertes",
           "dnd": "Autoriser les alertes en mode Ne pas déranger",
           "battery": "Autoriser l'activité en arrière-plan"
-        }
+        },
+        "outputFailed": "Échec de l'envoi vers la maison connectée"
       },
       "silence": {
         "silent": "L'appareil bébé est en mode silencieux",
@@ -592,6 +593,50 @@
           "autoHint": "L'appareil parent lance la surveillance avec la connexion choisie, une fois à chaque ouverture de l'application.",
           "autoNone": "Ne pas se connecter automatiquement",
           "defaultTitle": "Connexion par défaut"
+        },
+        "smartHome": {
+          "title": "Maison connectée",
+          "intro": "Envoie un événement à un webhook ou à un broker MQTT quand une alerte démarre, quand vous réagissez et quand elle se termine. Ce téléphone reste l'alarme : l'envoi est au mieux et un événement peut arriver plusieurs fois.",
+          "help": "Utilisez HTTPS avec un certificat de confiance si l'URL contient un jeton. Les adresses de 100.64.0.0/10 (Tailscale, certains opérateurs mobiles) comptent comme locales. Un nom .local ne fonctionne que si ce téléphone peut le résoudre ; sinon saisissez l'adresse IP.",
+          "webhook": "URL du webhook",
+          "mqtt": {
+            "host": "Adresse du broker MQTT",
+            "port": "Port",
+            "tls": "Chiffrer avec TLS",
+            "user": "Nom d'utilisateur",
+            "password": "Mot de passe",
+            "passwordSaved": "Mot de passe enregistré. Laissez vide pour le conserver.",
+            "prefix": "Préfixe de sujet",
+            "discovery": "Découverte Home Assistant"
+          },
+          "warning": {
+            "title": "Envoyer les alertes hors de votre réseau domestique ?",
+            "body": "Les alertes quitteront votre réseau domestique. L'opérateur de cette adresse voit quand les alertes ont lieu et quand vous réagissez.",
+            "confirm": "Envoyer les alertes là-bas"
+          },
+          "refusal": {
+            "invalidAddress": "Cette adresse n'est pas valide.",
+            "notReachable": "Cette adresse est inaccessible d'ici.",
+            "internetInClear": "Les adresses hors de votre réseau domestique exigent HTTPS ou TLS.",
+            "loopback": "Ce téléphone ne peut pas être la destination."
+          },
+          "failure": {
+            "notReachable": "est inaccessible",
+            "timeout": "n'a pas répondu à temps",
+            "notLocalNotEncrypted": "n'est pas local et pas chiffré",
+            "certificateError": "a un certificat inutilisable",
+            "certificateUntrusted": "a un certificat auquel ce téléphone ne fait pas confiance",
+            "certificateChanged": "a un autre certificat que celui auquel vous avez fait confiance",
+            "rejected": "a refusé l'événement"
+          },
+          "testEvent": "Envoyer un événement de test",
+          "delivered": "a été livré",
+          "fingerprint": "Empreinte du certificat (SHA-256) : {fingerprint}",
+          "trust": "Faire confiance à ce certificat",
+          "lastFailure": "Dernier envoi échoué à {time}",
+          "result": "{target}: {result}",
+          "targetWebhook": "Webhook",
+          "targetMqtt": "MQTT"
         }
       },
       "fgsMissing": {
@@ -790,6 +835,10 @@
           "bluetooth": {
             "title": "Les alertes passeront par Bluetooth",
             "body": "Passez au haut-parleur du téléphone si cet appareil peut être éteint ou loin."
+          },
+          "outputFailed": {
+            "title": "Échec de l'envoi vers la maison connectée",
+            "body": "Le dernier événement d'alerte n'a pas atteint votre maison connectée. Voir Réglages, Avancé, Maison connectée."
           }
         }
       },

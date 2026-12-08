@@ -417,7 +417,8 @@
           "notifications": "Turn on alerts",
           "dnd": "Allow alerts during Do Not Disturb",
           "battery": "Allow background use"
-        }
+        },
+        "outputFailed": "Smart home delivery failed"
       },
       "silence": {
         "silent": "Baby device is in Quiet mode",
@@ -604,6 +605,50 @@
           "autoHint": "The parent device starts monitoring with the chosen connection, once each time the app opens.",
           "autoNone": "Don't connect automatically",
           "defaultTitle": "Default connection"
+        },
+        "smartHome": {
+          "title": "Smart home",
+          "intro": "Send an event to a webhook or an MQTT broker when an alert starts, when you react and when it ends. This phone remains the alarm: delivery is best effort and an event may arrive more than once.",
+          "help": "Use HTTPS with a trusted certificate when the URL contains a token. Addresses in 100.64.0.0/10 (Tailscale, some mobile carriers) count as local. A .local name works only if this phone can resolve it; otherwise enter the IP address.",
+          "webhook": "Webhook URL",
+          "mqtt": {
+            "host": "MQTT broker address",
+            "port": "Port",
+            "tls": "Encrypt with TLS",
+            "user": "User name",
+            "password": "Password",
+            "passwordSaved": "Password saved. Leave empty to keep it.",
+            "prefix": "Topic prefix",
+            "discovery": "Home Assistant discovery"
+          },
+          "warning": {
+            "title": "Send alerts outside your home network?",
+            "body": "Alerts will leave your home network. The operator of this address sees when alerts happen and when you react.",
+            "confirm": "Send alerts there"
+          },
+          "refusal": {
+            "invalidAddress": "This address is not valid.",
+            "notReachable": "This address cannot be reached from here.",
+            "internetInClear": "Addresses outside your home network need HTTPS or TLS.",
+            "loopback": "This phone itself cannot be the destination."
+          },
+          "failure": {
+            "notReachable": "could not be reached",
+            "timeout": "did not answer in time",
+            "notLocalNotEncrypted": "is not local and not encrypted",
+            "certificateError": "has an unusable certificate",
+            "certificateUntrusted": "has a certificate this phone does not trust",
+            "certificateChanged": "has a different certificate than the one you trusted",
+            "rejected": "refused the event"
+          },
+          "testEvent": "Send test event",
+          "delivered": "was delivered",
+          "fingerprint": "Certificate fingerprint (SHA-256): {fingerprint}",
+          "trust": "Trust this certificate",
+          "lastFailure": "Last delivery failed at {time}",
+          "result": "{target}: {result}",
+          "targetWebhook": "Webhook",
+          "targetMqtt": "MQTT"
         }
       },
       "fgsMissing": {
@@ -803,6 +848,10 @@
           "bluetooth": {
             "title": "Alerts will play on Bluetooth",
             "body": "Switch alerts to the phone speaker if that device may be off or away."
+          },
+          "outputFailed": {
+            "title": "Smart home delivery failed",
+            "body": "The last alert event did not reach your smart home. See Settings, Advanced, Smart home."
           }
         }
       },

@@ -405,7 +405,8 @@
           "notifications": "Uyarıları aç",
           "dnd": "Rahatsız Etmeyin sırasında uyarılara izin ver",
           "battery": "Arka planda kullanıma izin ver"
-        }
+        },
+        "outputFailed": "Akıllı eve teslimat başarısız"
       },
       "silence": {
         "silent": "Bebek cihazı Sessiz modda",
@@ -588,6 +589,50 @@
           "autoHint": "Ebeveyn cihazı, uygulama her açıldığında bir kez seçilen bağlantıyla izlemeyi başlatır.",
           "autoNone": "Otomatik bağlanma",
           "defaultTitle": "Varsayılan bağlantı"
+        },
+        "smartHome": {
+          "title": "Akıllı ev",
+          "intro": "Bir uyarı başladığında, sen tepki verdiğinde ve uyarı bittiğinde bir webhook'a veya MQTT aracısına olay gönderir. Alarm yine bu telefondur: teslimat elinden geleni yapma esasındadır ve bir olay birden fazla kez ulaşabilir.",
+          "help": "URL bir belirteç içeriyorsa güvenilir sertifikalı HTTPS kullan. 100.64.0.0/10 içindeki adresler (Tailscale, bazı mobil operatörler) yerel sayılır. .local adı yalnızca bu telefon çözebiliyorsa çalışır; aksi halde IP adresini gir.",
+          "webhook": "Webhook URL'si",
+          "mqtt": {
+            "host": "MQTT aracısı adresi",
+            "port": "Bağlantı noktası",
+            "tls": "TLS ile şifrele",
+            "user": "Kullanıcı adı",
+            "password": "Parola",
+            "passwordSaved": "Parola kaydedildi. Korumak için boş bırak.",
+            "prefix": "Konu öneki",
+            "discovery": "Home Assistant keşfi"
+          },
+          "warning": {
+            "title": "Uyarılar ev ağının dışına gönderilsin mi?",
+            "body": "Uyarılar ev ağından çıkacak. Bu adresin işletmecisi uyarıların ne zaman olduğunu ve senin ne zaman tepki verdiğini görür.",
+            "confirm": "Uyarıları oraya gönder"
+          },
+          "refusal": {
+            "invalidAddress": "Bu adres geçerli değil.",
+            "notReachable": "Bu adrese buradan ulaşılamıyor.",
+            "internetInClear": "Ev ağının dışındaki adresler HTTPS veya TLS gerektirir.",
+            "loopback": "Bu telefonun kendisi hedef olamaz."
+          },
+          "failure": {
+            "notReachable": "ulaşılamadı",
+            "timeout": "zamanında yanıt vermedi",
+            "notLocalNotEncrypted": "yerel değil ve şifreli değil",
+            "certificateError": "kullanılamayan bir sertifikaya sahip",
+            "certificateUntrusted": "bu telefonun güvenmediği bir sertifikaya sahip",
+            "certificateChanged": "güvendiğin sertifikadan farklı bir sertifikaya sahip",
+            "rejected": "olayı reddetti"
+          },
+          "testEvent": "Test olayı gönder",
+          "delivered": "teslim edildi",
+          "fingerprint": "Sertifika parmak izi (SHA-256): {fingerprint}",
+          "trust": "Bu sertifikaya güven",
+          "lastFailure": "Son teslimat saat {time} itibarıyla başarısız oldu",
+          "result": "{target}: {result}",
+          "targetWebhook": "Webhook",
+          "targetMqtt": "MQTT"
         }
       },
       "fgsMissing": {
@@ -786,6 +831,10 @@
           "bluetooth": {
             "title": "Uyarılar Bluetooth üzerinden çalar",
             "body": "Cihaz kapalı veya uzakta olabilirse telefon hoparlörüne geçin."
+          },
+          "outputFailed": {
+            "title": "Akıllı eve teslimat başarısız",
+            "body": "Son uyarı olayı akıllı evine ulaşmadı. Ayarlar, Gelişmiş, Akıllı ev bölümüne bak."
           }
         }
       },

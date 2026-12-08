@@ -421,6 +421,7 @@ private val ReadinessLines =
         ReadinessIssue.BLUETOOTH_OUTPUT to R.string.native_ui_banner_ready_bluetooth_title,
         ReadinessIssue.PARENT_BATTERY_LOW to R.string.native_ui_battery_parent_low_generic,
         ReadinessIssue.NEVER_TESTED to R.string.native_ui_readiness_never_tested,
+        ReadinessIssue.OUTPUT_DELIVERY_FAILED to R.string.native_ui_readiness_output_failed,
     )
 
 /** The label of each item's fix button; the parent's own low battery has none. */

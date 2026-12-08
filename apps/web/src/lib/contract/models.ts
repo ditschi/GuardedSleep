@@ -106,7 +106,9 @@ export type ReadinessIssue =
   | "alarm_volume_low"
   | "silent_mode"
   | "dnd_on"
-  | "bluetooth_output";
+  | "bluetooth_output"
+  /** Lowest priority; Android-only in practice (`alert-outputs`), the web never reports it. */
+  | "output_delivery_failed";
 
 /** Listen is a tap toggle (`redesign-calm-ui` "Listen is a tap toggle"): on until the next tap. */
 export type ListenMode = "off" | "on";
@@ -563,6 +565,29 @@ export interface SettingsState {
   nightToMinute: MinuteOfDay;
   /** A manual change while `nightMode` is "auto", until the next window boundary. */
   nightOverride: NightOverride | null;
+  /** Parent: Settings > Smart home status. Android-only (`alert-outputs`): never available here. */
+  smartHome: SmartHomeUi;
+}
+
+/** Mirrors `SmartHomeUi`: what is saved (the broker password never shows) and the status. */
+export interface SmartHomeUi {
+  webhookUrl: string | null;
+  mqtt: MqttEntry | null;
+  mqttPasswordSaved: boolean;
+  lastFailureWallMs: number | null;
+  /** This device holds a parent pairing; the Smart home screen shows only then. */
+  available: boolean;
+}
+
+/** Mirrors `MqttEntry`: the MQTT broker fields. */
+export interface MqttEntry {
+  host: string;
+  port: number;
+  tls: boolean;
+  user: string;
+  password: string;
+  prefix: string;
+  discovery: boolean;
 }
 
 /** Baby self-test result (ADR-010) shown on the setup checklist. */
@@ -783,6 +808,13 @@ export function defaultSettings(): SettingsState {
     nightFromMinute: NIGHT_DEFAULT_FROM_MINUTE,
     nightToMinute: NIGHT_DEFAULT_TO_MINUTE,
     nightOverride: null,
+    smartHome: {
+      webhookUrl: null,
+      mqtt: null,
+      mqttPasswordSaved: false,
+      lastFailureWallMs: null,
+      available: false,
+    },
   };
 }
 

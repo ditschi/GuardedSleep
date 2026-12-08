@@ -405,7 +405,8 @@
           "notifications": "Meldingen aanzetten",
           "dnd": "Meldingen toestaan bij Niet storen",
           "battery": "Gebruik op de achtergrond toestaan"
-        }
+        },
+        "outputFailed": "Levering aan slimme woning mislukt"
       },
       "silence": {
         "silent": "Babyapparaat staat in de stille modus",
@@ -588,6 +589,50 @@
           "autoHint": "Het ouderapparaat start de bewaking met de gekozen verbinding, één keer bij elke keer dat de app opent.",
           "autoNone": "Niet automatisch verbinden",
           "defaultTitle": "Standaardverbinding"
+        },
+        "smartHome": {
+          "title": "Slimme woning",
+          "intro": "Stuurt een gebeurtenis naar een webhook of MQTT-broker wanneer een alarm begint, wanneer je reageert en wanneer het eindigt. Deze telefoon blijft het alarm: levering gebeurt naar beste vermogen en een gebeurtenis kan meer dan eens aankomen.",
+          "help": "Gebruik HTTPS met een vertrouwd certificaat als de URL een token bevat. Adressen in 100.64.0.0/10 (Tailscale, sommige mobiele providers) gelden als lokaal. Een .local-naam werkt alleen als deze telefoon hem kan omzetten; voer anders het IP-adres in.",
+          "webhook": "Webhook-URL",
+          "mqtt": {
+            "host": "Adres van de MQTT-broker",
+            "port": "Poort",
+            "tls": "Versleutelen met TLS",
+            "user": "Gebruikersnaam",
+            "password": "Wachtwoord",
+            "passwordSaved": "Wachtwoord opgeslagen. Laat leeg om het te behouden.",
+            "prefix": "Topic-voorvoegsel",
+            "discovery": "Home Assistant-detectie"
+          },
+          "warning": {
+            "title": "Alarmen buiten je thuisnetwerk versturen?",
+            "body": "Alarmen verlaten je thuisnetwerk. De beheerder van dit adres ziet wanneer alarmen optreden en wanneer je reageert.",
+            "confirm": "Alarmen daarheen sturen"
+          },
+          "refusal": {
+            "invalidAddress": "Dit adres is ongeldig.",
+            "notReachable": "Dit adres is vanaf hier niet bereikbaar.",
+            "internetInClear": "Adressen buiten je thuisnetwerk vereisen HTTPS of TLS.",
+            "loopback": "Deze telefoon zelf kan niet de bestemming zijn."
+          },
+          "failure": {
+            "notReachable": "was niet bereikbaar",
+            "timeout": "antwoordde niet op tijd",
+            "notLocalNotEncrypted": "is niet lokaal en niet versleuteld",
+            "certificateError": "heeft een onbruikbaar certificaat",
+            "certificateUntrusted": "heeft een certificaat dat deze telefoon niet vertrouwt",
+            "certificateChanged": "heeft een ander certificaat dan het certificaat dat je vertrouwde",
+            "rejected": "weigerde de gebeurtenis"
+          },
+          "testEvent": "Testgebeurtenis sturen",
+          "delivered": "is geleverd",
+          "fingerprint": "Certificaatvingerafdruk (SHA-256): {fingerprint}",
+          "trust": "Dit certificaat vertrouwen",
+          "lastFailure": "Laatste levering mislukt om {time}",
+          "result": "{target}: {result}",
+          "targetWebhook": "Webhook",
+          "targetMqtt": "MQTT"
         }
       },
       "fgsMissing": {
@@ -786,6 +831,10 @@
           "bluetooth": {
             "title": "Meldingen klinken via Bluetooth",
             "body": "Schakel over naar de telefoonluidspreker als dat apparaat uit of weg kan zijn."
+          },
+          "outputFailed": {
+            "title": "Levering aan slimme woning mislukt",
+            "body": "De laatste alarmgebeurtenis bereikte je slimme woning niet. Zie Instellingen, Geavanceerd, Slimme woning."
           }
         }
       },
