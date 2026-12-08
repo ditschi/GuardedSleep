@@ -285,3 +285,56 @@ fn payload_carries_no_identifying_data_failure() {
         );
     }
 }
+
+fn step(index: u8) -> LinkEvent {
+    LinkEvent::AlertVolumeStep { event_id: 1, index }
+}
+
+#[test]
+fn a_test_alert_is_no_output_and_opens_no_alert() {
+    let mut m = OutputMapper::new();
+    let test_alert = LinkEvent::NoiseAlertStarted {
+        event_id: 1,
+        soft: false,
+        test: true,
+    };
+    assert!(m.observe(0, &test_alert).is_empty());
+    assert!(m.observe(1_000, &step(1)).is_empty());
+}
+
+#[test]
+fn a_volume_step_without_an_open_alert_is_no_output() {
+    let mut m = OutputMapper::new();
+    assert!(m.observe(0, &step(1)).is_empty());
+    m.observe(0, &started());
+    m.observe(
+        1_000,
+        &LinkEvent::NoiseEnded {
+            event_id: 1,
+            last_loud_ms: 0,
+            ended_ms: 1_000,
+            reacted: false,
+        },
+    );
+    assert!(m.observe(2_000, &step(2)).is_empty());
+}
+
+#[test]
+fn the_utc_calendar_is_right_across_leap_days_and_centuries() {
+    let cases: [(u64, &str); 9] = [
+        (0, "1970-01-01T00:00:00Z"),
+        (1_500, "1970-01-01T00:00:01Z"),
+        (946_684_799_000, "1999-12-31T23:59:59Z"),
+        (951_782_400_000, "2000-02-29T00:00:00Z"),
+        (951_868_800_000, "2000-03-01T00:00:00Z"),
+        (1_704_067_200_000, "2024-01-01T00:00:00Z"),
+        (1_709_164_800_000, "2024-02-29T00:00:00Z"),
+        (4_102_444_800_000, "2100-01-01T00:00:00Z"),
+        (4_107_542_400_000, "2100-03-01T00:00:00Z"),
+    ];
+    for (ms, expected) in cases {
+        assert_eq!(iso_utc(ms), expected, "ms {ms}");
+        let json = render_output_json(&OutputEvent::Test, ms);
+        assert!(json.contains(expected), "{json}");
+    }
+}
