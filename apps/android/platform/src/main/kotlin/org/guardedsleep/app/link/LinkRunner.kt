@@ -14,10 +14,10 @@ import org.guardedsleep.app.media.AmbientResult
 import org.guardedsleep.app.media.AttemptId
 import org.guardedsleep.app.media.AttemptListener
 import org.guardedsleep.app.media.AttemptPort
-import org.guardedsleep.app.media.IceCounters
 import org.guardedsleep.app.media.IceServerEntry
 import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.media.InjectedAudio
+import org.guardedsleep.app.media.Kbps
 import org.guardedsleep.app.media.MediaEngine
 import org.guardedsleep.app.media.TalkLease
 import org.guardedsleep.app.media.TalkPlayout
@@ -142,9 +142,22 @@ class LinkRunner(
 
     private val isBaby = config.role == Role.BABY
 
-    // Fresh per attempt (see createAttempt): deltas never span two connections.
-    private var iceSampler = IceStatsSampler(network)
-    private var lossSampler = RtpLossSampler()
+    private val stats =
+        StatsFeed(
+            network,
+            config.role,
+            listener,
+            clock,
+            object : StatsSink {
+                override fun post(task: () -> Unit) = this@LinkRunner.post(task)
+
+                override fun dispatch(input: LinkInput) = this@LinkRunner.dispatch(input)
+
+                override fun live() = liveAttempt?.let { id -> attempts[id]?.let { id to it } }
+
+                override fun isLive(id: AttemptId) = liveAttempt == id && !tornDown
+            },
+        )
 
     /** True for the runner that carries what exists once per phone (always, without a hub). */
     private val primary = seat?.primary ?: true
@@ -177,7 +190,7 @@ class LinkRunner(
             isBaby && primary ->
                 every(AppDefaults.DEVICE_STATUS_CHECK_MS) { sendDeviceStatus(false) }
         }
-        every(STATS_MS) { pollStats() }
+        every(STATS_MS) { stats.poll() }
     }
 
     /** The core of this link: the hub's seat, or a core of its own. False when it was refused. */
@@ -394,34 +407,6 @@ class LinkRunner(
         return now - lastSentStatusAt >= AppDefaults.DEVICE_STATUS_RESEND_MS
     }
 
-    /** Both roles hand the core the ICE statistics; the parent adds the inbound loss. */
-    private fun pollStats() {
-        val id = liveAttempt ?: return
-        val attempt = attempts[id] ?: return
-        attempt.iceStats { counters ->
-            if (counters != null) post { onIceCounters(id, counters) }
-        }
-        if (isBaby) return
-        attempt.inboundAudioStats { stats ->
-            if (stats != null) post { onInbound(id, stats) }
-        }
-    }
-
-    private fun onIceCounters(id: AttemptId, counters: IceCounters) {
-        if (liveAttempt != id || tornDown) return
-        listener.onRtt(counters.rttMs)
-        iceSampler.sample(counters, id.raw)?.let { dispatch(LinkInput.IceStats(id.raw, it)) }
-    }
-
-    private fun onInbound(id: AttemptId, stats: InboundAudioStats) {
-        if (liveAttempt != id || tornDown) return
-        val now = ElapsedMs(clock.elapsedMs())
-        listener.onInboundStats(stats, now)
-        lossSampler.sample(stats.packetsReceived, stats.packetsLost)?.let {
-            dispatch(LinkInput.RtpLoss(it))
-        }
-    }
-
     private fun dispatch(input: LinkInput) {
         if (tornDown) return
         val now = ElapsedMs(clock.elapsedMs())
@@ -635,8 +620,8 @@ class LinkRunner(
                 override fun onConnectionState(state: String) =
                     forAttempt(attempt) { dispatch(LinkInput.AttemptPcState(handle, state)) }
 
-                override fun onQuietSendLeak(kbps: Int) =
-                    forAttempt(attempt) { dispatch(LinkInput.QuietSendLeak(kbps.toUInt())) }
+                override fun onQuietSendLeak(rate: Kbps) =
+                    forAttempt(attempt) { dispatch(LinkInput.QuietSendLeak(rate.value.toUInt())) }
 
                 override fun onAudioResumeFailed() =
                     forAttempt(attempt) { dispatch(LinkInput.AudioResumeFailed) }
@@ -655,8 +640,7 @@ class LinkRunner(
                 return
             }
         liveAttempt = attempt
-        iceSampler = IceStatsSampler(network)
-        lossSampler = RtpLossSampler()
+        stats.reset()
         // A new attempt starts with its audio off under a hub (it opens once the link is trusted);
         // without one it follows the one microphone gate.
         attempts[attempt]?.setSending(if (seat != null) false else micOn, ownsTrack = seat == null)
