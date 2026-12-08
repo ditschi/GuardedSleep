@@ -20,6 +20,9 @@ import org.guardedsleep.app.outputs.MqttClient
 import org.guardedsleep.app.outputs.MqttOutput
 import org.guardedsleep.app.outputs.OutputDelivery
 import org.guardedsleep.app.outputs.OutputFanOut
+import org.guardedsleep.app.outputs.OutputHealth
+import org.guardedsleep.app.outputs.OutputHealthReadiness
+import org.guardedsleep.app.outputs.SmartHomePort
 import org.guardedsleep.app.pairing.DefaultPairingMarker
 import org.guardedsleep.app.pairing.RolePairings
 import org.guardedsleep.app.pairing.StoredPairing
@@ -51,12 +54,14 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
 
     /** The parent's outputs (`add-local-alert-outputs`): the real queue over a fake sender. */
     val outputSender = FakeOutputSender(scheduler, alertsStarted = { parentNoiseAlerts })
-    val parentOutputs = OutputDelivery(outputSender, scheduler.executor(), scheduler)
+    val outputHealth = OutputHealth()
+    val parentOutputs =
+        OutputDelivery(outputSender, scheduler.executor(), scheduler, health = outputHealth)
 
     /** The parent's MQTT client over a transport whose broker can be down (not yet wired). */
     val mqttTransport = FakeMqttTransport(scheduler, alertsStarted = { parentNoiseAlerts })
     val parentMqtt = MqttClient(mqttTransport, scheduler)
-    val parentMqttOutput = MqttOutput(parentMqtt, scheduler.executor(), scheduler)
+    val parentMqttOutput = MqttOutput(parentMqtt, scheduler.executor(), scheduler, outputHealth)
     private val parentSinks = OutputFanOut(parentOutputs, parentMqttOutput)
 
     /** What the parent phone's microphone hears when the app measures its surroundings. */
@@ -171,19 +176,24 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
                     },
                     silence = silence,
                     alerts = sink,
+                    // The real decorator, so the failed-output item takes the production path.
                     readiness =
-                        object : ReadinessProvider {
-                            // Something to show: the test alert was never run, the battery is half.
-                            override fun check() = listOf(ReadinessIssue.NEVER_TESTED)
+                        OutputHealthReadiness(
+                            object : ReadinessProvider {
+                                // Something to show: the test alert was never run, the battery is
+                                // half.
+                                override fun check() = listOf(ReadinessIssue.NEVER_TESTED)
 
-                            override fun ownBatteryPct() = OWN_BATTERY_PCT
+                                override fun ownBatteryPct() = OWN_BATTERY_PCT
 
-                            override fun ownBattery() =
-                                OwnBattery(
-                                    OWN_BATTERY_PCT,
-                                    plugged = role != Role.BABY || babyPlugged,
-                                )
-                        },
+                                override fun ownBattery() =
+                                    OwnBattery(
+                                        OWN_BATTERY_PCT,
+                                        plugged = role != Role.BABY || babyPlugged,
+                                    )
+                            },
+                            outputHealth,
+                        ),
                     devSound = babyDevSound.takeIf { role == Role.BABY },
                     deviceName = { "Test ${role.name.lowercase()} phone" },
                     host =
@@ -214,6 +224,11 @@ class TestPhones private constructor(dir: File, private val babyDevSound: DevSou
                     deviceCheckIo = scheduler.executor(),
                     turnIo = scheduler.executor(),
                     outputs = parentSinks.takeIf { role == Role.PARENT },
+                    smartHome =
+                        object : SmartHomePort {
+                                override val health = outputHealth
+                            }
+                            .takeIf { role == Role.PARENT },
                     persistIo = scheduler.executor(),
                 )
             return c

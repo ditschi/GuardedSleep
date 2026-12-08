@@ -4,3 +4,4 @@ export { provideController, provideScanner, useController, useScanner } from "./
 export { ScanError, type CodeScanner, type ScanFailure } from "./scanner";
 export * from "./models";
 export { validateTurnServer, type TurnSaveError, type TurnSaveResult } from "./turn";
+export * from "./smart-home";

@@ -6,12 +6,16 @@ val OutputSettingsStore.mqtt: MqttConfig?
 
 /**
  * Saves the broker settings. Like the webhook, a pin survives only for the same scheme, host and
- * port: editing the host or port deletes it (D7); a prefix or login edit keeps it.
+ * port: editing the host or port deletes it (D7); a prefix or login edit keeps it. [confirmedHost]
+ * is the host whose internet warning the parent confirmed with this save.
  */
-fun OutputSettingsStore.saveMqtt(config: MqttConfig) =
+fun OutputSettingsStore.saveMqtt(config: MqttConfig, confirmedHost: String? = null) =
     synchronized(this) {
         val old = load() ?: OutputSettings.EMPTY
-        write(old.copy(mqtt = config).keepingOnlyPinsOfSavedDestinations())
+        write(
+            old.copy(mqtt = config, hosts = old.hosts + setOfNotNull(confirmedHost))
+                .keepingOnlyPinsOfSavedDestinations()
+        )
     }
 
 /** The pinned leaf fingerprint for [endpoint] (key `mqtts://host:port`), or null. */
