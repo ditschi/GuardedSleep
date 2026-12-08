@@ -1,12 +1,37 @@
 # Tasks
 
-Coarse tasks; refine before `/openspec-apply-change`. Depends on `split-android-modules` (derived versionCode).
+Refined 2026-12-08 into vertical slices (red test first, then green). The derived versionCode from `split-android-modules` exists (`apps/android/build-logic/.../AndroidVersion.kt`, requirement "Derived Android version code"). Owner-only items are marked **(owner)** and are not ticked by agents.
 
-- [ ] 1.1 Release workflow on `android-v*` tags in the protected `release` environment
-- [ ] 1.2 Alpha signing; generate the direct-distribution key offline (owner) and write the rotation-lineage plan
-- [ ] 1.3 Publish to a Play testing track and as a GitHub Releases APK
-- [ ] 1.4 Extend the release-APK inspection: trackers, permissions, backup exclusion, `debuggable=false`; make `release-check.sh` parse `<uses-permission>` elements instead of grepping every permission string (it currently lists `android.permission.DUMP`, a profileinstaller receiver protection attribute), and drop this change's duplicate permission allow-list requirement, which `split-android-modules` already archived
-- [ ] 1.5 Store texts; `docs/ci-gates.md`; dry-run a release
-- [ ] 1.6 Release smoke: install the R8 release APK on the emulator and pass AC-1 (pairing) and AC-2 (audio) before the first release APK ships
-- [ ] 1.7 Release tag check: require a green strict gate run (incl. the AC-12 UI journey of `gate-ui-journeys`) on the tagged commit; until then it is a manual item of `docs/contributing/manual-release-testing.md`
-- [ ] 1.8 Project website download links: once the first release APK ships, switch the "Try it" download, the F-Droid/IzzyOnDroid steps and their QR code, and every docs link that names the dev build (`android-dev` pre-release, `/fdroid/dev/repo`) to the release channel by changing `apps/site/src/data/downloads.ts` only. Keep the dev build only as a clearly marked tester option. Check: the `project-website` test `first-release-published` passes against the release URL.
+## 1. Release-APK inspection
+
+- [ ] 1.1 Red then green: `scripts/lib/release-check.test.mjs` cases for a tracker class (list in `scripts/poc/release-trackers.txt` with sources), `debuggable=true`, backup allowed without exclusion, and a `DUMP` protection attribute that is not a requested permission; `release-check.sh` reads `<uses-permission>` elements from the merged manifest (aapt2 `dump xmltree` or equivalent) and the new rules. Remove `DUMP` and `BIND_QUICK_SETTINGS_TILE` from `release-permissions.txt` if they are only protection attributes. Verify: the self-test, `just build-android` (release-check passes on the real APK).
+
+## 2. Tag check
+
+- [ ] 2.1 Red then green: `scripts/release/tag-check.sh` (with a node self-test) fails on a tag that does not match `versionName` and on a tag that is not `android-v<semver>`, and passes on a match. Verify: the self-test.
+- [ ] 2.2 Red then green: the same script asks the GitHub API for a successful strict gate run with the AC-12 UI journey on the tagged commit (marked so the API can tell it apart, e.g. a `run-name` on dispatched `android-native` runs with `ui_journey`); fails with the dispatch command otherwise. Verify: self-test against recorded API responses. Update `docs/contributing/manual-release-testing.md` (the item becomes automatic).
+
+## 3. Release workflow and GitHub channel
+
+- [ ] 3.1 `.github/workflows/android-release.yml` on `android-v*` tags: `tag-check` job → `build` job (pinned build image, unsigned R8 APK + AAB, release-check, size check, no secrets, `permissions: {}`) → `sign` job (environment `release`, `apksigner`/`jarsigner`, verify, key file removed in an `always()` step) → `github-release` job (`contents: write`, pre-release for alpha, APK + SHA-256, notes from `## [Unreleased]`). SHA-pinned actions. Verify: `just lint-workflows` (actionlint, zizmor if configured); a dry run with `workflow_dispatch` and `dry_run: true` that skips signing and publishing.
+- [ ] 3.2 `docs/contributing/release-and-changelog.md`: how to cut an alpha release, the `release` environment secrets, the offline direct-distribution key, offline backup and the v3 rotation-lineage plan. Verify: `just lint-text`.
+- [ ] 3.3 **(owner)** Create the `release` environment (required reviewer: owner, tag rule `android-v*`) with `GS_RELEASE_KEYSTORE_B64`, `GS_RELEASE_KEYSTORE_PASSWORD`, `GS_RELEASE_KEY_ALIAS`; generate the direct-distribution key offline and store its backup.
+
+## 4. Play channel
+
+- [ ] 4.1 `play` job behind `vars.GS_PLAY_ENABLED == 'true'`: SHA-pinned upload of the signed AAB to the internal or closed testing track of `org.guardedsleep.app.alpha`, only the service-account secret, no write token; otherwise a summary line that Play was not uploaded. Verify: actionlint; dry run.
+- [ ] 4.2 **(owner)** Play account (D3 of the original design), app entry `org.guardedsleep.app.alpha`, Play App Signing enrolled with the upload key from 3.3, service account JSON as `GS_PLAY_SERVICE_ACCOUNT_JSON` in `release`, developer verification, then `GS_PLAY_ENABLED=true`.
+
+## 5. Release smoke
+
+- [ ] 5.1 Gate mode for the R8 release APK (signed with a throwaway key inside the gate): AC-1 pairing through the Maestro journey and an established link (D4); the release workflow requires it in the tag check like 2.2 or runs it. AC-2 on the release APK stays a manual item. Verify: `just gate` with the release mode (report `SKIPPED` without KVM).
+
+## 6. Store texts and CI rows
+
+- [ ] 6.1 Store texts in `docs/store/` (short title where needed, searchable terms, "F-Droid clients via IzzyOnDroid; F-Droid main repository later"). Verify: `just lint-text`.
+- [ ] 6.2 `docs/ci-gates.md`: one row per new job of `android-release.yml` with runbook and last-catch date. Verify: `just lint-text`.
+- [ ] 6.3 **(owner)** First real release: push `android-v0.1.0-alpha.1` after a green dispatched gate run.
+
+## 7. After the first release
+
+- [ ] 7.1 Project website download links: switch the "Try it" download, the F-Droid/IzzyOnDroid steps and their QR code, and every docs link that names the dev build (`android-dev` pre-release, `/fdroid/dev/repo`) to the release channel by changing `apps/site/src/data/downloads.ts` only; keep the dev build as a marked tester option. Verify: the `project-website` test `first-release-published` passes against the release URL.
