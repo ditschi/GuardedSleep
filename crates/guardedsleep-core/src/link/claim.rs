@@ -149,6 +149,14 @@ impl Link {
         silenced.then_some(id)
     }
 
+    /// Parent: this phone's own link was lost. The hub can no longer tell it when the claim ends,
+    /// so the alert resumes now rather than stay silent until a link that may never come back.
+    pub(super) fn on_own_link_lost(&mut self, out: &mut Vec<LinkAction>) {
+        if let Some(event_id) = self.end_silence(out) {
+            emit(out, LinkEvent::NoiseClaimEnded { event_id });
+        }
+    }
+
     /// Parent: a claim the hub did not answer in time was not delivered.
     pub(super) fn claim_housekeeping(&mut self, out: &mut Vec<LinkAction>) {
         let now = self.now;
