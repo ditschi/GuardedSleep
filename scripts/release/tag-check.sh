@@ -6,6 +6,9 @@
 #    workflow_dispatch run with ui_journey=true; android-native.yml marks its run-name with "[ui_journey]". The
 #    event is checked too, so a commit message or PR title with the marker does not count (GS_STRICT=1 is set for
 #    every run of that workflow).
+# Optional git checks, run in the current repository: GS_CHECK_TAG_COMMIT=1 requires refs/tags/<tag> to resolve to
+# the commit argument (the checked-out commit is the one that was tagged); GS_CHECK_ON_MAIN=1 requires the commit to
+# be an ancestor of origin/main (needs full history and the origin/main ref).
 # Env: VERSION_PROPERTIES (default apps/android/version.properties); GITHUB_REPOSITORY and GH_TOKEN for the API;
 # GS_GATE_RUNS_JSON: a recorded response of the runs API instead of a call (the self-test).
 # Runs API: https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow
@@ -28,6 +31,18 @@ if [[ "$tag_version" != "$version_name" ]]; then
 	exit 1
 fi
 
+if [[ "${GS_CHECK_TAG_COMMIT:-}" == "1" ]]; then
+	tag_commit="$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}" || true)"
+	if [[ "$tag_commit" != "$sha" ]]; then
+		echo "tag-check: tag $tag points at '${tag_commit:-nothing}' but the checked commit is $sha" >&2
+		exit 1
+	fi
+fi
+if [[ "${GS_CHECK_ON_MAIN:-}" == "1" ]] && ! git merge-base --is-ancestor "$sha" refs/remotes/origin/main 2>/dev/null; then
+	echo "tag-check: commit $sha is not on origin/main; release only commits that were merged to main" >&2
+	exit 1
+fi
+
 if [[ -n "${GS_GATE_RUNS_JSON:-}" ]]; then
 	runs="$(cat "$GS_GATE_RUNS_JSON")"
 else
@@ -35,7 +50,7 @@ else
 fi
 green="$(jq --arg sha "$sha" '[.workflow_runs[]
 	| select(.head_sha == $sha and .conclusion == "success" and .event == "workflow_dispatch"
-		and (.display_title | contains("[ui_journey]")))] | length' <<<"$runs")"
+		and (.display_title | startswith("android-native [ui_journey]: ")))] | length' <<<"$runs")"
 if [[ "$green" -lt 1 ]]; then
 	cat >&2 <<MSG
 tag-check: no successful strict gate run with the UI journey on commit $sha.
