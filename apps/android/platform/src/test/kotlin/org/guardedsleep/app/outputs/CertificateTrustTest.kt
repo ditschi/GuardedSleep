@@ -10,7 +10,6 @@ import javax.net.SocketFactory
 import kotlin.time.Duration.Companion.seconds
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
-import okhttp3.Dns
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.guardedsleep.app.fixtures.FakeCipher
@@ -86,7 +85,7 @@ class CertificateTrustTest {
     private fun sender(trust: GuardedConnections.TestTrust? = null, pin: () -> String? = { null }) =
         WebhookSender(
             GuardedConnections(toServer(), trust),
-            Dns { listOf(InetAddress.getByName("192.168.1.20")) },
+            dnsTo("192.168.1.20"),
             { setOf(host) },
             callTimeout = 2.seconds,
             pinFor = { pin() },

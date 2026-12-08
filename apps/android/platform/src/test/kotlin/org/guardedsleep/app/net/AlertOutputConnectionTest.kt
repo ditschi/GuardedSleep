@@ -11,6 +11,7 @@ import mockwebserver3.MockWebServer
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.guardedsleep.app.outputs.dnsTo
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -93,7 +94,7 @@ class AlertOutputConnectionTest {
     fun encrypted_local_host_moves_to_the_internet() {
         // spec: alert-outputs/encrypted-local-host-moves-to-the-internet-attack
         ok()
-        val dns = Dns { listOf(InetAddress.getByName("203.0.113.5")) }
+        val dns = dnsTo("203.0.113.5")
         val unconfirmed =
             AddressPolicy.AlertOutput(savedLocal = true, encrypted = true, warningConfirmed = false)
         val refused = refusal("https://ha.lan/api/webhook/gs", client(unconfirmed, dns))
@@ -111,7 +112,7 @@ class AlertOutputConnectionTest {
                 .build()
         )
         ok() // what a followed redirect would receive
-        val dns = Dns { listOf(InetAddress.getByName("192.168.1.20")) }
+        val dns = dnsTo("192.168.1.20")
         val client = client(AddressPolicy.AlertOutput(savedLocal = true), dns)
         val result = runCatching {
             client.newCall(Request.Builder().url("http://ha.lan/hook").build()).execute()
@@ -125,7 +126,7 @@ class AlertOutputConnectionTest {
     fun public_address_is_refused_although_the_socket_factory_would_reach_the_server() {
         // The test socket factory only redirects the connect; the check still sees the fake Dns.
         ok()
-        val dns = Dns { listOf(InetAddress.getByName("203.0.113.5")) }
+        val dns = dnsTo("203.0.113.5")
         val client = client(AddressPolicy.AlertOutput(savedLocal = true), dns)
         assertTrue("public address must be refused", refusal("http://ha.lan/hook", client) != null)
         assertEquals("connected to 203.0.113.5", 0, server.requestCount)
@@ -133,9 +134,7 @@ class AlertOutputConnectionTest {
 
     @Test
     fun every_resolved_address_is_checked_and_no_proxy_resolves_the_name() {
-        val mixed = Dns {
-            listOf("192.168.1.20", "203.0.113.5").map { InetAddress.getByName(it) }
-        }
+        val mixed = dnsTo("192.168.1.20", "203.0.113.5")
         ok()
         val client = client(AddressPolicy.AlertOutput(savedLocal = true), mixed)
         assertEquals(Proxy.NO_PROXY, client.proxy)
@@ -145,7 +144,7 @@ class AlertOutputConnectionTest {
 
     @Test
     fun lan_only_refuses_a_shared_address_that_the_output_policy_allows() {
-        val dns = Dns { listOf(InetAddress.getByName("100.101.102.103")) }
+        val dns = dnsTo("100.101.102.103")
         ok()
         assertTrue(refusal("http://x.ts.net/", client(AddressPolicy.LanOnly, dns)) != null)
         assertEquals("LanOnly sent nothing", 0, server.requestCount)
