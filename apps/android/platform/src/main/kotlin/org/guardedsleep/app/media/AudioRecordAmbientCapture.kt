@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import androidx.core.content.ContextCompat
@@ -27,11 +28,28 @@ class AudioRecordAmbientCapture private constructor(private val rec: AudioRecord
     }
 
     companion object {
+        // In call, in communication, and the screening and redirect modes of newer API levels
+        // (29 and 34); the constants are compile-time ints, so older devices simply never see them.
+        private val CALL_MODES =
+            setOf(
+                AudioManager.MODE_IN_CALL,
+                AudioManager.MODE_IN_COMMUNICATION,
+                AudioManager.MODE_CALL_SCREENING,
+                AudioManager.MODE_CALL_REDIRECT,
+                AudioManager.MODE_COMMUNICATION_REDIRECT,
+            )
+
         fun factory(context: Context) =
             object : AmbientCaptureFactory {
                 override fun permitted() =
                     ContextCompat.checkSelfPermission(context, "android.permission.RECORD_AUDIO") ==
                         PackageManager.PERMISSION_GRANTED
+
+                override fun inCall(): Boolean {
+                    val mode =
+                        (context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)?.mode
+                    return mode in CALL_MODES
+                }
 
                 override fun open() =
                     if (!permitted()) null
