@@ -16,6 +16,7 @@ import { createClock, createTimers } from "./clock";
 import { browserDeviceName } from "./device-name";
 import { createAdmissionRegistry, type AdmissionRegistry } from "./admission-registry";
 import { localLanDeps } from "./lan-candidates";
+import { localModeOrigin } from "./local-mode";
 import { connectedUrl, withLanBridge } from "./lan-bridge";
 import { createPageWatch, type WakeLockApi } from "./page-watch";
 import { createQrScanner, type BarcodeDetectorCtor } from "./qr-scanner";
@@ -114,7 +115,11 @@ function localModeDeps(
   allowDevLoopback: boolean,
 ) {
   const local = localLanDeps(window.location, allowDevLoopback);
-  return { ...local, admission: local.localMode ? localAdmission(core, timers) : undefined };
+  return {
+    ...local,
+    localOrigin: localModeOrigin(window.location, allowDevLoopback) ?? undefined,
+    admission: local.localMode ? localAdmission(core, timers) : undefined,
+  };
 }
 
 /** The admission keys of this page on the local binary; they also go when the page is left. */

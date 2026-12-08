@@ -103,6 +103,8 @@ export interface ControllerDeps {
   tones?: AlarmToneControl;
   /** The page is the local PC binary's (`isLocalMode`); the parent screen then adds the laptop checks. */
   localMode?: boolean;
+  /** The page's origin in local PC mode; the microphone disclosure names it. */
+  localOrigin?: string;
   network: NetworkWatcher;
   randomBytes(length: number): Uint8Array;
   /** 53 random bits for the core's jitter. */
@@ -225,6 +227,7 @@ export class WebController implements AppController {
   readonly deviceBattery: Readable<DeviceBattery | null>;
   readonly pageGuard: Readable<PageGuardState>;
   readonly localMode: boolean;
+  readonly localOrigin: string | null;
   /** Only in local PC mode: the key of the pairing in use is on the local binary while a baby run is. */
   private readonly admission: AdmissionRegistry | undefined;
   private readonly lanAddressStore = writable<string | null>(null);
@@ -258,6 +261,7 @@ export class WebController implements AppController {
     this.deviceBattery = deps.battery ?? readable<DeviceBattery | null>(null);
     this.alarmTonePlayback = deps.tones?.playback ?? readable<AlarmTonePlayback>({ kind: "idle" });
     this.localMode = deps.localMode ?? false;
+    this.localOrigin = deps.localOrigin ?? null;
     this.updateSettingsState({
       projectServer: deps.projectServer?.enabled ? (deps.projectServer.info ?? null) : null,
     });

@@ -312,6 +312,7 @@ describe("AppController mirrors UiContract.kt", () => {
       "refreshAdaptStartVolume",
       // Local PC mode: a laptop parent runs the alarm-safety checks (offline-lan).
       "localMode",
+      "localOrigin",
       "lanAddress",
     ];
     const own = Object.keys(fake).filter(

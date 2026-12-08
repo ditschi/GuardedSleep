@@ -952,6 +952,7 @@
         "description": "Saat alarm mulai, perangkat mendengarkan ruangan selama satu detik dan mulai lebih pelan di ruangan yang tenang dan lebih keras di ruangan yang bising. Suara tidak pernah direkam atau disimpan.",
         "switch": "Sesuaikan volume alarm dengan ruangan",
         "disclosure": "Browser Anda meminta mikrofon satu kali dan mengingat jawaban Anda untuk situs ini. Halaman ini hanya memakainya selama satu detik saat alarm dimulai.",
+        "localOrigin": "Dalam mode lokal, izin ini milik {origin}.",
         "revokeHelp": "Untuk mencabut izin, buka pengaturan situs di browser Anda (ikon di samping alamat) dan setel Mikrofon ke Blokir.",
         "deniedHelp": "Mikrofon diblokir. Untuk mengizinkannya, buka pengaturan situs di browser Anda (ikon di samping alamat), setel Mikrofon ke Izinkan, lalu aktifkan ini lagi.",
         "androidDisclosure": "Android menampilkan indikator mikrofon hanya saat aplikasi mendengarkan ruangan ketika alarm dimulai. Untuk mencabut izin, gunakan tombol di bawah.",

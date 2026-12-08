@@ -956,6 +956,7 @@
         "description": "Wenn ein Alarm beginnt, hört das Gerät eine Sekunde lang in den Raum und startet in einem ruhigen Raum leiser und in einem lauten lauter. Der Ton wird nie aufgenommen oder gespeichert.",
         "switch": "Alarmlautstärke an den Raum anpassen",
         "disclosure": "Ihr Browser fragt einmal nach dem Mikrofon und merkt sich Ihre Antwort für diese Seite. Diese Seite nutzt es nur für die eine Sekunde, in der ein Alarm beginnt.",
+        "localOrigin": "Im lokalen Modus gehört die Berechtigung zu {origin}.",
         "revokeHelp": "Um die Berechtigung zurückzunehmen, öffnen Sie die Website-Einstellungen Ihres Browsers (das Symbol neben der Adresse) und stellen Sie Mikrofon auf Blockieren.",
         "deniedHelp": "Das Mikrofon ist blockiert. Um es zu erlauben, öffnen Sie die Website-Einstellungen Ihres Browsers (das Symbol neben der Adresse), stellen Sie Mikrofon auf Zulassen und schalten Sie dies wieder ein.",
         "androidDisclosure": "Android zeigt die Mikrofonanzeige nur für den Moment, in dem die App beim Beginn eines Alarms in den Raum hört. Um die Berechtigung zurückzunehmen, nutzen Sie die Schaltfläche unten.",
