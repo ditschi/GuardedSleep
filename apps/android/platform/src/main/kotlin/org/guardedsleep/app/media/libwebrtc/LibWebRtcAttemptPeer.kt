@@ -11,6 +11,7 @@ import org.guardedsleep.app.media.AttemptPort
 import org.guardedsleep.app.media.IceCounters
 import org.guardedsleep.app.media.IceStatsParser
 import org.guardedsleep.app.media.InboundAudioStats
+import org.guardedsleep.app.media.Kbps
 import org.guardedsleep.app.media.RawStat
 import org.guardedsleep.app.media.SendCounters
 import org.guardedsleep.app.media.SendGate
@@ -318,7 +319,7 @@ internal class LibWebRtcAttemptPeer(
     }
 
     private inner class GateReport : SendReport {
-        override fun quietSendLeak(kbps: Int) = listener.onQuietSendLeak(kbps)
+        override fun quietSendLeak(rate: Kbps) = listener.onQuietSendLeak(rate)
 
         override fun audioResumeFailed() = listener.onAudioResumeFailed()
     }

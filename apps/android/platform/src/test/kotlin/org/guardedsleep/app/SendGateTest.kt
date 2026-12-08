@@ -1,6 +1,7 @@
 package org.guardedsleep.app
 
 import org.guardedsleep.app.fixtures.ManualScheduler
+import org.guardedsleep.app.media.Kbps
 import org.guardedsleep.app.media.SendCounters
 import org.guardedsleep.app.media.SendGate
 import org.guardedsleep.app.media.SendPort
@@ -54,8 +55,8 @@ class SendGateTest {
 
     private val report =
         object : SendReport {
-            override fun quietSendLeak(kbps: Int) {
-                leaks += kbps
+            override fun quietSendLeak(rate: Kbps) {
+                leaks += rate.value
             }
 
             override fun audioResumeFailed() {

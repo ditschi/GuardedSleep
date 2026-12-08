@@ -27,7 +27,7 @@ interface AttemptListener {
     fun onDtlsFingerprint(fingerprint: String)
 
     /** A muted sender kept sending (`kbps`); the core tells the baby (`quiet-link-no-rtp` 2.2). */
-    fun onQuietSendLeak(kbps: Int) {}
+    fun onQuietSendLeak(rate: Kbps) {}
 
     /** An unmuted sender sent nothing a second after the resume. */
     fun onAudioResumeFailed() {}

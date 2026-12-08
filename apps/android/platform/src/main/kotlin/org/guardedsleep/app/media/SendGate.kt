@@ -4,8 +4,14 @@ import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
+/** A send rate in kbit/s, kept apart from the other plain numbers of the leak report. */
+@JvmInline value class Kbps(val value: Int)
+
 /** Outbound audio counters of one sender. */
-data class SendCounters(val packetsSent: Long, val bytesSent: Long)
+data class SendCounters(val packetsSent: Long, val bytesSent: Long) {
+    /** At least one packet left since [before]. */
+    fun advancedFrom(before: SendCounters): Boolean = packetsSent > before.packetsSent
+}
 
 /** The platform's sender: the one thing [SendGate] drives. */
 interface SendPort {
@@ -22,7 +28,7 @@ interface SendPort {
  * What the two self-checks found; the platform hands both to the core (`quiet-link-no-rtp` 2.2).
  */
 interface SendReport {
-    fun quietSendLeak(kbps: Int)
+    fun quietSendLeak(rate: Kbps)
 
     fun audioResumeFailed()
 }
@@ -42,53 +48,58 @@ class SendGate(
 ) {
     private val generation = AtomicInteger()
 
-    fun setSending(enabled: Boolean) {
-        val mine = generation.incrementAndGet()
-        executor.execute {
-            if (enabled) resume(mine) else mute(mine)
+    /** One call of [setSending]: its continuations stop once a newer call replaced it. */
+    private inner class Ticket(private val number: Int) {
+        /** Reads the counters and continues on the executor while this ticket is current. */
+        fun sample(then: (SendCounters?) -> Unit) = port.counters { c ->
+            executor.execute { if (isCurrent()) then(c) }
         }
+
+        fun later(delayMs: Long, block: () -> Unit) {
+            executor.schedule({ if (isCurrent()) block() }, delayMs, TimeUnit.MILLISECONDS)
+        }
+
+        private fun isCurrent() = number == generation.get()
     }
 
-    private fun mute(mine: Int) {
+    fun setSending(enabled: Boolean) {
+        val ticket = Ticket(generation.incrementAndGet())
+        executor.execute { if (enabled) resume(ticket) else mute(ticket) }
+    }
+
+    private fun mute(ticket: Ticket) {
         if (ownsTrack) port.setTrackEnabled(false)
         port.setTrack(false)
-        later(mine, LEAK_BASELINE_MS) {
-            sample(mine) { before ->
-                later(mine, LEAK_WINDOW_MS) { sample(mine) { after -> checkLeak(before, after) } }
-            }
-        }
-    }
-
-    private fun resume(mine: Int) {
-        port.setTrack(true)
-        if (ownsTrack) port.setTrackEnabled(true)
-        sample(mine) { before ->
-            later(mine, RESUME_WINDOW_MS) {
-                sample(mine) { after ->
-                    if (before != null && after != null && after.packetsSent <= before.packetsSent)
-                        report.audioResumeFailed()
+        ticket.later(LEAK_BASELINE_MS) {
+            ticket.sample { before ->
+                ticket.later(LEAK_WINDOW_MS) {
+                    ticket.sample { after -> checkLeak(before, after) }
                 }
             }
         }
     }
 
+    private fun resume(ticket: Ticket) {
+        port.setTrack(true)
+        if (ownsTrack) port.setTrackEnabled(true)
+        ticket.sample { before ->
+            ticket.later(RESUME_WINDOW_MS) {
+                ticket.sample { after -> if (stalled(before, after)) report.audioResumeFailed() }
+            }
+        }
+    }
+
     private fun checkLeak(before: SendCounters?, after: SendCounters?) {
-        if (before == null || after == null || after.packetsSent <= before.packetsSent) return
+        if (before == null || after == null) return
+        if (!after.advancedFrom(before)) return
         val bits = (after.bytesSent - before.bytesSent) * 8
-        report.quietSendLeak((bits / LEAK_WINDOW_MS).toInt().coerceAtLeast(1))
+        report.quietSendLeak(Kbps((bits / LEAK_WINDOW_MS).toInt().coerceAtLeast(1)))
     }
 
-    /** Reads the counters and continues on the executor, unless a newer call replaced [mine]. */
-    private fun sample(mine: Int, then: (SendCounters?) -> Unit) = port.counters { c ->
-        executor.execute { if (mine == generation.get()) then(c) }
-    }
-
-    private fun later(mine: Int, delayMs: Long, block: () -> Unit) {
-        executor.schedule(
-            { if (mine == generation.get()) block() },
-            delayMs,
-            TimeUnit.MILLISECONDS,
-        )
+    /** Both readings exist and no packet left between them. */
+    private fun stalled(before: SendCounters?, after: SendCounters?): Boolean {
+        if (before == null || after == null) return false
+        return !after.advancedFrom(before)
     }
 
     companion object {
