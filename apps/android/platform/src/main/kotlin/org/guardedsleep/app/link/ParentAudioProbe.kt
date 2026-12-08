@@ -18,19 +18,20 @@ internal class ParentAudioProbe(private val emit: (String) -> Unit = { PocLog.ev
 
     /** One audio tick: the decoded level (if any) and the inbound packet counter of [port]. */
     fun tick(rms: Double?, port: AttemptPort?, now: ElapsedMs, post: (() -> Unit) -> Unit) {
+        // The one debug check: release builds read and emit nothing.
+        if (!BuildConfig.DEBUG) return
         rms?.let { onLevel(it, now.value) }
         poll(port, now.value, post)
     }
 
     /** The decoded audio's level of this tick; [nowMs] is the runner clock. */
-    fun onLevel(rms: Double, nowMs: Long) {
-        if (BuildConfig.DEBUG && playback.onSample(rms > LEVEL, nowMs)) emit("playback_start")
+    private fun onLevel(rms: Double, nowMs: Long) {
+        if (playback.onSample(rms > LEVEL, nowMs)) emit("playback_start")
     }
 
     /** Reads the inbound packet counter of [port] once per call unless a read is still running. */
-    fun poll(port: AttemptPort?, nowMs: Long, post: (() -> Unit) -> Unit) {
-        if (!BuildConfig.DEBUG || polling) return
-        if (port == null) return
+    private fun poll(port: AttemptPort?, nowMs: Long, post: (() -> Unit) -> Unit) {
+        if (polling || port == null) return
         polling = true
         port.inboundPackets { n -> post { onPackets(n, nowMs) } }
     }

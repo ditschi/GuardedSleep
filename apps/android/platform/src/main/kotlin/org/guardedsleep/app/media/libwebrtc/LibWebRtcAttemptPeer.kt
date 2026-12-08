@@ -304,14 +304,11 @@ internal class LibWebRtcAttemptPeer(
         override fun counters(callback: (SendCounters?) -> Unit) {
             if (closed.get() || monitorSender == null) return callback(null)
             pc.getStats { report ->
-                val out =
-                    report.statsMap.values.firstOrNull {
-                        it.type == "outbound-rtp" && it.members["kind"] == "audio"
-                    }
+                val out = outboundAudio(report)
                 callback(
                     SendCounters(
-                        (out?.members?.get("packetsSent") as? Number)?.toLong() ?: 0L,
-                        (out?.members?.get("bytesSent") as? Number)?.toLong() ?: 0L,
+                        out?.members?.get("packetsSent").asLongOrZero(),
+                        out?.members?.get("bytesSent").asLongOrZero(),
                     )
                 )
             }
@@ -390,10 +387,7 @@ internal class LibWebRtcAttemptPeer(
     override fun talkSendStats(callback: (TalkSendStats?) -> Unit) {
         if (closed.get() || talkTransceiver?.sender?.track() == null) return callback(null)
         pc.getStats { report ->
-            val out =
-                report.statsMap.values.firstOrNull {
-                    it.type == "outbound-rtp" && it.members["kind"] == "audio"
-                }
+            val out = outboundAudio(report)
             val source =
                 report.statsMap.values.firstOrNull {
                     it.type == "media-source" && it.members["kind"] == "audio"
@@ -401,7 +395,7 @@ internal class LibWebRtcAttemptPeer(
             callback(
                 out?.let {
                     TalkSendStats(
-                        (it.members["packetsSent"] as? Number)?.toLong() ?: 0L,
+                        it.members["packetsSent"].asLongOrZero(),
                         (source?.members?.get("audioLevel") as? Number)?.toDouble(),
                     )
                 }
@@ -412,17 +406,14 @@ internal class LibWebRtcAttemptPeer(
     override fun talkReceiverStats(callback: (TalkReceiverStats?) -> Unit) {
         if (closed.get() || talkReceiver == null) return callback(null)
         pc.getStats { report ->
-            val audio =
-                report.statsMap.values.firstOrNull {
-                    it.type == "inbound-rtp" && it.members["kind"] == "audio"
-                }
+            val audio = inboundAudio(report)
             callback(
                 audio?.let {
                     TalkReceiverStats(
-                        (it.members["packetsReceived"] as? Number)?.toLong() ?: 0L,
+                        it.members["packetsReceived"].asLongOrZero(),
                         (it.members["audioLevel"] as? Number)?.toDouble() ?: 0.0,
-                        (it.members["totalSamplesReceived"] as? Number)?.toLong() ?: 0L,
-                        (it.members["concealedSamples"] as? Number)?.toLong() ?: 0L,
+                        it.members["totalSamplesReceived"].asLongOrZero(),
+                        it.members["concealedSamples"].asLongOrZero(),
                     )
                 }
             )
@@ -459,8 +450,8 @@ internal class LibWebRtcAttemptPeer(
             callback(
                 audio?.let {
                     InboundAudioStats(
-                        (it.members["packetsReceived"] as? Number)?.toLong() ?: 0L,
-                        (it.members["packetsLost"] as? Number)?.toLong() ?: 0L,
+                        it.members["packetsReceived"].asLongOrZero(),
+                        it.members["packetsLost"].asLongOrZero(),
                     )
                 }
             )
@@ -470,18 +461,6 @@ internal class LibWebRtcAttemptPeer(
     /** Gate evidence (debug builds): the baby's cumulative audio packets sent, a count only. */
     private fun logRtpOut(report: org.webrtc.RTCStatsReport) =
         PocLog.event("rtp_out", "packets_sent" to outboundAudioPackets(report))
-
-    private fun inboundAudio(report: org.webrtc.RTCStatsReport): org.webrtc.RTCStats? =
-        report.statsMap.values.firstOrNull {
-            it.type == "inbound-rtp" && it.members["kind"] == "audio"
-        }
-
-    private fun Any?.asLong(): Long? = (this as? Number)?.toLong()
-
-    private fun outboundAudioPackets(report: org.webrtc.RTCStatsReport): Long =
-        report.statsMap.values
-            .filter { it.type == "outbound-rtp" && it.members["kind"] == "audio" }
-            .sumOf { (it.members["packetsSent"] as? Number)?.toLong() ?: 0L }
 
     /** After each gate opening: when does the first audio packet leave (`rtp_first_out`)? */
     private val firstOut =
@@ -501,7 +480,7 @@ internal class LibWebRtcAttemptPeer(
         PocLog.event(
             "talk_out",
             "streams" to out.size,
-            "packets_sent" to out.sumOf { (it.members["packetsSent"] as? Number)?.toLong() ?: 0L },
+            "packets_sent" to out.sumOf { it.members["packetsSent"].asLongOrZero() },
             "sender_track" to (talkTransceiver?.sender?.track() != null),
             "direction" to talkTransceiver?.currentDirection,
             "active" to talkTransceiver?.sender?.parameters?.encodings?.firstOrNull()?.active,

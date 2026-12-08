@@ -10,20 +10,18 @@ import uniffi.guardedsleep_core.NetworkType
  */
 class IceStatsSampler(private val network: () -> NetworkType?) {
     private var attempt: UInt? = null
-    private var sent = 0L
-    private var received = 0L
+    private val sent = Delta()
+    private val received = Delta()
 
     fun sample(counters: IceCounters?, attempt: UInt): IceStats? {
         if (this.attempt != attempt) {
             this.attempt = attempt
-            sent = 0
-            received = 0
+            sent.reset()
+            received.reset()
         }
         counters ?: return null
-        val dSent = (counters.requestsSent - sent).coerceAtLeast(0)
-        val dReceived = (counters.responsesReceived - received).coerceAtLeast(0)
-        sent = counters.requestsSent
-        received = counters.responsesReceived
+        val dSent = sent.of(counters.requestsSent)
+        val dReceived = received.of(counters.responsesReceived)
         return IceStats(
             rttMs = counters.rttMs?.coerceAtLeast(0)?.toULong(),
             consentSent = dSent.toUInt(),
@@ -39,19 +37,32 @@ class IceStatsSampler(private val network: () -> NetworkType?) {
  * `rtpLossFraction` in `apps/web/src/lib/platform/ice-stats.ts`: keep the two in step.
  */
 class RtpLossSampler {
-    private var received = 0L
-    private var lost = 0L
+    private val received = Delta()
+    private val lost = Delta()
 
     fun sample(received: Long, lost: Long): Double? {
-        val dReceived = (received - this.received).coerceAtLeast(0)
-        val dLost = (lost - this.lost).coerceAtLeast(0)
-        this.received = received
-        this.lost = lost
+        val dReceived = this.received.of(received)
+        val dLost = this.lost.of(lost)
         val total = dReceived + dLost
         return if (total < MIN_PACKETS) null else dLost.toDouble() / total
     }
 
     private companion object {
         const val MIN_PACKETS = 20
+    }
+}
+
+/** Per-interval difference of one cumulative counter; a counter that went backwards counts as 0. */
+private class Delta {
+    private var last = 0L
+
+    fun of(total: Long): Long {
+        val delta = (total - last).coerceAtLeast(0)
+        last = total
+        return delta
+    }
+
+    fun reset() {
+        last = 0
     }
 }
