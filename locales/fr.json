@@ -844,7 +844,8 @@
             "body": "Les alertes peuvent être coupées. Désactivez-le ou autorisez GuardedSleep."
           },
           "bluetooth": {
-            "title": "Les alertes passeront par Bluetooth"
+            "title": "Les alertes passeront par Bluetooth",
+            "body": "Passez au haut-parleur du téléphone si cet appareil peut être éteint ou loin."
           },
           "outputFailed": {
             "title": "Échec de l'envoi vers la maison connectée",

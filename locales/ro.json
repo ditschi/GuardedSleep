@@ -840,7 +840,8 @@
             "body": "Alertele pot fi reduse la tăcere. Dezactivează-l sau permite GuardedSleep."
           },
           "bluetooth": {
-            "title": "Alertele vor suna prin Bluetooth"
+            "title": "Alertele vor suna prin Bluetooth",
+            "body": "Treci la difuzorul telefonului dacă dispozitivul poate fi oprit sau departe."
           },
           "outputFailed": {
             "title": "Livrarea către casa inteligentă a eșuat",

@@ -840,7 +840,8 @@
             "body": "Larm kan tystas. Stäng av det eller tillåt GuardedSleep."
           },
           "bluetooth": {
-            "title": "Larm spelas via Bluetooth"
+            "title": "Larm spelas via Bluetooth",
+            "body": "Byt till telefonens högtalare om enheten kan vara avstängd eller borta."
           },
           "outputFailed": {
             "title": "Leverans till smarta hem misslyckades",

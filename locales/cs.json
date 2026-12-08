@@ -840,7 +840,8 @@
             "body": "Upozornění mohou být ztlumena. Vypněte to nebo povolte GuardedSleep."
           },
           "bluetooth": {
-            "title": "Upozornění zazní přes Bluetooth"
+            "title": "Upozornění zazní přes Bluetooth",
+            "body": "Přepněte na reproduktor telefonu, pokud může být zařízení vypnuté nebo daleko."
           },
           "outputFailed": {
             "title": "Doručení do chytré domácnosti selhalo",

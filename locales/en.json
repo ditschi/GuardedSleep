@@ -857,7 +857,8 @@
             "body": "Alerts may be silenced. Turn it off or allow GuardedSleep."
           },
           "bluetooth": {
-            "title": "Alerts will play on Bluetooth"
+            "title": "Alerts will play on Bluetooth",
+            "body": "Switch alerts to the phone speaker if that device may be off or away."
           },
           "outputFailed": {
             "title": "Smart home delivery failed",

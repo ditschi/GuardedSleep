@@ -844,7 +844,8 @@
             "body": "Las alertas pueden silenciarse. Desactívalo o permite GuardedSleep."
           },
           "bluetooth": {
-            "title": "Las alertas sonarán por Bluetooth"
+            "title": "Las alertas sonarán por Bluetooth",
+            "body": "Cambia al altavoz del teléfono si ese dispositivo puede estar apagado o lejos."
           },
           "outputFailed": {
             "title": "Falló la entrega a la casa inteligente",

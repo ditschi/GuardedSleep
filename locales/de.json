@@ -844,7 +844,8 @@
             "body": "Alarme werden evtl. unterdrückt. Schalten Sie es aus oder erlauben Sie GuardedSleep."
           },
           "bluetooth": {
-            "title": "Alarme laufen über Bluetooth"
+            "title": "Alarme laufen über Bluetooth",
+            "body": "Wechseln Sie zum Handylautsprecher, falls das Gerät aus oder außer Reichweite sein kann."
           },
           "outputFailed": {
             "title": "Smart-Home-Zustellung fehlgeschlagen",

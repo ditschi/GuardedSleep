@@ -840,7 +840,8 @@
             "body": "Peringatan mungkin dibisukan. Matikan atau izinkan GuardedSleep."
           },
           "bluetooth": {
-            "title": "Peringatan akan diputar lewat Bluetooth"
+            "title": "Peringatan akan diputar lewat Bluetooth",
+            "body": "Beralih ke speaker ponsel jika perangkat itu mungkin mati atau jauh."
           },
           "outputFailed": {
             "title": "Pengiriman ke rumah pintar gagal",

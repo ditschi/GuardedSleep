@@ -840,7 +840,8 @@
             "body": "警报可能被静音。请关闭勿扰或允许 GuardedSleep。"
           },
           "bluetooth": {
-            "title": "警报将通过蓝牙播放"
+            "title": "警报将通过蓝牙播放",
+            "body": "如果该设备可能关机或不在附近，请改用手机扬声器。"
           },
           "outputFailed": {
             "title": "智能家居投递失败",

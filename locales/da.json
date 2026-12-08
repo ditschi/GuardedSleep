@@ -840,7 +840,8 @@
             "body": "Alarmer kan blive gjort lydløse. Slå det fra, eller tillad GuardedSleep."
           },
           "bluetooth": {
-            "title": "Alarmer afspilles via Bluetooth"
+            "title": "Alarmer afspilles via Bluetooth",
+            "body": "Skift til telefonens højttaler, hvis enheden kan være slukket eller væk."
           },
           "outputFailed": {
             "title": "Levering til smart home mislykkedes",

@@ -840,7 +840,8 @@
             "body": "Meldingen kunnen worden gedempt. Zet het uit of sta GuardedSleep toe."
           },
           "bluetooth": {
-            "title": "Meldingen klinken via Bluetooth"
+            "title": "Meldingen klinken via Bluetooth",
+            "body": "Schakel over naar de telefoonluidspreker als dat apparaat uit of weg kan zijn."
           },
           "outputFailed": {
             "title": "Levering aan slimme woning mislukt",

@@ -840,7 +840,8 @@
             "body": "Alerty mogą być wyciszone. Wyłącz tryb lub zezwól GuardedSleep."
           },
           "bluetooth": {
-            "title": "Alerty zabrzmią przez Bluetooth"
+            "title": "Alerty zabrzmią przez Bluetooth",
+            "body": "Przełącz na głośnik telefonu, jeśli to urządzenie może być wyłączone lub daleko."
           },
           "outputFailed": {
             "title": "Dostarczenie do inteligentnego domu nie powiodło się",

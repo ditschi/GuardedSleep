@@ -840,7 +840,8 @@
             "body": "Gli avvisi possono essere silenziati. Disattivalo o consenti GuardedSleep."
           },
           "bluetooth": {
-            "title": "Gli avvisi suoneranno su Bluetooth"
+            "title": "Gli avvisi suoneranno su Bluetooth",
+            "body": "Passa all'altoparlante del telefono se quel dispositivo può essere spento o lontano."
           },
           "outputFailed": {
             "title": "Invio alla casa intelligente non riuscito",

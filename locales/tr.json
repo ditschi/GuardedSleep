@@ -840,7 +840,8 @@
             "body": "Uyarılar sessize alınabilir. Kapatın veya GuardedSleep'e izin verin."
           },
           "bluetooth": {
-            "title": "Uyarılar Bluetooth üzerinden çalar"
+            "title": "Uyarılar Bluetooth üzerinden çalar",
+            "body": "Cihaz kapalı veya uzakta olabilirse telefon hoparlörüne geçin."
           },
           "outputFailed": {
             "title": "Akıllı eve teslimat başarısız",

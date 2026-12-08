@@ -840,7 +840,8 @@
             "body": "Os alertas podem ser silenciados. Desative ou permita o GuardedSleep."
           },
           "bluetooth": {
-            "title": "Os alertas tocarão por Bluetooth"
+            "title": "Os alertas tocarão por Bluetooth",
+            "body": "Mude para o alto-falante do telefone se esse aparelho puder estar desligado ou longe."
           },
           "outputFailed": {
             "title": "Falha na entrega à casa inteligente",
