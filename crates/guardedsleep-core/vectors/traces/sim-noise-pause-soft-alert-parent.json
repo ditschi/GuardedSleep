@@ -1383,6 +1383,10 @@
       },
       {
         "type": "emit",
+        "event": { "type": "notification_realert_due", "event_id": 1, "index": 0 }
+      },
+      {
+        "type": "emit",
         "event": { "type": "alert_channel_due", "event_id": 1, "channel": "vibration" }
       },
       {
@@ -2090,6 +2094,10 @@
       },
       {
         "type": "emit",
+        "event": { "type": "notification_realert_due", "event_id": 2, "index": 0 }
+      },
+      {
+        "type": "emit",
         "event": { "type": "alert_channel_due", "event_id": 2, "channel": "vibration" }
       },
       {
@@ -2180,7 +2188,9 @@
     [],
     [],
     [],
-    [],
+    [
+      { "type": "emit", "event": { "type": "notification_realert_due", "event_id": 2, "index": 1 } }
+    ],
     [],
     [],
     [],
@@ -2261,7 +2271,9 @@
     [],
     [],
     [],
-    [],
+    [
+      { "type": "emit", "event": { "type": "notification_realert_due", "event_id": 2, "index": 2 } }
+    ],
     [],
     [],
     [],
