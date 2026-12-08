@@ -223,6 +223,11 @@ event_after() {
 	adb -s "$1" logcat -d -s GS_POC:I | grep -E "$2" | grep -oE 't=[0-9]+' | cut -d= -f2 | awk -v t="$3" '$1 > t { print; exit }' || true
 }
 
+# The first matching event line with t > $3 (the line itself, not only its time), or empty.
+event_line_after() {
+	adb -s "$1" logcat -d -s GS_POC:I | grep -E "$2" | awk -v t="$3" '{ if (match($0, /t=[0-9]+/) && substr($0, RSTART + 2, RLENGTH - 2) + 0 > t) { print; exit } }' || true
+}
+
 wait_event_after() {
 	local serial=$1 pattern=$2 since=$3 timeout_s=$4
 	for _ in $(seq 1 "$timeout_s"); do
@@ -391,7 +396,7 @@ ac14() {
 	[[ $delay -le $((AMBIENT_WINDOW_MS + AMBIENT_SLACK_MS)) ]] || fail AC-14 "warning tone ${delay} ms after the request (limit ${AMBIENT_WINDOW_MS})"
 	path="fallback at the timer, no answer"
 	if [[ -n "$t_ans" ]]; then
-		outcome="$(adb -s "$PARENT" logcat -d -s GS_POC:I | grep 'ambient_answer' | head -1 | grep -oE 'outcome=[a-z]+' | cut -d= -f2)"
+		outcome="$(event_line_after "$PARENT" 'ambient_answer' $((t_req - 200)) | grep -oE 'outcome=[a-z]+' | cut -d= -f2)"
 		path="fallback, answer outcome=${outcome} after $((t_ans - t_req)) ms"
 		[[ "$outcome" == frames && $((t_ans - t_req)) -le $AMBIENT_WINDOW_MS ]] && path="measured, answered after $((t_ans - t_req)) ms"
 	fi
