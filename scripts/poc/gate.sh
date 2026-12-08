@@ -10,7 +10,13 @@
 #     GS_STRICT=1 (CI) a missing Maestro fails the gate.
 #
 # Env: DOZE_MINUTES (30), ALERT_MAX_MS (5000), HB_INTERVAL_MS (5000), ALARM_AFTER_MS (60000),
-#      GATE_ONLY (ac1 | talk | ui: stop after that phase; ui = install + the AC-12 journey only),
+#      GATE_ONLY (ac1 | talk | ui | multi: stop after that phase; ui = install + the AC-12 journey only;
+#      multi = install + the opt-in AC-13 multi-parent phase only, see below),
+#      AC-13 multi-parent (opt-in, three emulators; the default gate and CI never run it): GATE_ONLY=multi,
+#      or GATE_MULTI=1 to run it after the other phases. Needs a third emulator (PARENT_B_SERIAL,
+#      emulator-5558; local-gate.sh starts it when the phase is requested). MULTI_DROP_MINUTES (6): how long
+#      parent B is offline before it escalates; MULTI_ABSENT_MINUTES (30): the measurement window with B
+#      absent (bytes and battery of the baby and parent A land in $OUT/multi-measure.txt),
 #      GATE_SECRET_DIR (where the AC-12 code lives for the canary, see ac12),
 #      GATE_UI_JOURNEY (1 = run AC-12 after AC-4, the default; 0 = skip it with a NOTE; CI sets 0 unless
 #      dispatched with ui_journey, see gate-ui-journeys design §6a)
@@ -19,6 +25,11 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 BABY="${BABY_SERIAL:-emulator-5554}"
 PARENT="${PARENT_SERIAL:-emulator-5556}"
+PARENT_B="${PARENT_B_SERIAL:-emulator-5558}"
+MULTI=0
+if [[ "${GATE_ONLY:-}" == multi || "${GATE_MULTI:-0}" == 1 ]]; then MULTI=1; fi
+DEVICES=("$BABY" "$PARENT")
+if [[ $MULTI == 1 ]]; then DEVICES+=("$PARENT_B"); fi
 APK="${APK:-$ROOT/apps/android/app/build/outputs/apk/debug/guardedsleep-debug.apk}"
 PKG=org.guardedsleep.app.dev
 DEBUG_LAUNCH=org.guardedsleep.app.debug.DebugLaunchActivity
@@ -35,6 +46,14 @@ DOZE_MINUTES="${DOZE_MINUTES:-30}"
 	echo "gate: DOZE_MINUTES must be an integer (got '$DOZE_MINUTES')" >&2
 	exit 2
 }
+MULTI_DROP_MINUTES="${MULTI_DROP_MINUTES:-6}"
+MULTI_ABSENT_MINUTES="${MULTI_ABSENT_MINUTES:-30}"
+for v in MULTI_DROP_MINUTES MULTI_ABSENT_MINUTES; do
+	[[ "${!v}" =~ ^[0-9]{1,3}$ ]] || {
+		echo "gate: $v must be an integer (got '${!v}')" >&2
+		exit 2
+	}
+done
 ALERT_MAX_MS="${ALERT_MAX_MS:-5000}"
 HB_INTERVAL_MS="${HB_INTERVAL_MS:-5000}"
 ALARM_AFTER_MS="${ALARM_AFTER_MS:-60000}"
@@ -70,6 +89,7 @@ fail() {
 dump_logs() {
 	adb -s "$BABY" logcat -d >"$OUT/logcat-baby.txt" 2>&1 || true
 	adb -s "$PARENT" logcat -d >"$OUT/logcat-parent.txt" 2>&1 || true
+	if [[ $MULTI == 1 ]]; then adb -s "$PARENT_B" logcat -d >"$OUT/logcat-parent-b.txt" 2>&1 || true; fi
 }
 
 # Epoch ms of the first GS_POC line matching a pattern, or empty.
@@ -144,7 +164,7 @@ ensure_reverse() { # serial
 # drop are in poc-gate-results. Plain text on purpose: the canary scan reads every file in $OUT.
 save_full_logcats() {
 	local tag=$1 dev
-	for dev in "$BABY" "$PARENT"; do
+	for dev in "${DEVICES[@]}"; do
 		adb -s "$dev" logcat -d >"$OUT/logcat-full-$tag-$dev.txt" 2>&1 || true
 	done
 }
@@ -184,10 +204,11 @@ maestro_assert() {
 }
 
 # Starts monitoring as if paired (debug-only activity, DUMP permission: adb shell only).
-launch() {
-	local serial=$1 role=$2 psk=$3
+launch() { # serial role psk [psk2: the baby's second parent pairing, AC-13]
+	local serial=$1 role=$2 psk=$3 more=()
+	if [[ -n "${4:-}" ]]; then more=(--es psk2_b64url "$4"); fi
 	adb -s "$serial" shell am start -n "$PKG/$DEBUG_LAUNCH" \
-		--es role "$role" --es psk_b64url "$psk" --es signal_urls "$SIGNAL" \
+		--es role "$role" --es psk_b64url "$psk" "${more[@]}" --es signal_urls "$SIGNAL" \
 		--es turn_url "$TURN_URL" --es turn_user poc --es turn_pass poc --es relay_only true \
 		--es auto_listen true --es talk_volume high --es heartbeat_interval_ms "$HB_INTERVAL_MS" --es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-500}" >/dev/null
 }
@@ -214,12 +235,20 @@ reset_app() {
 }
 
 restore_power() {
-	for s in "$BABY" "$PARENT"; do
+	for s in "${DEVICES[@]}"; do
 		adb -s "$s" shell dumpsys deviceidle unforce >/dev/null 2>&1 || true
 		adb -s "$s" shell dumpsys battery reset >/dev/null 2>&1 || true
 	done
 }
-trap 'restore_power; dump_logs' EXIT
+# Wi-Fi and mobile data of one emulator: the emulator really loses its network (AC-10, AC-13).
+wifi() { # serial on|off
+	adb -s "$1" shell svc wifi "$( [[ $2 == on ]] && echo enable || echo disable )" >/dev/null
+	adb -s "$1" shell svc data "$( [[ $2 == on ]] && echo enable || echo disable )" >/dev/null 2>&1 || true
+}
+wifi_all_on() {
+	for s in "${DEVICES[@]}"; do wifi "$s" on || true; done
+}
+trap 'wifi_all_on; restore_power; dump_logs' EXIT
 
 # --- AC-12: UI journey on two emulators (gate-ui-journeys) ---------------------------------------
 # Both devices go through onboarding in the real UI, take the gate's own relay and TURN from Settings ->
@@ -318,7 +347,7 @@ ac12() {
 }
 
 log "installing $APK"
-for s in "$BABY" "$PARENT"; do
+for s in "${DEVICES[@]}"; do
 	# A reused emulator (KEEP_ENV=1) may hold a build signed with another debug key.
 	adb -s "$s" uninstall "$PKG" >/dev/null 2>&1 || true
 	# A just-booted emulator under load can drop the package service for a moment (Broken pipe): retry.
@@ -337,6 +366,156 @@ done
 
 if [[ "${GATE_ONLY:-}" == ui ]]; then
 	ac12
+	cat "$OUT/summary.txt"
+	exit 0
+fi
+
+# --- AC-13: multi-parent (opt-in; multi-parent-pairings task 6.1) -------------------------------------
+# Baby, parent A and parent B, one pairing per parent device (two different known PSKs; the baby holds
+# both). B loses its network for MULTI_DROP_MINUTES and escalates on its own phone, A stays connected;
+# B rejoins; one injected cry alerts both parents, A claims "going to the baby" and B shows that the
+# other parent is on the way (its tone stops); the log canary then looks for BOTH PSKs. Last, B is
+# absent for MULTI_ABSENT_MINUTES with the screens off, and the baby's and A's network bytes and battery
+# estimate go to $OUT/multi-measure.txt (the emulator's battery model is an approximation).
+# The claim and the claimed-elsewhere answer are asserted in the UI by id (claim_action, claim_result,
+# claim_elsewhere): the platform logs no claim events.
+MEASURE="$OUT/multi-measure.txt"
+net_bytes() { # serial: "rx tx" of all interfaces but lo (device wide: the apps are the only traffic)
+	adb -s "$1" shell cat /proc/net/dev | tr -d '\r' | awk -F'[: ]+' 'NR > 2 && $2 != "lo" { rx += $3; tx += $11 } END { print rx + 0, tx + 0 }'
+}
+app_uid() { adb -s "$1" shell dumpsys package "$PKG" | tr -d '\r' | grep -m1 -oE 'userId=[0-9]+' | cut -d= -f2; }
+uid_bytes() { # serial uid: "rx tx" of the app uid from netstats (untagged buckets), "n/a n/a" if unavailable
+	adb -s "$1" shell dumpsys netstats detail 2>/dev/null | tr -d '\r' | awk -v uid="$2" '
+		/^ *ident=/ { on = 0 }
+		$0 ~ ("uid=" uid " ") && /tag=0x0/ { on = 1; next }
+		on && /rb=[0-9]+/ { match($0, /rb=[0-9]+/); rx += substr($0, RSTART + 3, RLENGTH - 3); match($0, /tb=[0-9]+/); tx += substr($0, RSTART + 3, RLENGTH - 3); seen = 1 }
+		END { if (seen) print rx + 0, tx + 0; else print "n/a n/a" }'
+}
+netstats_poll() { adb -s "$1" shell cmd netstats poll >/dev/null 2>&1 || adb -s "$1" shell dumpsys netstats --poll >/dev/null 2>&1 || true; }
+measure_start() { # serial: prints the start snapshot "rx tx uidrx uidtx"
+	adb -s "$1" shell dumpsys battery unplug >/dev/null
+	adb -s "$1" shell dumpsys batterystats --reset >/dev/null 2>&1 || true
+	netstats_poll "$1"
+	echo "$(net_bytes "$1") $(uid_bytes "$1" "$(app_uid "$1")")"
+}
+measure_end() { # serial label "start snapshot"
+	local serial=$1 label=$2 start=$3 uid rx0 tx0 urx0 utx0 rx1 tx1 urx1 utx1
+	read -r rx0 tx0 urx0 utx0 <<<"$start"
+	netstats_poll "$serial"
+	read -r rx1 tx1 <<<"$(net_bytes "$serial")"
+	uid="$(app_uid "$serial")"
+	read -r urx1 utx1 <<<"$(uid_bytes "$serial" "$uid")"
+	{
+		echo "$label ($serial): device rx $((rx1 - rx0)) B, tx $((tx1 - tx0)) B over the window"
+		if [[ "$urx1" == "n/a" || "$urx0" == "n/a" ]]; then
+			echo "$label: app uid $uid netstats unavailable on this image (device numbers above only)"
+		else
+			echo "$label: app uid $uid rx $((urx1 - urx0)) B, tx $((utx1 - utx0)) B (netstats buckets, coarse)"
+		fi
+		echo "$label: battery (batterystats since the window start, emulator approximation):"
+		adb -s "$serial" shell dumpsys batterystats --charged 2>/dev/null | tr -d '\r' |
+			grep -E "Capacity:|Estimated power use|Computed drain|Uid u0a$((uid % 10000))|UID $uid|Screen:|Idle:" | head -12 | sed 's/^ */    /' || true
+	} >>"$MEASURE"
+}
+ac13_start() {
+	local s n=0
+	log "AC-13 baby with two parent pairings, parents A and B"
+	for s in "${DEVICES[@]}"; do
+		ui_clear "$s"
+		grant_all "$s"
+	done
+	launch "$BABY" baby "$GATE_PSK" "$GATE_PSK_B"
+	launch "$PARENT" parent "$GATE_PSK"
+	launch "$PARENT_B" parent "$GATE_PSK_B"
+	wait_event "$PARENT" 'pairing_verified' 120 || fail AC-13 "parent A did not verify pairing"
+	wait_event "$PARENT_B" 'pairing_verified' 120 || fail AC-13 "parent B did not verify pairing"
+	for _ in $(seq 1 60); do
+		n="$(adb -s "$BABY" logcat -d -s GS_POC:I | grep -c 'pairing_verified' || true)"
+		[[ "$n" -ge 2 ]] && break
+		sleep 1
+	done
+	[[ "$n" -ge 2 ]] || fail AC-13 "the baby verified $n of 2 parent pairings"
+	maestro_assert "$BABY" assert-verified-baby.yaml || fail AC-13 "baby UI not verified"
+	maestro_assert "$PARENT" assert-verified.yaml || fail AC-13 "parent A UI not verified"
+	maestro_assert "$PARENT_B" assert-verified.yaml || fail AC-13 "parent B UI not verified"
+	pass AC-13a "baby, parent A and parent B verified, one pairing per parent (two PSKs)"
+}
+ac13_drop_and_rejoin() {
+	local t0 t_lost t_back waited stats0 stats1
+	log "AC-13 B offline for ${MULTI_DROP_MINUTES} min (alarm after ${ALARM_AFTER_MS} ms)"
+	stats0="$(last_value "$PARENT" 'stats ' packets_received)"
+	t0="$(device_now_ms "$PARENT_B")"
+	wifi "$PARENT_B" off
+	wait_event_after "$PARENT_B" 'alert .*kind=link_lost' "$t0" $(((ALARM_AFTER_MS + 15000) / 1000)) || fail AC-13 "B raised no link_lost when offline"
+	t_lost="$(event_after "$PARENT_B" 'alert .*kind=link_lost' "$t0")"
+	waited=$(($(device_now_ms "$PARENT_B") - t0))
+	[[ $waited -ge $((MULTI_DROP_MINUTES * 60000)) ]] || sleep $(((MULTI_DROP_MINUTES * 60000 - waited) / 1000))
+	maestro_assert "$PARENT_B" assert-link-lost.yaml || fail AC-13 "B's connection alarm is not on its screen after ${MULTI_DROP_MINUTES} min"
+	if [[ -n "$(event_after "$PARENT" 'alert .*kind=link_lost' "$t0")" ]]; then
+		fail AC-13 "parent A raised link_lost with only B offline"
+	fi
+	stats1="$(last_value "$PARENT" 'stats ' packets_received)"
+	[[ -n "$stats0" && -n "$stats1" && "$stats1" -gt "$stats0" ]] || fail AC-13 "parent A stopped receiving audio with B offline (${stats0:-?} -> ${stats1:-?})"
+	pass AC-13b "B alarmed $((t_lost - t0)) ms after its network was cut and escalated on its own phone after ${MULTI_DROP_MINUTES} min; A stayed connected ($((stats1 - stats0)) packets)"
+	t_back="$(device_now_ms "$PARENT_B")"
+	wifi "$PARENT_B" on
+	wait_event_after "$PARENT_B" 'pairing_verified' "$t_back" 180 || fail AC-13 "B did not rejoin after its network came back"
+	wait_event_after "$PARENT_B" 'link_restored' "$t_back" 60 || fail AC-13 "B did not report link_restored"
+	pass AC-13c "B rejoined the baby after the outage"
+}
+ac13_claim() {
+	local t_inj s
+	log "AC-13 one cry alerts both parents, A claims"
+	for s in "$PARENT" "$PARENT_B"; do adb -s "$s" shell input keyevent KEYCODE_WAKEUP; done
+	t_inj="$(device_now_ms "$BABY")"
+	# Long enough for Maestro to start on the emulator and tap before the event ends.
+	adb -s "$BABY" shell am broadcast -a "$INJECT_ACTION" -n "$PKG/$DEBUG_INJECT" --ef rms 0.6 --el duration_ms 90000 >/dev/null
+	wait_event_after "$PARENT" 'alert .*kind=noise' "$t_inj" 30 || fail AC-13 "no noise alert on parent A"
+	wait_event_after "$PARENT_B" 'alert .*kind=noise' "$t_inj" 30 || fail AC-13 "no noise alert on parent B"
+	if [[ "$HAVE_MAESTRO" == 1 ]]; then
+		maestro_run "$PARENT" claim-noise.yaml || fail AC-13 "A could not claim or never saw the answer (claim_action, claim_result)"
+		maestro_assert "$PARENT_B" assert-claimed-elsewhere.yaml || fail AC-13 "B did not show the other parent on the way (claim_elsewhere)"
+		pass AC-13d "one cry alerted both parents; A claimed and saw the answer, B showed the other parent on the way"
+	else
+		log "AC-13 claim skipped: no maestro"
+	fi
+	# Let the injected cry end and the alerts settle before the measurement.
+	sleep 100
+}
+ac13_measure() {
+	local s b_start a_start t_begin
+	log "AC-13 measurement: B absent for ${MULTI_ABSENT_MINUTES} min, baby and A screens off"
+	{
+		echo "AC-13 measurement, B absent (network off) for ${MULTI_ABSENT_MINUTES} min, baby and A unplugged and screens off"
+		echo "Emulator numbers: bytes are the device's interfaces, battery is the emulator model (an approximation)."
+	} >"$MEASURE"
+	b_start="$(measure_start "$BABY")"
+	a_start="$(measure_start "$PARENT")"
+	t_begin="$(device_now_ms "$PARENT")"
+	wifi "$PARENT_B" off
+	for s in "$BABY" "$PARENT"; do adb -s "$s" shell input keyevent KEYCODE_SLEEP; done
+	sleep $((MULTI_ABSENT_MINUTES * 60))
+	measure_end "$BABY" baby "$b_start"
+	measure_end "$PARENT" parentA "$a_start"
+	for s in "$BABY" "$PARENT"; do adb -s "$s" shell dumpsys battery reset >/dev/null 2>&1 || true; done
+	wifi "$PARENT_B" on
+	if [[ -n "$(event_after "$PARENT" 'alert .*kind=link_lost' "$t_begin")" ]]; then
+		fail AC-13 "parent A raised link_lost with B absent"
+	fi
+	cat "$MEASURE"
+	pass AC-13e "${MULTI_ABSENT_MINUTES} min with B absent measured, A never lost the link (numbers in multi-measure.txt)"
+}
+ac13() {
+	local s
+	ac13_start
+	ac13_drop_and_rejoin
+	ac13_claim
+	ac13_measure
+	for s in "${DEVICES[@]}"; do ui_clear "$s"; done
+	pass AC-13 "multi-parent: two pairings, B drop and escalation, rejoin, claim, measurement"
+}
+if [[ "${GATE_ONLY:-}" == multi ]]; then
+	ac13
 	cat "$OUT/summary.txt"
 	exit 0
 fi
@@ -543,11 +722,6 @@ restore_power
 for s in "$BABY" "$PARENT"; do
 	adb -s "$s" shell input keyevent KEYCODE_WAKEUP
 done
-wifi() { # serial on|off — mobile data too, so the emulator really loses its network
-	adb -s "$1" shell svc wifi "$( [[ $2 == on ]] && echo enable || echo disable )" >/dev/null
-	adb -s "$1" shell svc data "$( [[ $2 == on ]] && echo enable || echo disable )" >/dev/null 2>&1 || true
-}
-trap 'wifi "$BABY" on; wifi "$PARENT" on; restore_power; dump_logs' EXIT
 
 ac10_side() {
 	local side=$1 serial=$2 label=$3
@@ -611,6 +785,9 @@ else
 	# Opt-in on CI until emulators stop dropping off adb on the hosted runner (design §6a).
 	echo "NOTE AC-12 — UI journey not run (GATE_UI_JOURNEY=0)" | tee -a "$OUT/summary.txt"
 fi
+
+# --- AC-13: multi-parent, opt-in (GATE_ONLY=multi or GATE_MULTI=1), runs after the UI journey ---
+if [[ $MULTI == 1 ]]; then ac13; fi
 
 log "all device criteria passed"
 cat "$OUT/summary.txt"

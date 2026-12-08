@@ -11,11 +11,14 @@
 # Needs: read/write /dev/kvm, Docker, a debug APK built with the test CA (`GS_TEST_CA=1 just build-android`,
 # scripts/gradle.sh; CI does the same) because the apps reach the signaling server over wss.
 # KEEP_ENV=1 leaves emulators, signaling and TURN running afterwards and reuses them when present
-# (fast loop; scripts/poc/adb.sh talks to them, `docker rm -f gs-gate-baby gs-gate-parent gs-gate-signaling gs-gate-tls gs-gate-turn` ends it).
+# (fast loop; scripts/poc/adb.sh talks to them, `docker rm -f gs-gate-baby gs-gate-parent gs-gate-parent-b gs-gate-signaling gs-gate-tls gs-gate-turn` ends it).
 # Audio stays enabled in the emulators: AC-2 measures received audio packets.
 # Maestro (UI assertions and the AC-12 journey): the mise-pinned install is mounted read-only into the
 # runner; without it the gate prints "SKIPPED: gate-ui needs maestro", and under GS_STRICT=1 it fails.
 # GATE_ONLY=ui runs the install and the AC-12 journey only, GATE_ONLY=ac1 stops after AC-1.
+# Opt-in AC-13 multi-parent phase (three emulators; the default gate never starts the third): GATE_ONLY=multi,
+# or GATE_MULTI=1 to run it after the other phases. The third emulator is gs-gate-parent-b (5558/8558); it
+# needs about 2 GB more RAM. MULTI_DROP_MINUTES (6) and MULTI_ABSENT_MINUTES (30) shape the phase, see gate.sh.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -91,7 +94,11 @@ docker image inspect "$EMU_IMAGE" >/dev/null 2>&1 || docker build -t "$EMU_IMAGE
 # Always rebuild (cached): a stale server image speaks an older protocol and fails every hello.
 docker build -q -t "$SIG_IMAGE" -f "$ROOT/docker/signaling-server/Dockerfile" "$ROOT" >/dev/null
 
-CONTAINERS=(gs-gate-baby gs-gate-parent gs-gate-signaling gs-gate-tls gs-gate-turn)
+MULTI=0
+if [[ "${GATE_ONLY:-}" == multi || "${GATE_MULTI:-0}" == 1 ]]; then MULTI=1; fi
+SERIALS=(emulator-5554 emulator-5556)
+if [[ $MULTI == 1 ]]; then SERIALS+=(emulator-5558); fi
+CONTAINERS=(gs-gate-baby gs-gate-parent gs-gate-parent-b gs-gate-signaling gs-gate-tls gs-gate-turn)
 # The canary scans these too: the signaling server must not log a key, room id or SDP.
 save_logs() {
 	for c in "${CONTAINERS[@]}"; do docker logs "$c" >"$OUT/$c.log" 2>&1 || true; done
@@ -134,6 +141,10 @@ if [[ $REUSE == 0 ]]; then
 	start_emulator gs-gate-baby 5554 8554
 	start_emulator gs-gate-parent 5556 8556
 fi
+if [[ $MULTI == 1 ]] && ! running gs-gate-parent-b; then
+	docker rm -f gs-gate-parent-b >/dev/null 2>&1 || true
+	start_emulator gs-gate-parent-b 5558 8558
+fi
 
 docker run -d --name gs-gate-signaling --network host \
 	-e NODE_ENV=development -e STUN_DISABLED=1 -e GS_LOG_EVENTS=1 -e PORT="$SIGNAL_PORT" -e SIGNALING_ALLOWED_ORIGINS=http://localhost "$SIG_IMAGE" >/dev/null
@@ -174,16 +185,16 @@ if [[ -n "$MAESTRO_HOME" ]]; then MAESTRO_MOUNT=(-v "$MAESTRO_HOME:/opt/maestro:
 # Maestro: no analytics, no update check (AGENTS.md §7.5; the same names as mise.toml [env]); a 1 GB
 # heap (gate-ui-journeys design §6). Its debug output stays inside this --rm container.
 docker run --rm --network host -v "$ROOT:/workspace" -v "$ANDROID_HOME_DIR:/root/.android" "${MAESTRO_MOUNT[@]}" \
-	-e GATE_ONLY -e GATE_UI_JOURNEY -e DOZE_MINUTES -e ALERT_MAX_MS -e HB_INTERVAL_MS -e ALARM_AFTER_MS -e GS_STRICT -e GATE_SECRET_DIR="/workspace/${SECRET_DIR#"$ROOT"/}" \
+	-e GATE_ONLY -e GATE_MULTI -e MULTI_DROP_MINUTES -e MULTI_ABSENT_MINUTES -e GATE_UI_JOURNEY -e DOZE_MINUTES -e ALERT_MAX_MS -e HB_INTERVAL_MS -e ALARM_AFTER_MS -e GS_STRICT -e GATE_SECRET_DIR="/workspace/${SECRET_DIR#"$ROOT"/}" \
 	-e MAESTRO_CLI_NO_ANALYTICS="${MAESTRO_CLI_NO_ANALYTICS:-1}" \
 	-e MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED="${MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED:-true}" \
 	-e MAESTRO_DISABLE_UPDATE_CHECK="${MAESTRO_DISABLE_UPDATE_CHECK:-true}" \
 	-e MAESTRO_OPTS="${GATE_MAESTRO_OPTS:--Xmx1g}" \
-	-e SIGNAL="wss://localhost:$TLS_PORT" -e SIGNAL_PORT="$SIGNAL_PORT" -e TLS_PORT="$TLS_PORT" -e APK="$APK_IN" -e OUT="$OUT_IN" -e BABY_SERIAL=emulator-5554 -e PARENT_SERIAL=emulator-5556 \
+	-e SIGNAL="wss://localhost:$TLS_PORT" -e SIGNAL_PORT="$SIGNAL_PORT" -e TLS_PORT="$TLS_PORT" -e APK="$APK_IN" -e OUT="$OUT_IN" -e BABY_SERIAL=emulator-5554 -e PARENT_SERIAL=emulator-5556 -e PARENT_B_SERIAL=emulator-5558 -e SERIALS="${SERIALS[*]}" \
 	--entrypoint bash "$EMU_IMAGE" -c '
 		set -euo pipefail
 		[[ -x /opt/maestro/bin/maestro ]] && export PATH="/opt/maestro/bin:$PATH"
-		for serial in emulator-5554 emulator-5556; do
+		for serial in $SERIALS; do
 			timeout 300 adb -s "$serial" wait-for-device
 			for _ in $(seq 1 150); do
 				[[ "$(adb -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == "1" ]] && break
