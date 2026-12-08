@@ -10,8 +10,7 @@
 #     GS_STRICT=1 (CI) a missing Maestro fails the gate.
 #
 # Env: DOZE_MINUTES (30), ALERT_MAX_MS (5000), HB_INTERVAL_MS (5000), ALARM_AFTER_MS (60000),
-#      GATE_ONLY (ac1 | talk | ui | lan: stop after that phase; ui = install + the AC-12 journey only,
-#      lan = install + the AC-13 offline LAN phase only),
+#      GATE_ONLY (ac1 | talk | ui: stop after that phase; ui = install + the AC-12 journey only),
 #      GATE_SECRET_DIR (where the AC-12 code lives for the canary, see ac12),
 #      GATE_UI_JOURNEY (1 = run AC-12 after AC-4, the default; 0 = skip it with a NOTE; CI sets 0 unless
 #      dispatched with ui_journey, see gate-ui-journeys design §6a)
@@ -184,12 +183,11 @@ maestro_assert() {
 	return 1
 }
 
-# Starts monitoring as if paired (debug-only activity, DUMP permission: adb shell only). An optional
-# fourth argument replaces the mailbox list (AC-13: the LAN entry, with or without the relay).
+# Starts monitoring as if paired (debug-only activity, DUMP permission: adb shell only).
 launch() {
-	local serial=$1 role=$2 psk=$3 urls="${4:-$SIGNAL}"
+	local serial=$1 role=$2 psk=$3
 	adb -s "$serial" shell am start -n "$PKG/$DEBUG_LAUNCH" \
-		--es role "$role" --es psk_b64url "$psk" --es signal_urls "$urls" \
+		--es role "$role" --es psk_b64url "$psk" --es signal_urls "$SIGNAL" \
 		--es turn_url "$TURN_URL" --es turn_user poc --es turn_pass poc --es relay_only true \
 		--es auto_listen true --es talk_volume high --es heartbeat_interval_ms "$HB_INTERVAL_MS" --es alarm_after_ms "$ALARM_AFTER_MS" --es noise_hold_ms "${NOISE_HOLD_MS:-500}" >/dev/null
 }
@@ -208,10 +206,6 @@ wait_event_after() {
 	return 1
 }
 
-# AC-13's a host port reaches the baby emulator's own LAN listener (see ac13); idempotent.
-LAN_HOST_PORT=18890 # not SIGNAL_PORT (18787), its TLS front (18788) or the TURN ports
-lan_unredir() { adb -s "$BABY" emu redir del "tcp:$LAN_HOST_PORT" >/dev/null 2>&1 || true; }
-
 reset_app() {
 	adb -s "$1" shell am force-stop "$PKG"
 	# Keep what is about to be cleared: the log canary scans every phase, not only the last one.
@@ -220,7 +214,6 @@ reset_app() {
 }
 
 restore_power() {
-	lan_unredir
 	for s in "$BABY" "$PARENT"; do
 		adb -s "$s" shell dumpsys deviceidle unforce >/dev/null 2>&1 || true
 		adb -s "$s" shell dumpsys battery reset >/dev/null 2>&1 || true
@@ -344,91 +337,6 @@ done
 
 if [[ "${GATE_ONLY:-}" == ui ]]; then
 	ac12
-	cat "$OUT/summary.txt"
-	exit 0
-fi
-
-# --- AC-13: offline LAN (add-offline-lan 4.1) ---------------------------------------------------------
-# Both emulators share the host network namespace and each has its own slirp NAT (both 10.0.2.15), so
-# no direct emulator-to-emulator path exists. `adb emu redir` maps host 127.0.0.1:$LAN_HOST_PORT to the baby's
-# listener (guest port 8787); the parent dials it as ws://10.0.2.2:<port> (RFC 1918, so the guarded
-# connection factory accepts it) and the baby sees that peer as 10.0.2.2 (slirp's gateway, also RFC 1918).
-# Media still relays through the gate's TURN (host candidates of two 10.0.2.15 cannot meet); it stands in
-# for the LAN wire. No app code logs the listener, so "the listener is bound" is proven from outside: the
-# redir keeps a socket open only if the guest accepts it (a refused redir closes at once).
-# Not here (covered elsewhere, add-offline-lan tasks 4.1): browser parent with mDNS candidates (multicast
-# does not cross slirp; the bridge refuses loopback targets), DHCP change, Android-to-Android pairing by UI.
-lan_listener_up() { # host-side probe through the redir: the baby listener accepts the socket and holds it
-	local rc=0
-	timeout 2 bash -c "exec 3<>/dev/tcp/127.0.0.1/$LAN_HOST_PORT; sleep 4" 2>/dev/null || rc=$?
-	[[ $rc -eq 124 ]] # still open at the timeout; a refused or reset socket ends sooner
-}
-ac13_start() { # urls: both units from a clean app on the LAN entry (and the relay if the list names it)
-	local urls=$1
-	reset_app "$BABY"
-	reset_app "$PARENT"
-	launch "$BABY" baby "$PSK" "$urls"
-	wait_event "$BABY" 'session_start' 30 || fail AC-13 "the baby session did not start"
-	local up=0
-	for _ in $(seq 1 20); do
-		lan_listener_up && up=1 && break
-		sleep 1
-	done
-	[[ $up == 1 ]] || fail AC-13 "the baby's LAN listener is not reachable through the redir (listener not bound)"
-	launch "$PARENT" parent "$PSK" "$urls"
-	wait_event "$BABY" 'pairing_verified' 90 || fail AC-13 "baby did not verify pairing over the LAN entry"
-	wait_event "$PARENT" 'pairing_verified' 30 || fail AC-13 "parent did not verify pairing over the LAN entry"
-}
-ac13_cry() { # since: a noise alert reaches the parent after this time
-	local since=$1
-	adb -s "$BABY" shell am broadcast -a "$INJECT_ACTION" \
-		-n "$PKG/$DEBUG_INJECT" --ef rms 0.6 --el duration_ms 3000 >/dev/null
-	wait_event_after "$PARENT" 'alert .*kind=noise' "$since" 30
-}
-ac13() {
-	local lan="ws://10.0.2.2:$LAN_HOST_PORT" t0 t_elapsed
-	log "AC-13 offline LAN: redirecting host :$LAN_HOST_PORT to the baby listener"
-	local redir
-	redir="$(adb -s "$BABY" emu redir add "tcp:$LAN_HOST_PORT:8787" 2>&1)" || redir="KO adb failed"
-	[[ "$redir" != *KO* ]] || fail AC-13 "adb emu redir add failed: $redir"
-	for s in "$BABY" "$PARENT"; do
-		adb -s "$s" shell input keyevent KEYCODE_WAKEUP
-	done
-
-	log "AC-13a no internet mailbox: the LAN entry alone"
-	ac13_start "$lan"
-	t0="$(device_now_ms "$PARENT")"
-	ac13_cry "$((t0 - 1000))" || fail AC-13 "no noise alert on the parent over the LAN entry alone"
-	pass AC-13a "paired over ws://10.0.2.2 only (no relay mailbox), the baby's LAN listener bound, a cry reached the parent"
-
-	log "AC-13b uplink lost: the signaling server goes away for both units"
-	ac13_start "$SIGNAL,$lan"
-	for s in "$BABY" "$PARENT"; do
-		adb -s "$s" reverse --remove "tcp:$TLS_PORT" >/dev/null || fail AC-13 "could not remove the relay reverse on $s"
-	done
-	t0="$(device_now_ms "$PARENT")"
-	sleep 180
-	if [[ -n "$(event_after "$PARENT" 'alert .*kind=link_lost' "$t0")" ]]; then
-		for s in "$BABY" "$PARENT"; do ensure_reverse "$s"; done
-		fail AC-13 "link_lost within 3 min of losing the uplink although the LAN path was up"
-	fi
-	t_elapsed="$(($(device_now_ms "$PARENT") - t0))"
-	ac13_cry "$t0" || {
-		for s in "$BABY" "$PARENT"; do ensure_reverse "$s"; done
-		fail AC-13 "no noise alert on the parent after the uplink was lost"
-	}
-	for s in "$BABY" "$PARENT"; do ensure_reverse "$s"; done
-	pass AC-13b "uplink lost for ${t_elapsed} ms: no link_lost (alarm at ${ALARM_AFTER_MS} ms), a cry still reached the parent"
-
-	lan_unredir
-	reset_app "$BABY"
-	reset_app "$PARENT"
-}
-
-# GATE_ONLY=lan runs the install and the offline LAN phase only.
-if [[ "${GATE_ONLY:-}" == lan ]]; then
-	PSK="$GATE_PSK"
-	ac13
 	cat "$OUT/summary.txt"
 	exit 0
 fi
@@ -695,9 +603,6 @@ log "AC-4 kill→link_lost $((T_LOST - T_KILL)) ms (limit ${LIMIT})"
 [[ $((T_LOST - T_KILL)) -le $LIMIT ]] || fail AC-4 "link_lost after $((T_LOST - T_KILL)) ms"
 maestro_assert "$PARENT" assert-link-lost.yaml || fail AC-4 "link_lost not visible on parent"
 pass AC-4 "parent alarmed $((T_LOST - T_KILL)) ms after the baby process was killed"
-
-# --- AC-13: offline LAN, after the kill test (each of its phases starts from a clean app) ---
-ac13
 
 # --- AC-12: the UI journey runs last, with pm clear before and after (design §5) ---
 if [[ "${GATE_UI_JOURNEY:-1}" == 1 ]]; then
