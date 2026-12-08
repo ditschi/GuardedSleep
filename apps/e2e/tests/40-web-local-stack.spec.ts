@@ -99,13 +99,29 @@ async function selectedLocalCandidateType(page: Page): Promise<string | undefine
   });
 }
 
-test("the server's ice_servers reach both contexts and a forced-relay run connects through the E2E coturn", async () => {
-  if (!dockerAvailable()) {
-    if (process.env.GS_STRICT === "1") {
-      throw new Error("GS_STRICT=1: docker is required for the E2E coturn and is not available");
-    }
-    test.skip(true, "SKIPPED: the E2E coturn needs docker (a SKIPPED is not a pass)");
+/** Docker runs the E2E coturn: skip without it, but fail under `GS_STRICT=1` (CI). */
+function requireDocker(): void {
+  if (dockerAvailable()) return;
+  if (process.env.GS_STRICT === "1") {
+    throw new Error("GS_STRICT=1: docker is required for the E2E coturn and is not available");
   }
+  test.skip(true, "SKIPPED: the E2E coturn needs docker (a SKIPPED is not a pass)");
+}
+
+/** The page got the server's TURN entry with REST credentials and its live pair runs over it. */
+async function expectRelayedThrough(page: Page, turnUrl: string): Promise<void> {
+  const entries = await turnEntries(page);
+  expect(entries.length, "a turn: entry reached the peer connection").toBeGreaterThan(0);
+  for (const entry of entries) {
+    expect([entry.urls].flat()).toContain(turnUrl);
+    expect(entry.username, "a REST username from the server").toMatch(/^\d+/);
+    expect(entry.credential, "a credential from the server").toBeTruthy();
+  }
+  await expect.poll(() => selectedLocalCandidateType(page), { timeout: 30_000 }).toBe("relay");
+}
+
+test("the server's ice_servers reach both contexts and a forced-relay run connects through the E2E coturn", async () => {
+  requireDocker();
   const coturn = await startCoturn();
   let relay: Awaited<ReturnType<typeof startRelayServer>> | undefined;
   try {
@@ -131,16 +147,7 @@ test("the server's ice_servers reach both contexts and a forced-relay run connec
         await expectBabyConnected(dual.babyPage);
 
         for (const page of [dual.babyPage, dual.parentPage]) {
-          const entries = await turnEntries(page);
-          expect(entries.length, "a turn: entry reached the peer connection").toBeGreaterThan(0);
-          for (const entry of entries) {
-            expect([entry.urls].flat()).toContain(`turn:localhost:${coturn.port}`);
-            expect(entry.username, "a REST username from the server").toMatch(/^\d+/);
-            expect(entry.credential, "a credential from the server").toBeTruthy();
-          }
-          await expect
-            .poll(() => selectedLocalCandidateType(page), { timeout: 30_000 })
-            .toBe("relay");
+          await expectRelayedThrough(page, `turn:localhost:${coturn.port}`);
         }
       },
     );
