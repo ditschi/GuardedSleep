@@ -146,9 +146,8 @@ internal class RunListener(
     }
 
     override fun onInboundStats(stats: InboundAudioStats, at: ElapsedMs) {
-        if (!host.isCurrent(r)) return
-        PocLog.event("stats", "packets_received" to stats.packetsReceived)
-        host.parentModel.onInboundStats(stats, at)
+        // The runner hands the loss to the core, which rates the link; only the log is ours.
+        if (host.isCurrent(r)) PocLog.event("stats", "packets_received" to stats.packetsReceived)
     }
 
     override fun onTornDown() = Unit

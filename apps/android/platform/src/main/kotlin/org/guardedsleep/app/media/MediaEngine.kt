@@ -25,6 +25,12 @@ interface AttemptListener {
 
     /** SHA-256 fingerprint of the remote DTLS certificate (colon-separated hex), once connected. */
     fun onDtlsFingerprint(fingerprint: String)
+
+    /** A muted sender kept sending (`kbps`); the core tells the baby (`quiet-link-no-rtp` 2.2). */
+    fun onQuietSendLeak(kbps: Int) {}
+
+    /** An unmuted sender sent nothing a second after the resume. */
+    fun onAudioResumeFailed() {}
 }
 
 data class InboundAudioStats(val packetsReceived: Long, val packetsLost: Long)
@@ -56,9 +62,17 @@ interface AttemptPort {
 
     /**
      * Baby with several parent links: puts the microphone track on this attempt's monitoring sender
-     * or takes it off (`set_mic { link }`). Without a hub the one track is gated instead.
+     * or takes it off (`set_mic { link }`). Without a hub the one track is gated instead
+     * ([ownsTrack]). Either way the result is checked: a muted sender that still sends is reported
+     * to the listener as a quiet-send leak, an unmuted one that sends nothing as a failed resume.
      */
-    fun setSending(enabled: Boolean) {}
+    fun setSending(enabled: Boolean, ownsTrack: Boolean = false) {}
+
+    /**
+     * Cumulative figures of the selected ICE candidate pair for the core's quality rating (both
+     * roles); null while none is selected. The callback may run on any thread.
+     */
+    fun iceStats(callback: (IceCounters?) -> Unit) = callback(null)
 
     /** Parent: inbound audio counters; null when no audio receiver exists yet. */
     fun inboundAudioStats(callback: (InboundAudioStats?) -> Unit)

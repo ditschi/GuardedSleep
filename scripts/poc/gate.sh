@@ -618,6 +618,21 @@ maestro_assert "$BABY" assert-verified-baby.yaml || fail AC-1 "baby UI not verif
 maestro_assert "$PARENT" assert-verified.yaml || fail AC-1 "parent UI not verified"
 pass AC-1 "pairing verified with shared PSK; different PSKs never meet (parent reports peer_absent)"
 
+# --- quiet-link-no-rtp 2.1: the baby keeps capturing while its sender is detached (design 0) --------
+# The core mutes a quiet baby (sender detached); the room level for the noise gate must keep coming.
+# GATE_CAPTURE_SECONDS (default 60) is the window; 0 skips it with a NOTE.
+if [[ "${GATE_CAPTURE_SECONDS:-60}" != 0 ]]; then
+	set +e
+	scripts/poc/capture-detached.sh "$BABY" "${GATE_CAPTURE_SECONDS:-60}"
+	cap=$?
+	set -e
+	case $cap in
+	0) pass QL-2.1 "the baby's AudioRecord kept running for ${GATE_CAPTURE_SECONDS:-60} s with the sender detached" ;;
+	2) log "QL-2.1 NOTE: the sender was not detached in this run, nothing proven" ;;
+	*) fail QL-2.1 "the baby's AudioRecord stopped while the sender was detached (build option B)" ;;
+	esac
+fi
+
 # GATE_ONLY=ac1 stops after the pairing scenario and its UI assertions (fast loop for the flows).
 if [[ "${GATE_ONLY:-}" == ac1 ]]; then
 	cat "$OUT/summary.txt"

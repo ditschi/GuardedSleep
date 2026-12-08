@@ -100,6 +100,8 @@ fun BannerCard(spec: BannerSpec, modifier: Modifier = Modifier) {
         when (spec.banner.kind) {
             BannerKind.PAUSED -> "pause_banner"
             BannerKind.GENTLE_ALERTS -> "gentle_alerts_banner"
+            // The weak-link chip keeps its id across the web and the app (`quiet-link-no-rtp`).
+            BannerKind.WEAK_CONNECTION -> "link_weak_chip"
             else -> "parent_banner_" + spec.banner.id
         }
     Row(

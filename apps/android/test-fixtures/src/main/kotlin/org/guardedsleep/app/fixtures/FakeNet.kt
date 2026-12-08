@@ -5,6 +5,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import org.guardedsleep.app.media.AttemptListener
 import org.guardedsleep.app.media.AttemptPort
+import org.guardedsleep.app.media.IceCounters
 import org.guardedsleep.app.media.IceServerEntry
 import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.media.MediaEngine
@@ -118,6 +119,9 @@ class FakeNet(private val scheduler: ManualScheduler, seed: Long = DEFAULT_SEED)
     /** Sees every DataChannel text before it is delivered (on the sender's thread). */
     @Volatile var onSend: ((text: String) -> Unit)? = null
     val attemptsCreated = AtomicInteger()
+
+    /** Every `iceStats` call of every attempt (the runner polls both roles). */
+    val iceStatsPolls = AtomicInteger()
     /** The ICE list of every attempt the cores asked the media engine for. */
     val attemptIce = CopyOnWriteArrayList<List<IceServerEntry>>()
     /** Every address a mailbox socket was opened at. */
@@ -203,8 +207,13 @@ class FakeAttempt(val net: FakeNet, val listener: AttemptListener, val baby: Boo
     /** Every `setSending` call in order (the baby's per-link audio gate under a hub). */
     val sending = java.util.concurrent.CopyOnWriteArrayList<Boolean>()
 
-    override fun setSending(enabled: Boolean) {
+    override fun setSending(enabled: Boolean, ownsTrack: Boolean) {
         sending += enabled
+    }
+
+    override fun iceStats(callback: (IceCounters?) -> Unit) {
+        net.iceStatsPolls.incrementAndGet()
+        callback(null)
     }
 
     val fpValue = net.ids.nextFingerprint()

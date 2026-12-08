@@ -9,7 +9,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Mute that stops the RTP stream, with the quiet-send and resume self-checks (`quiet-link-no-rtp` 2.2). */
+/**
+ * Mute that stops the RTP stream, with the quiet-send and resume self-checks (`quiet-link-no-rtp`
+ * 2.2).
+ */
 class SendGateTest {
     private val scheduler = ManualScheduler()
     private val calls = mutableListOf<String>()
