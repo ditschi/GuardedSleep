@@ -7,6 +7,7 @@ import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import java.net.InetAddress
 import java.util.concurrent.Executor
+import org.guardedsleep.app.net.MAX_PORT
 
 /**
  * Parent-side discovery of baby listeners (`add-offline-lan` 2.3): `_guardedsleep._tcp` through
@@ -44,7 +45,7 @@ internal class NsdBrowser(context: Context) : LanBrowser {
 
     @Synchronized
     override fun stop() {
-        resolver.clear()
+        resolver.clear(manager)
         val listener = discovery ?: return
         discovery = null
         runCatching { manager?.stopServiceDiscovery(listener) }
@@ -56,36 +57,79 @@ internal class NsdBrowser(context: Context) : LanBrowser {
 }
 
 /**
+ * The caps on what a rogue advertiser can make this device do: one resolution per service name per
+ * browse, a bounded legacy queue and a few addresses per service.
+ */
+internal class FoundCaps {
+    private val names = HashSet<String>()
+
+    /** True the first time [name] is seen in this browse. */
+    @Synchronized fun firstSighting(name: String): Boolean = names.add(name)
+
+    fun hasQueueRoom(queued: Int): Boolean = queued < MAX_PENDING
+
+    fun <T> addresses(all: List<T>): List<T> = all.take(MAX_ADDRESSES)
+
+    @Synchronized fun reset() = names.clear()
+
+    companion object {
+        const val MAX_PENDING = 32
+        const val MAX_ADDRESSES = 4
+    }
+}
+
+/**
  * Resolves found services one at a time: `resolveService` allows one pending call on older APIs,
  * API 34 and newer use the service-info callback, which needs no queue.
  */
 private class SerialResolver {
     private val pending = ArrayDeque<Pair<NsdServiceInfo, (LanAddress) -> Unit>>()
+    private val caps = FoundCaps()
+    private val watchers = HashSet<Any>()
     private var busy = false
+
+    // Bumped by clear(): a callback of an earlier browse sees another number and reports nothing.
+    private var generation = 0
 
     @Synchronized
     fun resolve(nsd: NsdManager, info: NsdServiceInfo, onFound: (LanAddress) -> Unit) {
+        if (!caps.firstSighting(info.serviceName.orEmpty())) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             watch(nsd, info, onFound)
             return
         }
+        if (!caps.hasQueueRoom(pending.size)) return
         pending.addLast(info to onFound)
         next(nsd)
     }
 
     @Synchronized
-    fun clear() {
+    fun clear(nsd: NsdManager?) {
+        generation++
         pending.clear()
+        caps.reset()
         busy = false
+        unregisterAll(nsd)
+    }
+
+    @android.annotation.SuppressLint("NewApi") // watchers only exist on API 34 and newer
+    private fun unregisterAll(nsd: NsdManager?) {
+        watchers.forEach { w ->
+            (w as? NsdManager.ServiceInfoCallback)?.let {
+                runCatching { nsd?.unregisterServiceInfoCallback(it) }
+            }
+        }
+        watchers.clear()
     }
 
     private fun next(nsd: NsdManager) {
         if (busy) return
         val (info, onFound) = pending.removeFirstOrNull() ?: return
         busy = true
+        val gen = generation
         val done = {
-            synchronized(this) { busy = false }
-            next(nsd)
+            synchronized(this) { if (gen == generation) busy = false }
+            if (gen == generation) next(nsd)
         }
         @Suppress("DEPRECATION")
         runCatching {
@@ -95,7 +139,9 @@ private class SerialResolver {
                     override fun onResolveFailed(info: NsdServiceInfo, code: Int) = done()
 
                     override fun onServiceResolved(info: NsdServiceInfo) {
-                        @Suppress("DEPRECATION") report(info.host, info.port, onFound)
+                        if (synchronized(this@SerialResolver) { gen == generation }) {
+                            @Suppress("DEPRECATION") report(info.host, info.port, onFound)
+                        }
                         done()
                     }
                 },
@@ -107,12 +153,19 @@ private class SerialResolver {
     @android.annotation.SuppressLint("NewApi") // guarded by the SDK_INT check in resolve
     private fun watch(nsd: NsdManager, info: NsdServiceInfo, onFound: (LanAddress) -> Unit) {
         val inline = Executor { it.run() }
+        val gen = generation
         val callback =
             object : NsdManager.ServiceInfoCallback {
                 override fun onServiceInfoCallbackRegistrationFailed(code: Int) = Unit
 
                 override fun onServiceUpdated(updated: NsdServiceInfo) {
-                    updated.hostAddresses.forEach { report(it, updated.port, onFound) }
+                    val current = synchronized(this@SerialResolver) { gen == generation }
+                    if (current) {
+                        caps.addresses(updated.hostAddresses).forEach {
+                            report(it, updated.port, onFound)
+                        }
+                    }
+                    synchronized(this@SerialResolver) { watchers.remove(this) }
                     runCatching { nsd.unregisterServiceInfoCallback(this) }
                 }
 
@@ -120,16 +173,14 @@ private class SerialResolver {
 
                 override fun onServiceInfoCallbackUnregistered() = Unit
             }
+        watchers.add(callback)
         runCatching { nsd.registerServiceInfoCallback(info, inline, callback) }
+            .onFailure { watchers.remove(callback) }
     }
 
     private fun report(host: InetAddress?, port: Int, onFound: (LanAddress) -> Unit) {
         // A zone suffix ("%wlan0") is not part of a literal the core accepts.
         val literal = host?.hostAddress?.substringBefore('%') ?: return
         if (port in 1..MAX_PORT) onFound(LanAddress(literal, port))
-    }
-
-    private companion object {
-        const val MAX_PORT = 65_535
     }
 }
