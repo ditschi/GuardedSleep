@@ -1,4 +1,11 @@
-import type { DeviceStatus, LinkEvent, LinkState, LinkStatus } from "@guardedsleep/core-wasm";
+import type {
+  DeviceStatus,
+  LinkEvent,
+  LinkQuality,
+  LinkState,
+  LinkStatus,
+  QualityCause,
+} from "@guardedsleep/core-wasm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ParentMonitorState } from "../contract";
 import { preemptingAlerts } from "./talk-model";
@@ -677,20 +684,69 @@ describe("events", () => {
     });
   });
 
-  it("link quality follows the packet loss of the last stats interval", () => {
-    t.model.onInboundStats({ packetsReceived: 100, packetsLost: 0 }, elapsedAt(t.time.now));
-    t.model.onInboundStats({ packetsReceived: 300, packetsLost: 2 }, elapsedAt(t.time.now));
-    expect(t.state.link.quality).toBe("good");
-    t.model.onInboundStats({ packetsReceived: 500, packetsLost: 22 }, elapsedAt(t.time.now));
-    expect(t.state.link.quality).toBe("medium");
-    t.model.onInboundStats({ packetsReceived: 700, packetsLost: 122 }, elapsedAt(t.time.now));
-    expect(t.state.link.quality).toBe("poor");
-    // Too few packets to judge keeps the last value; leaving connected forgets it.
-    t.model.onInboundStats({ packetsReceived: 705, packetsLost: 122 }, elapsedAt(t.time.now));
-    expect(t.state.link.quality).toBe("poor");
-    t.model.onStatus(status("reconnecting", { level: 1 }), elapsedAt(t.time.now));
-    t.connect();
-    expect(t.state.link.quality).toBe("unknown");
+  describe("link rating of the core", () => {
+    const quality = (q: LinkQuality, cause: QualityCause | null = null): LinkEvent => ({
+      type: "quality_changed",
+      quality: q,
+      cause,
+    });
+
+    // spec: connection-status/slow-link-chip
+    it("shows a slow link with its expected delay and cause", () => {
+      t.connect();
+      t.event(quality({ kind: "slow", expected_delay_s: 8 }, "mobile_data"));
+      expect(t.state.link.quality).toBe("slow");
+      expect(t.state.link.slowCause).toBe("mobile_data");
+      expect(t.state.link.expectedDelayS).toBe(8);
+    });
+
+    it("maps good and poor from the core and keeps no loss rule of its own", () => {
+      t.connect();
+      t.event(quality({ kind: "poor" }));
+      expect(t.state.link.quality).toBe("poor");
+      t.event(quality({ kind: "good" }));
+      expect(t.state.link.quality).toBe("good");
+      expect(t.state.link.slowCause).toBeNull();
+      // Packet loss alone no longer rates the link.
+      t.model.onInboundStats({ packetsReceived: 100, packetsLost: 0 }, elapsedAt(t.time.now));
+      t.model.onInboundStats({ packetsReceived: 300, packetsLost: 150 }, elapsedAt(t.time.now));
+      expect(t.state.link.quality).toBe("good");
+    });
+
+    it("forgets the rating when the link leaves connected", () => {
+      t.connect();
+      t.event(quality({ kind: "poor" }));
+      t.model.onStatus(status("reconnecting", { level: 1 }), elapsedAt(t.time.now));
+      t.connect();
+      expect(t.state.link.quality).toBe("unknown");
+    });
+  });
+
+  describe("liveness", () => {
+    // spec: connection-status/liveness-line
+    it("marks the time of the last baby heartbeat", () => {
+      t.connect();
+      expect(t.state.link.lastHeartbeatElapsedMs).toBeNull();
+      t.advance(3_000);
+      t.event({ type: "peer_heartbeat", seq: 1, rms: 0.01, active: true });
+      expect(t.state.link.lastHeartbeatElapsedMs).toBe(t.time.elapsedMs());
+    });
+  });
+
+  describe("quiet send and diagnostics", () => {
+    it("shows the quiet-send notice with the nightly megabytes", () => {
+      t.connect();
+      t.event({ type: "quiet_send_leak", kbps: 24, mb_per_night: 120 });
+      expect(t.state.link.quietSendMegabytes).toBe(120);
+    });
+
+    it("takes the round-trip time and the send leak for the diagnostics", () => {
+      t.connect();
+      t.model.onIceStats({ rttMs: 80 }, elapsedAt(t.time.now));
+      expect(t.state.link.rttMs).toBe(80);
+      t.event({ type: "quiet_send_leak", kbps: 24, mb_per_night: 120 });
+      expect(t.state.link.sendLeakKbps).toBe(24);
+    });
   });
 
   it("monitoring since is set when the run starts and cleared at reset", () => {

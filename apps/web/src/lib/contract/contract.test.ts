@@ -100,7 +100,7 @@ const ENUMS = {
     "baby_unrecognised",
   ] satisfies CauseHint[],
   LinkHint: ["clock_skew", "recovery_path_unavailable"] satisfies LinkHint[],
-  LinkQuality: ["good", "medium", "poor", "unknown"] satisfies LinkQuality[],
+  LinkQuality: ["good", "slow", "poor", "unknown"] satisfies LinkQuality[],
   SilenceStatus: [
     "silent",
     "screen_may_light",
