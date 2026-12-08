@@ -20,7 +20,8 @@
     "unknownParentAttempt": "Urządzenie, które nie jest Twoim sparowanym urządzeniem rodzica, próbowało się połączyć. Monitorowanie trwa.",
     "talkAudioOutsideGrant": "Urządzenie dziecka odebrało dźwięk z urządzenia rodzica bez rozmowy. Nie odtworzyło go.",
     "pairAgain": "To urządzenie nie zna już urządzenia rodzica. Dotknij Pokaż nowy kod i sparuj ponownie.",
-    "babyUnrecognised": "Urządzenie dziecka nie rozpoznaje tego urządzenia. Dotknij Pokaż nowy kod na urządzeniu dziecka i sparuj ponownie."
+    "babyUnrecognised": "Urządzenie dziecka nie rozpoznaje tego urządzenia. Dotknij Pokaż nowy kod na urządzeniu dziecka i sparuj ponownie.",
+    "lanUnreachable": "Urządzenia nie mogą połączyć się ze sobą w tej sieci."
   },
   "native": {
     "appName": "GuardedSleep",
@@ -744,12 +745,17 @@
           "serverUnreachable": {
             "line": "To urządzenie nie ma internetu.",
             "step": "Sprawdź Wi-Fi lub dane mobilne w tym urządzeniu.",
-            "more": "Wyłącz tryb samolotowy. Podejdź bliżej routera."
+            "more": "Wyłącz tryb samolotowy. Podejdź bliżej routera. Bez internetu oba urządzenia muszą być w tej samej sieci Wi-Fi."
           },
           "mediaBlocked": {
             "line": "Połączenie jest zablokowane w tej sieci.",
             "step": "Wi-Fi gościnne lub hotelowe może to blokować. Przełącz to urządzenie na dane mobilne.",
             "more": "Potem dotknij „Spróbuj teraz”."
+          },
+          "lanUnreachable": {
+            "line": "Urządzenia nie mogą połączyć się ze sobą w tej sieci.",
+            "step": "Jeśli adres urządzenia dziecka się zmienił, nadaj mu stały adres w routerze (rezerwacja DHCP) lub sparuj ponownie.",
+            "more": "W sieci Wi-Fi dla gości lub w hotelu urządzenia są często odizolowane od siebie, więc połączenie lokalne jest niemożliwe. Użyj danych mobilnych lub własnej sieci."
           }
         },
         "restored": {
@@ -1024,7 +1030,8 @@
       "powerNote": "Zostaw laptop podłączony do prądu z otwartą klapą. W uśpieniu nadzór się zatrzyma.",
       "reachWaiting": "Czekam na odpowiedź urządzenia dziecka. Nadzór ruszy po niej.",
       "reachHint": "Nadal brak odpowiedzi. Sprawdź, czy urządzenie dziecka jest włączone, aplikacja otwarta i oba są w tej samej sieci Wi-Fi.",
-      "started": "Nadzór rozpoczęty. Urządzenie dziecka odpowiedziało."
+      "started": "Nadzór rozpoczęty. Urządzenie dziecka odpowiedziało.",
+      "offlineNeedsApp": "Używanie laptopa bez internetu wymaga lokalnej aplikacji GuardedSleep, a nie tej karty przeglądarki."
     },
     "blackScreen": {
       "open": "Czarny ekran",

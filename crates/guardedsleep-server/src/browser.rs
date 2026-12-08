@@ -50,6 +50,7 @@ mod tests {
         assert_eq!(ui_url(8080), "http://localhost:8080/");
     }
 
+    // spec: offline-lan/starting-local-mode
     #[test]
     fn every_desktop_os_has_a_launcher_that_receives_only_the_url() {
         for os in ["linux", "macos", "windows"] {

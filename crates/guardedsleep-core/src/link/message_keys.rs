@@ -13,6 +13,7 @@ pub fn message_keys() -> &'static [&'static str] {
         "update_required",
         // cause hints from escalation level 2
         "server_unreachable",
+        "lan_unreachable",
         "peer_absent",
         "media_blocked",
         // security_warning keys

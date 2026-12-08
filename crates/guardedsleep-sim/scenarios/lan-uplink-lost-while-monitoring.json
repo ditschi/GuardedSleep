@@ -1,0 +1,49 @@
+{
+  "schema": "gs-scenario/1",
+  "id": "lan-uplink-lost-while-monitoring",
+  "description": "Baby and parent name the project relay and the baby's LAN listener and are verified and monitoring. The home internet uplink then fails for both units (the internet relay stays unreachable for four minutes) while the LAN path stays up. Monitoring goes on without a connection alarm: the link never counts as lost, nothing escalates and heartbeats keep arriving. The diagnostics view of the platform is not part of the core and is not asserted here.",
+  "spec": "offline-lan/router-loses-its-internet-uplink",
+  "seed": 1,
+  "relay_count": 2,
+  "lan_relays": [{ "relay": 1, "address": "192.168.1.20:8787" }],
+  "peers": [
+    {
+      "id": "baby",
+      "role": "baby",
+      "mailboxes": [
+        { "kind": "relay", "url": "wss://relay-0.invalid" },
+        { "kind": "lan", "url": "ws://192.168.1.20:8787" }
+      ]
+    },
+    {
+      "id": "parent",
+      "role": "parent",
+      "mailboxes": [
+        { "kind": "relay", "url": "wss://relay-0.invalid" },
+        { "kind": "lan", "url": "ws://192.168.1.20:8787" }
+      ]
+    }
+  ],
+  "timeline": [
+    { "at": 0, "do": "start" },
+    { "at": 60000, "do": "signaling_down", "relay": 0 },
+    { "at": 300000, "do": "signaling_up", "relay": 0 },
+    { "at": 330000, "do": "end" }
+  ],
+  "assert": [
+    { "peer": "baby", "state": "connected", "at_ms": 55000 },
+    { "peer": "parent", "state": "connected", "at_ms": 55000 },
+    { "peer": "baby", "state": "connected", "at_ms": 290000 },
+    { "peer": "parent", "state": "connected", "at_ms": 290000 },
+    { "peer": "baby", "never": "link_lost" },
+    { "peer": "parent", "never": "link_lost" },
+    { "peer": "baby", "max_level": 0 },
+    { "peer": "parent", "max_level": 0 },
+    {
+      "peer": "parent",
+      "event": "peer_heartbeat",
+      "within_ms": [240000, 290000],
+      "count_min": 1
+    }
+  ]
+}

@@ -20,7 +20,8 @@
     "unknownParentAttempt": "En enhet som inte är din parkopplade föräldraenhet försökte ansluta. Övervakningen fortsätter.",
     "talkAudioOutsideGrant": "Barnenheten fick ljud från en föräldraenhet utan att någon pratade. Den spelade inte upp det.",
     "pairAgain": "Den här enheten känner inte längre till någon föräldraenhet. Tryck på Visa ny kod och parkoppla igen.",
-    "babyUnrecognised": "Babyenheten känner inte igen den här enheten. Tryck på Visa ny kod på babyenheten och parkoppla igen."
+    "babyUnrecognised": "Babyenheten känner inte igen den här enheten. Tryck på Visa ny kod på babyenheten och parkoppla igen.",
+    "lanUnreachable": "Enheterna kan inte nå varandra i det här nätverket."
   },
   "native": {
     "appName": "GuardedSleep",
@@ -744,12 +745,17 @@
           "serverUnreachable": {
             "line": "Den här enheten har inget internet.",
             "step": "Kontrollera Wi-Fi eller mobildata på den här enheten.",
-            "more": "Stäng av flygläget. Gå närmare routern."
+            "more": "Stäng av flygläget. Gå närmare routern. Utan internet måste båda enheterna vara på samma wifi."
           },
           "mediaBlocked": {
             "line": "Anslutningen är blockerad i det här nätverket.",
             "step": "Gäst- eller hotell-Wi-Fi kan blockera den. Byt den här enheten till mobildata.",
             "more": "Tryck sedan på ”Försök nu”."
+          },
+          "lanUnreachable": {
+            "line": "Enheterna kan inte nå varandra i det här nätverket.",
+            "step": "Om babyenhetens adress har ändrats, ge den en fast adress i routern (DHCP-reservation) eller para ihop igen.",
+            "more": "På gäst- eller hotell-wifi är enheter ofta isolerade från varandra, så en lokal anslutning är omöjlig. Använd mobildata eller ditt eget nätverk."
           }
         },
         "restored": {
@@ -1024,7 +1030,8 @@
       "powerNote": "Låt datorn vara ansluten till el med locket uppfällt. Om den går i vila slutar övervakningen.",
       "reachWaiting": "Väntar på svar från bebisenheten. Övervakningen startar då.",
       "reachHint": "Fortfarande inget svar. Kontrollera att bebisenheten är på, appen är öppen och båda är på samma wifi.",
-      "started": "Övervakningen har startat. Bebisenheten svarade."
+      "started": "Övervakningen har startat. Bebisenheten svarade.",
+      "offlineNeedsApp": "Offlineanvändning på en bärbar dator kräver den lokala GuardedSleep-appen, inte den här webbläsarfliken."
     },
     "blackScreen": {
       "open": "Svart skärm",

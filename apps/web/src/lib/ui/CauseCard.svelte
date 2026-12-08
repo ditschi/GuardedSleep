@@ -14,9 +14,11 @@
   type Props = {
     hint: CauseHint | null;
     ontrynow: () => void;
+    /** The page is the local GuardedSleep app (local PC mode), not the hosted web app. */
+    localMode?: boolean;
   };
 
-  let { hint, ontrynow }: Props = $props();
+  let { hint, ontrynow, localMode = false }: Props = $props();
 
   interface Copy {
     line: MessageKey | null;
@@ -34,6 +36,11 @@
       line: "native.ui.connAlert.cause.serverUnreachable.line",
       step: "native.ui.connAlert.cause.serverUnreachable.step",
       more: ["native.ui.connAlert.cause.serverUnreachable.more"],
+    },
+    lan_unreachable: {
+      line: "native.ui.connAlert.cause.lanUnreachable.line",
+      step: "native.ui.connAlert.cause.lanUnreachable.step",
+      more: ["native.ui.connAlert.cause.lanUnreachable.more"],
     },
     media_blocked: {
       line: "native.ui.connAlert.cause.mediaBlocked.line",
@@ -71,6 +78,10 @@
     </p>
   {/if}
   <p data-testid="link_alarm_step" data-cause={hint}>{$t(copy.step)}</p>
+  {#if hint === "server_unreachable" && !localMode}
+    <!-- offline-lan "Laptop without internet": a hosted tab cannot work without internet. -->
+    <p data-testid="link_alarm_laptop_offline">{$t("webScreens.laptop.offlineNeedsApp")}</p>
+  {/if}
   {#if open}
     {#each copy.more as key, i (key)}
       <p tabindex="-1" data-testid={`link_alarm_more_${i}`}>{$t(key)}</p>

@@ -30,6 +30,7 @@ const CORE_KEYS: Readonly<Record<string, MessageKey>> = {
   pairing_key_mismatch: "core.pairingKeyMismatch",
   update_required: "core.updateRequired",
   server_unreachable: "core.serverUnreachable",
+  lan_unreachable: "core.lanUnreachable",
   peer_absent: "core.peerAbsent",
   media_blocked: "core.mediaBlocked",
   wrong_key_attempt: "core.wrongKeyAttempt",

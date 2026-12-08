@@ -27,6 +27,7 @@ describe("pairErrorKey", () => {
 describe("coreMessageKey", () => {
   it("maps the core's snake_case keys onto the core group", () => {
     expect(coreMessageKey("server_unreachable")).toBe("core.serverUnreachable");
+    expect(coreMessageKey("lan_unreachable")).toBe("core.lanUnreachable");
     expect(coreMessageKey("pairing_key_mismatch")).toBe("core.pairingKeyMismatch");
     expect(t("core.peerAbsent")).toContain("baby device");
   });

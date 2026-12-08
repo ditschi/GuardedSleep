@@ -20,7 +20,8 @@
     "unknownParentAttempt": "Een apparaat dat niet je gekoppelde ouderapparaat is, probeerde verbinding te maken. De bewaking gaat door.",
     "talkAudioOutsideGrant": "Het babyapparaat kreeg geluid van een ouderapparaat zonder dat er gesproken werd. Het heeft dit niet afgespeeld.",
     "pairAgain": "Dit apparaat kent geen ouderapparaat meer. Tik op Nieuwe code tonen en koppel opnieuw.",
-    "babyUnrecognised": "Het babyapparaat herkent dit apparaat niet. Tik op het babyapparaat op Nieuwe code tonen en koppel opnieuw."
+    "babyUnrecognised": "Het babyapparaat herkent dit apparaat niet. Tik op het babyapparaat op Nieuwe code tonen en koppel opnieuw.",
+    "lanUnreachable": "De apparaten kunnen elkaar op dit netwerk niet bereiken."
   },
   "native": {
     "appName": "GuardedSleep",
@@ -744,12 +745,17 @@
           "serverUnreachable": {
             "line": "Dit apparaat heeft geen internet.",
             "step": "Controleer wifi of mobiele data op dit apparaat.",
-            "more": "Zet de vliegtuigmodus uit. Ga dichter bij de router staan."
+            "more": "Zet de vliegtuigmodus uit. Ga dichter bij de router staan. Zonder internet moeten beide apparaten op hetzelfde wifi zitten."
           },
           "mediaBlocked": {
             "line": "De verbinding wordt op dit netwerk geblokkeerd.",
             "step": "Gast- of hotelwifi kan dit blokkeren. Schakel dit apparaat over op mobiele data.",
             "more": "Tik daarna op ‘Nu proberen’."
+          },
+          "lanUnreachable": {
+            "line": "De apparaten kunnen elkaar op dit netwerk niet bereiken.",
+            "step": "Is het adres van het babyapparaat veranderd, geef het dan een vast adres in uw router (DHCP-reservering) of koppel opnieuw.",
+            "more": "Op gast- of hotel-wifi zijn apparaten vaak van elkaar afgeschermd, dus een lokale verbinding is onmogelijk. Gebruik mobiele data of uw eigen netwerk."
           }
         },
         "restored": {
@@ -1024,7 +1030,8 @@
       "powerNote": "Laat deze laptop aan de stroom en open staan. Bij slaapstand stopt het toezicht.",
       "reachWaiting": "Wachten op antwoord van het babyapparaat. Het toezicht start daarna.",
       "reachHint": "Nog geen antwoord. Controleer of het babyapparaat aanstaat, de app openstaat en beide op hetzelfde wifi zitten.",
-      "started": "Toezicht gestart. Het babyapparaat heeft geantwoord."
+      "started": "Toezicht gestart. Het babyapparaat heeft geantwoord.",
+      "offlineNeedsApp": "Offline gebruik op een laptop vraagt de lokale GuardedSleep-app, niet dit browsertabblad."
     },
     "blackScreen": {
       "open": "Zwart scherm",

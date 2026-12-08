@@ -5,7 +5,7 @@
 //! The first client frame names the one target of the socket:
 //! `{"type":"target","host":"192.168.1.5","port":8787}`. The bridge accepts only an RFC 1918 or ULA
 //! IP literal (no names, no link-local, no loopback, no IPv4-mapped form) on the configured
-//! GuardedSleep LAN port, opens a plain `ws://` client socket to it and closes unless the target
+//! GuardedSleep LAN port (or the phone's fallback port 8789), opens a plain `ws://` client socket to it and closes unless the target
 //! sends a valid relay `challenge` at once. After that every frame goes both ways verbatim; the
 //! bridge holds no key (admission runs end to end in the WASM core) and a second `target` frame
 //! closes the socket. At most four bridge sockets exist at once, each frame is limited like a
@@ -40,6 +40,9 @@ const MAX_SOCKETS: usize = 4;
 const TARGET_WAIT: Duration = Duration::from_secs(5);
 /// Connect, handshake and the target's `challenge`, together: a LAN relay answers at once.
 const CHALLENGE_WAIT: Duration = Duration::from_secs(3);
+/// The port a phone's listener falls back to when its default is taken (`LanListener.kt`), so a PC
+/// parent can reach a phone that fell back.
+const PHONE_FALLBACK_PORT: u16 = 8789;
 /// Silent heartbeat periods after which the page is given up.
 const IDLE_PERIODS: u32 = 3;
 /// Longest a single send may block before the socket is given up.
@@ -71,6 +74,10 @@ impl Bridge {
         lan_address::is_private(ip) || (self.allow_loopback && ip.is_loopback())
     }
 
+    fn port_allowed(&self, port: u16) -> bool {
+        port != 0 && [self.lan_port, PHONE_FALLBACK_PORT].contains(&port)
+    }
+
     /// The target a first frame names, `None` unless it is exactly a `target` frame for an
     /// allowed address on the LAN port.
     fn target(&self, raw: &str) -> Option<SocketAddr> {
@@ -80,7 +87,7 @@ impl Bridge {
             return None;
         }
         let port = u16::try_from(o.get("port")?.as_u64()?).ok()?;
-        if port == 0 || port != self.lan_port {
+        if !self.port_allowed(port) {
             return None;
         }
         let ip: IpAddr = o.get("host")?.as_str()?.parse().ok()?;
@@ -278,6 +285,13 @@ mod tests {
         }
         assert!(target(&b, "192.168.1.5", PORT + 1).is_none());
         assert!(target(&b, "192.168.1.5", 0).is_none());
+    }
+
+    #[test]
+    fn the_phones_fallback_port_is_a_target_for_private_addresses_only() {
+        let b = Bridge::new(PORT, false, Duration::from_secs(10));
+        assert!(target(&b, "192.168.1.5", PHONE_FALLBACK_PORT).is_some());
+        assert!(target(&b, "8.8.8.8", PHONE_FALLBACK_PORT).is_none());
     }
 
     #[test]

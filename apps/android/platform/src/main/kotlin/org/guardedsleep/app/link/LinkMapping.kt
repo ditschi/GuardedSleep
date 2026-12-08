@@ -33,6 +33,7 @@ object LinkMapping {
     fun causeHint(key: String?): CauseHint? =
         when (key) {
             "server_unreachable" -> CauseHint.SERVER_UNREACHABLE
+            "lan_unreachable" -> CauseHint.LAN_UNREACHABLE
             "peer_absent" -> CauseHint.PEER_ABSENT
             "media_blocked" -> CauseHint.MEDIA_BLOCKED
             "pair_again" -> CauseHint.PAIR_AGAIN

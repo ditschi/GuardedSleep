@@ -47,6 +47,7 @@ describe("qualityOf", () => {
 describe("causeHintOf", () => {
   it("maps the core's cause keys and nothing else", () => {
     expect(causeHintOf("server_unreachable")).toBe("server_unreachable");
+    expect(causeHintOf("lan_unreachable")).toBe("lan_unreachable");
     expect(causeHintOf("peer_absent")).toBe("peer_absent");
     expect(causeHintOf("media_blocked")).toBe("media_blocked");
     expect(causeHintOf("update_required")).toBeNull();

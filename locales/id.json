@@ -20,7 +20,8 @@
     "unknownParentAttempt": "Perangkat yang bukan perangkat orang tua yang Anda pasangkan mencoba terhubung. Pemantauan tetap berjalan.",
     "talkAudioOutsideGrant": "Perangkat bayi menerima suara dari perangkat orang tua tanpa sesi bicara. Perangkat tidak memutarnya.",
     "pairAgain": "Perangkat ini tidak lagi mengenal perangkat orang tua. Ketuk Tampilkan kode baru lalu pasangkan lagi.",
-    "babyUnrecognised": "Perangkat bayi tidak mengenali perangkat ini. Ketuk Tampilkan kode baru di perangkat bayi lalu pasangkan lagi."
+    "babyUnrecognised": "Perangkat bayi tidak mengenali perangkat ini. Ketuk Tampilkan kode baru di perangkat bayi lalu pasangkan lagi.",
+    "lanUnreachable": "Perangkat tidak dapat saling terhubung di jaringan ini."
   },
   "native": {
     "appName": "GuardedSleep",
@@ -744,12 +745,17 @@
           "serverUnreachable": {
             "line": "Perangkat ini tidak memiliki internet.",
             "step": "Periksa Wi-Fi atau data seluler di perangkat ini.",
-            "more": "Matikan mode pesawat. Dekati router."
+            "more": "Matikan mode pesawat. Dekati router. Tanpa internet, kedua perangkat harus berada di Wi-Fi yang sama."
           },
           "mediaBlocked": {
             "line": "Koneksi diblokir di jaringan ini.",
             "step": "Wi-Fi tamu atau hotel bisa memblokirnya. Alihkan perangkat ini ke data seluler.",
             "more": "Lalu ketuk “Coba sekarang”."
+          },
+          "lanUnreachable": {
+            "line": "Perangkat tidak dapat saling terhubung di jaringan ini.",
+            "step": "Jika alamat perangkat bayi berubah, beri alamat tetap di router (reservasi DHCP) atau pasangkan ulang.",
+            "more": "Pada Wi-Fi tamu atau hotel, perangkat sering diisolasi satu sama lain sehingga koneksi lokal tidak mungkin. Gunakan data seluler atau jaringan Anda sendiri."
           }
         },
         "restored": {
@@ -1024,7 +1030,8 @@
       "powerNote": "Biarkan laptop ini tercolok listrik dengan layar terbuka. Jika tidur, pemantauan berhenti.",
       "reachWaiting": "Menunggu jawaban perangkat bayi. Pemantauan dimulai setelah itu.",
       "reachHint": "Belum ada jawaban. Periksa apakah perangkat bayi menyala, aplikasi terbuka, dan keduanya berada di Wi-Fi yang sama.",
-      "started": "Pemantauan dimulai. Perangkat bayi menjawab."
+      "started": "Pemantauan dimulai. Perangkat bayi menjawab.",
+      "offlineNeedsApp": "Penggunaan offline di laptop memerlukan aplikasi GuardedSleep lokal, bukan tab browser ini."
     },
     "blackScreen": {
       "open": "Layar hitam",

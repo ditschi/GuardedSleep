@@ -16,7 +16,7 @@
 - [ ] Host simulation green: `cargo test -p guardedsleep-sim -p guardedsleep-core` (AC-9, AC-10 on the host).
 - [ ] Emulator gate green: `scripts/poc/local-gate.sh` (AC-1 … AC-4, AC-10; 30 min Doze).
 - [ ] Debug APK installed on both units (`adb install -r -g guardedsleep-debug.apk`; app id `org.guardedsleep.app.dev`).
-- [ ] Signaling: a LAN or self-hosted server as **primary** (`just stack-lan` on a PC/NAS, or the Traefik setup) and a public server as **fallback** in Advanced → signaling URLs; TURN configured for mobile-data runs. Hotspot without internet (UC-4) is not supported in the alpha.
+- [ ] Signaling: a LAN or self-hosted server as **primary** (`just stack-lan` on a PC/NAS, or the Traefik setup) and a public server as **fallback** in Advanced → signaling URLs; TURN configured for mobile-data runs. Offline use on one Wi-Fi or hotspot (UC-4) has its own round (Round 6).
 - [ ] Note per device: manufacturer, model, Android version, OEM skin, battery health, whether it is rooted.
 
 ## 1. Devices
@@ -91,6 +91,25 @@ Chromium-based browsers only for the alpha (Chrome, Edge): Firefox does not expo
 | S-offline-lan       | Router without uplink, Android ↔ Android and Android ↔ PC local mode          | pairs and monitors without internet; uplink loss during monitoring raises no alarm                                           |
 | S-venue (Persona A) | Both devices on a venue or hotel Wi-Fi, then one on mobile data               | record success, connection type and any captive-portal or isolation effect                                                   |
 | S-not-my-device     | Pair, then check the baby shows the parent device's name; tap "Not my device" | the pairing is forgotten on the baby and a new code can be shown                                                             |
+
+## 5b. Round 6 — offline LAN
+
+Setup and background: [offline LAN and hotspot guide](offline-lan-guide.md). A router whose WAN cable is unplugged (or a hotspot device with mobile data off) stands in for "no internet". Keep an independent monitor running.
+
+| ID                   | Setup                                                                               | Pass / record                                                                                                                                           |
+| -------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S-lan-pair-offline   | Android ↔ Android, router without uplink, pair from the QR code                     | pairs and monitors; noise alert and probe arrive                                                                                                        |
+| S-lan-uplink-lost    | Pair and monitor with internet, then unplug the WAN cable for 10 min                | no connection alarm; Details show a direct LAN connection                                                                                               |
+| S-lan-readdress      | Offline, monitoring; give the baby a new address (router DHCP change or restart)    | parent reconnects through discovery before escalation level 2, or shows the plain "pair again / DHCP reservation" copy if mDNS is blocked; record which |
+| S-lan-isolation      | Guest network with client isolation                                                 | pairing fails visibly with the client-isolation copy; never a silent "connected"                                                                        |
+| S-lan-hotspot        | A third device provides a hotspot without data; both units join it                  | as S-lan-pair-offline                                                                                                                                   |
+| S-lan-hotspot-host   | The baby phone itself provides the hotspot, the parent joins it                     | record only: pairs or not, which address the invite shows (Advanced diagnostics)                                                                        |
+| S-lan-pc-baby        | PC local mode as baby ↔ Android parent, offline                                     | pairs and monitors; closing the tab closes the LAN port within 30 s                                                                                     |
+| S-lan-pc-baby-hidden | S-lan-pc-baby, baby tab hidden behind another tab (screen on) for 30 min            | record only: no lease loss on the parent; Chrome exempts pages with an open WebRTC connection from intensive throttling                                 |
+| S-lan-pc-parent      | Android baby ↔ PC local mode as parent (Chrome, Edge), offline                      | pairs through the bridge; test tone confirmed; reach check passes before "monitoring started"                                                           |
+| S-lan-laptop-hidden  | S-lan-pc-parent, tab hidden behind another tab for 10 min, then switch the baby off | record the time from baby off to the parent's sound; compare with a visible tab (60 s expected)                                                         |
+| S-lan-laptop-audio   | As S-lan-laptop-hidden, with the parent playing the baby's audio audibly            | record whether the delay disappears (Chrome exempts pages audible in the last 30 s and pages with an open WebRTC data channel)                          |
+| S-lan-laptop-sleep   | S-lan-pc-parent, close the lid or let the laptop sleep for 5 min, then wake it      | record what the page shows after wake and how long recovery takes; the sleep itself must never count as "protected"                                     |
 
 ## 6. Reporting
 

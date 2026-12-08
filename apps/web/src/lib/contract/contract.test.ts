@@ -93,6 +93,7 @@ const ENUMS = {
   ] satisfies LinkPhase[],
   CauseHint: [
     "server_unreachable",
+    "lan_unreachable",
     "peer_absent",
     "media_blocked",
     "pair_again",

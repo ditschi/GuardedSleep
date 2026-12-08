@@ -20,7 +20,8 @@
     "unknownParentAttempt": "Zařízení, které není vaše spárované rodičovské zařízení, se pokusilo připojit. Sledování pokračuje.",
     "talkAudioOutsideGrant": "Dětské zařízení přijalo zvuk z rodičovského zařízení bez hovoru. Nepřehrálo ho.",
     "pairAgain": "Toto zařízení už nezná žádné zařízení rodiče. Klepněte na Zobrazit nový kód a spárujte je znovu.",
-    "babyUnrecognised": "Zařízení dítěte toto zařízení nepoznává. Na zařízení dítěte klepněte na Zobrazit nový kód a spárujte je znovu."
+    "babyUnrecognised": "Zařízení dítěte toto zařízení nepoznává. Na zařízení dítěte klepněte na Zobrazit nový kód a spárujte je znovu.",
+    "lanUnreachable": "Zařízení se v této síti nemohou navzájem spojit."
   },
   "native": {
     "appName": "GuardedSleep",
@@ -744,12 +745,17 @@
           "serverUnreachable": {
             "line": "Toto zařízení nemá internet.",
             "step": "Zkontrolujte Wi-Fi nebo mobilní data v tomto zařízení.",
-            "more": "Vypněte režim letadlo. Přibližte se k routeru."
+            "more": "Vypněte režim letadlo. Přibližte se k routeru. Bez internetu musí být obě zařízení na stejné Wi-Fi."
           },
           "mediaBlocked": {
             "line": "Spojení je v této síti blokované.",
             "step": "Hostovské nebo hotelové Wi-Fi to může blokovat. Přepněte toto zařízení na mobilní data.",
             "more": "Pak klepněte na „Zkusit hned“."
+          },
+          "lanUnreachable": {
+            "line": "Zařízení se v této síti nemohou navzájem spojit.",
+            "step": "Pokud se změnila adresa dětského zařízení, přidělte mu v routeru pevnou adresu (rezervace DHCP) nebo spárujte znovu.",
+            "more": "V hostovské nebo hotelové Wi-Fi jsou zařízení často navzájem izolovaná, takže místní spojení je nemožné. Použijte mobilní data nebo vlastní síť."
           }
         },
         "restored": {
@@ -1024,7 +1030,8 @@
       "powerNote": "Nechte notebook připojený k napájení s otevřeným víkem. V režimu spánku se sledování zastaví.",
       "reachWaiting": "Čekám na odpověď dětského zařízení. Sledování pak začne.",
       "reachHint": "Stále žádná odpověď. Zkontrolujte, že dětské zařízení je zapnuté, aplikace otevřená a obě jsou ve stejné síti Wi-Fi.",
-      "started": "Sledování začalo. Dětské zařízení odpovědělo."
+      "started": "Sledování začalo. Dětské zařízení odpovědělo.",
+      "offlineNeedsApp": "Používání notebooku bez internetu vyžaduje místní aplikaci GuardedSleep, ne tuto kartu prohlížeče."
     },
     "blackScreen": {
       "open": "Černá obrazovka",

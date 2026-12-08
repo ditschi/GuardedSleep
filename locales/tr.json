@@ -20,7 +20,8 @@
     "unknownParentAttempt": "Eşleştirdiğiniz ebeveyn cihazı olmayan bir cihaz bağlanmaya çalıştı. İzleme sürüyor.",
     "talkAudioOutsideGrant": "Bebek cihazı, konuşma olmadan ebeveyn cihazından ses aldı. Sesi çalmadı.",
     "pairAgain": "Bu cihaz artık bir ebeveyn cihazı tanımıyor. Yeni kod göster'e dokunun ve yeniden eşleştirin.",
-    "babyUnrecognised": "Bebek cihazı bu cihazı tanımıyor. Bebek cihazında Yeni kod göster'e dokunun ve yeniden eşleştirin."
+    "babyUnrecognised": "Bebek cihazı bu cihazı tanımıyor. Bebek cihazında Yeni kod göster'e dokunun ve yeniden eşleştirin.",
+    "lanUnreachable": "Cihazlar bu ağda birbirine ulaşamıyor."
   },
   "native": {
     "appName": "GuardedSleep",
@@ -744,12 +745,17 @@
           "serverUnreachable": {
             "line": "Bu cihazda internet yok.",
             "step": "Bu cihazda Wi-Fi’yi veya mobil veriyi kontrol edin.",
-            "more": "Uçak modunu kapatın. Yönlendiriciye yaklaşın."
+            "more": "Uçak modunu kapatın. Yönlendiriciye yaklaşın. İnternet yoksa iki cihaz da aynı Wi-Fi ağında olmalıdır."
           },
           "mediaBlocked": {
             "line": "Bağlantı bu ağda engelleniyor.",
             "step": "Misafir veya otel Wi-Fi’si bunu engelleyebilir. Bu cihazı mobil veriye geçirin.",
             "more": "Sonra “Şimdi dene”ye dokunun."
+          },
+          "lanUnreachable": {
+            "line": "Cihazlar bu ağda birbirine ulaşamıyor.",
+            "step": "Bebek cihazının adresi değiştiyse yönlendiricide ona sabit bir adres verin (DHCP rezervasyonu) veya yeniden eşleştirin.",
+            "more": "Misafir veya otel Wi-Fi ağlarında cihazlar çoğu zaman birbirinden yalıtılır, bu yüzden yerel bağlantı mümkün değildir. Mobil veri veya kendi ağınızı kullanın."
           }
         },
         "restored": {
@@ -1024,7 +1030,8 @@
       "powerNote": "Bu bilgisayarı prize takılı ve kapağı açık tutun. Uykuya geçerse izleme durur.",
       "reachWaiting": "Bebek cihazının yanıtı bekleniyor. Yanıt gelince izleme başlar.",
       "reachHint": "Hâlâ yanıt yok. Bebek cihazının açık, uygulamanın açık ve ikisinin de aynı Wi-Fi ağında olduğunu kontrol edin.",
-      "started": "İzleme başladı. Bebek cihazı yanıt verdi."
+      "started": "İzleme başladı. Bebek cihazı yanıt verdi.",
+      "offlineNeedsApp": "Dizüstü bilgisayarda çevrimdışı kullanım için bu tarayıcı sekmesi değil, yerel GuardedSleep uygulaması gerekir."
     },
     "blackScreen": {
       "open": "Siyah ekran",

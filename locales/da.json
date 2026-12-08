@@ -20,7 +20,8 @@
     "unknownParentAttempt": "En enhed, der ikke er din parrede forældreenhed, forsøgte at oprette forbindelse. Overvågningen fortsætter.",
     "talkAudioOutsideGrant": "Babyenheden modtog lyd fra en forælderenhed uden en samtale. Den afspillede den ikke.",
     "pairAgain": "Denne enhed kender ikke længere nogen forældreenhed. Tryk på Vis ny kode, og par igen.",
-    "babyUnrecognised": "Babyenheden genkender ikke denne enhed. Tryk på Vis ny kode på babyenheden, og par igen."
+    "babyUnrecognised": "Babyenheden genkender ikke denne enhed. Tryk på Vis ny kode på babyenheden, og par igen.",
+    "lanUnreachable": "Enhederne kan ikke nå hinanden på dette netværk."
   },
   "native": {
     "appName": "GuardedSleep",
@@ -744,12 +745,17 @@
           "serverUnreachable": {
             "line": "Denne enhed har ikke internet.",
             "step": "Tjek Wi-Fi eller mobildata på denne enhed.",
-            "more": "Slå flytilstand fra. Gå tættere på routeren."
+            "more": "Slå flytilstand fra. Gå tættere på routeren. Uden internet skal begge enheder være på det samme wifi."
           },
           "mediaBlocked": {
             "line": "Forbindelsen er blokeret på dette netværk.",
             "step": "Gæste- eller hotel-Wi-Fi kan blokere den. Skift denne enhed til mobildata.",
             "more": "Tryk derefter på ”Prøv nu”."
+          },
+          "lanUnreachable": {
+            "line": "Enhederne kan ikke nå hinanden på dette netværk.",
+            "step": "Hvis babyenhedens adresse er ændret, så giv den en fast adresse i routeren (DHCP-reservation), eller par igen.",
+            "more": "På gæste- eller hotel-wifi er enheder ofte isoleret fra hinanden, så en lokal forbindelse er umulig. Brug mobildata eller dit eget netværk."
           }
         },
         "restored": {
@@ -1024,7 +1030,8 @@
       "powerNote": "Lad computeren sidde i stikkontakten med låget åbent. Går den i dvale, stopper overvågningen.",
       "reachWaiting": "Venter på svar fra babyenheden. Overvågningen starter så.",
       "reachHint": "Stadig intet svar. Tjek, at babyenheden er tændt, appen er åben, og begge er på samme Wi-Fi.",
-      "started": "Overvågning startet. Babyenheden svarede."
+      "started": "Overvågning startet. Babyenheden svarede.",
+      "offlineNeedsApp": "Offlinebrug på en bærbar kræver den lokale GuardedSleep-app, ikke denne browserfane."
     },
     "blackScreen": {
       "open": "Sort skærm",

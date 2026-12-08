@@ -97,6 +97,11 @@ describe("status mapping onto the link ui", () => {
       { causeHint: "peer_absent" },
     ],
     [
+      "lan_unreachable cause",
+      status("connecting", { level: 2, cause: "lan_unreachable" }),
+      { causeHint: "lan_unreachable" },
+    ],
+    [
       "media_blocked cause",
       status("reconnecting", { level: 2, cause: "media_blocked" }),
       { causeHint: "media_blocked" },

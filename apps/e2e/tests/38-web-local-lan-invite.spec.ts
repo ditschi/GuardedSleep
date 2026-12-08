@@ -17,6 +17,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => local?.stop());
 
+// spec: offline-lan/laptop-as-baby-unit
 test("the invite of a PC baby carries the LAN address the local binary reports", async () => {
   const browser = await chromium.launch({
     headless: true,

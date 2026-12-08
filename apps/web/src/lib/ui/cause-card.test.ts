@@ -1,0 +1,24 @@
+import { render, screen } from "@testing-library/svelte";
+import { describe, expect, it } from "vitest";
+import CauseCard from "./CauseCard.svelte";
+
+describe("CauseCard", () => {
+  // spec: offline-lan/laptop-without-internet
+  it("tells the hosted web app without internet that offline use needs the local app", () => {
+    render(CauseCard, { hint: "server_unreachable", ontrynow: () => {} });
+    expect(screen.getByTestId("link_alarm_laptop_offline")).toHaveTextContent(
+      "needs the local GuardedSleep app",
+    );
+  });
+
+  it("never says it in local mode nor for another cause", () => {
+    render(CauseCard, { hint: "server_unreachable", ontrynow: () => {}, localMode: true });
+    expect(screen.queryByTestId("link_alarm_laptop_offline")).toBeNull();
+  });
+
+  it("keeps the LAN cause free of internet advice", () => {
+    render(CauseCard, { hint: "lan_unreachable", ontrynow: () => {} });
+    expect(screen.queryByTestId("link_alarm_laptop_offline")).toBeNull();
+    expect(screen.getByTestId("link_alarm_cause")).toHaveTextContent("can't reach each other");
+  });
+});

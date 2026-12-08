@@ -6,7 +6,7 @@ use super::constants::{LEVEL1_MS, LEVEL3_MS, MEDIA_BLOCKED_AFTER};
 use super::event::{LinkEvent, emit};
 use super::state::{Link, Mode};
 use super::status::{LinkState, LinkStatus};
-use crate::mailbox::MailboxState;
+use crate::mailbox::MailboxKind;
 
 impl Link {
     pub fn status(&self) -> Option<&LinkStatus> {
@@ -48,13 +48,16 @@ impl Link {
 
     /// The troubleshooter hint of level 2, most likely cause first.
     fn cause(&self) -> Option<String> {
-        let cause = if !self
-            .mb
-            .relays
-            .iter()
-            .any(|m| m.state == MailboxState::Joined)
-        {
-            "server_unreachable"
+        let cause = if !self.mb.relays.iter().any(|m| m.is_joined()) {
+            // Only when the pairing has no internet relay at all is the user on a purely local
+            // path, so the advice differs (changed address, client isolation) from "check the
+            // internet". Mixed pairings are the norm and keep the internet advice.
+            let relays = &self.mb.relays;
+            if !relays.is_empty() && relays.iter().all(|m| m.kind == MailboxKind::Lan) {
+                "lan_unreachable"
+            } else {
+                "server_unreachable"
+            }
         } else if !self.peer_ready() {
             "peer_absent"
         } else if self.outage.media_failures >= MEDIA_BLOCKED_AFTER {

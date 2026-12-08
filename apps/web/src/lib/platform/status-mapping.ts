@@ -40,6 +40,7 @@ export function phaseOf(state: LinkState): LinkPhase {
 
 const CAUSES: Record<string, CauseHint> = {
   server_unreachable: "server_unreachable",
+  lan_unreachable: "lan_unreachable",
   peer_absent: "peer_absent",
   media_blocked: "media_blocked",
   pair_again: "pair_again",

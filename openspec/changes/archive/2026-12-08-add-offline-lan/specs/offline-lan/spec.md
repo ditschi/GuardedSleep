@@ -101,7 +101,7 @@ The local binary SHALL report one private address over a loopback endpoint (the 
 
 ### Requirement: Browser parent through a loopback bridge
 
-A browser parent in local mode SHALL reach LAN listeners through a bridge socket on the loopback origin, behind the same `Host` and `Origin` checks. The bridge SHALL take its target from the first frame, accept only RFC 1918 or ULA IP literals (no names, no link-local) on the GuardedSleep LAN port, and hold no key, because admission runs end to end in the WASM core.
+A browser parent in local mode SHALL reach LAN listeners through a bridge socket on the loopback origin, behind the same `Host` and `Origin` checks. The bridge SHALL take its target from the first frame, accept only RFC 1918 or ULA IP literals (no names, link-local, loopback or IPv4-mapped forms) on the configured LAN port or the listener fallback port 8789, and hold no key, because admission runs end to end in the WASM core.
 
 #### Scenario: Bridge target outside the private ranges
 

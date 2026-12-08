@@ -151,6 +151,10 @@ class MappingTest {
             org.guardedsleep.app.ui.model.CauseHint.BABY_UNRECOGNISED,
             LinkMapping.causeHint("baby_unrecognised"),
         )
+        assertEquals(
+            org.guardedsleep.app.ui.model.CauseHint.LAN_UNREACHABLE,
+            LinkMapping.causeHint("lan_unreachable"),
+        )
         assertNull(LinkMapping.causeHint("nonsense"))
     }
 

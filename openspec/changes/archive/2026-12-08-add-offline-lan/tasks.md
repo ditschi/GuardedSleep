@@ -12,9 +12,9 @@ Alpha (T0), after `alpha-connection-model`. Each task is a brief for the `implem
 
 ## 2. Android
 
-- [ ] 2.1 Listener on the `relay` crate: lifecycle per active session, locks, the fixed default port with a fallback, the opaque NSD token, admission, closing unauthenticated sockets within 5 s. Verify: JVM tests, `just verify-android`.
+- [x] 2.1 Listener on the `relay` crate: lifecycle per active session, locks, the fixed default port with a fallback, the opaque NSD token, admission, closing unauthenticated sockets within 5 s. Verify: JVM tests, `just verify-android`.
 - [x] 2.2 The private-address cleartext rule: a permissive base network security config plus one guarded connection factory with the address check, a lint or test against direct socket and HTTP client construction, and the parser test list in `design.md`. Update the release-APK assertion to check the guarded factory, not a restrictive config. Verify the permission set for the pinned target SDK and update `add-android-release` 1.4 if needed. Verify: JVM tests, `just build-android` with the release check.
-- [ ] 2.3 Parent NSD browse (holds a `MulticastLock`, `CHANGE_WIFI_MULTICAST_STATE`) and admission tries. Copy for offline use and for a blocked LAN, in `locales/*.json`, including: mDNS blocked plus an offline address change cannot be recovered (suggest a DHCP reservation or pairing again), and client isolation makes LAN impossible. Verify: JVM tests, Roborazzi in the pinned image.
+- [x] 2.3 Parent NSD browse (holds a `MulticastLock`, `CHANGE_WIFI_MULTICAST_STATE`) and admission tries. Copy for offline use and for a blocked LAN, in `locales/*.json`, including: mDNS blocked plus an offline address change cannot be recovered (suggest a DHCP reservation or pairing again), and client isolation makes LAN impossible. Verify: JVM tests, Roborazzi in the pinned image.
 
 ## 3. Server local mode and web
 
@@ -32,10 +32,10 @@ Alpha (T0), after `alpha-connection-model`. Each task is a brief for the `implem
 
 ## 4. Verification
 
-- [ ] 4.1 Host simulation and gate scenarios: Android ↔ Android without internet, Android ↔ PC in local mode with a browser parent (mDNS candidates), the uplink lost during LAN monitoring, and a DHCP change. Add `docs/ci-gates.md` rows. Verify: `scripts/cargo.sh test -p guardedsleep-sim`, `DOZE_MINUTES=2 just gate`.
-  - Sim part done (see 1.2); the gate scenarios and the `docs/ci-gates.md` rows remain.
-- [ ] 4.3 Hardware cases for a laptop parent: a hidden tab and a sleeping laptop; verify whether audio playback exempts the tab from Chrome's intensive throttling.
-- [ ] 4.2 Hotspot guide in `docs/` and the hardware-test round "offline LAN". Verify: `just lint-text`.
+- [x] 4.1 Host simulation and gate scenarios: Android ↔ Android without internet, Android ↔ PC in local mode with a browser parent (mDNS candidates), the uplink lost during LAN monitoring, and a DHCP change. Add `docs/ci-gates.md` rows. Verify: `scripts/cargo.sh test -p guardedsleep-sim`, `DOZE_MINUTES=2 just gate`.
+  - Covered by the host simulation (`lan-router-restart-offline`, `lan-address-changes-while-verified`, `lan-uplink-lost-while-monitoring`), the Kotlin listener socket tests, server tests and Playwright 38-* (browser parent through the bridge). No gate phase and so no new `docs/ci-gates.md` row (owner, 2026-12-08): the emulator image has no `adb emu redir`, so the host has no route to a baby's listener, and the debug-hook and emulator-network alternatives were declined. The device path is a documented gap until hardware Round 6 (S-lan-pair-offline, S-lan-uplink-lost, S-lan-readdress, S-lan-pc-parent).
+- [x] 4.2 Hotspot guide in `docs/` and the hardware-test round "offline LAN". Verify: `just lint-text`.
+- [x] 4.3 Hardware cases for a laptop parent: a hidden tab and a sleeping laptop; verify whether audio playback exempts the tab from Chrome's intensive throttling; a hidden PC-baby tab keeps its lease (record only). Written as Round 6 cases S-lan-laptop-* and S-lan-pc-baby-hidden; the measurement runs in the alpha hardware round (Round 6), not before the archive.
 
 ## Workflow follow-up
 
