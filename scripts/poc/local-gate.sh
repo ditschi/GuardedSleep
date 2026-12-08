@@ -15,7 +15,7 @@
 # Audio stays enabled in the emulators: AC-2 measures received audio packets.
 # Maestro (UI assertions and the AC-12 journey): the mise-pinned install is mounted read-only into the
 # runner; without it the gate prints "SKIPPED: gate-ui needs maestro", and under GS_STRICT=1 it fails.
-# GATE_ONLY=ui runs the install and the AC-12 journey only, GATE_ONLY=ac1 stops after AC-1.
+# GATE_ONLY=ui runs the install and the AC-12 journey only, GATE_ONLY=ambient the install and the AC-14 adaptive start volume phase only, GATE_ONLY=ac1 stops after AC-1.
 # Opt-in AC-13 multi-parent phase (three emulators; the default gate never starts the third): GATE_ONLY=multi,
 # or GATE_MULTI=1 to run it after the other phases. The third emulator is gs-gate-parent-b (5558/8558); it
 # needs about 2 GB more RAM. MULTI_DROP_MINUTES (6) and MULTI_ABSENT_MINUTES (30) shape the phase, see gate.sh.
