@@ -8,18 +8,18 @@ Refined 2026-12-08 into vertical slices (red test first, then green). The derive
 
 ## 2. Tag check
 
-- [ ] 2.1 Red then green: `scripts/release/tag-check.sh` (with a node self-test) fails on a tag that does not match `versionName` and on a tag that is not `android-v<semver>`, and passes on a match. Verify: the self-test.
-- [ ] 2.2 Red then green: the same script asks the GitHub API for a successful strict gate run with the AC-12 UI journey on the tagged commit (marked so the API can tell it apart, e.g. a `run-name` on dispatched `android-native` runs with `ui_journey`); fails with the dispatch command otherwise. Verify: self-test against recorded API responses. Update `docs/contributing/manual-release-testing.md` (the item becomes automatic).
+- [x] 2.1 Red then green: `scripts/release/tag-check.sh` (with a node self-test) fails on a tag that does not match `versionName` and on a tag that is not `android-v<semver>`, and passes on a match. Verify: the self-test.
+- [x] 2.2 Red then green: the same script asks the GitHub API for a successful strict gate run with the AC-12 UI journey on the tagged commit (marked so the API can tell it apart, e.g. a `run-name` on dispatched `android-native` runs with `ui_journey`); fails with the dispatch command otherwise. Verify: self-test against recorded API responses. Update `docs/contributing/manual-release-testing.md` (the item becomes automatic).
 
 ## 3. Release workflow and GitHub channel
 
-- [ ] 3.1 `.github/workflows/android-release.yml` on `android-v*` tags: `tag-check` job → `build` job (pinned build image, unsigned R8 APK + AAB, release-check, size check, no secrets, `permissions: {}`) → `sign` job (environment `release`, `apksigner`/`jarsigner`, verify, key file removed in an `always()` step) → `github-release` job (`contents: write`, pre-release for alpha, APK + SHA-256, notes from `## [Unreleased]`). SHA-pinned actions. Verify: `just lint-workflows` (actionlint, zizmor if configured); a dry run with `workflow_dispatch` and `dry_run: true` that skips signing and publishing.
-- [ ] 3.2 `docs/contributing/release-and-changelog.md`: how to cut an alpha release, the `release` environment secrets, the offline direct-distribution key, offline backup and the v3 rotation-lineage plan. Verify: `just lint-text`.
+- [x] 3.1 `.github/workflows/android-release.yml` on `android-v*` tags: `tag-check` job → `build` job (pinned build image, unsigned R8 APK + AAB, release-check, size check, no secrets, `permissions: {}`) → `sign` job (environment `release`, `apksigner`/`jarsigner`, verify, key file removed in an `always()` step) → `github-release` job (`contents: write`, pre-release for alpha, APK + SHA-256, notes from `## [Unreleased]`). SHA-pinned actions. Verify: `just lint-workflows` (actionlint, zizmor if configured); a dry run with `workflow_dispatch` and `dry_run: true` that skips signing and publishing.
+- [x] 3.2 `docs/contributing/release-and-changelog.md`: how to cut an alpha release, the `release` environment secrets, the offline direct-distribution key, offline backup and the v3 rotation-lineage plan. Verify: `just lint-text`.
 - [ ] 3.3 **(owner)** Create the `release` environment (required reviewer: owner, tag rule `android-v*`) with `GS_RELEASE_KEYSTORE_B64`, `GS_RELEASE_KEYSTORE_PASSWORD`, `GS_RELEASE_KEY_ALIAS`; generate the direct-distribution key offline and store its backup.
 
 ## 4. Play channel
 
-- [ ] 4.1 `play` job behind `vars.GS_PLAY_ENABLED == 'true'`: SHA-pinned upload of the signed AAB to the internal or closed testing track of `org.guardedsleep.app.alpha`, only the service-account secret, no write token; otherwise a summary line that Play was not uploaded. Verify: actionlint; dry run.
+- [x] 4.1 `play` job behind `vars.GS_PLAY_ENABLED == 'true'`: SHA-pinned upload of the signed AAB to the internal or closed testing track of `org.guardedsleep.app.alpha`, only the service-account secret, no write token; otherwise a summary line that Play was not uploaded. Verify: actionlint; dry run.
 - [ ] 4.2 **(owner)** Play account (D3 of the original design), app entry `org.guardedsleep.app.alpha`, Play App Signing enrolled with the upload key from 3.3, service account JSON as `GS_PLAY_SERVICE_ACCOUNT_JSON` in `release`, developer verification, then `GS_PLAY_ENABLED=true`.
 
 ## 5. Release smoke
@@ -28,8 +28,8 @@ Refined 2026-12-08 into vertical slices (red test first, then green). The derive
 
 ## 6. Store texts and CI rows
 
-- [ ] 6.1 Store texts in `docs/store/` (short title where needed, searchable terms, "F-Droid clients via IzzyOnDroid; F-Droid main repository later"). Verify: `just lint-text`.
-- [ ] 6.2 `docs/ci-gates.md`: one row per new job of `android-release.yml` with runbook and last-catch date. Verify: `just lint-text`.
+- [x] 6.1 Store texts in `docs/store/` (short title where needed, searchable terms, "F-Droid clients via IzzyOnDroid; F-Droid main repository later"). Verify: `just lint-text`.
+- [x] 6.2 `docs/ci-gates.md`: one row per new job of `android-release.yml` with runbook and last-catch date. Verify: `just lint-text`.
 - [ ] 6.3 **(owner)** First real release: push `android-v0.1.0-alpha.1` after a green dispatched gate run.
 
 ## 7. After the first release
