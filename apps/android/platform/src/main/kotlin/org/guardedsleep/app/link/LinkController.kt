@@ -680,7 +680,16 @@ class LinkController(
 
     private val runnerAssembly by lazy {
         RunnerAssembly(
-            RunnerDeps(signaling, clock, random, inputTap, newExecutor, adapt, outputs),
+            RunnerDeps(
+                signaling,
+                clock,
+                random,
+                inputTap,
+                newExecutor,
+                adapt,
+                outputs,
+                network::networkType,
+            ),
             connectedFlag,
             runHost,
             recorder,
@@ -793,6 +802,8 @@ class LinkController(
     override fun setKioskLocked(locked: Boolean) = babyModel.setKioskLocked(locked)
 
     override fun dismissSilenceRestoredNotice() = babyModel.setSilenceRestoredNotice(false)
+
+    override fun dismissQuietSend() = babyModel.dismissQuietSend()
 
     // ---- core thread -------------------------------------------------------------------------
 

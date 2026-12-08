@@ -18,6 +18,9 @@ interface NetworkWatcher {
     fun start(onAvailable: () -> Unit)
 
     fun stop()
+
+    /** The default network's kind for the link rating; null when unknown. Never an address. */
+    fun networkType(): uniffi.guardedsleep_core.NetworkType? = null
 }
 
 /** This device's battery as one read saw it; [plugged] is any power source (`EXTRA_PLUGGED`). */

@@ -39,7 +39,9 @@ class IceStatsTest {
 
     @Test
     fun peerReflexiveCountsAsServerReflexive() {
-        val stats = selected.map { if (it.id == "L1") raw("L1", "local-candidate", "candidateType" to "prflx") else it }
+        val stats = selected.map {
+            if (it.id == "L1") raw("L1", "local-candidate", "candidateType" to "prflx") else it
+        }
         assertEquals(CandidateType.SRFLX, IceStatsParser.parse(stats)?.localCandidate)
     }
 

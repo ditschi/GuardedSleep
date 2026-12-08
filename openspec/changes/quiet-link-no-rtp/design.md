@@ -29,6 +29,8 @@ Requirement: capture SHALL keep running while the sender is detached, and the pl
 
 Recommendation: spike A first; fall back to B if A cannot be proven on both the emulator and a real device. Either way the core reports `mic_silent` when no capture buffers arrive for 30 s, and the gate's quiet phases run without the injected-level fallback. Web: `replaceTrack(null)` leaves the `MediaStreamTrack` and its `AudioWorklet`/analyser running, which Vitest and Playwright check.
 
+**Status (spike 2.1, provisional):** option A is assumed. The platform detaches the sender and keeps the one microphone track and its record callback; no `AudioRecord` of its own exists. Real-device check pending (owner). The emulator half is `scripts/poc/capture-detached.sh`, wired into `just gate` after the pairing scenario: it counts that the baby's AudioRecord never STOPs for 60 s while the sender is detached (`send_gate sending=false`). If the real device shows the record stopping, build option B. The quiet-send self-check (design 2) stays as the safety net against a native leak from `setTrack(null)`: the `TalkSendControl` comment records that a detached track alone did not stop packets in the gate, so the platform also sets `encoding.active=false`.
+
 ### 1. Detach the track, keep it disabled
 
 - **Option A: `replaceTrack(null)` / `setTrack(null, false)` plus `enabled = false`** (recommended): zero packets in Chromium and Firefox, no renegotiation, resume in 20–60 ms; a failed detach degrades to silence, never to sound.

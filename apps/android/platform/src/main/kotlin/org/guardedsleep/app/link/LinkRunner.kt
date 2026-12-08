@@ -14,6 +14,7 @@ import org.guardedsleep.app.media.AmbientResult
 import org.guardedsleep.app.media.AttemptId
 import org.guardedsleep.app.media.AttemptListener
 import org.guardedsleep.app.media.AttemptPort
+import org.guardedsleep.app.media.IceCounters
 import org.guardedsleep.app.media.IceServerEntry
 import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.media.InjectedAudio
@@ -36,6 +37,7 @@ import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkEvent
 import uniffi.guardedsleep_core.LinkInput
 import uniffi.guardedsleep_core.LinkStatus
+import uniffi.guardedsleep_core.NetworkType
 import uniffi.guardedsleep_core.Role
 import uniffi.guardedsleep_core.renderOutputJson
 
@@ -58,6 +60,9 @@ interface LinkListener {
 
     /** Parent: inbound audio counters every few seconds. */
     fun onInboundStats(stats: InboundAudioStats, at: ElapsedMs)
+
+    /** Both roles: the ICE round-trip time of the live attempt, every few seconds. */
+    fun onRtt(ms: Long?) {}
 
     /** The run is fully torn down. */
     fun onTornDown()
@@ -94,6 +99,8 @@ class LinkRunner(
     private val seat: HubSeat? = null,
     /** Parent: the user's own outputs; null when none is configured (baby, tests). */
     private val outputs: OutputSink? = null,
+    /** The default network's kind for the ICE statistics; unknown where nothing tells. */
+    private val network: () -> NetworkType? = { null },
 ) {
     private lateinit var link: LinkCore
     private var media: MediaEngine? = null
@@ -108,6 +115,9 @@ class LinkRunner(
     private var mailboxGen = 0
     private val attempts = HashMap<AttemptId, AttemptPort>()
     private var liveAttempt: AttemptId? = null
+
+    /** The last mic gate the core asked for; a new attempt starts in it. */
+    private var micOn = false
     private val tasks = mutableListOf<ScheduledFuture<*>>()
     private var started = false
     private var closing = false
@@ -130,6 +140,10 @@ class LinkRunner(
     private var lastWallElapsed = ElapsedMs.ZERO
 
     private val isBaby = config.role == Role.BABY
+
+    // Fresh per attempt (see createAttempt): deltas never span two connections.
+    private var iceSampler = IceStatsSampler(network)
+    private var lossSampler = RtpLossSampler()
 
     /** True for the runner that carries what exists once per phone (always, without a hub). */
     private val primary = seat?.primary ?: true
@@ -159,9 +173,10 @@ class LinkRunner(
         if (primary) startShared()
         every(AppDefaults.AUDIO_LEVEL_MS) { sampleAudio() }
         when {
-            !isBaby -> every(STATS_MS) { pollStats() }
-            primary -> every(AppDefaults.DEVICE_STATUS_CHECK_MS) { sendDeviceStatus(false) }
+            isBaby && primary ->
+                every(AppDefaults.DEVICE_STATUS_CHECK_MS) { sendDeviceStatus(false) }
         }
+        every(STATS_MS) { pollStats() }
     }
 
     /** The core of this link: the hub's seat, or a core of its own. False when it was refused. */
@@ -379,10 +394,31 @@ class LinkRunner(
         return now - lastSentStatusAt >= AppDefaults.DEVICE_STATUS_RESEND_MS
     }
 
+    /** Both roles hand the core the ICE statistics; the parent adds the inbound loss. */
     private fun pollStats() {
-        val attempt = liveAttempt?.let { attempts[it] } ?: return
+        val id = liveAttempt ?: return
+        val attempt = attempts[id] ?: return
+        attempt.iceStats { counters ->
+            if (counters != null) post { onIceCounters(id, counters) }
+        }
+        if (isBaby) return
         attempt.inboundAudioStats { stats ->
-            if (stats != null) post { listener.onInboundStats(stats, ElapsedMs(clock.elapsedMs())) }
+            if (stats != null) post { onInbound(id, stats) }
+        }
+    }
+
+    private fun onIceCounters(id: AttemptId, counters: IceCounters) {
+        if (liveAttempt != id || tornDown) return
+        listener.onRtt(counters.rttMs)
+        iceSampler.sample(counters, id.raw)?.let { dispatch(LinkInput.IceStats(id.raw, it)) }
+    }
+
+    private fun onInbound(id: AttemptId, stats: InboundAudioStats) {
+        if (liveAttempt != id || tornDown) return
+        val now = ElapsedMs(clock.elapsedMs())
+        listener.onInboundStats(stats, now)
+        lossSampler.sample(stats.packetsReceived, stats.packetsLost)?.let {
+            dispatch(LinkInput.RtpLoss(it))
         }
     }
 
@@ -598,6 +634,12 @@ class LinkRunner(
 
                 override fun onConnectionState(state: String) =
                     forAttempt(attempt) { dispatch(LinkInput.AttemptPcState(handle, state)) }
+
+                override fun onQuietSendLeak(kbps: Int) =
+                    forAttempt(attempt) { dispatch(LinkInput.QuietSendLeak(kbps.toUInt())) }
+
+                override fun onAudioResumeFailed() =
+                    forAttempt(attempt) { dispatch(LinkInput.AudioResumeFailed) }
             }
         attempts[attempt] =
             try {
@@ -613,14 +655,18 @@ class LinkRunner(
                 return
             }
         liveAttempt = attempt
-        // A new attempt starts with its audio off; the hub opens it once it is trusted.
-        if (seat != null) attempts[attempt]?.setSending(false)
+        iceSampler = IceStatsSampler(network)
+        lossSampler = RtpLossSampler()
+        // A new attempt starts with its audio off under a hub (it opens once the link is trusted);
+        // without one it follows the one microphone gate.
+        attempts[attempt]?.setSending(if (seat != null) false else micOn, ownsTrack = seat == null)
     }
 
     /** Without a hub the one track is the gate; under a hub it is this link's sender. */
     private fun setMic(enabled: Boolean) {
+        micOn = enabled
         if (seat == null) media?.setMicEnabled(enabled)
-        else liveAttempt?.let { attempts[it] }?.setSending(enabled)
+        liveAttempt?.let { attempts[it] }?.setSending(enabled, ownsTrack = seat == null)
     }
 
     private fun closeAttempt(attempt: AttemptId) {

@@ -32,6 +32,8 @@ object SilenceMapping {
             micSilent = s?.micSilent,
             isWebClient = silence.webClient,
             unitWarnings = s?.unitWarnings?.map { it.name.lowercase() }.orEmpty(),
+            noSound = s?.noSound == true,
+            sendLeakKbps = s?.sendLeakKbps?.toInt(),
         )
     }
 }

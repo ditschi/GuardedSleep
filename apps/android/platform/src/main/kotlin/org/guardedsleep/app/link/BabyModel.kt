@@ -70,8 +70,16 @@ class BabyModel(private val clock: Clock) {
                 publish()
             }
             is LinkEvent.Hint -> onHint(event)
+            is LinkEvent.QuietSendLeak ->
+                _state.value = _state.value.copy(quietSendMegabytes = event.mbPerNight.toInt())
             else -> Unit
         }
+    }
+
+    /** The user closed the quiet-send notice; it returns only if the core reports a leak again. */
+    @Synchronized
+    fun dismissQuietSend() {
+        _state.value = _state.value.copy(quietSendMegabytes = null)
     }
 
     /** The hub's count; shown only while two parent pairings exist. */

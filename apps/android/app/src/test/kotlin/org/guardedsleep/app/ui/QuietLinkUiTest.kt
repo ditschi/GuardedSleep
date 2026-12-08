@@ -23,13 +23,21 @@ import org.guardedsleep.app.ui.screens.ParentMonitorScreen
 import org.guardedsleep.app.ui.theme.GuardedSleepTheme
 import org.junit.Test
 
-/** Liveness line, slow chip, no-sound line, quiet-send notice and diagnostics (`quiet-link-no-rtp` 2.5). */
+/**
+ * Liveness line, slow chip, no-sound line, quiet-send notice and diagnostics (`quiet-link-no-rtp`
+ * 2.5).
+ */
 class QuietLinkUiTest : ShotBase() {
     private fun ComposeUiTest.parent(p: ParentMonitorState) = setContent {
         CompositionLocalProvider(LocalUiEnv provides TestEnv) {
             GuardedSleepTheme(Theme.DARK) {
                 ParentMonitorScreen(
-                    connectedMonitor(p, SettingsState(talkCoachSeen = true)),
+                    // Not connectedMonitor(): it replaces the link these tests set.
+                    FakeAppController(
+                        app = monitoringNursery,
+                        parent = p,
+                        settings = SettingsState(talkCoachSeen = true),
+                    ),
                     {},
                 )
             }
@@ -60,7 +68,7 @@ class QuietLinkUiTest : ShotBase() {
         parent(connected(link))
         onNodeWithTag("link_slow_chip")
             .assertIsDisplayed()
-            .assertTextEquals(str(R.string.native_ui_link_slowMobileData, 3))
+            .assertTextEquals(str(R.string.native_ui_link_slow_mobile_data, 3))
     }
 
     @Test
@@ -72,7 +80,8 @@ class QuietLinkUiTest : ShotBase() {
                 slowCause = SlowCause.RELAYED,
             )
         parent(connected(link))
-        onNodeWithTag("link_slow_chip").assertTextEquals(str(R.string.native_ui_link_slowRelayed, 2))
+        onNodeWithTag("link_slow_chip")
+            .assertTextEquals(str(R.string.native_ui_link_slow_relayed, 2))
     }
 
     @Test
@@ -102,7 +111,7 @@ class QuietLinkUiTest : ShotBase() {
         parent(ParentMonitorState(link = Connected, peer = PeerStatusUi(noSound = true)))
         onNodeWithTag("link_no_sound")
             .assertIsDisplayed()
-            .assertTextEquals(str(R.string.native_ui_link_noSound))
+            .assertTextEquals(str(R.string.native_ui_link_no_sound))
     }
 
     @Test
@@ -113,9 +122,9 @@ class QuietLinkUiTest : ShotBase() {
                 peer = PeerStatusUi(sendLeakKbps = 40),
             )
         )
-        onNodeWithTag("diag_rtt").assertTextEquals(str(R.string.native_ui_linkDiagnostics_rtt, 42))
+        onNodeWithTag("diag_rtt").assertTextEquals(str(R.string.native_ui_link_diagnostics_rtt, 42))
         onNodeWithTag("diag_send_leak")
-            .assertTextEquals(str(R.string.native_ui_linkDiagnostics_sendLeak, 144))
+            .assertTextEquals(str(R.string.native_ui_link_diagnostics_send_leak, 180))
     }
 
     // spec: audio-monitoring/browser-that-keeps-sending
@@ -125,7 +134,10 @@ class QuietLinkUiTest : ShotBase() {
             CompositionLocalProvider(LocalUiEnv provides TestEnv) {
                 GuardedSleepTheme(Theme.DARK, forceDark = true) {
                     BabyMonitorScreen(
-                        FakeAppController(app = BabyApp, baby = BabyMonitorState(quietSendMegabytes = 144)),
+                        FakeAppController(
+                            app = BabyApp,
+                            baby = BabyMonitorState(quietSendMegabytes = 144),
+                        ),
                         {},
                     )
                 }

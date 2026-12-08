@@ -6,9 +6,12 @@ import org.guardedsleep.app.ui.model.LinkPhase
 import org.guardedsleep.app.ui.model.LinkQuality
 import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.OtherParentUi
+import org.guardedsleep.app.ui.model.SlowCause
+import uniffi.guardedsleep_core.LinkQuality as CoreQuality
 import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.OtherParent
+import uniffi.guardedsleep_core.QualityCause
 
 object LinkMapping {
     /** The line's value; null for a single pairing and for a baby that does not tell. */
@@ -72,17 +75,18 @@ object LinkMapping {
         )
     }
 
-    /** Loss over the last stats interval; null when too few packets arrived to judge. */
-    fun quality(deltaReceived: Long, deltaLost: Long): LinkQuality? {
-        val total = deltaReceived + deltaLost
-        if (total < MIN_PACKETS) return null
-        val loss = deltaLost.coerceAtLeast(0) * 100.0 / total
-        return when {
-            loss < 3.0 -> LinkQuality.GOOD
-            loss < 10.0 -> LinkQuality.MEDIUM
-            else -> LinkQuality.POOR
+    /** The core's rating; the platform keeps no thresholds of its own. */
+    fun rating(quality: CoreQuality): LinkQuality =
+        when (quality) {
+            is CoreQuality.Good -> LinkQuality.GOOD
+            is CoreQuality.Slow -> LinkQuality.SLOW
+            is CoreQuality.Poor -> LinkQuality.POOR
         }
-    }
 
-    private const val MIN_PACKETS = 20L
+    fun slowCause(cause: QualityCause?): SlowCause? =
+        when (cause) {
+            QualityCause.MOBILE_DATA -> SlowCause.MOBILE_DATA
+            QualityCause.RELAYED -> SlowCause.RELAYED
+            null -> null
+        }
 }

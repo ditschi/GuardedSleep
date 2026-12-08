@@ -8,7 +8,6 @@ import org.guardedsleep.app.alerts.LinkSnapshot
 import org.guardedsleep.app.alerts.NoiseKind
 import org.guardedsleep.app.alerts.Notice
 import org.guardedsleep.app.config.AlertPolicy
-import org.guardedsleep.app.media.InboundAudioStats
 import org.guardedsleep.app.silence.SilenceMapping
 import org.guardedsleep.app.ui.model.AlertSettingUi
 import org.guardedsleep.app.ui.model.LinkHint
@@ -22,6 +21,7 @@ import org.guardedsleep.app.ui.model.OtherParentUi
 import org.guardedsleep.app.ui.model.OutputUi
 import org.guardedsleep.app.ui.model.ParentMonitorState
 import org.guardedsleep.app.ui.model.ReadinessIssue
+import org.guardedsleep.app.ui.model.SlowCause
 import org.guardedsleep.app.ui.model.SoundEventUi
 import org.guardedsleep.app.ui.model.StartVolumeUi
 import org.guardedsleep.app.ui.model.TalkPermission
@@ -30,6 +30,7 @@ import uniffi.guardedsleep_core.AlertChannel
 import uniffi.guardedsleep_core.ChainToneKind
 import uniffi.guardedsleep_core.DeviceStatus
 import uniffi.guardedsleep_core.LinkEvent
+import uniffi.guardedsleep_core.LinkQuality as CoreQuality
 import uniffi.guardedsleep_core.LinkStatus
 import uniffi.guardedsleep_core.PlaybackResult
 import uniffi.guardedsleep_core.TalkAudible
@@ -54,7 +55,9 @@ class ParentModel(
     private var phase = LinkPhase.IDLE
     private var last: LinkStatus? = null
     private var quality = LinkQuality.UNKNOWN
-    private var statsPrev: InboundAudioStats? = null
+    private var slowDelayS: Int? = null
+    private var slowCause: SlowCause? = null
+    private var rttMs: Long? = null
 
     private val quiet = QuietState()
 
@@ -153,6 +156,9 @@ class ParentModel(
             on<LinkEvent.PeerHeartbeat> { e, now -> onHeartbeat(e, now) }
             on<LinkEvent.ListenChanged> { e, now -> onListenChanged(e.enabled, now) }
             on<LinkEvent.NoisePaused> { e, _ -> talk.noisePaused = e.paused }
+            on<LinkEvent.QualityChanged> { e, _ -> onQuality(e) }
+            // The baby's own notice; nothing for the parent to show.
+            on<LinkEvent.QuietSendLeak> { _, _ -> }
             on<LinkEvent.PeerStatus> { e, now -> onPeerStatus(e.status, now) }
             on<LinkEvent.NoiseClaimResult> { e, _ -> claim.onResult(e, raisedEventId) }
             on<LinkEvent.NoiseClaimedElsewhere> { e, _ ->
@@ -218,8 +224,7 @@ class ParentModel(
         testStartVolume = null
         phase = LinkPhase.IDLE
         last = null
-        quality = LinkQuality.UNKNOWN
-        statsPrev = null
+        clearRating()
         quiet.reset()
         roomActiveSinceWall = null
         everConnected = false
@@ -403,11 +408,10 @@ class ParentModel(
     private fun onPhaseChange(prev: LinkPhase, next: LinkPhase, now: ElapsedMs, wall: Long) {
         val connected = LinkPhase.CONNECTED
         if (next == connected && prev != connected) {
-            statsPrev = null
             quiet.onConnected(prev, now, wall)
         } else if (next != connected && prev == connected) {
             quiet.onOutage()
-            quality = LinkQuality.UNKNOWN
+            clearRating()
         }
     }
 
@@ -470,19 +474,26 @@ class ParentModel(
         publish(now)
     }
 
+    /** The ICE round-trip time of the live attempt, for the diagnostics line. */
     @Synchronized
-    fun onInboundStats(stats: InboundAudioStats, now: ElapsedMs) {
-        val prev = statsPrev
-        statsPrev = stats
-        if (prev != null) {
-            LinkMapping.quality(
-                    stats.packetsReceived - prev.packetsReceived,
-                    stats.packetsLost - prev.packetsLost,
-                )
-                ?.let { quality = it }
-        }
-        publishLink(now)
-        publish(now)
+    fun onRtt(ms: Long?) {
+        rttMs = ms
+        publishLink(ElapsedMs(clock.elapsedMs()))
+        publish(ElapsedMs(clock.elapsedMs()))
+    }
+
+    private fun onQuality(e: LinkEvent.QualityChanged) {
+        quality = LinkMapping.rating(e.quality)
+        val slow = e.quality as? CoreQuality.Slow
+        slowDelayS = slow?.expectedDelayS?.toInt()
+        slowCause = if (slow != null) LinkMapping.slowCause(e.cause) else null
+    }
+
+    private fun clearRating() {
+        quality = LinkQuality.UNKNOWN
+        slowDelayS = null
+        slowCause = null
+        rttMs = null
     }
 
     @Synchronized
@@ -729,7 +740,12 @@ class ParentModel(
                     if (s == null) LinkUi(hints = hints)
                     else
                         LinkMapping.linkUi(s, quality, hints)
-                            .copy(stalePairingHint = staleHint(now)),
+                            .copy(
+                                stalePairingHint = staleHint(now),
+                                slowDelaySeconds = slowDelayS.takeIf { connected },
+                                slowCause = slowCause.takeIf { connected },
+                                rttMs = rttMs.takeIf { connected },
+                            ),
                 peer = SilenceMapping.peerStatus(peerStatus),
                 // Hidden while this parent's own link is not connected.
                 otherParent = LinkMapping.otherParent(peerStatus?.otherParent).takeIf { connected },

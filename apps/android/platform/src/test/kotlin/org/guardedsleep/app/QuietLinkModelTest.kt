@@ -1,10 +1,11 @@
 package org.guardedsleep.app
 
-import org.guardedsleep.app.link.BabyModel
-import org.guardedsleep.app.link.ParentModel
-import org.guardedsleep.app.link.LinkMapping
 import org.guardedsleep.app.fixtures.RecordingSink
+import org.guardedsleep.app.link.BabyModel
+import org.guardedsleep.app.link.LinkMapping
+import org.guardedsleep.app.link.ParentModel
 import org.guardedsleep.app.ui.model.LinkPhase
+import org.guardedsleep.app.ui.model.LinkQuality as UiQuality
 import org.guardedsleep.app.ui.model.LinkUi
 import org.guardedsleep.app.ui.model.SlowCause
 import org.guardedsleep.app.ui.model.livenessSeconds
@@ -15,12 +16,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.guardedsleep_core.DeviceStatus
 import uniffi.guardedsleep_core.LinkEvent
+import uniffi.guardedsleep_core.LinkQuality as CoreQuality
 import uniffi.guardedsleep_core.LinkState
 import uniffi.guardedsleep_core.QualityCause
-import org.guardedsleep.app.ui.model.LinkQuality as UiQuality
-import uniffi.guardedsleep_core.LinkQuality as CoreQuality
 
-/** The core's link rating, liveness and quiet-send facts on the two models (`quiet-link-no-rtp` 2.4, 2.5). */
+/**
+ * The core's link rating, liveness and quiet-send facts on the two models (`quiet-link-no-rtp` 2.4,
+ * 2.5).
+ */
 class QuietLinkModelTest {
     private val clock = FakeClock()
     private val parent = ParentModel(clock, RecordingSink(), RecordingEffects()) { 0.12 }
@@ -35,8 +38,27 @@ class QuietLinkModelTest {
     private fun peer(noSound: Boolean? = null, leak: UInt? = null) =
         LinkEvent.PeerStatus(
             DeviceStatus(
-                null, null, null, null, null, null, null, null, null, null, emptyList(),
-                null, null, null, null, null, null, leak, null, null, noSound,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                emptyList(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                leak,
+                null,
+                null,
+                noSound,
             )
         )
 

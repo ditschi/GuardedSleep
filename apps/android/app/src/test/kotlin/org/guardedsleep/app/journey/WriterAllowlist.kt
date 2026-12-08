@@ -25,6 +25,9 @@ object WriterAllowlist {
         "needs a baby unit with two parent pairings; the journey host pairs one parent; covered at " +
             "platform level by OtherParentStatusTest and ClaimUiTest and in the UI by KioskTests and " +
             "MonitorBannerTests"
+    private const val QUIET_LINK =
+        "comes from the core's quality rating or the ICE statistics; the fake media reports none " +
+            "(`quiet-link-no-rtp`); proven by QuietLinkModelTest, IceStatsPollTest and QuietLinkUiTest"
     private const val NOT_DRIVEN = "no journey drives it yet (candidate for a later journey)"
 
     val entries: Map<String, String> =
@@ -41,6 +44,15 @@ object WriterAllowlist {
             "AppState.coachPending" to
                 "product gap: the first-run coach is never wired (docs/backlog.md IDEA \"First-run " +
                     "coach marks\"); the journey for it is @Ignored",
+            "BabyMonitorState.link.rttMs" to QUIET_LINK,
+            "BabyMonitorState.link.slowCause" to QUIET_LINK,
+            "BabyMonitorState.link.slowDelaySeconds" to QUIET_LINK,
+            "BabyMonitorState.quietSendMegabytes" to QUIET_LINK,
+            "ParentMonitorState.link.rttMs" to QUIET_LINK,
+            "ParentMonitorState.link.slowCause" to QUIET_LINK,
+            "ParentMonitorState.link.slowDelaySeconds" to QUIET_LINK,
+            "ParentMonitorState.peer.noSound" to QUIET_LINK,
+            "ParentMonitorState.peer.sendLeakKbps" to QUIET_LINK,
             "BabyMonitorState.parentDevices.connected" to MULTI_PARENT,
             "BabyMonitorState.parentDevices.total" to MULTI_PARENT,
             "ParentMonitorState.otherParent" to MULTI_PARENT,

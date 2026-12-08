@@ -75,8 +75,14 @@ data class LinkUi(
     val causeHint: CauseHint? = null,
     /** Message key of a terminal failure, e.g. `pairing_key_mismatch`, `update_required`. */
     val failureKey: String? = null,
-    /** Weak connection shown only when POOR (link quality folded into the bar). */
+    /** The core's rating of the link; SLOW and POOR show a chip, GOOD and UNKNOWN none. */
     val quality: LinkQuality = LinkQuality.UNKNOWN,
+    /** Expected alert delay in seconds while [quality] is SLOW. */
+    val slowDelaySeconds: Int? = null,
+    /** Why the link is slow, when the core knows. */
+    val slowCause: SlowCause? = null,
+    /** Round-trip time of the selected ICE pair in ms (diagnostics only). */
+    val rttMs: Long? = null,
     /**
      * The baby unit has been absent for over 10 minutes: hint that a re-paired baby needs a new
      * scan.
@@ -88,9 +94,30 @@ data class LinkUi(
 
 enum class LinkQuality {
     GOOD,
-    MEDIUM,
+    SLOW,
     POOR,
     UNKNOWN,
+}
+
+enum class SlowCause {
+    MOBILE_DATA,
+    RELAYED,
+}
+
+/**
+ * Megabytes per night for a send rate: 4.5 per kbit/s over a 10 h night. Same figure as the core's
+ * `MB_PER_NIGHT_PER_KBPS_X10` (`link/quality_flow.rs`) and the web's `night-choices.ts`.
+ */
+fun megabytesPerNight(kbps: Int): Int = kbps * 45 / 10
+
+/**
+ * Whole seconds since the last contact while connected (the quiet-room liveness line); null when
+ * not connected or no contact is known.
+ */
+fun livenessSeconds(link: LinkUi, nowElapsedMs: Long): Int? {
+    val last = link.lastAliveElapsedMs ?: return null
+    if (link.phase != LinkPhase.CONNECTED) return null
+    return ((nowElapsedMs - last) / 1000).toInt().coerceAtLeast(0)
 }
 
 /** One value for the parent (ADR-018 §3.3). */
@@ -117,6 +144,10 @@ data class PeerStatusUi(
      * "page_hidden".
      */
     val unitWarnings: List<String> = emptyList(),
+    /** The baby device sends no sound although it should (the core's `no_sound`). */
+    val noSound: Boolean = false,
+    /** Data the baby's sender emits while quiet, in kbit/s; null when none was seen. */
+    val sendLeakKbps: Int? = null,
 )
 
 enum class ReadinessIssue {
@@ -510,6 +541,10 @@ data class BabyMonitorState(
      * null unless connected, empty when it sent none.
      */
     val parentName: String? = null,
+    /**
+     * Megabytes per night the sender wastes while quiet (browser that keeps sending); null if none.
+     */
+    val quietSendMegabytes: Int? = null,
     /** A device that is not the paired parent tried to connect (the core refused it). */
     val securityWarning: Boolean = false,
     /**
@@ -1115,6 +1150,11 @@ interface AppController {
     fun setKioskLocked(locked: Boolean)
 
     fun dismissSilenceRestoredNotice()
+
+    /**
+     * The baby closes the quiet-send notice; it returns only when the core reports a leak again.
+     */
+    fun dismissQuietSend()
 
     // No default bodies: every implementation (controller, fakes, previews) states each method.
     /** Parent answered "Did you hear and feel it?" after a test alert. */

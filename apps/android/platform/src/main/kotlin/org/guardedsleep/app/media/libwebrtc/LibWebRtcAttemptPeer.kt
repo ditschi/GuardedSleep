@@ -1,11 +1,20 @@
 package org.guardedsleep.app.media.libwebrtc
 
 import java.nio.ByteBuffer
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.atomic.AtomicBoolean
 import org.guardedsleep.app.diag.PocLog
 import org.guardedsleep.app.media.AttemptListener
 import org.guardedsleep.app.media.AttemptPort
+import org.guardedsleep.app.media.IceCounters
+import org.guardedsleep.app.media.IceStatsParser
 import org.guardedsleep.app.media.InboundAudioStats
+import org.guardedsleep.app.media.RawStat
+import org.guardedsleep.app.media.SendCounters
+import org.guardedsleep.app.media.SendGate
+import org.guardedsleep.app.media.SendPort
+import org.guardedsleep.app.media.SendReport
 import org.guardedsleep.app.media.TalkReceiverStats
 import org.guardedsleep.app.media.TalkSendControl
 import org.guardedsleep.app.media.TalkSendPort
@@ -249,13 +258,77 @@ internal class LibWebRtcAttemptPeer(
         if (!ok && report) PocLog.event("talk_idle_failed")
     }
 
-    override fun setSending(enabled: Boolean) {
-        val sender = monitorSender ?: return
-        if (closed.get()) return
-        // Track first on the way up, off first on the way down (as `TalkSendControl`).
-        if (enabled) sender.setTrack(sendTrack, false)
-        setEncodingActive(sender, enabled)
-        if (!enabled) sender.setTrack(null, false)
+    /** Own thread for the gate: its checks wait seconds, and the WebRTC threads must not. */
+    private val gateExecutor: ScheduledExecutorService by lazy {
+        Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "gs-send-gate") }
+    }
+
+    @Volatile private var gate: SendGate<AudioTrack>? = null
+
+    override fun setSending(enabled: Boolean, ownsTrack: Boolean) {
+        if (monitorSender == null || closed.get()) return
+        val g =
+            gate
+                ?: synchronized(lock) {
+                    gate
+                        ?: SendGate(MonitorSendPort(), gateExecutor, GateReport(), ownsTrack).also {
+                            gate = it
+                        }
+                }
+        // Gate evidence: scripts/poc/capture-detached.sh needs to know when the sender was
+        // detached.
+        PocLog.event("send_gate", "sending" to enabled)
+        g.setSending(enabled)
+    }
+
+    /** The monitoring sender as [SendGate] drives it. */
+    private inner class MonitorSendPort : SendPort<AudioTrack> {
+        override fun setTrack(attached: Boolean): Boolean {
+            val sender = monitorSender ?: return false
+            if (closed.get()) return false
+            // Track first on the way up, off first on the way down (as `TalkSendControl`).
+            if (attached) sender.setTrack(sendTrack, false)
+            runCatching { setEncodingActive(sender, attached) }
+            if (!attached) sender.setTrack(null, false)
+            return true
+        }
+
+        override fun setTrackEnabled(enabled: Boolean) {
+            if (!closed.get()) sendTrack?.setEnabled(enabled)
+        }
+
+        override fun counters(callback: (SendCounters?) -> Unit) {
+            if (closed.get() || monitorSender == null) return callback(null)
+            pc.getStats { report ->
+                val out =
+                    report.statsMap.values.firstOrNull {
+                        it.type == "outbound-rtp" && it.members["kind"] == "audio"
+                    }
+                callback(
+                    SendCounters(
+                        (out?.members?.get("packetsSent") as? Number)?.toLong() ?: 0L,
+                        (out?.members?.get("bytesSent") as? Number)?.toLong() ?: 0L,
+                    )
+                )
+            }
+        }
+    }
+
+    private inner class GateReport : SendReport {
+        override fun quietSendLeak(kbps: Int) = listener.onQuietSendLeak(kbps)
+
+        override fun audioResumeFailed() = listener.onAudioResumeFailed()
+    }
+
+    override fun iceStats(callback: (IceCounters?) -> Unit) {
+        if (closed.get()) return callback(null)
+        pc.getStats { report ->
+            callback(
+                IceStatsParser.parse(
+                    report.statsMap.values.map { RawStat(it.id, it.type, it.members) }
+                )
+            )
+        }
     }
 
     private fun setEncodingActive(sender: RtpSender, active: Boolean) {
@@ -400,6 +473,7 @@ internal class LibWebRtcAttemptPeer(
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
+        if (gate != null) gateExecutor.shutdownNow()
         runCatching { if (talkCapture != null) setTalkMicClosed() }
         runCatching {
             channel?.let {

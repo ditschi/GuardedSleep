@@ -13,6 +13,7 @@ import org.guardedsleep.app.ui.model.SettingsState
 import uniffi.guardedsleep_core.LinkConfig
 import uniffi.guardedsleep_core.LinkInput
 import uniffi.guardedsleep_core.LinkResume
+import uniffi.guardedsleep_core.NetworkType
 
 /** What every runner of a run shares with the controller. */
 internal class RunnerDeps(
@@ -24,6 +25,8 @@ internal class RunnerDeps(
     val adapt: AdaptStartVolume,
     /** Parent: the user's own outputs; null for a baby and in tests. */
     val outputs: OutputSink? = null,
+    /** The default network's kind for the ICE statistics; unknown by default. */
+    val network: () -> NetworkType? = { null },
 )
 
 /** What the configs of a run are built from: the pairings, the engine and the TURN entry. */
@@ -105,6 +108,7 @@ internal class RunnerAssembly(
                     ambientExecutor = deps.adapt.executor,
                     outputs = deps.outputs.takeIf { role == Role.PARENT },
                     seat = hub?.seats?.get(index),
+                    network = deps.network,
                 )
                 .also { hub?.attach(index, it::deliver) }
 
