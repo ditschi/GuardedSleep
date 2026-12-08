@@ -93,13 +93,14 @@ export async function startCoturn(): Promise<Coturn> {
   return { port, secret, name, stop, logs: () => docker("logs", name) };
 }
 
-/** The coturn the global setup started (its env vars reach the workers), or undefined. */
+/** The coturn the global setup started (`E2E_COTURN` reaches the workers), or undefined. */
 export function sharedCoturn(): Pick<Coturn, "port" | "secret" | "logs"> | undefined {
-  const { E2E_COTURN_PORT, E2E_COTURN_SECRET, E2E_COTURN_NAME } = process.env;
-  if (!E2E_COTURN_PORT || !E2E_COTURN_SECRET || !E2E_COTURN_NAME) return undefined;
+  const raw = process.env.E2E_COTURN;
+  if (!raw) return undefined;
+  const { port, secret, name } = JSON.parse(raw) as Pick<Coturn, "port" | "secret" | "name">;
   return {
-    port: Number(E2E_COTURN_PORT),
-    secret: E2E_COTURN_SECRET,
-    logs: () => execFileSync("docker", ["logs", E2E_COTURN_NAME], { encoding: "utf8" }).trim(),
+    port,
+    secret,
+    logs: () => execFileSync("docker", ["logs", name], { encoding: "utf8" }).trim(),
   };
 }
