@@ -113,7 +113,7 @@ mod tests {
     use super::*;
 
     #[test]
-    // spec: parent-alerts/the-measurer-holds-nothing
+    // spec: parent-alerts/measurer-holds-ten-values
     fn a_recorded_ambient_input_keeps_the_kind_and_the_count_but_no_level() {
         let step = RecordedStep {
             now: 5,
