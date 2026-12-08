@@ -28,6 +28,12 @@
 # Path-filtered workflows cannot be required checks, so this workflow is not part of `ci-ok`.
 name: android-native
 
+# The run title marks a dispatch with the UI journey, so scripts/release/tag-check.sh can find such runs through the
+# API (display_title; it also checks event == workflow_dispatch). Other events keep the default title (commit message
+# or PR title). run-name and expressions: https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions#run-name
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ui_journey == 'true' && format('android-native [ui_journey]: {0}', github.ref_name) || '' }}
+
 on:
   push:
     branches: [main]
