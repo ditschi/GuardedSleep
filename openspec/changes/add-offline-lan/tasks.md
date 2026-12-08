@@ -35,8 +35,8 @@ Alpha (T0), after `alpha-connection-model`. Each task is a brief for the `implem
 - [ ] 4.1 Host simulation and gate scenarios: Android ↔ Android without internet, Android ↔ PC in local mode with a browser parent (mDNS candidates), the uplink lost during LAN monitoring, and a DHCP change. Add `docs/ci-gates.md` rows. Verify: `scripts/cargo.sh test -p guardedsleep-sim`, `DOZE_MINUTES=2 just gate`.
   - Gate (AC-13, `GATE_ONLY=lan`): Android ↔ Android with the LAN entry as the only mailbox (listener bound, pairing, a cry) and the uplink lost during LAN monitoring (no `link_lost` in 3 min), through `adb emu redir`; media relays through the gate TURN. Covered elsewhere: browser parent with mDNS candidates (multicast does not cross the emulators' NAT, the bridge refuses loopback targets) by server tests, Playwright 38-* and Round 6 S-lan-pc-parent; DHCP change by sim scenarios (1.2) and Round 6 S-lan-readdress; offline Android ↔ Android pairing by the UI by Round 6 S-lan-pair-offline. No app log event names the listener, so the gate probes it from the host through the redir.
   - Sim part done (see 1.2); the gate scenarios and the `docs/ci-gates.md` rows remain.
-- [ ] 4.3 Hardware cases for a laptop parent: a hidden tab and a sleeping laptop; verify whether audio playback exempts the tab from Chrome's intensive throttling.
-- [ ] 4.2 Hotspot guide in `docs/` and the hardware-test round "offline LAN". Verify: `just lint-text`.
+- [x] 4.2 Hotspot guide in `docs/` and the hardware-test round "offline LAN". Verify: `just lint-text`.
+- [ ] 4.3 Hardware cases for a laptop parent: a hidden tab and a sleeping laptop; verify whether audio playback exempts the tab from Chrome's intensive throttling; a hidden PC-baby tab keeps its lease (record only). Written as Round 6 cases S-lan-laptop-* and S-lan-pc-baby-hidden; the measurement needs the hardware round.
 
 ## Workflow follow-up
 

@@ -360,7 +360,7 @@ fi
 # does not cross slirp; the bridge refuses loopback targets), DHCP change, Android-to-Android pairing by UI.
 lan_listener_up() { # host-side probe through the redir: the baby listener accepts the socket and holds it
 	local rc=0
-	timeout 2 bash -c "exec 3<>/dev/tcp/127.0.0.1/$LAN_HOST_PORT; sleep 1.5" 2>/dev/null || rc=$?
+	timeout 2 bash -c "exec 3<>/dev/tcp/127.0.0.1/$LAN_HOST_PORT; sleep 4" 2>/dev/null || rc=$?
 	[[ $rc -eq 124 ]] # still open at the timeout; a refused or reset socket ends sooner
 }
 ac13_start() { # urls: both units from a clean app on the LAN entry (and the relay if the list names it)
