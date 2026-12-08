@@ -50,16 +50,6 @@ class LanListenerTest {
 
     private fun freePort(): Int = ServerSocket(0).use { it.localPort }
 
-    // A loopback connect to an unused port in the ephemeral range can connect to itself (same
-    // source and target port); that is no listener.
-    private fun connectable(port: Int): Boolean = runCatching {
-        Socket().use {
-            it.connect(InetSocketAddress("127.0.0.1", port), 500)
-            it.localPort != port
-        }
-    }
-        .getOrDefault(false)
-
     /** Sends a WebSocket upgrade request; the caller reads the answer. */
     private fun upgrade(port: Int): Socket {
         val s = Socket()
@@ -153,10 +143,23 @@ class LanListenerTest {
     fun closingTheListenerRefusesTheSocketAgain() {
         val l = listener(freePort(), freePort())
         val address = l.openOrFail()
-        assertTrue(connectable(address.port))
+        assertTrue(answersUpgrade(address.port))
         l.close()
-        assertTrue("the port is closed", !connectable(address.port))
+        assertTrue("the listener no longer answers", !answersUpgrade(address.port))
     }
+
+    // A parallel test JVM may bind the freed ephemeral port, so "nothing connects" is flaky;
+    // what must hold is that our listener no longer answers an upgrade. A loopback connect to an
+    // unused ephemeral port can connect to itself (same source and target port): no listener.
+    private fun answersUpgrade(port: Int): Boolean = runCatching {
+        Socket().use {
+            it.connect(InetSocketAddress("127.0.0.1", port), 500)
+            if (it.localPort == port) return@use false
+            it.soTimeout = 2000
+            readHead(upgrade(it).getInputStream()).startsWith("HTTP/1.1 101")
+        }
+    }
+        .getOrDefault(false)
 
     @Test
     fun aTakenDefaultPortFallsBackToTheSecondPort() {
