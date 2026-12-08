@@ -172,6 +172,19 @@ Security/Privacy Architect:
 | MINOR: proposal and design disagree                                | Accepted: proposal updated                                                                      |
 | MINOR: untestable scenarios                                        | Accepted: closed field set per event, XML and config tests                                      |
 
+Critical Review Gate on the AGENTS.md wording (Security/Privacy Architect with the Critical Reviewer, 2026-12-08, task 9.1). The final texts are in AGENTS.md §7.1 and §7.8 and the privacy section of `docs/concept/vision.md`; they supersede the drafts in "Privacy and security effect" above.
+
+| Finding                                                                                                               | Answer                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No CRITICAL; the draft's `HttpsOnly` policy was never built (D3 seam), the text describes `LanOnly` and `AlertOutput` | Accepted: TLS passes the factory to any host, so a third policy would add nothing                                                                   |
+| IMPORTANT: payload list incomplete (`critical`, `reacted`, MQTT state, availability, discovery)                       | Accepted: §7.1 lists them, names what never leaves, and says the install id is not restored from a backup                                           |
+| IMPORTANT: the closed scope is only implied                                                                           | Accepted: §7.1 ends with "Nothing else is covered: …" (no media, baby sending, inbound, presets, cleartext internet, redirects, extra destinations) |
+| IMPORTANT: trust and secret handling missing                                                                          | Accepted: system anchors or one pinned leaf after a send-nothing handshake; secrets sealed under their own alias, not backed up, never logged       |
+| IMPORTANT: §7.8 "admits only RFC 1918 and ULA" ambiguous now that TLS passes to any host                              | Accepted: cleartext only toward the policy's addresses, TLS to any host; no proxy, no redirects, no user CAs                                        |
+| MINOR: name resolution and refused classes                                                                            | Accepted: "never loopback or multicast; the system resolver sees the name" (checked in `AddressClassifier`)                                         |
+| MINOR: "after a warning" vaguer than the code                                                                         | Accepted: "after a warning the parent confirmed"                                                                                                    |
+| MINOR: §9 row, backlog                                                                                                | No change needed                                                                                                                                    |
+
 ## Risks / Trade-offs
 
 - [Cleartext on a "local" network that is not trusted (café Wi-Fi, carrier CGNAT counted as local)] → the event content is low-sensitivity by spec; the parent chose plain HTTP; the help text recommends HTTPS or Tailscale.
