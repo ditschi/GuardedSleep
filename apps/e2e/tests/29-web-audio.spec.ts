@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PULSES, withPairedDual, type DualSetup } from "./utils/dual-test";
+import { PULSES, SILENCE, withPairedDual, type DualSetup } from "./utils/dual-test";
 import {
   bytesPerPacket,
   inboundAudio,
