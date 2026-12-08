@@ -26,7 +26,7 @@ The workflow is [`android-release.yml`](../../.github/workflows/android-release.
    quote the text under `## [Unreleased]`.
 2. Run the strict emulator gate with the UI journey on that exact commit:
    `gh workflow run android-native.yml --ref main -f ui_journey=true -f doze_minutes=2`. A dispatched run with
-   `ui_journey` shows `[ui_journey]` in its title; the tag check accepts only such a run (event `workflow_dispatch`,
+   `ui_journey` is titled `android-native [ui_journey]: <ref>`; the tag check accepts only such a run (event `workflow_dispatch`,
    successful, same commit). Runs from pushes, pull requests and the nightly schedule do not count.
 3. Push the tag: `git tag android-v0.1.0-alpha.2 <commit> && git push origin android-v0.1.0-alpha.2`. The tag is
    `android-v` plus `versionName`.
@@ -42,7 +42,8 @@ The workflow is [`android-release.yml`](../../.github/workflows/android-release.
 
 ### The `release` environment
 
-Create it in the repository settings (owner): required reviewer the owner, deployment tag rule `android-v*`.
+Create it in the repository settings (owner setting): it needs a **required reviewer** (the owner) and a **deployment
+rule that allows only `android-v*` tags**, so no branch or other tag can reach the signing key.
 Secrets: `GS_RELEASE_KEYSTORE_B64` (the PKCS#12 keystore, base64), `GS_RELEASE_KEYSTORE_PASSWORD` (store and key
 password), `GS_RELEASE_KEY_ALIAS`, and for Play `GS_PLAY_SERVICE_ACCOUNT_JSON`. Only the `sign` and `play` jobs use the
 environment; the build job has no secret and no write token.
