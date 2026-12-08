@@ -30,11 +30,7 @@ class WebhookSender(
             destination.url.toHttpUrlOrNull()
                 ?: return SendOutcome.Failed(FailureReason.NotReachable)
         val policy =
-            AddressPolicy.AlertOutput(
-                savedLocal = true,
-                encrypted = url.isHttps,
-                warningConfirmed = url.host in confirmedHosts(),
-            )
+            AddressPolicy.AlertOutput.forDestination(url.host, url.isHttps, confirmedHosts())
         return try {
             val code =
                 connections.postJson(
