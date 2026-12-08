@@ -186,4 +186,40 @@ interface ParentAlertsVerbs : DeviceContext {
     fun seesNoPause() = check(pauseUi == null) { "$role sees a pause: $pauseUi" }
 
     fun seesAppOpened() = check(appOpened) { "$role did not open the app" }
+
+    /** The parent switches "Also alert on my watch and wearables" on or off (Settings > Alerts). */
+    fun alertsOnWearables(on: Boolean) = me.updateSettings { it.copy(alertWearables = on) }
+
+    /** The stored "Also alert on my watch and wearables" is [on]. */
+    fun hasAlertWearables(on: Boolean) =
+        check(me.settings.value.alertWearables == on) {
+            "$role has alertWearables ${me.settings.value.alertWearables}, not $on"
+        }
+
+    /** The notification bridge to the watch is unavailable (out of range, Bluetooth off). */
+    fun losesWatchBridge() {
+        feedback.watchBridgeAvailable = false
+    }
+
+    /**
+     * What the parent sees when it picks [preset] for the running session: whether the one-time
+     * risk warning shows, the risky chip, and the effect of the setting (the state line is a pure
+     * function of it).
+     */
+    fun picksAndSeesRisk(preset: AlertPresetUi): RiskView {
+        val setting = me.alertPreset(preset)
+        val acknowledged = me.settings.value.acknowledgedRiskyWarnings
+        val warningShown = me.alertSettingRisky(setting) && setting !in acknowledged
+        me.switchSessionAlertSetting(setting)
+        // The sheet records that the warning was seen (AlertCustomViews.acknowledgeRisk).
+        if (me.alertSettingRisky(setting)) {
+            me.updateSettings {
+                it.copy(acknowledgedRiskyWarnings = it.acknowledgedRiskyWarnings + setting)
+            }
+        }
+        return RiskView(setting, warningShown, riskyChipShown())
+    }
 }
+
+/** The risk-related view of an alert setting: warning, chip and the setting behind the state line. */
+data class RiskView(val setting: AlertSettingUi, val warningShown: Boolean, val chipShown: Boolean)

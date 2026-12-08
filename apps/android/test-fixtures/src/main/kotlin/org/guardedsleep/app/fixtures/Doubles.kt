@@ -102,6 +102,9 @@ sealed interface SinkEvent {
 class RecordingSink(private val nowMs: () -> Long = { 0L }) : AlertSink {
     private val log = CopyOnWriteArrayList<SinkEvent>()
 
+    /** Fake of the notification bridge to a watch; false while the watch is out of range. */
+    @Volatile var watchBridgeAvailable: Boolean = true
+
     val events: List<SinkEvent>
         get() = log.toList()
 
