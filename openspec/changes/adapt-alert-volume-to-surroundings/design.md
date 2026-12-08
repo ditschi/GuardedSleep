@@ -159,6 +159,24 @@ Verdict: approved with concerns, no CRITICAL finding. Each finding and its resol
 | M5 local user only for the test alert   | Requirement "Local user only for the test alert measurement".                                                                                                                                                             |
 | Q10 offer once                          | Q10 and scenario "Offered once".                                                                                                                                                                                          |
 
+## Close-out review (2026-12-08, Security Architect and Critical Reviewer, task 0.3)
+
+Checked the 23 conditions of the security review and the Critical Review Gate against the built code: 14 met, 8 partly, 1 missing (M-6), none CRITICAL. One round; answers:
+
+- I-3 (IMPORTANT, was missing): the Android measurer answers unavailable while the audio mode is in a call or in communication, before any capture opens; scenario "No measurement during a call", `AmbientMeasurerTest.noCaptureOpensDuringACall`.
+- I-4 (IMPORTANT, partly): the web disclosure names the origin in local PC mode (`localModeOrigin`, scenario "Local mode microphone origin"); the requirement now names `frame-ancestors 'none'` and `Permissions-Policy: microphone=(self)`. Left open (MINOR): the getUserMedia single-module lint counts only the ambient module (talk-back has its own caller), the nginx header has no test (the Rust server's has), and `permissions.query` "unknown" is treated as granted after an in-page grant.
+- M2 (IMPORTANT, partly): the Playwright web permission specs are `test.fixme` (issue #193); the Vitest measurer tests cover the measurer. Stays with #193.
+- I-5 (MINOR): Debug of `Band` and `StartStep` is pinned by a test; simulation traces record only the kind and frame count of ambient input.
+- I-8 (MINOR): the privacy policy names the indicator, once per alert start while the setting is on, and the parent's microphone use in the permission table.
+- I-2, M-2, the "sole AudioRecord user" claim (MINOR): the core never measures during a talk (`ambient_sequence.rs`); the requirement now scopes the measurer to the only AudioRecord user for the room measurement; the archived talk-back design keeps its historical S15 wording; "Don't ask again" detection still rests on the rationale check after a refusal, accepted for alpha.
+- M-6 (MINOR, missing): the AGENTS.md section 7 item 6 sync stays a separate `chore(docs): sync AGENTS.md` change.
+
+Provisional owner decisions of 2026-12-06 (web parent in this change; service type set by a restart from the foreground) stay as built; the owner can still reverse them.
+
+## Emulator gate (task 11.1)
+
+Pending.
+
 ## Calibration (task 11.2, owner, open)
 
 The bands (Decision 3: offset 0 below 0.01, 1 below 0.05, 2 below 0.15, 3 above; `BAND_EDGES` in `crates/guardedsleep-core/src/link/ambient.rs`) are checked on at least two real phones before alpha ships. No level is ever logged or shown as a number (guardrail 6, Gate I-5), so the check reads the band in words from the test alert sheet.

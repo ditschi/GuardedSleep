@@ -23,7 +23,7 @@ The web parent with the setting "Adapt start volume to surroundings" on SHALL op
 
 ### Requirement: Web microphone permission is asked once, at the switch
 
-The web parent SHALL ask for the browser permission only when the setting is turned on, never during an alert, and never again after a refusal. The disclosure SHALL say that the browser remembers the grant and where to revoke it. The page SHALL run under a strict content security policy with no third-party scripts.
+The web parent SHALL ask for the browser permission only when the setting is turned on, never during an alert, and never again after a refusal. The disclosure SHALL say that the browser remembers the grant and where to revoke it. In local PC mode the disclosure SHALL name the page origin that holds the grant. The page SHALL run under a strict content security policy with no third-party scripts, `frame-ancestors 'none'` and `Permissions-Policy: microphone=(self)`.
 
 #### Scenario: Permission asked at the switch
 
@@ -39,3 +39,8 @@ The web parent SHALL ask for the browser permission only when the setting is tur
 
 - **WHEN** the parent turns the setting on
 - **THEN** the disclosure says the browser remembers the grant and where to revoke it
+
+#### Scenario: Local mode microphone origin
+
+- **WHEN** the web parent runs in local PC mode from `http://localhost:<port>` and shows the disclosure
+- **THEN** the disclosure names that origin as the holder of the microphone permission, and in the hosted web client it names none
