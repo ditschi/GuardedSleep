@@ -1,8 +1,6 @@
 package org.guardedsleep.app.outputs
 
 import java.io.File
-import java.net.InetAddress
-import okhttp3.Dns
 import org.guardedsleep.app.fixtures.FakeCipher
 import org.guardedsleep.app.fixtures.ManualScheduler
 import org.guardedsleep.app.net.GuardedConnections
@@ -24,7 +22,7 @@ import org.robolectric.annotation.Config
 class SmartHomeOutputsTest {
     @get:Rule val tmp = TemporaryFolder()
     private val clock = ManualScheduler()
-    private val internet = Dns { listOf(InetAddress.getByName("93.184.216.34")) }
+    private val internet = dnsTo("93.184.216.34")
     private val broker = "broker.example.org"
 
     private fun store() =

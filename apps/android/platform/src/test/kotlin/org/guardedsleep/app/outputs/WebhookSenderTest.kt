@@ -9,7 +9,6 @@ import javax.net.SocketFactory
 import kotlin.time.Duration.Companion.milliseconds
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
-import okhttp3.Dns
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.guardedsleep.app.net.GuardedConnections
@@ -56,8 +55,6 @@ class WebhookSenderTest {
                 redirected()
         }
 
-    private fun resolvesTo(address: String) = Dns { listOf(InetAddress.getByName(address)) }
-
     private fun sender(
         address: String,
         confirmed: Set<String> = emptySet(),
@@ -65,7 +62,7 @@ class WebhookSenderTest {
     ) =
         WebhookSender(
             GuardedConnections(toServer(), trust),
-            resolvesTo(address),
+            dnsTo(address),
             { confirmed },
             callTimeout = 300.milliseconds,
         )
