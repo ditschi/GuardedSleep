@@ -4,7 +4,7 @@
 
 ### Requirement: Alert start step follows the surroundings
 
-When the sound channel of a new full noise alert starts on the phone speaker with the setting "Adapt start volume to surroundings" on, the parent core SHALL derive an ambient level from one measurement (the 20th percentile by nearest rank of its ten 100 ms frames, so one bang does not count) and start the alert audio at a step from it: the minimum step for a quiet room, higher steps for louder surroundings, never below the minimum step and never at the maximum step. Escalation SHALL continue from that step.
+When the sound channel of a new full noise alert starts on the phone speaker with the setting "Adapt start volume to surroundings" on, the parent core SHALL derive an ambient level from one measurement (the 20th percentile by nearest rank of its ten 100 ms frames) and start the alert audio at a step from it: the minimum step for a quiet room, higher steps for louder surroundings, never below the minimum step and never at the maximum step. Escalation SHALL continue from that step.
 
 #### Scenario: Silent bedroom
 
@@ -139,7 +139,7 @@ The ambient level and the raw frame values SHALL be held only in memory until th
 
 ### Requirement: The measurer holds nothing
 
-The platform measurer SHALL hold only the ten frame values, SHALL use no log, file or MediaRecorder, SHALL be the only `AudioRecord` user for the room measurement (talk-back keeps its own capture, and the core never requests a measurement while a talk holds the microphone), and SHALL be reachable only from the core's measure request: no exported component, intent or other IPC SHALL start it. The band SHALL reach the contract model only for the test alert sheet, SHALL NOT enter saved state and SHALL be cleared when the sheet closes.
+The platform measurer SHALL hold only the ten frame values, SHALL use no log, file or MediaRecorder, SHALL be the only `AudioRecord` user for the room measurement (talk-back keeps its own; no measurement while a talk holds the microphone), and SHALL be reachable only from the core's measure request: no exported component, intent or IPC SHALL start it. The band SHALL reach the contract model only for the test alert sheet, SHALL NOT enter saved state and SHALL be cleared when the sheet closes.
 
 #### Scenario: Measurer holds ten values
 
