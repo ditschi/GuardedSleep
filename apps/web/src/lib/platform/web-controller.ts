@@ -894,6 +894,10 @@ export class WebController implements AppController {
     this.talkControls.dismissPermission();
   }
 
+  keepBluetooth(): void {
+    // Deliberate no-op: the browser never raises the Bluetooth readiness warning.
+  }
+
   dismissTalkCoach(): void {
     this.updateSettingsState({ talkCoachSeen: true });
   }
