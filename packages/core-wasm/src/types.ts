@@ -48,6 +48,7 @@ export const LINK_MESSAGE_KEYS = [
   "pairing_key_mismatch",
   "update_required",
   "server_unreachable",
+  "lan_unreachable",
   "peer_absent",
   "media_blocked",
   "wrong_key_attempt",
