@@ -155,6 +155,7 @@ class LinkConnectionsTest : LinkHarness() {
         assertNull(u.pairings.store(Role.BABY, ONE).load())
     }
 
+    // spec: pairing/both-directions-paired
     @Test
     fun theSessionChoiceOfOneRoleNeverSelectsAConnectionOfTheOther() {
         val u = homeUnit("active-isolation")

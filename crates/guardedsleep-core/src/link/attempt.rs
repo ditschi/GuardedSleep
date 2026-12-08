@@ -220,6 +220,7 @@ impl Link {
         // The mailboxes were closed while the attempt was verified; the housekeeping reopens them
         // now (every one at once: the peer's new session has to be heard).
         self.probe.running = None;
+        self.on_own_link_lost(out);
         self.set_hint(HINT_RECOVERY, false, out);
         self.outage.last_alive = Some(last_alive);
         if self.outage.start.is_none() {

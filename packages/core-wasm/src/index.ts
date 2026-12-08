@@ -29,6 +29,7 @@ export interface RawCoreModule {
   };
   messageKeys(): string;
   deriveRoomId(psk: Uint8Array): string;
+  deriveAdmissionKey(pskB64Url: string): string;
   minNoiseThreshold(): number;
   silenceRequestWindowMs(): number;
   parseInvite(text: string, nowEpochS: number, allowDevLoopback: boolean): string;
@@ -68,6 +69,8 @@ export interface CoreApi {
   createLink(config: LinkConfig): CoreLink;
   messageKeys(): string[];
   deriveRoomId(psk: Uint8Array): string;
+  /** The relay admission key (base64url) of a PSK given in base64url; throws `not_our_code` for a bad PSK. */
+  deriveAdmissionKey(pskB64Url: string): string;
   /** The lowest noise-gate threshold any message or setting may carry (linear RMS, -56 dBFS). */
   minNoiseThreshold(): number;
   /** How long a parent waits for a silence request to be answered before it shows a failure. */
@@ -130,6 +133,7 @@ export function createCoreApi(mod: RawCoreModule, options: CoreOptions = {}): Co
     createLink: (config) => wrapLink(new mod.WasmLink(JSON.stringify(config))),
     messageKeys: () => JSON.parse(mod.messageKeys()) as string[],
     deriveRoomId: (psk) => mod.deriveRoomId(psk),
+    deriveAdmissionKey: (pskB64Url) => mod.deriveAdmissionKey(pskB64Url),
     minNoiseThreshold: () => mod.minNoiseThreshold(),
     silenceRequestWindowMs: () => mod.silenceRequestWindowMs(),
     parseInvite(text, nowEpochS) {

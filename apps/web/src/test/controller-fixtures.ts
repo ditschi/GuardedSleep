@@ -22,6 +22,7 @@ import type {
 import { createSoundGate } from "../lib/platform/audio";
 import type { PageWatch } from "../lib/platform/page-watch";
 import type { LanAddress } from "../lib/platform/lan-address";
+import type { AdmissionRegistry } from "../lib/platform/admission-registry";
 import { createWebSocketSignaling } from "../lib/platform/signaling";
 import { asContext, FakeAudioContext } from "../lib/platform/test-audio";
 import { FakeMedia } from "./fake-media";
@@ -71,6 +72,7 @@ export class ScriptedCore {
     realCore.filterOnlyLocal(mailboxes, host);
   parseInvite: CoreApi["parseInvite"] = (text, now) => realCore.parseInvite(text, now);
   resolveAlarmTone: CoreApi["resolveAlarmTone"] = (id) => realCore.resolveAlarmTone(id);
+  deriveAdmissionKey: CoreApi["deriveAdmissionKey"] = (psk) => realCore.deriveAdmissionKey(psk);
   minNoiseThreshold: CoreApi["minNoiseThreshold"] = () => realCore.minNoiseThreshold();
   peerSilence: CoreApi["peerSilence"] = (status) => realCore.peerSilence(status);
   silenceRequestWindowMs: CoreApi["silenceRequestWindowMs"] = () =>
@@ -149,6 +151,8 @@ export function setup(
     /** Local PC mode: the page is the local binary's UI; `lanAddress` stands in for `GET /lan`. */
     localMode?: boolean;
     lanAddress?: () => Promise<LanAddress | null>;
+    /** Local PC mode: stands in for the loopback hand-over of the admission key. */
+    admission?: AdmissionRegistry;
   } = {},
 ) {
   FakeWebSocket.instances = [];
@@ -199,6 +203,7 @@ export function setup(
     battery: options.battery,
     localMode: options.localMode,
     lanAddress: options.lanAddress,
+    admission: options.admission,
     alertStorage: window.localStorage,
   });
   return { controller, time, core, medias, media, ctx, gate, alerts, network };
