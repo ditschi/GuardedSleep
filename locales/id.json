@@ -390,7 +390,9 @@
         "volumeLoud": "Di ruangan ini peringatan akan mulai dengan keras.",
         "volumeVeryLoud": "Di ruangan ini peringatan akan mulai dengan sangat keras.",
         "volumeNotWorking": "Mikrofon tidak berfungsi, sehingga volume awal tidak dapat disesuaikan dengan ruangan.",
-        "volumeFixed": "Volume awal tetap dan tidak disesuaikan dengan ruangan."
+        "volumeFixed": "Volume awal tetap dan tidak disesuaikan dengan ruangan.",
+        "pairedQuestion": "Apakah jam tangan atau perangkat lain Anda bereaksi?",
+        "pairedNone": "Saya tidak punya perangkat lain"
       },
       "readiness": {
         "title": "Apakah peringatan bisa sampai ke Anda?",

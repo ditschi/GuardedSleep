@@ -390,7 +390,9 @@
         "volumeLoud": "I dette rum ville en alarm starte højt.",
         "volumeVeryLoud": "I dette rum ville en alarm starte meget højt.",
         "volumeNotWorking": "Mikrofonen virker ikke, så startlydstyrken kunne ikke tilpasses rummet.",
-        "volumeFixed": "Startlydstyrken er fast og tilpasses ikke rummet."
+        "volumeFixed": "Startlydstyrken er fast og tilpasses ikke rummet.",
+        "pairedQuestion": "Reagerede dit ur eller en anden enhed?",
+        "pairedNone": "Jeg har ingen anden enhed"
       },
       "readiness": {
         "title": "Når alarmerne frem til dig?",

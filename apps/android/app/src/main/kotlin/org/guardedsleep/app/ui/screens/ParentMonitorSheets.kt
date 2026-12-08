@@ -288,11 +288,14 @@ private enum class ProbeStage {
     INTRO,
     RUNNING,
     QUESTION,
+    PAIRED,
 }
 
 @Composable
 private fun ProbeSheet(frame: MonitorFrame, controller: AppController, ui: MonitorUi) {
     var stage by remember { mutableStateOf(ProbeStage.INTRO) }
+    // Whether the first question was answered "Yes"; kept in the sheet only, never stored.
+    var heard by remember { mutableStateOf(true) }
     LaunchedEffect(stage) {
         if (stage == ProbeStage.RUNNING) {
             delay(5000)
@@ -315,7 +318,12 @@ private fun ProbeSheet(frame: MonitorFrame, controller: AppController, ui: Monit
                 }
             ProbeStage.RUNNING ->
                 Body(stringResource(R.string.native_ui_probe_running), tag = "sheet_probe_running")
-            ProbeStage.QUESTION -> ProbeQuestion(controller, ui)
+            ProbeStage.QUESTION ->
+                ProbeQuestion(controller, ui, asksAboutDevices = frame.settings.alertWearables) {
+                    heard = it
+                    stage = ProbeStage.PAIRED
+                }
+            ProbeStage.PAIRED -> PairedQuestion(ui, heard)
         }
         if (stage != ProbeStage.INTRO) {
             frame.p.testStartVolume?.let {
@@ -382,7 +390,12 @@ private fun ProbeIntro(frame: MonitorFrame, controller: AppController, onRun: ()
 }
 
 @Composable
-private fun ProbeQuestion(controller: AppController, ui: MonitorUi) {
+private fun ProbeQuestion(
+    controller: AppController,
+    ui: MonitorUi,
+    asksAboutDevices: Boolean,
+    onAskAboutDevices: (heard: Boolean) -> Unit,
+) {
     Text(
         stringResource(R.string.native_ui_probe_question),
         Modifier.testTag("sheet_probe_question"),
@@ -394,17 +407,51 @@ private fun ProbeQuestion(controller: AppController, ui: MonitorUi) {
             ControlLabel(stringResource(R.string.native_ui_common_yes), "sheet_probe_yes"),
             {
                 controller.reportTestResult(true)
-                ui.sheet = null
+                if (asksAboutDevices) onAskAboutDevices(true) else ui.sheet = null
             },
         )
         PrimaryButton(
             ControlLabel(stringResource(R.string.native_ui_common_no), "sheet_probe_no"),
             {
                 controller.reportTestResult(false)
-                ui.sheet = ParentSheet.READINESS
+                if (asksAboutDevices) onAskAboutDevices(false) else ui.sheet = ParentSheet.READINESS
             },
         )
     }
+}
+
+/**
+ * "Did your watch or other device react?" (`parent-alerts` "Test alert asks about paired devices").
+ * The answer is not stored and changes no setting; "No" shows the help text.
+ */
+@Composable
+private fun PairedQuestion(ui: MonitorUi, heard: Boolean) {
+    var helpShown by remember { mutableStateOf(false) }
+    val finish = { ui.sheet = if (heard) null else ParentSheet.READINESS }
+    Text(
+        stringResource(R.string.native_ui_probe_paired_question),
+        Modifier.testTag("test_alert_paired_question"),
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    AdaptiveButtonRow {
+        PrimaryButton(
+            ControlLabel(stringResource(R.string.native_ui_common_yes), "test_alert_paired_yes"),
+            finish,
+        )
+        PrimaryButton(
+            ControlLabel(stringResource(R.string.native_ui_common_no), "test_alert_paired_no"),
+            { helpShown = true },
+        )
+        SecondaryButton(
+            ControlLabel(
+                stringResource(R.string.native_ui_probe_paired_none),
+                "test_alert_paired_none",
+            ),
+            finish,
+        )
+    }
+    if (helpShown) Body(wearablesHelpText(), tag = "test_alert_paired_help")
 }
 
 /** The readiness items with the sheet's own wording of each. */

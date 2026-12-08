@@ -390,7 +390,9 @@
         "volumeLoud": "In diesem Raum würde ein Alarm laut beginnen.",
         "volumeVeryLoud": "In diesem Raum würde ein Alarm sehr laut beginnen.",
         "volumeNotWorking": "Das Mikrofon funktioniert nicht, deshalb konnte die Startlautstärke nicht an den Raum angepasst werden.",
-        "volumeFixed": "Die Startlautstärke ist fest eingestellt und wird nicht an den Raum angepasst."
+        "volumeFixed": "Die Startlautstärke ist fest eingestellt und wird nicht an den Raum angepasst.",
+        "pairedQuestion": "Hat Ihre Uhr oder ein anderes Gerät reagiert?",
+        "pairedNone": "Ich habe kein anderes Gerät"
       },
       "readiness": {
         "title": "Erreichen Sie die Alarme?",

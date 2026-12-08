@@ -390,7 +390,9 @@
         "volumeLoud": "Dans cette pièce, une alerte commencerait fort.",
         "volumeVeryLoud": "Dans cette pièce, une alerte commencerait très fort.",
         "volumeNotWorking": "Le microphone ne fonctionne pas, le volume de départ n'a donc pas pu être adapté à la pièce.",
-        "volumeFixed": "Le volume de départ est fixe ; il n'est pas adapté à la pièce."
+        "volumeFixed": "Le volume de départ est fixe ; il n'est pas adapté à la pièce.",
+        "pairedQuestion": "Votre montre ou un autre appareil a-t-il réagi ?",
+        "pairedNone": "Je n'ai pas d'autre appareil"
       },
       "readiness": {
         "title": "Les alertes peuvent-elles vous atteindre ?",

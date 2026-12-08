@@ -53,6 +53,16 @@ class BluetoothCopyTest {
     @Test
     fun theReadinessFixesAreBothOffered() {
         // spec: parent-alerts/readiness-names-the-bluetooth-output
+        // The sheet's speaker fix label is this exact key (not the banner's generic "Fix").
+        assertEquals(
+            "Always on the phone speaker",
+            root
+                .getJSONObject("native")
+                .getJSONObject("ui")
+                .getJSONObject("readiness")
+                .getJSONObject("fix")
+                .getString("bluetoothSpeaker"),
+        )
         assertTrue(
             "no fix 'Always on the phone speaker'",
             copy.values.any { it == "Always on the phone speaker" },

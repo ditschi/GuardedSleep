@@ -390,7 +390,9 @@
         "volumeLoud": "이 방에서는 알림이 큰 소리로 시작됩니다.",
         "volumeVeryLoud": "이 방에서는 알림이 매우 큰 소리로 시작됩니다.",
         "volumeNotWorking": "마이크가 작동하지 않아 시작 음량을 방에 맞출 수 없었습니다.",
-        "volumeFixed": "시작 음량은 고정되어 있으며 방에 맞춰 조정되지 않습니다."
+        "volumeFixed": "시작 음량은 고정되어 있으며 방에 맞춰 조정되지 않습니다.",
+        "pairedQuestion": "시계나 다른 기기가 반응했나요?",
+        "pairedNone": "다른 기기가 없습니다"
       },
       "readiness": {
         "title": "알림이 잘 전달될까요?",

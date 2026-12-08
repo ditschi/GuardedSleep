@@ -390,7 +390,9 @@
         "volumeLoud": "V této místnosti by alarm začal nahlas.",
         "volumeVeryLoud": "V této místnosti by alarm začal velmi nahlas.",
         "volumeNotWorking": "Mikrofon nefunguje, proto se počáteční hlasitost nepodařilo přizpůsobit místnosti.",
-        "volumeFixed": "Počáteční hlasitost je pevná a nepřizpůsobuje se místnosti."
+        "volumeFixed": "Počáteční hlasitost je pevná a nepřizpůsobuje se místnosti.",
+        "pairedQuestion": "Zareagovaly vaše hodinky nebo jiné zařízení?",
+        "pairedNone": "Nemám jiné zařízení"
       },
       "readiness": {
         "title": "Dorazí k vám výstrahy?",

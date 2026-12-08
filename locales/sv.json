@@ -390,7 +390,9 @@
         "volumeLoud": "I det här rummet skulle ett larm börja högt.",
         "volumeVeryLoud": "I det här rummet skulle ett larm börja mycket högt.",
         "volumeNotWorking": "Mikrofonen fungerar inte, så startvolymen kunde inte anpassas till rummet.",
-        "volumeFixed": "Startvolymen är fast och anpassas inte till rummet."
+        "volumeFixed": "Startvolymen är fast och anpassas inte till rummet.",
+        "pairedQuestion": "Reagerade din klocka eller en annan enhet?",
+        "pairedNone": "Jag har ingen annan enhet"
       },
       "readiness": {
         "title": "Når larmen fram till dig?",

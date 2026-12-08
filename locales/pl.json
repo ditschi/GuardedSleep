@@ -390,7 +390,9 @@
         "volumeLoud": "W tym pokoju alarm zacząłby się głośno.",
         "volumeVeryLoud": "W tym pokoju alarm zacząłby się bardzo głośno.",
         "volumeNotWorking": "Mikrofon nie działa, więc głośności początkowej nie dało się dopasować do pokoju.",
-        "volumeFixed": "Głośność początkowa jest stała i nie jest dopasowywana do pokoju."
+        "volumeFixed": "Głośność początkowa jest stała i nie jest dopasowywana do pokoju.",
+        "pairedQuestion": "Czy zegarek lub inne urządzenie zareagowało?",
+        "pairedNone": "Nie mam innego urządzenia"
       },
       "readiness": {
         "title": "Czy alerty do Ciebie dotrą?",

@@ -38,8 +38,8 @@ Every slice: the implementer writes the red acceptance test with the `spec: pare
 ## 6. Slice: Test alert asks about the watch, No watch question with the setting off
 
 - [x] 6.1 Red (implementer brief): DSL over `TestPhones`: with the setting on, after the first question the test alert sheet asks "Did your watch or other device react?" (test ids `test_alert_paired_yes`, `test_alert_paired_no`, `test_alert_paired_none`); No shows the help text; the answer changes no setting; with the setting off no question. Markers `test-alert-asks-about-the-watch`, `no-watch-question-with-the-setting-off`. Stop after red.
-- [ ] 6.2 Green: design D6, copy. Verify: tests.
-- [ ] 6.3 Commit.
+- [x] 6.2 Green: design D6, copy. Verify: tests.
+- [x] 6.3 Commit.
 
 ## 7. Closing checks
 

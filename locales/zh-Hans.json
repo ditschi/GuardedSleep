@@ -390,7 +390,9 @@
         "volumeLoud": "在这个房间里，提醒会以较大的音量开始。",
         "volumeVeryLoud": "在这个房间里，提醒会以很大的音量开始。",
         "volumeNotWorking": "麦克风无法工作，因此无法根据房间调整起始音量。",
-        "volumeFixed": "起始音量是固定的，不会根据房间调整。"
+        "volumeFixed": "起始音量是固定的，不会根据房间调整。",
+        "pairedQuestion": "您的手表或其他设备有反应吗？",
+        "pairedNone": "我没有其他设备"
       },
       "readiness": {
         "title": "提醒能送达您吗？",

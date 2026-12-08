@@ -194,13 +194,7 @@ internal fun AlertsPage(controller: AppController, s: SettingsState, actions: Al
         }
         Body(stringResource(R.string.native_ui_wearables_description))
         Body(
-            listOf(
-                    stringResource(R.string.native_ui_wearables_help),
-                    stringResource(R.string.native_ui_wearables_help_flash),
-                    stringResource(R.string.native_ui_wearables_help_test),
-                    stringResource(R.string.native_ui_wearables_help_phone_apps),
-                )
-                .joinToString("\n\n"),
+            wearablesHelpText(),
             tag = "alert_wearables_help",
         )
         SoftAlertSetting(controller, s)
@@ -371,3 +365,16 @@ internal fun themeLabel(theme: Theme): String =
             Theme.SYSTEM -> R.string.native_ui_settings_theme_system
         }
     )
+
+/**
+ * The plain-words help of the watch setting, shown in Settings and after "No" on the test sheet.
+ */
+@Composable
+internal fun wearablesHelpText(): String =
+    listOf(
+            stringResource(R.string.native_ui_wearables_help),
+            stringResource(R.string.native_ui_wearables_help_flash),
+            stringResource(R.string.native_ui_wearables_help_test),
+            stringResource(R.string.native_ui_wearables_help_phone_apps),
+        )
+        .joinToString("\n\n")

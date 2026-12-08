@@ -390,7 +390,9 @@
         "volumeLoud": "En esta habitación una alerta empezaría fuerte.",
         "volumeVeryLoud": "En esta habitación una alerta empezaría muy fuerte.",
         "volumeNotWorking": "El micrófono no funciona, así que el volumen inicial no se pudo ajustar a la habitación.",
-        "volumeFixed": "El volumen inicial es fijo; no se ajusta a la habitación."
+        "volumeFixed": "El volumen inicial es fijo; no se ajusta a la habitación.",
+        "pairedQuestion": "¿Reaccionó tu reloj u otro dispositivo?",
+        "pairedNone": "No tengo otro dispositivo"
       },
       "readiness": {
         "title": "¿Le llegarán las alertas?",

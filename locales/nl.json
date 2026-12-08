@@ -390,7 +390,9 @@
         "volumeLoud": "In deze kamer zou een alarm luid beginnen.",
         "volumeVeryLoud": "In deze kamer zou een alarm heel luid beginnen.",
         "volumeNotWorking": "De microfoon werkt niet, dus het beginvolume kon niet op de kamer worden afgestemd.",
-        "volumeFixed": "Het beginvolume is vast en wordt niet op de kamer afgestemd."
+        "volumeFixed": "Het beginvolume is vast en wordt niet op de kamer afgestemd.",
+        "pairedQuestion": "Reageerde je horloge of een ander apparaat?",
+        "pairedNone": "Ik heb geen ander apparaat"
       },
       "readiness": {
         "title": "Komen meldingen bij je aan?",

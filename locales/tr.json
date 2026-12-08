@@ -390,7 +390,9 @@
         "volumeLoud": "Bu odada uyarı yüksek sesle başlardı.",
         "volumeVeryLoud": "Bu odada uyarı çok yüksek sesle başlardı.",
         "volumeNotWorking": "Mikrofon çalışmıyor, bu yüzden başlangıç ses düzeyi odaya göre ayarlanamadı.",
-        "volumeFixed": "Başlangıç ses düzeyi sabittir; odaya göre ayarlanmaz."
+        "volumeFixed": "Başlangıç ses düzeyi sabittir; odaya göre ayarlanmaz.",
+        "pairedQuestion": "Saatiniz veya başka bir cihaz tepki verdi mi?",
+        "pairedNone": "Başka bir cihazım yok"
       },
       "readiness": {
         "title": "Uyarılar size ulaşır mı?",

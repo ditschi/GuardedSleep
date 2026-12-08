@@ -390,7 +390,9 @@
         "volumeLoud": "În această cameră o alertă ar începe tare.",
         "volumeVeryLoud": "În această cameră o alertă ar începe foarte tare.",
         "volumeNotWorking": "Microfonul nu funcționează, deci volumul de pornire nu a putut fi adaptat camerei.",
-        "volumeFixed": "Volumul de pornire este fix și nu este adaptat camerei."
+        "volumeFixed": "Volumul de pornire este fix și nu este adaptat camerei.",
+        "pairedQuestion": "A reacționat ceasul sau alt dispozitiv al dvs.?",
+        "pairedNone": "Nu am alt dispozitiv"
       },
       "readiness": {
         "title": "Ajung alertele la tine?",
