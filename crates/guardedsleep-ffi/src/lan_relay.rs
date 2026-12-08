@@ -15,6 +15,8 @@ use zeroize::Zeroize;
 const MAX_CONNECTIONS: usize = 8;
 /// Connections per peer address group.
 const MAX_PER_CLIENT: usize = 4;
+/// 5 saved parent pairings plus one open invite (AGENTS.md section 9, multi-parent).
+const MAX_ADMISSION_KEYS: usize = 6;
 /// Length of the seed the platform draws from its secure random source.
 const SEED_LEN: usize = 32;
 
@@ -67,6 +69,7 @@ fn config() -> RelayConfig {
         admission: Admission::Required,
         max_connections: MAX_CONNECTIONS,
         max_connections_per_client: MAX_PER_CLIENT,
+        max_admission_keys: MAX_ADMISSION_KEYS,
         ..RelayConfig::default()
     }
 }
@@ -179,6 +182,18 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(&text).unwrap();
         assert_eq!(v["type"], "challenge");
         v["nonce"].as_str().unwrap().to_owned()
+    }
+
+    #[test]
+    fn five_saved_pairings_and_an_invite_fit_a_seventh_key_does_not() {
+        let r = relay();
+        for i in 0..6 {
+            r.register(format!("h{i}"), vec![i + 1; 32]).unwrap();
+        }
+        assert!(matches!(
+            r.register("h6".into(), vec![9; 32]),
+            Err(LanRelayError::KeyRefused)
+        ));
     }
 
     #[test]

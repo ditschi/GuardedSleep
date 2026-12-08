@@ -29,6 +29,10 @@ internal class FakeLan(@Volatile var address: LanAddress? = LanAddress("192.168.
         calls += "register"
     }
 
+    override fun unregister(handle: String) {
+        calls += "unregister"
+    }
+
     override fun close() {
         calls += "close"
     }
@@ -107,6 +111,17 @@ class LanControllerTest : LinkHarness() {
         baby.controller.cancelPairing()
         scheduler.runUntilIdle()
         assertEquals("close", lan.calls.last())
+    }
+
+    @Test
+    fun cancellingTheInviteFreesItsAdmissionKey() {
+        val lan = FakeLan()
+        val baby = unit("lan-unreg", Role.BABY, UnitOptions(lan = lan))
+        baby.controller.startPairing()
+        assertTrue("registered: ${lan.calls}", "register" in lan.calls)
+        baby.controller.cancelPairing()
+        scheduler.runUntilIdle()
+        assertTrue("unregistered: ${lan.calls}", "unregister" in lan.calls)
     }
 
     // spec: offline-lan/monitoring-stops

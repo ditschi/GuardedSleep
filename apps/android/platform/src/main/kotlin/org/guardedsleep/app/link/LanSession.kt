@@ -20,12 +20,16 @@ internal class LanSession(
     private val monitoringActive: () -> Boolean,
 ) {
     @Volatile private var listening = false
+    @Volatile private var inviteSlot: ConnectionId? = null
 
     /** The `ws://` entry for a new invite, or null without a private address (nothing is bound). */
     fun inviteUrl(): String? = lan.open()?.let(::urlOf)
 
     /** Admits the joiner of the invite that carries [psk] (base64url). */
-    fun registerInvite(slot: ConnectionId, psk: String) = register(slot, psk)
+    fun registerInvite(slot: ConnectionId, psk: String) {
+        inviteSlot = slot
+        register(slot, psk)
+    }
 
     private fun register(slot: ConnectionId, psk: String) {
         PairingPayload.decodePsk(psk)?.let { lan.register(handleOf(slot), it) }
@@ -33,6 +37,9 @@ internal class LanSession(
 
     /** The invite ended (cancelled or expired): nothing stays open unless monitoring is. */
     fun inviteEnded() {
+        // The invite's key frees its admission slot, unless the invite became a saved pairing.
+        inviteSlot?.takeIf { it !in pairings.savedIds(Role.BABY) }?.let(::forgotten)
+        inviteSlot = null
         if (!monitoringActive()) lan.close()
     }
 
