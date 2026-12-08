@@ -1,6 +1,5 @@
 package org.guardedsleep.app.outputs
 
-import java.net.URI
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -69,5 +68,3 @@ internal data class OutputSettings(
             )
     }
 }
-
-internal fun hostOf(url: String): String? = runCatching { URI(url).host }.getOrNull()

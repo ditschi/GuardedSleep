@@ -30,6 +30,16 @@ class OutputSettingsStoreTest {
     }
 
     @Test
+    fun aConfirmationMatchesTheHostTheSenderComparesWithWhateverTheCaseOrBrackets() {
+        // The sender compares OkHttp's normalised host (lower case, IPv6 without brackets).
+        val store = open()
+        store.saveWebhook("https://GS.Example.TEST/hook", confirmedHost = "gs.example.test")
+        assertEquals(setOf("gs.example.test"), open().confirmedHosts)
+        store.saveWebhook("http://[fd00::1]:8080/hook", confirmedHost = "fd00::1")
+        assertEquals(setOf("fd00::1"), open().confirmedHosts)
+    }
+
+    @Test
     fun anEditOfTheHostForgetsTheConfirmation() {
         val store = open()
         store.saveWebhook(url, confirmedHost = "gs.example.test")
